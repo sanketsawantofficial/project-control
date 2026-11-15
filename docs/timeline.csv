@@ -1,0 +1,9 @@
+Stage,Likely days,Done by day,Milestone,What gets built,Min days (2 h a day),Max days (2 h a day),Min days (5-6 h a day),Max days (5-6 h a day),Waits that can't be rushed
+1. Test the risky parts,4,4,,"OBS link, phone page, tap speed, mic level",4,5,2,3,
+2. First usable deck,17,21,You stream with it yourself,"Laptop app, phone page, all keys, Panic, Mic Guard, QR connect",15,20,8,10,
+3. Co-pilot features,27,48,,"Pre-stream check, BRB page, recap, Twitch, editor, installer",25,30,12,15,
+4. OBS plugin and Android app,32,80,Full free version done,"Plugin with QR inside OBS; Android app with USB, Bluetooth backup, screen stays on",30,35,15,18,Google Play closed test: 12 testers for 14 days
+5. Free beta with real streamers,16,96,Free beta finished,Testing and fixing bugs,14,21,14,21,Testers need 2-3 weeks of real streams
+6. Login and payments,16,112,,"Accounts, licences, payment provider, Pro screen, legal pages",15,20,8,10,Payment provider approval: days to weeks
+7. Launch,8,120,Paid launch,"Website, docs, store listings, Hindi and Spanish",7,10,4,5,Microsoft Store review before listing
+Total,120,,,,110,141,63,82,
