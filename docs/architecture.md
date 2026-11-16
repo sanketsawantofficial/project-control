@@ -2,53 +2,80 @@
 
 The phone holds no settings and does no work: it sends taps and shows what the laptop app tells it. All stream data stays on the streamer's laptop and phone.
 
+Three laws shape everything below:
+
+1. **Never in the stream's path.** We only send commands to OBS. If our app crashes, OBS keeps streaming.
+2. **Never guess.** The phone shows a state only after OBS confirms it.
+3. **Never listen in.** Mic Guard reads a level meter, never the sound itself. The app never watches the keyboard.
+
 ```
-Phone (plain HTML/CSS/JS)
-   |  Wi-Fi (QR code)  or  USB cable (later)
+Phone: web page in Chrome (no install)   or   Android app (the same page in a thin shell)
+   |  Wi-Fi (QR code)   or   USB cable (stage 4)
    v
 Laptop app (Python 3.11+, asyncio)
    |- aiohttp: serves the phone page + one WebSocket "live link"
-   |- OBS link: obs-websocket v5 (built into OBS 28+, port 4455)
-   |- Windows: mic level, per-app volume, media keys, shortcuts
+   |- OBS link: obs-websocket v5 (built into OBS, port 4455), our own small client
+   |- Windows: per-app volume, media keys, shortcuts, tray icon
    '- settings.json (one file, easy to back up)
 
-Later: open-source OBS plugin (QR inside OBS, no password)
-Later, Pro only: licence check in the cloud, works offline for 30 days
+Later, Pro only: a licence key, checked without any login
+Later, if users ask: open-source OBS plugin
 ```
+
+Works with OBS Studio 30 or newer on Windows 10 (22H2) and 11. We claim only what we test.
 
 ## Stack
 
 | Part | Choice | Why |
 | --- | --- | --- |
-| Laptop app | Python 3.11+ with asyncio | Light, quick to build, good Windows libraries |
+| Laptop app | Python 3.11+ with asyncio; we bundle Python, users never install it | Light, quick to build, good Windows libraries |
 | Phone page | Plain HTML, CSS and JavaScript | Opens fast on old phones and old Chrome |
+| Phone app | A thin Android shell around the same page, built in GitHub Actions | Same screens; adds what a page can't do; no Android Studio on the old laptop |
 | Web + live link | aiohttp | HTTP and WebSocket in one small dependency |
-| OBS | obsws-python (WebSocket v5) | Requests plus live events |
-| Mic level | sounddevice in tests; Windows audio APIs later | Reads the mic even when OBS has it muted |
-| Music keys | Windows media session | Works with Spotify, browsers and most players |
-| Shortcuts | pynput | Discord keybinds and other hotkeys |
-| Tray icon | pystray | The only window on the laptop |
-| Packaging | MSIX for the Microsoft Store; a zip while testing | Free signing and updates through the Store |
+| OBS | Our own client on aiohttp's WebSocket, about 150 lines | No extra library. The popular one, obsws-python, is GPL and would force our whole app to be GPL |
+| Mic level | The meter OBS already sends; Windows' own meter (pycaw) as the fallback | OBS reports the level even while the mic is muted, so we never open the mic |
+| Per-app volume | pycaw | Windows audio sessions |
+| Music keys, shortcuts, Panic shortcut | Windows calls directly (`SendInput`, `RegisterHotKey`) | We press keys and register named shortcuts. No library that can watch every key press |
+| Tray icon | Our own small wrapper around the Windows tray | The only thing on screen while streaming |
+| Setup and editor | A page served to the laptop only, opened in an app-style Microsoft Edge window | No heavy window toolkit; closed while streaming |
+| Packaging | MSIX through the Microsoft Store, for testers too | Signed by Microsoft, so no antivirus or SmartScreen scare |
+
+## Mic Guard
+
+1. OBS sends a level for every active sound input 20 times a second. For a muted input the first two numbers drop to zero, but the third (the input peak) still shows the real level. We read that one.
+2. "Talking" means the level stays above the quiet-room level for about 3 seconds, so a cough or a key press doesn't count. The quiet-room level is measured during the first-run tour.
+3. Talking while muted: the phone turns red and buzzes, with "Unmute now" and "I meant it".
+4. Silent for 2 minutes while live and not muted (unplugged, wrong mic, hardware switch off): a calmer warning.
+5. Alerts never make a sound on the laptop, because OBS would broadcast it.
+
+Checked against the OBS source code on 15 November 2026; stage 1 proves it on real hardware. If the OBS meter can't be used, the fallback is Windows' own level meter, which also records nothing.
 
 ## Messages
 
-The phone sends:
+Every message carries the protocol version `v`. The phone sends:
 
 ```json
-{"type": "press", "key": "main.4", "how": "tap"}
+{"v": 1, "type": "press", "n": 41, "key": "main.4", "how": "tap", "sig": "…"}
 ```
 
-The laptop answers with state, plus alerts when needed:
+The laptop answers every press, sends state when it changes, and sends alerts when needed:
 
 ```json
-{"type": "state", "live": true, "uptime": "1:24:36", "scene": "Gameplay", "mic": "on", "cam": "on", "health": "good", "toast": "Clip saved — last 30 seconds"}
-{"type": "alert", "kind": "mic_guard", "text": "You're talking, but your mic is muted"}
+{"v": 1, "type": "ack", "n": 41, "ok": true, "toast": "Clip saved — last 30 seconds"}
+{"v": 1, "type": "state", "live": true, "liveSince": 1794772800, "scene": "Gameplay", "mic": "on", "cam": "on", "health": "good"}
+{"v": 1, "type": "alert", "kind": "mic_guard", "text": "You're talking, but your mic is muted"}
 ```
+
+- Every press gets an `ack` within 300 ms: done, or a plain reason why not.
+- `state` is sent in full when a phone connects, then only when something changes. The phone runs the clock itself from `liveSince`, so nothing is sent every second.
+- Each message is numbered (`n`) and signed (`sig`) with the secret from pairing, so a copied or replayed message is refused.
+- If `v` doesn't match, the phone says "Update your laptop app" (or "Update the app") instead of breaking.
 
 ## Settings file
 
 ```json
 {
+  "version": 1,
   "pages": [
     {"name": "Main", "keys": [
       {"label": "Gameplay", "icon": "scene", "action": {"do": "scene", "name": "Gameplay"}},
@@ -56,39 +83,91 @@ The laptop answers with state, plus alerts when needed:
       {"label": "Discord", "icon": "headphones", "action": {"do": "hotkey", "keys": "ctrl+shift+m"}}
     ]}
   ],
-  "panic": ["cut_to:BRB", "mute:Mic", "hide:Webcam"],
-  "micGuard": {"talkThresholdDb": -45, "silentMinutes": 2}
+  "panic": [
+    {"do": "mute", "source": "Mic"},
+    {"do": "hide", "source": "Webcam"},
+    {"do": "scene", "name": "BRB", "transition": "cut"}
+  ],
+  "micGuard": {"talkSeconds": 3, "silentMinutes": 2}
 }
 ```
 
-Every settings file carries a schema version; updates back up the old file and convert it automatically.
+- The file carries a `version`; updates back up the old file and convert it automatically.
+- Saving writes a new file and swaps it in, so a crash or power cut can't leave half a file.
+- Panic steps are the same actions keys use. They run as one OBS batch, always with a Cut, so everything hides together.
+- Keys follow renames: we store OBS's own ID next to the name when OBS gives one, and listen for rename events.
+- Paired phones and their secrets live in a separate file, so a shared or backed-up layout never carries them.
 
 ## Security
 
-- Listens on the home network only, never the internet.
-- The QR code carries a one-time pairing code; new phones are approved on the laptop.
-- The OBS password stays on the laptop; the phone never sees it.
+We defend against other people on the same Wi-Fi (a flatmate, a hostel network) and against web pages open in a browser. We can't defend a laptop someone else already controls.
+
+- Listens on the home network only (private IPv4 addresses), never the internet. No port forwarding, ever.
+- The QR code carries a one-time secret that never travels over the network. A phone paired with a typed code must be approved on the laptop.
+- Every press is signed with that secret and numbered, so another device can't fake or replay one.
+- The phone can press keys. It can't create or change keys that run programs, shortcuts or websites; that happens on the laptop only.
+- The setup and editor pages answer only on the laptop itself and need a token that the tray icon hands over. Every request is checked for the right Host and Origin, so a web page can't reach in.
+- Key labels, scene names and chat are always shown as plain text, never as HTML.
+- The OBS password stays on the laptop. We read it from OBS's own settings when connecting and keep no copy. The phone never sees it.
+- Twitch and other tokens go in Windows Credential Manager.
 - At most 20 presses a second per phone, so a stuck screen can't flood OBS.
-- OBS and Twitch secrets go in Windows Credential Manager.
+- Paired phones are listed in the tray menu and can be removed with one click.
+- Honest limit: plain Wi-Fi can't stop a skilled attacker who tampers with the network itself. On shared Wi-Fi, use the Android app (encrypted link) or a USB cable.
+
+## When things go wrong
+
+| What happens | What the streamer sees | What we do |
+| --- | --- | --- |
+| Our app crashes | Phone: "Lost the laptop. Reconnecting…" within 3 s | OBS keeps streaming; the app starts again and reconnects |
+| OBS closes or restarts | Keys grey out: "OBS is closed" | Reconnect by itself when OBS is back |
+| Wi-Fi drops | A banner on the phone, a notice in the tray | Panic still works from the laptop keyboard and the tray |
+| Phone dies or locks | A notice in the tray | The same |
+| Power cut while saving | Nothing | Settings are saved by swapping whole files |
+| OBS password changed, or remote control switched off | One plain fix on the laptop | Read OBS's settings again and reconnect |
+| A scene or source was renamed or deleted | The key says "Not found in OBS" | Follow renames; never press blind |
+
+The connection doctor checks the common causes in order: remote control off in OBS, Windows Firewall prompt dismissed, Windows network set to "Public", guest Wi-Fi that keeps devices apart, phone on mobile data, laptop address changed.
 
 ## Speed targets
 
-| Measure | Target |
-| --- | --- |
-| Tap to OBS action | Under 150 ms on home Wi-Fi |
-| Panic to fully hidden | Under 300 ms |
-| Laptop app CPU | Under 2% while streaming |
-| Laptop app memory | Under 100 MB |
-| Phone page | Opens in under 2 s, under 300 KB |
-| Mic Guard warning | Within 1 s of speaking while muted |
+| Measure | Target | How we measure |
+| --- | --- | --- |
+| Tap to OBS action | Half of taps under 150 ms, 95 of 100 under 300 ms | Finger down on the phone to OBS confirming; 50 taps with a game and a recording running |
+| Panic to fully hidden | Under 300 ms, every time | 20 presses |
+| Laptop app CPU | Under 2% of the whole CPU | Task Manager average over a 1-hour test stream |
+| Laptop app memory | Under 100 MB, and not growing | Start and end of a 3-hour session |
+| Phone page | Opens in under 2 s, under 300 KB, runs 3 hours without a reload | Chrome remote debugging on the old phone |
+| Mic Guard | Alert within 4 s of starting to talk while muted (3 s of talking, then under 1 s to reach the phone); no false alarm in 20 minutes of fan and keyboard noise | 20 tries, then the noise test |
+| First run | First key press within 3 minutes for 8 of 10 new people (aim: 2 minutes) | Timed, with nobody helping |
+
+## Phone page on old phones
+
+- Write for Chrome 95, the last Chrome for Android 5, until `spikes/RESULTS.md` tells us the real phone. Anything newer needs a fallback.
+- Fonts: two weights of the brand font, cut down to the characters we use, under 60 KB in total. The phone's own font is the fallback, and is what Hindi uses.
+- No animations in old-phone mode; the mic meter refreshes at most 10 times a second and only while visible.
+- A plain web page can't keep the screen on. The page points to the Android app or to Android's "Stay awake" setting.
+
+## Phone app
+
+- One screen holding a WebView that loads the same page from the laptop. All screens stay in the page, so the app rarely needs an update.
+- Anything only the app can do goes through one small `bridge` object in the page, with a plain-browser fallback for each call.
+- Extras: keeps the screen on, scans the QR code, finds the laptop on the network, full screen, buzzes for Mic Guard.
+- Encrypted link: the laptop makes its own certificate, the QR code carries its fingerprint, and the app refuses any other. Planned for stage 3.
+- Built and signed in GitHub Actions. The signing key never goes in the repository.
+- Supports Android as old as the test phone allows. Android 17 and newer ask the user before an app may reach the local network; we request that when it applies.
+- It sells nothing and links to no payment page, because of Google Play's billing rules.
 
 ## Ways to connect
 
 | Way | When |
 | --- | --- |
 | QR code over Wi-Fi, scanned with the phone's normal camera | Stage 2 |
-| Type a code | Stage 2 |
-| QR code inside OBS (custom browser dock served by the laptop app) | Stage 3 |
-| USB cable, screen stays on (Android helper app) | Stage 4 |
-| Open-source OBS plugin: no WebSocket settings, no password | Stage 4 |
-| Bluetooth backup: the phone acts as a keyboard for OBS hotkeys | Stage 4 |
+| Typed: open the address shown on the laptop (like `192.168.1.23:8765`) and type a 6-digit code | Stage 2 |
+| Android app: scans the QR code itself, then finds the laptop by itself | Stage 3 |
+| QR code inside OBS (a browser dock you add once) | Stage 4 |
+| USB cable through Android debugging; needs a one-time phone setting | Stage 4, if its test passes |
+| Open-source OBS plugin | Later, only if people get stuck turning on remote control |
+
+## Finding OBS
+
+OBS can be installed four ways (installer, Steam, Microsoft Store, portable folder), and its settings live in a different place for each. We look in all four, tell the user what we found, and ask when we can't find it. We never change OBS's files: the user ticks "Enable WebSocket server" once, and we read the password after that.

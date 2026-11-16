@@ -1,10 +1,11 @@
 # Laptop app. Packages without a marker also install on Linux, so cloud sessions can run the tests.
-aiohttp>=3.9,<4
-obsws-python>=1.7,<2
-qrcode>=7.4,<9
+#
+# Before adding a package: check its licence and add a row to the table in
+# docs/legal-checklist.md (a test fails if the row is missing). No GPL or LGPL packages
+# until the open-source decision in docs/decisions.md is made.
+aiohttp>=3.9,<4   # web server, live link to the phone, and our own OBS WebSocket client
+qrcode>=7.4,<9    # the pairing QR code
 
 # Windows only
 comtypes>=1.4 ; sys_platform == "win32"
-pycaw>=20240210 ; sys_platform == "win32"
-pynput>=1.7 ; sys_platform == "win32"
-pystray>=0.19 ; sys_platform == "win32"
+pycaw>=20240210 ; sys_platform == "win32"   # per-app volume; fallback level meter for Mic Guard

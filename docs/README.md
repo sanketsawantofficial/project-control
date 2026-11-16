@@ -1,6 +1,20 @@
 # Docs
 
-The full, living plan lives in four Claude artifacts. Open them while signed in to claude.ai.
+The files in this folder are what the code is built from. Start with [decisions.md](decisions.md): it lists what changed in the last review and what is still open.
+
+- [product.md](product.md): what we're building, our promises, and what ships first
+- [architecture.md](architecture.md): how the parts talk, Mic Guard, the settings file, security and speed targets
+- [roadmap.md](roadmap.md): stages, days, waits to start early, and what each stage must prove
+- [business.md](business.md): prices, fees, licences, running costs and distribution
+- [brand.md](brand.md): the name, words we use, colours, type, voice and UI rules
+- [legal-checklist.md](legal-checklist.md): before the first sale, and the licence of every package we use
+- [decisions.md](decisions.md): what we decided and why, and what the owner still has to decide
+- [timeline.csv](timeline.csv): the stage estimates as a table
+- [design/](design/): screenshots of the current screens, with a list of where they are behind the plan
+
+## Claude artifacts
+
+The longer write-ups live in four Claude artifacts. Open them while signed in to claude.ai.
 
 | What | Link |
 | --- | --- |
@@ -9,15 +23,6 @@ The full, living plan lives in four Claude artifacts. Open them while signed in 
 | Presentation deck | https://claude.ai/artifact/E8dqRKw2szSfMB4bgye7C1 |
 | Build timeline sheet | https://claude.ai/artifact/YR4uVXzUkyKk4C8F3399e7 |
 
-This folder keeps what developers need next to the code:
+The timeline sheet has the new plan on its "Plan v2" tab. The blueprint, canvas and deck still show the plan from before the 15 November 2026 review; where they differ from this folder, this folder wins.
 
-- [product.md](product.md): what we're building and what ships first
-- [architecture.md](architecture.md): how the parts talk, the settings file, security and speed targets
-- [roadmap.md](roadmap.md): stages, days and the release cycle
-- [business.md](business.md): prices, fees, licences, running costs and distribution
-- [brand.md](brand.md): colours, type, voice and UI rules
-- [legal-checklist.md](legal-checklist.md): before the first sale
-- [timeline.csv](timeline.csv): the stage estimates as a table
-- [design/](design/): screenshots of the current screens
-
-When a plan changes, update the artifact and the matching file here in the same week.
+When a decision changes, update the matching file here in the same pull request, add a line to [decisions.md](decisions.md), and bring the artifacts in line within the week.

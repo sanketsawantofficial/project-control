@@ -1,10 +1,11 @@
 # Project Control
 
-A Windows app plus a phone page that turns a spare Android phone into a stream deck for OBS, with a co-pilot that catches mistakes (talking while muted, forgetting the replay buffer) before viewers do. "Project Control" is a working name; the product name isn't final.
+A Windows app, a phone page and an Android app that turn a spare Android phone into a stream controller for OBS Studio, with a safety net that catches mistakes (talking while muted, forgetting the replay buffer) before viewers do. "Project Control" is a working name; the product name isn't final.
 
 ## Where things stand
 
 - Planning is done; no code yet. Next: stage 1, three test scripts in `spikes/` (OBS link, phone tap speed, Mic Guard). See `docs/roadmap.md`.
+- The plan was reviewed on 15 November 2026. `docs/decisions.md` lists what changed, why, and what the owner still has to decide. Read it before proposing a change of direction, and add a line to it when a decision changes.
 - Free first: build and test every feature free. No accounts, licences or payments until stage 6, after a free beta.
 - The owner streams from a low-end Windows laptop with OBS and tests on an old Asus Android phone, about 2 hours a day. Keep explanations short and in plain English.
 
@@ -12,30 +13,37 @@ A Windows app plus a phone page that turns a spare Android phone into a stream d
 
 | Topic | File |
 | --- | --- |
-| What we're building and what ships first | `docs/product.md` |
-| Parts, phone-laptop messages, settings file, security, speed targets | `docs/architecture.md` |
-| Stages, days, release cycle, quality gates | `docs/roadmap.md` |
+| What we're building, our promises, what ships first | `docs/product.md` |
+| Parts, phone-laptop messages, Mic Guard, settings file, security, speed targets | `docs/architecture.md` |
+| Stages, days, waits to start early, what each stage must prove | `docs/roadmap.md` |
 | Prices, fees, licences, running costs | `docs/business.md` |
-| Colours, type, voice, UI rules | `docs/brand.md` |
-| Legal must-dos | `docs/legal-checklist.md` |
-| Current screens | `docs/design/*.png` |
+| The name, words we use, colours, type, voice, UI rules | `docs/brand.md` |
+| Legal must-dos; the licence of every package | `docs/legal-checklist.md` |
+| What we decided and why; open decisions | `docs/decisions.md` |
+| Current screens, and where they are behind the plan | `docs/design/` |
 
-The full living plan, the clickable design canvas and the deck are claude.ai artifacts linked in `docs/README.md`; cloud sessions can't open them, so the files here are the source of truth for code. When a decision changes, update the matching doc in the same pull request.
+The blueprint, the clickable design canvas and the deck are claude.ai artifacts linked in `docs/README.md`. A cloud session may not be able to open them, and they lag behind the last review, so the files here are the source of truth for code. When a decision changes, update the matching doc in the same pull request.
 
 ## Rules that don't bend
 
-- **Name:** never hard-code the product name. Use one `APP_NAME` constant. Never use "Stream Deck" (Elgato's trademark) or "OBS" in our product name or icon; say "works with OBS Studio".
-- **Privacy:** audio, video, chat, keystrokes and files never leave the user's laptop and phone. No telemetry by default; crash reports are opt-in.
-- **Light on old hardware:** laptop app under 2% CPU and 100 MB RAM while streaming; tap to OBS action under 150 ms; Panic fully hidden under 300 ms; phone page under 300 KB and open in under 2 s.
-- **Safety stays free forever:** Panic, Mic Guard and the pre-stream check are never paywalled.
+- **Name:** never hard-code the product name. Use one `APP_NAME` constant. Never use "OBS" or Elgato's "Stream Deck" trademark in our product name or icon; say "works with OBS Studio". In anything users read, call our product a "stream controller" and its grid of keys a "deck". Don't call it a "co-pilot": that word belongs to Microsoft's AI.
+- **Privacy:** audio, video, chat, keystrokes and files never leave the user's laptop and phone. No telemetry by default; crash reports are opt-in. Mic Guard reads a sound level only; nothing is recorded. The app never watches the keyboard.
+- **Never in the stream's path:** we only send commands to OBS. If our app stops, the stream carries on.
+- **Never guess:** the phone shows a state only after OBS has confirmed it.
+- **Light on old hardware:** laptop app under 2% CPU and 100 MB RAM while streaming; tap to OBS action under 150 ms for half of taps and under 300 ms for 95 of 100; Panic fully hidden under 300 ms; phone page under 300 KB and open in under 2 s.
+- **Safety stays free forever:** Panic, Mic Guard (talking while muted and a silent mic) and the pre-stream check are never paywalled.
+- **Say only what we measured:** no number goes on a screen, a store page or the website without a measurement in `spikes/RESULTS.md` or a later test report.
 - **Sounds:** users' own sound files stay on their PC. Never bundle meme or copyrighted sounds.
-- **OBS plugin:** goes in its own public GPL repository later. Never copy OBS source code into this repo.
+- **Licences:** no GPL or LGPL package in the laptop app, the phone page or the Android app until the open-source decision is made. Check a package's licence before adding it, and add its row to `docs/legal-checklist.md`.
+- **OBS plugin:** not planned for the first release. If we build one, it goes in its own public GPL repository. Never copy OBS source code into this repo.
 
 ## Code conventions
 
-- Laptop app: Python 3.11+, asyncio, aiohttp (HTTP + one WebSocket). OBS through obs-websocket v5 (`obsws-python`).
-- Phone page: plain HTML, CSS and JavaScript. No framework and no build step; it must run on old Android Chrome.
+- Laptop app: Python 3.11+, asyncio, aiohttp (HTTP + one WebSocket). OBS through obs-websocket v5 with our own small client on aiohttp's WebSocket; no OBS library.
+- Phone page: plain HTML, CSS and JavaScript. No framework and no build step. Write for Chrome 95 until the owner's phone is recorded in `spikes/RESULTS.md`; anything newer needs a fallback.
+- Android app (stage 3): a thin shell around the same page. Anything only the app can do goes through one small `bridge` object in the page, with a plain-browser fallback.
 - Put every Windows-only API (audio, media keys, tray, hotkeys) behind a small interface with a fake, so tests run on Linux. Windows-only packages carry `sys_platform == "win32"` markers in `requirements.txt`.
+- Security: sign and number every message from a phone; show labels, scene names and chat as plain text, never as HTML; the phone can never create a key that runs a program, shortcut or website.
 - UI: keys at least 96 px tall, tap targets at least 44 px, never colour alone, every tap answers within 300 ms. Words follow the voice table in `docs/brand.md`.
 - Small pull requests from a branch; `main` stays working.
 
@@ -45,6 +53,8 @@ The full living plan, the clickable design canvas and the deck are claude.ai art
 python -m pytest          # tests
 ruff check . && ruff format --check .   # lint and formatting
 ```
+
+The tests run with the internet blocked (`--allow-hosts` in `pyproject.toml`): a test may talk to this computer only. The same checks run in GitHub Actions for every pull request.
 
 In cloud sessions, `scripts/cloud-setup.sh` (run by the SessionStart hook in `.claude/settings.json`) installs `requirements-dev.txt` into `.venv` and puts it first on PATH. If a package is missing, run `.venv/bin/python -m pip install -r requirements-dev.txt`.
 

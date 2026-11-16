@@ -1,14 +1,38 @@
 # Legal checklist
 
-A checklist to review with a lawyer and a chartered accountant before the first sale. Not legal advice.
+A checklist to review with a lawyer and a chartered accountant before the first sale. Facts last checked in November 2026. Not legal advice.
 
 | Area | What we do | When |
 | --- | --- | --- |
-| Name and trademark | No "OBS" or "Stream Deck" in our name or icon; search IP India, USPTO and EUIPO; file classes 9 and 42 | Before launch |
-| Open-source licences | The OBS plugin stays GPL with public source; every build lists third-party licences (pystray is LGPL: ship it as a replaceable file) | Stage 4 |
-| Policies | Privacy, terms, 14-day refunds, security (security.txt), copyright | Before the first sale |
-| Privacy law | Build to India's DPDP Rules now (most duties from 13 May 2027); GDPR basics for EU buyers; under-18s need a parent's consent, so the free app needs no account | From stage 2 |
-| Data | Never collect audio, video, chat, keystrokes or files; Pro stores only email and licence; crash reports opt-in | Always |
-| Sounds | Users' own sounds stay on their PC; we never bundle meme sounds; our starter pack is original (paid ElevenLabs plan) or CC0 | Stage 3 |
-| Payments and tax | A merchant of record sells and handles VAT/GST; an accountant for income tax | Stage 6 |
-| Platform rules | Twitch Developer Agreement, YouTube API terms, Discord only through the user's shortcuts, Microsoft Store and Google Play policies | As each lands |
+| Name and trademark | No "OBS" and no Elgato "Stream Deck" in our name or icon, and we don't call our own product a stream deck. Search IP India, USPTO and EUIPO, then get a lawyer's view; file classes 9 and 42. "Deckhand" is already registered in the US for software: see [decisions.md](decisions.md) | Search in stage 1; file before launch |
+| Open-source licences | No GPL or LGPL package in the laptop app, phone page or Android app until the open-source decision is made. Every package gets a row in the table below. Every build lists third-party licences. An OBS plugin, if we ever build one, is GPL with public source in its own repository | From stage 1 |
+| Policies | Privacy, terms, 14-day refunds, security (security.txt), copyright. A one-page privacy policy must be online before the Android app is listed, because it uses the camera to scan the QR code | Privacy page in stage 3; the rest before the first sale |
+| Privacy law | Build to India's DPDP Rules now (most duties apply from mid-May 2027); GDPR basics for EU buyers; under-18s need a parent's consent, so the free app needs no account and Pro checkout asks buyers to confirm they are 18 or have a parent's permission | From stage 2 |
+| Data | Never collect audio, video, chat, keystrokes or files; the payment provider holds the buyer's email and we hold none; crash reports opt-in | Always |
+| Sounds | Users' own sounds stay on their PC; we never bundle meme sounds; our starter pack is original (paid ElevenLabs plan) or CC0, with a log of how each sound was made | Stage 4 |
+| Payments and tax | A merchant of record sells and handles VAT/GST; prices shown include tax; an accountant for income tax and for GST on payouts from abroad | Stage 6 |
+| Microsoft Store | Listing says "needs OBS Studio" in its first lines; privacy policy link; age rating | Stage 3 |
+| Google Play | Free app with no purchases or payment links inside; data safety form; identity verification; a demo mode so reviewers can try it without a laptop; ask for local-network access on Android 17 and newer | Stage 3 |
+| Other platforms | Twitch Developer Agreement, YouTube API terms and its shared daily quota, Discord only through the user's shortcuts | As each lands |
+
+## Third-party licences
+
+Every package in `requirements.txt` needs a row here; a test fails if one is missing.
+
+| Package | Licence | Used for |
+| --- | --- | --- |
+| aiohttp | Apache-2.0 | Web server, live link, OBS client |
+| qrcode | BSD | The pairing QR code |
+| comtypes | MIT | Windows audio, with pycaw |
+| pycaw | MIT | Per-app volume; fallback level meter |
+
+Fonts and icons: IBM Plex (SIL Open Font License), Lucide (ISC). Keep their notices.
+
+Not allowed without a decision first:
+
+| Package | Licence | What we do instead |
+| --- | --- | --- |
+| obsws-python | GPL-3.0-only | Our own small OBS client on aiohttp |
+| pynput | LGPL-3.0 | Direct Windows calls that only send keys |
+| pystray | LGPL-3.0 | Our own small tray wrapper |
+| zeroconf | LGPL-2.1 | A small network announcer of our own |

@@ -1,9 +1,9 @@
-Stage,Likely days,Done by day,Milestone,What gets built,Min days (2 h a day),Max days (2 h a day),Min days (5-6 h a day),Max days (5-6 h a day),Waits that can't be rushed
-1. Test the risky parts,4,4,,"OBS link, phone page, tap speed, mic level",4,5,2,3,
-2. First usable deck,17,21,You stream with it yourself,"Laptop app, phone page, all keys, Panic, Mic Guard, QR connect",15,20,8,10,
-3. Co-pilot features,27,48,,"Pre-stream check, BRB page, recap, Twitch, editor, installer",25,30,12,15,
-4. OBS plugin and Android app,32,80,Full free version done,"Plugin with QR inside OBS; Android app with USB, Bluetooth backup, screen stays on",30,35,15,18,Google Play closed test: 12 testers for 14 days
-5. Free beta with real streamers,16,96,Free beta finished,Testing and fixing bugs,14,21,14,21,Testers need 2-3 weeks of real streams
-6. Login and payments,16,112,,"Accounts, licences, payment provider, Pro screen, legal pages",15,20,8,10,Payment provider approval: days to weeks
-7. Launch,8,120,Paid launch,"Website, docs, store listings, Hindi and Spanish",7,10,4,5,Microsoft Store review before listing
-Total,120,,,,110,141,63,82,
+Stage,Likely days,Done by day,Milestone,What gets built,Min days,Max days,Start early: waits that can't be rushed
+1. Test the risky parts,5,5,,"OBS link, phone page, tap speed, Mic Guard from OBS's meter",4,6,"Name search and a trademark lawyer's view; Microsoft developer account"
+2. First usable deck,18,23,You stream with it,"Laptop app, phone page, all 8 key types, Panic on phone and laptop keyboard, Mic Guard, QR connect",16,22,"Google Play developer account ($25, identity check)"
+3. Phone app and first testers,20,43,Others stream with it,"Android app, Windows installer through the Microsoft Store, 3-5 streamers using it",17,25,"Google Play closed test: 12 testers for 14 days in a row; Microsoft Store review of the first build"
+4. Stream helpers,30,73,Free version done,"Pre-stream check, full key editor, BRB page, recap, chat for one platform, starter sounds, USB",26,36,"YouTube sign-in approval and extra quota, only if YouTube chat is picked"
+5. Free beta with real streamers,16,89,Free beta finished,"20-30 streamers, fixing what they hit, measuring the proof",14,21,Payment provider approval: days to weeks
+6. Licences and payments,12,101,,"Payment provider, licence keys with no login, Pro unlock, legal pages",10,16,
+7. Launch,9,110,Paid launch,"Website with a live demo, docs, public store listings, Hindi and Spanish",7,12,Microsoft Store and Google Play review of the public listings
+Total,110,,,,94,138,
