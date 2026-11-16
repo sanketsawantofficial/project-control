@@ -121,7 +121,9 @@ def test_roadmap_headline_matches_the_timeline():
 def test_readme_counts_the_stages_correctly():
     stages, _ = _timeline()
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
-    assert f"stage 1 of {len(stages)}" in readme
+    counted = re.search(r"stage 1 of (\d+)", readme, re.IGNORECASE)
+    assert counted, "README.md no longer says how many stages there are"
+    assert int(counted.group(1)) == len(stages)
 
 
 # Words we don't use (docs/brand.md)

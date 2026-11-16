@@ -43,7 +43,7 @@ Works with OBS Studio 30 or newer on Windows 10 (22H2) and 11. We claim only wha
 ## Mic Guard
 
 1. OBS sends a level for every active sound input 20 times a second. For a muted input the first two numbers drop to zero, but the third (the input peak) still shows the real level. We read that one.
-2. "Talking" means the level stays above the quiet-room level for about 3 seconds, so a cough or a key press doesn't count. The quiet-room level is measured during the first-run tour.
+2. "Talking" means at least 1.5 seconds of steady sound above the quiet-room level within the last 3 seconds. Steady means unbroken for 0.15 seconds or more, so a key press doesn't count, and one cough doesn't add up. The quiet-room level and the voice level are measured during the first-run tour.
 3. Talking while muted: the phone turns red and buzzes, with "Unmute now" and "I meant it".
 4. Silent for 2 minutes while live and not muted (unplugged, wrong mic, hardware switch off): a calmer warning.
 5. Alerts never make a sound on the laptop, because OBS would broadcast it.

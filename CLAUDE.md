@@ -4,8 +4,8 @@ A Windows app, a phone page and an Android app that turn a spare Android phone i
 
 ## Where things stand
 
-- Planning is done; no code yet. Next: stage 1, three test scripts in `spikes/` (OBS link, phone tap speed, Mic Guard). See `docs/roadmap.md`.
-- The plan was reviewed on 15 November 2026. `docs/decisions.md` lists what changed, why, and what the owner still has to decide. Read it before proposing a change of direction, and add a line to it when a decision changes.
+- Building has started under the working name. Stage 1 is written: three test scripts in `spikes/` (OBS link, phone tap speed, Mic Guard) on top of the first real parts in `project_control/`. Next: the owner runs them on the laptop (`spikes/README.md`) and the numbers go in `spikes/RESULTS.md`. Stage 2 starts from those numbers. See `docs/roadmap.md`.
+- The plan was reviewed on 15 November 2026. `docs/decisions.md` lists what changed, why, and what the owner still has to decide. Read it before proposing a change of direction, and add a line to it when a decision changes. The owner has put the name, licence and pricing decisions on hold until there is a working product; don't raise them again unless a task needs one.
 - Free first: build and test every feature free. No accounts, licences or payments until stage 6, after a free beta.
 - The owner streams from a low-end Windows laptop with OBS and tests on an old Asus Android phone, about 2 hours a day. Keep explanations short and in plain English.
 
@@ -21,6 +21,7 @@ A Windows app, a phone page and an Android app that turn a spare Android phone i
 | Legal must-dos; the licence of every package | `docs/legal-checklist.md` |
 | What we decided and why; open decisions | `docs/decisions.md` |
 | Current screens, and where they are behind the plan | `docs/design/` |
+| How the owner runs the stage 1 tests; what they measured | `spikes/README.md`, `spikes/RESULTS.md` |
 
 The blueprint, the clickable design canvas and the deck are claude.ai artifacts linked in `docs/README.md`. A cloud session may not be able to open them, and they lag behind the last review, so the files here are the source of truth for code. When a decision changes, update the matching doc in the same pull request.
 
@@ -37,11 +38,20 @@ The blueprint, the clickable design canvas and the deck are claude.ai artifacts 
 - **Licences:** no GPL or LGPL package in the laptop app, the phone page or the Android app until the open-source decision is made. Check a package's licence before adding it, and add its row to `docs/legal-checklist.md`.
 - **OBS plugin:** not planned for the first release. If we build one, it goes in its own public GPL repository. Never copy OBS source code into this repo.
 
+## Where the code lives
+
+| Folder | What's in it |
+| --- | --- |
+| `project_control/` | The app. `APP_NAME` lives in `__init__.py`. `obs/client.py` talks to OBS, `obs/find.py` reads OBS's own settings, `obs/fake.py` is a stand-in OBS, `micguard.py` decides when someone is talking, `net.py` knows home-network addresses |
+| `spikes/` | Stage 1 test scripts, run as `python -m spikes.obs_link`, `spikes.tap_speed`, `spikes.mic_guard`; the test phone page is in `spikes/phone/` |
+| `tests/` | Everything runs on Linux against the stand-in OBS. `--fake-obs` on any spike does the same by hand |
+
 ## Code conventions
 
 - Laptop app: Python 3.11+, asyncio, aiohttp (HTTP + one WebSocket). OBS through obs-websocket v5 with our own small client on aiohttp's WebSocket; no OBS library.
 - Phone page: plain HTML, CSS and JavaScript. No framework and no build step. Write for Chrome 95 until the owner's phone is recorded in `spikes/RESULTS.md`; anything newer needs a fallback.
 - Android app (stage 3): a thin shell around the same page. Anything only the app can do goes through one small `bridge` object in the page, with a plain-browser fallback.
+- Test OBS code against the stand-in in `project_control/obs/fake.py`; when the app needs a new OBS request, teach the stand-in the same request first.
 - Put every Windows-only API (audio, media keys, tray, hotkeys) behind a small interface with a fake, so tests run on Linux. Windows-only packages carry `sys_platform == "win32"` markers in `requirements.txt`.
 - Security: sign and number every message from a phone; show labels, scene names and chat as plain text, never as HTML; the phone can never create a key that runs a program, shortcut or website.
 - UI: keys at least 96 px tall, tap targets at least 44 px, never colour alone, every tap answers within 300 ms. Words follow the voice table in `docs/brand.md`.

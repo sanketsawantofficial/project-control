@@ -2,6 +2,23 @@
 
 A short log of what we decided and why, newest first. When a decision changes, add a line here and update the matching doc in the same pull request.
 
+## 16 November 2026: start building under the working name
+
+The owner's call: stop deciding and start building. The product is called "Project Control" in `APP_NAME` until a real name is chosen. The name, public source, licence keys, yearly plan and continuity promise stay open in the table further down, and nobody needs to decide them before there is a working product. The rule against GPL and LGPL packages stays, because it keeps the licence choice open.
+
+Stage 1 was written the same day. Choices made while writing it:
+
+| Choice | Why |
+| --- | --- |
+| The three test scripts sit on real, tested parts (`project_control/`), not throwaway code | The OBS client and Mic Guard's logic carry straight into stage 2 |
+| A stand-in OBS ships with the code (`--fake-obs`) | Tests run on any computer, and anyone can try the phone page without OBS. It later becomes the demo mode |
+| The QR code's secret sits after the `#` in the address | That part of an address is never sent over the network when the page loads |
+| A typed 6-digit code works as well, and locks after 10 wrong tries | Old phone cameras often can't read QR codes |
+| Tap speed is reported two ways: measured (finger down until the phone knows) and estimated (finger down until OBS confirms) | The phone's and laptop's clocks can't be compared, so the second number is half the travel time plus OBS's own part |
+| "Talking" is 1.5 seconds of steady sound within the last 3 seconds | In tests it catches speech in about 2 seconds and ignores typing and a single cough. The real mic may need other numbers; test 3 will tell |
+| The Mic Guard test mutes the mic in OBS itself and puts it back | Every try starts from the same state. It warns the owner not to run it while streaming |
+| The test page tries two ways of keeping the phone screen on | If either works on the old phone, the web page gets it for free; if not, the Android app does it in stage 3 |
+
 ## 15 November 2026: full review of the plan
 
 Every doc, every screen and the timeline sheet were checked, and each claim was tested against today's facts. The plan was sound. Five findings changed it.

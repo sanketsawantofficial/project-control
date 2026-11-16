@@ -2,19 +2,27 @@
 
 Turn a spare Android phone into a stream controller that works with OBS Studio. It builds itself from your OBS scenes, runs light on old laptops, and catches mistakes, like talking while your mic is muted, before your viewers do.
 
-> The product name isn't final. "Deckhand" was the favourite, but it is already a registered software trademark in the US, so the name is an open decision: see [docs/decisions.md](docs/decisions.md). In the code the name will live in one setting, `APP_NAME`, so renaming is a one-line change. This repo can be renamed on GitHub at any time; old links keep working.
+> The product name isn't final. "Deckhand" was the favourite, but it is already a registered software trademark in the US, so the name is an open decision: see [docs/decisions.md](docs/decisions.md). In the code the name lives in one setting, `APP_NAME`, so renaming is a one-line change. This repo can be renamed on GitHub at any time; old links keep working.
 
 ## Status
 
-**Planning done, code not started.** The whole plan was reviewed on 15 November 2026; what changed and what is still open is in [docs/decisions.md](docs/decisions.md).
+**Building has started.** Stage 1 of 7 is written and waiting to be run on the real laptop and phone: three small test scripts that prove the hardest parts before we build the rest. Steps for running them: [spikes/README.md](spikes/README.md).
 
-Next is stage 1 of 7: three small test scripts that prove the hardest parts work on real hardware before we build the app:
+The name, licence and pricing decisions are on hold until there is a working product; they are listed in [docs/decisions.md](docs/decisions.md).
+
+The three tests:
 
 1. Talk to OBS, reading its remote-control password by itself.
 2. Serve a page to the phone over Wi-Fi and measure how fast a tap switches scenes, with a game running.
 3. Mic Guard: warn when you talk while your mic is muted in OBS, using the level meter OBS already has.
 
 Checklist: [docs/roadmap.md](docs/roadmap.md#stage-1-checklist). Results go in [spikes/RESULTS.md](spikes/RESULTS.md).
+
+No OBS at hand? Every test also runs against a pretend OBS built into the project:
+
+```bash
+python -m spikes.tap_speed --fake-obs
+```
 
 ## How it will work
 
@@ -47,7 +55,7 @@ python -m pytest
 ruff check . && ruff format --check .
 ```
 
-The same checks run on GitHub for every pull request. Today the tests guard the plan itself: links between docs, the timeline's sums, the words we don't use, a licence row for every package, and that tests can't reach the internet.
+The same checks run on GitHub for every push. The tests cover the OBS link, Mic Guard's logic and the three test scripts, all against a pretend OBS. They also guard the plan itself: links between docs, the timeline's sums, the words we don't use, a licence row for every package, and that tests can't reach the internet.
 
 ## Plan
 
