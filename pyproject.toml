@@ -8,5 +8,8 @@ target-version = "py311"
 select = ["E", "F", "W", "I", "B", "UP"]
 
 [tool.pytest.ini_options]
+testpaths = ["tests"]
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
+# Privacy rule, enforced: tests may talk to this computer only, never the internet.
+addopts = "--allow-hosts=127.0.0.1,::1"

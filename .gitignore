@@ -17,6 +17,21 @@ dist/
 .claude/settings.local.json
 CLAUDE.local.md
 
+# Signing keys and certificates: never commit these. A leaked key lets someone
+# else publish updates in our name.
+*.jks
+*.keystore
+*.pfx
+*.p12
+*.pem
+*.key
+
+# Android app build output (stage 3)
+.gradle/
+local.properties
+*.apk
+*.aab
+
 # Logs and test output
 *.log
 spikes/out/
