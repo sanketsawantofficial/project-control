@@ -2,14 +2,14 @@
 
 Run it on the streaming laptop with OBS open, while you are NOT streaming:
 
-    py -m spikes.mic_guard
+    python -m spikes.mic_guard
 
 It reads the level meter that OBS already has. It never opens your microphone and it
 records nothing. It mutes your mic in OBS for the test and puts it back at the end.
 
 Afterwards, for the noise test (no talking, just fan and keyboard for 20 minutes):
 
-    py -m spikes.mic_guard --noise 20
+    python -m spikes.mic_guard --noise 20
 """
 
 import argparse

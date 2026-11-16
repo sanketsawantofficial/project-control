@@ -2,7 +2,7 @@
 
 Run it on the streaming laptop with OBS open:
 
-    py -m spikes.obs_link
+    python -m spikes.obs_link
 
 It finds OBS's own settings, reads the password from them (nothing to type), lists
 your scenes and lets you switch between them from the keyboard.

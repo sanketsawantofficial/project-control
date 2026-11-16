@@ -47,7 +47,7 @@ A plan is a list of guesses. Each stage ends by testing its riskiest one. If the
 The three scripts are written and pass their tests against a pretend OBS. What is left needs the real laptop and phone; the steps are in [spikes/README.md](../spikes/README.md).
 
 - [ ] Fill in "Your setup" in `spikes/RESULTS.md`: laptop, phone, OBS version, where you stream
-- [ ] Install Python 3.13 on the laptop; turn on OBS's WebSocket server (Tools menu)
+- [ ] Install Python 3.13 on the laptop (3.14 also works; newer versions don't yet); turn on OBS's WebSocket server (Tools menu)
 - [ ] Test 1: connect to OBS, reading the password from OBS's own settings; list scenes; switch scene from the keyboard
 - [ ] Test 2: serve the phone page; open it on the Asus phone by scanning the QR code; note whether Windows Firewall asked
 - [ ] Test 2: log 50 taps from phone to OBS reply, once with the laptop idle and once with a game and a recording running

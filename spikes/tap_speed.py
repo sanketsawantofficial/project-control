@@ -2,7 +2,7 @@
 
 Run it on the streaming laptop with OBS open:
 
-    py -m spikes.tap_speed
+    python -m spikes.tap_speed
 
 A page with a QR code opens on the laptop. Scan it with the phone, then tap the big
 keys 50 times, going back and forth between two scenes. The script times every tap.
