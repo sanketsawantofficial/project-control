@@ -1,0 +1,377 @@
+"""A stand-in for OBS's remote-control server.
+
+It speaks enough of the obs-websocket v5 protocol for our tests to run on any computer,
+and lets anyone try the phone page without OBS (``--fake-obs`` on the test scripts).
+It shows no video and makes no sound: it only remembers scenes, mutes and levels.
+"""
+
+import asyncio
+import base64
+import hmac
+import json
+import os
+import uuid
+from typing import Any
+
+from aiohttp import WSMsgType, web
+
+from project_control.obs.client import (
+    CLOSE_AUTHENTICATION_FAILED,
+    CLOSE_NOT_IDENTIFIED,
+    CLOSE_UNSUPPORTED_RPC_VERSION,
+    OP_EVENT,
+    OP_HELLO,
+    OP_IDENTIFIED,
+    OP_IDENTIFY,
+    OP_REQUEST,
+    OP_REQUEST_BATCH,
+    OP_REQUEST_BATCH_RESPONSE,
+    OP_REQUEST_RESPONSE,
+    RPC_VERSION,
+    STATUS_MISSING_REQUEST_FIELD,
+    STATUS_RESOURCE_NOT_FOUND,
+    STATUS_SUCCESS,
+    STATUS_UNKNOWN_REQUEST_TYPE,
+    Events,
+    auth_string,
+)
+
+DEFAULT_SCENES = ("Starting soon", "Gameplay", "Just Chatting", "BRB", "Ending")
+DEFAULT_INPUTS = (
+    ("Desktop Audio", "wasapi_output_capture"),
+    ("Mic/Aux", "wasapi_input_capture"),
+    ("Webcam", "dshow_input"),
+)
+# What a client gets when it doesn't say which events it wants: everything but high-volume.
+DEFAULT_SUBSCRIPTIONS = (1 << 11) - 1
+
+Result = tuple[int, str | None, dict[str, Any] | None]
+
+
+def _id(name: str) -> str:
+    return str(uuid.uuid5(uuid.NAMESPACE_URL, f"fake-obs:{name}"))
+
+
+class FakeObs:
+    """Start with ``async with FakeObs() as obs:`` and connect an ObsClient to obs.port."""
+
+    def __init__(
+        self,
+        *,
+        password: str = "",
+        scenes: tuple[str, ...] = DEFAULT_SCENES,
+        inputs: tuple[tuple[str, str], ...] = DEFAULT_INPUTS,
+        mic: str = "Mic/Aux",
+        delay: float = 0.0,
+    ):
+        self.password = password
+        self.scenes = list(scenes)  # top to bottom, as the OBS window shows them
+        self.current_scene = self.scenes[0]
+        self.inputs = dict(inputs)
+        self.muted = {name: False for name in self.inputs}
+        self.levels = {name: 0.0 for name in self.inputs}  # input peak, 0 to 1
+        self.mic = mic
+        self.delay = delay  # seconds OBS "thinks" before answering
+        self.requests: list[tuple[str, dict[str, Any]]] = []
+        self.host = "127.0.0.1"
+        self.port = 0
+        self._clients: dict[web.WebSocketResponse, int] = {}
+        self._runner: web.AppRunner | None = None
+        self._meters: asyncio.Task[None] | None = None
+
+    async def __aenter__(self) -> "FakeObs":
+        await self.start()
+        return self
+
+    async def __aexit__(self, *_: object) -> None:
+        await self.stop()
+
+    async def start(self, host: str = "127.0.0.1", port: int = 0) -> int:
+        app = web.Application()
+        app.router.add_get("/", self._handle)
+        self._runner = web.AppRunner(app)
+        await self._runner.setup()
+        site = web.TCPSite(self._runner, host, port)
+        await site.start()
+        self.host = host
+        self.port = self._runner.addresses[0][1]
+        return self.port
+
+    async def stop(self) -> None:
+        self.stop_meters()
+        await self.drop_clients()
+        if self._runner is not None:
+            await self._runner.cleanup()
+            self._runner = None
+
+    # What a person at the OBS window could do
+
+    async def set_scene(self, name: str) -> None:
+        self.current_scene = name
+        await self.emit(
+            "CurrentProgramSceneChanged",
+            {"sceneName": name, "sceneUuid": _id(name)},
+            Events.SCENES,
+        )
+
+    async def set_muted(self, name: str, muted: bool) -> None:
+        self.muted[name] = muted
+        await self.emit(
+            "InputMuteStateChanged",
+            {"inputName": name, "inputUuid": _id(name), "inputMuted": muted},
+            Events.INPUTS,
+        )
+
+    async def drop_clients(self) -> None:
+        """Close every connection, as OBS does when it shuts down."""
+        for ws in list(self._clients):
+            await ws.close(code=1001, message=b"Server stopping")
+        self._clients.clear()
+
+    # Meters
+
+    async def send_meters(self) -> None:
+        """Send one level reading for every input, as OBS does 20 times a second."""
+        inputs = []
+        for name, peak in self.levels.items():
+            volume = 0.0 if self.muted[name] else 1.0
+            channel = [peak * 0.7 * volume, peak * volume, peak]
+            inputs.append(
+                {"inputName": name, "inputUuid": _id(name), "inputLevelsMul": [channel, channel]}
+            )
+        await self.emit("InputVolumeMeters", {"inputs": inputs}, Events.INPUT_VOLUME_METERS)
+
+    def start_meters(self, period: float = 0.05) -> None:
+        async def run() -> None:
+            while True:
+                await self.send_meters()
+                await asyncio.sleep(period)
+
+        self.stop_meters()
+        self._meters = asyncio.create_task(run(), name="fake-obs-meters")
+
+    def stop_meters(self) -> None:
+        if self._meters is not None:
+            self._meters.cancel()
+            self._meters = None
+
+    async def emit(self, event_type: str, data: dict[str, Any], intent: Events) -> None:
+        message = json.dumps(
+            {
+                "op": OP_EVENT,
+                "d": {"eventType": event_type, "eventIntent": int(intent), "eventData": data},
+            }
+        )
+        for ws, subscriptions in list(self._clients.items()):
+            if subscriptions & intent and not ws.closed:
+                try:
+                    await ws.send_str(message)
+                except ConnectionError:
+                    self._clients.pop(ws, None)
+
+    # The protocol
+
+    async def _handle(self, request: web.Request) -> web.WebSocketResponse:
+        ws = web.WebSocketResponse(protocols=("obswebsocket.json",))
+        await ws.prepare(request)
+        hello: dict[str, Any] = {
+            "obsStudioVersion": "32.0.0",
+            "obsWebSocketVersion": "5.6.3",
+            "rpcVersion": RPC_VERSION,
+        }
+        salt = challenge = ""
+        if self.password:
+            salt = base64.b64encode(os.urandom(32)).decode()
+            challenge = base64.b64encode(os.urandom(32)).decode()
+            hello["authentication"] = {"challenge": challenge, "salt": salt}
+        await ws.send_json({"op": OP_HELLO, "d": hello})
+
+        first = await ws.receive()
+        payload = json.loads(first.data) if first.type is WSMsgType.TEXT else {}
+        data = payload.get("d") or {}
+        if payload.get("op") != OP_IDENTIFY:
+            await ws.close(code=CLOSE_NOT_IDENTIFIED, message=b"Not identified")
+            return ws
+        if data.get("rpcVersion") != RPC_VERSION:
+            await ws.close(code=CLOSE_UNSUPPORTED_RPC_VERSION, message=b"Unsupported RPC version")
+            return ws
+        if self.password:
+            expected = auth_string(self.password, salt, challenge)
+            if not hmac.compare_digest(str(data.get("authentication", "")), expected):
+                await ws.close(code=CLOSE_AUTHENTICATION_FAILED, message=b"Authentication failed.")
+                return ws
+        self._clients[ws] = int(data.get("eventSubscriptions", DEFAULT_SUBSCRIPTIONS))
+        await ws.send_json({"op": OP_IDENTIFIED, "d": {"negotiatedRpcVersion": RPC_VERSION}})
+
+        try:
+            async for message in ws:
+                if message.type is WSMsgType.TEXT:
+                    await self._on_message(ws, json.loads(message.data))
+        finally:
+            self._clients.pop(ws, None)
+        return ws
+
+    async def _on_message(self, ws: web.WebSocketResponse, payload: dict[str, Any]) -> None:
+        data = payload.get("d") or {}
+        if payload.get("op") == OP_REQUEST:
+            answer = await self._answer(data)
+            await ws.send_json(
+                {"op": OP_REQUEST_RESPONSE, "d": {**answer, "requestId": data.get("requestId")}}
+            )
+        elif payload.get("op") == OP_REQUEST_BATCH:
+            results = []
+            for request in data.get("requests") or []:
+                answer = await self._answer(request)
+                results.append(answer)
+                if data.get("haltOnFailure") and not answer["requestStatus"]["result"]:
+                    break
+            await ws.send_json(
+                {
+                    "op": OP_REQUEST_BATCH_RESPONSE,
+                    "d": {"requestId": data.get("requestId"), "results": results},
+                }
+            )
+
+    async def _answer(self, request: dict[str, Any]) -> dict[str, Any]:
+        request_type = str(request.get("requestType", ""))
+        request_data = request.get("requestData") or {}
+        self.requests.append((request_type, request_data))
+        if self.delay:
+            await asyncio.sleep(self.delay)
+        handler = getattr(self, f"_do_{request_type}", None)
+        if handler is None:
+            code, comment, response = STATUS_UNKNOWN_REQUEST_TYPE, "Unknown request type.", None
+        else:
+            code, comment, response = await handler(request_data)
+        status: dict[str, Any] = {"result": code == STATUS_SUCCESS, "code": code}
+        if comment:
+            status["comment"] = comment
+        answer: dict[str, Any] = {"requestType": request_type, "requestStatus": status}
+        if response is not None:
+            answer["responseData"] = response
+        return answer
+
+    # Requests (named after the real ones, so getattr finds them)
+
+    async def _do_GetVersion(self, _: dict[str, Any]) -> Result:
+        return (
+            STATUS_SUCCESS,
+            None,
+            {
+                "obsVersion": "32.0.0",
+                "obsWebSocketVersion": "5.6.3",
+                "rpcVersion": RPC_VERSION,
+                "platform": "fake",
+                "platformDescription": "Fake OBS for tests",
+            },
+        )
+
+    async def _do_GetSceneList(self, _: dict[str, Any]) -> Result:
+        count = len(self.scenes)
+        # Like OBS: bottom scene first, and sceneIndex counts up from the bottom.
+        scenes = [
+            {"sceneIndex": count - 1 - i, "sceneName": name, "sceneUuid": _id(name)}
+            for i, name in enumerate(self.scenes)
+        ]
+        return (
+            STATUS_SUCCESS,
+            None,
+            {
+                "currentProgramSceneName": self.current_scene,
+                "currentProgramSceneUuid": _id(self.current_scene),
+                "currentPreviewSceneName": None,
+                "currentPreviewSceneUuid": None,
+                "scenes": list(reversed(scenes)),
+            },
+        )
+
+    async def _do_GetCurrentProgramScene(self, _: dict[str, Any]) -> Result:
+        scene = self.current_scene
+        return STATUS_SUCCESS, None, {"sceneName": scene, "currentProgramSceneName": scene}
+
+    async def _do_SetCurrentProgramScene(self, data: dict[str, Any]) -> Result:
+        name = data.get("sceneName")
+        if name is None and data.get("sceneUuid"):
+            name = next((s for s in self.scenes if _id(s) == data["sceneUuid"]), "")
+        if name is None:
+            return (
+                STATUS_MISSING_REQUEST_FIELD,
+                "Your request is missing the `sceneName` field.",
+                None,
+            )
+        if name not in self.scenes:
+            comment = f"No source was found by the name of `{name}`."
+            return STATUS_RESOURCE_NOT_FOUND, comment, None
+        if name != self.current_scene:
+            await self.set_scene(name)
+        return STATUS_SUCCESS, None, None
+
+    async def _do_GetSpecialInputs(self, _: dict[str, Any]) -> Result:
+        special = dict.fromkeys(("desktop1", "desktop2", "mic1", "mic2", "mic3", "mic4"))
+        if "Desktop Audio" in self.inputs:
+            special["desktop1"] = "Desktop Audio"
+        if self.mic in self.inputs:
+            special["mic1"] = self.mic
+        return STATUS_SUCCESS, None, special
+
+    async def _do_GetInputList(self, data: dict[str, Any]) -> Result:
+        kind = data.get("inputKind")
+        inputs = [
+            {
+                "inputName": name,
+                "inputUuid": _id(name),
+                "inputKind": input_kind,
+                "unversionedInputKind": input_kind,
+            }
+            for name, input_kind in self.inputs.items()
+            if kind in (None, input_kind)
+        ]
+        return STATUS_SUCCESS, None, {"inputs": inputs}
+
+    def _input(self, data: dict[str, Any]) -> str | None:
+        name = data.get("inputName")
+        if name is None and data.get("inputUuid"):
+            name = next((n for n in self.inputs if _id(n) == data["inputUuid"]), None)
+        return name if name in self.inputs else None
+
+    async def _do_GetInputMute(self, data: dict[str, Any]) -> Result:
+        name = self._input(data)
+        if name is None:
+            return STATUS_RESOURCE_NOT_FOUND, "No source was found.", None
+        return STATUS_SUCCESS, None, {"inputMuted": self.muted[name]}
+
+    async def _do_SetInputMute(self, data: dict[str, Any]) -> Result:
+        name = self._input(data)
+        if name is None:
+            return STATUS_RESOURCE_NOT_FOUND, "No source was found.", None
+        if "inputMuted" not in data:
+            return (
+                STATUS_MISSING_REQUEST_FIELD,
+                "Your request is missing the `inputMuted` field.",
+                None,
+            )
+        if self.muted[name] != bool(data["inputMuted"]):
+            await self.set_muted(name, bool(data["inputMuted"]))
+        return STATUS_SUCCESS, None, None
+
+    async def _do_ToggleInputMute(self, data: dict[str, Any]) -> Result:
+        name = self._input(data)
+        if name is None:
+            return STATUS_RESOURCE_NOT_FOUND, "No source was found.", None
+        await self.set_muted(name, not self.muted[name])
+        return STATUS_SUCCESS, None, {"inputMuted": self.muted[name]}
+
+    async def _do_GetStats(self, _: dict[str, Any]) -> Result:
+        return (
+            STATUS_SUCCESS,
+            None,
+            {
+                "cpuUsage": 3.2,
+                "memoryUsage": 412.0,
+                "activeFps": 30.0,
+                "renderSkippedFrames": 0,
+                "renderTotalFrames": 1000,
+                "outputSkippedFrames": 0,
+                "outputTotalFrames": 1000,
+            },
+        )
