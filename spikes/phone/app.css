@@ -1,0 +1,174 @@
+/* Colours from docs/brand.md. Written for old Chrome: nothing newer than Chrome 95. */
+:root {
+  --ink: #0E0E0F;
+  --graphite: #1C1C1E;
+  --edge: #636366;
+  --fog: #A1A1A6;
+  --snow: #F2F2F7;
+  --green: #30D158;
+  --red: #FF453A;
+  --blue: #0B63CE;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  background: var(--ink);
+  color: var(--snow);
+  font: 16px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  min-height: 100vh;
+  padding: 12px 16px 96px;
+  -webkit-tap-highlight-color: transparent;
+}
+
+header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+}
+
+.status { font-weight: 600; }
+.status::before {
+  content: "";
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 8px;
+  border-radius: 50%;
+  background: var(--red);
+}
+.status.on::before { background: var(--green); }
+.status.off { color: var(--red); }
+
+.progress {
+  color: var(--fog);
+  font-family: ui-monospace, "Roboto Mono", Menlo, Consolas, monospace;
+}
+
+.hint { color: var(--fog); margin: 8px 0 16px; }
+
+.keys {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-gap: 12px;
+}
+
+.key {
+  position: relative;
+  min-height: 112px;
+  padding: 12px;
+  border: 1px solid var(--edge);
+  border-radius: 16px;
+  background: var(--graphite);
+  color: var(--snow);
+  font: inherit;
+  font-size: 18px;
+  font-weight: 600;
+  text-align: center;
+  overflow-wrap: anywhere;
+  touch-action: manipulation;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.key.live { border: 2px solid var(--green); }
+.key.sent { opacity: 0.6; }
+.key:disabled { opacity: 0.4; }
+
+.tag {
+  position: absolute;
+  top: 8px;
+  left: 10px;
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: var(--green);
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.toast {
+  min-height: 48px;
+  margin-top: 16px;
+  padding: 12px 14px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  color: var(--fog);
+}
+.toast.show { border-color: var(--edge); background: var(--graphite); color: var(--snow); }
+.toast.bad { border-color: var(--red); }
+
+.code-form { margin: 16px 0; }
+.code-form label { display: block; margin-bottom: 8px; }
+.code-form input {
+  width: 9em;
+  min-height: 48px;
+  padding: 8px 12px;
+  border: 1px solid var(--edge);
+  border-radius: 12px;
+  background: var(--graphite);
+  color: var(--snow);
+  font: 24px ui-monospace, "Roboto Mono", Menlo, Consolas, monospace;
+  letter-spacing: 0.2em;
+}
+.code-form button, .awake button {
+  min-height: 48px;
+  padding: 8px 16px;
+  border: 1px solid var(--edge);
+  border-radius: 12px;
+  background: var(--graphite);
+  color: var(--snow);
+  font: inherit;
+  font-weight: 600;
+  touch-action: manipulation;
+}
+.code-form button { background: var(--blue); border-color: var(--blue); }
+
+footer { margin-top: 24px; color: var(--fog); }
+.awake { display: flex; flex-wrap: wrap; align-items: center; }
+.awake > * { margin: 0 8px 8px 0; }
+.awake-title { flex-basis: 100%; }
+.awake-state { color: var(--snow); }
+.small { font-size: 13px; }
+
+.awake-video {
+  display: none;
+  position: fixed;
+  right: 12px;
+  bottom: 12px;
+  width: 64px;
+  height: 64px;
+  border: 1px solid var(--edge);
+  border-radius: 8px;
+  background: var(--ink);
+}
+.awake-video.on { display: block; }
+
+.done .keys, .done .hint { display: none; }
+
+/* The page the laptop shows, with the QR code. */
+body.laptop { max-width: 720px; margin: 0 auto; padding: 32px 24px; }
+.laptop h1 { font-size: 28px; margin: 0 0 8px; }
+.laptop .qr {
+  display: inline-block;
+  margin: 16px 0;
+  padding: 16px;
+  border-radius: 16px;
+  background: #FFFFFF;
+}
+.laptop .qr svg { display: block; width: 300px; height: 300px; }
+.laptop code {
+  padding: 2px 8px;
+  border-radius: 8px;
+  background: var(--graphite);
+  color: var(--snow);
+  font: 20px ui-monospace, Consolas, monospace;
+}
+.laptop .count { font-size: 22px; font-weight: 600; }
+.laptop li { margin-bottom: 6px; }
