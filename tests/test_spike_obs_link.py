@@ -4,6 +4,7 @@ import json
 
 import pytest
 
+from project_control import APP_NAME
 from project_control.obs.fake import FakeObs
 from spikes import _common, obs_link
 from spikes._common import Stop, middle, open_obs, slow_end
@@ -107,7 +108,7 @@ def test_results_are_plain_lines(capsys):
     results.add("Scenes found", 5)
     results.show(save=False)
     shown = capsys.readouterr().out
-    assert "Project Control, stage 1, test 0: example" in shown
+    assert f"{APP_NAME}, stage 1, test 0: example" in shown
     assert "Scenes found: 5" in shown
     assert results.get("Scenes found") == "5"
     assert results.get("Nothing") is None

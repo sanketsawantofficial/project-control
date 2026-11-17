@@ -4,10 +4,17 @@ Calm, plain-spoken and dark, with one green tally dot as the signature. Trust is
 
 ## Name
 
-The name is a working name: keep it in `APP_NAME` only, never hard-coded in screens.
+The product is called **EZ Dock**. Keep the name in `APP_NAME` only, never hard-coded in screens, so it can still change with one line.
 
-- "Deckhand" was the favourite, but DECKHAND is a registered US trademark for software (classes 9 and 42, the two we planned to file in), and its owner sells an app called "Deckhand Pro". Don't buy a domain, file a trademark or reserve a store name for it until a trademark lawyer says it can live alongside. Details: [decisions.md](decisions.md).
-- The three backups (Backline, Pilot Light, Showcaller) each showed existing uses in a first search, so the shortlist needs new candidates.
+What a first look on 16 November 2026 found:
+
+- EZ DOCK is a registered US trademark of a company that makes floating boat docks. That is a different business from ours, and no live registration for software turned up.
+- Two old registrations of the name for computer products are dead, so nobody holds it there today as far as this look could tell.
+- People who search for the name will mostly find boat docks, so our store pages and website should always say "EZ Dock stream controller".
+
+This was a quick look, not a clearance. Before paying for a domain, a store name or a trademark filing, run the five checks below and get a trademark lawyer's view.
+
+"Deckhand", the earlier favourite, was dropped: it is a registered US trademark for software.
 
 A name passes when all five are true:
 

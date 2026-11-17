@@ -1,14 +1,16 @@
-# Project Control (working name)
+# EZ Dock
 
 Turn a spare Android phone into a stream controller that works with OBS Studio. It builds itself from your OBS scenes, runs light on old laptops, and catches mistakes, like talking while your mic is muted, before your viewers do.
 
-> The product name isn't final. "Deckhand" was the favourite, but it is already a registered software trademark in the US, so the name is an open decision: see [docs/decisions.md](docs/decisions.md). In the code the name lives in one setting, `APP_NAME`, so renaming is a one-line change. This repo can be renamed on GitHub at any time; old links keep working.
+> The product is called EZ Dock. In the code the name lives in one setting, `APP_NAME`, so renaming is a one-line change. The repository and the code folder still carry the old working name, Project Control; users never see that. The repo can be renamed on GitHub at any time, and old links keep working.
 
 ## Status
 
+Picking up the project? Start with [docs/HANDOFF.md](docs/HANDOFF.md).
+
 **Building has started.** Stage 1 of 7 is written and waiting to be run on the real laptop and phone: three small test scripts that prove the hardest parts before we build the rest. Steps for running them: [spikes/README.md](spikes/README.md).
 
-The name, licence and pricing decisions are on hold until there is a working product; they are listed in [docs/decisions.md](docs/decisions.md).
+The licence and pricing decisions are on hold until there is a working product; they are listed in [docs/decisions.md](docs/decisions.md).
 
 The three tests:
 

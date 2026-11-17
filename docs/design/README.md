@@ -27,12 +27,12 @@ The plan changed on 15 November 2026 ([decisions.md](../decisions.md)). Until th
 
 | File | What no longer matches |
 | --- | --- |
-| Every screen with the name | "Deckhand" is on hold; the name is open |
+| Every screen with the name | They say "Deckhand"; the product is now called "EZ Dock" |
 | onb1.png | Uses Elgato's "stream deck" for our product; says "OBS Studio 28 or newer" (now 30); promises "about 2 minutes" before we have measured it |
 | onb3.png | "No app to install" (the Android app is now a second way in); the logo inside the QR code (old cameras need a plain code) |
 | onb4.png | "Connected by USB" (USB comes in stage 4) |
 | micguard.png | The note at the bottom: the silent-mic warning is free, crackle warnings are Pro |
-| pro.png | "Deckhand Pro" is another company's app name; silent-mic alerts are free now; Kick is later; the buy button can't appear inside the Android app |
+| pro.png | Silent-mic alerts are free now; Kick is later; the buy button can't appear inside the Android app |
 | setuphub.png | The "Upgrade" button can't appear inside the Android app |
 | deck.png and the other live screens | The slot between Mic and Panic is the streamer's choice, not always Cam |
 | brand01.png | The name, the backup names, and Elgato's term in "a stream-deck key" |

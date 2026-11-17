@@ -1,0 +1,93 @@
+# Handoff: read this first
+
+Written on 17 November 2026 to hand the project to a new Claude account. It holds everything from the first working chat that isn't already in the other docs: what the owner asked for, what was done, what is waiting, and how to carry on. CLAUDE.md has the rules; this file has the story.
+
+## In one paragraph
+
+EZ Dock turns a spare Android phone into a stream controller for OBS Studio on a low-end Windows laptop, and catches mistakes (talking while muted, forgetting the replay buffer) before viewers do. The plan was reviewed and fixed on 15 November 2026. Building started on 16 November. Stage 1 of 7 is written and tested against a pretend OBS: three test scripts the owner must now run on the real laptop and phone. Nothing has touched real OBS, Windows or the phone yet.
+
+## About the owner
+
+- Streams from a low-end Windows laptop with OBS, tests on an old Asus Android phone, about 2 hours a day.
+- Not a programmer. Writes short messages in informal English. Wants plain English back: short, no jargon, numbered steps.
+- Wants a trusted brand that lasts, and asked for every point in the plan to be challenged.
+- Prefers to keep moving: when the owner says "continue" or "go ahead", do the next sensible step without asking.
+
+## What the owner asked for, in order
+
+| Date | Ask | What happened |
+| --- | --- | --- |
+| 15 Nov | Check everything in the repo and the timeline sheet; challenge every point; make it the best it can be | Full review; five findings changed the plan. See [decisions.md](decisions.md) |
+| 15 Nov | "We are not creating app, I want app support also" | Read as: add a real Android app alongside the web page. It moved to stage 3 |
+| 16 Nov | Start building with a dummy name; decide the rest later | Stage 1 written under the working name "Project Control" |
+| 16 Nov | Tell me what we did | Summary given |
+| 16 Nov | Use the name "EZ Dock"; tell me what we need for coding, in simple words | Name set in `APP_NAME`. The coding needs are in "What coding needs" below |
+| 17 Nov | Merge everything into `main`, delete the other branches, and write down all the context for a new account | This file; all work merged into `main` |
+
+## What was done
+
+1. **Plan review (15 Nov).** Every doc, all 16 screens, the blueprint and the timeline sheet were checked against current facts. Main findings: a GPL library in the plan would have forced the app open source; "Deckhand" is a registered US software trademark; Mic Guard can read OBS's own meter instead of the microphone; real testers came too late; some promises contradicted each other. Details and the full change table: [decisions.md](decisions.md).
+2. **Docs rewritten** to match: [product.md](product.md), [architecture.md](architecture.md), [roadmap.md](roadmap.md), [business.md](business.md), [brand.md](brand.md), [legal-checklist.md](legal-checklist.md).
+3. **Checks added.** Tests that guard the plan (links, the timeline's sums, banned words, a licence row per package, the name written in one place) and block the internet during tests. GitHub Actions runs them on every push.
+4. **Stage 1 code (16 Nov)** in `project_control/` and `spikes/`:
+   - `project_control/obs/client.py`: our own small OBS WebSocket client (no GPL library).
+   - `project_control/obs/find.py`: reads OBS's own settings so nobody types a password.
+   - `project_control/obs/fake.py`: a pretend OBS. All tests run against it; `--fake-obs` uses it by hand.
+   - `project_control/micguard.py`: decides "talking" from level readings (1.5 s of steady sound within 3 s).
+   - `spikes/obs_link.py`, `spikes/tap_speed.py` (with the phone page in `spikes/phone/`), `spikes/mic_guard.py`: the three tests. Owner's steps: [spikes/README.md](../spikes/README.md).
+5. **Name set to "EZ Dock" (16 Nov).** It lives only in `project_control/__init__.py` as `APP_NAME`. A first look found EZ DOCK registered in the US for floating boat docks only. See [brand.md](brand.md#name).
+6. **Timeline sheet updated** (claude.ai artifact, link in [README.md](README.md)): tabs "Plan v2" (dates from a start date), "Waits" and "What changed". Stage 1 is marked "In progress".
+7. **Everything merged into `main`** on 17 November; the working branch was deleted.
+
+## Where things stand
+
+- 120 tests pass on Linux and on GitHub.
+- Stage 1 is waiting on the owner: run the three tests on the laptop, paste the RESULTS blocks back.
+- `spikes/RESULTS.md` is empty until then. No number may be quoted in public until it is filled in.
+
+## What to do next
+
+1. **Wait for the owner's stage 1 results.** When they arrive, copy them into `spikes/RESULTS.md` and check them against the targets in [architecture.md](architecture.md#speed-targets).
+2. **If a result fails**, change the plan before building more (the "What each stage must prove" table in [roadmap.md](roadmap.md)). The likely ones: Mic Guard thresholds on a real mic, tap speed under a game, the phone's Chrome version.
+3. **Then stage 2**, the first usable deck: the laptop app with a tray icon, the real phone page (8 key types, Panic, Mic Guard alert, QR pairing with signed messages), settings file. Build on `project_control/`; the spikes are reference code.
+4. **Start the slow waits early** (list in [roadmap.md](roadmap.md#start-early-waits-that-cant-be-rushed)): a proper name search for EZ Dock and a free Microsoft developer account now; a Google Play account in stage 2.
+5. **Update the screens.** The design canvas still says "Deckhand" and other old things; [design/README.md](design/README.md) lists what is out of date.
+
+## Still open, on hold by the owner's choice
+
+Licence (public source or not), licence keys, yearly plan, continuity promise. Listed with recommendations in [decisions.md](decisions.md). Don't raise them unless a task needs one.
+
+## What coding needs (the owner asked for this in simple words)
+
+**What the owner needs:**
+
+| Thing | Cost | Why |
+| --- | --- | --- |
+| The Windows laptop with OBS 30 or newer | Already have | Where the app runs and gets tested |
+| The old Asus phone on the same Wi-Fi | Already have | Where the deck runs |
+| Python 3.13 (Microsoft Store) | Free | Runs the app and the tests |
+| A GitHub account with this repository | Free | Where the code lives; Claude works on it from the browser |
+| A Claude account with Claude Code | Your plan | Claude writes the code |
+| About 2 hours a day, and one test stream every two weeks | Time | Only real hardware shows real problems |
+
+Later, not now: a free Microsoft developer account (stage 3), a Google Play account for $25 (stage 3), a domain (about $12 a year), and 12 people to test the Android app for 14 days.
+
+**What the code is made of:**
+
+| Part | Written in | Runs on |
+| --- | --- | --- |
+| Laptop app | Python, with aiohttp for the web server | The Windows laptop |
+| Phone page | Plain HTML, CSS and JavaScript, no framework | The phone's Chrome |
+| Android app (stage 3) | Kotlin, a thin shell around the same page, built on GitHub | The phone |
+| Tests | pytest, against a pretend OBS | Linux and GitHub |
+
+The owner doesn't write code. Claude writes it, the tests check it, and the owner runs it on the real laptop and phone and reports what happened.
+
+## How to work on this project
+
+- Read [CLAUDE.md](../CLAUDE.md) first: the rules that don't bend live there.
+- Check before you push: `python -m pytest`, then `ruff check . && ruff format --check .`
+- Work on a branch and open a pull request into `main`; keep `main` working.
+- When a decision changes, update the matching doc and add a line to [decisions.md](decisions.md) in the same pull request.
+- Anything that needs OBS, a mic or the phone: write numbered steps for the owner and record the answers in `spikes/RESULTS.md`.
+- The repository is still called `project-control` and the code folder `project_control`. That is on purpose: users never see them.

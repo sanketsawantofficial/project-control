@@ -1,10 +1,10 @@
-"""Project Control: a phone-sized control deck for OBS Studio.
+"""EZ Dock: a phone-sized control deck for OBS Studio.
 
-"Project Control" is a working name. The product name lives in APP_NAME and nowhere
-else, so renaming the product is a one-line change.
+The product name lives in APP_NAME and nowhere else, so renaming the product is a
+one-line change. "project_control" is only the name of this folder; users never see it.
 """
 
-APP_NAME = "Project Control"
+APP_NAME = "EZ Dock"
 __version__ = "0.0.1"
 
 # Version of the messages between phone and laptop. A phone and a laptop that

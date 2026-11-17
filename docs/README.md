@@ -1,7 +1,8 @@
 # Docs
 
-The files in this folder are what the code is built from. Start with [decisions.md](decisions.md): it lists what changed in the last review and what is still open.
+The files in this folder are what the code is built from. Start with [HANDOFF.md](HANDOFF.md), then [decisions.md](decisions.md).
 
+- [HANDOFF.md](HANDOFF.md): read first; the story so far and what to do next
 - [product.md](product.md): what we're building, our promises, and what ships first
 - [architecture.md](architecture.md): how the parts talk, Mic Guard, the settings file, security and speed targets
 - [roadmap.md](roadmap.md): stages, days, waits to start early, and what each stage must prove

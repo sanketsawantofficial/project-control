@@ -171,3 +171,26 @@ def test_no_package_we_ruled_out():
     assert ruled_out, "the list of ruled-out packages has gone missing"
     for package in _packages(ROOT / "requirements.txt"):
         assert package not in ruled_out, f"{package} was ruled out in docs/legal-checklist.md"
+
+
+# The product name
+
+
+def test_the_product_name_is_written_in_one_place_only():
+    """Renaming the product must stay a one-line change (see CLAUDE.md)."""
+    from project_control import APP_NAME
+
+    home = ROOT / "project_control" / "__init__.py"
+    code = [
+        path
+        for pattern in ("*.py", "*.html", "*.js", "*.css")
+        for path in ROOT.rglob(pattern)
+        if _is_ours(path) and path != home
+    ]
+    assert code, "found no code to check"
+    for path in code:
+        text = path.read_text(encoding="utf-8")
+        assert APP_NAME not in text, (
+            f"{path.relative_to(ROOT)} spells out the product name. "
+            "Import APP_NAME from project_control instead."
+        )

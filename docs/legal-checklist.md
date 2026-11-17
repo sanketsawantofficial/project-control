@@ -4,7 +4,7 @@ A checklist to review with a lawyer and a chartered accountant before the first 
 
 | Area | What we do | When |
 | --- | --- | --- |
-| Name and trademark | No "OBS" and no Elgato "Stream Deck" in our name or icon, and we don't call our own product a stream deck. Search IP India, USPTO and EUIPO, then get a lawyer's view; file classes 9 and 42. "Deckhand" is already registered in the US for software: see [decisions.md](decisions.md) | Search in stage 1; file before launch |
+| Name and trademark | No "OBS" and no Elgato "Stream Deck" in our name or icon, and we don't call our own product a stream deck. Search IP India, USPTO and EUIPO, then get a lawyer's view; file classes 9 and 42. The name is "EZ Dock"; a first look found it registered for floating boat docks, not for software: see [brand.md](brand.md#name) | Proper search before any money is spent on the name; file before launch |
 | Open-source licences | No GPL or LGPL package in the laptop app, phone page or Android app until the open-source decision is made. Every package gets a row in the table below. Every build lists third-party licences. An OBS plugin, if we ever build one, is GPL with public source in its own repository | From stage 1 |
 | Policies | Privacy, terms, 14-day refunds, security (security.txt), copyright. A one-page privacy policy must be online before the Android app is listed, because it uses the camera to scan the QR code | Privacy page in stage 3; the rest before the first sale |
 | Privacy law | Build to India's DPDP Rules now (most duties apply from mid-May 2027); GDPR basics for EU buyers; under-18s need a parent's consent, so the free app needs no account and Pro checkout asks buyers to confirm they are 18 or have a parent's permission | From stage 2 |

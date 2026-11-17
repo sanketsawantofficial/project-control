@@ -2,6 +2,12 @@
 
 A short log of what we decided and why, newest first. When a decision changes, add a line here and update the matching doc in the same pull request.
 
+## 16 November 2026: the name is EZ Dock
+
+The owner chose "EZ Dock". It is set in `APP_NAME`, and every screen and script picks it up from there. The repository and the code folder keep the old working name, Project Control, because users never see them and renaming them would only break links.
+
+A first look found EZ DOCK registered in the US for floating boat docks and dock design, which is a different business, and no live registration for software. That is better than "Deckhand" did. It is still only a first look: the five checks in [brand.md](brand.md#name) and a lawyer's view come before any money is spent on the name.
+
 ## 16 November 2026: start building under the working name
 
 The owner's call: stop deciding and start building. The product is called "Project Control" in `APP_NAME` until a real name is chosen. The name, public source, licence keys, yearly plan and continuity promise stay open in the table further down, and nobody needs to decide them before there is a working product. The rule against GPL and LGPL packages stays, because it keeps the licence choice open.
@@ -66,7 +72,7 @@ Stale facts corrected: Android developer verification has started (30 September 
 
 | Decision | Recommendation | Decide by |
 | --- | --- | --- |
-| The name | Pause "Deckhand". List ten new candidates, run the five checks in [brand.md](brand.md#name), take the best two to a trademark lawyer. If Deckhand survives the lawyer, the paid plan still can't be called "Deckhand Pro" | Start of stage 3 |
+| The name | Decided on 16 November 2026: "EZ Dock". Still to do: the five checks in [brand.md](brand.md#name) and a trademark lawyer's view, before paying for a domain, a store name or a trademark | Before the first store listing in stage 3 |
 | Public source or closed | Make the source public before the public beta. It is the strongest proof of the privacy promises, and Python code can be read by anyone anyway. Choose between GPL (true open source) and a fair-source licence that forbids reselling. Until then we use no GPL or LGPL packages, so both doors stay open | Start of stage 5 |
 | Licence keys | Keys we sign ourselves: they work offline forever and survive a change of payment provider, at the cost of not being able to cancel a refunded key. The simpler choice is the provider's own keys with a 30-day offline limit | Start of stage 6 |
 | Yearly plan | Launch with pay-once only. It removes renewals, expiry and failed-payment handling, and repeat payments are awkward in India. Add yearly later if buyers ask | Start of stage 6 |
