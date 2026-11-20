@@ -25,6 +25,7 @@ PAGES = (
     ("share-decks", "Share your decks", "Use it"),
     ("make-it-yours", "Make it yours", "Use it"),
     ("panic-undo", "Panic and Undo", "Use it"),
+    ("before-live", "Before you go live", "Use it"),
     ("mic-guard", "Mic Guard", "Use it"),
     ("obs-panel", "The panel inside OBS", "Use it"),
     ("android-app", "The Android app", "Use it"),

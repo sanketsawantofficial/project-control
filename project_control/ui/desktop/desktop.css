@@ -296,6 +296,16 @@ select {
 .step-buttons .btn { min-height: 36px; padding: 0 12px; font-size: 14px; }
 .step-title { margin: 12px 0 0; color: var(--link); font-size: 13px; font-weight: 700; }
 
+/* Before you go live */
+.precheck-list { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 6px; }
+.precheck-list li { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 6px 12px; border-radius: 12px; background: var(--ink); }
+.precheck-list li.ok { color: var(--fog); }
+.precheck-list li.ok svg { color: var(--green); }
+.precheck-list li.bad { border: 1px solid rgba(255, 214, 10, 0.6); font-weight: 600; }
+.precheck-list li.bad svg { color: var(--yellow); }
+.precheck-list li span { flex: 1; }
+.precheck-list .btn { min-height: 36px; padding: 0 12px; font-size: 14px; }
+
 /* A key's own colour and icon */
 .key[data-color="purple"], .swatch[data-color="purple"] { --accent: #BF5AF2; }
 .key[data-color="indigo"], .swatch[data-color="indigo"] { --accent: #7D7AFF; }

@@ -4,6 +4,7 @@ A phone's checked message comes in (protocol.PhoneLink did the checking), the hu
 on it and answers; OBS's confirmed state and Mic Guard's alerts go out to every phone.
 """
 
+import asyncio
 import hashlib
 import json
 import logging
@@ -13,10 +14,11 @@ from dataclasses import replace
 from typing import Any
 
 from project_control import APP_NAME
-from project_control.core import templates
+from project_control.core import precheck, templates
 from project_control.core.actions import ActionRunner, Laptop, Outcome
 from project_control.core.deckgen import deck_from_obs
 from project_control.core.live import Live
+from project_control.core.precheck import Check
 from project_control.core.registry import REGISTRY
 from project_control.core.settings import (
     MAX_PROFILES,
@@ -28,7 +30,7 @@ from project_control.core.settings import (
 )
 from project_control.core.sharing import Incoming, free_name
 from project_control.link.protocol import VERSION
-from project_control.obs.client import ObsClient
+from project_control.obs.client import ObsClient, ObsError
 
 log = logging.getLogger(__name__)
 
@@ -139,6 +141,7 @@ class Hub:
             on_alert=self.broadcast,
         )
         self.runner = ActionRunner(obs, self.laptop)
+        self.runner.before_live = self.before_live
         await live.start()
         self.live = live
         self._send_state()
@@ -190,12 +193,19 @@ class Hub:
             outcome = self.use_profile(str(message.get("name", "")))
         elif kind == "mic":
             outcome = await self.mic()
+        elif kind == "golive":
+            outcome = await self.go_live()
+        elif kind == "fix":
+            outcome = await self.fix(message.get("what"))
         elif kind == "opened":
             log.info("Phone page opened in %s ms", message.get("ms"))
             return None
         else:
             outcome = Outcome(False, "The laptop app doesn't know that yet. Update it.")
-        return {"v": VERSION, "type": "ack", "n": n, "ok": outcome.ok, "toast": outcome.text}
+        ack = {"v": VERSION, "type": "ack", "n": n, "ok": outcome.ok, "toast": outcome.text}
+        if outcome.check is not None:
+            ack["check"] = list(outcome.check)  # what still stands between you and going live
+        return ack
 
     async def press(
         self, deck: Any, key: Any, progress: Callable[[int, int, float], None] | None = None
@@ -339,6 +349,43 @@ class Hub:
             return Outcome(False, "No mic found in OBS")
         return await self.runner.run(Action("mute.toggle", {"source": self.live.mic}))
 
+    # The check before going live (core/precheck.py)
+
+    def before_live(self) -> list[Check]:
+        return precheck.before_live(self.live, self.settings, self.practice)
+
+    def _still_to_fix(self) -> tuple[dict[str, Any], ...]:
+        return tuple(check.to_dict() for check in precheck.problems(self.before_live()))
+
+    async def go_live(self) -> Outcome:
+        """Start the stream after the person saw the check and chose to go live."""
+        outcome = await self.runner.run(Action("stream.start"), checked=True)
+        self._send_state()
+        return outcome
+
+    async def fix(self, what: Any) -> Outcome:
+        """One tap from the check: put one problem right, then say what's left."""
+        live = self.live
+        if live is None:
+            return Outcome(False, "OBS is closed", ())
+        if what == "unmute" and live.mic:
+            outcome = await self.runner.run(Action("unmute", {"source": live.mic}))
+            await _settled(lambda: not live.mic_muted)
+        elif what == "replay":
+            try:
+                await live.obs.call("StartReplayBuffer")
+                outcome = Outcome(True, "Replay buffer on")
+            except ObsError:
+                outcome = Outcome(False, "OBS couldn't start the replay buffer")
+            await _settled(lambda: live.replay is True)
+        elif what == "micguard":
+            mic_guard = replace(self.settings.mic_guard, on=True)
+            self.change_settings(replace(self.settings, mic_guard=mic_guard))
+            outcome = Outcome(True, "Mic Guard is on")
+        else:
+            outcome = Outcome(False, "That can't be fixed from here")
+        return replace(outcome, check=self._still_to_fix())
+
     async def mic_guard_answer(self, answer: Any) -> Outcome:
         live = self.live
         if live is None:
@@ -349,6 +396,13 @@ class Hub:
         if answer == "unmute" and live.mic:
             return await self.runner.run(Action("unmute", {"source": live.mic}))
         return Outcome(False, "There's no mic to unmute")
+
+
+async def _settled(done: Callable[[], bool], seconds: float = 0.5) -> None:
+    """Wait a moment for OBS's own report of a change (it can follow the reply)."""
+    deadline = time.monotonic() + seconds
+    while not done() and time.monotonic() < deadline:
+        await asyncio.sleep(0.02)
 
 
 def _icon_for(action: Action) -> str:

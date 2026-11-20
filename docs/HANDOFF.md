@@ -49,6 +49,7 @@ KreZ Control (said "Crazy Control") turns a spare Android phone into a stream co
 | 20 Nov | Continue | Module 20: share decks. Save one deck or all to a file; add decks from a file after a preview (keys that open or type things, missing files, new names); a link in the first-run question for moving laptops |
 | 20 Nov | Continue | Module 16: folders (a key that opens its own pages, Back first, the phone's Back button closes it) and **My deck** to start a deck from scratch |
 | 20 Nov | Continue | Module 27: make it yours. Look on this phone (key size, bigger text, Panic left or right, high contrast, buzz); a colour and icon per key in the editor. Mic everywhere (18) waits for the owner's Windows test |
+| 20 Nov | Continue | Module 14: the check before going live. A key that starts the stream waits while something's wrong (mic muted or silent, break scene, replay buffer, Mic Guard off, practice mode); the phone shows fixes and Go live anyway; Home shows the same list |
 
 ## What was done
 

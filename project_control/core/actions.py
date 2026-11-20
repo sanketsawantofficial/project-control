@@ -28,10 +28,13 @@ CUT_KIND = "cut_transition"
 
 @dataclass(frozen=True)
 class Outcome:
-    """The answer to one press: whether it worked, and a short message for the phone."""
+    """The answer to one press: whether it worked, and a short message for the phone.
+    `check` lists what stopped a stream starting (core/precheck.py), for the phone to show
+    with its fixes; None when no check was made."""
 
     ok: bool
     text: str
+    check: tuple[dict[str, Any], ...] | None = None
 
 
 class LaptopActionError(Exception):
@@ -119,6 +122,8 @@ class ActionRunner:
         self._lock = asyncio.Lock()  # Panic and Undo never overlap
         # The key running its steps now, if any: Panic stops it, and only one runs at once.
         self._running: tuple[str, asyncio.Event] | None = None
+        # The check before going live (set by the hub): what stops "start stream", if any.
+        self.before_live: Callable[[], list[Any]] | None = None
 
     @property
     def can_undo(self) -> bool:
@@ -126,11 +131,17 @@ class ActionRunner:
 
     # One key
 
-    async def run(self, action: Action) -> Outcome:
-        """Carry out one key's action. Laptop steps work even while OBS is closed."""
+    async def run(self, action: Action, *, checked: bool = False) -> Outcome:
+        """Carry out one key's action. Laptop steps work even while OBS is closed.
+        `checked`: the person saw the check before going live and chose to go anyway."""
         kind = REGISTRY.get(action.do)
         if self.obs is None and (kind is None or kind.needs_obs):
             return Outcome(False, "OBS is closed")
+        if action.do == "stream.start" and not checked and self.before_live is not None:
+            found = [check for check in self.before_live() if not check.ok]
+            if found:
+                held = tuple(check.to_dict() for check in found)
+                return Outcome(False, "Not live yet: " + found[0].words, held)
         try:
             return await self._run(action)
         except ObsRequestError as error:
@@ -172,7 +183,8 @@ class ActionRunner:
                     return Outcome(False, f"Stopped by Panic at step {number} of {total}")
                 outcome = await self.run(step)
                 if not outcome.ok:
-                    return Outcome(False, f"Step {number} of {total}: {outcome.text}")
+                    words = f"Step {number} of {total}: {outcome.text}"
+                    return Outcome(False, words, outcome.check)
             return Outcome(True, f"{name}: done")
         finally:
             self._running = None

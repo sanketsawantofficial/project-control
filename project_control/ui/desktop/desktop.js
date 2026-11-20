@@ -122,6 +122,7 @@
     $('readyText').textContent = 'Your phone shows the ' + profile + ' deck. It works without OBS.';
     var obsTiles = document.querySelectorAll('.obs-only');
     for (var k = 0; k < obsTiles.length; k++) { obsTiles[k].hidden = !obsView; }
+    renderPrecheck(connected && !state.live && obsView);
     var deckCount = data.settings.profiles.length;
     $('tileDeck').textContent = profile;
     $('tileDeckNote').textContent = deckCount > 1 ?
@@ -170,6 +171,39 @@
     var build = data.build || {};
     $('aboutVersion').textContent = 'Version ' + data.version +
       (build.build && build.build !== 'dev' ? ' · build ' + build.build + (build.date ? ' · ' + build.date.slice(0, 10) : '') : ' · from the code');
+  }
+
+  // Before you go live: every check, passed or not, with one-click fixes.
+  var precheckDrawn = '';
+
+  function renderPrecheck(show) {
+    $('precheckCard').hidden = !show;
+    var checks = data.precheck || [];
+    var drawn = JSON.stringify(checks);
+    if (!show || drawn === precheckDrawn) { return; } // redrawn on a change only
+    precheckDrawn = drawn;
+    var list = $('precheckList');
+    list.textContent = '';
+    checks.forEach(function (check) {
+      var li = document.createElement('li');
+      li.className = check.ok ? 'ok' : 'bad';
+      li.appendChild(icon(check.ok ? 'check' : 'shield'));
+      var words = document.createElement('span');
+      words.textContent = check.words;
+      li.appendChild(words);
+      if (!check.ok && check.fix) {
+        var fix = document.createElement('button');
+        fix.type = 'button';
+        fix.className = 'btn primary';
+        fix.textContent = check.fixWords || 'Fix';
+        fix.addEventListener('click', function () {
+          fix.disabled = true;
+          act('fix', {what_fix: check.fix}).then(function (r) { toast(r.text, !r.ok); poll(); });
+        });
+        li.appendChild(fix);
+      }
+      list.appendChild(li);
+    });
   }
 
   function renderPhones() {

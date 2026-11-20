@@ -616,11 +616,13 @@
     if (waiting) {
       clearTimeout(waiting.timer);
       if (waiting.el) {
-        flash(waiting.el, ack.ok);
+        flash(waiting.el, ack.ok || !!ack.check); // held back for the check isn't a failure
       }
       delete pending[ack.n];
     }
-    if (ack.toast) {
+    if (ack.check) {
+      showCheck(ack.check); // the sheet says it better than a message
+    } else if (ack.toast) {
       toast(ack.toast, !ack.ok);
     }
     if (ack.ok && look.buzz === 'on') {
@@ -711,7 +713,49 @@
     $('deckChip').setAttribute('aria-expanded', 'false');
     slideOut($('sheet'));
     slideOut($('look'));
+    slideOut($('check'));
   }
+
+  // Before you go live: what the laptop held the stream back for, with one-tap fixes.
+  // Going live anyway is always the streamer's call.
+
+  function showCheck(problems) {
+    var list = $('checkList');
+    list.textContent = '';
+    problems.forEach(function (problem) {
+      var li = document.createElement('li');
+      li.appendChild(icon('shield'));
+      var words = document.createElement('span');
+      words.textContent = problem.words;
+      li.appendChild(words);
+      if (problem.fix) {
+        var fix = document.createElement('button');
+        fix.type = 'button';
+        fix.textContent = problem.fixWords || 'Fix';
+        fix.addEventListener('click', function () {
+          var sent = send({type: 'fix', what: problem.fix});
+          if (sent) {
+            wait(sent, fix);
+          }
+        });
+        li.appendChild(fix);
+      }
+      list.appendChild(li);
+    });
+    $('checkAll').hidden = problems.length > 0;
+    $('goLive').textContent = problems.length ? 'Go live anyway' : 'Go live';
+    if ($('check').hidden) {
+      slideIn($('check'));
+    }
+  }
+
+  $('goLive').addEventListener('click', function () {
+    var sent = send({type: 'golive'});
+    if (sent) {
+      wait(sent, $('goLive'));
+    }
+    slideOut($('check'));
+  });
 
   // Look on this phone: key size, text, which hand, contrast, buzz. Kept on the phone.
 
