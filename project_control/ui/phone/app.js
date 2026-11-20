@@ -172,6 +172,9 @@
       case 'ack':
         settle(message);
         break;
+      case 'progress':
+        progress(message);
+        break;
       case 'alert':
         showAlert(message);
         break;
@@ -295,9 +298,9 @@
     button.appendChild(line);
     button.keyInfo = key;
     button.deckId = deck.id; // a key from an older deck is refused, never pressed by mistake
+    line.textContent = idleWords(key);
     if (key.hold) {
       holdToPress(button);
-      line.textContent = holdWords(key);
     } else {
       button.addEventListener('click', function () {
         press(button);
@@ -384,6 +387,14 @@
     return key.kind === 'stream.stop' ? 'Hold to end' : 'Hold to use';
   }
 
+  // What a key's line says when nothing is happening to it
+  function idleWords(key) {
+    if (key.hold) {
+      return holdWords(key);
+    }
+    return key.steps ? key.steps + ' steps' : '';
+  }
+
   function holdToPress(button) {
     var timer = null;
     var line = button.querySelector('.state');
@@ -396,7 +407,7 @@
       timer = setTimeout(function () {
         timer = null;
         button.classList.remove('holding');
-        line.textContent = holdWords(button.keyInfo);
+        line.textContent = idleWords(button.keyInfo);
         press(button);
       }, HOLD_MS);
     }
@@ -407,7 +418,7 @@
       clearTimeout(timer);
       timer = null;
       button.classList.remove('holding');
-      line.textContent = holdWords(button.keyInfo);
+      line.textContent = idleWords(button.keyInfo);
       if (early) {
         toast('Keep your finger on the key until the bar fills', false);
       }
@@ -471,6 +482,22 @@
         toast('Still trying…', false);
       }, SLOW_MS)
     };
+  }
+
+  // A key with several steps says which one is running; a wait isn't "slow".
+  function progress(message) {
+    var waiting = pending[message.n];
+    if (!waiting) {
+      return;
+    }
+    if (waiting.el) {
+      waiting.el.querySelector('.state').textContent = 'Step ' + message.step + ' of ' +
+        message.of + (message.wait ? ' · waiting' : '');
+    }
+    clearTimeout(waiting.timer);
+    waiting.timer = setTimeout(function () {
+      toast('Still trying…', false);
+    }, (message.wait || 0) * 1000 + SLOW_MS);
   }
 
   function settle(ack) {
@@ -655,20 +682,27 @@
     var needsObs = key.needsObs !== false; // from the laptop's action registry
     button.disabled = needsObs && !connected;
     button.classList.remove('on', 'muted');
-    if (key.hold) {
-      return; // its line says how to use it
+    if (button.classList.contains('busy') || button.classList.contains('holding')) {
+      return; // its line says what is happening now
     }
-    var words = '';
+    line.textContent = keyWords(key, button, connected, needsObs);
+  }
+
+  // A hold key says how to use it and a key with steps how many; others show what OBS
+  // confirmed (lighting up while they're on).
+  function keyWords(key, button, connected, needsObs) {
+    if (key.hold || key.steps) {
+      return idleWords(key);
+    }
     if (connected && key.scene && key.scene === state.scene) {
       button.classList.add('on');
-      words = 'On air';
-    } else if (connected && key.source && key.source === state.micName) {
-      button.classList.add(state.mic === 'muted' ? 'muted' : 'on');
-      words = state.mic === 'muted' ? 'Muted' : 'On';
-    } else if (!connected && needsObs) {
-      words = 'OBS is closed';
+      return 'On air';
     }
-    line.textContent = words;
+    if (connected && key.source && key.source === state.micName) {
+      button.classList.add(state.mic === 'muted' ? 'muted' : 'on');
+      return state.mic === 'muted' ? 'Muted' : 'On';
+    }
+    return !connected && needsObs ? 'OBS is closed' : '';
   }
 
   // Messages to the streamer

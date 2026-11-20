@@ -382,8 +382,8 @@ details li b { color: var(--snow); }
 .shot { display: none; }
 .shot.on { display: block; }
 
-/* Feature tiles: six */
-.features { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+/* Feature tiles: eight, four to a row */
+.features { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .yellow .tile { background: rgba(255, 214, 10, 0.14); color: #FFD60A; }
 
 /* Setup band */

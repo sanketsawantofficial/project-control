@@ -91,7 +91,7 @@ class PhoneLinkRoutes:
         tasks: set[asyncio.Task[None]] = set()
 
         async def answer(message: dict[str, Any]) -> None:
-            reply = await self.hub.handle(message)
+            reply = await self.hub.handle(message, send)
             if reply is not None:
                 send(reply)
 

@@ -10,6 +10,7 @@ Field kinds tell the editor what to show and the settings checks what to accept:
     keys    a shortcut like ctrl+m    file    a file on this laptop
     path    an app on this laptop     url     a website (http or https only)
     cut     the word "cut"            hidden  kept, but not shown in the editor
+    seconds a number of seconds, from 0.1 to 30
 """
 
 from __future__ import annotations
@@ -27,7 +28,10 @@ PACKS = {
     "meetings": "Meetings",
     "present": "Presenting",
     "gaming": "Gaming",
+    "steps": "Steps",
 }
+
+MAX_WAIT_SECONDS = 30.0  # one wait step
 
 # Windows that a key brings to the front before pressing its shortcut: a program's file
 # name, optionally with words its window title must contain ("chrome.exe|Meet").
@@ -71,6 +75,7 @@ class ActionType:
     focus: tuple[str, ...] = ()
     app: str = ""  # the app's name, for "Teams isn't open"
     hold: bool = False  # the phone needs a long press (ending a stream, leaving a call)
+    step_only: bool = False  # only one of several steps, never a whole key (Wait)
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -84,6 +89,7 @@ class ActionType:
             "needsObs": self.needs_obs,
             "hint": self.hint,
             "hold": self.hold,
+            "stepOnly": self.step_only,
         }
 
 
@@ -343,7 +349,20 @@ _MICRO = (
     ),
 )
 
-_TYPES = _TYPES + _MICRO
+_STEPS = (
+    ActionType(
+        "wait",
+        "steps",
+        "Wait",
+        "clock",
+        (Field("seconds", "seconds", "Seconds"),),
+        needs_obs=False,
+        step_only=True,
+        hint="Waits before the next step: time for a scene to settle or an app to open.",
+    ),
+)
+
+_TYPES = _TYPES + _MICRO + _STEPS
 
 REGISTRY: dict[str, ActionType] = {t.id: t for t in _TYPES}
 

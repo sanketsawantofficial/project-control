@@ -8,7 +8,7 @@ later.
 
 import asyncio
 import ntpath
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass, field
 from typing import Any, Protocol
 
@@ -117,6 +117,8 @@ class ActionRunner:
         self.timeout = timeout
         self._undo: list[Request] = []
         self._lock = asyncio.Lock()  # Panic and Undo never overlap
+        # The key running its steps now, if any: Panic stops it, and only one runs at once.
+        self._running: tuple[str, asyncio.Event] | None = None
 
     @property
     def can_undo(self) -> bool:
@@ -140,9 +142,53 @@ class ActionRunner:
         except TimeoutError:
             return Outcome(False, "OBS didn't answer in time")
 
+    # A key with several steps
+
+    async def run_steps(
+        self,
+        name: str,
+        steps: Sequence[Action],
+        on_step: Callable[[int, int, float], None] | None = None,
+    ) -> Outcome:
+        """Run a key's steps in order, each after the last one finished. Stops at the
+        first step that fails, and when Panic is pressed. `on_step(number, of, wait)`
+        says which step is starting (wait: its seconds, or 0)."""
+        if self._running is not None:
+            return Outcome(False, f"{self._running[0]} is still running its steps")
+        stop = asyncio.Event()
+        self._running = (name, stop)
+        total = len(steps)
+        try:
+            for number, step in enumerate(steps, 1):
+                seconds = float(step.fields["seconds"]) if step.do == "wait" else 0.0
+                if on_step is not None:
+                    on_step(number, total, seconds)
+                if step.do == "wait":
+                    try:
+                        await asyncio.wait_for(stop.wait(), seconds)
+                    except TimeoutError:
+                        continue
+                if stop.is_set():
+                    return Outcome(False, f"Stopped by Panic at step {number} of {total}")
+                outcome = await self.run(step)
+                if not outcome.ok:
+                    return Outcome(False, f"Step {number} of {total}: {outcome.text}")
+            return Outcome(True, f"{name}: done")
+        finally:
+            self._running = None
+
+    def stop_steps(self) -> None:
+        """Panic: the key running its steps stops before its next one."""
+        if self._running is not None:
+            self._running[1].set()
+
     async def _run(self, action: Action) -> Outcome:
         do, f = action.do, action.fields
         call = self._call
+        if do == "wait":
+            seconds = float(f["seconds"])
+            await asyncio.sleep(seconds)
+            return Outcome(True, f"Waited {seconds:g} s")
         if do == "scene":
             if f.get("transition") == "cut":
                 cut, before = await self._cut_and_current()
@@ -240,6 +286,7 @@ class ActionRunner:
 
         A step that fails doesn't stop the others: hiding most things beats hiding none.
         """
+        self.stop_steps()  # a key still running its steps must not undo Panic's work
         steps = [step for step in steps if step.do in PANIC_ACTIONS]
         if not steps:
             return Outcome(False, "Panic has no steps yet. Add them in Setup.")

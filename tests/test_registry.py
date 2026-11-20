@@ -22,6 +22,7 @@ SAMPLE = {
     "url": "https://example.com",
     "keys": "ctrl+shift+m",
     "text": "hello",
+    "seconds": "0.1",
 }
 
 

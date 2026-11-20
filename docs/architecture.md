@@ -82,7 +82,7 @@ The laptop answers every press, sends state when it changes, and sends alerts wh
 - A page opened over plain `http://` on the home network gets no built-in crypto from Chrome, so the phone page carries its own small SHA-256 (`sign.js`, about 6 KB). A test runs it in Node against the laptop's checks.
 - If `v` doesn't match, the phone says "Update your laptop app" (or "Update the app") instead of breaking.
 
-What the phone sends (all signed): `join`, `press` (`key` as "page.index", plus the `deck` id so a stale deck is refused), `panic`, `undo`, `mic` (the bar's Mic button), `mic_guard` (`answer`: `unmute` or `meant_it`), `opened`. What the laptop sends: `hello`, `deck` (labels, icons and kinds only; never what a laptop key runs), `state` (with `canUndo` and the laptop's clock `now`), `ack`, `alert`, `alert_clear`, `refused`. Code: `project_control/core/hub.py` and `project_control/web/server.py`; the page is `project_control/ui/phone/`.
+What the phone sends (all signed): `join`, `press` (`key` as "page.index", plus the `deck` id so a stale deck is refused), `panic`, `undo`, `mic` (the bar's Mic button), `mic_guard` (`answer`: `unmute` or `meant_it`), `opened`. What the laptop sends: `hello`, `deck` (labels, icons and kinds only; never what a laptop key runs), `state` (with `canUndo` and the laptop's clock `now`), `progress` (to the phone that pressed a key with several steps: `n`, `step`, `of`, and `wait` in seconds during a wait), `ack`, `alert`, `alert_clear`, `refused`. Code: `project_control/core/hub.py` and `project_control/web/server.py`; the page is `project_control/ui/phone/`.
 
 Pairing by typed code: the laptop shows a 6-digit code (one phone, 5 minutes, locked after 10 wrong tries). The phone sends it unsigned; the laptop's Setup page asks "Yes, pair it?"; only then does the laptop send that phone its ID and secret, once, over the Wi-Fi.
 
@@ -97,7 +97,13 @@ Pairing by typed code: the laptop shows a 6-digit code (one phone, 5 minutes, lo
       {"name": "Main", "keys": [
         {"label": "Gameplay", "icon": "scene", "action": {"do": "scene", "name": "Gameplay"}},
         {"label": "Clip", "icon": "scissors", "action": {"do": "replay.save"}},
-        {"label": "Discord", "icon": "keyboard", "action": {"do": "hotkey", "keys": "ctrl+shift+m"}}
+        {"label": "Discord", "icon": "keyboard", "action": {"do": "hotkey", "keys": "ctrl+shift+m"}},
+        {"label": "Go live", "steps": [
+          {"do": "scene", "name": "Starting soon"},
+          {"do": "wait", "seconds": "3"},
+          {"do": "unmute", "source": "Mic"},
+          {"do": "stream.start"}
+        ]}
       ]}
     ]},
     {"name": "Meetings", "pages": [{"name": "Call", "keys": []}]}
@@ -113,6 +119,7 @@ Pairing by typed code: the laptop shows a 6-digit code (one phone, 5 minutes, lo
 
 - **Version 2** (20 November 2026): profiles of pages, so each purpose (streaming, meetings, everyday) has its own deck. Panic and Mic Guard stay shared: safety doesn't change with the profile. A version 1 file (one list of pages) becomes the "Streaming" profile by itself, and the old file is kept as `settings.v1-backup.json`.
 - **What a key can do** is defined once in `project_control/core/registry.py` (the action registry): its fields, icon, words and rules. The settings checks, the editor's forms and the phone's icons all read from it.
+- **Keys with several steps** list them under `steps` instead of `action` (a list of one step is the same as `action`). They run in order, each after the last one finished; the first step that fails stops the rest, and the phone says which ("Step 2 of 4: Teams isn't open"). `wait` (0.1 to 30 seconds) is only ever one of several steps. Limits: 12 steps and 60 seconds of waiting in a key. One key runs its steps at a time, and **Panic stops a key that is still running**, so a "Go live" key can never unmute a mic Panic just muted. A key with a step that ends the stream must be held.
 
 - Code: `project_control/core/settings.py`. Every value is checked when the file is read, and every problem is listed with where it is (`pages[0].keys[2].action: …`).
 - Actions (`do`): `scene`; `mute`, `unmute`, `mute.toggle`; `hide`, `show`, `show.toggle`; `stream.start`, `stream.stop`; `record.start`, `record.stop`, `record.toggle`; `replay.save`; `sound`; `media` (play_pause, next, previous, volume_up, volume_down, volume_mute); `hotkey`, `app`, `website`. Websites must start with `https://` or `http://`.

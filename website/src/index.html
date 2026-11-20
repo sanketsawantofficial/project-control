@@ -141,7 +141,7 @@
         <button role="tab" aria-selected="true" data-shot="0" type="button"><b>Home</b><span>Live status, Panic and Undo, what's connected.</span></button>
         <button role="tab" aria-selected="false" data-shot="1" type="button"><b>Set up</b><span>Pick what you'll use it for; get a deck for each.</span></button>
         <button role="tab" aria-selected="false" data-shot="2" type="button"><b>Phones</b><span>Scan a QR code. Or type a 6-digit code.</span></button>
-        <button role="tab" aria-selected="false" data-shot="3" type="button"><b>Deck editor</b><span>Switch decks, add keys, set up Panic.</span></button>
+        <button role="tab" aria-selected="false" data-shot="3" type="button"><b>Deck editor</b><span>Switch decks, add keys, chain steps, set up Panic.</span></button>
         <button role="tab" aria-selected="false" data-shot="4" type="button"><b>Mic Guard</b><span>Learns your room and your voice in 10 seconds.</span></button>
       </div>
       <div class="window big">
@@ -149,7 +149,7 @@
         <img class="shot on" src="img/app-home.jpg" alt="Home: Live, the scene on air, Panic and Undo, and tiles for phones, mic, recording and replay buffer" width="1770" height="1140">
         <img class="shot" src="img/app-chooser.jpg" alt="What will you use it for? Cards for Streaming, Meetings, Work, Everyday, Presenting and Gaming" width="1770" height="1140" loading="lazy">
         <img class="shot" src="img/app-phones.jpg" alt="Phones: a QR code to scan, with a warning not to show it on stream" width="1770" height="1140" loading="lazy">
-        <img class="shot" src="img/app-deck.jpg" alt="Deck editor: your decks at the top, keys, and a panel to change what a key does" width="1770" height="1140" loading="lazy">
+        <img class="shot" src="img/app-deck.jpg" alt="Deck editor: your decks at the top, and a Go live key with four steps: switch scene, wait 3 seconds, unmute, go live" width="1770" height="1140" loading="lazy">
         <img class="shot" src="img/app-micguard.jpg" alt="Mic Guard: an on/off switch and Check my mic" width="1770" height="1140" loading="lazy">
       </div>
     </div>
@@ -175,9 +175,19 @@
         <p>Live with the replay buffer off? The phone tells you, before the moment you wanted to save.</p>
       </article>
       <article class="feature green">
+        <div class="tile"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg></div>
+        <h3>One tap, several steps</h3>
+        <p>"Go live": your starting scene, a 3-second wait, mic on, stream started. The phone shows each step; Panic stops it.</p>
+      </article>
+      <article class="feature green">
         <div class="tile"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z"/></svg></div>
         <h3>A deck that builds itself</h3>
         <p>Your OBS scenes become keys the moment you connect. Change any of them in the editor.</p>
+      </article>
+      <article class="feature blue">
+        <div class="tile"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2h10v20H7z M11 18h2"/></svg></div>
+        <h3>A deck for each job</h3>
+        <p>Streaming, meetings, work, slides, games. Swipe through pages; tap the deck's name to switch.</p>
       </article>
       <article class="feature blue">
         <div class="tile"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v12H3z M8 21h8 M12 17v4"/></svg></div>
@@ -237,9 +247,8 @@
       <p class="eyebrow">Coming next</p>
       <h2>On the bench.</h2>
       <ul class="roadmap">
-        <li><span class="chip next">Next</span><div><b>Keys that do several things</b><span>"Go live" switches scene, unmutes and starts recording, in one tap.</span></div></li>
+        <li><span class="chip next">Next</span><div><b>Share your setup</b><span>Save your decks as a file, load them on another laptop, or start from a ready-made one.</span></div></li>
         <li><span class="chip next">Next</span><div><b>Folders and your own decks</b><span>Folders of keys inside a page, and decks you start from scratch.</span></div></li>
-        <li><span class="chip">Planned</span><div><b>Share your setup</b><span>Save your decks as a file, load them on another laptop, or start from a ready-made one.</span></div></li>
         <li><span class="chip">Planned</span><div><b>Editing apps</b><span>Keys for video and photo editors, once they've been tested with each app's own shortcuts.</span></div></li>
         <li><span class="chip">Planned</span><div><b>Learns your favourites</b><span>Suggests putting the keys you use most first. Learned on your laptop, never sent anywhere.</span></div></li>
         <li><span class="chip">Planned</span><div><b>Switches by itself, if you want</b><span>The meetings deck when Teams opens, the gaming deck when a game does.</span></div></li>

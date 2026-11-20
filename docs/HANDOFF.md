@@ -45,6 +45,7 @@ KreZ Control (said "Crazy Control") turns a spare Android phone into a stream co
 | 20 Nov | Plans, wireframes, screens, branding on the website, secret, behind a hidden footer link; make it personal and dynamic for streaming, work, day to day and more; public site shows only what's coming | Private Studio (encrypted; set `OWNER_PASSPHRASE` in Netlify, open via the footer logo); personal-setup plan (catalogue, layers, rules); modules 22, 25–27; public Coming next rewritten for normal users |
 | 20 Nov | Continue | Module 21: public Docs on the website (12 short pages from `website/docs/*.md`, sidebar, search, pictures), linked from the top bar and footer |
 | 20 Nov | Not just OBS: a brand with lots of micro controls; smooth, detailed, easy UI | 67 actions (45 new micro controls for work, Slack, Teams, Zoom, Meet, slides and Discord, plus type text, files, folders and lock); a deck for each job from a template catalogue; "What will you use it for?" on first run; deck switching on the phone and laptop; swipe pages with dots; hold keys; works without OBS; website and Docs updated |
+| 20 Nov | Continue (friends like it too) | Module 17: keys with several steps ("Go live": scene, wait, unmute, start stream), made in the editor with **Several steps**; the phone shows "Step 2 of 4"; Panic stops a running key |
 
 ## What was done
 
