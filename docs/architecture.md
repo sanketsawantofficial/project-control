@@ -101,9 +101,14 @@ The laptop answers every press, sends state when it changes, and sends alerts wh
 }
 ```
 
-- The file carries a `version`; updates back up the old file and convert it automatically.
+- Code: `project_control/settings.py`. Every value is checked when the file is read, and every problem is listed with where it is (`pages[0].keys[2].action: …`).
+- Actions (`do`): `scene`; `mute`, `unmute`, `mute.toggle`; `hide`, `show`, `show.toggle`; `stream.start`, `stream.stop`; `record.start`, `record.stop`, `record.toggle`; `replay.save`; `sound`; `media` (play_pause, next, previous, volume_up, volume_down, volume_mute); `hotkey`, `app`, `website`. Websites must start with `https://` or `http://`.
+- Limits: 50 pages, 48 keys a page, labels up to 40 characters. These guard against broken files; the free plan's own limit comes in stage 6.
+- The file carries a `version`; updates back up the old file and convert it automatically. A file from a newer app is left untouched and the app says so. A file that can't be read is renamed `settings.broken-<date>.json`, never deleted, and a fresh deck starts with a notice.
+- A byte-order mark, which Windows Notepad may add, is accepted.
 - Saving writes a new file and swaps it in, so a crash or power cut can't leave half a file.
-- Panic steps are the same actions keys use. They run as one OBS batch, always with a Cut, so everything hides together.
+- Panic steps are the same actions keys use, but only OBS actions (no sound, hotkey, app or website). They run as one OBS batch, always with a Cut, so everything hides together.
+- A phone may move, rename, copy or delete keys, but can't add a `hotkey`, `app` or `website` key or change what one runs (`laptop_only_changes`).
 - Keys follow renames: we store OBS's own ID next to the name when OBS gives one, and listen for rename events.
 - Paired phones and their secrets live in a separate file (`project_control/pairing.py`), so a shared or backed-up layout never carries them.
 

@@ -2,6 +2,17 @@
 
 A short log of what we decided and why, newest first. When a decision changes, add a line here and update the matching doc in the same pull request.
 
+## 20 November 2026: the settings file
+
+| Choice | Why |
+| --- | --- |
+| Toggle actions (`mute.toggle`, `show.toggle`, `record.toggle`) next to plain on and off | A key usually flips; Panic needs a step that always mutes or hides, whatever the state |
+| No `stream.toggle` | Ending a stream is a hold-to-end key of its own; one tap must never end a stream by surprise |
+| Panic takes OBS steps only | They all fit in one OBS batch with a Cut, so everything hides at once; a sound or a hotkey can't |
+| A broken file is moved aside, not fixed or deleted | The streamer keeps their work, and the app still starts |
+| A newer file is left untouched | Going back to an older version must never wipe a deck |
+| Every problem is listed with its place in the file | One bad key shouldn't take several restarts to find |
+
 ## 20 November 2026: how phone messages are signed
 
 Stage 2 started with the one part that needs no hardware numbers: signed, numbered phone messages. The stage 1 tap test checks the pairing code once and then trusts the connection; the real app can't.

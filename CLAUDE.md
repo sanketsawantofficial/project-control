@@ -44,7 +44,7 @@ The blueprint, the clickable design canvas and the deck are claude.ai artifacts 
 
 | Folder | What's in it |
 | --- | --- |
-| `project_control/` | The app. `APP_NAME` lives in `__init__.py`. `obs/client.py` talks to OBS, `obs/find.py` reads OBS's own settings, `obs/fake.py` is a stand-in OBS, `micguard.py` decides when someone is talking, `net.py` knows home-network addresses, `protocol.py` checks every signed phone message, `pairing.py` keeps paired phones and their secrets, `phone/sign.js` signs on the phone |
+| `project_control/` | The app. `APP_NAME` lives in `__init__.py`. `obs/client.py` talks to OBS, `obs/find.py` reads OBS's own settings, `obs/fake.py` is a stand-in OBS, `micguard.py` decides when someone is talking, `net.py` knows home-network addresses, `protocol.py` checks every signed phone message, `pairing.py` keeps paired phones and their secrets, `settings.py` reads, checks and saves the settings file, `phone/sign.js` signs on the phone |
 | `spikes/` | Stage 1 test scripts, run as `python -m spikes.obs_link`, `spikes.tap_speed`, `spikes.mic_guard`; the test phone page is in `spikes/phone/` |
 | `tests/` | Everything runs on Linux against the stand-in OBS. `--fake-obs` on any spike does the same by hand |
 

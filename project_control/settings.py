@@ -1,0 +1,368 @@
+"""The settings file: pages of keys, the Panic steps and Mic Guard's timings.
+
+One JSON file the streamer can back up. It holds no secrets: paired phones live in
+their own file (pairing.py). Every value is checked when the file is read, so the rest
+of the app never meets a half-made key. Saving swaps in a whole new file.
+
+The shape is in docs/architecture.md, "Settings file".
+"""
+
+import json
+import math
+import time
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any
+
+from project_control.pairing import write_whole_file
+
+VERSION = 1
+MAX_LABEL = 40
+MAX_PAGES = 50
+MAX_KEYS_PER_PAGE = 48
+
+# What each action needs besides "do". Optional fields are listed with their check.
+_TEXT = "text"
+_OPTIONAL_ID = {"uuid": _TEXT}  # OBS's own ID, so a key follows a rename
+ACTIONS: dict[str, tuple[dict[str, str], dict[str, str]]] = {
+    "scene": ({"name": _TEXT}, {**_OPTIONAL_ID, "transition": "cut"}),
+    "mute": ({"source": _TEXT}, _OPTIONAL_ID),
+    "unmute": ({"source": _TEXT}, _OPTIONAL_ID),
+    "mute.toggle": ({"source": _TEXT}, _OPTIONAL_ID),
+    "hide": ({"source": _TEXT}, {**_OPTIONAL_ID, "scene": _TEXT}),
+    "show": ({"source": _TEXT}, {**_OPTIONAL_ID, "scene": _TEXT}),
+    "show.toggle": ({"source": _TEXT}, {**_OPTIONAL_ID, "scene": _TEXT}),
+    "stream.start": ({}, {}),
+    "stream.stop": ({}, {}),
+    "record.start": ({}, {}),
+    "record.stop": ({}, {}),
+    "record.toggle": ({}, {}),
+    "replay.save": ({}, {}),
+    "sound": ({"file": _TEXT}, {}),
+    "media": ({"key": "media"}, {}),
+    "hotkey": ({"keys": _TEXT}, {}),
+    "app": ({"path": _TEXT}, {}),
+    "website": ({"url": "url"}, {}),
+}
+MEDIA_KEYS = ("play_pause", "next", "previous", "volume_up", "volume_down", "volume_mute")
+
+# Keys that run something on the laptop. Only the laptop's own editor may create or
+# change these; a phone never can (docs/architecture.md, "Security").
+LAPTOP_ONLY = frozenset({"hotkey", "app", "website"})
+# What OBS can do in one batch. Panic is limited to these, so it hides everything at once.
+OBS_ACTIONS = frozenset(
+    {"scene", "mute", "unmute", "mute.toggle", "hide", "show", "show.toggle"}
+    | {"stream.start", "stream.stop", "record.start", "record.stop", "record.toggle"}
+    | {"replay.save"}
+)
+
+
+class SettingsError(ValueError):
+    """The file can't be used. `problems` lists each one, saying where it is."""
+
+    def __init__(self, problems: list[str]):
+        super().__init__("; ".join(problems))
+        self.problems = problems
+
+
+class SettingsTooNew(SettingsError):
+    """Written by a newer version of the app. We leave it untouched."""
+
+
+@dataclass(frozen=True)
+class Action:
+    do: str
+    fields: dict[str, str] = field(default_factory=dict)
+
+    def to_dict(self) -> dict[str, Any]:
+        return {"do": self.do, **self.fields}
+
+    @property
+    def laptop_only(self) -> bool:
+        return self.do in LAPTOP_ONLY
+
+
+@dataclass(frozen=True)
+class Key:
+    label: str
+    action: Action
+    icon: str = ""
+
+    def to_dict(self) -> dict[str, Any]:
+        data: dict[str, Any] = {"label": self.label}
+        if self.icon:
+            data["icon"] = self.icon
+        data["action"] = self.action.to_dict()
+        return data
+
+
+@dataclass(frozen=True)
+class Page:
+    name: str
+    keys: tuple[Key, ...] = ()
+
+
+@dataclass(frozen=True)
+class MicGuardSettings:
+    talk_seconds: float = 3.0
+    silent_minutes: float = 2.0
+
+
+@dataclass(frozen=True)
+class Settings:
+    pages: tuple[Page, ...] = (Page("Main"),)
+    panic: tuple[Action, ...] = ()
+    mic_guard: MicGuardSettings = MicGuardSettings()
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "version": VERSION,
+            "pages": [
+                {"name": page.name, "keys": [key.to_dict() for key in page.keys]}
+                for page in self.pages
+            ],
+            "panic": [step.to_dict() for step in self.panic],
+            "micGuard": {
+                "talkSeconds": self.mic_guard.talk_seconds,
+                "silentMinutes": self.mic_guard.silent_minutes,
+            },
+        }
+
+    def key(self, page: int, index: int) -> Key | None:
+        if 0 <= page < len(self.pages) and 0 <= index < len(self.pages[page].keys):
+            return self.pages[page].keys[index]
+        return None
+
+
+# Reading
+
+
+def parse(data: Any) -> Settings:
+    """Check a settings file's contents and turn them into Settings. Raises SettingsError."""
+    if not isinstance(data, dict):
+        raise SettingsError(["The settings file isn't a JSON object."])
+    version = data.get("version")
+    if type(version) is int and version > VERSION:
+        raise SettingsTooNew(["These settings come from a newer version of the app."])
+    if type(version) is not int or version != VERSION:
+        raise SettingsError([f"Unknown settings version: {version!r}."])
+
+    problems: list[str] = []
+    pages = _pages(data.get("pages"), problems)
+    panic = _panic(data.get("panic", []), problems)
+    mic_guard = _mic_guard(data.get("micGuard", {}), problems)
+    if problems:
+        raise SettingsError(problems)
+    return Settings(pages, panic, mic_guard)
+
+
+def _pages(raw: Any, problems: list[str]) -> tuple[Page, ...]:
+    if not isinstance(raw, list) or not raw:
+        problems.append("pages: there must be at least one page.")
+        return ()
+    if len(raw) > MAX_PAGES:
+        problems.append(f"pages: at most {MAX_PAGES}.")
+    pages = []
+    for p, page in enumerate(raw[:MAX_PAGES]):
+        where = f"pages[{p}]"
+        if not isinstance(page, dict):
+            problems.append(f"{where}: not a page.")
+            continue
+        name = _label(page.get("name"), f"{where}.name", problems)
+        keys_raw = page.get("keys", [])
+        if not isinstance(keys_raw, list):
+            problems.append(f"{where}.keys: not a list.")
+            keys_raw = []
+        if len(keys_raw) > MAX_KEYS_PER_PAGE:
+            problems.append(f"{where}.keys: at most {MAX_KEYS_PER_PAGE} on a page.")
+        keys = []
+        for k, key in enumerate(keys_raw[:MAX_KEYS_PER_PAGE]):
+            parsed = _key(key, f"{where}.keys[{k}]", problems)
+            if parsed is not None:
+                keys.append(parsed)
+        pages.append(Page(name, tuple(keys)))
+    return tuple(pages)
+
+
+def _key(raw: Any, where: str, problems: list[str]) -> Key | None:
+    if not isinstance(raw, dict):
+        problems.append(f"{where}: not a key.")
+        return None
+    label = _label(raw.get("label"), f"{where}.label", problems)
+    icon = raw.get("icon", "")
+    if not isinstance(icon, str) or len(icon) > MAX_LABEL:
+        problems.append(f"{where}.icon: must be a short name.")
+        icon = ""
+    action = action_from(raw.get("action"), f"{where}.action", problems)
+    return Key(label, action, icon) if action is not None else None
+
+
+def _panic(raw: Any, problems: list[str]) -> tuple[Action, ...]:
+    if not isinstance(raw, list):
+        problems.append("panic: not a list of steps.")
+        return ()
+    steps = []
+    for s, step in enumerate(raw):
+        action = action_from(step, f"panic[{s}]", problems)
+        if action is None:
+            continue
+        if action.do not in OBS_ACTIONS:
+            problems.append(f"panic[{s}]: Panic can only use OBS steps, not {action.do!r}.")
+            continue
+        steps.append(action)
+    return tuple(steps)
+
+
+def _mic_guard(raw: Any, problems: list[str]) -> MicGuardSettings:
+    if not isinstance(raw, dict):
+        problems.append("micGuard: not an object.")
+        return MicGuardSettings()
+    defaults = MicGuardSettings()
+    talk = _number(raw.get("talkSeconds", defaults.talk_seconds), 2, 10, "micGuard.talkSeconds")
+    silent = _number(
+        raw.get("silentMinutes", defaults.silent_minutes), 1, 30, "micGuard.silentMinutes"
+    )
+    for value in (talk, silent):
+        if isinstance(value, str):
+            problems.append(value)
+    return MicGuardSettings(
+        talk if isinstance(talk, float) else defaults.talk_seconds,
+        silent if isinstance(silent, float) else defaults.silent_minutes,
+    )
+
+
+def action_from(raw: Any, where: str, problems: list[str]) -> Action | None:
+    """Check one action. Adds to `problems` and returns None if it can't be used."""
+    if not isinstance(raw, dict) or not isinstance(raw.get("do"), str):
+        problems.append(f'{where}: an action needs "do".')
+        return None
+    do = raw["do"]
+    if do not in ACTIONS:
+        problems.append(f"{where}: unknown action {do!r}.")
+        return None
+    required, optional = ACTIONS[do]
+    fields: dict[str, str] = {}
+    before = len(problems)
+    for name, kind in {**required, **optional}.items():
+        if name not in raw:
+            if name in required:
+                problems.append(f"{where}: {do!r} needs {name!r}.")
+            continue
+        value = raw[name]
+        error = _field_problem(kind, value)
+        if error:
+            problems.append(f"{where}.{name}: {error}")
+        else:
+            fields[name] = value
+    extra = sorted(set(raw) - {"do"} - set(required) - set(optional))
+    if extra:
+        problems.append(f"{where}: {do!r} doesn't take {', '.join(extra)}.")
+    return Action(do, fields) if len(problems) == before else None
+
+
+def _field_problem(kind: str, value: Any) -> str | None:
+    if not isinstance(value, str) or not value.strip():
+        return "must be text."
+    if len(value) > 500:
+        return "too long."
+    if kind == "cut" and value != "cut":
+        return 'the only transition here is "cut".'
+    if kind == "media" and value not in MEDIA_KEYS:
+        return f"must be one of {', '.join(MEDIA_KEYS)}."
+    if kind == "url" and not value.startswith(("https://", "http://")):
+        return "must start with https:// or http://."
+    return None
+
+
+def _label(value: Any, where: str, problems: list[str]) -> str:
+    if not isinstance(value, str) or not value.strip():
+        problems.append(f"{where}: must be text.")
+        return ""
+    if len(value) > MAX_LABEL:
+        problems.append(f"{where}: at most {MAX_LABEL} characters.")
+    return value.strip()
+
+
+def _number(value: Any, low: float, high: float, where: str) -> float | str:
+    if (
+        isinstance(value, bool)
+        or not isinstance(value, int | float)
+        or not math.isfinite(value)
+        or not low <= value <= high
+    ):
+        return f"{where}: must be a number from {low:g} to {high:g}."
+    return float(value)
+
+
+# The phone's limits
+
+
+def laptop_only_changes(before: Settings, after: Settings) -> list[str]:
+    """Keys a phone tried to add or change that run a program, shortcut or website.
+
+    An edit that comes from a phone is refused if this list isn't empty. Moving,
+    relabelling, copying or deleting such a key is fine: it runs nothing new. Making one,
+    or changing what it runs, happens on the laptop only.
+    """
+    existing = {
+        (key.action.do, tuple(sorted(key.action.fields.items())))
+        for page in before.pages
+        for key in page.keys
+        if key.action.laptop_only
+    }
+    return [
+        key.label
+        for page in after.pages
+        for key in page.keys
+        if key.action.laptop_only
+        and (key.action.do, tuple(sorted(key.action.fields.items()))) not in existing
+    ]
+
+
+# The file
+
+
+@dataclass(frozen=True)
+class Loaded:
+    settings: Settings
+    problem: str = ""  # plain English, shown once in the tray if not empty
+    backup: Path | None = None  # where a broken file was moved
+
+
+def load(path: Path) -> Loaded:
+    """Read the settings file. A missing file gives a fresh deck.
+
+    A broken file is moved aside, never deleted, and a fresh deck is used. A file from
+    a newer app raises SettingsTooNew and is left alone, so a downgrade loses nothing.
+    """
+    try:
+        text = path.read_text(encoding="utf-8-sig")  # Notepad may add a byte-order mark
+    except FileNotFoundError:
+        return Loaded(Settings())
+    try:
+        return Loaded(parse(json.loads(text)))
+    except SettingsTooNew:
+        raise
+    except (ValueError, SettingsError) as error:
+        backup = _free_name(path, f"broken-{time.strftime('%Y%m%d-%H%M%S')}")
+        path.replace(backup)
+        detail = "; ".join(error.problems[:3]) if isinstance(error, SettingsError) else ""
+        message = (
+            "Your settings file couldn't be read, so a fresh deck was started. "
+            f"The old file is saved as {backup.name}."
+        )
+        return Loaded(Settings(), f"{message} {detail}".strip(), backup)
+
+
+def _free_name(path: Path, tag: str) -> Path:
+    candidate = path.with_name(f"{path.stem}.{tag}{path.suffix}")
+    number = 2
+    while candidate.exists():
+        candidate = path.with_name(f"{path.stem}.{tag}-{number}{path.suffix}")
+        number += 1
+    return candidate
+
+
+def save(path: Path, settings: Settings) -> None:
+    """Write the settings, swapping in a whole new file."""
+    write_whole_file(path, json.dumps(settings.to_dict(), indent=2, ensure_ascii=False) + "\n")

@@ -25,6 +25,7 @@ EZ Dock turns a spare Android phone into a stream controller for OBS Studio on a
 | 17 Nov | Merge everything into `main`, delete the other branches, and write down all the context for a new account | This file; all work merged into `main` |
 | 20 Nov | Check the whole project and report | All checks pass. Found: this file was out of date, and the stage 1 tap test doesn't sign phone messages |
 | 20 Nov | Fix this file and continue | This file fixed. Stage 2 started with signed phone messages and the paired-phones file |
+| 20 Nov | Merge it into `main` and continue | Merged ([pull request 1](https://github.com/sanketsawantofficial/project-control/pull/1)). Then the settings file |
 
 ## What was done
 
@@ -44,6 +45,7 @@ EZ Dock turns a spare Android phone into a stream controller for OBS Studio on a
    - `project_control/protocol.py`: checks every phone message: signed with that phone's secret, carries this connection's challenge, numbered in rising order, at most 20 presses a second. Refusals come with a plain reason for the phone to show.
    - `project_control/phone/sign.js`: the phone's signing code, in plain JavaScript, because Chrome gives no built-in crypto to `http://` pages. A test runs it in Node and checks the laptop accepts it.
    - `project_control/pairing.py`: paired phones and their secrets in their own file, saved by swapping whole files.
+   - `project_control/settings.py`: reads, checks and saves the settings file (pages of keys, Panic, Mic Guard timings). Lists every problem with its place; a broken file is moved aside and a fresh deck starts.
    - Why it is built this way: [decisions.md](decisions.md).
 
 ## Where things stand
@@ -56,7 +58,7 @@ EZ Dock turns a spare Android phone into a stream controller for OBS Studio on a
 
 1. **Wait for the owner's stage 1 results.** When they arrive, copy them into `spikes/RESULTS.md` and check them against the targets in [architecture.md](architecture.md#speed-targets).
 2. **If a result fails**, change the plan before building more (the "What each stage must prove" table in [roadmap.md](roadmap.md)). The likely ones: Mic Guard thresholds on a real mic, tap speed under a game, the phone's Chrome version.
-3. **Then the rest of stage 2**, the first usable deck: the laptop app with a tray icon, the real phone page (8 key types, Panic, Mic Guard alert, QR pairing using `protocol.py`, `pairing.py` and `sign.js`), settings file (reuse `write_whole_file` from `pairing.py`). Build on `project_control/`; the spikes are reference code.
+3. **Then the rest of stage 2**, the first usable deck: the laptop app with a tray icon, the real phone page (8 key types, Panic, Mic Guard alert, QR pairing using `protocol.py`, `pairing.py` and `sign.js`), the code that runs each settings action against OBS (teach the stand-in OBS each new request first). Build on `project_control/`; the spikes are reference code.
 4. **Start the slow waits early** (list in [roadmap.md](roadmap.md#start-early-waits-that-cant-be-rushed)): a proper name search for EZ Dock and a free Microsoft developer account now; a Google Play account in stage 2.
 5. **Update the screens.** The design canvas still says "Deckhand" and other old things; [design/README.md](design/README.md) lists what is out of date.
 
