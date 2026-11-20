@@ -29,6 +29,7 @@ class Template:
     apps: tuple[str, ...]  # program names that suggest this template (lowercase)
     pages: tuple[Page, ...]
     from_obs: bool = False  # built from the person's own OBS scenes when OBS is open
+    repeatable: bool = False  # can be added again ("My deck 2"); others are added once
 
     def summary(self) -> dict[str, Any]:
         keys = sum(len(page.keys) for page in self.pages)
@@ -40,6 +41,7 @@ class Template:
             "pages": len(self.pages),
             "keys": keys,
             "fromObs": self.from_obs,
+            "repeatable": self.repeatable,
         }
 
     def profile(self, name: str | None = None) -> Profile:
@@ -61,6 +63,7 @@ def load_template(path: Path) -> Template:
         apps=tuple(str(app).lower() for app in data.get("apps", [])),
         pages=pages,
         from_obs=bool(data.get("fromObs", False)),
+        repeatable=bool(data.get("repeatable", False)),
     )
 
 

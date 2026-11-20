@@ -18,8 +18,15 @@ from project_control.core.actions import ActionRunner, Laptop, Outcome
 from project_control.core.deckgen import deck_from_obs
 from project_control.core.live import Live
 from project_control.core.registry import REGISTRY
-from project_control.core.settings import Action, Key, Profile, Settings
-from project_control.core.sharing import Incoming
+from project_control.core.settings import (
+    MAX_PROFILES,
+    Action,
+    Key,
+    Profile,
+    Settings,
+    leaf_keys,
+)
+from project_control.core.sharing import Incoming, free_name
 from project_control.link.protocol import VERSION
 from project_control.obs.client import ObsClient
 
@@ -195,13 +202,11 @@ class Hub:
     ) -> Outcome:
         if deck != self.deck_id:
             return Outcome(False, "The deck changed. Try again.")
-        found = None
-        if isinstance(key, str) and key.count(".") == 1:
-            page, _, index = key.partition(".")
-            if page.isdigit() and index.isdigit():
-                found = self.settings.key(int(page), int(index))
+        found = self.settings.find(key) if isinstance(key, str) else None
         if found is None:
             return Outcome(False, "That key isn't on the deck any more.")
+        if found.is_folder:
+            return Outcome(False, "That's a folder: it opens on the phone.")
         if found.multi:
             return await self.runner.run_steps(found.label, found.steps, progress)
         return await self.runner.run(found.action)
@@ -230,12 +235,7 @@ class Hub:
     @property
     def uses_obs(self) -> bool:
         """Whether the deck in use has any OBS key. Without one, nobody is told about OBS."""
-        return any(
-            _needs_obs(step)
-            for page in self.settings.pages
-            for key in page.keys
-            for step in key.steps
-        )
+        return any(_needs_obs(step) for key in leaf_keys(self.settings.pages) for step in key.steps)
 
     def use_profile(self, name: str) -> Outcome:
         """Show another profile on every phone (from a phone or the app window)."""
@@ -257,16 +257,21 @@ class Hub:
         added = []
         for template_id in ids:
             template = templates.by_id(template_id)
-            if template is None or template.name.lower() in taken:
+            if template is None or len(profiles) >= MAX_PROFILES:
                 continue
+            name = template.name
+            if name.lower() in taken:
+                if not template.repeatable:
+                    continue  # one Meetings deck is enough
+                name = free_name(name, taken)  # another empty deck: "My deck 2"
             pages = template.pages
             if template.from_obs and self.live is not None:
                 from_obs = await deck_from_obs(self.live.obs)
                 pages = from_obs.pages
                 panic = panic or from_obs.panic
-            profiles.append(Profile(template.name, pages))
-            taken.add(template.name.lower())
-            added.append(template.name)
+            profiles.append(Profile(name, pages))
+            taken.add(name.lower())
+            added.append(name)
         if not profiles:  # nothing chosen: keep the deck there was
             profiles = list(self.settings.profiles)
         names = [profile.name for profile in profiles]
@@ -353,6 +358,18 @@ def _icon_for(action: Action) -> str:
 
 def _key_info(key: Key) -> Message:
     """What the phone needs to draw a key: never what it runs."""
+    if key.is_folder:
+        return {
+            "label": key.label,
+            "icon": key.icon or "folder",
+            "kind": "group",
+            "needsObs": False,
+            "hold": False,
+            "pages": [
+                {"name": page.name, "keys": [_key_info(inside) for inside in page.keys]}
+                for page in key.folder
+            ],
+        }
     if key.multi:
         doing = [step for step in key.steps if step.do != "wait"]
         return {

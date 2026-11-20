@@ -1,0 +1,12 @@
+{
+  "id": "empty",
+  "name": "My deck",
+  "icon": "grid",
+  "description": "An empty page to fill with your own keys, folders and steps.",
+  "order": 90,
+  "repeatable": true,
+  "apps": [],
+  "pages": [
+    {"name": "Main", "keys": []}
+  ]
+}

@@ -17,6 +17,7 @@ import android.view.ViewGroup;
 import android.view.WindowManager;
 import android.view.inputmethod.EditorInfo;
 import android.webkit.JavascriptInterface;
+import android.webkit.ValueCallback;
 import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
@@ -308,7 +309,21 @@ public class MainActivity extends Activity {
     @Override
     @SuppressWarnings("deprecation")
     public void onBackPressed() {
-        // Back never closes the deck by accident mid-stream; it just goes to the background.
-        moveTaskToBack(true);
+        // An open folder on the deck closes first. Otherwise Back never closes the deck by
+        // accident mid-stream; it just goes to the background.
+        if (web == null) {
+            moveTaskToBack(true);
+            return;
+        }
+        web.evaluateJavascript(
+                "(window.deckBack && window.deckBack()) ? 'closed' : ''",
+                new ValueCallback<String>() {
+                    @Override
+                    public void onReceiveValue(String value) {
+                        if (!"\"closed\"".equals(value)) {
+                            moveTaskToBack(true);
+                        }
+                    }
+                });
     }
 }

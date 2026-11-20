@@ -23,6 +23,7 @@ from project_control.core.settings import (
     MAX_PROFILES,
     Profile,
     Settings,
+    leaf_keys,
     parse_profiles,
     upgrade_v1,
 )
@@ -76,7 +77,7 @@ class Incoming:
                 {
                     "name": deck.name,
                     "pages": len(deck.pages),
-                    "keys": sum(len(page.keys) for page in deck.pages),
+                    "keys": sum(1 for _ in leaf_keys(deck.pages)),
                 }
                 for deck in self.decks
             ],
@@ -120,7 +121,7 @@ def read_decks(
     taken = {profile.name.lower() for profile in keeping}
     named, renamed = [], []
     for deck in decks:
-        name = _free_name(deck.name, taken)
+        name = free_name(deck.name, taken)
         taken.add(name.lower())
         if name != deck.name:
             renamed.append((deck.name, name))
@@ -128,18 +129,17 @@ def read_decks(
 
     runs, missing = [], []
     for deck in named:
-        for page in deck.pages:
-            for key in page.keys:
-                where = f"{key.label} ({deck.name})"
-                # An app, file, website, text or shortcut of the file's choosing. Fixed
-                # controls (Teams: mute, Lock) name nothing, so they're not listed.
-                if any(step.laptop_only and step.fields for step in key.steps):
-                    runs.append(where)
-                for step in key.steps:
-                    field = FILE_FIELDS.get(step.do)
-                    if field and not exists(step.fields[field]):
-                        missing.append(where)
-                        break
+        for key in leaf_keys(deck.pages):  # the keys inside folders too
+            where = f"{key.label} ({deck.name})"
+            # An app, file, website, text or shortcut of the file's choosing. Fixed
+            # controls (Teams: mute, Lock) name nothing, so they're not listed.
+            if any(step.laptop_only and step.fields for step in key.steps):
+                runs.append(where)
+            for step in key.steps:
+                field = FILE_FIELDS.get(step.do)
+                if field and not exists(step.fields[field]):
+                    missing.append(where)
+                    break
     return Incoming(
         decks=tuple(named),
         renamed=tuple(renamed),
@@ -165,7 +165,7 @@ def _raw_decks(data: Any) -> tuple[Any, str]:
     return None, "This file has no decks in it."
 
 
-def _free_name(name: str, taken: set[str]) -> str:
+def free_name(name: str, taken: set[str]) -> str:
     """The name, or the name with the first free number after it: "Meetings 2"."""
     if name.lower() not in taken:
         return name
