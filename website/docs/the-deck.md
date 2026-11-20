@@ -4,9 +4,10 @@
 
 - **Keys** show a picture, a name and, when it matters, a word: **On air** for the scene being shown, **On** or **Muted** for your mic.
 - A key lights up **only after OBS confirms** it. If OBS didn't do it, the key doesn't pretend.
-- **Pages**: if you have more than one, their names are at the top. Tap one to switch.
-- **End stream** needs a long press, so one tap can never end your stream by mistake.
-- The bar at the bottom is the same on every page: **Mic**, **Undo** and **Panic**.
-- Short messages at the bottom say what happened: "Switched to Gameplay", "Clip saved".
+- **Pages**: swipe left and right, or tap a page's name at the top. The dots at the bottom show where you are. The phone remembers the page you were on, for each deck.
+- **Decks**: tap the deck's name at the top right to switch to another one. See [Decks for every job](decks.html).
+- **Hold keys**: **End stream** and **Leave** a call need a long press. A bar fills while you hold; let go early and nothing happens.
+- The bar at the bottom is the same on every page: **Mic**, **Undo** and **Panic**. It shows when OBS is open, or on a deck with OBS keys.
+- Short messages at the bottom say what happened: "Switched to Gameplay", "Clip saved", "Teams isn't open".
 
 If the phone shows **OBS is closed**, open OBS; the deck comes back by itself. If it shows **Lost the laptop**, check the app is running and you're on the same Wi-Fi.

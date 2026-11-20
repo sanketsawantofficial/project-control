@@ -7,11 +7,15 @@
 <title>Deck</title>
 <link rel="stylesheet" href="/app.css">
 </head>
-<body>
-<header>
+<body class="phone">
+<div class="shell">
+<header class="top">
   <div id="tally" class="tally off" role="status">Connecting…</div>
   <div id="rec" class="rec" hidden>Rec</div>
   <div id="scene" class="scene"></div>
+  <button id="deckChip" type="button" class="chip" aria-haspopup="dialog" aria-controls="sheet" aria-expanded="false" hidden>
+    <span id="deckName" class="chip-name"></span>
+  </button>
 </header>
 
 <div id="practice" class="banner practice" role="status" hidden><b>Practice mode.</b> This is the stand-in OBS, not your real one: nothing changes in OBS. On the laptop, quit the practice app and start the normal one.</div>
@@ -32,9 +36,10 @@
   <p><button id="changeLaptop" type="button" class="quiet" hidden>Wrong laptop? Change it</button></p>
 </section>
 
-<main id="deck" hidden>
-  <nav id="pages" class="pages"></nav>
-  <div id="keys" class="keys"></div>
+<main id="deck" class="deck" hidden>
+  <nav id="pages" class="pages" aria-label="Pages"></nav>
+  <div id="track" class="track"></div>
+  <div id="dots" class="dots" aria-hidden="true"></div>
 </main>
 
 <footer id="bar" class="bar" hidden>
@@ -42,8 +47,19 @@
   <button id="undo" type="button" class="bar-key" disabled><span class="bar-label">Undo</span></button>
   <button id="panic" type="button" class="bar-key panic"><span class="bar-label">Panic</span></button>
 </footer>
+</div>
 
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<div id="sheet" class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle" hidden>
+  <div class="sheet-back" data-close></div>
+  <div class="sheet-panel">
+    <h2 id="sheetTitle" class="sheet-title">Your decks</h2>
+    <div id="sheetList" class="sheet-list"></div>
+    <p class="note">Add a deck or change its keys in the app on your laptop.</p>
+    <button type="button" class="sheet-close" data-close>Close</button>
+  </div>
+</div>
 
 <div id="alert" class="alert" role="alertdialog" aria-labelledby="alertText" hidden>
   <p id="alertText" class="alert-text"></p>
@@ -51,6 +67,7 @@
   <button id="meantIt" type="button" class="alert-other">I meant it</button>
 </div>
 
+<script src="/icons.js"></script>
 <script src="/sign.js"></script>
 <script src="/app.js"></script>
 </body>

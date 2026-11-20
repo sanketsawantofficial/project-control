@@ -66,6 +66,7 @@ def test_the_documented_example_reads_and_writes_back_unchanged():
     assert settings.to_dict() == {
         "version": 2,
         "activeProfile": "Streaming",
+        "welcomed": False,
         "profiles": [{"name": "Streaming", "pages": EXAMPLE["pages"]}],
         "panic": EXAMPLE["panic"],
         "micGuard": {"on": True, "talkSeconds": 3.0, "silentMinutes": 2.0, "thresholdDb": -40.0},

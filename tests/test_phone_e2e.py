@@ -196,3 +196,95 @@ async def test_a_wrong_typed_code_is_refused(rig: Rig):
     await rig.page.click("#codeForm button")
     await rig.page.wait_for_selector("#pairNote:has-text('didn')")
     assert rig.phones.all() == []
+
+
+# Decks for every use: swipe pages, switch decks, hold keys, no OBS talk without OBS keys
+
+
+def _work_settings(base):
+    """The OBS deck plus a Meetings deck (no OBS keys) with two pages."""
+    from dataclasses import replace
+
+    from project_control.core.settings import Action, Key, Page, Profile
+
+    meetings = Profile(
+        "Meetings",
+        (
+            Page(
+                "Teams",
+                (
+                    Key("Mute", Action("teams.mute")),
+                    Key("Leave", Action("teams.leave")),
+                ),
+            ),
+            Page("Zoom", (Key("Raise hand", Action("zoom.hand")),)),
+        ),
+    )
+    streaming = replace(base.profile, name="Streaming")
+    return replace(base, profiles=(streaming, meetings), active=0)
+
+
+async def test_the_deck_chip_switches_decks_on_the_laptop(rig: Rig):
+    rig.hub.use_settings(_work_settings(rig.hub.settings))
+    await rig.open_paired()
+    chip = rig.page.locator("#deckChip")
+    await chip.wait_for()
+    assert await chip.inner_text() == "Streaming"
+    await chip.click()
+    await rig.page.wait_for_selector("#sheet.open")
+    assert "In use" in await rig.page.inner_text("#sheetList button[aria-current]")
+    await rig.page.click("#sheetList button:has-text('Meetings')")
+    await until(lambda: rig.hub.settings.profile.name == "Meetings")
+    await rig.page.wait_for_selector(".key:has-text('Raise hand')", state="attached")
+    assert await rig.page.inner_text("#deckName") == "Meetings"
+    await rig.page.wait_for_selector("#sheet", state="hidden")
+
+
+async def test_pages_follow_tabs_and_swipes(rig: Rig):
+    settings = _work_settings(rig.hub.settings)
+    from dataclasses import replace
+
+    rig.hub.use_settings(replace(settings, active=1))
+    await rig.open_paired()
+    await rig.page.wait_for_selector("#pages button[aria-current='page']:has-text('Teams')")
+    await rig.page.click("#pages button:has-text('Zoom')")
+    await rig.page.wait_for_selector("#pages button[aria-current='page']:has-text('Zoom')")
+    assert await rig.page.locator("#dots span.on").count() == 1
+    # Let the slide finish (the page's CSP rules out wait_for_function's eval).
+    track = "document.getElementById('track')"
+    for _ in range(100):
+        if await rig.page.evaluate(f"{track}.scrollLeft >= {track}.clientWidth - 1"):
+            break
+        await asyncio.sleep(0.02)
+    # A swipe back: the track scrolls a page width; the tabs follow it.
+    await rig.page.evaluate("document.getElementById('track').scrollTo({left: 0})")
+    await rig.page.wait_for_selector("#pages button[aria-current='page']:has-text('Teams')")
+
+
+async def test_a_deck_without_obs_keys_never_talks_about_obs(rig: Rig):
+    from dataclasses import replace
+
+    rig.hub.use_settings(replace(_work_settings(rig.hub.settings), active=1))
+    rig.hub.detach("OBS is closed. Open OBS and the deck comes back by itself.")
+    await rig.open_paired()
+    await rig.page.wait_for_selector("#tally:has-text('Connected')")
+    assert await rig.page.locator("#banner").is_hidden()
+    assert await rig.page.locator("#bar").is_hidden()
+    assert await rig.page.locator(".key[disabled]").count() == 0
+    await rig.page.click(".key:has-text('Mute')")
+    await until(lambda: ("hotkey", "ctrl+shift+m") in rig.hub.laptop.calls)
+    assert ("focus_app", "ms-teams.exe,teams.exe") in rig.hub.laptop.calls
+
+
+async def test_leave_call_must_be_held(rig: Rig):
+    from dataclasses import replace
+
+    rig.hub.use_settings(replace(_work_settings(rig.hub.settings), active=1))
+    await rig.open_paired()
+    leave = rig.page.locator(".key:has-text('Leave')")
+    assert "Hold to use" in await leave.inner_text()
+    await leave.click()  # a tap does nothing but explain
+    await rig.page.wait_for_selector("#toast.show:has-text('Keep your finger')")
+    assert ("hotkey", "ctrl+shift+h") not in rig.hub.laptop.calls
+    await leave.click(delay=1700)  # held down past the bar
+    await until(lambda: ("hotkey", "ctrl+shift+h") in rig.hub.laptop.calls)

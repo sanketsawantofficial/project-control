@@ -9,20 +9,7 @@
   var deckPage = 0;
   var busy = false;
 
-  var ICONS = {
-    scene: 'M3 5h18v12H3z M8 21h8 M12 17v4',
-    mic: 'M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3z M5 11a7 7 0 0 0 14 0 M12 18v3',
-    camera: 'M3 7h12v10H3z M15 10l6-3v10l-6-3',
-    eye: 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z M9 12a3 3 0 1 0 6 0a3 3 0 1 0-6 0',
-    scissors: 'M3 6a3 3 0 1 0 6 0a3 3 0 1 0-6 0 M3 18a3 3 0 1 0 6 0a3 3 0 1 0-6 0 M8.6 7.6L20 18 M8.6 16.4L20 6',
-    sound: 'M4 9h4l5-4v14l-5-4H4z M16 9a4 4 0 0 1 0 6',
-    music: 'M9 18V5l12-2v13 M3 18a3 3 0 1 0 6 0a3 3 0 1 0-6 0 M15 16a3 3 0 1 0 6 0a3 3 0 1 0-6 0',
-    keyboard: 'M2 6h20v12H2z M7 14h10',
-    app: 'M4 4h16v16H4z M4 9h16',
-    globe: 'M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0 M3 12h18',
-    stream: 'M10 12a2 2 0 1 0 4 0a2 2 0 1 0-4 0 M7.8 7.8a6 6 0 0 0 0 8.4 M16.2 7.8a6 6 0 0 1 0 8.4',
-    record: 'M5 12a7 7 0 1 0 14 0a7 7 0 1 0-14 0'
-  };
+  var ICONS = window.DECK_ICONS || {};
   function $(id) { return document.getElementById(id); }
 
   function icon(name) {
@@ -109,8 +96,14 @@
     document.title = data.app;
     var practice = !!state.practice;
     $('practice').hidden = !practice;
-    setConn(connected ? (practice ? 'bad' : 'ok') : 'bad',
-      connected ? (practice ? 'Practice OBS (not real)' : 'Connected to OBS') : 'OBS is closed');
+    // A deck with no OBS key (Meetings, Work…) doesn't need OBS: nothing here asks for it.
+    var obsView = data.deck.usesObs !== false || connected;
+    if (obsView) {
+      setConn(connected ? (practice ? 'bad' : 'ok') : 'bad',
+        connected ? (practice ? 'Practice OBS (not real)' : 'Connected to OBS') : 'OBS is closed');
+    } else {
+      setConn('ready', 'Ready');
+    }
 
     // Alerts
     var alerts = data.alerts || [];
@@ -120,7 +113,19 @@
     alert.className = 'alert' + (alerts.length && alerts[0].kind !== 'mic_guard' ? ' calm' : '');
 
     // Home
-    $('homeSub').textContent = connected ? 'Everything here is what OBS has confirmed.' : (state.text || 'Waiting for OBS.');
+    var profile = data.settings.activeProfile;
+    $('homeSub').textContent = !obsView ? 'Everything on this deck runs on this laptop.' :
+      (connected ? 'Everything here is what OBS has confirmed.' : (state.text || 'Waiting for OBS.'));
+    $('statusCard').hidden = !obsView;
+    $('shortcutLine').hidden = !obsView;
+    $('readyCard').hidden = obsView;
+    $('readyText').textContent = 'Your phone shows the ' + profile + ' deck. It works without OBS.';
+    var obsTiles = document.querySelectorAll('.obs-only');
+    for (var k = 0; k < obsTiles.length; k++) { obsTiles[k].hidden = !obsView; }
+    var deckCount = data.settings.profiles.length;
+    $('tileDeck').textContent = profile;
+    $('tileDeckNote').textContent = deckCount > 1 ?
+      deckCount + ' decks · switch on your phone' : 'Add more on the Deck page';
     $('tally').className = 'tally' + (state.live ? ' live' : '');
     $('tallyText').textContent = connected ? streamWords(state) : 'OBS is closed';
     $('scene').textContent = connected ? (state.scene || '—') : '—';
@@ -147,7 +152,11 @@
     $('tileReplayNote').textContent = replay === false ? 'Clips won’t save. Start it in OBS’s Controls.' : 'For the Clip key.';
 
     renderPhones();
+    renderDecks();
     renderDeck(state);
+    if (data.settings.welcomed === false && !chooserDismissed && $('chooser').hidden) {
+      openChooser('welcome');
+    }
 
     // Mic Guard
     $('mgOn').checked = !!data.micGuard.on;
@@ -501,8 +510,12 @@
 
   function addKey() {
     var keys = draft.pages[deckPage].keys;
-    var scene = lists.scenes[0] || 'Scene';
-    keys.push({label: scene, icon: 'scene', action: {do: 'scene', name: scene}});
+    var scene = lists.scenes[0];
+    if (scene && data.deck.usesObs !== false) {
+      keys.push({label: scene, icon: 'scene', action: {do: 'scene', name: scene}});
+    } else {
+      keys.push({label: 'Copy', icon: 'copy', action: {do: 'work.copy'}});
+    }
     openKey(keys.length - 1);
   }
 
@@ -571,6 +584,181 @@
     render();
   });
 
+  // Decks: one for each use (Streaming, Meetings, Work…). The phone shows the one in use.
+
+  var decksDrawn = '';
+
+  function renderDecks() {
+    var settings = data.settings;
+    var names = settings.profiles.map(function (p) { return p.name; });
+    var drawn = JSON.stringify([names, settings.activeProfile, !!draft]);
+    if (drawn === decksDrawn) { return; } // redrawn only on a change, so focus stays put
+    decksDrawn = drawn;
+    var holder = $('deckChips');
+    holder.textContent = '';
+    names.forEach(function (name) {
+      var current = name === settings.activeProfile;
+      var chip = document.createElement('button');
+      chip.type = 'button';
+      chip.className = 'deck-chip' + (current ? ' on' : '');
+      if (current) {
+        chip.setAttribute('aria-current', 'true');
+        chip.appendChild(icon('check'));
+      }
+      var words = document.createElement('span');
+      words.textContent = name;
+      chip.appendChild(words);
+      chip.disabled = !!draft; // finish editing this deck first
+      chip.addEventListener('click', function () {
+        if (current) { return; }
+        act('use_profile', {name: name}).then(function (r) {
+          toast(r.text, !r.ok);
+          deckPage = 0;
+          poll();
+        });
+      });
+      holder.appendChild(chip);
+    });
+    $('deckRename').disabled = !!draft;
+    $('deckRemove').disabled = !!draft || names.length < 2;
+    $('deckAdd').disabled = !!draft;
+    $('decksNote').hidden = !draft;
+  }
+
+  $('deckRename').addEventListener('click', function () {
+    var old = data.settings.activeProfile;
+    var name = window.prompt('Deck name', old);
+    if (name && name.trim() && name.trim() !== old) {
+      act('rename_profile', {name: old, new: name.trim()}).then(function (r) {
+        toast(r.text, !r.ok);
+        poll();
+      });
+    }
+  });
+  $('deckRemove').addEventListener('click', function () {
+    var name = data.settings.activeProfile;
+    if (window.confirm('Remove the deck "' + name + '" and all its keys?')) {
+      act('remove_profile', {name: name}).then(function (r) {
+        toast(r.text, !r.ok);
+        deckPage = 0;
+        poll();
+      });
+    }
+  });
+  $('deckAdd').addEventListener('click', function () { openChooser('add'); });
+
+  // "What will you use it for?": asked once, and again from "+ Add a deck". The choices
+  // come from the app's catalogue of starting decks (project_control/templates/).
+
+  var chooserDismissed = false;
+  var chooserMode = '';
+  var chosen = {};
+
+  function openChooser(mode) {
+    var adding = mode === 'add';
+    var connected = data.state.obs === 'connected';
+    var profiles = data.settings.profiles;
+    // A first deck that was never used is replaced by what's picked, so it doesn't count.
+    var unused = profiles.length === 1 && profiles[0].pages.every(function (p) { return !p.keys.length; });
+    var have = {};
+    if (!unused) {
+      profiles.forEach(function (p) { have[p.name.toLowerCase()] = true; });
+    }
+    chooserMode = mode;
+    chosen = {};
+    $('chooserTitle').textContent = adding ? 'Add a deck' : 'What will you use it for?';
+    $('chooserSub').textContent = adding ?
+      'Each one becomes a deck you can switch to from your phone. Every key can be changed.' :
+      'Pick one or more. Each one becomes a deck on your phone, and you can switch between them any time. Every key can be changed later.';
+    $('chooserSkip').textContent = adding ? 'Cancel' : 'Skip for now';
+    var holder = $('choices');
+    holder.textContent = '';
+    (data.templates || []).forEach(function (t) {
+      var added = !!have[t.name.toLowerCase()];
+      var card = document.createElement('button');
+      card.type = 'button';
+      card.className = 'choice';
+      card.setAttribute('aria-pressed', 'false');
+      var box = document.createElement('span');
+      box.className = 'choice-icon';
+      box.appendChild(icon(ICONS[t.icon] ? t.icon : 'app'));
+      var tick = document.createElement('span');
+      tick.className = 'tick';
+      tick.appendChild(icon('check'));
+      var name = document.createElement('b');
+      name.textContent = t.name;
+      var about = document.createElement('p');
+      about.textContent = t.description;
+      var meta = document.createElement('span');
+      meta.className = 'meta';
+      if (added) {
+        meta.textContent = 'Already one of your decks';
+      } else if (t.fromObs && connected) {
+        meta.textContent = 'Built from your OBS scenes';
+      } else {
+        meta.textContent = t.pages + (t.pages === 1 ? ' page · ' : ' pages · ') + t.keys + ' keys';
+      }
+      card.appendChild(box);
+      card.appendChild(tick);
+      card.appendChild(name);
+      card.appendChild(about);
+      card.appendChild(meta);
+      if (added) {
+        card.disabled = true;
+      } else {
+        card.addEventListener('click', function () {
+          chosen[t.id] = !chosen[t.id];
+          card.setAttribute('aria-pressed', chosen[t.id] ? 'true' : 'false');
+          updateChooser();
+        });
+      }
+      holder.appendChild(card);
+    });
+    updateChooser();
+    $('chooser').hidden = false;
+    document.body.classList.add('chooser-open');
+    var first = holder.querySelector('.choice:not([disabled])');
+    if (first) { first.focus(); }
+  }
+
+  function chosenIds() {
+    return Object.keys(chosen).filter(function (id) { return chosen[id]; });
+  }
+
+  function updateChooser() {
+    var count = chosenIds().length;
+    var go = $('chooserGo');
+    go.disabled = count === 0;
+    var verb = chooserMode === 'add' ? 'Add ' : 'Set up ';
+    go.textContent = count ? verb + count + (count === 1 ? ' deck' : ' decks') : verb.trim();
+  }
+
+  function closeChooser() {
+    chooserDismissed = true;
+    $('chooser').hidden = true;
+    document.body.classList.remove('chooser-open');
+  }
+
+  $('chooserGo').addEventListener('click', function () {
+    var ids = chosenIds();
+    if (!ids.length) { return; }
+    $('chooserGo').disabled = true;
+    act('add_templates', {ids: ids}).then(function (r) {
+      toast(r.text, !r.ok);
+      closeChooser();
+      deckPage = 0;
+      location.hash = '#deck';
+      poll();
+    });
+  });
+  $('chooserSkip').addEventListener('click', function () {
+    if (chooserMode === 'welcome') { act('skip_welcome').then(poll); }
+    closeChooser();
+  });
+  document.addEventListener('keydown', function (event) {
+    if (event.key === 'Escape' && !$('chooser').hidden) { $('chooserSkip').click(); }
+  });
+
   // Messages
 
   var toastTimer = null;
@@ -579,7 +767,7 @@
     el.textContent = text;
     el.className = 'toast show' + (bad ? ' bad' : '');
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(function () { el.className = 'toast'; }, bad ? 4000 : 2200);
+    toastTimer = setTimeout(function () { el.className = 'toast' + (bad ? ' bad' : ''); }, bad ? 4000 : 2200);
   }
 
   // Buttons

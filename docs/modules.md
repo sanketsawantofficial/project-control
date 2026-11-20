@@ -30,14 +30,14 @@ Done = written and checked; Draft = exists but needs a proper pass; — = not st
 | 13 | First-run tour | Draft | — | — | — | — |
 | 14 | Pre-stream check | Draft | — | — | — | — |
 | 15 | Action registry and settings version 2 (profiles → pages → keys; old files convert) | Done | n/a | Done | Done | — |
-| 16 | Phone deck v2: swipe pages, dots, folders, profile switch | Done | Done | Draft | — | — |
-| 17 | Multi-step, toggle and hold keys (editor and runner) | Done | Done | Draft | — | — |
-| 18 | Laptop pack, more: text snippets, copy/paste, files and folders, system volume, mic everywhere | Done | Draft | Draft | — | — |
-| 19 | Meetings pack: Teams, Zoom, Google Meet, Discord | Done | Done | Draft | — | — |
-| 20 | Profiles, import/export, templates | Done | Done | Draft | — | — |
+| 16 | Phone deck v2: swipe pages, dots, folders, profile switch | Done | Done | Done | Part: swipe, dots, deck switch (folders next) | — |
+| 17 | Multi-step, toggle and hold keys (editor and runner) | Done | Done | Draft | Part: hold keys | — |
+| 18 | Laptop pack, more: text snippets, copy/paste, files and folders, system volume, mic everywhere | Done | Draft | Done | Part: type text, copy/paste, files, folders, lock, tabs, windows (mic everywhere next) | — |
+| 19 | Meetings pack: Teams, Zoom, Google Meet, Discord | Done | Done | Done | Done | — |
+| 20 | Profiles, import/export, templates | Done | Done | Done | Part: profiles, templates (import/export next) | — |
 | 21 | Website Docs section | Done | Done | Done | Done | — |
-| 22 | Personal setup: template catalogue (data files), "What will you use it for?", app suggestions, OBS optional, Home built from cards | Done | Done | Draft | — | — |
-| 23 | Editing, presenting and gaming packs and templates | Done | Draft | Draft | — | — |
+| 22 | Personal setup: template catalogue (data files), "What will you use it for?", app suggestions, OBS optional, Home built from cards | Done | Done | Done | Part: catalogue, chooser, OBS optional, Home adapts (app suggestions later) | — |
+| 23 | Editing, presenting and gaming packs and templates | Done | Draft | Done | Part: presenting, gaming, work (editing waits: shortcuts differ by app version) | — |
 | 24 | Owner area on the website (encrypted: plans, wireframes, screens, branding) | Done | Done | Done | Done | — |
 | 25 | Adapts to you: favourites and tidy-up suggestions from local key counts | Done | Draft | Draft | — | — |
 | 26 | Follows what you do: profiles switch by front app, working hours or going live | Done | Draft | Draft | — | — |
@@ -47,7 +47,15 @@ Modules 2 to 7 and 10 were written before this way of working, so their design a
 
 The direction widened on 20 November 2026: a control deck for streaming **and** work ([feature-map.md](feature-map.md), wireframes in [design/wireframes.md](design/wireframes.md)). Modules 15 to 21 come from it.
 
-Next, in order: 15, 24 and 21 (done) → 22 → 16 → 17 → 20 → 19 → 18 → 23 → 25 → 26 → 27, then 13 and 14. The owner keeps testing each from the website as it lands.
+Next, in order: 15, 24 and 21 (done); 16, 19, 20, 22 and 23 first pass (done) → 17 (multi-step keys) → 20 (import/export) → 16 (folders) → 18 (mic everywhere) → 23 (editing) → 25 → 26 → 27, then 13 and 14. The owner keeps testing each from the website as it lands.
+
+## Decks for every job (modules 16, 19, 20, 22, 23: first pass)
+
+- **Basics:** a deck for each job, picked on first run, switched in one tap from the phone or the laptop. Works without OBS. Proof: the owner sets up Meetings and Work, and Teams mutes from the phone.
+- **Design:** phone: deck name at the top right opens "Your decks"; pages swipe, with dots; hold keys fill a bar. Laptop: "What will you use it for?" cards; the Deck page lists the decks with Rename, Remove, + Add a deck; Home shows "Ready" for a deck without OBS. Pictures: `website/src/img/decks.jpg`, `meetings.jpg`, `work.jpg`, `app-chooser.jpg`.
+- **Doc:** website Docs "Decks for every job", "Using the deck", "Change your deck". Behaviour: switching is shared by all phones (the laptop keeps the deck in use); one Panic for all decks; an app key brings the app to the front and presses its standard shortcut, or says "Teams isn't open"; Discord keys never change the window; the bar (Mic, Undo, Panic) shows on an OBS deck or while OBS is open.
+- **Code:** `core/registry.py` (micro controls), `core/templates.py` and `project_control/templates/*.json`, `core/hub.py` (profiles), `web/app_window.py` (`add_templates`, `use_profile`, `rename_profile`, `remove_profile`, `skip_welcome`), the phone page and the app window. Tests: `test_registry.py`, `test_templates.py`, the phone and desktop end-to-end tests.
+- **Untested on Windows:** bringing a window to the front and each app's shortcut. The owner's first test: Teams or Zoom in a call, Mute from the phone.
 
 ## Branches
 

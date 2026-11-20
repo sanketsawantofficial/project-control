@@ -20,6 +20,7 @@ PAGES = (
     ("getting-started", "Getting started", "Start"),
     ("connect-phone", "Connect your phone", "Start"),
     ("the-deck", "Using the deck", "Use it"),
+    ("decks", "Decks for every job", "Use it"),
     ("edit-deck", "Change your deck", "Use it"),
     ("panic-undo", "Panic and Undo", "Use it"),
     ("mic-guard", "Mic Guard", "Use it"),

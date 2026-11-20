@@ -9,13 +9,16 @@ import json
 import logging
 import time
 from collections.abc import Callable
+from dataclasses import replace
 from typing import Any
 
 from project_control import APP_NAME
+from project_control.core import templates
 from project_control.core.actions import ActionRunner, Laptop, Outcome
+from project_control.core.deckgen import deck_from_obs
 from project_control.core.live import Live
 from project_control.core.registry import REGISTRY
-from project_control.core.settings import Action, Settings
+from project_control.core.settings import Action, Profile, Settings
 from project_control.link.protocol import VERSION
 from project_control.obs.client import ObsClient
 
@@ -89,6 +92,7 @@ class Hub:
                         "icon": key.icon or _icon_for(key.action),
                         "kind": key.action.do,
                         "needsObs": _needs_obs(key.action),
+                        "hold": _hold(key.action),
                         **_target(key.action),
                     }
                     for key in page.keys
@@ -105,6 +109,7 @@ class Hub:
             "panic": bool(self.settings.panic),
             "profile": self.settings.profile.name,
             "profiles": [profile.name for profile in self.settings.profiles],
+            "usesObs": self.uses_obs,
         }
 
     def state_message(self) -> Message:
@@ -118,6 +123,8 @@ class Hub:
         else:
             state = self.live.state()
         state["canUndo"] = self.runner.can_undo
+        state["usesObs"] = self.uses_obs
+        state["profile"] = self.settings.profile.name
         state["practice"] = self.practice
         state["now"] = int(time.time())  # so the phone can run the live clock on laptop time
         return state
@@ -154,6 +161,7 @@ class Hub:
         if self.live is not None:
             self.live.retune(settings.mic_guard)
         self.broadcast(self.deck_message())
+        self._send_state()  # which deck is in use, and whether it talks about OBS
 
     def change_settings(self, settings: Settings) -> None:
         """A change made in Setup: saved to the file, then used at once."""
@@ -174,6 +182,8 @@ class Hub:
             outcome = await self.undo()
         elif kind == "mic_guard":
             outcome = await self.mic_guard_answer(message.get("answer"))
+        elif kind == "profile":
+            outcome = self.use_profile(str(message.get("name", "")))
         elif kind == "mic":
             outcome = await self.mic()
         elif kind == "opened":
@@ -214,6 +224,87 @@ class Hub:
         inputs = (await self.live.obs.call("GetInputList")).get("inputs") or []
         return {"scenes": scenes, "sources": [i["inputName"] for i in inputs]}
 
+    # Profiles
+
+    @property
+    def uses_obs(self) -> bool:
+        """Whether the deck in use has any OBS key. Without one, nobody is told about OBS."""
+        return any(_needs_obs(key.action) for page in self.settings.pages for key in page.keys)
+
+    def use_profile(self, name: str) -> Outcome:
+        """Show another profile on every phone (from a phone or the app window)."""
+        names = [profile.name for profile in self.settings.profiles]
+        if name not in names:
+            return Outcome(False, "That deck isn't there any more")
+        self.change_settings(replace(self.settings, active=names.index(name)))
+        return Outcome(True, f"{name} deck")
+
+    async def add_templates(self, ids: list[str]) -> Outcome:
+        """Add a profile for each chosen starting point; Streaming is built from OBS."""
+        profiles = list(self.settings.profiles)
+        # A first deck that was never used makes way for the chosen ones.
+        blank_start = not self.settings.welcomed and len(profiles) == 1 and _is_blank(profiles[0])
+        if blank_start:
+            profiles = []
+        panic = self.settings.panic
+        taken = {profile.name.lower() for profile in profiles}
+        added = []
+        for template_id in ids:
+            template = templates.by_id(template_id)
+            if template is None or template.name.lower() in taken:
+                continue
+            pages = template.pages
+            if template.from_obs and self.live is not None:
+                from_obs = await deck_from_obs(self.live.obs)
+                pages = from_obs.pages
+                panic = panic or from_obs.panic
+            profiles.append(Profile(template.name, pages))
+            taken.add(template.name.lower())
+            added.append(template.name)
+        if not profiles:  # nothing chosen: keep the deck there was
+            profiles = list(self.settings.profiles)
+        names = [profile.name for profile in profiles]
+        # The first new deck goes on the phone; with nothing new, the deck in use stays.
+        show = added[0] if added else self.settings.profile.name
+        active = names.index(show) if show in names else 0
+        self.change_settings(
+            replace(
+                self.settings, profiles=tuple(profiles), panic=panic, welcomed=True, active=active
+            )
+        )
+        if not added:
+            return Outcome(True, "Nothing new to add")
+        return Outcome(True, "Added: " + ", ".join(added))
+
+    def rename_profile(self, old: str, new: str) -> Outcome:
+        new = new.strip()[:40]
+        names = [profile.name for profile in self.settings.profiles]
+        if old not in names or not new:
+            return Outcome(False, "Type a name")
+        if new.lower() in {n.lower() for n in names if n != old}:
+            return Outcome(False, f"There's already a deck called {new}")
+        profiles = tuple(
+            replace(profile, name=new) if profile.name == old else profile
+            for profile in self.settings.profiles
+        )
+        self.change_settings(replace(self.settings, profiles=profiles))
+        return Outcome(True, f"Renamed to {new}")
+
+    def remove_profile(self, name: str) -> Outcome:
+        profiles = [p for p in self.settings.profiles if p.name != name]
+        if len(profiles) == len(self.settings.profiles):
+            return Outcome(False, "That deck isn't there any more")
+        if not profiles:
+            return Outcome(False, "Keep at least one deck")
+        current = self.settings.profile.name
+        names = [p.name for p in profiles]
+        active = names.index(current) if current in names else 0
+        self.change_settings(replace(self.settings, profiles=tuple(profiles), active=active))
+        return Outcome(True, f"Removed {name}")
+
+    def skip_welcome(self) -> None:
+        self.change_settings(replace(self.settings, welcomed=True))
+
     async def mic(self) -> Outcome:
         """The Mic button on the phone's bar: mute or unmute the mic Mic Guard watches."""
         if self.live is None:
@@ -237,6 +328,15 @@ class Hub:
 def _icon_for(action: Action) -> str:
     kind = REGISTRY.get(action.do)
     return kind.icon if kind else "app"
+
+
+def _hold(action: Action) -> bool:
+    kind = REGISTRY.get(action.do)
+    return bool(kind and kind.hold)
+
+
+def _is_blank(profile: Profile) -> bool:
+    return all(not page.keys for page in profile.pages)
 
 
 def _needs_obs(action: Action) -> bool:

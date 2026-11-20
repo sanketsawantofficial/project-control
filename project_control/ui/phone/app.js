@@ -7,36 +7,14 @@
 
   var VERSION = 1;
   var STORE = 'deck.pairing';
-  var HOLD_MS = 1500; // hold-to-end stream
+  var PAGE_STORE = 'deck.page'; // the page last shown, per deck, on this phone only
+  var HOLD_MS = 1500; // keys that must be held: End stream, Leave call (matches app.css)
   var SLOW_MS = 1200; // after this, a waiting key says "Still trying…"
+  var SHEET_MS = 230; // the deck sheet's slide (matches app.css)
+  var REDUCED = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
 
   // Outline icons, drawn for this app in a 24-unit box (docs/brand.md: 1.8 px lines).
-  var ICONS = {
-    scene: 'M3 5h18v12H3z M8 21h8 M12 17v4',
-    mic: 'M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3z M5 11a7 7 0 0 0 14 0 M12 18v3',
-    micOff: 'M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3z M5 11a7 7 0 0 0 14 0 M12 18v3 M3 3l18 18',
-    camera: 'M3 7h12v10H3z M15 10l6-3v10l-6-3',
-    eye: 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z M9 12a3 3 0 1 0 6 0a3 3 0 1 0-6 0',
-    scissors: 'M3 6a3 3 0 1 0 6 0a3 3 0 1 0-6 0 M3 18a3 3 0 1 0 6 0a3 3 0 1 0-6 0 M8.6 7.6L20 18 M8.6 16.4L20 6',
-    sound: 'M4 9h4l5-4v14l-5-4H4z M16 9a4 4 0 0 1 0 6 M18.5 6.5a8 8 0 0 1 0 11',
-    music: 'M9 18V5l12-2v13 M3 18a3 3 0 1 0 6 0a3 3 0 1 0-6 0 M15 16a3 3 0 1 0 6 0a3 3 0 1 0-6 0',
-    keyboard: 'M2 6h20v12H2z M6 10h1 M10 10h1 M14 10h1 M18 10h1 M7 14h10',
-    app: 'M4 4h16v16H4z M4 9h16',
-    globe: 'M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0 M3 12h18 M12 3c3 3 3 15 0 18 M12 3c-3 3-3 15 0 18',
-    stream: 'M10 12a2 2 0 1 0 4 0a2 2 0 1 0-4 0 M7.8 7.8a6 6 0 0 0 0 8.4 M16.2 7.8a6 6 0 0 1 0 8.4 M4.9 4.9a10 10 0 0 0 0 14.2 M19.1 4.9a10 10 0 0 1 0 14.2',
-    record: 'M5 12a7 7 0 1 0 14 0a7 7 0 1 0-14 0 M9 12a3 3 0 1 0 6 0a3 3 0 1 0-6 0',
-    shield: 'M12 3l8 3v6c0 5-3.5 8-8 9c-4.5-1-8-4-8-9V6z',
-    undo: 'M9 14L4 9l5-5 M4 9h11a5 5 0 0 1 0 10h-3'
-  };
-  var KIND_ICONS = {
-    scene: 'scene', mute: 'mic', unmute: 'mic', 'mute.toggle': 'mic',
-    hide: 'eye', show: 'eye', 'show.toggle': 'eye',
-    'stream.start': 'stream', 'stream.stop': 'stream',
-    'record.start': 'record', 'record.stop': 'record', 'record.toggle': 'record',
-    'replay.save': 'scissors', sound: 'sound', media: 'music',
-    hotkey: 'keyboard', app: 'app', website: 'globe'
-  };
-
+  var ICONS = window.DECK_ICONS || {};
   function icon(name) {
     var ns = 'http://www.w3.org/2000/svg';
     var svg = document.createElementNS(ns, 'svg');
@@ -69,6 +47,7 @@
   var pending = {}; // n -> {el, timer}
   var clockOffset = 0; // laptop clock minus phone clock, in seconds
   var openedAt = Math.round(performance.now());
+  var openedSent = false;
   var retry = null;
 
   function $(id) {
@@ -134,6 +113,7 @@
     };
     socket.onclose = function () {
       joined = false;
+      closeSheet();
       failPending('Lost the laptop');
       showBanner('Lost the laptop. Reconnecting…', true);
       retry = setTimeout(connect, 2000);
@@ -169,12 +149,18 @@
         break;
       case 'deck':
         joined = true;
+        if (!deck || deck.profile !== message.profile) {
+          page = savedPage(message.profile); // another deck: back to where you were in it
+        }
         deck = message;
         if (page >= deck.pages.length) {
           page = 0;
         }
         showDeck();
-        send({type: 'opened', ms: openedAt});
+        if (!openedSent) {
+          openedSent = true;
+          send({type: 'opened', ms: openedAt});
+        }
         break;
       case 'state':
         state = message;
@@ -226,21 +212,28 @@
   // Screens
 
   function showPair(note) {
+    closeSheet();
     $('pair').hidden = false;
     $('deck').hidden = true;
     $('bar').hidden = true;
+    $('deckChip').hidden = true;
     $('pairNote').textContent = note || '';
+    $('tally').className = 'tally off';
     $('tally').textContent = 'Not paired';
   }
 
   function showDeck() {
     $('pair').hidden = true;
     $('deck').hidden = false;
-    $('bar').hidden = false;
+    $('deckChip').hidden = !(deck.profiles && deck.profiles.length > 1);
+    $('deckName').textContent = deck.profile || '';
     buildPages();
-    buildKeys();
+    buildTrack();
+    goTo(page, false);
     render();
   }
+
+  // Pages: named tabs at the top, a swipe between them, and dots for where you are.
 
   function buildPages() {
     var nav = $('pages');
@@ -250,72 +243,214 @@
       var button = document.createElement('button');
       button.type = 'button';
       button.textContent = p.name;
-      if (index === page) {
-        button.setAttribute('aria-current', 'page');
-      }
       button.addEventListener('click', function () {
-        page = index;
-        buildPages();
-        buildKeys();
-        render();
+        goTo(index, true);
+        savePage();
       });
       nav.appendChild(button);
     });
+    var dots = $('dots');
+    dots.textContent = '';
+    dots.hidden = deck.pages.length < 2;
+    deck.pages.forEach(function () {
+      dots.appendChild(document.createElement('span'));
+    });
   }
 
-  function buildKeys() {
-    var holder = $('keys');
-    holder.textContent = '';
-    var keys = deck.pages[page] ? deck.pages[page].keys : [];
-    keys.forEach(function (key, index) {
-      var button = document.createElement('button');
-      button.type = 'button';
-      button.className = 'key';
-      button.setAttribute('data-key', page + '.' + index);
-      button.appendChild(icon(ICONS[key.icon] ? key.icon : KIND_ICONS[key.kind]));
-      var label = document.createElement('span');
-      label.className = 'label';
-      label.textContent = key.label;
-      var line = document.createElement('span');
-      line.className = 'state';
-      button.appendChild(label);
-      button.appendChild(line);
-      button.keyInfo = key;
-      if (key.kind === 'stream.stop') {
-        holdToPress(button);
-        line.textContent = 'Hold to end';
-      } else {
-        button.addEventListener('click', function () {
-          press(button);
-        });
+  function buildTrack() {
+    var track = $('track');
+    track.textContent = '';
+    deck.pages.forEach(function (p, pageIndex) {
+      var section = document.createElement('section');
+      section.className = 'page';
+      section.setAttribute('aria-label', p.name);
+      if (!p.keys.length) {
+        var empty = document.createElement('p');
+        empty.className = 'empty';
+        empty.textContent = 'No keys on this page yet. Add them in the app on your laptop.';
+        section.appendChild(empty);
       }
-      holder.appendChild(button);
+      var grid = document.createElement('div');
+      grid.className = 'keys';
+      p.keys.forEach(function (key, index) {
+        grid.appendChild(makeKey(key, pageIndex, index));
+      });
+      section.appendChild(grid);
+      track.appendChild(section);
     });
+  }
+
+  function makeKey(key, pageIndex, index) {
+    var button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'key' + (key.hold ? ' hold' : '');
+    button.setAttribute('data-key', pageIndex + '.' + index);
+    button.appendChild(icon(ICONS[key.icon] ? key.icon : 'app'));
+    var label = document.createElement('span');
+    label.className = 'label';
+    label.textContent = key.label;
+    var line = document.createElement('span');
+    line.className = 'state';
+    button.appendChild(label);
+    button.appendChild(line);
+    button.keyInfo = key;
+    if (key.hold) {
+      holdToPress(button);
+      line.textContent = holdWords(key);
+    } else {
+      button.addEventListener('click', function () {
+        press(button);
+      });
+    }
+    return button;
+  }
+
+  function goTo(index, smooth) {
+    var track = $('track');
+    page = index;
+    var left = index * track.clientWidth;
+    if (track.scrollTo) {
+      track.scrollTo({left: left, behavior: smooth && !REDUCED ? 'smooth' : 'auto'});
+    } else {
+      track.scrollLeft = left;
+    }
+    markPage();
+  }
+
+  function markPage() {
+    var nav = $('pages');
+    var tabs = nav.children;
+    for (var i = 0; i < tabs.length; i++) {
+      if (i === page) {
+        tabs[i].setAttribute('aria-current', 'page');
+        // Keep the current tab in view when there are more than fit.
+        nav.scrollLeft = tabs[i].offsetLeft - (nav.clientWidth - tabs[i].offsetWidth) / 2;
+      } else {
+        tabs[i].removeAttribute('aria-current');
+      }
+    }
+    var dots = $('dots').children;
+    for (var j = 0; j < dots.length; j++) {
+      dots[j].className = j === page ? 'on' : '';
+    }
+  }
+
+  // A swipe ends on a page (CSS scroll snap); the tabs and dots follow it.
+  var scrollFrame = 0;
+  $('track').addEventListener('scroll', function () {
+    if (scrollFrame || !deck) {
+      return;
+    }
+    scrollFrame = requestAnimationFrame(function () {
+      scrollFrame = 0;
+      var track = $('track');
+      var index = Math.round(track.scrollLeft / (track.clientWidth || 1));
+      if (index !== page && index >= 0 && index < deck.pages.length) {
+        page = index;
+        markPage();
+        savePage();
+      }
+    });
+  });
+  window.addEventListener('resize', function () {
+    if (deck && !$('deck').hidden) {
+      goTo(page, false);
+    }
+  });
+
+  function savedPage(profile) {
+    try {
+      var all = JSON.parse(localStorage.getItem(PAGE_STORE) || '{}');
+      return typeof all[profile] === 'number' ? all[profile] : 0;
+    } catch (e) {
+      return 0;
+    }
+  }
+
+  function savePage() {
+    try {
+      var all = JSON.parse(localStorage.getItem(PAGE_STORE) || '{}');
+      all[deck.profile] = page;
+      localStorage.setItem(PAGE_STORE, JSON.stringify(all));
+    } catch (e) {
+      /* private mode: the page is remembered until the page closes */
+    }
+  }
+
+  // Keys that must be held (End stream, Leave call): a slip of the thumb does nothing.
+
+  function holdWords(key) {
+    return key.kind === 'stream.stop' ? 'Hold to end' : 'Hold to use';
   }
 
   function holdToPress(button) {
     var timer = null;
-    function start(event) {
-      event.preventDefault();
-      button.querySelector('.state').textContent = 'Keep holding…';
+    var line = button.querySelector('.state');
+    function begin(event) {
+      if (button.disabled || timer || (event && event.button > 0)) {
+        return;
+      }
+      button.classList.add('holding');
+      line.textContent = 'Keep holding…';
       timer = setTimeout(function () {
         timer = null;
+        button.classList.remove('holding');
+        line.textContent = holdWords(button.keyInfo);
         press(button);
       }, HOLD_MS);
     }
-    function stop() {
-      if (timer) {
-        clearTimeout(timer);
-        timer = null;
-        button.querySelector('.state').textContent = 'Hold to end';
-        toast('Hold the key to end the stream', false);
+    function end(early) {
+      if (!timer) {
+        return;
+      }
+      clearTimeout(timer);
+      timer = null;
+      button.classList.remove('holding');
+      line.textContent = holdWords(button.keyInfo);
+      if (early) {
+        toast('Keep your finger on the key until the bar fills', false);
       }
     }
-    button.addEventListener('touchstart', start);
-    button.addEventListener('mousedown', start);
-    button.addEventListener('touchend', stop);
-    button.addEventListener('mouseup', stop);
-    button.addEventListener('touchcancel', stop);
+    if (window.PointerEvent) {
+      // A swipe to the next page cancels the pointer, so it never counts as a hold.
+      button.addEventListener('pointerdown', begin);
+      button.addEventListener('pointerup', function () {
+        end(true);
+      });
+      button.addEventListener('pointercancel', function () {
+        end(false);
+      });
+      button.addEventListener('pointerleave', function () {
+        end(false);
+      });
+    } else {
+      button.addEventListener('touchstart', begin);
+      button.addEventListener('touchend', function (event) {
+        event.preventDefault(); // no copy of the tap as a mouse click
+        end(true);
+      });
+      button.addEventListener('touchmove', function () {
+        end(false);
+      });
+      button.addEventListener('touchcancel', function () {
+        end(false);
+      });
+      button.addEventListener('mousedown', begin);
+      button.addEventListener('mouseup', function () {
+        end(true);
+      });
+      button.addEventListener('mouseleave', function () {
+        end(false);
+      });
+    }
+    button.addEventListener('contextmenu', function (event) {
+      event.preventDefault(); // a long press is ours, not the browser's menu
+    });
+    button.addEventListener('click', function (event) {
+      if (event.detail === 0) {
+        toast('Hold this key down to use it', false); // Enter or Space can't hold
+      }
+    });
   }
 
   function press(button) {
@@ -342,7 +477,7 @@
     if (waiting) {
       clearTimeout(waiting.timer);
       if (waiting.el) {
-        waiting.el.classList.remove('busy');
+        flash(waiting.el, ack.ok);
       }
       delete pending[ack.n];
     }
@@ -355,37 +490,132 @@
     render();
   }
 
+  // A short glow on the key that answered: the toast says what happened in words.
+  function flash(el, ok) {
+    el.classList.remove('busy');
+    var mark = ok ? 'done' : 'failed';
+    el.classList.add(mark);
+    setTimeout(function () {
+      el.classList.remove(mark);
+    }, 450);
+  }
+
   function failPending(text) {
     Object.keys(pending).forEach(function (key) {
       settle({n: Number(key), ok: false, toast: text});
     });
   }
 
+  // Your decks: one per use (Streaming, Meetings, Work…). Switching is shared by every
+  // phone, because the laptop holds which deck is in use. Decks are made on the laptop.
+
+  function openSheet() {
+    if (!deck || !deck.profiles) {
+      return;
+    }
+    var list = $('sheetList');
+    list.textContent = '';
+    deck.profiles.forEach(function (name) {
+      var current = name === deck.profile;
+      var button = document.createElement('button');
+      button.type = 'button';
+      button.appendChild(icon(current ? 'check' : 'grid'));
+      var label = document.createElement('span');
+      label.className = 'sheet-name';
+      label.textContent = name;
+      button.appendChild(label);
+      if (current) {
+        button.setAttribute('aria-current', 'true');
+        var tag = document.createElement('span');
+        tag.className = 'sheet-tag';
+        tag.textContent = 'In use';
+        button.appendChild(tag);
+      }
+      button.addEventListener('click', function () {
+        closeSheet();
+        if (!current) {
+          var sent = send({type: 'profile', name: name});
+          if (sent) {
+            wait(sent, null);
+          }
+        }
+      });
+      list.appendChild(button);
+    });
+    var sheet = $('sheet');
+    sheet.hidden = false;
+    void sheet.offsetWidth; // start the slide from below
+    sheet.classList.add('open');
+    $('deckChip').setAttribute('aria-expanded', 'true');
+    var first = list.querySelector('[aria-current]') || list.querySelector('button');
+    if (first) {
+      first.focus();
+    }
+  }
+
+  function closeSheet() {
+    var sheet = $('sheet');
+    if (sheet.hidden) {
+      return;
+    }
+    sheet.classList.remove('open');
+    $('deckChip').setAttribute('aria-expanded', 'false');
+    setTimeout(function () {
+      if (!sheet.classList.contains('open')) {
+        sheet.hidden = true;
+      }
+    }, REDUCED ? 0 : SHEET_MS);
+  }
+
+  $('deckChip').appendChild(icon('down'));
+  $('deckChip').addEventListener('click', openSheet);
+  var closers = document.querySelectorAll('[data-close]');
+  for (var c = 0; c < closers.length; c++) {
+    closers[c].addEventListener('click', closeSheet);
+  }
+  document.addEventListener('keydown', function (event) {
+    if (event.key === 'Escape') {
+      closeSheet();
+    }
+  });
+
   // Drawing what OBS confirmed
 
   function render() {
-    var connected = state.obs === 'connected';
-    var tally = $('tally');
-    if (!joined) {
+    if (!joined || !deck) {
       return;
     }
-    if (!connected) {
+    var connected = state.obs === 'connected';
+    // A deck with no OBS key (Meetings, Work…) never talks about OBS, unless OBS is open.
+    var usesObs = deck.usesObs !== false;
+    var tally = $('tally');
+    if (connected) {
+      hideBanner();
+      tally.className = 'tally' + (state.live ? ' live' : ' off');
+      tally.textContent = streamWords();
+      $('scene').textContent = state.scene || '';
+    } else if (usesObs) {
       tally.className = 'tally off';
       tally.textContent = 'OBS is closed';
       $('scene').textContent = '';
       showBanner(state.text || 'OBS is closed', false);
     } else {
       hideBanner();
-      tally.className = 'tally' + (state.live ? ' live' : ' off');
-      tally.textContent = streamWords();
-      $('scene').textContent = state.scene || '';
+      tally.className = 'tally ready';
+      tally.textContent = 'Connected';
+      $('scene').textContent = '';
     }
     $('rec').hidden = !(connected && state.recording);
     // The safety net: streaming with the replay buffer off means "Clip" saves nothing.
     $('replayWarn').hidden = !(connected && state.live && state.replay === false);
     $('practice').hidden = !state.practice;
 
-    var buttons = $('keys').querySelectorAll('.key');
+    // Mic, Undo and Panic act on OBS: shown on an OBS deck, or whenever OBS is open.
+    var bar = usesObs || connected;
+    $('bar').hidden = !bar;
+    document.body.className = 'phone' + (bar ? '' : ' no-bar');
+
+    var buttons = $('track').querySelectorAll('.key');
     for (var i = 0; i < buttons.length; i++) {
       drawKey(buttons[i], connected);
     }
@@ -396,7 +626,7 @@
     setBar('mic', state.mic === 'muted' ? 'micOff' : 'mic',
       state.mic === 'muted' ? 'Mic muted' : (state.mic === 'on' ? 'Mic on' : 'No mic'));
     $('undo').disabled = !state.canUndo;
-    $('panic').disabled = !connected || !deck || !deck.panic;
+    $('panic').disabled = !connected || !deck.panic;
   }
 
   function streamWords() {
@@ -424,8 +654,8 @@
     var needsObs = key.needsObs !== false; // from the laptop's action registry
     button.disabled = needsObs && !connected;
     button.classList.remove('on', 'muted');
-    if (key.kind === 'stream.stop') {
-      return;
+    if (key.hold) {
+      return; // its line says how to use it
     }
     var words = '';
     if (connected && key.scene && key.scene === state.scene) {
@@ -458,7 +688,7 @@
     el.className = 'toast show' + (bad ? ' bad' : '');
     clearTimeout(toastTimer);
     toastTimer = setTimeout(function () {
-      el.className = 'toast';
+      el.className = 'toast' + (bad ? ' bad' : '');
     }, bad ? 4000 : 2000);
   }
 

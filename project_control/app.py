@@ -12,12 +12,14 @@ import logging
 import os
 import secrets
 import sys
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
 from project_control import APP_NAME, DATA_FOLDER, __version__
 from project_control.config import Config, load_config
 from project_control.constants import OBS_PORT, OBS_RETRY_SECONDS
+from project_control.core import templates
 from project_control.core.actions import Laptop
 from project_control.core.buildinfo import build_label
 from project_control.core.deckgen import deck_from_obs
@@ -144,12 +146,8 @@ async def follow_obs(
             continue
         said = ""
         try:
-            if first_run:
-                settings = await deck_from_obs(client)
-                save(settings_path, settings)
-                hub.use_settings(settings)
-                first_run = False
-                print("Built your first deck from your OBS scenes.")
+            await fill_from_obs(hub, client, first_run)
+            first_run = False
             await hub.attach(client)
             print(f"Connected to OBS {client.obs_version}.")
             reason = await client.wait_closed()
@@ -165,6 +163,32 @@ async def follow_obs(
         print(message)
         hub.detach(message)
         await asyncio.sleep(OBS_RETRY_SECONDS)
+
+
+async def fill_from_obs(hub: Hub, client: ObsClient, first_run: bool) -> bool:
+    """Decks waiting for OBS get the person's own scenes: a new install's empty deck, and a
+    Streaming deck picked while OBS was closed and not changed since. True if it did."""
+    current = hub.settings
+    streaming = templates.by_id("streaming")
+    blank = first_run and all(not page.keys for page in current.all_pages())
+    waiting = [
+        index
+        for index, profile in enumerate(current.profiles)
+        if streaming is not None and profile.pages == streaming.pages
+    ]
+    if not blank and not waiting:
+        return False
+    built = await deck_from_obs(client)
+    if blank:
+        hub.change_settings(replace(current.with_pages(built.pages), panic=built.panic))
+    else:
+        profiles = tuple(
+            replace(profile, pages=built.pages) if index in waiting else profile
+            for index, profile in enumerate(current.profiles)
+        )
+        hub.change_settings(replace(current, profiles=profiles, panic=current.panic or built.panic))
+    print("Built your streaming deck from your OBS scenes.")
+    return True
 
 
 async def main(argv: list[str] | None = None, laptop: Laptop | None = None) -> None:

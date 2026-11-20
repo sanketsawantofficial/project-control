@@ -24,23 +24,32 @@ html, body {
   -webkit-text-size-adjust: 100%;
 }
 
-body {
-  min-height: 100vh;
-  padding: 8px 12px 104px;
-  -webkit-tap-highlight-color: transparent;
-}
-
 button { font: inherit; color: inherit; }
 
-header {
+/* The phone's deck: one screen that never scrolls as a whole. The header and the bar
+   stay put; pages slide sideways; a long page scrolls up and down on its own. */
+body.phone { overflow: hidden; -webkit-tap-highlight-color: transparent; }
+.shell {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  min-height: 44px;
-  gap: 12px;
+  flex-direction: column;
+  padding-top: env(safe-area-inset-top);
 }
 
-.tally { font-weight: 700; white-space: nowrap; }
+.top {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 56px;
+  padding: 4px 12px 0;
+}
+
+.tally { flex: none; font-weight: 700; white-space: nowrap; }
 .tally::before {
   content: "";
   display: inline-block;
@@ -49,10 +58,13 @@ header {
   margin-right: 8px;
   border-radius: 50%;
   background: var(--fog);
+  transition: background-color .3s ease;
 }
-.tally.live::before { background: var(--green); }
+.tally.live::before { background: var(--green); box-shadow: 0 0 0 4px rgba(48, 209, 88, .22); }
+.tally.ready::before { background: var(--link); }
 .tally.off { color: var(--fog); }
 .rec {
+  flex: none;
   padding: 2px 8px;
   border-radius: 6px;
   border: 2px solid var(--red);
@@ -60,10 +72,38 @@ header {
   font-weight: 700;
   font-size: 14px;
 }
-.scene { color: var(--fog); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.scene {
+  flex: 1 1 auto;
+  min-width: 0;
+  color: var(--fog);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Which deck is in use; tap to switch */
+.chip {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 48%;
+  min-height: 44px;
+  margin-left: auto;
+  padding: 0 10px 0 14px;
+  border-radius: 22px;
+  border: 1px solid var(--edge);
+  background: var(--graphite);
+  font-weight: 600;
+  transition: background-color .15s ease, transform .09s ease-out;
+}
+.chip:active { background: #2C2C2E; transform: scale(.97); }
+.chip-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chip .icon { flex: none; width: 18px; height: 18px; color: var(--fog); }
 
 .banner {
-  margin: 8px 0;
+  flex: none;
+  margin: 8px 12px 0;
   padding: 12px;
   border-radius: 12px;
   background: var(--graphite);
@@ -72,15 +112,72 @@ header {
 .banner.bad { border-color: var(--red); }
 .banner.practice { background: var(--yellow); color: var(--ink); border-color: var(--yellow); }
 
-.pages { display: flex; gap: 8px; margin: 8px 0; overflow-x: auto; }
+.deck {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.pages {
+  flex: none;
+  display: flex;
+  gap: 8px;
+  padding: 8px 12px 4px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.pages::-webkit-scrollbar { display: none; }
 .pages button {
+  flex: none;
   min-height: 44px;
   padding: 0 16px;
   border-radius: 22px;
   border: 1px solid var(--edge);
   background: transparent;
+  transition: background-color .2s ease, color .2s ease, border-color .2s ease;
 }
-.pages button[aria-current="page"] { background: var(--snow); color: var(--ink); }
+.pages button[aria-current="page"] { background: var(--snow); color: var(--ink); border-color: var(--snow); }
+
+/* Pages side by side; a swipe stops on exactly one (scroll snap, Chrome 69+). */
+.track {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-snap-type: x mandatory;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+.track::-webkit-scrollbar { display: none; }
+.page {
+  flex: 0 0 100%;
+  width: 100%;
+  height: 100%;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+  padding: 8px 12px 16px;
+}
+.empty { margin: 24px 4px; color: var(--fog); text-align: center; }
+
+.dots {
+  flex: none;
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  padding: 6px 0 8px;
+}
+.dots span {
+  width: 6px;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--edge);
+  transition: width .2s ease, background-color .2s ease;
+}
+.dots span.on { width: 18px; background: var(--snow); }
 
 .keys {
   display: grid;
@@ -98,11 +195,16 @@ header {
   text-align: left;
   font-size: 18px;
   font-weight: 600;
+  overflow: hidden;
   overflow-wrap: anywhere;
   touch-action: manipulation;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  transition: transform .09s ease-out, background-color .15s ease, border-color .2s ease, box-shadow .2s ease;
 }
-.key:active { background: #2C2C2E; }
-.key .icon { display: block; margin-bottom: 8px; }
+.key:active:not([disabled]) { background: #2C2C2E; transform: scale(.96); }
+.key .icon { display: block; margin-bottom: 8px; width: 26px; height: 26px; }
 .key .label { display: block; }
 .icon {
   width: 24px;
@@ -115,26 +217,44 @@ header {
 }
 .key .state {
   display: block;
+  min-height: 20px;
   margin-top: 6px;
   font-size: 14px;
   font-weight: 400;
   color: var(--fog);
 }
-.key.on { border: 3px solid var(--green); }
+/* A ring drawn inside the key, so lighting up never moves the grid */
+.key.on { border-color: var(--green); box-shadow: inset 0 0 0 2px var(--green); }
 .key.on .state { color: var(--green); }
-.key.muted { border: 3px solid var(--red); }
+.key.muted { border-color: var(--red); box-shadow: inset 0 0 0 2px var(--red); }
 .key.muted .state { color: var(--red); }
 .key.busy .state { color: var(--snow); }
-.key[disabled] { opacity: 0.45; }
-
-.bar {
-  position: fixed;
+.key.busy .icon { animation: busy .7s ease-in-out infinite alternate; }
+.key.done { border-color: var(--snow); }
+.key.failed { border-color: var(--red); }
+.key[disabled] { opacity: .45; }
+/* Hold keys fill a bar while held; letting go early does nothing. */
+.key.hold::after {
+  content: "";
+  position: absolute;
   left: 0;
   right: 0;
   bottom: 0;
+  height: 5px;
+  background: var(--red);
+  transform: scaleX(0);
+  transform-origin: left;
+}
+.key.holding::after { animation: hold-fill 1.5s linear forwards; }
+.key.holding .state { color: var(--snow); }
+@keyframes hold-fill { to { transform: scaleX(1); } }
+@keyframes busy { to { opacity: .3; } }
+
+.bar {
+  flex: none;
   display: flex;
   gap: 12px;
-  padding: 12px;
+  padding: 10px 12px calc(10px + env(safe-area-inset-bottom));
   background: var(--ink);
   border-top: 1px solid #2C2C2E;
 }
@@ -150,25 +270,101 @@ header {
   border: 1px solid var(--edge);
   background: var(--graphite);
   font-weight: 700;
+  touch-action: manipulation;
+  transition: transform .09s ease-out, background-color .15s ease;
 }
+.bar-key:active:not([disabled]) { transform: scale(.96); }
 .bar-key.muted { background: var(--red-fill); border-color: var(--red-fill); }
 .bar-key.panic { background: var(--red-fill); border-color: var(--red-fill); }
-.bar-key[disabled] { opacity: 0.45; }
+.bar-key.busy .icon { animation: busy .7s ease-in-out infinite alternate; }
+.bar-key[disabled] { opacity: .45; }
 
 .toast {
   position: fixed;
   left: 12px;
   right: 12px;
-  bottom: 96px;
+  bottom: calc(100px + env(safe-area-inset-bottom));
+  z-index: 5;
   padding: 12px 16px;
   border-radius: 12px;
   background: var(--snow);
   color: var(--ink);
   font-weight: 600;
-  display: none;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, .5);
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(12px);
+  transition: opacity .18s ease, transform .18s ease, visibility 0s linear .18s;
 }
-.toast.show { display: block; }
+.toast.show { opacity: 1; visibility: visible; transform: none; transition: opacity .18s ease, transform .18s ease; }
 .toast.bad { background: var(--red-fill); color: #fff; }
+.no-bar .toast { bottom: calc(24px + env(safe-area-inset-bottom)); }
+
+/* The deck sheet slides up from the bottom */
+.sheet { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 8; }
+.sheet-back {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  background: rgba(0, 0, 0, .6);
+  opacity: 0;
+  transition: opacity .23s ease;
+}
+.sheet-panel {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  max-height: 80%;
+  overflow-y: auto;
+  padding: 10px 16px calc(16px + env(safe-area-inset-bottom));
+  border-radius: 20px 20px 0 0;
+  border-top: 1px solid #3A3A3C;
+  background: var(--graphite);
+  transform: translateY(100%);
+  transition: transform .23s cubic-bezier(.2, .8, .2, 1);
+}
+.sheet-panel::before {
+  content: "";
+  display: block;
+  width: 40px;
+  height: 4px;
+  margin: 0 auto 12px;
+  border-radius: 2px;
+  background: var(--edge);
+}
+.sheet.open .sheet-back { opacity: 1; }
+.sheet.open .sheet-panel { transform: none; }
+.sheet-title { margin: 0 0 12px; font-size: 18px; }
+.sheet-list button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 56px;
+  margin: 0 0 8px;
+  padding: 0 16px;
+  border-radius: 14px;
+  border: 1px solid var(--edge);
+  background: var(--ink);
+  font-weight: 600;
+  text-align: left;
+}
+.sheet-list button[aria-current] { border-color: var(--snow); box-shadow: inset 0 0 0 1px var(--snow); }
+.sheet-name { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sheet-tag { flex: none; color: var(--fog); font-size: 14px; font-weight: 400; }
+.sheet-close {
+  width: 100%;
+  min-height: 48px;
+  margin-top: 4px;
+  border-radius: 14px;
+  border: 1px solid var(--edge);
+  background: transparent;
+  font-weight: 700;
+}
 
 .alert {
   position: fixed;
@@ -196,6 +392,7 @@ header {
 .alert-main { background: #fff; color: var(--red-fill); border: 0; }
 .alert-other { background: transparent; color: #fff; border: 2px solid #fff; }
 
+.pair { flex: 1 1 auto; overflow-y: auto; padding: 0 12px 24px; }
 .pair form { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .pair input {
   min-height: 48px;
@@ -292,5 +489,5 @@ button.quiet, .laptop button.quiet, .dock button.quiet {
 .dock button[disabled] { opacity: 0.45; }
 
 @media (prefers-reduced-motion: reduce) {
-  * { transition: none !important; animation: none !important; }
+  *, *::before, *::after { transition: none !important; animation: none !important; }
 }

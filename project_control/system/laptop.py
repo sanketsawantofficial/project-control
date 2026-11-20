@@ -109,6 +109,15 @@ class OtherComputer:
         if not webbrowser.open(url):
             raise LaptopActionError("No web browser opened")
 
+    async def type_text(self, text: str) -> None:
+        raise LaptopActionError("Text keys work on Windows only")
+
+    async def lock(self) -> None:
+        raise LaptopActionError("The lock key works on Windows only")
+
+    async def focus_app(self, targets: tuple[str, ...]) -> bool:
+        raise LaptopActionError("App keys work on Windows only")
+
 
 def make_laptop() -> Laptop:
     if sys.platform == "win32":

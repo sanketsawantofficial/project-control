@@ -10,6 +10,7 @@ import asyncio
 import os
 import sys
 import tempfile
+from dataclasses import replace
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -32,9 +33,13 @@ PHONE = {"width": 360, "height": 740}
 DESKTOP = {"width": 1180, "height": 760}
 SHOTS = (
     "deck.jpg",
+    "decks.jpg",
+    "meetings.jpg",
+    "work.jpg",
     "panic.jpg",
     "mic-guard.jpg",
     "app-home.jpg",
+    "app-chooser.jpg",
     "app-phones.jpg",
     "app-deck.jpg",
     "app-micguard.jpg",
@@ -44,7 +49,10 @@ SHOTS = (
 async def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     async with FakeObs() as fake:
-        hub = Hub(build_deck(fake.scenes, mic=MIC, camera="Webcam", replay=True), FakeLaptop())
+        streaming = build_deck(fake.scenes, mic=MIC, camera="Webcam", replay=True)
+        hub = Hub(replace(streaming, welcomed=True), FakeLaptop())
+        await hub.add_templates(["meetings", "work", "everyday"])  # a deck for each use
+        hub.use_profile("Streaming")
         phones = PairedPhones(Path(tempfile.mkdtemp()) / "phones.json")
         server = Server(hub, phones)
         runner = await server.serve([], 18731)
@@ -69,6 +77,18 @@ async def main() -> None:
             await asyncio.sleep(0.5)
             await page.screenshot(path=str(OUT / "deck.jpg"), type="jpeg", quality=82)
 
+            # Your decks: tap the deck's name to switch
+            await page.click("#deckChip")
+            await page.wait_for_selector("#sheet.open")
+            await asyncio.sleep(0.5)
+            await page.screenshot(path=str(OUT / "decks.jpg"), type="jpeg", quality=82)
+            await page.click("#sheetList button:has-text('Meetings')")
+            await page.wait_for_selector(".key:has-text('Raise hand')")
+            await asyncio.sleep(2.5)  # let the toast fade
+            await page.screenshot(path=str(OUT / "meetings.jpg"), type="jpeg", quality=82)
+            hub.use_profile("Streaming")
+            await page.wait_for_selector(".key.on")
+
             await page.click("#panic")
             await page.wait_for_selector("#undo:not([disabled])")
             await asyncio.sleep(2.5)  # let the toast fade
@@ -92,6 +112,17 @@ async def main() -> None:
             await desk.wait_for_selector("#tallyText:has-text('Live')")
             await asyncio.sleep(0.6)
             await desk.screenshot(path=str(OUT / "app-home.jpg"), type="jpeg", quality=80)
+            # "What will you use it for?", as a first run asks it
+            everything = hub.settings
+            hub.use_settings(replace(everything, profiles=everything.profiles[:1], welcomed=False))
+            await desk.reload()
+            await desk.wait_for_selector("#chooser:not([hidden])")
+            await desk.click(".choice:has-text('Meetings')")
+            await desk.click(".choice:has-text('Work')")
+            await asyncio.sleep(0.4)
+            await desk.screenshot(path=str(OUT / "app-chooser.jpg"), type="jpeg", quality=80)
+            hub.use_settings(everything)
+            await desk.reload()
             await desk.goto(server.app_url + "#phones")
             await desk.click("#showQr")
             await desk.wait_for_selector("#qr svg")
@@ -105,6 +136,13 @@ async def main() -> None:
             await desk.goto(server.app_url + "#micguard")
             await asyncio.sleep(1.2)
             await desk.screenshot(path=str(OUT / "app-micguard.jpg"), type="jpeg", quality=80)
+
+            # The Work deck with OBS closed: no OBS words, no OBS buttons
+            hub.use_profile("Work")
+            hub.detach("OBS is closed. Open OBS and the deck comes back by itself.")
+            await page.wait_for_selector("#tally:has-text('Connected')")
+            await asyncio.sleep(2.5)  # let the toast fade
+            await page.screenshot(path=str(OUT / "work.jpg"), type="jpeg", quality=82)
             await browser.close()
         await obs.close()
         await runner.cleanup()

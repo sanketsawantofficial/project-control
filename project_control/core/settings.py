@@ -111,6 +111,7 @@ class Settings:
     panic: tuple[Action, ...] = ()  # one Panic for every profile: safety doesn't change
     mic_guard: MicGuardSettings = MicGuardSettings()
     active: int = 0  # which profile the phone shows
+    welcomed: bool = False  # the "What will you use it for?" question was answered
 
     @classmethod
     def of(
@@ -144,6 +145,7 @@ class Settings:
         return {
             "version": VERSION,
             "activeProfile": self.profile.name,
+            "welcomed": self.welcomed,
             "profiles": [profile.to_dict() for profile in self.profiles],
             "panic": [step.to_dict() for step in self.panic],
             "micGuard": {
@@ -182,9 +184,13 @@ def parse(data: Any) -> Settings:
     active = names.index(data["activeProfile"]) if data.get("activeProfile") in names else 0
     panic = _panic(data.get("panic", []), problems)
     mic_guard = _mic_guard(data.get("micGuard", {}), problems)
+    welcomed = data.get("welcomed", False)
+    if not isinstance(welcomed, bool):
+        problems.append("welcomed: must be true or false.")
+        welcomed = False
     if problems:
         raise SettingsError(problems)
-    return Settings(profiles, panic, mic_guard, active)
+    return Settings(profiles, panic, mic_guard, active, welcomed)
 
 
 def upgrade_v1(data: dict[str, Any]) -> dict[str, Any]:
@@ -244,6 +250,11 @@ def _pages(raw: Any, problems: list[str], at: str = "pages") -> tuple[Page, ...]
                 keys.append(parsed)
         pages.append(Page(name, tuple(keys)))
     return tuple(pages)
+
+
+def parse_pages(raw: Any, problems: list[str], at: str = "pages") -> tuple[Page, ...]:
+    """Check a list of pages, as templates and imports need. Adds to `problems`."""
+    return _pages(raw, problems, at)
 
 
 def _key(raw: Any, where: str, problems: list[str]) -> Key | None:
