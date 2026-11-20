@@ -4,139 +4,205 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#0E0E0F">
-<title>{{APP_NAME}}: turn a spare phone into a stream controller</title>
+<title>{{APP_NAME}}: your spare phone as a stream controller</title>
 <meta name="description" content="Free stream controller that works with OBS Studio. Use a spare Android phone as your deck, with Panic, Undo and Mic Guard. No account, no tracking.">
 <link rel="icon" href="logo.svg" type="image/svg+xml">
 <link rel="stylesheet" href="site.css">
 </head>
 <body>
 
-<div class="notice">Early test build. It isn't signed yet, so Windows and Android warn once before installing.</div>
-
-<header class="hero">
-  <div class="wrap">
-    <div class="brand"><img src="logo.svg" alt="" width="48" height="48"><span>{{APP_NAME}}</span></div>
-    <h1>Your spare phone, as a stream controller.</h1>
-    <p class="lead">Switch scenes, mute your mic and hide everything in one tap, from an old Android phone. Works with OBS Studio. Free, no account.</p>
-
-    <div class="downloads" id="downloads">
-      <a class="dl primary" id="dl-windows" href="{{WIN_SETUP_URL}}" download>
-        <span class="dl-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 5h18v12H3z M8 21h8 M12 17v4"/></svg></span>
-        <span class="dl-text"><b>Download for Windows</b><small>Installer · Windows 10 or 11 · {{WIN_SETUP_SIZE}}</small></span>
-      </a>
-      <a class="dl" id="dl-android" href="{{APK_URL}}" download>
-        <span class="dl-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 2h10v20H7z M11 18h2"/></svg></span>
-        <span class="dl-text"><b>Get the Android app</b><small>Optional · Android 5 or newer · {{APK_SIZE}}</small></span>
-      </a>
+<nav class="top">
+  <div class="wrap top-row">
+    <a class="brand" href="#"><img src="logo.svg" alt="" width="32" height="32"><span>{{APP_NAME}}</span></a>
+    <div class="top-links">
+      <a href="#setup">Set up</a>
+      <a href="#features">Features</a>
+      <a href="#help">Help</a>
+      <a class="top-cta" href="#download">Download</a>
     </div>
-    <p class="small">Version {{VERSION}}{{RELEASE_DATE}} · Rather not install? <a href="{{WIN_ZIP_URL}}" download>Windows zip</a> ({{WIN_ZIP_SIZE}}): unzip and double-click Start.</p>
   </div>
+</nav>
+
+<header class="hero" id="download">
+  <div class="glow" aria-hidden="true"></div>
+  <div class="wrap hero-grid">
+    <div class="hero-copy">
+      <p class="pill"><span class="dot" aria-hidden="true"></span>Free · Works with OBS Studio</p>
+      <h1>Your spare phone, as a <span class="accent">stream controller</span>.</h1>
+      <p class="lead">Switch scenes, mute your mic and hide everything in one tap, from an old Android phone. Catches you talking while muted, before your viewers do.</p>
+
+      <div class="downloads">
+        <a class="dl primary" id="dl-windows" href="{{WIN_SETUP_URL}}" download>
+          <svg class="dl-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v12H3z M8 21h8 M12 17v4"/></svg>
+          <span class="dl-text"><b>Download for Windows</b><small>Windows 10 or 11 · {{WIN_SETUP_SIZE}}</small></span>
+        </a>
+        <a class="dl" id="dl-android" href="{{APK_URL}}" download>
+          <svg class="dl-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2h10v20H7z M11 18h2"/></svg>
+          <span class="dl-text"><b>Android app</b><small>Optional · Android 5+ · {{APK_SIZE}}</small></span>
+        </a>
+      </div>
+      <p class="meta">Version {{VERSION}}{{RELEASE_DATE}} · No install? <a href="{{WIN_ZIP_URL}}" download>Windows zip</a> ({{WIN_ZIP_SIZE}})</p>
+    </div>
+
+    <div class="hero-phone">
+      <div class="phone"><img src="img/deck.jpg" alt="The deck on a phone: scene keys, Mic, Cam and Clip, with Mic, Undo and Panic along the bottom" width="360" height="740"></div>
+    </div>
+  </div>
+
+  <ul class="wrap trust">
+    <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9c-4.5-1-8-4-8-9V6z"/></svg>No account, no tracking</li>
+    <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2h10v20H7z M11 18h2"/></svg>Works in your phone's browser</li>
+    <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v12H3z M8 21h8 M12 17v4"/></svg>Windows 10 or 11</li>
+    <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg>Free</li>
+  </ul>
 </header>
 
 <main>
   <section class="wrap" id="setup">
-    <h2>Set up in 3 steps</h2>
+    <p class="eyebrow">Set up</p>
+    <h2>Ready in three steps.</h2>
     <ol class="steps">
-      <li class="card">
+      <li class="step">
         <span class="num">1</span>
-        <h3>On your laptop</h3>
-        <p>Open the installer and click through. If Windows says it protected your PC, choose <b>More info › Run anyway</b>.</p>
-        <p>In OBS: <b>Tools › WebSocket Server Settings</b>, tick <b>Enable WebSocket server</b>.</p>
-        <p>Start {{APP_NAME}} from the Start menu. If Windows Firewall asks, press <b>Allow</b>.</p>
+        <h3>Install on your laptop</h3>
+        <p>Open the installer and click through. Windows may say it protected your PC: choose <b>More info</b>, then <b>Run anyway</b>.</p>
+        <p>In OBS, open <b>Tools › WebSocket Server Settings</b> and tick <b>Enable WebSocket server</b>.</p>
       </li>
-      <li class="card">
+      <li class="step">
         <span class="num">2</span>
-        <h3>On your phone</h3>
-        <p>Setup opens on the laptop. Press <b>Show QR code</b> and scan it with the phone's camera. The phone must be on the same Wi-Fi.</p>
-        <p>Your deck appears, built from your OBS scenes. Nothing to install on the phone.</p>
-        <p class="hint">Want the screen to stay on? Install the Android app and type the address Setup shows.</p>
+        <h3>Scan with your phone</h3>
+        <p>Start it from the Start menu. Setup opens: press <b>Show QR code</b> and scan it with your phone's camera.</p>
+        <p>Your deck appears, built from your OBS scenes. Same Wi-Fi, nothing to install on the phone.</p>
       </li>
-      <li class="card">
+      <li class="step">
         <span class="num">3</span>
-        <h3>In OBS <small>(optional)</small></h3>
-        <p>Add Panic and Undo right inside OBS: in Setup, copy the address under <b>Panic and Undo in OBS</b>.</p>
-        <p>In OBS: <b>Docks › Custom Browser Docks</b>, paste it, press <b>Apply</b>.</p>
-        <p class="hint">No plugin needed.</p>
+        <h3>Add it to OBS <small>optional</small></h3>
+        <p>Want Panic inside OBS too? Copy the address under <b>Panic and Undo in OBS</b> in Setup.</p>
+        <p>In OBS: <b>Docks › Custom Browser Docks</b>, paste, <b>Apply</b>. No plugin needed.</p>
       </li>
     </ol>
   </section>
 
   <section class="wrap" id="features">
-    <h2>What it does</h2>
-    <div class="grid">
-      <div class="feature">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v12H3z M8 21h8 M12 17v4"/></svg>
+    <p class="eyebrow">Features</p>
+    <h2>Made for the moments that go wrong.</h2>
+    <div class="features">
+      <article class="feature green">
+        <div class="tile"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v12H3z M8 21h8 M12 17v4"/></svg></div>
         <h3>A deck that builds itself</h3>
-        <p>Your OBS scenes become keys the first time you connect. Mic, camera and clip keys come with it.</p>
-      </div>
-      <div class="feature">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9c-4.5-1-8-4-8-9V6z"/></svg>
-        <h3>Panic and Undo</h3>
-        <p>One tap mutes your mic, hides your camera and cuts to your break scene. Undo puts it all back. Also on Ctrl+Alt+P.</p>
-      </div>
-      <div class="feature">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3z M5 11a7 7 0 0 0 14 0 M12 18v3 M3 3l18 18"/></svg>
+        <p>Your OBS scenes become keys the moment you connect. Mic, camera and clip keys come with it.</p>
+      </article>
+      <article class="feature red">
+        <div class="tile"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9c-4.5-1-8-4-8-9V6z"/></svg></div>
+        <h3>Panic, then Undo</h3>
+        <p>One tap mutes your mic, hides your camera and cuts to your break scene. Undo puts everything back. Also on Ctrl+Alt+P.</p>
+      </article>
+      <article class="feature red">
+        <div class="tile"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3z M5 11a7 7 0 0 0 14 0 M12 18v3 M3 3l18 18"/></svg></div>
         <h3>Mic Guard</h3>
-        <p>Talking while muted? Your phone turns red and buzzes before your viewers notice. It also warns about a silent mic.</p>
-      </div>
-      <div class="feature">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14L4 9l5-5 M4 9h11a5 5 0 0 1 0 10h-3"/></svg>
+        <p>Talking while muted? Your phone turns red and buzzes. A silent mic while you're live gets a calm warning too.</p>
+      </article>
+      <article class="feature blue">
+        <div class="tile"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg></div>
         <h3>Never guesses</h3>
         <p>A key lights up only after OBS confirms it. If the app stops, OBS and your stream carry on.</p>
-      </div>
+      </article>
+    </div>
+  </section>
+
+  <section class="wrap" id="look">
+    <p class="eyebrow">See it</p>
+    <h2>Big keys. Plain words.</h2>
+    <div class="gallery">
+      <figure>
+        <div class="phone small"><img src="img/deck.jpg" alt="The deck while live: Gameplay is on air" width="360" height="740" loading="lazy"></div>
+        <figcaption><b>Live</b> The scene on air is outlined, and says so.</figcaption>
+      </figure>
+      <figure>
+        <div class="phone small"><img src="img/panic.jpg" alt="After Panic: mic muted, BRB on air, Undo ready" width="360" height="740" loading="lazy"></div>
+        <figcaption><b>After Panic</b> Mic muted, break scene on air, Undo ready.</figcaption>
+      </figure>
+      <figure>
+        <div class="phone small"><img src="img/mic-guard.jpg" alt="Mic Guard: the whole screen turns red with Unmute now and I meant it" width="360" height="740" loading="lazy"></div>
+        <figcaption><b>Mic Guard</b> Talking while muted turns the phone red.</figcaption>
+      </figure>
     </div>
   </section>
 
   <section class="wrap privacy">
-    <h2>Private by design</h2>
-    <p>No account. No tracking. Your audio, video and chat never leave your laptop and phone. Mic Guard reads only a sound level; nothing is recorded.</p>
+    <div class="privacy-card">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 10V7a6 6 0 0 1 12 0v3 M4 10h16v11H4z M12 14v3"/></svg>
+      <div>
+        <h2>Private by design.</h2>
+        <p>No account. No tracking. Your audio, video and chat never leave your laptop and phone. Mic Guard reads only a sound level; nothing is recorded.</p>
+      </div>
+    </div>
   </section>
 
   <section class="wrap" id="help">
+    <p class="eyebrow">Help</p>
     <h2>Something not working?</h2>
-    <details>
-      <summary>The phone can't connect</summary>
-      <ul>
-        <li>Make sure the phone and laptop are on the same Wi-Fi, and the phone isn't on mobile data.</li>
-        <li>On Windows: <b>Settings › Network &amp; internet › Wi-Fi</b>, open your network and choose <b>Private</b>. A Public network blocks the phone.</li>
-        <li>If Windows Firewall asked and you pressed Cancel, start the app again and press <b>Allow</b>.</li>
-        <li>Guest or hotel Wi-Fi often keeps devices apart. Use your own Wi-Fi or a phone hotspot.</li>
-      </ul>
-    </details>
-    <details>
-      <summary>Setup says OBS is closed</summary>
-      <ul>
-        <li>Open OBS. The deck comes back by itself.</li>
-        <li>In OBS: <b>Tools › WebSocket Server Settings</b> and tick <b>Enable WebSocket server</b>.</li>
-        <li>OBS Studio 30 or newer is needed.</li>
-      </ul>
-    </details>
-    <details>
-      <summary>Windows or Android warns about the download</summary>
-      <ul>
-        <li>This early build isn't signed yet. On Windows choose <b>More info › Run anyway</b>.</li>
-        <li>On Android, allow installing from your browser when it asks. You can turn that off again afterwards.</li>
-      </ul>
-    </details>
-    <details>
-      <summary>Mic Guard warns too often, or not at all</summary>
-      <ul>
-        <li>In Setup, press <b>Check my mic</b>: 5 seconds quiet, then 5 seconds talking. It learns your room and your voice.</li>
-      </ul>
-    </details>
-    <details>
-      <summary>How do I remove it?</summary>
-      <ul>
-        <li>Windows: <b>Settings › Apps › Installed apps</b>, find {{APP_NAME}}, <b>Uninstall</b>.</li>
-        <li>Android: press and hold the app icon, <b>Uninstall</b>.</li>
-      </ul>
-    </details>
+    <div class="faq">
+      <details>
+        <summary>The phone can't connect</summary>
+        <ul>
+          <li>Phone and laptop on the same Wi-Fi, and the phone not on mobile data.</li>
+          <li>On Windows: <b>Settings › Network &amp; internet › Wi-Fi</b>, open your network and choose <b>Private</b>. A Public network blocks the phone.</li>
+          <li>If Windows Firewall asked and you pressed Cancel, start the app again and press <b>Allow</b>.</li>
+          <li>Guest or hotel Wi-Fi often keeps devices apart. Use your own Wi-Fi or a phone hotspot.</li>
+        </ul>
+      </details>
+      <details>
+        <summary>Setup says OBS is closed</summary>
+        <ul>
+          <li>Open OBS. The deck comes back by itself.</li>
+          <li>In OBS: <b>Tools › WebSocket Server Settings</b>, tick <b>Enable WebSocket server</b>.</li>
+          <li>OBS Studio 30 or newer is needed.</li>
+        </ul>
+      </details>
+      <details>
+        <summary>Windows or Android warns about the download</summary>
+        <ul>
+          <li>This early build isn't signed yet. On Windows choose <b>More info › Run anyway</b>.</li>
+          <li>On Android, allow installing from your browser when it asks. You can turn that off again afterwards.</li>
+        </ul>
+      </details>
+      <details>
+        <summary>Mic Guard warns too often, or not at all</summary>
+        <ul>
+          <li>In Setup, press <b>Check my mic</b>: 5 seconds quiet, then 5 seconds talking. It learns your room and your voice.</li>
+        </ul>
+      </details>
+      <details>
+        <summary>How do I keep the phone screen on?</summary>
+        <ul>
+          <li>Install the Android app and type the address Setup shows: it keeps the screen on by itself.</li>
+        </ul>
+      </details>
+      <details>
+        <summary>How do I remove it?</summary>
+        <ul>
+          <li>Windows: <b>Settings › Apps › Installed apps</b>, find {{APP_NAME}}, <b>Uninstall</b>. Your deck is kept in case you come back.</li>
+          <li>Android: press and hold the app icon, <b>Uninstall</b>.</li>
+        </ul>
+      </details>
+    </div>
+  </section>
+
+  <section class="wrap">
+    <div class="cta">
+      <h2>Ready for your next stream?</h2>
+      <a class="dl primary" href="{{WIN_SETUP_URL}}" download>
+        <svg class="dl-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11 M7 10l5 5 5-5 M5 20h14"/></svg>
+        <span class="dl-text"><b>Download for Windows</b><small>Free · {{WIN_SETUP_SIZE}}</small></span>
+      </a>
+    </div>
   </section>
 </main>
 
-<footer class="wrap">
-  <p>{{APP_NAME}} {{VERSION}} · Free, no account, no tracking.</p>
-  <p class="small">Works with OBS Studio. Not made by or affiliated with the OBS Project.</p>
+<footer class="wrap foot">
+  <div class="brand"><img src="logo.svg" alt="" width="24" height="24"><span>{{APP_NAME}} {{VERSION}}</span></div>
+  <p>Early test build. Works with OBS Studio. Not made by or affiliated with the OBS Project.</p>
 </footer>
 
 <script src="site.js"></script>

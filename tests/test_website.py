@@ -21,8 +21,17 @@ def test_without_a_token_the_buttons_link_to_the_github_release(tmp_path, monkey
     assert NAMES["apk"] in page and NAMES["zip"] in page
     assert APP_NAME in page and __version__ in page
     assert "{{" not in page
-    for name in ("site.css", "site.js", "logo.svg"):
+    for name in (
+        "site.css",
+        "site.js",
+        "logo.svg",
+        "img/deck.jpg",
+        "img/panic.jpg",
+        "img/mic-guard.jpg",
+    ):
         assert (out / name).exists()
+    for image in __import__("re").findall(r'src="(img/[^"]+)"', page):
+        assert (out / image).exists(), image
 
 
 def test_the_page_has_no_outside_scripts_fonts_or_tracking(tmp_path, monkeypatch):

@@ -44,18 +44,19 @@ Next, in order: owner tries 1 to 11 → design pass on 3 and 4 (the screens used
 
 **Basics.** One page where anyone can download the Windows app and the Android app and learn to set them up in a few minutes. Hosted on Netlify from this repository. It works when a stranger with an old laptop gets from the page to a working deck without help.
 
-**Design.** Dark, in the brand colours, phone-friendly. From top to bottom:
+**Design.** Dark, in the brand colours, a soft green and blue glow, phone-friendly. From top to bottom:
 
-1. The logo, the name and one line: what it is and that it works with OBS Studio.
-2. Download buttons. The one for the visitor's device comes first (Windows on a PC, Android on a phone). Each shows what it is for and its size.
-3. "Set up in 3 steps": laptop, phone, OBS panel (optional).
-4. What it does: the deck, Panic and Undo, Mic Guard, the OBS panel. Words only; no numbers we haven't measured.
-5. Privacy in one line: no account, no tracking, nothing leaves your laptop and phone.
-6. "Something not working?": the common fixes, folded until opened.
-7. Footer: test build notice, not made by the OBS Project.
+1. A top bar that stays put: logo, links, a Download button.
+2. The pitch on the left, the real deck in a phone frame on the right. Download buttons: the visitor's device first (Windows on a PC, Android on a phone), each with its size.
+3. Four plain facts: no account, works in the phone's browser, Windows 10 or 11, free. Nothing we haven't measured.
+4. "Ready in three steps": laptop, phone, OBS (optional).
+5. Four features in tiles, coloured by meaning (green on, red danger, blue information).
+6. "Big keys. Plain words.": three real screens (live, after Panic, Mic Guard), taken from the app by `website/screenshots.py`.
+7. Privacy card, folding help, a last Download band, footer.
 
 **Doc.**
 
+- The pictures are real screens: `python website/screenshots.py` takes them from the phone page with the stand-in OBS. Run it again whenever the phone page's look changes.
 - The page is built by `website/build.py`, which fills in the name and version from `project_control/__init__.py` and writes `website/public/`.
 - Downloads come from the GitHub release "Latest test build". The repository is private, so the build fetches the files with a read-only token (Netlify setting `GITHUB_TOKEN`) and Netlify serves them itself. Without a token, the buttons link to the GitHub release, which works only once the repository is public.
 - After each release, GitHub Actions asks Netlify to rebuild (setting `NETLIFY_BUILD_HOOK`), so the page always has the newest files.

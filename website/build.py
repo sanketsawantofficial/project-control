@@ -182,6 +182,7 @@ def build(out: Path, *, token: str = "", api: str = "https://api.github.com") ->
     (out / "index.html").write_text(page, encoding="utf-8")
     for extra in ("site.css", "site.js", "logo.svg"):
         shutil.copy2(SOURCE / extra, out / extra)
+    shutil.copytree(SOURCE / "img", out / "img")
     print(f"Built {out} for {name} {version}")
     return out
 
