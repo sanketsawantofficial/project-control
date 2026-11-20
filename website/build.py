@@ -29,6 +29,9 @@ from datetime import datetime
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+import vault  # noqa: E402  (website/vault.py: the owner area)
+
 ROOT = HERE.parent
 SOURCE = HERE / "src"
 RELEASE_TAG = "test-build"
@@ -214,6 +217,7 @@ def build(
     commit: str = "",
     site_url: str = "",
     wait_seconds: float = 600,
+    owner_passphrase: str = "",
 ) -> Path:
     name, version = app_info()
     wanted = file_names(name, version)
@@ -281,7 +285,17 @@ def build(
         "APK_URL": files["apk"]["url"],
         "APK_SIZE": size("apk"),
     }
-    raw = {"APK_QR": qr, "CHANGES": changes_html}  # made safe above
+    # The owner area: built only with a passphrase. The footer logo is its only way in,
+    # and looks like any other logo.
+    owner_link = vault.build_area(out, owner_passphrase, name, build_line)
+    logo = '<img src="logo.svg" alt="" width="24" height="24">'
+    if owner_link:
+        logo = (
+            f'<a class="quiet-link" href="{owner_link}" rel="nofollow" tabindex="-1" '
+            f'aria-hidden="true">{logo}</a>'
+        )
+    footer_brand = f"{logo}<span>{html.escape(name)} {html.escape(version)}</span>"
+    raw = {"APK_QR": qr, "CHANGES": changes_html, "FOOTER_BRAND": footer_brand}  # safe
     for page_name in ("index.html", "guide.html"):
         page = (SOURCE / page_name).read_text(encoding="utf-8")
         for key, value in values.items():
@@ -308,6 +322,7 @@ def main() -> None:
         commit=os.environ.get("COMMIT_REF", ""),
         site_url=os.environ.get("URL", ""),
         wait_seconds=float(os.environ.get("WAIT_FOR_RELEASE_SECONDS", "600")),
+        owner_passphrase=os.environ.get("OWNER_PASSPHRASE", ""),
     )
 
 

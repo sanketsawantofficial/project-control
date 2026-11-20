@@ -2,7 +2,7 @@
 # Owner's setup steps: docs/website.md
 
 [build]
-  command = "python3 -m pip install --quiet --user qrcode==8.2 || true; python3 website/build.py"
+  command = "python3 -m pip install --quiet --user qrcode==8.2 markdown==3.7 cryptography==44.0.0 || true; python3 website/build.py"
   publish = "website/public"
 
 
@@ -24,3 +24,10 @@
   for = "/downloads/*.apk"
   [headers.values]
     Content-Type = "application/vnd.android.package-archive"
+
+# The owner area: unlisted, never indexed, never cached
+[[headers]]
+  for = "/s/*"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow, noarchive"
+    Cache-Control = "no-store"

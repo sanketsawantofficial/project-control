@@ -32,7 +32,7 @@ One module or screen at a time, four steps each: basics, design, doc, code (owne
 | Every module, its four steps and where it stands | `docs/modules.md` |
 | Everything the app will do (streaming and work), and its status | `docs/feature-map.md` |
 | Wireframes for the planned screens | `docs/design/wireframes.md` |
-| The download website on Netlify | `docs/website.md` |
+| The download website on Netlify, and the owner's private Studio | `docs/website.md` |
 | Where every piece of code lives, and the rules for adding more | `docs/code-structure.md` |
 | Current screens, and where they are behind the plan | `docs/design/` |
 | How the owner runs the stage 1 tests; what they measured | `spikes/README.md`, `spikes/RESULTS.md` |
@@ -60,7 +60,7 @@ The blueprint, the clickable design canvas and the deck are claude.ai artifacts 
 | `android/` | The Android app: a Java WebView around the phone page, built by Gradle in GitHub Actions |
 | `scripts/` | `build_windows.py` makes the Windows zip; `cloud-setup.sh` prepares cloud sessions |
 | `installer/` | `setup.iss`, the Inno Setup script for the Windows Setup.exe |
-| `website/` | The download website: `src/` is the page, `build.py` fills in the name, version and downloads; `netlify.toml` at the top tells Netlify how to build it |
+| `website/` | The download website: `src/` is the pages, `build.py` fills in the name, version and downloads; `vault.py` and `owner/` build the owner's encrypted Studio (plans, wireframes, screens, branding); `netlify.toml` at the top tells Netlify how to build it |
 | `.github/workflows/` | `checks.yml` runs tests and lint; `builds.yml` builds the downloads and publishes the "Latest test build" release from `main` |
 | `spikes/` | Stage 1 test scripts, run as `python -m spikes.obs_link`, `spikes.tap_speed`, `spikes.mic_guard`; the test phone page is in `spikes/phone/` |
 | `tests/` | Everything runs on Linux against the stand-in OBS. `--fake-obs` on any spike does the same by hand |

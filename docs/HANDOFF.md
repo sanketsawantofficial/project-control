@@ -42,6 +42,7 @@ KreZ Control (said "Crazy Control") turns a spare Android phone into a stream co
 | 20 Nov | Installed it: the phone connects and screens change, but nothing happens in OBS | Practice mode now shows a yellow banner everywhere; new Check connection page with Copy details |
 | 20 Nov | Think bigger, like a full deck: multi-step keys, Teams/Slack/copy-paste, swipeable pages for different purposes, import/export, docs; update the plan, screens and website | New [feature-map.md](feature-map.md), [wireframes](design/wireframes.md), modules 15–21, decisions, product direction, website updated |
 | 20 Nov | Continue | Module 15: action registry (`core/registry.py`) and settings version 2 with profiles; the editor builds its forms from the registry; old files convert with a backup |
+| 20 Nov | Plans, wireframes, screens, branding on the website, secret, behind a hidden footer link; make it personal and dynamic for streaming, work, day to day and more; public site shows only what's coming | Private Studio (encrypted; set `OWNER_PASSPHRASE` in Netlify, open via the footer logo); personal-setup plan (catalogue, layers, rules); modules 22, 25–27; public Coming next rewritten for normal users |
 
 ## What was done
 

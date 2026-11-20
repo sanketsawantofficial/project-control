@@ -118,3 +118,82 @@ Low-fidelity layouts for the new screens in [feature-map.md](../feature-map.md).
 │ Fixes        │                                             │
 └──────────────┴─────────────────────────────────────────────┘
 ```
+
+## Laptop app: "What will you use it for?" (first run)
+
+```
+┌ Welcome ──────────────────────────────────────────────────────┐
+│ What will you use your deck for?  Pick any; change it later.   │
+│                                                               │
+│ [▣ Streaming ]  [▣ Meetings ]  [▢ Work ]  [▢ Everyday ]        │
+│ [▢ Editing   ]  [▢ Present  ]  [▢ Gaming ]                     │
+│                                                               │
+│ We'll add a starting profile for each. Streaming needs OBS;   │
+│ the others don't.                         [ Continue → ]       │
+└───────────────────────────────────────────────────────────────┘
+```
+
+## Laptop app: Home without OBS (a work-only setup)
+
+```
+┌────────┬──────────────────────────────────────────────┐
+│ Home ● │ Home                       Profile: Meetings ▾│
+│ Phones │ ┌──────────────────────────────────────────┐ │
+│ Deck   │ │ Your deck is ready      1 phone connected │ │
+│ Profiles│ │ Meetings · 6 keys · Teams found          │ │
+│ Check  │ └──────────────────────────────────────────┘ │
+│ About  │ [ Phones ] [ Mic: on ] [ Profile: Meetings ]  │
+│        │ No OBS warnings: this profile has no OBS keys │
+└────────┴──────────────────────────────────────────────┘
+```
+
+## Phone: Everyday profile
+
+```
+┌──────────────────────────────┐
+│ 21:40              Everyday ▾ │
+├──────────────────────────────┤
+│ [ ⏯ Play   ] [ ⏭ Next     ]   │
+│ [ 🔉 Vol −  ] [ 🔊 Vol +   ]   │
+│ [ ▣ Browser] [ ✉ Mail     ]   │
+│ [ ⏱ 25 min ] [ ⏾ Lock     ]   │  ← timer key counts down on the key
+│        ●  ○                   │
+└──────────────────────────────┘
+```
+
+Icons above are placeholders; the app uses its own outline icons, never emoji.
+
+## Laptop app: suggestions from what's on this laptop (opt-in)
+
+```
+┌ Set up for you ───────────────────────────────────────────────┐
+│ We found these apps on this laptop (names only):              │
+│  ▣ OBS Studio      → Streaming keys                           │
+│  ▣ Microsoft Teams → Meetings keys                            │
+│  ▢ DaVinci Resolve → Editing keys                             │
+│ [ Add selected ]   [ Not now ]   Never look again ▢           │
+└───────────────────────────────────────────────────────────────┘
+```
+
+## Phone: a suggestion after a week of use
+
+```
+┌──────────────────────────────┐
+│ ✦ You use Clip, Mic and BRB  │
+│   most. Put them on page 1?  │
+│   [ Yes ]  [ Not now ]       │
+└──────────────────────────────┘
+```
+
+## Laptop app: Personal settings
+
+```
+┌ Personal ────────────────────────────────────────────┐
+│ Look at installed apps for suggestions   [ on  ]     │
+│ Learn my favourite keys (on this laptop) [ on  ]     │
+│ Switch profiles by themselves            [ off ]     │
+│   Teams in front → Meetings · Game → Gaming          │
+│   While live → Streaming · 9:00–17:00 → Work         │
+│ [ Clear what it learned ]                            │
+└──────────────────────────────────────────────────────┘
+```

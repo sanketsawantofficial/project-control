@@ -4,3 +4,5 @@ pytest-asyncio>=0.24
 pytest-socket>=0.7   # blocks the internet during tests: see tests/test_privacy_guard.py
 ruff>=0.6
 playwright>=1.40   # drives a real browser in tests/test_phone_e2e.py; skipped without Chromium
+markdown>=3.5    # website/vault.py renders the plan docs for the owner area
+cryptography>=42   # website/vault.py encrypts the owner area

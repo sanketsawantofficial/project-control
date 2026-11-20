@@ -28,6 +28,8 @@ Every package in `requirements.txt` needs a row here; a test fails if one is mis
 
 In the downloads: Python's embeddable package (PSF licence, its LICENSE.txt ships in the zip). The Android app uses no libraries; the Android Gradle plugin (Apache-2.0) only builds it. Inno Setup (its own licence, which allows commercial use) builds Setup.exe; its installer program ships inside Setup.exe, the app does not use it.
 
+The website's build (on Netlify, never in the app): qrcode (BSD), markdown (BSD-3-Clause), cryptography (Apache-2.0 or BSD-3-Clause).
+
 Test-only tools in `requirements-dev.txt` never ship with the app: pytest (MIT), pytest-asyncio (Apache-2.0), pytest-socket (MIT), ruff (MIT), playwright (Apache-2.0).
 
 Fonts and icons: IBM Plex (SIL Open Font License), Lucide (ISC). Keep their notices.
