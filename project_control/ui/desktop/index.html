@@ -18,6 +18,7 @@
       <a href="#deck" data-page="deck"><svg viewBox="0 0 24 24"><path d="M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z"/></svg>Deck</a>
       <a href="#micguard" data-page="micguard"><svg viewBox="0 0 24 24"><path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3z M5 11a7 7 0 0 0 14 0 M12 18v3"/></svg>Mic Guard</a>
       <a href="#obs" data-page="obs"><svg viewBox="0 0 24 24"><path d="M3 5h18v12H3z M8 21h8 M12 17v4"/></svg>In OBS</a>
+      <a href="#check" data-page="check"><svg viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></svg>Check connection</a>
       <a href="#about" data-page="about"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18 M12 11v6 M12 7.5v.5"/></svg>About</a>
     </nav>
     <div class="side-foot">
@@ -27,6 +28,10 @@
   </aside>
 
   <main class="main">
+    <div class="practice" id="practice" role="status" hidden>
+      <b>Practice mode.</b> This window is using the stand-in OBS, not your real one, so nothing changes in OBS.
+      Quit it from the tray and start <b>{{APP_NAME}}</b> from the Start menu (not "try without OBS").
+    </div>
     <div class="alert" id="alert" role="alert" hidden></div>
 
     <!-- Home -->
@@ -225,6 +230,19 @@
         <h2>Remote control in OBS</h2>
         <p class="muted">The deck talks to OBS through its built-in remote control. If Home says OBS is closed while OBS is open: <b>Tools › WebSocket Server Settings</b>, tick <b>Enable WebSocket server</b>.</p>
       </div>
+    </section>
+
+    <!-- Check connection -->
+    <section class="page" id="page-check" hidden>
+      <header class="page-head head-row">
+        <div><h1>Check connection</h1><p class="sub">Each link from your phone to OBS, in order. The first red one is what to fix.</p></div>
+        <div class="head-buttons">
+          <button class="btn quiet" id="copyReport" type="button">Copy details</button>
+          <button class="btn primary" id="runCheck" type="button">Check again</button>
+        </div>
+      </header>
+      <ol class="checks" id="checks"></ol>
+      <p class="muted small">"Copy details" copies a short report without any password, to paste in a message when asking for help.</p>
     </section>
 
     <!-- About -->

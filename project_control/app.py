@@ -77,14 +77,29 @@ def laptop_token(folder: Path) -> str:
     return token
 
 
-async def connect_obs(args: argparse.Namespace, fake: FakeObs | None) -> ObsClient:
-    """One try at connecting. Reads OBS's settings each time, so a new password is picked up."""
+async def connect_obs(
+    args: argparse.Namespace, fake: FakeObs | None, details: dict[str, Any] | None = None
+) -> ObsClient:
+    """One try at connecting. Reads OBS's settings each time, so a new password is picked up.
+    What it finds goes into `details` for the app's "Check connection" page."""
+    details = {} if details is None else details
+    details.clear()
     if fake is not None:
+        details.update(practice=True)
         client = ObsClient(fake.host, fake.port, events=EVENTS)
         await client.connect()
+        details.update(connected=True, obs_version=client.obs_version)
         return client
     settings = find_obs_settings(extra_files=[args.obs_settings] if args.obs_settings else [])
+    details.update(
+        settings_file=str(settings.source) if settings else "",
+        enabled=settings.enabled if settings else None,
+        password_found=bool(settings and settings.password),
+        auth_required=settings.auth_required if settings else None,
+        port=args.obs_port or (settings.port if settings else OBS_PORT),
+    )
     if settings is not None and not settings.enabled and not args.obs_port:
+        details.update(problem="off")
         raise ObsProblem(
             "Remote control is off in OBS. In OBS: Tools › WebSocket Server Settings › "
             "tick Enable WebSocket server."
@@ -95,12 +110,15 @@ async def connect_obs(args: argparse.Namespace, fake: FakeObs | None) -> ObsClie
     try:
         await client.connect()
     except ObsNotReachable as error:
+        details.update(problem="closed")
         raise ObsProblem("OBS is closed. Open OBS and the deck comes back by itself.") from error
     except ObsAuthError as error:
+        details.update(problem="password")
         raise ObsProblem(
             "OBS refused the password. Close and reopen OBS; if it still fails, "
             "start this app with --obs-password."
         ) from error
+    details.update(connected=True, obs_version=client.obs_version)
     return client
 
 
@@ -116,7 +134,7 @@ async def follow_obs(
     said = ""
     while True:
         try:
-            client = await connect_obs(args, fake)
+            client = await connect_obs(args, fake, hub.obs_details)
         except ObsProblem as problem:
             if str(problem) != said:
                 said = str(problem)
@@ -180,6 +198,7 @@ async def main(argv: list[str] | None = None, laptop: Laptop | None = None) -> N
     settings = loaded.settings if not first_run else Settings()
 
     hub = Hub(settings, laptop or make_laptop(), save=lambda new: save(settings_path, new))
+    hub.practice = bool(args.fake_obs)
     phones = PairedPhones(folder / "phones.json")
     server = Server(hub, phones, token=laptop_token(folder))
     addresses = [args.host] if args.host else lan_addresses()

@@ -2,6 +2,10 @@
 
 A short log of what we decided and why, newest first. When a decision changes, add a line here and update the matching doc in the same pull request.
 
+## 20 November 2026: practice mode can't be missed; Check connection
+
+The owner's first real test: the phone connected and its screens changed, but nothing happened in OBS. The likeliest cause is the Start menu's "try without OBS" entry: it runs a stand-in OBS, so keys light up while the real OBS hears nothing. Now practice mode shows a yellow banner on the phone, in the app window and in the OBS panel. And a **Check connection** page in the app window tests each link in order (real OBS, OBS's settings, remote control, password, a live test, phone, home network, Windows' Public/Private Wi-Fi) with a plain fix for each, and **Copy details** for a report without any password.
+
 ## 20 November 2026: a proper app window
 
 The owner: "when I open the app it opens a website; I want a proper app." The laptop app now opens its own window: Microsoft Edge in app mode, which every Windows 10 and 11 PC has, so no new package and nothing GPL. It shows a real app screen (module 6 in [modules.md](modules.md)) instead of the Setup page. Closing it leaves the deck running in the tray; the Start menu icon or the tray brings it back. A native toolkit or pywebview was the alternative: more to install and test for the same Edge engine underneath.

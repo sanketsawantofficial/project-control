@@ -20,6 +20,7 @@ from project_control.core.micguard import calibrate
 from project_control.core.settings import SettingsError, parse
 from project_control.system.icon import ico_bytes
 from project_control.system.net import is_this_computer
+from project_control.web.connection_check import report, run_checks
 from project_control.web.qr import qr_svg
 
 log = logging.getLogger(__name__)
@@ -114,6 +115,9 @@ class AppWindowRoutes:
             mic_guard = dataclasses.replace(settings.mic_guard, on=bool(body.get("on")))
             hub.change_settings(dataclasses.replace(settings, mic_guard=mic_guard))
             return web.json_response({"ok": True})
+        if what == "check":
+            checks = await run_checks(self)
+            return web.json_response({"ok": True, "checks": checks, "report": report(checks)})
         if what == "obs_lists":
             return web.json_response({"ok": True, **await hub.obs_lists()})
         if what == "save_deck":

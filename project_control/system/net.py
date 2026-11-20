@@ -2,6 +2,8 @@
 
 import ipaddress
 import socket
+import subprocess
+import sys
 
 
 def is_home_address(address: str) -> bool:
@@ -39,3 +41,26 @@ def lan_addresses() -> list[str]:
     except OSError:
         pass
     return [address for address in dict.fromkeys(found) if is_home_address(address)]
+
+
+def windows_network_type() -> str | None:
+    """Whether Windows treats each network as Private or Public, like "Home Wi-Fi: Private".
+    A Public network blocks phones. None when not on Windows or when Windows won't say."""
+    if sys.platform != "win32":
+        return None
+    command = (
+        "(Get-NetConnectionProfile | ForEach-Object { $_.Name + ': ' + $_.NetworkCategory })"
+        " -join '; '"
+    )
+    try:
+        done = subprocess.run(
+            ["powershell", "-NoProfile", "-Command", command],
+            capture_output=True,
+            text=True,
+            timeout=15,
+            check=False,
+            creationflags=0x08000000,  # CREATE_NO_WINDOW: no black window flashes up
+        )
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return done.stdout.strip() or None

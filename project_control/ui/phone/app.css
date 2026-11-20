@@ -70,6 +70,7 @@ header {
   border: 2px solid var(--yellow);
 }
 .banner.bad { border-color: var(--red); }
+.banner.practice { background: var(--yellow); color: var(--ink); border-color: var(--yellow); }
 
 .pages { display: flex; gap: 8px; margin: 8px 0; overflow-x: auto; }
 .pages button {

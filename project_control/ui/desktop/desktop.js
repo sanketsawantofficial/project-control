@@ -124,7 +124,10 @@
     var state = data.state;
     var connected = state.obs === 'connected';
     document.title = data.app;
-    setConn(connected ? 'ok' : 'bad', connected ? 'Connected to OBS' : 'OBS is closed');
+    var practice = !!state.practice;
+    $('practice').hidden = !practice;
+    setConn(connected ? (practice ? 'bad' : 'ok') : 'bad',
+      connected ? (practice ? 'Practice OBS (not real)' : 'Connected to OBS') : 'OBS is closed');
 
     // Alerts
     var alerts = data.alerts || [];
@@ -612,6 +615,58 @@
     selection.addRange(range);
     toast('Selected. Press Ctrl+C to copy.', false);
   }
+
+  // Check connection
+
+  var lastReport = '';
+  var MARK = {ok: '\u2714', bad: '\u2718', warn: '!', skip: '\u2013'};
+  function runCheck() {
+    var list = $('checks');
+    list.textContent = '';
+    var waiting = document.createElement('li');
+    waiting.textContent = 'Checking…';
+    list.appendChild(waiting);
+    act('check').then(function (r) {
+      lastReport = r.report;
+      list.textContent = '';
+      r.checks.forEach(function (c) {
+        var li = document.createElement('li');
+        li.className = c.state;
+        var mark = document.createElement('span');
+        mark.className = 'mark';
+        mark.textContent = MARK[c.state];
+        var text = document.createElement('div');
+        var title = document.createElement('b');
+        title.textContent = c.title;
+        var detail = document.createElement('span');
+        detail.textContent = c.detail;
+        text.appendChild(title);
+        text.appendChild(detail);
+        if (c.fix) {
+          var fix = document.createElement('p');
+          fix.className = 'fix';
+          fix.textContent = 'Fix: ' + c.fix;
+          text.appendChild(fix);
+        }
+        li.appendChild(mark);
+        li.appendChild(text);
+        list.appendChild(li);
+      });
+    });
+  }
+  $('runCheck').addEventListener('click', runCheck);
+  $('copyReport').addEventListener('click', function () {
+    var done = function () { toast('Copied. Paste it in your message.', false); };
+    if (lastReport && navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(lastReport).then(done, function () { toast('Couldn\u2019t copy. Try again.', true); });
+    } else {
+      toast('Press Check again first.', true);
+    }
+  });
+  window.addEventListener('hashchange', function () {
+    if (location.hash === '#check') { runCheck(); }
+  });
+  if (location.hash === '#check') { runCheck(); }
 
   window.addEventListener('hashchange', showPage);
   document.addEventListener('visibilitychange', poll);

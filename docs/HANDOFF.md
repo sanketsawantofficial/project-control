@@ -39,6 +39,7 @@ KreZ Control (said "Crazy Control") turns a spare Android phone into a stream co
 | 20 Nov | Continue | Module 12: edit the deck and Panic in the app window, checked like the settings file, sent to the phone on Save |
 | 20 Nov | Keep `main` and the website always up to date; PC app pictures; proper instructions; a rich website with what is coming | Website rebuilt: build number, What's new, Coming next, laptop app tour, illustrated guide page, phone QR. Netlify waits for each release, so no hook is needed. Rule added to CLAUDE.md |
 | 20 Nov | Proper structure: comments, constants, utilities, config, files and folders, cleanly separated | Laptop app regrouped into core, link, obs, web, system, utils, ui; `constants.py`, `config.py` with `DECK_*` and `.env.example`; the web server split into one file per job; [code-structure.md](code-structure.md); a test keeps imports one-way |
+| 20 Nov | Installed it: the phone connects and screens change, but nothing happens in OBS | Practice mode now shows a yellow banner everywhere; new Check connection page with Copy details |
 
 ## What was done
 
