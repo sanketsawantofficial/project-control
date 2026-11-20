@@ -26,6 +26,8 @@ Every package in `requirements.txt` needs a row here; a test fails if one is mis
 | comtypes | MIT | Windows audio, with pycaw |
 | pycaw | MIT | Per-app volume; fallback level meter |
 
+Test-only tools in `requirements-dev.txt` never ship with the app: pytest (MIT), pytest-asyncio (Apache-2.0), pytest-socket (MIT), ruff (MIT), playwright (Apache-2.0).
+
 Fonts and icons: IBM Plex (SIL Open Font License), Lucide (ISC). Keep their notices.
 
 Not allowed without a decision first:

@@ -63,8 +63,19 @@ def test_the_documented_example_reads_and_writes_back_unchanged():
     assert [step.do for step in settings.panic] == ["mute", "hide", "scene"]
     assert settings.to_dict() == {
         **EXAMPLE,
-        "micGuard": {"talkSeconds": 3.0, "silentMinutes": 2.0},
+        "micGuard": {"on": True, "talkSeconds": 3.0, "silentMinutes": 2.0, "thresholdDb": -40.0},
     }
+
+
+def test_mic_guard_can_name_its_mic_and_level():
+    data = {
+        "version": 1,
+        "pages": [{"name": "M"}],
+        "micGuard": {"source": "Blue Yeti", "thresholdDb": -32, "on": False},
+    }
+    mic = parse(data).mic_guard
+    assert (mic.source, mic.threshold_db, mic.on) == ("Blue Yeti", -32.0, False)
+    assert parse(parse(data).to_dict()) == parse(data)
 
 
 def test_missing_parts_take_defaults():
@@ -163,6 +174,10 @@ def test_page_and_key_counts_are_capped():
         ({"talkSeconds": True}, False),
         ({"talkSeconds": float("nan")}, False),
         ({"silentMinutes": 0.5}, False),
+        ({"thresholdDb": 3}, False),
+        ({"thresholdDb": -91}, False),
+        ({"source": 5}, False),
+        ({"on": "yes"}, False),
         ([], False),
     ],
 )

@@ -1,0 +1,251 @@
+"""What is true in OBS right now, and Mic Guard watching the mic.
+
+Everything here comes from OBS's own answers and events, never from what we asked for
+("never guess"). The app sends the phone a full `state` when it connects and again only
+when something changes, and an `alert` when Mic Guard has something to say.
+"""
+
+import logging
+import time
+from collections.abc import Callable
+from typing import Any
+
+from project_control.micguard import MicGuard, TalkDetector, input_peak_db
+from project_control.obs.client import ObsClient, ObsRequestError
+from project_control.protocol import VERSION
+from project_control.settings import MicGuardSettings
+
+log = logging.getLogger(__name__)
+
+STARTED = "OBS_WEBSOCKET_OUTPUT_STARTED"
+STOPPED = "OBS_WEBSOCKET_OUTPUT_STOPPED"
+STREAM_WORDS = {
+    "OBS_WEBSOCKET_OUTPUT_STARTING": "starting",
+    STARTED: "live",
+    "OBS_WEBSOCKET_OUTPUT_RECONNECTING": "reconnecting",
+    "OBS_WEBSOCKET_OUTPUT_RECONNECTED": "live",
+    "OBS_WEBSOCKET_OUTPUT_STOPPING": "stopping",
+    STOPPED: "off",
+}
+SILENT_DB = -60.0  # below this the mic is giving nothing at all
+
+TALKING_WHILE_MUTED = "You're talking, but your mic is muted"
+
+Message = dict[str, Any]
+
+
+class Live:
+    """Confirmed OBS state plus Mic Guard, for one OBS connection.
+
+    `on_state(message)` gets the full state whenever it changes; `on_alert(message)`
+    gets Mic Guard's alerts and the all-clear that ends one. Both must be quick.
+    """
+
+    def __init__(
+        self,
+        obs: ObsClient,
+        mic_guard: MicGuardSettings,
+        *,
+        on_state: Callable[[Message], None],
+        on_alert: Callable[[Message], None],
+        clock: Callable[[], float] = time.monotonic,
+        wall: Callable[[], float] = time.time,
+    ):
+        self.obs = obs
+        self.settings = mic_guard
+        self._on_state = on_state
+        self._on_alert = on_alert
+        self._clock = clock
+        self._wall = wall
+
+        self.scene = ""
+        self.stream = "off"
+        self.live_since: int | None = None
+        self.recording = False
+        self.replay: bool | None = None  # None: OBS has no replay buffer set up
+        self.mic: str | None = None
+        self.mic_muted = False
+        self.alerts: dict[str, Message] = {}
+
+        window = mic_guard.talk_seconds
+        detector = TalkDetector(mic_guard.threshold_db, window=window, needed=window / 2)
+        self.guard = MicGuard(detector)
+        self._last_sound = clock()
+        self._last_sent: Message | None = None
+
+    # Starting
+
+    async def start(self) -> None:
+        """Ask OBS what is on now, then follow its events."""
+        obs = self.obs
+        scene = await obs.call("GetCurrentProgramScene")
+        self.scene = scene.get("currentProgramSceneName") or scene.get("sceneName") or ""
+        stream = await obs.call("GetStreamStatus")
+        if stream.get("outputActive"):
+            self.stream = "live"
+            self.live_since = int(self._wall() - stream.get("outputDuration", 0) / 1000)
+        self.recording = bool((await obs.call("GetRecordStatus")).get("outputActive"))
+        try:
+            self.replay = bool((await obs.call("GetReplayBufferStatus")).get("outputActive"))
+        except ObsRequestError:
+            self.replay = None  # replay buffer not set up in OBS's settings
+        await self._find_mic()
+
+        handlers = {
+            "CurrentProgramSceneChanged": self._scene_changed,
+            "SceneNameChanged": self._scene_renamed,
+            "StreamStateChanged": self._stream_changed,
+            "RecordStateChanged": self._record_changed,
+            "ReplayBufferStateChanged": self._replay_changed,
+            "InputMuteStateChanged": self._mute_changed,
+            "InputNameChanged": self._input_renamed,
+            "InputVolumeMeters": self._meters,
+        }
+        for event, handler in handlers.items():
+            obs.on(event, handler)
+        self._send_state(force=True)
+
+    async def _find_mic(self) -> None:
+        name = self.settings.source
+        if not name:
+            special = await self.obs.call("GetSpecialInputs")
+            name = special.get("mic1") or ""
+        if not name:
+            self.mic = None
+            return
+        try:
+            muted = await self.obs.call("GetInputMute", {"inputName": name})
+        except ObsRequestError:
+            self.mic = None  # named in settings, but not in OBS
+            return
+        self.mic = name
+        self.mic_muted = bool(muted.get("inputMuted"))
+        self.guard.muted = self.mic_muted
+
+    # The state message
+
+    def state(self) -> Message:
+        if self.mic is None:
+            mic = "none"
+        else:
+            mic = "muted" if self.mic_muted else "on"
+        return {
+            "v": VERSION,
+            "type": "state",
+            "obs": "connected",
+            "scene": self.scene,
+            "live": self.stream == "live",
+            "stream": self.stream,
+            "liveSince": self.live_since,
+            "recording": self.recording,
+            "replay": self.replay,
+            "mic": mic,
+            "micName": self.mic or "",
+        }
+
+    def _send_state(self, *, force: bool = False) -> None:
+        message = self.state()
+        if force or message != self._last_sent:
+            self._last_sent = message
+            self._on_state(message)
+
+    # Mic Guard answers from the phone
+
+    def meant_it(self) -> None:
+        """The streamer says the mute is on purpose."""
+        self.guard.meant_it()
+        self._clear("mic_guard")
+
+    # Events
+
+    def _scene_changed(self, data: dict[str, Any]) -> None:
+        self.scene = data.get("sceneName", self.scene)
+        self._send_state()
+
+    def _scene_renamed(self, data: dict[str, Any]) -> None:
+        if data.get("oldSceneName") == self.scene:
+            self.scene = data.get("sceneName", self.scene)
+            self._send_state()
+
+    def _stream_changed(self, data: dict[str, Any]) -> None:
+        state = data.get("outputState", "")
+        self.stream = STREAM_WORDS.get(state, self.stream)
+        if state == STARTED and self.live_since is None:
+            self.live_since = int(self._wall())
+            self._last_sound = self._clock()
+        elif state == STOPPED:
+            self.live_since = None
+            self._clear("silent_mic")
+        self._send_state()
+
+    def _record_changed(self, data: dict[str, Any]) -> None:
+        state = data.get("outputState", "")
+        if state == STARTED:
+            self.recording = True
+        elif state == STOPPED:
+            self.recording = False
+        self._send_state()
+
+    def _replay_changed(self, data: dict[str, Any]) -> None:
+        self.replay = bool(data.get("outputActive"))
+        self._send_state()
+
+    def _mute_changed(self, data: dict[str, Any]) -> None:
+        if data.get("inputName") != self.mic:
+            return
+        self.mic_muted = bool(data.get("inputMuted"))
+        self.guard.set_muted(self.mic_muted)
+        self._last_sound = self._clock()
+        if not self.mic_muted:
+            self._clear("mic_guard")
+        else:
+            self._clear("silent_mic")
+        self._send_state()
+
+    def _input_renamed(self, data: dict[str, Any]) -> None:
+        if self.mic is not None and data.get("oldInputName") == self.mic:
+            self.mic = data.get("inputName", self.mic)
+            self._send_state()
+
+    def _meters(self, data: dict[str, Any]) -> None:
+        if self.mic is None or not self.settings.on:
+            return
+        now = self._clock()
+        level = None
+        for meter in data.get("inputs") or []:
+            if meter.get("inputName") == self.mic:
+                level = input_peak_db(meter)
+                break
+        if level is None:
+            level = -100.0  # OBS sends no meter for an input that is giving nothing
+
+        alert = self.guard.feed(now, level)
+        if alert is not None:
+            self._raise("mic_guard", TALKING_WHILE_MUTED)
+
+        if level > SILENT_DB:
+            self._last_sound = now
+            self._clear("silent_mic")
+        elif (
+            self.stream == "live"
+            and not self.mic_muted
+            and now - self._last_sound >= self.settings.silent_minutes * 60
+        ):
+            minutes = self.settings.silent_minutes
+            shown = f"{minutes:g} minute" + ("" if minutes == 1 else "s")
+            self._raise(
+                "silent_mic", f"Your mic has been silent for {shown}. Is it plugged in and on?"
+            )
+
+    # Alerts
+
+    def _raise(self, kind: str, text: str) -> None:
+        if kind in self.alerts:
+            return
+        message = {"v": VERSION, "type": "alert", "kind": kind, "text": text}
+        self.alerts[kind] = message
+        self._on_alert(message)
+
+    def _clear(self, kind: str) -> None:
+        if self.alerts.pop(kind, None) is not None:
+            self._on_alert({"v": VERSION, "type": "alert_clear", "kind": kind})

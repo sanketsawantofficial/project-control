@@ -83,6 +83,7 @@ class FakeObs:
         self.transition = DEFAULT_TRANSITIONS[0][0]
         self.scene_changes: list[tuple[str, str]] = []  # (scene, transition used)
         self.streaming = False
+        self.stream_started: float | None = None  # loop time, for outputDuration
         self.recording = False
         self.replay_buffer = True  # on, as streamers who use clips have it
         self.replays_saved = 0
@@ -155,9 +156,35 @@ class FakeObs:
     async def set_output(self, output: str, active: bool) -> None:
         """Start or stop "stream" or "record", and tell clients as OBS does."""
         setattr(self, "streaming" if output == "stream" else "recording", active)
+        if output == "stream":
+            self.stream_started = asyncio.get_running_loop().time() if active else None
         event = "StreamStateChanged" if output == "stream" else "RecordStateChanged"
         state = "OBS_WEBSOCKET_OUTPUT_STARTED" if active else "OBS_WEBSOCKET_OUTPUT_STOPPED"
         await self.emit(event, {"outputActive": active, "outputState": state}, Events.OUTPUTS)
+
+    async def set_replay_buffer(self, active: bool) -> None:
+        self.replay_buffer = active
+        state = "OBS_WEBSOCKET_OUTPUT_STARTED" if active else "OBS_WEBSOCKET_OUTPUT_STOPPED"
+        await self.emit(
+            "ReplayBufferStateChanged",
+            {"outputActive": active, "outputState": state},
+            Events.OUTPUTS,
+        )
+
+    async def rename_input(self, old: str, new: str) -> None:
+        self.inputs = {new if k == old else k: v for k, v in self.inputs.items()}
+        self.muted = {new if k == old else k: v for k, v in self.muted.items()}
+        self.levels = {new if k == old else k: v for k, v in self.levels.items()}
+        for items in self.items.values():
+            if old in items:
+                items[new] = items.pop(old)
+        if self.mic == old:
+            self.mic = new
+        await self.emit(
+            "InputNameChanged",
+            {"inputUuid": _id(old), "oldInputName": old, "inputName": new},
+            Events.INPUTS,
+        )
 
     def visible(self, scene: str, source: str) -> bool:
         return self.items[scene][source][1]
@@ -490,7 +517,18 @@ class FakeObs:
         return STATUS_SUCCESS, None, None
 
     async def _do_GetStreamStatus(self, _: dict[str, Any]) -> Result:
-        return STATUS_SUCCESS, None, {"outputActive": self.streaming}
+        duration = 0
+        if self.stream_started is not None:
+            duration = int((asyncio.get_running_loop().time() - self.stream_started) * 1000)
+        return (
+            STATUS_SUCCESS,
+            None,
+            {
+                "outputActive": self.streaming,
+                "outputReconnecting": False,
+                "outputDuration": duration,
+            },
+        )
 
     async def _do_StartStream(self, _: dict[str, Any]) -> Result:
         if self.streaming:

@@ -2,6 +2,21 @@
 
 A short log of what we decided and why, newest first. When a decision changes, add a line here and update the matching doc in the same pull request.
 
+## 20 November 2026: the first usable deck, written
+
+The owner asked for all the code now, to test later. Stage 2's app is written and tested against the stand-in OBS and a real Chromium: `python -m project_control` (add `--fake-obs` to try it without OBS).
+
+| Choice | Why |
+| --- | --- |
+| The phone's fixed bar is Mic, Undo, Panic | Mic and Panic in the same place on every screen; Undo sits next to Panic, where a mistaken Panic is fixed |
+| Keys that don't need OBS (sounds, music, shortcuts, apps, websites) still work while OBS is closed | They don't depend on OBS; greying them out would be guessing wrong |
+| Mic Guard starts at -40 dB until it is measured | Stage 1's test 3 gives the real number; until then this is a starting guess, stored in the settings file as `thresholdDb` |
+| Panic on the laptop is Ctrl+Alt+P, Undo Ctrl+Alt+U | Panic must work without Wi-Fi or the phone. If another app holds a shortcut, the app says so |
+| The QR warning: "Don't show this window on stream" | Anyone who scans the code can press the streamer's keys |
+| No ElevenLabs for now | The owner offered it. Nothing in stage 2 needs a generated sound: alerts buzz the phone and never play on the laptop. If starter sounds come in stage 4, they would be made once by us and shipped as files, never fetched by the app, and only if the account's plan allows commercial use |
+
+Not tested yet, because they need Windows: the tray icon, the two shortcuts, sounds, music keys, shortcut keys and opening apps (`project_control/win/`). The owner's steps are in [try-the-app.md](try-the-app.md).
+
 ## 20 November 2026: code first, everything else after the owner has used it
 
 The owner's direction: work only on the project code for now. Build every feature free, the owner uses and tests it, and only then decide pricing, which features are Pro, accounts, and any backend. Until then, the slow waits (name search, Microsoft and Google developer accounts) are not started and not raised; they come back when there is something to put in a store.

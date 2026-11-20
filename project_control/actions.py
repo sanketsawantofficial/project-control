@@ -20,7 +20,7 @@ from project_control.obs.client import (
     ObsClosed,
     ObsRequestError,
 )
-from project_control.settings import PANIC_ACTIONS, Action
+from project_control.settings import LAPTOP_ONLY, PANIC_ACTIONS, Action
 
 CUT_KIND = "cut_transition"
 
@@ -90,7 +90,7 @@ Request = tuple[str, dict[str, Any] | None]
 class ActionRunner:
     """Runs actions against one OBS connection and one laptop."""
 
-    def __init__(self, obs: ObsClient, laptop: Laptop, *, timeout: float = 2.0):
+    def __init__(self, obs: ObsClient | None, laptop: Laptop, *, timeout: float = 2.0):
         self.obs = obs
         self.laptop = laptop
         self.timeout = timeout
@@ -104,7 +104,9 @@ class ActionRunner:
     # One key
 
     async def run(self, action: Action) -> Outcome:
-        """Carry out one key's action."""
+        """Carry out one key's action. Laptop steps work even while OBS is closed."""
+        if self.obs is None and action.do not in LAPTOP_ONLY | {"sound", "media"}:
+            return Outcome(False, "OBS is closed")
         try:
             return await self._run(action)
         except ObsRequestError as error:
@@ -200,6 +202,8 @@ class ActionRunner:
         steps = [step for step in steps if step.do in PANIC_ACTIONS]
         if not steps:
             return Outcome(False, "Panic has no steps yet. Add them in Setup.")
+        if self.obs is None:
+            return Outcome(False, "OBS is closed. Nothing was hidden.")
         async with self._lock:
             try:
                 return await self._panic(steps)
@@ -309,6 +313,8 @@ class ActionRunner:
         async with self._lock:
             if not self._undo:
                 return Outcome(False, "Nothing to undo")
+            if self.obs is None:
+                return Outcome(False, "OBS is closed")
             try:
                 results = await self.obs.batch(self._undo, timeout=self.timeout)
             except ObsClosed:
@@ -323,6 +329,7 @@ class ActionRunner:
     # Helpers that ask OBS
 
     async def _call(self, request: str, data: dict[str, Any] | None = None) -> dict[str, Any]:
+        assert self.obs is not None
         return await self.obs.call(request, data, timeout=self.timeout)
 
     async def _current_scene(self) -> str:

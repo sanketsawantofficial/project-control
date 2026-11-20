@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0E0E0F">
+<title>Deck</title>
+<link rel="stylesheet" href="/app.css">
+</head>
+<body>
+<header>
+  <div id="tally" class="tally off" role="status">Connecting…</div>
+  <div id="scene" class="scene"></div>
+</header>
+
+<div id="banner" class="banner" role="alert" hidden></div>
+
+<section id="pair" class="pair" hidden>
+  <h1>Pair this phone</h1>
+  <p>On the laptop, open Setup and press <b>Show QR code</b>. Scan it with this phone's camera.</p>
+  <p>Camera can't read it? Press <b>Use a code</b> on the laptop, then type it here.</p>
+  <form id="codeForm">
+    <label for="code">6-digit code</label>
+    <input id="code" inputmode="numeric" autocomplete="off" maxlength="7">
+    <button type="submit">Pair</button>
+  </form>
+  <p id="pairNote" class="note" role="status"></p>
+</section>
+
+<main id="deck" hidden>
+  <nav id="pages" class="pages"></nav>
+  <div id="keys" class="keys"></div>
+</main>
+
+<footer id="bar" class="bar" hidden>
+  <button id="mic" type="button" class="bar-key">Mic</button>
+  <button id="undo" type="button" class="bar-key" disabled>Undo</button>
+  <button id="panic" type="button" class="bar-key panic">Panic</button>
+</footer>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<div id="alert" class="alert" role="alertdialog" aria-labelledby="alertText" hidden>
+  <p id="alertText" class="alert-text"></p>
+  <button id="unmuteNow" type="button" class="alert-main">Unmute now</button>
+  <button id="meantIt" type="button" class="alert-other">I meant it</button>
+</div>
+
+<script src="/sign.js"></script>
+<script src="/app.js"></script>
+</body>
+</html>

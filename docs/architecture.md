@@ -80,6 +80,10 @@ The laptop answers every press, sends state when it changes, and sends alerts wh
 - A page opened over plain `http://` on the home network gets no built-in crypto from Chrome, so the phone page carries its own small SHA-256 (`sign.js`, about 6 KB). A test runs it in Node against the laptop's checks.
 - If `v` doesn't match, the phone says "Update your laptop app" (or "Update the app") instead of breaking.
 
+What the phone sends (all signed): `join`, `press` (`key` as "page.index", plus the `deck` id so a stale deck is refused), `panic`, `undo`, `mic` (the bar's Mic button), `mic_guard` (`answer`: `unmute` or `meant_it`), `opened`. What the laptop sends: `hello`, `deck` (labels, icons and kinds only; never what a laptop key runs), `state` (with `canUndo` and the laptop's clock `now`), `ack`, `alert`, `alert_clear`, `refused`. Code: `project_control/hub.py` and `project_control/server.py`; the page is `project_control/phone/`.
+
+Pairing by typed code: the laptop shows a 6-digit code (one phone, 5 minutes, locked after 10 wrong tries). The phone sends it unsigned; the laptop's Setup page asks "Yes, pair it?"; only then does the laptop send that phone its ID and secret, once, over the Wi-Fi.
+
 ## Settings file
 
 ```json
@@ -125,7 +129,9 @@ We defend against other people on the same Wi-Fi (a flatmate, a hostel network) 
 - The OBS password stays on the laptop. We read it from OBS's own settings when connecting and keep no copy. The phone never sees it.
 - Twitch and other tokens go in Windows Credential Manager.
 - At most 20 presses a second per phone, so a stuck screen can't flood OBS.
-- Paired phones are listed in the tray menu and can be removed with one click.
+- Paired phones are listed on the Setup page and can be removed with one click; a removed phone is disconnected at once.
+- On Windows, Ctrl+Alt+P is Panic and Ctrl+Alt+U is Undo, from any window. The app registers these two shortcuts with Windows and never sees any other key.
+- Settings and paired phones live in `%APPDATA%\project-control` on Windows (not named after the product, so a rename keeps them).
 - Honest limit: plain Wi-Fi can't stop a skilled attacker who tampers with the network itself. On shared Wi-Fi, use the Android app (encrypted link) or a USB cable.
 
 ## When things go wrong

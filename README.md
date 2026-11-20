@@ -26,6 +26,14 @@ No OBS at hand? Every test also runs against a pretend OBS built into the projec
 python -m spikes.tap_speed --fake-obs
 ```
 
+## Try the app
+
+The first usable deck is written. Steps: [docs/try-the-app.md](docs/try-the-app.md). Without OBS:
+
+```bash
+python -m project_control --fake-obs
+```
+
 ## How it will work
 
 ```

@@ -103,6 +103,11 @@ class Page:
 class MicGuardSettings:
     talk_seconds: float = 3.0
     silent_minutes: float = 2.0
+    source: str = ""  # the mic input in OBS; empty means OBS's own "Mic/Auxiliary Audio"
+    # The level that counts as talking, from the first-run check. Until then a starting
+    # guess; stage 1's test 3 measures the real one (spikes/RESULTS.md).
+    threshold_db: float = -40.0
+    on: bool = True
 
 
 @dataclass(frozen=True)
@@ -120,8 +125,11 @@ class Settings:
             ],
             "panic": [step.to_dict() for step in self.panic],
             "micGuard": {
+                "on": self.mic_guard.on,
                 "talkSeconds": self.mic_guard.talk_seconds,
                 "silentMinutes": self.mic_guard.silent_minutes,
+                **({"source": self.mic_guard.source} if self.mic_guard.source else {}),
+                "thresholdDb": self.mic_guard.threshold_db,
             },
         }
 
@@ -220,12 +228,26 @@ def _mic_guard(raw: Any, problems: list[str]) -> MicGuardSettings:
     silent = _number(
         raw.get("silentMinutes", defaults.silent_minutes), 1, 30, "micGuard.silentMinutes"
     )
-    for value in (talk, silent):
+    threshold = _number(
+        raw.get("thresholdDb", defaults.threshold_db), -90, 0, "micGuard.thresholdDb"
+    )
+    for value in (talk, silent, threshold):
         if isinstance(value, str):
             problems.append(value)
+    source = raw.get("source", "")
+    if not isinstance(source, str) or len(source) > 500:
+        problems.append("micGuard.source: must be the name of a sound input in OBS.")
+        source = ""
+    on = raw.get("on", True)
+    if not isinstance(on, bool):
+        problems.append("micGuard.on: must be true or false.")
+        on = True
     return MicGuardSettings(
         talk if isinstance(talk, float) else defaults.talk_seconds,
         silent if isinstance(silent, float) else defaults.silent_minutes,
+        source.strip(),
+        threshold if isinstance(threshold, float) else defaults.threshold_db,
+        on,
     )
 
 
