@@ -2,10 +2,10 @@
 
 import pytest
 
-from project_control.live import TALKING_WHILE_MUTED, Live
+from project_control.core.live import TALKING_WHILE_MUTED, Live
+from project_control.core.settings import MicGuardSettings
 from project_control.obs import Events, ObsClient
 from project_control.obs.fake import FakeObs
-from project_control.settings import MicGuardSettings
 
 MIC = "Mic/Aux"
 EVENTS = Events.GENERAL | Events.SCENES | Events.INPUTS | Events.OUTPUTS

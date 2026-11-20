@@ -19,7 +19,7 @@ from collections.abc import Callable
 from typing import Any
 
 from project_control import APP_NAME
-from project_control.micguard import (
+from project_control.core.micguard import (
     Calibration,
     MicGuard,
     TalkDetector,

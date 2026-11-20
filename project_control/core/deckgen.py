@@ -5,8 +5,8 @@ Run once, when there is no settings file yet. The streamer changes it later in S
 
 from typing import Any
 
+from project_control.core.settings import MAX_KEYS_PER_PAGE, MAX_LABEL, Action, Key, Page, Settings
 from project_control.obs.client import ObsClient, ObsRequestError
-from project_control.settings import MAX_KEYS_PER_PAGE, MAX_LABEL, Action, Key, Page, Settings
 
 # OBS's names for camera inputs on Windows, macOS and Linux.
 CAMERA_KINDS = {"dshow_input", "av_capture_input", "av_capture_input_v2", "v4l2_input"}

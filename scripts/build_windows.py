@@ -23,7 +23,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 from project_control import APP_NAME, __version__  # noqa: E402
-from project_control.icon import write_ico  # noqa: E402
+from project_control.system.icon import write_ico  # noqa: E402
 
 EMBED_URL = "https://www.python.org/ftp/python/{v}/python-{v}-embed-amd64.zip"
 

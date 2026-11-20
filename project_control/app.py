@@ -16,12 +16,14 @@ from pathlib import Path
 from typing import Any
 
 from project_control import APP_NAME, DATA_FOLDER, __version__
-from project_control.actions import Laptop
-from project_control.buildinfo import build_label
-from project_control.deckgen import deck_from_obs
-from project_control.hub import Hub
-from project_control.laptop import make_laptop
-from project_control.net import lan_addresses
+from project_control.config import Config, load_config
+from project_control.constants import OBS_PORT, OBS_RETRY_SECONDS
+from project_control.core.actions import Laptop
+from project_control.core.buildinfo import build_label
+from project_control.core.deckgen import deck_from_obs
+from project_control.core.hub import Hub
+from project_control.core.settings import Settings, SettingsTooNew, load, save
+from project_control.link.pairing import PairedPhones
 from project_control.obs.client import (
     Events,
     ObsAuthError,
@@ -32,14 +34,14 @@ from project_control.obs.client import (
 )
 from project_control.obs.fake import FakeObs
 from project_control.obs.find import find_obs_settings
-from project_control.pairing import PairedPhones, write_whole_file
-from project_control.server import Server, qr_text
-from project_control.settings import Settings, SettingsTooNew, load, save
-from project_control.window import open_window
+from project_control.system.laptop import make_laptop
+from project_control.system.net import lan_addresses
+from project_control.system.window import open_window
+from project_control.utils.files import write_whole_file
+from project_control.web.server import Server, qr_text
 
 log = logging.getLogger(__name__)
 
-RETRY_SECONDS = 3.0
 EVENTS = (
     Events.GENERAL
     | Events.SCENES
@@ -87,7 +89,7 @@ async def connect_obs(args: argparse.Namespace, fake: FakeObs | None) -> ObsClie
             "Remote control is off in OBS. In OBS: Tools › WebSocket Server Settings › "
             "tick Enable WebSocket server."
         )
-    port = args.obs_port or (settings.port if settings else 4455)
+    port = args.obs_port or (settings.port if settings else OBS_PORT)
     password = args.obs_password or (settings.password if settings else "")
     client = ObsClient("127.0.0.1", port, password, events=EVENTS)
     try:
@@ -120,7 +122,7 @@ async def follow_obs(
                 said = str(problem)
                 print(said)
                 hub.detach(said)
-            await asyncio.sleep(RETRY_SECONDS)
+            await asyncio.sleep(OBS_RETRY_SECONDS)
             continue
         said = ""
         try:
@@ -144,7 +146,7 @@ async def follow_obs(
         )
         print(message)
         hub.detach(message)
-        await asyncio.sleep(RETRY_SECONDS)
+        await asyncio.sleep(OBS_RETRY_SECONDS)
 
 
 async def main(argv: list[str] | None = None, laptop: Laptop | None = None) -> None:
@@ -197,8 +199,8 @@ async def main(argv: list[str] | None = None, laptop: Laptop | None = None) -> N
 
     shortcuts = None
     if sys.platform == "win32" and not args.no_shortcuts:
-        from project_control.icon import write_ico
-        from project_control.win.tray import start_tray
+        from project_control.system.icon import write_ico
+        from project_control.system.win.tray import start_tray
 
         icon = folder / "icon.ico"
         if not icon.exists():
@@ -212,16 +214,29 @@ async def main(argv: list[str] | None = None, laptop: Laptop | None = None) -> N
         await runner.cleanup()
 
 
-def parse_args(argv: list[str] | None) -> argparse.Namespace:
+def parse_args(argv: list[str] | None, config: Config | None = None) -> argparse.Namespace:
+    """Command-line options. Their defaults come from the environment (config.py)."""
+    config = config or load_config()
     parser = argparse.ArgumentParser(prog="python -m project_control", description=APP_NAME)
     parser.add_argument("--fake-obs", action="store_true", help="use a stand-in OBS")
-    parser.add_argument("--data", type=Path, help="folder for settings and paired phones")
-    parser.add_argument("--port", type=int, default=8765, help="first port to try")
+    parser.add_argument(
+        "--data", type=Path, default=config.data_dir, help="folder for settings and phones"
+    )
+    parser.add_argument("--port", type=int, default=config.port, help="first port to try")
     parser.add_argument("--host", help="this laptop's Wi-Fi address, if the guess is wrong")
-    parser.add_argument("--obs-port", type=int, help="OBS WebSocket port, if not found")
-    parser.add_argument("--obs-password", help="OBS WebSocket password, if not found")
+    parser.add_argument(
+        "--obs-port", type=int, default=config.obs_port, help="OBS port, if not found"
+    )
+    parser.add_argument(
+        "--obs-password", default=config.obs_password or None, help="OBS password, if not found"
+    )
     parser.add_argument("--obs-settings", type=Path, help="OBS's obs-websocket config.json")
-    parser.add_argument("--no-browser", action="store_true", help="don't open Setup")
+    parser.add_argument(
+        "--no-browser",
+        action="store_true",
+        default=not config.open_window,
+        help="don't open the app window",
+    )
     parser.add_argument("--no-shortcuts", action="store_true", help="no tray or Panic shortcut")
     parser.add_argument("--qr", action="store_true", help="print the phone address as a QR code")
     return parser.parse_args(argv)
@@ -264,7 +279,12 @@ def run() -> None:
     log_to_file_if_windowless()
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(errors="replace")
-    logging.basicConfig(level=logging.WARNING, format="%(levelname)s %(name)s: %(message)s")
+    try:
+        config = load_config()
+    except ValueError as error:
+        print(f"Setting problem: {error}")
+        return
+    logging.basicConfig(level=config.log_level, format="%(levelname)s %(name)s: %(message)s")
     try:
         asyncio.run(main())
     except (KeyboardInterrupt, asyncio.CancelledError):

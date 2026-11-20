@@ -28,7 +28,7 @@ def test_the_windows_zip_has_everything_to_start(tmp_path: Path):
         top = f"{APP_NAME}/"
         assert top + "python/python.exe" in names
         assert top + "app/project_control/__main__.py" in names
-        assert top + "app/project_control/phone/app.js" in names
+        assert top + "app/project_control/ui/phone/app.js" in names
         assert top + f"Start {APP_NAME}.cmd" in names
         assert top + "Try it without OBS.cmd" in names
         assert top + "icon.ico" in names

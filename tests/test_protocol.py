@@ -2,8 +2,8 @@ import json
 
 import pytest
 
-from project_control import protocol
-from project_control.protocol import PhoneLink, Refused, new_secret, seal
+from project_control.link import protocol
+from project_control.link.protocol import PhoneLink, Refused, new_secret, seal
 
 PHONE = "phone-1"
 

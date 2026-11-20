@@ -17,14 +17,14 @@ sys.path.insert(0, str(ROOT))
 
 from playwright.async_api import async_playwright  # noqa: E402
 
-from project_control.actions import FakeLaptop  # noqa: E402
 from project_control.app import EVENTS  # noqa: E402
-from project_control.deckgen import build_deck  # noqa: E402
-from project_control.hub import Hub  # noqa: E402
+from project_control.core.actions import FakeLaptop  # noqa: E402
+from project_control.core.deckgen import build_deck  # noqa: E402
+from project_control.core.hub import Hub  # noqa: E402
+from project_control.link.pairing import PairedPhones  # noqa: E402
 from project_control.obs import ObsClient  # noqa: E402
 from project_control.obs.fake import FakeObs  # noqa: E402
-from project_control.pairing import PairedPhones  # noqa: E402
-from project_control.server import Server  # noqa: E402
+from project_control.web.server import Server  # noqa: E402
 
 OUT = Path(__file__).resolve().parent / "src" / "img"
 MIC = "Mic/Aux"

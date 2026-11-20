@@ -12,11 +12,11 @@ from collections.abc import Callable
 from typing import Any
 
 from project_control import APP_NAME
-from project_control.actions import ActionRunner, Laptop, Outcome
-from project_control.live import Live
+from project_control.core.actions import ActionRunner, Laptop, Outcome
+from project_control.core.live import Live
+from project_control.core.settings import Action, Settings
+from project_control.link.protocol import VERSION
 from project_control.obs.client import ObsClient
-from project_control.protocol import VERSION
-from project_control.settings import Action, Settings
 
 log = logging.getLogger(__name__)
 

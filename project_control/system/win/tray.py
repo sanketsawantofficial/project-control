@@ -18,7 +18,7 @@ from ctypes import wintypes
 from typing import Any
 
 from project_control import APP_NAME
-from project_control.window import open_window
+from project_control.system.window import open_window
 
 log = logging.getLogger(__name__)
 

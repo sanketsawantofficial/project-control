@@ -5,13 +5,13 @@ import socket
 
 import pytest
 
-from project_control.actions import FakeLaptop
-from project_control.deckgen import build_deck
-from project_control.hub import Hub
+from project_control.core.actions import FakeLaptop
+from project_control.core.deckgen import build_deck
+from project_control.core.hub import Hub
+from project_control.link.pairing import PairedPhones
 from project_control.obs import ObsClient
 from project_control.obs.fake import FakeObs
-from project_control.pairing import PairedPhones
-from project_control.server import Server
+from project_control.web.server import Server
 
 playwright_api = pytest.importorskip("playwright.async_api")
 MIC = "Mic/Aux"
@@ -26,7 +26,7 @@ def free_port() -> int:
 @pytest.fixture
 async def window(tmp_path):
     from project_control.app import EVENTS
-    from project_control.settings import save
+    from project_control.core.settings import save
 
     async with FakeObs() as fake:
         saved = []

@@ -12,6 +12,7 @@ from collections.abc import Iterable
 from dataclasses import dataclass, field
 from typing import Any, Protocol
 
+from project_control.core.settings import LAPTOP_ONLY, PANIC_ACTIONS, Action
 from project_control.obs.client import (
     STATUS_OUTPUT_NOT_RUNNING,
     STATUS_OUTPUT_RUNNING,
@@ -20,7 +21,6 @@ from project_control.obs.client import (
     ObsClosed,
     ObsRequestError,
 )
-from project_control.settings import LAPTOP_ONLY, PANIC_ACTIONS, Action
 
 CUT_KIND = "cut_transition"
 

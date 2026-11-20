@@ -6,13 +6,12 @@ or power cut can't leave half a file.
 """
 
 import json
-import os
-import tempfile
 import time
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
-from project_control.protocol import new_phone_id, new_secret
+from project_control.link.protocol import new_phone_id, new_secret
+from project_control.utils.files import write_whole_file
 
 FILE_VERSION = 1
 
@@ -77,18 +76,3 @@ class PairedPhones:
     def _save(self) -> None:
         data = {"version": FILE_VERSION, "phones": [asdict(phone) for phone in self.all()]}
         write_whole_file(self.path, json.dumps(data, indent=2, ensure_ascii=False) + "\n")
-
-
-def write_whole_file(path: Path, text: str) -> None:
-    """Write a new file next to the old one, then swap it in, so no reader sees half."""
-    path.parent.mkdir(parents=True, exist_ok=True)
-    handle, temp_name = tempfile.mkstemp(dir=path.parent, prefix=path.name, suffix=".tmp")
-    try:
-        with os.fdopen(handle, "w", encoding="utf-8", newline="\n") as temp:
-            temp.write(text)
-            temp.flush()
-            os.fsync(temp.fileno())
-        os.replace(temp_name, path)
-    except BaseException:
-        Path(temp_name).unlink(missing_ok=True)
-        raise

@@ -10,7 +10,7 @@ here watches the keyboard.
 import sys
 import webbrowser
 
-from project_control.actions import Laptop, LaptopActionError
+from project_control.core.actions import Laptop, LaptopActionError
 
 # Windows virtual-key codes for the names a shortcut can use.
 NAMED_KEYS = {
@@ -112,7 +112,7 @@ class OtherComputer:
 
 def make_laptop() -> Laptop:
     if sys.platform == "win32":
-        from project_control.win.laptop import WindowsLaptop
+        from project_control.system.win.laptop import WindowsLaptop
 
         return WindowsLaptop()
     return OtherComputer()

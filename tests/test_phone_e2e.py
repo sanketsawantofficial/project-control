@@ -8,13 +8,13 @@ import socket
 
 import pytest
 
-from project_control.actions import FakeLaptop
-from project_control.deckgen import build_deck
-from project_control.hub import Hub
+from project_control.core.actions import FakeLaptop
+from project_control.core.deckgen import build_deck
+from project_control.core.hub import Hub
+from project_control.link.pairing import PairedPhones
 from project_control.obs import ObsClient
 from project_control.obs.fake import FakeObs
-from project_control.pairing import PairedPhones
-from project_control.server import Server
+from project_control.web.server import Server
 
 playwright_api = pytest.importorskip("playwright.async_api")
 
@@ -169,7 +169,7 @@ async def test_a_removed_phone_has_to_pair_again(rig: Rig):
 
 async def test_labels_are_shown_as_text_never_as_html(rig: Rig, tmp_path):
     rig.fake.scenes.append("<img src=x onerror=alert(1)>")
-    from project_control.deckgen import build_deck as rebuild
+    from project_control.core.deckgen import build_deck as rebuild
 
     rig.hub.use_settings(rebuild(rig.fake.scenes, mic=MIC, camera="", replay=False))
     await rig.open_paired()

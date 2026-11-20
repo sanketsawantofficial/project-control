@@ -11,7 +11,7 @@ import sys
 import webbrowser
 from pathlib import Path
 
-WINDOW_SIZE = "1180,800"
+from project_control.constants import WINDOW_SIZE
 
 
 def find_edge(env: dict[str, str] | None = None) -> Path | None:

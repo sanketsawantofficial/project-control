@@ -66,7 +66,7 @@ The phone's first message is a `join` naming its phone ID, then presses. Each is
 {"m": "{\"v\":1,\"type\":\"press\",\"n\":41,\"c\":\"…\",\"key\":\"main.4\",\"how\":\"tap\"}", "sig": "…"}
 ```
 
-`sig` is HMAC-SHA256 of `m`'s exact text with the phone's pairing secret. Signing the text, not the parsed fields, means the phone's JavaScript and the laptop's Python never have to agree on key order. Code: `project_control/protocol.py` (laptop) and `project_control/phone/sign.js` (phone).
+`sig` is HMAC-SHA256 of `m`'s exact text with the phone's pairing secret. Signing the text, not the parsed fields, means the phone's JavaScript and the laptop's Python never have to agree on key order. Code: `project_control/link/protocol.py` (laptop) and `project_control/ui/phone/sign.js` (phone).
 
 The laptop answers every press, sends state when it changes, and sends alerts when needed:
 
@@ -82,7 +82,7 @@ The laptop answers every press, sends state when it changes, and sends alerts wh
 - A page opened over plain `http://` on the home network gets no built-in crypto from Chrome, so the phone page carries its own small SHA-256 (`sign.js`, about 6 KB). A test runs it in Node against the laptop's checks.
 - If `v` doesn't match, the phone says "Update your laptop app" (or "Update the app") instead of breaking.
 
-What the phone sends (all signed): `join`, `press` (`key` as "page.index", plus the `deck` id so a stale deck is refused), `panic`, `undo`, `mic` (the bar's Mic button), `mic_guard` (`answer`: `unmute` or `meant_it`), `opened`. What the laptop sends: `hello`, `deck` (labels, icons and kinds only; never what a laptop key runs), `state` (with `canUndo` and the laptop's clock `now`), `ack`, `alert`, `alert_clear`, `refused`. Code: `project_control/hub.py` and `project_control/server.py`; the page is `project_control/phone/`.
+What the phone sends (all signed): `join`, `press` (`key` as "page.index", plus the `deck` id so a stale deck is refused), `panic`, `undo`, `mic` (the bar's Mic button), `mic_guard` (`answer`: `unmute` or `meant_it`), `opened`. What the laptop sends: `hello`, `deck` (labels, icons and kinds only; never what a laptop key runs), `state` (with `canUndo` and the laptop's clock `now`), `ack`, `alert`, `alert_clear`, `refused`. Code: `project_control/core/hub.py` and `project_control/web/server.py`; the page is `project_control/ui/phone/`.
 
 Pairing by typed code: the laptop shows a 6-digit code (one phone, 5 minutes, locked after 10 wrong tries). The phone sends it unsigned; the laptop's Setup page asks "Yes, pair it?"; only then does the laptop send that phone its ID and secret, once, over the Wi-Fi.
 
@@ -107,16 +107,16 @@ Pairing by typed code: the laptop shows a 6-digit code (one phone, 5 minutes, lo
 }
 ```
 
-- Code: `project_control/settings.py`. Every value is checked when the file is read, and every problem is listed with where it is (`pages[0].keys[2].action: …`).
+- Code: `project_control/core/settings.py`. Every value is checked when the file is read, and every problem is listed with where it is (`pages[0].keys[2].action: …`).
 - Actions (`do`): `scene`; `mute`, `unmute`, `mute.toggle`; `hide`, `show`, `show.toggle`; `stream.start`, `stream.stop`; `record.start`, `record.stop`, `record.toggle`; `replay.save`; `sound`; `media` (play_pause, next, previous, volume_up, volume_down, volume_mute); `hotkey`, `app`, `website`. Websites must start with `https://` or `http://`.
 - Limits: 50 pages, 48 keys a page, labels up to 40 characters. These guard against broken files; the free plan's own limit comes in stage 6.
 - The file carries a `version`; updates back up the old file and convert it automatically. A file from a newer app is left untouched and the app says so. A file that can't be read is renamed `settings.broken-<date>.json`, never deleted, and a fresh deck starts with a notice.
 - A byte-order mark, which Windows Notepad may add, is accepted.
 - Saving writes a new file and swaps it in, so a crash or power cut can't leave half a file.
-- Panic steps are scene, mute, unmute, hide and show: OBS steps whose result doesn't depend on what was on before. They run as one OBS batch, always with a Cut, so everything hides together. Before the batch, the app reads what is on now, so Undo puts back exactly that. Code: `project_control/actions.py`.
+- Panic steps are scene, mute, unmute, hide and show: OBS steps whose result doesn't depend on what was on before. They run as one OBS batch, always with a Cut, so everything hides together. Before the batch, the app reads what is on now, so Undo puts back exactly that. Code: `project_control/core/actions.py`.
 - A phone may move, rename, copy or delete keys, but can't add a `hotkey`, `app` or `website` key or change what one runs (`laptop_only_changes`).
 - Keys follow renames: we store OBS's own ID next to the name when OBS gives one, and listen for rename events.
-- Paired phones and their secrets live in a separate file (`project_control/pairing.py`), so a shared or backed-up layout never carries them.
+- Paired phones and their secrets live in a separate file (`project_control/link/pairing.py`), so a shared or backed-up layout never carries them.
 
 ## Security
 
