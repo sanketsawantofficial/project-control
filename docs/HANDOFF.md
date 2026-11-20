@@ -4,7 +4,7 @@ Written on 17 November 2026 to hand the project to a new Claude account. It hold
 
 ## In one paragraph
 
-KreZ Pad (the name for now) turns a spare Android phone into a stream controller for OBS Studio on a low-end Windows laptop, and catches mistakes (talking while muted, forgetting the replay buffer) before viewers do. The plan was reviewed and fixed on 15 November 2026. Building started on 16 November. Stage 1 of 7 is written and tested against a pretend OBS: three test scripts the owner must now run on the real laptop and phone. Nothing has touched real OBS, Windows or the phone yet.
+KreZ Control (said "Crazy Control") turns a spare Android phone into a stream controller for OBS Studio on a low-end Windows laptop, and catches mistakes (talking while muted, forgetting the replay buffer) before viewers do. The plan was reviewed and fixed on 15 November 2026. Building started on 16 November. Stage 1 of 7 is written and tested against a pretend OBS: three test scripts the owner must now run on the real laptop and phone. Nothing has touched real OBS, Windows or the phone yet.
 
 ## About the owner
 
@@ -33,6 +33,8 @@ KreZ Pad (the name for now) turns a spare Android phone into a stream controller
 | 20 Nov | Which technologies, and are they the best? | Answered in chat: all sound; Python is the one trade-off (light enough is unmeasured) |
 | 20 Nov | Will it work on every Windows PC? We want an easy exe install | Windows 10/11 64-bit. Setup.exe added: per-user install, Start menu, no console window, uninstaller |
 | 20 Nov | Check everything; build module by module (basics, design, doc, code); one clearly named branch; a download website for Netlify | Review fixed a QR-address bug. [modules.md](modules.md) holds the way of working and every module's state. Branch `develop`. Website in `website/`, owner's Netlify steps in [website.md](website.md). The old `claude/...` branches could not be deleted from the cloud session: the owner deletes them on GitHub |
+| 20 Nov | Put everything in `main` so I can delete the other branches | Merged; every branch is contained in `main` |
+| 20 Nov | Name it "KreZ Control" (Crazy Control) | `APP_NAME` changed; docs, downloads and website follow |
 
 ## What was done
 
@@ -45,7 +47,7 @@ KreZ Pad (the name for now) turns a spare Android phone into a stream controller
    - `project_control/obs/fake.py`: a pretend OBS. All tests run against it; `--fake-obs` uses it by hand.
    - `project_control/micguard.py`: decides "talking" from level readings (1.5 s of steady sound within 3 s).
    - `spikes/obs_link.py`, `spikes/tap_speed.py` (with the phone page in `spikes/phone/`), `spikes/mic_guard.py`: the three tests. Owner's steps: [spikes/README.md](../spikes/README.md).
-5. **Name set to "EZ Dock" (16 Nov), then to "KreZ Pad" for now (20 Nov).** It lives only in `project_control/__init__.py` as `APP_NAME`. No name check has been run on "KreZ Pad" yet. See [brand.md](brand.md#name).
+5. **Name set to "EZ Dock" (16 Nov), then "KreZ Pad", then "KreZ Control" (20 Nov).** It lives only in `project_control/__init__.py` as `APP_NAME`. No name check has been run on "KreZ Pad" yet. See [brand.md](brand.md#name).
 6. **Timeline sheet updated** (claude.ai artifact, link in [README.md](README.md)): tabs "Plan v2" (dates from a start date), "Waits" and "What changed". Stage 1 is marked "In progress".
 7. **Everything merged into `main`** on 17 November. Since then, work happens on a branch and goes into `main` through a pull request.
 8. **Stage 2 started (20 Nov)** with the parts that don't depend on the stage 1 numbers:

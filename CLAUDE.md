@@ -1,6 +1,6 @@
-# KreZ Pad
+# KreZ Control
 
-A Windows app, a phone page and an Android app that turn a spare Android phone into a stream controller for OBS Studio, with a safety net that catches mistakes (talking while muted, forgetting the replay buffer) before viewers do. The product is called "KreZ Pad" for now, the owner's choice on 20 November 2026 (it replaced "EZ Dock"). The repository (`project-control`) and the code folder (`project_control`) keep the old working name; users never see it.
+A Windows app, a phone page and an Android app that turn a spare Android phone into a stream controller for OBS Studio, with a safety net that catches mistakes (talking while muted, forgetting the replay buffer) before viewers do. The product is called "KreZ Control" (said "Crazy Control"), the owner's choice on 20 November 2026 (it replaced "KreZ Pad" and "EZ Dock"). The repository (`project-control`) and the code folder (`project_control`) keep the old working name; users never see it.
 
 **New here? Read `docs/HANDOFF.md` first:** what the owner asked for, what was done, and what comes next.
 

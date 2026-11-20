@@ -4,12 +4,13 @@ Calm, plain-spoken and dark, with one green tally dot as the signature. Trust is
 
 ## Name
 
-The product is called **KreZ Pad** for now (owner's choice, 20 November 2026). Keep the name in `APP_NAME` only, never hard-coded in screens, so it can still change with one line.
+The product is called **KreZ Control**, said "Crazy Control" (owner's choice, 20 November 2026). Keep the name in `APP_NAME` only, never hard-coded in screens, so it can still change with one line.
 
-No check has been run on "KreZ Pad" yet. Before paying for a domain, a store name or a trademark filing, run the five checks below and get a trademark lawyer's view.
+No check has been run on "KreZ Control" yet. "Control" is a plain word, so the protectable part is "KreZ"; search for that alone as well. Before paying for a domain, a store name or a trademark filing, run the five checks below and get a trademark lawyer's view.
 
 Earlier names:
 
+- "KreZ Pad" (20 November 2026, a few hours). Replaced by the owner's choice.
 - "EZ Dock" (16 to 20 November 2026). A first look found EZ DOCK registered in the US for floating boat docks, not for software. Replaced by the owner's choice.
 - "Deckhand", dropped: it is a registered US trademark for software.
 
