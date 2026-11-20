@@ -33,6 +33,8 @@ MAX_KEYS_PER_PAGE = 48
 MAX_PROFILES = 20
 MAX_STEPS = 12  # in one key
 MAX_FOLDER_PAGES = 10  # in one folder
+# A key's own colour: decoration only, so never green, red or yellow (on, muted, warning).
+KEY_COLORS = ("purple", "indigo", "teal", "orange", "pink", "sand")
 MAX_WAIT_TOTAL = 60.0  # seconds of waiting in one key
 DEFAULT_PROFILE = "Streaming"
 
@@ -77,10 +79,13 @@ class Key:
     icon: str = ""
     then: tuple[Action, ...] = ()
     folder: tuple["Page", ...] = ()
+    color: str = ""  # one of KEY_COLORS, or "" for none
 
     @classmethod
-    def folder_of(cls, label: str, pages: tuple["Page", ...], icon: str = "") -> "Key":
-        return cls(label, FOLDER_OPEN, icon, folder=pages)
+    def folder_of(
+        cls, label: str, pages: tuple["Page", ...], icon: str = "", color: str = ""
+    ) -> "Key":
+        return cls(label, FOLDER_OPEN, icon, folder=pages, color=color)
 
     @property
     def is_folder(self) -> bool:
@@ -99,6 +104,8 @@ class Key:
         data: dict[str, Any] = {"label": self.label}
         if self.icon:
             data["icon"] = self.icon
+        if self.color:
+            data["color"] = self.color
         if self.folder:
             data["folder"] = [page.to_dict() for page in self.folder]
         elif self.multi:
@@ -334,6 +341,18 @@ def _key(raw: Any, where: str, problems: list[str], in_folder: bool = False) -> 
     if not isinstance(icon, str) or len(icon) > MAX_LABEL:
         problems.append(f"{where}.icon: must be a short name.")
         icon = ""
+    color = raw.get("color", "")
+    if color not in ("", *KEY_COLORS):
+        problems.append(f"{where}.color: one of {', '.join(KEY_COLORS)}.")
+        color = ""
+    key = _key_body(raw, where, problems, in_folder, label, icon)
+    return replace(key, color=color) if key is not None and color else key
+
+
+def _key_body(
+    raw: dict[str, Any], where: str, problems: list[str], in_folder: bool, label: str, icon: str
+) -> Key | None:
+    """What a key does: a folder of keys, several steps, or one action."""
     if "folder" in raw:
         if "action" in raw or "steps" in raw:
             problems.append(f'{where}: a folder holds keys; it has no "action" or "steps".')

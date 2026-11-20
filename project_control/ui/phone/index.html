@@ -13,6 +13,7 @@
   <div id="tally" class="tally off" role="status">Connecting…</div>
   <div id="rec" class="rec" hidden>Rec</div>
   <div id="scene" class="scene"></div>
+  <button id="lookBtn" type="button" class="round" aria-haspopup="dialog" aria-controls="look" aria-label="Look on this phone" hidden></button>
   <button id="deckChip" type="button" class="chip" aria-haspopup="dialog" aria-controls="sheet" aria-expanded="false" hidden>
     <span id="deckName" class="chip-name"></span>
   </button>
@@ -58,6 +59,51 @@
     <div id="sheetList" class="sheet-list"></div>
     <p class="note">Add a deck or change its keys in the app on your laptop.</p>
     <button type="button" class="sheet-close" data-close>Close</button>
+  </div>
+</div>
+
+<div id="look" class="sheet" role="dialog" aria-modal="true" aria-labelledby="lookTitle" hidden>
+  <div class="sheet-back" data-close></div>
+  <div class="sheet-panel">
+    <h2 id="lookTitle" class="sheet-title">Look on this phone</h2>
+    <div class="look-row">
+      <span class="look-name" id="sizeName">Key size</span>
+      <div class="seg" role="radiogroup" aria-labelledby="sizeName" data-look="size">
+        <button type="button" role="radio" data-value="s">Small</button>
+        <button type="button" role="radio" data-value="m">Medium</button>
+        <button type="button" role="radio" data-value="l">Large</button>
+      </div>
+    </div>
+    <div class="look-row">
+      <span class="look-name" id="textName">Text</span>
+      <div class="seg" role="radiogroup" aria-labelledby="textName" data-look="text">
+        <button type="button" role="radio" data-value="normal">Normal</button>
+        <button type="button" role="radio" data-value="big">Bigger</button>
+      </div>
+    </div>
+    <div class="look-row">
+      <span class="look-name" id="handName">Panic on the</span>
+      <div class="seg" role="radiogroup" aria-labelledby="handName" data-look="hand">
+        <button type="button" role="radio" data-value="left">Left</button>
+        <button type="button" role="radio" data-value="right">Right</button>
+      </div>
+    </div>
+    <div class="look-row">
+      <span class="look-name" id="contrastName">High contrast</span>
+      <div class="seg" role="radiogroup" aria-labelledby="contrastName" data-look="contrast">
+        <button type="button" role="radio" data-value="off">Off</button>
+        <button type="button" role="radio" data-value="on">On</button>
+      </div>
+    </div>
+    <div class="look-row">
+      <span class="look-name" id="buzzName">Buzz on a tap</span>
+      <div class="seg" role="radiogroup" aria-labelledby="buzzName" data-look="buzz">
+        <button type="button" role="radio" data-value="off">Off</button>
+        <button type="button" role="radio" data-value="on">On</button>
+      </div>
+    </div>
+    <p class="note">Saved on this phone only. Mic Guard always buzzes.</p>
+    <button type="button" class="sheet-close" data-close>Done</button>
   </div>
 </div>
 

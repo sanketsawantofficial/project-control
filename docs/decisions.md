@@ -2,6 +2,17 @@
 
 A short log of what we decided and why, newest first. When a decision changes, add a line here and update the matching doc in the same pull request.
 
+## 20 November 2026: make it yours
+
+| Choice | Why |
+| --- | --- |
+| How the deck looks is kept on each phone, not in the settings file | Two phones (or a phone and a tablet) want different sizes; nothing to sync |
+| Key size is a choice of three, by keys across (three, two, one), not a slider | Simple to pick on a small screen; every size keeps keys at least 96 px tall |
+| Key colours are six decoration colours; never green, red or yellow | Those mean on, muted and warning on the deck (brand.md); a key's own colour must never be read as a state |
+| A key's colour shows on its icon and a thin top stripe, not its border | The border ring is how a key says it's on or muted |
+| "Automatic" icons follow what the key does; a chosen icon stays | Picking an icon once shouldn't be undone by changing the action |
+| Mic Guard's warning always buzzes, even with "Buzz on a tap" off | Safety stays on |
+
 ## 20 November 2026: folders, and decks from scratch
 
 | Choice | Why |

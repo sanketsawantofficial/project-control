@@ -32,6 +32,8 @@ One tap can run several things in order: a **Go live** key that switches to your
 3. Click a step in the list to change it. **↑** and **↓** move it; **✕** removes it.
 4. Press **Done**, then **Save**.
 
+![A Go live key running on the phone: Step 2 of 4, waiting](../img/steps.jpg)
+
 On the phone the key says how many steps it has, and while it runs, which one: "Step 2 of 4 · waiting". If a step can't be done (OBS is closed, Teams isn't open), the rest are skipped and the phone says which step stopped. **Panic stops a key that's still running**, so nothing it had left to do can undo Panic. A key that ends the stream needs a long press, like **End stream**.
 
 ## Folders

@@ -50,6 +50,8 @@ When we do name Elgato's product, write "Elgato Stream Deck" in full and add onc
 
 Green means on or live; red means muted or danger; yellow only warns; blue is the main button when you're not live.
 
+**Key colours** (chosen per key, decoration only, shown on the icon and a top stripe): purple #BF5AF2, indigo #7D7AFF, teal #40C8E0, orange #FF9F0A, pink #FF7AB8, sand #C8A97E. Never green, red or yellow, so a key's own colour can't be read as *on*, *muted* or *warning*.
+
 - Every text pair passes WCAG 2.2 AA (4.5:1). The tightest are white on the red fill (4.8:1) and red on Graphite (5.0:1), so don't darken the red.
 - Key edges are the weak spot: Graphite on Ink is only 1.1:1, and Slate on Ink 1.4:1. On a dim old screen in a bright room the keys can melt into the background. Check on the real phone at low brightness; if the edges disappear, draw the key border in #636366 (3.2:1 on Ink).
 - The palette is deliberately familiar, close to the dark-mode colours phones already use. What is ours is the dot, the name and the voice.

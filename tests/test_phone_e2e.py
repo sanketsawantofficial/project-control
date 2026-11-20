@@ -382,3 +382,41 @@ async def test_a_folder_stays_open_when_the_deck_changes_around_it(rig: Rig):
     main = rig.hub.settings.pages[0]
     rig.hub.use_settings(rig.hub.settings.with_pages((replace(main, keys=main.keys[:-1]),)))
     await rig.page.wait_for_selector(".key:has-text('Gameplay')")  # the folder went: out
+
+
+async def test_the_look_on_this_phone_is_chosen_and_kept(rig: Rig):
+    await rig.open_paired()
+    await rig.page.click("#lookBtn")
+    await rig.page.wait_for_selector("#look.open")
+    await rig.page.click("[data-look='size'] [data-value='s']")
+    await rig.page.click("[data-look='hand'] [data-value='left']")
+    await rig.page.click("[data-look='text'] [data-value='big']")
+    await rig.page.click("[data-look='contrast'] [data-value='on']")
+    classes = await rig.page.get_attribute("body", "class")
+    assert {"size-s", "hand-left", "text-big", "contrast"} <= set(classes.split())
+    bar = "getComputedStyle(document.getElementById('bar')).flexDirection"
+    direction = await rig.page.evaluate(bar)
+    assert direction == "row-reverse"  # Panic on the left
+    columns = await rig.page.evaluate(
+        "getComputedStyle(document.querySelector('.keys')).gridTemplateColumns.split(' ').length"
+    )
+    assert columns == 3
+    await rig.page.reload()
+    await rig.page.wait_for_selector(".key")
+    classes = await rig.page.get_attribute("body", "class")
+    assert {"size-s", "hand-left", "text-big", "contrast"} <= set(classes.split())
+
+
+async def test_a_key_shows_its_colour(rig: Rig):
+    from dataclasses import replace
+
+    settings = rig.hub.settings
+    main = settings.pages[0]
+    coloured = (replace(main.keys[0], color="orange"), *main.keys[1:])
+    rig.hub.use_settings(settings.with_pages((replace(main, keys=coloured),)))
+    await rig.open_paired()
+    assert await rig.page.get_attribute(".key >> nth=0", "data-color") == "orange"
+    stripe = await rig.page.evaluate(
+        "getComputedStyle(document.querySelector('.key'), '::before').backgroundColor"
+    )
+    assert stripe == "rgb(255, 159, 10)"

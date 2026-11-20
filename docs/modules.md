@@ -41,13 +41,20 @@ Done = written and checked; Draft = exists but needs a proper pass; — = not st
 | 24 | Owner area on the website (encrypted: plans, wireframes, screens, branding) | Done | Done | Done | Done | — |
 | 25 | Adapts to you: favourites and tidy-up suggestions from local key counts | Done | Draft | Draft | — | — |
 | 26 | Follows what you do: profiles switch by front app, working hours or going live | Done | Draft | Draft | — | — |
-| 27 | Make it yours: key size and density, hand side, colours, bigger text, contrast | Done | Draft | Draft | — | — |
+| 27 | Make it yours: key size and density, hand side, colours, bigger text, contrast | Done | Done | Done | Done (key colours and icons; a colour per deck later) | — |
 
 Modules 2 to 7 and 10 were written before this way of working, so their design and doc are drafts. Each gets a proper design pass before more is added to it.
 
 The direction widened on 20 November 2026: a control deck for streaming **and** work ([feature-map.md](feature-map.md), wireframes in [design/wireframes.md](design/wireframes.md)). Modules 15 to 21 come from it.
 
-Next, in order: 15, 24 and 21 (done); 16, 19, 20, 22 and 23 first pass (done); 17 keys with several steps, 20 sharing decks and 16 folders (done) → 18 (mic everywhere) → 23 (editing) → 25 → 26 → 27, then 13 and 14. The owner keeps testing each from the website as it lands.
+Next, in order: 15, 24 and 21 (done); 16, 19, 20, 22 and 23 first pass (done); 17 keys with several steps, 20 sharing decks, 16 folders and 27 make it yours (done) → 18 (mic everywhere, after the owner's Windows test) → 26 → 25 → 23 (editing), then 13 and 14. The owner keeps testing each from the website as it lands.
+
+## Make it yours (module 27)
+
+- **Basics:** each person decides how the deck looks: on each phone (key size, text, which hand, contrast, buzz) and per key (colour, icon). Proof: the owner sets Large keys and Panic on the left on the old phone, and gives Go live an orange key.
+- **Design:** phone: a round sliders button left of the deck name opens **Look on this phone** (five rows of choices, Done). Editor: **Colour** swatches (none + six) and **Icon** ("Automatic" or a grid of every icon) under the label. Keys show their colour on the icon and as a stripe on top. Pictures: `website/src/img/look.jpg`.
+- **Doc:** website Docs "Make it yours"; [brand.md](brand.md) (key colours); [architecture.md](architecture.md). Rules: phone looks stay on that phone; key colours never green, red or yellow; a chosen icon stays when the action changes; Mic Guard always buzzes.
+- **Code:** the phone page (Look sheet, body classes `size-s`, `size-l`, `text-big`, `hand-left`, `contrast`), `core/settings.py` (`Key.color`, `KEY_COLORS`), `core/hub.py`, the editor. Tests: `tests/test_looks.py`, phone and desktop end-to-end tests.
 
 ## Folders (module 16, the rest)
 

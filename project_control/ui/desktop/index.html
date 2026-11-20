@@ -180,6 +180,13 @@
       <aside class="drawer" id="drawer" hidden aria-labelledby="drawerTitle">
         <h2 id="drawerTitle">Key</h2>
         <label class="field">Label<input id="kLabel" maxlength="40"></label>
+        <div class="field">Colour
+          <div class="swatches" id="kColors" role="radiogroup" aria-label="Key colour"></div>
+        </div>
+        <div class="field">Icon
+          <button class="btn quiet icon-pick" id="kIconBtn" type="button" aria-expanded="false" aria-controls="kIconGrid"></button>
+          <div class="icon-grid" id="kIconGrid" role="radiogroup" aria-label="Key icon" hidden></div>
+        </div>
         <div class="field">Type
           <div class="seg" role="radiogroup" aria-label="Type of key">
             <button type="button" id="kOne" role="radio" aria-checked="true">One action</button>
