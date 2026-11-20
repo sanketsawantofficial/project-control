@@ -304,3 +304,27 @@ async def test_a_key_held_while_the_deck_changes_is_never_pressed(rig: Rig):
     await rig.page.mouse.up()
     await rig.page.wait_for_selector("#toast.show:has-text('deck changed')")
     assert not [call for call in rig.hub.laptop.calls if call[0] == "hotkey"]
+
+
+async def test_a_key_with_steps_says_which_step_is_running(rig: Rig):
+    from dataclasses import replace
+
+    from project_control.core.settings import Action, Key
+
+    go_live = Key(
+        "Go live",
+        Action("scene", {"name": "Starting soon"}),
+        then=(Action("wait", {"seconds": "1.5"}), Action("record.start")),
+    )
+    settings = rig.hub.settings
+    rig.hub.use_settings(settings.with_pages((replace(settings.pages[0], keys=(go_live,)),)))
+    await rig.open_paired()
+    key = rig.page.locator(".key:has-text('Go live')")
+    assert "3 steps" in await key.inner_text()
+    await key.click()
+    await rig.page.wait_for_selector(".key.busy:has-text('Step 2 of 3 · waiting')")
+    assert rig.fake.current_scene == "Starting soon" and not rig.fake.recording
+    await rig.page.wait_for_selector("#toast.show:has-text('Go live: done')", timeout=5000)
+    assert rig.fake.recording
+    assert await rig.page.locator("#toast:has-text('Still trying')").count() == 0
+    await rig.page.wait_for_selector(".key:not(.busy):has-text('3 steps')")

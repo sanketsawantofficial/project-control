@@ -18,7 +18,7 @@ from project_control.core.actions import ActionRunner, Laptop, Outcome
 from project_control.core.deckgen import deck_from_obs
 from project_control.core.live import Live
 from project_control.core.registry import REGISTRY
-from project_control.core.settings import Action, Profile, Settings
+from project_control.core.settings import Action, Key, Profile, Settings
 from project_control.link.protocol import VERSION
 from project_control.obs.client import ObsClient
 
@@ -85,18 +85,7 @@ class Hub:
         pages = [
             {
                 "name": page.name,
-                "keys": [
-                    {
-                        "label": key.label,
-                        # The key's own icon, or its action's from the registry.
-                        "icon": key.icon or _icon_for(key.action),
-                        "kind": key.action.do,
-                        "needsObs": _needs_obs(key.action),
-                        "hold": _hold(key.action),
-                        **_target(key.action),
-                    }
-                    for key in page.keys
-                ],
+                "keys": [_key_info(key) for key in page.keys],
             }
             for page in self.settings.pages
         ]
@@ -171,11 +160,18 @@ class Hub:
 
     # Messages in
 
-    async def handle(self, message: Message) -> Message | None:
-        """Act on one checked phone message and return the answer for that phone."""
+    async def handle(self, message: Message, reply: Send | None = None) -> Message | None:
+        """Act on one checked phone message and return the answer for that phone.
+        `reply` reaches that phone alone, before the answer (a key's steps as they run)."""
         kind, n = message.get("type"), message.get("n")
         if kind == "press":
-            outcome = await self.press(message.get("deck"), message.get("key"))
+
+            def progress(step: int, of: int, wait: float) -> None:
+                if reply is not None:
+                    news = {"v": VERSION, "type": "progress", "n": n, "step": step, "of": of}
+                    reply({**news, "wait": wait} if wait else news)
+
+            outcome = await self.press(message.get("deck"), message.get("key"), progress)
         elif kind == "panic":
             outcome = await self.panic()
         elif kind == "undo":
@@ -193,7 +189,9 @@ class Hub:
             outcome = Outcome(False, "The laptop app doesn't know that yet. Update it.")
         return {"v": VERSION, "type": "ack", "n": n, "ok": outcome.ok, "toast": outcome.text}
 
-    async def press(self, deck: Any, key: Any) -> Outcome:
+    async def press(
+        self, deck: Any, key: Any, progress: Callable[[int, int, float], None] | None = None
+    ) -> Outcome:
         if deck != self.deck_id:
             return Outcome(False, "The deck changed. Try again.")
         found = None
@@ -203,6 +201,8 @@ class Hub:
                 found = self.settings.key(int(page), int(index))
         if found is None:
             return Outcome(False, "That key isn't on the deck any more.")
+        if found.multi:
+            return await self.runner.run_steps(found.label, found.steps, progress)
         return await self.runner.run(found.action)
 
     async def panic(self) -> Outcome:
@@ -229,7 +229,12 @@ class Hub:
     @property
     def uses_obs(self) -> bool:
         """Whether the deck in use has any OBS key. Without one, nobody is told about OBS."""
-        return any(_needs_obs(key.action) for page in self.settings.pages for key in page.keys)
+        return any(
+            _needs_obs(step)
+            for page in self.settings.pages
+            for key in page.keys
+            for step in key.steps
+        )
 
     def use_profile(self, name: str) -> Outcome:
         """Show another profile on every phone (from a phone or the app window)."""
@@ -328,6 +333,29 @@ class Hub:
 def _icon_for(action: Action) -> str:
     kind = REGISTRY.get(action.do)
     return kind.icon if kind else "app"
+
+
+def _key_info(key: Key) -> Message:
+    """What the phone needs to draw a key: never what it runs."""
+    if key.multi:
+        doing = [step for step in key.steps if step.do != "wait"]
+        return {
+            "label": key.label,
+            "icon": key.icon or "steps",
+            "kind": "steps",
+            "needsObs": any(_needs_obs(step) for step in doing),
+            "hold": any(_hold(step) for step in doing),  # ends a stream: must be held
+            "steps": len(key.steps),  # waits count: the phone says "Step 2 of 4"
+        }
+    return {
+        "label": key.label,
+        # The key's own icon, or its action's from the registry.
+        "icon": key.icon or _icon_for(key.action),
+        "kind": key.action.do,
+        "needsObs": _needs_obs(key.action),
+        "hold": _hold(key.action),
+        **_target(key.action),
+    }
 
 
 def _hold(action: Action) -> bool:

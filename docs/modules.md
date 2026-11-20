@@ -31,7 +31,7 @@ Done = written and checked; Draft = exists but needs a proper pass; — = not st
 | 14 | Pre-stream check | Draft | — | — | — | — |
 | 15 | Action registry and settings version 2 (profiles → pages → keys; old files convert) | Done | n/a | Done | Done | — |
 | 16 | Phone deck v2: swipe pages, dots, folders, profile switch | Done | Done | Done | Part: swipe, dots, deck switch (folders next) | — |
-| 17 | Multi-step, toggle and hold keys (editor and runner) | Done | Done | Draft | Part: hold keys | — |
+| 17 | Multi-step, toggle and hold keys (editor and runner) | Done | Done | Done | Part: hold keys, keys with several steps (toggles beyond OBS later) | — |
 | 18 | Laptop pack, more: text snippets, copy/paste, files and folders, system volume, mic everywhere | Done | Draft | Done | Part: type text, copy/paste, files, folders, lock, tabs, windows (mic everywhere next) | — |
 | 19 | Meetings pack: Teams, Zoom, Google Meet, Discord | Done | Done | Done | Done | — |
 | 20 | Profiles, import/export, templates | Done | Done | Done | Part: profiles, templates (import/export next) | — |
@@ -47,7 +47,14 @@ Modules 2 to 7 and 10 were written before this way of working, so their design a
 
 The direction widened on 20 November 2026: a control deck for streaming **and** work ([feature-map.md](feature-map.md), wireframes in [design/wireframes.md](design/wireframes.md)). Modules 15 to 21 come from it.
 
-Next, in order: 15, 24 and 21 (done); 16, 19, 20, 22 and 23 first pass (done) → 17 (multi-step keys) → 20 (import/export) → 16 (folders) → 18 (mic everywhere) → 23 (editing) → 25 → 26 → 27, then 13 and 14. The owner keeps testing each from the website as it lands.
+Next, in order: 15, 24 and 21 (done); 16, 19, 20, 22 and 23 first pass (done); 17 keys with several steps (done) → 20 (import/export) → 16 (folders) → 18 (mic everywhere) → 23 (editing) → 25 → 26 → 27, then 13 and 14. The owner keeps testing each from the website as it lands.
+
+## Keys with several steps (module 17)
+
+- **Basics:** one tap runs several steps in order, with waits: "Go live" = starting scene, wait 3 s, unmute, start stream. For streamers' routines and work ("open the standup link, wait, mute Teams"). Proof: the owner makes a Go live key and it runs in order on the real laptop.
+- **Design:** editor drawer: **Type: One action / Several steps**; a numbered step list (click to change one; ↑ ↓ ✕), **+ Add step**, **+ Add wait**. Phone: the key's line says "4 steps", then "Step 2 of 4 · waiting" while it runs; the key's icon is a bolt unless one is chosen.
+- **Doc:** [architecture.md](architecture.md) (settings `steps`, the `progress` message), website Docs "Change your deck". Rules: steps run one after another; the first failure stops the rest and says which step; Panic stops a running key; one key runs its steps at a time; a key with a step that ends the stream must be held; at most 12 steps and 60 seconds of waiting; a wait is never a whole key.
+- **Code:** `core/settings.py` (`Key.then`, `steps`), `core/registry.py` (`wait`, step-only), `core/actions.py` (`run_steps`, `stop_steps`), `core/hub.py` (progress to the pressing phone), the phone page and the editor. Tests: `tests/test_steps.py`, end-to-end in the phone and desktop tests.
 
 ## Decks for every job (modules 16, 19, 20, 22, 23: first pass)
 

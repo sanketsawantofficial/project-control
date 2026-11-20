@@ -168,6 +168,20 @@
       <aside class="drawer" id="drawer" hidden aria-labelledby="drawerTitle">
         <h2 id="drawerTitle">Key</h2>
         <label class="field">Label<input id="kLabel" maxlength="40"></label>
+        <div class="field">Type
+          <div class="seg" role="radiogroup" aria-label="Type of key">
+            <button type="button" id="kOne" role="radio" aria-checked="true">One action</button>
+            <button type="button" id="kMany" role="radio" aria-checked="false">Several steps</button>
+          </div>
+        </div>
+        <div class="steps" id="kSteps" hidden>
+          <ol class="step-list" id="kStepList"></ol>
+          <div class="step-buttons">
+            <button class="btn quiet" id="kAddStep" type="button">+ Add step</button>
+            <button class="btn quiet" id="kAddWait" type="button">+ Add wait</button>
+          </div>
+          <p class="step-title" id="kStepTitle"></p>
+        </div>
         <label class="field">What it does<select id="kDo"></select></label>
         <div id="kFields"></div>
         <p class="muted small" id="kHint"></p>

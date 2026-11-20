@@ -22,6 +22,7 @@ from project_control.app import EVENTS  # noqa: E402
 from project_control.core.actions import FakeLaptop  # noqa: E402
 from project_control.core.deckgen import build_deck  # noqa: E402
 from project_control.core.hub import Hub  # noqa: E402
+from project_control.core.settings import Action, Key  # noqa: E402
 from project_control.link.pairing import PairedPhones  # noqa: E402
 from project_control.obs import ObsClient  # noqa: E402
 from project_control.obs.fake import FakeObs  # noqa: E402
@@ -50,6 +51,17 @@ async def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     async with FakeObs() as fake:
         streaming = build_deck(fake.scenes, mic=MIC, camera="Webcam", replay=True)
+        go_live = Key(  # a key with several steps, first on the deck
+            "Go live",
+            Action("scene", {"name": "Starting soon"}),
+            then=(
+                Action("wait", {"seconds": "3"}),
+                Action("unmute", {"source": MIC}),
+                Action("stream.start"),
+            ),
+        )
+        main_page = streaming.pages[0]
+        streaming = streaming.with_pages((replace(main_page, keys=(go_live, *main_page.keys)),))
         hub = Hub(replace(streaming, welcomed=True), FakeLaptop())
         await hub.add_templates(["meetings", "work", "everyday"])  # a deck for each use
         hub.use_profile("Streaming")
@@ -130,7 +142,7 @@ async def main() -> None:
             await desk.goto(server.app_url + "#deck")
             await desk.click("#editToggle")
             await desk.wait_for_selector(".key.add")
-            await desk.click("#deckKeys .key >> nth=6")
+            await desk.click("#deckKeys .key:has-text('Go live')")
             await asyncio.sleep(0.4)
             await desk.screenshot(path=str(OUT / "app-deck.jpg"), type="jpeg", quality=80)
             await desk.goto(server.app_url + "#micguard")

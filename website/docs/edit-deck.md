@@ -23,6 +23,17 @@ On the laptop app's **Deck** page, your decks are at the top.
 
 If something can't work (a website that isn't `https://`, a missing scene), the app says what and doesn't save until it's fixed.
 
+## Keys with several steps
+
+One tap can run several things in order: a **Go live** key that switches to your starting scene, waits 3 seconds, unmutes your mic and starts the stream.
+
+1. In **Edit deck**, click a key and choose **Several steps** under **Type**.
+2. **+ Add step** adds the next thing it does; pick it under **What it does**. **+ Add wait** adds a pause of 0.1 to 30 seconds.
+3. Click a step in the list to change it. **↑** and **↓** move it; **✕** removes it.
+4. Press **Done**, then **Save**.
+
+On the phone the key says how many steps it has, and while it runs, which one: "Step 2 of 4 · waiting". If a step can't be done (OBS is closed, Teams isn't open), the rest are skipped and the phone says which step stopped. **Panic stops a key that's still running**, so nothing it had left to do can undo Panic. A key that ends the stream needs a long press, like **End stream**.
+
 ## What a key can do
 
 - **OBS**: switch scene, mute, show or hide a source, save a clip, start and stop recording, go live, end the stream.
@@ -31,5 +42,6 @@ If something can't work (a website that isn't `https://`, a missing scene), the 
 - **Meetings**: mute, camera, raise hand, share, chat and leave, for Teams, Zoom and Google Meet.
 - **Presenting**: start the slideshow (or from this slide), next, previous, black screen, end.
 - **Gaming**: Discord mute and deafen.
+- **Steps**: wait, between the steps of a key with several steps.
 
 The editor says what each one presses, under **What it does**. More are coming: see [Coming soon](coming-soon.html).

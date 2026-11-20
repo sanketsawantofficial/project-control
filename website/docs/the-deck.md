@@ -7,6 +7,7 @@
 - **Pages**: swipe left and right, or tap a page's name at the top. The dots at the bottom show where you are. The phone remembers the page you were on, for each deck.
 - **Decks**: tap the deck's name at the top right to switch to another one. See [Decks for every job](decks.html).
 - **Hold keys**: **End stream** and **Leave** a call need a long press. A bar fills while you hold; let go early and nothing happens.
+- **Keys with several steps** say how many they have ("4 steps") and, while running, which one: "Step 2 of 4". Panic stops them. See [Change your deck](edit-deck.html).
 - The bar at the bottom is the same on every page: **Mic**, **Undo** and **Panic**. It shows when OBS is open, or on a deck with OBS keys.
 - Short messages at the bottom say what happened: "Switched to Gameplay", "Clip saved", "Teams isn't open".
 

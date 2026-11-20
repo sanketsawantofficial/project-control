@@ -280,15 +280,18 @@
     var keys = pages[deckPage] ? pages[deckPage].keys : [];
     keys.forEach(function (key, index) {
       var el = document.createElement('div');
-      var target = key.action.name;
-      el.className = 'key' + (!draft && target && key.action.do === 'scene' && target === state.scene ? ' on' : '') +
+      var many = isMany(key);
+      var first = key.steps ? key.steps[0] : key.action;
+      var target = !many && first.do === 'scene' ? first.name : '';
+      el.className = 'key' + (!draft && target && target === state.scene ? ' on' : '') +
         (draft && index === selected ? ' selected' : '');
-      var kindType = typeOf(key.action.do);
-      el.appendChild(icon(ICONS[key.icon] ? key.icon : (kindType ? kindType.icon : 'app')));
+      var kindType = many ? null : typeOf(first.do);
+      var fallback = many ? 'steps' : (kindType ? kindType.icon : 'app');
+      el.appendChild(icon(ICONS[key.icon] ? key.icon : fallback));
       var label = document.createElement('b');
       label.textContent = key.label;
       var kind = document.createElement('span');
-      kind.textContent = kindType ? kindType.label : key.action.do;
+      kind.textContent = many ? key.steps.length + ' steps' : (kindType ? kindType.label : first.do);
       el.appendChild(label);
       el.appendChild(kind);
       if (draft) {
@@ -417,18 +420,149 @@
     return draft.pages[deckPage].keys[selected];
   }
 
+  // Keys with several steps keep them in "steps"; one step is the same as one action.
+  var stepAt = -1; // the step the drawer is changing; -1 for a one-action key
+
+  function isMany(key) {
+    return !!key.steps && key.steps.length > 1;
+  }
+
+  function doing(key) {
+    return (key.steps || [key.action]).filter(function (step) { return step.do !== 'wait'; });
+  }
+
+  function editTarget(key) {
+    return key.steps ? key.steps[stepAt] : key.action;
+  }
+
   function openKey(index) {
     buildDoSelect();
     selected = index;
     var key = currentKey();
+    stepAt = key.steps ? 0 : -1;
     $('drawer').hidden = false;
     document.body.classList.add('drawer-open');
     $('drawerTitle').textContent = 'Key ' + (index + 1);
     $('kLabel').value = key.label;
-    $('kDo').value = key.action.do;
-    renderFields(key.action);
+    drawDrawer();
     render();
     $('kLabel').focus();
+  }
+
+  function drawDrawer() {
+    var key = currentKey();
+    var many = !!key.steps;
+    $('kOne').setAttribute('aria-checked', many ? 'false' : 'true');
+    $('kMany').setAttribute('aria-checked', many ? 'true' : 'false');
+    $('kSteps').hidden = !many;
+    // A wait is only ever one of several steps.
+    var options = $('kDo').querySelectorAll('option, optgroup');
+    for (var i = 0; i < options.length; i++) {
+      var type = typeOf(options[i].value);
+      var stepOnly = options[i].tagName === 'OPTGROUP' ?
+        options[i].label === STEPS_GROUP : !!(type && type.stepOnly);
+      options[i].hidden = stepOnly && !many;
+      options[i].disabled = stepOnly && !many;
+    }
+    if (many) { drawSteps(key); }
+    var target = editTarget(key);
+    $('kDo').value = target.do;
+    renderFields(target);
+  }
+
+  var STEPS_GROUP = 'Steps';
+
+  function stepWords(step) {
+    if (step.do === 'wait') { return 'Wait ' + step.seconds + ' s'; }
+    var type = typeOf(step.do);
+    var name = type ? type.label : step.do;
+    var detail = step.name || step.source || step.keys || step.text || step.url ||
+      (step.path || step.file || '').split(/[\\/]/).pop();
+    return detail ? name + ': ' + detail : name;
+  }
+
+  function drawSteps(key) {
+    var list = $('kStepList');
+    list.textContent = '';
+    key.steps.forEach(function (step, index) {
+      var li = document.createElement('li');
+      li.className = index === stepAt ? 'on' : '';
+      var pick = document.createElement('button');
+      pick.type = 'button';
+      pick.className = 'step-pick';
+      if (index === stepAt) { pick.setAttribute('aria-current', 'step'); }
+      var number = document.createElement('span');
+      number.className = 'step-n';
+      number.textContent = String(index + 1);
+      var words = document.createElement('span');
+      words.textContent = stepWords(step);
+      pick.appendChild(number);
+      pick.appendChild(words);
+      pick.addEventListener('click', function () { stepAt = index; drawDrawer(); });
+      li.appendChild(pick);
+      [['\u2191', 'Move up', -1], ['\u2193', 'Move down', 1], ['\u2715', 'Remove step', 0]].forEach(function (spec) {
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'btn quiet step-tool';
+        b.textContent = spec[0];
+        b.setAttribute('aria-label', spec[1] + ' ' + (index + 1));
+        b.addEventListener('click', function () { changeStep(index, spec[2]); });
+        li.appendChild(b);
+      });
+      list.appendChild(li);
+    });
+    $('kStepTitle').textContent = 'Changing step ' + (stepAt + 1) + ' of ' + key.steps.length;
+  }
+
+  // Move a step up (-1) or down (1), or remove it (0).
+  function changeStep(index, move) {
+    var steps = currentKey().steps;
+    if (move === 0) {
+      if (steps.length < 2) { toast('A key needs at least one step.', true); return; }
+      steps.splice(index, 1);
+      stepAt = Math.min(stepAt, steps.length - 1);
+    } else {
+      var to = index + move;
+      if (to < 0 || to >= steps.length) { return; }
+      steps.splice(to, 0, steps.splice(index, 1)[0]);
+      stepAt = to;
+    }
+    drawDrawer();
+    render();
+  }
+
+  function addStep(step) {
+    var key = currentKey();
+    key.steps.push(step);
+    stepAt = key.steps.length - 1;
+    drawDrawer();
+    render();
+  }
+
+  function newStep() {
+    var scene = lists.scenes[0];
+    if (scene && data.deck.usesObs !== false) { return {do: 'scene', name: scene}; }
+    return {do: 'work.copy'};
+  }
+
+  function useSteps(many) {
+    var key = currentKey();
+    if (many === !!key.steps) { return; }
+    if (many) {
+      key.steps = [key.action];
+      delete key.action;
+      stepAt = 0;
+    } else {
+      var keep = doing(key)[0] || newStep();
+      if (key.steps.length > 1 && !window.confirm('Keep only "' + stepWords(keep) + '"?')) { return; }
+      key.action = keep;
+      delete key.steps;
+      stepAt = -1;
+      var type = typeOf(keep.do);
+      key.icon = type ? type.icon : '';
+    }
+    drawDrawer();
+    render();
   }
 
   // One input per field of the chosen action, with the values the key has now.
@@ -469,6 +603,13 @@
         label.className = 'field check';
         label.appendChild(input);
         label.appendChild(document.createTextNode(' Cut straight to it (no transition)'));
+      } else if (spec.kind === 'seconds') {
+        input = document.createElement('input');
+        input.type = 'number';
+        input.min = '0.1';
+        input.max = '30';
+        input.step = '0.1';
+        input.value = current || '2';
       } else {
         input = document.createElement('input');
         input.value = current || (spec.kind === 'url' ? 'https://' : '');
@@ -503,8 +644,16 @@
       if (value) { action[input.getAttribute('data-field')] = value; }
     }
     key.label = $('kLabel').value.trim() || key.label;
-    key.action = action;
-    key.icon = type ? type.icon : '';
+    if (key.steps) {
+      key.steps[stepAt] = action;
+      key.icon = isMany(key) ? '' : (type ? type.icon : ''); // several steps: their own icon
+      // Only the words change: the list stays, so a click on it isn't lost.
+      var row = $('kStepList').children[stepAt];
+      if (row) { row.querySelector('.step-pick span:last-child').textContent = stepWords(action); }
+    } else {
+      key.action = action;
+      key.icon = type ? type.icon : '';
+    }
     render();
   }
 
@@ -533,6 +682,7 @@
     $('drawer').hidden = true;
     document.body.classList.remove('drawer-open');
     selected = -1;
+    stepAt = -1;
   }
 
   function fillPanicTargets() {
@@ -546,6 +696,10 @@
   $('editCancel').addEventListener('click', stopEditing);
   $('kLabel').addEventListener('change', readDrawer);
   $('kDo').addEventListener('change', function () { renderFields(null); readDrawer(); });
+  $('kOne').addEventListener('click', function () { readDrawer(); useSteps(false); });
+  $('kMany').addEventListener('click', function () { readDrawer(); useSteps(true); });
+  $('kAddStep').addEventListener('click', function () { readDrawer(); addStep(newStep()); });
+  $('kAddWait').addEventListener('click', function () { readDrawer(); addStep({do: 'wait', seconds: '2'}); });
   $('kDone').addEventListener('click', function () { readDrawer(); closeDrawer(); render(); });
   $('kLeft').addEventListener('click', function () { moveKey(-1); });
   $('kRight').addEventListener('click', function () { moveKey(1); });

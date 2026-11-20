@@ -2,6 +2,17 @@
 
 A short log of what we decided and why, newest first. When a decision changes, add a line here and update the matching doc in the same pull request.
 
+## 20 November 2026: keys with several steps
+
+| Choice | Why |
+| --- | --- |
+| Steps run one after another, each after OBS or the laptop says the last one is done; the first failure stops the rest | "Never guess": a later step never runs on top of one that didn't happen |
+| Panic stops a key that's still running its steps | A "Go live" key must never unmute a mic that Panic just muted |
+| One key runs its steps at a time; other keys, Panic and Undo still work meanwhile | Two routines interleaving would be impossible to follow |
+| A wait is a step type (0.1 to 30 s, 60 s in a key), never a whole key | Waits exist to space steps; a key that only waits does nothing |
+| The phone hears "Step 2 of 4" from the laptop as each starts; a wait isn't reported as slow | A long routine shouldn't look stuck, or say "Still trying…" while it waits on purpose |
+| A key that ends the stream in any step must be held | The same protection as End stream |
+
 ## 20 November 2026: lots of micro controls; decks for every job; smoother screens
 
 The owner: we're not only about OBS; we're making a brand with lots of micro controls, easy to use but detailed, with a smooth UI.

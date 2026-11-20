@@ -52,7 +52,7 @@ Status: **Done** = in the app now · **Next** = being built · **Planned** = des
 | Profiles (decks) | Whole decks for different purposes: Streaming, Meetings, Work, Everyday, Presenting, Gaming. Switch from the phone's top bar or the laptop's Deck page | Done |
 | Key looks | Colour, icon and label size per key | Planned |
 | Toggle keys | Two states (Mic on / Mic off), showing the state OBS or Windows confirms | Done for OBS mute and show/hide; more planned |
-| Multi-step keys | One tap runs several steps in order, with waits between ("Start stream": scene, unmute, start recording) | Next |
+| Multi-step keys | One tap runs several steps in order, with waits between ("Go live": scene, wait, unmute, start stream). The phone shows "Step 2 of 4"; a failing step stops the rest; Panic stops a running key | Done |
 | Hold to use | Keys that must be held (End stream, Leave a call), set by the action registry | Done |
 | Tap and hold | A tap does one thing, holding does another | Planned |
 | Timer and counter keys | A countdown or a tally shown on the key itself | Planned |
@@ -95,7 +95,7 @@ Each pack is a set of actions defined once (name, fields, icon, rules) and used 
 | --- | --- | --- |
 | Deck editor on the laptop | Change keys, pages and Panic | Done |
 | Action library | Pick an action from a searchable list grouped by pack, instead of a drop-down | Next |
-| Multi-step editor | Add, reorder and remove steps; add a wait | Next |
+| Multi-step editor | Add, reorder and remove steps; add a wait | Done |
 | Import and export | Save a profile, or everything, as one file; load it on another laptop or share it | Next |
 | Templates | Ready-made decks from the catalogue (`project_control/templates/`): Streaming (from your OBS scenes), Meetings, Work, Everyday, Presenting, Gaming. Asked on first run ("What will you use it for?") and from **+ Add a deck** | Done |
 | Automatic backups | A copy of the settings before every change, kept on the laptop | Planned |

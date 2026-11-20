@@ -223,3 +223,48 @@ async def until(check, timeout: float = 3.0) -> None:
         if asyncio.get_running_loop().time() > deadline:
             raise AssertionError("timed out waiting")
         await asyncio.sleep(0.02)
+
+
+async def test_make_a_key_with_several_steps(window):
+    page, fake, hub, saved = window
+    await page.goto(page.url.split("#")[0] + "#deck")
+    await page.click("#editToggle")
+    await page.wait_for_selector(".key.add")
+    await page.click("#deckKeys .key >> nth=0")  # Starting soon
+    await page.click("#kMany")
+    await page.wait_for_selector("#kSteps:not([hidden])")
+    # A wait can't be a whole key, only a step
+    assert await page.locator("#kDo option[value='wait']").get_attribute("hidden") is None
+    await page.click("#kAddWait")
+    await page.fill("#kf-seconds", "3")
+    await page.locator("#kf-seconds").dispatch_event("change")
+    await page.click("#kAddStep")
+    await page.select_option("#kDo", "stream.start")
+    await page.fill("#kLabel", "Go live")
+    assert await page.locator("#kStepList li").count() == 3
+    assert "Wait 3 s" in await page.inner_text("#kStepList li >> nth=1")
+    # Move the wait to the end and back
+    await page.click("#kStepList li >> nth=1 >> button[aria-label^='Move down']")
+    assert "Wait 3 s" in await page.inner_text("#kStepList li >> nth=2")
+    await page.click("#kStepList li >> nth=2 >> button[aria-label^='Move up']")
+    await page.click("#kDone")
+    assert "3 steps" in await page.inner_text("#deckKeys .key >> nth=0")
+    await page.click("#editToggle")  # Save
+    await page.wait_for_selector("#toast:has-text('Saved')")
+
+    key = hub.settings.pages[0].keys[0]
+    assert key.label == "Go live" and key.multi
+    assert [(step.do, step.fields) for step in key.steps] == [
+        ("scene", {"name": "Starting soon"}),
+        ("wait", {"seconds": "3"}),
+        ("stream.start", {}),
+    ]
+
+
+async def test_a_one_action_key_never_offers_wait(window):
+    page, fake, hub, saved = window
+    await page.goto(page.url.split("#")[0] + "#deck")
+    await page.click("#editToggle")
+    await page.wait_for_selector(".key.add")
+    await page.click("#deckKeys .key >> nth=0")
+    assert await page.locator("#kDo option[value='wait']").get_attribute("hidden") == ""

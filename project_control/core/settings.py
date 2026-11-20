@@ -16,6 +16,7 @@ from typing import Any
 
 from project_control.core.registry import (
     LAPTOP_ONLY,
+    MAX_WAIT_SECONDS,
     MEDIA_KEYS,
     PANIC_ACTIONS,
     REGISTRY,
@@ -29,6 +30,8 @@ MAX_LABEL = 40
 MAX_PAGES = 50
 MAX_KEYS_PER_PAGE = 48
 MAX_PROFILES = 20
+MAX_STEPS = 12  # in one key
+MAX_WAIT_TOTAL = 60.0  # seconds of waiting in one key
 DEFAULT_PROFILE = "Streaming"
 
 
@@ -59,15 +62,30 @@ class Action:
 
 @dataclass(frozen=True)
 class Key:
+    """One key. Usually one action; a key with several steps runs `action`, then each of
+    `then` in order (the settings file lists them all under "steps")."""
+
     label: str
     action: Action
     icon: str = ""
+    then: tuple[Action, ...] = ()
+
+    @property
+    def steps(self) -> tuple[Action, ...]:
+        return (self.action, *self.then)
+
+    @property
+    def multi(self) -> bool:
+        return bool(self.then)
 
     def to_dict(self) -> dict[str, Any]:
         data: dict[str, Any] = {"label": self.label}
         if self.icon:
             data["icon"] = self.icon
-        data["action"] = self.action.to_dict()
+        if self.multi:
+            data["steps"] = [step.to_dict() for step in self.steps]
+        else:
+            data["action"] = self.action.to_dict()
         return data
 
 
@@ -266,8 +284,40 @@ def _key(raw: Any, where: str, problems: list[str]) -> Key | None:
     if not isinstance(icon, str) or len(icon) > MAX_LABEL:
         problems.append(f"{where}.icon: must be a short name.")
         icon = ""
+    if "steps" in raw:
+        if "action" in raw:
+            problems.append(f'{where}: a key has "action" or "steps", not both.')
+            return None
+        steps = _steps(raw["steps"], f"{where}.steps", problems)
+        return Key(label, steps[0], icon, steps[1:]) if steps else None
     action = action_from(raw.get("action"), f"{where}.action", problems)
+    if action is not None and REGISTRY[action.do].step_only:
+        problems.append(f"{where}.action: a wait can only be one of several steps.")
+        return None
     return Key(label, action, icon) if action is not None else None
+
+
+def _steps(raw: Any, where: str, problems: list[str]) -> tuple[Action, ...]:
+    """The steps of one key, run in order. Empty if they can't be used."""
+    if not isinstance(raw, list) or not raw:
+        problems.append(f"{where}: a list of at least one step.")
+        return ()
+    if len(raw) > MAX_STEPS:
+        problems.append(f"{where}: at most {MAX_STEPS} steps in one key.")
+        return ()
+    before = len(problems)
+    steps = [action_from(step, f"{where}[{s}]", problems) for s, step in enumerate(raw)]
+    if len(problems) > before:
+        return ()
+    done = [step for step in steps if step is not None]
+    if all(REGISTRY[step.do].step_only for step in done):
+        problems.append(f"{where}: needs at least one step that does something.")
+        return ()
+    waiting = sum(float(step.fields["seconds"]) for step in done if step.do == "wait")
+    if waiting > MAX_WAIT_TOTAL:
+        problems.append(f"{where}: at most {MAX_WAIT_TOTAL:g} seconds of waiting in one key.")
+        return ()
+    return tuple(done)
 
 
 def _panic(raw: Any, problems: list[str]) -> tuple[Action, ...]:
@@ -337,6 +387,8 @@ def action_from(raw: Any, where: str, problems: list[str]) -> Action | None:
                 problems.append(f"{where}: {do!r} needs {item.name!r}.")
             continue
         value = raw[item.name]
+        if item.kind == "seconds" and _is_number(value):
+            value = f"{value:g}"  # a number typed into the file by hand
         error = _field_problem(item.kind, value)
         if error:
             problems.append(f"{where}.{item.name}: {error}")
@@ -359,7 +411,18 @@ def _field_problem(kind: str, value: Any) -> str | None:
         return f"must be one of {', '.join(MEDIA_KEYS)}."
     if kind == "url" and not value.startswith(("https://", "http://")):
         return "must start with https:// or http://."
+    if kind == "seconds":
+        try:
+            seconds = float(value)
+        except ValueError:
+            seconds = math.nan
+        if not 0.1 <= seconds <= MAX_WAIT_SECONDS:  # also false for nan
+            return f"must be a number of seconds from 0.1 to {MAX_WAIT_SECONDS:g}."
     return None
+
+
+def _is_number(value: Any) -> bool:
+    return isinstance(value, int | float) and not isinstance(value, bool)
 
 
 def _label(value: Any, where: str, problems: list[str]) -> str:
@@ -393,17 +456,20 @@ def laptop_only_changes(before: Settings, after: Settings) -> list[str]:
     or changing what it runs, happens on the laptop only.
     """
     existing = {
-        (key.action.do, tuple(sorted(key.action.fields.items())))
+        (step.do, tuple(sorted(step.fields.items())))
         for page in before.all_pages()
         for key in page.keys
-        if key.action.laptop_only
+        for step in key.steps
+        if step.laptop_only
     }
     return [
         key.label
         for page in after.all_pages()
         for key in page.keys
-        if key.action.laptop_only
-        and (key.action.do, tuple(sorted(key.action.fields.items()))) not in existing
+        if any(
+            step.laptop_only and (step.do, tuple(sorted(step.fields.items()))) not in existing
+            for step in key.steps
+        )
     ]
 
 
