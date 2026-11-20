@@ -225,6 +225,45 @@ code { padding: 2px 6px; border-radius: 6px; background: var(--ink); font-family
 .key span { color: var(--fog); font-size: 12px; }
 .key.on { border: 2px solid var(--green); }
 
+/* Deck editor */
+.head-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+.head-buttons { display: flex; gap: 10px; }
+.page-tools { display: flex; gap: 8px; margin-bottom: 12px; }
+.page-tools .btn { min-height: 36px; padding: 0 12px; font-size: 14px; }
+.editing .key { cursor: pointer; border-style: dashed; }
+.editing .key:hover { border-color: var(--link); }
+.key.selected { border: 2px solid var(--link); }
+.key.add { display: flex; align-items: center; justify-content: center; color: var(--fog); border-style: dashed; cursor: pointer; font-weight: 600; }
+.key.add:hover { color: var(--snow); border-color: var(--link); }
+.drawer {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 360px;
+  padding: 24px;
+  overflow-y: auto;
+  background: var(--ink-2);
+  border-left: 1px solid var(--edge);
+  box-shadow: -20px 0 40px rgba(0, 0, 0, 0.5);
+  z-index: 4;
+}
+.drawer-open .main { padding-right: 392px; }
+.field { display: flex; flex-direction: column; gap: 6px; margin: 0 0 14px; color: var(--fog); font-size: 13px; font-weight: 600; }
+.field input, .field select, .panic-add select { width: 100%; }
+select {
+  min-height: 44px;
+  padding: 0 10px;
+  border-radius: 12px;
+  border: 1px solid var(--edge);
+  background: var(--ink);
+  color: var(--snow);
+  font: inherit;
+}
+.drawer-buttons { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.danger-text { color: var(--red); border-color: rgba(255, 69, 58, 0.5); }
+.panic-add { display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; margin-top: 8px; }
+
 /* Mic Guard */
 .row-card { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 .switch { display: inline-flex; align-items: center; gap: 10px; cursor: pointer; font-weight: 600; }

@@ -36,6 +36,7 @@ KreZ Control (said "Crazy Control") turns a spare Android phone into a stream co
 | 20 Nov | Put everything in `main` so I can delete the other branches | Merged; every branch is contained in `main` |
 | 20 Nov | Name it "KreZ Control" (Crazy Control) | `APP_NAME` changed; docs, downloads and website follow |
 | 20 Nov | "When I open the app it opens a website; I want a proper app" | The app opens its own window (Edge app mode) with Home, Phones, Deck, Mic Guard, In OBS and About |
+| 20 Nov | Continue | Module 12: edit the deck and Panic in the app window, checked like the settings file, sent to the phone on Save |
 
 ## What was done
 

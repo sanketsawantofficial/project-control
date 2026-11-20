@@ -35,6 +35,7 @@ from project_control.micguard import calibrate
 from project_control.net import is_this_computer
 from project_control.pairing import PairedPhones
 from project_control.protocol import MAX_MESSAGE_BYTES, VERSION, PhoneLink, Refused
+from project_control.settings import SettingsError, parse
 
 log = logging.getLogger(__name__)
 
@@ -561,6 +562,7 @@ warning from {result.threshold_db:.0f} dB.</p>{back}"""
                     "mic": live.mic if live else None,
                 },
                 "dockUrl": self.dock_url,
+                "settings": hub.settings.to_dict(),
                 "phoneAddress": self.phone_address,
             }
         )
@@ -599,9 +601,25 @@ warning from {result.threshold_db:.0f} dB.</p>{back}"""
             mic_guard = dataclasses.replace(settings.mic_guard, on=bool(body.get("on")))
             hub.change_settings(dataclasses.replace(settings, mic_guard=mic_guard))
             return web.json_response({"ok": True})
+        if what == "obs_lists":
+            return web.json_response({"ok": True, **await hub.obs_lists()})
+        if what == "save_deck":
+            return web.json_response(self._save_deck(body.get("pages"), body.get("panic")))
         if what in ("mic_quiet", "mic_talk"):
             return web.json_response(await self._mic_step(what))
         raise web.HTTPBadRequest(text="Unknown.")
+
+    def _save_deck(self, pages: Any, panic: Any) -> dict[str, Any]:
+        """The editor's whole deck, checked exactly like the settings file, then saved."""
+        data = self.hub.settings.to_dict()
+        data["pages"] = pages
+        data["panic"] = panic
+        try:
+            settings = parse(data)
+        except SettingsError as error:
+            return {"ok": False, "text": "Not saved: " + "; ".join(error.problems[:3])}
+        self.hub.change_settings(settings)
+        return {"ok": True, "text": "Saved. Your phone has the new deck."}
 
     async def _mic_step(self, step: str) -> dict[str, Any]:
         live = self.hub.live

@@ -195,6 +195,14 @@ class Hub:
         self._send_state()
         return outcome
 
+    async def obs_lists(self) -> dict[str, list[str]]:
+        """Scene and source names from OBS, for the deck editor's pickers."""
+        if self.live is None:
+            return {"scenes": [], "sources": []}
+        scenes, _ = await self.live.obs.scene_list()
+        inputs = (await self.live.obs.call("GetInputList")).get("inputs") or []
+        return {"scenes": scenes, "sources": [i["inputName"] for i in inputs]}
+
     async def mic(self) -> Outcome:
         """The Mic button on the phone's bar: mute or unmute the mic Mic Guard watches."""
         if self.live is None:
