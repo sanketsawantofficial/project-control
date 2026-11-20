@@ -12,6 +12,10 @@ A Windows app, a phone page and an Android app that turn a spare Android phone i
 - Code first (owner, 20 November 2026): work on the project code only. Pricing, Pro features, accounts, backend, store accounts and name searches wait until the owner has used and tested the free app. Don't raise them.
 - The owner streams from a low-end Windows laptop with OBS and tests on an old Asus Android phone, about 2 hours a day. Keep explanations short and in plain English.
 
+## How we work
+
+One module or screen at a time, four steps each: basics, design, doc, code (owner, 20 November 2026). The list of modules and where each stands is `docs/modules.md`; update it in the same pull request as the work. Branches: `main` is what the owner downloads; `develop` is the working branch; each module gets a short branch off `develop` named `module/<name>`, merged by pull request, then deleted. Never leave old branches behind.
+
 ## Read before changing things
 
 | Topic | File |
@@ -23,6 +27,8 @@ A Windows app, a phone page and an Android app that turn a spare Android phone i
 | The name, words we use, colours, type, voice, UI rules | `docs/brand.md` |
 | Legal must-dos; the licence of every package | `docs/legal-checklist.md` |
 | What we decided and why; open decisions | `docs/decisions.md` |
+| Every module, its four steps and where it stands | `docs/modules.md` |
+| The download website on Netlify | `docs/website.md` |
 | Current screens, and where they are behind the plan | `docs/design/` |
 | How the owner runs the stage 1 tests; what they measured | `spikes/README.md`, `spikes/RESULTS.md` |
 
@@ -49,6 +55,7 @@ The blueprint, the clickable design canvas and the deck are claude.ai artifacts 
 | `android/` | The Android app: a Java WebView around the phone page, built by Gradle in GitHub Actions |
 | `scripts/` | `build_windows.py` makes the Windows zip; `cloud-setup.sh` prepares cloud sessions |
 | `installer/` | `setup.iss`, the Inno Setup script for the Windows Setup.exe |
+| `website/` | The download website: `src/` is the page, `build.py` fills in the name, version and downloads; `netlify.toml` at the top tells Netlify how to build it |
 | `.github/workflows/` | `checks.yml` runs tests and lint; `builds.yml` builds the downloads and publishes the "Latest test build" release from `main` |
 | `spikes/` | Stage 1 test scripts, run as `python -m spikes.obs_link`, `spikes.tap_speed`, `spikes.mic_guard`; the test phone page is in `spikes/phone/` |
 | `tests/` | Everything runs on Linux against the stand-in OBS. `--fake-obs` on any spike does the same by hand |

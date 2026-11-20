@@ -2,6 +2,18 @@
 
 A short log of what we decided and why, newest first. When a decision changes, add a line here and update the matching doc in the same pull request.
 
+## 20 November 2026: module by module, one branch, a download website
+
+The owner asked to build one module or screen at a time (basics, design, doc, code), to keep one clearly named working branch, and for a download page on Netlify.
+
+| Choice | Why |
+| --- | --- |
+| `docs/modules.md` lists every module with its four steps and where it stands | One place to see what is done and what comes next |
+| `develop` is the working branch; each module gets a short `module/<name>` branch, deleted after merging | Few branches, each with an obvious name |
+| The website's build fetches the downloads with a read-only token and Netlify serves them | The repository is private, so GitHub's own download links don't work for visitors. Making it public is the open-source decision, still on hold |
+| A new release asks Netlify to rebuild (a build hook in GitHub's secrets) | The page always has the newest files without anyone pressing a button |
+| No analytics, cookies, outside fonts or scripts on the website | The privacy promise applies to the website too |
+
 ## 20 November 2026: a real installer
 
 The owner asked for an easy, exe-style install. The release now has a Setup.exe made with Inno Setup (its licence allows closed, commercial apps; only its small installer program goes into Setup.exe).

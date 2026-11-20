@@ -176,6 +176,12 @@ def test_no_package_we_ruled_out():
 # The product name
 
 
+def _is_build_output(path: Path) -> bool:
+    """Files the builds write from APP_NAME (gitignored), not code anyone types."""
+    parts = path.relative_to(ROOT).parts
+    return parts[:2] == ("website", "public") or parts[0] in ("dist", "build")
+
+
 def test_the_product_name_is_written_in_one_place_only():
     """Renaming the product must stay a one-line change (see CLAUDE.md)."""
     from project_control import APP_NAME
@@ -185,7 +191,7 @@ def test_the_product_name_is_written_in_one_place_only():
         path
         for pattern in ("*.py", "*.html", "*.js", "*.css")
         for path in ROOT.rglob(pattern)
-        if _is_ours(path) and path != home
+        if _is_ours(path) and path != home and not _is_build_output(path)
     ]
     assert code, "found no code to check"
     for path in code:

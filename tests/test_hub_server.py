@@ -518,3 +518,19 @@ async def test_a_second_start_opens_setup_and_stops(tmp_path, monkeypatch):
     await app.main(["--data", str(tmp_path), "--host", "127.0.0.1"])
     lock.close()
     assert opened == ["http://127.0.0.1:8765/setup?t=abc"]
+
+
+async def test_the_qr_code_uses_the_likeliest_wifi_address(tmp_path, monkeypatch):
+    from aiohttp import web
+
+    server = Server(Hub(Settings(), FakeLaptop()), PairedPhones(tmp_path / "p.json"))
+    started = []
+
+    async def fake_start(site):
+        started.append(site._host)
+
+    monkeypatch.setattr(web.TCPSite, "start", fake_start)
+    runner = await server.serve(["192.168.1.23", "172.20.0.1"], free_port())
+    assert server.phone_address.startswith("http://192.168.1.23:")
+    assert started == ["127.0.0.1", "192.168.1.23", "172.20.0.1"]
+    await runner.cleanup()
