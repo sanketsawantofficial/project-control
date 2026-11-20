@@ -19,7 +19,7 @@
       $('dockMic').textContent = '';
     } else {
       tally.className = 'tally' + (state.live ? ' live' : ' off');
-      tally.textContent = state.live ? 'Live' : 'Off air';
+      tally.textContent = (state.practice ? 'PRACTICE · ' : '') + (state.live ? 'Live' : 'Off air');
       $('dockScene').textContent = 'On air: ' + (state.scene || '');
       $('dockMic').textContent = state.mic === 'muted' ? 'Mic muted' :
         (state.mic === 'on' ? 'Mic on' : 'No mic found');

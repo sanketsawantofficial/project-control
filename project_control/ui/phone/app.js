@@ -383,6 +383,7 @@
     $('rec').hidden = !(connected && state.recording);
     // The safety net: streaming with the replay buffer off means "Clip" saves nothing.
     $('replayWarn').hidden = !(connected && state.live && state.replay === false);
+    $('practice').hidden = !state.practice;
 
     var buttons = $('keys').querySelectorAll('.key');
     for (var i = 0; i < buttons.length; i++) {

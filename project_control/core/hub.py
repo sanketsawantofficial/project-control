@@ -37,6 +37,11 @@ class Hub:
         self.runner = ActionRunner(None, laptop)
         self.live: Live | None = None
         self.obs_problem = "Looking for OBS…"
+        # True when running against the stand-in OBS ("try without OBS"): every screen
+        # says so, because a deck that works there does nothing in the real OBS.
+        self.practice = False
+        # What the app found out about OBS on its last try, for "Check connection".
+        self.obs_details: dict[str, Any] = {}
         self._phones: dict[int, Send] = {}
         self._next = 0
 
@@ -108,6 +113,7 @@ class Hub:
         else:
             state = self.live.state()
         state["canUndo"] = self.runner.can_undo
+        state["practice"] = self.practice
         state["now"] = int(time.time())  # so the phone can run the live clock on laptop time
         return state
 
