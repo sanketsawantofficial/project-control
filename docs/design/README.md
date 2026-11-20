@@ -27,7 +27,7 @@ The plan changed on 15 November 2026 ([decisions.md](../decisions.md)). Until th
 
 | File | What no longer matches |
 | --- | --- |
-| Every screen with the name | They say "Deckhand"; the product is now called "KreZ Pad" |
+| Every screen with the name | They say "Deckhand"; the product is now called "KreZ Control" |
 | onb1.png | Uses Elgato's "stream deck" for our product; says "OBS Studio 28 or newer" (now 30); promises "about 2 minutes" before we have measured it |
 | onb3.png | "No app to install" (the Android app is now a second way in); the logo inside the QR code (old cameras need a plain code) |
 | onb4.png | "Connected by USB" (USB comes in stage 4) |
