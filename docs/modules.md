@@ -20,7 +20,7 @@ Done = written and checked; Draft = exists but needs a proper pass; — = not st
 | 3 | Phone deck screen | Done | Draft | Done | Done | — |
 | 4 | Phone bar: Mic, Undo, Panic | Done | Draft | Done | Done | — |
 | 5 | Mic Guard: alert, silent mic, Check my mic | Done | Draft | Done | Done | — |
-| 6 | Laptop app window: Home, Phones, Deck, Mic Guard, In OBS, About | Done | Done | Done | Done | — |
+| 6 | Laptop app window: Home, Phones, Deck, Mic Guard, In OBS, Check connection, About | Done | Done | Done | Done | Partly: phone connected, OBS didn't react |
 | 7 | OBS panel (Custom Browser Dock) | Done | Draft | Draft | Done | — |
 | 8 | Tray icon and Panic shortcut (Windows) | Done | n/a | Done | Done | — |
 | 9 | Windows installer and zip | Done | n/a | Done | Done | — |
@@ -29,10 +29,19 @@ Done = written and checked; Draft = exists but needs a proper pass; — = not st
 | 12 | Deck and Panic editor in the app window | Done | Done | Done | Done | — |
 | 13 | First-run tour | Draft | — | — | — | — |
 | 14 | Pre-stream check | Draft | — | — | — | — |
+| 15 | Action registry and settings version 2 (profiles → pages → keys; key types; old files convert) | Done | n/a | Done | — | — |
+| 16 | Phone deck v2: swipe pages, dots, folders, profile switch | Done | Done | Draft | — | — |
+| 17 | Multi-step, toggle and hold keys (editor and runner) | Done | Done | Draft | — | — |
+| 18 | Laptop pack, more: text snippets, copy/paste, files and folders, system volume, mic everywhere | Done | Draft | Draft | — | — |
+| 19 | Meetings pack: Teams, Zoom, Google Meet, Discord | Done | Done | Draft | — | — |
+| 20 | Profiles, import/export, templates | Done | Done | Draft | — | — |
+| 21 | Website Docs section | Done | Done | Draft | — | — |
 
 Modules 2 to 7 and 10 were written before this way of working, so their design and doc are drafts. Each gets a proper design pass before more is added to it.
 
-Next, in order: owner tries 1 to 12 → design pass on 3 and 4 (the screens used most) → 13 → 14.
+The direction widened on 20 November 2026: a control deck for streaming **and** work ([feature-map.md](feature-map.md), wireframes in [design/wireframes.md](design/wireframes.md)). Modules 15 to 21 come from it.
+
+Next, in order: 15 (everything else builds on it) → 16 → 17 → 20 → 19 → 18 → 21, then 13 and 14. The owner keeps testing each from the website as it lands.
 
 ## Branches
 

@@ -2,6 +2,19 @@
 
 A short log of what we decided and why, newest first. When a decision changes, add a line here and update the matching doc in the same pull request.
 
+## 20 November 2026: a control deck for streaming and work
+
+The owner widened the product: not only OBS, but a deck for streaming, meetings, editing and everyday work, with swipeable pages, folders, multi-step keys, profiles, Teams/Slack/copy-paste style keys, import/export and a docs section.
+
+| Choice | Why |
+| --- | --- |
+| Everything is planned in [feature-map.md](feature-map.md), with wireframes in [design/wireframes.md](design/wireframes.md); modules 15 to 21 build it | One list of what exists, what's next and what waits |
+| An action registry first (module 15): each action type defined once and used by the editor, the runner, the phone and the settings checks | So adding the next hundred actions is one file each, not edits in five places |
+| Settings version 2 (profiles → pages → keys) converts version 1 files by itself and keeps a backup | Nobody loses a deck |
+| Meeting apps through their own keyboard shortcuts, after bringing their window to the front | Works with Teams, Zoom, Meet and Discord without accounts, and reads nothing from the call |
+| Anything that needs an account or an online service (Slack status, Twitch chat, Spotify, smart lights) waits | The owner's "code first, no accounts or backend yet" |
+| Words: "control deck" for the product in general; "stream controller" where the page is about streaming | The product now does more than streaming; still never "Stream Deck" (Elgato's mark) |
+
 ## 20 November 2026: practice mode can't be missed; Check connection
 
 The owner's first real test: the phone connected and its screens changed, but nothing happened in OBS. The likeliest cause is the Start menu's "try without OBS" entry: it runs a stand-in OBS, so keys light up while the real OBS hears nothing. Now practice mode shows a yellow banner on the phone, in the app window and in the OBS panel. And a **Check connection** page in the app window tests each link in order (real OBS, OBS's settings, remote control, password, a live test, phone, home network, Windows' Public/Private Wi-Fi) with a plain fix for each, and **Copy details** for a report without any password.

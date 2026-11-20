@@ -1,5 +1,7 @@
 # Product
 
+> **Direction, 20 November 2026 (owner):** OBS is one part, not the whole. The phone becomes a control deck for everything on the laptop: streaming, meetings, editing and everyday shortcuts, with pages you swipe through, keys that run several steps, profiles for different purposes, and import and export. The full list and its status: [feature-map.md](feature-map.md). The safety net, the privacy promises and "free first" don't change. The sections below describe the first, streaming-only release and stay true for it.
+
 **Promise:** scan one code and your deck builds itself from OBS, then it quietly watches your back so you don't stream muted without knowing.
 
 **Built for:** a small streamer on a Windows laptop with weak graphics, OBS Studio, an old Android phone on the desk, not yet a Twitch Affiliate.
