@@ -20,7 +20,7 @@ Done = written and checked; Draft = exists but needs a proper pass; — = not st
 | 3 | Phone deck screen | Done | Draft | Done | Done | — |
 | 4 | Phone bar: Mic, Undo, Panic | Done | Draft | Done | Done | — |
 | 5 | Mic Guard: alert, silent mic, Check my mic | Done | Draft | Done | Done | — |
-| 6 | Laptop Setup page | Done | Draft | Draft | Done | — |
+| 6 | Laptop app window: Home, Phones, Deck, Mic Guard, In OBS, About | Done | Done | Done | Done | — |
 | 7 | OBS panel (Custom Browser Dock) | Done | Draft | Draft | Done | — |
 | 8 | Tray icon and Panic shortcut (Windows) | Done | n/a | Done | Done | — |
 | 9 | Windows installer and zip | Done | n/a | Done | Done | — |
@@ -39,6 +39,14 @@ Next, in order: owner tries 1 to 11 → design pass on 3 and 4 (the screens used
 - `main`: what the owner can download. Always working.
 - `develop`: the one working branch. Each module is a short branch off it, named after the module, like `module/key-editor`, merged back through a pull request and then deleted.
 - Old branches are deleted once merged.
+
+## Module 6: the laptop app window
+
+**Basics.** The streamer's home on the laptop: is OBS connected, am I live, are the phones connected, and Panic within reach. Opening the app from the Start menu shows it; closing it leaves the deck running in the tray. It works when someone who has never seen it connects a phone and finds Panic without help.
+
+**Design.** A window of its own (Microsoft Edge in app mode: no tabs, no address bar), dark, with a sidebar: Home, Phones, Deck, Mic Guard, In OBS, About. Home: a big status card (Live with the clock, or Off air; the scene on air), Panic and Undo as the biggest buttons, then four tiles: phones, mic, recording, replay buffer. Phones: QR code with the "don't show on stream" warning, the typed-code fallback, paired phones with Remove, and "Yes, pair it" when a phone typed the code. Deck: the keys as the phone shows them (editing is module 12). Mic Guard: on/off switch and Check my mic with a progress bar. In OBS: the panel address with Copy.
+
+**Doc.** `project_control/desktop/` is the page; it reads `/api/state` once a second while the window is open and acts through `/api/do`, both laptop-only with the laptop key and our own Origin. `window.py` opens Edge with its own profile in the settings folder; without Edge, the default browser. The tray menu and a second click on the Start menu icon open the same window. The old `/setup` page stays as a plain fallback.
 
 ## Module 11: download website
 

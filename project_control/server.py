@@ -28,8 +28,9 @@ import qrcode
 import qrcode.image.svg
 from aiohttp import WSMsgType, web
 
-from project_control import APP_NAME
+from project_control import APP_NAME, __version__
 from project_control.hub import Hub
+from project_control.icon import ico_bytes
 from project_control.micguard import calibrate
 from project_control.net import is_this_computer
 from project_control.pairing import PairedPhones
@@ -38,6 +39,7 @@ from project_control.protocol import MAX_MESSAGE_BYTES, VERSION, PhoneLink, Refu
 log = logging.getLogger(__name__)
 
 PHONE_FILES = Path(__file__).resolve().parent / "phone"
+DESKTOP_FILES = Path(__file__).resolve().parent / "desktop"
 PHONE_PAGES = {
     "/": ("index.html", "text/html"),
     "/app.js": ("app.js", "text/javascript"),
@@ -85,6 +87,8 @@ class Server:
         self._waiting: dict[str, Waiting] = {}
         self._sockets: dict[str, set[web.WebSocketResponse]] = {}
         self.port = 0
+        self.window_profile: Path | None = None
+        self._icon: bytes | None = None  # the app window's own Edge profile
         self.mic_seconds = 5.0
         self._quiet: list[float] = []
         self.app = self._build()
@@ -142,6 +146,11 @@ class Server:
         app.router.add_get("/dock", self._dock_page)
         app.router.add_get("/dock/state", self._dock_state)
         app.router.add_post("/dock/do", self._dock_do)
+        app.router.add_get("/favicon.ico", self._favicon)
+        app.router.add_get("/app", self._app_page)
+        app.router.add_get("/app/{name}", self._app_file)
+        app.router.add_get("/api/state", self._api_state)
+        app.router.add_post("/api/do", self._api_do)
         return app
 
     async def _phone_file(self, request: web.Request) -> web.StreamResponse:
@@ -503,6 +512,132 @@ warning from {result.threshold_db:.0f} dB.</p>{back}"""
             self.port = port
             return runner
         raise OSError(f"No free port for the phone page: {last_error}")
+
+    # The desktop app window (project_control/desktop/), on this laptop only
+
+    @property
+    def app_url(self) -> str:
+        return f"http://127.0.0.1:{self.port}/app?t={self.token}"
+
+    async def _favicon(self, request: web.Request) -> web.StreamResponse:
+        if self._icon is None:
+            self._icon = ico_bytes((16, 32, 48, 64, 256))
+        return web.Response(body=self._icon, content_type="image/x-icon")
+
+    async def _app_page(self, request: web.Request) -> web.StreamResponse:
+        self._check_laptop(request, request.query.get("t"))
+        page = (DESKTOP_FILES / "index.html").read_text(encoding="utf-8")
+        return web.Response(
+            text=page.replace("{{APP_NAME}}", escape(APP_NAME)), content_type="text/html"
+        )
+
+    async def _app_file(self, request: web.Request) -> web.StreamResponse:
+        name = request.match_info["name"]
+        kinds = {"desktop.css": "text/css", "desktop.js": "text/javascript"}
+        if name not in kinds or not is_this_computer(request.remote):
+            raise web.HTTPNotFound()
+        return web.FileResponse(DESKTOP_FILES / name, headers={"Content-Type": kinds[name]})
+
+    async def _api_state(self, request: web.Request) -> web.StreamResponse:
+        self._check_laptop(request, request.query.get("t"))
+        hub = self.hub
+        live = hub.live
+        mic_guard = hub.settings.mic_guard
+        return web.json_response(
+            {
+                "app": APP_NAME,
+                "version": __version__,
+                "state": hub.state_message(),
+                "alerts": list(live.alerts.values()) if live else [],
+                "phonesConnected": hub.phone_count,
+                "phones": [
+                    {"id": p.id, "name": p.name, "paired": p.paired_at} for p in self.phones.all()
+                ],
+                "waiting": [{"id": w.id, "name": w.name} for w in self._waiting.values()],
+                "deck": hub.deck_message(),
+                "micGuard": {
+                    "on": mic_guard.on,
+                    "thresholdDb": mic_guard.threshold_db,
+                    "mic": live.mic if live else None,
+                },
+                "dockUrl": self.dock_url,
+                "phoneAddress": self.phone_address,
+            }
+        )
+
+    async def _api_do(self, request: web.Request) -> web.StreamResponse:
+        body = await self._json_body(request)
+        what = body.get("what")
+        hub = self.hub
+        if what == "panic":
+            outcome = await hub.panic()
+            return web.json_response({"ok": outcome.ok, "text": outcome.text})
+        if what == "undo":
+            outcome = await hub.undo()
+            return web.json_response({"ok": outcome.ok, "text": outcome.text})
+        if what == "pair":
+            phone = self.phones.add(str(body.get("name") or "Phone")[:40])
+            link = f"{self.phone_address}/#p={phone.id}&s={phone.secret}"
+            return web.json_response({"ok": True, "qr": qr_svg(link), "name": phone.name})
+        if what == "code":
+            return web.json_response(
+                {"ok": True, "code": self.new_code(), "address": self.phone_address}
+            )
+        if what == "approve":
+            waiting = self._waiting.get(str(body.get("id", "")))
+            if waiting is not None and not waiting.approved.done():
+                waiting.approved.set_result(body.get("answer") == "yes")
+            return web.json_response({"ok": True})
+        if what == "remove":
+            phone_id = str(body.get("id", ""))
+            removed = self.phones.remove(phone_id)
+            if removed:
+                self.close_phone(phone_id)
+            return web.json_response({"ok": removed, "text": "Removed" if removed else "Not found"})
+        if what == "mic_guard_on":
+            settings = hub.settings
+            mic_guard = dataclasses.replace(settings.mic_guard, on=bool(body.get("on")))
+            hub.change_settings(dataclasses.replace(settings, mic_guard=mic_guard))
+            return web.json_response({"ok": True})
+        if what in ("mic_quiet", "mic_talk"):
+            return web.json_response(await self._mic_step(what))
+        raise web.HTTPBadRequest(text="Unknown.")
+
+    async def _mic_step(self, step: str) -> dict[str, Any]:
+        live = self.hub.live
+        if live is None or live.mic is None:
+            return {"ok": False, "text": "Open OBS first, with your mic in it."}
+        if step == "mic_quiet":
+            self._quiet = await live.listen(self.mic_seconds)
+            return {"ok": True, "text": "Got the quiet room."}
+        result = calibrate(self._quiet, await live.listen(self.mic_seconds))
+        self._quiet = []
+        if not result.usable:
+            return {"ok": False, "text": result.reason}
+        settings = self.hub.settings
+        threshold = round(result.threshold_db, 1)
+        mic_guard = dataclasses.replace(settings.mic_guard, threshold_db=threshold)
+        self.hub.change_settings(dataclasses.replace(settings, mic_guard=mic_guard))
+        return {
+            "ok": True,
+            "text": (
+                f"Done. Quiet room {result.quiet_db:.0f} dB, your voice {result.talk_db:.0f} dB, "
+                f"warning from {threshold:.0f} dB."
+            ),
+        }
+
+    async def _json_body(self, request: web.Request) -> dict[str, Any]:
+        origin = request.headers.get("Origin", "")
+        if origin.removeprefix("http://") not in self.allowed_hosts:
+            raise web.HTTPForbidden(text="Wrong origin.")
+        try:
+            body = await request.json()
+        except ValueError as error:
+            raise web.HTTPBadRequest(text="Not JSON.") from error
+        if not isinstance(body, dict):
+            raise web.HTTPBadRequest(text="Not an object.")
+        self._check_laptop(request, body.get("t"))
+        return body
 
     @property
     def setup_url(self) -> str:

@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{APP_NAME}}</title>
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" href="/logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/app/desktop.css">
+</head>
+<body>
+<div class="shell">
+  <aside class="side">
+    <div class="brand"><img src="/logo.svg" alt="" width="30" height="30"><span>{{APP_NAME}}</span></div>
+    <nav class="nav" aria-label="Sections">
+      <a href="#home" data-page="home"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7 M5 10v10h14V10"/></svg>Home</a>
+      <a href="#phones" data-page="phones"><svg viewBox="0 0 24 24"><path d="M7 2h10v20H7z M11 18h2"/></svg>Phones<span class="badge" id="navPhones"></span></a>
+      <a href="#deck" data-page="deck"><svg viewBox="0 0 24 24"><path d="M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z"/></svg>Deck</a>
+      <a href="#micguard" data-page="micguard"><svg viewBox="0 0 24 24"><path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3z M5 11a7 7 0 0 0 14 0 M12 18v3"/></svg>Mic Guard</a>
+      <a href="#obs" data-page="obs"><svg viewBox="0 0 24 24"><path d="M3 5h18v12H3z M8 21h8 M12 17v4"/></svg>In OBS</a>
+      <a href="#about" data-page="about"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18 M12 11v6 M12 7.5v.5"/></svg>About</a>
+    </nav>
+    <div class="side-foot">
+      <div class="conn" id="conn"><span class="dot"></span><span id="connText">Starting…</span></div>
+      <p class="hint">Closing this window keeps the deck running. Find it again in the tray.</p>
+    </div>
+  </aside>
+
+  <main class="main">
+    <div class="alert" id="alert" role="alert" hidden></div>
+
+    <!-- Home -->
+    <section class="page" id="page-home">
+      <header class="page-head"><h1>Home</h1><p id="homeSub" class="sub"></p></header>
+      <div class="status card">
+        <div class="status-main">
+          <div class="tally" id="tally"><span class="dot"></span><span id="tallyText">Off air</span></div>
+          <p class="scene"><span class="label">On air</span><span id="scene">—</span></p>
+        </div>
+        <div class="big-buttons">
+          <button class="btn danger big" id="panic" type="button">
+            <svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9c-4.5-1-8-4-8-9V6z"/></svg>Panic
+          </button>
+          <button class="btn quiet big" id="undo" type="button" disabled>
+            <svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5 M4 9h11a5 5 0 0 1 0 10h-3"/></svg>Undo
+          </button>
+        </div>
+      </div>
+      <p class="shortcut">Also on the keyboard: <kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>P</kbd> for Panic, <kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>U</kbd> for Undo.</p>
+      <div class="tiles">
+        <a class="tile card" href="#phones">
+          <span class="tile-label">Phones</span>
+          <b id="tilePhones">—</b>
+          <span class="tile-note" id="tilePhonesNote"></span>
+        </a>
+        <a class="tile card" href="#micguard">
+          <span class="tile-label">Mic</span>
+          <b id="tileMic">—</b>
+          <span class="tile-note" id="tileMicNote"></span>
+        </a>
+        <div class="tile card">
+          <span class="tile-label">Recording</span>
+          <b id="tileRec">—</b>
+          <span class="tile-note">Started and stopped in OBS or from the deck.</span>
+        </div>
+        <div class="tile card">
+          <span class="tile-label">Replay buffer</span>
+          <b id="tileReplay">—</b>
+          <span class="tile-note" id="tileReplayNote"></span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Phones -->
+    <section class="page" id="page-phones" hidden>
+      <header class="page-head"><h1>Phones</h1><p class="sub">Your phone is the deck. Same Wi-Fi as this laptop.</p></header>
+      <div class="card waiting" id="waiting" hidden></div>
+      <div class="two">
+        <div class="card">
+          <h2>Connect a phone</h2>
+          <p class="muted">Scan the code with the phone's camera. Nothing to install.</p>
+          <div class="pair-row">
+            <input id="phoneName" maxlength="40" value="Phone" aria-label="Phone name">
+            <button class="btn primary" id="showQr" type="button">Show QR code</button>
+          </div>
+          <div id="qrBox" class="qr-box" hidden>
+            <p class="warn">Don't show this on stream: anyone who scans it can press your keys.</p>
+            <div class="qr" id="qr"></div>
+            <button class="btn quiet" id="hideQr" type="button">Done</button>
+          </div>
+          <p class="muted small">Camera can't read it? <button class="link" id="useCode" type="button">Use a 6-digit code</button></p>
+          <div id="codeBox" class="code-box" hidden>
+            <p>On the phone, open <code id="codeAddress"></code> and type</p>
+            <p class="code" id="code"></p>
+            <p class="muted small">Works once, for 5 minutes. Then say yes here.</p>
+          </div>
+        </div>
+        <div class="card">
+          <h2>Paired phones</h2>
+          <ul class="list" id="phoneList"></ul>
+          <p class="muted small" id="phoneAddress"></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Deck -->
+    <section class="page" id="page-deck" hidden>
+      <header class="page-head"><h1>Deck</h1><p class="sub">What your phone shows. Built from your OBS scenes the first time.</p></header>
+      <nav class="tabs" id="deckTabs"></nav>
+      <div class="deck" id="deckKeys"></div>
+      <p class="muted small">Editing keys here is coming next.</p>
+    </section>
+
+    <!-- Mic Guard -->
+    <section class="page" id="page-micguard" hidden>
+      <header class="page-head"><h1>Mic Guard</h1><p class="sub">Warns on your phone when you talk while your mic is muted. Nothing is recorded: only the level is read.</p></header>
+      <div class="card row-card">
+        <div>
+          <h2>Mic Guard</h2>
+          <p class="muted" id="mgMic">Watching: —</p>
+        </div>
+        <label class="switch"><input type="checkbox" id="mgOn"><span class="track"><span class="knob"></span></span><span id="mgOnText">On</span></label>
+      </div>
+      <div class="card">
+        <h2>Check my mic</h2>
+        <p class="muted">Two steps of 5 seconds. Mic Guard learns how quiet your room is and how loud you talk.</p>
+        <p>Warning level now: <b id="mgLevel">—</b></p>
+        <div class="steps-row">
+          <button class="btn primary" id="mgQuiet" type="button">1. Stay quiet</button>
+          <button class="btn primary" id="mgTalk" type="button" disabled>2. Talk normally</button>
+        </div>
+        <div class="progress" id="mgProgress" hidden><span></span></div>
+        <p id="mgNote" class="note" role="status"></p>
+      </div>
+    </section>
+
+    <!-- In OBS -->
+    <section class="page" id="page-obs" hidden>
+      <header class="page-head"><h1>In OBS</h1><p class="sub">Panic, Undo and Mic Guard as a panel inside OBS. No plugin needed.</p></header>
+      <div class="card">
+        <ol class="howto">
+          <li>In OBS: <b>Docks › Custom Browser Docks…</b></li>
+          <li>Name it anything. Paste this as the URL:
+            <div class="copy-row"><code id="dockUrl"></code><button class="btn quiet" id="copyDock" type="button">Copy</button></div>
+          </li>
+          <li>Press <b>Apply</b> and place the panel where you like.</li>
+        </ol>
+      </div>
+      <div class="card">
+        <h2>Remote control in OBS</h2>
+        <p class="muted">The deck talks to OBS through its built-in remote control. If Home says OBS is closed while OBS is open: <b>Tools › WebSocket Server Settings</b>, tick <b>Enable WebSocket server</b>.</p>
+      </div>
+    </section>
+
+    <!-- About -->
+    <section class="page" id="page-about" hidden>
+      <header class="page-head"><h1>About</h1></header>
+      <div class="card">
+        <h2 id="aboutName">{{APP_NAME}}</h2>
+        <p class="muted" id="aboutVersion"></p>
+        <p>A stream controller that works with OBS Studio. If this app stops, OBS and your stream carry on: it only sends commands.</p>
+      </div>
+      <div class="card">
+        <h2>Private by design</h2>
+        <p class="muted">No account. No tracking. Your audio, video and chat never leave this laptop and your phone. Mic Guard reads only a sound level.</p>
+      </div>
+    </section>
+  </main>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="/app/desktop.js"></script>
+</body>
+</html>

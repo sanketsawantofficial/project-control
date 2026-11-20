@@ -14,7 +14,7 @@ From the code instead:
 ## Without OBS first (5 minutes)
 
 1. In the project folder, run `python -m project_control --fake-obs`
-2. A Setup page opens in your browser. Press **Show QR code**.
+2. The app opens in its own window. Go to **Phones** and press **Show QR code**.
 3. Scan the QR code with the phone's camera. The phone must be on the same Wi-Fi.
 4. Tap a scene key. It should turn green and say "On air".
 5. Tap **Panic**, then **Undo**.
@@ -27,20 +27,20 @@ From the code instead:
 3. The first time, it builds a deck from your OBS scenes. Pair the phone as above.
 4. Try each key. Watch OBS: the phone should only light a key after OBS has changed.
 5. Press **Ctrl+Alt+P** on the laptop keyboard: Panic. **Ctrl+Alt+U**: Undo.
-6. Right-click the tray icon (bottom right): try Open Setup, Panic, Undo.
-7. In Setup, press **Check my mic** and follow the two steps (quiet, then talking).
+6. Right-click the tray icon (bottom right): try Open, Panic, Undo. Close the app window: the deck should keep working.
+7. In the app, open **Mic Guard** and run **Check my mic** (quiet, then talking).
 8. Mute your mic in OBS and talk for 3 seconds: the phone should turn red and buzz. Tap **Unmute now**.
 9. Close OBS: the phone should say OBS is closed. Open OBS again: the deck should come back by itself.
 
 ## The Android app (optional)
 
 1. On the phone, open the Releases page and download the `.apk`. Allow the install when Android asks.
-2. Open the app, type the address Setup shows (like `192.168.1.23:8765`), press **Connect**.
+2. Open the app, type the address the laptop app shows under **Phones** (like `192.168.1.23:8765`), press **Connect**.
 3. Pair with **Use a code** on the laptop. The screen should stay on by itself.
 
 ## The panel inside OBS (optional)
 
-1. In Setup, copy the address under **Panic and Undo in OBS**.
+1. In the laptop app, open **In OBS** and press **Copy**.
 2. In OBS: **Docks › Custom Browser Docks…**, paste it, press **Apply**.
 3. Press Panic in the panel. Then Undo.
 

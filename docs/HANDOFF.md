@@ -35,6 +35,7 @@ KreZ Control (said "Crazy Control") turns a spare Android phone into a stream co
 | 20 Nov | Check everything; build module by module (basics, design, doc, code); one clearly named branch; a download website for Netlify | Review fixed a QR-address bug. [modules.md](modules.md) holds the way of working and every module's state. Branch `develop`. Website in `website/`, owner's Netlify steps in [website.md](website.md). The old `claude/...` branches could not be deleted from the cloud session: the owner deletes them on GitHub |
 | 20 Nov | Put everything in `main` so I can delete the other branches | Merged; every branch is contained in `main` |
 | 20 Nov | Name it "KreZ Control" (Crazy Control) | `APP_NAME` changed; docs, downloads and website follow |
+| 20 Nov | "When I open the app it opens a website; I want a proper app" | The app opens its own window (Edge app mode) with Home, Phones, Deck, Mic Guard, In OBS and About |
 
 ## What was done
 

@@ -12,7 +12,6 @@ import logging
 import os
 import secrets
 import sys
-import webbrowser
 from pathlib import Path
 from typing import Any
 
@@ -35,6 +34,7 @@ from project_control.obs.find import find_obs_settings
 from project_control.pairing import PairedPhones, write_whole_file
 from project_control.server import Server, qr_text
 from project_control.settings import Settings, SettingsTooNew, load, save
+from project_control.window import open_window
 
 log = logging.getLogger(__name__)
 
@@ -156,12 +156,12 @@ async def main(argv: list[str] | None = None, laptop: Laptop | None = None) -> N
     if lock is None:
         # Already running: a second click on the icon just opens Setup.
         try:
-            url = (folder / "setup-url.txt").read_text(encoding="utf-8").strip()
+            url = (folder / "window-url.txt").read_text(encoding="utf-8").strip()
         except FileNotFoundError:
             url = ""
         print(f"{APP_NAME} is already running.")
         if url and not args.no_browser:
-            webbrowser.open(url)
+            open_window(url, folder / "window")
         return
     try:
         loaded = load(settings_path)
@@ -181,17 +181,18 @@ async def main(argv: list[str] | None = None, laptop: Laptop | None = None) -> N
     server = Server(hub, phones, token=laptop_token(folder))
     addresses = [args.host] if args.host else lan_addresses()
     runner = await server.serve(addresses, args.port)
-    write_whole_file(folder / "setup-url.txt", server.setup_url + "\n")
+    write_whole_file(folder / "window-url.txt", server.app_url + "\n")
+    server.window_profile = folder / "window"
     print(f"{APP_NAME} {__version__} is running. Leave this window open while you stream.")
     if not addresses:
         print("No home network found: only this laptop can open the deck.")
-    print(f"Setup (this laptop only): {server.setup_url}")
+    print(f"App window (this laptop only): {server.app_url}")
     if not phones.all():
         print("No phone paired yet. Open Setup and press Show QR code.")
     if args.qr:
         print(qr_text(server.phone_address))
     if not args.no_browser:
-        webbrowser.open(server.setup_url)
+        open_window(server.app_url, server.window_profile)
 
     shortcuts = None
     if sys.platform == "win32" and not args.no_shortcuts:

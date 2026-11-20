@@ -2,6 +2,10 @@
 
 A short log of what we decided and why, newest first. When a decision changes, add a line here and update the matching doc in the same pull request.
 
+## 20 November 2026: a proper app window
+
+The owner: "when I open the app it opens a website; I want a proper app." The laptop app now opens its own window: Microsoft Edge in app mode, which every Windows 10 and 11 PC has, so no new package and nothing GPL. It shows a real app screen (module 6 in [modules.md](modules.md)) instead of the Setup page. Closing it leaves the deck running in the tray; the Start menu icon or the tray brings it back. A native toolkit or pywebview was the alternative: more to install and test for the same Edge engine underneath.
+
 ## 20 November 2026: the name is KreZ Control
 
 The owner renamed the product "KreZ Control", said "Crazy Control", replacing "KreZ Pad". Only `APP_NAME` changed in the code; the downloads, the website and every screen follow it. Settings stay where they were, because their folder isn't named after the product. Download file names change with the name (`KreZ-Control-setup-…`). Not yet checked: the five name checks in [brand.md](brand.md#name).
