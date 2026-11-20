@@ -52,11 +52,19 @@ Checked against the OBS source code on 15 November 2026; stage 1 proves it on re
 
 ## Messages
 
-Every message carries the protocol version `v`. The phone sends:
+Every message carries the protocol version `v`. When a phone connects, the laptop sends a fresh random challenge:
 
 ```json
-{"v": 1, "type": "press", "n": 41, "key": "main.4", "how": "tap", "sig": "…"}
+{"v": 1, "type": "hello", "challenge": "…"}
 ```
+
+The phone's first message is a `join` naming its phone ID, then presses. Each is sent as text inside a signed envelope:
+
+```json
+{"m": "{\"v\":1,\"type\":\"press\",\"n\":41,\"c\":\"…\",\"key\":\"main.4\",\"how\":\"tap\"}", "sig": "…"}
+```
+
+`sig` is HMAC-SHA256 of `m`'s exact text with the phone's pairing secret. Signing the text, not the parsed fields, means the phone's JavaScript and the laptop's Python never have to agree on key order. Code: `project_control/protocol.py` (laptop) and `project_control/phone/sign.js` (phone).
 
 The laptop answers every press, sends state when it changes, and sends alerts when needed:
 
@@ -68,7 +76,8 @@ The laptop answers every press, sends state when it changes, and sends alerts wh
 
 - Every press gets an `ack` within 300 ms: done, or a plain reason why not.
 - `state` is sent in full when a phone connects, then only when something changes. The phone runs the clock itself from `liveSince`, so nothing is sent every second.
-- Each message is numbered (`n`) and signed (`sig`) with the secret from pairing, so a copied or replayed message is refused.
+- Each message is numbered (`n`), carries the connection's challenge (`c`), and is signed (`sig`) with the secret from pairing. `n` must rise within a connection, and the challenge is new for every connection, so a copied or replayed message is refused.
+- A page opened over plain `http://` on the home network gets no built-in crypto from Chrome, so the phone page carries its own small SHA-256 (`sign.js`, about 6 KB). A test runs it in Node against the laptop's checks.
 - If `v` doesn't match, the phone says "Update your laptop app" (or "Update the app") instead of breaking.
 
 ## Settings file
@@ -96,7 +105,7 @@ The laptop answers every press, sends state when it changes, and sends alerts wh
 - Saving writes a new file and swaps it in, so a crash or power cut can't leave half a file.
 - Panic steps are the same actions keys use. They run as one OBS batch, always with a Cut, so everything hides together.
 - Keys follow renames: we store OBS's own ID next to the name when OBS gives one, and listen for rename events.
-- Paired phones and their secrets live in a separate file, so a shared or backed-up layout never carries them.
+- Paired phones and their secrets live in a separate file (`project_control/pairing.py`), so a shared or backed-up layout never carries them.
 
 ## Security
 
