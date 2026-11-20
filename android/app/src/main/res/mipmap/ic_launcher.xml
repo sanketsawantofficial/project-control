@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The logo (docs/brand.md): a rounded-square key with a green dot top-right. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="64"
+    android:viewportHeight="64">
+    <path
+        android:fillColor="#1C1C1E"
+        android:strokeColor="#F2F2F7"
+        android:strokeWidth="4"
+        android:pathData="M20,6 H44 A14,14 0 0 1 58,20 V44 A14,14 0 0 1 44,58 H20 A14,14 0 0 1 6,44 V20 A14,14 0 0 1 20,6 Z" />
+    <path
+        android:fillColor="#30D158"
+        android:pathData="M39,18 a7,7 0 1,0 14,0 a7,7 0 1,0 -14,0" />
+</vector>

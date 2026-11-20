@@ -156,12 +156,29 @@ shell32.Shell_NotifyIconW.argtypes = (wintypes.DWORD, ctypes.POINTER(NOTIFYICOND
 shell32.Shell_NotifyIconW.restype = wintypes.BOOL
 kernel32.GetModuleHandleW.argtypes = (wintypes.LPCWSTR,)
 kernel32.GetModuleHandleW.restype = wintypes.HMODULE
+user32.LoadImageW.argtypes = (
+    wintypes.HINSTANCE,
+    wintypes.LPCWSTR,
+    wintypes.UINT,
+    ctypes.c_int,
+    ctypes.c_int,
+    wintypes.UINT,
+)
+user32.LoadImageW.restype = wintypes.HANDLE
+IMAGE_ICON = 1
+LR_LOADFROMFILE = 0x10
 
 
 class Tray:
     def __init__(
-        self, hub: Any, server: Any, loop: asyncio.AbstractEventLoop, quit_app: Callable[[], None]
+        self,
+        hub: Any,
+        server: Any,
+        loop: asyncio.AbstractEventLoop,
+        quit_app: Callable[[], None],
+        icon_path: str = "",
     ):
+        self.icon_path = icon_path
         self.hub = hub
         self.server = server
         self.loop = loop
@@ -212,7 +229,10 @@ class Tray:
         data.uID = 1
         data.uFlags = NIF_MESSAGE | NIF_ICON | NIF_TIP
         data.uCallbackMessage = WM_TRAY
-        data.hIcon = user32.LoadIconW(None, ctypes.c_void_p(IDI_APPLICATION))
+        icon = None
+        if self.icon_path:
+            icon = user32.LoadImageW(None, self.icon_path, IMAGE_ICON, 16, 16, LR_LOADFROMFILE)
+        data.hIcon = icon or user32.LoadIconW(None, ctypes.c_void_p(IDI_APPLICATION))
         data.szTip = f"{APP_NAME}: stream controller"[:127]
         shell32.Shell_NotifyIconW(action, ctypes.byref(data))
 
@@ -275,8 +295,8 @@ def _spawn(make: Callable[[], Any], name: str) -> None:
     asyncio.ensure_future(run())
 
 
-def start_tray(hub: Any, server: Any, loop: asyncio.AbstractEventLoop) -> Tray:
+def start_tray(hub: Any, server: Any, loop: asyncio.AbstractEventLoop, icon_path: str = "") -> Tray:
     task = asyncio.current_task()
-    tray = Tray(hub, server, loop, quit_app=task.cancel if task else lambda: None)
+    tray = Tray(hub, server, loop, task.cancel if task else lambda: None, icon_path)
     tray.start()
     return tray

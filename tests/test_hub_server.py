@@ -365,3 +365,60 @@ async def test_the_app_starts_with_the_stand_in_and_keeps_its_deck_apart(tmp_pat
         pass
     assert settings.exists()
     assert not (tmp_path / "settings.json").exists()
+
+
+# The OBS dock
+
+
+async def test_the_dock_needs_the_key(setup):
+    hub, server, phones, http, base = setup
+    async with http.get(base + "/dock") as r:
+        assert r.status == 403
+    async with http.get(f"{base}/dock?t={server.token}") as r:
+        assert r.status == 200 and "dockPanic" in await r.text()
+    async with http.get(f"{base}/dock/state?t={server.token}") as r:
+        state = await r.json()
+    assert state["obs"] == "connected" and state["phones"] == 0 and state["alerts"] == []
+
+
+async def test_dock_panic_and_undo(setup, fake: FakeObs):
+    hub, server, phones, http, base = setup
+    body = {"t": server.token, "what": "panic"}
+    async with http.post(base + "/dock/do", json=body, headers={"Origin": base}) as r:
+        assert (await r.json())["ok"]
+    assert fake.muted[MIC] and fake.current_scene == "BRB"
+    body["what"] = "undo"
+    async with http.post(base + "/dock/do", json=body, headers={"Origin": base}) as r:
+        assert (await r.json())["ok"]
+    assert not fake.muted[MIC]
+
+
+async def test_dock_actions_refuse_other_sites_and_wrong_keys(setup, fake: FakeObs):
+    hub, server, phones, http, base = setup
+    body = {"t": server.token, "what": "panic"}
+    async with http.post(
+        base + "/dock/do", json=body, headers={"Origin": "http://evil.example"}
+    ) as r:
+        assert r.status == 403
+    async with http.post(base + "/dock/do", json={**body, "t": "x"}, headers={"Origin": base}) as r:
+        assert r.status == 403
+    assert not fake.muted[MIC]
+
+
+def test_the_laptop_key_is_kept_between_runs(tmp_path):
+    from project_control.app import laptop_token
+
+    first = laptop_token(tmp_path)
+    assert len(first) >= 20 and laptop_token(tmp_path) == first
+
+
+def test_the_icon_file_is_a_real_ico():
+    import struct
+
+    from project_control.icon import ico_bytes
+
+    data = ico_bytes((16, 32))
+    reserved, kind, count = struct.unpack("<HHH", data[:6])
+    assert (reserved, kind, count) == (0, 1, 2)
+    width, height = data[6], data[7]
+    assert (width, height) == (16, 16)

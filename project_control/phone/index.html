@@ -10,10 +10,13 @@
 <body>
 <header>
   <div id="tally" class="tally off" role="status">Connecting…</div>
+  <div id="rec" class="rec" hidden>Rec</div>
   <div id="scene" class="scene"></div>
 </header>
 
 <div id="banner" class="banner" role="alert" hidden></div>
+<div id="notice" class="banner" role="alert" hidden></div>
+<div id="replayWarn" class="banner" role="status" hidden>Replay buffer is off, so clips won't save. Start it in OBS's Controls panel.</div>
 
 <section id="pair" class="pair" hidden>
   <h1>Pair this phone</h1>
@@ -25,6 +28,7 @@
     <button type="submit">Pair</button>
   </form>
   <p id="pairNote" class="note" role="status"></p>
+  <p><button id="changeLaptop" type="button" class="quiet" hidden>Wrong laptop? Change it</button></p>
 </section>
 
 <main id="deck" hidden>
@@ -33,9 +37,9 @@
 </main>
 
 <footer id="bar" class="bar" hidden>
-  <button id="mic" type="button" class="bar-key">Mic</button>
-  <button id="undo" type="button" class="bar-key" disabled>Undo</button>
-  <button id="panic" type="button" class="bar-key panic">Panic</button>
+  <button id="mic" type="button" class="bar-key"><span class="bar-label">Mic</span></button>
+  <button id="undo" type="button" class="bar-key" disabled><span class="bar-label">Undo</span></button>
+  <button id="panic" type="button" class="bar-key panic"><span class="bar-label">Panic</span></button>
 </footer>
 
 <div id="toast" class="toast" role="status" aria-live="polite"></div>

@@ -10,6 +10,7 @@ import argparse
 import asyncio
 import logging
 import os
+import secrets
 import sys
 import webbrowser
 from pathlib import Path
@@ -30,7 +31,7 @@ from project_control.obs.client import (
 )
 from project_control.obs.fake import FakeObs
 from project_control.obs.find import find_obs_settings
-from project_control.pairing import PairedPhones
+from project_control.pairing import PairedPhones, write_whole_file
 from project_control.server import Server, qr_text
 from project_control.settings import Settings, SettingsTooNew, load, save
 
@@ -57,6 +58,19 @@ def data_folder() -> Path:
     else:
         base = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config")
     return base / DATA_FOLDER
+
+
+def laptop_token(folder: Path) -> str:
+    """The key to Setup and the OBS dock, kept so the dock's address survives restarts."""
+    path = folder / "laptop-key.txt"
+    try:
+        token = path.read_text(encoding="utf-8").strip()
+    except FileNotFoundError:
+        token = ""
+    if len(token) < 20:
+        token = secrets.token_urlsafe(24)
+        write_whole_file(path, token + "\n")
+    return token
 
 
 async def connect_obs(args: argparse.Namespace, fake: FakeObs | None) -> ObsClient:
@@ -152,7 +166,7 @@ async def main(argv: list[str] | None = None, laptop: Laptop | None = None) -> N
 
     hub = Hub(settings, laptop or make_laptop())
     phones = PairedPhones(folder / "phones.json")
-    server = Server(hub, phones)
+    server = Server(hub, phones, token=laptop_token(folder))
     addresses = [args.host] if args.host else lan_addresses()
     runner = await server.serve(addresses, args.port)
     print(f"{APP_NAME} {__version__} is running. Leave this window open while you stream.")
@@ -168,9 +182,13 @@ async def main(argv: list[str] | None = None, laptop: Laptop | None = None) -> N
 
     shortcuts = None
     if sys.platform == "win32" and not args.no_shortcuts:
+        from project_control.icon import write_ico
         from project_control.win.tray import start_tray
 
-        shortcuts = start_tray(hub, server, asyncio.get_running_loop())
+        icon = folder / "icon.ico"
+        if not icon.exists():
+            write_ico(icon)
+        shortcuts = start_tray(hub, server, asyncio.get_running_loop(), str(icon))
     try:
         await follow_obs(hub, args, settings_path, first_run)
     finally:

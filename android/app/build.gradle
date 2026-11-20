@@ -1,0 +1,55 @@
+plugins {
+    id "com.android.application"
+}
+
+// The name and version come from the one place they live: project_control/__init__.py.
+def appInit = rootProject.file("../project_control/__init__.py").getText("UTF-8")
+def appName = (appInit =~ /APP_NAME = "([^"]+)"/)[0][1]
+def appVersion = (appInit =~ /__version__ = "([^"]+)"/)[0][1]
+
+android {
+    namespace "dev.projectcontrol.deck"
+    compileSdk 35
+
+    defaultConfig {
+        applicationId "dev.projectcontrol.deck"
+        minSdk 21
+        targetSdk 35
+        // Each GitHub build gets a higher number, so a new APK installs over the old one.
+        versionCode Integer.parseInt(System.getenv("GITHUB_RUN_NUMBER") ?: "1")
+        versionName appVersion
+        resValue "string", "app_name", appName
+    }
+
+    signingConfigs {
+        // For test builds only, so each new build installs over the last one.
+        // A Google Play build uses a secret key kept out of this repository.
+        testBuilds {
+            storeFile rootProject.file("test-signing.p12")
+            storeType "pkcs12"
+            storePassword "test-builds-only"
+            keyAlias "test"
+            keyPassword "test-builds-only"
+        }
+    }
+
+    buildTypes {
+        debug {
+            signingConfig signingConfigs.testBuilds
+        }
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.testBuilds
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+
+    lint {
+        checkReleaseBuilds false
+        abortOnError false
+    }
+}

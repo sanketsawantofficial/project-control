@@ -2,6 +2,22 @@
 
 A short log of what we decided and why, newest first. When a decision changes, add a line here and update the matching doc in the same pull request.
 
+## 20 November 2026: downloads on GitHub, an OBS panel instead of a plugin, the first design
+
+The owner asked for downloads of the PC app, the phone app and an OBS plugin on GitHub, and for Claude to design the screens.
+
+| Choice | Why |
+| --- | --- |
+| Every push to `main` replaces the release "Latest test build" (a Windows zip and an Android APK); a tag like `v0.1.0` makes a named release | One link that always has the newest build |
+| No OBS plugin. Instead, a panel inside OBS: Docks › Custom Browser Docks with an address from Setup | Everything a plugin would add here works without one, because remote control is built into OBS. A plugin would have to be GPL in its own public repository and rebuilt for each OBS release (15 November decision) |
+| The Windows build is Python's official embeddable package plus a Start file, not an .exe | No compiler and no GPL packing tool; easy to rebuild. The Store's MSIX still comes in stage 3 |
+| The Android app is Java with no libraries, a WebView around the same page | Nothing to licence, smallest app. The plan said Kotlin; Java needs no extra plugin for 300 lines |
+| The Android test builds are signed with a throwaway key kept in the repository (`android/test-signing.p12`) | So each new build installs over the last. Google Play builds will use a secret key that never enters the repository |
+| The app's minimum Android is 5.0 | The owner's old phone isn't recorded yet; Android 5 is as far back as the WebView we need goes |
+| The laptop key for Setup and the panel is kept in a file | The panel's address in OBS keeps working after a restart |
+| Design: our own outline icons on every key, a "Rec" mark, cards on Setup, the logo as a drawn icon (`project_control/icon.py`, `phone/logo.svg`) | Never colour alone: every key says what it is in a picture and a word. No icon library to licence |
+| A yellow warning while live with the replay buffer off | One of the two mistakes the product promises to catch: "Clip" would save nothing |
+
 ## 20 November 2026: the first usable deck, written
 
 The owner asked for all the code now, to test later. Stage 2's app is written and tested against the stand-in OBS and a real Chromium: `python -m project_control` (add `--fake-obs` to try it without OBS).

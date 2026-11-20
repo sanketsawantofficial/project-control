@@ -26,6 +26,8 @@ Every package in `requirements.txt` needs a row here; a test fails if one is mis
 | comtypes | MIT | Windows audio, with pycaw |
 | pycaw | MIT | Per-app volume; fallback level meter |
 
+In the downloads: Python's embeddable package (PSF licence, its LICENSE.txt ships in the zip). The Android app uses no libraries; the Android Gradle plugin (Apache-2.0) only builds it.
+
 Test-only tools in `requirements-dev.txt` never ship with the app: pytest (MIT), pytest-asyncio (Apache-2.0), pytest-socket (MIT), ruff (MIT), playwright (Apache-2.0).
 
 Fonts and icons: IBM Plex (SIL Open Font License), Lucide (ISC). Keep their notices.

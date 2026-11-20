@@ -1,0 +1,314 @@
+package dev.projectcontrol.deck;
+
+import android.app.Activity;
+import android.content.Context;
+import android.content.SharedPreferences;
+import android.graphics.Color;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Bundle;
+import android.os.VibrationEffect;
+import android.os.Vibrator;
+import android.text.InputType;
+import android.util.TypedValue;
+import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.WindowManager;
+import android.view.inputmethod.EditorInfo;
+import android.webkit.JavascriptInterface;
+import android.webkit.WebResourceError;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+import android.widget.Button;
+import android.widget.EditText;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+
+/**
+ * The whole Android app: one screen that shows the phone page the laptop serves.
+ *
+ * All the deck's screens live in that page, so this app rarely needs an update. What a web
+ * page can't do, the app adds: the screen stays on, full screen, and a buzz for Mic Guard
+ * through the small "AppBridge" object (docs/architecture.md, "Phone app").
+ */
+public class MainActivity extends Activity {
+    private static final String PREFS = "deck";
+    private static final String KEY_LAPTOP = "laptop";
+    private static final int INK = Color.rgb(0x0E, 0x0E, 0x0F);
+    private static final int GRAPHITE = Color.rgb(0x1C, 0x1C, 0x1E);
+    private static final int SNOW = Color.rgb(0xF2, 0xF2, 0xF7);
+    private static final int FOG = Color.rgb(0xA1, 0xA1, 0xA6);
+    private static final int BLUE = Color.rgb(0x0B, 0x63, 0xCE);
+    private static final int RED = Color.rgb(0xFF, 0x45, 0x3A);
+
+    private WebView web;
+    private String laptop = "";
+
+    @Override
+    protected void onCreate(Bundle saved) {
+        super.onCreate(saved);
+        getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        laptop = prefs().getString(KEY_LAPTOP, "");
+        if (laptop.isEmpty()) {
+            showConnect("", "");
+        } else {
+            showDeck(laptop);
+        }
+    }
+
+    private SharedPreferences prefs() {
+        return getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+    }
+
+    /** "192.168.1.23:8765" or a full link from the QR code becomes a full address, or "". */
+    static String addressFrom(String typed) {
+        String text = typed == null ? "" : typed.trim();
+        if (text.isEmpty()) {
+            return "";
+        }
+        if (!text.startsWith("http://") && !text.startsWith("https://")) {
+            text = "http://" + text;
+        }
+        Uri uri = Uri.parse(text);
+        if (uri.getHost() == null || uri.getHost().isEmpty()) {
+            return "";
+        }
+        return text;
+    }
+
+    /** The laptop's own address, without the pairing part after "#". */
+    static String laptopOf(String address) {
+        Uri uri = Uri.parse(address);
+        String port = uri.getPort() > 0 ? ":" + uri.getPort() : "";
+        return uri.getScheme() + "://" + uri.getHost() + port + "/";
+    }
+
+    // The first screen: where is the laptop?
+
+    private void showConnect(String prefill, String problem) {
+        if (web != null) {
+            web.destroy();
+            web = null;
+        }
+        LinearLayout column = new LinearLayout(this);
+        column.setOrientation(LinearLayout.VERTICAL);
+        column.setBackgroundColor(INK);
+        int pad = dp(24);
+        column.setPadding(pad, pad, pad, pad);
+        column.setGravity(Gravity.CENTER_VERTICAL);
+
+        column.addView(text("Connect to your laptop", 26, SNOW, true));
+        column.addView(text(
+                "On the laptop, start the app and open Setup. Type the address it shows, "
+                        + "like 192.168.1.23:8765, or paste the link from the QR code.",
+                16, FOG, false));
+
+        final EditText input = new EditText(this);
+        input.setSingleLine(true);
+        input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
+        input.setImeOptions(EditorInfo.IME_ACTION_GO);
+        input.setHint("192.168.1.23:8765");
+        input.setText(prefill);
+        input.setTextColor(SNOW);
+        input.setHintTextColor(FOG);
+        input.setBackgroundColor(GRAPHITE);
+        input.setPadding(dp(12), dp(12), dp(12), dp(12));
+        input.setTextSize(TypedValue.COMPLEX_UNIT_SP, 20);
+        column.addView(input, spaced(dp(16)));
+
+        final TextView note = text(problem, 16, RED, false);
+        column.addView(note);
+
+        Button connect = new Button(this);
+        connect.setText("Connect");
+        connect.setAllCaps(false);
+        connect.setTextColor(Color.WHITE);
+        connect.setBackgroundColor(BLUE);
+        connect.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18);
+        connect.setMinHeight(dp(56));
+        column.addView(connect, spaced(dp(16)));
+
+        View.OnClickListener go = new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                String address = addressFrom(input.getText().toString());
+                if (address.isEmpty()) {
+                    note.setText("That doesn't look like an address. Check it on the laptop.");
+                    return;
+                }
+                laptop = laptopOf(address);
+                prefs().edit().putString(KEY_LAPTOP, laptop).apply();
+                showDeck(address);
+            }
+        };
+        connect.setOnClickListener(go);
+        input.setOnEditorActionListener((view, action, event) -> {
+            go.onClick(view);
+            return true;
+        });
+        setContentView(column);
+    }
+
+    private TextView text(String words, int sp, int colour, boolean bold) {
+        TextView view = new TextView(this);
+        view.setText(words);
+        view.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp);
+        view.setTextColor(colour);
+        if (bold) {
+            view.setTypeface(view.getTypeface(), android.graphics.Typeface.BOLD);
+        }
+        view.setPadding(0, dp(8), 0, dp(8));
+        return view;
+    }
+
+    private LinearLayout.LayoutParams spaced(int top) {
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        params.topMargin = top;
+        return params;
+    }
+
+    private int dp(int value) {
+        return (int) TypedValue.applyDimension(
+                TypedValue.COMPLEX_UNIT_DIP, value, getResources().getDisplayMetrics());
+    }
+
+    // The deck: the laptop's own page
+
+    private void showDeck(String address) {
+        web = new WebView(this);
+        web.setBackgroundColor(INK);
+        WebSettings settings = web.getSettings();
+        settings.setJavaScriptEnabled(true);
+        settings.setDomStorageEnabled(true); // keeps the pairing between launches
+        settings.setAllowFileAccess(false);
+        settings.setAllowContentAccess(false);
+        web.addJavascriptInterface(new Bridge(), "AppBridge");
+        web.setWebViewClient(new LaptopOnly());
+        setContentView(web);
+        fullScreen();
+        web.loadUrl(address);
+    }
+
+    /** Stays on the laptop's pages; anything else is refused. */
+    private class LaptopOnly extends WebViewClient {
+        private boolean allowed(Uri uri) {
+            return laptop.equals(laptopOf(uri.toString()));
+        }
+
+        @Override
+        @SuppressWarnings("deprecation")
+        public boolean shouldOverrideUrlLoading(WebView view, String url) {
+            return !allowed(Uri.parse(url));
+        }
+
+        @Override
+        public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+            return !allowed(request.getUrl());
+        }
+
+        @Override
+        @SuppressWarnings("deprecation")
+        public void onReceivedError(WebView view, int code, String description, String url) {
+            if (Build.VERSION.SDK_INT < 23) {
+                cantReach();
+            }
+        }
+
+        @Override
+        public void onReceivedError(
+                WebView view, WebResourceRequest request, WebResourceError error) {
+            if (Build.VERSION.SDK_INT >= 23 && request.isForMainFrame()) {
+                cantReach();
+            }
+        }
+    }
+
+    private void cantReach() {
+        String shown = laptop.replace("http://", "").replace("/", "");
+        showConnect(shown, "Can't reach the laptop at " + shown
+                + ". Is the app running on it, and is this phone on the same Wi-Fi?");
+    }
+
+    @SuppressWarnings("deprecation")
+    private void fullScreen() {
+        if (web == null) {
+            return;
+        }
+        web.setSystemUiVisibility(View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+                | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+                | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+                | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                | View.SYSTEM_UI_FLAG_FULLSCREEN
+                | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY);
+    }
+
+    /** What the page may ask of the app. Kept to the minimum. */
+    private class Bridge {
+        @JavascriptInterface
+        public void vibrate(String pattern) {
+            Vibrator vibrator = (Vibrator) getSystemService(Context.VIBRATOR_SERVICE);
+            if (vibrator == null || pattern == null) {
+                return;
+            }
+            String[] parts = pattern.split(",");
+            long[] timings = new long[parts.length + 1]; // starts with a 0 ms wait
+            try {
+                for (int i = 0; i < parts.length; i++) {
+                    timings[i + 1] = Math.max(0, Math.min(5000, Long.parseLong(parts[i].trim())));
+                }
+            } catch (NumberFormatException ignored) {
+                return;
+            }
+            if (Build.VERSION.SDK_INT >= 26) {
+                vibrator.vibrate(VibrationEffect.createWaveform(timings, -1));
+            } else {
+                vibrator.vibrate(timings, -1);
+            }
+        }
+
+        @JavascriptInterface
+        public void changeLaptop() {
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    showConnect(laptop.replace("http://", "").replace("/", ""), "");
+                }
+            });
+        }
+    }
+
+    @Override
+    public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        if (hasFocus) {
+            fullScreen();
+        }
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (web != null) {
+            web.onResume();
+        }
+    }
+
+    @Override
+    protected void onPause() {
+        if (web != null) {
+            web.onPause();
+        }
+        super.onPause();
+    }
+
+    @Override
+    @SuppressWarnings("deprecation")
+    public void onBackPressed() {
+        // Back never closes the deck by accident mid-stream; it just goes to the background.
+        moveTaskToBack(true);
+    }
+}

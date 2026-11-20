@@ -29,6 +29,7 @@ KreZ Pad (the name for now) turns a spare Android phone into a stream controller
 | 20 Nov | "KreZ Pad for now name"; why do we need a Microsoft account? | Name set in `APP_NAME`. The Microsoft account answer is in "What coding needs" below |
 | 20 Nov | Work only on the code; build everything free; I test it; then we decide pricing, Pro, accounts and backend | Recorded in [decisions.md](decisions.md) and CLAUDE.md. Then keys, Panic and Undo |
 | 20 Nov | Do all the code; I'll test later; use ElevenLabs for sound if useful | The whole first usable deck written. ElevenLabs not used: nothing needs it yet (see [decisions.md](decisions.md)) |
+| 20 Nov | Design it yourself; put PC app, mobile app and OBS plugin downloads on GitHub; continue | Design pass, Windows zip and Android APK built by GitHub Actions into a "Latest test build" release, and an OBS panel instead of a plugin (why: [decisions.md](decisions.md)) |
 
 ## What was done
 
@@ -52,6 +53,7 @@ KreZ Pad (the name for now) turns a spare Android phone into a stream controller
    - `project_control/actions.py`: runs every key type, Panic (one batch, with a Cut) and Undo, answering in plain words only after OBS confirms. Laptop-only steps (sounds, music keys, shortcuts, apps, websites) go through a `Laptop` interface; `FakeLaptop` stands in until the Windows code is written.
    - The stand-in OBS learned scene items, transitions, stream, recording and replay buffer requests.
    - The first usable deck: `live.py` (OBS's confirmed state, live Mic Guard, silent-mic warning), `hub.py` and `server.py` (live link, Setup page, QR and typed-code pairing), the real phone page in `project_control/phone/`, `deckgen.py` (first deck from OBS scenes), `app.py` (`python -m project_control`, reconnects to OBS by itself), `laptop.py` and `win/` (sounds, music keys, shortcuts, apps, tray icon, Ctrl+Alt+P Panic). Tested with the stand-in OBS and a headless Chromium; the Windows parts are untested.
+   - Downloads: `.github/workflows/builds.yml` builds the Windows zip (`scripts/build_windows.py`) and the Android app (`android/`), and publishes them as the release "Latest test build" on every push to `main`. The OBS panel is `/dock` on the laptop app.
    - Why it is built this way: [decisions.md](decisions.md).
 
 ## Where things stand

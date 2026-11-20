@@ -41,6 +41,8 @@ PHONE_PAGES = {
     "/app.js": ("app.js", "text/javascript"),
     "/sign.js": ("sign.js", "text/javascript"),
     "/app.css": ("app.css", "text/css"),
+    "/logo.svg": ("logo.svg", "image/svg+xml"),
+    "/dock.js": ("dock.js", "text/javascript"),
 }
 CODE_SECONDS = 300
 MAX_WRONG_CODES = 10
@@ -60,11 +62,18 @@ class Waiting:
 
 class Server:
     def __init__(
-        self, hub: Hub, phones: PairedPhones, *, clock: Callable[[], float] = time.monotonic
+        self,
+        hub: Hub,
+        phones: PairedPhones,
+        *,
+        token: str = "",
+        clock: Callable[[], float] = time.monotonic,
     ):
         self.hub = hub
         self.phones = phones
-        self.token = secrets.token_urlsafe(16)
+        # The laptop's own key to Setup and the OBS dock. The app keeps it in a file, so
+        # the dock's address in OBS keeps working after a restart.
+        self.token = token or secrets.token_urlsafe(16)
         self.allowed_hosts: set[str] = set()
         self.phone_address = ""  # like http://192.168.1.23:8765, set by serve()
         self._clock = clock
@@ -73,6 +82,7 @@ class Server:
         self._wrong_codes = 0
         self._waiting: dict[str, Waiting] = {}
         self._sockets: dict[str, set[web.WebSocketResponse]] = {}
+        self.port = 0
         self.app = self._build()
 
     # The typed code
@@ -124,6 +134,9 @@ class Server:
         app.router.add_post("/setup/code", self._setup_code)
         app.router.add_post("/setup/approve", self._setup_approve)
         app.router.add_post("/setup/remove", self._setup_remove)
+        app.router.add_get("/dock", self._dock_page)
+        app.router.add_get("/dock/state", self._dock_state)
+        app.router.add_post("/dock/do", self._dock_do)
         return app
 
     async def _phone_file(self, request: web.Request) -> web.StreamResponse:
@@ -239,7 +252,9 @@ class Server:
         if not is_this_computer(request.remote):
             raise web.HTTPForbidden(text="Setup opens on the laptop only.")
         if not isinstance(token, str) or not hmac.compare_digest(token, self.token):
-            raise web.HTTPForbidden(text="Open Setup from the app, not from a bookmark.")
+            raise web.HTTPForbidden(
+                text="This address is missing its key. Open Setup from the app."
+            )
 
     async def _form(self, request: web.Request) -> dict[str, str]:
         origin = request.headers.get("Origin", "")
@@ -295,42 +310,105 @@ class Server:
         t = escape(self.token)
         hidden = f'<input type="hidden" name="t" value="{t}">'
         state = self.hub.state_message()
-        obs = (
-            f"Connected. Live scene: {escape(str(state.get('scene', '')))}"
-            if state.get("obs") == "connected"
-            else escape(str(state.get("text", "")))
-        )
+        if state.get("obs") == "connected":
+            scene = escape(str(state.get("scene", "")))
+            obs = f'<p class="ok">Connected. On air: <b>{scene}</b></p>'
+        else:
+            obs = f'<p class="bad">{escape(str(state.get("text", "")))}</p>'
         waiting = "".join(
-            f"""<li>A phone called <b>{escape(w.name)}</b> typed the code.
+            f"""<div class="row"><span>A phone called <b>{escape(w.name)}</b> typed the code.</span>
 <form method="post" action="/setup/approve">{hidden}
 <input type="hidden" name="id" value="{escape(w.id)}">
 <button name="answer" value="yes">Yes, pair it</button>
-<button name="answer" value="no">No</button></form></li>"""
+<button name="answer" value="no" class="quiet">No</button></form></div>"""
             for w in self._waiting.values()
         )
         phones = (
             "".join(
-                f"""<li>{escape(p.name)}
+                f"""<div class="row"><span>{escape(p.name)}</span>
 <form method="post" action="/setup/remove">{hidden}
 <input type="hidden" name="id" value="{escape(p.id)}">
-<button>Remove</button></form></li>"""
+<button class="quiet">Remove</button></form></div>"""
                 for p in self.phones.all()
             )
-            or "<li>None yet</li>"
+            or '<p class="note">None yet.</p>'
         )
+        dock = escape(self.dock_url)
         return f"""
-<h1>{escape(APP_NAME)} Setup</h1>
-<p>OBS: {obs}</p>
-<p>Phones connected now: {self.hub.phone_count}</p>
-{f"<h2>Waiting for you</h2><ul>{waiting}</ul>" if waiting else ""}
-<h2>Pair a phone</h2>
-<form method="post" action="/setup/pair">{hidden}
+<header class="brand"><img src="/logo.svg" alt="" width="40" height="40">
+<h1>{escape(APP_NAME)}</h1><span class="note">stream controller</span></header>
+{f'<section class="card attention"><h2>Waiting for you</h2>{waiting}</section>' if waiting else ""}
+<section class="card"><h2>OBS</h2>{obs}
+<p class="note">Phones connected now: {self.hub.phone_count}</p></section>
+<section class="card"><h2>Pair a phone</h2>
+<form method="post" action="/setup/pair" class="stack">{hidden}
 <label>Phone name <input name="name" maxlength="40" value="Phone"></label>
 <button>Show QR code</button></form>
 <form method="post" action="/setup/code">{hidden}
-<button>Camera can't read it? Use a code</button></form>
-<h2>Paired phones</h2><ul>{phones}</ul>
+<button class="quiet">Camera can't read it? Use a code</button></form></section>
+<section class="card"><h2>Paired phones</h2>{phones}</section>
+<section class="card"><h2>Panic and Undo in OBS</h2>
+<p>Add a panel to OBS with Panic, Undo and Mic Guard. No plugin needed:</p>
+<ol><li>In OBS: <b>Docks</b> › <b>Custom Browser Docks…</b></li>
+<li>Name: anything. URL: <code class="copy">{dock}</code></li>
+<li>Press <b>Apply</b>, then place the panel where you like.</li></ol>
+<p class="note">On this laptop, Ctrl+Alt+P is Panic and Ctrl+Alt+U is Undo, from any window.</p>
+</section>
 <p><a href="/setup?t={t}">Refresh</a></p>"""
+
+    # The OBS dock: a panel inside OBS, served to this laptop only
+
+    @property
+    def dock_url(self) -> str:
+        return f"http://127.0.0.1:{self.port}/dock?t={self.token}"
+
+    async def _dock_page(self, request: web.Request) -> web.StreamResponse:
+        self._check_laptop(request, request.query.get("t"))
+        html = f"""<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{escape(APP_NAME)}</title>
+<link rel="stylesheet" href="/app.css"></head>
+<body class="dock">
+<div class="dock-head"><img src="/logo.svg" alt="" width="20" height="20">
+<span id="dockTally" class="tally off">Connecting…</span></div>
+<p id="dockScene" class="note"></p>
+<p id="dockMic"></p>
+<p id="dockAlert" class="dock-alert" role="alert" hidden></p>
+<div class="dock-buttons">
+<button id="dockPanic" class="panic" type="button">Panic</button>
+<button id="dockUndo" class="quiet" type="button" disabled>Undo</button></div>
+<p id="dockNote" class="note" role="status"></p>
+<script src="/dock.js"></script></body></html>"""
+        return web.Response(text=html, content_type="text/html")
+
+    async def _dock_state(self, request: web.Request) -> web.StreamResponse:
+        self._check_laptop(request, request.query.get("t"))
+        state = self.hub.state_message()
+        alerts = list(self.hub.live.alerts.values()) if self.hub.live else []
+        return web.json_response(
+            {**state, "alerts": alerts, "phones": self.hub.phone_count, "app": APP_NAME}
+        )
+
+    async def _dock_do(self, request: web.Request) -> web.StreamResponse:
+        origin = request.headers.get("Origin", "")
+        if origin.removeprefix("http://") not in self.allowed_hosts:
+            raise web.HTTPForbidden(text="Wrong origin.")
+        try:
+            body = await request.json()
+        except ValueError as error:
+            raise web.HTTPBadRequest(text="Not JSON.") from error
+        if not isinstance(body, dict):
+            raise web.HTTPBadRequest(text="Not an object.")
+        self._check_laptop(request, body.get("t"))
+        what = body.get("what")
+        if what == "panic":
+            outcome = await self.hub.panic()
+        elif what == "undo":
+            outcome = await self.hub.undo()
+        else:
+            raise web.HTTPBadRequest(text="Unknown.")
+        return web.json_response({"ok": outcome.ok, "text": outcome.text})
 
     def _page(self, body: str) -> web.Response:
         html = f"""<!doctype html>

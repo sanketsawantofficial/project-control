@@ -10,6 +10,55 @@
   var HOLD_MS = 1500; // hold-to-end stream
   var SLOW_MS = 1200; // after this, a waiting key says "Still trying…"
 
+  // Outline icons, drawn for this app in a 24-unit box (docs/brand.md: 1.8 px lines).
+  var ICONS = {
+    scene: 'M3 5h18v12H3z M8 21h8 M12 17v4',
+    mic: 'M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3z M5 11a7 7 0 0 0 14 0 M12 18v3',
+    micOff: 'M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3z M5 11a7 7 0 0 0 14 0 M12 18v3 M3 3l18 18',
+    camera: 'M3 7h12v10H3z M15 10l6-3v10l-6-3',
+    eye: 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z M9 12a3 3 0 1 0 6 0a3 3 0 1 0-6 0',
+    scissors: 'M3 6a3 3 0 1 0 6 0a3 3 0 1 0-6 0 M3 18a3 3 0 1 0 6 0a3 3 0 1 0-6 0 M8.6 7.6L20 18 M8.6 16.4L20 6',
+    sound: 'M4 9h4l5-4v14l-5-4H4z M16 9a4 4 0 0 1 0 6 M18.5 6.5a8 8 0 0 1 0 11',
+    music: 'M9 18V5l12-2v13 M3 18a3 3 0 1 0 6 0a3 3 0 1 0-6 0 M15 16a3 3 0 1 0 6 0a3 3 0 1 0-6 0',
+    keyboard: 'M2 6h20v12H2z M6 10h1 M10 10h1 M14 10h1 M18 10h1 M7 14h10',
+    app: 'M4 4h16v16H4z M4 9h16',
+    globe: 'M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0 M3 12h18 M12 3c3 3 3 15 0 18 M12 3c-3 3-3 15 0 18',
+    stream: 'M10 12a2 2 0 1 0 4 0a2 2 0 1 0-4 0 M7.8 7.8a6 6 0 0 0 0 8.4 M16.2 7.8a6 6 0 0 1 0 8.4 M4.9 4.9a10 10 0 0 0 0 14.2 M19.1 4.9a10 10 0 0 1 0 14.2',
+    record: 'M5 12a7 7 0 1 0 14 0a7 7 0 1 0-14 0 M9 12a3 3 0 1 0 6 0a3 3 0 1 0-6 0',
+    shield: 'M12 3l8 3v6c0 5-3.5 8-8 9c-4.5-1-8-4-8-9V6z',
+    undo: 'M9 14L4 9l5-5 M4 9h11a5 5 0 0 1 0 10h-3'
+  };
+  var KIND_ICONS = {
+    scene: 'scene', mute: 'mic', unmute: 'mic', 'mute.toggle': 'mic',
+    hide: 'eye', show: 'eye', 'show.toggle': 'eye',
+    'stream.start': 'stream', 'stream.stop': 'stream',
+    'record.start': 'record', 'record.stop': 'record', 'record.toggle': 'record',
+    'replay.save': 'scissors', sound: 'sound', media: 'music',
+    hotkey: 'keyboard', app: 'app', website: 'globe'
+  };
+
+  function icon(name) {
+    var ns = 'http://www.w3.org/2000/svg';
+    var svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('class', 'icon');
+    svg.setAttribute('aria-hidden', 'true');
+    var path = document.createElementNS(ns, 'path');
+    path.setAttribute('d', ICONS[name] || ICONS.app);
+    svg.appendChild(path);
+    return svg;
+  }
+
+  function setBar(id, iconName, words) {
+    var button = $(id);
+    button.textContent = '';
+    button.appendChild(icon(iconName));
+    var label = document.createElement('span');
+    label.className = 'bar-label';
+    label.textContent = words;
+    button.appendChild(label);
+  }
+
   var socket = null;
   var challenge = '';
   var n = 0;
@@ -223,7 +272,9 @@
       button.type = 'button';
       button.className = 'key';
       button.setAttribute('data-key', page + '.' + index);
+      button.appendChild(icon(ICONS[key.icon] ? key.icon : KIND_ICONS[key.kind]));
       var label = document.createElement('span');
+      label.className = 'label';
       label.textContent = key.label;
       var line = document.createElement('span');
       line.className = 'state';
@@ -298,8 +349,8 @@
     if (ack.toast) {
       toast(ack.toast, !ack.ok);
     }
-    if (ack.ok && navigator.vibrate) {
-      navigator.vibrate(15);
+    if (ack.ok) {
+      buzz([15]);
     }
     render();
   }
@@ -329,6 +380,9 @@
       tally.textContent = streamWords();
       $('scene').textContent = state.scene || '';
     }
+    $('rec').hidden = !(connected && state.recording);
+    // The safety net: streaming with the replay buffer off means "Clip" saves nothing.
+    $('replayWarn').hidden = !(connected && state.live && state.replay === false);
 
     var buttons = $('keys').querySelectorAll('.key');
     for (var i = 0; i < buttons.length; i++) {
@@ -338,7 +392,8 @@
     var mic = $('mic');
     mic.disabled = !connected || state.mic === 'none';
     mic.classList.toggle('muted', state.mic === 'muted');
-    mic.textContent = state.mic === 'muted' ? 'Mic muted' : (state.mic === 'on' ? 'Mic on' : 'No mic');
+    setBar('mic', state.mic === 'muted' ? 'micOff' : 'mic',
+      state.mic === 'muted' ? 'Mic muted' : (state.mic === 'on' ? 'Mic on' : 'No mic'));
     $('undo').disabled = !state.canUndo;
     $('panic').disabled = !connected || !deck || !deck.panic;
   }
@@ -386,6 +441,15 @@
 
   // Messages to the streamer
 
+  // The Android app offers a bridge that buzzes even where the browser can't.
+  function buzz(pattern) {
+    if (window.AppBridge && window.AppBridge.vibrate) {
+      window.AppBridge.vibrate(pattern.join(','));
+    } else if (navigator.vibrate) {
+      navigator.vibrate(pattern);
+    }
+  }
+
   var toastTimer = null;
   function toast(text, bad) {
     var el = $('toast');
@@ -414,14 +478,11 @@
       alertKind = message.kind;
       $('alertText').textContent = message.text;
       $('alert').hidden = false;
-      if (navigator.vibrate) {
-        navigator.vibrate([400, 200, 400, 200, 400]);
-      }
+      buzz([400, 200, 400, 200, 400]);
     } else {
-      showBanner(message.text, false);
-      if (navigator.vibrate) {
-        navigator.vibrate(200);
-      }
+      $('notice').textContent = message.text;
+      $('notice').hidden = false;
+      buzz([200]);
     }
   }
 
@@ -430,8 +491,7 @@
       $('alert').hidden = true;
       alertKind = '';
     } else if (kind !== 'mic_guard') {
-      hideBanner();
-      render();
+      $('notice').hidden = true;
     }
   }
 
@@ -482,5 +542,14 @@
     }
   }, 1000);
 
+  if (window.AppBridge && window.AppBridge.changeLaptop) {
+    $('changeLaptop').hidden = false;
+    $('changeLaptop').addEventListener('click', function () {
+      window.AppBridge.changeLaptop();
+    });
+  }
+
+  setBar('undo', 'undo', 'Undo');
+  setBar('panic', 'shield', 'Panic');
   connect();
 }());

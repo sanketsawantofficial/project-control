@@ -39,6 +39,7 @@ Works with OBS Studio 30 or newer on Windows 10 (22H2) and 11. We claim only wha
 | Tray icon | Our own small wrapper around the Windows tray | The only thing on screen while streaming |
 | Setup and editor | A page served to the laptop only, opened in an app-style Microsoft Edge window | No heavy window toolkit; closed while streaming |
 | Packaging | MSIX through the Microsoft Store, for testers too | Signed by Microsoft, so no antivirus or SmartScreen scare |
+| Owner test builds | A zip: Python's official embeddable package, the app and its packages, and a Start file (`scripts/build_windows.py`); an APK built by Gradle. Both from GitHub Actions on every push to `main`, in the release "Latest test build" | No installer and no packing tool, so nothing GPL; unsigned, so Windows and Android warn before installing |
 
 ## Mic Guard
 
@@ -184,7 +185,8 @@ The connection doctor checks the common causes in order: remote control off in O
 | QR code over Wi-Fi, scanned with the phone's normal camera | Stage 2 |
 | Typed: open the address shown on the laptop (like `192.168.1.23:8765`) and type a 6-digit code | Stage 2 |
 | Android app: scans the QR code itself, then finds the laptop by itself | Stage 3 |
-| QR code inside OBS (a browser dock you add once) | Stage 4 |
+| A panel inside OBS (Docks › Custom Browser Docks, the address from Setup) with Panic, Undo and Mic Guard. No plugin | Written 20 November 2026 |
+| QR code inside OBS (the same panel shows it) | Stage 4 |
 | USB cable through Android debugging; needs a one-time phone setting | Stage 4, if its test passes |
 | Open-source OBS plugin | Later, only if people get stuck turning on remote control |
 

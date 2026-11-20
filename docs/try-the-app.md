@@ -4,6 +4,10 @@ The first usable deck. About 15 minutes. Tell Claude what happened at each step,
 
 ## Before you start
 
+Easiest: download from the repository's **Releases** page, "Latest test build" (the steps are on that page). Unzip, double-click **Start**. Python isn't needed.
+
+From the code instead:
+
 - Python 3.13 on the laptop (the same as for stage 1).
 - In the project folder, once: `python -m pip install -r requirements.txt`
 
@@ -26,6 +30,18 @@ The first usable deck. About 15 minutes. Tell Claude what happened at each step,
 6. Right-click the tray icon (bottom right): try Open Setup, Panic, Undo.
 7. Mute your mic in OBS and talk for 3 seconds: the phone should turn red and buzz. Tap **Unmute now**.
 8. Close OBS: the phone should say OBS is closed. Open OBS again: the deck should come back by itself.
+
+## The Android app (optional)
+
+1. On the phone, open the Releases page and download the `.apk`. Allow the install when Android asks.
+2. Open the app, type the address Setup shows (like `192.168.1.23:8765`), press **Connect**.
+3. Pair with **Use a code** on the laptop. The screen should stay on by itself.
+
+## The panel inside OBS (optional)
+
+1. In Setup, copy the address under **Panic and Undo in OBS**.
+2. In OBS: **Docks › Custom Browser Docks…**, paste it, press **Apply**.
+3. Press Panic in the panel. Then Undo.
 
 ## Tell Claude
 

@@ -25,6 +25,9 @@ CLAUDE.local.md
 *.p12
 *.pem
 *.key
+# The one exception: a throwaway key for owner test builds only, so each new APK
+# installs over the last. Never used for Google Play (docs/decisions.md, 20 November).
+!android/test-signing.p12
 
 # Android app build output (stage 3)
 .gradle/
