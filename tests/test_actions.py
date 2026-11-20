@@ -2,10 +2,10 @@
 
 import pytest
 
-from project_control.actions import ActionRunner, FakeLaptop, Outcome
+from project_control.core.actions import ActionRunner, FakeLaptop, Outcome
+from project_control.core.settings import Action
 from project_control.obs import ObsClient
 from project_control.obs.fake import FakeObs, _id
-from project_control.settings import Action
 
 MIC = "Mic/Aux"
 

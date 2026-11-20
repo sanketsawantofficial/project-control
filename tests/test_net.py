@@ -2,7 +2,7 @@
 
 import socket
 
-from project_control import net
+from project_control.system import net
 
 
 def test_home_addresses():

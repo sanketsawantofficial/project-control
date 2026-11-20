@@ -6,7 +6,7 @@ A Windows app, a phone page and an Android app that turn a spare Android phone i
 
 ## Where things stand
 
-- Building has started. Stage 1 is written: three test scripts in `spikes/` (OBS link, phone tap speed, Mic Guard) on top of the first real parts in `project_control/`. Next: the owner runs them on the laptop (`spikes/README.md`) and the numbers go in `spikes/RESULTS.md`. Stage 2's first usable deck is written too (`python -m project_control`; owner's steps in `docs/try-the-app.md`), tested against the stand-in OBS and a real Chromium. The Windows-only parts (`project_control/win/`) are untested until the owner runs them. See `docs/roadmap.md`.
+- Building has started. Stage 1 is written: three test scripts in `spikes/` (OBS link, phone tap speed, Mic Guard) on top of the first real parts in `project_control/`. Next: the owner runs them on the laptop (`spikes/README.md`) and the numbers go in `spikes/RESULTS.md`. Stage 2's first usable deck is written too (`python -m project_control`; owner's steps in `docs/try-the-app.md`), tested against the stand-in OBS and a real Chromium. The Windows-only parts (`project_control/system/win/`) are untested until the owner runs them. See `docs/roadmap.md`.
 - The plan was reviewed on 15 November 2026. `docs/decisions.md` lists what changed, why, and what the owner still has to decide. Read it before proposing a change of direction, and add a line to it when a decision changes. The licence and pricing decisions are on hold until there is a working product; don't raise them again unless a task needs one. The name is a working name: none of the checks in `docs/brand.md` has been run on it, and they must pass before money is spent on it.
 - Free first: build and test every feature free. No accounts, licences or payments until stage 6, after a free beta.
 - Code first (owner, 20 November 2026): work on the project code only. Pricing, Pro features, accounts, backend, store accounts and name searches wait until the owner has used and tested the free app. Don't raise them.
@@ -31,6 +31,7 @@ One module or screen at a time, four steps each: basics, design, doc, code (owne
 | What we decided and why; open decisions | `docs/decisions.md` |
 | Every module, its four steps and where it stands | `docs/modules.md` |
 | The download website on Netlify | `docs/website.md` |
+| Where every piece of code lives, and the rules for adding more | `docs/code-structure.md` |
 | Current screens, and where they are behind the plan | `docs/design/` |
 | How the owner runs the stage 1 tests; what they measured | `spikes/README.md`, `spikes/RESULTS.md` |
 
@@ -53,7 +54,7 @@ The blueprint, the clickable design canvas and the deck are claude.ai artifacts 
 
 | Folder | What's in it |
 | --- | --- |
-| `project_control/` | The app. `APP_NAME` lives in `__init__.py`. `obs/client.py` talks to OBS, `obs/find.py` reads OBS's own settings, `obs/fake.py` is a stand-in OBS, `micguard.py` decides when someone is talking, `net.py` knows home-network addresses, `protocol.py` checks every signed phone message, `pairing.py` keeps paired phones and their secrets, `settings.py` reads, checks and saves the settings file, `actions.py` runs keys, Panic and Undo, `live.py` follows OBS's confirmed state and runs Mic Guard live, `hub.py` and `server.py` connect phones to all of it, `app.py` starts everything (`python -m project_control`), `deckgen.py` builds the first deck from OBS, `laptop.py` and `win/` are the laptop's own steps, tray and Panic shortcut (Windows only), `phone/` is the real phone page, with `sign.js` signing every message |
+| `project_control/` | The laptop app (PC app), laid out in [`docs/code-structure.md`](docs/code-structure.md): `core/` the brains (settings, actions, live OBS state, Mic Guard, hub), `link/` phone security, `obs/` the OBS client and stand-in, `web/` the server split by job, `system/` the laptop itself (`win/` is Windows-only), `utils/` helpers, `ui/` the phone page and the app window. App-wide values in `constants.py`; `DECK_*` settings from the environment in `config.py` (`.env.example`). `APP_NAME` lives in `__init__.py` |
 | `android/` | The Android app: a Java WebView around the phone page, built by Gradle in GitHub Actions |
 | `scripts/` | `build_windows.py` makes the Windows zip; `cloud-setup.sh` prepares cloud sessions |
 | `installer/` | `setup.iss`, the Inno Setup script for the Windows Setup.exe |

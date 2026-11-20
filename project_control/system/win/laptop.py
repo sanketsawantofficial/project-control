@@ -15,8 +15,8 @@ import winsound
 from ctypes import wintypes
 from pathlib import Path
 
-from project_control.actions import LaptopActionError
-from project_control.laptop import MEDIA_KEYS, check_website, parse_keys
+from project_control.core.actions import LaptopActionError
+from project_control.system.laptop import MEDIA_KEYS, check_website, parse_keys
 
 user32 = ctypes.WinDLL("user32", use_last_error=True)
 winmm = ctypes.WinDLL("winmm")

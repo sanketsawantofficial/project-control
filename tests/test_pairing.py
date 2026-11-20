@@ -3,7 +3,8 @@ from pathlib import Path
 
 import pytest
 
-from project_control.pairing import PairedPhones, write_whole_file
+from project_control.link.pairing import PairedPhones
+from project_control.utils.files import write_whole_file
 
 
 def test_a_paired_phone_is_saved_and_read_back(tmp_path: Path):
@@ -63,7 +64,7 @@ def test_a_failed_write_keeps_the_old_file(tmp_path: Path, monkeypatch: pytest.M
     def broken_replace(*_args):
         raise OSError("disk full")
 
-    monkeypatch.setattr("project_control.pairing.os.replace", broken_replace)
+    monkeypatch.setattr("project_control.utils.files.os.replace", broken_replace)
     with pytest.raises(OSError):
         write_whole_file(path, "new")
     assert path.read_text(encoding="utf-8") == "old"

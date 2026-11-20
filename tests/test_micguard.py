@@ -2,7 +2,7 @@
 
 import pytest
 
-from project_control.micguard import (
+from project_control.core.micguard import (
     SILENCE_DB,
     MicGuard,
     TalkDetector,

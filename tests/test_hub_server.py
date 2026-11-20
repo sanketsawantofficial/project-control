@@ -6,16 +6,16 @@ import socket
 import aiohttp
 import pytest
 
-from project_control.actions import FakeLaptop, LaptopActionError
-from project_control.deckgen import build_deck, deck_from_obs, pick_brb
-from project_control.hub import Hub
-from project_control.laptop import OtherComputer, parse_keys
+from project_control.core.actions import FakeLaptop, LaptopActionError
+from project_control.core.deckgen import build_deck, deck_from_obs, pick_brb
+from project_control.core.hub import Hub
+from project_control.core.settings import Action, Key, Page, Settings
+from project_control.link.pairing import PairedPhones
+from project_control.link.protocol import seal
 from project_control.obs import ObsClient
 from project_control.obs.fake import FakeObs
-from project_control.pairing import PairedPhones
-from project_control.protocol import seal
-from project_control.server import Server
-from project_control.settings import Action, Key, Page, Settings
+from project_control.system.laptop import OtherComputer, parse_keys
+from project_control.web.server import Server
 
 MIC = "Mic/Aux"
 
@@ -328,7 +328,7 @@ async def test_other_computers_say_windows_only():
 
 
 def test_the_phone_page_stays_small():
-    from project_control.server import PHONE_FILES, PHONE_PAGES
+    from project_control.web.server import PHONE_FILES, PHONE_PAGES
 
     total = sum((PHONE_FILES / name).stat().st_size for name, _ in PHONE_PAGES.values())
     assert total < 300_000, f"The phone page is {total} bytes; the limit is 300 KB"
@@ -415,7 +415,7 @@ def test_the_laptop_key_is_kept_between_runs(tmp_path):
 def test_the_icon_file_is_a_real_ico():
     import struct
 
-    from project_control.icon import ico_bytes
+    from project_control.system.icon import ico_bytes
 
     data = ico_bytes((16, 32))
     reserved, kind, count = struct.unpack("<HHH", data[:6])
@@ -429,7 +429,7 @@ def test_the_icon_file_is_a_real_ico():
 
 async def test_check_my_mic_sets_mic_guard_and_saves_it(fake: FakeObs, tmp_path):
     from project_control.app import EVENTS
-    from project_control.settings import load, save
+    from project_control.core.settings import load, save
 
     path = tmp_path / "settings.json"
     hub = Hub(
@@ -512,7 +512,7 @@ async def test_a_second_start_opens_setup_and_stops(tmp_path, monkeypatch):
     from project_control import app
 
     opened = []
-    monkeypatch.setattr("project_control.window.webbrowser.open", opened.append)
+    monkeypatch.setattr("project_control.system.window.webbrowser.open", opened.append)
     (tmp_path / "window-url.txt").write_text("http://127.0.0.1:8765/app?t=abc\n")
     lock = app.claim_instance(tmp_path)
     await app.main(["--data", str(tmp_path), "--host", "127.0.0.1"])
@@ -601,7 +601,7 @@ async def test_the_app_window_refuses_other_sites(setup, fake: FakeObs):
 
 
 def test_the_window_opens_edge_in_app_mode(tmp_path):
-    from project_control.window import edge_command, find_edge
+    from project_control.system.window import edge_command, find_edge
 
     edge_dir = tmp_path / "Microsoft" / "Edge" / "Application"
     edge_dir.mkdir(parents=True)

@@ -23,7 +23,7 @@ def _inside_rounded(x: float, y: float, left: float, right: float, radius: float
 
 
 def _colour_at(x: float, y: float) -> tuple[int, int, int] | None:
-    """The logo on a 64-unit square, as in phone/logo.svg."""
+    """The logo on a 64-unit square, as in ui/phone/logo.svg."""
     if (x - 46) ** 2 + (y - 18) ** 2 <= 7**2:
         return GREEN
     if _inside_rounded(x, y, 8, 56, 12):

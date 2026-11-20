@@ -1,0 +1,158 @@
+"""The laptop app window: its page, and the /api it reads and acts through.
+
+Part of `Server` (web/server.py): a mixin that uses the server's shared state
+(self.hub, self.phones, self.token, self.allowed_hosts, ...).
+"""
+
+import dataclasses
+import logging
+from html import escape
+from typing import Any
+
+from aiohttp import web
+
+from project_control import APP_NAME, __version__
+from project_control.constants import (
+    DESKTOP_FILES,
+)
+from project_control.core.buildinfo import build_info
+from project_control.core.micguard import calibrate
+from project_control.core.settings import SettingsError, parse
+from project_control.system.icon import ico_bytes
+from project_control.system.net import is_this_computer
+from project_control.web.qr import qr_svg
+
+log = logging.getLogger(__name__)
+
+
+class AppWindowRoutes:
+    """The laptop app window: its page, and the /api it reads and acts through."""
+
+    @property
+    def app_url(self) -> str:
+        return f"http://127.0.0.1:{self.port}/app?t={self.token}"
+
+    async def _favicon(self, request: web.Request) -> web.StreamResponse:
+        if self._icon is None:
+            self._icon = ico_bytes((16, 32, 48, 64, 256))
+        return web.Response(body=self._icon, content_type="image/x-icon")
+
+    async def _app_page(self, request: web.Request) -> web.StreamResponse:
+        self._check_laptop(request, request.query.get("t"))
+        page = (DESKTOP_FILES / "index.html").read_text(encoding="utf-8")
+        return web.Response(
+            text=page.replace("{{APP_NAME}}", escape(APP_NAME)), content_type="text/html"
+        )
+
+    async def _app_file(self, request: web.Request) -> web.StreamResponse:
+        name = request.match_info["name"]
+        kinds = {"desktop.css": "text/css", "desktop.js": "text/javascript"}
+        if name not in kinds or not is_this_computer(request.remote):
+            raise web.HTTPNotFound()
+        return web.FileResponse(DESKTOP_FILES / name, headers={"Content-Type": kinds[name]})
+
+    async def _api_state(self, request: web.Request) -> web.StreamResponse:
+        self._check_laptop(request, request.query.get("t"))
+        hub = self.hub
+        live = hub.live
+        mic_guard = hub.settings.mic_guard
+        return web.json_response(
+            {
+                "app": APP_NAME,
+                "version": __version__,
+                "build": build_info(),
+                "state": hub.state_message(),
+                "alerts": list(live.alerts.values()) if live else [],
+                "phonesConnected": hub.phone_count,
+                "phones": [
+                    {"id": p.id, "name": p.name, "paired": p.paired_at} for p in self.phones.all()
+                ],
+                "waiting": [{"id": w.id, "name": w.name} for w in self._waiting.values()],
+                "deck": hub.deck_message(),
+                "micGuard": {
+                    "on": mic_guard.on,
+                    "thresholdDb": mic_guard.threshold_db,
+                    "mic": live.mic if live else None,
+                },
+                "dockUrl": self.dock_url,
+                "settings": hub.settings.to_dict(),
+                "phoneAddress": self.phone_address,
+            }
+        )
+
+    async def _api_do(self, request: web.Request) -> web.StreamResponse:
+        body = await self._json_body(request)
+        what = body.get("what")
+        hub = self.hub
+        if what == "panic":
+            outcome = await hub.panic()
+            return web.json_response({"ok": outcome.ok, "text": outcome.text})
+        if what == "undo":
+            outcome = await hub.undo()
+            return web.json_response({"ok": outcome.ok, "text": outcome.text})
+        if what == "pair":
+            phone = self.phones.add(str(body.get("name") or "Phone")[:40])
+            link = f"{self.phone_address}/#p={phone.id}&s={phone.secret}"
+            return web.json_response({"ok": True, "qr": qr_svg(link), "name": phone.name})
+        if what == "code":
+            return web.json_response(
+                {"ok": True, "code": self.new_code(), "address": self.phone_address}
+            )
+        if what == "approve":
+            waiting = self._waiting.get(str(body.get("id", "")))
+            if waiting is not None and not waiting.approved.done():
+                waiting.approved.set_result(body.get("answer") == "yes")
+            return web.json_response({"ok": True})
+        if what == "remove":
+            phone_id = str(body.get("id", ""))
+            removed = self.phones.remove(phone_id)
+            if removed:
+                self.close_phone(phone_id)
+            return web.json_response({"ok": removed, "text": "Removed" if removed else "Not found"})
+        if what == "mic_guard_on":
+            settings = hub.settings
+            mic_guard = dataclasses.replace(settings.mic_guard, on=bool(body.get("on")))
+            hub.change_settings(dataclasses.replace(settings, mic_guard=mic_guard))
+            return web.json_response({"ok": True})
+        if what == "obs_lists":
+            return web.json_response({"ok": True, **await hub.obs_lists()})
+        if what == "save_deck":
+            return web.json_response(self._save_deck(body.get("pages"), body.get("panic")))
+        if what in ("mic_quiet", "mic_talk"):
+            return web.json_response(await self._mic_step(what))
+        raise web.HTTPBadRequest(text="Unknown.")
+
+    def _save_deck(self, pages: Any, panic: Any) -> dict[str, Any]:
+        """The editor's whole deck, checked exactly like the settings file, then saved."""
+        data = self.hub.settings.to_dict()
+        data["pages"] = pages
+        data["panic"] = panic
+        try:
+            settings = parse(data)
+        except SettingsError as error:
+            return {"ok": False, "text": "Not saved: " + "; ".join(error.problems[:3])}
+        self.hub.change_settings(settings)
+        return {"ok": True, "text": "Saved. Your phone has the new deck."}
+
+    async def _mic_step(self, step: str) -> dict[str, Any]:
+        live = self.hub.live
+        if live is None or live.mic is None:
+            return {"ok": False, "text": "Open OBS first, with your mic in it."}
+        if step == "mic_quiet":
+            self._quiet = await live.listen(self.mic_seconds)
+            return {"ok": True, "text": "Got the quiet room."}
+        result = calibrate(self._quiet, await live.listen(self.mic_seconds))
+        self._quiet = []
+        if not result.usable:
+            return {"ok": False, "text": result.reason}
+        settings = self.hub.settings
+        threshold = round(result.threshold_db, 1)
+        mic_guard = dataclasses.replace(settings.mic_guard, threshold_db=threshold)
+        self.hub.change_settings(dataclasses.replace(settings, mic_guard=mic_guard))
+        return {
+            "ok": True,
+            "text": (
+                f"Done. Quiet room {result.quiet_db:.0f} dB, your voice {result.talk_db:.0f} dB, "
+                f"warning from {threshold:.0f} dB."
+            ),
+        }

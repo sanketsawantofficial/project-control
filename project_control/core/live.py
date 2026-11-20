@@ -11,10 +11,10 @@ import time
 from collections.abc import Callable
 from typing import Any
 
-from project_control.micguard import MicGuard, TalkDetector, input_peak_db
+from project_control.core.micguard import MicGuard, TalkDetector, input_peak_db
+from project_control.core.settings import MicGuardSettings
+from project_control.link.protocol import VERSION
 from project_control.obs.client import ObsClient, ObsRequestError
-from project_control.protocol import VERSION
-from project_control.settings import MicGuardSettings
 
 log = logging.getLogger(__name__)
 

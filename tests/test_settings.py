@@ -3,7 +3,7 @@ from pathlib import Path
 
 import pytest
 
-from project_control.settings import (
+from project_control.core.settings import (
     Action,
     Key,
     MicGuardSettings,

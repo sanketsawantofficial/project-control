@@ -30,8 +30,8 @@ import qrcode.image.svg
 from aiohttp import WSMsgType, web
 
 from project_control import APP_NAME, PROTOCOL_VERSION
-from project_control.net import is_this_computer, lan_addresses
 from project_control.obs import Events, ObsClient, ObsError
+from project_control.system.net import is_this_computer, lan_addresses
 from spikes._common import (
     Ask,
     Effort,

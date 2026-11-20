@@ -14,7 +14,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from project_control.pairing import write_whole_file
+from project_control.utils.files import write_whole_file
 
 VERSION = 1
 MAX_LABEL = 40

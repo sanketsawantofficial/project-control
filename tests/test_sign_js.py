@@ -11,9 +11,9 @@ from pathlib import Path
 
 import pytest
 
-from project_control.protocol import PhoneLink, new_secret, sign
+from project_control.link.protocol import PhoneLink, new_secret, sign
 
-SIGN_JS = Path(__file__).resolve().parent.parent / "project_control" / "phone" / "sign.js"
+SIGN_JS = Path(__file__).resolve().parent.parent / "project_control" / "ui" / "phone" / "sign.js"
 NODE = shutil.which("node")
 
 pytestmark = pytest.mark.skipif(NODE is None, reason="Node isn't installed")

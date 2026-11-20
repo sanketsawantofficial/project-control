@@ -38,6 +38,7 @@ KreZ Control (said "Crazy Control") turns a spare Android phone into a stream co
 | 20 Nov | "When I open the app it opens a website; I want a proper app" | The app opens its own window (Edge app mode) with Home, Phones, Deck, Mic Guard, In OBS and About |
 | 20 Nov | Continue | Module 12: edit the deck and Panic in the app window, checked like the settings file, sent to the phone on Save |
 | 20 Nov | Keep `main` and the website always up to date; PC app pictures; proper instructions; a rich website with what is coming | Website rebuilt: build number, What's new, Coming next, laptop app tour, illustrated guide page, phone QR. Netlify waits for each release, so no hook is needed. Rule added to CLAUDE.md |
+| 20 Nov | Proper structure: comments, constants, utilities, config, files and folders, cleanly separated | Laptop app regrouped into core, link, obs, web, system, utils, ui; `constants.py`, `config.py` with `DECK_*` and `.env.example`; the web server split into one file per job; [code-structure.md](code-structure.md); a test keeps imports one-way |
 
 ## What was done
 
@@ -48,19 +49,19 @@ KreZ Control (said "Crazy Control") turns a spare Android phone into a stream co
    - `project_control/obs/client.py`: our own small OBS WebSocket client (no GPL library).
    - `project_control/obs/find.py`: reads OBS's own settings so nobody types a password.
    - `project_control/obs/fake.py`: a pretend OBS. All tests run against it; `--fake-obs` uses it by hand.
-   - `project_control/micguard.py`: decides "talking" from level readings (1.5 s of steady sound within 3 s).
+   - `project_control/core/micguard.py`: decides "talking" from level readings (1.5 s of steady sound within 3 s).
    - `spikes/obs_link.py`, `spikes/tap_speed.py` (with the phone page in `spikes/phone/`), `spikes/mic_guard.py`: the three tests. Owner's steps: [spikes/README.md](../spikes/README.md).
 5. **Name set to "EZ Dock" (16 Nov), then "KreZ Pad", then "KreZ Control" (20 Nov).** It lives only in `project_control/__init__.py` as `APP_NAME`. No name check has been run on "KreZ Pad" yet. See [brand.md](brand.md#name).
 6. **Timeline sheet updated** (claude.ai artifact, link in [README.md](README.md)): tabs "Plan v2" (dates from a start date), "Waits" and "What changed". Stage 1 is marked "In progress".
 7. **Everything merged into `main`** on 17 November. Since then, work happens on a branch and goes into `main` through a pull request.
 8. **Stage 2 started (20 Nov)** with the parts that don't depend on the stage 1 numbers:
-   - `project_control/protocol.py`: checks every phone message: signed with that phone's secret, carries this connection's challenge, numbered in rising order, at most 20 presses a second. Refusals come with a plain reason for the phone to show.
-   - `project_control/phone/sign.js`: the phone's signing code, in plain JavaScript, because Chrome gives no built-in crypto to `http://` pages. A test runs it in Node and checks the laptop accepts it.
-   - `project_control/pairing.py`: paired phones and their secrets in their own file, saved by swapping whole files.
-   - `project_control/settings.py`: reads, checks and saves the settings file (pages of keys, Panic, Mic Guard timings). Lists every problem with its place; a broken file is moved aside and a fresh deck starts.
-   - `project_control/actions.py`: runs every key type, Panic (one batch, with a Cut) and Undo, answering in plain words only after OBS confirms. Laptop-only steps (sounds, music keys, shortcuts, apps, websites) go through a `Laptop` interface; `FakeLaptop` stands in until the Windows code is written.
+   - `project_control/link/protocol.py`: checks every phone message: signed with that phone's secret, carries this connection's challenge, numbered in rising order, at most 20 presses a second. Refusals come with a plain reason for the phone to show.
+   - `project_control/ui/phone/sign.js`: the phone's signing code, in plain JavaScript, because Chrome gives no built-in crypto to `http://` pages. A test runs it in Node and checks the laptop accepts it.
+   - `project_control/link/pairing.py`: paired phones and their secrets in their own file, saved by swapping whole files.
+   - `project_control/core/settings.py`: reads, checks and saves the settings file (pages of keys, Panic, Mic Guard timings). Lists every problem with its place; a broken file is moved aside and a fresh deck starts.
+   - `project_control/core/actions.py`: runs every key type, Panic (one batch, with a Cut) and Undo, answering in plain words only after OBS confirms. Laptop-only steps (sounds, music keys, shortcuts, apps, websites) go through a `Laptop` interface; `FakeLaptop` stands in until the Windows code is written.
    - The stand-in OBS learned scene items, transitions, stream, recording and replay buffer requests.
-   - The first usable deck: `live.py` (OBS's confirmed state, live Mic Guard, silent-mic warning), `hub.py` and `server.py` (live link, Setup page, QR and typed-code pairing), the real phone page in `project_control/phone/`, `deckgen.py` (first deck from OBS scenes), `app.py` (`python -m project_control`, reconnects to OBS by itself), `laptop.py` and `win/` (sounds, music keys, shortcuts, apps, tray icon, Ctrl+Alt+P Panic). Tested with the stand-in OBS and a headless Chromium; the Windows parts are untested.
+   - The first usable deck: `live.py` (OBS's confirmed state, live Mic Guard, silent-mic warning), `hub.py` and `server.py` (live link, Setup page, QR and typed-code pairing), the real phone page in `project_control/ui/phone/`, `deckgen.py` (first deck from OBS scenes), `app.py` (`python -m project_control`, reconnects to OBS by itself), `laptop.py` and `win/` (sounds, music keys, shortcuts, apps, tray icon, Ctrl+Alt+P Panic). Tested with the stand-in OBS and a headless Chromium; the Windows parts are untested.
    - Downloads: `.github/workflows/builds.yml` builds the Windows zip (`scripts/build_windows.py`) and the Android app (`android/`), and publishes them as the release "Latest test build" on every push to `main`. The OBS panel is `/dock` on the laptop app.
    - Why it is built this way: [decisions.md](decisions.md).
 
@@ -76,7 +77,7 @@ Work module by module: [modules.md](modules.md) has the order and each module's 
 
 1. **Wait for the owner's stage 1 results.** When they arrive, copy them into `spikes/RESULTS.md` and check them against the targets in [architecture.md](architecture.md#speed-targets).
 2. **If a result fails**, change the plan before building more (the "What each stage must prove" table in [roadmap.md](roadmap.md)). The likely ones: Mic Guard thresholds on a real mic, tap speed under a game, the phone's Chrome version.
-3. **The owner tries the app** with [try-the-app.md](try-the-app.md). Fix what they report. The Windows parts (`project_control/win/`) have never run, so expect fixes there first.
+3. **The owner tries the app** with [try-the-app.md](try-the-app.md). Fix what they report. The Windows parts (`project_control/system/win/`) have never run, so expect fixes there first.
 4. **Then what stage 2 still lacks:** an editor for keys and Panic on the laptop, and a first-run tour that leads to **Check my mic** (it exists in Setup since 20 Nov; until a streamer runs it, Mic Guard uses the -40 dB guess).
 5. **Not now, by the owner's choice (20 Nov):** pricing, Pro, accounts, backend, the name search and the store developer accounts ([roadmap.md](roadmap.md#start-early-waits-that-cant-be-rushed) lists them). They come back after the owner has used and tested the free app.
 6. **Update the screens.** The design canvas still says "Deckhand" and other old things; [design/README.md](design/README.md) lists what is out of date.

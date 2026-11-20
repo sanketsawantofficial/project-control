@@ -48,7 +48,7 @@ The owner asked for downloads of the PC app, the phone app and an OBS plugin on 
 | The Android test builds are signed with a throwaway key kept in the repository (`android/test-signing.p12`) | So each new build installs over the last. Google Play builds will use a secret key that never enters the repository |
 | The app's minimum Android is 5.0 | The owner's old phone isn't recorded yet; Android 5 is as far back as the WebView we need goes |
 | The laptop key for Setup and the panel is kept in a file | The panel's address in OBS keeps working after a restart |
-| Design: our own outline icons on every key, a "Rec" mark, cards on Setup, the logo as a drawn icon (`project_control/icon.py`, `phone/logo.svg`) | Never colour alone: every key says what it is in a picture and a word. No icon library to licence |
+| Design: our own outline icons on every key, a "Rec" mark, cards on Setup, the logo as a drawn icon (`project_control/system/icon.py`, `ui/phone/logo.svg`) | Never colour alone: every key says what it is in a picture and a word. No icon library to licence |
 | A yellow warning while live with the replay buffer off | One of the two mistakes the product promises to catch: "Clip" would save nothing |
 
 ## 20 November 2026: the first usable deck, written
@@ -64,7 +64,7 @@ The owner asked for all the code now, to test later. Stage 2's app is written an
 | The QR warning: "Don't show this window on stream" | Anyone who scans the code can press the streamer's keys |
 | No ElevenLabs for now | The owner offered it. Nothing in stage 2 needs a generated sound: alerts buzz the phone and never play on the laptop. If starter sounds come in stage 4, they would be made once by us and shipped as files, never fetched by the app, and only if the account's plan allows commercial use |
 
-Not tested yet, because they need Windows: the tray icon, the two shortcuts, sounds, music keys, shortcut keys and opening apps (`project_control/win/`). The owner's steps are in [try-the-app.md](try-the-app.md).
+Not tested yet, because they need Windows: the tray icon, the two shortcuts, sounds, music keys, shortcut keys and opening apps (`project_control/system/win/`). The owner's steps are in [try-the-app.md](try-the-app.md).
 
 ## 20 November 2026: code first, everything else after the owner has used it
 
@@ -72,7 +72,7 @@ The owner's direction: work only on the project code for now. Build every featur
 
 ## 20 November 2026: keys, Panic and Undo
 
-`project_control/actions.py` runs every key type, Panic and Undo, and answers only after OBS confirms.
+`project_control/core/actions.py` runs every key type, Panic and Undo, and answers only after OBS confirms.
 
 | Choice | Why |
 | --- | --- |
