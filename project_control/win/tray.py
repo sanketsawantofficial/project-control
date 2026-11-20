@@ -1,6 +1,6 @@
 """The tray icon and the laptop keyboard's Panic shortcut, on Windows.
 
-- Tray menu: Open Setup, Panic, Undo, Quit.
+- Tray menu: Open (the app window), Panic, Undo, Quit. A double-click opens the window.
 - Ctrl+Alt+P is Panic and Ctrl+Alt+U is Undo, from any window, so Panic works even
   when the Wi-Fi or the phone doesn't. RegisterHotKey tells Windows about these two
   shortcuts only; the app never sees any other key.
@@ -13,12 +13,12 @@ import asyncio
 import ctypes
 import logging
 import threading
-import webbrowser
 from collections.abc import Callable
 from ctypes import wintypes
 from typing import Any
 
 from project_control import APP_NAME
+from project_control.window import open_window
 
 log = logging.getLogger(__name__)
 
@@ -37,6 +37,7 @@ WM_COMMAND = 0x0111
 WM_HOTKEY = 0x0312
 WM_LBUTTONUP = 0x0202
 WM_RBUTTONUP = 0x0205
+WM_LBUTTONDBLCLK = 0x0203
 WM_APP = 0x8000
 WM_TRAY = WM_APP + 1
 
@@ -241,6 +242,9 @@ class Tray:
             if message == WM_HOTKEY:
                 self._do(MENU_PANIC if wparam == HOTKEY_PANIC else MENU_UNDO)
                 return 0
+            if message == WM_TRAY and lparam == WM_LBUTTONDBLCLK:
+                self._do(MENU_SETUP)
+                return 0
             if message == WM_TRAY and lparam in (WM_RBUTTONUP, WM_LBUTTONUP):
                 self._menu(hwnd)
                 return 0
@@ -259,7 +263,7 @@ class Tray:
 
     def _menu(self, hwnd: int) -> None:
         menu = user32.CreatePopupMenu()
-        user32.AppendMenuW(menu, MF_STRING, MENU_SETUP, "Open Setup")
+        user32.AppendMenuW(menu, MF_STRING, MENU_SETUP, f"Open {APP_NAME}")
         user32.AppendMenuW(menu, MF_SEPARATOR, 0, None)
         user32.AppendMenuW(menu, MF_STRING, MENU_PANIC, "Panic\tCtrl+Alt+P")
         user32.AppendMenuW(menu, MF_STRING, MENU_UNDO, "Undo\tCtrl+Alt+U")
@@ -278,7 +282,7 @@ class Tray:
     def _do(self, choice: int) -> None:
         """Hand the choice to the app's event loop; never wait for it here."""
         if choice == MENU_SETUP:
-            webbrowser.open(self.server.setup_url)
+            open_window(self.server.app_url, self.server.window_profile)
         elif choice == MENU_PANIC:
             self.loop.call_soon_threadsafe(_spawn, self.hub.panic, "Panic")
         elif choice == MENU_UNDO:

@@ -512,12 +512,12 @@ async def test_a_second_start_opens_setup_and_stops(tmp_path, monkeypatch):
     from project_control import app
 
     opened = []
-    monkeypatch.setattr(app.webbrowser, "open", opened.append)
-    (tmp_path / "setup-url.txt").write_text("http://127.0.0.1:8765/setup?t=abc\n")
+    monkeypatch.setattr("project_control.window.webbrowser.open", opened.append)
+    (tmp_path / "window-url.txt").write_text("http://127.0.0.1:8765/app?t=abc\n")
     lock = app.claim_instance(tmp_path)
     await app.main(["--data", str(tmp_path), "--host", "127.0.0.1"])
     lock.close()
-    assert opened == ["http://127.0.0.1:8765/setup?t=abc"]
+    assert opened == ["http://127.0.0.1:8765/app?t=abc"]
 
 
 async def test_the_qr_code_uses_the_likeliest_wifi_address(tmp_path, monkeypatch):
@@ -534,3 +534,81 @@ async def test_the_qr_code_uses_the_likeliest_wifi_address(tmp_path, monkeypatch
     assert server.phone_address.startswith("http://192.168.1.23:")
     assert started == ["127.0.0.1", "192.168.1.23", "172.20.0.1"]
     await runner.cleanup()
+
+
+# The app window
+
+
+async def test_the_app_window_needs_the_key_and_shows_the_name(setup):
+    hub, server, phones, http, base = setup
+    async with http.get(base + "/app") as r:
+        assert r.status == 403
+    async with http.get(f"{base}/app?t={server.token}") as r:
+        page = await r.text()
+    assert r.status == 200 and "{{APP_NAME}}" not in page and "desktop.js" in page
+    for name in ("desktop.css", "desktop.js"):
+        async with http.get(f"{base}/app/{name}") as r:
+            assert r.status == 200
+    async with http.get(f"{base}/app/../server.py") as r:
+        assert r.status == 404
+    async with http.get(base + "/favicon.ico") as r:
+        assert r.status == 200 and (await r.read())[:4] == b"\x00\x00\x01\x00"
+
+
+async def test_the_app_window_reads_everything_it_shows(setup):
+    hub, server, phones, http, base = setup
+    phones.add("Asus")
+    async with http.get(f"{base}/api/state?t={server.token}") as r:
+        data = await r.json()
+    assert data["state"]["obs"] == "connected"
+    assert [p["name"] for p in data["phones"]] == ["Asus"]
+    assert data["deck"]["pages"][0]["keys"][0]["label"] == "Starting soon"
+    assert data["micGuard"] == {"on": True, "thresholdDb": -40.0, "mic": MIC}
+    assert data["dockUrl"].startswith("http://127.0.0.1:") and "secret" not in json.dumps(data)
+
+
+async def test_the_app_window_buttons(setup, fake: FakeObs):
+    hub, server, phones, http, base = setup
+
+    async def do(**body):
+        async with http.post(
+            base + "/api/do", json={"t": server.token, **body}, headers={"Origin": base}
+        ) as r:
+            assert r.status == 200
+            return await r.json()
+
+    assert (await do(what="panic"))["ok"] and fake.muted[MIC]
+    assert (await do(what="undo"))["ok"] and not fake.muted[MIC]
+    paired = await do(what="pair", name="Asus")
+    assert paired["qr"].startswith("<svg") or "<svg" in paired["qr"]
+    assert len(phones.all()) == 1
+    assert len((await do(what="code"))["code"]) == 6
+    assert (await do(what="remove", id=phones.all()[0].id))["ok"] and phones.all() == []
+    assert (await do(what="mic_guard_on", on=False))["ok"]
+    assert hub.settings.mic_guard.on is False
+
+
+async def test_the_app_window_refuses_other_sites(setup, fake: FakeObs):
+    hub, server, phones, http, base = setup
+    body = {"t": server.token, "what": "panic"}
+    async with http.post(
+        base + "/api/do", json=body, headers={"Origin": "http://evil.example"}
+    ) as r:
+        assert r.status == 403
+    async with http.get(base + "/api/state?t=wrong") as r:
+        assert r.status == 403
+    assert not fake.muted[MIC]
+
+
+def test_the_window_opens_edge_in_app_mode(tmp_path):
+    from project_control.window import edge_command, find_edge
+
+    edge_dir = tmp_path / "Microsoft" / "Edge" / "Application"
+    edge_dir.mkdir(parents=True)
+    (edge_dir / "msedge.exe").write_bytes(b"")
+    found = find_edge({"ProgramFiles(x86)": str(tmp_path)})
+    assert found == edge_dir / "msedge.exe"
+    assert find_edge({}) is None
+    command = edge_command(found, "http://127.0.0.1:8765/app?t=x", tmp_path / "window")
+    assert "--app=http://127.0.0.1:8765/app?t=x" in command
+    assert any(part.startswith("--user-data-dir=") for part in command)
