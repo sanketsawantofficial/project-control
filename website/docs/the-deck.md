@@ -12,4 +12,6 @@
 - The bar at the bottom is the same on every page: **Mic**, **Undo** and **Panic**. It shows when OBS is open, or on a deck with OBS keys.
 - Short messages at the bottom say what happened: "Switched to Gameplay", "Clip saved", "Teams isn't open".
 
+Key size, bigger text, Panic on the left and high contrast are under the round **sliders** button at the top: see [Make it yours](make-it-yours.html).
+
 If the phone shows **OBS is closed**, open OBS; the deck comes back by itself. If it shows **Lost the laptop**, check the app is running and you're on the same Wi-Fi.

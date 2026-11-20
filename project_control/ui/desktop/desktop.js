@@ -345,6 +345,7 @@
       }
       el.appendChild(label);
       el.appendChild(kind);
+      if (key.color) { el.setAttribute('data-color', key.color); }
       if (draft) {
         el.tabIndex = 0;
         el.addEventListener('click', function () { openKey(index); });
@@ -504,8 +505,92 @@
     $('kLabel').focus();
   }
 
+  // Colour and icon: decoration the person picks. The icon follows what the key does
+  // ("Automatic") until one is chosen.
+  var KEY_COLORS = ['purple', 'indigo', 'teal', 'orange', 'pink', 'sand'];
+
+  function autoIcon(key) {
+    if (key.folder) { return 'folder'; }
+    if (isMany(key)) { return ''; }
+    var first = key.steps ? key.steps[0] : key.action;
+    var type = first && typeOf(first.do);
+    return type ? type.icon : '';
+  }
+
+  function iconIsAuto(key) {
+    return !key.icon || key.icon === autoIcon(key);
+  }
+
+  function drawLooks(key) {
+    var swatches = $('kColors');
+    swatches.textContent = '';
+    [''].concat(KEY_COLORS).forEach(function (name) {
+      var swatch = document.createElement('button');
+      swatch.type = 'button';
+      swatch.className = 'swatch' + (name ? '' : ' none');
+      swatch.setAttribute('role', 'radio');
+      swatch.setAttribute('aria-label', name || 'No colour');
+      swatch.setAttribute('aria-checked', (key.color || '') === name ? 'true' : 'false');
+      if (name) { swatch.setAttribute('data-color', name); }
+      swatch.addEventListener('click', function () {
+        if (name) { key.color = name; } else { delete key.color; }
+        drawLooks(key);
+        render();
+      });
+      swatches.appendChild(swatch);
+    });
+    var button = $('kIconBtn');
+    button.textContent = '';
+    var shown = key.icon || autoIcon(key) || (isMany(key) ? 'steps' : 'app');
+    button.appendChild(icon(ICONS[shown] ? shown : 'app'));
+    button.appendChild(document.createTextNode(iconIsAuto(key) ? ' Automatic (follows what it does)' : ' Chosen: ' + shown));
+  }
+
+  function drawIconGrid(key) {
+    var grid = $('kIconGrid');
+    grid.textContent = '';
+    var auto = document.createElement('button');
+    auto.type = 'button';
+    auto.className = 'auto';
+    auto.textContent = 'Automatic: follows what the key does';
+    auto.setAttribute('role', 'radio');
+    auto.setAttribute('aria-checked', iconIsAuto(key) ? 'true' : 'false');
+    auto.addEventListener('click', function () { pickIcon(key, autoIcon(key)); });
+    grid.appendChild(auto);
+    Object.keys(ICONS).sort().forEach(function (name) {
+      var choice = document.createElement('button');
+      choice.type = 'button';
+      choice.title = name;
+      choice.setAttribute('role', 'radio');
+      choice.setAttribute('aria-label', name);
+      choice.setAttribute('aria-checked', !iconIsAuto(key) && key.icon === name ? 'true' : 'false');
+      choice.appendChild(icon(name));
+      choice.addEventListener('click', function () { pickIcon(key, name); });
+      grid.appendChild(choice);
+    });
+  }
+
+  function pickIcon(key, name) {
+    key.icon = name;
+    $('kIconGrid').hidden = true;
+    $('kIconBtn').setAttribute('aria-expanded', 'false');
+    drawLooks(key);
+    render();
+  }
+
+  $('kIconBtn').addEventListener('click', function () {
+    var grid = $('kIconGrid');
+    var open = grid.hidden;
+    if (open) { drawIconGrid(currentKey()); }
+    grid.hidden = !open;
+    $('kIconBtn').setAttribute('aria-expanded', open ? 'true' : 'false');
+  });
+
   function drawDrawer() {
     var key = currentKey();
+    drawLooks(key);
+    $('kIconGrid').hidden = true;
+    $('kIconBtn').setAttribute('aria-expanded', 'false');
     var many = !!key.steps;
     var isFolder = !!key.folder;
     $('kOne').setAttribute('aria-checked', !many && !isFolder ? 'true' : 'false');
@@ -582,11 +667,14 @@
 
   // Move a step up (-1) or down (1), or remove it (0).
   function changeStep(index, move) {
-    var steps = currentKey().steps;
+    var key = currentKey();
+    var steps = key.steps;
+    var follow = iconIsAuto(key);
     if (move === 0) {
       if (steps.length < 2) { toast('A key needs at least one step.', true); return; }
       steps.splice(index, 1);
       stepAt = Math.min(stepAt, steps.length - 1);
+      if (follow) { key.icon = autoIcon(key); }
     } else {
       var to = index + move;
       if (to < 0 || to >= steps.length) { return; }
@@ -599,7 +687,9 @@
 
   function addStep(step) {
     var key = currentKey();
+    var follow = iconIsAuto(key);
     key.steps.push(step);
+    if (follow) { key.icon = autoIcon(key); } // several steps: their own icon
     stepAt = key.steps.length - 1;
     drawDrawer();
     render();
@@ -619,17 +709,19 @@
     if (now === 'folder') {
       var size = folderSize(key);
       if (size && !window.confirm('Remove the ' + size + (size === 1 ? ' key' : ' keys') + ' inside "' + key.label + '"?')) { return; }
+      var followBack = key.icon === 'folder' || !key.icon;
       delete key.folder;
       key.action = newStep();
-      key.icon = '';
+      if (followBack) { key.icon = autoIcon(key); }
       now = 'one';
       if (type === 'one') { drawDrawer(); render(); return; }
     }
     if (type === 'folder') {
+      var follow = iconIsAuto(key);
       key.folder = [{name: key.label || 'Folder', keys: []}];
       delete key.action;
       delete key.steps;
-      key.icon = 'folder';
+      if (follow) { key.icon = 'folder'; }
       stepAt = -1;
       drawDrawer();
       render();
@@ -648,11 +740,11 @@
     } else {
       var keep = doing(key)[0] || newStep();
       if (key.steps.length > 1 && !window.confirm('Keep only "' + stepWords(keep) + '"?')) { return; }
+      var wasAuto = iconIsAuto(key);
       key.action = keep;
       delete key.steps;
       stepAt = -1;
-      var type = typeOf(keep.do);
-      key.icon = type ? type.icon : '';
+      if (wasAuto) { key.icon = autoIcon(key); }
     }
     drawDrawer();
     render();
@@ -742,16 +834,17 @@
       if (value) { action[input.getAttribute('data-field')] = value; }
     }
     key.label = $('kLabel').value.trim() || key.label;
+    var followIcon = iconIsAuto(key); // a chosen icon stays when what the key does changes
     if (key.steps) {
       key.steps[stepAt] = action;
-      key.icon = isMany(key) ? '' : (type ? type.icon : ''); // several steps: their own icon
       // Only the words change: the list stays, so a click on it isn't lost.
       var row = $('kStepList').children[stepAt];
       if (row) { row.querySelector('.step-pick span:last-child').textContent = stepWords(action); }
     } else {
       key.action = action;
-      key.icon = type ? type.icon : '';
     }
+    if (followIcon) { key.icon = autoIcon(key); }
+    drawLooks(key);
     render();
   }
 

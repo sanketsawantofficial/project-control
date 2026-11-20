@@ -48,6 +48,7 @@ KreZ Control (said "Crazy Control") turns a spare Android phone into a stream co
 | 20 Nov | Continue (friends like it too) | Module 17: keys with several steps ("Go live": scene, wait, unmute, start stream), made in the editor with **Several steps**; the phone shows "Step 2 of 4"; Panic stops a running key |
 | 20 Nov | Continue | Module 20: share decks. Save one deck or all to a file; add decks from a file after a preview (keys that open or type things, missing files, new names); a link in the first-run question for moving laptops |
 | 20 Nov | Continue | Module 16: folders (a key that opens its own pages, Back first, the phone's Back button closes it) and **My deck** to start a deck from scratch |
+| 20 Nov | Continue | Module 27: make it yours. Look on this phone (key size, bigger text, Panic left or right, high contrast, buzz); a colour and icon per key in the editor. Mic everywhere (18) waits for the owner's Windows test |
 
 ## What was done
 

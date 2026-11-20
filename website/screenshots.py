@@ -41,6 +41,8 @@ SHOTS = (
     "meetings.jpg",
     "work.jpg",
     "panic.jpg",
+    "steps.jpg",
+    "look.jpg",
     "mic-guard.jpg",
     "app-home.jpg",
     "app-chooser.jpg",
@@ -55,7 +57,7 @@ async def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     async with FakeObs() as fake:
         streaming = build_deck(fake.scenes, mic=MIC, camera="Webcam", replay=True)
-        go_live = Key(  # a key with several steps, first on the deck
+        go_live = Key(  # a key with several steps, first on the deck, in orange
             "Go live",
             Action("scene", {"name": "Starting soon"}),
             then=(
@@ -63,8 +65,9 @@ async def main() -> None:
                 Action("unmute", {"source": MIC}),
                 Action("stream.start"),
             ),
+            color="orange",
         )
-        more = Key.folder_of(  # a folder, last on the deck
+        more = Key.folder_of(  # a folder, last on the deck, in purple
             "More",
             (
                 Page(
@@ -77,6 +80,7 @@ async def main() -> None:
                     ),
                 ),
             ),
+            color="purple",
         )
         main_page = streaming.pages[0]
         keys = (go_live, *main_page.keys, more)
@@ -135,6 +139,25 @@ async def main() -> None:
             await page.screenshot(path=str(OUT / "panic.jpg"), type="jpeg", quality=82)
             await page.click("#undo")
             await asyncio.sleep(0.5)
+
+            # A key with several steps, mid-run
+            await asyncio.sleep(2.5)  # let Undo's message fade
+            await page.evaluate("document.getElementById('toast').className = 'toast'")
+            await page.click(".key:has-text('Go live')")
+            await page.wait_for_selector(".key.busy:has-text('waiting')")
+            await asyncio.sleep(0.3)
+            await page.screenshot(path=str(OUT / "steps.jpg"), type="jpeg", quality=82)
+            await page.wait_for_selector(".key:not(.busy):has-text('4 steps')", timeout=8000)
+            await asyncio.sleep(4.5)  # let its message fade
+            await fake.set_scene("Gameplay")
+
+            # Look on this phone
+            await page.click("#lookBtn")
+            await page.wait_for_selector("#look.open")
+            await asyncio.sleep(0.5)
+            await page.screenshot(path=str(OUT / "look.jpg"), type="jpeg", quality=82)
+            await page.click("#look .sheet-close")
+            await asyncio.sleep(0.4)
 
             fake.levels[MIC] = 0.3
             await fake.set_muted(MIC, True)

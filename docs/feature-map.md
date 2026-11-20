@@ -50,7 +50,8 @@ Status: **Done** = in the app now · **Next** = being built · **Planned** = des
 | Swipe between pages | Swipe left and right like a photo gallery; dots show where you are; as many pages as you like; the phone remembers the page per deck | Done |
 | Folders | A key that opens its own pages of keys, with a Back key (and the phone's Back button). One level deep, up to 10 pages | Done |
 | Profiles (decks) | Whole decks for different purposes: Streaming, Meetings, Work, Everyday, Presenting, Gaming. Switch from the phone's top bar or the laptop's Deck page | Done |
-| Key looks | Colour, icon and label size per key | Planned |
+| Key looks | A colour (six, never green, red or yellow) and an icon per key, picked in the editor | Done |
+| Look on this phone | Key size (small, medium, large), bigger text, Panic on the left or right, high contrast, buzz on or off; kept on each phone | Done |
 | Toggle keys | Two states (Mic on / Mic off), showing the state OBS or Windows confirms | Done for OBS mute and show/hide; more planned |
 | Multi-step keys | One tap runs several steps in order, with waits between ("Go live": scene, wait, unmute, start stream). The phone shows "Step 2 of 4"; a failing step stops the rest; Panic stops a running key | Done |
 | Hold to use | Keys that must be held (End stream, Leave a call), set by the action registry | Done |

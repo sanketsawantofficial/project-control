@@ -43,10 +43,16 @@ body.phone { overflow: hidden; -webkit-tap-highlight-color: transparent; }
 .top {
   flex: none;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
+  gap: 0 10px;
   min-height: 56px;
   padding: 4px 12px 0;
+}
+/* On a narrow phone the scene on air gets its own line, so it's never cut to "S…". */
+@media (max-width: 420px) {
+  .top .scene { order: 9; flex: 1 0 100%; margin: -6px 0 2px 20px; font-size: 14px; }
+  .top .scene:empty { display: none; }
 }
 
 .tally { flex: none; font-weight: 700; white-space: nowrap; }
@@ -80,6 +86,25 @@ body.phone { overflow: hidden; -webkit-tap-highlight-color: transparent; }
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+/* Look on this phone: a round button in the header */
+.round {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  margin-left: auto;
+  border-radius: 22px;
+  border: 1px solid var(--edge);
+  background: var(--graphite);
+  color: var(--fog);
+  transition: background-color .15s ease, transform .09s ease-out;
+}
+.round:active { background: #2C2C2E; transform: scale(.95); }
+.round .icon { width: 20px; height: 20px; }
+.round:not([hidden]) + .chip { margin-left: 0; }
 
 /* Which deck is in use; tap to switch */
 .chip {
@@ -367,6 +392,67 @@ body.phone { overflow: hidden; -webkit-tap-highlight-color: transparent; }
   border: 1px solid var(--edge);
   background: transparent;
   font-weight: 700;
+}
+
+/* The Look sheet */
+.look-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  margin: 0 0 12px;
+}
+.look-name { font-weight: 600; }
+.seg { display: flex; padding: 3px; border-radius: 13px; background: var(--ink); border: 1px solid var(--edge); }
+.seg button {
+  min-height: 44px;
+  min-width: 64px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--fog);
+  font-weight: 600;
+  transition: background-color .15s ease, color .15s ease;
+}
+.seg button[aria-checked="true"] { background: #3A3A3C; color: var(--snow); }
+
+/* Key size, text, hand and contrast, chosen on this phone */
+.size-s .keys { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-gap: 8px; }
+.size-s .key { padding: 10px; font-size: 15px; }
+.size-s .key .icon { width: 22px; height: 22px; margin-bottom: 6px; }
+.size-s .key .state { font-size: 13px; }
+.size-l .keys { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+.size-l .key { min-height: 120px; font-size: 22px; }
+.size-l .key .icon { width: 32px; height: 32px; }
+.text-big .key { font-size: 21px; }
+.text-big.size-s .key { font-size: 18px; }
+.text-big .key .state, .text-big .scene, .text-big .note, .text-big .empty { font-size: 17px; }
+.text-big .tally, .text-big .pages button, .text-big .bar-key, .text-big .chip, .text-big .toast { font-size: 18px; }
+.hand-left .bar { flex-direction: row-reverse; }
+.contrast { --edge: #F2F2F7; --fog: #E5E5EA; --graphite: #000; }
+.contrast .key, .contrast .bar-key, .contrast .chip, .contrast .round, .contrast .pages button, .contrast .seg { border-width: 2px; }
+.contrast .key.back { border-style: dashed; }
+
+/* A key's own colour, chosen on the laptop: its icon and a stripe on top.
+   Never green, red or yellow, which mean on, muted and warning. */
+.key[data-color="purple"] { --accent: #BF5AF2; }
+.key[data-color="indigo"] { --accent: #7D7AFF; }
+.key[data-color="teal"] { --accent: #40C8E0; }
+.key[data-color="orange"] { --accent: #FF9F0A; }
+.key[data-color="pink"] { --accent: #FF7AB8; }
+.key[data-color="sand"] { --accent: #C8A97E; }
+.key[data-color] .icon { color: var(--accent); }
+.key[data-color]::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 14px;
+  right: 14px;
+  height: 3px;
+  border-radius: 0 0 3px 3px;
+  background: var(--accent);
 }
 
 .alert {

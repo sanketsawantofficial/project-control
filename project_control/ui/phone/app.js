@@ -219,6 +219,7 @@
     $('deck').hidden = true;
     $('bar').hidden = true;
     $('deckChip').hidden = true;
+    $('lookBtn').hidden = true;
     $('pairNote').textContent = note || '';
     $('tally').className = 'tally off';
     $('tally').textContent = 'Not paired';
@@ -228,6 +229,7 @@
     $('pair').hidden = true;
     $('deck').hidden = false;
     $('deckChip').hidden = !(deck.profiles && deck.profiles.length > 1);
+    $('lookBtn').hidden = false;
     $('deckName').textContent = deck.profile || '';
     if (folder) {
       // The deck changed: stay in the folder if it's still there, as a folder.
@@ -380,6 +382,9 @@
     button.type = 'button';
     button.className = 'key' + (key.hold ? ' hold' : '') + (key.pages ? ' folder' : '');
     button.setAttribute('data-key', address);
+    if (key.color) {
+      button.setAttribute('data-color', key.color); // one of the names app.css knows
+    }
     button.appendChild(icon(ICONS[key.icon] ? key.icon : 'app'));
     var label = document.createElement('span');
     label.className = 'label';
@@ -618,7 +623,7 @@
     if (ack.toast) {
       toast(ack.toast, !ack.ok);
     }
-    if (ack.ok) {
+    if (ack.ok && look.buzz === 'on') {
       buzz([15]);
     }
     render();
@@ -676,10 +681,7 @@
       });
       list.appendChild(button);
     });
-    var sheet = $('sheet');
-    sheet.hidden = false;
-    void sheet.offsetWidth; // start the slide from below
-    sheet.classList.add('open');
+    slideIn($('sheet'));
     $('deckChip').setAttribute('aria-expanded', 'true');
     var first = list.querySelector('[aria-current]') || list.querySelector('button');
     if (first) {
@@ -687,19 +689,100 @@
     }
   }
 
-  function closeSheet() {
-    var sheet = $('sheet');
+  function slideIn(sheet) {
+    sheet.hidden = false;
+    void sheet.offsetWidth; // start the slide from below
+    sheet.classList.add('open');
+  }
+
+  function slideOut(sheet) {
     if (sheet.hidden) {
       return;
     }
     sheet.classList.remove('open');
-    $('deckChip').setAttribute('aria-expanded', 'false');
     setTimeout(function () {
       if (!sheet.classList.contains('open')) {
         sheet.hidden = true;
       }
     }, REDUCED ? 0 : SHEET_MS);
   }
+
+  function closeSheet() {
+    $('deckChip').setAttribute('aria-expanded', 'false');
+    slideOut($('sheet'));
+    slideOut($('look'));
+  }
+
+  // Look on this phone: key size, text, which hand, contrast, buzz. Kept on the phone.
+
+  var LOOK_STORE = 'deck.look';
+  var LOOK_DEFAULT = {size: 'm', text: 'normal', hand: 'right', contrast: 'off', buzz: 'on'};
+  var look = readLook();
+
+  function readLook() {
+    var saved = {};
+    try {
+      saved = JSON.parse(localStorage.getItem(LOOK_STORE) || '{}') || {};
+    } catch (e) {}
+    var chosen = {};
+    Object.keys(LOOK_DEFAULT).forEach(function (name) {
+      chosen[name] = typeof saved[name] === 'string' ? saved[name] : LOOK_DEFAULT[name];
+    });
+    return chosen;
+  }
+
+  function applyLook() {
+    var body = document.body.classList;
+    body.toggle('size-s', look.size === 's');
+    body.toggle('size-l', look.size === 'l');
+    body.toggle('text-big', look.text === 'big');
+    body.toggle('hand-left', look.hand === 'left');
+    body.toggle('contrast', look.contrast === 'on');
+    var groups = document.querySelectorAll('[data-look]');
+    for (var g = 0; g < groups.length; g++) {
+      var name = groups[g].getAttribute('data-look');
+      var options = groups[g].querySelectorAll('button');
+      for (var o = 0; o < options.length; o++) {
+        var on = options[o].getAttribute('data-value') === look[name];
+        options[o].setAttribute('aria-checked', on ? 'true' : 'false');
+      }
+    }
+  }
+
+  function chooseLook(name, value) {
+    look[name] = value;
+    try {
+      localStorage.setItem(LOOK_STORE, JSON.stringify(look));
+    } catch (e) {
+      /* private mode: the look lasts until the page closes */
+    }
+    applyLook();
+    goTo(page, false); // a new key size can change the page width
+  }
+
+  (function () {
+    var groups = document.querySelectorAll('[data-look]');
+    for (var g = 0; g < groups.length; g++) {
+      (function (group) {
+        var options = group.querySelectorAll('button');
+        for (var o = 0; o < options.length; o++) {
+          options[o].addEventListener('click', function (event) {
+            chooseLook(group.getAttribute('data-look'), event.currentTarget.getAttribute('data-value'));
+          });
+        }
+      }(groups[g]));
+    }
+  }());
+
+  $('lookBtn').appendChild(icon('sliders'));
+  $('lookBtn').addEventListener('click', function () {
+    slideIn($('look'));
+    var first = $('look').querySelector('[aria-checked="true"]');
+    if (first) {
+      first.focus();
+    }
+  });
+  applyLook();
 
   $('deckChip').appendChild(icon('down'));
   $('deckChip').addEventListener('click', openSheet);
@@ -747,7 +830,7 @@
     // Mic, Undo and Panic act on OBS: shown on an OBS deck, or whenever OBS is open.
     var bar = usesObs || connected;
     $('bar').hidden = !bar;
-    document.body.className = 'phone' + (bar ? '' : ' no-bar');
+    document.body.classList.toggle('no-bar', !bar);
 
     var buttons = $('track').querySelectorAll('.key');
     for (var i = 0; i < buttons.length; i++) {

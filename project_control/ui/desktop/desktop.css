@@ -296,6 +296,36 @@ select {
 .step-buttons .btn { min-height: 36px; padding: 0 12px; font-size: 14px; }
 .step-title { margin: 12px 0 0; color: var(--link); font-size: 13px; font-weight: 700; }
 
+/* A key's own colour and icon */
+.key[data-color="purple"], .swatch[data-color="purple"] { --accent: #BF5AF2; }
+.key[data-color="indigo"], .swatch[data-color="indigo"] { --accent: #7D7AFF; }
+.key[data-color="teal"], .swatch[data-color="teal"] { --accent: #40C8E0; }
+.key[data-color="orange"], .swatch[data-color="orange"] { --accent: #FF9F0A; }
+.key[data-color="pink"], .swatch[data-color="pink"] { --accent: #FF7AB8; }
+.key[data-color="sand"], .swatch[data-color="sand"] { --accent: #C8A97E; }
+.key { position: relative; }
+.key[data-color] svg { color: var(--accent); }
+.key[data-color]::before { content: ""; position: absolute; top: 0; left: 14px; right: 14px; height: 3px; border-radius: 0 0 3px 3px; background: var(--accent); }
+.swatches { display: flex; flex-wrap: wrap; gap: 8px; }
+.swatch {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 2px solid var(--edge);
+  background: var(--accent, transparent);
+  cursor: pointer;
+  position: relative;
+}
+.swatch.none::after { content: ""; position: absolute; left: 6px; right: 6px; top: 14px; height: 2px; background: var(--fog); transform: rotate(-45deg); }
+.swatch[aria-checked="true"] { border-color: var(--snow); box-shadow: 0 0 0 2px var(--ink), 0 0 0 4px var(--snow); }
+.swatch:focus-visible { outline: 2px solid var(--link); outline-offset: 3px; }
+.icon-pick.btn { justify-content: flex-start; width: 100%; color: var(--snow); font-weight: 500; }
+.icon-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin-top: 6px; padding: 8px; border-radius: 12px; border: 1px solid var(--edge); background: var(--ink); max-height: 220px; overflow-y: auto; }
+.icon-grid button { display: flex; align-items: center; justify-content: center; height: 38px; border-radius: 9px; border: 1px solid transparent; background: none; color: var(--snow); cursor: pointer; }
+.icon-grid button:hover { background: var(--slate); }
+.icon-grid button[aria-checked="true"] { border-color: var(--link); background: #15202D; }
+.icon-grid .auto { grid-column: 1 / -1; justify-content: flex-start; padding: 0 10px; font: inherit; font-size: 13px; color: var(--fog); }
+
 /* Folders */
 .crumbs { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 0 0 14px; padding: 10px 12px; border-radius: 14px; border: 1px dashed var(--edge-hi); }
 .crumbs .btn { min-height: 36px; padding: 0 12px; font-size: 14px; }

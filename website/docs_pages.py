@@ -23,6 +23,7 @@ PAGES = (
     ("decks", "Decks for every job", "Use it"),
     ("edit-deck", "Change your deck", "Use it"),
     ("share-decks", "Share your decks", "Use it"),
+    ("make-it-yours", "Make it yours", "Use it"),
     ("panic-undo", "Panic and Undo", "Use it"),
     ("mic-guard", "Mic Guard", "Use it"),
     ("obs-panel", "The panel inside OBS", "Use it"),

@@ -358,6 +358,13 @@ def _icon_for(action: Action) -> str:
 
 def _key_info(key: Key) -> Message:
     """What the phone needs to draw a key: never what it runs."""
+    info = _key_kind(key)
+    if key.color:
+        info["color"] = key.color
+    return info
+
+
+def _key_kind(key: Key) -> Message:
     if key.is_folder:
         return {
             "label": key.label,

@@ -355,3 +355,24 @@ async def test_make_a_folder_and_fill_it(window):
     await page.wait_for_selector("#deckKeys .key:has-text('Lock')")
     await page.click("#crumbBack")
     await page.wait_for_selector("#deckKeys .key:has-text('Gameplay')")
+
+
+async def test_pick_a_colour_and_an_icon_for_a_key(window):
+    page, fake, hub, saved = window
+    await page.goto(page.url.split("#")[0] + "#deck")
+    await page.click("#editToggle")
+    await page.wait_for_selector(".key.add")
+    await page.click("#deckKeys .key >> nth=0")
+    await page.click("#kColors [aria-label='purple']")
+    await page.click("#kIconBtn")
+    await page.click("#kIconGrid [aria-label='music']")
+    assert "Chosen: music" in await page.inner_text("#kIconBtn")
+    # Changing what the key does keeps the chosen icon.
+    await page.select_option("#kDo", "replay.save")
+    assert "Chosen: music" in await page.inner_text("#kIconBtn")
+    await page.click("#kDone")
+    assert await page.get_attribute("#deckKeys .key >> nth=0", "data-color") == "purple"
+    await page.click("#editToggle")  # Save
+    await page.wait_for_selector("#toast:has-text('Saved')")
+    key = hub.settings.pages[0].keys[0]
+    assert (key.color, key.icon, key.action.do) == ("purple", "music", "replay.save")
