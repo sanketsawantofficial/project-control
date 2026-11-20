@@ -9,6 +9,7 @@ A Windows app, a phone page and an Android app that turn a spare Android phone i
 - Building has started. Stage 1 is written: three test scripts in `spikes/` (OBS link, phone tap speed, Mic Guard) on top of the first real parts in `project_control/`. Next: the owner runs them on the laptop (`spikes/README.md`) and the numbers go in `spikes/RESULTS.md`. Stage 2 has begun with the parts no number can change (signed phone messages, paired phones); the rest of stage 2 starts from those numbers. See `docs/roadmap.md`.
 - The plan was reviewed on 15 November 2026. `docs/decisions.md` lists what changed, why, and what the owner still has to decide. Read it before proposing a change of direction, and add a line to it when a decision changes. The licence and pricing decisions are on hold until there is a working product; don't raise them again unless a task needs one. The name is a working name: none of the checks in `docs/brand.md` has been run on it, and they must pass before money is spent on it.
 - Free first: build and test every feature free. No accounts, licences or payments until stage 6, after a free beta.
+- Code first (owner, 20 November 2026): work on the project code only. Pricing, Pro features, accounts, backend, store accounts and name searches wait until the owner has used and tested the free app. Don't raise them.
 - The owner streams from a low-end Windows laptop with OBS and tests on an old Asus Android phone, about 2 hours a day. Keep explanations short and in plain English.
 
 ## Read before changing things
@@ -44,7 +45,7 @@ The blueprint, the clickable design canvas and the deck are claude.ai artifacts 
 
 | Folder | What's in it |
 | --- | --- |
-| `project_control/` | The app. `APP_NAME` lives in `__init__.py`. `obs/client.py` talks to OBS, `obs/find.py` reads OBS's own settings, `obs/fake.py` is a stand-in OBS, `micguard.py` decides when someone is talking, `net.py` knows home-network addresses, `protocol.py` checks every signed phone message, `pairing.py` keeps paired phones and their secrets, `settings.py` reads, checks and saves the settings file, `phone/sign.js` signs on the phone |
+| `project_control/` | The app. `APP_NAME` lives in `__init__.py`. `obs/client.py` talks to OBS, `obs/find.py` reads OBS's own settings, `obs/fake.py` is a stand-in OBS, `micguard.py` decides when someone is talking, `net.py` knows home-network addresses, `protocol.py` checks every signed phone message, `pairing.py` keeps paired phones and their secrets, `settings.py` reads, checks and saves the settings file, `actions.py` runs keys, Panic and Undo, `phone/sign.js` signs on the phone |
 | `spikes/` | Stage 1 test scripts, run as `python -m spikes.obs_link`, `spikes.tap_speed`, `spikes.mic_guard`; the test phone page is in `spikes/phone/` |
 | `tests/` | Everything runs on Linux against the stand-in OBS. `--fake-obs` on any spike does the same by hand |
 

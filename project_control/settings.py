@@ -49,12 +49,9 @@ MEDIA_KEYS = ("play_pause", "next", "previous", "volume_up", "volume_down", "vol
 # Keys that run something on the laptop. Only the laptop's own editor may create or
 # change these; a phone never can (docs/architecture.md, "Security").
 LAPTOP_ONLY = frozenset({"hotkey", "app", "website"})
-# What OBS can do in one batch. Panic is limited to these, so it hides everything at once.
-OBS_ACTIONS = frozenset(
-    {"scene", "mute", "unmute", "mute.toggle", "hide", "show", "show.toggle"}
-    | {"stream.start", "stream.stop", "record.start", "record.stop", "record.toggle"}
-    | {"replay.save"}
-)
+# Panic steps: OBS steps whose result doesn't depend on what was on before, so Panic
+# always ends in the same place and Undo knows exactly what to put back.
+PANIC_ACTIONS = frozenset({"scene", "mute", "unmute", "hide", "show"})
 
 
 class SettingsError(ValueError):
@@ -206,8 +203,9 @@ def _panic(raw: Any, problems: list[str]) -> tuple[Action, ...]:
         action = action_from(step, f"panic[{s}]", problems)
         if action is None:
             continue
-        if action.do not in OBS_ACTIONS:
-            problems.append(f"panic[{s}]: Panic can only use OBS steps, not {action.do!r}.")
+        if action.do not in PANIC_ACTIONS:
+            allowed = ", ".join(sorted(PANIC_ACTIONS))
+            problems.append(f"panic[{s}]: Panic steps can be {allowed}; not {action.do!r}.")
             continue
         steps.append(action)
     return tuple(steps)

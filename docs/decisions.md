@@ -2,6 +2,24 @@
 
 A short log of what we decided and why, newest first. When a decision changes, add a line here and update the matching doc in the same pull request.
 
+## 20 November 2026: code first, everything else after the owner has used it
+
+The owner's direction: work only on the project code for now. Build every feature free, the owner uses and tests it, and only then decide pricing, which features are Pro, accounts, and any backend. Until then, the slow waits (name search, Microsoft and Google developer accounts) are not started and not raised; they come back when there is something to put in a store.
+
+## 20 November 2026: keys, Panic and Undo
+
+`project_control/actions.py` runs every key type, Panic and Undo, and answers only after OBS confirms.
+
+| Choice | Why |
+| --- | --- |
+| Panic steps are limited to scene, mute, unmute, hide and show; no toggles | Panic must end in the same place every time, and Undo must know exactly what to put back |
+| Panic learns what is on first (two quick requests), then sends every step in one batch | Undo needs the "before"; one batch hides everything together |
+| A step that fails doesn't stop the rest; the answer names what failed | Hiding most things beats hiding nothing |
+| The Cut is found by its kind, not its name, and the streamer's own transition is put back after the switch | OBS translates "Cut" into the user's language |
+| Shown or hidden acts on the live scene unless the key names a scene | That's what is on screen when the streamer presses it |
+
+To check on real OBS in stage 2: that putting the transition back right after a Cut doesn't change the Cut, and the time from Panic to fully hidden (target under 300 ms).
+
 ## 20 November 2026: the name is KreZ Pad, for now
 
 The owner chose "KreZ Pad" as the name for now, replacing "EZ Dock". It is set in `APP_NAME`; nothing else in the code carries the name (the phone's signing code was renamed `PhoneSign` so it doesn't either). No name check has been run on it yet: the five checks in [brand.md](brand.md#name) and a lawyer's view still come before any money is spent on the name.
@@ -12,7 +30,7 @@ The owner chose "KreZ Pad" as the name for now, replacing "EZ Dock". It is set i
 | --- | --- |
 | Toggle actions (`mute.toggle`, `show.toggle`, `record.toggle`) next to plain on and off | A key usually flips; Panic needs a step that always mutes or hides, whatever the state |
 | No `stream.toggle` | Ending a stream is a hold-to-end key of its own; one tap must never end a stream by surprise |
-| Panic takes OBS steps only | They all fit in one OBS batch with a Cut, so everything hides at once; a sound or a hotkey can't |
+| Panic takes OBS steps only (narrowed later the same day to scene, mute, unmute, hide and show) | They all fit in one OBS batch with a Cut, so everything hides at once; a sound or a hotkey can't |
 | A broken file is moved aside, not fixed or deleted | The streamer keeps their work, and the app still starts |
 | A newer file is left untouched | Going back to an older version must never wipe a deck |
 | Every problem is listed with its place in the file | One bad key shouldn't take several restarts to find |

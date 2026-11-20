@@ -124,7 +124,7 @@ def test_every_problem_is_listed_not_just_the_first():
     }
     found = problems(data)
     assert len(found) == 6
-    assert any("Panic can only use OBS steps" in p for p in found)
+    assert any("Panic steps can be hide, mute, scene, show, unmute" in p for p in found)
 
 
 @pytest.mark.parametrize("label", ["", "  ", None, "x" * 41])
