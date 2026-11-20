@@ -46,3 +46,4 @@ desktop.ini
 
 # The download website's build output (website/build.py)
 website/public/
+project_control/build_info.json

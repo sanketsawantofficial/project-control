@@ -29,6 +29,7 @@ import qrcode.image.svg
 from aiohttp import WSMsgType, web
 
 from project_control import APP_NAME, __version__
+from project_control.buildinfo import build_info
 from project_control.hub import Hub
 from project_control.icon import ico_bytes
 from project_control.micguard import calibrate
@@ -548,6 +549,7 @@ warning from {result.threshold_db:.0f} dB.</p>{back}"""
             {
                 "app": APP_NAME,
                 "version": __version__,
+                "build": build_info(),
                 "state": hub.state_message(),
                 "alerts": list(live.alerts.values()) if live else [],
                 "phonesConnected": hub.phone_count,

@@ -17,6 +17,7 @@ from typing import Any
 
 from project_control import APP_NAME, DATA_FOLDER, __version__
 from project_control.actions import Laptop
+from project_control.buildinfo import build_label
 from project_control.deckgen import deck_from_obs
 from project_control.hub import Hub
 from project_control.laptop import make_laptop
@@ -183,7 +184,7 @@ async def main(argv: list[str] | None = None, laptop: Laptop | None = None) -> N
     runner = await server.serve(addresses, args.port)
     write_whole_file(folder / "window-url.txt", server.app_url + "\n")
     server.window_profile = folder / "window"
-    print(f"{APP_NAME} {__version__} is running. Leave this window open while you stream.")
+    print(f"{APP_NAME} {__version__} ({build_label()}) is running.")
     if not addresses:
         print("No home network found: only this laptop can open the deck.")
     print(f"App window (this laptop only): {server.app_url}")

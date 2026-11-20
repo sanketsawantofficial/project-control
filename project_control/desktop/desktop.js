@@ -172,7 +172,9 @@
     // In OBS, About
     $('dockUrl').textContent = data.dockUrl;
     $('aboutName').textContent = data.app;
-    $('aboutVersion').textContent = 'Version ' + data.version;
+    var build = data.build || {};
+    $('aboutVersion').textContent = 'Version ' + data.version +
+      (build.build && build.build !== 'dev' ? ' · build ' + build.build + (build.date ? ' · ' + build.date.slice(0, 10) : '') : ' · from the code');
   }
 
   function renderPhones() {

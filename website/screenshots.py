@@ -29,6 +29,16 @@ from project_control.server import Server  # noqa: E402
 OUT = Path(__file__).resolve().parent / "src" / "img"
 MIC = "Mic/Aux"
 PHONE = {"width": 360, "height": 740}
+DESKTOP = {"width": 1180, "height": 760}
+SHOTS = (
+    "deck.jpg",
+    "panic.jpg",
+    "mic-guard.jpg",
+    "app-home.jpg",
+    "app-phones.jpg",
+    "app-deck.jpg",
+    "app-micguard.jpg",
+)
 
 
 async def main() -> None:
@@ -73,10 +83,32 @@ async def main() -> None:
             await page.wait_for_selector("#alert:not([hidden])", timeout=8000)
             await page.screenshot(path=str(OUT / "mic-guard.jpg"), type="jpeg", quality=82)
             fake.stop_meters()
+            await fake.set_muted(MIC, False)
+            fake.levels[MIC] = 0.0
+
+            # The laptop app window
+            desk = await browser.new_page(viewport=DESKTOP, device_scale_factor=1.5)
+            await desk.goto(server.app_url)
+            await desk.wait_for_selector("#tallyText:has-text('Live')")
+            await asyncio.sleep(0.6)
+            await desk.screenshot(path=str(OUT / "app-home.jpg"), type="jpeg", quality=80)
+            await desk.goto(server.app_url + "#phones")
+            await desk.click("#showQr")
+            await desk.wait_for_selector("#qr svg")
+            await desk.screenshot(path=str(OUT / "app-phones.jpg"), type="jpeg", quality=80)
+            await desk.goto(server.app_url + "#deck")
+            await desk.click("#editToggle")
+            await desk.wait_for_selector(".key.add")
+            await desk.click("#deckKeys .key >> nth=6")
+            await asyncio.sleep(0.4)
+            await desk.screenshot(path=str(OUT / "app-deck.jpg"), type="jpeg", quality=80)
+            await desk.goto(server.app_url + "#micguard")
+            await asyncio.sleep(1.2)
+            await desk.screenshot(path=str(OUT / "app-micguard.jpg"), type="jpeg", quality=80)
             await browser.close()
         await obs.close()
         await runner.cleanup()
-    for name in ("deck.jpg", "panic.jpg", "mic-guard.jpg"):
+    for name in SHOTS:
         print(f"{name}: {(OUT / name).stat().st_size // 1000} KB")
 
 

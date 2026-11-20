@@ -2,7 +2,7 @@
 # Owner's setup steps: docs/website.md
 
 [build]
-  command = "python3 website/build.py"
+  command = "python3 -m pip install --quiet --user qrcode==8.2 || true; python3 website/build.py"
   publish = "website/public"
 
 
