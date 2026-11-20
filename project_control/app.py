@@ -164,7 +164,7 @@ async def main(argv: list[str] | None = None, laptop: Laptop | None = None) -> N
     first_run = not settings_path.exists()
     settings = loaded.settings if not first_run else Settings()
 
-    hub = Hub(settings, laptop or make_laptop())
+    hub = Hub(settings, laptop or make_laptop(), save=lambda new: save(settings_path, new))
     phones = PairedPhones(folder / "phones.json")
     server = Server(hub, phones, token=laptop_token(folder))
     addresses = [args.host] if args.host else lan_addresses()

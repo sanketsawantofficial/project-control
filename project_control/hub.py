@@ -25,8 +25,14 @@ Send = Callable[[Message], None]
 
 
 class Hub:
-    def __init__(self, settings: Settings, laptop: Laptop):
+    def __init__(
+        self,
+        settings: Settings,
+        laptop: Laptop,
+        save: Callable[[Settings], None] | None = None,
+    ):
         self.settings = settings
+        self._save = save
         self.laptop = laptop
         self.runner = ActionRunner(None, laptop)
         self.live: Live | None = None
@@ -134,7 +140,15 @@ class Hub:
     def use_settings(self, settings: Settings) -> None:
         """New settings from Setup: every phone gets the new deck."""
         self.settings = settings
+        if self.live is not None:
+            self.live.retune(settings.mic_guard)
         self.broadcast(self.deck_message())
+
+    def change_settings(self, settings: Settings) -> None:
+        """A change made in Setup: saved to the file, then used at once."""
+        if self._save is not None:
+            self._save(settings)
+        self.use_settings(settings)
 
     # Messages in
 

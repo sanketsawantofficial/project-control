@@ -11,6 +11,7 @@ Security (docs/architecture.md, "Security"):
 """
 
 import asyncio
+import dataclasses
 import hmac
 import io
 import json
@@ -29,6 +30,7 @@ from aiohttp import WSMsgType, web
 
 from project_control import APP_NAME
 from project_control.hub import Hub
+from project_control.micguard import calibrate
 from project_control.net import is_this_computer
 from project_control.pairing import PairedPhones
 from project_control.protocol import MAX_MESSAGE_BYTES, VERSION, PhoneLink, Refused
@@ -83,6 +85,8 @@ class Server:
         self._waiting: dict[str, Waiting] = {}
         self._sockets: dict[str, set[web.WebSocketResponse]] = {}
         self.port = 0
+        self.mic_seconds = 5.0
+        self._quiet: list[float] = []
         self.app = self._build()
 
     # The typed code
@@ -134,6 +138,7 @@ class Server:
         app.router.add_post("/setup/code", self._setup_code)
         app.router.add_post("/setup/approve", self._setup_approve)
         app.router.add_post("/setup/remove", self._setup_remove)
+        app.router.add_post("/setup/mic", self._setup_mic)
         app.router.add_get("/dock", self._dock_page)
         app.router.add_get("/dock/state", self._dock_state)
         app.router.add_post("/dock/do", self._dock_do)
@@ -347,6 +352,10 @@ class Server:
 <form method="post" action="/setup/code">{hidden}
 <button class="quiet">Camera can't read it? Use a code</button></form></section>
 <section class="card"><h2>Paired phones</h2>{phones}</section>
+<section class="card"><h2>Mic Guard</h2>
+<p>Warns on the phone when you talk while your mic is muted. Set it for your mic once.</p>
+<p class="note">Warning level now: {self.hub.settings.mic_guard.threshold_db:g} dB</p>
+<form method="post" action="/setup/mic">{hidden}<button>Check my mic</button></form></section>
 <section class="card"><h2>Panic and Undo in OBS</h2>
 <p>Add a panel to OBS with Panic, Undo and Mic Guard. No plugin needed:</p>
 <ol><li>In OBS: <b>Docks</b> › <b>Custom Browser Docks…</b></li>
@@ -355,6 +364,57 @@ class Server:
 <p class="note">On this laptop, Ctrl+Alt+P is Panic and Ctrl+Alt+U is Undo, from any window.</p>
 </section>
 <p><a href="/setup?t={t}">Refresh</a></p>"""
+
+    # The mic check: Mic Guard learns this room and this voice
+
+    async def _setup_mic(self, request: web.Request) -> web.StreamResponse:
+        values = await self._form(request)
+        live = self.hub.live
+        t = escape(self.token)
+        hidden = f'<input type="hidden" name="t" value="{t}">'
+        back = f'<p><a href="/setup?t={t}">Back to Setup</a></p>'
+        if live is None or live.mic is None:
+            return self._page(
+                f"<h1>Check my mic</h1><p>Open OBS first, with your mic in it.</p>{back}"
+            )
+        step = values.get("step", "start")
+        seconds = f"{self.mic_seconds:g}"
+        if step == "start":
+            body = f"""<h1>Check my mic</h1>
+<p>Mic Guard learns how quiet your room is and how loud you talk, using
+<b>{escape(live.mic)}</b> in OBS. Nothing is recorded: only the level is read.</p>
+<form method="post" action="/setup/mic">{hidden}
+<input type="hidden" name="step" value="quiet">
+<button>Step 1: stay quiet for {seconds} seconds</button></form>{back}"""
+            return self._page(body)
+        if step == "quiet":
+            self._quiet = await live.listen(self.mic_seconds)
+            body = f"""<h1>Check my mic</h1><p class="ok">Got the quiet room.</p>
+<form method="post" action="/setup/mic">{hidden}
+<input type="hidden" name="step" value="talk">
+<button>Step 2: talk normally for {seconds} seconds</button></form>
+<p class="note">Press it, then talk the way you do on stream, until the page changes.</p>{back}"""
+            return self._page(body)
+        talking = await live.listen(self.mic_seconds)
+        result = calibrate(self._quiet, talking)
+        self._quiet = []
+        if not result.usable:
+            body = f"""<h1>Check my mic</h1><p class="bad">{escape(result.reason)}</p>
+<p>Check the mic is the one OBS uses, move closer to it, and try again.</p>
+<form method="post" action="/setup/mic">{hidden}
+<input type="hidden" name="step" value="quiet">
+<button>Try again</button></form>{back}"""
+            return self._page(body)
+        settings = self.hub.settings
+        mic_guard = dataclasses.replace(
+            settings.mic_guard, threshold_db=round(result.threshold_db, 1)
+        )
+        self.hub.change_settings(dataclasses.replace(settings, mic_guard=mic_guard))
+        body = f"""<h1>Check my mic</h1>
+<p class="ok">Done. Mic Guard is set for your mic and room.</p>
+<p class="note">Quiet room {result.quiet_db:.0f} dB, your voice {result.talk_db:.0f} dB,
+warning from {result.threshold_db:.0f} dB.</p>{back}"""
+        return self._page(body)
 
     # The OBS dock: a panel inside OBS, served to this laptop only
 

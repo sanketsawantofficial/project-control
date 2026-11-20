@@ -67,7 +67,7 @@ KreZ Pad (the name for now) turns a spare Android phone into a stream controller
 1. **Wait for the owner's stage 1 results.** When they arrive, copy them into `spikes/RESULTS.md` and check them against the targets in [architecture.md](architecture.md#speed-targets).
 2. **If a result fails**, change the plan before building more (the "What each stage must prove" table in [roadmap.md](roadmap.md)). The likely ones: Mic Guard thresholds on a real mic, tap speed under a game, the phone's Chrome version.
 3. **The owner tries the app** with [try-the-app.md](try-the-app.md). Fix what they report. The Windows parts (`project_control/win/`) have never run, so expect fixes there first.
-4. **Then what stage 2 still lacks:** Mic Guard calibration in a first-run tour (the -40 dB starting level is a guess), an editor for keys and Panic on the laptop, an installer.
+4. **Then what stage 2 still lacks:** an editor for keys and Panic on the laptop, and a first-run tour that leads to **Check my mic** (it exists in Setup since 20 Nov; until a streamer runs it, Mic Guard uses the -40 dB guess).
 5. **Not now, by the owner's choice (20 Nov):** pricing, Pro, accounts, backend, the name search and the store developer accounts ([roadmap.md](roadmap.md#start-early-waits-that-cant-be-rushed) lists them). They come back after the owner has used and tested the free app.
 6. **Update the screens.** The design canvas still says "Deckhand" and other old things; [design/README.md](design/README.md) lists what is out of date.
 

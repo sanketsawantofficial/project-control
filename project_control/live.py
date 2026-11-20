@@ -5,6 +5,7 @@ Everything here comes from OBS's own answers and events, never from what we aske
 when something changes, and an `alert` when Mic Guard has something to say.
 """
 
+import asyncio
 import logging
 import time
 from collections.abc import Callable
@@ -72,6 +73,7 @@ class Live:
         self.guard = MicGuard(detector)
         self._last_sound = clock()
         self._last_sent: Message | None = None
+        self._listening: list[float] | None = None
 
     # Starting
 
@@ -207,10 +209,23 @@ class Live:
             self.mic = data.get("inputName", self.mic)
             self._send_state()
 
+    async def listen(self, seconds: float) -> list[float]:
+        """The mic's levels for a few seconds, for the mic check in Setup. Nothing else is kept."""
+        self._listening = []
+        try:
+            await asyncio.sleep(seconds)
+            return self._listening
+        finally:
+            self._listening = None
+
+    def retune(self, settings: MicGuardSettings) -> None:
+        """New Mic Guard settings from Setup, without reconnecting."""
+        self.settings = settings
+        self.guard.detector.threshold_db = settings.threshold_db
+
     def _meters(self, data: dict[str, Any]) -> None:
-        if self.mic is None or not self.settings.on:
+        if self.mic is None:
             return
-        now = self._clock()
         level = None
         for meter in data.get("inputs") or []:
             if meter.get("inputName") == self.mic:
@@ -218,6 +233,11 @@ class Live:
                 break
         if level is None:
             level = -100.0  # OBS sends no meter for an input that is giving nothing
+        if self._listening is not None:
+            self._listening.append(level)
+        if not self.settings.on:
+            return
+        now = self._clock()
 
         alert = self.guard.feed(now, level)
         if alert is not None:

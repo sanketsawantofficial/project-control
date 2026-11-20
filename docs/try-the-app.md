@@ -28,8 +28,9 @@ From the code instead:
 4. Try each key. Watch OBS: the phone should only light a key after OBS has changed.
 5. Press **Ctrl+Alt+P** on the laptop keyboard: Panic. **Ctrl+Alt+U**: Undo.
 6. Right-click the tray icon (bottom right): try Open Setup, Panic, Undo.
-7. Mute your mic in OBS and talk for 3 seconds: the phone should turn red and buzz. Tap **Unmute now**.
-8. Close OBS: the phone should say OBS is closed. Open OBS again: the deck should come back by itself.
+7. In Setup, press **Check my mic** and follow the two steps (quiet, then talking).
+8. Mute your mic in OBS and talk for 3 seconds: the phone should turn red and buzz. Tap **Unmute now**.
+9. Close OBS: the phone should say OBS is closed. Open OBS again: the deck should come back by itself.
 
 ## The Android app (optional)
 
