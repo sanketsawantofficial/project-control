@@ -394,6 +394,42 @@ body.phone { overflow: hidden; -webkit-tap-highlight-color: transparent; }
   font-weight: 700;
 }
 
+/* Before you go live */
+.check-list { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 8px; }
+.check-list li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 2px solid var(--yellow);
+  background: var(--ink);
+}
+.check-list li .icon { flex: none; color: var(--yellow); }
+.check-list li span { flex: 1 1 auto; min-width: 0; font-weight: 600; }
+.check-list li button {
+  flex: none;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 12px;
+  border: 0;
+  background: var(--snow);
+  color: var(--ink);
+  font-weight: 700;
+}
+.check-all { margin: 0 0 12px; padding: 12px 14px; border-radius: 14px; border: 2px solid var(--green); font-weight: 600; }
+.go-live {
+  width: 100%;
+  min-height: 56px;
+  margin: 0 0 8px;
+  border-radius: 14px;
+  border: 0;
+  background: var(--blue);
+  color: #fff;
+  font-size: 18px;
+  font-weight: 700;
+}
+
 /* The Look sheet */
 .look-row {
   display: flex;

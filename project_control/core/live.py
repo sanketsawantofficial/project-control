@@ -151,6 +151,10 @@ class Live:
             self._last_sent = message
             self._on_state(message)
 
+    def seconds_since_sound(self) -> float:
+        """How long the mic has given no sound at all (for the check before going live)."""
+        return max(0.0, self._clock() - self._last_sound)
+
     # Mic Guard answers from the phone
 
     def meant_it(self) -> None:

@@ -43,6 +43,7 @@ SHOTS = (
     "panic.jpg",
     "steps.jpg",
     "look.jpg",
+    "check.jpg",
     "mic-guard.jpg",
     "app-home.jpg",
     "app-chooser.jpg",
@@ -150,6 +151,23 @@ async def main() -> None:
             await page.wait_for_selector(".key:not(.busy):has-text('4 steps')", timeout=8000)
             await asyncio.sleep(4.5)  # let its message fade
             await fake.set_scene("Gameplay")
+
+            # Before you go live: a key that starts the stream, with the mic muted
+            await fake.set_output("stream", False)
+            await fake.set_muted(MIC, True)
+            await fake.set_replay_buffer(False)
+            await page.wait_for_selector("#mic.muted")
+            await page.click(".key:has-text('Go live')")
+            await page.wait_for_selector("#check.open", timeout=8000)
+            await asyncio.sleep(0.5)
+            await page.screenshot(path=str(OUT / "check.jpg"), type="jpeg", quality=82)
+            await page.click("#check .sheet-close")
+            await fake.set_muted(MIC, False)
+            await fake.set_replay_buffer(True)
+            await fake.set_output("stream", True)
+            fake.stream_started -= 3723  # back to live for 1:02:03
+            await fake.set_scene("Gameplay")
+            await asyncio.sleep(2.5)
 
             # Look on this phone
             await page.click("#lookBtn")

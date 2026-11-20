@@ -111,7 +111,7 @@ Pricing stays on hold until the owner has tested the free app (owner's call). Th
 | Mic Guard: talking while muted, silent mic, Check my mic | Done |
 | Replay buffer warning while live | Done |
 | Check connection, practice-mode warning | Done |
-| Pre-stream check | Planned |
+| Pre-stream check: a key that starts the stream waits while the mic is muted or silent, the break scene is on air, the replay buffer is off, Mic Guard is off or it's practice mode; one-tap fixes; Go live anyway | Done |
 
 ## 5. Help and website
 

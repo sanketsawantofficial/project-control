@@ -2,6 +2,16 @@
 
 A short log of what we decided and why, newest first. When a decision changes, add a line here and update the matching doc in the same pull request.
 
+## 20 November 2026: the check before going live
+
+| Choice | Why |
+| --- | --- |
+| The check happens when a key starts the stream, not as a separate screen to remember | It catches the mistake at the moment it matters, which is the product's promise |
+| It holds the stream back and shows the problems; **Go live anyway** is always there | Safety, but the streamer decides; a false alarm must never stop a stream |
+| It reads only what the app already follows from OBS | Instant on an old laptop, and no new access to anything |
+| A key with steps is checked at its stream step | A "Go live" key that unmutes first shouldn't be stopped for a muted mic |
+| Free forever, with Panic and Mic Guard | CLAUDE.md: safety is never paywalled |
+
 ## 20 November 2026: make it yours
 
 | Choice | Why |

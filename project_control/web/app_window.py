@@ -92,6 +92,7 @@ class AppWindowRoutes:
                 "settings": hub.settings.to_dict(),
                 "actionTypes": action_types(),
                 "templates": [template.summary() for template in templates.catalogue()],
+                "precheck": [check.to_dict() for check in hub.before_live()],
                 "phoneAddress": self.phone_address,
             }
         )
@@ -142,6 +143,9 @@ class AppWindowRoutes:
             return web.json_response({"ok": outcome.ok, "text": outcome.text})
         if what in SHARE_ACTIONS:
             return web.json_response(self._share(what, body))
+        if what == "fix":
+            outcome = await hub.fix(body.get("what_fix"))
+            return web.json_response({"ok": outcome.ok, "text": outcome.text})
         if what in ("mic_quiet", "mic_talk"):
             return web.json_response(await self._mic_step(what))
         raise web.HTTPBadRequest(text="Unknown.")

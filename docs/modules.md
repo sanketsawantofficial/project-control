@@ -28,7 +28,7 @@ Done = written and checked; Draft = exists but needs a proper pass; — = not st
 | 11 | Download website | Done | Done | Done | Done | — |
 | 12 | Deck and Panic editor in the app window | Done | Done | Done | Done | — |
 | 13 | First-run tour | Draft | — | — | — | — |
-| 14 | Pre-stream check | Draft | — | — | — | — |
+| 14 | Pre-stream check | Done | Done | Done | Done | — |
 | 15 | Action registry and settings version 2 (profiles → pages → keys; old files convert) | Done | n/a | Done | Done | — |
 | 16 | Phone deck v2: swipe pages, dots, folders, profile switch | Done | Done | Done | Done | — |
 | 17 | Multi-step, toggle and hold keys (editor and runner) | Done | Done | Done | Part: hold keys, keys with several steps (toggles beyond OBS later) | — |
@@ -47,7 +47,14 @@ Modules 2 to 7 and 10 were written before this way of working, so their design a
 
 The direction widened on 20 November 2026: a control deck for streaming **and** work ([feature-map.md](feature-map.md), wireframes in [design/wireframes.md](design/wireframes.md)). Modules 15 to 21 come from it.
 
-Next, in order: 15, 24 and 21 (done); 16, 19, 20, 22 and 23 first pass (done); 17 keys with several steps, 20 sharing decks, 16 folders and 27 make it yours (done) → 18 (mic everywhere, after the owner's Windows test) → 26 → 25 → 23 (editing), then 13 and 14. The owner keeps testing each from the website as it lands.
+Next, in order: 15, 24 and 21 (done); 16, 19, 20, 22 and 23 first pass (done); 17 keys with several steps, 20 sharing decks, 16 folders, 27 make it yours and 14 the pre-stream check (done) → 18 (mic everywhere, after the owner's Windows test) → 26 → 25 → 23 (editing), then 13. The owner keeps testing each from the website as it lands.
+
+## Before you go live (module 14)
+
+- **Basics:** the last line of the safety net. A key that starts the stream first checks what would embarrass the streamer: practice mode, a muted or silent mic, the break scene on air, the replay buffer off when there's a Clip key, Mic Guard off. Proof: on the real laptop, mute the mic and press Go live; the phone holds it back and Unmute fixes it.
+- **Design:** phone: a sheet "Before you go live" with one yellow row per problem and its fix (Unmute, Start it, Turn on), **Go live anyway** (blue) and **Not now**; "All set" and **Go live** once fixed. Laptop Home: the same list, every check, passed ones ticked. Picture: `website/src/img/check.jpg`.
+- **Doc:** website Docs "Before you go live"; [architecture.md](architecture.md) (`golive`, `fix`, `check` in the ack). Rules: reads only what the app already follows from OBS (instant, nothing recorded); held back only while off air; inside a key with steps the check happens at the step that starts the stream; going live anyway is always allowed.
+- **Code:** `core/precheck.py`, `core/live.py` (`seconds_since_sound`), `core/actions.py` (`before_live` hook, `checked`), `core/hub.py` (`go_live`, `fix`), `obs/fake.py` (`StartReplayBuffer`), the phone page and Home. Tests: `tests/test_precheck.py`, phone and desktop end-to-end tests.
 
 ## Make it yours (module 27)
 

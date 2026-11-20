@@ -560,6 +560,12 @@ class FakeObs:
     async def _do_GetReplayBufferStatus(self, _: dict[str, Any]) -> Result:
         return STATUS_SUCCESS, None, {"outputActive": self.replay_buffer}
 
+    async def _do_StartReplayBuffer(self, _: dict[str, Any]) -> Result:
+        if self.replay_buffer:
+            return STATUS_OUTPUT_RUNNING, "The replay buffer output is already running.", None
+        await self.set_replay_buffer(True)
+        return STATUS_SUCCESS, None, None
+
     async def _do_SaveReplayBuffer(self, _: dict[str, Any]) -> Result:
         if not self.replay_buffer:
             return STATUS_OUTPUT_NOT_RUNNING, "The replay buffer output is not running.", None

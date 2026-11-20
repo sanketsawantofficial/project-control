@@ -420,3 +420,28 @@ async def test_a_key_shows_its_colour(rig: Rig):
         "getComputedStyle(document.querySelector('.key'), '::before').backgroundColor"
     )
     assert stripe == "rgb(255, 159, 10)"
+
+
+async def test_before_going_live_the_phone_shows_what_to_fix(rig: Rig):
+    from dataclasses import replace
+
+    from project_control.core.settings import Action, Key
+
+    settings = rig.hub.settings
+    main = settings.pages[0]
+    go = Key("Start stream", Action("stream.start"))
+    rig.hub.use_settings(settings.with_pages((replace(main, keys=(go, *main.keys)),)))
+    await rig.fake.set_muted(MIC, True)
+    await rig.open_paired()
+    await rig.page.click(".key:has-text('Start stream')")
+    await rig.page.wait_for_selector("#check.open")
+    assert "Your mic is muted." in await rig.page.inner_text("#checkList")
+    assert await rig.page.inner_text("#goLive") == "Go live anyway"
+    assert not rig.fake.streaming
+    await rig.page.click("#checkList button:has-text('Unmute')")
+    await rig.page.wait_for_selector("#checkAll:not([hidden])")
+    assert not rig.fake.muted[MIC]
+    assert await rig.page.inner_text("#goLive") == "Go live"
+    await rig.page.click("#goLive")
+    await until(lambda: rig.fake.streaming)
+    await rig.page.wait_for_selector("#check", state="hidden")

@@ -376,3 +376,16 @@ async def test_pick_a_colour_and_an_icon_for_a_key(window):
     await page.wait_for_selector("#toast:has-text('Saved')")
     key = hub.settings.pages[0].keys[0]
     assert (key.color, key.icon, key.action.do) == ("purple", "music", "replay.save")
+
+
+async def test_home_says_what_to_fix_before_going_live(window):
+    page, fake, hub, saved = window
+    await page.wait_for_selector("#precheckCard:not([hidden])")
+    assert "Your mic is on." in await page.inner_text("#precheckList")
+    await fake.set_muted(MIC, True)
+    await page.wait_for_selector("#precheckList li.bad:has-text('Your mic is muted.')")
+    await page.click("#precheckList button:has-text('Unmute')")
+    await until(lambda: not fake.muted[MIC])
+    await page.wait_for_selector("#precheckList li.ok:has-text('Your mic is on.')")
+    await fake.set_output("stream", True)
+    await page.wait_for_selector("#precheckCard", state="hidden")  # live: nothing to check
