@@ -90,13 +90,17 @@ Pairing by typed code: the laptop shows a 6-digit code (one phone, 5 minutes, lo
 
 ```json
 {
-  "version": 1,
-  "pages": [
-    {"name": "Main", "keys": [
-      {"label": "Gameplay", "icon": "scene", "action": {"do": "scene", "name": "Gameplay"}},
-      {"label": "Clip", "icon": "scissors", "action": {"do": "replay.save"}},
-      {"label": "Discord", "icon": "headphones", "action": {"do": "hotkey", "keys": "ctrl+shift+m"}}
-    ]}
+  "version": 2,
+  "activeProfile": "Streaming",
+  "profiles": [
+    {"name": "Streaming", "pages": [
+      {"name": "Main", "keys": [
+        {"label": "Gameplay", "icon": "scene", "action": {"do": "scene", "name": "Gameplay"}},
+        {"label": "Clip", "icon": "scissors", "action": {"do": "replay.save"}},
+        {"label": "Discord", "icon": "keyboard", "action": {"do": "hotkey", "keys": "ctrl+shift+m"}}
+      ]}
+    ]},
+    {"name": "Meetings", "pages": [{"name": "Call", "keys": []}]}
   ],
   "panic": [
     {"do": "mute", "source": "Mic"},
@@ -106,6 +110,9 @@ Pairing by typed code: the laptop shows a 6-digit code (one phone, 5 minutes, lo
   "micGuard": {"talkSeconds": 3, "silentMinutes": 2}
 }
 ```
+
+- **Version 2** (20 November 2026): profiles of pages, so each purpose (streaming, meetings, everyday) has its own deck. Panic and Mic Guard stay shared: safety doesn't change with the profile. A version 1 file (one list of pages) becomes the "Streaming" profile by itself, and the old file is kept as `settings.v1-backup.json`.
+- **What a key can do** is defined once in `project_control/core/registry.py` (the action registry): its fields, icon, words and rules. The settings checks, the editor's forms and the phone's icons all read from it.
 
 - Code: `project_control/core/settings.py`. Every value is checked when the file is read, and every problem is listed with where it is (`pages[0].keys[2].action: …`).
 - Actions (`do`): `scene`; `mute`, `unmute`, `mute.toggle`; `hide`, `show`, `show.toggle`; `stream.start`, `stream.stop`; `record.start`, `record.stop`, `record.toggle`; `replay.save`; `sound`; `media` (play_pause, next, previous, volume_up, volume_down, volume_mute); `hotkey`, `app`, `website`. Websites must start with `https://` or `http://`.

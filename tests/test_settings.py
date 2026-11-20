@@ -1,4 +1,5 @@
 import json
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -8,6 +9,7 @@ from project_control.core.settings import (
     Key,
     MicGuardSettings,
     Page,
+    Profile,
     Settings,
     SettingsError,
     SettingsTooNew,
@@ -62,9 +64,13 @@ def test_the_documented_example_reads_and_writes_back_unchanged():
     assert settings.key(0, 2).action == Action("hotkey", {"keys": "ctrl+shift+m"})
     assert [step.do for step in settings.panic] == ["mute", "hide", "scene"]
     assert settings.to_dict() == {
-        **EXAMPLE,
+        "version": 2,
+        "activeProfile": "Streaming",
+        "profiles": [{"name": "Streaming", "pages": EXAMPLE["pages"]}],
+        "panic": EXAMPLE["panic"],
         "micGuard": {"on": True, "talkSeconds": 3.0, "silentMinutes": 2.0, "thresholdDb": -40.0},
     }
+    assert parse(settings.to_dict()) == settings  # version 2 reads back the same
 
 
 def test_mic_guard_can_name_its_mic_and_level():
@@ -122,7 +128,8 @@ def test_every_key_type_is_accepted(action):
 def test_a_bad_action_is_named_with_where_it_is(action, says):
     found = problems(with_key(action))
     assert len(found) == 1
-    assert found[0].startswith("pages[0].keys[0]")
+    # A version 1 file becomes the "Streaming" profile, so problems point there.
+    assert found[0].startswith("profiles[0].pages[0].keys[0]")
     assert says in found[0]
 
 
@@ -196,7 +203,7 @@ def test_an_unknown_version_is_refused(version):
 
 def test_a_newer_version_says_so():
     with pytest.raises(SettingsTooNew):
-        parse({"version": 2, "pages": []})
+        parse({"version": 3, "profiles": []})
 
 
 def test_a_missing_key_is_none():
@@ -213,7 +220,7 @@ SCENE = Key("Game", Action("scene", {"name": "Game"}))
 
 
 def deck(*keys: Key) -> Settings:
-    return Settings(pages=(Page("Main", keys),))
+    return Settings.of((Page("Main", keys),))
 
 
 def test_a_phone_may_move_rename_copy_or_delete_laptop_keys():
@@ -245,7 +252,7 @@ def test_saved_settings_read_back_the_same(tmp_path: Path):
     settings = parse(EXAMPLE)
     save(path, settings)
     assert load(path).settings == settings
-    assert json.loads(path.read_text(encoding="utf-8"))["version"] == 1
+    assert json.loads(path.read_text(encoding="utf-8"))["version"] == 2
 
 
 @pytest.mark.parametrize("text", ["{not json", '{"version": 1, "pages": []}', "\ufeff[]"])
@@ -282,3 +289,54 @@ def test_a_file_from_a_newer_app_is_left_alone(tmp_path: Path):
     with pytest.raises(SettingsTooNew):
         load(path)
     assert path.read_text(encoding="utf-8") == '{"version": 7}'
+
+
+# Version 2: profiles
+
+
+def test_a_version_1_file_converts_and_keeps_a_backup(tmp_path: Path):
+    path = tmp_path / "settings.json"
+    path.write_text(json.dumps(EXAMPLE), encoding="utf-8")
+    loaded = load(path)
+    assert [p.name for p in loaded.settings.profiles] == ["Streaming"]
+    assert loaded.settings.pages[0].keys[0].label == "Gameplay"
+    assert json.loads(path.read_text(encoding="utf-8"))["version"] == 2
+    backups = list(tmp_path.glob("settings.v1-backup*.json"))
+    assert len(backups) == 1 and json.loads(backups[0].read_text())["version"] == 1
+
+
+def two_profiles(active: str = "Meetings") -> dict:
+    page = {"name": "Main", "keys": [{"label": "K", "action": {"do": "stream.start"}}]}
+    return {
+        "version": 2,
+        "activeProfile": active,
+        "profiles": [{"name": "Streaming", "pages": [page]}, {"name": "Meetings", "pages": [page]}],
+    }
+
+
+def test_the_active_profile_is_the_one_in_use():
+    settings = parse(two_profiles("Meetings"))
+    assert settings.active == 1 and settings.profile.name == "Meetings"
+    assert parse(two_profiles("Gone")).active == 0  # an unknown name falls back to the first
+
+
+def test_profile_names_are_unique():
+    data = two_profiles()
+    data["profiles"][1]["name"] = "streaming"
+    assert any("two profiles are called" in p for p in problems(data))
+
+
+def test_with_pages_changes_only_the_profile_in_use():
+    settings = parse(two_profiles("Meetings"))
+    changed = settings.with_pages((Page("New"),))
+    assert changed.profiles[0] == settings.profiles[0]
+    assert changed.pages == (Page("New"),)
+
+
+def test_a_phone_cant_sneak_a_laptop_key_into_another_profile():
+    before = parse(two_profiles())
+    hotkey = Key("Run", Action("hotkey", {"keys": "alt+f4"}))
+    after = replace(
+        before, profiles=(Profile("Streaming", (Page("Main", (hotkey,)),)), before.profiles[1])
+    )
+    assert laptop_only_changes(before, after) == ["Run"]

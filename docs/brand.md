@@ -26,7 +26,7 @@ A name passes when all five are true:
 
 | Say | Don't say | Why |
 | --- | --- | --- |
-| stream controller; your deck | stream deck (for our product) | "Stream Deck" is Corsair's trademark for Elgato's product |
+| control deck (or stream controller when it is about streaming); your deck | stream deck (for our product) | "Stream Deck" is Corsair's trademark for Elgato's product |
 | works with OBS Studio | OBS in our name or icon | OBS's own naming rules |
 | safety net; watches your back | co-pilot | Microsoft uses Copilot for its AI, and people would expect AI |
 | a free alternative to an Elgato Stream Deck | the best stream deck app | Naming their product in a fair comparison is fine; borrowing it isn't |

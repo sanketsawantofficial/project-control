@@ -421,7 +421,7 @@
   function drawKey(button, connected) {
     var key = button.keyInfo;
     var line = button.querySelector('.state');
-    var needsObs = ['sound', 'media', 'hotkey', 'app', 'website'].indexOf(key.kind) < 0;
+    var needsObs = key.needsObs !== false; // from the laptop's action registry
     button.disabled = needsObs && !connected;
     button.classList.remove('on', 'muted');
     if (key.kind === 'stream.stop') {

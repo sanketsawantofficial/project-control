@@ -1,6 +1,6 @@
 # KreZ Control
 
-A Windows app, a phone page and an Android app that turn a spare Android phone into a stream controller for OBS Studio, with a safety net that catches mistakes (talking while muted, forgetting the replay buffer) before viewers do. The product is called "KreZ Control" (said "Crazy Control"), the owner's choice on 20 November 2026 (it replaced "KreZ Pad" and "EZ Dock"). The repository (`project-control`) and the code folder (`project_control`) keep the old working name; users never see it.
+A Windows app, a phone page and an Android app that turn a spare Android phone into a control deck for streaming and work (OBS Studio, meetings, everyday shortcuts), with a safety net that catches mistakes (talking while muted, forgetting the replay buffer) before viewers do. The product is called "KreZ Control" (said "Crazy Control"), the owner's choice on 20 November 2026 (it replaced "KreZ Pad" and "EZ Dock"). The repository (`project-control`) and the code folder (`project_control`) keep the old working name; users never see it.
 
 **New here? Read `docs/HANDOFF.md` first:** what the owner asked for, what was done, and what comes next.
 
@@ -30,6 +30,8 @@ One module or screen at a time, four steps each: basics, design, doc, code (owne
 | Legal must-dos; the licence of every package | `docs/legal-checklist.md` |
 | What we decided and why; open decisions | `docs/decisions.md` |
 | Every module, its four steps and where it stands | `docs/modules.md` |
+| Everything the app will do (streaming and work), and its status | `docs/feature-map.md` |
+| Wireframes for the planned screens | `docs/design/wireframes.md` |
 | The download website on Netlify | `docs/website.md` |
 | Where every piece of code lives, and the rules for adding more | `docs/code-structure.md` |
 | Current screens, and where they are behind the plan | `docs/design/` |
@@ -39,7 +41,7 @@ The blueprint, the clickable design canvas and the deck are claude.ai artifacts 
 
 ## Rules that don't bend
 
-- **Name:** never hard-code the product name. Use one `APP_NAME` constant. Never use "OBS" or Elgato's "Stream Deck" trademark in our product name or icon; say "works with OBS Studio". In anything users read, call our product a "stream controller" and its grid of keys a "deck". Don't call it a "co-pilot": that word belongs to Microsoft's AI.
+- **Name:** never hard-code the product name. Use one `APP_NAME` constant. Never use "OBS" or Elgato's "Stream Deck" trademark in our product name or icon; say "works with OBS Studio". In anything users read, call our product a "control deck" (or a "stream controller" where the page is about streaming) and its grid of keys a "deck". Don't call it a "co-pilot": that word belongs to Microsoft's AI.
 - **Privacy:** audio, video, chat, keystrokes and files never leave the user's laptop and phone. No telemetry by default; crash reports are opt-in. Mic Guard reads a sound level only; nothing is recorded. The app never watches the keyboard.
 - **Never in the stream's path:** we only send commands to OBS. If our app stops, the stream carries on.
 - **Never guess:** the phone shows a state only after OBS has confirmed it.

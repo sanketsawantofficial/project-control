@@ -1,4 +1,4 @@
-"""The settings file: pages of keys, the Panic steps and Mic Guard's timings.
+"""The settings file: profiles of pages of keys, the Panic steps and Mic Guard's timings.
 
 One JSON file the streamer can back up. It holds no secrets: paired phones live in
 their own file (pairing.py). Every value is checked when the file is read, so the rest
@@ -10,48 +10,26 @@ The shape is in docs/architecture.md, "Settings file".
 import json
 import math
 import time
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any
 
+from project_control.core.registry import (
+    LAPTOP_ONLY,
+    MEDIA_KEYS,
+    PANIC_ACTIONS,
+    REGISTRY,
+)
 from project_control.utils.files import write_whole_file
 
-VERSION = 1
+__all__ = ["LAPTOP_ONLY", "MEDIA_KEYS", "PANIC_ACTIONS"]
+
+VERSION = 2  # 2: profiles of pages. Version 1 (one list of pages) converts by itself.
 MAX_LABEL = 40
 MAX_PAGES = 50
 MAX_KEYS_PER_PAGE = 48
-
-# What each action needs besides "do". Optional fields are listed with their check.
-_TEXT = "text"
-_OPTIONAL_ID = {"uuid": _TEXT}  # OBS's own ID, so a key follows a rename
-ACTIONS: dict[str, tuple[dict[str, str], dict[str, str]]] = {
-    "scene": ({"name": _TEXT}, {**_OPTIONAL_ID, "transition": "cut"}),
-    "mute": ({"source": _TEXT}, _OPTIONAL_ID),
-    "unmute": ({"source": _TEXT}, _OPTIONAL_ID),
-    "mute.toggle": ({"source": _TEXT}, _OPTIONAL_ID),
-    "hide": ({"source": _TEXT}, {**_OPTIONAL_ID, "scene": _TEXT}),
-    "show": ({"source": _TEXT}, {**_OPTIONAL_ID, "scene": _TEXT}),
-    "show.toggle": ({"source": _TEXT}, {**_OPTIONAL_ID, "scene": _TEXT}),
-    "stream.start": ({}, {}),
-    "stream.stop": ({}, {}),
-    "record.start": ({}, {}),
-    "record.stop": ({}, {}),
-    "record.toggle": ({}, {}),
-    "replay.save": ({}, {}),
-    "sound": ({"file": _TEXT}, {}),
-    "media": ({"key": "media"}, {}),
-    "hotkey": ({"keys": _TEXT}, {}),
-    "app": ({"path": _TEXT}, {}),
-    "website": ({"url": "url"}, {}),
-}
-MEDIA_KEYS = ("play_pause", "next", "previous", "volume_up", "volume_down", "volume_mute")
-
-# Keys that run something on the laptop. Only the laptop's own editor may create or
-# change these; a phone never can (docs/architecture.md, "Security").
-LAPTOP_ONLY = frozenset({"hotkey", "app", "website"})
-# Panic steps: OBS steps whose result doesn't depend on what was on before, so Panic
-# always ends in the same place and Undo knows exactly what to put back.
-PANIC_ACTIONS = frozenset({"scene", "mute", "unmute", "hide", "show"})
+MAX_PROFILES = 20
+DEFAULT_PROFILE = "Streaming"
 
 
 class SettingsError(ValueError):
@@ -111,18 +89,62 @@ class MicGuardSettings:
 
 
 @dataclass(frozen=True)
-class Settings:
+class Profile:
+    """A whole deck for one purpose: Streaming, Meetings, Editing..."""
+
+    name: str
     pages: tuple[Page, ...] = (Page("Main"),)
-    panic: tuple[Action, ...] = ()
-    mic_guard: MicGuardSettings = MicGuardSettings()
 
     def to_dict(self) -> dict[str, Any]:
         return {
-            "version": VERSION,
+            "name": self.name,
             "pages": [
                 {"name": page.name, "keys": [key.to_dict() for key in page.keys]}
                 for page in self.pages
             ],
+        }
+
+
+@dataclass(frozen=True)
+class Settings:
+    profiles: tuple[Profile, ...] = (Profile(DEFAULT_PROFILE),)
+    panic: tuple[Action, ...] = ()  # one Panic for every profile: safety doesn't change
+    mic_guard: MicGuardSettings = MicGuardSettings()
+    active: int = 0  # which profile the phone shows
+
+    @classmethod
+    def of(
+        cls,
+        pages: tuple[Page, ...],
+        panic: tuple[Action, ...] = (),
+        mic_guard: MicGuardSettings = MicGuardSettings(),
+    ) -> "Settings":
+        """One profile with these pages: the shape of a first deck."""
+        return cls((Profile(DEFAULT_PROFILE, pages),), panic, mic_guard)
+
+    @property
+    def profile(self) -> Profile:
+        return self.profiles[self.active]
+
+    @property
+    def pages(self) -> tuple[Page, ...]:
+        """The pages of the profile in use. Most of the app only needs these."""
+        return self.profile.pages
+
+    def all_pages(self) -> tuple[Page, ...]:
+        return tuple(page for profile in self.profiles for page in profile.pages)
+
+    def with_pages(self, pages: tuple[Page, ...]) -> "Settings":
+        """The same settings with the profile in use holding these pages."""
+        profiles = list(self.profiles)
+        profiles[self.active] = replace(self.profile, pages=pages)
+        return replace(self, profiles=tuple(profiles))
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "version": VERSION,
+            "activeProfile": self.profile.name,
+            "profiles": [profile.to_dict() for profile in self.profiles],
             "panic": [step.to_dict() for step in self.panic],
             "micGuard": {
                 "on": self.mic_guard.on,
@@ -149,27 +171,62 @@ def parse(data: Any) -> Settings:
     version = data.get("version")
     if type(version) is int and version > VERSION:
         raise SettingsTooNew(["These settings come from a newer version of the app."])
-    if type(version) is not int or version != VERSION:
+    if type(version) is not int or version not in (1, VERSION):
         raise SettingsError([f"Unknown settings version: {version!r}."])
+    if version == 1:
+        data = upgrade_v1(data)
 
     problems: list[str] = []
-    pages = _pages(data.get("pages"), problems)
+    profiles = _profiles(data.get("profiles"), problems)
+    names = [profile.name for profile in profiles]
+    active = names.index(data["activeProfile"]) if data.get("activeProfile") in names else 0
     panic = _panic(data.get("panic", []), problems)
     mic_guard = _mic_guard(data.get("micGuard", {}), problems)
     if problems:
         raise SettingsError(problems)
-    return Settings(pages, panic, mic_guard)
+    return Settings(profiles, panic, mic_guard, active)
 
 
-def _pages(raw: Any, problems: list[str]) -> tuple[Page, ...]:
+def upgrade_v1(data: dict[str, Any]) -> dict[str, Any]:
+    """Version 1 had one list of pages; it becomes the "Streaming" profile."""
+    upgraded = {key: value for key, value in data.items() if key != "pages"}
+    upgraded["version"] = VERSION
+    upgraded["profiles"] = [{"name": DEFAULT_PROFILE, "pages": data.get("pages")}]
+    upgraded["activeProfile"] = DEFAULT_PROFILE
+    return upgraded
+
+
+def _profiles(raw: Any, problems: list[str]) -> tuple[Profile, ...]:
     if not isinstance(raw, list) or not raw:
-        problems.append("pages: there must be at least one page.")
+        problems.append("profiles: there must be at least one profile.")
+        return ()
+    if len(raw) > MAX_PROFILES:
+        problems.append(f"profiles: at most {MAX_PROFILES}.")
+    profiles = []
+    seen: set[str] = set()
+    for p, profile in enumerate(raw[:MAX_PROFILES]):
+        where = f"profiles[{p}]"
+        if not isinstance(profile, dict):
+            problems.append(f"{where}: not a profile.")
+            continue
+        name = _label(profile.get("name"), f"{where}.name", problems)
+        if name.lower() in seen:
+            problems.append(f"{where}.name: two profiles are called {name!r}.")
+        seen.add(name.lower())
+        pages = _pages(profile.get("pages"), problems, f"{where}.pages")
+        profiles.append(Profile(name, pages))
+    return tuple(profiles)
+
+
+def _pages(raw: Any, problems: list[str], at: str = "pages") -> tuple[Page, ...]:
+    if not isinstance(raw, list) or not raw:
+        problems.append(f"{at}: there must be at least one page.")
         return ()
     if len(raw) > MAX_PAGES:
-        problems.append(f"pages: at most {MAX_PAGES}.")
+        problems.append(f"{at}: at most {MAX_PAGES}.")
     pages = []
     for p, page in enumerate(raw[:MAX_PAGES]):
-        where = f"pages[{p}]"
+        where = f"{at}[{p}]"
         if not isinstance(page, dict):
             problems.append(f"{where}: not a page.")
             continue
@@ -257,24 +314,24 @@ def action_from(raw: Any, where: str, problems: list[str]) -> Action | None:
         problems.append(f'{where}: an action needs "do".')
         return None
     do = raw["do"]
-    if do not in ACTIONS:
+    if do not in REGISTRY:
         problems.append(f"{where}: unknown action {do!r}.")
         return None
-    required, optional = ACTIONS[do]
+    spec = REGISTRY[do].fields
     fields: dict[str, str] = {}
     before = len(problems)
-    for name, kind in {**required, **optional}.items():
-        if name not in raw:
-            if name in required:
-                problems.append(f"{where}: {do!r} needs {name!r}.")
+    for item in spec:
+        if item.name not in raw:
+            if item.required:
+                problems.append(f"{where}: {do!r} needs {item.name!r}.")
             continue
-        value = raw[name]
-        error = _field_problem(kind, value)
+        value = raw[item.name]
+        error = _field_problem(item.kind, value)
         if error:
-            problems.append(f"{where}.{name}: {error}")
+            problems.append(f"{where}.{item.name}: {error}")
         else:
-            fields[name] = value
-    extra = sorted(set(raw) - {"do"} - set(required) - set(optional))
+            fields[item.name] = value
+    extra = sorted(set(raw) - {"do"} - {item.name for item in spec})
     if extra:
         problems.append(f"{where}: {do!r} doesn't take {', '.join(extra)}.")
     return Action(do, fields) if len(problems) == before else None
@@ -326,13 +383,13 @@ def laptop_only_changes(before: Settings, after: Settings) -> list[str]:
     """
     existing = {
         (key.action.do, tuple(sorted(key.action.fields.items())))
-        for page in before.pages
+        for page in before.all_pages()
         for key in page.keys
         if key.action.laptop_only
     }
     return [
         key.label
-        for page in after.pages
+        for page in after.all_pages()
         for key in page.keys
         if key.action.laptop_only
         and (key.action.do, tuple(sorted(key.action.fields.items()))) not in existing
@@ -360,7 +417,13 @@ def load(path: Path) -> Loaded:
     except FileNotFoundError:
         return Loaded(Settings())
     try:
-        return Loaded(parse(json.loads(text)))
+        data = json.loads(text)
+        settings = parse(data)
+        if isinstance(data, dict) and data.get("version") == 1:
+            # Keep the old file as it was, then write the new shape.
+            write_whole_file(_free_name(path, "v1-backup"), text)
+            save(path, settings)
+        return Loaded(settings)
     except SettingsTooNew:
         raise
     except (ValueError, SettingsError) as error:

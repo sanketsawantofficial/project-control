@@ -103,9 +103,7 @@ async def test_a_joined_phone_gets_deck_then_state(setup):
 
 
 async def test_the_deck_never_carries_what_a_laptop_key_runs(fake: FakeObs):
-    settings = Settings(
-        pages=(Page("P", (Key("Run", Action("app", {"path": "C:\\secret.exe"})),)),)
-    )
+    settings = Settings.of((Page("P", (Key("Run", Action("app", {"path": "C:\\secret.exe"})),)),))
     message = Hub(settings, FakeLaptop()).deck_message()
     assert "secret.exe" not in json.dumps(message)
 
@@ -160,7 +158,7 @@ async def test_mic_guard_answers(setup, fake: FakeObs):
 
 
 async def test_laptop_keys_still_work_while_obs_is_closed(fake: FakeObs):
-    settings = Settings(pages=(Page("P", (Key("Song", Action("media", {"key": "next"})),)),))
+    settings = Settings.of((Page("P", (Key("Song", Action("media", {"key": "next"})),)),))
     laptop = FakeLaptop()
     hub = Hub(settings, laptop)
     assert (await hub.press(hub.deck_id, "0.0")).ok

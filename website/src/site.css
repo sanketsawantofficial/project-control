@@ -360,6 +360,13 @@ details li b { color: var(--snow); }
 .link::before { content: ""; position: absolute; left: 6px; right: 6px; top: 50%; border-top: 2px dashed var(--edge-hi, #636366); }
 .link span { position: relative; padding: 2px 8px; border-radius: 999px; background: var(--ink); color: var(--fog); font-size: 12px; text-align: center; }
 
+/* Use it for */
+.uses { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+.use { padding: 22px; border-radius: var(--radius); background: var(--graphite); border: 1px solid var(--slate); }
+.use.now { border-color: rgba(48, 209, 88, 0.45); }
+.use h3 { margin-top: 14px; }
+.use p { margin: 0; color: var(--fog); font-size: 15px; }
+
 /* Laptop app showcase */
 .showcase { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 24px; align-items: start; }
 .showcase .tabs { display: flex; flex-direction: column; gap: 8px; }
@@ -456,6 +463,7 @@ details li b { color: var(--snow); }
   .setup-band { flex-direction: column; align-items: flex-start; padding: 28px; }
   .phone.tilt { display: none; }
   .two-col { grid-template-columns: 1fr; }
+  .uses { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .guide { grid-template-columns: 1fr; }
   .guide-nav { display: none; }
   .hero-grid { grid-template-columns: 1fr; gap: 40px; }
@@ -470,6 +478,7 @@ details li b { color: var(--snow); }
   .phone.floating { width: 120px; right: 0; }
   .changes li { grid-template-columns: 1fr; gap: 2px; }
   .gstep { grid-template-columns: 1fr; }
+  .uses { grid-template-columns: 1fr; }
   .top-links a:not(.top-cta) { display: none; }
   .hero { padding-top: 36px; }
   .dl { width: 100%; }

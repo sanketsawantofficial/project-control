@@ -23,23 +23,6 @@
     stream: 'M10 12a2 2 0 1 0 4 0a2 2 0 1 0-4 0 M7.8 7.8a6 6 0 0 0 0 8.4 M16.2 7.8a6 6 0 0 1 0 8.4',
     record: 'M5 12a7 7 0 1 0 14 0a7 7 0 1 0-14 0'
   };
-  var KIND_ICONS = {
-    scene: 'scene', mute: 'mic', unmute: 'mic', 'mute.toggle': 'mic',
-    hide: 'eye', show: 'eye', 'show.toggle': 'eye',
-    'stream.start': 'stream', 'stream.stop': 'stream',
-    'record.start': 'record', 'record.stop': 'record', 'record.toggle': 'record',
-    'replay.save': 'scissors', sound: 'sound', media: 'music',
-    hotkey: 'keyboard', app: 'app', website: 'globe'
-  };
-  var KIND_WORDS = {
-    scene: 'Switch scene', mute: 'Mute', unmute: 'Unmute', 'mute.toggle': 'Mute on/off',
-    hide: 'Hide', show: 'Show', 'show.toggle': 'Show/hide',
-    'stream.start': 'Go live', 'stream.stop': 'End stream (hold)',
-    'record.start': 'Record', 'record.stop': 'Stop recording', 'record.toggle': 'Record on/off',
-    'replay.save': 'Save clip', sound: 'Play sound', media: 'Music', hotkey: 'Shortcut',
-    app: 'Open app', website: 'Open website'
-  };
-
   function $(id) { return document.getElementById(id); }
 
   function icon(name) {
@@ -248,9 +231,18 @@
 
   function clone(x) { return JSON.parse(JSON.stringify(x)); }
 
+  // The deck being shown and edited is the profile in use.
+  function activeProfile() {
+    var profiles = data.settings.profiles;
+    for (var i = 0; i < profiles.length; i++) {
+      if (profiles[i].name === data.settings.activeProfile) { return profiles[i]; }
+    }
+    return profiles[0];
+  }
+
   function deckPages() {
     if (draft) { return draft.pages; }
-    return data.settings.pages;
+    return activeProfile().pages;
   }
 
   function renderDeck(state) {
@@ -282,11 +274,12 @@
       var target = key.action.name;
       el.className = 'key' + (!draft && target && key.action.do === 'scene' && target === state.scene ? ' on' : '') +
         (draft && index === selected ? ' selected' : '');
-      el.appendChild(icon(ICONS[key.icon] ? key.icon : KIND_ICONS[key.action.do]));
+      var kindType = typeOf(key.action.do);
+      el.appendChild(icon(ICONS[key.icon] ? key.icon : (kindType ? kindType.icon : 'app')));
       var label = document.createElement('b');
       label.textContent = key.label;
       var kind = document.createElement('span');
-      kind.textContent = KIND_WORDS[key.action.do] || key.action.do;
+      kind.textContent = kindType ? kindType.label : key.action.do;
       el.appendChild(label);
       el.appendChild(kind);
       if (draft) {
@@ -349,7 +342,7 @@
   }
 
   function startEditing() {
-    draft = {pages: clone(data.settings.pages), panic: clone(data.settings.panic)};
+    draft = {pages: clone(activeProfile().pages), panic: clone(data.settings.panic)};
     selected = -1;
     act('obs_lists').then(function (r) {
       lists = {scenes: r.scenes || [], sources: r.sources || []};
@@ -377,25 +370,46 @@
     });
   }
 
-  // The key drawer
+  // The key drawer: its choices and fields come from the action registry, so a new
+  // kind of action needs no change here.
 
-  var FIELDS = {
-    scene: ['fScene'], 'mute.toggle': ['fSource'], 'show.toggle': ['fSource'],
-    media: ['fMedia'], hotkey: ['fKeys'], sound: ['fFile'], app: ['fPath'], website: ['fUrl']
+  var MEDIA_WORDS = {
+    play_pause: 'Play/pause', next: 'Next track', previous: 'Previous track',
+    volume_up: 'Volume up', volume_down: 'Volume down', volume_mute: 'Sound on/off'
   };
-  var HINTS = {
-    'stream.stop': 'On the phone this key needs a long press, so one tap can never end your stream.',
-    hotkey: 'Pressed on this laptop, like ctrl+shift+m. Only this laptop can set these keys.',
-    app: 'Only this laptop can set keys that open apps. A phone never can.',
-    sound: 'Plays on this laptop. Your sound files stay on this laptop.',
-    'replay.save': 'Needs the replay buffer on in OBS.'
-  };
+
+  function typeOf(id) {
+    var types = (data && data.actionTypes) || [];
+    for (var i = 0; i < types.length; i++) {
+      if (types[i].id === id) { return types[i]; }
+    }
+    return null;
+  }
+
+  function buildDoSelect() {
+    var select = $('kDo');
+    if (select.getAttribute('data-built')) { return; }
+    select.setAttribute('data-built', '1');
+    var groups = {};
+    (data.actionTypes || []).forEach(function (type) {
+      if (!groups[type.packLabel]) {
+        groups[type.packLabel] = document.createElement('optgroup');
+        groups[type.packLabel].label = type.packLabel;
+        select.appendChild(groups[type.packLabel]);
+      }
+      var option = document.createElement('option');
+      option.value = type.id;
+      option.textContent = type.label;
+      groups[type.packLabel].appendChild(option);
+    });
+  }
 
   function currentKey() {
     return draft.pages[deckPage].keys[selected];
   }
 
   function openKey(index) {
+    buildDoSelect();
     selected = index;
     var key = currentKey();
     $('drawer').hidden = false;
@@ -403,43 +417,85 @@
     $('drawerTitle').textContent = 'Key ' + (index + 1);
     $('kLabel').value = key.label;
     $('kDo').value = key.action.do;
-    fillSelect($('kScene'), lists.scenes, key.action.name);
-    fillSelect($('kSource'), lists.sources, key.action.source);
-    $('kMedia').value = key.action.key || 'play_pause';
-    $('kKeys').value = key.action.keys || '';
-    $('kFile').value = key.action.file || '';
-    $('kPath').value = key.action.path || '';
-    $('kUrl').value = key.action.url || 'https://';
-    showFields();
+    renderFields(key.action);
     render();
     $('kLabel').focus();
   }
 
-  function showFields() {
-    var kind = $('kDo').value;
-    var wanted = FIELDS[kind] || [];
-    ['fScene', 'fSource', 'fMedia', 'fKeys', 'fFile', 'fPath', 'fUrl'].forEach(function (id) {
-      $(id).hidden = wanted.indexOf(id) < 0;
+  // One input per field of the chosen action, with the values the key has now.
+  function renderFields(action) {
+    var type = typeOf($('kDo').value);
+    var holder = $('kFields');
+    holder.textContent = '';
+    $('kHint').textContent = type ? type.hint : '';
+    if (!type) { return; }
+    type.fields.forEach(function (spec) {
+      var label = document.createElement('label');
+      label.className = 'field';
+      label.textContent = spec.label;
+      var input;
+      var current = action && action.do === type.id ? action[spec.name] : '';
+      if (spec.kind === 'scene' || spec.kind === 'source') {
+        input = document.createElement('select');
+        var names = spec.kind === 'scene' ? lists.scenes : lists.sources;
+        if (!spec.required) { names = [''].concat(names); }
+        fillSelect(input, names, current || '');
+        if (!spec.required && input.firstElementChild) {
+          input.firstElementChild.textContent = '(the scene on air)';
+        }
+      } else if (spec.kind === 'media') {
+        input = document.createElement('select');
+        (spec.choices || []).forEach(function (choice) {
+          var option = document.createElement('option');
+          option.value = choice;
+          option.textContent = MEDIA_WORDS[choice] || choice;
+          input.appendChild(option);
+        });
+        input.value = current || (spec.choices || [''])[0];
+      } else if (spec.kind === 'cut') {
+        input = document.createElement('input');
+        input.type = 'checkbox';
+        input.checked = current === 'cut';
+        label.textContent = '';
+        label.className = 'field check';
+        label.appendChild(input);
+        label.appendChild(document.createTextNode(' Cut straight to it (no transition)'));
+      } else {
+        input = document.createElement('input');
+        input.value = current || (spec.kind === 'url' ? 'https://' : '');
+      }
+      input.id = 'kf-' + spec.name;
+      input.setAttribute('data-field', spec.name);
+      input.setAttribute('data-kind', spec.kind);
+      input.addEventListener('change', function () {
+        // A scene key is named after its scene, unless renamed by hand.
+        if (spec.kind === 'scene' && spec.required && type.id === 'scene') {
+          $('kLabel').value = input.value;
+        } else if (spec.kind === 'source' && !$('kLabel').value) {
+          $('kLabel').value = input.value;
+        }
+        readDrawer();
+      });
+      if (spec.kind !== 'cut') { label.appendChild(input); }
+      holder.appendChild(label);
     });
-    $('kHint').textContent = HINTS[kind] || '';
   }
 
   function readDrawer() {
     if (!draft || selected < 0) { return; }
     var key = currentKey();
-    var kind = $('kDo').value;
-    var action = {do: kind};
-    if (kind === 'scene') { action.name = $('kScene').value; }
-    if (kind === 'mute.toggle' || kind === 'show.toggle') { action.source = $('kSource').value; }
-    if (kind === 'media') { action.key = $('kMedia').value; }
-    if (kind === 'hotkey') { action.keys = $('kKeys').value.trim(); }
-    if (kind === 'sound') { action.file = $('kFile').value.trim(); }
-    if (kind === 'app') { action.path = $('kPath').value.trim(); }
-    if (kind === 'website') { action.url = $('kUrl').value.trim(); }
-    var icons = {scene: 'scene', 'mute.toggle': 'mic', 'show.toggle': 'camera', 'replay.save': 'scissors'};
+    var type = typeOf($('kDo').value);
+    var action = {do: $('kDo').value};
+    var inputs = $('kFields').querySelectorAll('[data-field]');
+    for (var i = 0; i < inputs.length; i++) {
+      var input = inputs[i];
+      var value = input.getAttribute('data-kind') === 'cut' ?
+        (input.checked ? 'cut' : '') : String(input.value).trim();
+      if (value) { action[input.getAttribute('data-field')] = value; }
+    }
     key.label = $('kLabel').value.trim() || key.label;
     key.action = action;
-    key.icon = icons[kind] || '';
+    key.icon = type ? type.icon : '';
     render();
   }
 
@@ -475,17 +531,8 @@
     if (draft) { readDrawer(); save(); } else { startEditing(); }
   });
   $('editCancel').addEventListener('click', stopEditing);
-  ['kLabel', 'kKeys', 'kFile', 'kPath', 'kUrl'].forEach(function (id) {
-    $(id).addEventListener('change', readDrawer);
-  });
-  ['kScene', 'kSource', 'kMedia'].forEach(function (id) {
-    $(id).addEventListener('change', function () {
-      if (id === 'kScene' && $('kDo').value === 'scene') { $('kLabel').value = $('kScene').value; }
-      if (id === 'kSource' && !$('kLabel').value) { $('kLabel').value = $('kSource').value; }
-      readDrawer();
-    });
-  });
-  $('kDo').addEventListener('change', function () { showFields(); readDrawer(); });
+  $('kLabel').addEventListener('change', readDrawer);
+  $('kDo').addEventListener('change', function () { renderFields(null); readDrawer(); });
   $('kDone').addEventListener('click', function () { readDrawer(); closeDrawer(); render(); });
   $('kLeft').addEventListener('click', function () { moveKey(-1); });
   $('kRight').addEventListener('click', function () { moveKey(1); });
