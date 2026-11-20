@@ -105,10 +105,85 @@
 
     <!-- Deck -->
     <section class="page" id="page-deck" hidden>
-      <header class="page-head"><h1>Deck</h1><p class="sub">What your phone shows. Built from your OBS scenes the first time.</p></header>
+      <header class="page-head head-row">
+        <div><h1>Deck</h1><p class="sub">What your phone shows. Click <b>Edit deck</b> to change it.</p></div>
+        <div class="head-buttons">
+          <button class="btn quiet" id="editCancel" type="button" hidden>Cancel</button>
+          <button class="btn primary" id="editToggle" type="button">Edit deck</button>
+        </div>
+      </header>
       <nav class="tabs" id="deckTabs"></nav>
+      <div class="page-tools" id="pageTools" hidden>
+        <button class="btn quiet" id="pageAdd" type="button">+ Add page</button>
+        <button class="btn quiet" id="pageRename" type="button">Rename page</button>
+        <button class="btn quiet" id="pageDelete" type="button">Delete page</button>
+      </div>
       <div class="deck" id="deckKeys"></div>
-      <p class="muted small">Editing keys here is coming next.</p>
+
+      <div class="card" id="panicCard">
+        <h2>Panic</h2>
+        <p class="muted">What one tap of Panic does, all at once, with a Cut. Undo puts it all back.</p>
+        <ul class="list" id="panicList"></ul>
+        <div class="panic-add" id="panicAdd" hidden>
+          <select id="panicKind" aria-label="Panic step">
+            <option value="mute">Mute a sound</option>
+            <option value="hide">Hide a source</option>
+            <option value="scene">Cut to a scene</option>
+            <option value="unmute">Unmute a sound</option>
+            <option value="show">Show a source</option>
+          </select>
+          <select id="panicTarget" aria-label="Which one"></select>
+          <button class="btn quiet" id="panicAddBtn" type="button">+ Add step</button>
+        </div>
+      </div>
+
+      <aside class="drawer" id="drawer" hidden aria-labelledby="drawerTitle">
+        <h2 id="drawerTitle">Key</h2>
+        <label class="field">Label<input id="kLabel" maxlength="40"></label>
+        <label class="field">What it does
+          <select id="kDo">
+            <optgroup label="OBS">
+              <option value="scene">Switch scene</option>
+              <option value="mute.toggle">Mute on/off</option>
+              <option value="show.toggle">Show/hide a source</option>
+              <option value="replay.save">Save a clip</option>
+              <option value="record.toggle">Recording on/off</option>
+              <option value="stream.start">Go live</option>
+              <option value="stream.stop">End stream (hold)</option>
+            </optgroup>
+            <optgroup label="This laptop">
+              <option value="sound">Play a sound</option>
+              <option value="media">Music control</option>
+              <option value="hotkey">Press a shortcut</option>
+              <option value="app">Open an app</option>
+              <option value="website">Open a website</option>
+            </optgroup>
+          </select>
+        </label>
+        <label class="field" id="fScene">Scene<select id="kScene"></select></label>
+        <label class="field" id="fSource">Source<select id="kSource"></select></label>
+        <label class="field" id="fMedia">Music key
+          <select id="kMedia">
+            <option value="play_pause">Play/pause</option>
+            <option value="next">Next track</option>
+            <option value="previous">Previous track</option>
+            <option value="volume_up">Volume up</option>
+            <option value="volume_down">Volume down</option>
+            <option value="volume_mute">Sound on/off</option>
+          </select>
+        </label>
+        <label class="field" id="fKeys">Shortcut<input id="kKeys" placeholder="ctrl+shift+m"></label>
+        <label class="field" id="fFile">Sound file on this laptop<input id="kFile" placeholder="C:\Sounds\horn.wav"></label>
+        <label class="field" id="fPath">App on this laptop<input id="kPath" placeholder="C:\Program Files\Spotify\Spotify.exe"></label>
+        <label class="field" id="fUrl">Website<input id="kUrl" placeholder="https://"></label>
+        <p class="muted small" id="kHint"></p>
+        <div class="drawer-buttons">
+          <button class="btn primary" id="kDone" type="button">Done</button>
+          <button class="btn quiet" id="kLeft" type="button" aria-label="Move left">←</button>
+          <button class="btn quiet" id="kRight" type="button" aria-label="Move right">→</button>
+          <button class="btn quiet danger-text" id="kDelete" type="button">Delete key</button>
+        </div>
+      </aside>
     </section>
 
     <!-- Mic Guard -->

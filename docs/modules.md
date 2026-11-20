@@ -26,13 +26,13 @@ Done = written and checked; Draft = exists but needs a proper pass; — = not st
 | 9 | Windows installer and zip | Done | n/a | Done | Done | — |
 | 10 | Android app | Done | Draft | Draft | Done | — |
 | 11 | Download website | Done | Done | Done | Done | — |
-| 12 | Key editor on the laptop | Draft | — | — | — | — |
+| 12 | Deck and Panic editor in the app window | Done | Done | Done | Done | — |
 | 13 | First-run tour | Draft | — | — | — | — |
 | 14 | Pre-stream check | Draft | — | — | — | — |
 
 Modules 2 to 7 and 10 were written before this way of working, so their design and doc are drafts. Each gets a proper design pass before more is added to it.
 
-Next, in order: owner tries 1 to 11 → design pass on 3 and 4 (the screens used most) → 12 → 13 → 14.
+Next, in order: owner tries 1 to 12 → design pass on 3 and 4 (the screens used most) → 13 → 14.
 
 ## Branches
 
@@ -47,6 +47,14 @@ Next, in order: owner tries 1 to 11 → design pass on 3 and 4 (the screens used
 **Design.** A window of its own (Microsoft Edge in app mode: no tabs, no address bar), dark, with a sidebar: Home, Phones, Deck, Mic Guard, In OBS, About. Home: a big status card (Live with the clock, or Off air; the scene on air), Panic and Undo as the biggest buttons, then four tiles: phones, mic, recording, replay buffer. Phones: QR code with the "don't show on stream" warning, the typed-code fallback, paired phones with Remove, and "Yes, pair it" when a phone typed the code. Deck: the keys as the phone shows them (editing is module 12). Mic Guard: on/off switch and Check my mic with a progress bar. In OBS: the panel address with Copy.
 
 **Doc.** `project_control/desktop/` is the page; it reads `/api/state` once a second while the window is open and acts through `/api/do`, both laptop-only with the laptop key and our own Origin. `window.py` opens Edge with its own profile in the settings folder; without Edge, the default browser. The tray menu and a second click on the Start menu icon open the same window. The old `/setup` page stays as a plain fallback.
+
+## Module 12: the deck and Panic editor
+
+**Basics.** Change the deck without touching a file: add, change, move and delete keys; add, rename and delete pages; choose Panic's steps. Laptop only. It works when a streamer adds a key for a new OBS scene and sees it on the phone straight away.
+
+**Design.** In the app window's Deck page, **Edit deck** turns the keys into dashed tiles and adds **+ Add key** and the page buttons. Clicking a key opens a panel on the right: label, "What it does" (OBS steps and laptop steps in two groups), then only the fields that step needs, with OBS's own scene and source names to pick from. Under the keys, Panic's steps with Remove, and a row to add one (mute, hide, cut to a scene, unmute, show). **Save** or **Cancel** at the top.
+
+**Doc.** The editor works on a copy; only Save sends it (`/api/do` `save_deck`). The server checks it exactly like the settings file (`settings.parse`): a bad key is refused with the reason, and nothing changes. A saved deck is written to the settings file and sent to every phone at once. Phones can never edit (rule in CLAUDE.md); only this laptop's window can, with the laptop key.
 
 ## Module 11: download website
 
