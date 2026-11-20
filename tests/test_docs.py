@@ -20,7 +20,11 @@ def _is_ours(path: Path) -> bool:
     return not any(part.startswith(".") for part in path.relative_to(ROOT).parts[:-1])
 
 
-MARKDOWN_FILES = sorted(p for p in ROOT.rglob("*.md") if _is_ours(p))
+# website/docs/ are pages of the built website: their links point at the built site and
+# are checked there (tests/test_website.py).
+MARKDOWN_FILES = sorted(
+    p for p in ROOT.rglob("*.md") if _is_ours(p) and p.parent != ROOT / "website" / "docs"
+)
 MARKDOWN_IDS = [str(p.relative_to(ROOT)) for p in MARKDOWN_FILES]
 
 FENCED_CODE = re.compile(r"```.*?```", re.DOTALL)

@@ -1,0 +1,27 @@
+# Connect your phone
+
+Your phone is the deck. Nothing to install: it works in the phone's browser. The phone and laptop must be on the same Wi-Fi.
+
+## With the QR code
+
+1. In the laptop app, open **Phones** and press **Show QR code**.
+2. Scan it with the phone's camera and open the link.
+3. Your deck appears.
+
+![Phones, with the QR code](../img/app-phones.jpg)
+
+Don't show the QR code on stream: anyone who scans it can press your keys.
+
+## Camera can't read it?
+
+1. Under **Phones**, press **Use a 6-digit code**.
+2. On the phone, open the address it shows, like `192.168.1.23:8765`, and type the code.
+3. On the laptop, press **Yes, pair it**.
+
+## Remove a phone
+
+Under **Phones**, press **Remove** next to it. It disconnects at once and needs a new QR code to come back.
+
+## Keep the screen on
+
+A web page can't keep the phone's screen on. The [Android app](android-app.html) does.
