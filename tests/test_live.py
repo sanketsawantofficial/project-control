@@ -96,6 +96,7 @@ async def test_the_first_state_is_what_obs_says(fake: FakeObs, obs: ObsClient, c
         "replay": True,
         "mic": "on",
         "micName": MIC,
+        "vertical": None,  # no vertical canvas plugin in this OBS
     }
 
 

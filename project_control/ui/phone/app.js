@@ -866,6 +866,7 @@
       tally.textContent = 'Connected';
       $('scene').textContent = '';
     }
+    drawVertical(connected);
     $('rec').hidden = !(connected && state.recording);
     // The safety net: streaming with the replay buffer off means "Clip" saves nothing.
     $('replayWarn').hidden = !(connected && state.live && state.replay === false);
@@ -888,6 +889,25 @@
       state.mic === 'muted' ? 'Mic muted' : (state.mic === 'on' ? 'Mic on' : 'No mic'));
     $('undo').disabled = !state.canUndo;
     $('panic').disabled = !connected || !deck.panic;
+  }
+
+  // The vertical stream (Aitum Vertical plugin), as the plugin reports it
+  function drawVertical(connected) {
+    var v = connected && deck.vertical ? state.vertical : null;
+    var line = $('vtally');
+    line.hidden = !v;
+    if (v) {
+      line.className = 'vtally' + (v.live ? ' live' : '');
+      line.textContent = verticalWords(v);
+    }
+    $('subline').hidden = !$('scene').textContent && line.hidden;
+  }
+
+  function verticalWords(v) {
+    var words = v.live && v.liveSince ?
+      'Vertical live ' + clock(Date.now() / 1000 + clockOffset - v.liveSince) :
+      (v.live ? 'Vertical live' : 'Vertical off air');
+    return words + (v.recording ? ' · Rec' : '');
   }
 
   function streamWords() {
@@ -931,6 +951,10 @@
       return idleWords(key);
     }
     if (connected && key.scene && key.scene === state.scene) {
+      button.classList.add('on');
+      return 'On air';
+    }
+    if (connected && key.vscene && state.vertical && key.vscene === state.vertical.scene) {
       button.classList.add('on');
       return 'On air';
     }
@@ -1041,6 +1065,9 @@
   setInterval(function () {
     if (joined && state.stream === 'live') {
       $('tally').textContent = streamWords();
+    }
+    if (joined && state.vertical && state.vertical.live && !$('vtally').hidden) {
+      $('vtally').textContent = verticalWords(state.vertical);
     }
   }, 1000);
 

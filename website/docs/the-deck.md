@@ -9,7 +9,8 @@
 - **Hold keys**: **End stream** and **Leave** a call need a long press. A bar fills while you hold; let go early and nothing happens.
 - **Keys with several steps** say how many they have ("4 steps") and, while running, which one: "Step 2 of 4". Panic stops them. See [Change your deck](edit-deck.html).
 - **Folders** look like a small stack of cards and say how many keys they hold. Tap one to open it: its own pages, with **Back** first. Your phone's Back button closes it too.
-- The bar at the bottom is the same on every page: **Mic**, **Undo** and **Panic**. It shows when OBS is open, or on a deck with OBS keys.
+- The bar at the bottom is the same on every page: **Mic**, **Undo** and **Panic**. Turn the phone on its side and the bar moves to the right edge, so the keys get the height.
+- A page with more keys than fit fades at the bottom: scroll down for the rest. It shows when OBS is open, or on a deck with OBS keys.
 - Short messages at the bottom say what happened: "Switched to Gameplay", "Clip saved", "Teams isn't open".
 
 Key size, bigger text, Panic on the left and high contrast are under the round **sliders** button at the top: see [Make it yours](make-it-yours.html).

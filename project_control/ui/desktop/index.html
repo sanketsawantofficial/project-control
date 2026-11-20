@@ -49,7 +49,9 @@
         <div class="status-main">
           <div class="tally" id="tally"><span class="dot"></span><span id="tallyText">Off air</span></div>
           <p class="scene"><span class="label">On air</span><span id="scene">—</span></p>
+          <p class="scene vline" id="vline" hidden><span class="label">Vertical</span><span id="vwords"></span></p>
         </div>
+        <div class="status-side">
         <div class="big-buttons">
           <button class="btn danger big" id="panic" type="button">
             <svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9c-4.5-1-8-4-8-9V6z"/></svg>Panic
@@ -58,13 +60,15 @@
             <svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5 M4 9h11a5 5 0 0 1 0 10h-3"/></svg>Undo
           </button>
         </div>
+        <p class="shortcut" id="shortcutLine">On the keyboard: <kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>P</kbd> Panic · <kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>U</kbd> Undo</p>
+        </div>
       </div>
       <div class="card precheck" id="precheckCard" hidden>
         <h2>Before you go live</h2>
         <p class="muted small">Your phone shows this too, if anything's wrong when you press a key that starts the stream.</p>
         <ul class="precheck-list" id="precheckList"></ul>
+        <ul class="precheck-ok" id="precheckOk"></ul>
       </div>
-      <p class="shortcut" id="shortcutLine">Also on the keyboard: <kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>P</kbd> for Panic, <kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>U</kbd> for Undo.</p>
       <div class="tiles">
         <a class="tile card" href="#phones">
           <span class="tile-label">Phones</span>
@@ -129,20 +133,22 @@
     <!-- Deck -->
     <section class="page" id="page-deck" hidden>
       <header class="page-head head-row">
-        <div><h1>Deck</h1><p class="sub">One deck for each use: streaming, meetings, work… Your phone shows the one in use. Click <b>Edit deck</b> to change its keys.</p></div>
+        <div><h1>Deck</h1><p class="sub" id="deckSub">One deck for each use: streaming, meetings, work… Your phone shows the one in use. Click <b>Edit deck</b> to change its keys.</p></div>
         <div class="head-buttons">
           <button class="btn quiet" id="editCancel" type="button" hidden>Cancel</button>
           <button class="btn primary" id="editToggle" type="button">Edit deck</button>
         </div>
       </header>
       <div class="decks card" id="decks">
-        <span class="decks-label">Decks</span>
-        <div class="deck-chips" id="deckChips"></div>
-        <div class="decks-tools">
-          <button class="btn quiet" id="deckRename" type="button">Rename</button>
-          <button class="btn quiet danger-text" id="deckRemove" type="button">Remove</button>
-          <button class="btn primary" id="deckAdd" type="button">+ Add a deck</button>
+        <div class="decks-head">
+          <span class="decks-label">Decks</span>
+          <div class="decks-tools">
+            <button class="btn quiet" id="deckRename" type="button">Rename</button>
+            <button class="btn quiet danger-text" id="deckRemove" type="button">Remove</button>
+            <button class="btn primary" id="deckAdd" type="button">+ Add a deck</button>
+          </div>
         </div>
+        <div class="deck-chips" id="deckChips"></div>
         <p class="muted small decks-note" id="decksNote" hidden>Save or cancel your changes to switch decks.</p>
         <div class="decks-share">
           <span class="decks-label">Share</span>
@@ -150,6 +156,17 @@
           <button class="btn quiet" id="deckExportAll" type="button">Save all decks</button>
           <button class="btn quiet" id="deckImport" type="button">Add decks from a file…</button>
           <input type="file" id="importFile" accept=".json,application/json" hidden>
+        </div>
+      </div>
+      <div class="card notice" id="missingScenes" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v12H3z M8 21h8 M12 17v4"/></svg>
+        <div class="notice-text">
+          <b id="missingTitle"></b>
+          <span class="muted" id="missingNames"></span>
+        </div>
+        <div class="notice-buttons">
+          <button class="btn quiet" id="missingSkip" type="button">Not these</button>
+          <button class="btn primary" id="missingAdd" type="button">Add them</button>
         </div>
       </div>
       <div class="crumbs" id="crumbs" hidden>

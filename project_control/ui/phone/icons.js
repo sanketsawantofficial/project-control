@@ -45,5 +45,6 @@ window.DECK_ICONS = {
   tab: 'M3 8h7l2-3h9v14H3z',
   text: 'M4 6h16 M12 6v13 M8 19h8',
   undo: 'M9 14L4 9l5-5 M4 9h11a5 5 0 0 1 0 10h-3',
+  vertical: 'M8 2h8a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1z M10 6h4 M10 18h4',
   window: 'M3 5h18v14H3z M3 9h18'
 };

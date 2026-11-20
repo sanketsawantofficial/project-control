@@ -11,6 +11,7 @@ Field kinds tell the editor what to show and the settings checks what to accept:
     path    an app on this laptop     url     a website (http or https only)
     cut     the word "cut"            hidden  kept, but not shown in the editor
     seconds a number of seconds, from 0.1 to 30
+    vscene  a scene of the vertical canvas (Aitum Vertical plugin)
 """
 
 from __future__ import annotations
@@ -28,6 +29,7 @@ PACKS = {
     "meetings": "Meetings",
     "present": "Presenting",
     "gaming": "Gaming",
+    "vertical": "Vertical stream",
     "steps": "Steps",
 }
 
@@ -349,6 +351,48 @@ _MICRO = (
     ),
 )
 
+# Vertical streams through the Aitum Vertical plugin (core/vertical.py)
+_VERTICAL_HINT = "Needs the Aitum Vertical plugin in OBS."
+_VERTICAL = (
+    ActionType(
+        "vertical.scene",
+        "vertical",
+        "Vertical: switch scene",
+        "vertical",
+        (Field("name", "vscene", "Vertical scene"),),
+        hint="Switches the vertical canvas's scene. " + _VERTICAL_HINT,
+    ),
+    ActionType(
+        "vertical.stream.start",
+        "vertical",
+        "Vertical: go live",
+        "stream",
+        hint="Starts the vertical stream, after the check before going live. " + _VERTICAL_HINT,
+    ),
+    ActionType(
+        "vertical.stream.stop",
+        "vertical",
+        "Vertical: end stream (hold)",
+        "stream",
+        hold=True,
+        hint="Ends the vertical stream; the phone needs a long press. " + _VERTICAL_HINT,
+    ),
+    ActionType(
+        "vertical.record.toggle",
+        "vertical",
+        "Vertical: record on/off",
+        "record",
+        hint="Starts or stops recording the vertical canvas. " + _VERTICAL_HINT,
+    ),
+    ActionType(
+        "vertical.clip",
+        "vertical",
+        "Vertical: save a clip",
+        "scissors",
+        hint="Saves the vertical replay buffer (Backtrack). " + _VERTICAL_HINT,
+    ),
+)
+
 _STEPS = (
     ActionType(
         "wait",
@@ -362,7 +406,7 @@ _STEPS = (
     ),
 )
 
-_TYPES = _TYPES + _MICRO + _STEPS
+_TYPES = _TYPES + _VERTICAL + _MICRO + _STEPS
 
 REGISTRY: dict[str, ActionType] = {t.id: t for t in _TYPES}
 

@@ -23,6 +23,8 @@ On the laptop app's **Deck** page, your decks are at the top.
 
 If something can't work (a website that isn't `https://`, a missing scene), the app says what and doesn't save until it's fixed.
 
+**New scenes in OBS?** The Deck page lists scenes that have no key yet ("3 scenes in OBS have no key yet"). **Add them** puts a key for each after your other scene keys; **Not these** hides the list. A new deck from OBS gets every scene: with more than 9, they get pages of their own ("Scenes", "Scenes 2") and Mic, Cam and Clip go on "Controls".
+
 ## Keys with several steps
 
 One tap can run several things in order: a **Go live** key that switches to your starting scene, waits 3 seconds, unmutes your mic and starts the stream.
@@ -60,6 +62,7 @@ Folders hold up to 10 pages, and can't hold other folders, so you're never more 
 - **Meetings**: mute, camera, raise hand, share, chat and leave, for Teams, Zoom and Google Meet.
 - **Presenting**: start the slideshow (or from this slide), next, previous, black screen, end.
 - **Gaming**: Discord mute and deafen.
+- **Vertical stream** (with the Aitum Vertical plugin): switch vertical scene, go live, end, record, save a clip. See [Vertical streams](vertical.html).
 - **Steps**: wait, between the steps of a key with several steps.
 
 The editor says what each one presses, under **What it does**. More are coming: see [Coming soon](coming-soon.html).

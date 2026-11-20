@@ -55,6 +55,9 @@ def _id(name: str) -> str:
     return str(uuid.uuid5(uuid.NAMESPACE_URL, f"fake-obs:{name}"))
 
 
+VERTICAL_VENDOR = "aitum-vertical-canvas"
+
+
 class FakeObs:
     """Start with ``async with FakeObs() as obs:`` and connect an ObsClient to obs.port."""
 
@@ -66,8 +69,16 @@ class FakeObs:
         inputs: tuple[tuple[str, str], ...] = DEFAULT_INPUTS,
         mic: str = "Mic/Aux",
         delay: float = 0.0,
+        vertical: tuple[str, ...] = (),
     ):
         self.password = password
+        # The Aitum Vertical plugin's canvas: its scenes, or () when the plugin isn't there.
+        self.vertical_scenes = list(vertical)
+        self.vertical_scene = self.vertical_scenes[0] if vertical else ""
+        self.vertical_streaming = False
+        self.vertical_recording = False
+        self.vertical_backtrack = True
+        self.vertical_clips = 0
         self.scenes = list(scenes)  # top to bottom, as the OBS window shows them
         self.current_scene = self.scenes[0]
         self.inputs = dict(inputs)
@@ -130,6 +141,14 @@ class FakeObs:
             {"sceneName": name, "sceneUuid": _id(name)},
             Events.SCENES,
         )
+
+    async def add_scene(self, name: str) -> None:
+        """A new scene at the bottom of the list, announced as OBS does."""
+        self.scenes.append(name)
+        self.items[name] = {n: [i, True] for i, n in enumerate(self.inputs, start=1)}
+        created = {"sceneName": name, "sceneUuid": _id(name), "isGroup": False}
+        await self.emit("SceneCreated", created, Events.SCENES)
+        await self.emit("SceneListChanged", {"scenes": self._scene_list()}, Events.SCENES)
 
     async def set_muted(self, name: str, muted: bool) -> None:
         self.muted[name] = muted
@@ -333,13 +352,16 @@ class FakeObs:
             },
         )
 
-    async def _do_GetSceneList(self, _: dict[str, Any]) -> Result:
+    def _scene_list(self) -> list[dict[str, Any]]:
         count = len(self.scenes)
         # Like OBS: bottom scene first, and sceneIndex counts up from the bottom.
-        scenes = [
+        return [
             {"sceneIndex": count - 1 - i, "sceneName": name, "sceneUuid": _id(name)}
             for i, name in enumerate(self.scenes)
         ]
+
+    async def _do_GetSceneList(self, _: dict[str, Any]) -> Result:
+        scenes = self._scene_list()
         return (
             STATUS_SUCCESS,
             None,
@@ -565,6 +587,88 @@ class FakeObs:
             return STATUS_OUTPUT_RUNNING, "The replay buffer output is already running.", None
         await self.set_replay_buffer(True)
         return STATUS_SUCCESS, None, None
+
+    # The Aitum Vertical plugin (vendor "aitum-vertical-canvas"), as its source answers:
+    # every answer carries "success"; events come as VendorEvent with width and height.
+
+    async def _do_CallVendorRequest(self, data: dict[str, Any]) -> Result:
+        if data.get("vendorName") != VERTICAL_VENDOR or not self.vertical_scenes:
+            return STATUS_RESOURCE_NOT_FOUND, "No vendor was found by that name.", None
+        kind = data.get("requestType")
+        asked = data.get("requestData") or {}
+        handler = getattr(self, f"_vertical_{kind}", None)
+        if handler is None:
+            return STATUS_RESOURCE_NOT_FOUND, "No request was found by that name.", None
+        answer = await handler(asked)
+        return (
+            STATUS_SUCCESS,
+            None,
+            {"vendorName": VERTICAL_VENDOR, "requestType": kind, "responseData": answer},
+        )
+
+    async def vertical_event(self, kind: str, extra: dict[str, Any] | None = None) -> None:
+        body = {**(extra or {}), "width": 1080, "height": 1920}
+        await self.emit(
+            "VendorEvent",
+            {"vendorName": VERTICAL_VENDOR, "eventType": kind, "eventData": body},
+            Events.VENDORS,
+        )
+
+    async def _vertical_version(self, _: dict[str, Any]) -> dict[str, Any]:
+        return {"version": "1.6.8", "success": True}
+
+    async def _vertical_get_scenes(self, _: dict[str, Any]) -> dict[str, Any]:
+        return {"scenes": [{"name": name} for name in self.vertical_scenes], "success": True}
+
+    async def _vertical_current_scene(self, _: dict[str, Any]) -> dict[str, Any]:
+        return {"scene": self.vertical_scene, "success": True}
+
+    async def _vertical_switch_scene(self, asked: dict[str, Any]) -> dict[str, Any]:
+        name = asked.get("scene") or ""
+        if not name:
+            return {"error": "'scene' not set", "success": False}
+        if name in self.vertical_scenes and name != self.vertical_scene:  # unknown: nothing
+            old, self.vertical_scene = self.vertical_scene, name
+            await self.vertical_event("switch_scene", {"old_scene": old, "new_scene": name})
+        return {"success": True}  # whatever happened, as the plugin answers
+
+    async def _vertical_status(self, _: dict[str, Any]) -> dict[str, Any]:
+        return {
+            "streaming": self.vertical_streaming,
+            "recording": self.vertical_recording,
+            "backtrack": self.vertical_backtrack,
+            "virtual_camera": False,
+            "success": True,
+        }
+
+    async def _vertical_start_streaming(self, _: dict[str, Any]) -> dict[str, Any]:
+        if not self.vertical_streaming:
+            self.vertical_streaming = True
+            await self.vertical_event("streaming_starting")
+            await self.vertical_event("streaming_started")
+        return {"success": True}
+
+    async def _vertical_stop_streaming(self, _: dict[str, Any]) -> dict[str, Any]:
+        if self.vertical_streaming:
+            self.vertical_streaming = False
+            await self.vertical_event("streaming_stopping")
+            await self.vertical_event("streaming_stopped", {"code": 0, "last_error": ""})
+        return {"success": True}
+
+    async def _vertical_toggle_recording(self, _: dict[str, Any]) -> dict[str, Any]:
+        self.vertical_recording = not self.vertical_recording
+        if self.vertical_recording:
+            await self.vertical_event("recording_started")
+        else:
+            await self.vertical_event("recording_stopped", {"code": 0, "last_error": ""})
+        return {"success": True}
+
+    async def _vertical_save_backtrack(self, _: dict[str, Any]) -> dict[str, Any]:
+        if self.vertical_backtrack:
+            await self.vertical_event("backtrack_saving")
+            self.vertical_clips += 1
+            await self.vertical_event("backtrack_saved")
+        return {"success": True}
 
     async def _do_SaveReplayBuffer(self, _: dict[str, Any]) -> Result:
         if not self.replay_buffer:

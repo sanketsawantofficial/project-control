@@ -228,6 +228,23 @@ class ObsClient:
             raise ObsRequestError(request_type, status.get("code", 0), status.get("comment"))
         return response.get("responseData") or {}
 
+    async def vendor(
+        self,
+        vendor_name: str,
+        request_type: str,
+        data: dict[str, Any] | None = None,
+        *,
+        timeout: float = 5.0,
+    ) -> dict[str, Any]:
+        """A request to a plugin that answers through obs-websocket (CallVendorRequest).
+        Returns the plugin's own answer. Raises ObsRequestError if the plugin isn't there."""
+        answer = await self.call(
+            "CallVendorRequest",
+            {"vendorName": vendor_name, "requestType": request_type, "requestData": data or {}},
+            timeout=timeout,
+        )
+        return answer.get("responseData") or {}
+
     async def batch(
         self,
         requests: list[tuple[str, dict[str, Any] | None]],

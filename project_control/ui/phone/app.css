@@ -49,10 +49,15 @@ body.phone { overflow: hidden; -webkit-tap-highlight-color: transparent; }
   min-height: 56px;
   padding: 4px 12px 0;
 }
-/* On a narrow phone the scene on air gets its own line, so it's never cut to "S…". */
+/* The scene on air, and the vertical stream when the deck has vertical keys */
+.subline { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 10px; }
+.vtally { flex: none; display: inline-flex; align-items: center; gap: 6px; color: var(--fog); font-size: 14px; font-weight: 600; white-space: nowrap; }
+.vtally::before { content: ""; width: 8px; height: 14px; border-radius: 2px; border: 2px solid currentColor; }
+.vtally.live { color: var(--green); }
+/* On a narrow phone they get their own line, so the scene is never cut to "S…". */
 @media (max-width: 420px) {
-  .top .scene { order: 9; flex: 1 0 100%; margin: -6px 0 2px 20px; font-size: 14px; }
-  .top .scene:empty { display: none; }
+  .top .subline { order: 9; flex: 1 0 100%; margin: -6px 0 2px 20px; }
+  .top .scene { font-size: 14px; }
 }
 
 .tally { flex: none; font-weight: 700; white-space: nowrap; }
@@ -79,7 +84,7 @@ body.phone { overflow: hidden; -webkit-tap-highlight-color: transparent; }
   font-size: 14px;
 }
 .scene {
-  flex: 1 1 auto;
+  flex: 0 1 auto;
   min-width: 0;
   color: var(--fog);
   overflow: hidden;
@@ -187,6 +192,42 @@ body.phone { overflow: hidden; -webkit-tap-highlight-color: transparent; }
   padding: 8px 12px 16px;
 }
 .empty { margin: 24px 4px; color: var(--fog); text-align: center; }
+/* A soft fade at the foot of a page that scrolls: there's more below. */
+.page::after {
+  content: "";
+  position: sticky;
+  bottom: -16px;
+  display: block;
+  height: 28px;
+  margin: 0 -12px; /* after the last row: over blank space once you reach the end */
+  background: linear-gradient(rgba(14, 14, 15, 0), var(--ink));
+  pointer-events: none;
+}
+
+/* A phone on its side: the bar moves to the right edge, so keys get the height. */
+@media (orientation: landscape) and (max-height: 520px) {
+  .shell { padding-right: 112px; }
+  .bar {
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: 112px;
+    flex-direction: column;
+    gap: 8px;
+    padding: 8px 8px calc(8px + env(safe-area-inset-bottom));
+    border-top: 0;
+    border-left: 1px solid #2C2C2E;
+  }
+  .bar-key { min-height: 0; }
+  .hand-left .bar { flex-direction: column-reverse; }
+  .top { min-height: 48px; }
+  .dots { display: none; }
+  .pages { padding-top: 4px; }
+  .toast { right: 124px; bottom: calc(12px + env(safe-area-inset-bottom)); }
+  .no-bar .shell { padding-right: 0; }
+  .no-bar .toast { right: 12px; }
+}
 
 .dots {
   flex: none;
@@ -518,18 +559,25 @@ body.phone { overflow: hidden; -webkit-tap-highlight-color: transparent; }
 .alert-other { background: transparent; color: #fff; border: 2px solid #fff; }
 
 .pair { flex: 1 1 auto; overflow-y: auto; padding: 0 12px 24px; }
-.pair form { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.pair h1 { margin: 16px 0 12px; font-size: 28px; }
+.pair-steps { margin: 0 0 16px; padding-left: 22px; }
+.pair-steps li { margin: 0 0 8px; }
+.pair form { display: flex; flex-direction: column; gap: 10px; max-width: 420px; margin-top: 12px; }
+.pair label { color: var(--fog); font-weight: 600; }
 .pair input {
-  min-height: 48px;
-  width: 9em;
-  padding: 0 12px;
-  font-size: 24px;
-  letter-spacing: 4px;
-  border-radius: 12px;
+  min-height: 56px;
+  width: 100%;
+  padding: 0 16px;
+  font-size: 28px;
+  letter-spacing: 6px;
+  text-align: center;
+  border-radius: 14px;
   border: 1px solid var(--edge);
   background: var(--graphite);
   color: var(--snow);
 }
+.pair input:focus { outline: 2px solid var(--link); outline-offset: 1px; }
+.pair form button { min-height: 52px; font-size: 18px; }
 .pair button, .laptop button {
   min-height: 48px;
   padding: 0 20px;

@@ -22,7 +22,7 @@ PAIR_CODE_MAX_WRONG = 10  # ...and stops after 10 wrong tries
 MIC_CHECK_SECONDS = 5.0  # each step: quiet, then talking
 
 # The app window (Edge in app mode)
-WINDOW_SIZE = "1180,800"
+WINDOW_SIZE = "1100,700"  # fits a 1366x768 laptop screen with the taskbar
 
 # Where the pages live
 PACKAGE = Path(__file__).resolve().parent

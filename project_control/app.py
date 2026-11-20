@@ -50,6 +50,7 @@ EVENTS = (
     | Events.INPUTS
     | Events.OUTPUTS
     | Events.SCENE_ITEMS
+    | Events.VENDORS  # plugins' own reports, such as the vertical canvas's
     | Events.INPUT_VOLUME_METERS
 )
 

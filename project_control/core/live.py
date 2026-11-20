@@ -13,6 +13,7 @@ from typing import Any
 
 from project_control.core.micguard import MicGuard, TalkDetector, input_peak_db
 from project_control.core.settings import MicGuardSettings
+from project_control.core.vertical import Vertical
 from project_control.link.protocol import VERSION
 from project_control.obs.client import ObsClient, ObsRequestError
 
@@ -60,12 +61,14 @@ class Live:
         self._wall = wall
 
         self.scene = ""
+        self.scenes: list[str] = []  # every scene, top to bottom as OBS shows them
         self.stream = "off"
         self.live_since: int | None = None
         self.recording = False
         self.replay: bool | None = None  # None: OBS has no replay buffer set up
         self.mic: str | None = None
         self.mic_muted = False
+        self.vertical: Vertical | None = None  # the vertical canvas, with its plugin
         self.alerts: dict[str, Message] = {}
 
         window = mic_guard.talk_seconds
@@ -82,6 +85,7 @@ class Live:
         obs = self.obs
         scene = await obs.call("GetCurrentProgramScene")
         self.scene = scene.get("currentProgramSceneName") or scene.get("sceneName") or ""
+        self.scenes, _ = await obs.scene_list()
         stream = await obs.call("GetStreamStatus")
         if stream.get("outputActive"):
             self.stream = "live"
@@ -92,10 +96,12 @@ class Live:
         except ObsRequestError:
             self.replay = None  # replay buffer not set up in OBS's settings
         await self._find_mic()
+        self.vertical = await Vertical.find(obs, lambda: self._send_state(), self._wall)
 
         handlers = {
             "CurrentProgramSceneChanged": self._scene_changed,
             "SceneNameChanged": self._scene_renamed,
+            "SceneListChanged": self._scene_list_changed,
             "StreamStateChanged": self._stream_changed,
             "RecordStateChanged": self._record_changed,
             "ReplayBufferStateChanged": self._replay_changed,
@@ -143,6 +149,7 @@ class Live:
             "replay": self.replay,
             "mic": mic,
             "micName": self.mic or "",
+            "vertical": self.vertical.state() if self.vertical else None,
         }
 
     def _send_state(self, *, force: bool = False) -> None:
@@ -169,9 +176,15 @@ class Live:
         self._send_state()
 
     def _scene_renamed(self, data: dict[str, Any]) -> None:
-        if data.get("oldSceneName") == self.scene:
-            self.scene = data.get("sceneName", self.scene)
+        old, new = data.get("oldSceneName"), data.get("sceneName", "")
+        self.scenes = [new if name == old else name for name in self.scenes]
+        if old == self.scene:
+            self.scene = new or self.scene
             self._send_state()
+
+    def _scene_list_changed(self, data: dict[str, Any]) -> None:
+        listed = sorted(data.get("scenes") or [], key=lambda s: s.get("sceneIndex", 0))
+        self.scenes = [s["sceneName"] for s in reversed(listed) if s.get("sceneName")]
 
     def _stream_changed(self, data: dict[str, Any]) -> None:
         state = data.get("outputState", "")

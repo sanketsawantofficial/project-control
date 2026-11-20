@@ -117,7 +117,6 @@
     $('homeSub').textContent = !obsView ? 'Everything on this deck runs on this laptop.' :
       (connected ? 'Everything here is what OBS has confirmed.' : (state.text || 'Waiting for OBS.'));
     $('statusCard').hidden = !obsView;
-    $('shortcutLine').hidden = !obsView;
     $('readyCard').hidden = obsView;
     $('readyText').textContent = 'Your phone shows the ' + profile + ' deck. It works without OBS.';
     var obsTiles = document.querySelectorAll('.obs-only');
@@ -130,6 +129,13 @@
     $('tally').className = 'tally' + (state.live ? ' live' : '');
     $('tallyText').textContent = connected ? streamWords(state) : 'OBS is closed';
     $('scene').textContent = connected ? (state.scene || '—') : '—';
+    var v = connected ? state.vertical : null; // the vertical canvas, from its plugin
+    $('vline').hidden = !v;
+    if (v) {
+      $('vline').className = 'scene vline' + (v.live ? ' live' : '');
+      $('vwords').textContent = (v.live ? (v.liveSince ? 'Live ' + clock(Date.now() / 1000 + clockOffset - v.liveSince) : 'Live') : 'Off air') +
+        (v.scene ? ' · ' + v.scene : '') + (v.recording ? ' · Recording' : '');
+    }
     document.querySelector('.status').classList.toggle('live', !!state.live);
     $('panic').disabled = !connected || !data.deck.panic;
     $('undo').disabled = !state.canUndo;
@@ -183,7 +189,9 @@
     if (!show || drawn === precheckDrawn) { return; } // redrawn on a change only
     precheckDrawn = drawn;
     var list = $('precheckList');
+    var passed = $('precheckOk');
     list.textContent = '';
+    passed.textContent = '';
     checks.forEach(function (check) {
       var li = document.createElement('li');
       li.className = check.ok ? 'ok' : 'bad';
@@ -191,6 +199,7 @@
       var words = document.createElement('span');
       words.textContent = check.words;
       li.appendChild(words);
+      if (check.ok) { passed.appendChild(li); return; } // small, all on one line
       if (!check.ok && check.fix) {
         var fix = document.createElement('button');
         fix.type = 'button';
@@ -336,6 +345,11 @@
       $('crumbName').textContent = inside.label;
     }
     $('page-deck').classList.toggle('editing', !!draft);
+    // While editing, one deck is on the table: the deck list and sharing wait.
+    $('decks').hidden = !!draft;
+    $('deckSub').textContent = draft ?
+      'Editing ' + data.settings.activeProfile + '. Click a key to change it; Save when you’re done.' :
+      'One deck for each use: streaming, meetings, work… Your phone shows the one in use. Click Edit deck to change its keys.';
     $('pageTools').hidden = !draft;
     $('panicAdd').hidden = !draft;
     $('editCancel').hidden = !draft;
@@ -399,7 +413,48 @@
       holder.appendChild(add);
     }
     renderPanic();
+    renderMissing();
   }
+
+  // Scenes added to OBS after the deck was made: offered here, one click to add them all.
+  // "Not these" is remembered in this window only (some scenes live inside others).
+  var SKIP_STORE = 'deck.skippedScenes';
+
+  function skippedScenes() {
+    try { return JSON.parse(localStorage.getItem(SKIP_STORE) || '[]') || []; } catch (e) { return []; }
+  }
+
+  // Vertical scenes are remembered as "vertical:" + name, so the two lists never mix.
+  function missingNow() {
+    var skipped = skippedScenes();
+    return {
+      main: (data.missingScenes || []).filter(function (n) { return skipped.indexOf(n) < 0; }),
+      vertical: (data.missingVertical || []).filter(function (n) { return skipped.indexOf('vertical:' + n) < 0; })
+    };
+  }
+
+  function renderMissing() {
+    var missing = missingNow();
+    var names = missing.main.concat(missing.vertical.map(function (n) { return 'Vertical: ' + n; }));
+    var box = $('missingScenes');
+    box.hidden = !!draft || !!folderAt || !names.length;
+    if (box.hidden) { return; }
+    $('missingTitle').textContent = names.length === 1 ?
+      '1 scene in OBS has no key yet' : names.length + ' scenes in OBS have no key yet';
+    var shown = names.slice(0, 6).join(', ');
+    $('missingNames').textContent = shown + (names.length > 6 ? ' and ' + (names.length - 6) + ' more' : '');
+  }
+
+  $('missingAdd').addEventListener('click', function () {
+    var missing = missingNow();
+    act('add_scenes', {names: missing.main, vertical: missing.vertical}).then(function (r) { toast(r.text, !r.ok); poll(); });
+  });
+  $('missingSkip').addEventListener('click', function () {
+    var missing = missingNow();
+    var skipped = skippedScenes().concat(missing.main, missing.vertical.map(function (n) { return 'vertical:' + n; }));
+    try { localStorage.setItem(SKIP_STORE, JSON.stringify(skipped)); } catch (e) { /* this time only */ }
+    renderMissing();
+  });
 
   var PANIC_WORDS = {mute: 'Mute', unmute: 'Unmute', hide: 'Hide', show: 'Show', scene: 'Cut to'};
 
@@ -447,7 +502,7 @@
     draft = {pages: clone(activeProfile().pages), panic: clone(data.settings.panic)};
     selected = -1;
     act('obs_lists').then(function (r) {
-      lists = {scenes: r.scenes || [], sources: r.sources || []};
+      lists = {scenes: r.scenes || [], sources: r.sources || [], verticalScenes: r.verticalScenes || []};
       fillPanicTargets();
       render();
     });
@@ -797,9 +852,10 @@
       label.textContent = spec.label;
       var input;
       var current = action && action.do === type.id ? action[spec.name] : '';
-      if (spec.kind === 'scene' || spec.kind === 'source') {
+      if (spec.kind === 'scene' || spec.kind === 'source' || spec.kind === 'vscene') {
         input = document.createElement('select');
-        var names = spec.kind === 'scene' ? lists.scenes : lists.sources;
+        var names = spec.kind === 'scene' ? lists.scenes :
+          (spec.kind === 'vscene' ? (lists.verticalScenes || []) : lists.sources);
         if (!spec.required) { names = [''].concat(names); }
         fillSelect(input, names, current || '');
         if (!spec.required && input.firstElementChild) {

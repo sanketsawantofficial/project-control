@@ -43,6 +43,7 @@ SHOTS = (
     "panic.jpg",
     "steps.jpg",
     "look.jpg",
+    "vertical.jpg",
     "check.jpg",
     "mic-guard.jpg",
     "app-home.jpg",
@@ -56,8 +57,10 @@ SHOTS = (
 
 async def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
-    async with FakeObs() as fake:
-        streaming = build_deck(fake.scenes, mic=MIC, camera="Webcam", replay=True)
+    async with FakeObs(vertical=("Vertical main", "Vertical chat", "Vertical BRB")) as fake:
+        streaming = build_deck(
+            fake.scenes, mic=MIC, camera="Webcam", replay=True, vertical=fake.vertical_scenes
+        )
         go_live = Key(  # a key with several steps, first on the deck, in orange
             "Go live",
             Action("scene", {"name": "Starting soon"}),
@@ -85,7 +88,7 @@ async def main() -> None:
         )
         main_page = streaming.pages[0]
         keys = (go_live, *main_page.keys, more)
-        streaming = streaming.with_pages((replace(main_page, keys=keys),))
+        streaming = streaming.with_pages((replace(main_page, keys=keys), *streaming.pages[1:]))
         hub = Hub(replace(streaming, welcomed=True), FakeLaptop())
         await hub.add_templates(["meetings", "work", "everyday"])  # a deck for each use
         hub.use_profile("Streaming")
@@ -168,6 +171,15 @@ async def main() -> None:
             fake.stream_started -= 3723  # back to live for 1:02:03
             await fake.set_scene("Gameplay")
             await asyncio.sleep(2.5)
+
+            # A vertical stream alongside: the Vertical page, live
+            await hub.runner.run(Action("vertical.stream.start"), checked=True)
+            await page.click("#pages button:has-text('Vertical')")
+            await page.wait_for_selector("#vtally.live")
+            await asyncio.sleep(2.5)  # its message fades; the clock ticks
+            await page.screenshot(path=str(OUT / "vertical.jpg"), type="jpeg", quality=82)
+            await page.click("#pages button:has-text('Main')")
+            await asyncio.sleep(0.6)
 
             # Look on this phone
             await page.click("#lookBtn")

@@ -16,14 +16,16 @@ from typing import Any
 from project_control import APP_NAME
 from project_control.core import precheck, templates
 from project_control.core.actions import ActionRunner, Laptop, Outcome
-from project_control.core.deckgen import deck_from_obs
+from project_control.core.deckgen import deck_from_obs, scene_key, vertical_scene_key
 from project_control.core.live import Live
 from project_control.core.precheck import Check
 from project_control.core.registry import REGISTRY
 from project_control.core.settings import (
+    MAX_KEYS_PER_PAGE,
     MAX_PROFILES,
     Action,
     Key,
+    Page,
     Profile,
     Settings,
     leaf_keys,
@@ -109,6 +111,12 @@ class Hub:
             "profile": self.settings.profile.name,
             "profiles": [profile.name for profile in self.settings.profiles],
             "usesObs": self.uses_obs,
+            # Any key for the vertical canvas: then the phone shows the vertical stream too.
+            "vertical": any(
+                step.do.startswith("vertical.")
+                for key in leaf_keys(self.settings.pages)
+                for step in key.steps
+            ),
         }
 
     def state_message(self) -> Message:
@@ -142,6 +150,7 @@ class Hub:
         )
         self.runner = ActionRunner(obs, self.laptop)
         self.runner.before_live = self.before_live
+        self.runner.vertical = lambda: live.vertical
         await live.start()
         self.live = live
         self._send_state()
@@ -232,13 +241,63 @@ class Hub:
         self._send_state()
         return outcome
 
+    # Scenes in OBS that have no key yet (added to OBS after the deck was made)
+
+    def missing_scenes(self, *, vertical: bool = False) -> list[str]:
+        """OBS's scenes (or the vertical canvas's) that the deck in use has no key for."""
+        live = self.live
+        if live is None or not self.uses_obs or (vertical and live.vertical is None):
+            return []
+        do = "vertical.scene" if vertical else "scene"
+        keyed = {
+            step.fields.get("name")
+            for key in leaf_keys(self.settings.pages)
+            for step in key.steps
+            if step.do == do
+        }
+        scenes = live.vertical.scenes if vertical and live.vertical else live.scenes
+        return [name for name in scenes if name not in keyed]
+
+    def add_scenes(self, names: list[str], vertical_names: list[str] = ()) -> Outcome:
+        """A key for each of these scenes, after the deck's other scene keys; vertical
+        scenes go on the "Vertical" page."""
+        wanted = [name for name in self.missing_scenes() if name in names]
+        upright = [n for n in self.missing_scenes(vertical=True) if n in vertical_names]
+        if not wanted and not upright:
+            return Outcome(False, "Those scenes have keys already")
+        pages = list(self.settings.pages)
+        if wanted:
+            counts = [sum(1 for key in page.keys if key.action.do == "scene") for page in pages]
+            at = counts.index(max(counts)) if counts and max(counts) else 0
+            pages, _ = _append_keys(pages, at, [scene_key(name) for name in wanted], "Scenes")
+        if upright:
+            names_now = [page.name for page in pages]
+            if "Vertical" in names_now:
+                at = names_now.index("Vertical")
+            else:
+                pages.append(Page("Vertical"))
+                at = len(pages) - 1
+            keys = [vertical_scene_key(name) for name in upright]
+            pages, _ = _append_keys(pages, at, keys, "Vertical")
+        self.change_settings(self.settings.with_pages(tuple(pages)))
+        count = len(wanted) + len(upright)
+        return Outcome(True, f"Added {count} scene {'key' if count == 1 else 'keys'}")
+
     async def obs_lists(self) -> dict[str, list[str]]:
         """Scene and source names from OBS, for the deck editor's pickers."""
         if self.live is None:
-            return {"scenes": [], "sources": []}
+            return {"scenes": [], "sources": [], "verticalScenes": []}
         scenes, _ = await self.live.obs.scene_list()
         inputs = (await self.live.obs.call("GetInputList")).get("inputs") or []
-        return {"scenes": scenes, "sources": [i["inputName"] for i in inputs]}
+        vertical: list[str] = []
+        if self.live.vertical is not None:
+            await self.live.vertical.refresh()  # scenes added since; the plugin never says
+            vertical = list(self.live.vertical.scenes)
+        return {
+            "scenes": scenes,
+            "sources": [i["inputName"] for i in inputs],
+            "verticalScenes": vertical,
+        }
 
     # Profiles
 
@@ -351,8 +410,8 @@ class Hub:
 
     # The check before going live (core/precheck.py)
 
-    def before_live(self) -> list[Check]:
-        return precheck.before_live(self.live, self.settings, self.practice)
+    def before_live(self, *, vertical: bool = False) -> list[Check]:
+        return precheck.before_live(self.live, self.settings, self.practice, vertical=vertical)
 
     def _still_to_fix(self) -> tuple[dict[str, Any], ...]:
         return tuple(check.to_dict() for check in precheck.problems(self.before_live()))
@@ -396,6 +455,16 @@ class Hub:
         if answer == "unmute" and live.mic:
             return await self.runner.run(Action("unmute", {"source": live.mic}))
         return Outcome(False, "There's no mic to unmute")
+
+
+def _append_keys(pages: list[Page], at: int, keys: list[Key], name: str) -> tuple[list[Page], int]:
+    """Add keys to a page, starting a new page ("Scenes 2") when one is full."""
+    for key in keys:
+        if len(pages[at].keys) >= MAX_KEYS_PER_PAGE:
+            pages.insert(at + 1, Page(f"{name} {at + 2}"))
+            at += 1
+        pages[at] = replace(pages[at], keys=(*pages[at].keys, key))
+    return pages, at
 
 
 async def _settled(done: Callable[[], bool], seconds: float = 0.5) -> None:
@@ -470,6 +539,8 @@ def _target(action: Action) -> Message:
     """What a key's light follows on the phone: its scene, or its source."""
     if action.do == "scene":
         return {"scene": action.fields["name"]}
+    if action.do == "vertical.scene":
+        return {"vscene": action.fields["name"]}
     if action.do in ("mute", "unmute", "mute.toggle"):
         return {"source": action.fields["source"]}
     return {}
