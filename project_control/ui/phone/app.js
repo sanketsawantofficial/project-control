@@ -294,6 +294,7 @@
     button.appendChild(label);
     button.appendChild(line);
     button.keyInfo = key;
+    button.deckId = deck.id; // a key from an older deck is refused, never pressed by mistake
     if (key.hold) {
       holdToPress(button);
       line.textContent = holdWords(key);
@@ -454,7 +455,7 @@
   }
 
   function press(button) {
-    var sent = send({type: 'press', key: button.getAttribute('data-key'), deck: deck.id});
+    var sent = send({type: 'press', key: button.getAttribute('data-key'), deck: button.deckId});
     if (sent) {
       wait(sent, button);
     }

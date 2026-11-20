@@ -288,3 +288,19 @@ async def test_leave_call_must_be_held(rig: Rig):
     assert ("hotkey", "ctrl+shift+h") not in rig.hub.laptop.calls
     await leave.click(delay=1700)  # held down past the bar
     await until(lambda: ("hotkey", "ctrl+shift+h") in rig.hub.laptop.calls)
+
+
+async def test_a_key_held_while_the_deck_changes_is_never_pressed(rig: Rig):
+    from dataclasses import replace
+
+    rig.hub.use_settings(replace(_work_settings(rig.hub.settings), active=1))
+    await rig.open_paired()
+    leave = rig.page.locator(".key:has-text('Leave')")
+    box = await leave.bounding_box()
+    await rig.page.mouse.move(box["x"] + 20, box["y"] + 20)
+    await rig.page.mouse.down()
+    rig.hub.use_profile("Streaming")  # another phone switches decks mid-hold
+    await asyncio.sleep(1.8)
+    await rig.page.mouse.up()
+    await rig.page.wait_for_selector("#toast.show:has-text('deck changed')")
+    assert not [call for call in rig.hub.laptop.calls if call[0] == "hotkey"]
