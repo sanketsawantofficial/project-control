@@ -37,6 +37,7 @@ KreZ Control (said "Crazy Control") turns a spare Android phone into a stream co
 | 20 Nov | Name it "KreZ Control" (Crazy Control) | `APP_NAME` changed; docs, downloads and website follow |
 | 20 Nov | "When I open the app it opens a website; I want a proper app" | The app opens its own window (Edge app mode) with Home, Phones, Deck, Mic Guard, In OBS and About |
 | 20 Nov | Continue | Module 12: edit the deck and Panic in the app window, checked like the settings file, sent to the phone on Save |
+| 20 Nov | Keep `main` and the website always up to date; PC app pictures; proper instructions; a rich website with what is coming | Website rebuilt: build number, What's new, Coming next, laptop app tour, illustrated guide page, phone QR. Netlify waits for each release, so no hook is needed. Rule added to CLAUDE.md |
 
 ## What was done
 

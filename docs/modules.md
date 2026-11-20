@@ -60,7 +60,7 @@ Next, in order: owner tries 1 to 12 → design pass on 3 and 4 (the screens used
 
 **Basics.** One page where anyone can download the Windows app and the Android app and learn to set them up in a few minutes. Hosted on Netlify from this repository. It works when a stranger with an old laptop gets from the page to a working deck without help.
 
-**Design.** Dark, in the brand colours, a soft green and blue glow, phone-friendly. From top to bottom:
+**Design** (second pass, 20 November): the hero shows the laptop app with the phone in front; a live build line; a "how it works" diagram; a tabbed tour of the laptop app; six feature tiles; What's new beside Coming next; an illustrated guide page. The first pass, top to bottom:
 
 1. A top bar that stays put: logo, links, a Download button.
 2. The pitch on the left, the real deck in a phone frame on the right. Download buttons: the visitor's device first (Windows on a PC, Android on a phone), each with its size.
@@ -75,6 +75,9 @@ Next, in order: owner tries 1 to 12 → design pass on 3 and 4 (the screens used
 - The pictures are real screens: `python website/screenshots.py` takes them from the phone page with the stand-in OBS. Run it again whenever the phone page's look changes.
 - The page is built by `website/build.py`, which fills in the name and version from `project_control/__init__.py` and writes `website/public/`.
 - Downloads come from the GitHub release "Latest test build". The repository is private, so the build fetches the files with a read-only token (Netlify setting `GITHUB_TOKEN`) and Netlify serves them itself. Without a token, the buttons link to the GitHub release, which works only once the repository is public.
-- After each release, GitHub Actions asks Netlify to rebuild (setting `NETLIFY_BUILD_HOOK`), so the page always has the newest files.
+- Netlify builds the site on every change to `main`, and the build waits (up to 10 minutes) until GitHub's release for that same change exists, so the site never serves an older build. Each release carries `build-info.json` (build number and time); the site shows "Build N · updated M min ago".
+- "What's new" comes from the titles of the last merged pull requests; "Coming next" is written by hand from this file.
+- A QR code on the page takes a phone straight to the Android download.
+- `guide.html` is the illustrated install guide, built the same way.
 - No analytics, no cookies, no outside fonts or scripts. Security headers in `netlify.toml`.
 - Owner's setup steps: [website.md](website.md).

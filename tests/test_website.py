@@ -55,7 +55,10 @@ class FakeGitHub(BaseHTTPRequestHandler):
     """The release API, and a file host that refuses any request carrying the token."""
 
     files = {name: f"bytes of {name}".encode() for name in NAMES.values()}
+    files["build-info.json"] = b'{"build": "42", "date": "2026-11-20T14:05Z"}'
     seen_token_at_file_host = False
+    release_calls = 0
+    target_after = 2  # the release for this change "appears" on the second look
 
     def log_message(self, *args):
         pass
@@ -69,8 +72,23 @@ class FakeGitHub(BaseHTTPRequestHandler):
                 {"name": name, "url": f"http://127.0.0.1:{port}/assets/{name}"}
                 for name in self.files
             ]
-            body = json.dumps({"assets": assets, "published_at": "2026-11-20T13:03:44Z"})
+            FakeGitHub.release_calls += 1
+            target = "abc123" if FakeGitHub.release_calls >= FakeGitHub.target_after else "old"
+            body = json.dumps(
+                {
+                    "assets": assets,
+                    "published_at": "2026-11-20T13:03:44Z",
+                    "target_commitish": target,
+                }
+            )
             return self._send(200, body.encode())
+        if self.path.startswith("/repos/owner/repo/pulls"):
+            pulls = [
+                {"title": "Edit the deck (module 12)", "merged_at": "2026-11-20T13:40:00Z"},
+                {"title": "Closed without merging", "merged_at": None},
+                {"title": "A proper app window", "merged_at": "2026-11-20T13:20:00Z"},
+            ]
+            return self._send(200, json.dumps(pulls).encode())
         if self.path.startswith("/assets/"):
             name = self.path.split("/")[-1]
             self.send_response(302)
@@ -109,6 +127,7 @@ def test_with_a_token_the_site_serves_the_files_itself(tmp_path, monkeypatch, gi
         assert f'href="downloads/{name}"' in page
     assert "20 November 2026" in page
     assert not FakeGitHub.seen_token_at_file_host
+    assert (out / "guide.html").exists()
 
 
 def test_a_wrong_token_stops_the_build_with_a_reason(tmp_path, monkeypatch, github):
@@ -129,3 +148,54 @@ def test_names_match_what_the_release_builds():
     assert site.slug(APP_NAME) == slug()
     workflow = (Path(__file__).resolve().parent.parent / ".github/workflows/builds.yml").read_text()
     assert "-setup-$version" in workflow and "'-android-'" in workflow
+
+
+def test_the_site_waits_for_this_changes_downloads(tmp_path, monkeypatch, github):
+    monkeypatch.setenv("GITHUB_REPOSITORY", "owner/repo")
+    monkeypatch.setattr(site, "POLL_SECONDS", 0.01)
+    FakeGitHub.release_calls = 0
+    out = site.build(tmp_path / "public", token="secret", api=github, commit="abc123")
+    assert FakeGitHub.release_calls >= 2
+    page = (out / "index.html").read_text(encoding="utf-8")
+    assert "Build 42" in page and 'data-stamp="2026-11-20T14:05Z"' in page
+
+
+def test_the_site_gives_up_waiting_and_uses_what_there_is(tmp_path, monkeypatch, github):
+    monkeypatch.setenv("GITHUB_REPOSITORY", "owner/repo")
+    monkeypatch.setattr(site, "POLL_SECONDS", 0.01)
+    FakeGitHub.release_calls = -1000  # never the right one
+    out = site.build(
+        tmp_path / "public", token="secret", api=github, commit="abc123", wait_seconds=0.05
+    )
+    assert (out / "downloads" / NAMES["setup"]).exists()
+    FakeGitHub.release_calls = 0
+
+
+def test_whats_new_lists_merged_changes_only(tmp_path, monkeypatch, github):
+    monkeypatch.setenv("GITHUB_REPOSITORY", "owner/repo")
+    page = (site.build(tmp_path / "public", token="secret", api=github) / "index.html").read_text(
+        encoding="utf-8"
+    )
+    assert "Edit the deck</span>" in page  # "(module 12)" taken off
+    assert "A proper app window" in page and "Closed without merging" not in page
+
+
+def test_the_guide_page_is_built_with_its_pictures(tmp_path, monkeypatch):
+    monkeypatch.setenv("GITHUB_REPOSITORY", "owner/repo")
+    out = site.build(tmp_path / "public")
+    guide = (out / "guide.html").read_text(encoding="utf-8")
+    assert "{{" not in guide and APP_NAME in guide
+    for image in __import__("re").findall(r'src="(img/[^"]+)"', guide):
+        assert (out / image).exists(), image
+
+
+def test_a_phone_qr_code_appears_when_the_site_serves_the_app(tmp_path, monkeypatch, github):
+    pytest.importorskip("qrcode")
+    monkeypatch.setenv("GITHUB_REPOSITORY", "owner/repo")
+    out = site.build(
+        tmp_path / "public", token="secret", api=github, site_url="https://example.app"
+    )
+    page = (out / "index.html").read_text(encoding="utf-8")
+    assert 'class="qr-card"' in page and "<svg" in page
+    plain = site.build(tmp_path / "plain")  # links to GitHub: no QR, a phone can't use it
+    assert 'class="qr-card"' not in (plain / "index.html").read_text(encoding="utf-8")

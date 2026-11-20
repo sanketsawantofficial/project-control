@@ -22,6 +22,7 @@ import re
 import shutil
 import subprocess
 import sys
+import time
 import urllib.error
 import urllib.request
 from datetime import datetime
@@ -31,6 +32,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 SOURCE = HERE / "src"
 RELEASE_TAG = "test-build"
+POLL_SECONDS = 20
 
 
 def app_info() -> tuple[str, str]:
@@ -94,19 +96,54 @@ def _get(url: str, headers: dict[str, str]) -> tuple[int, dict[str, str], bytes]
         return error.code, dict(error.headers), error.read()
 
 
-def fetch_release(repo: str, token: str, api: str, out: Path, wanted: dict[str, str]) -> dict:
-    """Download the wanted files from the release into out/downloads. Returns their details."""
-    auth = {
+def _api(token: str) -> dict[str, str]:
+    return {
         "Authorization": f"Bearer {token}",
         "Accept": "application/vnd.github+json",
         "User-Agent": "website-build",
     }
-    status, _, body = _get(f"{api}/repos/{repo}/releases/tags/{RELEASE_TAG}", auth)
+
+
+def get_release(repo: str, token: str, api: str) -> dict:
+    status, _, body = _get(f"{api}/repos/{repo}/releases/tags/{RELEASE_TAG}", _api(token))
     if status != 200:
         raise SystemExit(
             f"GitHub said {status} for the release. Check GITHUB_TOKEN can read {repo}."
         )
-    release = json.loads(body)
+    return json.loads(body)
+
+
+def wait_for_release(repo: str, token: str, api: str, commit: str, seconds: float) -> dict:
+    """Netlify starts as soon as a change reaches main; GitHub needs a few minutes to make
+    that change's downloads. Wait for them, so the site never serves older files."""
+    release = get_release(repo, token, api)
+    if not commit:
+        return release
+    deadline = time.monotonic() + seconds
+    while release.get("target_commitish") != commit:
+        if time.monotonic() > deadline:
+            print("The release for this change isn't ready; using the newest one there is.")
+            return release
+        print("Waiting for GitHub to finish this change's downloads…")
+        time.sleep(POLL_SECONDS)
+        release = get_release(repo, token, api)
+    return release
+
+
+def download_asset(asset: dict, token: str) -> bytes:
+    headers = {**_api(token), "Accept": "application/octet-stream"}
+    status, response_headers, data = _get(asset["url"], headers)
+    if status in (301, 302, 303, 307, 308):
+        # The file itself lives elsewhere; that server must not get our token.
+        location = response_headers.get("Location") or response_headers.get("location")
+        status, _, data = _get(location, {"User-Agent": "website-build"})
+    if status != 200:
+        raise SystemExit(f"Couldn't download {asset['name']}: {status}")
+    return data
+
+
+def fetch_release(release: dict, token: str, out: Path, wanted: dict[str, str]) -> dict:
+    """Download the wanted files from the release into out/downloads. Returns their details."""
     assets = {asset["name"]: asset for asset in release.get("assets", [])}
     folder = out / "downloads"
     folder.mkdir(parents=True, exist_ok=True)
@@ -115,18 +152,47 @@ def fetch_release(repo: str, token: str, api: str, out: Path, wanted: dict[str, 
         asset = assets.get(name)
         if asset is None:
             raise SystemExit(f"The release has no {name}. Did the last build finish?")
-        headers = {**auth, "Accept": "application/octet-stream"}
-        status, response_headers, data = _get(asset["url"], headers)
-        if status in (301, 302, 303, 307, 308):
-            # The file itself lives elsewhere; that server must not get our token.
-            location = response_headers.get("Location") or response_headers.get("location")
-            status, _, data = _get(location, {"User-Agent": "website-build"})
-        if status != 200:
-            raise SystemExit(f"Couldn't download {name}: {status}")
+        data = download_asset(asset, token)
         (folder / name).write_bytes(data)
         found[kind] = {"url": f"downloads/{name}", "size": len(data)}
         print(f"Fetched {name} ({human_size(len(data))})")
-    return {"files": found, "published": release.get("published_at", "")}
+    info = {}
+    if "build-info.json" in assets:
+        try:
+            info = json.loads(download_asset(assets["build-info.json"], token))
+        except (SystemExit, ValueError):
+            info = {}
+    return {"files": found, "published": release.get("published_at", ""), "build": info}
+
+
+def recent_changes(repo: str, token: str, api: str, count: int = 6) -> list[dict]:
+    """The last changes that reached main, from their pull request titles."""
+    url = f"{api}/repos/{repo}/pulls?state=closed&base=main&sort=updated&direction=desc&per_page=30"
+    status, _, body = _get(url, _api(token))
+    if status != 200:
+        return []
+    merged = [pr for pr in json.loads(body) if pr.get("merged_at")]
+    merged.sort(key=lambda pr: pr["merged_at"], reverse=True)
+    changes = []
+    for pr in merged[:count]:
+        title = re.sub(r"\s*\(module \d+\)\s*$", "", pr.get("title", "")).strip()
+        changes.append({"title": title, "date": pr["merged_at"][:10]})
+    return changes
+
+
+def qr_svg(text: str) -> str:
+    """A QR code as an SVG picture, or "" if the qrcode package isn't installed here."""
+    try:
+        import qrcode
+        import qrcode.image.svg
+    except ImportError:
+        return ""
+    code = qrcode.QRCode(error_correction=qrcode.constants.ERROR_CORRECT_M, border=2)
+    code.add_data(text)
+    code.make(fit=True)
+    return code.make_image(image_factory=qrcode.image.svg.SvgPathImage).to_string(
+        encoding="unicode"
+    )
 
 
 def human_size(size: int) -> str:
@@ -135,37 +201,79 @@ def human_size(size: int) -> str:
     return f"{max(1, round(size / 1000))} KB"
 
 
-def build(out: Path, *, token: str = "", api: str = "https://api.github.com") -> Path:
+def nice_date(stamp: str) -> str:
+    when = datetime.strptime(stamp[:10], "%Y-%m-%d")
+    return f"{when.day} {when.strftime('%B %Y')}"
+
+
+def build(
+    out: Path,
+    *,
+    token: str = "",
+    api: str = "https://api.github.com",
+    commit: str = "",
+    site_url: str = "",
+    wait_seconds: float = 600,
+) -> Path:
     name, version = app_info()
     wanted = file_names(name, version)
     if out.exists():
         shutil.rmtree(out)
     out.mkdir(parents=True)
 
+    changes: list[dict] = []
     if token:
-        details = fetch_release(repository(), token, api, out, wanted)
+        repo = repository()
+        release = wait_for_release(repo, token, api, commit, wait_seconds)
+        details = fetch_release(release, token, out, wanted)
+        changes = recent_changes(repo, token, api)
     else:
         base = f"https://github.com/{repository()}/releases/download/{RELEASE_TAG}"
         details = {
             "files": {kind: {"url": f"{base}/{file}", "size": 0} for kind, file in wanted.items()},
             "published": "",
+            "build": {},
         }
         print("No GITHUB_TOKEN: download buttons link to the GitHub release.")
 
     files = details["files"]
     published = details["published"]
-    date = ""
-    if published:
-        when = datetime.strptime(published[:10], "%Y-%m-%d")
-        date = f" · {when.day} {when.strftime('%B %Y')}"
+    build_number = str(details["build"].get("build", ""))
+    stamp = details["build"].get("date") or published
 
     def size(kind: str) -> str:
         return human_size(files[kind]["size"]) if files[kind]["size"] else "download"
 
+    build_line = f"Build {build_number}" if build_number else f"Version {version}"
+    if published:
+        build_line += f" · {nice_date(published)}"
+
+    qr = ""
+    if site_url and files["apk"]["url"].startswith("downloads/"):
+        picture = qr_svg(f"{site_url.rstrip('/')}/{files['apk']['url']}")
+        if picture:
+            qr = (
+                '<div class="qr-card"><div class="qr">' + picture + "</div>"
+                "<p><b>On your phone?</b> Scan this with the camera "
+                "to get the Android app.</p></div>"
+            )
+
+    change_items = "".join(
+        f'<li><time datetime="{html.escape(c["date"])}">{html.escape(nice_date(c["date"]))}</time>'
+        f"<span>{html.escape(c['title'])}</span></li>"
+        for c in changes
+    )
+    changes_html = (
+        f'<ul class="changes">{change_items}</ul>'
+        if change_items
+        else '<p class="muted">The list of changes appears once the site can read GitHub.</p>'
+    )
+
     values = {
         "APP_NAME": name,
         "VERSION": version,
-        "RELEASE_DATE": date,
+        "BUILD_LINE": build_line,
+        "BUILD_STAMP": stamp,
         "WIN_SETUP_URL": files["setup"]["url"],
         "WIN_SETUP_SIZE": size("setup"),
         "WIN_ZIP_URL": files["zip"]["url"],
@@ -173,17 +281,21 @@ def build(out: Path, *, token: str = "", api: str = "https://api.github.com") ->
         "APK_URL": files["apk"]["url"],
         "APK_SIZE": size("apk"),
     }
-    page = (SOURCE / "index.html").read_text(encoding="utf-8")
-    for key, value in values.items():
-        page = page.replace("{{" + key + "}}", html.escape(value, quote=True))
-    leftover = re.findall(r"\{\{\w+\}\}", page)
-    if leftover:
-        raise SystemExit(f"Unfilled in index.html: {', '.join(leftover)}")
-    (out / "index.html").write_text(page, encoding="utf-8")
+    raw = {"APK_QR": qr, "CHANGES": changes_html}  # made safe above
+    for page_name in ("index.html", "guide.html"):
+        page = (SOURCE / page_name).read_text(encoding="utf-8")
+        for key, value in values.items():
+            page = page.replace("{{" + key + "}}", html.escape(value, quote=True))
+        for key, value in raw.items():
+            page = page.replace("{{" + key + "}}", value)
+        leftover = re.findall(r"\{\{\w+\}\}", page)
+        if leftover:
+            raise SystemExit(f"Unfilled in {page_name}: {', '.join(leftover)}")
+        (out / page_name).write_text(page, encoding="utf-8")
     for extra in ("site.css", "site.js", "logo.svg"):
         shutil.copy2(SOURCE / extra, out / extra)
     shutil.copytree(SOURCE / "img", out / "img")
-    print(f"Built {out} for {name} {version}")
+    print(f"Built {out} for {name} {version} ({build_line})")
     return out
 
 
@@ -192,6 +304,10 @@ def main() -> None:
         HERE / "public",
         token=os.environ.get("GITHUB_TOKEN", "").strip(),
         api=os.environ.get("GITHUB_API_URL", "https://api.github.com"),
+        # Netlify sets COMMIT_REF (the change being built) and URL (the site's address).
+        commit=os.environ.get("COMMIT_REF", ""),
+        site_url=os.environ.get("URL", ""),
+        wait_seconds=float(os.environ.get("WAIT_FOR_RELEASE_SECONDS", "600")),
     )
 
 

@@ -15,9 +15,10 @@
   <div class="wrap top-row">
     <a class="brand" href="#"><img src="logo.svg" alt="" width="32" height="32"><span>{{APP_NAME}}</span></a>
     <div class="top-links">
-      <a href="#setup">Set up</a>
+      <a href="#app">The app</a>
       <a href="#features">Features</a>
-      <a href="#help">Help</a>
+      <a href="guide.html">Install guide</a>
+      <a href="#new">What's new</a>
       <a class="top-cta" href="#download">Download</a>
     </div>
   </div>
@@ -29,11 +30,11 @@
     <div class="hero-copy">
       <p class="pill"><span class="dot" aria-hidden="true"></span>Free · Works with OBS Studio</p>
       <h1>Your spare phone, as a <span class="accent">stream controller</span>.</h1>
-      <p class="lead">Switch scenes, mute your mic and hide everything in one tap, from an old Android phone. Catches you talking while muted, before your viewers do.</p>
+      <p class="lead">Switch scenes, mute your mic and hide everything in one tap, from an old Android phone. It catches you talking while muted, before your viewers do.</p>
 
       <div class="downloads">
         <a class="dl primary" id="dl-windows" href="{{WIN_SETUP_URL}}" download>
-          <svg class="dl-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v12H3z M8 21h8 M12 17v4"/></svg>
+          <svg class="dl-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11 M7 10l5 5 5-5 M5 20h14"/></svg>
           <span class="dl-text"><b>Download for Windows</b><small>Windows 10 or 11 · {{WIN_SETUP_SIZE}}</small></span>
         </a>
         <a class="dl" id="dl-android" href="{{APK_URL}}" download>
@@ -41,91 +42,163 @@
           <span class="dl-text"><b>Android app</b><small>Optional · Android 5+ · {{APK_SIZE}}</small></span>
         </a>
       </div>
-      <p class="meta">Version {{VERSION}}{{RELEASE_DATE}} · No install? <a href="{{WIN_ZIP_URL}}" download>Windows zip</a> ({{WIN_ZIP_SIZE}})</p>
+      <p class="build" id="build" data-stamp="{{BUILD_STAMP}}"><span class="live-dot" aria-hidden="true"></span><span>{{BUILD_LINE}}</span><span id="ago"></span> · <a href="#new">What's new</a> · <a href="{{WIN_ZIP_URL}}" download>No-install zip</a> ({{WIN_ZIP_SIZE}})</p>
     </div>
 
-    <div class="hero-phone">
-      <div class="phone"><img src="img/deck.jpg" alt="The deck on a phone: scene keys, Mic, Cam and Clip, with Mic, Undo and Panic along the bottom" width="360" height="740"></div>
+    <div class="devices" aria-hidden="true">
+      <div class="window">
+        <div class="window-bar"><span></span><span></span><span></span></div>
+        <img src="img/app-home.jpg" alt="" width="1770" height="1140">
+      </div>
+      <div class="phone floating"><img src="img/deck.jpg" alt="" width="720" height="1480"></div>
     </div>
   </div>
 
-  <ul class="wrap trust">
-    <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9c-4.5-1-8-4-8-9V6z"/></svg>No account, no tracking</li>
-    <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2h10v20H7z M11 18h2"/></svg>Works in your phone's browser</li>
-    <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v12H3z M8 21h8 M12 17v4"/></svg>Windows 10 or 11</li>
-    <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg>Free</li>
-  </ul>
+  <div class="wrap below-hero">
+    <ul class="trust">
+      <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9c-4.5-1-8-4-8-9V6z"/></svg>No account, no tracking</li>
+      <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2h10v20H7z M11 18h2"/></svg>Works in your phone's browser</li>
+      <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v12H3z M8 21h8 M12 17v4"/></svg>Windows 10 or 11</li>
+      <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg>Free</li>
+    </ul>
+    {{APK_QR}}
+  </div>
 </header>
 
 <main>
-  <section class="wrap" id="setup">
-    <p class="eyebrow">Set up</p>
-    <h2>Ready in three steps.</h2>
-    <ol class="steps">
-      <li class="step">
-        <span class="num">1</span>
-        <h3>Install on your laptop</h3>
-        <p>Open the installer and click through. Windows may say it protected your PC: choose <b>More info</b>, then <b>Run anyway</b>.</p>
-        <p>In OBS, open <b>Tools › WebSocket Server Settings</b> and tick <b>Enable WebSocket server</b>.</p>
-      </li>
-      <li class="step">
-        <span class="num">2</span>
-        <h3>Scan with your phone</h3>
-        <p>Start it from the Start menu. The app opens: go to <b>Phones</b>, press <b>Show QR code</b> and scan it with your phone's camera.</p>
-        <p>Your deck appears, built from your OBS scenes. Same Wi-Fi, nothing to install on the phone.</p>
-      </li>
-      <li class="step">
-        <span class="num">3</span>
-        <h3>Add it to OBS <small>optional</small></h3>
-        <p>Want Panic inside OBS too? In the app, open <b>In OBS</b> and press <b>Copy</b>.</p>
-        <p>In OBS: <b>Docks › Custom Browser Docks</b>, paste, <b>Apply</b>. No plugin needed.</p>
-      </li>
-    </ol>
+  <section class="wrap" id="how">
+    <p class="eyebrow">How it works</p>
+    <h2>Three parts. One tap.</h2>
+    <div class="flow">
+      <div class="node">
+        <div class="node-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2h10v20H7z M11 18h2"/></svg></div>
+        <h3>Your phone</h3>
+        <p>Shows the deck. Every tap is signed, so nothing else on your Wi-Fi can press your keys.</p>
+      </div>
+      <div class="link"><span>Home Wi-Fi</span></div>
+      <div class="node center">
+        <div class="node-icon"><img src="logo.svg" alt="" width="28" height="28"></div>
+        <h3>{{APP_NAME}} on your laptop</h3>
+        <p>Turns taps into OBS commands, and watches your mic level for Mic Guard.</p>
+      </div>
+      <div class="link"><span>Built into OBS</span></div>
+      <div class="node">
+        <div class="node-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v12H3z M8 21h8 M12 17v4"/></svg></div>
+        <h3>OBS Studio</h3>
+        <p>Does the work, as always. If our app stops, your stream carries on.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="wrap" id="app">
+    <p class="eyebrow">The laptop app</p>
+    <h2>Everything in one calm window.</h2>
+    <div class="showcase">
+      <div class="tabs" role="tablist" aria-label="Laptop app screens">
+        <button role="tab" aria-selected="true" data-shot="0" type="button"><b>Home</b><span>Live status, Panic and Undo, what's connected.</span></button>
+        <button role="tab" aria-selected="false" data-shot="1" type="button"><b>Phones</b><span>Scan a QR code. Or type a 6-digit code.</span></button>
+        <button role="tab" aria-selected="false" data-shot="2" type="button"><b>Deck editor</b><span>Add keys, pick scenes from OBS, set up Panic.</span></button>
+        <button role="tab" aria-selected="false" data-shot="3" type="button"><b>Mic Guard</b><span>Learns your room and your voice in 10 seconds.</span></button>
+      </div>
+      <div class="window big">
+        <div class="window-bar"><span></span><span></span><span></span></div>
+        <img class="shot on" src="img/app-home.jpg" alt="Home: Live, the scene on air, Panic and Undo, and tiles for phones, mic, recording and replay buffer" width="1770" height="1140">
+        <img class="shot" src="img/app-phones.jpg" alt="Phones: a QR code to scan, with a warning not to show it on stream" width="1770" height="1140" loading="lazy">
+        <img class="shot" src="img/app-deck.jpg" alt="Deck editor: keys with a panel to change what a key does" width="1770" height="1140" loading="lazy">
+        <img class="shot" src="img/app-micguard.jpg" alt="Mic Guard: an on/off switch and Check my mic" width="1770" height="1140" loading="lazy">
+      </div>
+    </div>
   </section>
 
   <section class="wrap" id="features">
     <p class="eyebrow">Features</p>
     <h2>Made for the moments that go wrong.</h2>
     <div class="features">
-      <article class="feature green">
-        <div class="tile"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v12H3z M8 21h8 M12 17v4"/></svg></div>
-        <h3>A deck that builds itself</h3>
-        <p>Your OBS scenes become keys the moment you connect. Mic, camera and clip keys come with it.</p>
-      </article>
       <article class="feature red">
         <div class="tile"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9c-4.5-1-8-4-8-9V6z"/></svg></div>
         <h3>Panic, then Undo</h3>
-        <p>One tap mutes your mic, hides your camera and cuts to your break scene. Undo puts everything back. Also on Ctrl+Alt+P.</p>
+        <p>One tap mutes your mic, hides your camera and cuts to your break scene. Undo puts it all back. Also on Ctrl+Alt+P.</p>
       </article>
       <article class="feature red">
         <div class="tile"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3z M5 11a7 7 0 0 0 14 0 M12 18v3 M3 3l18 18"/></svg></div>
         <h3>Mic Guard</h3>
-        <p>Talking while muted? Your phone turns red and buzzes. A silent mic while you're live gets a calm warning too.</p>
+        <p>Talking while muted? Your phone turns red and buzzes. A silent mic while you're live gets a calm warning.</p>
+      </article>
+      <article class="feature yellow">
+        <div class="tile"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6a3 3 0 1 0 6 0a3 3 0 1 0-6 0 M3 18a3 3 0 1 0 6 0a3 3 0 1 0-6 0 M8.6 7.6L20 18 M8.6 16.4L20 6"/></svg></div>
+        <h3>Never lose a clip</h3>
+        <p>Live with the replay buffer off? The phone tells you, before the moment you wanted to save.</p>
+      </article>
+      <article class="feature green">
+        <div class="tile"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z"/></svg></div>
+        <h3>A deck that builds itself</h3>
+        <p>Your OBS scenes become keys the moment you connect. Change any of them in the editor.</p>
+      </article>
+      <article class="feature blue">
+        <div class="tile"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v12H3z M8 21h8 M12 17v4"/></svg></div>
+        <h3>Inside OBS too</h3>
+        <p>A Panic, Undo and Mic Guard panel right in OBS, added in three clicks. No plugin.</p>
       </article>
       <article class="feature blue">
         <div class="tile"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg></div>
         <h3>Never guesses</h3>
-        <p>A key lights up only after OBS confirms it. If the app stops, OBS and your stream carry on.</p>
+        <p>A key lights up only after OBS confirms it. What you see is what your viewers see.</p>
       </article>
     </div>
   </section>
 
   <section class="wrap" id="look">
-    <p class="eyebrow">See it</p>
+    <p class="eyebrow">On your phone</p>
     <h2>Big keys. Plain words.</h2>
     <div class="gallery">
       <figure>
-        <div class="phone small"><img src="img/deck.jpg" alt="The deck while live: Gameplay is on air" width="360" height="740" loading="lazy"></div>
-        <figcaption><b>Live</b> The scene on air is outlined, and says so.</figcaption>
+        <div class="phone small"><img src="img/deck.jpg" alt="The deck while live: Gameplay is on air" width="720" height="1480" loading="lazy"></div>
+        <figcaption><b>Live</b>The scene on air is outlined, and says so.</figcaption>
       </figure>
       <figure>
-        <div class="phone small"><img src="img/panic.jpg" alt="After Panic: mic muted, BRB on air, Undo ready" width="360" height="740" loading="lazy"></div>
-        <figcaption><b>After Panic</b> Mic muted, break scene on air, Undo ready.</figcaption>
+        <div class="phone small"><img src="img/panic.jpg" alt="After Panic: mic muted, BRB on air, Undo ready" width="720" height="1480" loading="lazy"></div>
+        <figcaption><b>After Panic</b>Mic muted, break scene on air, Undo ready.</figcaption>
       </figure>
       <figure>
-        <div class="phone small"><img src="img/mic-guard.jpg" alt="Mic Guard: the whole screen turns red with Unmute now and I meant it" width="360" height="740" loading="lazy"></div>
-        <figcaption><b>Mic Guard</b> Talking while muted turns the phone red.</figcaption>
+        <div class="phone small"><img src="img/mic-guard.jpg" alt="Mic Guard: the whole screen turns red with Unmute now and I meant it" width="720" height="1480" loading="lazy"></div>
+        <figcaption><b>Mic Guard</b>Talking while muted turns the phone red.</figcaption>
       </figure>
+    </div>
+  </section>
+
+  <section class="wrap" id="setup">
+    <div class="setup-band">
+      <div>
+        <p class="eyebrow">Set up</p>
+        <h2>Ready in three steps.</h2>
+        <ol class="mini-steps">
+          <li><b>Install</b> on your laptop and turn on OBS's remote control.</li>
+          <li><b>Scan</b> the QR code with your phone's camera.</li>
+          <li><b>Tap.</b> Your deck is built from your OBS scenes.</li>
+        </ol>
+        <a class="btn-link" href="guide.html">Read the illustrated guide →</a>
+      </div>
+      <div class="phone small tilt"><img src="img/deck.jpg" alt="" width="720" height="1480" loading="lazy"></div>
+    </div>
+  </section>
+
+  <section class="wrap two-col" id="new">
+    <div>
+      <p class="eyebrow">What's new</p>
+      <h2>Fresh from the workshop.</h2>
+      {{CHANGES}}
+    </div>
+    <div>
+      <p class="eyebrow">Coming next</p>
+      <h2>On the bench.</h2>
+      <ul class="roadmap">
+        <li><span class="chip next">Next</span><div><b>First-run tour</b><span>Open the app once and it walks you through OBS, your phone and your mic.</span></div></li>
+        <li><span class="chip">Planned</span><div><b>Pre-stream check</b><span>Mic, scenes and replay buffer checked before you go live.</span></div></li>
+        <li><span class="chip">Planned</span><div><b>Scan inside the Android app</b><span>For old phone cameras that can't read QR codes.</span></div></li>
+        <li><span class="chip">Planned</span><div><b>Encrypted link</b><span>For shared or hostel Wi-Fi.</span></div></li>
+        <li><span class="chip later">Later</span><div><b>Chat, BRB page and stream recap</b><span>One platform first.</span></div></li>
+      </ul>
+      <p class="muted small">No dates: each thing ships when it has been tested on a real old laptop and phone.</p>
     </div>
   </section>
 
@@ -134,7 +207,7 @@
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 10V7a6 6 0 0 1 12 0v3 M4 10h16v11H4z M12 14v3"/></svg>
       <div>
         <h2>Private by design.</h2>
-        <p>No account. No tracking. Your audio, video and chat never leave your laptop and phone. Mic Guard reads only a sound level; nothing is recorded.</p>
+        <p>No account. No tracking, on this site or in the app. Your audio, video and chat never leave your laptop and phone. Mic Guard reads only a sound level; nothing is recorded.</p>
       </div>
     </div>
   </section>
@@ -170,13 +243,13 @@
       <details>
         <summary>Mic Guard warns too often, or not at all</summary>
         <ul>
-          <li>In the app, open <b>Mic Guard</b> and run <b>Check my mic</b>: 5 seconds quiet, then 5 seconds talking. It learns your room and your voice.</li>
+          <li>In the app, open <b>Mic Guard</b> and run <b>Check my mic</b>: 5 seconds quiet, then 5 seconds talking.</li>
         </ul>
       </details>
       <details>
         <summary>How do I keep the phone screen on?</summary>
         <ul>
-          <li>Install the Android app and type the address shown in the app under <b>Phones</b>: it keeps the screen on by itself.</li>
+          <li>Install the Android app and type the address shown in the laptop app under <b>Phones</b>. It keeps the screen on by itself.</li>
         </ul>
       </details>
       <details>
@@ -191,7 +264,10 @@
 
   <section class="wrap">
     <div class="cta">
-      <h2>Ready for your next stream?</h2>
+      <div>
+        <h2>Ready for your next stream?</h2>
+        <p class="muted">Free. No account. Nothing to sign up for.</p>
+      </div>
       <a class="dl primary" href="{{WIN_SETUP_URL}}" download>
         <svg class="dl-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11 M7 10l5 5 5-5 M5 20h14"/></svg>
         <span class="dl-text"><b>Download for Windows</b><small>Free · {{WIN_SETUP_SIZE}}</small></span>
@@ -202,6 +278,7 @@
 
 <footer class="wrap foot">
   <div class="brand"><img src="logo.svg" alt="" width="24" height="24"><span>{{APP_NAME}} {{VERSION}}</span></div>
+  <nav class="foot-links"><a href="guide.html">Install guide</a><a href="#new">What's new</a><a href="#help">Help</a></nav>
   <p>Early test build. Works with OBS Studio. Not made by or affiliated with the OBS Project.</p>
 </footer>
 
