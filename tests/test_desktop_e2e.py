@@ -318,3 +318,40 @@ async def test_a_file_that_isnt_decks_is_refused_with_a_reason(window, tmp_path)
     assert await page.locator("#importGo").is_hidden()
     await page.click("#importCancel")
     await page.wait_for_selector("#importer", state="hidden")
+
+
+# Folders
+
+
+async def test_make_a_folder_and_fill_it(window):
+    page, fake, hub, saved = window
+    await page.goto(page.url.split("#")[0] + "#deck")
+    await page.click("#editToggle")
+    await page.wait_for_selector(".key.add")
+    await page.click(".key.add")
+    await page.fill("#kLabel", "Sounds")
+    await page.click("#kFolder")
+    await page.wait_for_selector("#kFolderBox:not([hidden])")
+    assert await page.locator("#kAction").is_hidden()
+    await page.click("#kOpenFolder")
+    await page.wait_for_selector("#crumbs:not([hidden])")
+    assert await page.inner_text("#crumbName") == "Sounds"
+    # Inside: add a key, and no folder can go in a folder.
+    await page.click(".key.add")
+    assert await page.locator("#kFolder").is_hidden()
+    await page.select_option("#kDo", "lock")
+    await page.fill("#kLabel", "Lock")
+    await page.click("#kDone")
+    await page.click("#crumbBack")
+    await page.wait_for_selector("#crumbs", state="hidden")
+    assert "Folder · 1 key" in await page.inner_text("#deckKeys .key.folder")
+    await page.click("#editToggle")  # Save
+    await page.wait_for_selector("#toast:has-text('Saved')")
+    folder = hub.settings.pages[0].keys[-1]
+    assert folder.is_folder and folder.label == "Sounds"
+    assert [(k.label, k.action.do) for k in folder.folder[0].keys] == [("Lock", "lock")]
+    # Out of the editor, a folder opens with a click to show what's inside.
+    await page.click("#deckKeys .key.folder")
+    await page.wait_for_selector("#deckKeys .key:has-text('Lock')")
+    await page.click("#crumbBack")
+    await page.wait_for_selector("#deckKeys .key:has-text('Gameplay')")

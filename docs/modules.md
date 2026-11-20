@@ -30,7 +30,7 @@ Done = written and checked; Draft = exists but needs a proper pass; — = not st
 | 13 | First-run tour | Draft | — | — | — | — |
 | 14 | Pre-stream check | Draft | — | — | — | — |
 | 15 | Action registry and settings version 2 (profiles → pages → keys; old files convert) | Done | n/a | Done | Done | — |
-| 16 | Phone deck v2: swipe pages, dots, folders, profile switch | Done | Done | Done | Part: swipe, dots, deck switch (folders next) | — |
+| 16 | Phone deck v2: swipe pages, dots, folders, profile switch | Done | Done | Done | Done | — |
 | 17 | Multi-step, toggle and hold keys (editor and runner) | Done | Done | Done | Part: hold keys, keys with several steps (toggles beyond OBS later) | — |
 | 18 | Laptop pack, more: text snippets, copy/paste, files and folders, system volume, mic everywhere | Done | Draft | Done | Part: type text, copy/paste, files, folders, lock, tabs, windows (mic everywhere next) | — |
 | 19 | Meetings pack: Teams, Zoom, Google Meet, Discord | Done | Done | Done | Done | — |
@@ -47,7 +47,14 @@ Modules 2 to 7 and 10 were written before this way of working, so their design a
 
 The direction widened on 20 November 2026: a control deck for streaming **and** work ([feature-map.md](feature-map.md), wireframes in [design/wireframes.md](design/wireframes.md)). Modules 15 to 21 come from it.
 
-Next, in order: 15, 24 and 21 (done); 16, 19, 20, 22 and 23 first pass (done); 17 keys with several steps and 20 sharing decks (done) → 16 (folders) → 18 (mic everywhere) → 23 (editing) → 25 → 26 → 27, then 13 and 14. The owner keeps testing each from the website as it lands.
+Next, in order: 15, 24 and 21 (done); 16, 19, 20, 22 and 23 first pass (done); 17 keys with several steps, 20 sharing decks and 16 folders (done) → 18 (mic everywhere) → 23 (editing) → 25 → 26 → 27, then 13 and 14. The owner keeps testing each from the website as it lands.
+
+## Folders (module 16, the rest)
+
+- **Basics:** a key that opens its own pages of keys (a soundboard, a page per meeting app), so a deck stays short. Proof: the owner makes a Sounds folder and uses it from the phone.
+- **Design:** phone: a folder key looks like a small stack of cards and says "6 keys"; inside, **Back** is the first key on every page, the tabs show the folder's pages, and the phone's own Back button closes it. Editor: **Type: Folder**, **Open folder ›**, a "‹ Back · Main › Sounds" bar above the keys; out of the editor, a click opens a folder to look inside. **+ Add a deck › My deck** starts an empty deck, as often as wanted.
+- **Doc:** website Docs "Using the deck" and "Change your deck"; [architecture.md](architecture.md). Rules: one level only; up to 10 pages; opening a folder sends nothing; keys inside count everywhere keys do (OBS use, phone limits, shared-file warnings).
+- **Code:** `core/settings.py` (`Key.folder`, `Settings.find`, `leaf_keys`), `core/hub.py`, `core/sharing.py`, the phone page, the editor, `templates/empty.json`, Android Back (`MainActivity.onBackPressed` asks the page first). Tests: `tests/test_folders.py`, phone and desktop end-to-end tests.
 
 ## Share your decks (module 20, the rest)
 

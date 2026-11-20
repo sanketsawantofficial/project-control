@@ -328,3 +328,57 @@ async def test_a_key_with_steps_says_which_step_is_running(rig: Rig):
     assert rig.fake.recording
     assert await rig.page.locator("#toast:has-text('Still trying')").count() == 0
     await rig.page.wait_for_selector(".key:not(.busy):has-text('3 steps')")
+
+
+def _with_folder(settings):
+    from dataclasses import replace
+
+    from project_control.core.settings import Action, Key, Page
+
+    sounds = Key.folder_of(
+        "Sounds",
+        (
+            Page("Sounds", (Key("Lock", Action("lock")), Key("Copy", Action("work.copy")))),
+            Page("More", (Key("Paste", Action("work.paste")),)),
+        ),
+    )
+    main = settings.pages[0]
+    return settings.with_pages((replace(main, keys=(*main.keys, sounds)),))
+
+
+async def test_a_folder_opens_on_the_phone_and_back_closes_it(rig: Rig):
+    rig.hub.use_settings(_with_folder(rig.hub.settings))
+    await rig.open_paired()
+    folder = rig.page.locator(".key.folder:has-text('Sounds')")
+    assert "3 keys" in await folder.inner_text()
+    await folder.click()
+    await rig.page.wait_for_selector(".key.back:has-text('Out of Sounds')")
+    assert await rig.page.locator(".key:has-text('Gameplay')").count() == 0
+    assert await rig.page.inner_text("#pages button[aria-current='page']") == "Sounds"
+    await rig.page.click(".key:has-text('Lock')")
+    await until(lambda: ("lock", "") in rig.hub.laptop.calls)
+    # The phone's own Back (here the browser's) closes the folder, like the Back key.
+    await rig.page.go_back()
+    await rig.page.wait_for_selector(".key:has-text('Gameplay')")
+    await folder.click()
+    await rig.page.wait_for_selector(".key.back")
+    await rig.page.click(".key.back")
+    await rig.page.wait_for_selector(".key.folder:has-text('Sounds')")
+    # Asked by the Android app's Back button: nothing open, so nothing to close.
+    assert await rig.page.evaluate("window.deckBack()") is False
+
+
+async def test_a_folder_stays_open_when_the_deck_changes_around_it(rig: Rig):
+    rig.hub.use_settings(_with_folder(rig.hub.settings))
+    await rig.open_paired()
+    await rig.page.click(".key.folder")
+    await rig.page.wait_for_selector(".key.back")
+    rig.hub.use_settings(rig.hub.settings)  # e.g. Mic Guard changed on the laptop
+    await asyncio.sleep(0.3)
+    assert await rig.page.locator(".key.back").count() >= 1
+    rig.hub.use_settings(rig.hub.settings.with_pages(rig.hub.settings.pages))
+    from dataclasses import replace
+
+    main = rig.hub.settings.pages[0]
+    rig.hub.use_settings(rig.hub.settings.with_pages((replace(main, keys=main.keys[:-1]),)))
+    await rig.page.wait_for_selector(".key:has-text('Gameplay')")  # the folder went: out

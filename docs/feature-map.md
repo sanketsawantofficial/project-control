@@ -48,7 +48,7 @@ Status: **Done** = in the app now · **Next** = being built · **Planned** = des
 | --- | --- | --- |
 | Pages | Named pages of keys | Done |
 | Swipe between pages | Swipe left and right like a photo gallery; dots show where you are; as many pages as you like; the phone remembers the page per deck | Done |
-| Folders | A key that opens a page of its own keys, with a Back key | Next |
+| Folders | A key that opens its own pages of keys, with a Back key (and the phone's Back button). One level deep, up to 10 pages | Done |
 | Profiles (decks) | Whole decks for different purposes: Streaming, Meetings, Work, Everyday, Presenting, Gaming. Switch from the phone's top bar or the laptop's Deck page | Done |
 | Key looks | Colour, icon and label size per key | Planned |
 | Toggle keys | Two states (Mic on / Mic off), showing the state OBS or Windows confirms | Done for OBS mute and show/hide; more planned |

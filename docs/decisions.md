@@ -2,6 +2,15 @@
 
 A short log of what we decided and why, newest first. When a decision changes, add a line here and update the matching doc in the same pull request.
 
+## 20 November 2026: folders, and decks from scratch
+
+| Choice | Why |
+| --- | --- |
+| Folders are one level deep: never a folder inside a folder | Never more than one tap from home on a small, old phone |
+| Opening a folder happens on the phone alone; nothing is sent | Instant, and it works the same while the laptop is busy |
+| **Back** is the first key on every folder page, and the phone's own Back button closes a folder | A big target where the thumb already is; Back does what people expect |
+| An "empty deck" template (**My deck**) can be added as often as wanted | People who build their own decks shouldn't have to delete a ready-made one first |
+
 ## 20 November 2026: sharing decks as files
 
 | Choice | Why |

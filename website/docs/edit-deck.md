@@ -34,6 +34,22 @@ One tap can run several things in order: a **Go live** key that switches to your
 
 On the phone the key says how many steps it has, and while it runs, which one: "Step 2 of 4 · waiting". If a step can't be done (OBS is closed, Teams isn't open), the rest are skipped and the phone says which step stopped. **Panic stops a key that's still running**, so nothing it had left to do can undo Panic. A key that ends the stream needs a long press, like **End stream**.
 
+## Folders
+
+A folder is a key that opens its own pages of keys: a soundboard, your Zoom keys, the shortcuts you use less often. On the phone, a folder opens with **Back** as its first key.
+
+1. In **Edit deck**, click a key (or **+ Add key**) and choose **Folder** under **Type**. Name it.
+2. Press **Open folder ›**. You're now inside it: **+ Add key**, **+ Add page**, and the rest work as on the deck.
+3. **‹ Back** above the keys returns to the deck. Press **Save** when you're done.
+
+Folders hold up to 10 pages, and can't hold other folders, so you're never more than one tap from home. Out of **Edit deck**, click a folder to see what's in it.
+
+![Inside a folder on the phone: Back first, then its keys](../img/folder.jpg)
+
+## Start a deck from scratch
+
+**+ Add a deck** › **My deck** adds an empty deck to fill with your own keys, folders and steps. Add as many as you like ("My deck 2").
+
 ## What a key can do
 
 - **OBS**: switch scene, mute, show or hide a source, save a clip, start and stop recording, go live, end the stream.

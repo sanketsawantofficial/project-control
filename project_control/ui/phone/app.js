@@ -44,6 +44,7 @@
   var deck = null;
   var state = {obs: 'closed'};
   var page = 0;
+  var folder = null; // the open folder: {address: 'page.index', key, from: the deck page}
   var pending = {}; // n -> {el, timer}
   var clockOffset = 0; // laptop clock minus phone clock, in seconds
   var openedAt = Math.round(performance.now());
@@ -150,12 +151,10 @@
       case 'deck':
         joined = true;
         if (!deck || deck.profile !== message.profile) {
+          folder = null;
           page = savedPage(message.profile); // another deck: back to where you were in it
         }
         deck = message;
-        if (page >= deck.pages.length) {
-          page = 0;
-        }
         showDeck();
         if (!openedSent) {
           openedSent = true;
@@ -230,19 +229,44 @@
     $('deck').hidden = false;
     $('deckChip').hidden = !(deck.profiles && deck.profiles.length > 1);
     $('deckName').textContent = deck.profile || '';
+    if (folder) {
+      // The deck changed: stay in the folder if it's still there, as a folder.
+      var still = keyAt(folder.address);
+      if (still && still.pages) {
+        folder.key = still;
+      } else {
+        page = folder.from;
+        folder = null;
+      }
+    }
+    if (page >= pages().length) {
+      page = 0;
+    }
     buildPages();
     buildTrack();
     goTo(page, false);
     render();
   }
 
+  // The pages being shown: the deck's, or the open folder's.
+  function pages() {
+    return folder ? folder.key.pages : deck.pages;
+  }
+
+  function keyAt(address) {
+    var bits = address.split('.');
+    var p = deck.pages[Number(bits[0])];
+    return p ? p.keys[Number(bits[1])] : null;
+  }
+
   // Pages: named tabs at the top, a swipe between them, and dots for where you are.
 
   function buildPages() {
     var nav = $('pages');
+    var list = pages();
     nav.textContent = '';
-    nav.hidden = deck.pages.length < 2;
-    deck.pages.forEach(function (p, index) {
+    nav.hidden = list.length < 2 && !folder; // inside a folder its name always shows
+    list.forEach(function (p, index) {
       var button = document.createElement('button');
       button.type = 'button';
       button.textContent = p.name;
@@ -254,8 +278,8 @@
     });
     var dots = $('dots');
     dots.textContent = '';
-    dots.hidden = deck.pages.length < 2;
-    deck.pages.forEach(function () {
+    dots.hidden = list.length < 2;
+    list.forEach(function () {
       dots.appendChild(document.createElement('span'));
     });
   }
@@ -263,31 +287,99 @@
   function buildTrack() {
     var track = $('track');
     track.textContent = '';
-    deck.pages.forEach(function (p, pageIndex) {
+    pages().forEach(function (p, pageIndex) {
       var section = document.createElement('section');
       section.className = 'page';
       section.setAttribute('aria-label', p.name);
-      if (!p.keys.length) {
+      var grid = document.createElement('div');
+      grid.className = 'keys';
+      if (folder) {
+        grid.appendChild(backKey()); // first on every page of a folder
+      } else if (!p.keys.length) {
         var empty = document.createElement('p');
         empty.className = 'empty';
         empty.textContent = 'No keys on this page yet. Add them in the app on your laptop.';
         section.appendChild(empty);
       }
-      var grid = document.createElement('div');
-      grid.className = 'keys';
       p.keys.forEach(function (key, index) {
-        grid.appendChild(makeKey(key, pageIndex, index));
+        var address = (folder ? folder.address + '.' : '') + pageIndex + '.' + index;
+        grid.appendChild(makeKey(key, address));
       });
       section.appendChild(grid);
       track.appendChild(section);
     });
   }
 
-  function makeKey(key, pageIndex, index) {
+  // Folders: a key that opens its own pages, one level deep. Opening one sends nothing.
+
+  function openFolder(address, key) {
+    folder = {address: address, key: key, from: page};
+    page = 0;
+    try {
+      history.pushState({deckFolder: true}, ''); // the phone's own Back closes it
+    } catch (e) {}
+    buildPages();
+    buildTrack();
+    goTo(0, false);
+    render();
+  }
+
+  function closeFolder() {
+    if (!folder) {
+      return;
+    }
+    page = folder.from;
+    folder = null;
+    buildPages();
+    buildTrack();
+    goTo(page, false);
+    render();
+  }
+
+  // The Back key, the browser's Back, or the Android app's Back button
+  function leaveFolder() {
+    if (history.state && history.state.deckFolder) {
+      history.back(); // popstate closes it, so history stays tidy
+    } else {
+      closeFolder();
+    }
+  }
+
+  window.addEventListener('popstate', function () {
+    closeFolder();
+  });
+
+  // Asked by the Android app when its Back button is pressed: true if a folder closed.
+  window.deckBack = function () {
+    if (folder) {
+      leaveFolder();
+      return true;
+    }
+    return false;
+  };
+
+  function backKey() {
     var button = document.createElement('button');
     button.type = 'button';
-    button.className = 'key' + (key.hold ? ' hold' : '');
-    button.setAttribute('data-key', pageIndex + '.' + index);
+    button.className = 'key back';
+    button.appendChild(icon('previous'));
+    var label = document.createElement('span');
+    label.className = 'label';
+    label.textContent = 'Back';
+    var line = document.createElement('span');
+    line.className = 'state';
+    line.textContent = 'Out of ' + folder.key.label;
+    button.appendChild(label);
+    button.appendChild(line);
+    button.addEventListener('click', leaveFolder);
+    return button;
+  }
+
+  function makeKey(key, address) {
+    var button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'key' + (key.hold ? ' hold' : '') + (key.pages ? ' folder' : '');
+    button.setAttribute('data-key', address);
     button.appendChild(icon(ICONS[key.icon] ? key.icon : 'app'));
     var label = document.createElement('span');
     label.className = 'label';
@@ -299,7 +391,11 @@
     button.keyInfo = key;
     button.deckId = deck.id; // a key from an older deck is refused, never pressed by mistake
     line.textContent = idleWords(key);
-    if (key.hold) {
+    if (key.pages) {
+      button.addEventListener('click', function () {
+        openFolder(address, key);
+      });
+    } else if (key.hold) {
       holdToPress(button);
     } else {
       button.addEventListener('click', function () {
@@ -349,7 +445,7 @@
       scrollFrame = 0;
       var track = $('track');
       var index = Math.round(track.scrollLeft / (track.clientWidth || 1));
-      if (index !== page && index >= 0 && index < deck.pages.length) {
+      if (index !== page && index >= 0 && index < pages().length) {
         page = index;
         markPage();
         savePage();
@@ -372,6 +468,9 @@
   }
 
   function savePage() {
+    if (folder) {
+      return; // the page remembered is the deck's own, not a folder's
+    }
     try {
       var all = JSON.parse(localStorage.getItem(PAGE_STORE) || '{}');
       all[deck.profile] = page;
@@ -391,6 +490,13 @@
   function idleWords(key) {
     if (key.hold) {
       return holdWords(key);
+    }
+    if (key.pages) {
+      var count = 0;
+      key.pages.forEach(function (p) {
+        count += p.keys.length;
+      });
+      return count === 1 ? '1 key' : count + ' keys';
     }
     return key.steps ? key.steps + ' steps' : '';
   }
@@ -678,6 +784,9 @@
 
   function drawKey(button, connected) {
     var key = button.keyInfo;
+    if (!key) {
+      return; // the Back key of a folder
+    }
     var line = button.querySelector('.state');
     var needsObs = key.needsObs !== false; // from the laptop's action registry
     button.disabled = needsObs && !connected;
@@ -691,7 +800,7 @@
   // A hold key says how to use it and a key with steps how many; others show what OBS
   // confirmed (lighting up while they're on).
   function keyWords(key, button, connected, needsObs) {
-    if (key.hold || key.steps) {
+    if (key.hold || key.steps || key.pages) {
       return idleWords(key);
     }
     if (connected && key.scene && key.scene === state.scene) {

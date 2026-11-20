@@ -295,6 +295,17 @@ select {
 .step-buttons { display: flex; gap: 8px; }
 .step-buttons .btn { min-height: 36px; padding: 0 12px; font-size: 14px; }
 .step-title { margin: 12px 0 0; color: var(--link); font-size: 13px; font-weight: 700; }
+
+/* Folders */
+.crumbs { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 0 0 14px; padding: 10px 12px; border-radius: 14px; border: 1px dashed var(--edge-hi); }
+.crumbs .btn { min-height: 36px; padding: 0 12px; font-size: 14px; }
+.crumb-path { color: var(--fog); }
+.crumb-path b { color: var(--snow); }
+.key.folder { box-shadow: 5px 5px 0 -1px var(--ink), 5px 5px 0 0 var(--edge); }
+.key.folder:not(.selected) { cursor: pointer; }
+.folder-box { margin: 0 0 14px; padding: 14px; border-radius: 14px; border: 1px solid var(--edge); background: var(--ink); }
+.folder-box p { margin: 0 0 10px; }
+.folder-count { font-weight: 650; }
 .danger-text { color: var(--red); border-color: rgba(255, 69, 58, 0.5); }
 .panic-add { display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; margin-top: 8px; }
 

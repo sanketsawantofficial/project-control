@@ -254,9 +254,53 @@
     return activeProfile().pages;
   }
 
+  // A folder open on the Deck page: its key's place on the deck's own pages.
+  var folderAt = null; // {page, index}
+
+  function folderKey() {
+    if (!folderAt) { return null; }
+    var page = deckPages()[folderAt.page];
+    var key = page && page.keys[folderAt.index];
+    if (key && key.folder) { return key; }
+    folderAt = null; // the folder went (another deck, deleted, cancelled)
+    return null;
+  }
+
+  // The pages on show: the deck's, or the open folder's.
+  function levelPages() {
+    var key = folderKey();
+    return key ? key.folder : deckPages();
+  }
+
+  function openFolder(index) {
+    folderAt = {page: deckPage, index: index};
+    deckPage = 0;
+    closeDrawer();
+    render();
+  }
+
+  function leaveFolder() {
+    if (folderAt) { deckPage = folderAt.page; }
+    folderAt = null;
+    closeDrawer();
+    render();
+  }
+
+  function folderSize(key) {
+    var count = 0;
+    key.folder.forEach(function (page) { count += page.keys.length; });
+    return count;
+  }
+
   function renderDeck(state) {
-    var pages = deckPages();
+    var pages = levelPages();
     if (deckPage >= pages.length) { deckPage = Math.max(0, pages.length - 1); }
+    var inside = folderKey();
+    $('crumbs').hidden = !inside;
+    if (inside) {
+      $('crumbFrom').textContent = deckPages()[folderAt.page].name;
+      $('crumbName').textContent = inside.label;
+    }
     $('page-deck').classList.toggle('editing', !!draft);
     $('pageTools').hidden = !draft;
     $('panicAdd').hidden = !draft;
@@ -280,23 +324,34 @@
     var keys = pages[deckPage] ? pages[deckPage].keys : [];
     keys.forEach(function (key, index) {
       var el = document.createElement('div');
-      var many = isMany(key);
-      var first = key.steps ? key.steps[0] : key.action;
-      var target = !many && first.do === 'scene' ? first.name : '';
-      el.className = 'key' + (!draft && target && target === state.scene ? ' on' : '') +
-        (draft && index === selected ? ' selected' : '');
-      var kindType = many ? null : typeOf(first.do);
-      var fallback = many ? 'steps' : (kindType ? kindType.icon : 'app');
-      el.appendChild(icon(ICONS[key.icon] ? key.icon : fallback));
       var label = document.createElement('b');
       label.textContent = key.label;
       var kind = document.createElement('span');
-      kind.textContent = many ? key.steps.length + ' steps' : (kindType ? kindType.label : first.do);
+      if (key.folder) {
+        el.className = 'key folder' + (draft && index === selected ? ' selected' : '');
+        el.appendChild(icon(ICONS[key.icon] ? key.icon : 'folder'));
+        var size = folderSize(key);
+        kind.textContent = 'Folder · ' + size + (size === 1 ? ' key' : ' keys');
+      } else {
+        var many = isMany(key);
+        var first = key.steps ? key.steps[0] : key.action;
+        var target = !many && first.do === 'scene' ? first.name : '';
+        el.className = 'key' + (!draft && target && target === state.scene ? ' on' : '') +
+          (draft && index === selected ? ' selected' : '');
+        var kindType = many ? null : typeOf(first.do);
+        var fallback = many ? 'steps' : (kindType ? kindType.icon : 'app');
+        el.appendChild(icon(ICONS[key.icon] ? key.icon : fallback));
+        kind.textContent = many ? key.steps.length + ' steps' : (kindType ? kindType.label : first.do);
+      }
       el.appendChild(label);
       el.appendChild(kind);
       if (draft) {
         el.tabIndex = 0;
         el.addEventListener('click', function () { openKey(index); });
+      } else if (key.folder) {
+        el.tabIndex = 0;
+        el.setAttribute('role', 'button');
+        el.addEventListener('click', function () { openFolder(index); });
       }
       holder.appendChild(el);
     });
@@ -417,7 +472,7 @@
   }
 
   function currentKey() {
-    return draft.pages[deckPage].keys[selected];
+    return levelPages()[deckPage].keys[selected];
   }
 
   // Keys with several steps keep them in "steps"; one step is the same as one action.
@@ -452,9 +507,20 @@
   function drawDrawer() {
     var key = currentKey();
     var many = !!key.steps;
-    $('kOne').setAttribute('aria-checked', many ? 'false' : 'true');
+    var isFolder = !!key.folder;
+    $('kOne').setAttribute('aria-checked', !many && !isFolder ? 'true' : 'false');
     $('kMany').setAttribute('aria-checked', many ? 'true' : 'false');
+    $('kFolder').setAttribute('aria-checked', isFolder ? 'true' : 'false');
+    $('kFolder').hidden = !!folderAt; // never a folder inside a folder
+    $('kFolderBox').hidden = !isFolder;
+    $('kAction').hidden = isFolder;
     $('kSteps').hidden = !many;
+    if (isFolder) {
+      var size = folderSize(key);
+      $('kFolderCount').textContent = key.folder.length + (key.folder.length === 1 ? ' page · ' : ' pages · ') +
+        size + (size === 1 ? ' key' : ' keys');
+      return;
+    }
     // A wait is only ever one of several steps.
     var options = $('kDo').querySelectorAll('option, optgroup');
     for (var i = 0; i < options.length; i++) {
@@ -543,6 +609,33 @@
     var scene = lists.scenes[0];
     if (scene && data.deck.usesObs !== false) { return {do: 'scene', name: scene}; }
     return {do: 'work.copy'};
+  }
+
+  // One action, several steps, or a folder of keys
+  function useType(type) {
+    var key = currentKey();
+    var now = key.folder ? 'folder' : (key.steps ? 'many' : 'one');
+    if (type === now) { return; }
+    if (now === 'folder') {
+      var size = folderSize(key);
+      if (size && !window.confirm('Remove the ' + size + (size === 1 ? ' key' : ' keys') + ' inside "' + key.label + '"?')) { return; }
+      delete key.folder;
+      key.action = newStep();
+      key.icon = '';
+      now = 'one';
+      if (type === 'one') { drawDrawer(); render(); return; }
+    }
+    if (type === 'folder') {
+      key.folder = [{name: key.label || 'Folder', keys: []}];
+      delete key.action;
+      delete key.steps;
+      key.icon = 'folder';
+      stepAt = -1;
+      drawDrawer();
+      render();
+      return;
+    }
+    useSteps(type === 'many');
   }
 
   function useSteps(many) {
@@ -634,6 +727,11 @@
   function readDrawer() {
     if (!draft || selected < 0) { return; }
     var key = currentKey();
+    if (key.folder) { // a folder has a label, and its keys
+      key.label = $('kLabel').value.trim() || key.label;
+      render();
+      return;
+    }
     var type = typeOf($('kDo').value);
     var action = {do: $('kDo').value};
     var inputs = $('kFields').querySelectorAll('[data-field]');
@@ -658,7 +756,7 @@
   }
 
   function addKey() {
-    var keys = draft.pages[deckPage].keys;
+    var keys = levelPages()[deckPage].keys;
     var scene = lists.scenes[0];
     if (scene && data.deck.usesObs !== false) {
       keys.push({label: scene, icon: 'scene', action: {do: 'scene', name: scene}});
@@ -669,7 +767,7 @@
   }
 
   function moveKey(step) {
-    var keys = draft.pages[deckPage].keys;
+    var keys = levelPages()[deckPage].keys;
     var to = selected + step;
     if (to < 0 || to >= keys.length) { return; }
     var key = keys.splice(selected, 1)[0];
@@ -696,32 +794,39 @@
   $('editCancel').addEventListener('click', stopEditing);
   $('kLabel').addEventListener('change', readDrawer);
   $('kDo').addEventListener('change', function () { renderFields(null); readDrawer(); });
-  $('kOne').addEventListener('click', function () { readDrawer(); useSteps(false); });
-  $('kMany').addEventListener('click', function () { readDrawer(); useSteps(true); });
+  $('kOne').addEventListener('click', function () { readDrawer(); useType('one'); });
+  $('kMany').addEventListener('click', function () { readDrawer(); useType('many'); });
+  $('kFolder').addEventListener('click', function () { readDrawer(); useType('folder'); });
+  $('kOpenFolder').addEventListener('click', function () { readDrawer(); openFolder(selected); });
+  $('crumbBack').addEventListener('click', leaveFolder);
   $('kAddStep').addEventListener('click', function () { readDrawer(); addStep(newStep()); });
   $('kAddWait').addEventListener('click', function () { readDrawer(); addStep({do: 'wait', seconds: '2'}); });
   $('kDone').addEventListener('click', function () { readDrawer(); closeDrawer(); render(); });
   $('kLeft').addEventListener('click', function () { moveKey(-1); });
   $('kRight').addEventListener('click', function () { moveKey(1); });
   $('kDelete').addEventListener('click', function () {
-    draft.pages[deckPage].keys.splice(selected, 1);
+    levelPages()[deckPage].keys.splice(selected, 1);
     closeDrawer();
     render();
   });
   $('pageAdd').addEventListener('click', function () {
-    draft.pages.push({name: 'Page ' + (draft.pages.length + 1), keys: []});
-    deckPage = draft.pages.length - 1;
+    var pages = levelPages();
+    if (folderAt && pages.length >= 10) { toast('A folder holds up to 10 pages.', true); return; }
+    pages.push({name: 'Page ' + (pages.length + 1), keys: []});
+    deckPage = pages.length - 1;
     closeDrawer();
     render();
   });
   $('pageRename').addEventListener('click', function () {
-    var name = window.prompt('Page name', draft.pages[deckPage].name);
-    if (name && name.trim()) { draft.pages[deckPage].name = name.trim().slice(0, 40); render(); }
+    var page = levelPages()[deckPage];
+    var name = window.prompt('Page name', page.name);
+    if (name && name.trim()) { page.name = name.trim().slice(0, 40); render(); }
   });
   $('pageDelete').addEventListener('click', function () {
-    if (draft.pages.length < 2) { toast('A deck needs at least one page.', true); return; }
-    if (window.confirm('Delete the page "' + draft.pages[deckPage].name + '" and its keys?')) {
-      draft.pages.splice(deckPage, 1);
+    var pages = levelPages();
+    if (pages.length < 2) { toast(folderAt ? 'A folder needs at least one page.' : 'A deck needs at least one page.', true); return; }
+    if (window.confirm('Delete the page "' + pages[deckPage].name + '" and its keys?')) {
+      pages.splice(deckPage, 1);
       deckPage = 0;
       closeDrawer();
       render();
@@ -768,6 +873,7 @@
         act('use_profile', {name: name}).then(function (r) {
           toast(r.text, !r.ok);
           deckPage = 0;
+          folderAt = null;
           poll();
         });
       });
@@ -829,7 +935,7 @@
     var holder = $('choices');
     holder.textContent = '';
     (data.templates || []).forEach(function (t) {
-      var added = !!have[t.name.toLowerCase()];
+      var added = !t.repeatable && !!have[t.name.toLowerCase()];
       var card = document.createElement('button');
       card.type = 'button';
       card.className = 'choice';
@@ -850,6 +956,8 @@
         meta.textContent = 'Already one of your decks';
       } else if (t.fromObs && connected) {
         meta.textContent = 'Built from your OBS scenes';
+      } else if (!t.keys) {
+        meta.textContent = 'Empty, ready for your own keys';
       } else {
         meta.textContent = t.pages + (t.pages === 1 ? ' page · ' : ' pages · ') + t.keys + ' keys';
       }

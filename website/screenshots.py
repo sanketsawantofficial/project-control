@@ -23,7 +23,7 @@ from project_control.app import EVENTS  # noqa: E402
 from project_control.core.actions import FakeLaptop  # noqa: E402
 from project_control.core.deckgen import build_deck  # noqa: E402
 from project_control.core.hub import Hub  # noqa: E402
-from project_control.core.settings import Action, Key  # noqa: E402
+from project_control.core.settings import Action, Key, Page  # noqa: E402
 from project_control.core.sharing import export_decks  # noqa: E402
 from project_control.link.pairing import PairedPhones  # noqa: E402
 from project_control.obs import ObsClient  # noqa: E402
@@ -37,6 +37,7 @@ DESKTOP = {"width": 1180, "height": 760}
 SHOTS = (
     "deck.jpg",
     "decks.jpg",
+    "folder.jpg",
     "meetings.jpg",
     "work.jpg",
     "panic.jpg",
@@ -63,8 +64,23 @@ async def main() -> None:
                 Action("stream.start"),
             ),
         )
+        more = Key.folder_of(  # a folder, last on the deck
+            "More",
+            (
+                Page(
+                    "More",
+                    (
+                        Key("Record", Action("record.toggle")),
+                        Key("Start stream", Action("stream.start")),
+                        Key("End stream", Action("stream.stop")),
+                        Key("Webcam", Action("show.toggle", {"source": "Webcam"})),
+                    ),
+                ),
+            ),
+        )
         main_page = streaming.pages[0]
-        streaming = streaming.with_pages((replace(main_page, keys=(go_live, *main_page.keys)),))
+        keys = (go_live, *main_page.keys, more)
+        streaming = streaming.with_pages((replace(main_page, keys=keys),))
         hub = Hub(replace(streaming, welcomed=True), FakeLaptop())
         await hub.add_templates(["meetings", "work", "everyday"])  # a deck for each use
         hub.use_profile("Streaming")
@@ -91,6 +107,14 @@ async def main() -> None:
             await page.wait_for_selector(".key.on")
             await asyncio.sleep(0.5)
             await page.screenshot(path=str(OUT / "deck.jpg"), type="jpeg", quality=82)
+
+            # Inside a folder: Back first, then its keys
+            await page.click(".key.folder")
+            await page.wait_for_selector(".key.back")
+            await asyncio.sleep(0.4)
+            await page.screenshot(path=str(OUT / "folder.jpg"), type="jpeg", quality=82)
+            await page.click(".key.back")
+            await page.wait_for_selector(".key.folder")
 
             # Your decks: tap the deck's name to switch
             await page.click("#deckChip")

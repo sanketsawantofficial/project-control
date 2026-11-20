@@ -160,3 +160,12 @@ async def test_a_changed_deck_is_never_replaced():
         finally:
             await client.close()
     assert hub.settings.pages[0].name == "Mine"
+
+
+async def test_an_empty_deck_can_be_added_again_and_again():
+    hub = Hub(Settings(welcomed=True), FakeLaptop())
+    await hub.add_templates(["empty"])
+    await hub.add_templates(["empty", "meetings", "meetings"])
+    names = [profile.name for profile in hub.settings.profiles]
+    assert names == ["Streaming", "My deck", "My deck 2", "Meetings"]
+    assert hub.settings.profiles[1].pages[0].keys == ()

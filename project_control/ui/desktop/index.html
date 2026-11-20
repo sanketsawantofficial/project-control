@@ -147,6 +147,11 @@
           <input type="file" id="importFile" accept=".json,application/json" hidden>
         </div>
       </div>
+      <div class="crumbs" id="crumbs" hidden>
+        <button class="btn quiet" id="crumbBack" type="button">‹ Back</button>
+        <span class="crumb-path"><span id="crumbFrom"></span> › <b id="crumbName"></b></span>
+        <span class="muted small">A folder: on the phone it opens with its own pages and a Back key.</span>
+      </div>
       <nav class="tabs" id="deckTabs"></nav>
       <div class="page-tools" id="pageTools" hidden>
         <button class="btn quiet" id="pageAdd" type="button">+ Add page</button>
@@ -179,7 +184,13 @@
           <div class="seg" role="radiogroup" aria-label="Type of key">
             <button type="button" id="kOne" role="radio" aria-checked="true">One action</button>
             <button type="button" id="kMany" role="radio" aria-checked="false">Several steps</button>
+            <button type="button" id="kFolder" role="radio" aria-checked="false">Folder</button>
           </div>
+        </div>
+        <div class="folder-box" id="kFolderBox" hidden>
+          <p class="muted small">On the phone, this key opens its own pages of keys, with a Back key. Folders can't hold other folders.</p>
+          <p class="folder-count" id="kFolderCount"></p>
+          <button class="btn primary" id="kOpenFolder" type="button">Open folder ›</button>
         </div>
         <div class="steps" id="kSteps" hidden>
           <ol class="step-list" id="kStepList"></ol>
@@ -189,9 +200,11 @@
           </div>
           <p class="step-title" id="kStepTitle"></p>
         </div>
-        <label class="field">What it does<select id="kDo"></select></label>
-        <div id="kFields"></div>
-        <p class="muted small" id="kHint"></p>
+        <div id="kAction">
+          <label class="field">What it does<select id="kDo"></select></label>
+          <div id="kFields"></div>
+          <p class="muted small" id="kHint"></p>
+        </div>
         <div class="drawer-buttons">
           <button class="btn primary" id="kDone" type="button">Done</button>
           <button class="btn quiet" id="kLeft" type="button" aria-label="Move left">←</button>

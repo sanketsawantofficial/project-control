@@ -10,6 +10,7 @@ The shape is in docs/architecture.md, "Settings file".
 import json
 import math
 import time
+from collections.abc import Iterable, Iterator
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any
@@ -31,6 +32,7 @@ MAX_PAGES = 50
 MAX_KEYS_PER_PAGE = 48
 MAX_PROFILES = 20
 MAX_STEPS = 12  # in one key
+MAX_FOLDER_PAGES = 10  # in one folder
 MAX_WAIT_TOTAL = 60.0  # seconds of waiting in one key
 DEFAULT_PROFILE = "Streaming"
 
@@ -60,19 +62,34 @@ class Action:
         return self.do in LAPTOP_ONLY
 
 
+# What a folder key does: it opens, on the phone itself. Nothing is sent or run.
+FOLDER_OPEN = Action("folder.open")
+
+
 @dataclass(frozen=True)
 class Key:
     """One key. Usually one action; a key with several steps runs `action`, then each of
-    `then` in order (the settings file lists them all under "steps")."""
+    `then` in order (the settings file lists them all under "steps"). A folder key holds
+    pages of its own keys instead (one level: never a folder inside a folder)."""
 
     label: str
     action: Action
     icon: str = ""
     then: tuple[Action, ...] = ()
+    folder: tuple["Page", ...] = ()
+
+    @classmethod
+    def folder_of(cls, label: str, pages: tuple["Page", ...], icon: str = "") -> "Key":
+        return cls(label, FOLDER_OPEN, icon, folder=pages)
+
+    @property
+    def is_folder(self) -> bool:
+        return bool(self.folder)
 
     @property
     def steps(self) -> tuple[Action, ...]:
-        return (self.action, *self.then)
+        """What the key runs, in order. A folder runs nothing."""
+        return () if self.folder else (self.action, *self.then)
 
     @property
     def multi(self) -> bool:
@@ -82,7 +99,9 @@ class Key:
         data: dict[str, Any] = {"label": self.label}
         if self.icon:
             data["icon"] = self.icon
-        if self.multi:
+        if self.folder:
+            data["folder"] = [page.to_dict() for page in self.folder]
+        elif self.multi:
             data["steps"] = [step.to_dict() for step in self.steps]
         else:
             data["action"] = self.action.to_dict()
@@ -93,6 +112,19 @@ class Key:
 class Page:
     name: str
     keys: tuple[Key, ...] = ()
+
+    def to_dict(self) -> dict[str, Any]:
+        return {"name": self.name, "keys": [key.to_dict() for key in self.keys]}
+
+
+def leaf_keys(pages: Iterable[Page]) -> Iterator[Key]:
+    """Every key that runs something, the keys inside folders included."""
+    for page in pages:
+        for key in page.keys:
+            if key.folder:
+                yield from leaf_keys(key.folder)
+            else:
+                yield key
 
 
 @dataclass(frozen=True)
@@ -114,13 +146,7 @@ class Profile:
     pages: tuple[Page, ...] = (Page("Main"),)
 
     def to_dict(self) -> dict[str, Any]:
-        return {
-            "name": self.name,
-            "pages": [
-                {"name": page.name, "keys": [key.to_dict() for key in page.keys]}
-                for page in self.pages
-            ],
-        }
+        return {"name": self.name, "pages": [page.to_dict() for page in self.pages]}
 
 
 @dataclass(frozen=True)
@@ -178,6 +204,22 @@ class Settings:
     def key(self, page: int, index: int) -> Key | None:
         if 0 <= page < len(self.pages) and 0 <= index < len(self.pages[page].keys):
             return self.pages[page].keys[index]
+        return None
+
+    def find(self, address: str) -> Key | None:
+        """A key by its place on the deck in use: "page.index", or, for a key inside a
+        folder, "page.index.folderPage.index"."""
+        parts = address.split(".") if isinstance(address, str) else []
+        if len(parts) not in (2, 4) or not all(part.isdigit() for part in parts):
+            return None
+        numbers = [int(part) for part in parts]
+        key = self.key(numbers[0], numbers[1])
+        if len(numbers) == 2 or key is None:
+            return key
+        pages = key.folder
+        page, index = numbers[2], numbers[3]
+        if 0 <= page < len(pages) and 0 <= index < len(pages[page].keys):
+            return pages[page].keys[index]
         return None
 
 
@@ -242,14 +284,17 @@ def _profiles(raw: Any, problems: list[str]) -> tuple[Profile, ...]:
     return tuple(profiles)
 
 
-def _pages(raw: Any, problems: list[str], at: str = "pages") -> tuple[Page, ...]:
+def _pages(
+    raw: Any, problems: list[str], at: str = "pages", in_folder: bool = False
+) -> tuple[Page, ...]:
+    most = MAX_FOLDER_PAGES if in_folder else MAX_PAGES
     if not isinstance(raw, list) or not raw:
         problems.append(f"{at}: there must be at least one page.")
         return ()
-    if len(raw) > MAX_PAGES:
-        problems.append(f"{at}: at most {MAX_PAGES}.")
+    if len(raw) > most:
+        problems.append(f"{at}: at most {most}.")
     pages = []
-    for p, page in enumerate(raw[:MAX_PAGES]):
+    for p, page in enumerate(raw[:most]):
         where = f"{at}[{p}]"
         if not isinstance(page, dict):
             problems.append(f"{where}: not a page.")
@@ -263,7 +308,7 @@ def _pages(raw: Any, problems: list[str], at: str = "pages") -> tuple[Page, ...]
             problems.append(f"{where}.keys: at most {MAX_KEYS_PER_PAGE} on a page.")
         keys = []
         for k, key in enumerate(keys_raw[:MAX_KEYS_PER_PAGE]):
-            parsed = _key(key, f"{where}.keys[{k}]", problems)
+            parsed = _key(key, f"{where}.keys[{k}]", problems, in_folder)
             if parsed is not None:
                 keys.append(parsed)
         pages.append(Page(name, tuple(keys)))
@@ -280,7 +325,7 @@ def parse_profiles(raw: Any, problems: list[str]) -> tuple[Profile, ...]:
     return _profiles(raw, problems)
 
 
-def _key(raw: Any, where: str, problems: list[str]) -> Key | None:
+def _key(raw: Any, where: str, problems: list[str], in_folder: bool = False) -> Key | None:
     if not isinstance(raw, dict):
         problems.append(f"{where}: not a key.")
         return None
@@ -289,6 +334,16 @@ def _key(raw: Any, where: str, problems: list[str]) -> Key | None:
     if not isinstance(icon, str) or len(icon) > MAX_LABEL:
         problems.append(f"{where}.icon: must be a short name.")
         icon = ""
+    if "folder" in raw:
+        if "action" in raw or "steps" in raw:
+            problems.append(f'{where}: a folder holds keys; it has no "action" or "steps".')
+            return None
+        if in_folder:
+            problems.append(f"{where}: a folder can't hold another folder.")
+            return None
+        before = len(problems)
+        pages = _pages(raw["folder"], problems, f"{where}.folder", in_folder=True)
+        return Key.folder_of(label, pages, icon) if len(problems) == before else None
     if "steps" in raw:
         if "action" in raw:
             problems.append(f'{where}: a key has "action" or "steps", not both.')
@@ -462,15 +517,13 @@ def laptop_only_changes(before: Settings, after: Settings) -> list[str]:
     """
     existing = {
         (step.do, tuple(sorted(step.fields.items())))
-        for page in before.all_pages()
-        for key in page.keys
+        for key in leaf_keys(before.all_pages())
         for step in key.steps
         if step.laptop_only
     }
     return [
         key.label
-        for page in after.all_pages()
-        for key in page.keys
+        for key in leaf_keys(after.all_pages())
         if any(
             step.laptop_only and (step.do, tuple(sorted(step.fields.items()))) not in existing
             for step in key.steps
