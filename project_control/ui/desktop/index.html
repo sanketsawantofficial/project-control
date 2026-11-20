@@ -37,7 +37,15 @@
     <!-- Home -->
     <section class="page" id="page-home">
       <header class="page-head"><h1>Home</h1><p id="homeSub" class="sub"></p></header>
-      <div class="status card">
+      <div class="card ready-card" id="readyCard" hidden>
+        <span class="ready-dot"></span>
+        <div>
+          <h2 class="ready-title">Ready</h2>
+          <p class="muted" id="readyText"></p>
+          <p class="muted small">Switch decks on your phone (tap the deck name at the top) or on the <a href="#deck">Deck</a> page.</p>
+        </div>
+      </div>
+      <div class="status card" id="statusCard">
         <div class="status-main">
           <div class="tally" id="tally"><span class="dot"></span><span id="tallyText">Off air</span></div>
           <p class="scene"><span class="label">On air</span><span id="scene">—</span></p>
@@ -51,24 +59,29 @@
           </button>
         </div>
       </div>
-      <p class="shortcut">Also on the keyboard: <kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>P</kbd> for Panic, <kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>U</kbd> for Undo.</p>
+      <p class="shortcut" id="shortcutLine">Also on the keyboard: <kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>P</kbd> for Panic, <kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>U</kbd> for Undo.</p>
       <div class="tiles">
         <a class="tile card" href="#phones">
           <span class="tile-label">Phones</span>
           <b id="tilePhones">—</b>
           <span class="tile-note" id="tilePhonesNote"></span>
         </a>
-        <a class="tile card" href="#micguard">
+        <a class="tile card" href="#deck">
+          <span class="tile-label">Deck in use</span>
+          <b id="tileDeck">—</b>
+          <span class="tile-note" id="tileDeckNote"></span>
+        </a>
+        <a class="tile card obs-only" href="#micguard">
           <span class="tile-label">Mic</span>
           <b id="tileMic">—</b>
           <span class="tile-note" id="tileMicNote"></span>
         </a>
-        <div class="tile card">
+        <div class="tile card obs-only">
           <span class="tile-label">Recording</span>
           <b id="tileRec">—</b>
           <span class="tile-note">Started and stopped in OBS or from the deck.</span>
         </div>
-        <div class="tile card">
+        <div class="tile card obs-only">
           <span class="tile-label">Replay buffer</span>
           <b id="tileReplay">—</b>
           <span class="tile-note" id="tileReplayNote"></span>
@@ -111,12 +124,22 @@
     <!-- Deck -->
     <section class="page" id="page-deck" hidden>
       <header class="page-head head-row">
-        <div><h1>Deck</h1><p class="sub">What your phone shows. Click <b>Edit deck</b> to change it.</p></div>
+        <div><h1>Deck</h1><p class="sub">One deck for each use: streaming, meetings, work… Your phone shows the one in use. Click <b>Edit deck</b> to change its keys.</p></div>
         <div class="head-buttons">
           <button class="btn quiet" id="editCancel" type="button" hidden>Cancel</button>
           <button class="btn primary" id="editToggle" type="button">Edit deck</button>
         </div>
       </header>
+      <div class="decks card" id="decks">
+        <span class="decks-label">Decks</span>
+        <div class="deck-chips" id="deckChips"></div>
+        <div class="decks-tools">
+          <button class="btn quiet" id="deckRename" type="button">Rename</button>
+          <button class="btn quiet danger-text" id="deckRemove" type="button">Remove</button>
+          <button class="btn primary" id="deckAdd" type="button">+ Add a deck</button>
+        </div>
+        <p class="muted small decks-note" id="decksNote" hidden>Save or cancel your changes to switch decks.</p>
+      </div>
       <nav class="tabs" id="deckTabs"></nav>
       <div class="page-tools" id="pageTools" hidden>
         <button class="btn quiet" id="pageAdd" type="button">+ Add page</button>
@@ -127,7 +150,7 @@
 
       <div class="card" id="panicCard">
         <h2>Panic</h2>
-        <p class="muted">What one tap of Panic does, all at once, with a Cut. Undo puts it all back.</p>
+        <p class="muted">What one tap of Panic does, all at once, with a Cut. Undo puts it all back. One Panic for all your decks.</p>
         <ul class="list" id="panicList"></ul>
         <div class="panic-add" id="panicAdd" hidden>
           <select id="panicKind" aria-label="Panic step">
@@ -226,7 +249,19 @@
     </section>
   </main>
 </div>
+<div class="chooser" id="chooser" role="dialog" aria-modal="true" aria-labelledby="chooserTitle" hidden>
+  <div class="chooser-panel">
+    <h1 id="chooserTitle">What will you use it for?</h1>
+    <p class="sub" id="chooserSub"></p>
+    <div class="choices" id="choices"></div>
+    <div class="chooser-buttons">
+      <button class="btn quiet" id="chooserSkip" type="button">Skip for now</button>
+      <button class="btn primary" id="chooserGo" type="button" disabled>Set up</button>
+    </div>
+  </div>
+</div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="/icons.js"></script>
 <script src="/app/desktop.js"></script>
 </body>
 </html>

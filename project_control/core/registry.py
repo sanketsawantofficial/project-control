@@ -20,7 +20,23 @@ from typing import Any
 MEDIA_KEYS = ("play_pause", "next", "previous", "volume_up", "volume_down", "volume_mute")
 
 # Packs group actions in the editor's action library, in this order.
-PACKS = {"obs": "OBS", "laptop": "This laptop"}
+PACKS = {
+    "obs": "OBS",
+    "laptop": "This laptop",
+    "work": "Work",
+    "meetings": "Meetings",
+    "present": "Presenting",
+    "gaming": "Gaming",
+}
+
+# Windows that a key brings to the front before pressing its shortcut: a program's file
+# name, optionally with words its window title must contain ("chrome.exe|Meet").
+BROWSERS = ("chrome.exe", "msedge.exe", "firefox.exe", "brave.exe", "opera.exe", "vivaldi.exe")
+TEAMS = ("ms-teams.exe", "teams.exe")
+ZOOM = ("zoom.exe|meeting", "zoom.exe|webinar", "zoom.exe")  # the call's window first
+MEET = tuple(f"{browser}|Meet" for browser in BROWSERS)
+SLACK = ("slack.exe",)
+SLIDES = ("powerpnt.exe",) + tuple(f"{browser}|Slides" for browser in BROWSERS)
 
 
 @dataclass(frozen=True)
@@ -50,6 +66,11 @@ class ActionType:
     panic: bool = False  # allowed as a Panic step (always ends in the same place)
     needs_obs: bool = True  # greyed out on the phone while OBS is closed
     hint: str = ""  # one plain sentence for the editor
+    # A micro control: a fixed shortcut, pressed after bringing `focus` to the front.
+    keys: str = ""
+    focus: tuple[str, ...] = ()
+    app: str = ""  # the app's name, for "Teams isn't open"
+    hold: bool = False  # the phone needs a long press (ending a stream, leaving a call)
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -62,6 +83,7 @@ class ActionType:
             "laptopOnly": self.laptop_only,
             "needsObs": self.needs_obs,
             "hint": self.hint,
+            "hold": self.hold,
         }
 
 
@@ -100,6 +122,7 @@ _TYPES = (
         "End stream (hold)",
         "stream",
         hint="On the phone this key needs a long press, so one tap can never end your stream.",
+        hold=True,
     ),
     # This laptop
     ActionType(
@@ -148,7 +171,179 @@ _TYPES = (
         laptop_only=True,
         needs_obs=False,
     ),
+    ActionType(
+        "text",
+        "laptop",
+        "Type a text snippet",
+        "text",
+        (Field("text", "text", "Text to type"),),
+        laptop_only=True,
+        needs_obs=False,
+        hint="Typed into whatever is in front on this laptop: a chat, an email, a form.",
+    ),
+    ActionType(
+        "folder",
+        "laptop",
+        "Open a folder",
+        "folder",
+        (Field("path", "path", "Folder on this laptop"),),
+        laptop_only=True,
+        needs_obs=False,
+    ),
+    ActionType(
+        "file",
+        "laptop",
+        "Open a file",
+        "file",
+        (Field("path", "path", "File on this laptop"),),
+        laptop_only=True,
+        needs_obs=False,
+    ),
+    ActionType("lock", "laptop", "Lock this laptop", "lock", laptop_only=True, needs_obs=False),
 )
+
+
+DISCORD_HINT = (
+    "Presses {keys}. If Discord doesn't react while you play, add {keys} as "
+    "{what} in Discord: Settings › Keybinds."
+)
+
+
+def _micro(
+    id: str,
+    pack: str,
+    label: str,
+    icon: str,
+    keys: str,
+    focus: tuple[str, ...] = (),
+    app: str = "",
+    hold: bool = False,
+    hint: str = "",
+) -> ActionType:
+    """A micro control: one fixed shortcut, in the right app."""
+    return ActionType(
+        id,
+        pack,
+        label,
+        icon,
+        laptop_only=True,
+        needs_obs=False,
+        keys=keys,
+        focus=focus,
+        app=app,
+        hold=hold,
+        hint=hint or f"Presses {keys}" + (f" in {app}." if app else "."),
+    )
+
+
+# Each app's own keyboard shortcuts: no account, nothing read from the app.
+_MICRO = (
+    # Work: everyday editing and Windows
+    _micro("work.copy", "work", "Copy", "copy", "ctrl+c"),
+    _micro("work.paste", "work", "Paste", "paste", "ctrl+v"),
+    _micro("work.cut", "work", "Cut", "scissors", "ctrl+x"),
+    _micro("work.undo", "work", "Undo", "undo", "ctrl+z"),
+    _micro("work.redo", "work", "Redo", "redo", "ctrl+y"),
+    _micro("work.select_all", "work", "Select all", "text", "ctrl+a"),
+    _micro("work.save", "work", "Save", "save", "ctrl+s"),
+    _micro("work.find", "work", "Find", "search", "ctrl+f"),
+    _micro("work.new_tab", "work", "New tab", "tab", "ctrl+t"),
+    _micro("work.close_tab", "work", "Close tab", "tab", "ctrl+w"),
+    _micro("work.reopen_tab", "work", "Reopen closed tab", "tab", "ctrl+shift+t"),
+    _micro("work.switch_app", "work", "Switch app", "switch", "alt+tab"),
+    _micro("work.task_view", "work", "All windows", "window", "win+tab"),
+    _micro("work.show_desktop", "work", "Show desktop", "window", "win+d"),
+    _micro("work.screenshot", "work", "Screenshot", "screenshot", "win+shift+s"),
+    _micro("work.clipboard", "work", "Clipboard history", "paste", "win+v"),
+    _micro("work.emoji", "work", "Emoji", "emoji", "win+period"),
+    _micro("work.explorer", "work", "File Explorer", "folder", "win+e"),
+    # Work chat: Slack
+    _micro("slack.jump", "work", "Slack: jump to", "search", "ctrl+k", SLACK, "Slack"),
+    _micro("slack.unreads", "work", "Slack: all unreads", "chat", "ctrl+shift+a", SLACK, "Slack"),
+    _micro("slack.status", "work", "Slack: set status", "chat", "ctrl+shift+y", SLACK, "Slack"),
+    _micro("slack.huddle", "work", "Slack: huddle", "headphones", "ctrl+shift+h", SLACK, "Slack"),
+    # Meetings: Microsoft Teams
+    _micro("teams.mute", "meetings", "Teams: mute on/off", "mic", "ctrl+shift+m", TEAMS, "Teams"),
+    _micro(
+        "teams.camera", "meetings", "Teams: camera on/off", "camera", "ctrl+shift+o", TEAMS, "Teams"
+    ),
+    _micro("teams.hand", "meetings", "Teams: raise hand", "hand", "ctrl+shift+k", TEAMS, "Teams"),
+    _micro(
+        "teams.share", "meetings", "Teams: share screen", "share", "ctrl+shift+e", TEAMS, "Teams"
+    ),
+    _micro(
+        "teams.leave",
+        "meetings",
+        "Teams: leave (hold)",
+        "leave",
+        "ctrl+shift+h",
+        TEAMS,
+        "Teams",
+        hold=True,
+    ),
+    # Meetings: Zoom
+    _micro("zoom.mute", "meetings", "Zoom: mute on/off", "mic", "alt+a", ZOOM, "Zoom"),
+    _micro("zoom.camera", "meetings", "Zoom: camera on/off", "camera", "alt+v", ZOOM, "Zoom"),
+    _micro("zoom.hand", "meetings", "Zoom: raise hand", "hand", "alt+y", ZOOM, "Zoom"),
+    _micro("zoom.share", "meetings", "Zoom: share screen", "share", "alt+s", ZOOM, "Zoom"),
+    _micro("zoom.chat", "meetings", "Zoom: chat", "chat", "alt+h", ZOOM, "Zoom"),
+    _micro(
+        "zoom.leave",
+        "meetings",
+        "Zoom: end or leave (hold)",
+        "leave",
+        "alt+q",
+        ZOOM,
+        "Zoom",
+        hold=True,
+    ),
+    # Meetings: Google Meet, in the browser
+    _micro("meet.mute", "meetings", "Meet: mute on/off", "mic", "ctrl+d", MEET, "Google Meet"),
+    _micro(
+        "meet.camera", "meetings", "Meet: camera on/off", "camera", "ctrl+e", MEET, "Google Meet"
+    ),
+    _micro("meet.hand", "meetings", "Meet: raise hand", "hand", "ctrl+alt+h", MEET, "Google Meet"),
+    _micro("meet.chat", "meetings", "Meet: chat", "chat", "ctrl+alt+c", MEET, "Google Meet"),
+    # Presenting: PowerPoint, or Google Slides in the browser
+    _micro(
+        "present.start", "present", "Start the slideshow", "present", "f5", SLIDES, "your slides"
+    ),
+    _micro(
+        "present.from_here",
+        "present",
+        "Start from this slide",
+        "present",
+        "shift+f5",
+        SLIDES,
+        "your slides",
+    ),
+    _micro("present.next", "present", "Next slide", "next", "right", SLIDES, "your slides"),
+    _micro(
+        "present.previous", "present", "Previous slide", "previous", "left", SLIDES, "your slides"
+    ),
+    _micro("present.black", "present", "Black screen on/off", "blank", "b", SLIDES, "your slides"),
+    _micro("present.end", "present", "End the slideshow", "leave", "esc", SLIDES, "your slides"),
+    # Gaming: no window is brought to the front, so the game keeps focus. Discord hears
+    # these from any window once they're in its Settings › Keybinds.
+    _micro(
+        "discord.mute",
+        "gaming",
+        "Discord: mute on/off",
+        "mic",
+        "ctrl+shift+m",
+        hint=DISCORD_HINT.format(keys="Ctrl+Shift+M", what="Toggle Mute"),
+    ),
+    _micro(
+        "discord.deafen",
+        "gaming",
+        "Discord: deafen on/off",
+        "headphones",
+        "ctrl+shift+d",
+        hint=DISCORD_HINT.format(keys="Ctrl+Shift+D", what="Toggle Deafen"),
+    ),
+)
+
+_TYPES = _TYPES + _MICRO
 
 REGISTRY: dict[str, ActionType] = {t.id: t for t in _TYPES}
 

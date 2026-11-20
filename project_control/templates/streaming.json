@@ -1,0 +1,17 @@
+{
+  "id": "streaming",
+  "name": "Streaming",
+  "icon": "stream",
+  "description": "Your OBS scenes, mic, camera and clips, with Panic and Mic Guard. Needs OBS.",
+  "order": 1,
+  "apps": ["obs64.exe", "obs32.exe", "obs.exe"],
+  "fromObs": true,
+  "pages": [
+    {"name": "Main", "keys": [
+      {"label": "Go live", "action": {"do": "stream.start"}},
+      {"label": "Record", "action": {"do": "record.toggle"}},
+      {"label": "Clip", "action": {"do": "replay.save"}},
+      {"label": "End stream", "action": {"do": "stream.stop"}}
+    ]}
+  ]
+}

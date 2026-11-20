@@ -44,6 +44,7 @@ KreZ Control (said "Crazy Control") turns a spare Android phone into a stream co
 | 20 Nov | Continue | Module 15: action registry (`core/registry.py`) and settings version 2 with profiles; the editor builds its forms from the registry; old files convert with a backup |
 | 20 Nov | Plans, wireframes, screens, branding on the website, secret, behind a hidden footer link; make it personal and dynamic for streaming, work, day to day and more; public site shows only what's coming | Private Studio (encrypted; set `OWNER_PASSPHRASE` in Netlify, open via the footer logo); personal-setup plan (catalogue, layers, rules); modules 22, 25–27; public Coming next rewritten for normal users |
 | 20 Nov | Continue | Module 21: public Docs on the website (12 short pages from `website/docs/*.md`, sidebar, search, pictures), linked from the top bar and footer |
+| 20 Nov | Not just OBS: a brand with lots of micro controls; smooth, detailed, easy UI | 67 actions (45 new micro controls for work, Slack, Teams, Zoom, Meet, slides and Discord, plus type text, files, folders and lock); a deck for each job from a template catalogue; "What will you use it for?" on first run; deck switching on the phone and laptop; swipe pages with dots; hold keys; works without OBS; website and Docs updated |
 
 ## What was done
 

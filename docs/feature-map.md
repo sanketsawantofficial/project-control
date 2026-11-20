@@ -47,12 +47,13 @@ Status: **Done** = in the app now · **Next** = being built · **Planned** = des
 | Feature | What it means | Status |
 | --- | --- | --- |
 | Pages | Named pages of keys | Done |
-| Swipe between pages | Swipe left and right like a photo gallery; dots show where you are; as many pages as you like | Next |
+| Swipe between pages | Swipe left and right like a photo gallery; dots show where you are; as many pages as you like; the phone remembers the page per deck | Done |
 | Folders | A key that opens a page of its own keys, with a Back key | Next |
-| Profiles | Whole decks for different purposes: Streaming, Meetings, Editing, Everyday. Switch from the phone's top bar | Next |
+| Profiles (decks) | Whole decks for different purposes: Streaming, Meetings, Work, Everyday, Presenting, Gaming. Switch from the phone's top bar or the laptop's Deck page | Done |
 | Key looks | Colour, icon and label size per key | Planned |
 | Toggle keys | Two states (Mic on / Mic off), showing the state OBS or Windows confirms | Done for OBS mute and show/hide; more planned |
 | Multi-step keys | One tap runs several steps in order, with waits between ("Start stream": scene, unmute, start recording) | Next |
+| Hold to use | Keys that must be held (End stream, Leave a call), set by the action registry | Done |
 | Tap and hold | A tap does one thing, holding does another | Planned |
 | Timer and counter keys | A countdown or a tally shown on the key itself | Planned |
 | Automatic profile | Switch profile when a game or Teams comes to the front of the laptop (opt-in, reads only which app is in front) | Later |
@@ -66,12 +67,14 @@ Each pack is a set of actions defined once (name, fields, icon, rules) and used 
 | OBS | Scene · mute · show/hide · stream and recording · save replay | Done |
 | OBS, more | Volume up/down · filters on/off · studio mode · virtual camera · pause recording · screenshot · transitions | Planned |
 | Laptop | Shortcut keys · open app or website · music keys · play a sound (your own files) | Done |
-| Laptop, more | Type a text snippet · copy · paste · open a file or folder · system volume · mute the laptop's mic everywhere · show desktop · lock | Next |
-| Meetings | Microsoft Teams, Zoom, Google Meet, Discord: mute, camera, raise hand, share screen, leave. Uses each app's own keyboard shortcuts, so no account is needed | Next |
+| Laptop, more | Type a text · copy · paste · open a file or folder · show desktop · lock · screenshot · clipboard history · tabs and windows | Done |
+| Laptop, more still | Mute the laptop's mic everywhere · system volume to a level | Next |
+| Meetings | Microsoft Teams, Zoom, Google Meet: mute, camera, raise hand, share screen, chat, leave (hold). Brings the app to the front, then presses its own shortcut, so no account is needed | Done (untested on Windows) |
 | Editing apps | Shortcut sets for popular editors: cut, ripple delete, add marker, play/pause, undo, export | Planned |
-| Presenting | PowerPoint, Google Slides, Keynote in the browser: next, previous, black screen, start from the beginning, a talk timer | Planned |
-| Gaming | Discord mute and deafen, push-to-talk helper, save a clip | Planned |
-| Work chat | Slack and Teams: jump to a chat, set a status message by shortcut | Planned |
+| Presenting | PowerPoint and Google Slides: start, start from this slide, next, previous, black screen, end | Done (untested on Windows) |
+| Presenting, more | A talk timer | Planned |
+| Gaming | Discord mute and deafen (no window change, so the game keeps focus), save a clip | Done (untested on Windows) |
+| Work chat | Slack: jump to a chat, all unreads, set a status, huddle | Done (untested on Windows) |
 | Text | Snippets with today's date or time filled in | Planned |
 | Media | Spotify and other players through the media keys | Done |
 | Services with an account | Twitch and YouTube chat and markers, Slack status, Spotify, smart lights | Later: each needs the owner's decision on accounts and privacy |
@@ -94,7 +97,7 @@ Each pack is a set of actions defined once (name, fields, icon, rules) and used 
 | Action library | Pick an action from a searchable list grouped by pack, instead of a drop-down | Next |
 | Multi-step editor | Add, reorder and remove steps; add a wait | Next |
 | Import and export | Save a profile, or everything, as one file; load it on another laptop or share it | Next |
-| Templates | Ready-made profiles to start from: Streaming starter, Teams meetings, Zoom meetings, Video editing, Everyday | Next |
+| Templates | Ready-made decks from the catalogue (`project_control/templates/`): Streaming (from your OBS scenes), Meetings, Work, Everyday, Presenting, Gaming. Asked on first run ("What will you use it for?") and from **+ Add a deck** | Done |
 | Automatic backups | A copy of the settings before every change, kept on the laptop | Planned |
 
 Pricing stays on hold until the owner has tested the free app (owner's call). That includes how many pages and profiles the free version has.
@@ -114,7 +117,7 @@ Pricing stays on hold until the owner has tested the free app (owner's call). Th
 | Feature | Status |
 | --- | --- |
 | Download page, illustrated install guide, What's new | Done |
-| Docs: how to do each thing, one short page per task | Next |
+| Docs: how to do each thing, one short page per task | Done |
 | First-run tour in the app | Planned |
 
 ## How it is built (for the code)
@@ -122,6 +125,7 @@ Pricing stays on hold until the owner has tested the free app (owner's call). Th
 - **Action registry** (`core/actions/` once built): one small definition per action type. Settings validation, the runner, the editor's forms and the phone's icons all read from it, so a new action is one file plus a test.
 - **Settings version 2:** profiles → pages → keys, keys with a type (action, toggle, multi-step, folder) and steps. Version 1 files convert by themselves; the old file is kept as a backup.
 - **Meeting apps:** bring the app's window to the front, then press its shortcut. Nothing is read from the meeting.
+- **Micro controls** (`core/registry.py`, `_MICRO`): each one is a fixed shortcut, the windows it needs in front (`program.exe`, or `browser.exe|words in the title` for web apps), and whether it must be held. If the app isn't open, nothing is pressed and the phone says so. The Windows side is `system/win/laptop.py` (`focus_app`, `hotkey`, `type_text`, `lock`).
 - **Accounts and online services** stay out until the owner decides (CLAUDE.md: code first, no accounts or backend yet).
 
 Wireframes for the new screens: [design/wireframes.md](design/wireframes.md).

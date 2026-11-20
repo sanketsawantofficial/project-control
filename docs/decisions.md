@@ -2,6 +2,22 @@
 
 A short log of what we decided and why, newest first. When a decision changes, add a line here and update the matching doc in the same pull request.
 
+## 20 November 2026: lots of micro controls; decks for every job; smoother screens
+
+The owner: we're not only about OBS; we're making a brand with lots of micro controls, easy to use but detailed, with a smooth UI.
+
+| Choice | Why |
+| --- | --- |
+| A micro control is one entry in the action registry: a fixed shortcut, the app window it needs in front, and whether it must be held. 45 of them for work, Slack, Teams, Zoom, Meet, slides and Discord | Each new control is one line; the editor, phone icons and checks follow by themselves |
+| App keys bring the app's window to the front (program name, or the browser tab's title for Meet and Slides), then press the app's standard shortcut. No app open: nothing is pressed, and the phone says so | Teams and Zoom only listen when they're in front; pressing keys into the wrong window could do harm |
+| Leave a call needs a hold, like End stream | One slip must never end a call |
+| Discord keys don't change the window; the docs say to add the keys in Discord's Keybinds | Bringing Discord forward would pull you out of a fullscreen game |
+| Editing-app keys wait | Their shortcuts change between versions and settings; they ship once tested with each app |
+| Decks (profiles) are shared by all phones; one Panic for all decks | The laptop keeps one deck in use; safety doesn't change with the job |
+| "What will you use it for?" shows once, also for people who already have a deck, with their deck marked "Already one of your decks" | Existing users find the new decks; nothing they have is replaced |
+| A deck with no OBS keys never mentions OBS; the Mic/Undo/Panic bar shows on an OBS deck or while OBS is open | Someone who never streams shouldn't see OBS warnings; a streamer on a Meetings deck keeps Panic |
+| Phone: pages swipe (CSS scroll snap), the screen never scrolls as a whole, press and hold feedback, sliding sheet and messages; all motion off when the phone asks for less | Feels like an app on an old phone, with nothing heavier than CSS |
+
 ## 20 November 2026: personal, not one size fits all; a private Studio for the owner
 
 The owner: people use it for streaming, work, day to day and more, each in their own way, so make it personal and dynamic. And give the owner a private place on the website for plans, wireframes, screens and branding.

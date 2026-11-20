@@ -12,7 +12,8 @@ from collections.abc import Iterable
 from dataclasses import dataclass, field
 from typing import Any, Protocol
 
-from project_control.core.settings import LAPTOP_ONLY, PANIC_ACTIONS, Action
+from project_control.core.registry import REGISTRY, ActionType
+from project_control.core.settings import PANIC_ACTIONS, Action
 from project_control.obs.client import (
     STATUS_OUTPUT_NOT_RUNNING,
     STATUS_OUTPUT_RUNNING,
@@ -45,6 +46,12 @@ class Laptop(Protocol):
     async def hotkey(self, keys: str) -> None: ...
     async def open_app(self, path: str) -> None: ...
     async def open_website(self, url: str) -> None: ...
+    async def type_text(self, text: str) -> None: ...
+    async def lock(self) -> None: ...
+    async def focus_app(self, targets: tuple[str, ...]) -> bool:
+        """Bring the first open window matching a target to the front ("teams.exe", or
+        "chrome.exe|Meet" for a browser window whose title has "Meet"). False if none."""
+        ...
 
 
 @dataclass
@@ -53,6 +60,7 @@ class FakeLaptop:
 
     calls: list[tuple[str, str]] = field(default_factory=list)
     fail: dict[str, str] = field(default_factory=dict)
+    open_apps: tuple[str, ...] | None = None  # None: every app counts as open
 
     async def _do(self, name: str, value: str) -> None:
         if name in self.fail:
@@ -73,6 +81,19 @@ class FakeLaptop:
 
     async def open_website(self, url: str) -> None:
         await self._do("open_website", url)
+
+    async def type_text(self, text: str) -> None:
+        await self._do("type_text", text)
+
+    async def lock(self) -> None:
+        await self._do("lock", "")
+
+    async def focus_app(self, targets: tuple[str, ...]) -> bool:
+        await self._do("focus_app", ",".join(targets))
+        if self.open_apps is None:
+            return True
+        names = {t.split("|")[0].lower() for t in targets}
+        return any(app.lower() in names for app in self.open_apps)
 
 
 MEDIA_WORDS = {
@@ -105,7 +126,8 @@ class ActionRunner:
 
     async def run(self, action: Action) -> Outcome:
         """Carry out one key's action. Laptop steps work even while OBS is closed."""
-        if self.obs is None and action.do not in LAPTOP_ONLY | {"sound", "media"}:
+        kind = REGISTRY.get(action.do)
+        if self.obs is None and (kind is None or kind.needs_obs):
             return Outcome(False, "OBS is closed")
         try:
             return await self._run(action)
@@ -190,7 +212,26 @@ class ActionRunner:
         if do == "website":
             await self.laptop.open_website(f["url"])
             return Outcome(True, "Website opened")
+        if do == "text":
+            await self.laptop.type_text(f["text"])
+            return Outcome(True, "Typed")
+        if do in ("folder", "file"):
+            await self.laptop.open_app(f["path"])
+            return Outcome(True, f"Opened {_file_name(f['path'])}")
+        if do == "lock":
+            await self.laptop.lock()
+            return Outcome(True, "Locked")
+        kind = REGISTRY.get(do)
+        if kind is not None and kind.keys:
+            return await self._micro(kind)
         return Outcome(False, f"This key can't do {do!r} yet")
+
+    async def _micro(self, kind: ActionType) -> Outcome:
+        """A micro control: bring its app to the front, then press its shortcut."""
+        if kind.focus and not await self.laptop.focus_app(kind.focus):
+            return Outcome(False, f"{kind.app} isn't open")
+        await self.laptop.hotkey(kind.keys)
+        return Outcome(True, kind.label.replace(" (hold)", ""))
 
     # Panic and Undo
 

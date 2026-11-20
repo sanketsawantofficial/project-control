@@ -1,0 +1,31 @@
+{
+  "id": "meetings",
+  "name": "Meetings",
+  "icon": "camera",
+  "description": "Mute, camera, hand, share and leave for Teams, Zoom and Google Meet.",
+  "order": 2,
+  "apps": ["ms-teams.exe", "teams.exe", "zoom.exe"],
+  "pages": [
+    {"name": "Teams", "keys": [
+      {"label": "Mute", "action": {"do": "teams.mute"}},
+      {"label": "Camera", "action": {"do": "teams.camera"}},
+      {"label": "Raise hand", "action": {"do": "teams.hand"}},
+      {"label": "Share", "action": {"do": "teams.share"}},
+      {"label": "Leave", "action": {"do": "teams.leave"}}
+    ]},
+    {"name": "Zoom", "keys": [
+      {"label": "Mute", "action": {"do": "zoom.mute"}},
+      {"label": "Camera", "action": {"do": "zoom.camera"}},
+      {"label": "Raise hand", "action": {"do": "zoom.hand"}},
+      {"label": "Share", "action": {"do": "zoom.share"}},
+      {"label": "Chat", "action": {"do": "zoom.chat"}},
+      {"label": "Leave", "action": {"do": "zoom.leave"}}
+    ]},
+    {"name": "Meet", "keys": [
+      {"label": "Mute", "action": {"do": "meet.mute"}},
+      {"label": "Camera", "action": {"do": "meet.camera"}},
+      {"label": "Raise hand", "action": {"do": "meet.hand"}},
+      {"label": "Chat", "action": {"do": "meet.chat"}}
+    ]}
+  ]
+}

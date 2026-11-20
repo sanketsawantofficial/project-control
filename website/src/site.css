@@ -240,6 +240,7 @@ h3 small {
 .blue .tile { background: rgba(64, 156, 255, 0.14); color: var(--link); }
 
 .gallery { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; }
+#uses .gallery { margin-top: 40px; }
 .gallery figure { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 18px; }
 .gallery figcaption { max-width: 260px; text-align: center; color: var(--fog); font-size: 15px; }
 .gallery figcaption b { display: block; color: var(--snow); font-size: 16px; }

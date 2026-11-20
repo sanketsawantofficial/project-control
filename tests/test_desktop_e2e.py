@@ -30,8 +30,14 @@ async def window(tmp_path):
 
     async with FakeObs() as fake:
         saved = []
+        from dataclasses import replace
+
+        # Already past "What will you use it for?"; the tests at the end ask it.
+        start = replace(
+            build_deck(fake.scenes, mic=MIC, camera="Webcam", replay=True), welcomed=True
+        )
         hub = Hub(
-            build_deck(fake.scenes, mic=MIC, camera="Webcam", replay=True),
+            start,
             FakeLaptop(),
             save=lambda s: (saved.append(s), save(tmp_path / "settings.json", s)),
         )
@@ -133,3 +139,87 @@ async def test_cancel_throws_the_draft_away(window):
     await page.click("#editCancel")
     assert await page.locator("#deckKeys .key").count() == len(before.pages[0].keys)
     assert hub.settings == before
+
+
+# Decks for each use
+
+
+async def _ask_again(page, hub) -> None:
+    """Start as a first run: the question hasn't been answered yet."""
+    from dataclasses import replace
+
+    hub.use_settings(replace(hub.settings, welcomed=False))
+    await page.reload()
+    await page.wait_for_selector("#chooser:not([hidden])")
+
+
+async def test_first_run_asks_what_it_is_for(window):
+    page, fake, hub, saved = window
+    await _ask_again(page, hub)
+    assert await page.inner_text("#chooserTitle") == "What will you use it for?"
+    streaming = page.locator(".choice:has-text('Streaming')")
+    assert await streaming.is_disabled()  # the deck built from OBS is already there
+    assert "Already one of your decks" in await streaming.inner_text()
+    await page.click(".choice:has-text('Meetings')")
+    await page.click(".choice:has-text('Work')")
+    assert await page.inner_text("#chooserGo") == "Set up 2 decks"
+    await page.click("#chooserGo")
+    await page.wait_for_selector("#chooser", state="hidden")
+    names = [profile.name for profile in hub.settings.profiles]
+    assert names == ["Streaming", "Meetings", "Work"]
+    assert hub.settings.profile.name == "Meetings" and hub.settings.welcomed
+    await page.wait_for_selector("#page-deck:not([hidden]) .deck-chip.on:has-text('Meetings')")
+    assert await page.locator(".deck-chip").count() == 3
+
+
+async def test_skip_is_remembered(window):
+    page, fake, hub, saved = window
+    await _ask_again(page, hub)
+    await page.click("#chooserSkip")
+    await page.wait_for_selector("#chooser", state="hidden")
+    await until(lambda: hub.settings.welcomed)
+    await page.reload()
+    await page.wait_for_selector("#tallyText:has-text('Off air')")
+    assert await page.locator("#chooser").is_hidden()
+
+
+async def test_switch_rename_and_remove_decks(window):
+    page, fake, hub, saved = window
+    await page.goto(page.url.split("#")[0] + "#deck")
+    await page.click("#deckAdd")
+    await page.wait_for_selector("#chooser:not([hidden])")
+    assert await page.inner_text("#chooserTitle") == "Add a deck"
+    await page.click(".choice:has-text('Presenting')")
+    await page.click("#chooserGo")
+    await page.wait_for_selector(".deck-chip.on:has-text('Presenting')")
+    await page.click(".deck-chip:has-text('Streaming')")
+    await until(lambda: hub.settings.profile.name == "Streaming")
+    await page.wait_for_selector(".deck-chip.on:has-text('Streaming')")
+    # The fixture answers every prompt with "Music" and every "Are you sure?" with yes.
+    await page.click(".deck-chip:has-text('Presenting')")
+    await page.wait_for_selector(".deck-chip.on:has-text('Presenting')")
+    await page.click("#deckRename")
+    await page.wait_for_selector(".deck-chip.on:has-text('Music')")
+    await page.click("#deckRemove")
+    await until(lambda: [p.name for p in hub.settings.profiles] == ["Streaming"])
+    await page.wait_for_selector("#deckRemove[disabled]")
+
+
+async def test_a_deck_without_obs_keys_needs_no_obs(window):
+    page, fake, hub, saved = window
+    await hub.add_templates(["meetings"])
+    hub.detach("OBS is closed. Open OBS and the deck comes back by itself.")
+    await page.wait_for_selector("#readyCard:not([hidden])")
+    assert "Meetings deck" in await page.inner_text("#readyText")
+    assert await page.inner_text("#connText") == "Ready"
+    assert await page.locator("#statusCard").is_hidden()
+
+
+async def until(check, timeout: float = 3.0) -> None:
+    import asyncio
+
+    deadline = asyncio.get_running_loop().time() + timeout
+    while not check():
+        if asyncio.get_running_loop().time() > deadline:
+            raise AssertionError("timed out waiting")
+        await asyncio.sleep(0.02)

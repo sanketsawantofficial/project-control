@@ -15,6 +15,8 @@ from project_control import APP_NAME, __version__
 from project_control.constants import (
     DESKTOP_FILES,
 )
+from project_control.core import templates
+from project_control.core.actions import Outcome
 from project_control.core.buildinfo import build_info
 from project_control.core.micguard import calibrate
 from project_control.core.registry import action_types
@@ -25,6 +27,15 @@ from project_control.web.connection_check import report, run_checks
 from project_control.web.qr import qr_svg
 
 log = logging.getLogger(__name__)
+
+# What the app window can do to the decks (profiles)
+PROFILE_ACTIONS = (
+    "add_templates",
+    "use_profile",
+    "rename_profile",
+    "remove_profile",
+    "skip_welcome",
+)
 
 
 class AppWindowRoutes:
@@ -79,6 +90,7 @@ class AppWindowRoutes:
                 "dockUrl": self.dock_url,
                 "settings": hub.settings.to_dict(),
                 "actionTypes": action_types(),
+                "templates": [template.summary() for template in templates.catalogue()],
                 "phoneAddress": self.phone_address,
             }
         )
@@ -124,6 +136,9 @@ class AppWindowRoutes:
             return web.json_response({"ok": True, **await hub.obs_lists()})
         if what == "save_deck":
             return web.json_response(self._save_deck(body.get("pages"), body.get("panic")))
+        if what in PROFILE_ACTIONS:
+            outcome = await self._profiles(what, body)
+            return web.json_response({"ok": outcome.ok, "text": outcome.text})
         if what in ("mic_quiet", "mic_talk"):
             return web.json_response(await self._mic_step(what))
         raise web.HTTPBadRequest(text="Unknown.")
@@ -141,6 +156,24 @@ class AppWindowRoutes:
             return {"ok": False, "text": "Not saved: " + "; ".join(error.problems[:3])}
         self.hub.change_settings(settings)
         return {"ok": True, "text": "Saved. Your phone has the new deck."}
+
+    async def _profiles(self, what: str, body: dict[str, Any]) -> Outcome:
+        """Decks for each use: add from the catalogue, switch, rename, remove."""
+        hub = self.hub
+        if what == "add_templates":
+            ids = body.get("ids")
+            if not isinstance(ids, list) or not all(isinstance(i, str) for i in ids):
+                return Outcome(False, "Pick at least one.")
+            return await hub.add_templates(ids[:20])
+        if what == "skip_welcome":
+            hub.skip_welcome()
+            return Outcome(True, "You can add decks any time on the Deck page.")
+        name = str(body.get("name", ""))
+        if what == "use_profile":
+            return hub.use_profile(name)
+        if what == "rename_profile":
+            return hub.rename_profile(name, str(body.get("new", "")))
+        return hub.remove_profile(name)
 
     async def _mic_step(self, step: str) -> dict[str, Any]:
         live = self.hub.live
