@@ -2,6 +2,18 @@
 
 A short log of what we decided and why, newest first. When a decision changes, add a line here and update the matching doc in the same pull request.
 
+## 20 November 2026: how phone messages are signed
+
+Stage 2 started with the one part that needs no hardware numbers: signed, numbered phone messages. The stage 1 tap test checks the pairing code once and then trusts the connection; the real app can't.
+
+| Choice | Why |
+| --- | --- |
+| The phone sends each message as text inside an envelope, `{"m": "<message>", "sig": "…"}`, and signs that exact text | JavaScript and Python would otherwise have to write the same JSON character for character before signing |
+| HMAC-SHA256, written out in plain JavaScript (`sign.js`) | Chrome only gives web pages its crypto on `https://` or `localhost`; ours is `http://` on the home network |
+| A fresh random challenge per connection, carried in every message, plus a rising number | A recorded message can't be replayed in the same connection or a later one, and the laptop needn't remember numbers between runs |
+| One secret per phone, in its own file | Removing one phone locks out only that phone; a shared layout never carries secrets |
+| More than 20 presses a second is refused without closing the connection | A stuck screen can't flood OBS, and the phone stays connected |
+
 ## 16 November 2026: the name is EZ Dock
 
 The owner chose "EZ Dock". It is set in `APP_NAME`, and every screen and script picks it up from there. The repository and the code folder keep the old working name, Project Control, because users never see them and renaming them would only break links.

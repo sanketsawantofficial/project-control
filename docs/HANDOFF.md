@@ -23,6 +23,8 @@ EZ Dock turns a spare Android phone into a stream controller for OBS Studio on a
 | 16 Nov | Tell me what we did | Summary given |
 | 16 Nov | Use the name "EZ Dock"; tell me what we need for coding, in simple words | Name set in `APP_NAME`. The coding needs are in "What coding needs" below |
 | 17 Nov | Merge everything into `main`, delete the other branches, and write down all the context for a new account | This file; all work merged into `main` |
+| 20 Nov | Check the whole project and report | All checks pass. Found: this file was out of date, and the stage 1 tap test doesn't sign phone messages |
+| 20 Nov | Fix this file and continue | This file fixed. Stage 2 started with signed phone messages and the paired-phones file |
 
 ## What was done
 
@@ -37,11 +39,16 @@ EZ Dock turns a spare Android phone into a stream controller for OBS Studio on a
    - `spikes/obs_link.py`, `spikes/tap_speed.py` (with the phone page in `spikes/phone/`), `spikes/mic_guard.py`: the three tests. Owner's steps: [spikes/README.md](../spikes/README.md).
 5. **Name set to "EZ Dock" (16 Nov).** It lives only in `project_control/__init__.py` as `APP_NAME`. A first look found EZ DOCK registered in the US for floating boat docks only. See [brand.md](brand.md#name).
 6. **Timeline sheet updated** (claude.ai artifact, link in [README.md](README.md)): tabs "Plan v2" (dates from a start date), "Waits" and "What changed". Stage 1 is marked "In progress".
-7. **Everything merged into `main`** on 17 November; the working branch was deleted.
+7. **Everything merged into `main`** on 17 November. Since then, work happens on a branch and goes into `main` through a pull request.
+8. **Stage 2 started (20 Nov)** with the parts that don't depend on the stage 1 numbers:
+   - `project_control/protocol.py`: checks every phone message: signed with that phone's secret, carries this connection's challenge, numbered in rising order, at most 20 presses a second. Refusals come with a plain reason for the phone to show.
+   - `project_control/phone/sign.js`: the phone's signing code, in plain JavaScript, because Chrome gives no built-in crypto to `http://` pages. A test runs it in Node and checks the laptop accepts it.
+   - `project_control/pairing.py`: paired phones and their secrets in their own file, saved by swapping whole files.
+   - Why it is built this way: [decisions.md](decisions.md).
 
 ## Where things stand
 
-- 120 tests pass on Linux and on GitHub.
+- All tests pass on Linux and on GitHub (`python -m pytest` prints the count).
 - Stage 1 is waiting on the owner: run the three tests on the laptop, paste the RESULTS blocks back.
 - `spikes/RESULTS.md` is empty until then. No number may be quoted in public until it is filled in.
 
@@ -49,7 +56,7 @@ EZ Dock turns a spare Android phone into a stream controller for OBS Studio on a
 
 1. **Wait for the owner's stage 1 results.** When they arrive, copy them into `spikes/RESULTS.md` and check them against the targets in [architecture.md](architecture.md#speed-targets).
 2. **If a result fails**, change the plan before building more (the "What each stage must prove" table in [roadmap.md](roadmap.md)). The likely ones: Mic Guard thresholds on a real mic, tap speed under a game, the phone's Chrome version.
-3. **Then stage 2**, the first usable deck: the laptop app with a tray icon, the real phone page (8 key types, Panic, Mic Guard alert, QR pairing with signed messages), settings file. Build on `project_control/`; the spikes are reference code.
+3. **Then the rest of stage 2**, the first usable deck: the laptop app with a tray icon, the real phone page (8 key types, Panic, Mic Guard alert, QR pairing using `protocol.py`, `pairing.py` and `sign.js`), settings file (reuse `write_whole_file` from `pairing.py`). Build on `project_control/`; the spikes are reference code.
 4. **Start the slow waits early** (list in [roadmap.md](roadmap.md#start-early-waits-that-cant-be-rushed)): a proper name search for EZ Dock and a free Microsoft developer account now; a Google Play account in stage 2.
 5. **Update the screens.** The design canvas still says "Deckhand" and other old things; [design/README.md](design/README.md) lists what is out of date.
 
