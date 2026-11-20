@@ -15,7 +15,7 @@ from project_control import APP_NAME, __version__
 from project_control.constants import (
     DESKTOP_FILES,
 )
-from project_control.core import templates
+from project_control.core import sharing, templates
 from project_control.core.actions import Outcome
 from project_control.core.buildinfo import build_info
 from project_control.core.micguard import calibrate
@@ -36,6 +36,7 @@ PROFILE_ACTIONS = (
     "remove_profile",
     "skip_welcome",
 )
+SHARE_ACTIONS = ("export", "import_check", "import")
 
 
 class AppWindowRoutes:
@@ -139,6 +140,8 @@ class AppWindowRoutes:
         if what in PROFILE_ACTIONS:
             outcome = await self._profiles(what, body)
             return web.json_response({"ok": outcome.ok, "text": outcome.text})
+        if what in SHARE_ACTIONS:
+            return web.json_response(self._share(what, body))
         if what in ("mic_quiet", "mic_talk"):
             return web.json_response(await self._mic_step(what))
         raise web.HTTPBadRequest(text="Unknown.")
@@ -174,6 +177,28 @@ class AppWindowRoutes:
         if what == "rename_profile":
             return hub.rename_profile(name, str(body.get("new", "")))
         return hub.remove_profile(name)
+
+    def _share(self, what: str, body: dict[str, Any]) -> dict[str, Any]:
+        """Save decks to a file (the window downloads it), or add decks from one: first a
+        look at what it holds, then, only when asked, the adding."""
+        settings = self.hub.settings
+        if what == "export":
+            name = body.get("deck") or None
+            if name is not None and name not in [p.name for p in settings.profiles]:
+                return {"ok": False, "text": "That deck isn't there any more"}
+            return {
+                "ok": True,
+                "file": sharing.export_decks(settings, name),
+                "name": sharing.file_name(name),
+            }
+        text = body.get("text")
+        if not isinstance(text, str):
+            return {"ok": False, "text": "Pick a file first."}
+        incoming = sharing.read_decks(text, settings)
+        if what == "import_check":
+            return incoming.summary()
+        outcome = self.hub.add_decks(incoming)
+        return {"ok": outcome.ok, "text": outcome.text}
 
     async def _mic_step(self, step: str) -> dict[str, Any]:
         live = self.hub.live

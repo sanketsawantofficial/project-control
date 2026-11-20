@@ -275,6 +275,11 @@ def parse_pages(raw: Any, problems: list[str], at: str = "pages") -> tuple[Page,
     return _pages(raw, problems, at)
 
 
+def parse_profiles(raw: Any, problems: list[str]) -> tuple[Profile, ...]:
+    """Check a list of profiles (decks), as a decks file needs. Adds to `problems`."""
+    return _profiles(raw, problems)
+
+
 def _key(raw: Any, where: str, problems: list[str]) -> Key | None:
     if not isinstance(raw, dict):
         problems.append(f"{where}: not a key.")

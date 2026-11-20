@@ -19,6 +19,7 @@ from project_control.core.deckgen import deck_from_obs
 from project_control.core.live import Live
 from project_control.core.registry import REGISTRY
 from project_control.core.settings import Action, Key, Profile, Settings
+from project_control.core.sharing import Incoming
 from project_control.link.protocol import VERSION
 from project_control.obs.client import ObsClient
 
@@ -280,6 +281,21 @@ class Hub:
         if not added:
             return Outcome(True, "Nothing new to add")
         return Outcome(True, "Added: " + ", ".join(added))
+
+    def add_decks(self, incoming: Incoming) -> Outcome:
+        """Add the decks a file brought (see core/sharing.py), after the person said yes.
+        The deck in use stays in use, unless it was the unused empty one."""
+        if not incoming.ok:
+            return Outcome(False, incoming.problems[0] if incoming.problems else "No decks")
+        keeping = () if incoming.replaces_blank else self.settings.profiles
+        current = self.settings.profile.name
+        profiles = (*keeping, *incoming.decks)
+        names = [profile.name for profile in profiles]
+        active = names.index(current) if current in names else len(keeping)
+        self.change_settings(
+            replace(self.settings, profiles=profiles, active=active, welcomed=True)
+        )
+        return Outcome(True, "Added: " + ", ".join(deck.name for deck in incoming.decks))
 
     def rename_profile(self, old: str, new: str) -> Outcome:
         new = new.strip()[:40]

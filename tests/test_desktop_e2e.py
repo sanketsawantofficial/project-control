@@ -268,3 +268,53 @@ async def test_a_one_action_key_never_offers_wait(window):
     await page.wait_for_selector(".key.add")
     await page.click("#deckKeys .key >> nth=0")
     assert await page.locator("#kDo option[value='wait']").get_attribute("hidden") == ""
+
+
+# Sharing decks
+
+
+async def test_save_a_deck_to_a_file_and_add_it_back(window, tmp_path):
+    import json
+
+    page, fake, hub, saved = window
+    await page.goto(page.url.split("#")[0] + "#deck")
+    async with page.expect_download() as info:
+        await page.click("#deckExport")
+    download = await info.value
+    assert download.suggested_filename == "Streaming deck.json"
+    file = tmp_path / "Streaming deck.json"
+    await download.save_as(file)
+    data = json.loads(file.read_text())
+    assert data["kind"] == "decks" and [d["name"] for d in data["decks"]] == ["Streaming"]
+
+    # Add a sneaky key to the file: the preview must name it before anything is added.
+    data["decks"][0]["pages"][0]["keys"].append(
+        {"label": "Notes", "action": {"do": "app", "path": "C:/Apps/notes.exe"}}
+    )
+    file.write_text(json.dumps(data))
+    await page.set_input_files("#importFile", str(file))
+    await page.wait_for_selector("#importer:not([hidden])")
+    assert "Streaming 2" in await page.inner_text("#importList")
+    assert "Notes (Streaming 2)" in await page.inner_text("#importRuns")
+    assert "Notes (Streaming 2)" in await page.inner_text("#importMissing")
+    assert '"Streaming" becomes "Streaming 2"' in await page.inner_text("#importRenamed")
+    assert [p.name for p in hub.settings.profiles] == ["Streaming"]  # nothing added yet
+    await page.click("#importGo")
+    await page.wait_for_selector("#importer", state="hidden")
+    await page.wait_for_selector(".deck-chip:has-text('Streaming 2')")
+    assert [p.name for p in hub.settings.profiles] == ["Streaming", "Streaming 2"]
+    assert hub.settings.profile.name == "Streaming"
+    assert hub.laptop.calls == []  # adding runs nothing
+
+
+async def test_a_file_that_isnt_decks_is_refused_with_a_reason(window, tmp_path):
+    page, fake, hub, saved = window
+    await page.goto(page.url.split("#")[0] + "#deck")
+    file = tmp_path / "photo.json"
+    file.write_text('{"hello": "world"}')
+    await page.set_input_files("#importFile", str(file))
+    await page.wait_for_selector("#importer:not([hidden])")
+    assert "no decks in it" in await page.inner_text("#importProblems")
+    assert await page.locator("#importGo").is_hidden()
+    await page.click("#importCancel")
+    await page.wait_for_selector("#importer", state="hidden")

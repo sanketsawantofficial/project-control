@@ -34,7 +34,7 @@ Done = written and checked; Draft = exists but needs a proper pass; — = not st
 | 17 | Multi-step, toggle and hold keys (editor and runner) | Done | Done | Done | Part: hold keys, keys with several steps (toggles beyond OBS later) | — |
 | 18 | Laptop pack, more: text snippets, copy/paste, files and folders, system volume, mic everywhere | Done | Draft | Done | Part: type text, copy/paste, files, folders, lock, tabs, windows (mic everywhere next) | — |
 | 19 | Meetings pack: Teams, Zoom, Google Meet, Discord | Done | Done | Done | Done | — |
-| 20 | Profiles, import/export, templates | Done | Done | Done | Part: profiles, templates (import/export next) | — |
+| 20 | Profiles, import/export, templates | Done | Done | Done | Done | — |
 | 21 | Website Docs section | Done | Done | Done | Done | — |
 | 22 | Personal setup: template catalogue (data files), "What will you use it for?", app suggestions, OBS optional, Home built from cards | Done | Done | Done | Part: catalogue, chooser, OBS optional, Home adapts (app suggestions later) | — |
 | 23 | Editing, presenting and gaming packs and templates | Done | Draft | Done | Part: presenting, gaming, work (editing waits: shortcuts differ by app version) | — |
@@ -47,7 +47,14 @@ Modules 2 to 7 and 10 were written before this way of working, so their design a
 
 The direction widened on 20 November 2026: a control deck for streaming **and** work ([feature-map.md](feature-map.md), wireframes in [design/wireframes.md](design/wireframes.md)). Modules 15 to 21 come from it.
 
-Next, in order: 15, 24 and 21 (done); 16, 19, 20, 22 and 23 first pass (done); 17 keys with several steps (done) → 20 (import/export) → 16 (folders) → 18 (mic everywhere) → 23 (editing) → 25 → 26 → 27, then 13 and 14. The owner keeps testing each from the website as it lands.
+Next, in order: 15, 24 and 21 (done); 16, 19, 20, 22 and 23 first pass (done); 17 keys with several steps and 20 sharing decks (done) → 16 (folders) → 18 (mic everywhere) → 23 (editing) → 25 → 26 → 27, then 13 and 14. The owner keeps testing each from the website as it lands.
+
+## Share your decks (module 20, the rest)
+
+- **Basics:** save one deck or all of them to a file; add decks from a file on another laptop, or from a friend. Proof: the owner saves all decks, adds them on a second Windows account, and they work.
+- **Design:** Deck page, **Share** row: Save this deck to a file · Save all decks · Add decks from a file…; the first-run question links to it ("Moving from another laptop?"). Adding opens **Add decks from a file**: the decks with pages and keys, then notes for keys that open or type things chosen by the file, keys whose files are missing, and new names; **Add N decks** or **Cancel**.
+- **Doc:** website Docs "Share your decks"; [architecture.md](architecture.md), "Decks file". Rules: the file holds decks only (never Panic, Mic Guard or phones); the preview adds nothing; names never clash ("Meetings 2"); an unused empty deck makes way; the phone keeps its deck; at most 20 decks; files up to 512 KB; a newer file format is refused; a whole `settings.json`, old or new, works too.
+- **Code:** `core/sharing.py` (`export_decks`, `read_decks`, `Incoming`), `core/hub.py` (`add_decks`), `web/app_window.py` (`export`, `import_check`, `import`), the app window. Tests: `tests/test_sharing.py`, two desktop end-to-end tests.
 
 ## Keys with several steps (module 17)
 

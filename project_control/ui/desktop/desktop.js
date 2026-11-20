@@ -776,6 +776,7 @@
     $('deckRename').disabled = !!draft;
     $('deckRemove').disabled = !!draft || names.length < 2;
     $('deckAdd').disabled = !!draft;
+    $('deckImport').disabled = !!draft;
     $('decksNote').hidden = !draft;
   }
 
@@ -909,8 +910,118 @@
     if (chooserMode === 'welcome') { act('skip_welcome').then(poll); }
     closeChooser();
   });
+  $('chooserImport').addEventListener('click', function () { $('importFile').click(); });
   document.addEventListener('keydown', function (event) {
-    if (event.key === 'Escape' && !$('chooser').hidden) { $('chooserSkip').click(); }
+    if (event.key !== 'Escape') { return; }
+    if (!$('importer').hidden) { closeImporter(); } else if (!$('chooser').hidden) { $('chooserSkip').click(); }
+  });
+
+  // Share: save decks to a file, or add decks from one. The app checks a file first and
+  // shows what it would add; nothing is added until "Add decks".
+
+  function saveDecks(name) {
+    act('export', {deck: name || ''}).then(function (r) {
+      if (!r.ok) { toast(r.text, true); return; }
+      var blob = new Blob([JSON.stringify(r.file, null, 2) + '\n'], {type: 'application/json'});
+      var link = document.createElement('a');
+      link.href = URL.createObjectURL(blob);
+      link.download = r.name;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(function () { URL.revokeObjectURL(link.href); }, 10000);
+      toast('Saved as "' + r.name + '" in your Downloads folder.', false);
+    });
+  }
+
+  $('deckExport').addEventListener('click', function () { saveDecks(data.settings.activeProfile); });
+  $('deckExportAll').addEventListener('click', function () { saveDecks(''); });
+  $('deckImport').addEventListener('click', function () { $('importFile').click(); });
+
+  var importText = '';
+
+  $('importFile').addEventListener('change', function () {
+    var file = $('importFile').files[0];
+    $('importFile').value = ''; // the same file can be picked again
+    if (!file) { return; }
+    if (file.size > 512000) { toast('That file is too big to be a decks file.', true); return; }
+    var reader = new FileReader();
+    reader.onload = function () {
+      importText = String(reader.result);
+      act('import_check', {text: importText}).then(function (r) { showImport(file.name, r); });
+    };
+    reader.readAsText(file);
+  });
+
+  function noteList(box, title, items) {
+    box.textContent = '';
+    box.hidden = !items.length;
+    if (!items.length) { return; }
+    var head = document.createElement('b');
+    head.textContent = title;
+    box.appendChild(head);
+    var shown = items.slice(0, 8);
+    var words = document.createElement('span');
+    words.textContent = shown.join(', ') + (items.length > shown.length ? ' and ' + (items.length - shown.length) + ' more' : '') + '.';
+    box.appendChild(words);
+  }
+
+  function showImport(fileName, r) {
+    $('importFrom').textContent = 'From ' + fileName;
+    var list = $('importList');
+    list.textContent = '';
+    (r.decks || []).forEach(function (deck) {
+      var li = document.createElement('li');
+      li.appendChild(icon('grid'));
+      var name = document.createElement('b');
+      name.textContent = deck.name;
+      var size = document.createElement('span');
+      size.textContent = deck.pages + (deck.pages === 1 ? ' page · ' : ' pages · ') + deck.keys + (deck.keys === 1 ? ' key' : ' keys');
+      li.appendChild(name);
+      li.appendChild(size);
+      list.appendChild(li);
+    });
+    var renamed = (r.renamed || []).map(function (x) { return '"' + x.from + '" becomes "' + x.to + '"'; });
+    noteList($('importProblems'), 'This file can\u2019t be used', r.problems || []);
+    noteList($('importRuns'), 'These keys open apps, files or websites, type text or press shortcuts chosen by the file. Check them before you use them:', r.runsThings || []);
+    noteList($('importMissing'), 'These keys use files this laptop doesn\u2019t have, so they won\u2019t work until you change them:',
+      r.missingFiles || []);
+    noteList($('importRenamed'), 'You already have decks with these names, so:', renamed);
+    var count = (r.decks || []).length;
+    $('importGo').hidden = !r.ok;
+    $('importGo').disabled = !r.ok;
+    $('importGo').textContent = count === 1 ? 'Add 1 deck' : 'Add ' + count + ' decks';
+    if (r.replacesBlank) {
+      var note = document.createElement('p');
+      note.className = 'muted small';
+      note.textContent = 'Your empty deck makes way for these.';
+      list.appendChild(note);
+    }
+    closeChooser();
+    $('importer').hidden = false;
+    document.body.classList.add('chooser-open');
+    (r.ok ? $('importGo') : $('importCancel')).focus();
+  }
+
+  function closeImporter() {
+    $('importer').hidden = true;
+    document.body.classList.remove('chooser-open');
+    importText = '';
+  }
+
+  $('importCancel').addEventListener('click', closeImporter);
+  $('importGo').addEventListener('click', function () {
+    $('importGo').disabled = true;
+    act('import', {text: importText}).then(function (r) {
+      toast(r.text, !r.ok);
+      if (r.ok) {
+        closeImporter();
+        location.hash = '#deck';
+      } else {
+        $('importGo').disabled = false;
+      }
+      poll();
+    });
   });
 
   // Messages

@@ -139,6 +139,13 @@
           <button class="btn primary" id="deckAdd" type="button">+ Add a deck</button>
         </div>
         <p class="muted small decks-note" id="decksNote" hidden>Save or cancel your changes to switch decks.</p>
+        <div class="decks-share">
+          <span class="decks-label">Share</span>
+          <button class="btn quiet" id="deckExport" type="button">Save this deck to a file</button>
+          <button class="btn quiet" id="deckExportAll" type="button">Save all decks</button>
+          <button class="btn quiet" id="deckImport" type="button">Add decks from a file…</button>
+          <input type="file" id="importFile" accept=".json,application/json" hidden>
+        </div>
       </div>
       <nav class="tabs" id="deckTabs"></nav>
       <div class="page-tools" id="pageTools" hidden>
@@ -269,8 +276,25 @@
     <p class="sub" id="chooserSub"></p>
     <div class="choices" id="choices"></div>
     <div class="chooser-buttons">
+      <button class="link chooser-import" id="chooserImport" type="button">Moving from another laptop? Add your decks from a file</button>
       <button class="btn quiet" id="chooserSkip" type="button">Skip for now</button>
       <button class="btn primary" id="chooserGo" type="button" disabled>Set up</button>
+    </div>
+  </div>
+</div>
+<div class="chooser" id="importer" role="dialog" aria-modal="true" aria-labelledby="importTitle" hidden>
+  <div class="chooser-panel narrow">
+    <h1 id="importTitle">Add decks from a file</h1>
+    <p class="sub" id="importFrom"></p>
+    <ul class="import-list" id="importList"></ul>
+    <div class="import-note problem" id="importProblems" role="alert" hidden></div>
+    <div class="import-note caution" id="importRuns" hidden></div>
+    <div class="import-note" id="importMissing" hidden></div>
+    <div class="import-note" id="importRenamed" hidden></div>
+    <p class="muted small">Your Panic, Mic Guard and phones stay as they are. Adding a deck runs nothing: a key does its job only when you press it.</p>
+    <div class="chooser-buttons">
+      <button class="btn quiet" id="importCancel" type="button">Cancel</button>
+      <button class="btn primary" id="importGo" type="button">Add decks</button>
     </div>
   </div>
 </div>
