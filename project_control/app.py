@@ -14,6 +14,7 @@ import secrets
 import sys
 import webbrowser
 from pathlib import Path
+from typing import Any
 
 from project_control import APP_NAME, DATA_FOLDER, __version__
 from project_control.actions import Laptop
@@ -151,6 +152,17 @@ async def main(argv: list[str] | None = None, laptop: Laptop | None = None) -> N
     if args.fake_obs and not args.data:
         folder = folder / "stand-in"  # never mix the stand-in's scenes into the real deck
     settings_path = folder / "settings.json"
+    lock = claim_instance(folder)
+    if lock is None:
+        # Already running: a second click on the icon just opens Setup.
+        try:
+            url = (folder / "setup-url.txt").read_text(encoding="utf-8").strip()
+        except FileNotFoundError:
+            url = ""
+        print(f"{APP_NAME} is already running.")
+        if url and not args.no_browser:
+            webbrowser.open(url)
+        return
     try:
         loaded = load(settings_path)
     except SettingsTooNew:
@@ -164,11 +176,12 @@ async def main(argv: list[str] | None = None, laptop: Laptop | None = None) -> N
     first_run = not settings_path.exists()
     settings = loaded.settings if not first_run else Settings()
 
-    hub = Hub(settings, laptop or make_laptop())
+    hub = Hub(settings, laptop or make_laptop(), save=lambda new: save(settings_path, new))
     phones = PairedPhones(folder / "phones.json")
     server = Server(hub, phones, token=laptop_token(folder))
     addresses = [args.host] if args.host else lan_addresses()
     runner = await server.serve(addresses, args.port)
+    write_whole_file(folder / "setup-url.txt", server.setup_url + "\n")
     print(f"{APP_NAME} {__version__} is running. Leave this window open while you stream.")
     if not addresses:
         print("No home network found: only this laptop can open the deck.")
@@ -212,7 +225,41 @@ def parse_args(argv: list[str] | None) -> argparse.Namespace:
     return parser.parse_args(argv)
 
 
+def claim_instance(folder: Path) -> Any:
+    """Hold a lock while running, so a second start can tell. None if another holds it."""
+    folder.mkdir(parents=True, exist_ok=True)
+    handle = open(folder / "running.lock", "a+")  # noqa: SIM115 - held until the app ends
+    try:
+        if sys.platform == "win32":
+            import msvcrt
+
+            handle.seek(0)
+            msvcrt.locking(handle.fileno(), msvcrt.LK_NBLCK, 1)
+        else:
+            import fcntl
+
+            fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        handle.close()
+        return None
+    return handle
+
+
+def log_to_file_if_windowless() -> None:
+    """Started from the Start menu there is no window (pythonw), so messages go to a log
+    file the owner can send. Kept small: a new run starts a fresh file past 1 MB."""
+    if sys.stdout is not None:
+        return
+    folder = data_folder()
+    folder.mkdir(parents=True, exist_ok=True)
+    path = folder / "app.log"
+    mode = "w" if path.exists() and path.stat().st_size > 1_000_000 else "a"
+    log = open(path, mode, encoding="utf-8", errors="replace", buffering=1)  # noqa: SIM115
+    sys.stdout = sys.stderr = log
+
+
 def run() -> None:
+    log_to_file_if_windowless()
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(errors="replace")
     logging.basicConfig(level=logging.WARNING, format="%(levelname)s %(name)s: %(message)s")

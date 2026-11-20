@@ -1,4 +1,5 @@
-# Builds the downloads: the Windows app (a zip) and the Android app (an APK).
+# Builds the downloads: the Windows installer (Setup.exe), the same app as a zip,
+# and the Android app (an APK).
 # - Pull requests that touch the app: both are built and the Windows one is started
 #   once, so a broken build shows before merging.
 # - Every push to main: the "Latest test build" release is replaced with fresh builds,
@@ -16,6 +17,7 @@ on:
       - "project_control/**"
       - "android/**"
       - "scripts/build_windows.py"
+      - "installer/**"
       - "requirements.txt"
       - ".github/workflows/builds.yml"
   workflow_dispatch:
@@ -53,10 +55,45 @@ jobs:
           Stop-Process -Id $app.Id -Force
           Get-Content out.txt, err.txt
           if (-not $ok) { Write-Host "The phone page didn't answer"; exit 1 }
+      - name: Build the installer (Setup.exe)
+        shell: pwsh
+        run: |
+          choco install innosetup -y --no-progress | Out-Null
+          $name = python -c "from project_control import APP_NAME; print(APP_NAME)"
+          $version = python -c "from project_control import __version__; print(__version__)"
+          $slug = python -c "from scripts.build_windows import slug; print(slug())"
+          $iscc = Join-Path ${env:ProgramFiles(x86)} "Inno Setup 6\ISCC.exe"
+          & $iscc "/DAppName=$name" "/DAppVersion=$version" "/DSourceDir=$PWD\dist\build\$name" "/DOutputDir=$PWD\dist" "/DOutputName=$slug-setup-$version" installer\setup.iss
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+      - name: Install it, start it once, uninstall it
+        shell: pwsh
+        run: |
+          $name = python -c "from project_control import APP_NAME; print(APP_NAME)"
+          $setup = (Get-Item dist/*-setup-*.exe).FullName
+          Start-Process -FilePath $setup -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART","/CURRENTUSER" -Wait
+          $dir = Join-Path $env:LOCALAPPDATA "Programs\$name"
+          foreach ($file in "python\pythonw.exe", "app\project_control\__main__.py", "icon.ico", "unins000.exe") {
+            if (-not (Test-Path (Join-Path $dir $file))) { Write-Host "Missing after install: $file"; exit 1 }
+          }
+          $menu = Join-Path $env:APPDATA "Microsoft\Windows\Start Menu\Programs\$name.lnk"
+          if (-not (Test-Path $menu)) { Write-Host "No Start menu shortcut"; exit 1 }
+          $app = Start-Process -FilePath (Join-Path $dir "python\python.exe") -ArgumentList "-m","project_control","--fake-obs","--no-browser","--port","8790","--data","$env:RUNNER_TEMP\installed" -WorkingDirectory $dir -PassThru
+          Start-Sleep -Seconds 12
+          $ok = $false
+          try { $ok = (Invoke-WebRequest -Uri http://127.0.0.1:8790/ -UseBasicParsing).StatusCode -eq 200 } catch { Write-Host $_ }
+          Stop-Process -Id $app.Id -Force
+          Start-Sleep -Seconds 2
+          if (-not $ok) { Write-Host "The installed app didn't answer"; exit 1 }
+          Start-Process -FilePath (Join-Path $dir "unins000.exe") -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES" -Wait
+          Start-Sleep -Seconds 3
+          if (Test-Path (Join-Path $dir "python")) { Write-Host "Uninstall left files behind"; exit 1 }
+          Write-Host "Installed, started and uninstalled cleanly"
       - uses: actions/upload-artifact@v4
         with:
           name: windows
-          path: dist/*.zip
+          path: |
+            dist/*.zip
+            dist/*.exe
           if-no-files-found: error
 
   android:

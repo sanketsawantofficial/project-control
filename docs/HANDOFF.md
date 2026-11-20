@@ -30,6 +30,8 @@ KreZ Pad (the name for now) turns a spare Android phone into a stream controller
 | 20 Nov | Work only on the code; build everything free; I test it; then we decide pricing, Pro, accounts and backend | Recorded in [decisions.md](decisions.md) and CLAUDE.md. Then keys, Panic and Undo |
 | 20 Nov | Do all the code; I'll test later; use ElevenLabs for sound if useful | The whole first usable deck written. ElevenLabs not used: nothing needs it yet (see [decisions.md](decisions.md)) |
 | 20 Nov | Design it yourself; put PC app, mobile app and OBS plugin downloads on GitHub; continue | Design pass, Windows zip and Android APK built by GitHub Actions into a "Latest test build" release, and an OBS panel instead of a plugin (why: [decisions.md](decisions.md)) |
+| 20 Nov | Which technologies, and are they the best? | Answered in chat: all sound; Python is the one trade-off (light enough is unmeasured) |
+| 20 Nov | Will it work on every Windows PC? We want an easy exe install | Windows 10/11 64-bit. Setup.exe added: per-user install, Start menu, no console window, uninstaller |
 
 ## What was done
 
@@ -67,7 +69,7 @@ KreZ Pad (the name for now) turns a spare Android phone into a stream controller
 1. **Wait for the owner's stage 1 results.** When they arrive, copy them into `spikes/RESULTS.md` and check them against the targets in [architecture.md](architecture.md#speed-targets).
 2. **If a result fails**, change the plan before building more (the "What each stage must prove" table in [roadmap.md](roadmap.md)). The likely ones: Mic Guard thresholds on a real mic, tap speed under a game, the phone's Chrome version.
 3. **The owner tries the app** with [try-the-app.md](try-the-app.md). Fix what they report. The Windows parts (`project_control/win/`) have never run, so expect fixes there first.
-4. **Then what stage 2 still lacks:** Mic Guard calibration in a first-run tour (the -40 dB starting level is a guess), an editor for keys and Panic on the laptop, an installer.
+4. **Then what stage 2 still lacks:** an editor for keys and Panic on the laptop, and a first-run tour that leads to **Check my mic** (it exists in Setup since 20 Nov; until a streamer runs it, Mic Guard uses the -40 dB guess).
 5. **Not now, by the owner's choice (20 Nov):** pricing, Pro, accounts, backend, the name search and the store developer accounts ([roadmap.md](roadmap.md#start-early-waits-that-cant-be-rushed) lists them). They come back after the owner has used and tested the free app.
 6. **Update the screens.** The design canvas still says "Deckhand" and other old things; [design/README.md](design/README.md) lists what is out of date.
 

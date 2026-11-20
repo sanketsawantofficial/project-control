@@ -422,3 +422,99 @@ def test_the_icon_file_is_a_real_ico():
     assert (reserved, kind, count) == (0, 1, 2)
     width, height = data[6], data[7]
     assert (width, height) == (16, 16)
+
+
+# The mic check
+
+
+async def test_check_my_mic_sets_mic_guard_and_saves_it(fake: FakeObs, tmp_path):
+    from project_control.app import EVENTS
+    from project_control.settings import load, save
+
+    path = tmp_path / "settings.json"
+    hub = Hub(
+        build_deck(fake.scenes, mic=MIC, camera="", replay=False),
+        FakeLaptop(),
+        save=lambda s: save(path, s),
+    )
+    server = Server(hub, PairedPhones(tmp_path / "p.json"))
+    server.mic_seconds = 0.4
+    runner = await server.serve([], free_port())
+    base = f"http://127.0.0.1:{server.port}"
+    obs = ObsClient(fake.host, fake.port, events=EVENTS)
+    await obs.connect()
+    await hub.attach(obs)
+    fake.start_meters(0.02)
+    try:
+        async with aiohttp.ClientSession() as http:
+
+            async def step(name: str) -> str:
+                form = {"t": server.token, "step": name}
+                async with http.post(base + "/setup/mic", data=form, headers={"Origin": base}) as r:
+                    assert r.status == 200
+                    return await r.text()
+
+            assert "stay quiet" in await step("start")
+            fake.levels[MIC] = 0.001  # -60 dB
+            assert "Got the quiet room" in await step("quiet")
+            fake.levels[MIC] = 0.3  # about -10 dB
+            assert "Done" in await step("talk")
+    finally:
+        fake.stop_meters()
+        await obs.close()
+        await runner.cleanup()
+    threshold = hub.settings.mic_guard.threshold_db
+    assert -60 < threshold < -10
+    assert hub.live.guard.detector.threshold_db == threshold
+    assert load(path).settings.mic_guard.threshold_db == threshold
+
+
+async def test_check_my_mic_says_when_the_voice_is_too_quiet(fake: FakeObs, tmp_path):
+    from project_control.app import EVENTS
+
+    hub = Hub(build_deck(fake.scenes, mic=MIC, camera="", replay=False), FakeLaptop())
+    server = Server(hub, PairedPhones(tmp_path / "p.json"))
+    server.mic_seconds = 0.3
+    runner = await server.serve([], free_port())
+    base = f"http://127.0.0.1:{server.port}"
+    obs = ObsClient(fake.host, fake.port, events=EVENTS)
+    await obs.connect()
+    await hub.attach(obs)
+    fake.levels[MIC] = 0.01
+    fake.start_meters(0.02)
+    try:
+        async with aiohttp.ClientSession() as http:
+            for name in ("quiet", "talk"):
+                form = {"t": server.token, "step": name}
+                async with http.post(base + "/setup/mic", data=form, headers={"Origin": base}) as r:
+                    text = await r.text()
+    finally:
+        fake.stop_meters()
+        await obs.close()
+        await runner.cleanup()
+    assert "only 0 dB above" in text and "Try again" in text
+    assert hub.settings.mic_guard.threshold_db == -40.0
+
+
+def test_a_second_start_sees_the_first(tmp_path):
+    from project_control.app import claim_instance
+
+    first = claim_instance(tmp_path)
+    assert first is not None
+    assert claim_instance(tmp_path) is None
+    first.close()
+    again = claim_instance(tmp_path)
+    assert again is not None
+    again.close()
+
+
+async def test_a_second_start_opens_setup_and_stops(tmp_path, monkeypatch):
+    from project_control import app
+
+    opened = []
+    monkeypatch.setattr(app.webbrowser, "open", opened.append)
+    (tmp_path / "setup-url.txt").write_text("http://127.0.0.1:8765/setup?t=abc\n")
+    lock = app.claim_instance(tmp_path)
+    await app.main(["--data", str(tmp_path), "--host", "127.0.0.1"])
+    lock.close()
+    assert opened == ["http://127.0.0.1:8765/setup?t=abc"]

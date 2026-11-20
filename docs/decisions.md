@@ -2,6 +2,19 @@
 
 A short log of what we decided and why, newest first. When a decision changes, add a line here and update the matching doc in the same pull request.
 
+## 20 November 2026: a real installer
+
+The owner asked for an easy, exe-style install. The release now has a Setup.exe made with Inno Setup (its licence allows closed, commercial apps; only its small installer program goes into Setup.exe).
+
+| Choice | Why |
+| --- | --- |
+| Installs for the current Windows user, no admin password | Fewer prompts; works on a locked-down PC |
+| Start menu shortcut, optional desktop icon, optional "start with Windows", uninstaller in Settings › Apps | What people expect from a Windows app |
+| Starts with no black window (pythonw); messages go to `app.log` in the settings folder | A window that must stay open confuses people, and closing it would stop the deck |
+| Starting it twice opens Setup instead of a second copy | Clicking the icon again is the natural way to find Setup |
+| Each build installs, starts and uninstalls itself on a Windows machine in GitHub Actions before release | A broken installer never reaches the owner |
+| Still unsigned: Windows shows "protected your PC" once | Only a code-signing certificate (paid) or the Microsoft Store removes that. The Store stays the plan (stage 3) |
+
 ## 20 November 2026: downloads on GitHub, an OBS panel instead of a plugin, the first design
 
 The owner asked for downloads of the PC app, the phone app and an OBS plugin on GitHub, and for Claude to design the screens.

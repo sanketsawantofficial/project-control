@@ -39,15 +39,16 @@ Works with OBS Studio 30 or newer on Windows 10 (22H2) and 11. We claim only wha
 | Tray icon | Our own small wrapper around the Windows tray | The only thing on screen while streaming |
 | Setup and editor | A page served to the laptop only, opened in an app-style Microsoft Edge window | No heavy window toolkit; closed while streaming |
 | Packaging | MSIX through the Microsoft Store, for testers too | Signed by Microsoft, so no antivirus or SmartScreen scare |
-| Owner test builds | A zip: Python's official embeddable package, the app and its packages, and a Start file (`scripts/build_windows.py`); an APK built by Gradle. Both from GitHub Actions on every push to `main`, in the release "Latest test build" | No installer and no packing tool, so nothing GPL; unsigned, so Windows and Android warn before installing |
+| Owner test builds | A Setup.exe (Inno Setup; per-user, Start menu, uninstaller) and the same app as a zip: Python's official embeddable package, the app and its packages, and a Start file (`scripts/build_windows.py`); an APK built by Gradle. Both from GitHub Actions on every push to `main`, in the release "Latest test build" | No installer and no packing tool, so nothing GPL; unsigned, so Windows and Android warn before installing |
 
 ## Mic Guard
 
 1. OBS sends a level for every active sound input 20 times a second. For a muted input the first two numbers drop to zero, but the third (the input peak) still shows the real level. We read that one.
 2. "Talking" means at least 1.5 seconds of steady sound above the quiet-room level within the last 3 seconds. Steady means unbroken for 0.15 seconds or more, so a key press doesn't count, and one cough doesn't add up. The quiet-room level and the voice level are measured during the first-run tour.
-3. Talking while muted: the phone turns red and buzzes, with "Unmute now" and "I meant it".
-4. Silent for 2 minutes while live and not muted (unplugged, wrong mic, hardware switch off): a calmer warning.
-5. Alerts never make a sound on the laptop, because OBS would broadcast it.
+3. **Check my mic** in Setup measures both: 5 seconds of quiet, then 5 seconds of talking, read from OBS's meter (nothing recorded). The warning level it picks is saved as `micGuard.thresholdDb`.
+4. Talking while muted: the phone turns red and buzzes, with "Unmute now" and "I meant it".
+5. Silent for 2 minutes while live and not muted (unplugged, wrong mic, hardware switch off): a calmer warning.
+6. Alerts never make a sound on the laptop, because OBS would broadcast it.
 
 Checked against the OBS source code on 15 November 2026; stage 1 proves it on real hardware. If the OBS meter can't be used, the fallback is Windows' own level meter, which also records nothing.
 
