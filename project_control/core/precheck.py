@@ -32,11 +32,15 @@ class Check:
         return data
 
 
-def before_live(live: Live | None, settings: Settings, practice: bool) -> list[Check]:
-    """Every check, passed or not, in the order the person reads them."""
+def before_live(
+    live: Live | None, settings: Settings, practice: bool, *, vertical: bool = False
+) -> list[Check]:
+    """Every check, passed or not, in the order the person reads them. `vertical`: for
+    the vertical stream (it shares the mic and Mic Guard with the main one)."""
     if live is None:
         return [Check("obs", False, "OBS is closed.")]
-    if live.stream != "off":
+    on_air = live.vertical.streaming if vertical and live.vertical else live.stream != "off"
+    if on_air:
         return [Check("live", True, "You're live.")]  # nothing to hold back
     checks = [
         Check("practice", True, "Your real OBS, not practice mode.")

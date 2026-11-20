@@ -93,6 +93,8 @@ class AppWindowRoutes:
                 "actionTypes": action_types(),
                 "templates": [template.summary() for template in templates.catalogue()],
                 "precheck": [check.to_dict() for check in hub.before_live()],
+                "missingScenes": hub.missing_scenes(),
+                "missingVertical": hub.missing_scenes(vertical=True),
                 "phoneAddress": self.phone_address,
             }
         )
@@ -143,6 +145,14 @@ class AppWindowRoutes:
             return web.json_response({"ok": outcome.ok, "text": outcome.text})
         if what in SHARE_ACTIONS:
             return web.json_response(self._share(what, body))
+        if what == "add_scenes":
+            names = body.get("names")
+            if not isinstance(names, list):
+                return web.json_response({"ok": False, "text": "Pick the scenes first."})
+            vertical = body.get("vertical")
+            vertical = [str(name) for name in vertical][:200] if isinstance(vertical, list) else []
+            outcome = hub.add_scenes([str(name) for name in names][:200], vertical)
+            return web.json_response({"ok": outcome.ok, "text": outcome.text})
         if what == "fix":
             outcome = await hub.fix(body.get("what_fix"))
             return web.json_response({"ok": outcome.ok, "text": outcome.text})

@@ -23,6 +23,7 @@ SAMPLE = {
     "keys": "ctrl+shift+m",
     "text": "hello",
     "seconds": "0.1",
+    "vscene": "Vertical main",
 }
 
 

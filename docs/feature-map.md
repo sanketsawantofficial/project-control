@@ -67,6 +67,8 @@ Each pack is a set of actions defined once (name, fields, icon, rules) and used 
 | --- | --- | --- |
 | OBS | Scene · mute · show/hide · stream and recording · save replay | Done |
 | OBS, more | Volume up/down · filters on/off · studio mode · virtual camera · pause recording · screenshot · transitions | Planned |
+| Vertical stream | With the Aitum Vertical plugin: vertical scenes, go live, end (hold), record, save a clip; vertical status on the phone; a Vertical page in new decks | Done (untested on real OBS) |
+| All scenes | Every OBS scene gets a key (no limit); scenes added later are offered on the Deck page | Done |
 | Laptop | Shortcut keys · open app or website · music keys · play a sound (your own files) | Done |
 | Laptop, more | Type a text · copy · paste · open a file or folder · show desktop · lock · screenshot · clipboard history · tabs and windows | Done |
 | Laptop, more still | Mute the laptop's mic everywhere · system volume to a level | Next |

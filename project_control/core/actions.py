@@ -123,7 +123,10 @@ class ActionRunner:
         # The key running its steps now, if any: Panic stops it, and only one runs at once.
         self._running: tuple[str, asyncio.Event] | None = None
         # The check before going live (set by the hub): what stops "start stream", if any.
-        self.before_live: Callable[[], list[Any]] | None = None
+        # Called with vertical=True for the vertical stream.
+        self.before_live: Callable[..., list[Any]] | None = None
+        # The vertical canvas (core/vertical.py), when OBS has its plugin (set by the hub).
+        self.vertical: Callable[[], Any] = lambda: None
 
     @property
     def can_undo(self) -> bool:
@@ -137,8 +140,10 @@ class ActionRunner:
         kind = REGISTRY.get(action.do)
         if self.obs is None and (kind is None or kind.needs_obs):
             return Outcome(False, "OBS is closed")
-        if action.do == "stream.start" and not checked and self.before_live is not None:
-            found = [check for check in self.before_live() if not check.ok]
+        starts = action.do in ("stream.start", "vertical.stream.start")
+        if starts and not checked and self.before_live is not None:
+            vertical = action.do == "vertical.stream.start"
+            found = [check for check in self.before_live(vertical=vertical) if not check.ok]
             if found:
                 held = tuple(check.to_dict() for check in found)
                 return Outcome(False, "Not live yet: " + found[0].words, held)
@@ -201,6 +206,8 @@ class ActionRunner:
             seconds = float(f["seconds"])
             await asyncio.sleep(seconds)
             return Outcome(True, f"Waited {seconds:g} s")
+        if do.startswith("vertical."):
+            return await self._vertical(do, f)
         if do == "scene":
             if f.get("transition") == "cut":
                 cut, before = await self._cut_and_current()
@@ -283,6 +290,39 @@ class ActionRunner:
         if kind is not None and kind.keys:
             return await self._micro(kind)
         return Outcome(False, f"This key can't do {do!r} yet")
+
+    async def _vertical(self, do: str, f: dict[str, str]) -> Outcome:
+        """The vertical canvas (Aitum Vertical plugin). Words come from what it confirms."""
+        vertical = self.vertical()
+        if vertical is None:
+            return Outcome(False, "No vertical canvas in OBS: it needs the Aitum Vertical plugin")
+        if do == "vertical.scene":
+            name = f["name"]
+            await vertical.call("switch_scene", {"scene": name})
+            on_air = (await vertical.call("current_scene")).get("scene")
+            if on_air != name:  # the plugin says "done" whatever happened, so ask
+                return Outcome(False, f"{name} isn't a vertical scene")
+            vertical.scene = on_air
+            return Outcome(True, f"Vertical: {name}")
+        if do == "vertical.stream.start":
+            if vertical.streaming:
+                return Outcome(False, "Your vertical stream is already live")
+            await vertical.call("start_streaming")
+            return Outcome(True, "Vertical stream starting")
+        if do == "vertical.stream.stop":
+            if not vertical.streaming:
+                return Outcome(False, "Your vertical stream isn't live")
+            await vertical.call("stop_streaming")
+            return Outcome(True, "Vertical stream ending")
+        if do == "vertical.record.toggle":
+            was = vertical.recording
+            await vertical.call("toggle_recording")
+            return Outcome(True, "Vertical recording stopping" if was else "Vertical recording")
+        if not vertical.backtrack:  # vertical.clip
+            return Outcome(False, "The vertical replay buffer (Backtrack) is off")
+        if await vertical.save_clip():
+            return Outcome(True, "Vertical clip saved")
+        return Outcome(False, "The vertical canvas didn't say it saved the clip")
 
     async def _micro(self, kind: ActionType) -> Outcome:
         """A micro control: bring its app to the front, then press its shortcut."""

@@ -12,7 +12,10 @@
 <header class="top">
   <div id="tally" class="tally off" role="status">Connecting…</div>
   <div id="rec" class="rec" hidden>Rec</div>
-  <div id="scene" class="scene"></div>
+  <div id="subline" class="subline">
+    <span id="scene" class="scene"></span>
+    <span id="vtally" class="vtally" role="status" hidden></span>
+  </div>
   <button id="lookBtn" type="button" class="round" aria-haspopup="dialog" aria-controls="look" aria-label="Look on this phone" hidden></button>
   <button id="deckChip" type="button" class="chip" aria-haspopup="dialog" aria-controls="sheet" aria-expanded="false" hidden>
     <span id="deckName" class="chip-name"></span>
@@ -26,11 +29,14 @@
 
 <section id="pair" class="pair" hidden>
   <h1>Pair this phone</h1>
-  <p>On the laptop, open Setup and press <b>Show QR code</b>. Scan it with this phone's camera.</p>
-  <p>Camera can't read it? Press <b>Use a code</b> on the laptop, then type it here.</p>
+  <ol class="pair-steps">
+    <li>On the laptop, open the app's <b>Phones</b> page and press <b>Show QR code</b>.</li>
+    <li>Scan it with this phone's camera. That's all.</li>
+  </ol>
+  <p class="note">Camera can't read it? On the laptop press <b>Use a 6-digit code</b>, then type it here.</p>
   <form id="codeForm">
     <label for="code">6-digit code</label>
-    <input id="code" inputmode="numeric" autocomplete="off" maxlength="7">
+    <input id="code" inputmode="numeric" autocomplete="off" maxlength="7" placeholder="000 000">
     <button type="submit">Pair</button>
   </form>
   <p id="pairNote" class="note" role="status"></p>

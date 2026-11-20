@@ -381,11 +381,24 @@ async def test_pick_a_colour_and_an_icon_for_a_key(window):
 async def test_home_says_what_to_fix_before_going_live(window):
     page, fake, hub, saved = window
     await page.wait_for_selector("#precheckCard:not([hidden])")
-    assert "Your mic is on." in await page.inner_text("#precheckList")
+    assert "Your mic is on." in await page.inner_text("#precheckOk")  # passed: a small tick
     await fake.set_muted(MIC, True)
     await page.wait_for_selector("#precheckList li.bad:has-text('Your mic is muted.')")
     await page.click("#precheckList button:has-text('Unmute')")
     await until(lambda: not fake.muted[MIC])
-    await page.wait_for_selector("#precheckList li.ok:has-text('Your mic is on.')")
+    await page.wait_for_selector("#precheckOk li.ok:has-text('Your mic is on.')")
     await fake.set_output("stream", True)
     await page.wait_for_selector("#precheckCard", state="hidden")  # live: nothing to check
+
+
+async def test_scenes_added_to_obs_later_are_offered_on_the_deck_page(window):
+    page, fake, hub, saved = window
+    await page.goto(page.url.split("#")[0] + "#deck")
+    await fake.add_scene("Outro")
+    await page.wait_for_selector("#missingScenes:not([hidden])")
+    assert await page.inner_text("#missingTitle") == "1 scene in OBS has no key yet"
+    assert await page.inner_text("#missingNames") == "Outro"
+    await page.click("#missingAdd")
+    await page.wait_for_selector("#deckKeys .key:has-text('Outro')")
+    await page.wait_for_selector("#missingScenes", state="hidden")
+    assert hub.settings.pages[0].keys[-1].action.fields == {"name": "Outro"}

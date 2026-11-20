@@ -1,18 +1,31 @@
 """The first deck, built from what is already in OBS, so the phone is useful at once.
 
-Run once, when there is no settings file yet. The streamer changes it later in Setup.
+Run once, when there is no settings file yet. The streamer changes it later in the app.
+Scenes added to OBS later are offered on the Deck page ("Add them", hub.add_scenes).
 """
 
 from typing import Any
 
-from project_control.core.settings import MAX_KEYS_PER_PAGE, MAX_LABEL, Action, Key, Page, Settings
+from project_control.core.settings import (
+    MAX_KEYS_PER_PAGE,
+    MAX_LABEL,
+    MAX_PAGES,
+    Action,
+    Key,
+    Page,
+    Settings,
+)
+from project_control.core.vertical import Vertical
 from project_control.obs.client import ObsClient, ObsRequestError
 
 # OBS's names for camera inputs on Windows, macOS and Linux.
 CAMERA_KINDS = {"dshow_input", "av_capture_input", "av_capture_input_v2", "v4l2_input"}
 # Scene names that usually mean "be right back", in the order we prefer them.
 BRB_WORDS = ("brb", "be right back", "break", "pause", "starting", "away")
-MAX_SCENE_KEYS = 8
+# Every scene gets a key. Up to this many share the first page with Mic, Cam and Clip;
+# more get pages of their own ("Scenes", "Scenes 2"), with the rest on "Controls".
+SCENES_WITH_CONTROLS = 9
+SCENES_PER_PAGE = 12
 
 
 async def deck_from_obs(obs: ObsClient) -> Settings:
@@ -33,10 +46,25 @@ async def deck_from_obs(obs: ObsClient) -> Settings:
         replay = (await obs.call("GetReplayBufferStatus")) is not None
     except ObsRequestError:
         replay = False
-    return build_deck(scenes, mic=mic, camera=camera, replay=replay)
+    vertical = await Vertical.find(obs, lambda: None)  # the vertical canvas, if any
+    return build_deck(
+        scenes,
+        mic=mic,
+        camera=camera,
+        replay=replay,
+        vertical=vertical.scenes if vertical else None,
+    )
 
 
-def build_deck(scenes: list[str], *, mic: str, camera: str, replay: bool) -> Settings:
+def build_deck(
+    scenes: list[str],
+    *,
+    mic: str,
+    camera: str,
+    replay: bool,
+    vertical: list[str] | None = None,
+) -> Settings:
+    """`vertical`: the vertical canvas's scenes (Aitum Vertical plugin), or None."""
     keys: list[Key] = []
     if mic:
         keys.append(Key("Mic", Action("mute.toggle", {"source": mic}), "mic"))
@@ -44,10 +72,25 @@ def build_deck(scenes: list[str], *, mic: str, camera: str, replay: bool) -> Set
         keys.append(Key("Cam", Action("show.toggle", {"source": camera}), "camera"))
     if replay:
         keys.append(Key("Clip", Action("replay.save"), "scissors"))
-    room = min(MAX_SCENE_KEYS, MAX_KEYS_PER_PAGE - len(keys))
-    scene_keys = [
-        Key(_label(name), Action("scene", {"name": name}), "scene") for name in scenes[:room]
-    ]
+    scene_keys = [scene_key(name) for name in scenes]
+    if len(scene_keys) <= SCENES_WITH_CONTROLS:
+        pages: tuple[Page, ...] = (Page("Main", tuple(scene_keys + keys)),)
+    else:
+        chunks = [
+            scene_keys[start : start + SCENES_PER_PAGE]
+            for start in range(0, len(scene_keys), SCENES_PER_PAGE)
+        ]
+        pages = tuple(
+            Page("Scenes" if number == 1 else f"Scenes {number}", tuple(chunk))
+            for number, chunk in enumerate(chunks[: MAX_PAGES - 1], start=1)
+        )
+        if keys:
+            pages += (Page("Controls", tuple(keys)),)
+    if vertical is not None:
+        upright = [vertical_scene_key(name) for name in vertical[: MAX_KEYS_PER_PAGE - 2]]
+        upright.append(Key("Vertical clip", Action("vertical.clip"), "scissors"))
+        upright.append(Key("Vertical live", Action("vertical.stream.start"), "stream"))
+        pages += (Page("Vertical", tuple(upright)),)
     panic: list[Action] = []
     if mic:
         panic.append(Action("mute", {"source": mic}))
@@ -56,7 +99,15 @@ def build_deck(scenes: list[str], *, mic: str, camera: str, replay: bool) -> Set
     brb = pick_brb(scenes)
     if brb:
         panic.append(Action("scene", {"name": brb, "transition": "cut"}))
-    return Settings.of((Page("Main", tuple(scene_keys + keys)),), panic=tuple(panic))
+    return Settings.of(pages, panic=tuple(panic))
+
+
+def scene_key(name: str) -> Key:
+    return Key(_label(name), Action("scene", {"name": name}), "scene")
+
+
+def vertical_scene_key(name: str) -> Key:
+    return Key(_label(name), Action("vertical.scene", {"name": name}), "vertical")
 
 
 def pick_brb(scenes: list[str]) -> str:

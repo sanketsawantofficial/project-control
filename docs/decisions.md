@@ -2,6 +2,20 @@
 
 A short log of what we decided and why, newest first. When a decision changes, add a line here and update the matching doc in the same pull request.
 
+## 20 November 2026: every scene, vertical streams, a UI pass
+
+The owner: "I have more than 10 scenes and only the first 8 are there"; "people do vertical streams now"; "make the UI better, some elements are not in the right places".
+
+| Choice | Why |
+| --- | --- |
+| No limit on scene keys: up to 9 scenes share the first page with Mic, Cam and Clip; more get "Scenes" pages and a "Controls" page | The old limit of 8 dropped scenes silently; scenes are the keys streamers use most |
+| Scenes added to OBS later are offered, not added by themselves ("Add them", "Not these") | The deck is the person's: some scenes live inside others and never need a key |
+| Vertical streams through the Aitum Vertical plugin's own obs-websocket requests, taken from its source | It's how most OBS streamers stream vertically; OBS's own canvas support in obs-websocket is partial (OBS 32.1 notes) and couldn't be checked from here |
+| A vertical scene switch is confirmed by asking the plugin, and a clip by its "saved" event | The plugin answers "success" whatever happened; the phone must never guess |
+| The vertical status shows only on a deck with vertical keys | People who don't stream vertically never see it |
+| A phone on its side puts the bar on the right | Landscape left keys about one row; now they get the height |
+| The app window opens at 1100×700 | 1180×800 didn't fit a 1366×768 laptop screen |
+
 ## 20 November 2026: the check before going live
 
 | Choice | Why |
