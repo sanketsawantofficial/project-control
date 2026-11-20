@@ -4,7 +4,7 @@
    Chrome, so SHA-256 is written out here. Plain ES5 plus TextEncoder, for Chrome 95.
    The laptop checks the same signature in project_control/protocol.py.
 
-   Use: EZSign.seal(secret, {v: 1, type: 'press', n: 41, c: challenge, key: 'main.4'})
+   Use: PhoneSign.seal(secret, {v: 1, type: 'press', n: 41, c: challenge, key: 'main.4'})
    returns the text to send over the WebSocket. */
 (function (root) {
   'use strict';
@@ -154,7 +154,7 @@
       return hex;
     }
   };
-  root.EZSign = api;
+  root.PhoneSign = api;
   if (typeof module !== 'undefined' && module.exports) {
     module.exports = api;
   }

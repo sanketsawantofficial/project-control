@@ -1,10 +1,10 @@
-"""EZ Dock: a phone-sized control deck for OBS Studio.
+"""KreZ Pad: a phone-sized control deck for OBS Studio.
 
 The product name lives in APP_NAME and nowhere else, so renaming the product is a
 one-line change. "project_control" is only the name of this folder; users never see it.
 """
 
-APP_NAME = "EZ Dock"
+APP_NAME = "KreZ Pad"
 __version__ = "0.0.1"
 
 # Version of the messages between phone and laptop. A phone and a laptop that

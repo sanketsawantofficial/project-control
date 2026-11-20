@@ -4,7 +4,7 @@ Written on 17 November 2026 to hand the project to a new Claude account. It hold
 
 ## In one paragraph
 
-EZ Dock turns a spare Android phone into a stream controller for OBS Studio on a low-end Windows laptop, and catches mistakes (talking while muted, forgetting the replay buffer) before viewers do. The plan was reviewed and fixed on 15 November 2026. Building started on 16 November. Stage 1 of 7 is written and tested against a pretend OBS: three test scripts the owner must now run on the real laptop and phone. Nothing has touched real OBS, Windows or the phone yet.
+KreZ Pad (the name for now) turns a spare Android phone into a stream controller for OBS Studio on a low-end Windows laptop, and catches mistakes (talking while muted, forgetting the replay buffer) before viewers do. The plan was reviewed and fixed on 15 November 2026. Building started on 16 November. Stage 1 of 7 is written and tested against a pretend OBS: three test scripts the owner must now run on the real laptop and phone. Nothing has touched real OBS, Windows or the phone yet.
 
 ## About the owner
 
@@ -26,6 +26,7 @@ EZ Dock turns a spare Android phone into a stream controller for OBS Studio on a
 | 20 Nov | Check the whole project and report | All checks pass. Found: this file was out of date, and the stage 1 tap test doesn't sign phone messages |
 | 20 Nov | Fix this file and continue | This file fixed. Stage 2 started with signed phone messages and the paired-phones file |
 | 20 Nov | Merge it into `main` and continue | Merged ([pull request 1](https://github.com/sanketsawantofficial/project-control/pull/1)). Then the settings file |
+| 20 Nov | "KreZ Pad for now name"; why do we need a Microsoft account? | Name set in `APP_NAME`. The Microsoft account answer is in "What coding needs" below |
 
 ## What was done
 
@@ -38,7 +39,7 @@ EZ Dock turns a spare Android phone into a stream controller for OBS Studio on a
    - `project_control/obs/fake.py`: a pretend OBS. All tests run against it; `--fake-obs` uses it by hand.
    - `project_control/micguard.py`: decides "talking" from level readings (1.5 s of steady sound within 3 s).
    - `spikes/obs_link.py`, `spikes/tap_speed.py` (with the phone page in `spikes/phone/`), `spikes/mic_guard.py`: the three tests. Owner's steps: [spikes/README.md](../spikes/README.md).
-5. **Name set to "EZ Dock" (16 Nov).** It lives only in `project_control/__init__.py` as `APP_NAME`. A first look found EZ DOCK registered in the US for floating boat docks only. See [brand.md](brand.md#name).
+5. **Name set to "EZ Dock" (16 Nov), then to "KreZ Pad" for now (20 Nov).** It lives only in `project_control/__init__.py` as `APP_NAME`. No name check has been run on "KreZ Pad" yet. See [brand.md](brand.md#name).
 6. **Timeline sheet updated** (claude.ai artifact, link in [README.md](README.md)): tabs "Plan v2" (dates from a start date), "Waits" and "What changed". Stage 1 is marked "In progress".
 7. **Everything merged into `main`** on 17 November. Since then, work happens on a branch and goes into `main` through a pull request.
 8. **Stage 2 started (20 Nov)** with the parts that don't depend on the stage 1 numbers:
@@ -59,7 +60,7 @@ EZ Dock turns a spare Android phone into a stream controller for OBS Studio on a
 1. **Wait for the owner's stage 1 results.** When they arrive, copy them into `spikes/RESULTS.md` and check them against the targets in [architecture.md](architecture.md#speed-targets).
 2. **If a result fails**, change the plan before building more (the "What each stage must prove" table in [roadmap.md](roadmap.md)). The likely ones: Mic Guard thresholds on a real mic, tap speed under a game, the phone's Chrome version.
 3. **Then the rest of stage 2**, the first usable deck: the laptop app with a tray icon, the real phone page (8 key types, Panic, Mic Guard alert, QR pairing using `protocol.py`, `pairing.py` and `sign.js`), the code that runs each settings action against OBS (teach the stand-in OBS each new request first). Build on `project_control/`; the spikes are reference code.
-4. **Start the slow waits early** (list in [roadmap.md](roadmap.md#start-early-waits-that-cant-be-rushed)): a proper name search for EZ Dock and a free Microsoft developer account now; a Google Play account in stage 2.
+4. **Start the slow waits early** (list in [roadmap.md](roadmap.md#start-early-waits-that-cant-be-rushed)): a proper name search for KreZ Pad and a free Microsoft developer account now; a Google Play account in stage 2.
 5. **Update the screens.** The design canvas still says "Deckhand" and other old things; [design/README.md](design/README.md) lists what is out of date.
 
 ## Still open, on hold by the owner's choice
@@ -78,6 +79,8 @@ Licence (public source or not), licence keys, yearly plan, continuity promise. L
 | A GitHub account with this repository | Free | Where the code lives; Claude works on it from the browser |
 | A Claude account with Claude Code | Your plan | Claude writes the code |
 | About 2 hours a day, and one test stream every two weeks | Time | Only real hardware shows real problems |
+
+Why a Microsoft developer account: it is the only way to put the Windows app in the Microsoft Store. The Store signs the app, so Windows and antivirus don't warn testers that it is unsafe, and it delivers updates by itself. Testers get it through a private Store link, because they can't download from this private repository. It is free for individuals but needs an ID check that takes days, so start it before stage 3. Not needed while only you run the app from source.
 
 Later, not now: a free Microsoft developer account (stage 3), a Google Play account for $25 (stage 3), a domain (about $12 a year), and 12 people to test the Android app for 14 days.
 
