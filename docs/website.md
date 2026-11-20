@@ -30,6 +30,10 @@ So a new release appears on the website without you doing anything:
 
 After that, every release rebuilds the website.
 
+## Docs
+
+The Docs section (`/docs/`) is built from `website/docs/*.md`: one short page per task, for people using the app, about what works today. Add a page by writing a new `.md` file there and adding it to `PAGES` in `website/docs_pages.py`.
+
 ## 4. Your private Studio (plans, wireframes, screens, branding)
 
 The website has a private area for you only. Everything in it is encrypted with a passphrase you choose; without it the files are unreadable, and nothing on the site points to it except one hidden link.

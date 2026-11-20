@@ -1,0 +1,26 @@
+# Getting started
+
+You need a Windows 10 or 11 laptop with OBS Studio 30 or newer, and an Android phone on the same Wi-Fi.
+
+## 1. Install on your laptop
+
+1. Download the Windows installer from the [home page](../index.html#download).
+2. Open it and click through. No admin password is needed.
+3. Windows may say it protected your PC: this early build isn't signed yet. Choose **More info**, then **Run anyway**.
+4. If Windows Firewall asks, press **Allow**. That is how your phone reaches the laptop.
+
+## 2. Turn on OBS's remote control
+
+Once, in OBS: **Tools › WebSocket Server Settings**, tick **Enable WebSocket server**, press **OK**. {{APP_NAME}} reads the password by itself; you never type it.
+
+## 3. Open the app
+
+Start **{{APP_NAME}}** from the Start menu. Its window opens on **Home**: whether you're live, the scene on air, and big **Panic** and **Undo** buttons. The first time, your deck is built from your OBS scenes.
+
+![Home in the laptop app](../img/app-home.jpg)
+
+Closing the window keeps the deck running in the tray, by the clock. Double-click the tray icon to open it again.
+
+> Use **{{APP_NAME}}**, not **{{APP_NAME}} - try without OBS**. The second one is practice mode with a pretend OBS: keys light up, but your real OBS hears nothing. Practice mode always shows a yellow banner.
+
+Next: [Connect your phone](connect-phone.html).

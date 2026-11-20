@@ -35,10 +35,10 @@ Done = written and checked; Draft = exists but needs a proper pass; — = not st
 | 18 | Laptop pack, more: text snippets, copy/paste, files and folders, system volume, mic everywhere | Done | Draft | Draft | — | — |
 | 19 | Meetings pack: Teams, Zoom, Google Meet, Discord | Done | Done | Draft | — | — |
 | 20 | Profiles, import/export, templates | Done | Done | Draft | — | — |
-| 21 | Website Docs section | Done | Done | Draft | — | — |
+| 21 | Website Docs section | Done | Done | Done | Done | — |
 | 22 | Personal setup: template catalogue (data files), "What will you use it for?", app suggestions, OBS optional, Home built from cards | Done | Done | Draft | — | — |
 | 23 | Editing, presenting and gaming packs and templates | Done | Draft | Draft | — | — |
-| 24 | Owner area on the website (encrypted: plans, wireframes, screens, branding) | Done | Done | Done | — | — |
+| 24 | Owner area on the website (encrypted: plans, wireframes, screens, branding) | Done | Done | Done | Done | — |
 | 25 | Adapts to you: favourites and tidy-up suggestions from local key counts | Done | Draft | Draft | — | — |
 | 26 | Follows what you do: profiles switch by front app, working hours or going live | Done | Draft | Draft | — | — |
 | 27 | Make it yours: key size and density, hand side, colours, bigger text, contrast | Done | Draft | Draft | — | — |
@@ -47,7 +47,7 @@ Modules 2 to 7 and 10 were written before this way of working, so their design a
 
 The direction widened on 20 November 2026: a control deck for streaming **and** work ([feature-map.md](feature-map.md), wireframes in [design/wireframes.md](design/wireframes.md)). Modules 15 to 21 come from it.
 
-Next, in order: 15 (done) → 24 and 21 (the website's owner area and Docs) → 22 → 16 → 17 → 20 → 19 → 18 → 23 → 25 → 26 → 27, then 13 and 14. The owner keeps testing each from the website as it lands.
+Next, in order: 15, 24 and 21 (done) → 22 → 16 → 17 → 20 → 19 → 18 → 23 → 25 → 26 → 27, then 13 and 14. The owner keeps testing each from the website as it lands.
 
 ## Branches
 

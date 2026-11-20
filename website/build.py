@@ -30,6 +30,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
+import docs_pages  # noqa: E402  (website/docs_pages.py: the public Docs)
 import vault  # noqa: E402  (website/vault.py: the owner area)
 
 ROOT = HERE.parent
@@ -306,6 +307,7 @@ def build(
         if leftover:
             raise SystemExit(f"Unfilled in {page_name}: {', '.join(leftover)}")
         (out / page_name).write_text(page, encoding="utf-8")
+    docs_pages.build_docs(out, {"APP_NAME": name, "VERSION": version})
     for extra in ("site.css", "site.js", "logo.svg"):
         shutil.copy2(SOURCE / extra, out / extra)
     shutil.copytree(SOURCE / "img", out / "img")

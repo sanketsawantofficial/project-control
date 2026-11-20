@@ -199,3 +199,37 @@ def test_a_phone_qr_code_appears_when_the_site_serves_the_app(tmp_path, monkeypa
     assert 'class="qr-card"' in page and "<svg" in page
     plain = site.build(tmp_path / "plain")  # links to GitHub: no QR, a phone can't use it
     assert 'class="qr-card"' not in (plain / "index.html").read_text(encoding="utf-8")
+
+
+# The public Docs
+
+
+def test_every_docs_page_is_built_and_its_links_lead_somewhere(tmp_path, monkeypatch):
+    import re as regex
+
+    monkeypatch.setenv("GITHUB_REPOSITORY", "owner/repo")
+    out = site.build(tmp_path / "public")
+    docs = sorted((out / "docs").glob("*.html"))
+    assert len(docs) == len(site.docs_pages.PAGES)
+    for page in docs:
+        text = page.read_text(encoding="utf-8")
+        assert "{{" not in text and APP_NAME in text
+        for target in regex.findall(r'(?:href|src)="([^"#:]+)(?:#[^"]*)?"', text):
+            assert (page.parent / target).resolve().exists(), f"{page.name} -> {target}"
+
+
+def test_docs_are_linked_from_the_home_page_and_guide(tmp_path, monkeypatch):
+    monkeypatch.setenv("GITHUB_REPOSITORY", "owner/repo")
+    out = site.build(tmp_path / "public")
+    for name in ("index.html", "guide.html"):
+        assert 'href="docs/index.html"' in (out / name).read_text(encoding="utf-8")
+
+
+def test_docs_say_nothing_about_the_owner_area(tmp_path, monkeypatch):
+    monkeypatch.setenv("GITHUB_REPOSITORY", "owner/repo")
+    out = site.build(tmp_path / "public")
+    for page in (out / "docs").glob("*.html"):
+        text = page.read_text(encoding="utf-8").lower()
+        assert "studio" not in text.replace("obs studio", "")
+        assert "passphrase" not in text and "encrypt" not in text
+        assert "stream deck" not in text and "co-pilot" not in text  # brand words

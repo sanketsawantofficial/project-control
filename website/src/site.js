@@ -37,4 +37,35 @@
       return function () { show(index); };
     }(t)));
   }
+
+  // Docs: mark the page you're on, and filter the list as you type.
+  var docsNav = document.getElementById('docsNav');
+  if (docsNav) {
+    var current = document.querySelector('.docs-body');
+    var links = docsNav.querySelectorAll('a');
+    for (var d = 0; d < links.length; d++) {
+      if (current && links[d].getAttribute('data-page') === current.getAttribute('data-current')) {
+        links[d].className = 'on';
+      }
+    }
+    var search = document.getElementById('docsSearch');
+    search.addEventListener('input', function () {
+      var words = search.value.toLowerCase().trim();
+      for (var k = 0; k < links.length; k++) {
+        var text = links[k].textContent.toLowerCase() + ' ' + links[k].getAttribute('data-text');
+        links[k].hidden = !!words && text.indexOf(words) < 0;
+      }
+      // A group heading shows only while one of its pages does.
+      var heads = docsNav.querySelectorAll('.docs-group');
+      for (var h = 0; h < heads.length; h++) {
+        var next = heads[h].nextElementSibling;
+        var any = false;
+        while (next && next.tagName === 'A') {
+          if (!next.hidden) { any = true; }
+          next = next.nextElementSibling;
+        }
+        heads[h].hidden = !any;
+      }
+    });
+  }
 }());
