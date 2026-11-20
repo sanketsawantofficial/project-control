@@ -30,6 +30,8 @@ KreZ Pad (the name for now) turns a spare Android phone into a stream controller
 | 20 Nov | Work only on the code; build everything free; I test it; then we decide pricing, Pro, accounts and backend | Recorded in [decisions.md](decisions.md) and CLAUDE.md. Then keys, Panic and Undo |
 | 20 Nov | Do all the code; I'll test later; use ElevenLabs for sound if useful | The whole first usable deck written. ElevenLabs not used: nothing needs it yet (see [decisions.md](decisions.md)) |
 | 20 Nov | Design it yourself; put PC app, mobile app and OBS plugin downloads on GitHub; continue | Design pass, Windows zip and Android APK built by GitHub Actions into a "Latest test build" release, and an OBS panel instead of a plugin (why: [decisions.md](decisions.md)) |
+| 20 Nov | Which technologies, and are they the best? | Answered in chat: all sound; Python is the one trade-off (light enough is unmeasured) |
+| 20 Nov | Will it work on every Windows PC? We want an easy exe install | Windows 10/11 64-bit. Setup.exe added: per-user install, Start menu, no console window, uninstaller |
 
 ## What was done
 

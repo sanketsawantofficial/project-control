@@ -1,11 +1,16 @@
 Test build for the owner. Not signed yet, so Windows and Android will warn before installing.
 
-## Windows laptop
+## Windows laptop (Windows 10 or 11, 64-bit)
 
-1. Download the `-windows-` zip and unzip it (right-click › Extract All).
-2. Open the folder and double-click **Start**. If Windows says it protected your PC: **More info › Run anyway**.
+1. Download the `-setup-` file and open it. If Windows says it protected your PC: **More info › Run anyway**. No admin password needed.
+2. Click through the installer. It adds the app to the Start menu (and the desktop if you tick it).
 3. Setup opens in your browser. Press **Show QR code** and scan it with the phone.
-4. No OBS at hand? Double-click **Try it without OBS**.
+4. If Windows Firewall asks, press **Allow**.
+5. No OBS at hand? Start menu › **try without OBS**.
+
+To remove it: Windows Settings › Apps › Installed apps. Your deck and paired phones stay, in case you reinstall.
+
+Rather not install? The `-windows-` zip is the same app: unzip it and double-click **Start**.
 
 In OBS: Tools › WebSocket Server Settings › tick **Enable WebSocket server**.
 

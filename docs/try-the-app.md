@@ -4,7 +4,7 @@ The first usable deck. About 15 minutes. Tell Claude what happened at each step,
 
 ## Before you start
 
-Easiest: download from the repository's **Releases** page, "Latest test build" (the steps are on that page). Unzip, double-click **Start**. Python isn't needed.
+Easiest: download from the repository's **Releases** page, "Latest test build" (the steps are on that page). Open the `-setup-` file and click through; it lands in the Start menu. Python isn't needed.
 
 From the code instead:
 

@@ -494,3 +494,27 @@ async def test_check_my_mic_says_when_the_voice_is_too_quiet(fake: FakeObs, tmp_
         await runner.cleanup()
     assert "only 0 dB above" in text and "Try again" in text
     assert hub.settings.mic_guard.threshold_db == -40.0
+
+
+def test_a_second_start_sees_the_first(tmp_path):
+    from project_control.app import claim_instance
+
+    first = claim_instance(tmp_path)
+    assert first is not None
+    assert claim_instance(tmp_path) is None
+    first.close()
+    again = claim_instance(tmp_path)
+    assert again is not None
+    again.close()
+
+
+async def test_a_second_start_opens_setup_and_stops(tmp_path, monkeypatch):
+    from project_control import app
+
+    opened = []
+    monkeypatch.setattr(app.webbrowser, "open", opened.append)
+    (tmp_path / "setup-url.txt").write_text("http://127.0.0.1:8765/setup?t=abc\n")
+    lock = app.claim_instance(tmp_path)
+    await app.main(["--data", str(tmp_path), "--host", "127.0.0.1"])
+    lock.close()
+    assert opened == ["http://127.0.0.1:8765/setup?t=abc"]

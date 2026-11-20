@@ -39,7 +39,7 @@ Works with OBS Studio 30 or newer on Windows 10 (22H2) and 11. We claim only wha
 | Tray icon | Our own small wrapper around the Windows tray | The only thing on screen while streaming |
 | Setup and editor | A page served to the laptop only, opened in an app-style Microsoft Edge window | No heavy window toolkit; closed while streaming |
 | Packaging | MSIX through the Microsoft Store, for testers too | Signed by Microsoft, so no antivirus or SmartScreen scare |
-| Owner test builds | A zip: Python's official embeddable package, the app and its packages, and a Start file (`scripts/build_windows.py`); an APK built by Gradle. Both from GitHub Actions on every push to `main`, in the release "Latest test build" | No installer and no packing tool, so nothing GPL; unsigned, so Windows and Android warn before installing |
+| Owner test builds | A Setup.exe (Inno Setup; per-user, Start menu, uninstaller) and the same app as a zip: Python's official embeddable package, the app and its packages, and a Start file (`scripts/build_windows.py`); an APK built by Gradle. Both from GitHub Actions on every push to `main`, in the release "Latest test build" | No installer and no packing tool, so nothing GPL; unsigned, so Windows and Android warn before installing |
 
 ## Mic Guard
 
