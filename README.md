@@ -26,6 +26,10 @@ No OBS at hand? Every test also runs against a pretend OBS built into the projec
 python -m spikes.tap_speed --fake-obs
 ```
 
+## Download
+
+The download page (once connected to Netlify, see [docs/website.md](docs/website.md)) has the Windows installer, the Android app and a 3-step guide. Until then: the repository's Releases page, "Latest test build".
+
 ## Try the app
 
 The first usable deck is written. Steps: [docs/try-the-app.md](docs/try-the-app.md). Without OBS:

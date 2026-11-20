@@ -32,6 +32,7 @@ KreZ Pad (the name for now) turns a spare Android phone into a stream controller
 | 20 Nov | Design it yourself; put PC app, mobile app and OBS plugin downloads on GitHub; continue | Design pass, Windows zip and Android APK built by GitHub Actions into a "Latest test build" release, and an OBS panel instead of a plugin (why: [decisions.md](decisions.md)) |
 | 20 Nov | Which technologies, and are they the best? | Answered in chat: all sound; Python is the one trade-off (light enough is unmeasured) |
 | 20 Nov | Will it work on every Windows PC? We want an easy exe install | Windows 10/11 64-bit. Setup.exe added: per-user install, Start menu, no console window, uninstaller |
+| 20 Nov | Check everything; build module by module (basics, design, doc, code); one clearly named branch; a download website for Netlify | Review fixed a QR-address bug. [modules.md](modules.md) holds the way of working and every module's state. Branch `develop`. Website in `website/`, owner's Netlify steps in [website.md](website.md). The old `claude/...` branches could not be deleted from the cloud session: the owner deletes them on GitHub |
 
 ## What was done
 
@@ -65,6 +66,8 @@ KreZ Pad (the name for now) turns a spare Android phone into a stream controller
 - `spikes/RESULTS.md` is empty until then. No number may be quoted in public until it is filled in.
 
 ## What to do next
+
+Work module by module: [modules.md](modules.md) has the order and each module's state.
 
 1. **Wait for the owner's stage 1 results.** When they arrive, copy them into `spikes/RESULTS.md` and check them against the targets in [architecture.md](architecture.md#speed-targets).
 2. **If a result fails**, change the plan before building more (the "What each stage must prove" table in [roadmap.md](roadmap.md)). The likely ones: Mic Guard thresholds on a real mic, tap speed under a game, the phone's Chrome version.

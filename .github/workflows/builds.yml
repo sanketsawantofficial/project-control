@@ -144,3 +144,12 @@ jobs:
             gh release create test-build dist/* --prerelease --target "$GITHUB_SHA" \
               --title "Latest test build" --notes-file .github/release-notes.md
           fi
+      - name: Ask the download website to pick up the new files
+        env:
+          HOOK: ${{ secrets.NETLIFY_BUILD_HOOK }}
+        run: |
+          if [ -n "$HOOK" ]; then
+            curl -fsS -X POST -d '{}' "$HOOK" && echo "Website rebuild started"
+          else
+            echo "No NETLIFY_BUILD_HOOK secret yet: the website keeps its old files (docs/website.md)"
+          fi

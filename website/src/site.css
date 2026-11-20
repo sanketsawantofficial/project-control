@@ -1,0 +1,157 @@
+/* Colours from docs/brand.md. No outside fonts: the system font, fast everywhere. */
+:root {
+  --ink: #0E0E0F;
+  --graphite: #1C1C1E;
+  --slate: #2C2C2E;
+  --edge: #636366;
+  --fog: #A1A1A6;
+  --snow: #F2F2F7;
+  --green: #30D158;
+  --red-fill: #D70015;
+  --yellow: #FFD60A;
+  --blue: #0B63CE;
+  --link: #409CFF;
+}
+
+* { box-sizing: border-box; }
+
+html { scroll-behavior: smooth; }
+
+body {
+  margin: 0;
+  background: var(--ink);
+  color: var(--snow);
+  font: 17px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  -webkit-text-size-adjust: 100%;
+}
+
+a { color: var(--link); }
+b { font-weight: 650; }
+
+.wrap { max-width: 1040px; margin: 0 auto; padding: 0 16px; }
+
+.notice {
+  padding: 10px 16px;
+  text-align: center;
+  font-size: 14px;
+  color: var(--ink);
+  background: var(--yellow);
+}
+
+/* Top */
+.hero { padding: 40px 0 48px; border-bottom: 1px solid var(--slate); }
+.brand { display: flex; align-items: center; gap: 12px; font-weight: 700; font-size: 20px; }
+h1 {
+  margin: 28px 0 12px;
+  font-size: clamp(32px, 6vw, 56px);
+  line-height: 1.08;
+  letter-spacing: -0.02em;
+  max-width: 14em;
+}
+.lead { margin: 0 0 28px; font-size: clamp(18px, 2.4vw, 21px); color: var(--fog); max-width: 36em; }
+
+.downloads { display: flex; flex-wrap: wrap; gap: 12px; }
+.dl {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 64px;
+  padding: 12px 20px 12px 16px;
+  border-radius: 16px;
+  border: 1px solid var(--edge);
+  background: var(--graphite);
+  color: var(--snow);
+  text-decoration: none;
+  flex: 1 1 280px;
+  max-width: 400px;
+}
+.dl:hover, .dl:focus-visible { border-color: var(--snow); }
+.dl.primary { background: var(--blue); border-color: var(--blue); }
+.dl.primary:hover, .dl.primary:focus-visible { background: #0A57B5; }
+.dl-text { display: flex; flex-direction: column; }
+.dl-text b { font-size: 18px; }
+.dl-text small { font-size: 14px; opacity: 0.85; }
+.dl-icon svg, .feature svg {
+  width: 28px;
+  height: 28px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex: none;
+}
+.small { font-size: 14px; color: var(--fog); }
+.hero .small { margin-top: 16px; }
+
+/* Sections */
+section.wrap { padding-top: 64px; padding-bottom: 8px; }
+h2 { font-size: clamp(24px, 3.4vw, 32px); margin: 0 0 20px; letter-spacing: -0.01em; }
+h3 { margin: 4px 0 8px; font-size: 19px; }
+h3 small { color: var(--fog); font-weight: 400; font-size: 15px; }
+
+.steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 16px;
+}
+.card {
+  position: relative;
+  padding: 20px;
+  border-radius: 16px;
+  background: var(--graphite);
+  border: 1px solid var(--slate);
+}
+.card p { margin: 8px 0; }
+.num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--snow);
+  color: var(--ink);
+  font-weight: 700;
+}
+.hint { color: var(--fog); font-size: 15px; }
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 16px;
+}
+.feature { padding: 20px; border-radius: 16px; border: 1px solid var(--slate); }
+.feature svg { color: var(--green); }
+.feature p { margin: 0; color: var(--fog); }
+
+.privacy p { max-width: 40em; color: var(--fog); margin: 0; }
+
+details {
+  margin: 0 0 10px;
+  border-radius: 12px;
+  background: var(--graphite);
+  border: 1px solid var(--slate);
+}
+summary {
+  cursor: pointer;
+  padding: 14px 16px;
+  min-height: 48px;
+  font-weight: 600;
+}
+details ul { margin: 0; padding: 0 20px 14px 36px; color: var(--fog); }
+details li { margin: 6px 0; }
+
+footer.wrap { padding-top: 56px; padding-bottom: 48px; color: var(--fog); }
+footer p { margin: 4px 0; }
+
+/* The visitor's own device first */
+.on-android #dl-android { order: -1; background: var(--blue); border-color: var(--blue); }
+.on-android #dl-windows { background: var(--graphite); border-color: var(--edge); }
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+}

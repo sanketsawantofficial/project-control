@@ -496,7 +496,10 @@ warning from {result.threshold_db:.0f} dB.</p>{back}"""
                 await runner.cleanup()
                 continue
             self.allowed_hosts.update(f"{h}:{port}" for h in [*hosts, "localhost"])
-            self.phone_address = f"http://{hosts[-1]}:{port}"
+            # The home-network address the system would use first (lan_addresses puts it
+            # first); this laptop's own address only when there is no network.
+            phone_host = addresses[0] if addresses else "127.0.0.1"
+            self.phone_address = f"http://{phone_host}:{port}"
             self.port = port
             return runner
         raise OSError(f"No free port for the phone page: {last_error}")

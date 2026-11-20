@@ -43,3 +43,6 @@ spikes/out/
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# The download website's build output (website/build.py)
+website/public/
