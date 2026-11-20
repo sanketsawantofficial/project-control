@@ -368,6 +368,23 @@ select {
 .decks-tools { display: flex; gap: 8px; margin-left: auto; }
 .decks-tools .btn { min-height: 36px; padding: 0 12px; font-size: 14px; }
 .decks-note { flex-basis: 100%; margin: 0; }
+.decks-share { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding-top: 10px; border-top: 1px solid var(--slate); }
+.decks-share .btn { min-height: 36px; padding: 0 12px; font-size: 14px; }
+
+/* Add decks from a file */
+.chooser-panel.narrow { max-width: 620px; }
+.import-list { list-style: none; margin: 18px 0 14px; padding: 0; display: grid; gap: 8px; }
+.import-list li { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 14px; border: 1px solid var(--edge); background: var(--graphite); }
+.import-list li svg { color: var(--fog); }
+.import-list b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.import-list span { color: var(--fog); font-size: 13px; }
+.import-note { margin: 0 0 12px; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--edge); background: var(--ink); font-size: 14px; }
+.import-note b { display: block; margin-bottom: 4px; }
+.import-note.caution { border-color: rgba(255, 214, 10, 0.6); }
+.import-note.caution b { color: var(--yellow); }
+.import-note.problem { border-color: rgba(255, 69, 58, 0.7); }
+.import-note.problem b { color: var(--red); }
+.chooser-import { margin-right: auto; font-size: 14px; }
 
 /* Home, for a deck that doesn't need OBS */
 .ready-card { display: flex; align-items: center; gap: 20px; padding: 28px; }

@@ -7,6 +7,7 @@ the website never shows a screen the app doesn't have. Needs Playwright's Chromi
 """
 
 import asyncio
+import json
 import os
 import sys
 import tempfile
@@ -23,6 +24,7 @@ from project_control.core.actions import FakeLaptop  # noqa: E402
 from project_control.core.deckgen import build_deck  # noqa: E402
 from project_control.core.hub import Hub  # noqa: E402
 from project_control.core.settings import Action, Key  # noqa: E402
+from project_control.core.sharing import export_decks  # noqa: E402
 from project_control.link.pairing import PairedPhones  # noqa: E402
 from project_control.obs import ObsClient  # noqa: E402
 from project_control.obs.fake import FakeObs  # noqa: E402
@@ -44,6 +46,7 @@ SHOTS = (
     "app-phones.jpg",
     "app-deck.jpg",
     "app-micguard.jpg",
+    "app-import.jpg",
 )
 
 
@@ -148,6 +151,22 @@ async def main() -> None:
             await desk.goto(server.app_url + "#micguard")
             await asyncio.sleep(1.2)
             await desk.screenshot(path=str(OUT / "app-micguard.jpg"), type="jpeg", quality=80)
+
+            # Adding decks from a friend's file: the preview, before anything is added
+            friends = export_decks(hub.settings, "Meetings")
+            friends["decks"][0]["pages"][0]["keys"].append(
+                {"label": "Notes", "action": {"do": "app", "path": "C:/Tools/notes.exe"}}
+            )
+            shared = Path(tempfile.mkdtemp()) / "Meetings deck.json"
+            shared.write_text(json.dumps(friends), encoding="utf-8")
+            await desk.goto(server.app_url + "#deck")
+            await desk.reload()  # out of the editor
+            await desk.wait_for_selector(".deck-chip.on")
+            await desk.set_input_files("#importFile", str(shared))
+            await desk.wait_for_selector("#importer:not([hidden])")
+            await asyncio.sleep(0.4)
+            await desk.screenshot(path=str(OUT / "app-import.jpg"), type="jpeg", quality=80)
+            await desk.click("#importCancel")
 
             # The Work deck with OBS closed: no OBS words, no OBS buttons
             hub.use_profile("Work")

@@ -6,7 +6,7 @@ A **deck** is a set of pages of keys for one job: streaming, meetings, work, pre
 
 ## Pick what you'll use it for
 
-The first time the laptop app opens, it asks **What will you use it for?** Pick one or more, press **Set up**, and each becomes a ready deck. Every key can be changed later. Skipped it? Add decks any time: **Deck › + Add a deck**.
+The first time the laptop app opens, it asks **What will you use it for?** Pick one or more, press **Set up**, and each becomes a ready deck. Every key can be changed later. Skipped it? Add decks any time: **Deck › + Add a deck**. Moving from another laptop? Bring your own decks with a file: [Share your decks](share-decks.html).
 
 ![What will you use it for?](../img/app-chooser.jpg)
 

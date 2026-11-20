@@ -2,6 +2,16 @@
 
 A short log of what we decided and why, newest first. When a decision changes, add a line here and update the matching doc in the same pull request.
 
+## 20 November 2026: sharing decks as files
+
+| Choice | Why |
+| --- | --- |
+| A decks file holds decks only, never Panic, Mic Guard or phones | Safety settings and pairings belong to one laptop; a shared file must never carry them |
+| Adding always shows a preview first, and names keys that open apps, files or websites, type text or press shortcuts chosen by the file | A file from someone else could hold a key that runs a program; the person decides with that in front of them |
+| Fixed controls (Teams: mute, Lock) aren't in that list | They name nothing to open or type; listing dozens of them would hide the ones that matter |
+| Clashing names get a number ("Meetings 2"); an unused empty deck makes way; the phone keeps its deck | Nothing the person has is replaced, and a stream in progress isn't disturbed |
+| Saving happens in the app window as a download; adding is the laptop only, never the phone | The phone can never create a key that runs a program |
+
 ## 20 November 2026: keys with several steps
 
 | Choice | Why |
