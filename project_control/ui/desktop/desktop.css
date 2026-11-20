@@ -251,6 +251,8 @@ code { padding: 2px 6px; border-radius: 6px; background: var(--ink); font-family
 .drawer-open .main { padding-right: 392px; }
 .field { display: flex; flex-direction: column; gap: 6px; margin: 0 0 14px; color: var(--fog); font-size: 13px; font-weight: 600; }
 .field input, .field select, .panic-add select { width: 100%; }
+.field.check { flex-direction: row; align-items: center; gap: 8px; color: var(--snow); font-weight: 500; }
+.field.check input { width: auto; flex: none; min-height: 0; }
 select {
   min-height: 44px;
   padding: 0 10px;

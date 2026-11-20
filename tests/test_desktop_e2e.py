@@ -84,7 +84,7 @@ async def test_edit_the_deck_and_save(window):
     # Change the first key to show/hide the webcam
     await page.click("#deckKeys .key >> nth=0")
     await page.select_option("#kDo", "show.toggle")
-    await page.select_option("#kSource", "Webcam")
+    await page.select_option("#kf-source", "Webcam")
     await page.fill("#kLabel", "Webcam")
     await page.click("#kDone")
     # A new page, renamed through the prompt
@@ -116,7 +116,7 @@ async def test_a_bad_key_is_not_saved_and_says_why(window):
     await page.click("#editToggle")
     await page.click("#deckKeys .key >> nth=0")
     await page.select_option("#kDo", "website")
-    await page.fill("#kUrl", "javascript:alert(1)")
+    await page.fill("#kf-url", "javascript:alert(1)")
     await page.click("#kDone")
     await page.click("#editToggle")
     await page.wait_for_selector("#toast:has-text('Not saved')")

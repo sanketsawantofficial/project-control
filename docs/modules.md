@@ -29,7 +29,7 @@ Done = written and checked; Draft = exists but needs a proper pass; — = not st
 | 12 | Deck and Panic editor in the app window | Done | Done | Done | Done | — |
 | 13 | First-run tour | Draft | — | — | — | — |
 | 14 | Pre-stream check | Draft | — | — | — | — |
-| 15 | Action registry and settings version 2 (profiles → pages → keys; key types; old files convert) | Done | n/a | Done | — | — |
+| 15 | Action registry and settings version 2 (profiles → pages → keys; old files convert) | Done | n/a | Done | Done | — |
 | 16 | Phone deck v2: swipe pages, dots, folders, profile switch | Done | Done | Draft | — | — |
 | 17 | Multi-step, toggle and hold keys (editor and runner) | Done | Done | Draft | — | — |
 | 18 | Laptop pack, more: text snippets, copy/paste, files and folders, system volume, mic everywhere | Done | Draft | Draft | — | — |

@@ -41,6 +41,7 @@ KreZ Control (said "Crazy Control") turns a spare Android phone into a stream co
 | 20 Nov | Proper structure: comments, constants, utilities, config, files and folders, cleanly separated | Laptop app regrouped into core, link, obs, web, system, utils, ui; `constants.py`, `config.py` with `DECK_*` and `.env.example`; the web server split into one file per job; [code-structure.md](code-structure.md); a test keeps imports one-way |
 | 20 Nov | Installed it: the phone connects and screens change, but nothing happens in OBS | Practice mode now shows a yellow banner everywhere; new Check connection page with Copy details |
 | 20 Nov | Think bigger, like a full deck: multi-step keys, Teams/Slack/copy-paste, swipeable pages for different purposes, import/export, docs; update the plan, screens and website | New [feature-map.md](feature-map.md), [wireframes](design/wireframes.md), modules 15–21, decisions, product direction, website updated |
+| 20 Nov | Continue | Module 15: action registry (`core/registry.py`) and settings version 2 with profiles; the editor builds its forms from the registry; old files convert with a backup |
 
 ## What was done
 

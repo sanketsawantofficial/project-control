@@ -37,6 +37,16 @@ Each pack is a set of actions defined once (name, fields, icon, rules) and used 
 | Media | Spotify and other players through the media keys | Done |
 | Services with an account | Twitch and YouTube chat and markers, Slack status, Spotify, smart lights | Later: each needs the owner's decision on accounts and privacy |
 
+## 2b. Ideas from outside the box
+
+| Idea | What it means | Status |
+| --- | --- | --- |
+| Live scene pictures on keys | A scene key shows a small, slowly refreshed picture of that scene (OBS's own screenshot request), so you see what you're switching to | Planned |
+| Mark this moment | One tap adds a chapter mark to the recording (OBS's record chapter request), so editing later is quick | Planned |
+| Tablet layout | More keys per page on a tablet or a big phone, chosen automatically | Planned |
+| Starter sounds | A few original sounds for the soundboard, made once with ElevenLabs (owner's account) and shipped as files; only if the account's plan allows commercial use. Never meme or copyrighted sounds | Later |
+| A plugin inside OBS | Not needed: the OBS panel (Docks › Custom Browser Docks) does the job. A real plugin would be GPL in its own repository (decision of 15 November) | Replaced by the panel |
+
 ## 3. Setting it up
 
 | Feature | What it means | Status |
@@ -47,6 +57,8 @@ Each pack is a set of actions defined once (name, fields, icon, rules) and used 
 | Import and export | Save a profile, or everything, as one file; load it on another laptop or share it | Next |
 | Templates | Ready-made profiles to start from: Streaming starter, Teams meetings, Zoom meetings, Video editing, Everyday | Next |
 | Automatic backups | A copy of the settings before every change, kept on the laptop | Planned |
+
+Pricing stays on hold until the owner has tested the free app (owner's call). That includes how many pages and profiles the free version has.
 
 ## 4. Safety net (free forever)
 

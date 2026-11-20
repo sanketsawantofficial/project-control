@@ -14,6 +14,7 @@ from typing import Any
 from project_control import APP_NAME
 from project_control.core.actions import ActionRunner, Laptop, Outcome
 from project_control.core.live import Live
+from project_control.core.registry import REGISTRY
 from project_control.core.settings import Action, Settings
 from project_control.link.protocol import VERSION
 from project_control.obs.client import ObsClient
@@ -84,8 +85,10 @@ class Hub:
                 "keys": [
                     {
                         "label": key.label,
-                        "icon": key.icon,
+                        # The key's own icon, or its action's from the registry.
+                        "icon": key.icon or _icon_for(key.action),
                         "kind": key.action.do,
+                        "needsObs": _needs_obs(key.action),
                         **_target(key.action),
                     }
                     for key in page.keys
@@ -100,6 +103,8 @@ class Hub:
             "app": APP_NAME,
             "pages": pages,
             "panic": bool(self.settings.panic),
+            "profile": self.settings.profile.name,
+            "profiles": [profile.name for profile in self.settings.profiles],
         }
 
     def state_message(self) -> Message:
@@ -227,6 +232,16 @@ class Hub:
         if answer == "unmute" and live.mic:
             return await self.runner.run(Action("unmute", {"source": live.mic}))
         return Outcome(False, "There's no mic to unmute")
+
+
+def _icon_for(action: Action) -> str:
+    kind = REGISTRY.get(action.do)
+    return kind.icon if kind else "app"
+
+
+def _needs_obs(action: Action) -> bool:
+    kind = REGISTRY.get(action.do)
+    return kind.needs_obs if kind else True
 
 
 def _target(action: Action) -> Message:

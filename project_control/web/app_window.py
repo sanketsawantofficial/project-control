@@ -17,6 +17,7 @@ from project_control.constants import (
 )
 from project_control.core.buildinfo import build_info
 from project_control.core.micguard import calibrate
+from project_control.core.registry import action_types
 from project_control.core.settings import SettingsError, parse
 from project_control.system.icon import ico_bytes
 from project_control.system.net import is_this_computer
@@ -77,6 +78,7 @@ class AppWindowRoutes:
                 },
                 "dockUrl": self.dock_url,
                 "settings": hub.settings.to_dict(),
+                "actionTypes": action_types(),
                 "phoneAddress": self.phone_address,
             }
         )
@@ -129,7 +131,9 @@ class AppWindowRoutes:
     def _save_deck(self, pages: Any, panic: Any) -> dict[str, Any]:
         """The editor's whole deck, checked exactly like the settings file, then saved."""
         data = self.hub.settings.to_dict()
-        data["pages"] = pages
+        # The editor works on the profile in use; the other profiles stay as they are.
+        active = next(p for p in data["profiles"] if p["name"] == data["activeProfile"])
+        active["pages"] = pages
         data["panic"] = panic
         try:
             settings = parse(data)

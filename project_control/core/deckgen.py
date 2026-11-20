@@ -56,7 +56,7 @@ def build_deck(scenes: list[str], *, mic: str, camera: str, replay: bool) -> Set
     brb = pick_brb(scenes)
     if brb:
         panic.append(Action("scene", {"name": brb, "transition": "cut"}))
-    return Settings(pages=(Page("Main", tuple(scene_keys + keys)),), panic=tuple(panic))
+    return Settings.of((Page("Main", tuple(scene_keys + keys)),), panic=tuple(panic))
 
 
 def pick_brb(scenes: list[str]) -> str:
