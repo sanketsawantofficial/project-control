@@ -1,8 +1,8 @@
-# EZ Dock
+# KreZ Pad
 
 Turn a spare Android phone into a stream controller that works with OBS Studio. It builds itself from your OBS scenes, runs light on old laptops, and catches mistakes, like talking while your mic is muted, before your viewers do.
 
-> The product is called EZ Dock. In the code the name lives in one setting, `APP_NAME`, so renaming is a one-line change. The repository and the code folder still carry the old working name, Project Control; users never see that. The repo can be renamed on GitHub at any time, and old links keep working.
+> The product is called KreZ Pad for now. In the code the name lives in one setting, `APP_NAME`, so renaming is a one-line change. The repository and the code folder still carry the old working name, Project Control; users never see that. The repo can be renamed on GitHub at any time, and old links keep working.
 
 ## Status
 
@@ -24,6 +24,14 @@ No OBS at hand? Every test also runs against a pretend OBS built into the projec
 
 ```bash
 python -m spikes.tap_speed --fake-obs
+```
+
+## Try the app
+
+The first usable deck is written. Steps: [docs/try-the-app.md](docs/try-the-app.md). Without OBS:
+
+```bash
+python -m project_control --fake-obs
 ```
 
 ## How it will work

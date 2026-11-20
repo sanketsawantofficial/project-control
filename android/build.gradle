@@ -1,0 +1,5 @@
+// The Android app: a thin shell around the phone page the laptop serves.
+// Built in GitHub Actions (.github/workflows/builds.yml); no Android Studio needed.
+plugins {
+    id "com.android.application" version "8.7.3" apply false
+}

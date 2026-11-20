@@ -1,0 +1,109 @@
+# Builds the downloads: the Windows app (a zip) and the Android app (an APK).
+# - Pull requests that touch the app: both are built and the Windows one is started
+#   once, so a broken build shows before merging.
+# - Every push to main: the "Latest test build" release is replaced with fresh builds,
+#   so the newest one is always at the same link.
+# - A tag like v0.1.0: a release with that name.
+# Product names come from project_control/__init__.py, never from this file.
+name: Builds
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+    paths:
+      - "project_control/**"
+      - "android/**"
+      - "scripts/build_windows.py"
+      - "requirements.txt"
+      - ".github/workflows/builds.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: builds-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - name: Build the zip
+        run: python scripts/build_windows.py
+      - name: Start the built app once, with the stand-in OBS
+        shell: pwsh
+        run: |
+          Expand-Archive -Path (Get-Item dist/*.zip).FullName -DestinationPath smoke
+          $folder = (Get-ChildItem smoke -Directory | Select-Object -First 1).FullName
+          $python = Join-Path $folder "python\python.exe"
+          & $python -c "import project_control.app, project_control.win.laptop, project_control.win.tray; print('Windows parts load')"
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          $app = Start-Process -FilePath $python -ArgumentList "-m","project_control","--fake-obs","--no-browser","--data","$env:RUNNER_TEMP\data" -WorkingDirectory $folder -PassThru -RedirectStandardOutput out.txt -RedirectStandardError err.txt
+          Start-Sleep -Seconds 12
+          $ok = $false
+          try { $ok = (Invoke-WebRequest -Uri http://127.0.0.1:8765/ -UseBasicParsing).StatusCode -eq 200 } catch { Write-Host $_ }
+          Stop-Process -Id $app.Id -Force
+          Get-Content out.txt, err.txt
+          if (-not $ok) { Write-Host "The phone page didn't answer"; exit 1 }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: dist/*.zip
+          if-no-files-found: error
+
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.11.1"
+      - name: Build the APK
+        run: gradle -p android assembleRelease --no-daemon --stacktrace
+      - name: Name it
+        run: |
+          name=$(python3 -c "import re, project_control as p; print(re.sub(r'[^A-Za-z0-9]+', '-', p.APP_NAME).strip('-') + '-android-' + p.__version__ + '.apk')")
+          mkdir -p dist
+          cp android/app/build/outputs/apk/release/app-release.apk "dist/$name"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android
+          path: dist/*.apk
+          if-no-files-found: error
+
+  publish:
+    needs: [windows, android]
+    if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            gh release create "$GITHUB_REF_NAME" dist/* --title "$GITHUB_REF_NAME" --notes-file .github/release-notes.md
+          else
+            gh release delete test-build --yes --cleanup-tag || true
+            gh release create test-build dist/* --prerelease --target "$GITHUB_SHA" \
+              --title "Latest test build" --notes-file .github/release-notes.md
+          fi

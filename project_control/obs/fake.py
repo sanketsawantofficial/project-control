@@ -29,6 +29,8 @@ from project_control.obs.client import (
     OP_REQUEST_RESPONSE,
     RPC_VERSION,
     STATUS_MISSING_REQUEST_FIELD,
+    STATUS_OUTPUT_NOT_RUNNING,
+    STATUS_OUTPUT_RUNNING,
     STATUS_RESOURCE_NOT_FOUND,
     STATUS_SUCCESS,
     STATUS_UNKNOWN_REQUEST_TYPE,
@@ -44,6 +46,7 @@ DEFAULT_INPUTS = (
 )
 # What a client gets when it doesn't say which events it wants: everything but high-volume.
 DEFAULT_SUBSCRIPTIONS = (1 << 11) - 1
+DEFAULT_TRANSITIONS = (("Fade", "fade_transition"), ("Cut", "cut_transition"))
 
 Result = tuple[int, str | None, dict[str, Any] | None]
 
@@ -71,6 +74,19 @@ class FakeObs:
         self.muted = {name: False for name in self.inputs}
         self.levels = {name: 0.0 for name in self.inputs}  # input peak, 0 to 1
         self.mic = mic
+        # Every scene shows every input, numbered from 1, all visible to start with.
+        self.items = {
+            scene: {name: [number, True] for number, name in enumerate(self.inputs, start=1)}
+            for scene in self.scenes
+        }
+        self.transitions = dict(DEFAULT_TRANSITIONS)  # name -> kind
+        self.transition = DEFAULT_TRANSITIONS[0][0]
+        self.scene_changes: list[tuple[str, str]] = []  # (scene, transition used)
+        self.streaming = False
+        self.stream_started: float | None = None  # loop time, for outputDuration
+        self.recording = False
+        self.replay_buffer = True  # on, as streamers who use clips have it
+        self.replays_saved = 0
         self.delay = delay  # seconds OBS "thinks" before answering
         self.requests: list[tuple[str, dict[str, Any]]] = []
         self.host = "127.0.0.1"
@@ -108,6 +124,7 @@ class FakeObs:
 
     async def set_scene(self, name: str) -> None:
         self.current_scene = name
+        self.scene_changes.append((name, self.transition))
         await self.emit(
             "CurrentProgramSceneChanged",
             {"sceneName": name, "sceneUuid": _id(name)},
@@ -121,6 +138,56 @@ class FakeObs:
             {"inputName": name, "inputUuid": _id(name), "inputMuted": muted},
             Events.INPUTS,
         )
+
+    async def set_item_enabled(self, scene: str, source: str, enabled: bool) -> None:
+        item = self.items[scene][source]
+        item[1] = enabled
+        await self.emit(
+            "SceneItemEnableStateChanged",
+            {
+                "sceneName": scene,
+                "sceneUuid": _id(scene),
+                "sceneItemId": item[0],
+                "sceneItemEnabled": enabled,
+            },
+            Events.SCENE_ITEMS,
+        )
+
+    async def set_output(self, output: str, active: bool) -> None:
+        """Start or stop "stream" or "record", and tell clients as OBS does."""
+        setattr(self, "streaming" if output == "stream" else "recording", active)
+        if output == "stream":
+            self.stream_started = asyncio.get_running_loop().time() if active else None
+        event = "StreamStateChanged" if output == "stream" else "RecordStateChanged"
+        state = "OBS_WEBSOCKET_OUTPUT_STARTED" if active else "OBS_WEBSOCKET_OUTPUT_STOPPED"
+        await self.emit(event, {"outputActive": active, "outputState": state}, Events.OUTPUTS)
+
+    async def set_replay_buffer(self, active: bool) -> None:
+        self.replay_buffer = active
+        state = "OBS_WEBSOCKET_OUTPUT_STARTED" if active else "OBS_WEBSOCKET_OUTPUT_STOPPED"
+        await self.emit(
+            "ReplayBufferStateChanged",
+            {"outputActive": active, "outputState": state},
+            Events.OUTPUTS,
+        )
+
+    async def rename_input(self, old: str, new: str) -> None:
+        self.inputs = {new if k == old else k: v for k, v in self.inputs.items()}
+        self.muted = {new if k == old else k: v for k, v in self.muted.items()}
+        self.levels = {new if k == old else k: v for k, v in self.levels.items()}
+        for items in self.items.values():
+            if old in items:
+                items[new] = items.pop(old)
+        if self.mic == old:
+            self.mic = new
+        await self.emit(
+            "InputNameChanged",
+            {"inputUuid": _id(old), "oldInputName": old, "inputName": new},
+            Events.INPUTS,
+        )
+
+    def visible(self, scene: str, source: str) -> bool:
+        return self.items[scene][source][1]
 
     async def drop_clients(self) -> None:
         """Close every connection, as OBS does when it shuts down."""
@@ -375,3 +442,126 @@ class FakeObs:
                 "outputTotalFrames": 1000,
             },
         )
+
+    def _scene(self, data: dict[str, Any]) -> str | None:
+        name = data.get("sceneName")
+        if name is None and data.get("sceneUuid"):
+            name = next((s for s in self.scenes if _id(s) == data["sceneUuid"]), None)
+        return name if name in self.scenes else None
+
+    async def _do_GetSceneItemList(self, data: dict[str, Any]) -> Result:
+        scene = self._scene(data)
+        if scene is None:
+            return STATUS_RESOURCE_NOT_FOUND, "No scene was found.", None
+        items = [
+            {
+                "sceneItemId": number,
+                "sourceName": source,
+                "sourceUuid": _id(source),
+                "sceneItemEnabled": enabled,
+                "sceneItemIndex": index,
+            }
+            for index, (source, (number, enabled)) in enumerate(self.items[scene].items())
+        ]
+        return STATUS_SUCCESS, None, {"sceneItems": items}
+
+    async def _do_GetSceneItemEnabled(self, data: dict[str, Any]) -> Result:
+        scene = self._scene(data)
+        source = self._item_source(scene, data.get("sceneItemId"))
+        if scene is None or source is None:
+            return STATUS_RESOURCE_NOT_FOUND, "No scene item was found.", None
+        return STATUS_SUCCESS, None, {"sceneItemEnabled": self.visible(scene, source)}
+
+    async def _do_SetSceneItemEnabled(self, data: dict[str, Any]) -> Result:
+        scene = self._scene(data)
+        source = self._item_source(scene, data.get("sceneItemId"))
+        if scene is None or source is None:
+            return STATUS_RESOURCE_NOT_FOUND, "No scene item was found.", None
+        if "sceneItemEnabled" not in data:
+            return (
+                STATUS_MISSING_REQUEST_FIELD,
+                "Your request is missing the `sceneItemEnabled` field.",
+                None,
+            )
+        enabled = bool(data["sceneItemEnabled"])
+        if self.visible(scene, source) != enabled:
+            await self.set_item_enabled(scene, source, enabled)
+        return STATUS_SUCCESS, None, None
+
+    def _item_source(self, scene: str | None, number: Any) -> str | None:
+        if scene is None:
+            return None
+        return next((s for s, (n, _) in self.items[scene].items() if n == number), None)
+
+    async def _do_GetSceneTransitionList(self, _: dict[str, Any]) -> Result:
+        transitions = [
+            {"transitionName": name, "transitionUuid": _id(name), "transitionKind": kind}
+            for name, kind in self.transitions.items()
+        ]
+        return (
+            STATUS_SUCCESS,
+            None,
+            {
+                "currentSceneTransitionName": self.transition,
+                "currentSceneTransitionUuid": _id(self.transition),
+                "currentSceneTransitionKind": self.transitions[self.transition],
+                "transitions": transitions,
+            },
+        )
+
+    async def _do_SetCurrentSceneTransition(self, data: dict[str, Any]) -> Result:
+        name = data.get("transitionName")
+        if name not in self.transitions:
+            return STATUS_RESOURCE_NOT_FOUND, "No transition was found.", None
+        self.transition = name
+        return STATUS_SUCCESS, None, None
+
+    async def _do_GetStreamStatus(self, _: dict[str, Any]) -> Result:
+        duration = 0
+        if self.stream_started is not None:
+            duration = int((asyncio.get_running_loop().time() - self.stream_started) * 1000)
+        return (
+            STATUS_SUCCESS,
+            None,
+            {
+                "outputActive": self.streaming,
+                "outputReconnecting": False,
+                "outputDuration": duration,
+            },
+        )
+
+    async def _do_StartStream(self, _: dict[str, Any]) -> Result:
+        if self.streaming:
+            return STATUS_OUTPUT_RUNNING, "The stream output is already running.", None
+        await self.set_output("stream", True)
+        return STATUS_SUCCESS, None, None
+
+    async def _do_StopStream(self, _: dict[str, Any]) -> Result:
+        if not self.streaming:
+            return STATUS_OUTPUT_NOT_RUNNING, "The stream output is not running.", None
+        await self.set_output("stream", False)
+        return STATUS_SUCCESS, None, None
+
+    async def _do_GetRecordStatus(self, _: dict[str, Any]) -> Result:
+        return STATUS_SUCCESS, None, {"outputActive": self.recording}
+
+    async def _do_StartRecord(self, _: dict[str, Any]) -> Result:
+        if self.recording:
+            return STATUS_OUTPUT_RUNNING, "The record output is already running.", None
+        await self.set_output("record", True)
+        return STATUS_SUCCESS, None, None
+
+    async def _do_StopRecord(self, _: dict[str, Any]) -> Result:
+        if not self.recording:
+            return STATUS_OUTPUT_NOT_RUNNING, "The record output is not running.", None
+        await self.set_output("record", False)
+        return STATUS_SUCCESS, None, {"outputPath": "C:/Videos/fake.mkv"}
+
+    async def _do_GetReplayBufferStatus(self, _: dict[str, Any]) -> Result:
+        return STATUS_SUCCESS, None, {"outputActive": self.replay_buffer}
+
+    async def _do_SaveReplayBuffer(self, _: dict[str, Any]) -> Result:
+        if not self.replay_buffer:
+            return STATUS_OUTPUT_NOT_RUNNING, "The replay buffer output is not running.", None
+        self.replays_saved += 1
+        return STATUS_SUCCESS, None, None

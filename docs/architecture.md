@@ -39,6 +39,7 @@ Works with OBS Studio 30 or newer on Windows 10 (22H2) and 11. We claim only wha
 | Tray icon | Our own small wrapper around the Windows tray | The only thing on screen while streaming |
 | Setup and editor | A page served to the laptop only, opened in an app-style Microsoft Edge window | No heavy window toolkit; closed while streaming |
 | Packaging | MSIX through the Microsoft Store, for testers too | Signed by Microsoft, so no antivirus or SmartScreen scare |
+| Owner test builds | A zip: Python's official embeddable package, the app and its packages, and a Start file (`scripts/build_windows.py`); an APK built by Gradle. Both from GitHub Actions on every push to `main`, in the release "Latest test build" | No installer and no packing tool, so nothing GPL; unsigned, so Windows and Android warn before installing |
 
 ## Mic Guard
 
@@ -80,6 +81,10 @@ The laptop answers every press, sends state when it changes, and sends alerts wh
 - A page opened over plain `http://` on the home network gets no built-in crypto from Chrome, so the phone page carries its own small SHA-256 (`sign.js`, about 6 KB). A test runs it in Node against the laptop's checks.
 - If `v` doesn't match, the phone says "Update your laptop app" (or "Update the app") instead of breaking.
 
+What the phone sends (all signed): `join`, `press` (`key` as "page.index", plus the `deck` id so a stale deck is refused), `panic`, `undo`, `mic` (the bar's Mic button), `mic_guard` (`answer`: `unmute` or `meant_it`), `opened`. What the laptop sends: `hello`, `deck` (labels, icons and kinds only; never what a laptop key runs), `state` (with `canUndo` and the laptop's clock `now`), `ack`, `alert`, `alert_clear`, `refused`. Code: `project_control/hub.py` and `project_control/server.py`; the page is `project_control/phone/`.
+
+Pairing by typed code: the laptop shows a 6-digit code (one phone, 5 minutes, locked after 10 wrong tries). The phone sends it unsigned; the laptop's Setup page asks "Yes, pair it?"; only then does the laptop send that phone its ID and secret, once, over the Wi-Fi.
+
 ## Settings file
 
 ```json
@@ -101,9 +106,14 @@ The laptop answers every press, sends state when it changes, and sends alerts wh
 }
 ```
 
-- The file carries a `version`; updates back up the old file and convert it automatically.
+- Code: `project_control/settings.py`. Every value is checked when the file is read, and every problem is listed with where it is (`pages[0].keys[2].action: …`).
+- Actions (`do`): `scene`; `mute`, `unmute`, `mute.toggle`; `hide`, `show`, `show.toggle`; `stream.start`, `stream.stop`; `record.start`, `record.stop`, `record.toggle`; `replay.save`; `sound`; `media` (play_pause, next, previous, volume_up, volume_down, volume_mute); `hotkey`, `app`, `website`. Websites must start with `https://` or `http://`.
+- Limits: 50 pages, 48 keys a page, labels up to 40 characters. These guard against broken files; the free plan's own limit comes in stage 6.
+- The file carries a `version`; updates back up the old file and convert it automatically. A file from a newer app is left untouched and the app says so. A file that can't be read is renamed `settings.broken-<date>.json`, never deleted, and a fresh deck starts with a notice.
+- A byte-order mark, which Windows Notepad may add, is accepted.
 - Saving writes a new file and swaps it in, so a crash or power cut can't leave half a file.
-- Panic steps are the same actions keys use. They run as one OBS batch, always with a Cut, so everything hides together.
+- Panic steps are scene, mute, unmute, hide and show: OBS steps whose result doesn't depend on what was on before. They run as one OBS batch, always with a Cut, so everything hides together. Before the batch, the app reads what is on now, so Undo puts back exactly that. Code: `project_control/actions.py`.
+- A phone may move, rename, copy or delete keys, but can't add a `hotkey`, `app` or `website` key or change what one runs (`laptop_only_changes`).
 - Keys follow renames: we store OBS's own ID next to the name when OBS gives one, and listen for rename events.
 - Paired phones and their secrets live in a separate file (`project_control/pairing.py`), so a shared or backed-up layout never carries them.
 
@@ -120,7 +130,9 @@ We defend against other people on the same Wi-Fi (a flatmate, a hostel network) 
 - The OBS password stays on the laptop. We read it from OBS's own settings when connecting and keep no copy. The phone never sees it.
 - Twitch and other tokens go in Windows Credential Manager.
 - At most 20 presses a second per phone, so a stuck screen can't flood OBS.
-- Paired phones are listed in the tray menu and can be removed with one click.
+- Paired phones are listed on the Setup page and can be removed with one click; a removed phone is disconnected at once.
+- On Windows, Ctrl+Alt+P is Panic and Ctrl+Alt+U is Undo, from any window. The app registers these two shortcuts with Windows and never sees any other key.
+- Settings and paired phones live in `%APPDATA%\project-control` on Windows (not named after the product, so a rename keeps them).
 - Honest limit: plain Wi-Fi can't stop a skilled attacker who tampers with the network itself. On shared Wi-Fi, use the Android app (encrypted link) or a USB cable.
 
 ## When things go wrong
@@ -173,7 +185,8 @@ The connection doctor checks the common causes in order: remote control off in O
 | QR code over Wi-Fi, scanned with the phone's normal camera | Stage 2 |
 | Typed: open the address shown on the laptop (like `192.168.1.23:8765`) and type a 6-digit code | Stage 2 |
 | Android app: scans the QR code itself, then finds the laptop by itself | Stage 3 |
-| QR code inside OBS (a browser dock you add once) | Stage 4 |
+| A panel inside OBS (Docks › Custom Browser Docks, the address from Setup) with Panic, Undo and Mic Guard. No plugin | Written 20 November 2026 |
+| QR code inside OBS (the same panel shows it) | Stage 4 |
 | USB cable through Android debugging; needs a one-time phone setting | Stage 4, if its test passes |
 | Open-source OBS plugin | Later, only if people get stuck turning on remote control |
 

@@ -2,6 +2,70 @@
 
 A short log of what we decided and why, newest first. When a decision changes, add a line here and update the matching doc in the same pull request.
 
+## 20 November 2026: downloads on GitHub, an OBS panel instead of a plugin, the first design
+
+The owner asked for downloads of the PC app, the phone app and an OBS plugin on GitHub, and for Claude to design the screens.
+
+| Choice | Why |
+| --- | --- |
+| Every push to `main` replaces the release "Latest test build" (a Windows zip and an Android APK); a tag like `v0.1.0` makes a named release | One link that always has the newest build |
+| No OBS plugin. Instead, a panel inside OBS: Docks › Custom Browser Docks with an address from Setup | Everything a plugin would add here works without one, because remote control is built into OBS. A plugin would have to be GPL in its own public repository and rebuilt for each OBS release (15 November decision) |
+| The Windows build is Python's official embeddable package plus a Start file, not an .exe | No compiler and no GPL packing tool; easy to rebuild. The Store's MSIX still comes in stage 3 |
+| The Android app is Java with no libraries, a WebView around the same page | Nothing to licence, smallest app. The plan said Kotlin; Java needs no extra plugin for 300 lines |
+| The Android test builds are signed with a throwaway key kept in the repository (`android/test-signing.p12`) | So each new build installs over the last. Google Play builds will use a secret key that never enters the repository |
+| The app's minimum Android is 5.0 | The owner's old phone isn't recorded yet; Android 5 is as far back as the WebView we need goes |
+| The laptop key for Setup and the panel is kept in a file | The panel's address in OBS keeps working after a restart |
+| Design: our own outline icons on every key, a "Rec" mark, cards on Setup, the logo as a drawn icon (`project_control/icon.py`, `phone/logo.svg`) | Never colour alone: every key says what it is in a picture and a word. No icon library to licence |
+| A yellow warning while live with the replay buffer off | One of the two mistakes the product promises to catch: "Clip" would save nothing |
+
+## 20 November 2026: the first usable deck, written
+
+The owner asked for all the code now, to test later. Stage 2's app is written and tested against the stand-in OBS and a real Chromium: `python -m project_control` (add `--fake-obs` to try it without OBS).
+
+| Choice | Why |
+| --- | --- |
+| The phone's fixed bar is Mic, Undo, Panic | Mic and Panic in the same place on every screen; Undo sits next to Panic, where a mistaken Panic is fixed |
+| Keys that don't need OBS (sounds, music, shortcuts, apps, websites) still work while OBS is closed | They don't depend on OBS; greying them out would be guessing wrong |
+| Mic Guard starts at -40 dB until it is measured | Stage 1's test 3 gives the real number; until then this is a starting guess, stored in the settings file as `thresholdDb` |
+| Panic on the laptop is Ctrl+Alt+P, Undo Ctrl+Alt+U | Panic must work without Wi-Fi or the phone. If another app holds a shortcut, the app says so |
+| The QR warning: "Don't show this window on stream" | Anyone who scans the code can press the streamer's keys |
+| No ElevenLabs for now | The owner offered it. Nothing in stage 2 needs a generated sound: alerts buzz the phone and never play on the laptop. If starter sounds come in stage 4, they would be made once by us and shipped as files, never fetched by the app, and only if the account's plan allows commercial use |
+
+Not tested yet, because they need Windows: the tray icon, the two shortcuts, sounds, music keys, shortcut keys and opening apps (`project_control/win/`). The owner's steps are in [try-the-app.md](try-the-app.md).
+
+## 20 November 2026: code first, everything else after the owner has used it
+
+The owner's direction: work only on the project code for now. Build every feature free, the owner uses and tests it, and only then decide pricing, which features are Pro, accounts, and any backend. Until then, the slow waits (name search, Microsoft and Google developer accounts) are not started and not raised; they come back when there is something to put in a store.
+
+## 20 November 2026: keys, Panic and Undo
+
+`project_control/actions.py` runs every key type, Panic and Undo, and answers only after OBS confirms.
+
+| Choice | Why |
+| --- | --- |
+| Panic steps are limited to scene, mute, unmute, hide and show; no toggles | Panic must end in the same place every time, and Undo must know exactly what to put back |
+| Panic learns what is on first (two quick requests), then sends every step in one batch | Undo needs the "before"; one batch hides everything together |
+| A step that fails doesn't stop the rest; the answer names what failed | Hiding most things beats hiding nothing |
+| The Cut is found by its kind, not its name, and the streamer's own transition is put back after the switch | OBS translates "Cut" into the user's language |
+| Shown or hidden acts on the live scene unless the key names a scene | That's what is on screen when the streamer presses it |
+
+To check on real OBS in stage 2: that putting the transition back right after a Cut doesn't change the Cut, and the time from Panic to fully hidden (target under 300 ms).
+
+## 20 November 2026: the name is KreZ Pad, for now
+
+The owner chose "KreZ Pad" as the name for now, replacing "EZ Dock". It is set in `APP_NAME`; nothing else in the code carries the name (the phone's signing code was renamed `PhoneSign` so it doesn't either). No name check has been run on it yet: the five checks in [brand.md](brand.md#name) and a lawyer's view still come before any money is spent on the name.
+
+## 20 November 2026: the settings file
+
+| Choice | Why |
+| --- | --- |
+| Toggle actions (`mute.toggle`, `show.toggle`, `record.toggle`) next to plain on and off | A key usually flips; Panic needs a step that always mutes or hides, whatever the state |
+| No `stream.toggle` | Ending a stream is a hold-to-end key of its own; one tap must never end a stream by surprise |
+| Panic takes OBS steps only (narrowed later the same day to scene, mute, unmute, hide and show) | They all fit in one OBS batch with a Cut, so everything hides at once; a sound or a hotkey can't |
+| A broken file is moved aside, not fixed or deleted | The streamer keeps their work, and the app still starts |
+| A newer file is left untouched | Going back to an older version must never wipe a deck |
+| Every problem is listed with its place in the file | One bad key shouldn't take several restarts to find |
+
 ## 20 November 2026: how phone messages are signed
 
 Stage 2 started with the one part that needs no hardware numbers: signed, numbered phone messages. The stage 1 tap test checks the pairing code once and then trusts the connection; the real app can't.
@@ -84,7 +148,7 @@ Stale facts corrected: Android developer verification has started (30 September 
 
 | Decision | Recommendation | Decide by |
 | --- | --- | --- |
-| The name | Decided on 16 November 2026: "EZ Dock". Still to do: the five checks in [brand.md](brand.md#name) and a trademark lawyer's view, before paying for a domain, a store name or a trademark | Before the first store listing in stage 3 |
+| The name | "KreZ Pad" for now, chosen on 20 November 2026 (replacing "EZ Dock"). Still to do: the five checks in [brand.md](brand.md#name) and a trademark lawyer's view, before paying for a domain, a store name or a trademark | Before the first store listing in stage 3 |
 | Public source or closed | Make the source public before the public beta. It is the strongest proof of the privacy promises, and Python code can be read by anyone anyway. Choose between GPL (true open source) and a fair-source licence that forbids reselling. Until then we use no GPL or LGPL packages, so both doors stay open | Start of stage 5 |
 | Licence keys | Keys we sign ourselves: they work offline forever and survive a change of payment provider, at the cost of not being able to cancel a refunded key. The simpler choice is the provider's own keys with a 30-day offline limit | Start of stage 6 |
 | Yearly plan | Launch with pay-once only. It removes renewals, expiry and failed-payment handling, and repeat payments are awkward in India. Add yearly later if buyers ask | Start of stage 6 |
