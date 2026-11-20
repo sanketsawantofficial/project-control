@@ -493,3 +493,7 @@ details li b { color: var(--snow); }
   html { scroll-behavior: auto; }
   .dl, .feature { transition: none; }
 }
+
+/* A link that looks like plain content */
+.quiet-link { color: inherit; text-decoration: none; cursor: default; display: inline-flex; }
+.section-lead { margin: -16px 0 24px; color: var(--fog); font-size: 18px; max-width: 40em; }

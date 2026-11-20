@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="referrer" content="no-referrer">
+<title>Studio · {{APP_NAME}}</title>
+<link rel="icon" href="../../logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="vault.css">
+</head>
+<body>
+<main class="lock" id="lock">
+  <form class="lock-card" id="lockForm" autocomplete="off">
+    <img src="../../logo.svg" alt="" width="40" height="40">
+    <h1>Studio</h1>
+    <p>Private. Type your passphrase to open it.</p>
+    <input id="pass" type="password" aria-label="Passphrase" autocomplete="current-password" required>
+    <label class="remember"><input type="checkbox" id="remember"> Remember on this device</label>
+    <button type="submit" id="openBtn">Open</button>
+    <p class="note" id="lockNote" role="status"></p>
+  </form>
+</main>
+
+<div class="studio" id="studio" hidden>
+  <aside class="side">
+    <a class="brand" href="../../"><img src="../../logo.svg" alt="" width="28" height="28"><span>{{APP_NAME}} Studio</span></a>
+    <input class="search" id="search" type="search" placeholder="Search everything…" aria-label="Search">
+    <nav id="nav" aria-label="Pages"></nav>
+    <div class="side-foot">
+      <p id="built" class="muted"></p>
+      <button class="lock-btn" id="lockAgain" type="button">Lock</button>
+    </div>
+  </aside>
+  <article class="doc" id="doc"></article>
+</div>
+<script src="vault.js"></script>
+</body>
+</html>

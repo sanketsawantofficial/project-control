@@ -2,6 +2,18 @@
 
 A short log of what we decided and why, newest first. When a decision changes, add a line here and update the matching doc in the same pull request.
 
+## 20 November 2026: personal, not one size fits all; a private Studio for the owner
+
+The owner: people use it for streaming, work, day to day and more, each in their own way, so make it personal and dynamic. And give the owner a private place on the website for plans, wireframes, screens and branding.
+
+| Choice | Why |
+| --- | --- |
+| Starting points are template files in a catalogue (Streaming, Meetings, Work, Everyday, Editing, Presenting, Gaming, more later) | A new kind of user is one data file, not new code |
+| Personal in layers: you tell it, it looks at installed apps (opt-in), it learns favourites (on the laptop), it follows what you're doing (opt-in), you shape how it looks | Each step is useful alone, and each can be switched off and cleared |
+| Personal data never leaves the laptop and phone; app names only, never contents or keystrokes | The privacy promises apply to personal features too |
+| The owner's Studio is encrypted with AES-256-GCM (key from the passphrase by PBKDF2, 400,000 rounds), unlisted, not indexed, and reached only through the footer logo | Netlify's own password protection needs a paid plan; encryption keeps it private on the free plan even if someone finds the address |
+| The public site shows only what's coming in plain words; internal plans stay in the Studio | Normal visitors see what matters to them |
+
 ## 20 November 2026: a control deck for streaming and work
 
 The owner widened the product: not only OBS, but a deck for streaming, meetings, editing and everyday work, with swipeable pages, folders, multi-step keys, profiles, Teams/Slack/copy-paste style keys, import/export and a docs section.

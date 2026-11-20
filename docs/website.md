@@ -30,6 +30,17 @@ So a new release appears on the website without you doing anything:
 
 After that, every release rebuilds the website.
 
+## 4. Your private Studio (plans, wireframes, screens, branding)
+
+The website has a private area for you only. Everything in it is encrypted with a passphrase you choose; without it the files are unreadable, and nothing on the site points to it except one hidden link.
+
+1. Choose a passphrase: four or more random words is good, like `orange piano river candle`. Don't reuse a password.
+2. On Netlify: Site configuration › **Environment variables** › **Add a variable**. Key: `OWNER_PASSPHRASE`, value: your passphrase.
+3. Deploys › **Trigger deploy** › **Deploy site** (once; after that every build includes it).
+4. To open it: on the website, click the **small logo at the bottom-left, in the footer** (it looks like a normal logo). Type your passphrase. Tick "Remember on this device" on your own laptop if you like.
+
+To change the passphrase, change the variable and deploy again: the old link and passphrase stop working. If the variable is removed, the private area is no longer built.
+
 ## Check it
 
 - Open the site on the laptop: the blue button says **Download for Windows** with a size in MB.

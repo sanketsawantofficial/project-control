@@ -4,6 +4,42 @@ The owner's direction (20 November 2026): OBS is one part, not the whole. The ph
 
 What doesn't change: the safety net (Panic, Mic Guard, pre-stream check) stays free forever; nothing leaves the laptop and phone; the phone can't create keys that run programs; we say only what we measured.
 
+## Personal, not one size fits all
+
+People use a deck in very different ways, and the list keeps growing: streaming, meetings, editing, presenting, studying, gaming, music, home. So the app doesn't pick from a fixed set of user types. It builds a setup around each person, and learns more about how they use it, all on their own laptop.
+
+### Starting points (a catalogue that grows)
+
+| Starting point | How people use it | What it sets up first |
+| --- | --- | --- |
+| Streaming | Live, with safety first | Scenes, mic, Panic, Mic Guard, clips (OBS) |
+| Meetings | Calls and focus | Mute, camera, hand, leave for Teams, Zoom, Meet; mute the mic everywhere |
+| Work | Shortcuts and snippets | Copy, paste, snippets, apps, files, chat shortcuts |
+| Everyday | Small comforts | Music, volume, apps and websites, timers |
+| Editing | Speed in one app at a time | Shortcut sets for editing apps |
+| Presenting | Slides hands-free | Next, previous, black screen, talk timer |
+| Gaming | Talk and clip while playing | Discord mute and deafen, save a clip, music |
+| More to come | Studying, music making, smart home… | Each one is a data file: adding one needs no new code |
+
+Each starting point is a **template file** in a catalogue: its name, words, icon, the packs it uses, its starter pages, the cards it puts on Home, and the apps that hint at it. Adding a new kind of user means adding one file.
+
+### How it becomes personal
+
+1. **You tell it.** The first time, it asks "What will you use it for?" and you pick any number of starting points. Each becomes a profile you can change. You can add more any time.
+2. **It looks around, if you allow it.** It checks which apps are installed or running on this laptop (names only) and suggests: "Teams and OBS found: add their keys?". It never reads what's inside them.
+3. **It adapts to you.** It counts which keys you press, on this laptop only, and suggests: move your favourites to the first page, make a Favourites page, tidy keys you never use. It always asks; it never moves anything by itself.
+4. **It follows what you're doing, if you switch it on.** Profiles change by themselves: Meetings when Teams comes to the front, Gaming when a game does, Streaming while you're live, Work during your working hours.
+5. **You shape how it looks.** Key size and how many fit, the bar on the left or right hand, a colour per profile, bigger text, stronger contrast, buzz or no buzz.
+6. **Home fits you.** A streamer sees live status and Panic; someone in meetings sees the mic and the call; everyday use shows music and timers. Home is built from the cards of the profiles you use.
+
+### Rules for personal features
+
+- Everything stays on the laptop and phone. Nothing about how you use it is ever sent anywhere.
+- Each personal feature can be switched off, and what it learned can be cleared, in one place.
+- It reads app names, never window contents, never what you type.
+- Suggestions are suggestions: the app asks before changing your deck.
+- OBS is just one pack: someone who never streams never sees an OBS warning.
+
 Status: **Done** = in the app now · **Next** = being built · **Planned** = designed, not built · **Later** = needs the owner's decision or an outside account.
 
 ## 1. The deck
@@ -32,6 +68,9 @@ Each pack is a set of actions defined once (name, fields, icon, rules) and used 
 | Laptop | Shortcut keys · open app or website · music keys · play a sound (your own files) | Done |
 | Laptop, more | Type a text snippet · copy · paste · open a file or folder · system volume · mute the laptop's mic everywhere · show desktop · lock | Next |
 | Meetings | Microsoft Teams, Zoom, Google Meet, Discord: mute, camera, raise hand, share screen, leave. Uses each app's own keyboard shortcuts, so no account is needed | Next |
+| Editing apps | Shortcut sets for popular editors: cut, ripple delete, add marker, play/pause, undo, export | Planned |
+| Presenting | PowerPoint, Google Slides, Keynote in the browser: next, previous, black screen, start from the beginning, a talk timer | Planned |
+| Gaming | Discord mute and deafen, push-to-talk helper, save a clip | Planned |
 | Work chat | Slack and Teams: jump to a chat, set a status message by shortcut | Planned |
 | Text | Snippets with today's date or time filled in | Planned |
 | Media | Spotify and other players through the media keys | Done |
