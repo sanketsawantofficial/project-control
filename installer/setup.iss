@@ -42,13 +42,13 @@ Name: "startup"; Description: "Start {#AppName} when Windows starts"; GroupDescr
 Source: "{#SourceDir}\*"; DestDir: "{app}"; Excludes: "*.cmd"; Flags: recursesubdirs ignoreversion
 
 [Icons]
-Name: "{autoprograms}\{#AppName}"; Filename: "{app}\python\pythonw.exe"; Parameters: "-m project_control"; WorkingDir: "{app}"; IconFilename: "{app}\icon.ico"
-Name: "{autoprograms}\{#AppName} - try without OBS"; Filename: "{app}\python\pythonw.exe"; Parameters: "-m project_control --fake-obs"; WorkingDir: "{app}"; IconFilename: "{app}\icon.ico"
-Name: "{autodesktop}\{#AppName}"; Filename: "{app}\python\pythonw.exe"; Parameters: "-m project_control"; WorkingDir: "{app}"; IconFilename: "{app}\icon.ico"; Tasks: desktopicon
-Name: "{userstartup}\{#AppName}"; Filename: "{app}\python\pythonw.exe"; Parameters: "-m project_control --no-browser"; WorkingDir: "{app}"; IconFilename: "{app}\icon.ico"; Tasks: startup
+Name: "{autoprograms}\{#AppName}"; Filename: "{app}\python\{#AppName}.exe"; Parameters: "-m project_control"; WorkingDir: "{app}"; IconFilename: "{app}\icon.ico"
+Name: "{autoprograms}\{#AppName} - try without OBS"; Filename: "{app}\python\{#AppName}.exe"; Parameters: "-m project_control --fake-obs"; WorkingDir: "{app}"; IconFilename: "{app}\icon.ico"
+Name: "{autodesktop}\{#AppName}"; Filename: "{app}\python\{#AppName}.exe"; Parameters: "-m project_control"; WorkingDir: "{app}"; IconFilename: "{app}\icon.ico"; Tasks: desktopicon
+Name: "{userstartup}\{#AppName}"; Filename: "{app}\python\{#AppName}.exe"; Parameters: "-m project_control --no-browser"; WorkingDir: "{app}"; IconFilename: "{app}\icon.ico"; Tasks: startup
 
 [Run]
-Filename: "{app}\python\pythonw.exe"; Parameters: "-m project_control"; WorkingDir: "{app}"; Description: "{cm:LaunchProgram,{#AppName}}"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\python\{#AppName}.exe"; Parameters: "-m project_control"; WorkingDir: "{app}"; Description: "{cm:LaunchProgram,{#AppName}}"; Flags: nowait postinstall skipifsilent
 
 [UninstallDelete]
 ; Python writes cache files next to the app while it runs.

@@ -2,6 +2,17 @@
 
 A short log of what we decided and why, newest first. When a decision changes, add a line here and update the matching doc in the same pull request.
 
+## 21 November 2026: version 0.1.0, work without OBS, start over, the app's own name
+
+- **Window froze at its first start:** pywebview hands the page every public part of the window's helper object, and walks into public attributes. The helper held the window itself in a public attribute, so the first page load crawled the whole window and its Windows controls. Everything but the four calls the page may make is private now, and a test checks it. The icon is set with a posted message, which never waits.
+- **The app's own name in Task Manager:** the Windows build adds `KreZ Control.exe`, a copy of Python's windowless program with the app's name, icon and version (rcedit, MIT, build tool only). The installer's shortcuts and the window use it.
+- **Green leaf:** the window goes into Windows' efficiency mode (EcoQoS and low priority) while it's in the background, and back to full speed when used. The deck process itself never does: when OBS keeps a weak laptop busy, a low-priority deck could make Panic late.
+- **Sidebar:** one list, most used first: Home, Deck, Mic Guard, In OBS, Phones, Settings, Check connection, About.
+- **Work without OBS:** `useObs` in the settings file (written only when off). Off: the app never looks for OBS, OBS pages leave the sidebar, the tour skips OBS steps. Picking only work decks at the first question turns it off; adding a Streaming deck turns it on. A new install no longer builds a Streaming deck before the first question is answered (the stand-in OBS still does, for practice).
+- **Start over:** Settings › Start over. Copies the settings to `before-start-over/` first; can also forget phones and key counts.
+- **Versions:** every pull request to `main` raises the version: the last number for fixes, the middle one for new features. The Version check fails otherwise. This update is 0.1.0.
+- **Website:** a "No OBS? Still useful." section, new feature cards (bottom bar, drag and drop, key sizes), Settings and bottom-bar pictures, list and small key pictures, and more help answers. New Docs pages: "Use it for work", "Settings and quitting".
+
 ## 21 November 2026: a window of its own, and an easy Quit
 
 - **Asked:** quitting meant finding the tray in the taskbar's hidden icons; and a standalone app, not a browser window.
@@ -20,7 +31,7 @@ A short log of what we decided and why, newest first. When a decision changes, a
 ## 21 November 2026: QR scanner fix, a Settings page, drag and drop, key sizes, a richer look
 
 - **QR scanner:** it closed the moment it opened. The scanner screen asks for the camera through `androidx.core`, which the build had left out. `androidx.core` 1.0.2 (Apache-2.0) is now in the app, and the Android build checks the APK holds every class the scanner needs.
-- **Sidebar:** the things used every day come first: Home, Deck, Mic Guard, In OBS. The things set up once go at the foot under "Set up once": Phones, Settings, Check connection, About.
+- **Sidebar:** the things used every day come first: Home, Deck, Mic Guard, In OBS. Then Phones, Settings, Check connection, About. (Later the same day the owner asked for one list in this order, without two parts.)
 - **Settings page:** saving decks to a file and adding decks from a file moved here from the Deck page, along with Suggestions (on/off, Forget the counts) and Show the tour again.
 - **Suggestions are rare:** they need at least 30 presses on a deck, and each favourite at least 5. Scene keys never count, since you press them all stream long and their order follows OBS. **Not now** rests every suggestion for 14 days; before, a new set of counts brought the card back at once. None show while live.
 - **Drag and drop:** while editing, drag a key to a new place, or onto another page's tab. ← and → stay for keyboards.

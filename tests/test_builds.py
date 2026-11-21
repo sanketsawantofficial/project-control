@@ -10,6 +10,7 @@ from scripts import build_windows
 def fake_embeddable(path: Path) -> Path:
     with zipfile.ZipFile(path, "w") as z:
         z.writestr("python.exe", b"MZ")
+        z.writestr("pythonw.exe", b"MZw")
         z.writestr(
             "python313._pth",
             "python313.zip\r\n.\r\n\r\n# Uncomment to run site.main()\r\n#import site\r\n",
@@ -27,6 +28,8 @@ def test_the_windows_zip_has_everything_to_start(tmp_path: Path):
         names = set(z.namelist())
         top = f"{APP_NAME}/"
         assert top + "python/python.exe" in names
+        assert top + f"python/{APP_NAME}.exe" in names  # the app's own program file
+        assert z.read(top + f"python/{APP_NAME}.exe") == b"MZw"  # windowless, like pythonw
         assert top + "app/project_control/__main__.py" in names
         assert top + "app/project_control/ui/phone/app.js" in names
         assert top + f"Start {APP_NAME}.cmd" in names

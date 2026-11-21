@@ -20,7 +20,7 @@ Done = written and checked; Draft = exists but needs a proper pass; — = not st
 | 3 | Phone deck screen | Done | Draft | Done | Done | — |
 | 4 | Phone bar: Mic, Undo, Panic | Done | Draft | Done | Done | — |
 | 5 | Mic Guard: alert, silent mic, Check my mic | Done | Draft | Done | Done | — |
-| 6 | Laptop app window: Home, Deck, Mic Guard, In OBS; set up once: Phones, Settings, Check connection, About | Done | Done | Done | Done | Partly: phone connected, OBS didn't react |
+| 6 | Laptop app window, one sidebar list, most used first: Home, Deck, Mic Guard, In OBS, Phones, Settings, Check connection, About | Done | Done | Done | Done | Partly: phone connected, OBS didn't react |
 | 7 | OBS panel (Custom Browser Dock) | Done | Draft | Draft | Done | — |
 | 8 | Tray icon and Panic shortcut (Windows) | Done | n/a | Done | Done | — |
 | 9 | Windows installer and zip | Done | n/a | Done | Done | — |

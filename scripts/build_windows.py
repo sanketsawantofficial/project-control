@@ -10,6 +10,7 @@ Tests run it on Linux with --python-zip (a stand-in) and --skip-packages.
 """
 
 import argparse
+import os
 import platform
 import re
 import shutil
@@ -49,6 +50,51 @@ def fetch_python(cache: Path) -> Path:
     return target
 
 
+def exe_name() -> str:
+    """The app's own program file: Task Manager and the taskbar show its name and icon."""
+    return f"{APP_NAME}.exe"
+
+
+def own_exe(python_dir: Path, icon: Path) -> Path:
+    """A copy of pythonw.exe (no console window) under the app's name. With rcedit (MIT,
+    a build tool only: the RCEDIT variable points at it), it also carries the app's icon
+    and name, so Task Manager lists the app, not "Python"."""
+    target = python_dir / exe_name()
+    shutil.copyfile(python_dir / "pythonw.exe", target)
+    rcedit = os.environ.get("RCEDIT", "")
+    if rcedit and Path(rcedit).is_file():
+        numbers = ".".join((re.findall(r"\d+", __version__) + ["0"] * 4)[:4])
+        subprocess.run(
+            [
+                rcedit,
+                str(target),
+                "--set-icon",
+                str(icon),
+                "--set-version-string",
+                "FileDescription",
+                APP_NAME,
+                "--set-version-string",
+                "ProductName",
+                APP_NAME,
+                "--set-version-string",
+                "CompanyName",
+                APP_NAME,
+                "--set-version-string",
+                "InternalName",
+                APP_NAME,
+                "--set-version-string",
+                "OriginalFilename",
+                exe_name(),
+                "--set-file-version",
+                numbers,
+                "--set-product-version",
+                numbers,
+            ],
+            check=True,
+        )
+    return target
+
+
 def set_paths(python_dir: Path) -> Path:
     """Point the embedded Python at our app and packages (its ._pth file decides sys.path)."""
     found = sorted(python_dir.glob("python3*._pth"))
@@ -73,6 +119,8 @@ def build(python_zip: Path, out: Path, *, skip_packages: bool = False) -> Path:
     with zipfile.ZipFile(python_zip) as embedded:
         embedded.extractall(python_dir)
     set_paths(python_dir)
+    write_ico(folder / "icon.ico")
+    own_exe(python_dir, folder / "icon.ico")
 
     app_dir = folder / "app"
     shutil.copytree(
@@ -136,7 +184,6 @@ def build(python_zip: Path, out: Path, *, skip_packages: bool = False) -> Path:
             "pause",
         )
     )
-    write_ico(folder / "icon.ico")
     (folder / "Read me.txt").write_bytes(
         cmd_file(
             f"{APP_NAME} {__version__}: a stream controller that works with OBS Studio.",

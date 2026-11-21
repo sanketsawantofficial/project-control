@@ -99,6 +99,11 @@
     $('practice').hidden = !practice;
     // A deck with no OBS key (Meetings, Work…) doesn't need OBS: nothing here asks for it.
     var obsView = data.deck.usesObs !== false || connected;
+    var useObs = data.settings.useObs !== false;
+    // Without OBS (Settings), its pages leave the sidebar too.
+    var obsLinks = document.querySelectorAll('.nav a[data-page="obs"], .nav a[data-page="micguard"]');
+    for (var o = 0; o < obsLinks.length; o++) { obsLinks[o].hidden = !useObs; }
+    $('useObs').checked = useObs;
     if (obsView) {
       setConn(connected ? (practice ? 'bad' : 'ok') : 'bad',
         connected ? (practice ? 'Practice OBS (not real)' : 'Connected to OBS') : 'OBS is closed');
@@ -178,6 +183,7 @@
     $('dockUrl').textContent = data.dockUrl;
     $('aboutName').textContent = data.app;
     var build = data.build || {};
+    $('sideVersion').textContent = 'Version ' + data.version;
     $('aboutVersion').textContent = 'Version ' + data.version +
       (build.build && build.build !== 'dev' ? ' · build ' + build.build + (build.date ? ' · ' + build.date.slice(0, 10) : '') : ' · from the code');
   }
@@ -511,6 +517,26 @@
     }
     toast($('suggestOn').checked ? 'Suggestions on' : 'Suggestions off');
     renderSuggest();
+  });
+  $('startOver').addEventListener('click', function () {
+    if (!window.confirm('Start over? Every deck goes back to how it was on a new install. A copy of your settings is kept.')) { return; }
+    act('start_over', {phones: $('overPhones').checked, counts: $('overCounts').checked}).then(function (r) {
+      toast(r.text, !r.ok);
+      if (r.ok) {
+        try {
+          ['deck.tourDone', 'deck.dismissedSuggestions', 'deck.suggestRestUntil', 'deck.skippedScenes'].forEach(function (name) {
+            localStorage.removeItem(name);
+          });
+        } catch (e) { /* fine */ }
+        chooserDismissed = false;
+        draft = null;
+        location.hash = '#home';
+        poll();
+      }
+    });
+  });
+  $('useObs').addEventListener('change', function () {
+    act('use_obs', {on: $('useObs').checked}).then(function (r) { toast(r.text, !r.ok); poll(); });
   });
   $('forgetCounts').addEventListener('click', function () {
     if (window.confirm('Forget how often each key was pressed? Suggestions start again from nothing.')) {
@@ -1531,7 +1557,7 @@
     $('chooserTitle').textContent = adding ? 'Add a deck' : 'What will you use it for?';
     $('chooserSub').textContent = adding ?
       'Each one becomes a deck you can switch to from your phone. Every key can be changed.' :
-      'Pick one or more. Each one becomes a deck on your phone, and you can switch between them any time. Every key can be changed later.';
+      'Pick one or more. Each one becomes a deck on your phone, and you can switch between them any time. Not streaming? Pick Work, Meetings or Everyday: no OBS needed.';
     $('chooserSkip').textContent = adding ? 'Cancel' : 'Skip for now';
     var holder = $('choices');
     holder.textContent = '';
@@ -1737,18 +1763,19 @@
   // The first-run tour: once per laptop, after "What will you use it for?". Each step
   // opens the real page and points at the real control.
   var TOUR_STORE = 'deck.tourDone';
-  var TOUR = [
+  var ALL_TOUR = [
     {page: 'phones', target: '#showQr', title: 'Connect your phone',
       text: 'Press Show QR code and scan it with your phone\u2019s camera. Same Wi-Fi as this laptop; nothing to install.'},
     {page: 'deck', target: '#decks', title: 'Your decks',
       text: 'One deck for each job. Edit deck changes the keys; Add a deck adds Meetings, Work and more. Your phone shows the one in use.'},
-    {page: 'home', target: '#statusCard', title: 'Your safety net',
+    {page: 'home', target: '#statusCard', title: 'Your safety net', obs: true,
       text: 'Panic hides everything in one tap, and Undo brings it back. Before you go live, the app checks your mic, your scene and your replay buffer.'},
-    {page: 'micguard', target: '#mgOn', title: 'Mic Guard',
+    {page: 'micguard', target: '#mgOn', title: 'Mic Guard', obs: true,
       text: 'Talk while your mic is muted, and your phone turns red and buzzes. It reads only a sound level: nothing is recorded.'},
-    {page: 'obs', target: '#dockUrl', title: 'Inside OBS too',
+    {page: 'obs', target: '#dockUrl', title: 'Inside OBS too', obs: true,
       text: 'Add Panic, Undo and Mic Guard as a panel in OBS: paste this address in Docks \u203a Custom Browser Docks.'}
   ];
+  var TOUR = ALL_TOUR;
   var tourAt = -1;
 
   function tourDone() {
@@ -1756,6 +1783,9 @@
   }
 
   function startTour() {
+    // Without OBS, the steps about streaming are left out.
+    var useObs = !data || data.settings.useObs !== false;
+    TOUR = ALL_TOUR.filter(function (step) { return useObs || !step.obs; });
     tourAt = 0;
     $('tour').hidden = false;
     showTourStep();
@@ -2040,6 +2070,15 @@
       setCloseChoice(event.currentTarget.getAttribute('data-value'));
     });
   }
+  // In the background, the window rests in Windows' efficiency mode (the green leaf in
+  // Task Manager). The deck itself always runs at full speed.
+  function rest(on) {
+    if (ownWindow() && window.pywebview.api.efficiency) { window.pywebview.api.efficiency(on); }
+  }
+  window.addEventListener('blur', function () { rest(true); });
+  window.addEventListener('focus', function () { rest(false); });
+  document.addEventListener('visibilitychange', function () { rest(document.hidden); });
+
   window.addEventListener('pywebviewready', function () {
     window.pywebview.api.set_close(closeChoice());
     $('closeChoiceCard').hidden = false;

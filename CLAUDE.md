@@ -14,7 +14,7 @@ A Windows app, a phone page and an Android app that turn a spare Android phone i
 
 ## How we work
 
-The owner tests from the download website, so every change goes to `main` as soon as its checks pass (owner, 20 November 2026): pull request from `develop`, wait for checks, merge. GitHub then rebuilds the release, and Netlify's build waits for that release before publishing, so the website always serves the newest build. Retake the website's pictures (`python website/screenshots.py`) whenever a screen changes.
+The owner tests from the download website, so every change goes to `main` as soon as its checks pass (owner, 20 November 2026): pull request from `develop`, wait for checks, merge. GitHub then rebuilds the release, and Netlify's build waits for that release before publishing, so the website always serves the newest build. Retake the website's pictures (`python website/screenshots.py`) whenever a screen changes. Every pull request to `main` raises `__version__` in `project_control/__init__.py` (owner, 21 November 2026): the last number for fixes, the middle one for new features; the Version check fails otherwise.
 
 One module or screen at a time, four steps each: basics, design, doc, code (owner, 20 November 2026). The list of modules and where each stands is `docs/modules.md`; update it in the same pull request as the work. Branches: `main` is what the owner downloads; `develop` is the working branch; each module gets a short branch off `develop` named `module/<name>`, merged by pull request, then deleted. Never leave old branches behind.
 

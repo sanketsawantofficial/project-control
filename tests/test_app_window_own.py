@@ -36,16 +36,16 @@ def test_closing_asks_first_then_remembers(monkeypatch):
     quits = []
     monkeypatch.setattr(appwindow, "quit_app", quits.append)
     bridge = appwindow.Bridge("http://127.0.0.1:1/app?t=k")
-    bridge.window = FakeWindow()
+    bridge._window = FakeWindow()
 
-    assert bridge.closing() is False  # "ask": the window stays and the page asks
-    assert wait_for(lambda: bridge.window.js == ["window.deckAskClose && window.deckAskClose()"])
+    assert bridge._closing() is False  # "ask": the window stays and the page asks
+    assert wait_for(lambda: bridge._window.js == ["window.deckAskClose && window.deckAskClose()"])
 
     assert bridge.set_close("keep") == "keep"
-    assert bridge.closing() is True and quits == []  # closes; the app keeps running
+    assert bridge._closing() is True and quits == []  # closes; the app keeps running
 
     bridge.set_close("quit")
-    assert bridge.closing() is True
+    assert bridge._closing() is True
     assert wait_for(lambda: quits == ["http://127.0.0.1:1/app?t=k"])
 
     assert bridge.set_close("anything else") == "ask"
@@ -53,10 +53,10 @@ def test_closing_asks_first_then_remembers(monkeypatch):
 
 def test_the_page_closes_the_window_for_real():
     bridge = appwindow.Bridge("http://127.0.0.1:1/app?t=k")
-    bridge.window = FakeWindow()
+    bridge._window = FakeWindow()
     bridge.close(True)
-    assert wait_for(lambda: bridge.window.destroyed)
-    assert bridge.closing() is True  # no second question
+    assert wait_for(lambda: bridge._window.destroyed)
+    assert bridge._closing() is True  # no second question
 
 
 async def test_quit_from_the_window_reaches_the_app(tmp_path):
@@ -98,3 +98,17 @@ def test_the_own_window_command(monkeypatch, tmp_path):
     assert "http://127.0.0.1:8765/app?t=x" in command
     assert command[command.index("--storage") + 1] == str(tmp_path / "own")
     assert command[-2:] == ["--icon", "icon.ico"]
+
+
+def test_the_page_sees_only_what_it_may_call():
+    """pywebview walks every public attribute; a public window once froze the app."""
+    bridge = appwindow.Bridge("http://127.0.0.1:1/app?t=k")
+    bridge._window = FakeWindow()
+    public = sorted(name for name in dir(bridge) if not name.startswith("_"))
+    assert public == ["close", "efficiency", "minimize", "set_close"]
+    assert all(callable(getattr(bridge, name)) for name in public)
+
+
+def test_efficiency_mode_is_windows_only():
+    if sys.platform != "win32":
+        assert appwindow.efficiency_mode(True) is False
