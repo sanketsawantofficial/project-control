@@ -190,6 +190,7 @@
         if (!openedSent) {
           openedSent = true;
           send({type: 'opened', ms: openedAt});
+          askPictures();
           if (!tipsSeen()) {
             showTips();
           }
@@ -216,6 +217,9 @@
         break;
       case 'mixer':
         applyMixer(message.sources || []);
+        break;
+      case 'preview':
+        applyPicture(message);
         break;
       case 'alert':
         showAlert(message);
@@ -524,6 +528,15 @@
     line.className = 'state';
     button.appendChild(label);
     button.appendChild(line);
+    if (key.scene) { // a scene key: room for its picture, when pictures are on
+      var picture = document.createElement('img');
+      picture.className = 'key-pic';
+      picture.alt = '';
+      picture.setAttribute('data-scene', key.scene);
+      picture.hidden = true;
+      button.insertBefore(picture, button.firstChild);
+      drawPicture(picture);
+    }
     button.keyInfo = key;
     button.deckId = deck.id; // a key from an older deck is refused, never pressed by mistake
     line.textContent = idleWords(key);
@@ -540,6 +553,42 @@
     }
     return button;
   }
+
+  // Scene pictures: off unless chosen in Look (an old laptop and phone stay light). While
+  // on, this phone asks the laptop for them now and every 30 s while its screen is on; the
+  // laptop stops making them when no phone has asked for a while.
+  var pictures = {};
+  var PICTURE = /^data:image\/(jpeg|png);base64,[A-Za-z0-9+\/=]+$/;
+
+  function picturesOn() { return look.pictures === 'on'; }
+
+  function drawPicture(img) {
+    var src = picturesOn() ? pictures[img.getAttribute('data-scene')] : '';
+    if (src) {
+      if (img.getAttribute('src') !== src) { img.setAttribute('src', src); }
+      img.hidden = false;
+    } else {
+      img.hidden = true;
+      img.removeAttribute('src');
+    }
+  }
+
+  function drawPictures() {
+    var all = document.querySelectorAll('.key-pic');
+    for (var i = 0; i < all.length; i++) { drawPicture(all[i]); }
+  }
+
+  function askPictures() {
+    if (joined && picturesOn() && !document.hidden) { sendQuiet({type: 'previews', on: true}); }
+  }
+
+  function applyPicture(message) {
+    if (typeof message.scene !== 'string' || !PICTURE.test(message.image || '')) { return; }
+    pictures[message.scene] = message.image;
+    if (picturesOn()) { drawPictures(); }
+  }
+  setInterval(askPictures, 30000);
+  document.addEventListener('visibilitychange', askPictures);
 
   // A sound: plays on stream (into OBS), as the laptop decides. Its line says so.
   // The Audio page. A slider goes from silence to the source's own level (0 dB, never a
@@ -1128,7 +1177,7 @@
   // Look on this phone: key size, text, which hand, contrast, buzz. Kept on the phone.
 
   var LOOK_STORE = 'deck.look';
-  var LOOK_DEFAULT = {size: 'm', text: 'normal', hand: 'right', contrast: 'off', buzz: 'on', theme: 'dark', barText: 'words', audio: 'on'};
+  var LOOK_DEFAULT = {size: 'm', text: 'normal', hand: 'right', contrast: 'off', buzz: 'on', theme: 'dark', barText: 'words', audio: 'on', pictures: 'off'};
   var look = readLook();
 
   function readLook() {
@@ -1177,6 +1226,10 @@
       /* private mode: the look lasts until the page closes */
     }
     applyLook();
+    if (name === 'pictures') {
+      if (value === 'on') { askPictures(); } else { sendQuiet({type: 'previews', on: false}); }
+      drawPictures();
+    }
     if (name === 'audio' && deck) { // a page more or less
       buildPages();
       buildTrack();

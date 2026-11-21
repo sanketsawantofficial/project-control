@@ -2,6 +2,13 @@
 
 A short log of what we decided and why, newest first. When a decision changes, add a line here and update the matching doc in the same pull request.
 
+## 21 November 2026: version 0.12.0, scene pictures, off unless chosen
+
+- **Off by default**, for low-end laptops and phones (owner: "low effort for pc and mobile"). **Look › Scene pictures on scene keys › On**, per phone.
+- **Only while asked for:** a phone with pictures on asks when it opens and every 30 s while its screen is on; when no phone has asked for 45 s, the laptop stops. Off sends "no more" at once.
+- **Light:** OBS makes one 192 × 108 JPEG at quality 40 every 1.5 s (`GetSourceScreenshot`), the deck's scenes in turn with the scene on air every other time; at most 24 scenes. Never in the stream's path: OBS reads its own picture, nothing is added to a scene.
+- **Safe:** only `data:image/jpeg` or `png`, under 60 KB, is sent; the phone checks the same before showing it.
+
 ## 21 November 2026: version 0.11.0, "A new version is out", only if turned on
 
 - **Settings › Updates**, off by default (rule: no telemetry; nothing reaches the internet unless the person sets it up). When on, the app asks the download website for `version.json` at start and every 6 hours, with a plain client name and nothing about the person or laptop. Home shows "Version N is out" with **Get it**, which opens the website. Nothing downloads or installs by itself.

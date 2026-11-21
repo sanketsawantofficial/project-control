@@ -67,6 +67,7 @@ Each pack is a set of actions defined once (name, fields, icon, rules) and used 
 | --- | --- | --- |
 | OBS | Scene · mute · show/hide · stream and recording · save replay | Done |
 | OBS, more | Volume up/down (3 dB, never above 0) · filter on/off (picked from the source's filters) · Studio Mode on/off and transition · virtual camera · pause recording · Mark this moment (chapter) | Done |
+| Scene pictures | A small picture of each scene on its key, from OBS, off unless turned on in Look | Done (0.12.0) |
 | OBS on the phone | The Audio page: every OBS source with sound, a slider and mute, numbers from OBS; Show or Hide in Look | Done (0.10.0) |
 | OBS, more still | Screenshot · picking a transition | Planned |
 | Vertical stream | With the Aitum Vertical plugin: vertical scenes, go live, end (hold), record, save a clip; vertical status on the phone; a Vertical page in new decks | Done (untested on real OBS) |

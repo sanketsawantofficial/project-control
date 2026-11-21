@@ -63,6 +63,35 @@ DEFAULT_TRANSITIONS = (("Fade", "fade_transition"), ("Cut", "cut_transition"))
 Result = tuple[int, str | None, dict[str, Any] | None]
 
 
+def _picture(name: str, width: int = 48, height: int = 27) -> str:
+    """A small PNG, a gradient in a colour made from the name, base64 encoded."""
+    import struct
+    import zlib
+
+    seed = sum(name.encode()) * 37
+    base = ((seed * 3) % 200 + 30, (seed * 7) % 200 + 30, (seed * 11) % 200 + 30)
+    rows = b""
+    for y in range(height):
+        row = bytearray([0])
+        for x in range(width):
+            shade = 0.55 + 0.45 * (x / width) * (1 - y / (height * 1.6))
+            row += bytes(min(255, int(c * shade)) for c in base)
+        rows += bytes(row)
+
+    def chunk(kind: bytes, body: bytes) -> bytes:
+        crc = zlib.crc32(kind + body) & 0xFFFFFFFF
+        return struct.pack(">I", len(body)) + kind + body + struct.pack(">I", crc)
+
+    header = struct.pack(">IIBBBBB", width, height, 8, 2, 0, 0, 0)
+    png = (
+        b"\x89PNG\r\n\x1a\n"
+        + chunk(b"IHDR", header)
+        + chunk(b"IDAT", zlib.compress(rows))
+        + chunk(b"IEND", b"")
+    )
+    return base64.b64encode(png).decode()
+
+
 def _id(name: str) -> str:
     return str(uuid.uuid5(uuid.NAMESPACE_URL, f"fake-obs:{name}"))
 
@@ -92,6 +121,7 @@ class FakeObs:
         self.vertical_backtrack = True
         self.vertical_clips = 0
         self.scenes = list(scenes)  # top to bottom, as the OBS window shows them
+        self.screenshots: list[str] = []  # GetSourceScreenshot, by source name
         self.current_scene = self.scenes[0]
         self.inputs = dict(inputs)
         self.muted = {name: False for name in self.inputs}
@@ -804,6 +834,16 @@ class FakeObs:
         number = 1 + max((n for items in self.items.values() for n, _ in items.values()), default=0)
         self.items[scene][name] = [number, bool(data.get("sceneItemEnabled", True))]
         return STATUS_SUCCESS, None, {"inputUuid": _id(name), "sceneItemId": number}
+
+    async def _do_GetSourceScreenshot(self, data: dict[str, Any]) -> Result:
+        """A small picture of a scene: a colour of its own, as a PNG (real OBS sends the
+        format asked for)."""
+        name = data.get("sourceName")
+        if name not in self.scenes and name not in self.inputs:
+            return STATUS_RESOURCE_NOT_FOUND, "No source was found.", None
+        self.screenshots.append(name)
+        image = _picture(str(name))
+        return STATUS_SUCCESS, None, {"imageData": "data:image/png;base64," + image}
 
     async def _do_GetSceneItemId(self, data: dict[str, Any]) -> Result:
         scene = self._scene(data)

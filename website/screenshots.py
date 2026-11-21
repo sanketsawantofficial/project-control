@@ -63,6 +63,7 @@ SHOTS = (
     "sounds.jpg",
     "app-sounds.jpg",
     "audio.jpg",
+    "pictures.jpg",
 )
 
 
@@ -227,6 +228,21 @@ async def main() -> None:
             await asyncio.sleep(0.8)
             await page.screenshot(path=str(OUT / "audio.jpg"), type="jpeg", quality=82)
             await page.click("#pages button >> nth=0")
+            await asyncio.sleep(0.4)
+
+            # Scene pictures on scene keys (Look › Scene pictures › On)
+            hub.previews.every = 0.05
+            await page.click("#lookBtn")
+            await page.wait_for_selector("#look.open")
+            await page.click("[data-look='pictures'] [data-value='on']")
+            await page.click("#look .sheet-close")
+            await page.wait_for_selector(".key-pic:not([hidden])")
+            await asyncio.sleep(1.5)
+            await page.screenshot(path=str(OUT / "pictures.jpg"), type="jpeg", quality=82)
+            await page.click("#lookBtn")
+            await page.wait_for_selector("#look.open")
+            await page.click("[data-look='pictures'] [data-value='off']")
+            await page.click("#look .sheet-close")
             await asyncio.sleep(0.4)
 
             # The sound board: a few of the person's own sounds (silent stand-in files)
