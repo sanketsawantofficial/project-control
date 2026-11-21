@@ -64,6 +64,7 @@ SHOTS = (
     "app-sounds.jpg",
     "audio.jpg",
     "pictures.jpg",
+    "hindi.jpg",
 )
 
 
@@ -242,6 +243,19 @@ async def main() -> None:
             await page.click("#lookBtn")
             await page.wait_for_selector("#look.open")
             await page.click("[data-look='pictures'] [data-value='off']")
+            await page.click("#look .sheet-close")
+            await asyncio.sleep(0.4)
+
+            # The phone in Hindi (Look › Language)
+            await page.click("#lookBtn")
+            await page.wait_for_selector("#look.open")
+            await page.click("[data-look='lang'] [data-value='hi']")
+            await page.click("#look .sheet-close")
+            await asyncio.sleep(0.8)
+            await page.screenshot(path=str(OUT / "hindi.jpg"), type="jpeg", quality=82)
+            await page.click("#lookBtn")
+            await page.wait_for_selector("#look.open")
+            await page.click("[data-look='lang'] [data-value='en']")
             await page.click("#look .sheet-close")
             await asyncio.sleep(0.4)
 

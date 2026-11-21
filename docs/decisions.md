@@ -2,6 +2,13 @@
 
 A short log of what we decided and why, newest first. When a decision changes, add a line here and update the matching doc in the same pull request.
 
+## 21 November 2026: version 0.14.0, the phone page in Hindi
+
+- **Look › Language:** English or हिन्दी, per phone. `ui/phone/lang.js` holds the Hindi words; it swaps the page's English words as they appear (a MutationObserver), so `app.js` stays in English and a new word needs only a new line there. `<html lang>` follows.
+- **Never changed:** key names, scene names, source names and chat: the person's and viewers' own words.
+- Words kept as they are: OBS, YouTube, Twitch, Kick, Mic Guard (names). Hindi words chosen for short, everyday UI; the owner should read them and say what sounds wrong.
+- **Next for languages:** the laptop window and the website stay in English for now; more languages are a new block of words in `lang.js`.
+
 ## 21 November 2026: version 0.13.0, two phones, two jobs, Kick chat
 
 - **Look › This phone shows:** Everything, Keys, Chat or Sounds, per phone (kept on the phone). Keys includes the Audio page and folders. The bottom bar (Mic, Undo, Panic) stays on every phone whatever its job: safety is never hidden.

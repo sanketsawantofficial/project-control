@@ -9,6 +9,9 @@ Tap the round **sliders** button at the top of the deck.
 ![Look on this phone](../img/look.jpg)
 
 - **Bottom bar**: **Icons and words**, or **Icons only** for a calmer bar.
+- **Language**: **English** or **हिन्दी** (Hindi), on this phone. The deck's own words change; your key names, scene names and chat stay as you wrote them.
+
+  ![The deck in Hindi](../img/hindi.jpg)
 - **This phone shows**: **Everything** (the start), or only **Keys**, **Chat** or **Sounds**. With two phones, give each a job: an old phone on a stand as your chat reader, the other in your hand with the keys. **Mic**, **Undo** and **Panic** stay at the bottom of both. A job with nothing to show yet (no chat set up, no sounds) shows everything.
 - **Scene pictures on scene keys**: **Off** (the start) or **On**. On, each scene key shows a small, dimmed picture of the scene, made by OBS and updated every few seconds while your phone's screen is on. Off is lighter for an older laptop and phone: the laptop then asks OBS for no pictures at all.
 

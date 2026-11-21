@@ -6,7 +6,7 @@ The short version, for the owner. Updated with every release.
 
 | | Done |
 | --- | --- |
-| 🧱 Building the free app (36 modules, 4 steps each) | **100%** |
+| 🧱 Building the free app (37 modules, 4 steps each) | **100%** |
 | 🧪 Tried on the owner's laptop and phone | **Early**: the app ran, the phone connected |
 | 💳 Accounts and payments | On hold by choice, after a free beta |
 
@@ -14,7 +14,7 @@ Version on the website: see the footer of the download page. Every update raises
 
 ## What's left
 
-0.13.0: each phone can have a job (Everything, Keys, Chat or Sounds), and Kick chat joins Twitch and YouTube. 0.12.0: scene pictures on scene keys, off unless turned on in Look. 0.11.0: Settings › Updates (off unless turned on) tells you when a new version is out. 0.10.0: an Audio page on the phone with OBS volumes and mutes. 0.9.0: automatic deck backups with Restore (Settings › Backups), and Find a key on the Deck page. 0.8.0: Sounds has an add box in the grid, an All sounds master volume and steps of 5; chat comes in bundles so a raid can't slow the deck. 0.7.3: the Sounds page shows a clear frame where to drop files. 0.7.2: YouTube chat now shows on the phone as messages (YouTube blocked its chat box inside the deck). 0.7.1 fixed the download buttons: GitHub had left the newest build hidden, so the website had nothing to serve.
+0.14.0: the phone page in Hindi (Look › Language). 0.13.0: each phone can have a job (Everything, Keys, Chat or Sounds), and Kick chat joins Twitch and YouTube. 0.12.0: scene pictures on scene keys, off unless turned on in Look. 0.11.0: Settings › Updates (off unless turned on) tells you when a new version is out. 0.10.0: an Audio page on the phone with OBS volumes and mutes. 0.9.0: automatic deck backups with Restore (Settings › Backups), and Find a key on the Deck page. 0.8.0: Sounds has an add box in the grid, an All sounds master volume and steps of 5; chat comes in bundles so a raid can't slow the deck. 0.7.3: the Sounds page shows a clear frame where to drop files. 0.7.2: YouTube chat now shows on the phone as messages (YouTube blocked its chat box inside the deck). 0.7.1 fixed the download buttons: GitHub had left the newest build hidden, so the website had nothing to serve.
 
 1. 🧪 **Test on the real laptop and phone** (about an hour):
    - the speed tests: `spikes/README.md`;
@@ -40,7 +40,7 @@ Best first, by how much they help for how little work:
 4. 🔊 **Sound board** with your own sound files: done (0.7.0).
 5. 🎚️ **Volume sliders** on the phone: done (0.10.0), the Audio page.
 6. 🧭 **Key search** in the editor: done (0.9.0).
-7. 🌐 **Hindi and other languages** for the phone page and website.
+7. 🌐 **Hindi**: the phone page is done (0.14.0); the laptop window and website are next.
 8. 💬 **Kick chat**: done (0.13.0), unofficial, can break.
 9. 🖼️ **Scene pictures** on scene keys, off unless turned on: done (0.12.0).
 10. 🧑‍🤝‍🧑 **Two phones, two jobs:** done (0.13.0), Look › This phone shows.

@@ -1196,7 +1196,7 @@
   // Look on this phone: key size, text, which hand, contrast, buzz. Kept on the phone.
 
   var LOOK_STORE = 'deck.look';
-  var LOOK_DEFAULT = {size: 'm', text: 'normal', hand: 'right', contrast: 'off', buzz: 'on', theme: 'dark', barText: 'words', audio: 'on', pictures: 'off', job: 'all'};
+  var LOOK_DEFAULT = {size: 'm', text: 'normal', hand: 'right', contrast: 'off', buzz: 'on', theme: 'dark', barText: 'words', audio: 'on', pictures: 'off', job: 'all', lang: 'en'};
   var look = readLook();
 
   function readLook() {
@@ -1223,6 +1223,7 @@
     ['light', 'midnight', 'sunset', 'forest'].forEach(function (name) {
       body.toggle('theme-' + name, look.theme === name);
     });
+    if (window.DECK_LANG) { window.DECK_LANG.use(look.lang); }
     var tint = {light: '#F2F2F7', midnight: '#080D1F', sunset: '#14081F', forest: '#0A120D'}[look.theme] || '#0E0E0F';
     var meta = document.querySelector('meta[name="theme-color"]');
     if (meta) { meta.setAttribute('content', tint); }
