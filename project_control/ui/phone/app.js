@@ -853,6 +853,7 @@
     var body = document.body.classList;
     body.toggle('size-s', look.size === 's');
     body.toggle('size-l', look.size === 'l');
+    body.toggle('size-list', look.size === 'list');
     body.toggle('text-big', look.text === 'big');
     body.toggle('hand-left', look.hand === 'left');
     body.toggle('contrast', look.contrast === 'on');

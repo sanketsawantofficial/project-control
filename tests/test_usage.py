@@ -38,7 +38,7 @@ def test_favourites_go_first_when_they_arent_already():
     usage = Usage(None, Clock())
     profile = deck()
     k = {key.label: key for page in profile.pages for key in page.keys}
-    for label, times in (("M", 9), ("K5", 7), ("K0", 5), ("K3", 1)):
+    for label, times in (("M", 15), ("K5", 12), ("K0", 8), ("K3", 6), ("K2", 4)):
         for _ in range(times):
             usage.count("Work", k[label])
     best = usage.favourites(profile)
@@ -54,6 +54,20 @@ def test_one_pressed_key_is_not_enough_to_suggest():
     profile = deck()
     usage.count("Work", profile.pages[1].keys[0])
     assert usage.favourites(profile) == []
+
+
+def test_suggestions_are_rare_and_never_about_scene_keys():
+    usage = Usage(None, Clock())
+    scenes = tuple(Key(f"S{i}", Action("scene", {"name": f"S{i}"})) for i in range(3))
+    profile = Profile("Stream", (Page("Main", (*scenes, Key("Clip", Action("replay.save")))),))
+    for _ in range(10):
+        usage.count("Stream", profile.pages[0].keys[3])
+    assert usage.favourites(profile) == []  # 10 presses on the whole deck: too few
+    for _ in range(40):
+        usage.count("Stream", scenes[2])  # switching scenes all stream long
+    assert usage.favourites(profile) == []  # Clip is the one non-scene key: alone, not enough
+    usage.count("Stream", Key("Cam", Action("source.toggle", {"source": "Cam"})))
+    assert usage.favourites(profile) == []  # still one key: a scene key never counts
 
 
 def test_keys_unpressed_for_two_weeks_are_offered_a_folder():
@@ -84,9 +98,10 @@ async def test_presses_count_and_suggestions_apply_only_when_asked():
     clock = Clock()
     hub = Hub(Settings((deck(),), welcomed=True), FakeLaptop())
     hub.usage = Usage(None, clock)
-    for _ in range(3):
+    for _ in range(20):
         assert (await hub.press(hub.deck_id, "1.0")).ok  # "M" on the second page
-    assert (await hub.press(hub.deck_id, "0.5")).ok
+    for _ in range(12):
+        assert (await hub.press(hub.deck_id, "0.5")).ok
     assert hub.suggestions()["favourites"] == ["M", "K5"]
     assert hub.settings.pages[0].keys[0].label == "K0"  # nothing moved by itself
     outcome = hub.apply_suggestion("favourites")

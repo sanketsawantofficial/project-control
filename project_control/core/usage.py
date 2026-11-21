@@ -23,6 +23,8 @@ from project_control.utils.files import write_whole_file
 SAVE_EVERY = 30.0  # seconds: a burst of taps is one write
 QUIET_DAYS = 14  # a key not pressed for this long, while others were, is "less used"
 TOP = 4  # how many favourites go first
+MIN_DECK_PRESSES = 30  # a deck pressed fewer times than this has nothing to suggest yet
+MIN_KEY_PRESSES = 5  # a favourite is a key pressed at least this often
 DAY = 86400
 
 
@@ -89,10 +91,22 @@ class Usage:
     # Suggestions
 
     def favourites(self, profile: Profile) -> list[Key]:
-        """The most-pressed keys of a deck's own pages, if they aren't first already."""
-        keys = [key for page in profile.pages for key in page.keys if not key.is_folder]
+        """The most-pressed keys of a deck's own pages, if they aren't first already.
+
+        Rarely, on purpose: only after many presses, and never scene keys. Switching scenes
+        is pressed all through a stream, and their order follows OBS's own list.
+        """
+        keys = [
+            key
+            for page in profile.pages
+            for key in page.keys
+            if not key.is_folder and not _switches_scene(key)
+        ]
+        total = sum(self.presses(profile.name, key) for page in profile.pages for key in page.keys)
+        if total < MIN_DECK_PRESSES:
+            return []  # not enough to go on yet
         used = sorted(
-            (key for key in keys if self.presses(profile.name, key) > 0),
+            (key for key in keys if self.presses(profile.name, key) >= MIN_KEY_PRESSES),
             key=lambda key: -self.presses(profile.name, key),
         )[:TOP]
         if len(used) < 2:
@@ -120,6 +134,10 @@ class Usage:
             for key in page.keys
             if not key.is_folder and (self.last_day(profile.name, key) or -1) < today - QUIET_DAYS
         ]
+
+
+def _switches_scene(key: Key) -> bool:
+    return any(step.do in ("scene", "vertical.scene") for step in key.steps)
 
 
 def favourites_first(profile: Profile, favourites: list[Key]) -> Profile:

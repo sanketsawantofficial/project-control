@@ -405,11 +405,30 @@ async def test_the_look_on_this_phone_is_chosen_and_kept(rig: Rig):
     columns = await rig.page.evaluate(
         "getComputedStyle(document.querySelector('.keys')).gridTemplateColumns.split(' ').length"
     )
-    assert columns == 3
+    assert columns == 4  # Small: four across
     await rig.page.reload()
     await rig.page.wait_for_selector(".key")
     classes = await rig.page.get_attribute("body", "class")
     assert {"size-s", "hand-left", "text-big", "contrast"} <= set(classes.split())
+
+
+async def test_keys_come_large_medium_small_or_as_a_list(rig: Rig):
+    await rig.open_paired()
+    count = (
+        "getComputedStyle(document.querySelector('.keys')).gridTemplateColumns.split(' ').length"
+    )
+    assert await rig.page.evaluate(count) == 3  # Medium, from the start
+    await rig.page.click("#lookBtn")
+    await rig.page.wait_for_selector("#look.open")
+    for size, columns in (("l", 2), ("s", 4), ("list", 1), ("m", 3)):
+        await rig.page.click(f"[data-look='size'] [data-value='{size}']")
+        assert await rig.page.evaluate(count) == columns, size
+    await rig.page.click("[data-look='size'] [data-value='list']")
+    tallest_tap = await rig.page.evaluate(
+        "Math.min.apply(null, [].map.call(document.querySelectorAll('.key'),"
+        " function (k) { return k.getBoundingClientRect().height; }))"
+    )
+    assert tallest_tap >= 56  # a list row is still an easy tap
 
 
 async def test_a_key_shows_its_colour(rig: Rig):

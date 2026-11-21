@@ -17,7 +17,7 @@ Only if you stream with OBS. Once, in OBS: **Tools › WebSocket Server Settings
 
 Start **{{APP_NAME}}** from the Start menu. The first time, it asks **What will you use it for?**: pick streaming, meetings, work or more, and each becomes a ready deck ([Decks for every job](decks.html)). The streaming deck is built from your own OBS scenes.
 
-Then a short tour points at the five things that matter: connecting your phone, your decks, Panic and Undo, Mic Guard, and the panel inside OBS. **Skip the tour** any time; **About › Show the tour again** brings it back. Your phone shows a few lines on how the deck works, once.
+Then a short tour points at the five things that matter: connecting your phone, your decks, Panic and Undo, Mic Guard, and the panel inside OBS. **Skip the tour** any time; **Settings › Show the tour again** brings it back. Your phone shows a few lines on how the deck works, once.
 
 Its window then opens on **Home**: whether you're live, the scene on air, and big **Panic** and **Undo** buttons.
 

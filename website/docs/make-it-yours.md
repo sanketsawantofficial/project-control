@@ -8,7 +8,7 @@ Tap the round **sliders** button at the top of the deck.
 
 ![Look on this phone](../img/look.jpg)
 
-- **Key size**: **Small** fits three keys across, **Medium** two, **Large** one big key a row.
+- **Key size**: **Large** fits two keys across, **Medium** three (the start), **Small** four, and **List** shows one key a row with its name and state side by side. On a tablet or a phone on its side, more fit.
 - **Text**: **Bigger** for reading at arm's length.
 - **Panic on the**: **Left** or **Right**, so Panic sits under the thumb you use.
 - **High contrast**: white edges and black keys, for a bright room or a dim old screen.
@@ -32,4 +32,4 @@ Press **Save**, and every phone shows the new look at once.
 - **Your most-used keys: put them first?** Moves up to four favourites to the start of the first page, where your thumb is.
 - **Not pressed for two weeks: tuck them into a folder?** Moves keys nobody pressed while the deck was in use into a **Less used** folder, so the deck stays short. It waits until it has two weeks to go on.
 
-Nothing moves by itself: a suggestion changes your deck only when you click it. **Not now** hides it. The counts never leave your laptop; **About › Forget the counts** clears them.
+Nothing moves by itself: a suggestion changes your deck only when you click it. Suggestions are rare: they wait for plenty of presses, and scene keys never count, since you press them all stream long. **Not now** rests every suggestion for two weeks. **Settings › Suggestions** turns them off, and **Forget the counts** clears the counts. The counts never leave your laptop.

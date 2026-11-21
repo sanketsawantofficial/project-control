@@ -14,7 +14,7 @@ On the laptop app's **Deck** page, your decks are at the top.
 
 1. Press **Edit deck**. You change the deck in use; the others stay as they are.
 2. Click a key to change it: its name, and what it does. Scenes and sources come straight from OBS.
-3. **+ Add key** adds one. **←** and **→** move a key. **Delete key** removes it.
+3. **+ Add key** adds one. **Drag a key** to a new place; drop it on another page's name to move it to that page. **←** and **→** also move a key. **Delete key** removes it.
 4. **+ Add page**, **Rename page** and **Delete page** look after pages.
 5. Under the keys, choose what **Panic** does. One Panic for all your decks.
 6. Press **Save**. Your phone shows the new deck at once. **Cancel** throws the changes away.

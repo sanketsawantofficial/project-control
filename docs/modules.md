@@ -20,7 +20,7 @@ Done = written and checked; Draft = exists but needs a proper pass; — = not st
 | 3 | Phone deck screen | Done | Draft | Done | Done | — |
 | 4 | Phone bar: Mic, Undo, Panic | Done | Draft | Done | Done | — |
 | 5 | Mic Guard: alert, silent mic, Check my mic | Done | Draft | Done | Done | — |
-| 6 | Laptop app window: Home, Phones, Deck, Mic Guard, In OBS, Check connection, About | Done | Done | Done | Done | Partly: phone connected, OBS didn't react |
+| 6 | Laptop app window: Home, Deck, Mic Guard, In OBS; set up once: Phones, Settings, Check connection, About | Done | Done | Done | Done | Partly: phone connected, OBS didn't react |
 | 7 | OBS panel (Custom Browser Dock) | Done | Draft | Draft | Done | — |
 | 8 | Tray icon and Panic shortcut (Windows) | Done | n/a | Done | Done | — |
 | 9 | Windows installer and zip | Done | n/a | Done | Done | — |
@@ -62,7 +62,7 @@ Next, in order: 15, 24 and 21 (done); 16, 19, 20, 22 and 23 first pass (done); 1
 
 - **Basics:** a new person finds the five things that matter in a minute, and a new phone learns how the deck works. Proof: one of the owner's friends installs it and connects a phone without help.
 - **Design:** the app window dims, a blue ring circles the real control, and a card beside it says what it does: Connect your phone (Show QR code), Your decks, Your safety net (Panic, Undo, the check before going live), Mic Guard, Inside OBS too. Step N of 5, Back, Next/Done, Skip the tour. The phone shows "How your deck works" once (only the lines that apply: swipe, the deck's name, hold keys, Panic, the sliders).
-- **Doc:** website Docs "Getting started". Rules: after "What will you use it for?", once per laptop (About › Show the tour again) and once per phone; Escape skips.
+- **Doc:** website Docs "Getting started". Rules: after "What will you use it for?", once per laptop (Settings › Show the tour again) and once per phone; Escape skips.
 - **Code:** the app window (`desktop.js` TOUR, `#tour`), the phone page (`#tips`). Tests: desktop and phone end-to-end tests; the other end-to-end tests start past the tour.
 
 ## Learns your favourites (module 25)
