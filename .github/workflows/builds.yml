@@ -118,6 +118,15 @@ jobs:
           python3 -c "import json, datetime, os; json.dump({'build': os.environ['GITHUB_RUN_NUMBER'], 'commit': os.environ['GITHUB_SHA'][:7], 'date': datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%MZ')}, open('project_control/build_info.json', 'w'))"
       - name: Build the APK
         run: gradle -p android assembleRelease --no-daemon --stacktrace
+      - name: Check the scanner has what it needs inside the APK
+        run: |
+          # The scanner's camera screen asks for the camera through androidx.core; a build
+          # without it crashes the moment Scan QR code is pressed.
+          unzip -p android/app/build/outputs/apk/release/app-release.apk 'classes*.dex' > all.dex
+          for class in androidx/core/content/ContextCompat androidx/core/app/ActivityCompat \
+              com/journeyapps/barcodescanner/CaptureActivity com/google/zxing/qrcode/QRCodeReader; do
+            grep -qa "L$class;" all.dex || { echo "Missing from the APK: $class"; exit 1; }
+          done
       - name: Name it
         run: |
           name=$(python3 -c "import re, project_control as p; print(re.sub(r'[^A-Za-z0-9]+', '-', p.APP_NAME).strip('-') + '-android-' + p.__version__ + '.apk')")

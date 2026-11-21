@@ -27,8 +27,9 @@ Every package in `requirements.txt` needs a row here; a test fails if one is mis
 | pycaw | MIT | Per-app volume; fallback level meter |
 | zxing-android-embedded 4.3.0 (Android app) | Apache-2.0 | Scanning the laptop's QR code in the app |
 | ZXing core 3.3.0 (Android app) | Apache-2.0 | Reading the QR code, under the scanner |
+| androidx.core 1.0.2 and its small helpers: annotation, collection, lifecycle, versionedparcelable (Android app) | Apache-2.0 | The scanner asks for the camera through it |
 
-In the downloads: Python's embeddable package (PSF licence, its LICENSE.txt ships in the zip). The Android app uses only the two ZXing libraries above; the Android Gradle plugin (Apache-2.0) only builds it. Inno Setup (its own licence, which allows commercial use) builds Setup.exe; its installer program ships inside Setup.exe, the app does not use it.
+In the downloads: Python's embeddable package (PSF licence, its LICENSE.txt ships in the zip). The Android app uses only the ZXing libraries and androidx.core above; the Android Gradle plugin (Apache-2.0) only builds it. Inno Setup (its own licence, which allows commercial use) builds Setup.exe; its installer program ships inside Setup.exe, the app does not use it.
 
 The website's build (on Netlify, never in the app): qrcode (BSD), markdown (BSD-3-Clause), cryptography (Apache-2.0 or BSD-3-Clause).
 
