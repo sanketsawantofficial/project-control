@@ -674,3 +674,21 @@ async def test_a_two_way_key_is_made_in_the_editor(window):
             break
         await page.wait_for_timeout(50)
     assert cam.second is not None and cam.second.label == "Cam back"
+
+
+async def test_you_and_your_theme_on_the_laptop(window):
+    page, fake, hub, saved = window
+    await page.goto(page.url.split("#")[0] + "#settings")
+    await page.fill("#meName", "Sanket")
+    await page.click("#meColors [aria-label='green']")
+    await page.click("#meSave")
+    for _ in range(60):
+        if hub.settings.me_name == "Sanket":
+            break
+        await page.wait_for_timeout(50)
+    assert (hub.settings.me_name, hub.settings.me_color) == ("Sanket", "green")
+    await page.wait_for_selector("#meChip:not([hidden])")
+    await page.click(".theme-pick:has-text('Light')")
+    assert "theme-light" in await page.get_attribute("body", "class")
+    await page.goto(page.url.split("#")[0] + "#home")
+    await page.wait_for_selector("#greet:has-text('Sanket')")

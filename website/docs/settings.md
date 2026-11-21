@@ -4,6 +4,7 @@ Open **Settings** in the sidebar.
 
 | Section | What it does |
 | --- | --- |
+| **You** | Your name and colour (shown on every phone), and this laptop's theme |
 | **Decks in files** | Save the deck in use, or all decks, to a file; add decks from a file. See [Share your decks](share-decks.html) |
 | **OBS Studio** | Untick **I use OBS Studio** to use {{APP_NAME}} for work only. See [Use it for work](work.html) |
 | **Live chat on your phone** | Your Twitch channel and your YouTube channel or stream link. See [Live chat](live-chat.html) |

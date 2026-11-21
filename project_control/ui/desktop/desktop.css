@@ -764,3 +764,70 @@ a.tile:hover { transform: translateY(-2px); }
 
 /* Two-way keys in the key panel */.two-box { margin: 0 0 12px; }
 .two-box .seg { margin: 4px 0 10px; }
+
+/* Bottom bar: shown, hidden or automatic, per deck; pinned keys swap by dragging */
+.bar-show { margin-left: auto; display: inline-flex; align-items: center; gap: 8px; color: var(--fog); font-size: 13px; font-weight: 600; }
+.bar-show select { min-height: 36px; }
+.bar-card.bar-off .bar-preview { opacity: 0.35; }
+.bar-slot.pinned[draggable="true"] { cursor: grab; }
+
+/* ===== You: avatar, greeting ===== */
+.avatar { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 28px; height: 28px; border-radius: 50%; color: #fff; font-size: 12px; font-weight: 700; letter-spacing: 0.02em; background: #3A3A3C; }
+.avatar.big { width: 56px; height: 56px; font-size: 20px; }
+.you-row { display: flex; align-items: flex-end; gap: 14px; }
+.you-name { flex: 1; margin: 0; }
+.me-chip { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; font-weight: 650; }
+.greet { margin: 0 0 4px; color: var(--green); font-weight: 650; font-size: 15px; }
+.theme-picks { display: flex; flex-wrap: wrap; gap: 8px; }
+.theme-pick { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 14px 0 10px; border-radius: 999px; border: 1px solid var(--edge); background: var(--ink); color: var(--snow); font: inherit; font-weight: 600; cursor: pointer; }
+.theme-pick[aria-checked="true"] { border-color: var(--link); box-shadow: inset 0 0 0 1px var(--link); }
+.theme-dot { width: 18px; height: 18px; border-radius: 50%; border: 1px solid rgba(255, 255, 255, 0.25); }
+.theme-swatch-dark .theme-dot { background: #1C1C1E; }
+.theme-swatch-light .theme-dot { background: #F2F2F7; }
+.theme-swatch-midnight .theme-dot { background: linear-gradient(135deg, #0A1230, #2B3E8C); }
+.theme-swatch-sunset .theme-dot { background: linear-gradient(135deg, #FF4FA3, #FF9F0A 60%, #7A2CBF); }
+.theme-swatch-forest .theme-dot { background: linear-gradient(135deg, #0F2A1C, #3E8E5A); }
+
+/* ===== Themes. Green on, red muted and yellow warning keep their meaning in all. ===== */
+body.theme-midnight { --ink: #080D1F; --ink-2: #0B1230; --graphite: #121B3D; --slate: #1E2A55; --edge: #2B3A6E; --edge-hi: #4A5C9A; --fog: #A7B2D6; }
+body.theme-midnight { background: radial-gradient(1100px 600px at 100% -10%, rgba(64, 120, 255, 0.22), transparent 60%), var(--ink); }
+body.theme-midnight .side { background: linear-gradient(180deg, #0D1534, #080D1F); }
+body.theme-midnight .card, body.theme-midnight .key, body.theme-midnight .bar-slot { background: linear-gradient(180deg, #17224A, #111A3A); }
+body.theme-midnight .drawer, body.theme-midnight .chooser-panel { background: #0D1534; }
+
+body.theme-forest { --ink: #0A120D; --ink-2: #0E1812; --graphite: #15241B; --slate: #20352A; --edge: #2E4A3A; --edge-hi: #4F7A60; --fog: #A9C2B2; }
+body.theme-forest { background: radial-gradient(1100px 600px at 100% -10%, rgba(48, 209, 88, 0.14), transparent 60%), var(--ink); }
+body.theme-forest .side { background: linear-gradient(180deg, #102017, #0A120D); }
+body.theme-forest .card, body.theme-forest .key, body.theme-forest .bar-slot { background: linear-gradient(180deg, #1A2D22, #13221A); }
+body.theme-forest .drawer, body.theme-forest .chooser-panel { background: #102017; }
+
+body.theme-sunset { --ink: #14081F; --ink-2: #1B0B2B; --graphite: #24103A; --slate: #3A1A55; --edge: #5A2A7A; --edge-hi: #FF4FA3; --fog: #E0B8E8; }
+body.theme-sunset { background: radial-gradient(900px 600px at 100% -10%, rgba(255, 79, 163, 0.30), transparent 60%), radial-gradient(900px 600px at 0% 110%, rgba(255, 159, 10, 0.22), transparent 60%), var(--ink); }
+body.theme-sunset .side { background: linear-gradient(180deg, #2A0E3F, #14081F); }
+body.theme-sunset .card, body.theme-sunset .key, body.theme-sunset .bar-slot { background: linear-gradient(180deg, rgba(255, 79, 163, 0.10), rgba(255, 159, 10, 0.04)), #24103A; border-color: rgba(255, 79, 163, 0.25); }
+body.theme-sunset .drawer, body.theme-sunset .chooser-panel { background: #1E0B30; }
+body.theme-sunset .page-head h1 { background: linear-gradient(90deg, #FFD1E8, #FF9F0A); -webkit-background-clip: text; background-clip: text; color: transparent; }
+body.theme-sunset .btn.primary { background: linear-gradient(90deg, #FF4FA3, #FF7A3D); box-shadow: 0 6px 18px rgba(255, 79, 163, 0.35); }
+
+body.theme-light { --ink: #F2F2F7; --ink-2: #FFFFFF; --graphite: #FFFFFF; --slate: #E5E5EA; --edge: #C7C7CC; --edge-hi: #8E8E93; --fog: #6E6E73; --snow: #1C1C1E; --link: #0B63CE; }
+body.theme-light { background: #F2F2F7; color: #1C1C1E; }
+body.theme-light::before { display: none; }
+body.theme-light .side { background: #FFFFFF; border-right-color: #E5E5EA; }
+body.theme-light .card, body.theme-light .key, body.theme-light .bar-slot, body.theme-light .tile { background: #FFFFFF; border-color: #E5E5EA; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05), 0 6px 16px rgba(0, 0, 0, 0.05); }
+body.theme-light .drawer, body.theme-light .chooser-panel, body.theme-light .tour-card { background: #FFFFFF; }
+body.theme-light .page-head h1 { background: none; color: #1C1C1E; -webkit-text-fill-color: #1C1C1E; }
+body.theme-light .btn.quiet { color: #1C1C1E; border-color: #C7C7CC; }
+body.theme-light .btn.quiet:hover { background: #E5E5EA; }
+body.theme-light .nav a { color: #6E6E73; }
+body.theme-light .nav a:hover, body.theme-light .nav a.on { color: #1C1C1E; background: #F2F2F7; }
+body.theme-light .key > svg { background: #F2F2F7; }
+body.theme-light .key.on { background: linear-gradient(180deg, rgba(48, 209, 88, 0.16), rgba(48, 209, 88, 0.04)), #FFFFFF; }
+body.theme-light .bar-slot.panic { color: #fff; background: linear-gradient(180deg, #F0202D, var(--red-fill)); }
+body.theme-light .status { background: #FFFFFF; }
+body.theme-light .toast { background: #1C1C1E; color: #F2F2F7; }
+body.theme-light .tabs button.on { background: #1C1C1E; color: #FFFFFF; border-color: #1C1C1E; }
+body.theme-light .deck-chip { background: #FFFFFF; color: #1C1C1E; }
+body.theme-light .deck-chip.on { background: #FFFFFF; border-color: #1C1C1E; box-shadow: inset 0 0 0 1px #1C1C1E; }
+body.theme-light select, body.theme-light input { background: #FFFFFF; color: #1C1C1E; }
+body.theme-light .bar-preview { background: #F2F2F7; }
+body.theme-light ::-webkit-scrollbar-thumb { background: #C7C7CC; border-color: #F2F2F7; }

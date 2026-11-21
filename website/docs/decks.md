@@ -17,7 +17,7 @@ The first time the laptop app opens, it asks **What will you use it for?** Pick 
 | **Work** | Copy, paste, cut, undo, redo, save, find; tabs, windows, screenshots, clipboard history, lock; Slack's handy keys. |
 | **Everyday** | Music and volume keys, tabs, desktop, screenshot, lock. |
 | **Presenting** | Start, next, previous, black screen and end, for PowerPoint and Google Slides. |
-| **Gaming** | Discord mute and deafen, music, switch app, and **Clip** on the bottom bar if OBS is open. |
+| **Gaming** | Discord mute and deafen, **Clip**, **Cam** (your camera in OBS, when OBS is open), music, switch app. No bottom bar: the keys get the whole screen. |
 | **Editing** | A page each for DaVinci Resolve, Premiere Pro, CapCut and Photoshop: play, split or add edit, mark in and out, markers, undo, save, export, with each app's own default shortcuts. |
 
 ## Switch decks
@@ -44,6 +44,8 @@ Only the file name of the program in front is read (like `zoom.exe`): never a wi
 ## How app keys work
 
 A key for Teams, Zoom, Meet, PowerPoint or Slack brings that app to the front, then presses the app's own shortcut, as if you had pressed it on the keyboard.
+
+**Why don't Discord, Teams or Zoom keys light up?** Those apps don't tell other programs whether you're muted, so the key can't know. It never guesses: an OBS key lights up because OBS confirms it; these keys only say they pressed the shortcut. Want one key that remembers which way it goes? Make it a **two-way key** (Mute, then Unmute).
 
 - **The app must be open.** If it isn't, the phone says so ("Teams isn't open") and nothing is pressed.
 - **Google Meet** works in Chrome, Edge, Firefox, Brave, Opera and Vivaldi, in the tab whose title has "Meet" in it.

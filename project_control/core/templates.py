@@ -31,6 +31,8 @@ class Template:
     from_obs: bool = False  # built from the person's own OBS scenes when OBS is open
     repeatable: bool = False  # can be added again ("My deck 2"); others are added once
     bar: tuple[Key, ...] = ()  # pinned to the phone's bottom bar
+    show_bar: bool | None = None  # the bottom bar on this deck (None: decided by the deck)
+    camera: bool = False  # with OBS open, a Cam key for the person's own camera is added
 
     def summary(self) -> dict[str, Any]:
         keys = sum(len(page.keys) for page in self.pages)
@@ -47,7 +49,7 @@ class Template:
         }
 
     def profile(self, name: str | None = None) -> Profile:
-        return Profile(name or self.name, self.pages, bar=self.bar)
+        return Profile(name or self.name, self.pages, bar=self.bar, show_bar=self.show_bar)
 
 
 def load_template(path: Path) -> Template:
@@ -68,6 +70,8 @@ def load_template(path: Path) -> Template:
         from_obs=bool(data.get("fromObs", False)),
         repeatable=bool(data.get("repeatable", False)),
         bar=bar,
+        show_bar=data.get("showBar") if isinstance(data.get("showBar"), bool) else None,
+        camera=bool(data.get("camera", False)),
     )
 
 

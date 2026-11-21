@@ -37,6 +37,7 @@ MAX_FOLDER_PAGES = 10  # in one folder
 MAX_BAR_KEYS = 2  # pinned beside Mic, Undo and Panic on the phone's bottom bar
 # A key's own colour: decoration only, so never green, red or yellow (on, muted, warning).
 KEY_COLORS = ("purple", "indigo", "teal", "orange", "pink", "sand")
+ME_COLORS = ("blue", "green", "purple", "orange", "pink", "teal")  # the person's avatar
 MAX_WAIT_TOTAL = 60.0  # seconds of waiting in one key
 DEFAULT_PROFILE = "Streaming"
 
@@ -202,6 +203,9 @@ class Profile:
     hours: Hours | None = None  # working hours: the deck comes up by itself
     # Up to two keys pinned to the phone's bottom bar, beside Mic, Undo and Panic.
     bar: tuple[Key, ...] = ()
+    # The bottom bar on this deck: True shown, False hidden, None decided by the deck
+    # (shown for decks with OBS keys or pinned keys).
+    show_bar: bool | None = None
 
     @property
     def every_page(self) -> tuple[Page, ...]:
@@ -218,6 +222,8 @@ class Profile:
         data["pages"] = [page.to_dict() for page in self.pages]
         if self.bar:
             data["bar"] = [key.to_dict() for key in self.bar]
+        if self.show_bar is not None:
+            data["showBar"] = self.show_bar
         return data
 
 
@@ -231,6 +237,8 @@ class Settings:
     use_obs: bool = True  # off: a control deck for work only; the app never looks for OBS
     chat_twitch: str = ""  # a Twitch channel whose chat the phone shows (no account needed)
     chat_youtube: str = ""  # a YouTube channel or stream link: the phone opens its chat page
+    me_name: str = ""  # the person's own name: "Good evening, Sanket", their initial on the phone
+    me_color: str = ""  # their avatar's colour, one of ME_COLORS
 
     @classmethod
     def of(
@@ -268,6 +276,7 @@ class Settings:
             "activeProfile": self.profile.name,
             "welcomed": self.welcomed,
             **({} if self.use_obs else {"useObs": False}),  # written only when turned off
+            **({"me": {"name": self.me_name, "color": self.me_color}} if self.me_name else {}),
             **(
                 {"chat": {"twitch": self.chat_twitch, "youtube": self.chat_youtube}}
                 if self.chat_twitch or self.chat_youtube
@@ -346,6 +355,14 @@ def parse(data: Any) -> Settings:
     ):
         problems.append("chat: a Twitch channel and a YouTube link, as text.")
         chat = {}
+    me = data.get("me", {})
+    if (
+        not isinstance(me, dict)
+        or not isinstance(me.get("name", ""), str)
+        or me.get("color", "") not in ("", *ME_COLORS)
+    ):
+        problems.append(f"me: a name and one of {', '.join(ME_COLORS)}.")
+        me = {}
     if problems:
         raise SettingsError(problems)
     return Settings(
@@ -357,6 +374,8 @@ def parse(data: Any) -> Settings:
         use_obs,
         chat.get("twitch", ""),
         chat.get("youtube", ""),
+        " ".join(me.get("name", "").split())[:MAX_LABEL],
+        me.get("color", ""),
     )
 
 
@@ -395,7 +414,11 @@ def _profiles(raw: Any, problems: list[str]) -> tuple[Profile, ...]:
             problems,
         )
         bar = parse_bar(profile.get("bar", []), problems, f"{where}.bar")
-        profiles.append(Profile(name, pages, apps, on_live, hours, bar))
+        show_bar = profile.get("showBar")
+        if show_bar is not None and not isinstance(show_bar, bool):
+            problems.append(f"{where}.showBar: must be true or false.")
+            show_bar = None
+        profiles.append(Profile(name, pages, apps, on_live, hours, bar, show_bar))
     return tuple(profiles)
 
 

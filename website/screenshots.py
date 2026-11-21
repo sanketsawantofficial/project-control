@@ -191,9 +191,12 @@ async def main() -> None:
             await asyncio.sleep(0.6)
 
             # Live chat over the keys: Twitch messages, the bar still there
+            from project_control.core import chat as chat_module
             from project_control.core.chat import ChatMessage
 
-            await hub.set_chat("", "@yourchannel")
+            chat_module.TwitchChat.start = lambda self: None  # no internet here
+            await hub.set_chat("yourchannel", "")
+            hub.chat.twitch._set("live")  # as it shows once Twitch answers
             for name, color, text in (
                 ("Ravi", "#1E90FF", "first time here, love the stream!"),
                 ("meera_plays", "#FF7AB8", "that clutch was insane"),
@@ -204,11 +207,11 @@ async def main() -> None:
                 ("Sana", "#40C8E0", "BRB scene looks clean"),
             ):
                 hub.chat._message(ChatMessage(name, text, color))
-            await page.click("#chatBtn")
+            await page.click("#pages .chat-tab")
             await page.wait_for_selector("#chat:not([hidden])")
-            await asyncio.sleep(0.6)
+            await asyncio.sleep(0.8)
             await page.screenshot(path=str(OUT / "chat.jpg"), type="jpeg", quality=82)
-            await page.click("#chatBtn")
+            await page.click("#pages button >> nth=0")
             await hub.set_chat("", "")
             await asyncio.sleep(0.4)
 

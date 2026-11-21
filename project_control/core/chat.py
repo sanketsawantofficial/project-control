@@ -194,6 +194,40 @@ class TwitchChat:
             tries += 1
 
 
+VIDEO_ID = re.compile(r'"videoId":"([A-Za-z0-9_-]{11})"|watch\?v=([A-Za-z0-9_-]{11})')
+YOUTUBE_LOOK_SECONDS = 60  # while no live stream is found, look again this often
+
+
+def youtube_video(url: str) -> str:
+    """The video id in a live_chat link, or ""."""
+    found = re.search(r"[?&]v=([A-Za-z0-9_-]{6,20})", url)
+    return found.group(1) if found else ""
+
+
+async def find_live_video(live_page: str, fetch: Callable[[str], Any] | None = None) -> str:
+    """The video id of a channel's stream now, from its public live page (no account,
+    no key: the same page anyone opens). "" if it isn't live or can't be read."""
+    try:
+        if fetch is not None:
+            text = await fetch(live_page)
+        else:
+            headers = {"User-Agent": "Mozilla/5.0", "Accept-Language": "en"}
+            timeout = aiohttp.ClientTimeout(total=8)
+            async with aiohttp.ClientSession(timeout=timeout, headers=headers) as session:
+                async with session.get(live_page) as response:
+                    text = await response.text()
+    except (TimeoutError, aiohttp.ClientError, OSError, UnicodeDecodeError):
+        return ""
+    if (
+        '"isLive":true' not in text
+        and "isLiveNow" not in text
+        and '"liveBroadcastDetails"' not in text
+    ):
+        return ""
+    found = VIDEO_ID.search(text)
+    return (found.group(1) or found.group(2)) if found else ""
+
+
 class ChatFeed:
     """The chat the phones see: the last messages, and who to tell about new ones."""
 
@@ -202,6 +236,9 @@ class ChatFeed:
         self.recent: deque[ChatMessage] = deque(maxlen=KEEP)
         self.twitch: TwitchChat | None = None
         self.youtube_url = ""
+        self.youtube_video = ""  # the live stream's id: its chat shows inside the deck
+        self._youtube_task: asyncio.Task[None] | None = None
+        self.fetch: Callable[[str], Any] | None = None  # tests give a stand-in
 
     @property
     def status(self) -> str:
@@ -212,12 +249,23 @@ class ChatFeed:
             "twitch": self.twitch.channel if self.twitch else "",
             "status": self.status,
             "youtube": self.youtube_url,
+            "youtubeEmbed": (
+                f"https://www.youtube.com/live_chat?v={self.youtube_video}"
+                if self.youtube_video
+                else ""
+            ),
             "messages": [message.to_dict() for message in self.recent],
         }
 
     async def use(self, twitch: str, youtube: str) -> None:
         """Follow these channels (from Settings). The same channel keeps its link."""
         self.youtube_url = youtube_chat_url(youtube) if youtube else ""
+        self.youtube_video = youtube_video(self.youtube_url)
+        if self._youtube_task is not None:
+            self._youtube_task.cancel()
+            self._youtube_task = None
+        if self.youtube_url.endswith("/live"):  # a channel: find its stream when live
+            self._youtube_task = asyncio.create_task(self._watch_youtube(self.youtube_url))
         channel = twitch_channel(twitch) if twitch else ""
         if self.twitch is not None and self.twitch.channel != channel:
             await self.twitch.stop()
@@ -228,6 +276,14 @@ class ChatFeed:
             self.twitch.start()
         self.send({"type": "chat", **self.info()})
 
+    async def _watch_youtube(self, live_page: str) -> None:
+        while True:
+            video = await find_live_video(live_page, self.fetch)
+            if video != self.youtube_video:
+                self.youtube_video = video
+                self.send({"type": "chat", **self.info()})
+            await asyncio.sleep(YOUTUBE_LOOK_SECONDS)
+
     def _message(self, message: ChatMessage) -> None:
         self.recent.append(message)
         self.send({"type": "chat", "new": [message.to_dict()]})
@@ -236,5 +292,8 @@ class ChatFeed:
         self.send({"type": "chat", "status": status})
 
     async def stop(self) -> None:
+        if self._youtube_task is not None:
+            self._youtube_task.cancel()
+            self._youtube_task = None
         if self.twitch is not None:
             await self.twitch.stop()

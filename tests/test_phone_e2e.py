@@ -549,26 +549,32 @@ async def test_clip_sits_on_the_bottom_bar_and_saves_a_clip(rig: Rig):
     await until(lambda: rig.fake.replays_saved == 1)
 
 
-async def test_live_chat_scrolls_on_the_phone_as_plain_text(rig: Rig):
+async def test_live_chat_is_the_last_page_to_swipe_to(rig: Rig, monkeypatch):
+    from project_control.core import chat as chat_module
     from project_control.core.chat import ChatMessage
 
-    assert (await rig.hub.set_chat("", "@SanketPlays")).ok  # YouTube: the button, no Twitch
+    monkeypatch.setattr(chat_module.TwitchChat, "start", lambda self: None)  # no internet
+
+    async def live_page(url):
+        return '<script>{"videoId":"abcDEF12345","isLive":true}</script>'
+
+    rig.hub.chat.fetch = live_page
+    assert (await rig.hub.set_chat("sanketplays", "@SanketPlays")).ok
     await rig.open_paired()
-    await rig.page.wait_for_selector("#chatBtn:not([hidden])")
+    await rig.page.wait_for_selector("#pages .chat-tab")
     feed = rig.hub.chat
     for n in range(30):
         feed._message(ChatMessage(f"viewer{n}", f"<b>hi</b> {n}", "#1E90FF"))
-    await rig.page.wait_for_selector("#chatBadge:not([hidden])")
-    await rig.page.click("#chatBtn")
-    await rig.page.wait_for_selector("#chat:not([hidden])")
-    assert await rig.page.locator("#deck").is_hidden()
+    await rig.page.wait_for_selector("#chatBadge:not([hidden])")  # counted on the keys
+    await rig.page.click("#pages .chat-tab")
+    await rig.page.wait_for_selector("#chatBadge", state="hidden")
     assert await rig.page.locator("#chatList li").count() == 30
     assert await rig.page.locator("#chatList b:has-text('hi')").count() == 0  # never HTML
-    assert await rig.page.locator("#chatYoutube").is_visible()
     at_end = (
         "(() => { const l = document.getElementById('chatList');"
         " return l.scrollHeight - l.scrollTop - l.clientHeight < 48; })()"
     )
+    await rig.page.wait_for_timeout(400)
     assert await rig.page.evaluate(at_end)
     reading_back = (
         "(() => { const l = document.getElementById('chatList');"
@@ -579,6 +585,26 @@ async def test_live_chat_scrolls_on_the_phone_as_plain_text(rig: Rig):
     await rig.page.wait_for_selector("#chatNew:not([hidden])")
     await rig.page.click("#chatNew")
     await rig.page.wait_for_selector("#chatNew", state="hidden")
-    await rig.page.click("#chatBtn")  # back to the keys
-    await rig.page.wait_for_selector("#deck:not([hidden])")
+    # YouTube's own chat, inside the page, once the laptop found the stream
+    await rig.page.wait_for_selector("#chatSrc:not([hidden])")
+    await rig.page.click("#chatSrc [data-src='youtube']")
+    await rig.page.wait_for_selector("#chatFrame:not([hidden])")
+    src = await rig.page.get_attribute("#chatFrame", "src")
+    assert src.startswith("https://www.youtube.com/live_chat?v=abcDEF12345&embed_domain=")
+    await rig.page.click("#pages button >> nth=0")  # back to the keys
     await rig.hub.chat.stop()
+
+
+async def test_themes_and_your_name_on_the_phone(rig: Rig):
+    rig.hub.set_me("Sanket", "pink")
+    await rig.open_paired()
+    await rig.page.wait_for_selector("#lookBtn.me-btn:has-text('S')")
+    await rig.page.click("#lookBtn")
+    await rig.page.wait_for_selector("#look.open")
+    assert await rig.page.inner_text("#meHello") == "Hi, Sanket"
+    for theme in ("light", "midnight", "sunset", "forest"):
+        await rig.page.click(f"[data-look='theme'] [data-value='{theme}']")
+        assert f"theme-{theme}" in await rig.page.get_attribute("body", "class")
+    await rig.page.click("[data-look='theme'] [data-value='dark']")
+    classes = await rig.page.get_attribute("body", "class")
+    assert "theme-" not in classes

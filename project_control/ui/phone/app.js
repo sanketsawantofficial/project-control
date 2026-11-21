@@ -260,7 +260,6 @@
     $('bar').hidden = true;
     $('deckChip').hidden = true;
     $('lookBtn').hidden = true;
-    $('chatBtn').hidden = true;
     $('chat').hidden = true;
     $('pairNote').textContent = note || '';
     $('tally').className = 'tally off';
@@ -269,10 +268,11 @@
 
   function showDeck() {
     $('pair').hidden = true;
-    $('deck').hidden = !!chatOpen; // live chat stays open over a changed deck
+    $('deck').hidden = false;
     $('deckChip').hidden = !(deck.profiles && deck.profiles.length > 1);
     $('lookBtn').hidden = false;
     $('deckName').textContent = deck.profile || '';
+    drawMe();
     if (folder) {
       // The deck changed: stay in the folder if it's still there, as a folder.
       var still = keyAt(folder.address);
@@ -283,7 +283,7 @@
         folder = null;
       }
     }
-    if (page >= pages().length) {
+    if (page >= pageCount()) {
       page = 0;
     }
     buildPages();
@@ -314,6 +314,15 @@
     return folder ? folder.key.pages : deck.pages;
   }
 
+  // Live chat is one more page to swipe to, after the deck's own (never inside a folder).
+  function chatHere() {
+    return !folder && !!(chat.twitch || chat.youtube);
+  }
+
+  function pageCount() {
+    return pages().length + (chatHere() ? 1 : 0);
+  }
+
   function keyAt(address) {
     var bits = address.split('.');
     var p = deck.pages[Number(bits[0])];
@@ -326,11 +335,22 @@
     var nav = $('pages');
     var list = pages();
     nav.textContent = '';
-    nav.hidden = list.length < 2 && !folder; // inside a folder its name always shows
-    list.forEach(function (p, index) {
+    var count = pageCount();
+    nav.hidden = count < 2 && !folder; // inside a folder its name always shows
+    var names = list.map(function (p) { return p.name; });
+    if (chatHere()) { names.push('Chat'); }
+    names.forEach(function (name, index) {
       var button = document.createElement('button');
       button.type = 'button';
-      button.textContent = p.name;
+      button.textContent = name;
+      if (index === list.length) {
+        button.className = 'chat-tab';
+        var badge = document.createElement('span');
+        badge.id = 'chatBadge';
+        badge.className = 'chat-badge';
+        badge.hidden = true;
+        button.appendChild(badge);
+      }
       button.addEventListener('click', function () {
         goTo(index, true);
         savePage();
@@ -339,14 +359,19 @@
     });
     var dots = $('dots');
     dots.textContent = '';
-    dots.hidden = list.length < 2;
-    list.forEach(function () {
+    dots.hidden = count < 2;
+    for (var d = 0; d < count; d++) {
       dots.appendChild(document.createElement('span'));
-    });
+    }
   }
 
   function buildTrack() {
     var track = $('track');
+    var chatPanel = $('chat');
+    if (chatPanel.parentNode !== document.body) {
+      chatPanel.hidden = true;
+      document.body.appendChild(chatPanel); // kept while the pages are rebuilt
+    }
     track.textContent = '';
     pages().forEach(function (p, pageIndex) {
       var section = document.createElement('section');
@@ -369,6 +394,14 @@
       section.appendChild(grid);
       track.appendChild(section);
     });
+    if (chatHere()) {
+      var chatPage = document.createElement('section');
+      chatPage.className = 'page chat-page';
+      chatPage.setAttribute('aria-label', 'Chat');
+      chatPage.appendChild(chatPanel);
+      chatPanel.hidden = false;
+      track.appendChild(chatPage);
+    }
   }
 
   // Folders: a key that opens its own pages, one level deep. Opening one sends nothing.
@@ -497,6 +530,15 @@
     for (var j = 0; j < dots.length; j++) {
       dots[j].className = j === page ? 'on' : '';
     }
+    var onChat = chatHere() && page === pages().length;
+    if (onChat !== chatOpen) {
+      chatOpen = onChat;
+      if (onChat) {
+        unread = 0;
+        stickToEnd(false);
+      }
+      drawChat();
+    }
   }
 
   // A swipe ends on a page (CSS scroll snap); the tabs and dots follow it.
@@ -509,7 +551,7 @@
       scrollFrame = 0;
       var track = $('track');
       var index = Math.round(track.scrollLeft / (track.clientWidth || 1));
-      if (index !== page && index >= 0 && index < pages().length) {
+      if (index !== page && index >= 0 && index < pageCount()) {
         page = index;
         markPage();
         savePage();
@@ -865,7 +907,7 @@
   // Look on this phone: key size, text, which hand, contrast, buzz. Kept on the phone.
 
   var LOOK_STORE = 'deck.look';
-  var LOOK_DEFAULT = {size: 'm', text: 'normal', hand: 'right', contrast: 'off', buzz: 'on'};
+  var LOOK_DEFAULT = {size: 'm', text: 'normal', hand: 'right', contrast: 'off', buzz: 'on', theme: 'dark'};
   var look = readLook();
 
   function readLook() {
@@ -888,6 +930,12 @@
     body.toggle('text-big', look.text === 'big');
     body.toggle('hand-left', look.hand === 'left');
     body.toggle('contrast', look.contrast === 'on');
+    ['light', 'midnight', 'sunset', 'forest'].forEach(function (name) {
+      body.toggle('theme-' + name, look.theme === name);
+    });
+    var tint = {light: '#F2F2F7', midnight: '#080D1F', sunset: '#14081F', forest: '#0A120D'}[look.theme] || '#0E0E0F';
+    var meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) { meta.setAttribute('content', tint); }
     var groups = document.querySelectorAll('[data-look]');
     for (var g = 0; g < groups.length; g++) {
       var name = groups[g].getAttribute('data-look');
@@ -924,18 +972,22 @@
     }
   }());
 
-  // Live chat: Twitch's chat, read by the laptop with no account, shown here as plain
-  // text; YouTube's own chat page opens from the button. Scrolls on its own and stays at
-  // the newest message unless the person scrolled up to read.
-  var chat = {twitch: '', youtube: '', status: 'off'};
+  // Live chat, the last page to swipe to. Twitch: read by the laptop with no account and
+  // shown as plain text. YouTube: its own chat inside the page while you're live (the
+  // laptop finds the stream), or its own app from the button. Stays at the newest
+  // message unless the person scrolled up to read.
+  var chat = {twitch: '', youtube: '', embed: '', status: 'off'};
   var chatOpen = false;
+  var chatSource = '';
   var unread = 0;
   var MAX_CHAT = 200;
 
   function applyChat(message) {
+    var before = chatHere();
     if ('twitch' in message) {
       chat.twitch = message.twitch;
       chat.youtube = message.youtube;
+      chat.embed = message.youtubeEmbed || '';
     }
     if (message.status) { chat.status = message.status; }
     if (message.messages) {
@@ -955,6 +1007,11 @@
         $('chatNew').hidden = false;
       }
     });
+    if (deck && before !== chatHere()) { // chat came or went: one page more or less
+      buildPages();
+      buildTrack();
+      goTo(Math.min(page, pageCount() - 1), false);
+    }
     drawChat();
   }
 
@@ -990,35 +1047,46 @@
   }
 
   function drawChat() {
-    var on = !!(chat.twitch || chat.youtube);
-    $('chatBtn').hidden = !on || !joined;
-    if (!on && chatOpen) { toggleChat(false); }
-    $('chatBadge').hidden = chatOpen || !unread;
-    $('chatBadge').textContent = unread > 99 ? '99+' : String(unread);
-    $('chatYoutube').hidden = !chat.youtube;
-    $('chatEmpty').hidden = !!$('chatList').children.length;
-    $('chatStatus').textContent = !chat.twitch ? '' :
-      ({live: 'Twitch: ' + chat.twitch, connecting: 'Connecting to Twitch…',
-        reconnecting: 'Twitch chat: reconnecting…'})[chat.status] || '';
-  }
-
-  function toggleChat(open) {
-    chatOpen = open;
-    $('chat').hidden = !open;
-    $('deck').hidden = open;
-    $('chatBtn').setAttribute('aria-expanded', String(open));
-    $('chatBtn').classList.toggle('on', open);
-    if (open) {
-      unread = 0;
-      stickToEnd(false);
-    } else {
-      goTo(page, false); // the deck's width may have changed meanwhile
+    if (!chatSource || (chatSource === 'twitch' && !chat.twitch) || (chatSource === 'youtube' && !chat.youtube)) {
+      chatSource = chat.twitch ? 'twitch' : 'youtube';
     }
-    drawChat();
+    var both = !!(chat.twitch && chat.youtube);
+    $('chatSrc').hidden = !both;
+    var buttons = $('chatSrc').querySelectorAll('button');
+    for (var i = 0; i < buttons.length; i++) {
+      buttons[i].setAttribute('aria-checked', String(buttons[i].getAttribute('data-src') === chatSource));
+    }
+    var twitch = chatSource === 'twitch';
+    $('chatList').hidden = !twitch;
+    $('chatEmpty').hidden = !twitch || !!$('chatList').children.length;
+    var frame = $('chatFrame');
+    var showFrame = !twitch && !!chat.embed;
+    frame.hidden = !showFrame;
+    $('chatWaiting').hidden = twitch || showFrame;
+    if (showFrame) {
+      var src = chat.embed + '&embed_domain=' + encodeURIComponent(location.hostname);
+      if (frame.getAttribute('src') !== src) { frame.setAttribute('src', src); }
+    }
+    $('chatYoutube').hidden = twitch || !chat.youtube;
+    if (!twitch) { $('chatNew').hidden = true; }
+    var badge = $('chatBadge');
+    if (badge) {
+      badge.hidden = chatOpen || !unread;
+      badge.textContent = unread > 99 ? '99+' : String(unread);
+    }
+    $('chatStatus').textContent = !twitch ? (showFrame ? 'YouTube: live' : '') : (!chat.twitch ? '' :
+      ({live: 'Twitch: ' + chat.twitch, connecting: 'Connecting to Twitch…',
+        reconnecting: 'Twitch chat: reconnecting…'})[chat.status] || '');
   }
 
-  $('chatBtn').insertBefore(icon('chat'), $('chatBadge'));
-  $('chatBtn').addEventListener('click', function () { toggleChat(!chatOpen); });
+  var sources = $('chatSrc').querySelectorAll('button');
+  for (var s = 0; s < sources.length; s++) {
+    sources[s].addEventListener('click', function (event) {
+      chatSource = event.currentTarget.getAttribute('data-src');
+      drawChat();
+      if (chatSource === 'twitch') { stickToEnd(false); }
+    });
+  }
   $('chatNew').addEventListener('click', function () { stickToEnd(true); });
   $('chatList').addEventListener('scroll', function () {
     if (nearEnd()) { $('chatNew').hidden = true; }
@@ -1031,6 +1099,40 @@
       window.open(chat.youtube, '_blank', 'noopener');
     }
   });
+
+  // The person: their name and colour, set on the laptop. The round button shows their
+  // initial, and the sheet says hello.
+  var ME_COLORS = {blue: '#0B63CE', green: '#30D158', purple: '#BF5AF2', orange: '#FF9F0A', pink: '#FF7AB8', teal: '#40C8E0'};
+
+  function drawMe() {
+    var me = deck && deck.me ? deck.me : {};
+    var name = me.name || '';
+    var words = name.trim().split(/\s+/).filter(Boolean);
+    var letters = words.length ? (words[0].charAt(0) + (words[1] ? words[1].charAt(0) : '')).toUpperCase() : '';
+    var button = $('lookBtn');
+    button.classList.toggle('me-btn', !!name);
+    var shown = button.querySelector('.me-letters');
+    if (name) {
+      if (!shown) {
+        shown = document.createElement('span');
+        shown.className = 'me-letters';
+        button.appendChild(shown);
+      }
+      shown.textContent = letters;
+      button.style.background = ME_COLORS[me.color] || '#3A3A3C';
+      button.setAttribute('aria-label', 'You and this phone');
+    } else {
+      if (shown) { button.removeChild(shown); }
+      button.style.background = '';
+      button.setAttribute('aria-label', 'Look on this phone');
+    }
+    $('meHead').hidden = !name;
+    if (name) {
+      $('meAvatar').textContent = letters;
+      $('meAvatar').style.background = ME_COLORS[me.color] || '#3A3A3C';
+      $('meHello').textContent = 'Hi, ' + words[0];
+    }
+  }
 
   $('lookBtn').appendChild(icon('sliders'));
   $('lookBtn').addEventListener('click', function () {
@@ -1086,8 +1188,10 @@
     $('replayWarn').hidden = !(connected && state.live && state.replay === false);
     $('practice').hidden = !state.practice;
 
-    // Mic, Undo and Panic act on OBS: shown on an OBS deck, or whenever OBS is open.
-    var bar = usesObs || connected;
+    // The bottom bar: as the deck says (its editor), or else on decks that use OBS or pin
+    // keys. A deck for Discord or work gets the whole screen for its keys.
+    var bar = deck.showBar === true ? true : deck.showBar === false ? false :
+      (usesObs || !!(deck.bar && deck.bar.length));
     $('bar').hidden = !bar;
     document.body.classList.toggle('no-bar', !bar);
 

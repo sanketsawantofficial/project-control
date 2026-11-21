@@ -654,3 +654,17 @@ async def test_a_key_is_tried_from_the_editor_before_saving():
     folder = {"label": "F", "folder": [{"name": "In", "keys": []}]}
     assert "folder" in (await hub.try_key(folder)).text
     assert hub.usage.counts == {}  # trying isn't using
+
+
+def test_your_name_and_colour_reach_every_phone():
+    hub = Hub(Settings(), FakeLaptop())
+    assert hub.set_me("  Sanket   Sawant ", "pink").text == "Hi, Sanket Sawant!"
+    assert hub.deck_message()["me"] == {"name": "Sanket Sawant", "color": "pink"}
+    from project_control.core.settings import parse
+
+    again = parse(hub.settings.to_dict())
+    assert (again.me_name, again.me_color) == ("Sanket Sawant", "pink")
+    assert hub.set_me("", "pink").text == "Your name is cleared"
+    assert "me" not in hub.settings.to_dict()
+    hub.set_me("X", "rainbow")
+    assert hub.settings.me_color == ""  # only the colours the app knows

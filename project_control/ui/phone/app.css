@@ -878,3 +878,61 @@ body.phone {
   .top .round { width: 40px; height: 40px; }
   .top .chip { max-width: 38%; padding: 0 8px 0 12px; }
 }
+
+/* Chat as the last page of the swipe */
+.page.chat-page { display: flex; flex-direction: column; overflow: hidden; padding: 4px 0 0; }
+.page.chat-page::after { display: none; }
+.chat-page .chat { flex: 1 1 auto; min-height: 0; }
+.chat-src { flex: none; }
+.chat-src button { min-width: 0; padding: 0 14px; min-height: 38px; }
+.chat-frame { flex: 1 1 auto; min-height: 0; width: 100%; margin: 0 0 8px; border: 0; border-radius: 14px; background: #0f0f0f; }
+.chat-tab { position: relative; }
+.chat-tab .chat-badge { position: static; display: inline-block; margin-left: 6px; vertical-align: 1px; }
+.chat-tab .chat-badge[hidden] { display: none; }
+
+/* You: the round button shows your initial; the sheet says hello */
+.round.me-btn { color: #fff; border-color: transparent; font-weight: 800; font-size: 15px; }
+.round.me-btn .icon { display: none; }
+.me-head { display: flex; align-items: center; gap: 12px; margin: 0 0 14px; }
+.me-head b { display: block; font-size: 20px; }
+.me-sub { color: var(--fog); font-size: 14px; }
+.me-avatar { display: inline-flex; align-items: center; justify-content: center; width: 48px; height: 48px; border-radius: 50%; color: #fff; font-weight: 800; font-size: 18px; }
+.theme-seg { flex-wrap: wrap; flex: 1 1 100%; }
+.theme-seg button { flex: 1 1 30%; min-width: 0; }
+
+/* ===== Themes, picked on each phone. Green on, red muted, yellow warning stay. ===== */
+body.phone.theme-midnight { --ink: #080D1F; --graphite: #121B3D; --edge: #3A4A80; --fog: #A7B2D6; background: radial-gradient(120% 60% at 100% 0%, rgba(64, 120, 255, .22), rgba(64, 120, 255, 0) 60%), #080D1F; }
+.theme-midnight .key, .theme-midnight .bar-key, .theme-midnight .round, .theme-midnight .chip { background: linear-gradient(180deg, #1A2550, #111A3A); }
+.theme-midnight .bar { background: linear-gradient(180deg, rgba(8, 13, 31, .85), #080D1F); }
+.theme-midnight .sheet-panel { background: #0F1838; }
+.theme-midnight .page::after { background: linear-gradient(rgba(8, 13, 31, 0), #080D1F); }
+
+body.phone.theme-forest { --ink: #0A120D; --graphite: #15241B; --edge: #3B5E4A; --fog: #A9C2B2; background: radial-gradient(120% 60% at 100% 0%, rgba(48, 209, 88, .14), rgba(48, 209, 88, 0) 60%), #0A120D; }
+.theme-forest .key, .theme-forest .bar-key, .theme-forest .round, .theme-forest .chip { background: linear-gradient(180deg, #1C3226, #13221A); }
+.theme-forest .bar { background: linear-gradient(180deg, rgba(10, 18, 13, .85), #0A120D); }
+.theme-forest .sheet-panel { background: #12201A; }
+.theme-forest .page::after { background: linear-gradient(rgba(10, 18, 13, 0), #0A120D); }
+
+body.phone.theme-sunset { --ink: #14081F; --graphite: #24103A; --edge: #8A3A9A; --fog: #E9C2EF; background: radial-gradient(110% 55% at 100% 0%, rgba(255, 79, 163, .35), rgba(255, 79, 163, 0) 60%), radial-gradient(90% 50% at 0% 100%, rgba(255, 159, 10, .25), rgba(255, 159, 10, 0) 60%), #14081F; }
+.theme-sunset .key, .theme-sunset .bar-key, .theme-sunset .round, .theme-sunset .chip { background: linear-gradient(180deg, rgba(255, 79, 163, .16), rgba(122, 44, 191, .10)), #1E0B30; border-color: rgba(255, 79, 163, .45); }
+.theme-sunset .pages button[aria-current="page"] { background: linear-gradient(90deg, #FF4FA3, #FF9F0A); color: #fff; border-color: transparent; }
+.theme-sunset .bar { background: linear-gradient(180deg, rgba(20, 8, 31, .85), #14081F); }
+.theme-sunset .sheet-panel { background: #1E0B30; }
+.theme-sunset .page::after { background: linear-gradient(rgba(20, 8, 31, 0), #14081F); }
+
+body.phone.theme-light { --ink: #F2F2F7; --graphite: #FFFFFF; --edge: #C7C7CC; --fog: #6E6E73; --snow: #1C1C1E; background: #F2F2F7; color: #1C1C1E; }
+.theme-light .key, .theme-light .bar-key, .theme-light .round, .theme-light .chip { background: #FFFFFF; color: #1C1C1E; box-shadow: 0 1px 2px rgba(0, 0, 0, .06), 0 4px 12px rgba(0, 0, 0, .05); }
+.theme-light .key:active:not([disabled]) { background: #E5E5EA; }
+.theme-light .key.on { background: linear-gradient(180deg, rgba(48, 209, 88, .18), rgba(48, 209, 88, .05)), #FFFFFF; }
+.theme-light .key.muted { background: linear-gradient(180deg, rgba(255, 69, 58, .16), rgba(255, 69, 58, .04)), #FFFFFF; }
+.theme-light .key.on .state { color: #1E8E3E; }
+.theme-light .bar { background: rgba(242, 242, 247, .92); border-top-color: #D1D1D6; }
+.theme-light .bar-key.panic, .theme-light .bar-key.muted { color: #fff; }
+.theme-light .sheet-panel { background: #FFFFFF; }
+.theme-light .seg { background: #F2F2F7; }
+.theme-light .seg button[aria-checked="true"] { background: #1C1C1E; color: #fff; }
+.theme-light .pages button[aria-current="page"] { background: #1C1C1E; color: #fff; border-color: #1C1C1E; }
+.theme-light .page::after { background: linear-gradient(rgba(242, 242, 247, 0), #F2F2F7); }
+.theme-light .chat-list li { background: #FFFFFF; }
+.theme-light .toast { background: #1C1C1E; color: #F2F2F7; }
+.theme-light .round.me-btn { color: #fff; }
