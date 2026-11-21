@@ -333,6 +333,9 @@ def build(
         ],
     }
     (out / "manifest.webmanifest").write_text(json.dumps(manifest, indent=1), encoding="utf-8")
+    # The app's Settings › Updates reads this (only when the person turned it on).
+    newest = {"version": version, "build": build_number}
+    (out / "version.json").write_text(json.dumps(newest), encoding="utf-8")
     shutil.copytree(SOURCE / "img", out / "img")
     print(f"Built {out} for {name} {version} ({build_line})")
     return out

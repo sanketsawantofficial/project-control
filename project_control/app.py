@@ -252,6 +252,7 @@ async def main(argv: list[str] | None = None, laptop: Laptop | None = None) -> N
 
     hub = Hub(settings, laptop or make_laptop(), save=save_with_backup)
     hub.backups = backups
+    hub.updates.turn(settings.check_updates)  # off unless the person turned it on
     hub.practice = bool(args.fake_obs)
     hub.usage = Usage(folder / "usage.json")  # key counts, on this laptop only
     hub.use_sound_library(SoundLibrary(folder / "sounds"))  # the person's own sounds

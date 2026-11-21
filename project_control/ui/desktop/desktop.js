@@ -106,6 +106,7 @@
     $('useObs').checked = useObs;
     fillChat();
     renderBackups();
+    renderUpdates();
     renderSounds();
     drawMe();
     if (obsView) {
@@ -620,6 +621,21 @@
     toast($('suggestOn').checked ? 'Suggestions on' : 'Suggestions off');
     renderSuggest();
   });
+  // Updates: off unless turned on; then a note on Home when the website has a newer one.
+  function renderUpdates() {
+    var on = !!data.settings.checkUpdates;
+    if (document.activeElement !== $('updatesOn')) { $('updatesOn').checked = on; }
+    var newer = data.updates && data.updates.newer;
+    $('updateNote').hidden = !(on && newer);
+    if (newer) { $('updateTitle').textContent = 'Version ' + newer + ' is out'; }
+  }
+  $('updatesOn').addEventListener('change', function () {
+    act('updates', {on: $('updatesOn').checked}).then(function (r) { toast(r.text, !r.ok); poll(); });
+  });
+  $('updateGet').addEventListener('click', function () {
+    act('open_website').then(function (r) { toast(r.text, !r.ok); });
+  });
+
   // Backups: the newest first, with when, how many decks and keys, and Restore.
   var backupsDrawn = '';
   function renderBackups() {

@@ -19,7 +19,7 @@ from project_control.constants import (
     DESKTOP_FILES,
 )
 from project_control.core import sharing, sounds, templates
-from project_control.core.actions import Outcome
+from project_control.core.actions import LaptopActionError, Outcome
 from project_control.core.autoswitch import APP_NAMES, app_name
 from project_control.core.buildinfo import build_info
 from project_control.core.micguard import calibrate
@@ -105,6 +105,7 @@ class AppWindowRoutes:
                     {"id": s.id, "name": s.name, "volume": s.volume} for s in hub.sounds.sounds
                 ],
                 "soundMaster": hub.sounds.master,
+                "updates": hub.updates.info(),
                 "backups": [b.info() for b in hub.backups.list()] if hub.backups else [],
                 "phoneAddress": self.phone_address,
             }
@@ -224,6 +225,18 @@ class AppWindowRoutes:
         if what == "try_key":
             outcome = await hub.try_key(body.get("key"))
             return web.json_response({"ok": outcome.ok, "text": outcome.text})
+        if what == "updates":
+            on = body.get("on") is True
+            hub.change_settings(dataclasses.replace(hub.settings, check_updates=on))
+            hub.updates.turn(on)
+            text = "You'll hear when a new version is out" if on else "Update checks are off"
+            return web.json_response({"ok": True, "text": text})
+        if what == "open_website":
+            try:
+                await hub.laptop.open_website(hub.updates.info()["website"])
+            except LaptopActionError as error:
+                return web.json_response({"ok": False, "text": str(error)})
+            return web.json_response({"ok": True, "text": "Opening the website"})
         if what in ("backup_now", "backup_restore"):
             return web.json_response(self._backup(what, body.get("id")))
         if what == "start_over":

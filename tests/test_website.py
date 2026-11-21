@@ -277,3 +277,10 @@ def test_the_site_is_installable_as_an_app(tmp_path, monkeypatch):
     assert "/downloads/" in sw and "/s/" in sw  # downloads and the private area never stored
     page = (out / "index.html").read_text(encoding="utf-8")
     assert 'rel="manifest"' in page and 'rel="apple-touch-icon"' in page
+
+
+def test_the_site_says_its_version_for_the_apps_update_check(tmp_path):
+    from project_control import __version__
+
+    out = site.build(tmp_path / "public")
+    assert json.loads((out / "version.json").read_text())["version"] == __version__

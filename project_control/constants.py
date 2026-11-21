@@ -14,6 +14,9 @@ PORT_TRIES = 10  # ports tried after it, if it is taken
 OBS_PORT = 4455  # OBS's own default for its remote control
 OBS_RETRY_SECONDS = 3.0  # how often to look for OBS again after it closes
 
+# The download website: Settings › Updates asks it for version.json, only when turned on
+WEBSITE = "https://krez-control.netlify.app"
+
 # Pairing by typed code
 PAIR_CODE_SECONDS = 300  # a code works for 5 minutes...
 PAIR_CODE_MAX_WRONG = 10  # ...and stops after 10 wrong tries

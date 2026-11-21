@@ -10,6 +10,7 @@ Open **Settings** in the sidebar.
 | **Live chat on your phone** | Your Twitch channel and your YouTube channel or stream link. See [Live chat](live-chat.html) |
 | **Suggestions** | Turn favourite-key suggestions on or off; **Forget the counts** |
 | **Quit** | What closing the window does, and **Quit now** |
+| **Updates** | Off unless you turn it on: then Home says when a new version is out, with **Get it** |
 | **Backups** | Copies of your decks, made by themselves; **Restore** puts one back |
 | **Start over** | Everything back to a new install, after keeping a copy |
 | **Help** | Show the tour again |
