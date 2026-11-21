@@ -285,6 +285,8 @@ def build(
         "WIN_ZIP_SIZE": size("zip"),
         "APK_URL": files["apk"]["url"],
         "APK_SIZE": size("apk"),
+        # Link previews (WhatsApp, Discord, X) need a full address for the picture.
+        "SITE_URL": site_url.rstrip("/"),
     }
     # The owner area: built only with a passphrase. The footer logo is its only way in,
     # and looks like any other logo.

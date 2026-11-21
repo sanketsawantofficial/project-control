@@ -2,6 +2,13 @@
 
 A short log of what we decided and why, newest first. When a decision changes, add a line here and update the matching doc in the same pull request.
 
+## 21 November 2026: version 0.5.5, an audit of every screen
+
+- **How:** a real browser opened every page of the laptop app (1366, 900 and 760 wide, the editor open), the phone page (320×640 to 800×1280, landscape, every key size), the OBS panel, and every website and Docs page (360, 768, 1280 wide), looking for errors, broken pictures and anything wider than the screen.
+- **Found and fixed:** the phone's scene line ran 8 px past the right edge on phones up to 420 px wide; the website's "A deck for every job" section made the page scroll sideways on phones. Everything else was clean.
+- **Cleared:** the first design canvas's 16 pictures (1.4 MB, still saying "Deckhand"; the real screens replaced them); about 5 KB of style rules nothing used any more (website and laptop app).
+- **Added:** link previews (title, words and picture) when the website is shared on WhatsApp, Discord or X; "No extra hardware" with the other promises; more real screens in the Studio; a brainstorm of ten next ideas on "Where we are".
+
 ## 21 November 2026: version 0.5.4, a balanced website: line icons and doodles
 
 - **Asked:** the emoji version was hard to read and lost the professional look; use doodles and drawings, balanced, good enough to sell later.
