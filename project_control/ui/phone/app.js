@@ -1130,7 +1130,35 @@
     });
   }
 
+  // Scanned with the phone's own camera, this page opens in the browser. On Android, offer
+  // the app: Chrome opens it if it's installed, and comes back here (?web=1) if not.
+  var APP_PACKAGE = 'dev.projectcontrol.deck';
+
+  function offerApp() {
+    var hash = location.hash.replace(/^#/, '');
+    var fromQr = /(^|&)p=/.test(hash) && /(^|&)s=/.test(hash);
+    if (!fromQr || window.AppBridge || !/Android/i.test(navigator.userAgent) ||
+        /(^|[?&])web=1/.test(location.search)) {
+      return false;
+    }
+    var browser = location.protocol + '//' + location.host + '/?web=1#' + hash;
+    var app = 'intent://' + location.host + '/#Intent;scheme=deckpair;package=' + APP_PACKAGE +
+      ';S.pairing=' + encodeURIComponent(hash) +
+      ';S.browser_fallback_url=' + encodeURIComponent(browser) + ';end';
+    $('openApp').href = app;
+    $('useBrowser').href = browser;
+    $('useBrowser').addEventListener('click', function (event) {
+      event.preventDefault();
+      location.replace(browser);
+    });
+    $('appOffer').hidden = false;
+    $('tally').textContent = 'Opening…';
+    return true;
+  }
+
   setBar('undo', 'undo', 'Undo');
   setBar('panic', 'shield', 'Panic');
-  connect();
+  if (!offerApp()) {
+    connect();
+  }
 }());

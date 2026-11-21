@@ -55,6 +55,7 @@ KreZ Control (said "Crazy Control") turns a spare Android phone into a stream co
 | 21 Nov | Continue | Module 25: favourites. Key counts on the laptop only; the Deck page suggests putting the most-used keys first and tucking quiet ones into a folder; About › Forget the counts |
 | 21 Nov | Continue | Module 13: the first-run tour (five steps on the real controls, once per laptop, About › Show the tour again) and the phone's "How your deck works", once |
 | 21 Nov | Continue | Module 29: more OBS keys (volume, filters, Studio Mode and transition, virtual camera, pause recording, Mark this moment) |
+| 21 Nov | A QR scanner in the Android app; a camera scan should open the app if installed, else the browser | Scan QR code in the app (ZXing); on Android the phone page offers Open in the app (Chrome intent link, browser fallback); the app accepts home-network laptops only |
 
 ## What was done
 

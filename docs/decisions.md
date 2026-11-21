@@ -2,6 +2,19 @@
 
 A short log of what we decided and why, newest first. When a decision changes, add a line here and update the matching doc in the same pull request.
 
+## 21 November 2026: scanning in the Android app, and opening it from a camera scan
+
+The owner: a camera scan opens the browser, not the app; add a scanner, and open the app if it's installed, the browser if not.
+
+| Choice | Why |
+| --- | --- |
+| ZXing (zxing-android-embedded 4.3.0, core 3.3.0), Apache-2.0 | Open, small, works without Google services on old phones; core 3.3.0 keeps Android 5 |
+| The QR code stays a normal web link | It must keep working with no app at all |
+| On Android, the page offers "Open in the app" through Chrome's intent link with a browser fallback | Chrome opens the app if it's installed and comes back to the browser if not, with no guessing |
+| The app's own link scheme (`deckpair://`), not web links | No other website or link can ever open in the app |
+| The app accepts only home-network addresses (10.x, 172.16–31.x, 192.168.x, 127.x) | A link from elsewhere can't point the app at a stranger's server |
+| Nothing connects in the browser until the person picks app or browser | One phone, one connection |
+
 ## 21 November 2026: the first-run tour
 
 | Choice | Why |

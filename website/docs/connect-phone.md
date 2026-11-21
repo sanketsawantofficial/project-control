@@ -5,7 +5,7 @@ Your phone is the deck. Nothing to install: it works in the phone's browser. The
 ## With the QR code
 
 1. In the laptop app, open **Phones** and press **Show QR code**.
-2. Scan it with the phone's camera and open the link.
+2. Scan it with the phone's camera and open the link. Using the [Android app](android-app.html)? Scan inside it with **Scan QR code**; or, on Android, the link asks **Open in the app?**.
 3. Your deck appears.
 
 ![Phones, with the QR code](../img/app-phones.jpg)

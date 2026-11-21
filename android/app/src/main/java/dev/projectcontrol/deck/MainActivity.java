@@ -2,6 +2,7 @@ package dev.projectcontrol.deck;
 
 import android.app.Activity;
 import android.content.Context;
+import android.content.Intent;
 import android.content.SharedPreferences;
 import android.graphics.Color;
 import android.net.Uri;
@@ -28,6 +29,9 @@ import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
+import com.google.zxing.integration.android.IntentIntegrator;
+import com.google.zxing.integration.android.IntentResult;
+
 /**
  * The whole Android app: one screen that shows the phone page the laptop serves.
  *
@@ -53,11 +57,107 @@ public class MainActivity extends Activity {
         super.onCreate(saved);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         laptop = prefs().getString(KEY_LAPTOP, "");
+        if (openFromLink(getIntent())) {
+            return;
+        }
         if (laptop.isEmpty()) {
             showConnect("", "");
         } else {
             showDeck(laptop);
         }
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        openFromLink(intent);
+    }
+
+    /**
+     * "Open in the app" from the phone page: deckpair://192.168.1.23:8765/ with the pairing
+     * as an extra. Only a laptop on the home network is accepted.
+     */
+    private boolean openFromLink(Intent intent) {
+        Uri data = intent == null ? null : intent.getData();
+        if (data == null || !"deckpair".equals(data.getScheme())) {
+            return false;
+        }
+        String host = data.getHost();
+        if (!homeNetwork(host)) {
+            showConnect("", "That link isn't from a laptop on your home Wi-Fi.");
+            return true;
+        }
+        String port = data.getPort() > 0 ? ":" + data.getPort() : "";
+        String pairing = intent.getStringExtra("pairing");
+        connectTo("http://" + host + port + "/"
+                + (pairing != null && pairing.startsWith("p=") ? "#" + pairing : ""));
+        return true;
+    }
+
+    /** Private addresses only: the laptop app listens on the home network, never beyond. */
+    static boolean homeNetwork(String host) {
+        if (host == null) {
+            return false;
+        }
+        String[] parts = host.split("\\.");
+        if (parts.length != 4) {
+            return false;
+        }
+        int[] n = new int[4];
+        try {
+            for (int i = 0; i < 4; i++) {
+                n[i] = Integer.parseInt(parts[i]);
+                if (n[i] < 0 || n[i] > 255) {
+                    return false;
+                }
+            }
+        } catch (NumberFormatException e) {
+            return false;
+        }
+        return n[0] == 10 || n[0] == 127
+                || (n[0] == 172 && n[1] >= 16 && n[1] <= 31)
+                || (n[0] == 192 && n[1] == 168);
+    }
+
+    private void connectTo(String address) {
+        laptop = laptopOf(address);
+        prefs().edit().putString(KEY_LAPTOP, laptop).apply();
+        if (web != null) {
+            web.destroy();
+            web = null;
+        }
+        showDeck(address);
+    }
+
+    // Scanning the laptop's QR code
+
+    private void scan() {
+        IntentIntegrator scanner = new IntentIntegrator(this);
+        scanner.setDesiredBarcodeFormats(IntentIntegrator.QR_CODE);
+        scanner.setPrompt("Point at the QR code on the laptop app's Phones page");
+        scanner.setBeepEnabled(false);
+        scanner.setOrientationLocked(false);
+        scanner.initiateScan();
+    }
+
+    @Override
+    protected void onActivityResult(int request, int result, Intent data) {
+        IntentResult found = IntentIntegrator.parseActivityResult(request, result, data);
+        if (found == null) {
+            super.onActivityResult(request, result, data);
+            return;
+        }
+        if (found.getContents() == null) {
+            return; // the person went back
+        }
+        String address = addressFrom(found.getContents());
+        Uri uri = Uri.parse(address);
+        if (address.isEmpty() || address.indexOf("#p=") < 0 || !homeNetwork(uri.getHost())) {
+            showConnect("", "That QR code isn't from the laptop app. Use the one on its Phones page.");
+            return;
+        }
+        connectTo(address);
     }
 
     private SharedPreferences prefs() {
@@ -103,8 +203,27 @@ public class MainActivity extends Activity {
 
         column.addView(text("Connect to your laptop", 26, SNOW, true));
         column.addView(text(
-                "On the laptop, start the app and open Setup. Type the address it shows, "
-                        + "like 192.168.1.23:8765, or paste the link from the QR code.",
+                "On the laptop, open the app's Phones page and press Show QR code. "
+                        + "Then scan it here.",
+                16, FOG, false));
+
+        Button scanButton = new Button(this);
+        scanButton.setText("Scan QR code");
+        scanButton.setAllCaps(false);
+        scanButton.setTextColor(Color.WHITE);
+        scanButton.setBackgroundColor(BLUE);
+        scanButton.setTextSize(TypedValue.COMPLEX_UNIT_SP, 20);
+        scanButton.setMinHeight(dp(64));
+        scanButton.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                scan();
+            }
+        });
+        column.addView(scanButton, spaced(dp(16)));
+
+        column.addView(text(
+                "Or type the address the Phones page shows, like 192.168.1.23:8765.",
                 16, FOG, false));
 
         final EditText input = new EditText(this);
@@ -126,8 +245,8 @@ public class MainActivity extends Activity {
         Button connect = new Button(this);
         connect.setText("Connect");
         connect.setAllCaps(false);
-        connect.setTextColor(Color.WHITE);
-        connect.setBackgroundColor(BLUE);
+        connect.setTextColor(SNOW);
+        connect.setBackgroundColor(GRAPHITE);
         connect.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18);
         connect.setMinHeight(dp(56));
         column.addView(connect, spaced(dp(16)));

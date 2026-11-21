@@ -470,3 +470,32 @@ async def test_a_new_phone_is_shown_how_the_deck_works_once(rig: Rig):
     await rig.page.click("#tips .sheet-close")
     await rig.page.wait_for_selector("#tips", state="hidden")
     assert await rig.page.evaluate("localStorage.getItem('deck.tipsSeen')") == "1"
+
+
+async def test_a_camera_scan_on_android_offers_the_app_first(rig: Rig):
+    browser = rig.page.context.browser
+    android = await browser.new_page(
+        user_agent="Mozilla/5.0 (Linux; Android 10; ASUS_X00TD) AppleWebKit/537.36 "
+        "(KHTML, like Gecko) Chrome/95.0.4638.74 Mobile Safari/537.36"
+    )
+    phone = rig.phones.add("Camera phone")
+    await android.goto(f"{rig.base}/#p={phone.id}&s={phone.secret}")
+    await android.wait_for_selector("#appOffer:not([hidden])")
+    link = await android.get_attribute("#openApp", "href")
+    host = rig.base.removeprefix("http://")
+    assert link.startswith(
+        f"intent://{host}/#Intent;scheme=deckpair;package=dev.projectcontrol.deck;"
+    )
+    assert f"S.pairing=p%3D{phone.id}%26s%3D" in link
+    assert "S.browser_fallback_url=http%3A%2F%2F" in link and "web%3D1" in link
+    # Nothing connects until the person chooses: the app, or the browser.
+    assert rig.server._sockets == {} or phone.id not in rig.server._sockets
+    await android.click("#useBrowser")
+    await android.wait_for_selector(".key")  # paired in the browser after all
+    assert "#" not in android.url  # the secret leaves the address bar, as always
+    await android.close()
+
+
+async def test_a_laptop_browser_never_offers_the_app(rig: Rig):
+    await rig.open_paired()
+    assert await rig.page.locator("#appOffer").is_hidden()

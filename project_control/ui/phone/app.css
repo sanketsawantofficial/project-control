@@ -670,3 +670,18 @@ button.quiet, .laptop button.quiet, .dock button.quiet {
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation: none !important; }
 }
+
+/* Opened from the phone's camera: the app, if it's installed */
+.offer-buttons { display: flex; flex-direction: column; gap: 10px; max-width: 420px; margin: 16px 0; }
+.offer-main, .offer-other {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 56px;
+  border-radius: 14px;
+  font-size: 18px;
+  font-weight: 700;
+  text-decoration: none;
+}
+.offer-main { background: var(--blue); color: #fff; }
+.offer-other { border: 1px solid var(--edge); color: var(--snow); }
