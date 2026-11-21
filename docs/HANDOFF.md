@@ -68,6 +68,7 @@ KreZ Control (said "Crazy Control") turns a spare Android phone into a stream co
 | 21 Nov | README with pictures and simple sections; redesign the website; can OBS give us YouTube chat? | 0.5.1: README rewritten with screenshots; website redesign (glass bar, glow, at-a-glance cards, feature strip, reveal on scroll, footer columns); OBS doesn't share chat |
 | 21 Nov | Website too wordy, too many cards: emoji, icons, pictures; fix the stretched phone; a secret page with what's done and left | 0.5.2: simpler website; "Where we are" as the first page of the private Studio |
 | 21 Nov | Put "mango" as the Studio key, no Netlify setup | 0.5.3: the build uses "mango" until OWNER_PASSPHRASE is set on Netlify |
+| 21 Nov | Too many emoji, lost the professional look: doodles and a proper balance, ready to sell later | 0.5.4: line icons, step doodles, feature cards with one line, captions with a title and a line |
 
 ## What was done
 
