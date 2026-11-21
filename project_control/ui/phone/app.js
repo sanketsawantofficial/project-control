@@ -174,6 +174,9 @@
       case 'progress':
         progress(message);
         break;
+      case 'toast':
+        toast(message.text, false); // something the laptop did by itself
+        break;
       case 'alert':
         showAlert(message);
         break;

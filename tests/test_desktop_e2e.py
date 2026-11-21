@@ -402,3 +402,55 @@ async def test_scenes_added_to_obs_later_are_offered_on_the_deck_page(window):
     await page.wait_for_selector("#deckKeys .key:has-text('Outro')")
     await page.wait_for_selector("#missingScenes", state="hidden")
     assert hub.settings.pages[0].keys[-1].action.fields == {"name": "Outro"}
+
+
+async def test_a_deck_can_switch_by_itself(window):
+    page, fake, hub, saved = window
+    await page.goto(page.url.split("#")[0] + "#deck")
+    await page.wait_for_selector("#autoWords:has-text('Comes up when you pick it')")
+    await page.click("#autoChange")
+    await page.wait_for_selector("#autoDialog:not([hidden])")
+    assert "obs64.exe" in await page.inner_text("#autoApps")  # its starting deck's program
+    await page.fill("#autoProgram", "Zoom")
+    await page.click("#autoAddBtn")
+    await page.check("#autoLive")
+    await page.click("#autoSave")
+    await page.wait_for_selector("#autoDialog", state="hidden")
+    profile = hub.settings.profile
+    assert profile.apps == ("zoom.exe",) and profile.on_live
+    await page.wait_for_selector("#autoWords:has-text('when Zoom is in front')")
+    assert "while you're live" in await page.inner_text("#autoWords")
+
+
+async def test_saving_edits_goes_to_the_deck_being_edited(window):
+    page, fake, hub, saved = window
+    await hub.add_templates(["work"])
+    hub.use_profile("Streaming")
+    await page.goto(page.url.split("#")[0] + "#deck")
+    await page.click("#editToggle")
+    await page.wait_for_selector(".key.add")
+    await page.click(".key.add")
+    await page.fill("#kLabel", "Extra")
+    await page.click("#kDone")
+    hub.use_profile("Work")  # the phone's deck changes by itself meanwhile
+    await page.click("#editToggle")  # Save
+    await page.wait_for_selector("#toast:has-text('Saved')")
+    streaming, work = hub.settings.profiles
+    assert streaming.pages[0].keys[-1].label == "Extra"
+    assert all(key.label != "Extra" for page_ in work.pages for key in page_.keys)
+
+
+async def test_switch_rules_go_to_the_deck_the_dialog_was_for(window):
+    page, fake, hub, saved = window
+    await hub.add_templates(["meetings"])
+    hub.use_profile("Streaming")
+    await page.goto(page.url.split("#")[0] + "#deck")
+    await page.wait_for_selector(".deck-chip.on:has-text('Streaming')")
+    await page.click("#autoChange")
+    await page.wait_for_selector("#autoDialog:not([hidden])")
+    hub.use_profile("Meetings")  # the phone's deck changes while the dialog is open
+    await page.check("#autoLive")
+    await page.click("#autoSave")
+    await page.wait_for_selector("#autoDialog", state="hidden")
+    streaming, meetings = hub.settings.profiles
+    assert streaming.on_live and not meetings.on_live

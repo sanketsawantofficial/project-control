@@ -250,9 +250,11 @@ async def main(argv: list[str] | None = None, laptop: Laptop | None = None) -> N
         if not icon.exists():
             write_ico(icon)
         shortcuts = start_tray(hub, server, asyncio.get_running_loop(), str(icon))
+    front = asyncio.create_task(hub.watch_front_app())  # decks that switch by themselves
     try:
         await follow_obs(hub, args, settings_path, first_run)
     finally:
+        front.cancel()
         if shortcuts is not None:
             shortcuts.stop()
         await runner.cleanup()

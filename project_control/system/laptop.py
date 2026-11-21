@@ -118,6 +118,12 @@ class OtherComputer:
     async def focus_app(self, targets: tuple[str, ...]) -> bool:
         raise LaptopActionError("App keys work on Windows only")
 
+    async def front_app(self) -> str:
+        return ""  # decks switch by themselves on Windows only
+
+    async def running_apps(self) -> list[str]:
+        return []
+
 
 def make_laptop() -> Laptop:
     if sys.platform == "win32":

@@ -57,7 +57,7 @@ Status: **Done** = in the app now · **Next** = being built · **Planned** = des
 | Hold to use | Keys that must be held (End stream, Leave a call), set by the action registry | Done |
 | Tap and hold | A tap does one thing, holding does another | Planned |
 | Timer and counter keys | A countdown or a tally shown on the key itself | Planned |
-| Automatic profile | Switch profile when a game or Teams comes to the front of the laptop (opt-in, reads only which app is in front) | Later |
+| Automatic profile | A deck comes up when a chosen program comes to the front (opt-in, reads only the program's file name), and the live deck while streaming, with the deck from before coming back | Done (Windows part untested) |
 
 ## 2. What keys can do: action packs
 

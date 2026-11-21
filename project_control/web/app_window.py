@@ -17,6 +17,7 @@ from project_control.constants import (
 )
 from project_control.core import sharing, templates
 from project_control.core.actions import Outcome
+from project_control.core.autoswitch import APP_NAMES, app_name
 from project_control.core.buildinfo import build_info
 from project_control.core.micguard import calibrate
 from project_control.core.registry import action_types
@@ -95,6 +96,7 @@ class AppWindowRoutes:
                 "precheck": [check.to_dict() for check in hub.before_live()],
                 "missingScenes": hub.missing_scenes(),
                 "missingVertical": hub.missing_scenes(vertical=True),
+                "appNames": APP_NAMES,
                 "phoneAddress": self.phone_address,
             }
         )
@@ -139,7 +141,19 @@ class AppWindowRoutes:
         if what == "obs_lists":
             return web.json_response({"ok": True, **await hub.obs_lists()})
         if what == "save_deck":
-            return web.json_response(self._save_deck(body.get("pages"), body.get("panic")))
+            return web.json_response(
+                self._save_deck(body.get("pages"), body.get("panic"), body.get("profile"))
+            )
+        if what == "running_apps":
+            programs = await hub.laptop.running_apps()
+            return web.json_response(
+                {"ok": True, "apps": [{"program": p, "name": app_name(p)} for p in programs]}
+            )
+        if what == "switch_rules":
+            outcome = hub.set_switch_rules(
+                str(body.get("name", "")), body.get("apps"), body.get("live")
+            )
+            return web.json_response({"ok": outcome.ok, "text": outcome.text})
         if what in PROFILE_ACTIONS:
             outcome = await self._profiles(what, body)
             return web.json_response({"ok": outcome.ok, "text": outcome.text})
@@ -160,12 +174,16 @@ class AppWindowRoutes:
             return web.json_response(await self._mic_step(what))
         raise web.HTTPBadRequest(text="Unknown.")
 
-    def _save_deck(self, pages: Any, panic: Any) -> dict[str, Any]:
-        """The editor's whole deck, checked exactly like the settings file, then saved."""
+    def _save_deck(self, pages: Any, panic: Any, profile: Any = None) -> dict[str, Any]:
+        """The editor's whole deck, checked exactly like the settings file, then saved.
+        `profile`: the deck that was being edited, even if another one came onto the
+        phone meanwhile (decks can switch by themselves)."""
         data = self.hub.settings.to_dict()
-        # The editor works on the profile in use; the other profiles stay as they are.
-        active = next(p for p in data["profiles"] if p["name"] == data["activeProfile"])
-        active["pages"] = pages
+        name = profile if isinstance(profile, str) and profile else data["activeProfile"]
+        edited = next((p for p in data["profiles"] if p["name"] == name), None)
+        if edited is None:
+            return {"ok": False, "text": "Not saved: that deck isn't there any more."}
+        edited["pages"] = pages
         data["panic"] = panic
         try:
             settings = parse(data)

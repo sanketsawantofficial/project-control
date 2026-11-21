@@ -445,3 +445,11 @@ async def test_before_going_live_the_phone_shows_what_to_fix(rig: Rig):
     await rig.page.click("#goLive")
     await until(lambda: rig.fake.streaming)
     await rig.page.wait_for_selector("#check", state="hidden")
+
+
+async def test_the_phone_says_when_the_laptop_switched_decks_by_itself(rig: Rig):
+    from project_control.core.actions import Outcome
+
+    await rig.open_paired()
+    rig.hub._say(Outcome(True, "Meetings deck: Zoom is in front"))
+    await rig.page.wait_for_selector("#toast.show:has-text('Zoom is in front')")

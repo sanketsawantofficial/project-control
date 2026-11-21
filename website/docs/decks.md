@@ -26,6 +26,19 @@ The first time the laptop app opens, it asks **What will you use it for?** Pick 
 
 Every phone switches together, because the laptop keeps which deck is in use. **Panic** is the same on every deck: safety doesn't change with the job.
 
+## Decks that switch by themselves
+
+A deck can come onto your phone by itself: Meetings when Teams or Zoom comes to the front of the laptop, Presenting when PowerPoint does, Streaming while you're live.
+
+1. In the laptop app, **Deck**, pick the deck, then **Switch by itself…** under its name.
+2. Tick the programs that should bring it up. Programs open now are listed; type another one's name if it isn't ("zoom.exe").
+3. Tick **And while I'm live** for your streaming deck: it comes up when the stream starts, and the deck you had comes back when it ends.
+4. **Save**. The line under the deck's name says what brings it up.
+
+It reacts when the program in front *changes*, so a deck you pick yourself stays until something new comes to the front. Each time, the phone says why ("Meetings deck: Zoom is in front").
+
+Only the file name of the program in front is read (like `zoom.exe`): never a window's title or anything on your screen, and it never leaves your laptop. Works on Windows. Browser tabs (Google Meet, Slides) can't bring a deck up by themselves, since that would mean reading the tab's title.
+
 ## How app keys work
 
 A key for Teams, Zoom, Meet, PowerPoint or Slack brings that app to the front, then presses the app's own shortcut, as if you had pressed it on the keyboard.

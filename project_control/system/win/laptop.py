@@ -222,6 +222,27 @@ def bring_to_front(hwnd: int) -> bool:
     return False
 
 
+def front_program() -> str:
+    """The file name of the program whose window is in front, or ""."""
+    hwnd = user32.GetForegroundWindow()
+    return _program_of(hwnd) if hwnd else ""
+
+
+def open_programs() -> list[str]:
+    """File names of programs with a visible, titled window."""
+    names: set[str] = set()
+
+    def look(hwnd: int, _param: int) -> bool:
+        if user32.IsWindowVisible(hwnd) and user32.GetWindowTextLengthW(hwnd):
+            program = _program_of(hwnd)
+            if program:
+                names.add(program)
+        return True
+
+    user32.EnumWindows(WNDENUMPROC(look), 0)
+    return sorted(names)
+
+
 class WindowsLaptop:
     async def play_sound(self, file: str) -> None:
         path = Path(file)
@@ -261,3 +282,9 @@ class WindowsLaptop:
             return bool(hwnd) and bring_to_front(hwnd)
 
         return await asyncio.to_thread(find_and_raise)
+
+    async def front_app(self) -> str:
+        return await asyncio.to_thread(front_program)
+
+    async def running_apps(self) -> list[str]:
+        return await asyncio.to_thread(open_programs)
