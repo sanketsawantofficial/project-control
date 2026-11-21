@@ -87,7 +87,6 @@ class Server(PhoneLinkRoutes, AppWindowRoutes, DockRoutes, SetupPageRoutes):
                     "default-src 'self'; "
                     f"connect-src 'self' ws://{request.host}; "
                     "img-src 'self' data:; style-src 'self'; form-action 'self'; "
-                    "frame-src https://www.youtube.com; "  # YouTube's own live chat, on Chat
                     "frame-ancestors 'none'"
                 )
                 response.headers["X-Content-Type-Options"] = "nosniff"

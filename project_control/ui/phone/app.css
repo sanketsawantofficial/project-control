@@ -826,7 +826,7 @@ body.phone {
 }
 .chat-head { flex: none; display: flex; align-items: center; gap: 10px; min-height: 44px; }
 .chat-title { font-size: 17px; }
-.chat-status { flex: 1 1 auto; min-width: 0; color: var(--fog); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chat-status { flex: 1 1 auto; min-width: 0; color: var(--fog); font-size: 13px; line-height: 1.35; overflow-wrap: anywhere; }
 .chat-yt { flex: none; min-height: 40px; padding: 0 14px; border-radius: 20px; border: 1px solid #FF453A; background: transparent; color: var(--snow); font-weight: 600; }
 .chat-list {
   flex: 1 1 auto;
@@ -883,9 +883,13 @@ body.phone {
 .page.chat-page { display: flex; flex-direction: column; overflow: hidden; padding: 4px 0 0; }
 .page.chat-page::after { display: none; }
 .chat-page .chat { flex: 1 1 auto; min-height: 0; }
-.chat-src { flex: none; }
-.chat-src button { min-width: 0; padding: 0 14px; min-height: 38px; }
-.chat-frame { flex: 1 1 auto; min-height: 0; width: 100%; margin: 0 0 8px; border: 0; border-radius: 14px; background: #0f0f0f; }
+/* With Twitch and YouTube both, each line says where it came from: a word, not a colour. */
+.chat-list:not(.both) .chat-from { display: none; }
+.chat-from { display: inline-block; margin-right: 6px; padding: 0 6px; border-radius: 6px; font-size: 11px; font-weight: 800; letter-spacing: .03em; vertical-align: 2px; line-height: 18px; }
+.chat-from.twitch { background: rgba(145, 70, 255, .22); color: #C9A8FF; }
+.chat-from.youtube { background: rgba(255, 69, 58, .2); color: #FF9F98; }
+.theme-light .chat-from.twitch { color: #6A2FD0; }
+.theme-light .chat-from.youtube { color: #C4261D; }
 .chat-tab { position: relative; }
 .chat-tab .chat-badge { position: static; display: inline-block; margin-left: 6px; vertical-align: 1px; }
 .chat-tab .chat-badge[hidden] { display: none; }

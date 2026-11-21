@@ -65,17 +65,11 @@
 
 <section id="chat" class="chat" aria-label="Live chat" hidden>
   <div class="chat-head">
-    <div class="seg chat-src" id="chatSrc" role="radiogroup" aria-label="Which chat" hidden>
-      <button type="button" role="radio" data-src="twitch">Twitch</button>
-      <button type="button" role="radio" data-src="youtube">YouTube</button>
-    </div>
     <span id="chatStatus" class="chat-status" role="status"></span>
     <button id="chatYoutube" type="button" class="chat-yt" hidden>Open in YouTube</button>
   </div>
   <ol id="chatList" class="chat-list" aria-live="polite"></ol>
   <p id="chatEmpty" class="chat-empty">No messages yet. They show here as they come.</p>
-  <iframe id="chatFrame" class="chat-frame" title="YouTube live chat" hidden></iframe>
-  <p id="chatWaiting" class="chat-empty" hidden>Your YouTube chat shows here while you're live. The laptop looks for your stream every minute.</p>
   <button id="chatNew" type="button" class="chat-new" hidden>New messages ↓</button>
 </section>
 

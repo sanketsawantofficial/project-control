@@ -1040,13 +1040,11 @@
     }
   }());
 
-  // Live chat, the last page to swipe to. Twitch: read by the laptop with no account and
-  // shown as plain text. YouTube: its own chat inside the page while you're live (the
-  // laptop finds the stream), or its own app from the button. Stays at the newest
-  // message unless the person scrolled up to read.
-  var chat = {twitch: '', youtube: '', embed: '', status: 'off'};
+  // Live chat, the last page to swipe to. The laptop reads Twitch and YouTube chat with
+  // no account and sends each message as plain text; both show in one list. Stays at the
+  // newest message unless the person scrolled up to read.
+  var chat = {twitch: '', youtube: '', status: 'off', youtubeStatus: 'off'};
   var chatOpen = false;
-  var chatSource = '';
   var unread = 0;
   var MAX_CHAT = 200;
 
@@ -1055,9 +1053,9 @@
     if ('twitch' in message) {
       chat.twitch = message.twitch;
       chat.youtube = message.youtube;
-      chat.embed = message.youtubeEmbed || '';
     }
     if (message.status) { chat.status = message.status; }
+    if (message.youtubeStatus) { chat.youtubeStatus = message.youtubeStatus; }
     if (message.messages) {
       $('chatList').textContent = '';
       message.messages.forEach(addChatLine);
@@ -1086,11 +1084,18 @@
   function addChatLine(line) {
     var list = $('chatList');
     var item = document.createElement('li');
+    var from = line.platform === 'youtube' ? 'youtube' : 'twitch';
+    item.className = 'from-' + from;
+    var tag = document.createElement('span');
+    tag.className = 'chat-from ' + from;
+    tag.textContent = from === 'youtube' ? 'YT' : 'TW';
+    tag.title = from === 'youtube' ? 'YouTube' : 'Twitch';
     var name = document.createElement('b');
     name.textContent = line.name;
     if (/^#[0-9A-Fa-f]{6}$/.test(line.color || '')) { name.style.color = line.color; }
     var words = document.createElement('span');
     words.textContent = ' ' + line.text; // plain text, never HTML
+    item.appendChild(tag);
     item.appendChild(name);
     item.appendChild(words);
     list.appendChild(item);
@@ -1114,47 +1119,32 @@
     $('chatNew').hidden = true;
   }
 
+  var TWITCH_SAYS = {connecting: 'Connecting to Twitch…', reconnecting: 'Twitch: reconnecting…'};
+  var YOUTUBE_SAYS = {
+    waiting: 'YouTube: not live yet', connecting: 'Connecting to YouTube…',
+    live: 'YouTube: live', reconnecting: 'YouTube: reconnecting…', ended: 'YouTube: stream ended'
+  };
+
   function drawChat() {
-    if (!chatSource || (chatSource === 'twitch' && !chat.twitch) || (chatSource === 'youtube' && !chat.youtube)) {
-      chatSource = chat.twitch ? 'twitch' : 'youtube';
-    }
     var both = !!(chat.twitch && chat.youtube);
-    $('chatSrc').hidden = !both;
-    var buttons = $('chatSrc').querySelectorAll('button');
-    for (var i = 0; i < buttons.length; i++) {
-      buttons[i].setAttribute('aria-checked', String(buttons[i].getAttribute('data-src') === chatSource));
-    }
-    var twitch = chatSource === 'twitch';
-    $('chatList').hidden = !twitch;
-    $('chatEmpty').hidden = !twitch || !!$('chatList').children.length;
-    var frame = $('chatFrame');
-    var showFrame = !twitch && !!chat.embed;
-    frame.hidden = !showFrame;
-    $('chatWaiting').hidden = twitch || showFrame;
-    if (showFrame) {
-      var src = chat.embed + '&embed_domain=' + encodeURIComponent(location.hostname);
-      if (frame.getAttribute('src') !== src) { frame.setAttribute('src', src); }
-    }
-    $('chatYoutube').hidden = twitch || !chat.youtube;
-    if (!twitch) { $('chatNew').hidden = true; }
+    $('chatList').classList.toggle('both', both);
+    var empty = !$('chatList').children.length;
+    $('chatEmpty').hidden = !empty;
+    $('chatEmpty').textContent = chat.youtube && !chat.twitch && chat.youtubeStatus === 'waiting' ?
+      "Your YouTube chat shows here while you're live. The laptop looks for your stream every minute." :
+      'No messages yet. They show here as they come.';
+    $('chatYoutube').hidden = !chat.youtube;
+    var says = [];
+    if (chat.twitch) { says.push(TWITCH_SAYS[chat.status] || 'Twitch: ' + chat.twitch); }
+    if (chat.youtube && YOUTUBE_SAYS[chat.youtubeStatus]) { says.push(YOUTUBE_SAYS[chat.youtubeStatus]); }
+    $('chatStatus').textContent = says.join(' · ');  // wraps to two lines on a narrow phone
     var badge = $('chatBadge');
     if (badge) {
       badge.hidden = chatOpen || !unread;
       badge.textContent = unread > 99 ? '99+' : String(unread);
     }
-    $('chatStatus').textContent = !twitch ? (showFrame ? 'YouTube: live' : '') : (!chat.twitch ? '' :
-      ({live: 'Twitch: ' + chat.twitch, connecting: 'Connecting to Twitch…',
-        reconnecting: 'Twitch chat: reconnecting…'})[chat.status] || '');
   }
 
-  var sources = $('chatSrc').querySelectorAll('button');
-  for (var s = 0; s < sources.length; s++) {
-    sources[s].addEventListener('click', function (event) {
-      chatSource = event.currentTarget.getAttribute('data-src');
-      drawChat();
-      if (chatSource === 'twitch') { stickToEnd(false); }
-    });
-  }
   $('chatNew').addEventListener('click', function () { stickToEnd(true); });
   $('chatList').addEventListener('scroll', function () {
     if (nearEnd()) { $('chatNew').hidden = true; }
