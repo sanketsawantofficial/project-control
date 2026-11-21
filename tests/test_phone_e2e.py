@@ -22,6 +22,10 @@ MIC = "Mic/Aux"
 LOUD = 0.3
 
 
+# Tests start past the first-run tour and tips (they have tests of their own).
+SEEN = "localStorage.setItem('deck.tourDone', '1'); localStorage.setItem('deck.tipsSeen', '1');"
+
+
 def free_port() -> int:
     with socket.socket() as probe:
         probe.bind(("127.0.0.1", 0))
@@ -66,6 +70,7 @@ async def rig(tmp_path):
                 except Exception as error:  # no browser on this computer
                     pytest.skip(f"Chromium isn't available: {error}")
                 page = await browser.new_page(viewport={"width": 400, "height": 800})
+                await page.add_init_script(SEEN)
                 yield Rig(fake, hub, server, phones, page, f"http://127.0.0.1:{server.port}")
                 await browser.close()
         finally:
@@ -453,3 +458,15 @@ async def test_the_phone_says_when_the_laptop_switched_decks_by_itself(rig: Rig)
     await rig.open_paired()
     rig.hub._say(Outcome(True, "Meetings deck: Zoom is in front"))
     await rig.page.wait_for_selector("#toast.show:has-text('Zoom is in front')")
+
+
+async def test_a_new_phone_is_shown_how_the_deck_works_once(rig: Rig):
+    await rig.page.add_init_script("localStorage.removeItem('deck.tipsSeen')")
+    phone = rig.phones.add("New phone")
+    await rig.page.goto(f"{rig.base}/#p={phone.id}&s={phone.secret}")
+    await rig.page.wait_for_selector("#tips.open")
+    words = await rig.page.inner_text("#tipsList")
+    assert "Panic" in words and "Hold" in words
+    await rig.page.click("#tips .sheet-close")
+    await rig.page.wait_for_selector("#tips", state="hidden")
+    assert await rig.page.evaluate("localStorage.getItem('deck.tipsSeen')") == "1"

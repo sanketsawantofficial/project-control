@@ -12,7 +12,7 @@ from project_control.link.pairing import PairedPhones
 from project_control.obs import ObsClient
 from project_control.obs.fake import FakeObs
 from project_control.web.server import Server
-from tests.test_phone_e2e import Rig, free_port, until
+from tests.test_phone_e2e import SEEN, Rig, free_port, until
 
 playwright_api = pytest.importorskip("playwright.async_api")
 UPRIGHT = ("Vertical main", "Vertical chat")
@@ -39,6 +39,7 @@ async def vrig(tmp_path):
                 except Exception as error:
                     pytest.skip(f"Chromium isn't available: {error}")
                 page = await browser.new_page(viewport={"width": 400, "height": 800})
+                await page.add_init_script(SEEN)
                 yield Rig(fake, hub, server, phones, page, f"http://127.0.0.1:{server.port}")
                 await browser.close()
         finally:

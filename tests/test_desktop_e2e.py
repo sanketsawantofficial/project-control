@@ -17,6 +17,10 @@ playwright_api = pytest.importorskip("playwright.async_api")
 MIC = "Mic/Aux"
 
 
+# Tests start past the first-run tour and tips (they have tests of their own).
+SEEN = "localStorage.setItem('deck.tourDone', '1'); localStorage.setItem('deck.tipsSeen', '1');"
+
+
 def free_port() -> int:
     with socket.socket() as probe:
         probe.bind(("127.0.0.1", 0))
@@ -55,6 +59,7 @@ async def window(tmp_path):
                 except Exception as error:
                     pytest.skip(f"Chromium isn't available: {error}")
                 page = await browser.new_page(viewport={"width": 1180, "height": 800})
+                await page.add_init_script(SEEN)
                 page.on("dialog", lambda dialog: dialog.accept("Music"))
                 await page.goto(server.app_url)
                 await page.wait_for_selector("#tallyText:has-text('Off air')")
@@ -468,3 +473,26 @@ async def test_favourites_are_suggested_and_put_first_on_a_click(window):
     await page.click("#suggestApply")
     await page.wait_for_selector("#suggestCard", state="hidden")
     assert [key.label for key in hub.settings.pages[0].keys[:2]] == ["Clip", "Cam"]
+
+
+async def test_the_first_run_tour_shows_once_and_again_on_request(window):
+    page, fake, hub, saved = window
+    await page.evaluate("localStorage.removeItem('deck.tourDone')")
+    await page.add_init_script("localStorage.removeItem('deck.tourDone')")
+    await page.reload()
+    await page.wait_for_selector("#tour:not([hidden])")
+    assert await page.inner_text("#tourTitle") == "Connect your phone"
+    assert "#phones" in page.url
+    steps = ["Your decks", "Your safety net", "Mic Guard", "Inside OBS too"]
+    for title in steps:
+        await page.click("#tourNext")
+        await page.wait_for_selector(f"#tourTitle:has-text('{title}')")
+    assert await page.inner_text("#tourNext") == "Done"
+    await page.click("#tourNext")
+    await page.wait_for_selector("#tour", state="hidden")
+    assert await page.evaluate("localStorage.getItem('deck.tourDone')") == "1"
+    await page.goto(page.url.split("#")[0] + "#about")
+    await page.click("#tourAgain")
+    await page.wait_for_selector("#tour:not([hidden])")
+    await page.click("#tourSkip")
+    await page.wait_for_selector("#tour", state="hidden")

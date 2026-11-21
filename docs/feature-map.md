@@ -121,7 +121,7 @@ Pricing stays on hold until the owner has tested the free app (owner's call). Th
 | --- | --- |
 | Download page, illustrated install guide, What's new | Done |
 | Docs: how to do each thing, one short page per task | Done |
-| First-run tour in the app | Planned |
+| First-run tour in the app (five steps on the real controls) and the phone's "How your deck works" | Done |
 
 ## How it is built (for the code)
 

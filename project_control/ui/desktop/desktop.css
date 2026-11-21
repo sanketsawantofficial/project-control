@@ -582,3 +582,30 @@ select {
 .checks li.bad { border-color: rgba(255, 69, 58, 0.6); }
 .checks li.warn { color: inherit; font-weight: inherit; }
 .checks li.warn b { color: var(--yellow); }
+
+/* The first-run tour: a spotlight on the real control, and a card beside it */
+.tour { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 9; }
+.tour-spot {
+  position: fixed;
+  border-radius: 14px;
+  box-shadow: 0 0 0 4px var(--link), 0 0 0 9999px rgba(8, 8, 9, 0.72);
+  transition: top 0.25s ease, left 0.25s ease, width 0.25s ease, height 0.25s ease;
+  pointer-events: none;
+}
+.tour-card {
+  position: fixed;
+  width: 340px;
+  max-width: calc(100% - 32px);
+  padding: 20px;
+  border-radius: 18px;
+  border: 1px solid var(--edge);
+  background: var(--ink-2);
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6);
+  animation: rise 0.22s ease-out;
+}
+.tour-step { margin: 0 0 4px; color: var(--link); font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; }
+.tour-card h2 { margin: 0 0 8px; font-size: 19px; }
+.tour-card p { color: var(--fog); }
+.tour-buttons { display: flex; align-items: center; gap: 8px; margin-top: 14px; }
+.tour-buttons .link { margin-right: auto; font-size: 14px; }
+.tour-buttons .btn { min-height: 38px; padding: 0 14px; }
