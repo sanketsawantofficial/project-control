@@ -42,8 +42,23 @@ jobs:
         shell: bash
         run: |
           python3 -c "import json, datetime, os; json.dump({'build': os.environ['GITHUB_RUN_NUMBER'], 'commit': os.environ['GITHUB_SHA'][:7], 'date': datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%MZ')}, open('project_control/build_info.json', 'w'))"
+      - name: Get rcedit (puts the app's name and icon on its program file; build tool only)
+        shell: pwsh
+        run: |
+          Invoke-WebRequest -Uri https://github.com/electron/rcedit/releases/download/v2.0.0/rcedit-x64.exe -OutFile "$env:RUNNER_TEMP\rcedit.exe"
+          "RCEDIT=$env:RUNNER_TEMP\rcedit.exe" | Out-File -FilePath $env:GITHUB_ENV -Append
       - name: Build the zip
         run: python scripts/build_windows.py
+      - name: The app's program file carries its name
+        shell: pwsh
+        run: |
+          $name = python -c "from project_control import APP_NAME; print(APP_NAME)"
+          $exe = Join-Path "dist\build\$name\python" "$name.exe"
+          $info = (Get-Item $exe).VersionInfo
+          Write-Host "FileDescription: $($info.FileDescription)"
+          if ($info.FileDescription -ne $name) { Write-Host "The program file isn't named $name"; exit 1 }
+          $run = Start-Process -FilePath $exe -ArgumentList '-c "import project_control.app, webview"' -WorkingDirectory "dist\build\$name" -PassThru -Wait
+          if ($run.ExitCode -ne 0) { Write-Host "$name.exe couldn't start Python"; exit 1 }
       - name: Start the built app once, with the stand-in OBS
         shell: pwsh
         run: |
@@ -76,7 +91,7 @@ jobs:
           $setup = (Get-Item dist/*-setup-*.exe).FullName
           Start-Process -FilePath $setup -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART","/CURRENTUSER" -Wait
           $dir = Join-Path $env:LOCALAPPDATA "Programs\$name"
-          foreach ($file in "python\pythonw.exe", "app\project_control\__main__.py", "icon.ico", "unins000.exe") {
+          foreach ($file in "python\pythonw.exe", "python\$name.exe", "app\project_control\__main__.py", "icon.ico", "unins000.exe") {
             if (-not (Test-Path (Join-Path $dir $file))) { Write-Host "Missing after install: $file"; exit 1 }
           }
           $menu = Join-Path $env:APPDATA "Microsoft\Windows\Start Menu\Programs\$name.lnk"

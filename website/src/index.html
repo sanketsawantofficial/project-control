@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#0E0E0F">
-<title>{{APP_NAME}}: your spare phone as a control deck for streaming and work</title>
+<title>{{APP_NAME}}: your phone as a control deck for streaming and work</title>
 <meta name="description" content="Free control deck for streaming and work. Works with OBS Studio. Use a spare Android phone as your deck, with Panic, Undo and Mic Guard. No account, no tracking.">
 <link rel="icon" href="logo.svg" type="image/svg+xml">
 <link rel="stylesheet" href="site.css">
@@ -29,9 +29,9 @@
   <div class="glow" aria-hidden="true"></div>
   <div class="wrap hero-grid">
     <div class="hero-copy">
-      <p class="pill"><span class="dot" aria-hidden="true"></span>Free · Works with OBS Studio</p>
-      <h1>Your spare phone, as a <span class="accent">control deck</span>.</h1>
-      <p class="lead">Big keys for your stream, your meetings and your everyday shortcuts, on an old Android phone. A deck for each job, one swipe apart. Switch scenes or mute a call in one tap, and get caught talking while muted before anyone hears.</p>
+      <p class="pill"><span class="dot" aria-hidden="true"></span>Free · A Windows app · Works with OBS Studio, or without</p>
+      <h1>Your phone, as a <span class="accent">control deck</span>.</h1>
+      <p class="lead">Big, clear keys for your stream, your meetings and the shortcuts you use all day, on any Android phone, even an old one. One tap switches a scene, mutes a call or opens an app. And if you talk while muted, your phone tells you before anyone notices.</p>
 
       <div class="downloads">
         <a class="dl primary" id="dl-windows" href="{{WIN_SETUP_URL}}" download>
@@ -59,7 +59,8 @@
     <ul class="trust">
       <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9c-4.5-1-8-4-8-9V6z"/></svg>No account, no tracking</li>
       <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2h10v20H7z M11 18h2"/></svg>Works in your phone's browser</li>
-      <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v12H3z M8 21h8 M12 17v4"/></svg>Windows 10 or 11</li>
+      <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v12H3z M8 21h8 M12 17v4"/></svg>Its own app for Windows 10 and 11</li>
+      <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16 M4 12h16 M4 18h10"/></svg>Streaming or work: OBS optional</li>
       <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg>Free</li>
     </ul>
     {{APK_QR}}
@@ -133,16 +134,42 @@
     </div>
   </section>
 
+  <section class="wrap" id="work">
+    <div class="split">
+      <div>
+        <p class="eyebrow">No OBS? Still useful.</p>
+        <h2>A control deck for your working day.</h2>
+        <p class="section-lead">Not streaming? Pick Work, Meetings or Everyday when you first start it, and OBS never comes up. Each key does one job on your laptop, at one tap.</p>
+        <ul class="ticks">
+          <li><b>Keyboard shortcuts</b><span>Any combination, for any app.</span></li>
+          <li><b>Type text</b><span>Your signature, a meeting link, a snippet.</span></li>
+          <li><b>Open apps, websites, folders and files</b><span>The things you open fifty times a day.</span></li>
+          <li><b>Meetings</b><span>Mute, camera, raise hand and leave, for Teams, Zoom and Meet.</span></li>
+          <li><b>Media</b><span>Play, pause, next track and volume.</span></li>
+          <li><b>Several steps on one key</b><span>Open Slack, wait a second, set your status.</span></li>
+        </ul>
+        <a class="btn-link" href="docs/work.html">Use it for work →</a>
+      </div>
+      <div class="split-shots">
+        <div class="phone small"><img src="img/work.jpg" alt="The Work deck: Copy, Paste, Cut, Undo, Redo, Select all, Save and Find" width="720" height="1480" loading="lazy"></div>
+        <div class="phone small offset"><img src="img/list.jpg" alt="The deck as a list: one key a row, its name and state side by side" width="720" height="1480" loading="lazy"></div>
+      </div>
+    </div>
+  </section>
+
   <section class="wrap" id="app">
     <p class="eyebrow">The laptop app</p>
-    <h2>Everything in one calm window.</h2>
+    <h2>Its own window. Calm, clear, out of the way.</h2>
+    <p class="section-lead">A real Windows app with its own icon on the taskbar. Close the window and your phone keeps working; quit from the sidebar when you're done.</p>
     <div class="showcase">
       <div class="tabs" role="tablist" aria-label="Laptop app screens">
         <button role="tab" aria-selected="true" data-shot="0" type="button"><b>Home</b><span>Live status, Panic and Undo, what's connected.</span></button>
         <button role="tab" aria-selected="false" data-shot="1" type="button"><b>Set up</b><span>Pick what you'll use it for; get a deck for each.</span></button>
         <button role="tab" aria-selected="false" data-shot="2" type="button"><b>Phones</b><span>Scan a QR code. Or type a 6-digit code.</span></button>
         <button role="tab" aria-selected="false" data-shot="3" type="button"><b>Deck editor</b><span>Switch decks, add keys, chain steps, set up Panic.</span></button>
-        <button role="tab" aria-selected="false" data-shot="4" type="button"><b>Mic Guard</b><span>Learns your room and your voice in 10 seconds.</span></button>
+        <button role="tab" aria-selected="false" data-shot="4" type="button"><b>Bottom bar</b><span>Pin your two favourite keys beside Mic and Panic.</span></button>
+        <button role="tab" aria-selected="false" data-shot="5" type="button"><b>Mic Guard</b><span>Learns your room and your voice in 10 seconds.</span></button>
+        <button role="tab" aria-selected="false" data-shot="6" type="button"><b>Settings</b><span>Files, OBS on or off, quit, start over.</span></button>
       </div>
       <div class="window big">
         <div class="window-bar"><span></span><span></span><span></span></div>
@@ -150,7 +177,9 @@
         <img class="shot" src="img/app-chooser.jpg" alt="What will you use it for? Cards for Streaming, Meetings, Work, Everyday, Presenting and Gaming" width="1770" height="1140" loading="lazy">
         <img class="shot" src="img/app-phones.jpg" alt="Phones: a QR code to scan, with a warning not to show it on stream" width="1770" height="1140" loading="lazy">
         <img class="shot" src="img/app-deck.jpg" alt="Deck editor: your decks at the top, and a Go live key with four steps: switch scene, wait 3 seconds, unmute, go live" width="1770" height="1140" loading="lazy">
+        <img class="shot" src="img/app-bar.jpg" alt="The deck editor with the phone's bottom bar: Mic, Clip, Undo and Panic" width="1770" height="1140" loading="lazy">
         <img class="shot" src="img/app-micguard.jpg" alt="Mic Guard: an on/off switch and Check my mic" width="1770" height="1140" loading="lazy">
+        <img class="shot" src="img/app-settings.jpg" alt="Settings: decks in files, OBS Studio on or off, suggestions, quit and start over" width="1770" height="1140" loading="lazy">
       </div>
     </div>
   </section>
@@ -194,6 +223,21 @@
         <h3>Vertical streams</h3>
         <p>TikTok, Shorts and Reels at the same time: vertical scenes, go live, clips, with the Aitum Vertical plugin.</p>
       </article>
+      <article class="feature green">
+        <div class="tile"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17h18v4H3z M7 19h.01 M12 19h.01 M17 19h.01 M9 3h6 M10 3v6l-3 4h10l-3-4V3"/></svg></div>
+        <h3>Your own bottom bar</h3>
+        <p>Mic, Undo and Panic are always in reach. Pin two more, like Clip, and they're there on every page.</p>
+      </article>
+      <article class="feature blue">
+        <div class="tile"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l-3 3 3 3 M9 5l3-3 3 3 M15 19l-3 3-3-3 M19 9l3 3-3 3 M2 12h20 M12 2v20"/></svg></div>
+        <h3>Drag and drop</h3>
+        <p>Move keys by dragging them, onto another page or onto the bottom bar. Undo with Cancel.</p>
+      </article>
+      <article class="feature blue">
+        <div class="tile"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4z M13 4h7v7h-7z M4 13h16 M4 17h16 M4 21h10"/></svg></div>
+        <h3>Four key sizes</h3>
+        <p>Large, medium, small, or a tidy list. Each phone keeps its own, with bigger text and high contrast if you like.</p>
+      </article>
       <article class="feature blue">
         <div class="tile"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg></div>
         <h3>Never guesses</h3>
@@ -204,7 +248,7 @@
 
   <section class="wrap" id="look">
     <p class="eyebrow">On your phone</p>
-    <h2>Big keys. Plain words.</h2>
+    <h2>Clear keys. Plain words.</h2>
     <div class="gallery">
       <figure>
         <div class="phone small"><img src="img/deck.jpg" alt="The deck while live: Gameplay is on air" width="720" height="1480" loading="lazy"></div>
@@ -225,6 +269,14 @@
       <figure>
         <div class="phone small"><img src="img/vertical.jpg" alt="The Vertical page: vertical scenes, Vertical clip and Vertical live, with Vertical live 0:02 at the top" width="720" height="1480" loading="lazy"></div>
         <figcaption><b>Vertical streams</b>TikTok, Shorts and Reels, side by side.</figcaption>
+      </figure>
+      <figure>
+        <div class="phone small"><img src="img/folder.jpg" alt="Inside a folder: Back first, then its own keys" width="720" height="1480" loading="lazy"></div>
+        <figcaption><b>Folders</b>Tuck keys away; Back is always first.</figcaption>
+      </figure>
+      <figure>
+        <div class="phone small"><img src="img/small.jpg" alt="Small keys: four across, more keys on one page" width="720" height="1480" loading="lazy"></div>
+        <figcaption><b>Small keys</b>Four across, when you want more on a page.</figcaption>
       </figure>
       <figure>
         <div class="phone small"><img src="img/steps.jpg" alt="Go live running: Step 2 of 4, waiting" width="720" height="1480" loading="lazy"></div>
@@ -318,6 +370,25 @@
         </ul>
       </details>
       <details>
+        <summary>How do I quit it completely?</summary>
+        <ul>
+          <li>Press <b>Quit</b> at the foot of the sidebar. Or close the window and choose <b>Quit</b>.</li>
+          <li>Choose <b>Keep running</b> instead and your phone, Mic Guard and the Panic shortcut keep working with the window closed.</li>
+        </ul>
+      </details>
+      <details>
+        <summary>I don't stream. Is it for me?</summary>
+        <ul>
+          <li>Yes. Pick Work, Meetings or Everyday when you first start it, or untick <b>Settings › OBS Studio</b>. See <a href="docs/work.html">Use it for work</a>.</li>
+        </ul>
+      </details>
+      <details>
+        <summary>How do I start again from scratch?</summary>
+        <ul>
+          <li><b>Settings › Start over</b>. Your old settings are copied first, so nothing is lost by mistake.</li>
+        </ul>
+      </details>
+      <details>
         <summary>How do I remove it?</summary>
         <ul>
           <li>Windows: <b>Settings › Apps › Installed apps</b>, find {{APP_NAME}}, <b>Uninstall</b>. Your deck is kept in case you come back.</li>
@@ -330,7 +401,7 @@
   <section class="wrap">
     <div class="cta">
       <div>
-        <h2>Ready for your next stream?</h2>
+        <h2>Ready when you are.</h2>
         <p class="muted">Free. No account. Nothing to sign up for.</p>
       </div>
       <a class="dl primary" href="{{WIN_SETUP_URL}}" download>

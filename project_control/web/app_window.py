@@ -6,7 +6,9 @@ Part of `Server` (web/server.py): a mixin that uses the server's shared state
 
 import asyncio
 import dataclasses
+import json
 import logging
+import time
 from html import escape
 from typing import Any
 
@@ -22,7 +24,7 @@ from project_control.core.autoswitch import APP_NAMES, app_name
 from project_control.core.buildinfo import build_info
 from project_control.core.micguard import calibrate
 from project_control.core.registry import action_types
-from project_control.core.settings import SettingsError, parse
+from project_control.core.settings import Settings, SettingsError, parse
 from project_control.system.icon import ico_bytes
 from project_control.system.net import is_this_computer
 from project_control.web.connection_check import report, run_checks
@@ -166,6 +168,13 @@ class AppWindowRoutes:
         if what == "suggest_apply":
             outcome = hub.apply_suggestion(body.get("kind"))
             return web.json_response({"ok": outcome.ok, "text": outcome.text})
+        if what == "start_over":
+            return web.json_response(
+                self._start_over(body.get("phones") is True, body.get("counts") is True)
+            )
+        if what == "use_obs":
+            outcome = await hub.set_use_obs(body.get("on") is not False)
+            return web.json_response({"ok": outcome.ok, "text": outcome.text})
         if what == "usage_forget":
             hub.usage.forget()
             return web.json_response({"ok": True, "text": "Key counts forgotten"})
@@ -198,6 +207,26 @@ class AppWindowRoutes:
         if what in ("mic_quiet", "mic_talk"):
             return web.json_response(await self._mic_step(what))
         raise web.HTTPBadRequest(text="Unknown.")
+
+    def _start_over(self, phones: bool, counts: bool) -> dict[str, Any]:
+        """Everything back to a new install: decks, Panic, Mic Guard, the first question.
+        A copy of the old settings is kept first, so nothing is lost by mistake."""
+        kept = ""
+        if self.data_folder is not None:
+            folder = self.data_folder / "before-start-over"
+            stamp = time.strftime("%Y-%m-%d %H-%M-%S")
+            target = folder / f"settings {stamp}.json"
+            folder.mkdir(parents=True, exist_ok=True)
+            target.write_text(json.dumps(self.hub.settings.to_dict(), indent=2), encoding="utf-8")
+            kept = f" A copy of your old settings is in {target}."
+        self.hub.change_settings(Settings())
+        if phones:
+            for phone in self.phones.all():
+                if self.phones.remove(phone.id):
+                    self.close_phone(phone.id)
+        if counts:
+            self.hub.usage.forget()
+        return {"ok": True, "text": "Started over." + kept}
 
     def _save_deck(
         self, pages: Any, panic: Any, profile: Any = None, bar: Any = None

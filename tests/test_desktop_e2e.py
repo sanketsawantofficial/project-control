@@ -518,14 +518,11 @@ async def test_not_now_rests_suggestions_for_two_weeks_and_settings_turns_them_o
     assert await page.evaluate("localStorage.getItem('deck.suggestOff')") == "1"
 
 
-async def test_set_once_sections_sit_at_the_foot_of_the_sidebar(window):
+async def test_the_sidebar_is_one_list_most_used_first(window):
     page, fake, hub, saved = window
-    top = await page.eval_on_selector_all(
-        "nav.nav:not(.nav-setup) a", "els => els.map(e => e.dataset.page)"
-    )
-    foot = await page.eval_on_selector_all(".nav-setup a", "els => els.map(e => e.dataset.page)")
-    assert top == ["home", "deck", "micguard", "obs"]
-    assert foot == ["phones", "settings", "check", "about"]
+    pages = await page.eval_on_selector_all(".nav a", "els => els.map(e => e.dataset.page)")
+    assert pages == ["home", "deck", "micguard", "obs", "phones", "settings", "check", "about"]
+    assert await page.locator("nav.nav").count() == 1
 
 
 async def test_drag_a_key_to_a_new_place_while_editing(window):

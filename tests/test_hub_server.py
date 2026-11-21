@@ -610,3 +610,36 @@ def test_the_window_opens_edge_in_app_mode(tmp_path):
     command = edge_command(found, "http://127.0.0.1:8765/app?t=x", tmp_path / "window")
     assert "--app=http://127.0.0.1:8765/app?t=x" in command
     assert any(part.startswith("--user-data-dir=") for part in command)
+
+
+async def test_start_over_keeps_a_copy_and_can_forget_phones(setup, tmp_path):
+    hub, server, phones, http, base = setup
+    server.data_folder = tmp_path / "data"
+    phones.add("Asus")
+    before = hub.settings
+    async with http.post(
+        base + "/api/do",
+        json={"t": server.token, "what": "start_over", "phones": True, "counts": True},
+        headers={"Origin": base},
+    ) as r:
+        answer = await r.json()
+    assert answer["ok"] and "copy of your old settings" in answer["text"]
+    assert hub.settings == Settings()  # a new install: the first question comes back
+    assert phones.all() == []
+    copies = list((tmp_path / "data" / "before-start-over").glob("settings *.json"))
+    assert len(copies) == 1
+    assert json.loads(copies[0].read_text())["profiles"] == before.to_dict()["profiles"]
+
+
+async def test_obs_can_be_turned_off_for_a_work_only_deck(setup):
+    hub, server, phones, http, base = setup
+    async with http.post(
+        base + "/api/do",
+        json={"t": server.token, "what": "use_obs", "on": False},
+        headers={"Origin": base},
+    ) as r:
+        assert (await r.json())["ok"]
+    assert hub.settings.use_obs is False and hub.uses_obs is False
+    async with http.get(f"{base}/api/state?t={server.token}") as r:
+        data = await r.json()
+    assert data["settings"]["useObs"] is False and data["deck"]["usesObs"] is False

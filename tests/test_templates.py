@@ -111,18 +111,38 @@ async def _obs_client(fake):
     return client
 
 
-async def test_a_new_install_fills_its_empty_deck_from_obs():
+async def test_a_new_install_waits_for_what_it_will_be_used_for():
+    from dataclasses import replace
+
     from project_control.app import fill_from_obs
 
     hub = Hub(Settings(), FakeLaptop())
     async with FakeObs() as fake:
         client = await _obs_client(fake)
         try:
+            # Not answered yet: no streaming deck is made behind the person's back.
+            assert not await fill_from_obs(hub, client, first_run=True)
+            assert all(not page.keys for page in hub.settings.pages)
+            hub.change_settings(replace(hub.settings, welcomed=True))  # answered "skip"
             assert await fill_from_obs(hub, client, first_run=True)
         finally:
             await client.close()
     labels = [key.label for key in hub.settings.pages[0].keys]
     assert "Gameplay" in labels and hub.settings.panic
+    assert [key.label for key in hub.settings.profile.bar] == ["Clip"]
+
+
+async def test_work_decks_alone_turn_obs_off_and_streaming_turns_it_on():
+    hub = Hub(Settings(), FakeLaptop())
+    await hub.add_templates(["work", "meetings"])
+    assert hub.settings.use_obs is False and not hub.uses_obs
+    await hub.add_templates(["streaming"])
+    assert hub.settings.use_obs is True and hub.uses_obs
+    assert (await hub.set_use_obs(False)).ok
+    assert hub.settings.use_obs is False and not hub.uses_obs
+    from project_control.core.settings import parse
+
+    assert parse(hub.settings.to_dict()).use_obs is False  # kept in the settings file
 
 
 async def test_a_streaming_deck_picked_without_obs_gets_the_real_scenes_later():

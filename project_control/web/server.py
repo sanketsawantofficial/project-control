@@ -69,6 +69,7 @@ class Server(PhoneLinkRoutes, AppWindowRoutes, DockRoutes, SetupPageRoutes):
         self.port = 0
         self.window_profile: Path | None = None  # the app window's own small profile
         self.window_icon = ""  # the .ico the window and the tray show
+        self.data_folder: Path | None = None  # set by app.py: where "Start over" keeps a copy
         self.quit_app: Callable[[], None] | None = None  # set by app.py: stops the whole app
         self._icon: bytes | None = None
         self.mic_seconds = MIC_CHECK_SECONDS

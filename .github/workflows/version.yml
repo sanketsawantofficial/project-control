@@ -1,0 +1,27 @@
+# Every update to main raises the version (at least the last number), so the owner can
+# tell builds apart. Runs on pull requests to main.
+name: Version
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  version:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - name: This change raises the version
+        run: |
+          git fetch --no-tags origin main
+          on_main=$(git show origin/main:project_control/__init__.py | sed -n 's/^__version__ = "\(.*\)"/\1/p')
+          python scripts/version_check.py "$on_main"

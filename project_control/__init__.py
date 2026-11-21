@@ -7,7 +7,7 @@ one-line change. "project_control" is only the name of this folder; users never 
 APP_NAME = "KreZ Control"
 # The folder for settings on the laptop. Not the product name, so a rename keeps settings.
 DATA_FOLDER = "project-control"
-__version__ = "0.0.1"
+__version__ = "0.1.0"
 
 # Version of the messages between phone and laptop. A phone and a laptop that
 # disagree say "update" instead of breaking.

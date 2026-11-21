@@ -11,15 +11,12 @@
 <body>
 <div class="shell">
   <aside class="side">
-    <div class="brand"><img src="/logo.svg" alt="" width="30" height="30"><span>{{APP_NAME}}</span></div>
+    <div class="brand"><img src="/logo.svg" alt="" width="30" height="30"><span>{{APP_NAME}}<small id="sideVersion"></small></span></div>
     <nav class="nav" aria-label="Sections">
       <a href="#home" data-page="home"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7 M5 10v10h14V10"/></svg>Home</a>
       <a href="#deck" data-page="deck"><svg viewBox="0 0 24 24"><path d="M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z"/></svg>Deck</a>
       <a href="#micguard" data-page="micguard"><svg viewBox="0 0 24 24"><path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3z M5 11a7 7 0 0 0 14 0 M12 18v3"/></svg>Mic Guard</a>
       <a href="#obs" data-page="obs"><svg viewBox="0 0 24 24"><path d="M3 5h18v12H3z M8 21h8 M12 17v4"/></svg>In OBS</a>
-    </nav>
-    <nav class="nav nav-setup" aria-label="Set up">
-      <span class="nav-label">Set up once</span>
       <a href="#phones" data-page="phones"><svg viewBox="0 0 24 24"><path d="M7 2h10v20H7z M11 18h2"/></svg>Phones<span class="badge" id="navPhones"></span></a>
       <a href="#settings" data-page="settings"><svg viewBox="0 0 24 24"><path d="M4 6h10 M18 6h2 M4 12h4 M12 12h8 M4 18h12 M20 18h0 M14 4v4 M8 10v4 M16 16v4"/></svg>Settings</a>
       <a href="#check" data-page="check"><svg viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></svg>Check connection</a>
@@ -325,6 +322,7 @@
     <!-- Settings: things done now and then -->
     <section class="page" id="page-settings" hidden>
       <header class="page-head"><h1>Settings</h1><p class="sub">Things you do now and then. Your keys are on the Deck page.</p></header>
+      <div class="settings-grid">
       <div class="card">
         <h2>Decks in files</h2>
         <p class="muted">Keep a copy, move to another laptop, or share a deck with a friend. A file holds keys only: never your phones or your Panic.</p>
@@ -334,6 +332,11 @@
           <button class="btn primary" id="deckImport" type="button">Add decks from a file…</button>
           <input type="file" id="importFile" accept=".json,application/json" hidden>
         </div>
+      </div>
+      <div class="card">
+        <h2>OBS Studio</h2>
+        <p class="muted">Not streaming? Turn this off and {{APP_NAME}} is a control deck for work: shortcuts, apps, websites, meetings and media. The app stops looking for OBS, and its pages leave the sidebar.</p>
+        <label class="switch-row"><input type="checkbox" id="useObs" checked> I use OBS Studio</label>
       </div>
       <div class="card">
         <h2>Suggestions</h2>
@@ -355,9 +358,17 @@
         <p class="quit-row"><button class="btn danger" id="quitBtn2" type="button">Quit {{APP_NAME}} now</button></p>
         <p class="muted small">The stream carries on either way: the app only sends commands to OBS.</p>
       </div>
+      <div class="card danger-card">
+        <h2>Start over</h2>
+        <p class="muted">Back to a new install: every deck, Panic and Mic Guard as they first were, and the first question again. A copy of your settings is kept first.</p>
+        <label class="switch-row"><input type="checkbox" id="overPhones"> Also forget paired phones (pair them again with the QR code)</label>
+        <label class="switch-row"><input type="checkbox" id="overCounts"> Also forget how often keys were pressed</label>
+        <p><button class="btn quiet danger-text" id="startOver" type="button">Start over…</button></p>
+      </div>
       <div class="card">
         <h2>Help</h2>
         <p><button class="btn quiet" id="tourAgain" type="button">Show the tour again</button></p>
+      </div>
       </div>
     </section>
 

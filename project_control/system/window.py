@@ -51,8 +51,10 @@ def own_window_command(url: str, profile: Path, icon: str = "") -> list[str] | N
     if sys.platform != "win32" or importlib.util.find_spec("webview") is None:
         return None
     python = Path(sys.executable)
+    own = python.with_name(f"{APP_NAME}.exe")  # the app's own name and icon (build_windows)
     quiet = python.with_name("pythonw.exe")  # no black console window
-    command = [str(quiet if quiet.exists() else python), "-m", "project_control.system.appwindow"]
+    exe = own if own.exists() else (quiet if quiet.exists() else python)
+    command = [str(exe), "-m", "project_control.system.appwindow"]
     command += [url, "--storage", str(profile / "own")]
     if icon:
         command += ["--icon", icon]

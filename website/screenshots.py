@@ -54,6 +54,10 @@ SHOTS = (
     "app-deck.jpg",
     "app-micguard.jpg",
     "app-import.jpg",
+    "app-settings.jpg",
+    "app-bar.jpg",
+    "list.jpg",
+    "small.jpg",
 )
 
 
@@ -189,6 +193,15 @@ async def main() -> None:
             await page.wait_for_selector("#look.open")
             await asyncio.sleep(0.5)
             await page.screenshot(path=str(OUT / "look.jpg"), type="jpeg", quality=82)
+            # The same deck as a list, and small keys, four across
+            for size, name in (("list", "list.jpg"), ("s", "small.jpg")):
+                await page.click(f"[data-look='size'] [data-value='{size}']")
+                await page.click("#look .sheet-close")
+                await asyncio.sleep(0.5)
+                await page.screenshot(path=str(OUT / name), type="jpeg", quality=82)
+                await page.click("#lookBtn")
+                await page.wait_for_selector("#look.open")
+            await page.click("[data-look='size'] [data-value='m']")
             await page.click("#look .sheet-close")
             await asyncio.sleep(0.4)
 
@@ -229,6 +242,17 @@ async def main() -> None:
             await desk.click("#deckKeys .key:has-text('Go live')")
             await asyncio.sleep(0.4)
             await desk.screenshot(path=str(OUT / "app-deck.jpg"), type="jpeg", quality=80)
+            # The phone's bottom bar, under the keys, while editing
+            await desk.click("#kDone")
+            await desk.evaluate(
+                "document.getElementById('barCard').scrollIntoView({block: 'center'})"
+            )
+            await asyncio.sleep(0.4)
+            await desk.screenshot(path=str(OUT / "app-bar.jpg"), type="jpeg", quality=80)
+            await desk.click("#editCancel")
+            await desk.goto(server.app_url + "#settings")
+            await asyncio.sleep(0.6)
+            await desk.screenshot(path=str(OUT / "app-settings.jpg"), type="jpeg", quality=80)
             await desk.goto(server.app_url + "#micguard")
             await asyncio.sleep(1.2)
             await desk.screenshot(path=str(OUT / "app-micguard.jpg"), type="jpeg", quality=80)

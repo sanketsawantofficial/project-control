@@ -366,12 +366,21 @@ class Hub:
 
     @property
     def uses_obs(self) -> bool:
-        """Whether the deck in use has any OBS key. Without one, nobody is told about OBS."""
-        return any(
+        """Whether the deck in use has any OBS key, and OBS is on in Settings. Without one,
+        nobody is told about OBS."""
+        return self.settings.use_obs and any(
             _needs_obs(step)
             for key in leaf_keys(self.settings.profile.every_page)
             for step in key.steps
         )
+
+    async def set_use_obs(self, on: bool) -> Outcome:
+        """OBS on or off for this app (Settings). Off: a control deck for work only, and
+        the app lets go of OBS (app.follow_obs stops looking for it)."""
+        self.change_settings(replace(self.settings, use_obs=on))
+        if not on and self.live is not None:
+            await self.live.obs.close()  # follow_obs sees it closed, and stays away
+        return Outcome(True, "OBS is on: the app looks for it" if on else "OBS is off")
 
     def use_profile(self, name: str) -> Outcome:
         """Show another profile on every phone (from a phone or the app window)."""
@@ -414,9 +423,22 @@ class Hub:
         # The first new deck goes on the phone; with nothing new, the deck in use stays.
         show = added[0] if added else self.settings.profile.name
         active = names.index(show) if show in names else 0
+        # The first answer to "What will you use it for?" says whether OBS is part of it:
+        # only work decks, and the app is a control deck for work. A streaming deck, any
+        # time, turns OBS back on.
+        chosen = [templates.by_id(template_id) for template_id in ids]
+        streams = any(template is not None and template.from_obs for template in chosen)
+        use_obs = True if streams else (self.settings.use_obs if self.settings.welcomed else False)
+        if not added:
+            use_obs = self.settings.use_obs
         self.change_settings(
             replace(
-                self.settings, profiles=tuple(profiles), panic=panic, welcomed=True, active=active
+                self.settings,
+                profiles=tuple(profiles),
+                panic=panic,
+                welcomed=True,
+                active=active,
+                use_obs=use_obs,
             )
         )
         if not added:

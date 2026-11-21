@@ -187,6 +187,7 @@ class Settings:
     mic_guard: MicGuardSettings = MicGuardSettings()
     active: int = 0  # which profile the phone shows
     welcomed: bool = False  # the "What will you use it for?" question was answered
+    use_obs: bool = True  # off: a control deck for work only; the app never looks for OBS
 
     @classmethod
     def of(
@@ -223,6 +224,7 @@ class Settings:
             "version": VERSION,
             "activeProfile": self.profile.name,
             "welcomed": self.welcomed,
+            **({} if self.use_obs else {"useObs": False}),  # written only when turned off
             "profiles": [profile.to_dict() for profile in self.profiles],
             "panic": [step.to_dict() for step in self.panic],
             "micGuard": {
@@ -285,9 +287,13 @@ def parse(data: Any) -> Settings:
     if not isinstance(welcomed, bool):
         problems.append("welcomed: must be true or false.")
         welcomed = False
+    use_obs = data.get("useObs", True)
+    if not isinstance(use_obs, bool):
+        problems.append("useObs: must be true or false.")
+        use_obs = True
     if problems:
         raise SettingsError(problems)
-    return Settings(profiles, panic, mic_guard, active, welcomed)
+    return Settings(profiles, panic, mic_guard, active, welcomed, use_obs)
 
 
 def upgrade_v1(data: dict[str, Any]) -> dict[str, Any]:

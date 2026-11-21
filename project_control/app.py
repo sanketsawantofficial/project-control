@@ -137,6 +137,14 @@ async def follow_obs(
         print("Using the built-in stand-in for OBS. Nothing here touches your real OBS.")
     said = ""
     while True:
+        if not hub.settings.use_obs:  # a deck for work only: OBS is never looked for
+            if hub.live is not None or said != "off":
+                said = "off"
+                hub.detach("")
+            await asyncio.sleep(1)
+            continue
+        if said == "off":
+            said = ""
         try:
             client = await connect_obs(args, fake, hub.obs_details)
         except ObsProblem as problem:
@@ -172,20 +180,29 @@ async def fill_from_obs(hub: Hub, client: ObsClient, first_run: bool) -> bool:
     Streaming deck picked while OBS was closed and not changed since. True if it did."""
     current = hub.settings
     streaming = templates.by_id("streaming")
-    blank = first_run and all(not page.keys for page in current.all_pages())
+    # A new install waits for "What will you use it for?": nothing is built for streaming
+    # unless the person picks it (hub.add_templates builds it from OBS then). Practice with
+    # the stand-in OBS is about streaming, so it gets its deck at once.
+    ready = current.welcomed or hub.practice
+    blank = first_run and ready and all(not page.keys for page in current.all_pages())
     waiting = [
         index
         for index, profile in enumerate(current.profiles)
-        if streaming is not None and profile.pages == streaming.pages
+        if streaming is not None
+        and profile.pages == streaming.pages
+        and profile.bar == streaming.bar
     ]
     if not blank and not waiting:
         return False
     built = await deck_from_obs(client)
+    bar = built.profile.bar
     if blank:
-        hub.change_settings(replace(current.with_pages(built.pages), panic=built.panic))
+        profiles = list(current.profiles)
+        profiles[current.active] = replace(current.profile, pages=built.pages, bar=bar)
+        hub.change_settings(replace(current, profiles=tuple(profiles), panic=built.panic))
     else:
         profiles = tuple(
-            replace(profile, pages=built.pages) if index in waiting else profile
+            replace(profile, pages=built.pages, bar=bar) if index in waiting else profile
             for index, profile in enumerate(current.profiles)
         )
         hub.change_settings(replace(current, profiles=profiles, panic=current.panic or built.panic))
@@ -233,6 +250,7 @@ async def main(argv: list[str] | None = None, laptop: Laptop | None = None) -> N
     runner = await server.serve(addresses, args.port)
     write_whole_file(folder / "window-url.txt", server.app_url + "\n")
     server.window_profile = folder / "window"
+    server.data_folder = folder
     if sys.platform == "win32":
         from project_control.system.icon import write_ico
 
