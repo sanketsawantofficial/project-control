@@ -889,6 +889,8 @@ body.phone {
 .chat-from { display: inline-block; margin-right: 6px; padding: 0 6px; border-radius: 6px; font-size: 11px; font-weight: 800; letter-spacing: .03em; vertical-align: 2px; line-height: 18px; }
 .chat-from.twitch { background: rgba(145, 70, 255, .22); color: #C9A8FF; }
 .chat-from.youtube { background: rgba(255, 69, 58, .2); color: #FF9F98; }
+.chat-from.kick { background: rgba(83, 252, 24, .16); color: #8CF56A; }
+.theme-light .chat-from.kick { color: #2C7A0E; }
 .theme-light .chat-from.twitch { color: #6A2FD0; }
 .theme-light .chat-from.youtube { color: #C4261D; }
 .chat-tab { position: relative; }
@@ -978,3 +980,5 @@ body.phone.theme-light { --ink: #F2F2F7; --graphite: #FFFFFF; --edge: #C7C7CC; -
 .key .key-pic + .icon, .key .key-pic ~ .label, .key .key-pic ~ .state { text-shadow: 0 1px 3px rgba(0, 0, 0, .8); }
 .key.on .key-pic { opacity: .55; }
 .look-note { margin: -4px 0 8px; }
+.seg-wrap { flex-wrap: wrap; }
+.seg-wrap button { flex: 1 1 22%; min-width: 0; padding-left: 6px; padding-right: 6px; }

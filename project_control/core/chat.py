@@ -10,7 +10,12 @@ no key, read-only. It is unofficial and can break when YouTube changes its page;
 YouTube" on the phone stays as the way round. YouTube's chat can't be shown inside the
 deck: YouTube refuses to be framed by a page on a home-network address.
 
-Chat goes from Twitch and YouTube to this laptop and the person's phones, and nowhere else.
+Kick: the laptop finds the channel's chat room on Kick's public channel page and listens
+to the same public chat feed the website uses (KickChat), with no account. Unofficial too:
+Kick sometimes turns such readers away, and the phone then says it can't connect.
+
+Chat goes from Twitch, YouTube and Kick to this laptop and the person's phones, and
+nowhere else.
 """
 
 from __future__ import annotations
@@ -414,6 +419,137 @@ class YouTubeChat:
             await asyncio.sleep(max(1.0, min(10.0, (wait or 2000) / 1000)))
 
 
+KICK_SOCKET = "wss://ws-us2.pusher.com/app/32cbd69e4b950bf97679?protocol=7&client=js&version=8.4.0&flash=false"
+KICK_CHANNEL_PAGE = "https://kick.com/api/v2/channels/{}"
+KICK_MESSAGE = "App\\Events\\ChatMessageEvent"
+KICK_EMOTE = re.compile(r"\[emote:\d+:([^\]]{1,40})\]")
+KICK_NAME = re.compile(r"[a-z0-9_-]{3,25}")
+
+
+def kick_channel(text: str) -> str:
+    """A Kick channel's name from "Name" or a kick.com/name link; "" if it can't be one."""
+    words = str(text).strip()
+    if "kick.com/" in words:
+        words = words.split("kick.com/", 1)[1].split("/")[0].split("?")[0]
+    name = words.lstrip("@").lower()
+    return name if KICK_NAME.fullmatch(name) else ""
+
+
+def parse_kick(raw: Any) -> ChatMessage | None:
+    """A chat message from Kick's feed (its data is JSON inside a string), or None."""
+    try:
+        data = json.loads(raw) if isinstance(raw, str) else raw
+    except ValueError:
+        return None
+    if not isinstance(data, dict):
+        return None
+    sender = data.get("sender") if isinstance(data.get("sender"), dict) else {}
+    name = str(sender.get("username") or "")
+    identity = sender.get("identity") if isinstance(sender.get("identity"), dict) else {}
+    color = str(identity.get("color") or "")
+    if not re.fullmatch(r"#[0-9A-Fa-f]{6}", color):
+        color = ""
+    text = KICK_EMOTE.sub(lambda m: f":{m.group(1)}:", str(data.get("content") or ""))
+    text = " ".join(text.split())[:MAX_TEXT]
+    if not name or not text:
+        return None
+    return ChatMessage(name[:40], text, color, time.time(), "kick")
+
+
+class KickChat:
+    """Reads one Kick channel's chat from Kick's public chat feed, no account."""
+
+    def __init__(
+        self,
+        channel: str,
+        on_message: Callable[[ChatMessage], None],
+        on_status: Callable[[str], None] = lambda status: None,
+        socket_url: str = KICK_SOCKET,
+        channel_page: str = KICK_CHANNEL_PAGE,
+    ):
+        self.channel = channel
+        self.on_message = on_message
+        self.on_status = on_status
+        self.socket_url = socket_url
+        self.channel_page = channel_page
+        self.status = "connecting"
+        self.room: int | None = None
+        self._task: asyncio.Task[None] | None = None
+
+    def start(self) -> None:
+        if self._task is None:
+            self._task = asyncio.create_task(self._run())
+
+    async def stop(self) -> None:
+        if self._task is not None:
+            self._task.cancel()
+            try:
+                await self._task
+            except asyncio.CancelledError:
+                pass
+            self._task = None
+
+    def _set(self, status: str) -> None:
+        if status != self.status:
+            self.status = status
+            self.on_status(status)
+
+    async def _find_room(self, session: aiohttp.ClientSession) -> int | None:
+        async with session.get(self.channel_page.format(self.channel)) as response:
+            if response.status != 200:
+                return None
+            data = await response.json(content_type=None)
+        room = (data.get("chatroom") or {}).get("id") if isinstance(data, dict) else None
+        return room if isinstance(room, int) else None
+
+    async def _run(self) -> None:
+        tries = 0
+        timeout = aiohttp.ClientTimeout(total=None, sock_connect=15)
+        while True:
+            try:
+                async with aiohttp.ClientSession(timeout=timeout, headers=BROWSER) as session:
+                    if self.room is None:
+                        self.room = await self._find_room(session)
+                    if self.room is None:
+                        self._set("blocked")  # Kick turned the reader away, or no channel
+                    else:
+                        await self._listen(session, self.room)
+                        tries = 0
+            except asyncio.CancelledError:
+                raise
+            except (TimeoutError, aiohttp.ClientError, OSError, ValueError) as error:
+                log.info("Kick chat: %s", error)
+            if self.status != "blocked":
+                self._set("reconnecting")
+            await asyncio.sleep(RETRY_SECONDS[min(tries, len(RETRY_SECONDS) - 1)])
+            tries += 1
+
+    async def _listen(self, session: aiohttp.ClientSession, room: int) -> None:
+        async with session.ws_connect(self.socket_url, heartbeat=None) as socket:
+            async for frame in socket:
+                if frame.type != aiohttp.WSMsgType.TEXT:
+                    break
+                try:
+                    event = json.loads(frame.data)
+                except ValueError:
+                    continue
+                kind = event.get("event") if isinstance(event, dict) else None
+                if kind == "pusher:connection_established":
+                    subscribe = {"auth": "", "channel": f"chatrooms.{room}.v2"}
+                    await socket.send_str(
+                        json.dumps({"event": "pusher:subscribe", "data": subscribe})
+                    )
+                elif kind == "pusher_internal:subscription_succeeded":
+                    self._set("live")
+                elif kind == "pusher:ping":
+                    await socket.send_str(json.dumps({"event": "pusher:pong", "data": {}}))
+                elif kind == KICK_MESSAGE:
+                    message = parse_kick(event.get("data"))
+                    if message is not None:
+                        self._set("live")
+                        self.on_message(message)
+
+
 class ChatFeed:
     """The chat the phones see: the last messages, and who to tell about new ones."""
 
@@ -421,6 +557,8 @@ class ChatFeed:
         self.send = send
         self.recent: deque[ChatMessage] = deque(maxlen=KEEP)
         self.twitch: TwitchChat | None = None
+        self.kick: KickChat | None = None
+        self.kick_urls: tuple[str, str] = (KICK_SOCKET, KICK_CHANNEL_PAGE)  # tests change them
         self.youtube_url = ""
         self.youtube_video = ""  # the live stream's id, once known
         self.youtube: YouTubeChat | None = None
@@ -449,10 +587,12 @@ class ChatFeed:
             "status": self.status,
             "youtube": self.youtube_url,
             "youtubeStatus": self.youtube_status,
+            "kick": self.kick.channel if self.kick else "",
+            "kickStatus": self.kick.status if self.kick else "off",
             "messages": [message.to_dict() for message in self.recent],
         }
 
-    async def use(self, twitch: str, youtube: str) -> None:
+    async def use(self, twitch: str, youtube: str, kick: str = "") -> None:
         """Follow these channels (from Settings). The same channel keeps its link."""
         self.youtube_url = youtube_chat_url(youtube) if youtube else ""
         if self._youtube_task is not None:
@@ -469,6 +609,16 @@ class ChatFeed:
         if channel and self.twitch is None:
             self.twitch = TwitchChat(channel, self._message, self._status)
             self.twitch.start()
+        kick_name = kick_channel(kick) if kick else ""
+        if self.kick is not None and self.kick.channel != kick_name:
+            await self.kick.stop()
+            self.kick = None
+        if kick_name and self.kick is None:
+            socket_url, channel_page = self.kick_urls
+            self.kick = KickChat(
+                kick_name, self._message, self._kick_status, socket_url, channel_page
+            )
+            self.kick.start()
         self.send({"type": "chat", **self.info()})
 
     async def _read_youtube(self, video: str) -> None:
@@ -517,6 +667,9 @@ class ChatFeed:
     def _status(self, status: str) -> None:
         self.send({"type": "chat", "status": status})
 
+    def _kick_status(self, status: str) -> None:
+        self.send({"type": "chat", "kickStatus": status})
+
     def _youtube_status(self, status: str) -> None:
         self.send({"type": "chat", "youtubeStatus": status})
 
@@ -534,3 +687,5 @@ class ChatFeed:
             self.youtube_video = ""
         if self.twitch is not None:
             await self.twitch.stop()
+        if self.kick is not None:
+            await self.kick.stop()

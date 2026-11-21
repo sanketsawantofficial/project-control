@@ -67,6 +67,7 @@ Each pack is a set of actions defined once (name, fields, icon, rules) and used 
 | --- | --- | --- |
 | OBS | Scene · mute · show/hide · stream and recording · save replay | Done |
 | OBS, more | Volume up/down (3 dB, never above 0) · filter on/off (picked from the source's filters) · Studio Mode on/off and transition · virtual camera · pause recording · Mark this moment (chapter) | Done |
+| Two phones, two jobs | Each phone shows everything, or only keys, chat or sounds; the bottom bar stays on all | Done (0.13.0) |
 | Scene pictures | A small picture of each scene on its key, from OBS, off unless turned on in Look | Done (0.12.0) |
 | OBS on the phone | The Audio page: every OBS source with sound, a slider and mute, numbers from OBS; Show or Hide in Look | Done (0.10.0) |
 | OBS, more still | Screenshot · picking a transition | Planned |
@@ -83,7 +84,7 @@ Each pack is a set of actions defined once (name, fields, icon, rules) and used 
 | Work chat | Slack: jump to a chat, all unreads, set a status, huddle | Done (untested on Windows) |
 | Text | Snippets with today's date or time filled in | Planned |
 | Media | Spotify and other players through the media keys | Done |
-| Live chat, no account | Twitch and YouTube chat read with no account and shown on the phone in one list (YouTube: from its public chat page, unofficial) | Done (0.7.2) |
+| Live chat, no account | Twitch, YouTube and Kick chat read with no account and shown on the phone in one list (YouTube and Kick: unofficial) | Done (0.13.0) |
 | Services with an account | Twitch and YouTube markers, Slack status, Spotify, smart lights | Later: each needs the owner's decision on accounts and privacy |
 
 ## 2b. Ideas from outside the box

@@ -7,7 +7,8 @@ Read your chat on the phone while you stream, without looking away to another sc
 1. In the laptop app, open **Settings › Live chat on your phone**.
 2. **Twitch:** type your channel's name (or paste `twitch.tv/yourname`).
 3. **YouTube:** paste your channel (`@yourname`) or your stream's link.
-4. Press **Save**.
+4. **Kick:** type your channel's name (or paste `kick.com/yourname`).
+5. Press **Save**. Fill in one, two or all three.
 
 ## On the phone
 
@@ -15,6 +16,7 @@ Read your chat on the phone while you stream, without looking away to another sc
 - The bottom bar stays, so **Mic**, **Undo** and **Panic** are under your thumb.
 - New messages glide in at the bottom. Scroll up to read something, and chat stays where you are; **New messages ↓** takes you back down.
 - **Bigger text** (the sliders) makes chat bigger too.
+- **A phone just for chat:** on a second phone, **Sliders › This phone shows › Chat**: it shows only chat, with Mic, Undo and Panic still at the bottom.
 - **In a raid**, messages come in bundles, at most two a second, without the slide-in: the deck stays quick, and the newest messages show.
 
 ## How it works
@@ -24,7 +26,9 @@ Read your chat on the phone while you stream, without looking away to another sc
 | **Twitch** | The laptop reads your channel's chat the way anyone can watch it, with no account. Each viewer's own colour shows |
 | **YouTube** | The laptop reads your stream's public chat page, the same page anyone can open, with no account and no key. With your channel (`@name`), it looks every minute and starts when you go live; with your stream's link, at once. Super Chats show with their amount |
 
-Both show in one list. With both set up, each line starts with **YT** or **TW**. The app can never write in chat.
+| **Kick** | The laptop finds your chat room on Kick's public channel page and listens to the same public chat feed the website uses, with no account. Unofficial: Kick sometimes turns such readers away, and then the phone says **Kick: can't connect** |
+
+All of them show in one list. With more than one set up, each line starts with **YT**, **TW** or **KK**. The app can never write in chat.
 
 The status line at the top says how each one is doing: "YouTube: not live yet", "YouTube: live", "reconnecting…". YouTube's reading is unofficial: if YouTube changes its page, it may stop until an update fixes it. **Open in YouTube** always opens your chat in the YouTube app.
 

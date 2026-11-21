@@ -321,23 +321,42 @@
     return folder ? folder.key.pages : deck.pages;
   }
 
+  // This phone's job (Look): everything, or only keys, chat or sounds, so two phones can
+  // share the work (one reads chat, one holds the keys). A job with nothing to show (no
+  // chat set up, no sounds) falls back to everything.
+  function job() {
+    if (look.job === 'chat' && !(chat.twitch || chat.youtube || chat.kick)) { return 'all'; }
+    if (look.job === 'sounds' && !(deck && deck.sounds && deck.sounds.length)) { return 'all'; }
+    return look.job || 'all';
+  }
+
+  function doing(what) {
+    var mine = job();
+    return mine === 'all' || mine === what;
+  }
+
+  // The deck's own pages, unless this phone has another job; a folder always shows.
+  function shownPages() {
+    return folder || doing('keys') ? pages() : [];
+  }
+
   // Live chat is one more page to swipe to, after the deck's own (never inside a folder).
   function chatHere() {
-    return !folder && !!(chat.twitch || chat.youtube);
+    return !folder && doing('chat') && !!(chat.twitch || chat.youtube || chat.kick);
   }
 
   // Audio: OBS's sound sources with sliders, one more page after the keys while OBS is on.
   function audioHere() {
-    return !folder && mixer.length > 0 && look.audio !== 'off';
+    return !folder && doing('keys') && mixer.length > 0 && look.audio !== 'off';
   }
 
   // The sound board: one more page, before Chat, when the laptop has sounds.
   function soundsHere() {
-    return !folder && !!(deck && deck.sounds && deck.sounds.length);
+    return !folder && doing('sounds') && !!(deck && deck.sounds && deck.sounds.length);
   }
 
   function soundsIndex() {
-    return pages().length + (audioHere() ? 1 : 0);
+    return shownPages().length + (audioHere() ? 1 : 0);
   }
 
   function chatIndex() {
@@ -358,7 +377,7 @@
 
   function buildPages() {
     var nav = $('pages');
-    var list = pages();
+    var list = shownPages();
     nav.textContent = '';
     var count = pageCount();
     nav.hidden = count < 2 && !folder; // inside a folder its name always shows
@@ -400,7 +419,7 @@
       document.body.appendChild(chatPanel); // kept while the pages are rebuilt
     }
     track.textContent = '';
-    pages().forEach(function (p, pageIndex) {
+    shownPages().forEach(function (p, pageIndex) {
       var section = document.createElement('section');
       section.className = 'page';
       section.setAttribute('aria-label', p.name);
@@ -1177,7 +1196,7 @@
   // Look on this phone: key size, text, which hand, contrast, buzz. Kept on the phone.
 
   var LOOK_STORE = 'deck.look';
-  var LOOK_DEFAULT = {size: 'm', text: 'normal', hand: 'right', contrast: 'off', buzz: 'on', theme: 'dark', barText: 'words', audio: 'on', pictures: 'off'};
+  var LOOK_DEFAULT = {size: 'm', text: 'normal', hand: 'right', contrast: 'off', buzz: 'on', theme: 'dark', barText: 'words', audio: 'on', pictures: 'off', job: 'all'};
   var look = readLook();
 
   function readLook() {
@@ -1230,7 +1249,11 @@
       if (value === 'on') { askPictures(); } else { sendQuiet({type: 'previews', on: false}); }
       drawPictures();
     }
-    if (name === 'audio' && deck) { // a page more or less
+    if (name === 'job' && deck) { // other pages: start at the first
+      folder = null;
+      page = 0;
+    }
+    if ((name === 'audio' || name === 'job') && deck) { // a page more or less
       buildPages();
       buildTrack();
       page = Math.min(page, pageCount() - 1);
@@ -1256,7 +1279,7 @@
   // Live chat, the last page to swipe to. The laptop reads Twitch and YouTube chat with
   // no account and sends each message as plain text; both show in one list. Stays at the
   // newest message unless the person scrolled up to read.
-  var chat = {twitch: '', youtube: '', status: 'off', youtubeStatus: 'off'};
+  var chat = {twitch: '', youtube: '', kick: '', status: 'off', youtubeStatus: 'off', kickStatus: 'off'};
   var chatOpen = false;
   var unread = 0;
   var MAX_CHAT = 200;
@@ -1266,9 +1289,11 @@
     if ('twitch' in message) {
       chat.twitch = message.twitch;
       chat.youtube = message.youtube;
+      chat.kick = message.kick || '';
     }
     if (message.status) { chat.status = message.status; }
     if (message.youtubeStatus) { chat.youtubeStatus = message.youtubeStatus; }
+    if (message.kickStatus) { chat.kickStatus = message.kickStatus; }
     if (message.messages) {
       $('chatList').textContent = '';
       message.messages.forEach(addChatLine);
@@ -1302,12 +1327,12 @@
   function addChatLine(line) {
     var list = $('chatList');
     var item = document.createElement('li');
-    var from = line.platform === 'youtube' ? 'youtube' : 'twitch';
+    var from = line.platform === 'youtube' || line.platform === 'kick' ? line.platform : 'twitch';
     item.className = 'from-' + from;
     var tag = document.createElement('span');
     tag.className = 'chat-from ' + from;
-    tag.textContent = from === 'youtube' ? 'YT' : 'TW';
-    tag.title = from === 'youtube' ? 'YouTube' : 'Twitch';
+    tag.textContent = {youtube: 'YT', kick: 'KK', twitch: 'TW'}[from];
+    tag.title = {youtube: 'YouTube', kick: 'Kick', twitch: 'Twitch'}[from];
     var name = document.createElement('b');
     name.textContent = line.name;
     if (/^#[0-9A-Fa-f]{6}$/.test(line.color || '')) { name.style.color = line.color; }
@@ -1338,23 +1363,25 @@
   }
 
   var TWITCH_SAYS = {connecting: 'Connecting to Twitch…', reconnecting: 'Twitch: reconnecting…'};
+  var KICK_SAYS = {connecting: 'Connecting to Kick…', live: 'Kick: live', reconnecting: 'Kick: reconnecting…', blocked: "Kick: can't connect"};
   var YOUTUBE_SAYS = {
     waiting: 'YouTube: not live yet', connecting: 'Connecting to YouTube…',
     live: 'YouTube: live', reconnecting: 'YouTube: reconnecting…', ended: 'YouTube: stream ended'
   };
 
   function drawChat() {
-    var both = !!(chat.twitch && chat.youtube);
+    var both = (chat.twitch ? 1 : 0) + (chat.youtube ? 1 : 0) + (chat.kick ? 1 : 0) > 1;
     $('chatList').classList.toggle('both', both);
     var empty = !$('chatList').children.length;
     $('chatEmpty').hidden = !empty;
-    $('chatEmpty').textContent = chat.youtube && !chat.twitch && chat.youtubeStatus === 'waiting' ?
+    $('chatEmpty').textContent = chat.youtube && !chat.twitch && !chat.kick && chat.youtubeStatus === 'waiting' ?
       "Your YouTube chat shows here while you're live. The laptop looks for your stream every minute." :
       'No messages yet. They show here as they come.';
     $('chatYoutube').hidden = !chat.youtube;
     var says = [];
     if (chat.twitch) { says.push(TWITCH_SAYS[chat.status] || 'Twitch: ' + chat.twitch); }
     if (chat.youtube && YOUTUBE_SAYS[chat.youtubeStatus]) { says.push(YOUTUBE_SAYS[chat.youtubeStatus]); }
+    if (chat.kick && KICK_SAYS[chat.kickStatus]) { says.push(KICK_SAYS[chat.kickStatus]); }
     $('chatStatus').textContent = says.join(' · ');  // wraps to two lines on a narrow phone
     var badge = $('chatBadge');
     if (badge) {

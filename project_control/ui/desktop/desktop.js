@@ -695,10 +695,11 @@
     chatFilled = true;
     $('chatTwitch').value = data.settings.chat ? data.settings.chat.twitch || '' : '';
     $('chatYoutube').value = data.settings.chat ? data.settings.chat.youtube || '' : '';
+    $('chatKick').value = data.settings.chat ? data.settings.chat.kick || '' : '';
   }
   window.addEventListener('hashchange', function () { if (location.hash === '#settings') { chatFilled = false; fillChat(); } });
   $('chatSave').addEventListener('click', function () {
-    act('chat', {twitch: $('chatTwitch').value, youtube: $('chatYoutube').value}).then(function (r) {
+    act('chat', {twitch: $('chatTwitch').value, youtube: $('chatYoutube').value, kick: $('chatKick').value}).then(function (r) {
       toast(r.text, !r.ok);
       chatFilled = false;
       poll();

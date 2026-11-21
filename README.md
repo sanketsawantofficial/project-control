@@ -29,7 +29,7 @@ Everything is on **[krez-control.netlify.app](https://krez-control.netlify.app/)
 | Android app | Optional. Full screen, stronger buzz, its own QR scanner |
 | Docs | How to set up and use every part |
 
-Every update gets a new version number (now **0.12.0**).
+Every update gets a new version number (now **0.13.0**).
 
 ## Set up in 3 steps
 
@@ -60,7 +60,7 @@ Every update gets a new version number (now **0.12.0**).
 
 ### Live chat
 
-- YouTube and Twitch chat on your phone, in one list. No account, no key.
+- YouTube, Twitch and Kick chat on your phone, in one list. No account, no key.
 - Chat is a page to swipe to; Mic, Undo and Panic stay at the bottom.
 
 ### Work, meetings and editing (no OBS needed)
@@ -109,7 +109,7 @@ Every update gets a new version number (now **0.12.0**).
 
 | | |
 | --- | --- |
-| **Building the free app** | **100%**: all 35 modules done ([docs/modules.md](docs/modules.md)) |
+| **Building the free app** | **100%**: all 36 modules done ([docs/modules.md](docs/modules.md)) |
 | **Tested on the owner's laptop and phone** | Early: the next big step |
 | **Accounts and payments** | On hold by choice, after a free beta |
 
