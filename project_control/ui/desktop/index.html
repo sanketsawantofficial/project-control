@@ -349,6 +349,7 @@
           <input type="file" id="soundFile" accept=".mp3,.wav,.ogg,.m4a,.flac,audio/*" multiple hidden>
         </div>
       </header>
+      <div class="sound-settings">
       <div class="card sound-where">
         <div>
           <h2>Where sounds play</h2>
@@ -359,15 +360,21 @@
           <button type="button" role="radio" data-value="laptop">This laptop's speakers</button>
         </div>
       </div>
-      <p class="sound-empty muted" id="soundEmpty">No sounds yet. Press <b>+ Add sounds</b> and pick MP3, WAV or OGG files: a laugh, an air horn, your own catchphrase. Or drag files from a folder onto this page.</p>
-      <ul class="sound-grid" id="soundGrid"></ul>
-      <div class="sound-drop" id="soundDrop" aria-hidden="true">
-        <div class="sound-drop-box">
-          <svg viewBox="0 0 24 24"><path d="M12 4v11 M7 10l5 5 5-5 M5 19h14"/></svg>
-          <b>Drop to add your sounds</b>
-          <span>MP3, WAV, OGG, M4A or FLAC, up to 15 MB each</span>
+      <div class="card sound-master">
+        <div class="sound-master-text">
+          <h2><label for="soundMaster">All sounds</label></h2>
+          <p class="muted small">Every sound plays at its own volume times this. Set volumes here: OBS's slider for the sound source is reset on every play.</p>
+        </div>
+        <div class="sound-master-control">
+          <button class="btn quiet step" type="button" data-master-step="-5" aria-label="5 quieter">−5</button>
+          <input type="range" id="soundMaster" min="0" max="100" step="5" value="100">
+          <button class="btn quiet step" type="button" data-master-step="5" aria-label="5 louder">+5</button>
+          <output id="soundMasterValue" for="soundMaster">100%</output>
         </div>
       </div>
+      </div>
+      <p class="muted small" id="soundEmpty">No sounds yet: a laugh, an air horn, your own catchphrase.</p>
+      <ul class="sound-grid" id="soundGrid"></ul>
     </section>
 
     <!-- Settings: things done now and then -->

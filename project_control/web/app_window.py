@@ -104,6 +104,7 @@ class AppWindowRoutes:
                 "sounds": [
                     {"id": s.id, "name": s.name, "volume": s.volume} for s in hub.sounds.sounds
                 ],
+                "soundMaster": hub.sounds.master,
                 "phoneAddress": self.phone_address,
             }
         )
@@ -200,6 +201,12 @@ class AppWindowRoutes:
         if what == "suggest_apply":
             outcome = hub.apply_suggestion(body.get("kind"))
             return web.json_response({"ok": outcome.ok, "text": outcome.text})
+        if what == "sound_master":
+            volume = hub.sounds.set_master(body.get("volume"))
+            if volume is None:
+                return web.json_response({"ok": False, "text": "Pick a volume"})
+            await hub.sound_player.master_changed()
+            return web.json_response({"ok": True, "text": f"All sounds at {volume}%"})
         if what in ("sound_play", "sound_stop", "sound_change", "sound_delete", "sound_move"):
             return web.json_response(await self._sound(what, body))
         if what == "sounds_where":

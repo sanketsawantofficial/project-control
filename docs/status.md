@@ -14,7 +14,7 @@ Version on the website: see the footer of the download page. Every update raises
 
 ## What's left
 
-0.7.3: the Sounds page shows a clear frame where to drop files. 0.7.2: YouTube chat now shows on the phone as messages (YouTube blocked its chat box inside the deck). 0.7.1 fixed the download buttons: GitHub had left the newest build hidden, so the website had nothing to serve.
+0.8.0: Sounds has an add box in the grid, an All sounds master volume and steps of 5; chat comes in bundles so a raid can't slow the deck. 0.7.3: the Sounds page shows a clear frame where to drop files. 0.7.2: YouTube chat now shows on the phone as messages (YouTube blocked its chat box inside the deck). 0.7.1 fixed the download buttons: GitHub had left the newest build hidden, so the website had nothing to serve.
 
 1. 🧪 **Test on the real laptop and phone** (about an hour):
    - the speed tests: `spikes/README.md`;

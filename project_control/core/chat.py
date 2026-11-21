@@ -33,6 +33,8 @@ log = logging.getLogger(__name__)
 
 TWITCH_CHAT = "wss://irc-ws.chat.twitch.tv:443"
 KEEP = 100  # messages kept for a phone that opens chat later
+FLUSH_SECONDS = 0.5  # new messages go to the phones in bundles, at most twice a second
+BUNDLE = 50  # at most this many in a bundle: in a raid, the newest; the rest are skipped
 MAX_TEXT = 500
 RETRY_SECONDS = (2, 5, 10, 30)
 
@@ -425,6 +427,9 @@ class ChatFeed:
         self._youtube_task: asyncio.Task[None] | None = None
         self.fetch: Callable[[str], Any] | None = None  # tests give a stand-in
         self.youtube_base = YOUTUBE  # tests give a stand-in
+        self.flush_seconds = FLUSH_SECONDS  # 0 sends each message at once (tests)
+        self._pending: list[ChatMessage] = []
+        self._flush_timer: asyncio.TimerHandle | None = None
 
     @property
     def status(self) -> str:
@@ -492,8 +497,22 @@ class ChatFeed:
             await asyncio.sleep(YOUTUBE_LOOK_SECONDS)
 
     def _message(self, message: ChatMessage) -> None:
+        """A new message: kept, and sent in the next bundle. Bundles keep a raid of
+        thousands from crowding out the deck's own messages on the way to the phones."""
         self.recent.append(message)
-        self.send({"type": "chat", "new": [message.to_dict()]})
+        self._pending.append(message)
+        if self.flush_seconds <= 0:
+            self._flush()
+        elif self._flush_timer is None:
+            self._flush_timer = asyncio.get_running_loop().call_later(
+                self.flush_seconds, self._flush
+            )
+
+    def _flush(self) -> None:
+        self._flush_timer = None
+        bundle, self._pending = self._pending[-BUNDLE:], []
+        if bundle:
+            self.send({"type": "chat", "new": [message.to_dict() for message in bundle]})
 
     def _status(self, status: str) -> None:
         self.send({"type": "chat", "status": status})
@@ -502,6 +521,10 @@ class ChatFeed:
         self.send({"type": "chat", "youtubeStatus": status})
 
     async def stop(self) -> None:
+        if self._flush_timer is not None:
+            self._flush_timer.cancel()
+            self._flush_timer = None
+        self._pending = []
         if self._youtube_task is not None:
             self._youtube_task.cancel()
             self._youtube_task = None

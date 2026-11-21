@@ -92,6 +92,7 @@ async def test_twitch_chat_is_read_anonymously_and_reconnects():
 async def test_the_feed_keeps_recent_messages_for_a_phone_that_comes_later():
     sent = []
     feed = ChatFeed(sent.append)
+    feed.flush_seconds = 0
     await feed.use("", "@SanketPlays")
     assert sent[-1]["youtube"] == "https://www.youtube.com/@SanketPlays/live"
     feed._message(parse_line(LINE))
@@ -246,4 +247,23 @@ async def test_the_feed_follows_the_channels_stream_when_it_goes_live(monkeypatc
     assert started == ["abcDEF12345"] and feed.info()["youtubeStatus"] == "connecting"
     await feed.use("", "")
     assert feed.youtube is None and feed.info()["youtubeStatus"] == "off"
+    await feed.stop()
+
+
+async def test_a_raid_reaches_the_phones_in_a_few_small_bundles():
+    from project_control.core.chat import BUNDLE, ChatMessage
+
+    sent = []
+    feed = ChatFeed(sent.append)
+    feed.flush_seconds = 0.05
+    for n in range(1000):  # a thousand messages at once
+        feed._message(ChatMessage(f"viewer{n}", "hype", "", 0, "youtube"))
+    assert sent == []  # nothing yet: one bundle soon
+    await asyncio.sleep(0.15)
+    assert len(sent) == 1 and len(sent[0]["new"]) == BUNDLE
+    assert sent[0]["new"][-1]["name"] == "viewer999"  # the newest
+    assert len(feed.info()["messages"]) == 100  # a phone opening chat later gets the last 100
+    feed._message(ChatMessage("calm", "hi"))
+    await asyncio.sleep(0.15)
+    assert [m["name"] for m in sent[1]["new"]] == ["calm"]
     await feed.stop()

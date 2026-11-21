@@ -678,6 +678,88 @@
     });
   }
 
+  // A volume in steps of 5: −5, a slider, +5, and the number. Saved when it stops moving.
+  function volumeControl(label, value, save) {
+    var box = document.createElement('div');
+    box.className = 'vol';
+    var range = document.createElement('input');
+    range.type = 'range';
+    range.min = '0';
+    range.max = '100';
+    range.step = '5';
+    range.value = String(value);
+    range.setAttribute('aria-label', label);
+    var shown = document.createElement('output');
+    shown.textContent = value + '%';
+    function button(step, text, name) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'btn quiet step';
+      b.textContent = text;
+      b.setAttribute('aria-label', name);
+      b.addEventListener('click', function () {
+        var next = Math.max(0, Math.min(100, Number(range.value) + step));
+        range.value = String(next);
+        shown.textContent = next + '%';
+        save(next);
+      });
+      return b;
+    }
+    range.addEventListener('input', function () { shown.textContent = range.value + '%'; });
+    range.addEventListener('change', function () { save(Number(range.value)); });
+    box.appendChild(button(-5, '\u22125', '5 quieter'));
+    box.appendChild(range);
+    box.appendChild(button(5, '+5', '5 louder'));
+    box.appendChild(shown);
+    return box;
+  }
+
+  function saveMaster(value) {
+    $('soundMaster').value = String(value);
+    $('soundMasterValue').textContent = value + '%';
+    act('sound_master', {volume: value}).then(function (r) { if (!r.ok) { toast(r.text, true); } poll(); });
+  }
+  $('soundMaster').addEventListener('input', function () { $('soundMasterValue').textContent = $('soundMaster').value + '%'; });
+  $('soundMaster').addEventListener('change', function () { saveMaster(Number($('soundMaster').value)); });
+  var masterSteps = document.querySelectorAll('[data-master-step]');
+  for (var ms = 0; ms < masterSteps.length; ms++) {
+    masterSteps[ms].addEventListener('click', function (event) {
+      var step = Number(event.currentTarget.getAttribute('data-master-step'));
+      saveMaster(Math.max(0, Math.min(100, Number($('soundMaster').value) + step)));
+    });
+  }
+
+  // The last box of the grid: where files go (click to pick them, or drop them on it).
+  function dropTile() {
+    var li = document.createElement('li');
+    li.className = 'sound-add';
+    li.id = 'soundDrop';
+    var button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'sound-add-btn';
+    var art = icon('app');
+    art.firstChild.setAttribute('d', 'M12 5v14 M5 12h14'); // a plus
+    var big = document.createElement('b');
+    big.className = 'when-idle';
+    big.textContent = 'Add sounds';
+    var hot = document.createElement('b');
+    hot.className = 'when-files';
+    hot.textContent = 'Drop to add';
+    var small = document.createElement('span');
+    small.textContent = 'Click, or drop files here. MP3, WAV, OGG, M4A, FLAC; 15 MB each';
+    button.appendChild(art);
+    button.appendChild(big);
+    button.appendChild(hot);
+    button.appendChild(small);
+    button.addEventListener('click', function () { $('soundFile').click(); });
+    li.appendChild(button);
+    li.addEventListener('dragenter', function (event) { if (hasFiles(event)) { li.classList.add('hot'); } });
+    li.addEventListener('dragleave', function (event) {
+      if (!li.contains(event.relatedTarget)) { li.classList.remove('hot'); }
+    });
+    return li;
+  }
+
   function renderSounds() {
     var onLaptop = !!data.settings.soundsOnLaptop;
     var where = $('soundWhere').querySelectorAll('button');
@@ -686,7 +768,11 @@
     }
     $('soundWhereNote').textContent = onLaptop ?
       'Plays on this laptop\u2019s speakers. Viewers hear it only if OBS captures your desktop audio.' :
-      'Plays inside OBS: viewers hear it, and so do you. No desktop audio capture needed. Without OBS, it plays on this laptop.';
+      'Plays inside OBS: viewers hear it, and so do you. Without OBS, on this laptop.';
+    if (document.activeElement !== $('soundMaster')) {
+      $('soundMaster').value = String(data.soundMaster);
+      $('soundMasterValue').textContent = data.soundMaster + '%';
+    }
     var list = data.sounds || [];
     var key = JSON.stringify(list);
     $('soundEmpty').hidden = list.length > 0;
@@ -708,14 +794,8 @@
       });
       var name = document.createElement('b');
       name.textContent = sound.name;
-      var volume = document.createElement('input');
-      volume.type = 'range';
-      volume.min = '0';
-      volume.max = '100';
-      volume.value = String(sound.volume);
-      volume.setAttribute('aria-label', 'Volume of ' + sound.name);
-      volume.addEventListener('change', function () {
-        act('sound_change', {id: sound.id, volume: Number(volume.value)}).then(function () { soundsDrawn = ''; poll(); });
+      var volume = volumeControl('Volume of ' + sound.name, sound.volume, function (value) {
+        act('sound_change', {id: sound.id, volume: value}).then(function () { soundsDrawn = ''; poll(); });
       });
       var tools = document.createElement('div');
       tools.className = 'sound-tools';
@@ -776,6 +856,7 @@
       });
       grid.appendChild(li);
     });
+    grid.appendChild(dropTile());
   }
 
   $('soundAdd').addEventListener('click', function () { $('soundFile').click(); });
@@ -799,7 +880,11 @@
   var soundPage = $('page-sounds');
   var filesOver = 0; // dragenter and dragleave fire for every child: count them
   function showDrop(on) {
-    if (!on) { filesOver = 0; }
+    if (!on) {
+      filesOver = 0;
+      var tile = $('soundDrop');
+      if (tile) { tile.classList.remove('hot'); }
+    }
     soundPage.classList.toggle('files-over', on);
   }
   soundPage.addEventListener('dragenter', function (event) {

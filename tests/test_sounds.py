@@ -92,3 +92,33 @@ async def test_phones_get_the_list_and_play_by_id(tmp_path):
     assert hub.deck_message()["sounds"] == [{"id": horn.id, "name": "Horn"}]
     answer = await hub.handle({"type": "sound", "n": 1, "id": horn.id})
     assert answer["ok"] and answer["toast"] == "Playing Horn on this laptop"
+
+
+def test_volumes_move_in_steps_of_five_and_the_master_is_kept(tmp_path):
+    library = SoundLibrary(tmp_path / "sounds")
+    horn = library.add("Horn", "horn.mp3", b"ID3")
+    assert library.change(horn.id, volume=72).volume == 70
+    assert library.change(horn.id, volume=-3).volume == 0
+    assert library.change(horn.id, volume="nope").volume == 0  # left as it was
+    assert library.set_master(83) == 85 and library.set_master("loud") is None
+    library.change(horn.id, volume=80)
+    assert abs(library.loudness(library.get(horn.id)) - 0.8 * 0.85) < 1e-9
+    again = SoundLibrary(tmp_path / "sounds")
+    assert again.master == 85 and again.sounds[0].volume == 80
+
+
+async def test_the_master_changes_a_sound_playing_in_obs_at_once(tmp_path):
+    from project_control.app import EVENTS
+
+    hub = Hub(Settings(), FakeLaptop())
+    hub.use_sound_library(SoundLibrary(tmp_path / "sounds"))
+    horn = hub.sounds.add("Horn", "horn.mp3", b"ID3")
+    async with FakeObs() as fake:
+        async with ObsClient(fake.host, fake.port, events=EVENTS) as client:
+            await hub.attach(client)
+            await hub.sound_player.master_changed()  # nothing played yet: nothing to do
+            assert (await hub.play_sound(horn.id)).ok
+            assert round(fake.volumes[SOURCE_NAME]) == 0  # 100% of 100%
+            hub.sounds.set_master(50)
+            await hub.sound_player.master_changed()
+            assert round(fake.volumes[SOURCE_NAME]) == -6  # half

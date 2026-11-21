@@ -5,8 +5,14 @@ Your own sound effects, one tap away on your phone: a laugh, an air horn, a drum
 ## Add sounds
 
 1. In the laptop app, open **Sounds**.
-2. Press **+ Add sounds** and pick MP3, WAV, OGG, M4A or FLAC files (15 MB each at most). Or drag files from a folder onto the page: a dashed frame shows, and letting go adds them all.
-3. Each sound gets a tile: **▶** tries it, the slider sets its volume, **Rename** and **Delete** do what they say. Drag a tile to change the order.
+2. Press **+ Add sounds** and pick MP3, WAV, OGG, M4A or FLAC files (15 MB each at most). Or drag files from a folder onto the **Add sounds** box, the last box of the grid: it says **Drop to add**, and letting go adds them all.
+3. Each sound gets a tile: **▶** tries it, the slider sets its volume in steps of 5 (**−5** and **+5** too), **Rename** and **Delete** do what they say. Drag a tile to change the order.
+
+## Volume
+
+- **All sounds** at the top is the master: every sound plays at its own volume times this one. Turn it down and every sound is quieter, while a quiet sound stays quieter than a loud one.
+- Both move in steps of 5. A change to **All sounds** reaches a sound that is already playing.
+- Set the volume here, not with OBS's own slider for the sound source: the app sets that slider again every time a sound plays.
 
 Use sounds you made or have the right to use. The app never comes with meme or copyrighted sounds.
 

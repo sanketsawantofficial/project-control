@@ -1062,17 +1062,21 @@
       unread = 0;
       stickToEnd(false);
     }
-    (message.new || []).forEach(function (line) {
+    var fresh = message.new || [];
+    if (fresh.length) {
+      // A raid comes as bundles: many lines at once go in still, and the list jumps.
+      var burst = fresh.length > 5;
       var atEnd = nearEnd();
-      addChatLine(line);
+      $('chatList').classList.toggle('burst', burst);
+      fresh.slice(-MAX_CHAT).forEach(addChatLine);
       if (!chatOpen) {
-        unread += 1;
+        unread += fresh.length;
       } else if (atEnd) {
-        stickToEnd(true);
+        stickToEnd(!burst);
       } else {
         $('chatNew').hidden = false;
       }
-    });
+    }
     if (deck && before !== chatHere()) { // chat came or went: one page more or less
       buildPages();
       buildTrack();
