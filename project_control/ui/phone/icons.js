@@ -13,6 +13,8 @@ window.DECK_ICONS = {
   emoji: 'M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0 M9 10h.01 M15 10h.01 M8 15c2 2 6 2 8 0',
   eye: 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z M9 12a3 3 0 1 0 6 0a3 3 0 1 0-6 0',
   file: 'M6 3h8l4 4v14H6z M14 3v4h4',
+  filter: 'M4 5h16l-6 7v6l-4 2v-8z',
+  flag: 'M5 21V4 M5 4h11l-2 4 2 4H5',
   folder: 'M3 6h6l2 2h10v11H3z',
   globe: 'M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0 M3 12h18 M12 3c3 3 3 15 0 18 M12 3c-3 3-3 15 0 18',
   grid: 'M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z',
@@ -41,10 +43,13 @@ window.DECK_ICONS = {
   sound: 'M4 9h4l5-4v14l-5-4H4z M16 9a4 4 0 0 1 0 6 M18.5 6.5a8 8 0 0 1 0 11',
   steps: 'M13 2L4 14h7l-1 8 9-12h-7z',
   stream: 'M10 12a2 2 0 1 0 4 0a2 2 0 1 0-4 0 M7.8 7.8a6 6 0 0 0 0 8.4 M16.2 7.8a6 6 0 0 1 0 8.4 M4.9 4.9a10 10 0 0 0 0 14.2 M19.1 4.9a10 10 0 0 1 0 14.2',
+  studio: 'M2 6h9v9H2z M13 6h9v9h-9z M7 19h10',
   switch: 'M7 7h13 M16 3l4 4-4 4 M17 17H4 M8 13l-4 4 4 4',
   tab: 'M3 8h7l2-3h9v14H3z',
   text: 'M4 6h16 M12 6v13 M8 19h8',
   undo: 'M9 14L4 9l5-5 M4 9h11a5 5 0 0 1 0 10h-3',
   vertical: 'M8 2h8a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1z M10 6h4 M10 18h4',
+  volumeDown: 'M4 9h4l5-4v14l-5-4H4z M15 12h5',
+  volumeUp: 'M4 9h4l5-4v14l-5-4H4z M17 9v6 M14 12h6',
   window: 'M3 5h18v14H3z M3 9h18'
 };

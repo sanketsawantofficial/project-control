@@ -496,3 +496,22 @@ async def test_the_first_run_tour_shows_once_and_again_on_request(window):
     await page.wait_for_selector("#tour:not([hidden])")
     await page.click("#tourSkip")
     await page.wait_for_selector("#tour", state="hidden")
+
+
+async def test_a_filter_key_picks_from_the_sources_own_filters(window):
+    page, fake, hub, saved = window
+    await page.goto(page.url.split("#")[0] + "#deck")
+    await page.click("#editToggle")
+    await page.wait_for_selector(".key.add")
+    await page.click(".key.add")
+    await page.select_option("#kDo", "filter.toggle")
+    await page.select_option("#kf-source", MIC)
+    await page.wait_for_selector("#kf-filter option[value='Compressor']", state="attached")
+    await page.select_option("#kf-filter", "Compressor")
+    await page.fill("#kLabel", "Compressor")
+    await page.click("#kDone")
+    await page.click("#editToggle")  # Save
+    await page.wait_for_selector("#toast:has-text('Saved')")
+    key = hub.settings.pages[0].keys[-1]
+    assert key.action.do == "filter.toggle"
+    assert key.action.fields == {"source": MIC, "filter": "Compressor"}

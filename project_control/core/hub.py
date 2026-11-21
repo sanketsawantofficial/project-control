@@ -333,6 +333,18 @@ class Hub:
         count = len(wanted) + len(upright)
         return Outcome(True, f"Added {count} scene {'key' if count == 1 else 'keys'}")
 
+    async def obs_filters(self, source: str) -> list[str]:
+        """A source's filters, for the editor's Filter on/off key."""
+        if self.live is None or not source:
+            return []
+        try:
+            listed = await self.live.obs.call("GetSourceFilterList", {"sourceName": source})
+        except ObsError:
+            return []
+        return [
+            str(f.get("filterName")) for f in listed.get("filters") or [] if f.get("filterName")
+        ]
+
     async def obs_lists(self) -> dict[str, list[str]]:
         """Scene and source names from OBS, for the deck editor's pickers."""
         if self.live is None:

@@ -56,7 +56,7 @@ Folders hold up to 10 pages, and can't hold other folders, so you're never more 
 
 ## What a key can do
 
-- **OBS**: switch scene, mute, show or hide a source, save a clip, start and stop recording, go live, end the stream.
+- **OBS**: switch scene, mute, show or hide a source, save a clip, start and stop recording, go live, end the stream; volume up and down; a filter on or off (picked from the source's own filters); Studio Mode on or off and its transition; the virtual camera on or off; pause recording; and **Mark this moment**, a chapter mark in the recording to find later (OBS 30.2 or newer, recording as Hybrid MP4).
 - **This laptop**: play a sound, music and volume keys, press a shortcut, type a text, open an app, a file, a folder or a website, lock the laptop.
 - **Work**: copy, paste, cut, undo, redo, select all, save, find; new, close and reopen tabs; switch app, task view, show the desktop, screenshot, clipboard history, emoji, File Explorer; Slack's jump, unreads, status and huddle.
 - **Meetings**: mute, camera, raise hand, share, chat and leave, for Teams, Zoom and Google Meet.

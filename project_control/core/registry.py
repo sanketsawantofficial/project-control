@@ -12,6 +12,7 @@ Field kinds tell the editor what to show and the settings checks what to accept:
     cut     the word "cut"            hidden  kept, but not shown in the editor
     seconds a number of seconds, from 0.1 to 30
     vscene  a scene of the vertical canvas (Aitum Vertical plugin)
+    filter  a filter of the source picked above it (from OBS's list)
 """
 
 from __future__ import annotations
@@ -34,6 +35,7 @@ PACKS = {
 }
 
 MAX_WAIT_SECONDS = 30.0  # one wait step
+VOLUME_STEP_DB = 3.0  # one tap of Volume up or down
 
 # Windows that a key brings to the front before pressing its shortcut: a program's file
 # name, optionally with words its window title must contain ("chrome.exe|Meet").
@@ -131,6 +133,49 @@ _TYPES = (
         "stream",
         hint="On the phone this key needs a long press, so one tap can never end your stream.",
         hold=True,
+    ),
+    # OBS, more
+    ActionType(
+        "volume.up",
+        "obs",
+        "Volume up",
+        "volumeUp",
+        (_SOURCE, _UUID),
+        hint=f"Turns a sound in OBS up by {VOLUME_STEP_DB:g} dB, never above 0 dB.",
+    ),
+    ActionType(
+        "volume.down",
+        "obs",
+        "Volume down",
+        "volumeDown",
+        (_SOURCE, _UUID),
+        hint=f"Turns a sound in OBS down by {VOLUME_STEP_DB:g} dB.",
+    ),
+    ActionType(
+        "filter.toggle",
+        "obs",
+        "Filter on/off",
+        "filter",
+        (_SOURCE, Field("filter", "filter", "Filter")),
+        hint="Turns one of a source's filters on or off: a noise filter, a colour look.",
+    ),
+    ActionType("studio.toggle", "obs", "Studio Mode on/off", "studio"),
+    ActionType(
+        "studio.transition",
+        "obs",
+        "Studio Mode: transition",
+        "next",
+        hint="Sends the scene in Preview to Program, as OBS's Transition button does.",
+    ),
+    ActionType("virtualcam.toggle", "obs", "Virtual camera on/off", "camera"),
+    ActionType("record.pause.toggle", "obs", "Pause recording on/off", "record"),
+    ActionType(
+        "chapter.add",
+        "obs",
+        "Mark this moment",
+        "flag",
+        hint="Adds a chapter mark to the recording, for finding the moment later. "
+        "Needs OBS 30.2 or newer, recording as Hybrid MP4.",
     ),
     # This laptop
     ActionType(

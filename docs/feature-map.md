@@ -66,7 +66,8 @@ Each pack is a set of actions defined once (name, fields, icon, rules) and used 
 | Pack | Actions | Status |
 | --- | --- | --- |
 | OBS | Scene · mute · show/hide · stream and recording · save replay | Done |
-| OBS, more | Volume up/down · filters on/off · studio mode · virtual camera · pause recording · screenshot · transitions | Planned |
+| OBS, more | Volume up/down (3 dB, never above 0) · filter on/off (picked from the source's filters) · Studio Mode on/off and transition · virtual camera · pause recording · Mark this moment (chapter) | Done |
+| OBS, more still | Screenshot · picking a transition | Planned |
 | Vertical stream | With the Aitum Vertical plugin: vertical scenes, go live, end (hold), record, save a clip; vertical status on the phone; a Vertical page in new decks | Done (untested on real OBS) |
 | All scenes | Every OBS scene gets a key (no limit); scenes added later are offered on the Deck page | Done |
 | Laptop | Shortcut keys · open app or website · music keys · play a sound (your own files) | Done |
@@ -87,7 +88,7 @@ Each pack is a set of actions defined once (name, fields, icon, rules) and used 
 | Idea | What it means | Status |
 | --- | --- | --- |
 | Live scene pictures on keys | A scene key shows a small, slowly refreshed picture of that scene (OBS's own screenshot request), so you see what you're switching to | Planned |
-| Mark this moment | One tap adds a chapter mark to the recording (OBS's record chapter request), so editing later is quick | Planned |
+| Mark this moment | One tap adds a chapter mark to the recording (OBS's record chapter request), so editing later is quick | Done |
 | Tablet layout | More keys per page on a tablet or a big phone, chosen automatically | Planned |
 | Starter sounds | A few original sounds for the soundboard, made once with ElevenLabs (owner's account) and shipped as files; only if the account's plan allows commercial use. Never meme or copyrighted sounds | Later |
 | A plugin inside OBS | Not needed: the OBS panel (Docks › Custom Browser Docks) does the job. A real plugin would be GPL in its own repository (decision of 15 November) | Replaced by the panel |
