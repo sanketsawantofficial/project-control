@@ -30,6 +30,7 @@ PACKS = {
     "meetings": "Meetings",
     "present": "Presenting",
     "gaming": "Gaming",
+    "editing": "Editing",
     "vertical": "Vertical stream",
     "steps": "Steps",
 }
@@ -45,6 +46,29 @@ ZOOM = ("zoom.exe|meeting", "zoom.exe|webinar", "zoom.exe")  # the call's window
 MEET = tuple(f"{browser}|Meet" for browser in BROWSERS)
 SLACK = ("slack.exe",)
 SLIDES = ("powerpnt.exe",) + tuple(f"{browser}|Slides" for browser in BROWSERS)
+# Editing apps, by their Windows program names
+RESOLVE = ("resolve.exe",)
+PREMIERE = ("adobe premiere pro.exe",)
+CAPCUT = ("capcut.exe",)
+PHOTOSHOP = ("photoshop.exe",)
+EDIT_HINT = (
+    "Presses {keys} in {app}: its own default shortcut. Changed your shortcuts there? "
+    "Use Press a shortcut instead."
+)
+
+
+def _edit(id: str, label: str, icon: str, keys: str, focus: tuple[str, ...], app: str):
+    """An editing app's key: its default shortcut, after bringing the app to the front."""
+    return _micro(
+        id,
+        "editing",
+        f"{app}: {label}",
+        icon,
+        keys,
+        focus,
+        app,
+        hint=EDIT_HINT.format(keys=keys, app=app),
+    )
 
 
 @dataclass(frozen=True)
@@ -381,6 +405,32 @@ _MICRO = (
     ),
     _micro("meet.hand", "meetings", "Meet: raise hand", "hand", "ctrl+alt+h", MEET, "Google Meet"),
     _micro("meet.chat", "meetings", "Meet: chat", "chat", "ctrl+alt+c", MEET, "Google Meet"),
+    # Editing apps: their default shortcuts (module 23)
+    _edit("resolve.play", "play/stop", "music", "space", RESOLVE, "DaVinci Resolve"),
+    _edit("resolve.split", "split clip", "scissors", "ctrl+b", RESOLVE, "DaVinci Resolve"),
+    _edit("resolve.in", "mark in", "previous", "i", RESOLVE, "DaVinci Resolve"),
+    _edit("resolve.out", "mark out", "next", "o", RESOLVE, "DaVinci Resolve"),
+    _edit("resolve.marker", "add marker", "flag", "m", RESOLVE, "DaVinci Resolve"),
+    _edit("resolve.undo", "undo", "undo", "ctrl+z", RESOLVE, "DaVinci Resolve"),
+    _edit("resolve.save", "save project", "save", "ctrl+s", RESOLVE, "DaVinci Resolve"),
+    _edit("premiere.play", "play/stop", "music", "space", PREMIERE, "Premiere Pro"),
+    _edit("premiere.cut", "add edit", "scissors", "ctrl+k", PREMIERE, "Premiere Pro"),
+    _edit("premiere.trim_before", "ripple trim before", "previous", "q", PREMIERE, "Premiere Pro"),
+    _edit("premiere.trim_after", "ripple trim after", "next", "w", PREMIERE, "Premiere Pro"),
+    _edit("premiere.marker", "add marker", "flag", "m", PREMIERE, "Premiere Pro"),
+    _edit("premiere.undo", "undo", "undo", "ctrl+z", PREMIERE, "Premiere Pro"),
+    _edit("premiere.export", "export", "share", "ctrl+m", PREMIERE, "Premiere Pro"),
+    _edit("capcut.play", "play/pause", "music", "space", CAPCUT, "CapCut"),
+    _edit("capcut.split", "split", "scissors", "ctrl+b", CAPCUT, "CapCut"),
+    _edit("capcut.undo", "undo", "undo", "ctrl+z", CAPCUT, "CapCut"),
+    _edit("capcut.redo", "redo", "redo", "ctrl+shift+z", CAPCUT, "CapCut"),
+    _edit("photoshop.undo", "undo", "undo", "ctrl+z", PHOTOSHOP, "Photoshop"),
+    _edit("photoshop.redo", "redo", "redo", "ctrl+shift+z", PHOTOSHOP, "Photoshop"),
+    _edit("photoshop.brush", "brush", "text", "b", PHOTOSHOP, "Photoshop"),
+    _edit("photoshop.move", "move", "switch", "v", PHOTOSHOP, "Photoshop"),
+    _edit("photoshop.duplicate", "duplicate layer", "copy", "ctrl+j", PHOTOSHOP, "Photoshop"),
+    _edit("photoshop.fit", "fit on screen", "window", "ctrl+0", PHOTOSHOP, "Photoshop"),
+    _edit("photoshop.save", "save", "save", "ctrl+s", PHOTOSHOP, "Photoshop"),
     # Presenting: PowerPoint, or Google Slides in the browser
     _micro(
         "present.start", "present", "Start the slideshow", "present", "f5", SLIDES, "your slides"

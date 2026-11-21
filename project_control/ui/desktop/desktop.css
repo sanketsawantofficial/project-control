@@ -793,3 +793,7 @@ a.tile:hover { transform: translateY(-2px); }
 .day-picks button[aria-pressed="true"] { background: var(--blue); border-color: var(--blue); color: #fff; }
 .time-pick { display: inline-flex; align-items: center; gap: 8px; color: var(--fog); font-size: 14px; }
 .time-pick input { flex: none; width: 120px; min-height: 36px; color-scheme: dark; }
+
+/* Two-way keys in the key panel */
+.two-box { margin: 0 0 12px; }
+.two-box .seg { margin: 4px 0 10px; }

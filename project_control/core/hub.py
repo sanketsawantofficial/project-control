@@ -66,6 +66,7 @@ class Hub:
         self._phones: dict[int, Send] = {}
         self.autoswitch = AutoSwitch(self)
         self.usage = Usage(None)  # key counts for favourites; app.py gives it a file
+        self._second: dict[tuple[str, str], bool] = {}  # two-way keys on their second job
         self._next = 0
 
     # Phones
@@ -138,6 +139,10 @@ class Hub:
         else:
             state = self.live.state()
         state["canUndo"] = self.runner.can_undo
+        # Two-way keys whose next tap runs their second job, on the deck in use
+        state["second"] = sorted(
+            address for (deck, address), on in self._second.items() if on and deck == self.deck_id
+        )
         state["usesObs"] = self.uses_obs
         state["profile"] = self.settings.profile.name
         state["practice"] = self.practice
@@ -278,12 +283,18 @@ class Hub:
         if found.is_folder:
             return Outcome(False, "That's a folder: it opens on the phone.")
         deck_name = self.settings.profile.name
-        if found.multi:
-            outcome = await self.runner.run_steps(found.label, found.steps, progress)
+        side = (self.deck_id, key)
+        second = found.second is not None and self._second.get(side, False)
+        doing = found.second if second and found.second is not None else found
+        if doing.multi:
+            outcome = await self.runner.run_steps(doing.label, doing.steps, progress)
         else:
-            outcome = await self.runner.run(found.action)
+            outcome = await self.runner.run(doing.action)
         if outcome.ok:
             self.usage.count(deck_name, found)  # for favourites, kept on the laptop only
+            if found.second is not None:  # a two-way key: the other job next time
+                self._second[side] = not second
+                self._send_state()
         return outcome
 
     async def panic(self) -> Outcome:
@@ -604,6 +615,10 @@ def _key_info(key: Key) -> Message:
     info = _key_kind(key)
     if key.color:
         info["color"] = key.color
+    if key.second is not None:  # two-way: the phone shows what the next tap does
+        other = _key_kind(key.second)
+        info["second"] = {"label": other["label"], "icon": other["icon"]}
+        info["needsObs"] = info["needsObs"] or other["needsObs"]
     return info
 
 

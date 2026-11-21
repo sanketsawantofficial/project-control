@@ -16,28 +16,28 @@ Done = written and checked; Draft = exists but needs a proper pass; — = not st
 | # | Module | Basics | Design | Doc | Code | Owner tried |
 | --- | --- | --- | --- | --- | --- | --- |
 | 1 | OBS link: find OBS, connect, follow its state | Done | n/a | Done | Done | — |
-| 2 | Pairing: QR code or typed code | Done | Draft | Done | Done | — |
-| 3 | Phone deck screen | Done | Draft | Done | Done | — |
-| 4 | Phone bar: Mic, Undo, Panic | Done | Draft | Done | Done | — |
-| 5 | Mic Guard: alert, silent mic, Check my mic | Done | Draft | Done | Done | — |
+| 2 | Pairing: QR code or typed code | Done | Done | Done | Done | — |
+| 3 | Phone deck screen | Done | Done | Done | Done | — |
+| 4 | Phone bar: Mic, Undo, Panic | Done | Done | Done | Done | — |
+| 5 | Mic Guard: alert, silent mic, Check my mic | Done | Done | Done | Done | — |
 | 6 | Laptop app window, one sidebar list, most used first: Home, Deck, Mic Guard, In OBS, Phones, Settings, Check connection, About | Done | Done | Done | Done | Partly: phone connected, OBS didn't react |
-| 7 | OBS panel (Custom Browser Dock) | Done | Draft | Draft | Done | — |
+| 7 | OBS panel (Custom Browser Dock) | Done | Done | Done | Done | — |
 | 8 | Tray icon and Panic shortcut (Windows) | Done | n/a | Done | Done | — |
 | 9 | Windows installer and zip | Done | n/a | Done | Done | — |
-| 10 | Android app | Done | Draft | Draft | Done | — |
+| 10 | Android app | Done | Done | Done | Done | — |
 | 11 | Download website | Done | Done | Done | Done | — |
 | 12 | Deck and Panic editor in the app window | Done | Done | Done | Done | — |
 | 13 | First-run tour | Done | Done | Done | Done | — |
 | 14 | Pre-stream check | Done | Done | Done | Done | — |
 | 15 | Action registry and settings version 2 (profiles → pages → keys; old files convert) | Done | n/a | Done | Done | — |
 | 16 | Phone deck v2: swipe pages, dots, folders, profile switch | Done | Done | Done | Done | — |
-| 17 | Multi-step, toggle and hold keys (editor and runner) | Done | Done | Done | Part: hold keys, keys with several steps (toggles beyond OBS later) | — |
-| 18 | Laptop pack, more: text snippets, copy/paste, files and folders, system volume, mic everywhere | Done | Draft | Done | Done: type text, copy/paste, files, folders, lock, tabs, windows, mic everywhere (Windows part untested) | — |
+| 17 | Multi-step, toggle and hold keys (editor and runner) | Done | Done | Done | Done: hold keys, keys with several steps, two-way keys | — |
+| 18 | Laptop pack, more: text snippets, copy/paste, files and folders, system volume, mic everywhere | Done | Done | Done | Done: type text, copy/paste, files, folders, lock, tabs, windows, mic everywhere (Windows part untested) | — |
 | 19 | Meetings pack: Teams, Zoom, Google Meet, Discord | Done | Done | Done | Done | — |
 | 20 | Profiles, import/export, templates | Done | Done | Done | Done | — |
 | 21 | Website Docs section | Done | Done | Done | Done | — |
 | 22 | Personal setup: template catalogue (data files), "What will you use it for?", app suggestions, OBS optional, Home built from cards | Done | Done | Done | Part: catalogue, chooser, OBS optional, Home adapts (app suggestions later) | — |
-| 23 | Editing, presenting and gaming packs and templates | Done | Draft | Done | Part: presenting, gaming, work (editing waits: shortcuts differ by app version) | — |
+| 23 | Editing, presenting and gaming packs and templates | Done | Done | Done | Done: presenting, gaming, work, editing (Resolve, Premiere Pro, CapCut, Photoshop default shortcuts; untested in each app) | — |
 | 24 | Owner area on the website (encrypted: plans, wireframes, screens, branding) | Done | Done | Done | Done | — |
 | 25 | Adapts to you: favourites and tidy-up suggestions from local key counts | Done | Done | Done | Done | — |
 | 26 | Follows what you do: profiles switch by front app, working hours or going live | Done | Done | Done | Done: front app, going live and working hours (Windows part untested) | — |
@@ -130,6 +130,51 @@ Next, in order: 15, 24 and 21 (done); 16, 19, 20, 22 and 23 first pass (done); 1
 - **Doc:** website Docs "Decks for every job", "Using the deck", "Change your deck". Behaviour: switching is shared by all phones (the laptop keeps the deck in use); one Panic for all decks; an app key brings the app to the front and presses its standard shortcut, or says "Teams isn't open"; Discord keys never change the window; the bar (Mic, Undo, Panic) shows on an OBS deck or while OBS is open.
 - **Code:** `core/registry.py` (micro controls), `core/templates.py` and `project_control/templates/*.json`, `core/hub.py` (profiles), `web/app_window.py` (`add_templates`, `use_profile`, `rename_profile`, `remove_profile`, `skip_welcome`), the phone page and the app window. Tests: `test_registry.py`, `test_templates.py`, the phone and desktop end-to-end tests.
 - **Untested on Windows:** bringing a window to the front and each app's shortcut. The owner's first test: Teams or Zoom in a call, Mute from the phone.
+
+## The first modules, written up (modules 2, 3, 4, 5, 7, 10, 18, 23)
+
+Their code came first, in stage 1 and 2; these are the design and doc steps, from the screens as built ([design/README.md](design/README.md), "Screens as built").
+
+### Pairing (module 2)
+
+- **Design:** Phones page: a name box ("Phone"), **Show QR code**, the yellow line "Don't show this on stream: anyone who scans it can press your keys", the code, Done, and "Camera can't read it? Use a 6-digit code". Paired phones on the right with **Rename** and **Remove**. On the phone: "Pair this phone" with the two steps and a box for the 6-digit code. Picture: `app-phones.jpg`.
+- **Doc:** [architecture.md](architecture.md) (pairing, signed messages); website Docs "Connect your phone". Each phone has its own name; its model replaces "Phone"; names never repeat.
+
+### Phone deck screen (module 3)
+
+- **Design:** a header with the tally ("Live 1:02:05", "Off air", "OBS is closed"), the scene on air and the vertical stream under it, the sliders button and the deck's name. Page tabs, keys (icon, name, one line of state), dots for pages, the bottom bar. A key lights green with "On air" only after OBS confirms it. Sizes: Large (2 across), Medium (3), Small (4), List. Pictures: `deck.jpg`, `small.jpg`, `list.jpg`, `folder.jpg`.
+- **Doc:** website Docs "Using the deck"; [brand.md](brand.md) for sizes and colours.
+
+### Phone bar (module 4)
+
+- **Design:** always at the bottom, the same on every page: **Mic** (says "Mic on", "Mic muted" or "No mic", red when muted), up to two pinned keys, **Undo** (greyed until there is something to undo), **Panic** (red, always last, on the side the person chose). On its side, the bar moves to the right edge. Pictures: `deck.jpg`, `panic.jpg`.
+- **Doc:** website Docs "Using the deck" and "Panic and Undo"; module 21 for pinned keys.
+
+### Mic Guard (module 5)
+
+- **Design:** talking while muted turns the whole phone red: "You're talking, but your mic is muted", **Unmute now** and **I meant it**, and the phone buzzes. A silent mic while live gets a calm yellow line. On the laptop: an on/off switch and **Check my mic** (5 seconds quiet, 5 seconds talking) with a progress bar. Pictures: `mic-guard.jpg`, `app-micguard.jpg`.
+- **Doc:** [architecture.md](architecture.md) (Mic Guard); website Docs "Mic Guard". It reads a sound level only; nothing is recorded.
+
+### The panel inside OBS (module 7)
+
+- **Basics:** Panic, Undo and Mic Guard inside OBS itself, for a streamer who keeps the mouse on OBS.
+- **Design:** a narrow dark panel: the tally ("Live"), the scene on air, the mic ("Mic on"), **Panic** and **Undo** side by side, and how many phones are connected. Picture: `dock.jpg`.
+- **Doc:** website Docs "The panel inside OBS". In the app, **In OBS** shows the address and **Copy**; in OBS, Docks › Custom Browser Docks, paste, Apply. The address carries the laptop's key and works only on this laptop; if the app is closed the panel says so and comes back by itself. Code: `web/dock.py`.
+
+### Android app (module 10)
+
+- **Design:** the first screen: "Connect to your laptop", **Scan QR code** (blue), or type the address and **Connect**. While looking: "Connecting to your laptop…" with the address. Laptop off: "Can't reach your laptop", what to do, "Looking for 192.168.1.23:8765…", **Try again now**, **Scan a new QR code**, **Type the laptop's address**. Then the deck, full screen, screen kept on.
+- **Doc:** website Docs "The Android app". Rules: only home-network laptops; the camera only while scanning; a camera scan opens the browser and offers **Open in the app**; with the laptop off it looks every 4 seconds and connects by itself; a page that hasn't loaded in 10 seconds goes back to that screen; Back closes an open folder, otherwise sends the app to the background. Code: `android/`.
+
+### Laptop pack, more (module 18)
+
+- **Design:** in the editor's "This laptop" group: Type a text snippet, Open a folder, Open a file, Lock this laptop, and Mic everywhere on/off, Mute and Unmute the mic everywhere. The key's message says what Windows read back: "Mic muted for every app".
+- **Doc:** website Docs "Use it for work". Keys that open, type or press shortcuts are made on the laptop only.
+
+### Editing, presenting and gaming (module 23)
+
+- **Design:** the Editing deck: a page each for Resolve, Premiere, CapCut and Photoshop, the keys named for the job ("Split", "Add edit", "Mark in", "Marker", "Export"). Picture: `app-chooser.jpg` (the deck to pick).
+- **Doc:** website Docs "Decks for every job". Each key brings its app to the front and presses the app's own default shortcut; changed shortcuts need **Press a shortcut** instead. The editor's hint says so.
 
 ## Branches
 

@@ -1,5 +1,23 @@
 # Design screenshots
 
+## Screens as built
+
+These are the design record now: the real screens, retaken by `python website/screenshots.py` whenever a screen changes, and shown on the website. They are in `website/src/img/`.
+
+| File | Screen | Module |
+| --- | --- | --- |
+| app-phones.jpg | Phones: QR code, "Don't show this on stream", paired phones with Rename and Remove | 2 |
+| deck.jpg, small.jpg, list.jpg | The phone deck live: Medium, Small and List keys, the scene on air outlined and saying "On air" | 3, 27 |
+| deck.jpg, panic.jpg | The bottom bar: Mic, pinned keys, Undo, Panic; after Panic: mic muted, break scene, Undo ready | 4, 21 |
+| mic-guard.jpg, app-micguard.jpg | Mic Guard: the red full screen with Unmute now / I meant it; the laptop's switch and Check my mic | 5 |
+| dock.jpg | The panel inside OBS: Panic, Undo and Mic Guard in a narrow dock | 7 |
+| work.jpg, meetings.jpg | Work and Meetings decks: one action per key, with Mic everywhere on Everyday | 18, 19 |
+| app-chooser.jpg | What will you use it for? Streaming, Meetings, Work, Everyday, Presenting, Gaming, Editing | 22, 23 |
+| app-deck.jpg, app-bar.jpg | The deck editor and the phone's bottom bar | 12 |
+| app-settings.jpg | Settings | 6 |
+
+## The first design canvas
+
 Rendered from the design canvas (https://claude.ai/artifact/SW1QQ9QyediMkxV4HqM2pe), where every screen is a clickable prototype.
 
 | File | Screen |

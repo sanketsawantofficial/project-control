@@ -17,7 +17,8 @@ The first time the laptop app opens, it asks **What will you use it for?** Pick 
 | **Work** | Copy, paste, cut, undo, redo, save, find; tabs, windows, screenshots, clipboard history, lock; Slack's handy keys. |
 | **Everyday** | Music and volume keys, tabs, desktop, screenshot, lock. |
 | **Presenting** | Start, next, previous, black screen and end, for PowerPoint and Google Slides. |
-| **Gaming** | Discord mute and deafen, music, switch app, and a clip key if OBS is open. |
+| **Gaming** | Discord mute and deafen, music, switch app, and **Clip** on the bottom bar if OBS is open. |
+| **Editing** | A page each for DaVinci Resolve, Premiere Pro, CapCut and Photoshop: play, split or add edit, mark in and out, markers, undo, save, export, with each app's own default shortcuts. |
 
 ## Switch decks
 

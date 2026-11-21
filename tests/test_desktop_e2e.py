@@ -653,3 +653,24 @@ async def test_closing_the_own_window_asks_and_can_remember(window):
     assert await page.evaluate("window.windowCalls") == ["set:keep", "close:false"]
     assert await page.get_attribute("#closeChoice [data-value='keep']", "aria-checked") == "true"
     assert not getattr(hub, "quit_asked", False)  # the app keeps running
+
+
+async def test_a_two_way_key_is_made_in_the_editor(window):
+    page, fake, hub, saved = window
+    await page.goto(page.url.split("#")[0] + "#deck")
+    await page.click("#editToggle")
+    await page.click("#deckKeys .key:has-text('Cam')")
+    await page.check("#kTwo")
+    await page.wait_for_selector("#kLabel2Field:not([hidden])")
+    await page.fill("#kLabel2", "Cam back")
+    await page.dispatch_event("#kLabel2", "input")
+    await page.click("#kSide1")
+    await page.click("#kDone")
+    await page.wait_for_selector("#deckKeys .key:has-text('then Cam back')")
+    await page.click("#editToggle")  # Save
+    for _ in range(60):
+        cam = next(k for k in hub.settings.pages[0].keys if k.label == "Cam")
+        if cam.second is not None:
+            break
+        await page.wait_for_timeout(50)
+    assert cam.second is not None and cam.second.label == "Cam back"

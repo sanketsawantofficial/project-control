@@ -39,6 +39,16 @@ One tap can run several things in order: a **Go live** key that switches to your
 
 On the phone the key says how many steps it has, and while it runs, which one: "Step 2 of 4 · waiting". If a step can't be done (OBS is closed, Teams isn't open), the rest are skipped and the phone says which step stopped. **Panic stops a key that's still running**, so nothing it had left to do can undo Panic. A key that ends the stream needs a long press, like **End stream**.
 
+## Two-way keys
+
+One key, two jobs that take turns: the first tap does one thing, the next tap the other. **Mute Discord**, then **Unmute Discord**; **Music**, then **Back to the call**.
+
+1. In **Edit deck**, click a key with one action and tick **Two-way: the next tap does something else**.
+2. **Second tap** shows what the other tap does: pick it under **What it does**, and give it a name. **First tap** goes back to the first job.
+3. **Done**, then **Save**.
+
+On the phone the key shows the job its next tap does, with the other one underneath ("Then: Unmute Discord"). The laptop keeps count of the turns, so every phone shows the same. A tap that fails keeps its turn.
+
 ## Folders
 
 A folder is a key that opens its own pages of keys: a soundboard, your Zoom keys, the shortcuts you use less often. On the phone, a folder opens with **Back** as its first key.

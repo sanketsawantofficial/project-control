@@ -58,6 +58,7 @@ SHOTS = (
     "app-bar.jpg",
     "list.jpg",
     "small.jpg",
+    "dock.jpg",
 )
 
 
@@ -253,6 +254,14 @@ async def main() -> None:
             await desk.goto(server.app_url + "#settings")
             await asyncio.sleep(0.6)
             await desk.screenshot(path=str(OUT / "app-settings.jpg"), type="jpeg", quality=80)
+            # The panel inside OBS: a narrow dock
+            dock = await browser.new_page(
+                viewport={"width": 320, "height": 520}, device_scale_factor=2
+            )
+            await dock.goto(server.dock_url)
+            await asyncio.sleep(1.5)
+            await dock.screenshot(path=str(OUT / "dock.jpg"), type="jpeg", quality=82)
+            await dock.close()
             await desk.goto(server.app_url + "#micguard")
             await asyncio.sleep(1.2)
             await desk.screenshot(path=str(OUT / "app-micguard.jpg"), type="jpeg", quality=80)

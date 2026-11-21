@@ -419,6 +419,7 @@
         var fallback = many ? 'steps' : (kindType ? kindType.icon : 'app');
         el.appendChild(icon(ICONS[key.icon] ? key.icon : fallback));
         kind.textContent = many ? key.steps.length + ' steps' : (kindType ? kindType.label : first.do);
+        if (key.second) { kind.textContent = 'Two-way \u00b7 then ' + key.second.label; }
       }
       el.appendChild(label);
       el.appendChild(kind);
@@ -706,13 +707,17 @@
     return (key.steps || [key.action]).filter(function (step) { return step.do !== 'wait'; });
   }
 
+  var side = 0; // a two-way key: 0 edits its first tap, 1 its second
+
   function editTarget(key) {
+    if (key.second && side === 1) { return key.second.action; }
     return key.steps ? key.steps[stepAt] : key.action;
   }
 
   function openKey(index) {
     buildDoSelect();
     selected = index;
+    side = 0;
     var key = currentKey();
     stepAt = key.steps ? 0 : -1;
     $('drawer').hidden = false;
@@ -835,6 +840,15 @@
       options[i].disabled = stepOnly && !many;
     }
     if (many) { drawSteps(key); }
+    // Two-way: for a key with one action (its second tap one action too)
+    $('kTwoBox').hidden = many;
+    $('kTwo').checked = !!key.second;
+    $('kTwoSides').hidden = !key.second;
+    if (!key.second) { side = 0; }
+    $('kSide1').setAttribute('aria-checked', String(side === 0));
+    $('kSide2').setAttribute('aria-checked', String(side === 1));
+    $('kLabel2Field').hidden = side !== 1;
+    if (key.second) { $('kLabel2').value = key.second.label; }
     var target = editTarget(key);
     $('kDo').value = target.do;
     renderFields(target);
@@ -952,6 +966,7 @@
   function useSteps(many) {
     var key = currentKey();
     if (many === !!key.steps) { return; }
+    if (many) { delete key.second; side = 0; } // two-way keys are one action each way
     if (many) {
       key.steps = [key.action];
       delete key.action;
@@ -1077,6 +1092,13 @@
       if (value) { action[input.getAttribute('data-field')] = value; }
     }
     key.label = $('kLabel').value.trim() || key.label;
+    if (key.second && side === 1) {
+      key.second.label = $('kLabel2').value.trim() || key.second.label;
+      key.second.action = action;
+      key.second.icon = (typeOf(action.do) || {}).icon || 'app';
+      render();
+      return;
+    }
     var followIcon = iconIsAuto(key); // a chosen icon stays when what the key does changes
     if (key.steps) {
       key.steps[stepAt] = action;
@@ -1299,6 +1321,22 @@
   $('kLabel').addEventListener('change', readDrawer);
   $('kDo').addEventListener('change', function () { renderFields(null); readDrawer(); });
   $('kOne').addEventListener('click', function () { readDrawer(); useType('one'); });
+  $('kTwo').addEventListener('change', function () {
+    readDrawer();
+    var key = currentKey();
+    if ($('kTwo').checked) {
+      key.second = {label: 'Back', action: clone(key.action), icon: key.icon};
+      side = 1;
+    } else {
+      delete key.second;
+      side = 0;
+    }
+    drawDrawer();
+    render();
+  });
+  $('kSide1').addEventListener('click', function () { readDrawer(); side = 0; drawDrawer(); });
+  $('kSide2').addEventListener('click', function () { readDrawer(); side = 1; drawDrawer(); });
+  $('kLabel2').addEventListener('input', function () { readDrawer(); });
   $('kMany').addEventListener('click', function () { readDrawer(); useType('many'); });
   $('kFolder').addEventListener('click', function () { readDrawer(); useType('folder'); });
   $('kOpenFolder').addEventListener('click', function () { readDrawer(); openFolder(selected); });

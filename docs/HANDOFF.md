@@ -62,6 +62,7 @@ KreZ Control (said "Crazy Control") turns a spare Android phone into a stream co
 | 21 Nov | Quitting is hidden in the tray; a standalone PC app, not a browser | The app's own window (pywebview on WebView2, Edge as fallback); Quit in the sidebar and Settings; closing the window asks keep running or quit, and can remember |
 | 21 Nov | Window froze at first start; one sidebar list; green leaf and own name in Task Manager; work without OBS; start over; better UI and website; raise the version on every update | Froze fix (private helper fields); KreZ Control.exe with name and icon; efficiency mode for the window in the background; one sidebar list; Settings › OBS Studio and work-first first run; Settings › Start over; version 0.1.0 and a Version check; website and Docs refreshed |
 | 21 Nov | Continue to full progress; black screen in the Android app when the laptop is off | 0.2.0: mic everywhere keys (18), working hours (26), the Android app's Connecting / Can't reach screen with retries; imports keep bottom-bar keys |
+| 21 Nov | The plan list explained; README with the website; continue | 0.3.0: two-way keys (17), Editing deck (23), every module's design and doc written up; README rewritten with krez-control.netlify.app, features and progress |
 
 ## What was done
 
