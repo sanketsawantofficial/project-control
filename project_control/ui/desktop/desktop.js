@@ -105,6 +105,7 @@
     for (var o = 0; o < obsLinks.length; o++) { obsLinks[o].hidden = !useObs; }
     $('useObs').checked = useObs;
     fillChat();
+    renderBackups();
     renderSounds();
     drawMe();
     if (obsView) {
@@ -359,6 +360,97 @@
     render();
   }
 
+  // Key search: every key on every page of the deck (and inside its folders), by its
+  // name or what it does. A result opens its page and lights the key up.
+  var foundKey = null; // {label} to light up after the jump
+  function keyWords(key) {
+    var words = [key.label || ''];
+    var steps = key.steps || (key.action ? [key.action] : []);
+    steps.forEach(function (step) {
+      for (var field in step) {
+        if (Object.prototype.hasOwnProperty.call(step, field) && typeof step[field] === 'string') { words.push(step[field]); }
+      }
+      var type = typeOf(step.do);
+      if (type) { words.push(type.label); }
+    });
+    if (key.second) { words.push(key.second.label || ''); }
+    return words.join(' ').toLowerCase();
+  }
+
+  function findKeys(text) {
+    var query = text.trim().toLowerCase();
+    var found = [];
+    if (!query) { return found; }
+    deckPages().forEach(function (page, p) {
+      page.keys.forEach(function (key, k) {
+        if (keyWords(key).indexOf(query) >= 0) { found.push({where: [page.name], page: p, key: key}); }
+        (key.folder || []).forEach(function (inner, f) {
+          inner.keys.forEach(function (child) {
+            if (keyWords(child).indexOf(query) >= 0) {
+              found.push({where: [page.name, key.label, inner.name], page: p, folder: k, folderPage: f, key: child});
+            }
+          });
+        });
+      });
+    });
+    return found.slice(0, 30);
+  }
+
+  function drawFound() {
+    var list = $('keyFound');
+    var text = $('keyFind').value;
+    var found = findKeys(text);
+    list.textContent = '';
+    list.hidden = !text.trim();
+    if (!text.trim()) { return; }
+    if (!found.length) {
+      var none = document.createElement('li');
+      none.className = 'muted small';
+      none.textContent = 'No key matches \u201c' + text.trim() + '\u201d.';
+      list.appendChild(none);
+      return;
+    }
+    found.forEach(function (hit) {
+      var li = document.createElement('li');
+      var b = document.createElement('button');
+      b.type = 'button';
+      var name = document.createElement('b');
+      name.textContent = hit.key.label;
+      var where = document.createElement('span');
+      where.className = 'muted small';
+      where.textContent = hit.where.join(' \u203a ');
+      b.appendChild(name);
+      b.appendChild(where);
+      b.addEventListener('click', function () {
+        if (hit.folder !== undefined) {
+          folderAt = {page: hit.page, index: hit.folder};
+          deckPage = hit.folderPage;
+        } else {
+          folderAt = null;
+          deckPage = hit.page;
+        }
+        foundKey = hit.key.label;
+        selected = -1;
+        closeDrawer();
+        $('keyFind').value = '';
+        drawFound();
+        render();
+      });
+      li.appendChild(b);
+      list.appendChild(li);
+    });
+  }
+  $('keyFind').addEventListener('input', drawFound);
+  $('keyFind').addEventListener('keydown', function (event) {
+    if (event.key === 'Enter') {
+      var first = $('keyFound').querySelector('button');
+      if (first) { first.click(); }
+    } else if (event.key === 'Escape') {
+      $('keyFind').value = '';
+      drawFound();
+    }
+  });
+
   function folderSize(key) {
     var count = 0;
     key.folder.forEach(function (page) { count += page.keys.length; });
@@ -427,6 +519,11 @@
       el.appendChild(label);
       el.appendChild(kind);
       if (key.color) { el.setAttribute('data-color', key.color); }
+      if (foundKey && key.label === foundKey) {
+        el.classList.add('found'); // the key just searched for: lit up for a moment
+        setTimeout(function () { el.classList.remove('found'); }, 1600);
+        if (el.scrollIntoView) { setTimeout(function () { el.scrollIntoView({block: 'nearest'}); }, 0); }
+      }
       if (draft) {
         el.tabIndex = 0;
         el.addEventListener('click', function () { openKey(index); });
@@ -438,6 +535,7 @@
       }
       holder.appendChild(el);
     });
+    foundKey = null;
     if (draft) {
       var add = document.createElement('div');
       add.className = 'key add';
@@ -522,6 +620,42 @@
     toast($('suggestOn').checked ? 'Suggestions on' : 'Suggestions off');
     renderSuggest();
   });
+  // Backups: the newest first, with when, how many decks and keys, and Restore.
+  var backupsDrawn = '';
+  function renderBackups() {
+    var list = data.backups || [];
+    var key = JSON.stringify(list);
+    $('backupNone').hidden = list.length > 0;
+    if (key === backupsDrawn) { return; }
+    backupsDrawn = key;
+    var ul = $('backupList');
+    ul.textContent = '';
+    list.forEach(function (backup) {
+      var li = document.createElement('li');
+      var when = document.createElement('span');
+      when.className = 'backup-when';
+      when.textContent = new Date(backup.at * 1000).toLocaleString([], {weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'});
+      var what = document.createElement('span');
+      what.className = 'muted small';
+      what.textContent = backup.decks + (backup.decks === 1 ? ' deck, ' : ' decks, ') + backup.keys + (backup.keys === 1 ? ' key' : ' keys');
+      var restore = document.createElement('button');
+      restore.type = 'button';
+      restore.className = 'btn quiet';
+      restore.textContent = 'Restore';
+      restore.addEventListener('click', function () {
+        if (!window.confirm('Put back the decks from ' + when.textContent + '? The decks you have now are kept as a backup.')) { return; }
+        act('backup_restore', {id: backup.id}).then(function (r) { toast(r.text, !r.ok); backupsDrawn = ''; poll(); });
+      });
+      li.appendChild(when);
+      li.appendChild(what);
+      li.appendChild(restore);
+      ul.appendChild(li);
+    });
+  }
+  $('backupNow').addEventListener('click', function () {
+    act('backup_now').then(function (r) { toast(r.text, !r.ok); backupsDrawn = ''; poll(); });
+  });
+
   $('startOver').addEventListener('click', function () {
     if (!window.confirm('Start over? Every deck goes back to how it was on a new install. A copy of your settings is kept.')) { return; }
     act('start_over', {phones: $('overPhones').checked, counts: $('overCounts').checked}).then(function (r) {

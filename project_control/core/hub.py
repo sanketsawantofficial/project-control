@@ -18,6 +18,7 @@ from project_control import APP_NAME
 from project_control.core import precheck, templates
 from project_control.core.actions import ActionRunner, Laptop, LaptopActionError, Outcome
 from project_control.core.autoswitch import AutoSwitch
+from project_control.core.backups import Backups
 from project_control.core.chat import ChatFeed, twitch_channel, youtube_chat_url
 from project_control.core.deckgen import deck_from_obs, find_camera, scene_key, vertical_scene_key
 from project_control.core.live import Live
@@ -73,6 +74,7 @@ class Hub:
         self.usage = Usage(None)  # key counts for favourites; app.py gives it a file
         self._second: dict[tuple[str, str], bool] = {}  # two-way keys on their second job
         self.chat = ChatFeed(lambda message: self.broadcast({"v": VERSION, **message}))
+        self.backups: Backups | None = None  # app.py gives it the backups folder
         self.sounds = SoundLibrary(None)  # app.py gives it the sounds folder
         self.sound_player = SoundPlayer(
             self.sounds,

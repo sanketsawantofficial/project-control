@@ -27,6 +27,10 @@ If something can't work (a website that isn't `https://`, a missing scene), the 
 
 **New scenes in OBS?** The Deck page lists scenes that have no key yet ("3 scenes in OBS have no key yet"). **Add them** puts a key for each after your other scene keys; **Not these** hides the list. A new deck from OBS gets every scene: with more than 9, they get pages of their own ("Scenes", "Scenes 2") and Cam goes on "Controls". Mic is always on the bottom bar, so it gets no key, and Clip is pinned beside it.
 
+## Find a key
+
+On a big deck, type in **Find a key** above the pages: a key's name, a scene, an app or what it does. Click a result (or press Enter for the first) and its page opens, with the key lit up, even inside a folder.
+
 ## Keys with several steps
 
 One tap can run several things in order: a **Go live** key that switches to your starting scene, waits 3 seconds, unmutes your mic and starts the stream.

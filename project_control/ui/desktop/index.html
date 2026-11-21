@@ -188,6 +188,11 @@
         <span class="crumb-path"><span id="crumbFrom"></span> › <b id="crumbName"></b></span>
         <span class="muted small">A folder: on the phone it opens with its own pages and a Back key.</span>
       </div>
+      <div class="key-find">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.5 4a6.5 6.5 0 1 1 0 13 6.5 6.5 0 0 1 0-13z M15.5 15.5L20 20"/></svg>
+        <input type="search" id="keyFind" placeholder="Find a key: its name, a scene, an app…" aria-label="Find a key" autocomplete="off">
+      </div>
+      <ul class="key-found" id="keyFound" hidden></ul>
       <nav class="tabs" id="deckTabs"></nav>
       <div class="page-tools" id="pageTools" hidden>
         <button class="btn quiet" id="pageAdd" type="button">+ Add page</button>
@@ -438,6 +443,13 @@
         </div>
         <p class="quit-row"><button class="btn danger" id="quitBtn2" type="button">Quit {{APP_NAME}} now</button></p>
         <p class="muted small">The stream carries on either way: the app only sends commands to OBS.</p>
+      </div>
+      <div class="card">
+        <h2>Backups</h2>
+        <p class="muted">Copies of your decks, made by themselves while you change things (at most every half hour; the last 10 are kept, on this laptop). Restore puts one back; the deck you have now is kept as a backup first.</p>
+        <ul class="backup-list" id="backupList"></ul>
+        <p class="muted small" id="backupNone">No backups yet: the first is made when you change a deck.</p>
+        <p><button class="btn quiet" id="backupNow" type="button">Back up now</button></p>
       </div>
       <div class="card danger-card">
         <h2>Start over</h2>

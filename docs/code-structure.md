@@ -28,6 +28,9 @@ project_control/
     micguard.py        Mic Guard's arithmetic: when a level means "talking"
     deckgen.py         the first deck, built from OBS's scenes
     hub.py             ties phones, OBS and the laptop together
+    sounds.py          the sound board: your own sounds, played into OBS
+    chat.py            live chat from Twitch and YouTube, no account
+    backups.py         automatic copies of the decks, and Restore
     buildinfo.py       which build this is (written by GitHub Actions)
 
   link/              phone security
