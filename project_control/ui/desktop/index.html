@@ -15,6 +15,7 @@
     <nav class="nav" aria-label="Sections">
       <a href="#home" data-page="home"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7 M5 10v10h14V10"/></svg>Home</a>
       <a href="#deck" data-page="deck"><svg viewBox="0 0 24 24"><path d="M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z"/></svg>Deck</a>
+      <a href="#sounds" data-page="sounds"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z M16 9a4 4 0 0 1 0 6 M19 6a8 8 0 0 1 0 12"/></svg>Sounds</a>
       <a href="#micguard" data-page="micguard"><svg viewBox="0 0 24 24"><path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3z M5 11a7 7 0 0 0 14 0 M12 18v3"/></svg>Mic Guard</a>
       <a href="#obs" data-page="obs"><svg viewBox="0 0 24 24"><path d="M3 5h18v12H3z M8 21h8 M12 17v4"/></svg>In OBS</a>
       <a href="#phones" data-page="phones"><svg viewBox="0 0 24 24"><path d="M7 2h10v20H7z M11 18h2"/></svg>Phones<span class="badge" id="navPhones"></span></a>
@@ -336,6 +337,30 @@
       </header>
       <ol class="checks" id="checks"></ol>
       <p class="muted small">"Copy details" copies a short report without any password, to paste in a message when asking for help.</p>
+    </section>
+
+    <!-- Sounds: the sound board -->
+    <section class="page" id="page-sounds" hidden>
+      <header class="page-head head-row">
+        <div><h1>Sounds</h1><p class="sub">Your own sound effects, one tap away on your phone's Sounds page. They stay on this laptop.</p></div>
+        <div class="head-buttons">
+          <button class="btn quiet" id="soundStop" type="button">Stop sounds</button>
+          <button class="btn primary" id="soundAdd" type="button">+ Add sounds</button>
+          <input type="file" id="soundFile" accept=".mp3,.wav,.ogg,.m4a,.flac,audio/*" multiple hidden>
+        </div>
+      </header>
+      <div class="card sound-where">
+        <div>
+          <h2>Where sounds play</h2>
+          <p class="muted small" id="soundWhereNote"></p>
+        </div>
+        <div class="seg" role="radiogroup" aria-label="Where sounds play" id="soundWhere">
+          <button type="button" role="radio" data-value="obs">Into OBS</button>
+          <button type="button" role="radio" data-value="laptop">This laptop's speakers</button>
+        </div>
+      </div>
+      <p class="sound-empty muted" id="soundEmpty">No sounds yet. Press <b>+ Add sounds</b> and pick MP3, WAV or OGG files: a laugh, an air horn, your own catchphrase. Drop files here too.</p>
+      <ul class="sound-grid" id="soundGrid"></ul>
     </section>
 
     <!-- Settings: things done now and then -->

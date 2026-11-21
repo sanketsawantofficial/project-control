@@ -71,6 +71,7 @@ KreZ Control (said "Crazy Control") turns a spare Android phone into a stream co
 | 21 Nov | Too many emoji, lost the professional look: doodles and a proper balance, ready to sell later | 0.5.4: line icons, step doodles, feature cards with one line, captions with a title and a line |
 | 21 Nov | Improve and refine UI and UX everywhere, find and fix bugs, delete what isn't needed, brainstorm | 0.5.5: every screen audited in a real browser; two layout bugs fixed; old canvas pictures and unused styles removed; link previews; ten ideas on Where we are |
 | 21 Nov | YouTube chat not showing; chat as a swipe page; Discord states; camera in Gaming; no bar on non-OBS decks, reorder pins; themes (a GTA-style one), a profile in both apps | 0.6.0: Chat page with YouTube chat inside; showBar per deck; Gaming Cam; pins swap; five themes; You (name, colour, greeting) |
+| 21 Nov | A sound board like a paid sound pad: Sounds tab on the laptop, Sounds page on the phone, played on stream; hide words on common keys; installable website | 0.7.0: Sounds page (add, rename, volume, reorder, delete), phone Sounds page, sounds into OBS with monitor-and-output; icons-only bottom bar; website manifest and service worker; phone home-screen manifest |
 
 ## What was done
 

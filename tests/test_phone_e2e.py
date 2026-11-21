@@ -608,3 +608,30 @@ async def test_themes_and_your_name_on_the_phone(rig: Rig):
     await rig.page.click("[data-look='theme'] [data-value='dark']")
     classes = await rig.page.get_attribute("body", "class")
     assert "theme-" not in classes
+
+
+async def test_the_sounds_page_plays_a_sound_from_the_phone(rig: Rig, tmp_path):
+    from project_control.core.sounds import SOURCE_NAME, SoundLibrary
+
+    rig.hub.use_sound_library(SoundLibrary(tmp_path / "sounds"))
+    rig.hub.sounds.add("Horn", "horn.mp3", b"ID3")
+    await rig.open_paired()
+    await rig.page.wait_for_selector("#pages button:has-text('Sounds')")
+    await rig.page.click("#pages button:has-text('Sounds')")
+    await rig.page.click(".sound-key:has-text('Horn')")
+    await until(lambda: any(action[0] == SOURCE_NAME for action in rig.fake.media_actions))
+    await rig.page.wait_for_selector("#toast:has-text('Playing Horn')")
+
+
+async def test_icons_only_bar_and_a_home_screen_icon(rig: Rig):
+    await rig.open_paired()
+    await rig.page.click("#lookBtn")
+    await rig.page.wait_for_selector("#look.open")
+    await rig.page.click("[data-look='barText'] [data-value='icons']")
+    assert "bar-icons" in await rig.page.get_attribute("body", "class")
+    width = await rig.page.evaluate(
+        "document.querySelector('#panic .bar-label').getBoundingClientRect().width"
+    )
+    assert width <= 1  # hidden from sight, still read out
+    manifest = await rig.page.evaluate("fetch('/manifest.webmanifest').then(r => r.json())")
+    assert manifest["display"] == "standalone" and manifest["icons"][0]["src"] == "/icon-192.png"

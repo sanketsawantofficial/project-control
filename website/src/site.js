@@ -30,6 +30,12 @@
     onScroll();
   }
 
+  // Installable and readable offline (sw.js): network first, so new builds show at once.
+  if ('serviceWorker' in navigator && location.protocol === 'https:') {
+    var here = document.currentScript ? document.currentScript.src.replace(/site\.js.*$/, '') : '';
+    navigator.serviceWorker.register(here + 'sw.js').catch(function () { /* fine without */ });
+  }
+
   // Android visitors see the Android app first.
   if (/Android/i.test(navigator.userAgent)) {
     document.documentElement.className += ' on-android';

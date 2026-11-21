@@ -30,6 +30,7 @@ PAGES = (
     ("vertical", "Vertical streams", "Use it"),
     ("mic-guard", "Mic Guard", "Use it"),
     ("live-chat", "Live chat on your phone", "Use it"),
+    ("sounds", "Sound board", "Use it"),
     ("obs-panel", "The panel inside OBS", "Use it"),
     ("android-app", "The Android app", "Use it"),
     ("settings", "Settings and quitting", "Use it"),
@@ -103,6 +104,7 @@ def build_docs(out: Path, values: dict[str, str]) -> list[Path]:
 <meta name="theme-color" content="#0E0E0F">
 <title>{html.escape(title)} · {name} Docs</title>
 <link rel="icon" href="../logo.svg" type="image/svg+xml">
+<link rel="manifest" href="../manifest.webmanifest">
 <link rel="stylesheet" href="../site.css">
 </head>
 <body class="docs-page">

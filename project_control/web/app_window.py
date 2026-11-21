@@ -18,7 +18,7 @@ from project_control import APP_NAME, __version__
 from project_control.constants import (
     DESKTOP_FILES,
 )
-from project_control.core import sharing, templates
+from project_control.core import sharing, sounds, templates
 from project_control.core.actions import Outcome
 from project_control.core.autoswitch import APP_NAMES, app_name
 from project_control.core.buildinfo import build_info
@@ -101,9 +101,37 @@ class AppWindowRoutes:
                 "missingVertical": hub.missing_scenes(vertical=True),
                 "appNames": APP_NAMES,
                 "suggest": hub.suggestions(),
+                "sounds": [
+                    {"id": s.id, "name": s.name, "volume": s.volume} for s in hub.sounds.sounds
+                ],
                 "phoneAddress": self.phone_address,
             }
         )
+
+    async def _api_sound(self, request: web.Request) -> web.StreamResponse:
+        """A sound file the person picked in the Sounds page: kept in the sounds folder on
+        this laptop. The file comes as the request's body (up to 15 MB)."""
+        origin = request.headers.get("Origin", "")
+        if origin.removeprefix("http://") not in self.allowed_hosts:
+            raise web.HTTPForbidden(text="Wrong origin.")
+        self._check_laptop(request, request.query.get("t"))
+        chunks: list[bytes] = []
+        size = 0
+        async for chunk in request.content.iter_chunked(64 * 1024):
+            size += len(chunk)
+            if size > sounds.MAX_BYTES:
+                return web.json_response(
+                    {"ok": False, "text": "That file is too big: 15 MB at most"}
+                )
+            chunks.append(chunk)
+        try:
+            sound = self.hub.sounds.add(
+                request.query.get("name"), request.query.get("file", ""), b"".join(chunks)
+            )
+        except ValueError as error:
+            return web.json_response({"ok": False, "text": str(error)})
+        self.hub.sounds_changed()
+        return web.json_response({"ok": True, "text": f"Added {sound.name}", "id": sound.id})
 
     async def _api_do(self, request: web.Request) -> web.StreamResponse:
         body = await self._json_body(request)
@@ -172,6 +200,13 @@ class AppWindowRoutes:
         if what == "suggest_apply":
             outcome = hub.apply_suggestion(body.get("kind"))
             return web.json_response({"ok": outcome.ok, "text": outcome.text})
+        if what in ("sound_play", "sound_stop", "sound_change", "sound_delete", "sound_move"):
+            return web.json_response(await self._sound(what, body))
+        if what == "sounds_where":
+            on_laptop = body.get("laptop") is True
+            hub.change_settings(dataclasses.replace(hub.settings, sounds_on_laptop=on_laptop))
+            text = "Sounds play on this laptop" if on_laptop else "Sounds play into OBS"
+            return web.json_response({"ok": True, "text": text})
         if what == "me":
             outcome = hub.set_me(body.get("name"), body.get("color"))
             return web.json_response({"ok": outcome.ok, "text": outcome.text})
@@ -220,6 +255,29 @@ class AppWindowRoutes:
         if what in ("mic_quiet", "mic_talk"):
             return web.json_response(await self._mic_step(what))
         raise web.HTTPBadRequest(text="Unknown.")
+
+    async def _sound(self, what: str, body: dict[str, Any]) -> dict[str, Any]:
+        """The Sounds page: try a sound, stop, rename, set its volume, order, delete."""
+        hub, sound_id = self.hub, body.get("id")
+        if what == "sound_play":
+            outcome = await hub.play_sound(sound_id)
+            return {"ok": outcome.ok, "text": outcome.text}
+        if what == "sound_stop":
+            outcome = await hub.sound_player.stop()
+            return {"ok": outcome.ok, "text": outcome.text}
+        if what == "sound_change":
+            changed = hub.sounds.change(sound_id, body.get("name"), body.get("volume"))
+            if changed is None:
+                return {"ok": False, "text": "That sound isn't there any more"}
+            hub.sounds_changed()
+            return {"ok": True, "text": f"Saved {changed.name}"}
+        if what == "sound_move":
+            ok = hub.sounds.move(sound_id, body.get("to"))
+            hub.sounds_changed()
+            return {"ok": ok, "text": "Moved" if ok else "That sound isn't there any more"}
+        ok = hub.sounds.delete(sound_id)
+        hub.sounds_changed()
+        return {"ok": ok, "text": "Deleted" if ok else "That sound isn't there any more"}
 
     def _start_over(self, phones: bool, counts: bool) -> dict[str, Any]:
         """Everything back to a new install: decks, Panic, Mic Guard, the first question.

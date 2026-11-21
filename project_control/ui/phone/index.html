@@ -5,6 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0E0E0F">
 <title>Deck</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/icon-192.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="stylesheet" href="/app.css">
 </head>
 <body class="phone">
@@ -153,6 +157,13 @@
       <div class="seg" role="radiogroup" aria-labelledby="handName" data-look="hand">
         <button type="button" role="radio" data-value="left">Left</button>
         <button type="button" role="radio" data-value="right">Right</button>
+      </div>
+    </div>
+    <div class="look-row">
+      <span class="look-name" id="barTextName">Bottom bar</span>
+      <div class="seg" role="radiogroup" aria-labelledby="barTextName" data-look="barText">
+        <button type="button" role="radio" data-value="words">Icons and words</button>
+        <button type="button" role="radio" data-value="icons">Icons only</button>
       </div>
     </div>
     <div class="look-row">

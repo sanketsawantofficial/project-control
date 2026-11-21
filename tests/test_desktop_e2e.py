@@ -47,6 +47,9 @@ async def window(tmp_path):
         )
         server = Server(hub, PairedPhones(tmp_path / "phones.json"))
         server.quit_app = lambda: setattr(hub, "quit_asked", True)  # instead of stopping
+        from project_control.core.sounds import SoundLibrary
+
+        hub.use_sound_library(SoundLibrary(tmp_path / "sounds"))
         runner = await server.serve([], free_port())
         obs = ObsClient(fake.host, fake.port, events=EVENTS)
         await obs.connect()
@@ -521,7 +524,17 @@ async def test_not_now_rests_suggestions_for_two_weeks_and_settings_turns_them_o
 async def test_the_sidebar_is_one_list_most_used_first(window):
     page, fake, hub, saved = window
     pages = await page.eval_on_selector_all(".nav a", "els => els.map(e => e.dataset.page)")
-    assert pages == ["home", "deck", "micguard", "obs", "phones", "settings", "check", "about"]
+    assert pages == [
+        "home",
+        "deck",
+        "sounds",
+        "micguard",
+        "obs",
+        "phones",
+        "settings",
+        "check",
+        "about",
+    ]
     assert await page.locator("nav.nav").count() == 1
 
 
@@ -692,3 +705,20 @@ async def test_you_and_your_theme_on_the_laptop(window):
     assert "theme-light" in await page.get_attribute("body", "class")
     await page.goto(page.url.split("#")[0] + "#home")
     await page.wait_for_selector("#greet:has-text('Sanket')")
+
+
+async def test_sounds_are_added_tried_and_deleted_on_the_laptop(window, tmp_path):
+    page, fake, hub, saved = window
+    page.on("dialog", lambda dialog: dialog.accept())
+    await page.goto(page.url.split("#")[0] + "#sounds")
+    await page.wait_for_selector("#soundEmpty:not([hidden])")
+    horn = tmp_path / "air_horn.mp3"
+    horn.write_bytes(b"ID3 horn")
+    await page.set_input_files("#soundFile", str(horn))
+    await page.wait_for_selector(".sound-tile:has-text('air horn')")
+    assert [s.name for s in hub.sounds.sounds] == ["air horn"]
+    await page.click(".sound-tile .sound-play")
+    await page.wait_for_selector("#toast:has-text('Playing air horn')")
+    await page.click(".sound-tile button:has-text('Delete')")
+    await page.wait_for_selector("#soundEmpty:not([hidden])")
+    assert hub.sounds.sounds == []

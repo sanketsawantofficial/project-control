@@ -319,8 +319,17 @@
     return !folder && !!(chat.twitch || chat.youtube);
   }
 
+  // The sound board: one more page, before Chat, when the laptop has sounds.
+  function soundsHere() {
+    return !folder && !!(deck && deck.sounds && deck.sounds.length);
+  }
+
+  function chatIndex() {
+    return pages().length + (soundsHere() ? 1 : 0);
+  }
+
   function pageCount() {
-    return pages().length + (chatHere() ? 1 : 0);
+    return chatIndex() + (chatHere() ? 1 : 0);
   }
 
   function keyAt(address) {
@@ -338,12 +347,13 @@
     var count = pageCount();
     nav.hidden = count < 2 && !folder; // inside a folder its name always shows
     var names = list.map(function (p) { return p.name; });
+    if (soundsHere()) { names.push('Sounds'); }
     if (chatHere()) { names.push('Chat'); }
     names.forEach(function (name, index) {
       var button = document.createElement('button');
       button.type = 'button';
       button.textContent = name;
-      if (index === list.length) {
+      if (chatHere() && index === chatIndex()) {
         button.className = 'chat-tab';
         var badge = document.createElement('span');
         badge.id = 'chatBadge';
@@ -394,6 +404,19 @@
       section.appendChild(grid);
       track.appendChild(section);
     });
+    if (soundsHere()) {
+      var soundPage = document.createElement('section');
+      soundPage.className = 'page sounds-page';
+      soundPage.setAttribute('aria-label', 'Sounds');
+      var soundGrid = document.createElement('div');
+      soundGrid.className = 'keys';
+      deck.sounds.forEach(function (sound) {
+        soundGrid.appendChild(soundKey(sound));
+      });
+      soundGrid.appendChild(soundStopKey());
+      soundPage.appendChild(soundGrid);
+      track.appendChild(soundPage);
+    }
     if (chatHere()) {
       var chatPage = document.createElement('section');
       chatPage.className = 'page chat-page';
@@ -502,6 +525,50 @@
     return button;
   }
 
+  // A sound: plays on stream (into OBS), as the laptop decides. Its line says so.
+  function soundKey(sound) {
+    var button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'key sound-key';
+    button.appendChild(icon('sound'));
+    var label = document.createElement('span');
+    label.className = 'label';
+    label.textContent = sound.name;
+    var line = document.createElement('span');
+    line.className = 'state';
+    button.appendChild(label);
+    button.appendChild(line);
+    button.addEventListener('click', function () {
+      var sent = send({type: 'sound', id: sound.id});
+      if (sent) {
+        wait(sent, button);
+      }
+    });
+    return button;
+  }
+
+  function soundStopKey() {
+    var button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'key sound-key stop';
+    button.appendChild(icon('blank'));
+    var label = document.createElement('span');
+    label.className = 'label';
+    label.textContent = 'Stop';
+    var line = document.createElement('span');
+    line.className = 'state';
+    line.textContent = 'All sounds';
+    button.appendChild(label);
+    button.appendChild(line);
+    button.addEventListener('click', function () {
+      var sent = send({type: 'sound_stop'});
+      if (sent) {
+        wait(sent, button);
+      }
+    });
+    return button;
+  }
+
   function goTo(index, smooth) {
     var track = $('track');
     page = index;
@@ -530,7 +597,7 @@
     for (var j = 0; j < dots.length; j++) {
       dots[j].className = j === page ? 'on' : '';
     }
-    var onChat = chatHere() && page === pages().length;
+    var onChat = chatHere() && page === chatIndex();
     if (onChat !== chatOpen) {
       chatOpen = onChat;
       if (onChat) {
@@ -907,7 +974,7 @@
   // Look on this phone: key size, text, which hand, contrast, buzz. Kept on the phone.
 
   var LOOK_STORE = 'deck.look';
-  var LOOK_DEFAULT = {size: 'm', text: 'normal', hand: 'right', contrast: 'off', buzz: 'on', theme: 'dark'};
+  var LOOK_DEFAULT = {size: 'm', text: 'normal', hand: 'right', contrast: 'off', buzz: 'on', theme: 'dark', barText: 'words'};
   var look = readLook();
 
   function readLook() {
@@ -930,6 +997,7 @@
     body.toggle('text-big', look.text === 'big');
     body.toggle('hand-left', look.hand === 'left');
     body.toggle('contrast', look.contrast === 'on');
+    body.toggle('bar-icons', look.barText === 'icons');
     ['light', 'midnight', 'sunset', 'forest'].forEach(function (name) {
       body.toggle('theme-' + name, look.theme === name);
     });

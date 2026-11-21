@@ -6,7 +6,7 @@ The short version, for the owner. Updated with every release.
 
 | | Done |
 | --- | --- |
-| 🧱 Building the free app (30 modules, 4 steps each) | **100%** |
+| 🧱 Building the free app (31 modules, 4 steps each) | **100%** |
 | 🧪 Tried on the owner's laptop and phone | **Early**: the app ran, the phone connected |
 | 💳 Accounts and payments | On hold by choice, after a free beta |
 
@@ -22,6 +22,7 @@ Version on the website: see the footer of the download page. Every update raises
    - the Android app with the laptop off, then on;
    - live chat: swipe to Chat; Twitch, and YouTube while you're live;
    - themes and Settings › You;
+   - Sounds: add two sounds on the laptop, tap them on the phone's Sounds page while OBS is open, and check they're heard in a recording;
    - the Editing keys in an app you use.
 2. 🛠️ **Fix what testing finds**, one version at a time.
 3. 🎉 **Free beta** with a few friends.
@@ -33,8 +34,8 @@ Best first, by how much they help for how little work:
 
 1. 🔔 **"Update available"** in the laptop app, only if turned on: no more checking the website.
 2. 💾 **Automatic deck backups** on the laptop (the last 10), with "Restore" in Settings.
-3. 📱 **"Add to home screen"** for the phone page, so a browser phone opens the deck full screen like an app.
-4. 🔊 **Sound board deck** with your own sound files (they stay on your PC).
+3. 📱 **"Add to home screen"** for the phone page: done (0.7.0), and the website installs as an app.
+4. 🔊 **Sound board** with your own sound files: done (0.7.0).
 5. 🎚️ **Volume sliders** on the phone for OBS sources (mic, desktop, music), confirmed by OBS.
 6. 🧭 **Key search** in the editor, for big decks.
 7. 🌐 **Hindi and other languages** for the phone page and website.

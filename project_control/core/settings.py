@@ -239,6 +239,7 @@ class Settings:
     chat_youtube: str = ""  # a YouTube channel or stream link: the phone opens its chat page
     me_name: str = ""  # the person's own name: "Good evening, Sanket", their initial on the phone
     me_color: str = ""  # their avatar's colour, one of ME_COLORS
+    sounds_on_laptop: bool = False  # the sound board plays on the speakers, not into OBS
 
     @classmethod
     def of(
@@ -277,6 +278,7 @@ class Settings:
             "welcomed": self.welcomed,
             **({} if self.use_obs else {"useObs": False}),  # written only when turned off
             **({"me": {"name": self.me_name, "color": self.me_color}} if self.me_name else {}),
+            **({"soundsOnLaptop": True} if self.sounds_on_laptop else {}),
             **(
                 {"chat": {"twitch": self.chat_twitch, "youtube": self.chat_youtube}}
                 if self.chat_twitch or self.chat_youtube
@@ -376,6 +378,7 @@ def parse(data: Any) -> Settings:
         chat.get("youtube", ""),
         " ".join(me.get("name", "").split())[:MAX_LABEL],
         me.get("color", ""),
+        data.get("soundsOnLaptop", False) is True,
     )
 
 
