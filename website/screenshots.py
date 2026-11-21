@@ -192,23 +192,25 @@ async def main() -> None:
             await page.click("#pages button:has-text('Main')")
             await asyncio.sleep(0.6)
 
-            # Live chat over the keys: Twitch messages, the bar still there
+            # Live chat: YouTube and Twitch in one list, the bar still there
             from project_control.core import chat as chat_module
             from project_control.core.chat import ChatMessage
 
             chat_module.TwitchChat.start = lambda self: None  # no internet here
-            await hub.set_chat("yourchannel", "")
+            chat_module.YouTubeChat.start = lambda self: None
+            await hub.set_chat("yourchannel", "https://youtu.be/abcDEF12345")
             hub.chat.twitch._set("live")  # as it shows once Twitch answers
-            for name, color, text in (
-                ("Ravi", "#1E90FF", "first time here, love the stream!"),
-                ("meera_plays", "#FF7AB8", "that clutch was insane"),
-                ("Arjun", "#30D158", "what mic are you using?"),
-                ("nightowl", "", "gg"),
-                ("Kabir", "#FF9F0A", "can you show your settings after this round?"),
-                ("Ishaan", "#BF5AF2", "hello from Pune 👋"),
-                ("Sana", "#40C8E0", "BRB scene looks clean"),
+            hub.chat.youtube._set("live")
+            for name, color, text, platform in (
+                ("Ravi", "", "first time here, love the stream!", "youtube"),
+                ("meera_plays", "#FF7AB8", "that clutch was insane", "twitch"),
+                ("Arjun", "", "what mic are you using?", "youtube"),
+                ("nightowl", "", "gg", "twitch"),
+                ("Kabir", "", "₹100 can you show your settings after this round?", "youtube"),
+                ("Ishaan", "#BF5AF2", "hello from Pune 👋", "twitch"),
+                ("Sana", "", "BRB scene looks clean", "youtube"),
             ):
-                hub.chat._message(ChatMessage(name, text, color))
+                hub.chat._message(ChatMessage(name, text, color, 0, platform))
             await page.click("#pages .chat-tab")
             await page.wait_for_selector("#chat:not([hidden])")
             await asyncio.sleep(0.8)

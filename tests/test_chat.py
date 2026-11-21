@@ -1,6 +1,7 @@
-"""Live chat on the phone: Twitch read anonymously, YouTube's own chat page."""
+"""Live chat on the phone: Twitch and YouTube, read with no account."""
 
 import asyncio
+import json
 
 from aiohttp import web
 
@@ -8,7 +9,9 @@ from project_control.core.actions import FakeLaptop
 from project_control.core.chat import (
     ChatFeed,
     TwitchChat,
+    YouTubeChat,
     parse_line,
+    parse_youtube_action,
     twitch_channel,
     youtube_chat_url,
 )
@@ -113,3 +116,134 @@ async def test_chat_is_set_from_the_laptop_and_kept_in_the_settings():
         assert "chat" not in hub.settings.to_dict()
     finally:
         await hub.chat.stop()
+
+
+def _yt(item_id, name, runs, paid=""):
+    renderer = {"id": item_id, "authorName": {"simpleText": name}, "message": {"runs": runs}}
+    if paid:
+        renderer["purchaseAmountText"] = {"simpleText": paid}
+        kind = "liveChatPaidMessageRenderer"
+    else:
+        kind = "liveChatTextMessageRenderer"
+    return {"addChatItemAction": {"item": {kind: renderer}}}
+
+
+def test_a_youtube_message_becomes_plain_words():
+    runs = [
+        {"text": "gg <b>wp</b> "},
+        {"emoji": {"emojiId": "\U0001f525", "shortcuts": [":fire:"]}},
+        {"emoji": {"emojiId": "UCx/abc", "shortcuts": [":yt:"], "isCustomEmoji": True}},
+    ]
+    item_id, message = parse_youtube_action(_yt("a1", "@Ravi", runs))
+    assert item_id == "a1" and message.name == "Ravi" and message.platform == "youtube"
+    assert message.text == "gg <b>wp</b> \U0001f525:yt:"  # plain text on the phone
+    assert message.to_dict()["platform"] == "youtube"
+    _, paid = parse_youtube_action(_yt("a2", "Sam", [{"text": "love it"}], paid="\u20b9100"))
+    assert paid.text == "\u20b9100 love it"
+    assert parse_youtube_action({"markChatItemAsDeletedAction": {}}) is None
+    assert parse_youtube_action(_yt("a3", "Sam", [])) is None
+
+
+def _chat_page(actions, continuation="C1"):
+    data = {
+        "contents": {
+            "liveChatRenderer": {
+                "actions": actions,
+                "continuations": [{"invalidationContinuationData": {"continuation": continuation}}],
+                "header": {
+                    "liveChatHeaderRenderer": {
+                        "viewSelector": {
+                            "sortFilterSubMenuRenderer": {
+                                "subMenuItems": [
+                                    {
+                                        "continuation": {
+                                            "reloadContinuationData": {"continuation": "TOP"}
+                                        }
+                                    },
+                                    {
+                                        "continuation": {
+                                            "reloadContinuationData": {"continuation": "ALL"}
+                                        }
+                                    },
+                                ]
+                            }
+                        }
+                    }
+                },
+            }
+        }
+    }
+    return (
+        '<script>ytcfg.set({"INNERTUBE_API_KEY":"k1","INNERTUBE_CLIENT_VERSION":"2.1"});'
+        f'window["ytInitialData"] = {json.dumps(data)};</script>'
+    )
+
+
+async def test_youtube_chat_is_read_from_the_public_page_until_it_ends():
+    asked = []
+
+    async def page(request):
+        assert request.query["v"] == "abcDEF12345"
+        return web.Response(text=_chat_page([_yt("m1", "First", [{"text": "hi"}])]))
+
+    async def more(request):
+        body = await request.json()
+        asked.append((request.query.get("key"), body["continuation"], body["context"]))
+        if body["continuation"] == "ALL":  # every message, not "Top chat"
+            live = {
+                "actions": [
+                    _yt("m1", "First", [{"text": "hi"}]),  # seen already: not twice
+                    _yt("m2", "Second", [{"text": "yo"}]),
+                ],
+                "continuations": [
+                    {"timedContinuationData": {"continuation": "C2", "timeoutMs": 1}}
+                ],
+            }
+        else:
+            live = {"actions": [_yt("m3", "Third", [{"text": "bye"}])]}  # no next: ended
+        return web.json_response({"continuationContents": {"liveChatContinuation": live}})
+
+    app = web.Application()
+    app.router.add_get("/live_chat", page)
+    app.router.add_post("/youtubei/v1/live_chat/get_live_chat", more)
+    runner = web.AppRunner(app)
+    await runner.setup()
+    site = web.TCPSite(runner, "127.0.0.1", 0)
+    await site.start()
+    port = site._server.sockets[0].getsockname()[1]
+    got, statuses = [], []
+    chat = YouTubeChat("abcDEF12345", got.append, statuses.append, base=f"http://127.0.0.1:{port}")
+    chat.start()
+    try:
+        for _ in range(300):
+            if chat.status == "ended":
+                break
+            await asyncio.sleep(0.01)
+    finally:
+        await chat.stop()
+        await runner.cleanup()
+    assert [m.name for m in got] == ["First", "Second", "Third"]
+    assert statuses == ["live", "ended"]
+    assert asked[0][0] == "k1" and asked[0][1] == "ALL"
+    assert asked[0][2]["client"]["clientVersion"] == "2.1"
+
+
+async def test_the_feed_follows_the_channels_stream_when_it_goes_live(monkeypatch):
+    started = []
+    monkeypatch.setattr(YouTubeChat, "start", lambda self: started.append(self.video))
+    sent = []
+    feed = ChatFeed(sent.append)
+
+    async def not_live(url):
+        return "<html>offline</html>"
+
+    feed.fetch = not_live
+    await feed.use("", "@SanketPlays")
+    await asyncio.sleep(0.01)
+    assert feed.info()["youtubeStatus"] == "waiting" and not started
+
+    await feed.use("", "https://youtu.be/abcDEF12345")  # a stream link: read at once
+    assert started == ["abcDEF12345"] and feed.info()["youtubeStatus"] == "connecting"
+    await feed.use("", "")
+    assert feed.youtube is None and feed.info()["youtubeStatus"] == "off"
+    await feed.stop()

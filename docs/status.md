@@ -14,7 +14,7 @@ Version on the website: see the footer of the download page. Every update raises
 
 ## What's left
 
-0.7.1 fixed the download buttons: GitHub had left the newest build hidden, so the website had nothing to serve.
+0.7.2: YouTube chat now shows on the phone as messages (YouTube blocked its chat box inside the deck). 0.7.1 fixed the download buttons: GitHub had left the newest build hidden, so the website had nothing to serve.
 
 1. 🧪 **Test on the real laptop and phone** (about an hour):
    - the speed tests: `spikes/README.md`;
@@ -41,7 +41,7 @@ Best first, by how much they help for how little work:
 5. 🎚️ **Volume sliders** on the phone for OBS sources (mic, desktop, music), confirmed by OBS.
 6. 🧭 **Key search** in the editor, for big decks.
 7. 🌐 **Hindi and other languages** for the phone page and website.
-8. 💬 **Kick chat** (unofficial, can break). YouTube chat inside the deck is done (0.6.0).
+8. 💬 **Kick chat** (unofficial, can break). YouTube chat on the deck is done (0.7.2).
 9. 🖼️ **Scene previews** on scene keys (a small picture from OBS), if it stays light on old laptops.
 10. 🧑‍🤝‍🧑 **Two phones, two jobs:** one shows chat, one shows keys, at the same time.
 

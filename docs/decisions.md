@@ -2,6 +2,12 @@
 
 A short log of what we decided and why, newest first. When a decision changes, add a line here and update the matching doc in the same pull request.
 
+## 21 November 2026: version 0.7.2, YouTube chat read by the laptop
+
+- **The YouTube chat box didn't work:** on the owner's phone it showed "net::ERR_BLOCKED_BY_RESPONSE". YouTube only lets its chat box sit inside pages on real websites, and the deck is on a home-network address (192.168…). That can't be fixed from our side.
+- **OBS doesn't help:** OBS can show chat in a dock or an overlay, but obs-websocket gives no way to read it.
+- **Now:** the laptop reads the stream's public chat page (the "Live chat" view, every message), as a browser does, with no account and no key, and sends each message to the phones as plain text, in the same list as Twitch. With both, each line starts with YT or TW (a word, not a colour). Super Chats show with their amount. It is unofficial: if YouTube changes its page it can stop until an update; **Open in YouTube** stays. The phone page no longer allows frames (`frame-src` removed).
+
 ## 21 November 2026: version 0.7.1, downloads always published
 
 - **Downloads broke after 0.7.0:** GitHub left the new test build as a hidden draft (no tag), so the website found no release and its downloads stopped. The release step now waits after removing the old build, checks the new one is published, publishes it if not, and fails the run if it still isn't. The website build waits out a missing release (GitHub swapping old for new) for up to 10 minutes instead of failing at once.

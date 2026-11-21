@@ -16,13 +16,21 @@ Read your chat on the phone while you stream, without looking away to another sc
 - New messages glide in at the bottom. Scroll up to read something, and chat stays where you are; **New messages ↓** takes you back down.
 - **Bigger text** (the sliders) makes chat bigger too.
 
-## Twitch and YouTube work differently
+## How it works
 
-| | How | What you see |
-| --- | --- | --- |
-| **Twitch** | The laptop reads your channel's chat the way anyone can watch it, with no account. It can never write in chat | Messages right on the deck, with each viewer's own colour |
-| **YouTube** | YouTube's own chat, inside the Chat page. With your channel (`@name`), the laptop looks at your channel's public live page every minute and finds your stream when you go live; with your stream's link, at once | The chat as YouTube shows it. With both Twitch and YouTube, **Twitch \| YouTube** at the top switches. **Open in YouTube** opens the app |
+| | How |
+| --- | --- |
+| **Twitch** | The laptop reads your channel's chat the way anyone can watch it, with no account. Each viewer's own colour shows |
+| **YouTube** | The laptop reads your stream's public chat page, the same page anyone can open, with no account and no key. With your channel (`@name`), it looks every minute and starts when you go live; with your stream's link, at once. Super Chats show with their amount |
+
+Both show in one list. With both set up, each line starts with **YT** or **TW**. The app can never write in chat.
+
+The status line at the top says how each one is doing: "YouTube: not live yet", "YouTube: live", "reconnecting…". YouTube's reading is unofficial: if YouTube changes its page, it may stop until an update fixes it. **Open in YouTube** always opens your chat in the YouTube app.
+
+### Why not show YouTube's own chat box, or the one in OBS?
+
+YouTube refuses to show its chat box inside a page on your home network (your phone's deck), so it can't sit inside the deck. OBS can show chat in a dock or an overlay, but it doesn't pass the messages on to other apps. Reading the public chat page on the laptop gives the same messages, as plain text on your phone.
 
 ## Private
 
-Chat goes from Twitch to your laptop and your phone, and nowhere else. Messages are shown as plain text: a link or code in chat can't do anything on your phone. Nothing is kept after the app closes.
+Chat goes from Twitch and YouTube to your laptop and your phone, and nowhere else. Messages are shown as plain text: a link or code in chat can't do anything on your phone. Nothing is kept after the app closes.

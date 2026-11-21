@@ -44,7 +44,7 @@ Done = written and checked; Draft = exists but needs a proper pass; — = not st
 | 27 | Make it yours: key size and density, hand side, colours, bigger text, contrast | Done | Done | Done | Done (key colours and icons; a colour per deck later) | — |
 | 28 | Vertical streams (Aitum Vertical plugin), every scene a key, landscape phone, UI clean-up | Done | Done | Done | Done (vertical untested on real OBS) | — |
 | 29 | More OBS keys: volume, filters, Studio Mode, virtual camera, pause recording, Mark this moment | Done | Done | Done | Done | — |
-| 30 | Live chat on the phone: Twitch with no account, YouTube's own chat page | Done | Done | Done | Done | — |
+| 30 | Live chat on the phone: Twitch and YouTube with no account, in one list | Done | Done | Done | Done | — |
 | 31 | Sound board: your own sounds on the laptop, a Sounds page on the phone, played into OBS | Done | Done | Done | Done (untested on real OBS) | — |
 
 Modules 2 to 7 and 10 were written before this way of working, so their design and doc are drafts. Each gets a proper design pass before more is added to it.
@@ -136,8 +136,8 @@ Next, in order: 15, 24 and 21 (done); 16, 19, 20, 22 and 23 first pass (done); 1
 ## Live chat on the phone (module 30)
 
 - **Basics:** streamers use a phone as their chat reader. The owner wants it free and simple: no account, no key.
-- **Design:** a chat button in the header (a number counts new messages); chat fills the screen above the bottom bar, each line a viewer's name in their colour and their words; "Live chat", "Twitch: name" and **YouTube chat** at the top; **New messages ↓** when reading back. Picture: `chat.jpg`.
-- **Doc:** website Docs "Live chat on your phone". Twitch: the laptop reads the channel's public chat anonymously (`justinfan`, read-only, it can never write), keeps the last 100 messages, reconnects by itself. YouTube: no way to read chat without its account-based API, so the phone opens YouTube's own chat page (a stream link gives the chat page; a channel, its live page). Plain text only; only YouTube links open.
+- **Design:** Chat is the last page to swipe to (a number on its tab counts new messages); each line a viewer's name and their words, YT or TW in front when both are on; the status line ("Twitch: name · YouTube: live") and **Open in YouTube** at the top; **New messages ↓** when reading back. Picture: `chat.jpg`.
+- **Doc:** website Docs "Live chat on your phone". Twitch: the laptop reads the channel's public chat anonymously (`justinfan`, read-only, it can never write), keeps the last 100 messages, reconnects by itself. YouTube: the laptop reads the stream's public chat page with no account (unofficial; 0.7.2), finding the stream from the channel's live page every minute. Plain text only; only YouTube links open.
 - **Code:** `core/chat.py`, `core/hub.py` (`set_chat`), Settings card, the phone page (`#chat`), the Android app (`openLink`). Tests: `tests/test_chat.py` (a pretend Twitch chat server), a phone end-to-end test.
 
 ## Sound board (module 31)

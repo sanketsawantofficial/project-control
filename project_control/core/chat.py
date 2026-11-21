@@ -4,15 +4,19 @@ Twitch: its public chat server lets anyone read a channel's chat anonymously (a 
 name, read-only). The laptop reads it and passes each message to the phones as plain text.
 Nothing is sent to Twitch but the channel's name, and the app can never write in chat.
 
-YouTube has no way to read chat without its account-based API, so the phone opens
-YouTube's own chat page instead (see youtube_chat_url).
+YouTube: its official chat API needs an account and a key, so the laptop reads the stream's
+public chat page instead, the way a browser shows it to anyone (YouTubeChat): no account,
+no key, read-only. It is unofficial and can break when YouTube changes its page; "Open in
+YouTube" on the phone stays as the way round. YouTube's chat can't be shown inside the
+deck: YouTube refuses to be framed by a page on a home-network address.
 
-Chat goes from Twitch to this laptop and the person's phones, and nowhere else.
+Chat goes from Twitch and YouTube to this laptop and the person's phones, and nowhere else.
 """
 
 from __future__ import annotations
 
 import asyncio
+import json
 import logging
 import random
 import re
@@ -45,6 +49,8 @@ class ChatMessage:
         data: dict[str, Any] = {"name": self.name, "text": self.text, "at": int(self.at)}
         if self.color:
             data["color"] = self.color
+        if self.platform != "twitch":
+            data["platform"] = self.platform
         return data
 
 
@@ -196,6 +202,9 @@ class TwitchChat:
 
 VIDEO_ID = re.compile(r'"videoId":"([A-Za-z0-9_-]{11})"|watch\?v=([A-Za-z0-9_-]{11})')
 YOUTUBE_LOOK_SECONDS = 60  # while no live stream is found, look again this often
+YOUTUBE = "https://www.youtube.com"
+BROWSER = {"User-Agent": "Mozilla/5.0", "Accept-Language": "en"}
+YOUTUBE_VERSION = "2.20240101.00.00"  # used only if the page doesn't say its own
 
 
 def youtube_video(url: str) -> str:
@@ -211,9 +220,8 @@ async def find_live_video(live_page: str, fetch: Callable[[str], Any] | None = N
         if fetch is not None:
             text = await fetch(live_page)
         else:
-            headers = {"User-Agent": "Mozilla/5.0", "Accept-Language": "en"}
             timeout = aiohttp.ClientTimeout(total=8)
-            async with aiohttp.ClientSession(timeout=timeout, headers=headers) as session:
+            async with aiohttp.ClientSession(timeout=timeout, headers=BROWSER) as session:
                 async with session.get(live_page) as response:
                     text = await response.text()
     except (TimeoutError, aiohttp.ClientError, OSError, UnicodeDecodeError):
@@ -228,6 +236,182 @@ async def find_live_video(live_page: str, fetch: Callable[[str], Any] | None = N
     return (found.group(1) or found.group(2)) if found else ""
 
 
+def _initial_data(page: str) -> dict[str, Any]:
+    """The JSON YouTube puts in its chat page (ytInitialData), or {}."""
+    at = page.find("ytInitialData")
+    start = page.find("{", at) if at >= 0 else -1
+    if start < 0:
+        return {}
+    try:
+        data, _ = json.JSONDecoder().raw_decode(page, start)
+    except ValueError:
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+def _next(continuations: Any) -> tuple[str, int]:
+    """The next continuation and how long to wait for it (ms); ("", 0) when chat ended."""
+    for entry in continuations or []:
+        if not isinstance(entry, dict):
+            continue
+        for value in entry.values():
+            if isinstance(value, dict) and value.get("continuation"):
+                return str(value["continuation"]), int(value.get("timeoutMs") or 0)
+    return "", 0
+
+
+def _all_chat(renderer: dict[str, Any]) -> str:
+    """The "Live chat" (every message) view, not "Top chat", where the page offers it."""
+    try:
+        items = renderer["header"]["liveChatHeaderRenderer"]["viewSelector"][
+            "sortFilterSubMenuRenderer"
+        ]["subMenuItems"]
+        return str(items[-1]["continuation"]["reloadContinuationData"]["continuation"])
+    except (KeyError, IndexError, TypeError):
+        return ""
+
+
+def _words(runs: Any) -> str:
+    parts = []
+    for run in runs or []:
+        if not isinstance(run, dict):
+            continue
+        if "text" in run:
+            parts.append(str(run["text"]))
+        elif isinstance(run.get("emoji"), dict):
+            emoji = run["emoji"]
+            shortcuts = emoji.get("shortcuts") or []
+            if emoji.get("isCustomEmoji") and shortcuts:
+                parts.append(str(shortcuts[0]))
+            else:
+                parts.append(str(emoji.get("emojiId") or (shortcuts[0] if shortcuts else "")))
+    return "".join(parts)
+
+
+def parse_youtube_action(action: Any) -> tuple[str, ChatMessage] | None:
+    """(id, message) from one of YouTube's chat actions, or None if it isn't a message."""
+    if not isinstance(action, dict):
+        return None
+    item = (action.get("addChatItemAction") or {}).get("item") or {}
+    text_item = item.get("liveChatTextMessageRenderer")
+    paid = item.get("liveChatPaidMessageRenderer")
+    renderer = text_item or paid
+    if not isinstance(renderer, dict):
+        return None
+    name = str((renderer.get("authorName") or {}).get("simpleText") or "").lstrip("@")
+    text = _words((renderer.get("message") or {}).get("runs"))
+    if paid:
+        amount = str((renderer.get("purchaseAmountText") or {}).get("simpleText") or "")
+        text = f"{amount} {text}".strip()
+    text = " ".join(text.split())[:MAX_TEXT]
+    if not name or not text:
+        return None
+    message = ChatMessage(name[:40], text, "", time.time(), "youtube")
+    return str(renderer.get("id") or f"{name}|{text}"), message
+
+
+class YouTubeChat:
+    """Reads one live stream's chat from YouTube's public chat page, no account, no key."""
+
+    def __init__(
+        self,
+        video: str,
+        on_message: Callable[[ChatMessage], None],
+        on_status: Callable[[str], None] = lambda status: None,
+        base: str = YOUTUBE,
+    ):
+        self.video = video
+        self.on_message = on_message
+        self.on_status = on_status
+        self.base = base
+        self.status = "connecting"
+        self._seen: deque[str] = deque(maxlen=500)
+        self._task: asyncio.Task[None] | None = None
+
+    def start(self) -> None:
+        if self._task is None:
+            self._task = asyncio.create_task(self._run())
+
+    async def stop(self) -> None:
+        if self._task is not None:
+            self._task.cancel()
+            try:
+                await self._task
+            except asyncio.CancelledError:
+                pass
+            self._task = None
+
+    def _set(self, status: str) -> None:
+        if status != self.status:
+            self.status = status
+            self.on_status(status)
+
+    def _take(self, actions: Any) -> None:
+        for action in actions or []:
+            found = parse_youtube_action(action)
+            if found is None or found[0] in self._seen:
+                continue
+            self._seen.append(found[0])
+            self.on_message(found[1])
+
+    async def _run(self) -> None:
+        tries = 0
+        timeout = aiohttp.ClientTimeout(total=15)
+        while True:
+            try:
+                async with aiohttp.ClientSession(timeout=timeout, headers=BROWSER) as session:
+                    if await self._follow(session):
+                        self._set("ended")
+                        return
+            except asyncio.CancelledError:
+                raise
+            except (TimeoutError, aiohttp.ClientError, OSError, ValueError) as error:
+                log.info("YouTube chat: %s", error)
+            self._set("reconnecting")
+            await asyncio.sleep(RETRY_SECONDS[min(tries, len(RETRY_SECONDS) - 1)])
+            tries += 1
+
+    async def _follow(self, session: aiohttp.ClientSession) -> bool:
+        """Read until the chat ends (True) or something breaks (False)."""
+        url = f"{self.base}/live_chat?is_popout=1&v={self.video}"
+        async with session.get(url) as response:
+            page = await response.text()
+        key = re.search(r'"INNERTUBE_API_KEY":"([^"]+)"', page)
+        version = re.search(r'"INNERTUBE_CLIENT_VERSION":"([^"]+)"', page)
+        renderer = (_initial_data(page).get("contents") or {}).get("liveChatRenderer") or {}
+        if not renderer:
+            return False
+        self._take(renderer.get("actions"))
+        continuation, wait = _next(renderer.get("continuations"))
+        continuation = _all_chat(renderer) or continuation
+        if not continuation:
+            return True
+        self._set("live")
+        address = f"{self.base}/youtubei/v1/live_chat/get_live_chat?prettyPrint=false"
+        if key:
+            address += f"&key={key.group(1)}"
+        context = {
+            "client": {
+                "clientName": "WEB",
+                "clientVersion": version.group(1) if version else YOUTUBE_VERSION,
+                "hl": "en",
+            }
+        }
+        while True:
+            body = {"context": context, "continuation": continuation}
+            async with session.post(address, json=body) as response:
+                if response.status != 200:
+                    return False
+                data = await response.json(content_type=None)
+            live = (data.get("continuationContents") or {}).get("liveChatContinuation") or {}
+            self._take(live.get("actions"))
+            continuation, wait = _next(live.get("continuations"))
+            if not continuation:
+                return True
+            self._set("live")
+            await asyncio.sleep(max(1.0, min(10.0, (wait or 2000) / 1000)))
+
+
 class ChatFeed:
     """The chat the phones see: the last messages, and who to tell about new ones."""
 
@@ -236,34 +420,40 @@ class ChatFeed:
         self.recent: deque[ChatMessage] = deque(maxlen=KEEP)
         self.twitch: TwitchChat | None = None
         self.youtube_url = ""
-        self.youtube_video = ""  # the live stream's id: its chat shows inside the deck
+        self.youtube_video = ""  # the live stream's id, once known
+        self.youtube: YouTubeChat | None = None
         self._youtube_task: asyncio.Task[None] | None = None
         self.fetch: Callable[[str], Any] | None = None  # tests give a stand-in
+        self.youtube_base = YOUTUBE  # tests give a stand-in
 
     @property
     def status(self) -> str:
         return self.twitch.status if self.twitch is not None else "off"
+
+    @property
+    def youtube_status(self) -> str:
+        if not self.youtube_url:
+            return "off"
+        if self.youtube is None:
+            return "waiting"  # not live yet: the laptop looks every minute
+        return self.youtube.status
 
     def info(self) -> dict[str, Any]:
         return {
             "twitch": self.twitch.channel if self.twitch else "",
             "status": self.status,
             "youtube": self.youtube_url,
-            "youtubeEmbed": (
-                f"https://www.youtube.com/live_chat?v={self.youtube_video}"
-                if self.youtube_video
-                else ""
-            ),
+            "youtubeStatus": self.youtube_status,
             "messages": [message.to_dict() for message in self.recent],
         }
 
     async def use(self, twitch: str, youtube: str) -> None:
         """Follow these channels (from Settings). The same channel keeps its link."""
         self.youtube_url = youtube_chat_url(youtube) if youtube else ""
-        self.youtube_video = youtube_video(self.youtube_url)
         if self._youtube_task is not None:
             self._youtube_task.cancel()
             self._youtube_task = None
+        await self._read_youtube(youtube_video(self.youtube_url))
         if self.youtube_url.endswith("/live"):  # a channel: find its stream when live
             self._youtube_task = asyncio.create_task(self._watch_youtube(self.youtube_url))
         channel = twitch_channel(twitch) if twitch else ""
@@ -276,12 +466,29 @@ class ChatFeed:
             self.twitch.start()
         self.send({"type": "chat", **self.info()})
 
+    async def _read_youtube(self, video: str) -> None:
+        """Read this stream's chat (or none, for "")."""
+        if video == self.youtube_video and (self.youtube is not None or not video):
+            return
+        if self.youtube is not None:
+            await self.youtube.stop()
+            self.youtube = None
+        self.youtube_video = video
+        if video:
+            self.youtube = YouTubeChat(
+                video, self._message, self._youtube_status, base=self.youtube_base
+            )
+            self.youtube.start()
+
     async def _watch_youtube(self, live_page: str) -> None:
         while True:
             video = await find_live_video(live_page, self.fetch)
-            if video != self.youtube_video:
-                self.youtube_video = video
-                self.send({"type": "chat", **self.info()})
+            ended = self.youtube is not None and self.youtube.status == "ended"
+            if video and (video != self.youtube_video or ended):
+                if ended:
+                    self.youtube_video = ""  # the same stream came back: read it again
+                await self._read_youtube(video)
+                self.send({"type": "chat", "youtubeStatus": self.youtube_status})
             await asyncio.sleep(YOUTUBE_LOOK_SECONDS)
 
     def _message(self, message: ChatMessage) -> None:
@@ -291,9 +498,16 @@ class ChatFeed:
     def _status(self, status: str) -> None:
         self.send({"type": "chat", "status": status})
 
+    def _youtube_status(self, status: str) -> None:
+        self.send({"type": "chat", "youtubeStatus": status})
+
     async def stop(self) -> None:
         if self._youtube_task is not None:
             self._youtube_task.cancel()
             self._youtube_task = None
+        if self.youtube is not None:
+            await self.youtube.stop()
+            self.youtube = None
+            self.youtube_video = ""
         if self.twitch is not None:
             await self.twitch.stop()

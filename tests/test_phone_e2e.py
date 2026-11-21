@@ -554,6 +554,7 @@ async def test_live_chat_is_the_last_page_to_swipe_to(rig: Rig, monkeypatch):
     from project_control.core.chat import ChatMessage
 
     monkeypatch.setattr(chat_module.TwitchChat, "start", lambda self: None)  # no internet
+    monkeypatch.setattr(chat_module.YouTubeChat, "start", lambda self: None)
 
     async def live_page(url):
         return '<script>{"videoId":"abcDEF12345","isLive":true}</script>'
@@ -585,12 +586,16 @@ async def test_live_chat_is_the_last_page_to_swipe_to(rig: Rig, monkeypatch):
     await rig.page.wait_for_selector("#chatNew:not([hidden])")
     await rig.page.click("#chatNew")
     await rig.page.wait_for_selector("#chatNew", state="hidden")
-    # YouTube's own chat, inside the page, once the laptop found the stream
-    await rig.page.wait_for_selector("#chatSrc:not([hidden])")
-    await rig.page.click("#chatSrc [data-src='youtube']")
-    await rig.page.wait_for_selector("#chatFrame:not([hidden])")
-    src = await rig.page.get_attribute("#chatFrame", "src")
-    assert src.startswith("https://www.youtube.com/live_chat?v=abcDEF12345&embed_domain=")
+    # YouTube chat in the same list once the laptop found the stream; each line says where
+    await rig.page.wait_for_function(
+        "document.getElementById('chatStatus').textContent.includes('YouTube')"
+    )
+    feed._message(ChatMessage("Ravi", "from youtube", "", 0, "youtube"))
+    line = rig.page.locator("#chatList li.from-youtube")
+    await line.wait_for()
+    assert (await line.locator(".chat-from").inner_text()) == "YT"
+    assert await rig.page.locator("#chatList iframe, iframe").count() == 0
+    assert not await rig.page.is_hidden("#chatYoutube")  # the way round stays
     await rig.page.click("#pages button >> nth=0")  # back to the keys
     await rig.hub.chat.stop()
 
