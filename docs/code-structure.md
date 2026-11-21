@@ -31,7 +31,6 @@ project_control/
     sounds.py          the sound board: your own sounds, played into OBS
     chat.py            live chat from Twitch and YouTube, no account
     backups.py         automatic copies of the decks, and Restore
-    mixer.py           OBS's sound sources for the phone's Audio page
     updates.py         "a new version is out", only when turned on
     previews.py        scene pictures for scene keys, only while a phone asks
     buildinfo.py       which build this is (written by GitHub Actions)

@@ -62,7 +62,6 @@ SHOTS = (
     "chat.jpg",
     "sounds.jpg",
     "app-sounds.jpg",
-    "audio.jpg",
     "pictures.jpg",
     "hindi.jpg",
 )
@@ -220,15 +219,6 @@ async def main() -> None:
             await page.screenshot(path=str(OUT / "chat.jpg"), type="jpeg", quality=82)
             await page.click("#pages button >> nth=0")
             await hub.set_chat("", "")
-            await asyncio.sleep(0.4)
-
-            # Audio: OBS's sound sources, as OBS has them
-            await hub.set_volume("Desktop Audio", -8.4)
-            await asyncio.sleep(0.3)
-            await page.click("#pages button:has-text('Audio')")
-            await asyncio.sleep(0.8)
-            await page.screenshot(path=str(OUT / "audio.jpg"), type="jpeg", quality=82)
-            await page.click("#pages button >> nth=0")
             await asyncio.sleep(0.4)
 
             # Scene pictures on scene keys (Look › Scene pictures › On)

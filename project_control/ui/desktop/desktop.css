@@ -889,7 +889,6 @@ body.theme-light .sound-tile { background: #FFFFFF; border-color: #E5E5EA; }
 .vol { display: flex; align-items: center; gap: 6px; }
 .vol input[type="range"] { flex: 1; min-width: 0; min-height: 0; padding: 0; accent-color: var(--blue); border: 0; background: none; }
 .vol output, .sound-master output { min-width: 44px; text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; font-size: 13.5px; }
-.btn.step { min-height: 32px; min-width: 40px; padding: 0 8px; font-size: 13px; }
 .sound-master { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px; }
 .sound-master h2 { margin: 0 0 2px; }
 .sound-master-text { flex: 1 1 320px; }

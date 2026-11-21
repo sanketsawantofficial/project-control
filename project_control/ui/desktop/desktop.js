@@ -829,7 +829,7 @@
     });
   }
 
-  // A volume in steps of 5: −5, a slider, +5, and the number. Saved when it stops moving.
+  // A volume: a slider that moves in steps of 5, and the number. Saved when it stops moving.
   function volumeControl(label, value, save) {
     var box = document.createElement('div');
     box.className = 'vol';
@@ -842,25 +842,9 @@
     range.setAttribute('aria-label', label);
     var shown = document.createElement('output');
     shown.textContent = value + '%';
-    function button(step, text, name) {
-      var b = document.createElement('button');
-      b.type = 'button';
-      b.className = 'btn quiet step';
-      b.textContent = text;
-      b.setAttribute('aria-label', name);
-      b.addEventListener('click', function () {
-        var next = Math.max(0, Math.min(100, Number(range.value) + step));
-        range.value = String(next);
-        shown.textContent = next + '%';
-        save(next);
-      });
-      return b;
-    }
     range.addEventListener('input', function () { shown.textContent = range.value + '%'; });
     range.addEventListener('change', function () { save(Number(range.value)); });
-    box.appendChild(button(-5, '\u22125', '5 quieter'));
     box.appendChild(range);
-    box.appendChild(button(5, '+5', '5 louder'));
     box.appendChild(shown);
     return box;
   }
@@ -872,13 +856,6 @@
   }
   $('soundMaster').addEventListener('input', function () { $('soundMasterValue').textContent = $('soundMaster').value + '%'; });
   $('soundMaster').addEventListener('change', function () { saveMaster(Number($('soundMaster').value)); });
-  var masterSteps = document.querySelectorAll('[data-master-step]');
-  for (var ms = 0; ms < masterSteps.length; ms++) {
-    masterSteps[ms].addEventListener('click', function (event) {
-      var step = Number(event.currentTarget.getAttribute('data-master-step'));
-      saveMaster(Math.max(0, Math.min(100, Number($('soundMaster').value) + step)));
-    });
-  }
 
   // The last box of the grid: where files go (click to pick them, or drop them on it).
   function dropTile() {

@@ -11,9 +11,6 @@
 - **Folders** look like a small stack of cards and say how many keys they hold. Tap one to open it: its own pages, with **Back** first. Your phone's Back button closes it too.
 - The bar at the bottom is the same on every page: **Mic**, **Undo** and **Panic**, plus up to two keys you pin there, like **Clip**. It shows on decks that use OBS or pin keys; a deck for Discord or work gets the whole screen (change it per deck in the editor). Mic lives only here, so it takes no space among your keys. Turn the phone on its side and the bar moves to the right edge, so the keys get the height.
 - A page with more keys than fit fades at the bottom: scroll down for the rest. It shows when OBS is open, or on a deck with OBS keys.
-- **Audio** (a page after your keys, while OBS is open): every OBS source with sound, like **Desktop Audio** and **Mic/Aux**. Slide to change its volume, tap **On** to mute it (**Muted**, in red). The number is OBS's own (in dB), shown once OBS has changed it; the slider never goes above the source's own level. Don't need it? **Sliders › Audio page › Hide**.
-
-  ![The Audio page](../img/audio.jpg)
 - Short messages at the bottom say what happened: "Switched to Gameplay", "Clip saved", "Teams isn't open".
 
 Key size, bigger text, Panic on the left and high contrast are under the round **sliders** button at the top: see [Make it yours](make-it-yours.html).

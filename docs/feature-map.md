@@ -70,7 +70,6 @@ Each pack is a set of actions defined once (name, fields, icon, rules) and used 
 | Languages | The phone page in English or Hindi (Look › Language); the laptop window and website next | Done for the phone (0.14.0) |
 | Two phones, two jobs | Each phone shows everything, or only keys, chat or sounds; the bottom bar stays on all | Done (0.13.0) |
 | Scene pictures | A small picture of each scene on its key, from OBS, off unless turned on in Look | Done (0.12.0) |
-| OBS on the phone | The Audio page: every OBS source with sound, a slider and mute, numbers from OBS; Show or Hide in Look | Done (0.10.0) |
 | OBS, more still | Screenshot · picking a transition | Planned |
 | Vertical stream | With the Aitum Vertical plugin: vertical scenes, go live, end (hold), record, save a clip; vertical status on the phone; a Vertical page in new decks | Done (untested on real OBS) |
 | All scenes | Every OBS scene gets a key (no limit); scenes added later are offered on the Deck page | Done |

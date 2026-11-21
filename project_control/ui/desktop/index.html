@@ -381,9 +381,7 @@
           <p class="muted small">Every sound plays at its own volume times this. Set volumes here: OBS's slider for the sound source is reset on every play.</p>
         </div>
         <div class="sound-master-control">
-          <button class="btn quiet step" type="button" data-master-step="-5" aria-label="5 quieter">−5</button>
-          <input type="range" id="soundMaster" min="0" max="100" step="5" value="100">
-          <button class="btn quiet step" type="button" data-master-step="5" aria-label="5 louder">+5</button>
+          <input type="range" id="soundMaster" min="0" max="100" step="5" value="100" aria-label="All sounds">
           <output id="soundMasterValue" for="soundMaster">100%</output>
         </div>
       </div>
