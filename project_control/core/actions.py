@@ -12,12 +12,13 @@ from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass, field
 from typing import Any, Protocol
 
-from project_control.core.registry import REGISTRY, ActionType
+from project_control.core.registry import REGISTRY, VOLUME_STEP_DB, ActionType
 from project_control.core.settings import PANIC_ACTIONS, Action
 from project_control.obs.client import (
     STATUS_OUTPUT_NOT_RUNNING,
     STATUS_OUTPUT_RUNNING,
     STATUS_RESOURCE_NOT_FOUND,
+    STATUS_STUDIO_MODE_NOT_ACTIVE,
     ObsClient,
     ObsClosed,
     ObsRequestError,
@@ -277,6 +278,8 @@ class ActionRunner:
         if do == "replay.save":
             await call("SaveReplayBuffer")
             return Outcome(True, "Clip saved")
+        if do in OBS_MORE:
+            return await self._obs_more(do, f)
         if do == "sound":
             await self.laptop.play_sound(f["file"])
             return Outcome(True, f"Playing {_file_name(f['file'])}")
@@ -305,6 +308,62 @@ class ActionRunner:
         if kind is not None and kind.keys:
             return await self._micro(kind)
         return Outcome(False, f"This key can't do {do!r} yet")
+
+    async def _obs_more(self, do: str, f: dict[str, str]) -> Outcome:
+        """Volume, filters, Studio Mode, the virtual camera, pausing and chapters. The words
+        come from what OBS answers, never from what was asked."""
+        call = self._call
+        if do in ("volume.up", "volume.down"):
+            now = float((await call("GetInputVolume", _input(f))).get("inputVolumeDb", 0.0))
+            step = VOLUME_STEP_DB if do == "volume.up" else -VOLUME_STEP_DB
+            target = max(-100.0, min(0.0, now + step))  # never louder than as recorded
+            await call("SetInputVolume", {**_input(f), "inputVolumeDb": target})
+            confirmed = float((await call("GetInputVolume", _input(f))).get("inputVolumeDb", 0.0))
+            return Outcome(True, f"{f['source']}: {_db_words(confirmed)}")
+        if do == "filter.toggle":
+            where = {"sourceName": f["source"], "filterName": f["filter"]}
+            try:
+                on = bool((await call("GetSourceFilter", where)).get("filterEnabled"))
+            except ObsRequestError as error:
+                if error.code == STATUS_RESOURCE_NOT_FOUND:
+                    return Outcome(False, f"{f['filter']} not found on {f['source']}")
+                raise
+            await call("SetSourceFilterEnabled", {**where, "filterEnabled": not on})
+            on = bool((await call("GetSourceFilter", where)).get("filterEnabled"))
+            return Outcome(True, f"{f['filter']} {'on' if on else 'off'}")
+        if do == "studio.toggle":
+            on = bool((await call("GetStudioModeEnabled")).get("studioModeEnabled"))
+            await call("SetStudioModeEnabled", {"studioModeEnabled": not on})
+            on = bool((await call("GetStudioModeEnabled")).get("studioModeEnabled"))
+            return Outcome(True, f"Studio Mode {'on' if on else 'off'}")
+        if do == "studio.transition":
+            try:
+                await call("TriggerStudioModeTransition")
+            except ObsRequestError as error:
+                if error.code == STATUS_STUDIO_MODE_NOT_ACTIVE:
+                    return Outcome(False, "Studio Mode is off")
+                raise
+            return Outcome(True, "Transition")
+        if do == "virtualcam.toggle":
+            on = bool((await call("ToggleVirtualCam")).get("outputActive"))
+            return Outcome(True, f"Virtual camera {'on' if on else 'off'}")
+        if do == "record.pause.toggle":
+            try:
+                await call("ToggleRecordPause")
+            except ObsRequestError as error:
+                if error.code == STATUS_OUTPUT_NOT_RUNNING:
+                    return Outcome(False, "You're not recording")
+                raise
+            paused = bool((await call("GetRecordStatus")).get("outputPaused"))
+            return Outcome(True, "Recording paused" if paused else "Recording again")
+        # chapter.add: a mark in the recording, for finding the moment later
+        try:
+            await call("CreateRecordChapter")
+        except ObsRequestError as error:
+            if error.code == STATUS_OUTPUT_NOT_RUNNING:
+                return Outcome(False, "You're not recording")
+            return Outcome(False, "OBS can't mark it: it needs OBS 30.2+, recording Hybrid MP4")
+        return Outcome(True, "Moment marked")
 
     async def _vertical(self, do: str, f: dict[str, str]) -> Outcome:
         """The vertical canvas (Aitum Vertical plugin). Words come from what it confirms."""
@@ -502,6 +561,24 @@ class ActionRunner:
 
 
 # Plain helpers
+
+
+OBS_MORE = frozenset(
+    {
+        "volume.up",
+        "volume.down",
+        "filter.toggle",
+        "studio.toggle",
+        "studio.transition",
+        "virtualcam.toggle",
+        "record.pause.toggle",
+        "chapter.add",
+    }
+)
+
+
+def _db_words(db: float) -> str:
+    return "silent" if db <= -100 else f"{db:.0f} dB"
 
 
 def _scene(f: dict[str, str]) -> dict[str, Any]:

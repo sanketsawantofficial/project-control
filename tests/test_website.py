@@ -230,6 +230,9 @@ def test_docs_say_nothing_about_the_owner_area(tmp_path, monkeypatch):
     out = site.build(tmp_path / "public")
     for page in (out / "docs").glob("*.html"):
         text = page.read_text(encoding="utf-8").lower()
-        assert "studio" not in text.replace("obs studio", "")
+        # OBS's own names ("OBS Studio", its "Studio Mode") are fine; nothing else may
+        # hint at the owner's private area.
+        named_by_obs = text.replace("obs studio", "").replace("studio mode", "")
+        assert "studio" not in named_by_obs
         assert "passphrase" not in text and "encrypt" not in text
         assert "stream deck" not in text and "co-pilot" not in text  # brand words

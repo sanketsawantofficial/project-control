@@ -43,12 +43,20 @@ Done = written and checked; Draft = exists but needs a proper pass; — = not st
 | 26 | Follows what you do: profiles switch by front app, working hours or going live | Done | Done | Done | Done: front app and going live (working hours later; Windows part untested) | — |
 | 27 | Make it yours: key size and density, hand side, colours, bigger text, contrast | Done | Done | Done | Done (key colours and icons; a colour per deck later) | — |
 | 28 | Vertical streams (Aitum Vertical plugin), every scene a key, landscape phone, UI clean-up | Done | Done | Done | Done (vertical untested on real OBS) | — |
+| 29 | More OBS keys: volume, filters, Studio Mode, virtual camera, pause recording, Mark this moment | Done | Done | Done | Done | — |
 
 Modules 2 to 7 and 10 were written before this way of working, so their design and doc are drafts. Each gets a proper design pass before more is added to it.
 
 The direction widened on 20 November 2026: a control deck for streaming **and** work ([feature-map.md](feature-map.md), wireframes in [design/wireframes.md](design/wireframes.md)). Modules 15 to 21 come from it.
 
-Next, in order: 15, 24 and 21 (done); 16, 19, 20, 22 and 23 first pass (done); 17 keys with several steps, 20 sharing decks, 16 folders, 27 make it yours and 14 the pre-stream check (done) 26 decks that switch by themselves, 25 favourites and 13 the first-run tour (done) → more OBS controls (volume, filters, studio mode, virtual camera) → 18 (mic everywhere, after the owner's Windows test) → 23 (editing) → 26 working hours. The owner keeps testing each from the website as it lands.
+Next, in order: 15, 24 and 21 (done); 16, 19, 20, 22 and 23 first pass (done); 17 keys with several steps, 20 sharing decks, 16 folders, 27 make it yours and 14 the pre-stream check (done) 26 decks that switch by themselves, 25 favourites and 13 the first-run tour and 29 more OBS keys (done) → 18 (mic everywhere, after the owner's Windows test) → 23 (editing) → 26 working hours. The owner keeps testing each from the website as it lands.
+
+## More OBS keys (module 29)
+
+- **Basics:** the OBS controls streamers reach for after scenes and mute: volume, filters (noise suppression, a colour look), Studio Mode and its transition, the virtual camera, pausing a recording, and marking a moment for editing later.
+- **Design:** new actions in the editor's OBS group; a Filter field lists the chosen source's own filters from OBS. Each key's message says what OBS confirmed ("Mic/Aux: -6 dB", "Noise Suppression off", "Studio Mode on").
+- **Doc:** website Docs "Change your deck". Rules: volume steps of 3 dB, never above 0 dB; the toggles read OBS's state back before saying it; pause and chapters need a recording; chapters need OBS 30.2+ recording Hybrid MP4.
+- **Code:** `core/registry.py`, `core/actions.py` (`_obs_more`), `core/hub.py` (`obs_filters`), `obs/fake.py` (the requests, as obs-websocket names them), the editor. Tests: `tests/test_obs_more.py`, a desktop end-to-end test.
 
 ## First-run tour (module 13)
 

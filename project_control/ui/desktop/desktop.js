@@ -933,6 +933,9 @@
         label.className = 'field check';
         label.appendChild(input);
         label.appendChild(document.createTextNode(' Cut straight to it (no transition)'));
+      } else if (spec.kind === 'filter') {
+        input = document.createElement('select');
+        fillSelect(input, current ? [current] : [], current || '');
       } else if (spec.kind === 'seconds') {
         input = document.createElement('input');
         input.type = 'number';
@@ -959,6 +962,26 @@
       if (spec.kind !== 'cut') { label.appendChild(input); }
       holder.appendChild(label);
     });
+    fillFilters();
+  }
+
+  // A Filter field lists the filters of the source picked above it, from OBS.
+  function fillFilters() {
+    var filter = $('kFields').querySelector('[data-kind="filter"]');
+    var source = $('kFields').querySelector('[data-field="source"]');
+    if (!filter || !source) { return; }
+    var refill = function () {
+      act('obs_filters', {source: source.value}).then(function (r) {
+        var current = filter.value;
+        fillSelect(filter, r.filters || [], (r.filters || []).indexOf(current) >= 0 ? current : (r.filters || [''])[0]);
+        readDrawer();
+      });
+    };
+    if (!source.getAttribute('data-filters')) {
+      source.setAttribute('data-filters', '1');
+      source.addEventListener('change', refill);
+    }
+    refill();
   }
 
   function readDrawer() {

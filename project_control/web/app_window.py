@@ -139,6 +139,10 @@ class AppWindowRoutes:
         if what == "check":
             checks = await run_checks(self)
             return web.json_response({"ok": True, "checks": checks, "report": report(checks)})
+        if what == "obs_filters":
+            return web.json_response(
+                {"ok": True, "filters": await hub.obs_filters(str(body.get("source", "")))}
+            )
         if what == "obs_lists":
             return web.json_response({"ok": True, **await hub.obs_lists()})
         if what == "save_deck":

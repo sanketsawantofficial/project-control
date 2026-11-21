@@ -24,6 +24,7 @@ SAMPLE = {
     "text": "hello",
     "seconds": "0.1",
     "vscene": "Vertical main",
+    "filter": "Noise Suppression",
 }
 
 

@@ -28,10 +28,12 @@ from project_control.obs.client import (
     OP_REQUEST_BATCH_RESPONSE,
     OP_REQUEST_RESPONSE,
     RPC_VERSION,
+    STATUS_INVALID_RESOURCE_STATE,
     STATUS_MISSING_REQUEST_FIELD,
     STATUS_OUTPUT_NOT_RUNNING,
     STATUS_OUTPUT_RUNNING,
     STATUS_RESOURCE_NOT_FOUND,
+    STATUS_STUDIO_MODE_NOT_ACTIVE,
     STATUS_SUCCESS,
     STATUS_UNKNOWN_REQUEST_TYPE,
     Events,
@@ -98,6 +100,16 @@ class FakeObs:
         self.recording = False
         self.replay_buffer = True  # on, as streamers who use clips have it
         self.replays_saved = 0
+        self.volumes = {name: 0.0 for name in self.inputs}  # dB, as OBS's mixer shows
+        # A few filters, as streamers have them: name -> on or off, per source
+        self.filters = {name: {} for name in self.inputs}
+        self.filters.setdefault(mic, {}).update({"Noise Suppression": True, "Compressor": False})
+        self.studio_mode = False
+        self.preview_scene = self.scenes[-1] if self.scenes else ""
+        self.virtualcam = False
+        self.record_paused = False
+        self.chapters: list[str] = []
+        self.hybrid_mp4 = True  # chapters need recording as Hybrid MP4 (OBS 30.2+)
         self.delay = delay  # seconds OBS "thinks" before answering
         self.requests: list[tuple[str, dict[str, Any]]] = []
         self.host = "127.0.0.1"
@@ -423,6 +435,88 @@ class FakeObs:
             name = next((n for n in self.inputs if _id(n) == data["inputUuid"]), None)
         return name if name in self.inputs else None
 
+    async def _do_GetInputVolume(self, data: dict[str, Any]) -> Result:
+        name = self._input(data)
+        if name is None:
+            return STATUS_RESOURCE_NOT_FOUND, "No source was found.", None
+        db = self.volumes[name]
+        return STATUS_SUCCESS, None, {"inputVolumeDb": db, "inputVolumeMul": 10 ** (db / 20)}
+
+    async def _do_SetInputVolume(self, data: dict[str, Any]) -> Result:
+        name = self._input(data)
+        if name is None:
+            return STATUS_RESOURCE_NOT_FOUND, "No source was found.", None
+        db = float(data.get("inputVolumeDb", self.volumes[name]))
+        self.volumes[name] = max(-100.0, min(26.0, db))  # OBS's own limits
+        await self.emit(
+            "InputVolumeChanged",
+            {"inputName": name, "inputVolumeDb": self.volumes[name]},
+            Events.INPUTS,
+        )
+        return STATUS_SUCCESS, None, None
+
+    def _filter(self, data: dict[str, Any]) -> tuple[str | None, str | None]:
+        source = data.get("sourceName")
+        if source not in self.filters:
+            return None, None
+        name = data.get("filterName")
+        return source, name if name in self.filters[source] else None
+
+    async def _do_GetSourceFilterList(self, data: dict[str, Any]) -> Result:
+        source = data.get("sourceName")
+        if source not in self.filters:
+            return STATUS_RESOURCE_NOT_FOUND, "No source was found.", None
+        listed = [
+            {"filterName": name, "filterEnabled": on, "filterIndex": i, "filterKind": "fake"}
+            for i, (name, on) in enumerate(self.filters[source].items())
+        ]
+        return STATUS_SUCCESS, None, {"filters": listed}
+
+    async def _do_GetSourceFilter(self, data: dict[str, Any]) -> Result:
+        source, name = self._filter(data)
+        if name is None:
+            return STATUS_RESOURCE_NOT_FOUND, "No filter was found.", None
+        return STATUS_SUCCESS, None, {"filterEnabled": self.filters[source][name]}
+
+    async def _do_SetSourceFilterEnabled(self, data: dict[str, Any]) -> Result:
+        source, name = self._filter(data)
+        if name is None:
+            return STATUS_RESOURCE_NOT_FOUND, "No filter was found.", None
+        self.filters[source][name] = bool(data.get("filterEnabled"))
+        return STATUS_SUCCESS, None, None
+
+    async def _do_GetStudioModeEnabled(self, _: dict[str, Any]) -> Result:
+        return STATUS_SUCCESS, None, {"studioModeEnabled": self.studio_mode}
+
+    async def _do_SetStudioModeEnabled(self, data: dict[str, Any]) -> Result:
+        self.studio_mode = bool(data.get("studioModeEnabled"))
+        return STATUS_SUCCESS, None, None
+
+    async def _do_TriggerStudioModeTransition(self, _: dict[str, Any]) -> Result:
+        if not self.studio_mode:
+            return STATUS_STUDIO_MODE_NOT_ACTIVE, "Studio mode is not active.", None
+        preview, self.preview_scene = self.preview_scene, self.current_scene
+        await self.set_scene(preview)
+        return STATUS_SUCCESS, None, None
+
+    async def _do_ToggleVirtualCam(self, _: dict[str, Any]) -> Result:
+        self.virtualcam = not self.virtualcam
+        return STATUS_SUCCESS, None, {"outputActive": self.virtualcam}
+
+    async def _do_ToggleRecordPause(self, _: dict[str, Any]) -> Result:
+        if not self.recording:
+            return STATUS_OUTPUT_NOT_RUNNING, "The record output is not running.", None
+        self.record_paused = not self.record_paused
+        return STATUS_SUCCESS, None, None
+
+    async def _do_CreateRecordChapter(self, data: dict[str, Any]) -> Result:
+        if not self.recording:
+            return STATUS_OUTPUT_NOT_RUNNING, "The record output is not running.", None
+        if not self.hybrid_mp4:
+            return STATUS_INVALID_RESOURCE_STATE, "The output does not support chapters.", None
+        self.chapters.append(str(data.get("chapterName") or f"Chapter {len(self.chapters) + 1}"))
+        return STATUS_SUCCESS, None, None
+
     async def _do_GetInputMute(self, data: dict[str, Any]) -> Result:
         name = self._input(data)
         if name is None:
@@ -565,7 +659,11 @@ class FakeObs:
         return STATUS_SUCCESS, None, None
 
     async def _do_GetRecordStatus(self, _: dict[str, Any]) -> Result:
-        return STATUS_SUCCESS, None, {"outputActive": self.recording}
+        return (
+            STATUS_SUCCESS,
+            None,
+            {"outputActive": self.recording, "outputPaused": self.record_paused},
+        )
 
     async def _do_StartRecord(self, _: dict[str, Any]) -> Result:
         if self.recording:
