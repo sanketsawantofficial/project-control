@@ -56,7 +56,7 @@ body.phone { overflow: hidden; -webkit-tap-highlight-color: transparent; }
 .vtally.live { color: var(--green); }
 /* On a narrow phone they get their own line, so the scene is never cut to "S…". */
 @media (max-width: 420px) {
-  .top .subline { order: 9; flex: 1 0 100%; margin: -6px 0 2px 20px; }
+  .top .subline { order: 9; flex: 1 0 100%; margin: -6px 0 2px; padding-left: 20px; }
   .top .scene { font-size: 14px; }
 }
 

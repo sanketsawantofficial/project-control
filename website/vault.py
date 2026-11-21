@@ -105,6 +105,11 @@ def screens_page() -> str:
         ("img/app-phones.jpg", "Laptop app: Phones"),
         ("img/app-deck.jpg", "Laptop app: Deck editor"),
         ("img/app-micguard.jpg", "Laptop app: Mic Guard"),
+        ("img/chat.jpg", "Phone: live chat"),
+        ("img/list.jpg", "Phone: keys as a list"),
+        ("img/app-bar.jpg", "Laptop app: the phone's bottom bar"),
+        ("img/app-settings.jpg", "Laptop app: Settings"),
+        ("img/dock.jpg", "Inside OBS: the panel"),
     ]
     now = "".join(
         f'<figure class="shot"><img src="../../{src}" alt="" loading="lazy">'
@@ -120,10 +125,13 @@ def screens_page() -> str:
         "<h1>Screens</h1><p>The app as it is now, taken from the real code by "
         "<code>website/screenshots.py</code>.</p>"
         f'<div class="shots">{now}</div>'
-        "<h2>The first design canvas</h2><p>From before the plan review: it still says "
-        "Deckhand and shows things the plan has since changed. Kept for reference; "
-        '<a href="#wireframes">Wireframes</a> shows where the screens are going.</p>'
-        f'<div class="shots">{old}</div>'
+        + (
+            "<h2>The first design canvas</h2><p>From before the plan review: kept for "
+            'reference; <a href="#wireframes">Wireframes</a> shows where the screens are '
+            f'going.</p><div class="shots">{old}</div>'
+            if old
+            else ""
+        )
     )
 
 

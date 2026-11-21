@@ -26,12 +26,20 @@ Version on the website: see the footer of the download page. Every update raises
 3. 🎉 **Free beta** with a few friends.
 4. ⏸️ **Later:** Play Store and Microsoft Store listings, accounts, payments.
 
-## Ideas for after testing
+## Ideas for after testing (brainstorm, 21 November 2026)
 
-- 🔔 "Update available" in the app (only if you turn it on).
-- 💾 Automatic backups of your decks, on the laptop.
-- 🔊 A sound board deck with your own sounds.
-- 💬 YouTube chat inside the deck (unofficial, can break) and Kick chat.
+Best first, by how much they help for how little work:
+
+1. 🔔 **"Update available"** in the laptop app, only if turned on: no more checking the website.
+2. 💾 **Automatic deck backups** on the laptop (the last 10), with "Restore" in Settings.
+3. 📱 **"Add to home screen"** for the phone page, so a browser phone opens the deck full screen like an app.
+4. 🔊 **Sound board deck** with your own sound files (they stay on your PC).
+5. 🎚️ **Volume sliders** on the phone for OBS sources (mic, desktop, music), confirmed by OBS.
+6. 🧭 **Key search** in the editor, for big decks.
+7. 🌐 **Hindi and other languages** for the phone page and website.
+8. 💬 **YouTube chat inside the deck** (unofficial, can break) and Kick chat.
+9. 🖼️ **Scene previews** on scene keys (a small picture from OBS), if it stays light on old laptops.
+10. 🧑‍🤝‍🧑 **Two phones, two jobs:** one shows chat, one shows keys, at the same time.
 
 ## Where to look
 
