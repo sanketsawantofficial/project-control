@@ -150,7 +150,7 @@ async def test_the_laptop_watches_the_front_only_when_a_deck_asks():
 
 def test_program_names_people_read():
     assert app_name("ms-teams.exe") == "Teams"
-    assert app_name("resolve.exe") == "Resolve"
+    assert app_name("resolve.exe") == "DaVinci Resolve"
 
 
 # Working hours (module 26, the rest)

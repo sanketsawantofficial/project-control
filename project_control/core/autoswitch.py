@@ -38,6 +38,10 @@ APP_NAMES = {
     "spotify.exe": "Spotify",
     "code.exe": "VS Code",
     "explorer.exe": "File Explorer",
+    "resolve.exe": "DaVinci Resolve",
+    "adobe premiere pro.exe": "Premiere Pro",
+    "capcut.exe": "CapCut",
+    "photoshop.exe": "Photoshop",
 }
 
 

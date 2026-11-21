@@ -1,0 +1,43 @@
+{
+  "id": "editing",
+  "name": "Editing",
+  "icon": "scissors",
+  "description": "DaVinci Resolve, Premiere Pro, CapCut and Photoshop, with each app's own default shortcuts.",
+  "order": 7,
+  "apps": ["resolve.exe", "adobe premiere pro.exe", "capcut.exe", "photoshop.exe"],
+  "pages": [
+    {"name": "Resolve", "keys": [
+      {"label": "Play/stop", "action": {"do": "resolve.play"}},
+      {"label": "Split", "action": {"do": "resolve.split"}},
+      {"label": "Mark in", "action": {"do": "resolve.in"}},
+      {"label": "Mark out", "action": {"do": "resolve.out"}},
+      {"label": "Marker", "action": {"do": "resolve.marker"}},
+      {"label": "Undo", "action": {"do": "resolve.undo"}},
+      {"label": "Save", "action": {"do": "resolve.save"}}
+    ]},
+    {"name": "Premiere", "keys": [
+      {"label": "Play/stop", "action": {"do": "premiere.play"}},
+      {"label": "Add edit", "action": {"do": "premiere.cut"}},
+      {"label": "Trim before", "action": {"do": "premiere.trim_before"}},
+      {"label": "Trim after", "action": {"do": "premiere.trim_after"}},
+      {"label": "Marker", "action": {"do": "premiere.marker"}},
+      {"label": "Undo", "action": {"do": "premiere.undo"}},
+      {"label": "Export", "action": {"do": "premiere.export"}}
+    ]},
+    {"name": "CapCut", "keys": [
+      {"label": "Play/pause", "action": {"do": "capcut.play"}},
+      {"label": "Split", "action": {"do": "capcut.split"}},
+      {"label": "Undo", "action": {"do": "capcut.undo"}},
+      {"label": "Redo", "action": {"do": "capcut.redo"}}
+    ]},
+    {"name": "Photoshop", "keys": [
+      {"label": "Undo", "action": {"do": "photoshop.undo"}},
+      {"label": "Redo", "action": {"do": "photoshop.redo"}},
+      {"label": "Brush", "action": {"do": "photoshop.brush"}},
+      {"label": "Move", "action": {"do": "photoshop.move"}},
+      {"label": "Duplicate layer", "action": {"do": "photoshop.duplicate"}},
+      {"label": "Fit", "action": {"do": "photoshop.fit"}},
+      {"label": "Save", "action": {"do": "photoshop.save"}}
+    ]}
+  ]
+}

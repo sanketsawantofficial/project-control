@@ -1033,6 +1033,21 @@
     if (button.classList.contains('busy') || button.classList.contains('holding')) {
       return; // its line says what is happening now
     }
+    if (key.second) {
+      // Two-way: the key shows the job its next tap does, as the laptop counts turns.
+      var onSecond = (state.second || []).indexOf(button.getAttribute('data-key')) >= 0;
+      var next = onSecond ? key.second : key;
+      button.querySelector('.label').textContent = next.label;
+      var shown = button.querySelector('svg');
+      var want = ICONS[next.icon] ? next.icon : 'app';
+      if (shown && shown.getAttribute('data-icon') !== want) {
+        var fresh = icon(want);
+        fresh.setAttribute('data-icon', want);
+        button.replaceChild(fresh, shown);
+      }
+      line.textContent = 'Then: ' + (onSecond ? key.label : key.second.label);
+      return;
+    }
     line.textContent = keyWords(key, button, connected, needsObs);
   }
 

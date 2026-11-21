@@ -82,6 +82,8 @@ class Key:
     then: tuple[Action, ...] = ()
     folder: tuple["Page", ...] = ()
     color: str = ""  # one of KEY_COLORS, or "" for none
+    # A two-way key: the next tap runs this instead, then the first again, and so on.
+    second: "Key | None" = None
 
     @classmethod
     def folder_of(
@@ -114,6 +116,8 @@ class Key:
             data["steps"] = [step.to_dict() for step in self.steps]
         else:
             data["action"] = self.action.to_dict()
+        if self.second is not None:
+            data["second"] = self.second.to_dict()
         return data
 
 
@@ -134,6 +138,8 @@ def leaf_keys(pages: Iterable[Page]) -> Iterator[Key]:
                 yield from leaf_keys(key.folder)
             else:
                 yield key
+                if key.second is not None:  # a two-way key's other job counts too
+                    yield key.second
 
 
 @dataclass(frozen=True)
@@ -505,7 +511,23 @@ def _key(raw: Any, where: str, problems: list[str], in_folder: bool = False) -> 
         problems.append(f"{where}.color: one of {', '.join(KEY_COLORS)}.")
         color = ""
     key = _key_body(raw, where, problems, in_folder, label, icon)
-    return replace(key, color=color) if key is not None and color else key
+    if key is not None and color:
+        key = replace(key, color=color)
+    if key is not None and "second" in raw:
+        key = _two_way(key, raw["second"], f"{where}.second", problems)
+    return key
+
+
+def _two_way(key: Key, raw: Any, where: str, problems: list[str]) -> Key | None:
+    """A two-way key's second job: an action or steps of its own, never a folder."""
+    if key.is_folder:
+        problems.append(f"{where}: a folder can't be two-way.")
+        return None
+    if isinstance(raw, dict) and ("folder" in raw or "second" in raw):
+        problems.append(f"{where}: the second job is an action or steps, nothing more.")
+        return None
+    second = _key(raw, where, problems, in_folder=True)
+    return replace(key, second=second) if second is not None else None
 
 
 def _key_body(

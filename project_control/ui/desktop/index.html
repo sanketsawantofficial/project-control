@@ -250,6 +250,16 @@
           </div>
           <p class="step-title" id="kStepTitle"></p>
         </div>
+        <div class="two-box" id="kTwoBox">
+          <label class="field check"><input type="checkbox" id="kTwo"> Two-way: the next tap does something else</label>
+          <div id="kTwoSides" hidden>
+            <div class="seg" role="radiogroup" aria-label="Which tap">
+              <button type="button" id="kSide1" role="radio" aria-checked="true">First tap</button>
+              <button type="button" id="kSide2" role="radio" aria-checked="false">Second tap</button>
+            </div>
+            <label class="field" id="kLabel2Field" hidden>Second tap's name<input id="kLabel2" maxlength="40"></label>
+          </div>
+        </div>
         <div id="kAction">
           <label class="field">What it does<select id="kDo"></select></label>
           <div id="kFields"></div>

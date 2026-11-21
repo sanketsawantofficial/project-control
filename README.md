@@ -1,44 +1,59 @@
 # KreZ Control
 
-Turn a spare Android phone into a stream controller that works with OBS Studio. It builds itself from your OBS scenes, runs light on old laptops, and catches mistakes, like talking while your mic is muted, before your viewers do.
+**Website and downloads: [krez-control.netlify.app](https://krez-control.netlify.app/)**
 
-> The product is called KreZ Control ("Crazy Control"). In the code the name lives in one setting, `APP_NAME`, so renaming is a one-line change. The repository and the code folder still carry the old working name, Project Control; users never see that. The repo can be renamed on GitHub at any time, and old links keep working.
+Your phone, as a control deck for streaming and work. A Windows app, a phone page and an Android app: big keys on any Android phone (even an old one) for OBS Studio scenes, meetings, shortcuts, apps and websites, with a safety net that catches mistakes, like talking while your mic is muted, before anyone hears.
 
-## Status
-
-Picking up the project? Start with [docs/HANDOFF.md](docs/HANDOFF.md).
-
-**Building has started.** Stage 1 of 7 is written and waiting to be run on the real laptop and phone: three small test scripts that prove the hardest parts before we build the rest. Steps for running them: [spikes/README.md](spikes/README.md).
-
-The licence and pricing decisions are on hold until there is a working product; they are listed in [docs/decisions.md](docs/decisions.md).
-
-The three tests:
-
-1. Talk to OBS, reading its remote-control password by itself.
-2. Serve a page to the phone over Wi-Fi and measure how fast a tap switches scenes, with a game running.
-3. Mic Guard: warn when you talk while your mic is muted in OBS, using the level meter OBS already has.
-
-Checklist: [docs/roadmap.md](docs/roadmap.md#stage-1-checklist). Results go in [spikes/RESULTS.md](spikes/RESULTS.md).
-
-No OBS at hand? Every test also runs against a pretend OBS built into the project:
-
-```bash
-python -m spikes.tap_speed --fake-obs
-```
+> The product is called KreZ Control ("Crazy Control"). In the code the name lives in one setting, `APP_NAME`. The repository and the code folder still carry the old working name, Project Control; users never see that.
 
 ## Download
 
-The download page (once connected to Netlify, see [docs/website.md](docs/website.md)) has the Windows installer, the Android app and a 3-step guide. Until then: the repository's Releases page, "Latest test build".
+Everything is on the website, [krez-control.netlify.app](https://krez-control.netlify.app/):
 
-## Try the app
+- **Windows app** (Windows 10 or 11): installer, or a zip that needs no install.
+- **Android app** (optional, Android 5+): the deck full screen, a stronger buzz, its own QR scanner.
+- **Docs**: how to set it up and use every part, on the same site.
 
-The first usable deck is written. Steps: [docs/try-the-app.md](docs/try-the-app.md). Without OBS:
+Each change is built by GitHub and published as the "Latest test build"; the website always serves the newest one. Every update raises the version number (now 0.3.0).
+
+## What it does today
+
+| Area | What you get |
+| --- | --- |
+| Streaming (with OBS Studio) | A key for every scene, built from your OBS by itself; mic, camera, clips, recording, volume, filters, Studio Mode, virtual camera, chapters; vertical streams (Aitum Vertical plugin) |
+| Safety, free forever | Panic and Undo (also Ctrl+Alt+P / Ctrl+Alt+U); Mic Guard (talking while muted, a silent mic); a check before you go live |
+| Work, no OBS needed | Shortcuts, typed text, apps, websites, folders and files, media keys, Windows' own mic mute for every app; Teams, Zoom, Meet, Slack, PowerPoint and Discord keys |
+| Decks | A deck for each job (streaming, meetings, work, everyday, presenting, gaming, editing), pages, folders, keys with several steps, two-way keys, a bottom bar with your two favourite keys, decks that switch by themselves (front app, working hours, going live), saving decks to files |
+| Your phone, your way | Large, medium, small or list keys, bigger text, Panic on the left or right, high contrast, colours and icons per key |
+| The laptop app | Its own window, a first-run tour, a deck editor with drag and drop, Settings (OBS on or off, quit, start over) |
+| Privacy | No account, no tracking. Audio, video, chat and files never leave your laptop and phone |
+
+## Progress
+
+**Building the free app: 100%.** All 29 modules in [docs/modules.md](docs/modules.md) are done in all four steps: basics, design, doc and code.
+**Tried on the owner's own laptop and phone: early.** Everything passes the automatic tests here (against a stand-in OBS and a real Chromium), but the Windows-only parts and the speed tests still need a run on the real hardware.
+
+What's left, in order:
+
+1. **On the owner's laptop and phone:** the speed tests ([spikes/README.md](spikes/README.md)), Mic Guard with a real mic, the app window, mic everywhere, working hours, the editing keys in each app. Numbers go in [spikes/RESULTS.md](spikes/RESULTS.md), and only then onto the website.
+2. **Fixes from that testing**, each released as a new version.
+3. **Later, on hold by choice:** store listings, accounts and payments (stage 6, after a free beta). See [docs/roadmap.md](docs/roadmap.md) and [docs/decisions.md](docs/decisions.md).
+
+The plan has 7 stages: stage 1 of 7 (speed tests) is written and waiting for the owner's laptop; stage 2 (the first usable deck) is built. Picking up the project? Start with [docs/HANDOFF.md](docs/HANDOFF.md).
+
+## Try it without OBS
 
 ```bash
 python -m project_control --fake-obs
 ```
 
-## How it will work
+The stage 1 speed tests also run against the stand-in:
+
+```bash
+python -m spikes.tap_speed --fake-obs
+```
+
+## How it works
 
 ```
 Phone: web page (no install)   or   Android app (same screens, more reliable)

@@ -189,3 +189,26 @@ async def test_an_empty_deck_can_be_added_again_and_again():
     names = [profile.name for profile in hub.settings.profiles]
     assert names == ["Streaming", "My deck", "My deck 2", "Meetings"]
     assert hub.settings.profiles[1].pages[0].keys == ()
+
+
+def test_the_editing_template_uses_each_apps_own_shortcuts():
+    from project_control.core.registry import REGISTRY
+
+    editing = templates.by_id("editing")
+    assert [page.name for page in editing.pages] == ["Resolve", "Premiere", "CapCut", "Photoshop"]
+    for page in editing.pages:
+        for key in page.keys:
+            kind = REGISTRY[key.action.do]
+            assert kind.pack == "editing" and kind.keys and kind.focus, key.label
+            assert "default shortcut" in kind.hint
+    assert "resolve.exe" in editing.apps  # the deck can come up with the app
+
+
+async def test_an_editing_key_brings_its_app_forward_then_presses():
+    from project_control.core.actions import ActionRunner
+    from project_control.core.settings import Action
+
+    laptop = FakeLaptop()
+    outcome = await ActionRunner(None, laptop).run(Action("resolve.split"))
+    assert outcome.ok
+    assert laptop.calls == [("focus_app", "resolve.exe"), ("hotkey", "ctrl+b")]

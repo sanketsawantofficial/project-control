@@ -2,6 +2,13 @@
 
 A short log of what we decided and why, newest first. When a decision changes, add a line here and update the matching doc in the same pull request.
 
+## 21 November 2026: version 0.3.0, two-way keys, editing apps, every module written up
+
+- **Two-way keys (module 17):** a key with one action can hold a second job (`second` in the settings file): taps take turns. The laptop counts the turns, per deck, and tells every phone (`second` in the state message), so the phone shows the job the next tap does, with "Then: …" under it. A failed tap keeps its turn. The second job is an action or steps, never a folder or another two-way key; it counts for every safety check like any key.
+- **Editing apps (module 23):** an Editing template and an "Editing" group in the editor for DaVinci Resolve, Premiere Pro, CapCut and Photoshop, using each app's default shortcuts (they were held back because shortcuts can be changed; the hint now says to use Press a shortcut if so). Untested in each app.
+- **Write-ups:** the design and doc steps of modules 2, 3, 4, 5, 7, 10, 18 and 23, from the screens as built; `docs/design/README.md` lists the real screens as the design record, and the OBS panel has its own picture.
+- **README:** the website link, what it does today, progress and what's left.
+
 ## 21 November 2026: version 0.2.0, mic everywhere, working hours, no black screen
 
 - **Mic everywhere (module 18):** keys for Windows' own microphone mute (on/off, mute, unmute) through pycaw, for calls, games and OBS at once. The key says what Windows reads back afterwards, never what was asked. Only the mute switch is touched: never a level or any audio. On the Everyday template's Laptop page. Untested on the owner's laptop.
