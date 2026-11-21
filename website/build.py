@@ -324,7 +324,9 @@ def main() -> None:
         commit=os.environ.get("COMMIT_REF", ""),
         site_url=os.environ.get("URL", ""),
         wait_seconds=float(os.environ.get("WAIT_FOR_RELEASE_SECONDS", "600")),
-        owner_passphrase=os.environ.get("OWNER_PASSPHRASE", ""),
+        # The owner's choice (21 November 2026): "mango" until a passphrase is set on
+        # Netlify, which then wins. A short word is easy to guess; a longer one is safer.
+        owner_passphrase=os.environ.get("OWNER_PASSPHRASE", "").strip() or "mango",
     )
 
 

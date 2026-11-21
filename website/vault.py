@@ -1,6 +1,7 @@
 """The owner area of the website: plans, wireframes, screens and branding, encrypted.
 
-Built only when Netlify has the setting OWNER_PASSPHRASE. Everything inside is encrypted
+Built with Netlify's OWNER_PASSPHRASE, or "mango" until one is set (build.py).
+Everything inside is encrypted
 with AES-256-GCM, using a key made from the passphrase with PBKDF2-SHA256, so the files
 on the website are unreadable without it; the browser decrypts them after the owner
 types the passphrase. The address is unlisted, search engines are asked to stay away,

@@ -29,7 +29,7 @@ Everything is on **[krez-control.netlify.app](https://krez-control.netlify.app/)
 | Android app | Optional. Full screen, stronger buzz, its own QR scanner |
 | Docs | How to set up and use every part |
 
-Every update gets a new version number (now **0.5.2**).
+Every update gets a new version number (now **0.5.3**).
 
 ## Set up in 3 steps
 

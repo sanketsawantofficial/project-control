@@ -2,6 +2,11 @@
 
 A short log of what we decided and why, newest first. When a decision changes, add a line here and update the matching doc in the same pull request.
 
+## 21 November 2026: version 0.5.3, the Studio opens with "mango"
+
+- **Asked:** no Netlify setup for now: use "mango" as the Studio's passphrase.
+- **Decided:** the website build uses "mango" when Netlify has no `OWNER_PASSPHRASE`; one set on Netlify wins. The owner was told plainly: one short word is easy to guess, and the encrypted Studio file is on the public site, so the plans inside are only lightly protected until a longer passphrase is set.
+
 ## 21 November 2026: version 0.5.2, a simpler website, "Where we are" in the Studio
 
 - **Website:** fewer words, more pictures: emoji badges under the download buttons, the three steps as big icons, the decks as emoji chips beside two phones, features as a grid of icons with two or three words each, phone pictures with one-line captions, five quick answers instead of ten. The two phones side by side keep their own heights (the first had an empty, stretched frame).
