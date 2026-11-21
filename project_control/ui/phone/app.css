@@ -867,6 +867,7 @@ body.phone {
   font-weight: 700;
   box-shadow: 0 6px 18px rgba(0, 0, 0, .45);
 }
+.chat-list.burst li { animation: none; } /* a raid: no slide for each line */
 @media (prefers-reduced-motion: reduce) { .chat-list { scroll-behavior: auto; } .chat-list li { animation: none; } }
 
 /* With the chat button too, the header's first line still fits: the deck's name gives

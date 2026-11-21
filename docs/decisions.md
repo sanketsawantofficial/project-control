@@ -2,6 +2,13 @@
 
 A short log of what we decided and why, newest first. When a decision changes, add a line here and update the matching doc in the same pull request.
 
+## 21 November 2026: version 0.8.0, master volume, the add box, chat in bundles
+
+- **The add box:** the whole-page drop frame was replaced by a box at the end of the sounds grid, as the owner asked: **Add sounds** (click to pick, or drop files on it). While files are dragged it says **Drop to add** and lights up.
+- **Volumes:** a master volume (**All sounds**) and every sound's own volume, both in steps of 5, with −5 and +5 buttons and the number. A sound plays at its own volume times the master (kept in sounds.json). A master change reaches a sound already playing in OBS.
+- **OBS's own slider for the sound source** is set on every play, so it can't be the volume control; the page says to use the app's. Asked by the owner: they saw the OBS slider jump when a sound played.
+- **Chat in a raid:** the laptop sends new messages to the phones in bundles, at most twice a second and at most 50 a bundle (the newest; a phone opening chat later still gets the last 100). The phone adds a bundle of more than 5 without the slide-in, and jumps to the end. Normal chat keeps its gentle animation (owner: "basic animation is okay").
+
 ## 21 November 2026: version 0.7.2, YouTube chat read by the laptop
 
 - **The YouTube chat box didn't work:** on the owner's phone it showed "net::ERR_BLOCKED_BY_RESPONSE". YouTube only lets its chat box sit inside pages on real websites, and the deck is on a home-network address (192.168…). That can't be fixed from our side.

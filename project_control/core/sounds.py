@@ -4,6 +4,9 @@ The library lives on this laptop only (the sounds folder next to the settings, a
 sounds.json listing them). Sounds come from the person's own files; nothing is bundled
 and nothing is uploaded anywhere.
 
+Volumes: each sound has its own, and a master scales them all, both in steps of 5. They
+are applied to the OBS source on every play, so OBS's own slider for it is reset then.
+
 Playing goes into OBS by default: one media source, named after the app, sits in the
 scene on air (added there the first time a sound plays in a scene) and is set to
 "monitor and output", so viewers hear the sound and so does the streamer, with no desktop
@@ -33,6 +36,7 @@ KINDS = {".mp3", ".wav", ".ogg", ".m4a", ".flac"}
 MAX_BYTES = 15 * 1024 * 1024  # one sound; a meme clip is far smaller
 MAX_SOUNDS = 60
 MAX_NAME = 30
+STEP = 5  # volumes move in steps of 5 percent
 SOURCE_NAME = f"{APP_NAME} sounds"  # the one media source in OBS
 MONITOR_AND_OUTPUT = "OBS_MONITORING_TYPE_MONITOR_AND_OUTPUT"
 RESTART = "OBS_WEBSOCKET_MEDIA_INPUT_ACTION_RESTART"
@@ -55,10 +59,19 @@ def clean_name(text: Any) -> str:
     return " ".join(str(text or "").split())[:MAX_NAME]
 
 
+def clean_volume(value: Any) -> int:
+    """A volume in percent, 0 to 100, on a step of 5. Raises ValueError if not a number."""
+    number = float(value)
+    if number != number:  # NaN
+        raise ValueError("not a number")
+    return int(max(0, min(100, round(number / STEP) * STEP)))
+
+
 class SoundLibrary:
     def __init__(self, folder: Path | None):
         self.folder = folder
         self.sounds: list[Sound] = []
+        self.master = 100  # every sound's volume is scaled by this, in percent
         if folder is not None:
             self._read()
 
@@ -72,6 +85,10 @@ class SoundLibrary:
             data = json.loads(self._list_file.read_text(encoding="utf-8"))
         except (OSError, ValueError):
             return
+        try:
+            self.master = clean_volume(data.get("master", 100)) if isinstance(data, dict) else 100
+        except (TypeError, ValueError):
+            self.master = 100
         for raw in data.get("sounds", []) if isinstance(data, dict) else []:
             try:
                 sound = Sound(
@@ -89,7 +106,11 @@ class SoundLibrary:
         if self.folder is None:
             return
         self.folder.mkdir(parents=True, exist_ok=True)
-        body = {"version": 1, "sounds": [asdict(sound) for sound in self.sounds]}
+        body = {
+            "version": 1,
+            "master": self.master,
+            "sounds": [asdict(sound) for sound in self.sounds],
+        }
         write_whole_file(self._list_file, json.dumps(body, indent=1) + "\n")
 
     def path(self, sound: Sound) -> Path:
@@ -129,12 +150,25 @@ class SoundLibrary:
             sound = replace(sound, name=clean_name(name))
         if volume is not None:
             try:
-                sound = replace(sound, volume=max(0, min(100, int(volume))))
+                sound = replace(sound, volume=clean_volume(volume))
             except (TypeError, ValueError):
                 pass
         self.sounds = [sound if s.id == sound_id else s for s in self.sounds]
         self._save()
         return sound
+
+    def set_master(self, volume: Any) -> int | None:
+        """The master volume for every sound, or None if it isn't a number."""
+        try:
+            self.master = clean_volume(volume)
+        except (TypeError, ValueError):
+            return None
+        self._save()
+        return self.master
+
+    def loudness(self, sound: Sound) -> float:
+        """How loud this sound plays, 0.0 to 1.0: its own volume times the master."""
+        return sound.volume * self.master / 10000
 
     def move(self, sound_id: Any, to: Any) -> bool:
         sound = self.get(sound_id)
@@ -172,6 +206,7 @@ class SoundPlayer:
         self.obs = obs
         self.program_scene = program_scene
         self.play_on_laptop = play_on_laptop
+        self.last: Sound | None = None  # the last sound played into OBS
 
     async def play(self, sound_id: Any, into_obs: bool = True) -> Outcome:
         sound = self.library.get(sound_id)
@@ -181,7 +216,8 @@ class SoundPlayer:
         obs = self.obs() if into_obs else None
         if obs is not None:
             try:
-                await self._into_obs(obs, path, sound.volume)
+                await self._into_obs(obs, path, self.library.loudness(sound))
+                self.last = sound
                 return Outcome(True, f"Playing {sound.name}")
             except ObsRequestError as error:
                 return Outcome(False, f"OBS didn't play it: {error}")
@@ -190,6 +226,20 @@ class SoundPlayer:
         except LaptopActionError as error:
             return Outcome(False, str(error))
         return Outcome(True, f"Playing {sound.name} on this laptop")
+
+    async def master_changed(self) -> None:
+        """The master moved: a sound playing in OBS gets louder or quieter at once."""
+        obs = self.obs()
+        sound = self.library.get(self.last.id) if self.last is not None else None
+        if obs is None or sound is None:
+            return
+        try:
+            await obs.call(
+                "SetInputVolume",
+                {"inputName": SOURCE_NAME, "inputVolumeMul": self.library.loudness(sound)},
+            )
+        except ObsRequestError:
+            pass  # not in OBS any more: the next sound puts it back
 
     async def stop(self) -> Outcome:
         obs = self.obs()
@@ -203,7 +253,7 @@ class SoundPlayer:
             return Outcome(True, "No sound playing")
         return Outcome(True, "Sounds stopped")
 
-    async def _into_obs(self, obs: ObsClient, path: str, volume: int) -> None:
+    async def _into_obs(self, obs: ObsClient, path: str, loudness: float) -> None:
         # The scene on air, as OBS says now (a scene change may be on its way to us).
         current = await obs.call("GetCurrentProgramScene")
         scene = current.get("currentProgramSceneName") or current.get("sceneName") or ""
@@ -243,8 +293,10 @@ class SoundPlayer:
             await obs.call(
                 "SetInputSettings", {"inputName": SOURCE_NAME, "inputSettings": settings}
             )
+        # Each sound's own volume times the master, set here on every play: so the
+        # volume is set on the Sounds page, not with OBS's own slider for this source.
         await obs.call(
-            "SetInputVolume", {"inputName": SOURCE_NAME, "inputVolumeMul": max(0.0, volume / 100)}
+            "SetInputVolume", {"inputName": SOURCE_NAME, "inputVolumeMul": max(0.0, loudness)}
         )
         await obs.call(
             "TriggerMediaInputAction", {"inputName": SOURCE_NAME, "mediaAction": RESTART}

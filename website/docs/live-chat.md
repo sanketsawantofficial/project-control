@@ -15,6 +15,7 @@ Read your chat on the phone while you stream, without looking away to another sc
 - The bottom bar stays, so **Mic**, **Undo** and **Panic** are under your thumb.
 - New messages glide in at the bottom. Scroll up to read something, and chat stays where you are; **New messages ↓** takes you back down.
 - **Bigger text** (the sliders) makes chat bigger too.
+- **In a raid**, messages come in bundles, at most two a second, without the slide-in: the deck stays quick, and the newest messages show.
 
 ## How it works
 

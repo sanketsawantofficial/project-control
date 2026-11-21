@@ -1,5 +1,6 @@
 """The laptop app window, end to end in a headless Chromium, against the stand-in OBS."""
 
+import asyncio
 import os
 import socket
 
@@ -724,25 +725,53 @@ async def test_sounds_are_added_tried_and_deleted_on_the_laptop(window, tmp_path
     assert hub.sounds.sounds == []
 
 
-async def test_files_dragged_onto_sounds_show_where_to_drop_them(window):
+async def test_files_dropped_on_the_add_box_of_the_grid(window):
     page, fake, hub, saved = window
     await page.goto(page.url.split("#")[0] + "#sounds")
-    await page.wait_for_selector("#soundEmpty:not([hidden])")
-    assert not await page.is_visible("#soundDrop")
+    await page.wait_for_selector("#soundDrop:has-text('Add sounds')")  # the grid's last box
     drag = await page.evaluate_handle(
         "() => { const d = new DataTransfer();"
         " d.items.add(new File(['ID3 one'], 'drum_roll.mp3', {type: 'audio/mpeg'}));"
         " d.items.add(new File(['ID3 two'], 'laugh.wav', {type: 'audio/wav'}));"
         " return d; }"
     )
-    await page.dispatch_event("#soundEmpty", "dragenter", {"dataTransfer": drag})
-    await page.dispatch_event("#soundEmpty", "dragover", {"dataTransfer": drag})
-    await page.wait_for_selector("#soundDrop", state="visible")
-    assert "Drop to add" in await page.inner_text("#soundDrop")
-    await page.dispatch_event("#soundEmpty", "dragleave", {"dataTransfer": drag})
-    await page.wait_for_selector("#soundDrop", state="hidden")  # left: the frame goes
-    await page.dispatch_event("#soundEmpty", "dragenter", {"dataTransfer": drag})
-    await page.dispatch_event("#soundEmpty", "drop", {"dataTransfer": drag})
-    await page.wait_for_selector("#soundDrop", state="hidden")
+    await page.dispatch_event("#soundDrop button", "dragenter", {"dataTransfer": drag})
+    await page.dispatch_event("#soundDrop button", "dragover", {"dataTransfer": drag})
+    await page.wait_for_selector("#soundDrop.hot .when-files:has-text('Drop to add')")
+    await page.dispatch_event("#soundDrop button", "dragleave", {"dataTransfer": drag})
+    await page.wait_for_selector("#page-sounds:not(.files-over)")  # left: back to normal
+    await page.dispatch_event("#soundDrop button", "dragenter", {"dataTransfer": drag})
+    await page.dispatch_event("#soundDrop button", "drop", {"dataTransfer": drag})
     await page.wait_for_selector(".sound-tile:has-text('laugh')")
     assert [s.name for s in hub.sounds.sounds] == ["drum roll", "laugh"]
+    # the add box stays last, after the sounds
+    assert await page.locator("#soundGrid > li").last.get_attribute("id") == "soundDrop"
+
+
+async def test_volumes_move_in_steps_of_five_with_a_master(window):
+    page, fake, hub, saved = window
+    hub.sounds.add("Horn", "horn.mp3", b"ID3 horn")
+    await page.goto(page.url.split("#")[0] + "#sounds")
+    tile = page.locator(".sound-tile:has-text('Horn')")
+    await tile.wait_for()
+    assert await tile.locator("output").inner_text() == "100%"
+    await tile.locator("button[aria-label='5 quieter']").click()
+    await tile.locator("output:has-text('95%')").wait_for()
+    for _ in range(50):
+        if hub.sounds.sounds[0].volume == 95:
+            break
+        await asyncio.sleep(0.02)
+    assert hub.sounds.sounds[0].volume == 95
+    await page.click(".sound-master button[aria-label='5 quieter']")
+    await page.wait_for_selector("#soundMasterValue:has-text('95%')")
+    for _ in range(50):
+        if hub.sounds.master == 95:
+            break
+        await asyncio.sleep(0.02)
+    assert hub.sounds.master == 95
+    await tile.locator(".sound-play").click()
+    await page.wait_for_selector("#toast:has-text('Playing Horn')")
+    from project_control.core.sounds import SOURCE_NAME
+
+    mul = 10 ** (fake.volumes[SOURCE_NAME] / 20)
+    assert abs(mul - 0.95 * 0.95) < 0.01  # its own volume times the master
