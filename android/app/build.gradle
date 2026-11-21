@@ -59,4 +59,7 @@ dependencies {
     // its own code only, with ZXing core 3.3.0. The camera screen comes with it.
     implementation("com.journeyapps:zxing-android-embedded:4.3.0") { transitive = false }
     implementation "com.google.zxing:core:3.3.0"
+    // The camera screen asks for the camera through androidx.core (Apache-2.0). Without it
+    // the scanner closes the moment it opens. 1.0.2: small, and no Kotlin.
+    implementation "androidx.core:core:1.0.2"
 }
