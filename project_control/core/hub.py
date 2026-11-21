@@ -112,6 +112,7 @@ class Hub:
             "id": self.deck_id,
             "app": APP_NAME,
             "pages": pages,
+            "bar": [_key_info(key) for key in self.settings.profile.bar],
             "panic": bool(self.settings.panic),
             "profile": self.settings.profile.name,
             "profiles": [profile.name for profile in self.settings.profiles],
@@ -119,7 +120,7 @@ class Hub:
             # Any key for the vertical canvas: then the phone shows the vertical stream too.
             "vertical": any(
                 step.do.startswith("vertical.")
-                for key in leaf_keys(self.settings.pages)
+                for key in leaf_keys(self.settings.profile.every_page)
                 for step in key.steps
             ),
         }
@@ -301,7 +302,7 @@ class Hub:
         do = "vertical.scene" if vertical else "scene"
         keyed = {
             step.fields.get("name")
-            for key in leaf_keys(self.settings.pages)
+            for key in leaf_keys(self.settings.profile.every_page)
             for step in key.steps
             if step.do == do
         }
@@ -366,7 +367,11 @@ class Hub:
     @property
     def uses_obs(self) -> bool:
         """Whether the deck in use has any OBS key. Without one, nobody is told about OBS."""
-        return any(_needs_obs(step) for key in leaf_keys(self.settings.pages) for step in key.steps)
+        return any(
+            _needs_obs(step)
+            for key in leaf_keys(self.settings.profile.every_page)
+            for step in key.steps
+        )
 
     def use_profile(self, name: str) -> Outcome:
         """Show another profile on every phone (from a phone or the app window)."""
@@ -395,12 +400,12 @@ class Hub:
                 if not template.repeatable:
                     continue  # one Meetings deck is enough
                 name = free_name(name, taken)  # another empty deck: "My deck 2"
-            pages = template.pages
+            pages, bar = template.pages, template.bar
             if template.from_obs and self.live is not None:
                 from_obs = await deck_from_obs(self.live.obs)
-                pages = from_obs.pages
+                pages, bar = from_obs.pages, from_obs.profile.bar
                 panic = panic or from_obs.panic
-            profiles.append(Profile(name, pages))
+            profiles.append(Profile(name, pages, bar=bar))
             taken.add(name.lower())
             added.append(name)
         if not profiles:  # nothing chosen: keep the deck there was

@@ -461,39 +461,52 @@ async def test_switch_rules_go_to_the_deck_the_dialog_was_for(window):
     assert streaming.on_live and not meetings.on_live
 
 
+def with_two_controls(hub):
+    """The first deck has one non-scene key (Cam); add Record, so favourites have two."""
+    from dataclasses import replace
+
+    from project_control.core.settings import Action, Key
+
+    main = hub.settings.pages[0]
+    rec = Key("Rec", Action("record.toggle"), "record")
+    hub.use_settings(hub.settings.with_pages((replace(main, keys=(*main.keys, rec)),)))
+    keys = hub.settings.pages[0].keys
+    return keys[-1], keys[-2]  # Rec, Cam
+
+
 async def test_favourites_are_suggested_and_put_first_on_a_click(window):
     page, fake, hub, saved = window
-    keys = hub.settings.pages[0].keys
+    rec, cam = with_two_controls(hub)
     for _ in range(3):
-        hub.usage.count("Streaming", keys[-1])  # Clip, last on the deck
-    hub.usage.count("Streaming", keys[-2])
+        hub.usage.count("Streaming", rec)
+    hub.usage.count("Streaming", cam)
     await page.goto(page.url.split("#")[0] + "#deck")
     await page.wait_for_timeout(300)
     assert await page.locator("#suggestCard").is_hidden()  # four presses: far too few
     for _ in range(20):
-        hub.usage.count("Streaming", keys[-1])
+        hub.usage.count("Streaming", rec)
     for _ in range(12):
-        hub.usage.count("Streaming", keys[-2])
+        hub.usage.count("Streaming", cam)
     await page.wait_for_selector("#suggestCard:not([hidden])")
-    assert await page.inner_text("#suggestNames") == "Clip, Cam"
+    assert await page.inner_text("#suggestNames") == "Rec, Cam"
     await page.click("#suggestApply")
     await page.wait_for_selector("#suggestCard", state="hidden")
-    assert [key.label for key in hub.settings.pages[0].keys[:2]] == ["Clip", "Cam"]
+    assert [key.label for key in hub.settings.pages[0].keys[:2]] == ["Rec", "Cam"]
 
 
 async def test_not_now_rests_suggestions_for_two_weeks_and_settings_turns_them_off(window):
     page, fake, hub, saved = window
-    keys = hub.settings.pages[0].keys
+    rec, cam = with_two_controls(hub)
     for _ in range(20):
-        hub.usage.count("Streaming", keys[-1])
+        hub.usage.count("Streaming", rec)
     for _ in range(12):
-        hub.usage.count("Streaming", keys[-2])
+        hub.usage.count("Streaming", cam)
     await page.goto(page.url.split("#")[0] + "#deck")
     await page.wait_for_selector("#suggestCard:not([hidden])")
     await page.click("#suggestSkip")
     await page.wait_for_selector("#suggestCard", state="hidden")
     for _ in range(30):
-        hub.usage.count("Streaming", keys[-3])  # the counts change: still resting
+        hub.usage.count("Streaming", cam)  # the counts change: still resting
     await page.wait_for_timeout(1500)
     assert await page.locator("#suggestCard").is_hidden()
     rest = await page.evaluate("Number(localStorage.getItem('deck.suggestRestUntil'))")
@@ -575,3 +588,30 @@ async def test_a_filter_key_picks_from_the_sources_own_filters(window):
     key = hub.settings.pages[0].keys[-1]
     assert key.action.do == "filter.toggle"
     assert key.action.fields == {"source": MIC, "filter": "Compressor"}
+
+
+async def test_pin_a_key_to_the_phones_bottom_bar(window):
+    page, fake, hub, saved = window
+    assert [key.label for key in hub.settings.profile.bar] == ["Clip"]  # the first deck
+    await page.goto(page.url.split("#")[0] + "#deck")
+    await page.wait_for_selector("#barPreview .bar-slot.pinned:has-text('Clip')")
+    await page.click("#editToggle")
+    await page.click("#barPreview .unpin")  # Clip goes back onto the page
+    await page.wait_for_selector("#deckKeys .key:has-text('Clip')")
+    cam = page.locator("#deckKeys .key:has-text('Cam')")
+    await cam.drag_to(page.locator("#barPreview"))
+    await page.wait_for_selector("#barPreview .bar-slot.pinned:has-text('Cam')")
+    await page.click("#deckKeys .key:has-text('Clip')")
+    await page.click("#kPin")
+    await page.wait_for_selector("#barPreview .bar-slot.pinned:has-text('Clip')")
+    await page.click("#deckKeys .key:has-text('Gameplay')")
+    await page.click("#kPin")  # a third: refused
+    await page.wait_for_selector("#toast:has-text('Unpin one first')")
+    await page.click("#editToggle")  # Save
+    for _ in range(60):
+        if [key.label for key in hub.settings.profile.bar] == ["Cam", "Clip"]:
+            break
+        await page.wait_for_timeout(50)
+    assert [key.label for key in hub.settings.profile.bar] == ["Cam", "Clip"]
+    labels = [key.label for key in hub.settings.pages[0].keys]
+    assert "Cam" not in labels and "Clip" not in labels

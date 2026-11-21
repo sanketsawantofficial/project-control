@@ -99,8 +99,8 @@ async def test_the_qr_secret_leaves_the_address_bar(rig: Rig):
 
 async def test_a_scene_key_switches_and_lights_only_when_obs_confirms(rig: Rig):
     await rig.open_paired()
-    keys = rig.page.locator(".key")
-    assert await keys.count() == 8  # 5 scenes, Mic, Cam, Clip
+    keys = rig.page.locator("#track .key")
+    assert await keys.count() == 6  # 5 scenes and Cam; Mic and Clip are on the bottom bar
     await rig.page.click(".key:has-text('Gameplay')")
     await until(lambda: rig.fake.current_scene == "Gameplay")
     await rig.page.wait_for_selector(".key.on:has-text('Gameplay')")
@@ -156,7 +156,7 @@ async def test_the_phone_greys_out_when_obs_closes_and_comes_back(rig: Rig):
     await rig.open_paired()
     rig.hub.detach("OBS closed. The deck comes back when OBS opens.")
     await rig.page.wait_for_selector("#banner:has-text('OBS closed')")
-    assert await rig.page.locator(".key[disabled]").count() == 8
+    assert await rig.page.locator(".key[disabled]").count() == 7  # 6 keys and Clip on the bar
     obs = ObsClient(rig.fake.host, rig.fake.port)
     await obs.connect()
     await rig.hub.attach(obs)
@@ -535,3 +535,15 @@ async def test_an_android_browser_names_itself_on_the_laptop(rig: Rig):
     await android.wait_for_selector(".key")
     await until(lambda: rig.phones.all()[-1].name == "ASUS_X00TD")
     await context.close()
+
+
+async def test_clip_sits_on_the_bottom_bar_and_saves_a_clip(rig: Rig):
+    await rig.open_paired()
+    bar = await rig.page.eval_on_selector_all(
+        "#bar > button", "els => els.map(e => e.textContent.trim())"
+    )
+    assert bar[0].startswith("Mic") and bar[1].startswith("Clip")
+    assert bar[-2:] == ["Undo", "Panic"]
+    assert await rig.page.locator("#track .key:has-text('Mic')").count() == 0  # no Mic tile
+    await rig.page.click("#bar .key.pin:has-text('Clip')")
+    await until(lambda: rig.fake.replays_saved == 1)

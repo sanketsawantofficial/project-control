@@ -38,6 +38,7 @@ window.DECK_ICONS = {
   screenshot: 'M4 8V4h4 M16 4h4v4 M20 16v4h-4 M8 20H4v-4 M9 12a3 3 0 1 0 6 0a3 3 0 1 0-6 0',
   search: 'M5 11a6 6 0 1 0 12 0a6 6 0 1 0-12 0 M15.5 15.5L20 20',
   share: 'M4 12v7h16v-7 M12 3v12 M7 8l5-5 5 5',
+  pin: 'M9 3h6 M10 3v6l-3 4h10l-3-4V3 M12 13v8',
   shield: 'M12 3l8 3v6c0 5-3.5 8-8 9c-4.5-1-8-4-8-9V6z',
   sliders: 'M4 6h9 M17 6h3 M13 4v4 M4 12h3 M11 12h9 M7 10v4 M4 18h11 M19 18h1 M15 16v4',
   sound: 'M4 9h4l5-4v14l-5-4H4z M16 9a4 4 0 0 1 0 6 M18.5 6.5a8 8 0 0 1 0 11',

@@ -22,14 +22,16 @@ from project_control.obs.client import ObsClient, ObsRequestError
 CAMERA_KINDS = {"dshow_input", "av_capture_input", "av_capture_input_v2", "v4l2_input"}
 # Scene names that usually mean "be right back", in the order we prefer them.
 BRB_WORDS = ("brb", "be right back", "break", "pause", "starting", "away")
-# Every scene gets a key. Up to this many share the first page with Mic, Cam and Clip;
-# more get pages of their own ("Scenes", "Scenes 2"), with the rest on "Controls".
+# Every scene gets a key. Up to this many share the first page with Cam; more get pages
+# of their own ("Scenes", "Scenes 2"), with Cam on "Controls". Mic is always on the
+# phone's bottom bar, so it gets no key; Clip is pinned to that bar.
 SCENES_WITH_CONTROLS = 9
 SCENES_PER_PAGE = 12
 
 
 async def deck_from_obs(obs: ObsClient) -> Settings:
-    """Scene keys from top to bottom, then Mic, Cam and Clip; Panic mutes, hides, cuts."""
+    """Scene keys from top to bottom, then Cam; Clip on the bottom bar; Panic mutes,
+    hides, cuts."""
     scenes, _ = await obs.scene_list()
     special = await obs.call("GetSpecialInputs")
     mic = special.get("mic1") or ""
@@ -66,12 +68,9 @@ def build_deck(
 ) -> Settings:
     """`vertical`: the vertical canvas's scenes (Aitum Vertical plugin), or None."""
     keys: list[Key] = []
-    if mic:
-        keys.append(Key("Mic", Action("mute.toggle", {"source": mic}), "mic"))
     if camera:
         keys.append(Key("Cam", Action("show.toggle", {"source": camera}), "camera"))
-    if replay:
-        keys.append(Key("Clip", Action("replay.save"), "scissors"))
+    bar = (Key("Clip", Action("replay.save"), "scissors"),) if replay else ()
     scene_keys = [scene_key(name) for name in scenes]
     if len(scene_keys) <= SCENES_WITH_CONTROLS:
         pages: tuple[Page, ...] = (Page("Main", tuple(scene_keys + keys)),)
@@ -99,7 +98,7 @@ def build_deck(
     brb = pick_brb(scenes)
     if brb:
         panic.append(Action("scene", {"name": brb, "transition": "cut"}))
-    return Settings.of(pages, panic=tuple(panic))
+    return Settings.of(pages, panic=tuple(panic), bar=bar)
 
 
 def scene_key(name: str) -> Key:

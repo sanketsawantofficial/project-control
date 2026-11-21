@@ -82,7 +82,7 @@ The laptop answers every press, sends state when it changes, and sends alerts wh
 - A page opened over plain `http://` on the home network gets no built-in crypto from Chrome, so the phone page carries its own small SHA-256 (`sign.js`, about 6 KB). A test runs it in Node against the laptop's checks.
 - If `v` doesn't match, the phone says "Update your laptop app" (or "Update the app") instead of breaking.
 
-What the phone sends (all signed): `join`, `golive` (start the stream after seeing the check), `fix` (`what`: `unmute`, `replay` or `micguard`), `press` (`key` as "page.index", or "page.index.folderPage.index" inside a folder, plus the `deck` id so a stale deck is refused), `panic`, `undo`, `mic` (the bar's Mic button), `mic_guard` (`answer`: `unmute` or `meant_it`), `opened`. What the laptop sends: `hello`, `deck` (labels, icons and kinds only; never what a laptop key runs), `state` (with `canUndo` and the laptop's clock `now`), `progress` (to the phone that pressed a key with several steps: `n`, `step`, `of`, and `wait` in seconds during a wait), `toast` (`text`: something the laptop did by itself, like switching decks), `ack` (with `check`, the problems still to fix, when a key that starts the stream was held back for the check before going live, and after a `fix`), `alert`, `alert_clear`, `refused`. Code: `project_control/core/hub.py` and `project_control/web/server.py`; the page is `project_control/ui/phone/`.
+What the phone sends (all signed): `join`, `golive` (start the stream after seeing the check), `fix` (`what`: `unmute`, `replay` or `micguard`), `press` (`key` as "page.index", "page.index.folderPage.index" inside a folder, or "b.index" for a key pinned to the bottom bar, plus the `deck` id so a stale deck is refused), `panic`, `undo`, `mic` (the bar's Mic button), `mic_guard` (`answer`: `unmute` or `meant_it`), `opened`. What the laptop sends: `hello`, `deck` (labels, icons and kinds only; never what a laptop key runs; `bar`: up to two pinned keys, shown after Mic), `state` (with `canUndo` and the laptop's clock `now`), `progress` (to the phone that pressed a key with several steps: `n`, `step`, `of`, and `wait` in seconds during a wait), `toast` (`text`: something the laptop did by itself, like switching decks), `ack` (with `check`, the problems still to fix, when a key that starts the stream was held back for the check before going live, and after a `fix`), `alert`, `alert_clear`, `refused`. Code: `project_control/core/hub.py` and `project_control/web/server.py`; the page is `project_control/ui/phone/`.
 
 Pairing by typed code: the laptop shows a 6-digit code (one phone, 5 minutes, locked after 10 wrong tries). The phone sends it unsigned; the laptop's Setup page asks "Yes, pair it?"; only then does the laptop send that phone its ID and secret, once, over the Wi-Fi.
 
@@ -96,7 +96,6 @@ Pairing by typed code: the laptop shows a 6-digit code (one phone, 5 minutes, lo
     {"name": "Streaming", "pages": [
       {"name": "Main", "keys": [
         {"label": "Gameplay", "icon": "scene", "action": {"do": "scene", "name": "Gameplay"}},
-        {"label": "Clip", "icon": "scissors", "action": {"do": "replay.save"}},
         {"label": "Discord", "icon": "keyboard", "action": {"do": "hotkey", "keys": "ctrl+shift+m"}},
         {"label": "Go live", "steps": [
           {"do": "scene", "name": "Starting soon"},
@@ -105,6 +104,8 @@ Pairing by typed code: the laptop shows a 6-digit code (one phone, 5 minutes, lo
           {"do": "stream.start"}
         ]}
       ]}
+    ], "bar": [
+      {"label": "Clip", "icon": "scissors", "action": {"do": "replay.save"}}
     ]},
     {"name": "Meetings", "pages": [{"name": "Call", "keys": []}]}
   ],

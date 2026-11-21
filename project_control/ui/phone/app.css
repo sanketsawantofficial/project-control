@@ -756,3 +756,31 @@ body.phone {
 .contrast .key.on { box-shadow: inset 0 0 0 3px var(--green); }
 .contrast .key.muted { box-shadow: inset 0 0 0 3px var(--red); }
 .contrast .bar-key.panic, .contrast .bar-key.muted { background: var(--red-fill); }
+
+/* Keys pinned to the bottom bar (set on the laptop): the same size as Mic and Undo */
+.bar .key.pin {
+  flex: 1;
+  min-width: 0;
+  min-height: 64px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 6px 4px;
+  border-radius: 16px;
+  font-size: 14px;
+  font-weight: 700;
+  text-align: center;
+}
+.bar .key.pin .icon { width: 22px; height: 22px; margin: 0 0 2px; }
+.bar .key.pin .label { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bar .key.pin .state { min-height: 0; margin: 0; font-size: 11px; font-weight: 600; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bar .key.pin .state:empty { display: none; }
+.pins .bar { gap: 8px; }
+.pins .bar-key { min-width: 0; }
+.pins .bar-key .bar-label { font-size: 14px; }
+.bar .key.pin.hold::after { border-radius: 0 0 16px 16px; }
+@media (orientation: landscape) and (max-height: 520px) {
+  .bar .key.pin { flex: 1; min-height: 0; }
+}

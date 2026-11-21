@@ -437,6 +437,7 @@
       holder.appendChild(add);
     }
     renderPanic();
+    renderBar();
     renderMissing();
     renderSuggest();
   }
@@ -601,7 +602,8 @@
 
   function startEditing() {
     var profile = activeProfile();
-    draft = {profile: profile.name, pages: clone(profile.pages), panic: clone(data.settings.panic)};
+    draft = {profile: profile.name, pages: clone(profile.pages), bar: clone(profile.bar || []),
+      panic: clone(data.settings.panic)};
     selected = -1;
     act('obs_lists').then(function (r) {
       lists = {scenes: r.scenes || [], sources: r.sources || [], verticalScenes: r.verticalScenes || []};
@@ -619,7 +621,7 @@
   }
 
   function save() {
-    act('save_deck', {profile: draft.profile, pages: draft.pages, panic: draft.panic}).then(function (r) {
+    act('save_deck', {profile: draft.profile, pages: draft.pages, bar: draft.bar, panic: draft.panic}).then(function (r) {
       toast(r.text, !r.ok);
       if (r.ok) {
         draft = null;
@@ -1160,6 +1162,98 @@
     });
   }
 
+  // The phone's bottom bar: Mic, up to two pinned keys, Undo and Panic.
+  var MAX_PINS = 2;
+
+  function barKeys() {
+    return draft ? draft.bar : (activeProfile().bar || []);
+  }
+
+  function barSlot(words, iconName, kind) {
+    var slot = document.createElement('div');
+    slot.className = 'bar-slot ' + kind;
+    slot.appendChild(icon(iconName));
+    var label = document.createElement('b');
+    label.textContent = words;
+    slot.appendChild(label);
+    return slot;
+  }
+
+  function renderBar() {
+    var holder = $('barPreview');
+    holder.textContent = '';
+    var pins = barKeys();
+    holder.appendChild(barSlot('Mic', 'mic', 'fixed'));
+    pins.forEach(function (key, index) {
+      var first = key.steps ? key.steps[0] : key.action;
+      var type = key.steps ? null : typeOf(first.do);
+      var slot = barSlot(key.label, ICONS[key.icon] ? key.icon : (type ? type.icon : 'app'), 'pinned');
+      if (draft) {
+        var out = document.createElement('button');
+        out.type = 'button';
+        out.className = 'btn quiet unpin';
+        out.textContent = 'Unpin';
+        out.setAttribute('aria-label', 'Unpin ' + key.label);
+        out.addEventListener('click', function () { unpinKey(index); });
+        slot.appendChild(out);
+      }
+      holder.appendChild(slot);
+    });
+    if (draft && pins.length < MAX_PINS) {
+      var empty = barSlot('Drop a key here', 'pin', 'empty');
+      holder.appendChild(empty);
+    }
+    holder.appendChild(barSlot('Undo', 'undo', 'fixed'));
+    holder.appendChild(barSlot('Panic', 'shield', 'fixed panic'));
+    $('barNote').textContent = draft ?
+      'Drag a key here, or use Pin to the bottom bar. Up to ' + MAX_PINS + '.' :
+      (pins.length ? 'Always in reach on every page of this deck.' :
+        'Mic, Undo and Panic are always there. Pin up to two keys beside them while editing.');
+    $('kPin').hidden = !draft || selected < 0 || !!(currentKey() && currentKey().folder);
+  }
+
+  function pinKey(index) {
+    var keys = levelPages()[deckPage].keys;
+    var key = keys[index];
+    if (!key || key.folder) { toast('A folder can\u2019t go on the bottom bar', true); return; }
+    if (draft.bar.length >= MAX_PINS) {
+      toast('The bottom bar holds ' + MAX_PINS + ' keys. Unpin one first.', true);
+      return;
+    }
+    keys.splice(index, 1);
+    draft.bar.push(key);
+    closeDrawer();
+    toast(key.label + ' is on the bottom bar');
+    render();
+  }
+
+  function unpinKey(index) {
+    var pages = deckPages();
+    var at = folderAt ? folderAt.page : deckPage;
+    var target = pages[at] || pages[0];
+    if (target.keys.length >= MAX_KEYS) { toast(target.name + ' is full', true); return; }
+    var key = draft.bar.splice(index, 1)[0];
+    target.keys.push(key);
+    toast(key.label + ' is back on ' + target.name);
+    render();
+  }
+
+  var barPreview = $('barPreview');
+  barPreview.addEventListener('dragover', function (event) {
+    if (!draft || dragFrom < 0) { return; }
+    event.preventDefault();
+    barPreview.classList.add('drop-into');
+  });
+  barPreview.addEventListener('dragleave', function () { barPreview.classList.remove('drop-into'); });
+  barPreview.addEventListener('drop', function (event) {
+    if (!draft || dragFrom < 0) { return; }
+    event.preventDefault();
+    barPreview.classList.remove('drop-into');
+    var from = dragFrom;
+    dragFrom = -1;
+    pinKey(from);
+  });
+
   function closeDrawer() {
     $('drawer').hidden = true;
     document.body.classList.remove('drawer-open');
@@ -1188,6 +1282,7 @@
   $('kDone').addEventListener('click', function () { readDrawer(); closeDrawer(); render(); });
   $('kLeft').addEventListener('click', function () { moveKey(-1); });
   $('kRight').addEventListener('click', function () { moveKey(1); });
+  $('kPin').addEventListener('click', function () { readDrawer(); pinKey(selected); });
   $('kDelete').addEventListener('click', function () {
     levelPages()[deckPage].keys.splice(selected, 1);
     closeDrawer();

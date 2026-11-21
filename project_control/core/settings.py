@@ -33,6 +33,7 @@ MAX_KEYS_PER_PAGE = 48
 MAX_PROFILES = 20
 MAX_STEPS = 12  # in one key
 MAX_FOLDER_PAGES = 10  # in one folder
+MAX_BAR_KEYS = 2  # pinned beside Mic, Undo and Panic on the phone's bottom bar
 # A key's own colour: decoration only, so never green, red or yellow (on, muted, warning).
 KEY_COLORS = ("purple", "indigo", "teal", "orange", "pink", "sand")
 MAX_WAIT_TOTAL = 60.0  # seconds of waiting in one key
@@ -160,12 +161,22 @@ class Profile:
     pages: tuple[Page, ...] = (Page("Main"),)
     apps: tuple[str, ...] = ()
     on_live: bool = False
+    # Up to two keys pinned to the phone's bottom bar, beside Mic, Undo and Panic.
+    bar: tuple[Key, ...] = ()
+
+    @property
+    def every_page(self) -> tuple[Page, ...]:
+        """The deck's pages and, as one more page, its pinned bar keys: for anything that
+        must see every key the deck can press."""
+        return self.pages + ((Page("Bottom bar", self.bar),) if self.bar else ())
 
     def to_dict(self) -> dict[str, Any]:
         data: dict[str, Any] = {"name": self.name}
         if self.apps or self.on_live:
             data["switchWhen"] = {"apps": list(self.apps), "live": self.on_live}
         data["pages"] = [page.to_dict() for page in self.pages]
+        if self.bar:
+            data["bar"] = [key.to_dict() for key in self.bar]
         return data
 
 
@@ -183,9 +194,10 @@ class Settings:
         pages: tuple[Page, ...],
         panic: tuple[Action, ...] = (),
         mic_guard: MicGuardSettings = MicGuardSettings(),
+        bar: tuple[Key, ...] = (),
     ) -> "Settings":
         """One profile with these pages: the shape of a first deck."""
-        return cls((Profile(DEFAULT_PROFILE, pages),), panic, mic_guard)
+        return cls((Profile(DEFAULT_PROFILE, pages, bar=bar),), panic, mic_guard)
 
     @property
     def profile(self) -> Profile:
@@ -197,7 +209,8 @@ class Settings:
         return self.profile.pages
 
     def all_pages(self) -> tuple[Page, ...]:
-        return tuple(page for profile in self.profiles for page in profile.pages)
+        """Every page of every deck, pinned bar keys included."""
+        return tuple(page for profile in self.profiles for page in profile.every_page)
 
     def with_pages(self, pages: tuple[Page, ...]) -> "Settings":
         """The same settings with the profile in use holding these pages."""
@@ -228,7 +241,11 @@ class Settings:
 
     def find(self, address: str) -> Key | None:
         """A key by its place on the deck in use: "page.index", or, for a key inside a
-        folder, "page.index.folderPage.index"."""
+        folder, "page.index.folderPage.index". A key pinned to the bottom bar: "b.index"."""
+        if isinstance(address, str) and address.startswith("b."):
+            spot = address[2:]
+            bar = self.profile.bar
+            return bar[int(spot)] if spot.isdigit() and int(spot) < len(bar) else None
         parts = address.split(".") if isinstance(address, str) else []
         if len(parts) not in (2, 4) or not all(part.isdigit() for part in parts):
             return None
@@ -301,8 +318,28 @@ def _profiles(raw: Any, problems: list[str]) -> tuple[Profile, ...]:
         seen.add(name.lower())
         pages = _pages(profile.get("pages"), problems, f"{where}.pages")
         apps, on_live = _switch_when(profile.get("switchWhen", {}), f"{where}.switchWhen", problems)
-        profiles.append(Profile(name, pages, apps, on_live))
+        bar = parse_bar(profile.get("bar", []), problems, f"{where}.bar")
+        profiles.append(Profile(name, pages, apps, on_live, bar))
     return tuple(profiles)
+
+
+def parse_bar(raw: Any, problems: list[str], at: str = "bar") -> tuple[Key, ...]:
+    """Keys pinned to the phone's bottom bar: up to two, and no folders."""
+    if not isinstance(raw, list):
+        problems.append(f"{at}: not a list.")
+        return ()
+    if len(raw) > MAX_BAR_KEYS:
+        problems.append(f"{at}: at most {MAX_BAR_KEYS} keys on the bottom bar.")
+    keys = []
+    for k, key in enumerate(raw[:MAX_BAR_KEYS]):
+        parsed = _key(key, f"{at}[{k}]", problems, False)
+        if parsed is None:
+            continue
+        if parsed.is_folder:
+            problems.append(f"{at}[{k}]: a folder can't go on the bottom bar.")
+            continue
+        keys.append(parsed)
+    return tuple(keys)
 
 
 def parse_switch_when(raw: Any, where: str, problems: list[str]) -> tuple[tuple[str, ...], bool]:
