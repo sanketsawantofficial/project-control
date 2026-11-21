@@ -11,6 +11,7 @@ import logging
 import time
 from collections.abc import Callable
 from dataclasses import replace
+from datetime import datetime
 from typing import Any
 
 from project_control import APP_NAME
@@ -30,6 +31,7 @@ from project_control.core.settings import (
     Profile,
     Settings,
     leaf_keys,
+    parse_hours,
     parse_switch_when,
 )
 from project_control.core.sharing import Incoming, free_name
@@ -158,6 +160,8 @@ class Hub:
         while some deck asks for it, and reads only the program's file name."""
         while True:
             await asyncio.sleep(every)
+            now = datetime.now()  # this laptop's own clock, for working hours
+            self._say(self.autoswitch.hours_tick(now.weekday(), now.hour * 60 + now.minute))
             if not self.autoswitch.watches_apps:
                 continue
             try:
@@ -166,22 +170,23 @@ class Hub:
                 continue
             self._say(self.autoswitch.front_changed(program))
 
-    def set_switch_rules(self, name: str, apps: Any, live: Any) -> Outcome:
+    def set_switch_rules(self, name: str, apps: Any, live: Any, hours: Any = None) -> Outcome:
         """When a deck comes onto the phone by itself. Only one deck is the live deck."""
         problems: list[str] = []
         names, on_live = parse_switch_when({"apps": apps, "live": live}, "rules", problems)
+        working = parse_hours(hours, "Working hours", problems) if hours else None
         if problems:
             return Outcome(False, problems[0])
         if name not in [profile.name for profile in self.settings.profiles]:
             return Outcome(False, "That deck isn't there any more")
         profiles = tuple(
-            replace(profile, apps=names, on_live=on_live)
+            replace(profile, apps=names, on_live=on_live, hours=working)
             if profile.name == name
             else replace(profile, on_live=profile.on_live and not on_live)
             for profile in self.settings.profiles
         )
         self.change_settings(replace(self.settings, profiles=profiles))
-        if not names and not on_live:
+        if not names and not on_live and working is None:
             return Outcome(True, f"{name} switches only when you pick it")
         return Outcome(True, f"{name} switches by itself")
 

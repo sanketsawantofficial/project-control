@@ -253,6 +253,30 @@ _TYPES = (
         needs_obs=False,
     ),
     ActionType("lock", "laptop", "Lock this laptop", "lock", laptop_only=True, needs_obs=False),
+    ActionType(
+        "mic.all.toggle",
+        "laptop",
+        "Mic everywhere on/off",
+        "micOff",
+        needs_obs=False,
+        hint="Windows' own mute: calls, games and OBS all stop hearing the mic. Windows only.",
+    ),
+    ActionType(
+        "mic.all.mute",
+        "laptop",
+        "Mute the mic everywhere",
+        "micOff",
+        needs_obs=False,
+        hint="Windows' own mute: calls, games and OBS all stop hearing the mic. Windows only.",
+    ),
+    ActionType(
+        "mic.all.unmute",
+        "laptop",
+        "Unmute the mic everywhere",
+        "mic",
+        needs_obs=False,
+        hint="Turns Windows' own microphone mute off again.",
+    ),
 )
 
 

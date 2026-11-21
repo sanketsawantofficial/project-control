@@ -185,7 +185,7 @@ class AppWindowRoutes:
             )
         if what == "switch_rules":
             outcome = hub.set_switch_rules(
-                str(body.get("name", "")), body.get("apps"), body.get("live")
+                str(body.get("name", "")), body.get("apps"), body.get("live"), body.get("hours")
             )
             return web.json_response({"ok": outcome.ok, "text": outcome.text})
         if what in PROFILE_ACTIONS:

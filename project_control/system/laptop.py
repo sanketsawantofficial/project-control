@@ -115,6 +115,9 @@ class OtherComputer:
     async def lock(self) -> None:
         raise LaptopActionError("The lock key works on Windows only")
 
+    async def mic_everywhere(self, change: str) -> bool | None:
+        raise LaptopActionError("Muting the mic everywhere works on Windows only")
+
     async def focus_app(self, targets: tuple[str, ...]) -> bool:
         raise LaptopActionError("App keys work on Windows only")
 

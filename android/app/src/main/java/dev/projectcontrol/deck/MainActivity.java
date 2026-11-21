@@ -8,6 +8,8 @@ import android.graphics.Color;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.os.VibrationEffect;
 import android.os.Vibrator;
 import android.text.InputType;
@@ -28,6 +30,9 @@ import android.widget.Button;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+
+import java.net.HttpURLConnection;
+import java.net.URL;
 
 import com.google.zxing.integration.android.IntentIntegrator;
 import com.google.zxing.integration.android.IntentResult;
@@ -51,6 +56,12 @@ public class MainActivity extends Activity {
 
     private WebView web;
     private String laptop = "";
+    private final Handler handler = new Handler(Looper.getMainLooper());
+    private int attempt = 0; // a newer attempt to reach the laptop cancels older ones
+    private boolean pageLoaded = false;
+    private static final int PROBE_MS = 2500; // how long one look for the laptop may take
+    private static final int RETRY_MS = 4000; // looks again by itself while waiting
+    private static final int PAGE_MS = 10000; // a deck page that hasn't loaded by then
 
     @Override
     protected void onCreate(Bundle saved) {
@@ -190,6 +201,7 @@ public class MainActivity extends Activity {
     // The first screen: where is the laptop?
 
     private void showConnect(String prefill, String problem) {
+        attempt++; // stop looking for the old laptop
         if (web != null) {
             web.destroy();
             web = null;
@@ -298,7 +310,139 @@ public class MainActivity extends Activity {
 
     // The deck: the laptop's own page
 
-    private void showDeck(String address) {
+    /**
+     * Before the deck: a quick look for the laptop app, with a clear screen meanwhile.
+     * Without it, a laptop that is off or asleep left a black screen for a long time.
+     */
+    private void showDeck(final String address) {
+        final int mine = ++attempt;
+        showWaiting(address, false);
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                final boolean there = laptopAnswers(laptopOf(address));
+                runOnUiThread(new Runnable() {
+                    @Override
+                    public void run() {
+                        if (mine != attempt) {
+                            return; // the person moved on meanwhile
+                        }
+                        if (there) {
+                            openDeck(address);
+                        } else {
+                            showWaiting(address, true);
+                            handler.postDelayed(new Runnable() {
+                                @Override
+                                public void run() {
+                                    if (mine == attempt) {
+                                        showDeck(address);
+                                    }
+                                }
+                            }, RETRY_MS);
+                        }
+                    }
+                });
+            }
+        }).start();
+    }
+
+    /** Whether the laptop app answers at all, within a moment. */
+    static boolean laptopAnswers(String base) {
+        HttpURLConnection connection = null;
+        try {
+            connection = (HttpURLConnection) new URL(base).openConnection();
+            connection.setConnectTimeout(PROBE_MS);
+            connection.setReadTimeout(PROBE_MS);
+            connection.setInstanceFollowRedirects(false);
+            int code = connection.getResponseCode();
+            return code > 0 && code < 500;
+        } catch (Exception e) {
+            return false;
+        } finally {
+            if (connection != null) {
+                connection.disconnect();
+            }
+        }
+    }
+
+    /** "Connecting…", or "Can't reach your laptop" with what to do, never a black screen. */
+    private void showWaiting(final String address, boolean problem) {
+        if (web != null) {
+            web.destroy();
+            web = null;
+        }
+        String shown = laptopOf(address).replace("http://", "").replace("/", "");
+        LinearLayout column = new LinearLayout(this);
+        column.setOrientation(LinearLayout.VERTICAL);
+        column.setBackgroundColor(INK);
+        int pad = dp(24);
+        column.setPadding(pad, pad, pad, pad);
+        column.setGravity(Gravity.CENTER_VERTICAL);
+        if (!problem) {
+            column.addView(text("Connecting to your laptop…", 24, SNOW, true));
+            column.addView(text(shown, 16, FOG, false));
+            setContentView(column);
+            return;
+        }
+        column.addView(text("Can't reach your laptop", 26, SNOW, true));
+        column.addView(text(
+                "Start the app on your laptop, and keep this phone on the same Wi-Fi. "
+                        + "This screen connects by itself as soon as it's there.",
+                16, FOG, false));
+        column.addView(text("Looking for " + shown + "…", 14, FOG, false));
+
+        Button again = new Button(this);
+        again.setText("Try again now");
+        again.setAllCaps(false);
+        again.setTextColor(Color.WHITE);
+        again.setBackgroundColor(BLUE);
+        again.setTextSize(TypedValue.COMPLEX_UNIT_SP, 20);
+        again.setMinHeight(dp(64));
+        again.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                showDeck(address);
+            }
+        });
+        column.addView(again, spaced(dp(16)));
+
+        Button other = new Button(this);
+        other.setText("Scan a new QR code");
+        other.setAllCaps(false);
+        other.setTextColor(SNOW);
+        other.setBackgroundColor(GRAPHITE);
+        other.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18);
+        other.setMinHeight(dp(56));
+        other.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                attempt++;
+                scan();
+            }
+        });
+        column.addView(other, spaced(dp(12)));
+
+        Button change = new Button(this);
+        change.setText("Type the laptop's address");
+        change.setAllCaps(false);
+        change.setTextColor(SNOW);
+        change.setBackgroundColor(INK);
+        change.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
+        change.setMinHeight(dp(48));
+        change.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                attempt++;
+                showConnect(laptop.replace("http://", "").replace("/", ""), "");
+            }
+        });
+        column.addView(change, spaced(dp(8)));
+        setContentView(column);
+    }
+
+    private void openDeck(final String address) {
+        final int mine = attempt;
+        pageLoaded = false;
         web = new WebView(this);
         web.setBackgroundColor(INK);
         WebSettings settings = web.getSettings();
@@ -311,6 +455,14 @@ public class MainActivity extends Activity {
         setContentView(web);
         fullScreen();
         web.loadUrl(address);
+        handler.postDelayed(new Runnable() {
+            @Override
+            public void run() {
+                if (mine == attempt && !pageLoaded && web != null) {
+                    showDeck(address); // never a black screen: back to "Can't reach"
+                }
+            }
+        }, PAGE_MS);
     }
 
     /** Stays on the laptop's pages; anything else is refused. */
@@ -331,6 +483,11 @@ public class MainActivity extends Activity {
         }
 
         @Override
+        public void onPageFinished(WebView view, String url) {
+            pageLoaded = true;
+        }
+
+        @Override
         @SuppressWarnings("deprecation")
         public void onReceivedError(WebView view, int code, String description, String url) {
             if (Build.VERSION.SDK_INT < 23) {
@@ -348,9 +505,17 @@ public class MainActivity extends Activity {
     }
 
     private void cantReach() {
-        String shown = laptop.replace("http://", "").replace("/", "");
-        showConnect(shown, "Can't reach the laptop at " + shown
-                + ". Is the app running on it, and is this phone on the same Wi-Fi?");
+        pageLoaded = true; // answered, with an error: the waiting screen takes over
+        showWaiting(laptop, true);
+        final int mine = attempt;
+        handler.postDelayed(new Runnable() {
+            @Override
+            public void run() {
+                if (mine == attempt) {
+                    showDeck(laptop);
+                }
+            }
+        }, RETRY_MS);
     }
 
     @SuppressWarnings("deprecation")

@@ -125,7 +125,8 @@ def read_decks(
         taken.add(name.lower())
         if name != deck.name:
             renamed.append((deck.name, name))
-        named.append(Profile(name, deck.pages))
+        # Pages and bottom-bar keys come; when a deck switches by itself stays per laptop.
+        named.append(Profile(name, deck.pages, bar=deck.bar))
 
     runs, missing = [], []
     for deck in named:

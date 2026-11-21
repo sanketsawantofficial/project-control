@@ -32,7 +32,7 @@ Done = written and checked; Draft = exists but needs a proper pass; — = not st
 | 15 | Action registry and settings version 2 (profiles → pages → keys; old files convert) | Done | n/a | Done | Done | — |
 | 16 | Phone deck v2: swipe pages, dots, folders, profile switch | Done | Done | Done | Done | — |
 | 17 | Multi-step, toggle and hold keys (editor and runner) | Done | Done | Done | Part: hold keys, keys with several steps (toggles beyond OBS later) | — |
-| 18 | Laptop pack, more: text snippets, copy/paste, files and folders, system volume, mic everywhere | Done | Draft | Done | Part: type text, copy/paste, files, folders, lock, tabs, windows (mic everywhere next) | — |
+| 18 | Laptop pack, more: text snippets, copy/paste, files and folders, system volume, mic everywhere | Done | Draft | Done | Done: type text, copy/paste, files, folders, lock, tabs, windows, mic everywhere (Windows part untested) | — |
 | 19 | Meetings pack: Teams, Zoom, Google Meet, Discord | Done | Done | Done | Done | — |
 | 20 | Profiles, import/export, templates | Done | Done | Done | Done | — |
 | 21 | Website Docs section | Done | Done | Done | Done | — |
@@ -40,7 +40,7 @@ Done = written and checked; Draft = exists but needs a proper pass; — = not st
 | 23 | Editing, presenting and gaming packs and templates | Done | Draft | Done | Part: presenting, gaming, work (editing waits: shortcuts differ by app version) | — |
 | 24 | Owner area on the website (encrypted: plans, wireframes, screens, branding) | Done | Done | Done | Done | — |
 | 25 | Adapts to you: favourites and tidy-up suggestions from local key counts | Done | Done | Done | Done | — |
-| 26 | Follows what you do: profiles switch by front app, working hours or going live | Done | Done | Done | Done: front app and going live (working hours later; Windows part untested) | — |
+| 26 | Follows what you do: profiles switch by front app, working hours or going live | Done | Done | Done | Done: front app, going live and working hours (Windows part untested) | — |
 | 27 | Make it yours: key size and density, hand side, colours, bigger text, contrast | Done | Done | Done | Done (key colours and icons; a colour per deck later) | — |
 | 28 | Vertical streams (Aitum Vertical plugin), every scene a key, landscape phone, UI clean-up | Done | Done | Done | Done (vertical untested on real OBS) | — |
 | 29 | More OBS keys: volume, filters, Studio Mode, virtual camera, pause recording, Mark this moment | Done | Done | Done | Done | — |

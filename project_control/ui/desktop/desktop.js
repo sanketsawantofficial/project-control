@@ -1404,7 +1404,7 @@
   function activeRules() {
     var profile = activeProfile();
     var rules = profile.switchWhen || {};
-    return {apps: rules.apps || [], live: !!rules.live};
+    return {apps: rules.apps || [], live: !!rules.live, hours: rules.hours || null};
   }
 
   function drawAutoLine() {
@@ -1414,6 +1414,9 @@
     var parts = [];
     if (rules.apps.length) {
       parts.push('when ' + rules.apps.map(appName).join(' or ') + ' is in front');
+    }
+    if (rules.hours) {
+      parts.push(rules.hours.from + '\u2013' + rules.hours.to + ' on ' + dayWords(rules.hours.days));
     }
     if (rules.live) { parts.push("while you're live"); }
     var lead = document.createElement('span');
@@ -1425,6 +1428,47 @@
       line.appendChild(what);
     }
     $('autoChange').textContent = parts.length ? 'Change' : 'Switch by itself…';
+  }
+
+  var DAYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
+
+  function dayWords(days) {
+    var key = days.join(',');
+    if (key === 'mon,tue,wed,thu,fri') { return 'weekdays'; }
+    if (key === DAYS.join(',')) { return 'every day'; }
+    if (key === 'sat,sun') { return 'weekends'; }
+    return days.map(function (d) { return d.charAt(0).toUpperCase() + d.slice(1); }).join(', ');
+  }
+
+  function drawHours(hours) {
+    $('autoHoursOn').checked = !!hours;
+    $('autoHoursBox').hidden = !hours;
+    var days = hours ? hours.days : ['mon', 'tue', 'wed', 'thu', 'fri'];
+    var buttons = $('autoDays').querySelectorAll('button');
+    for (var i = 0; i < buttons.length; i++) {
+      buttons[i].setAttribute('aria-pressed', String(days.indexOf(buttons[i].getAttribute('data-day')) >= 0));
+    }
+    $('autoFrom').value = hours ? hours.from : '09:00';
+    $('autoTo').value = hours ? hours.to : '17:00';
+  }
+
+  function chosenHours() {
+    if (!$('autoHoursOn').checked) { return null; }
+    var days = [];
+    var buttons = $('autoDays').querySelectorAll('button');
+    for (var i = 0; i < buttons.length; i++) {
+      if (buttons[i].getAttribute('aria-pressed') === 'true') { days.push(buttons[i].getAttribute('data-day')); }
+    }
+    return {days: days, from: $('autoFrom').value, to: $('autoTo').value};
+  }
+
+  $('autoHoursOn').addEventListener('change', function () { $('autoHoursBox').hidden = !$('autoHoursOn').checked; });
+  var dayButtons = $('autoDays').querySelectorAll('button');
+  for (var db = 0; db < dayButtons.length; db++) {
+    dayButtons[db].addEventListener('click', function (event) {
+      var b = event.currentTarget;
+      b.setAttribute('aria-pressed', String(b.getAttribute('aria-pressed') !== 'true'));
+    });
   }
 
   var autoChoice = {};
@@ -1444,6 +1488,7 @@
     });
     drawAutoApps(rules.apps.concat(suggested));
     $('autoLive').checked = rules.live;
+    drawHours(rules.hours);
     $('autoProgram').value = '';
     $('autoDialog').hidden = false;
     document.body.classList.add('chooser-open');
@@ -1507,7 +1552,7 @@
   });
   $('autoSave').addEventListener('click', function () {
     var apps = Object.keys(autoChoice).filter(function (p) { return autoChoice[p]; });
-    act('switch_rules', {name: autoDeck, apps: apps, live: $('autoLive').checked}).then(function (r) {
+    act('switch_rules', {name: autoDeck, apps: apps, live: $('autoLive').checked, hours: chosenHours()}).then(function (r) {
       toast(r.text, !r.ok);
       if (r.ok) { closeAuto(); decksDrawn = ''; poll(); }
     });

@@ -151,3 +151,89 @@ async def test_the_laptop_watches_the_front_only_when_a_deck_asks():
 def test_program_names_people_read():
     assert app_name("ms-teams.exe") == "Teams"
     assert app_name("resolve.exe") == "Resolve"
+
+
+# Working hours (module 26, the rest)
+
+MON, TUE, SAT, SUN = 0, 1, 5, 6
+
+
+def at(hour, minute=0):
+    return hour * 60 + minute
+
+
+def with_hours(hours) -> Settings:
+    from project_control.core.settings import parse_hours
+
+    settings = three_decks(live=False)
+    work = replace(settings.profiles[0], hours=parse_hours(hours, "hours", []))
+    profiles = (work, *settings.profiles[1:])
+    return replace(settings, profiles=profiles, active=2)  # Streaming in use
+
+
+def test_working_hours_are_kept_and_checked():
+    from project_control.core.settings import parse_hours
+
+    weekdays = {"days": ["mon", "tue", "wed", "thu", "fri"], "from": "09:00", "to": "17:30"}
+    settings = with_hours(weekdays)
+    data = settings.to_dict()
+    assert data["profiles"][0]["switchWhen"]["hours"] == weekdays
+    assert parse(data) == settings
+    for bad in (
+        {"days": [], "from": "09:00", "to": "17:00"},
+        {"days": ["someday"], "from": "09:00", "to": "17:00"},
+        {"days": ["mon"], "from": "9am", "to": "17:00"},
+        {"days": ["mon"], "from": "09:00", "to": "09:00"},
+    ):
+        problems: list[str] = []
+        assert parse_hours(bad, "hours", problems) is None and problems
+
+
+def test_hours_cover_the_right_moments_even_past_midnight():
+    from project_control.core.settings import Hours
+
+    day = Hours((MON,), "09:00", "17:30")
+    assert day.covers(MON, at(9)) and day.covers(MON, at(17, 29))
+    assert not day.covers(MON, at(17, 30)) and not day.covers(TUE, at(10))
+    night = Hours((SAT,), "22:00", "02:00")
+    assert night.covers(SAT, at(23)) and night.covers(SUN, at(1))
+    assert not night.covers(SAT, at(1)) and not night.covers(SUN, at(23))
+
+
+def test_the_work_deck_comes_up_for_working_hours_and_goes_after():
+    decks = Decks(with_hours({"days": ["mon"], "from": "09:00", "to": "17:00"}))
+    switch = AutoSwitch(decks)
+    assert switch.hours_tick(MON, at(8, 59)) is None
+    assert decks.settings.profile.name == "Streaming"
+    assert switch.hours_tick(MON, at(9)).text == "Work deck: working hours"
+    assert decks.settings.profile.name == "Work"
+    assert switch.hours_tick(MON, at(12)) is None  # edge-triggered: once
+    assert switch.hours_tick(MON, at(17)).text == "Streaming deck: working hours are over"
+    assert decks.settings.profile.name == "Streaming"
+
+
+def test_a_deck_picked_during_hours_stays_and_live_wins():
+    decks = Decks(with_hours({"days": ["mon"], "from": "09:00", "to": "17:00"}))
+    switch = AutoSwitch(decks)
+    switch.hours_tick(MON, at(9))
+    decks.use_profile("Meetings")  # by hand
+    assert switch.hours_tick(MON, at(17)) is None
+    assert decks.settings.profile.name == "Meetings"
+    live = Decks(with_hours({"days": ["mon"], "from": "09:00", "to": "17:00"}))
+    live_switch = AutoSwitch(live)
+    live_switch._live = True  # streaming: the hours don't take the phone away
+    assert live_switch.hours_tick(MON, at(9)) is None
+    assert live.settings.profile.name == "Streaming"
+
+
+def test_hours_are_set_from_the_app():
+    hub = Hub(three_decks(), FakeLaptop())
+    hours = {"days": ["mon", "fri"], "from": "08:30", "to": "16:00"}
+    outcome = hub.set_switch_rules("Work", [], False, hours)
+    assert outcome.ok and outcome.text == "Work switches by itself"
+    assert hub.settings.profiles[0].hours.to_dict() == hours
+    refused = hub.set_switch_rules("Work", [], False, {"days": ["mon"], "from": "x", "to": "y"})
+    assert not refused.ok and "09:00" in refused.text
+    assert (
+        hub.set_switch_rules("Work", [], False, None).text == "Work switches only when you pick it"
+    )

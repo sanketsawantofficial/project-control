@@ -20,7 +20,8 @@
       {"label": "Reopen tab", "action": {"do": "work.reopen_tab"}},
       {"label": "Desktop", "action": {"do": "work.show_desktop"}},
       {"label": "Screenshot", "action": {"do": "work.screenshot"}},
-      {"label": "Lock", "action": {"do": "lock"}}
+      {"label": "Lock", "action": {"do": "lock"}},
+      {"label": "Mic everywhere", "action": {"do": "mic.all.toggle"}}
     ]}
   ]
 }

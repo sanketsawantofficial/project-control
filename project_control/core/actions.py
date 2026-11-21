@@ -52,6 +52,11 @@ class Laptop(Protocol):
     async def open_website(self, url: str) -> None: ...
     async def type_text(self, text: str) -> None: ...
     async def lock(self) -> None: ...
+    async def mic_everywhere(self, change: str) -> bool | None:
+        """Windows' own microphone mute, for every app: "toggle", "mute" or "unmute".
+        Whether it is muted now, read back afterwards; None if there is no microphone."""
+        ...
+
     async def focus_app(self, targets: tuple[str, ...]) -> bool:
         """Bring the first open window matching a target to the front ("teams.exe", or
         "chrome.exe|Meet" for a browser window whose title has "Meet"). False if none."""
@@ -74,6 +79,7 @@ class FakeLaptop:
     fail: dict[str, str] = field(default_factory=dict)
     open_apps: tuple[str, ...] | None = None  # None: every app counts as open
     front: str = ""  # the program in front, for decks that switch by themselves
+    mic_muted: bool | None = False  # Windows' own mic mute; None: no microphone
 
     async def front_app(self) -> str:
         return self.front
@@ -107,6 +113,13 @@ class FakeLaptop:
     async def lock(self) -> None:
         await self._do("lock", "")
 
+    async def mic_everywhere(self, change: str) -> bool | None:
+        await self._do("mic_everywhere", change)
+        if self.mic_muted is None:
+            return None
+        self.mic_muted = {"toggle": not self.mic_muted, "mute": True, "unmute": False}[change]
+        return self.mic_muted
+
     async def focus_app(self, targets: tuple[str, ...]) -> bool:
         await self._do("focus_app", ",".join(targets))
         if self.open_apps is None:
@@ -114,6 +127,9 @@ class FakeLaptop:
         names = {t.split("|")[0].lower() for t in targets}
         return any(app.lower() in names for app in self.open_apps)
 
+
+# The laptop's microphone for every app (Windows' own mute): action -> change
+MIC_EVERYWHERE = {"mic.all.toggle": "toggle", "mic.all.mute": "mute", "mic.all.unmute": "unmute"}
 
 MEDIA_WORDS = {
     "play_pause": "Play/pause",
@@ -304,6 +320,12 @@ class ActionRunner:
         if do == "lock":
             await self.laptop.lock()
             return Outcome(True, "Locked")
+        if do in MIC_EVERYWHERE:
+            muted = await self.laptop.mic_everywhere(MIC_EVERYWHERE[do])
+            if muted is None:
+                return Outcome(False, "No microphone on this laptop")
+            # What Windows read back, never what was asked.
+            return Outcome(True, "Mic muted for every app" if muted else "Mic on for every app")
         kind = REGISTRY.get(do)
         if kind is not None and kind.keys:
             return await self._micro(kind)

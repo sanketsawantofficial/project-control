@@ -408,6 +408,16 @@
       <input id="autoProgram" maxlength="60" placeholder="Another program, like zoom.exe" aria-label="Another program">
       <button class="btn quiet" id="autoAddBtn" type="button">Add</button>
     </div>
+    <div class="auto-hours">
+      <label class="field check"><input type="checkbox" id="autoHoursOn"> During working hours (this laptop's clock)</label>
+      <div class="hours-row" id="autoHoursBox" hidden>
+        <div class="day-picks" id="autoDays" role="group" aria-label="Days">
+          <button type="button" data-day="mon">Mon</button><button type="button" data-day="tue">Tue</button><button type="button" data-day="wed">Wed</button><button type="button" data-day="thu">Thu</button><button type="button" data-day="fri">Fri</button><button type="button" data-day="sat">Sat</button><button type="button" data-day="sun">Sun</button>
+        </div>
+        <label class="time-pick">From <input type="time" id="autoFrom" value="09:00"></label>
+        <label class="time-pick">to <input type="time" id="autoTo" value="17:00"></label>
+      </div>
+    </div>
     <label class="field check auto-live"><input type="checkbox" id="autoLive"> And while I'm live (back to the deck before when the stream ends). Only one deck can be the live deck.</label>
     <p class="muted small">Only the name of the program in front is read: never what's on the screen, and nothing leaves this laptop. Works on Windows.</p>
     <div class="chooser-buttons">

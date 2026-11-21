@@ -784,3 +784,12 @@ a.tile:hover { transform: translateY(-2px); }
 ::-webkit-scrollbar { width: 10px; height: 10px; }
 ::-webkit-scrollbar-thumb { background: #2E2E32; border-radius: 10px; border: 2px solid var(--ink); }
 ::-webkit-scrollbar-track { background: transparent; }
+
+/* Working hours, in "Switch by itself" */
+.auto-hours { margin: 6px 0 4px; }
+.hours-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin: 4px 0 10px 26px; }
+.day-picks { display: flex; gap: 4px; }
+.day-picks button { min-width: 44px; min-height: 36px; border-radius: 10px; border: 1px solid var(--edge); background: var(--ink); color: var(--fog); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+.day-picks button[aria-pressed="true"] { background: var(--blue); border-color: var(--blue); color: #fff; }
+.time-pick { display: inline-flex; align-items: center; gap: 8px; color: var(--fog); font-size: 14px; }
+.time-pick input { flex: none; width: 120px; min-height: 36px; color-scheme: dark; }
