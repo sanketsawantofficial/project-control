@@ -39,6 +39,7 @@ from project_control.core.settings import (
     parse_switch_when,
 )
 from project_control.core.sharing import Incoming, free_name
+from project_control.core.sounds import SoundLibrary, SoundPlayer
 from project_control.core.usage import Usage, favourites_first, into_folder
 from project_control.link.protocol import VERSION
 from project_control.obs.client import ObsClient, ObsError
@@ -72,6 +73,13 @@ class Hub:
         self.usage = Usage(None)  # key counts for favourites; app.py gives it a file
         self._second: dict[tuple[str, str], bool] = {}  # two-way keys on their second job
         self.chat = ChatFeed(lambda message: self.broadcast({"v": VERSION, **message}))
+        self.sounds = SoundLibrary(None)  # app.py gives it the sounds folder
+        self.sound_player = SoundPlayer(
+            self.sounds,
+            lambda: self.live.obs if self.live is not None and self.settings.use_obs else None,
+            lambda: self.live.scene if self.live is not None else "",
+            lambda path: self.laptop.play_sound(path),
+        )
         self._next = 0
 
     # Phones
@@ -125,6 +133,7 @@ class Hub:
             "bar": [_key_info(key) for key in self.settings.profile.bar],
             "showBar": self.settings.profile.show_bar,
             "me": {"name": self.settings.me_name, "color": self.settings.me_color},
+            "sounds": [sound.info() for sound in self.sounds.sounds],
             "panic": bool(self.settings.panic),
             "profile": self.settings.profile.name,
             "profiles": [profile.name for profile in self.settings.profiles],
@@ -267,6 +276,10 @@ class Hub:
             outcome = self.use_profile(str(message.get("name", "")))
         elif kind == "mic":
             outcome = await self.mic()
+        elif kind == "sound":
+            outcome = await self.play_sound(message.get("id"))
+        elif kind == "sound_stop":
+            outcome = await self.sound_player.stop()
         elif kind == "golive":
             outcome = await self.go_live()
         elif kind == "fix":
@@ -305,6 +318,19 @@ class Hub:
                 self._second[side] = not second
                 self._send_state()
         return outcome
+
+    # The sound board (core/sounds.py)
+
+    def use_sound_library(self, library: SoundLibrary) -> None:
+        self.sounds = library
+        self.sound_player.library = library
+
+    async def play_sound(self, sound_id: Any) -> Outcome:
+        return await self.sound_player.play(sound_id, into_obs=not self.settings.sounds_on_laptop)
+
+    def sounds_changed(self) -> None:
+        """The library changed on the laptop: every phone gets the new list."""
+        self.broadcast(self.deck_message())
 
     def set_me(self, name: Any, color: Any) -> Outcome:
         """The person's own name and avatar colour (Settings › You), shown on every phone."""

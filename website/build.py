@@ -310,8 +310,25 @@ def build(
             raise SystemExit(f"Unfilled in {page_name}: {', '.join(leftover)}")
         (out / page_name).write_text(page, encoding="utf-8")
     docs_pages.build_docs(out, {"APP_NAME": name, "VERSION": version})
-    for extra in ("site.css", "site.js", "logo.svg"):
+    for extra in ("site.css", "site.js", "logo.svg", "sw.js", "icon-192.png", "icon-512.png"):
         shutil.copy2(SOURCE / extra, out / extra)
+    # Installable (a PWA): its name and icons, so phones and laptops can add it as an app.
+    manifest = {
+        "name": name,
+        "short_name": name,
+        "description": "Your phone, as a control deck for streaming and work.",
+        "start_url": "./",
+        "scope": "./",
+        "display": "standalone",
+        "background_color": "#0E0E0F",
+        "theme_color": "#0E0E0F",
+        "icons": [
+            {"src": "icon-192.png", "sizes": "192x192", "type": "image/png"},
+            {"src": "icon-512.png", "sizes": "512x512", "type": "image/png"},
+            {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"},
+        ],
+    }
+    (out / "manifest.webmanifest").write_text(json.dumps(manifest, indent=1), encoding="utf-8")
     shutil.copytree(SOURCE / "img", out / "img")
     print(f"Built {out} for {name} {version} ({build_line})")
     return out

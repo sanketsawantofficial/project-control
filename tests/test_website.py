@@ -236,3 +236,17 @@ def test_docs_say_nothing_about_the_owner_area(tmp_path, monkeypatch):
         assert "studio" not in named_by_obs
         assert "passphrase" not in text and "encrypt" not in text
         assert "stream deck" not in text and "co-pilot" not in text  # brand words
+
+
+def test_the_site_is_installable_as_an_app(tmp_path, monkeypatch):
+    monkeypatch.setenv("GITHUB_REPOSITORY", "owner/repo")
+    out = site.build(tmp_path / "public")
+    manifest = json.loads((out / "manifest.webmanifest").read_text(encoding="utf-8"))
+    assert manifest["name"] == APP_NAME and manifest["display"] == "standalone"
+    for icon in manifest["icons"]:
+        assert (out / icon["src"]).read_bytes()[:8] == b"\x89PNG\r\n\x1a\n"
+    assert (out / "sw.js").exists()
+    sw = (out / "sw.js").read_text(encoding="utf-8")
+    assert "/downloads/" in sw and "/s/" in sw  # downloads and the private area never stored
+    page = (out / "index.html").read_text(encoding="utf-8")
+    assert 'rel="manifest"' in page and 'rel="apple-touch-icon"' in page

@@ -105,6 +105,7 @@
     for (var o = 0; o < obsLinks.length; o++) { obsLinks[o].hidden = !useObs; }
     $('useObs').checked = useObs;
     fillChat();
+    renderSounds();
     drawMe();
     if (obsView) {
       setConn(connected ? (practice ? 'bad' : 'ok') : 'bad',
@@ -654,6 +655,133 @@
     });
   });
   applyTheme();
+
+  // Sounds: the person's own files, kept on this laptop, played from the phone.
+  var soundsDrawn = '';
+
+  function uploadSound(file) {
+    var url = '/api/sound?t=' + encodeURIComponent(token) + '&file=' + encodeURIComponent(file.name) +
+      '&name=' + encodeURIComponent(file.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' '));
+    return fetch(url, {method: 'POST', body: file, headers: {'Content-Type': 'application/octet-stream'}})
+      .then(function (r) { return r.json(); })
+      .then(function (r) { toast(r.text, !r.ok); });
+  }
+
+  function addSounds(files) {
+    var list = Array.prototype.slice.call(files || []);
+    var next = Promise.resolve();
+    list.forEach(function (file) { next = next.then(function () { return uploadSound(file); }); });
+    next.then(function () { soundsDrawn = ''; poll(); });
+  }
+
+  function renderSounds() {
+    var onLaptop = !!data.settings.soundsOnLaptop;
+    var where = $('soundWhere').querySelectorAll('button');
+    for (var w = 0; w < where.length; w++) {
+      where[w].setAttribute('aria-checked', String((where[w].getAttribute('data-value') === 'laptop') === onLaptop));
+    }
+    $('soundWhereNote').textContent = onLaptop ?
+      'Plays on this laptop\u2019s speakers. Viewers hear it only if OBS captures your desktop audio.' :
+      'Plays inside OBS: viewers hear it, and so do you. No desktop audio capture needed. Without OBS, it plays on this laptop.';
+    var list = data.sounds || [];
+    var key = JSON.stringify(list);
+    $('soundEmpty').hidden = list.length > 0;
+    if (key === soundsDrawn) { return; }
+    soundsDrawn = key;
+    var grid = $('soundGrid');
+    grid.textContent = '';
+    list.forEach(function (sound, index) {
+      var li = document.createElement('li');
+      li.className = 'sound-tile';
+      li.draggable = true;
+      var play = document.createElement('button');
+      play.type = 'button';
+      play.className = 'sound-play';
+      play.setAttribute('aria-label', 'Try ' + sound.name);
+      play.appendChild(icon('sound'));
+      play.addEventListener('click', function () {
+        act('sound_play', {id: sound.id}).then(function (r) { toast(r.text, !r.ok); });
+      });
+      var name = document.createElement('b');
+      name.textContent = sound.name;
+      var volume = document.createElement('input');
+      volume.type = 'range';
+      volume.min = '0';
+      volume.max = '100';
+      volume.value = String(sound.volume);
+      volume.setAttribute('aria-label', 'Volume of ' + sound.name);
+      volume.addEventListener('change', function () {
+        act('sound_change', {id: sound.id, volume: Number(volume.value)}).then(function () { soundsDrawn = ''; poll(); });
+      });
+      var tools = document.createElement('div');
+      tools.className = 'sound-tools';
+      var rename = document.createElement('button');
+      rename.type = 'button';
+      rename.className = 'btn quiet';
+      rename.textContent = 'Rename';
+      rename.addEventListener('click', function () {
+        var typed = window.prompt('Name of this sound', sound.name);
+        if (typed && typed.trim()) {
+          act('sound_change', {id: sound.id, name: typed.trim()}).then(function (r) { toast(r.text, !r.ok); soundsDrawn = ''; poll(); });
+        }
+      });
+      var remove = document.createElement('button');
+      remove.type = 'button';
+      remove.className = 'btn quiet danger-text';
+      remove.textContent = 'Delete';
+      remove.addEventListener('click', function () {
+        if (window.confirm('Delete "' + sound.name + '"? Its copy on this laptop goes too.')) {
+          act('sound_delete', {id: sound.id}).then(function (r) { toast(r.text, !r.ok); soundsDrawn = ''; poll(); });
+        }
+      });
+      tools.appendChild(rename);
+      tools.appendChild(remove);
+      li.appendChild(play);
+      li.appendChild(name);
+      li.appendChild(volume);
+      li.appendChild(tools);
+      li.addEventListener('dragstart', function (event) {
+        event.dataTransfer.setData('text/plain', 'sound:' + index);
+      });
+      li.addEventListener('dragover', function (event) { event.preventDefault(); });
+      li.addEventListener('drop', function (event) {
+        event.preventDefault();
+        var raw = event.dataTransfer.getData('text/plain');
+        if (raw.indexOf('sound:') === 0) {
+          var from = Number(raw.slice(6));
+          if (from !== index) {
+            act('sound_move', {id: list[from].id, to: index}).then(function () { soundsDrawn = ''; poll(); });
+          }
+        }
+      });
+      grid.appendChild(li);
+    });
+  }
+
+  $('soundAdd').addEventListener('click', function () { $('soundFile').click(); });
+  $('soundFile').addEventListener('change', function () {
+    addSounds($('soundFile').files);
+    $('soundFile').value = '';
+  });
+  $('soundStop').addEventListener('click', function () {
+    act('sound_stop').then(function (r) { toast(r.text, !r.ok); });
+  });
+  var soundWhere = $('soundWhere').querySelectorAll('button');
+  for (var sw = 0; sw < soundWhere.length; sw++) {
+    soundWhere[sw].addEventListener('click', function (event) {
+      act('sounds_where', {laptop: event.currentTarget.getAttribute('data-value') === 'laptop'}).then(function (r) { toast(r.text, !r.ok); poll(); });
+    });
+  }
+  var soundPage = $('page-sounds');
+  soundPage.addEventListener('dragover', function (event) {
+    if (event.dataTransfer && Array.prototype.indexOf.call(event.dataTransfer.types, 'Files') >= 0) { event.preventDefault(); }
+  });
+  soundPage.addEventListener('drop', function (event) {
+    if (event.dataTransfer && event.dataTransfer.files && event.dataTransfer.files.length) {
+      event.preventDefault();
+      addSounds(event.dataTransfer.files);
+    }
+  });
 
   $('useObs').addEventListener('change', function () {
     act('use_obs', {on: $('useObs').checked}).then(function (r) { toast(r.text, !r.ok); poll(); });

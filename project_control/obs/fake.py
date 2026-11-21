@@ -9,6 +9,7 @@ import asyncio
 import base64
 import hmac
 import json
+import math
 import os
 import uuid
 from typing import Any
@@ -32,6 +33,7 @@ from project_control.obs.client import (
     STATUS_MISSING_REQUEST_FIELD,
     STATUS_OUTPUT_NOT_RUNNING,
     STATUS_OUTPUT_RUNNING,
+    STATUS_RESOURCE_ALREADY_EXISTS,
     STATUS_RESOURCE_NOT_FOUND,
     STATUS_STUDIO_MODE_NOT_ACTIVE,
     STATUS_SUCCESS,
@@ -109,6 +111,9 @@ class FakeObs:
         self.virtualcam = False
         self.record_paused = False
         self.chapters: list[str] = []
+        self.input_settings: dict[str, dict[str, Any]] = {}  # inputs the app created
+        self.monitor_types: dict[str, str] = {}
+        self.media_actions: list[tuple[str, str, str]] = []  # (input, file, action)
         self.hybrid_mp4 = True  # chapters need recording as Hybrid MP4 (OBS 30.2+)
         self.delay = delay  # seconds OBS "thinks" before answering
         self.requests: list[tuple[str, dict[str, Any]]] = []
@@ -446,7 +451,11 @@ class FakeObs:
         name = self._input(data)
         if name is None:
             return STATUS_RESOURCE_NOT_FOUND, "No source was found.", None
-        db = float(data.get("inputVolumeDb", self.volumes[name]))
+        if "inputVolumeMul" in data:  # a multiplier: 1 is 0 dB, 0 is silence
+            mul = float(data["inputVolumeMul"])
+            db = -100.0 if mul <= 0 else 20 * math.log10(mul)
+        else:
+            db = float(data.get("inputVolumeDb", self.volumes[name]))
         self.volumes[name] = max(-100.0, min(26.0, db))  # OBS's own limits
         await self.emit(
             "InputVolumeChanged",
@@ -767,6 +776,66 @@ class FakeObs:
             self.vertical_clips += 1
             await self.vertical_event("backtrack_saved")
         return {"success": True}
+
+    # Sounds: a media source the app makes, plays and restarts (obs-websocket v5 names)
+
+    async def _do_CreateInput(self, data: dict[str, Any]) -> Result:
+        scene, name = self._scene(data), data.get("inputName")
+        if scene is None:
+            return STATUS_RESOURCE_NOT_FOUND, "No scene was found.", None
+        if not isinstance(name, str) or not name or name in self.inputs:
+            return STATUS_RESOURCE_ALREADY_EXISTS, "A source by that name already exists.", None
+        self.inputs[name] = str(data.get("inputKind", ""))
+        self.muted[name] = False
+        self.levels[name] = 0.0
+        self.volumes[name] = 0.0
+        self.filters[name] = {}
+        self.input_settings[name] = dict(data.get("inputSettings") or {})
+        number = 1 + max((n for items in self.items.values() for n, _ in items.values()), default=0)
+        self.items[scene][name] = [number, bool(data.get("sceneItemEnabled", True))]
+        return STATUS_SUCCESS, None, {"inputUuid": _id(name), "sceneItemId": number}
+
+    async def _do_GetSceneItemId(self, data: dict[str, Any]) -> Result:
+        scene = self._scene(data)
+        source = data.get("sourceName")
+        if scene is None or source not in self.items[scene]:
+            return STATUS_RESOURCE_NOT_FOUND, "No scene item was found.", None
+        return STATUS_SUCCESS, None, {"sceneItemId": self.items[scene][source][0]}
+
+    async def _do_CreateSceneItem(self, data: dict[str, Any]) -> Result:
+        scene = self._scene(data)
+        source = data.get("sourceName")
+        if scene is None or source not in self.inputs:
+            return STATUS_RESOURCE_NOT_FOUND, "No source was found.", None
+        number = 1 + max((n for items in self.items.values() for n, _ in items.values()), default=0)
+        self.items[scene][source] = [number, bool(data.get("sceneItemEnabled", True))]
+        return STATUS_SUCCESS, None, {"sceneItemId": number}
+
+    async def _do_SetInputSettings(self, data: dict[str, Any]) -> Result:
+        name = self._input(data)
+        if name is None:
+            return STATUS_RESOURCE_NOT_FOUND, "No source was found.", None
+        settings = self.input_settings.setdefault(name, {})
+        if data.get("overlay", True):
+            settings.update(data.get("inputSettings") or {})
+        else:
+            self.input_settings[name] = dict(data.get("inputSettings") or {})
+        return STATUS_SUCCESS, None, None
+
+    async def _do_SetInputAudioMonitorType(self, data: dict[str, Any]) -> Result:
+        name = self._input(data)
+        if name is None:
+            return STATUS_RESOURCE_NOT_FOUND, "No source was found.", None
+        self.monitor_types[name] = str(data.get("monitorType", ""))
+        return STATUS_SUCCESS, None, None
+
+    async def _do_TriggerMediaInputAction(self, data: dict[str, Any]) -> Result:
+        name = self._input(data)
+        if name is None:
+            return STATUS_RESOURCE_NOT_FOUND, "No source was found.", None
+        file = str(self.input_settings.get(name, {}).get("local_file", ""))
+        self.media_actions.append((name, file, str(data.get("mediaAction", ""))))
+        return STATUS_SUCCESS, None, None
 
     async def _do_SaveReplayBuffer(self, _: dict[str, Any]) -> Result:
         if not self.replay_buffer:

@@ -60,6 +60,8 @@ SHOTS = (
     "small.jpg",
     "dock.jpg",
     "chat.jpg",
+    "sounds.jpg",
+    "app-sounds.jpg",
 )
 
 
@@ -215,6 +217,20 @@ async def main() -> None:
             await hub.set_chat("", "")
             await asyncio.sleep(0.4)
 
+            # The sound board: a few of the person's own sounds (silent stand-in files)
+            from project_control.core.sounds import SoundLibrary
+
+            hub.use_sound_library(SoundLibrary(Path(tempfile.mkdtemp()) / "sounds"))
+            for title in ("Air horn", "Drum roll", "Crowd cheer", "Sad trombone", "Laugh"):
+                hub.sounds.add(title, "sound.wav", b"RIFF0000WAVEfmt ")
+            hub.sounds_changed()
+            await page.wait_for_selector("#pages button:has-text('Sounds')")
+            await page.click("#pages button:has-text('Sounds')")
+            await asyncio.sleep(0.8)
+            await page.screenshot(path=str(OUT / "sounds.jpg"), type="jpeg", quality=82)
+            await page.click("#pages button >> nth=0")
+            await asyncio.sleep(0.4)
+
             # Look on this phone
             await page.click("#lookBtn")
             await page.wait_for_selector("#look.open")
@@ -277,6 +293,9 @@ async def main() -> None:
             await asyncio.sleep(0.4)
             await desk.screenshot(path=str(OUT / "app-bar.jpg"), type="jpeg", quality=80)
             await desk.click("#editCancel")
+            await desk.goto(server.app_url + "#sounds")
+            await asyncio.sleep(0.6)
+            await desk.screenshot(path=str(OUT / "app-sounds.jpg"), type="jpeg", quality=80)
             await desk.goto(server.app_url + "#settings")
             await asyncio.sleep(0.6)
             await desk.screenshot(path=str(OUT / "app-settings.jpg"), type="jpeg", quality=80)

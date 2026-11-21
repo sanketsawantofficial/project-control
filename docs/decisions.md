@@ -2,6 +2,13 @@
 
 A short log of what we decided and why, newest first. When a decision changes, add a line here and update the matching doc in the same pull request.
 
+## 21 November 2026: version 0.7.0, sound board, icons-only bar, installable website
+
+- **Sound board:** the laptop's new Sounds page adds (pick or drop files: MP3, WAV, OGG, M4A, FLAC, 15 MB each, 60 at most), renames, sets the volume of, reorders and deletes the person's own sounds. They stay in the sounds folder next to the settings; phones get names only, never a file or a path. The phone gets a Sounds page to swipe to, with Stop.
+- **Into OBS, not desktop capture:** one media source named after the app goes into the scene on air the first time a sound plays there, set to "monitor and output", so viewers hear it and so does the streamer. No plugin, no virtual audio cable. Without OBS, or by choice (Sounds › Where sounds play), it plays on the laptop's speakers. Nothing is bundled: no meme or copyrighted sounds.
+- **Icons-only bottom bar:** Look › Bottom bar › Icons hides the words on Mic, Clip, Undo and Panic for a cleaner screen; each still has its name for screen readers.
+- **Installable website and home-screen phone page:** the website has a manifest and a small service worker (pages work offline; downloads and the Studio are never cached). The phone page has a manifest so "Add to home screen" opens it full screen; it is served over plain http on the home network, so it gets no service worker.
+
 ## 21 November 2026: version 0.6.0, chat as a page, bottom bar per deck, themes, You
 
 - **Chat as a page:** the chat button is gone; Chat is the last page to swipe to (after Main, Vertical…), with a count of new messages on its tab. YouTube chat now shows inside the page: with a channel, the laptop looks at the channel's public live page every minute (no account, no key) and finds the stream's id; the page shows YouTube's own chat for it (`frame-src https://www.youtube.com` on the phone page). With Twitch and YouTube both, **Twitch | YouTube** switches.

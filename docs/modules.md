@@ -45,6 +45,7 @@ Done = written and checked; Draft = exists but needs a proper pass; — = not st
 | 28 | Vertical streams (Aitum Vertical plugin), every scene a key, landscape phone, UI clean-up | Done | Done | Done | Done (vertical untested on real OBS) | — |
 | 29 | More OBS keys: volume, filters, Studio Mode, virtual camera, pause recording, Mark this moment | Done | Done | Done | Done | — |
 | 30 | Live chat on the phone: Twitch with no account, YouTube's own chat page | Done | Done | Done | Done | — |
+| 31 | Sound board: your own sounds on the laptop, a Sounds page on the phone, played into OBS | Done | Done | Done | Done (untested on real OBS) | — |
 
 Modules 2 to 7 and 10 were written before this way of working, so their design and doc are drafts. Each gets a proper design pass before more is added to it.
 
@@ -138,6 +139,14 @@ Next, in order: 15, 24 and 21 (done); 16, 19, 20, 22 and 23 first pass (done); 1
 - **Design:** a chat button in the header (a number counts new messages); chat fills the screen above the bottom bar, each line a viewer's name in their colour and their words; "Live chat", "Twitch: name" and **YouTube chat** at the top; **New messages ↓** when reading back. Picture: `chat.jpg`.
 - **Doc:** website Docs "Live chat on your phone". Twitch: the laptop reads the channel's public chat anonymously (`justinfan`, read-only, it can never write), keeps the last 100 messages, reconnects by itself. YouTube: no way to read chat without its account-based API, so the phone opens YouTube's own chat page (a stream link gives the chat page; a channel, its live page). Plain text only; only YouTube links open.
 - **Code:** `core/chat.py`, `core/hub.py` (`set_chat`), Settings card, the phone page (`#chat`), the Android app (`openLink`). Tests: `tests/test_chat.py` (a pretend Twitch chat server), a phone end-to-end test.
+
+## Sound board (module 31)
+
+- **Basics:** new streamers want a sound pad like the paid ones, but simple: their own meme sounds, one tap on the phone, heard on stream.
+- **Design:** laptop Sounds page (sidebar, under Deck): **+ Add sounds** (or drop files on the page), **Stop sounds**, "Where sounds play" (Into OBS / This laptop's speakers), a tile per sound with ▶, a volume slider, Rename, Delete, drag to reorder. Phone: a Sounds page to swipe to, a key per sound and **Stop**. Pictures: `app-sounds.jpg`, `sounds.jpg`.
+- **Doc:** website Docs "Sound board". Files stay in the sounds folder on the laptop; phones get names only. Into OBS: one media source named after the app, added to the scene on air the first time a sound plays there, set to monitor and output. Nothing is bundled.
+- **Code:** `core/sounds.py` (`SoundLibrary`, `SoundPlayer`), `core/hub.py` (`play_sound`), `web/app_window.py` (`/api/sound`, `sound_*` actions), the stand-in OBS (`CreateInput`, `CreateSceneItem`, `TriggerMediaInputAction`…), both pages. Tests: `tests/test_sounds.py`, phone and desktop end-to-end tests.
+- **Untested on Windows:** the media source in real OBS and the speakers fallback. The owner's first test: two sounds, tapped while recording.
 
 ## The first modules, written up (modules 2, 3, 4, 5, 7, 10, 18, 23)
 

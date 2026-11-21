@@ -39,4 +39,5 @@ PHONE_PAGES = {
     "/logo.svg": ("logo.svg", "image/svg+xml"),
     "/dock.js": ("dock.js", "text/javascript"),
     "/icons.js": ("icons.js", "text/javascript"),
+    "/icon-192.png": ("icon-192.png", "image/png"),  # the home-screen icon
 }

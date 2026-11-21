@@ -99,6 +99,7 @@ class Server(PhoneLinkRoutes, AppWindowRoutes, DockRoutes, SetupPageRoutes):
         for path in PHONE_PAGES:
             app.router.add_get(path, self._phone_file)
         app.router.add_get("/live", self._live)
+        app.router.add_get("/manifest.webmanifest", self._phone_manifest)
         app.router.add_get("/setup", self._setup_page)
         app.router.add_post("/setup/pair", self._setup_pair)
         app.router.add_post("/setup/code", self._setup_code)
@@ -113,6 +114,7 @@ class Server(PhoneLinkRoutes, AppWindowRoutes, DockRoutes, SetupPageRoutes):
         app.router.add_get("/app/{name}", self._app_file)
         app.router.add_get("/api/state", self._api_state)
         app.router.add_post("/api/do", self._api_do)
+        app.router.add_post("/api/sound", self._api_sound)  # a sound file, from this laptop
         return app
 
     def _check_laptop(self, request: web.Request, token: Any) -> None:

@@ -60,6 +60,20 @@ class PhoneLinkRoutes:
         self._wrong_codes += 1
         return "That code didn't match. Check the laptop and try again."
 
+    async def _phone_manifest(self, request: web.Request) -> web.StreamResponse:
+        """The phone's "Add to Home screen": the deck's name and icon, full screen."""
+        body = {
+            "name": APP_NAME,
+            "short_name": APP_NAME,
+            "start_url": "/",
+            "display": "standalone",
+            "orientation": "any",
+            "background_color": "#0E0E0F",
+            "theme_color": "#0E0E0F",
+            "icons": [{"src": "/icon-192.png", "sizes": "192x192", "type": "image/png"}],
+        }
+        return web.json_response(body, content_type="application/manifest+json")
+
     async def _phone_file(self, request: web.Request) -> web.StreamResponse:
         name, kind = PHONE_PAGES[request.path]
         return web.FileResponse(PHONE_FILES / name, headers={"Content-Type": kind})

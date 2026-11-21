@@ -80,6 +80,30 @@ def ico_bytes(sizes: tuple[int, ...] = SIZES) -> bytes:
     return out + b"".join(images)
 
 
+def png_bytes(size: int) -> bytes:
+    """The icon as a PNG, for the website and the phone page's home-screen icon."""
+    import zlib
+
+    rows = render(size)
+    raw = b"".join(b"\x00" + bytes(v for pixel in row for v in pixel) for row in rows)
+
+    def chunk(kind: bytes, body: bytes) -> bytes:
+        return (
+            struct.pack(">I", len(body))
+            + kind
+            + body
+            + struct.pack(">I", zlib.crc32(kind + body) & 0xFFFFFFFF)
+        )
+
+    header = struct.pack(">IIBBBBB", size, size, 8, 6, 0, 0, 0)
+    return (
+        b"\x89PNG\r\n\x1a\n"
+        + chunk(b"IHDR", header)
+        + chunk(b"IDAT", zlib.compress(raw, 9))
+        + chunk(b"IEND", b"")
+    )
+
+
 def write_ico(path: Path, sizes: tuple[int, ...] = SIZES) -> Path:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_bytes(ico_bytes(sizes))

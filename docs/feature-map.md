@@ -70,7 +70,7 @@ Each pack is a set of actions defined once (name, fields, icon, rules) and used 
 | OBS, more still | Screenshot · picking a transition | Planned |
 | Vertical stream | With the Aitum Vertical plugin: vertical scenes, go live, end (hold), record, save a clip; vertical status on the phone; a Vertical page in new decks | Done (untested on real OBS) |
 | All scenes | Every OBS scene gets a key (no limit); scenes added later are offered on the Deck page | Done |
-| Laptop | Shortcut keys · open app or website · music keys · play a sound (your own files) | Done |
+| Laptop | Shortcut keys · open app or website · music keys · play a sound (your own files) · sound board page with volume per sound, into OBS | Done |
 | Laptop, more | Type a text · copy · paste · open a file or folder · show desktop · lock · screenshot · clipboard history · tabs and windows | Done |
 | Laptop, more still | Mute the laptop's mic everywhere · system volume to a level | Next |
 | Meetings | Microsoft Teams, Zoom, Google Meet: mute, camera, raise hand, share screen, chat, leave (hold). Brings the app to the front, then presses its own shortcut, so no account is needed | Done (untested on Windows) |
