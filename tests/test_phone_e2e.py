@@ -701,3 +701,25 @@ async def test_two_phones_two_jobs_chat_only_then_everything(rig: Rig, monkeypat
     await rig.page.click("#look .sheet-close")
     await rig.page.wait_for_selector(".key.on")
     await rig.hub.chat.stop()
+
+
+async def test_hindi_on_the_phone_and_back_to_english(rig: Rig):
+    await rig.open_paired()
+    await rig.page.wait_for_selector("#panic")
+    await rig.page.click("#lookBtn")
+    await rig.page.click("[data-look='lang'] [data-value='hi']")
+    assert await rig.page.get_attribute("html", "lang") == "hi"
+    await rig.page.click("#look .sheet-close")
+    await rig.page.wait_for_selector("#panic:has-text('पैनिक')")
+    await rig.page.wait_for_selector("#undo:has-text('वापस')")
+    # what app.js writes later is swapped too: OBS confirms the mic muted
+    await rig.fake.set_muted(MIC, True)
+    await rig.page.wait_for_selector("#mic:has-text('माइक बंद')")
+    # the person's own words never change
+    labels = await rig.page.locator(".key .label").all_inner_texts()
+    assert labels and all(not any("ऀ" <= ch <= "ॿ" for ch in t) for t in labels)
+    await rig.page.click("#lookBtn")
+    await rig.page.click("[data-look='lang'] [data-value='en']")
+    await rig.page.click("#look .sheet-close")
+    await rig.page.wait_for_selector("#panic:has-text('Panic')")
+    await rig.page.wait_for_selector("#mic:has-text('Mic muted')")
