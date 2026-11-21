@@ -57,7 +57,7 @@ jobs:
           $info = (Get-Item $exe).VersionInfo
           Write-Host "FileDescription: $($info.FileDescription)"
           if ($info.FileDescription -ne $name) { Write-Host "The program file isn't named $name"; exit 1 }
-          $run = Start-Process -FilePath $exe -ArgumentList "-c","import project_control.app, webview" -WorkingDirectory "dist\build\$name" -PassThru -Wait
+          $run = Start-Process -FilePath $exe -ArgumentList '-c "import project_control.app, webview"' -WorkingDirectory "dist\build\$name" -PassThru -Wait
           if ($run.ExitCode -ne 0) { Write-Host "$name.exe couldn't start Python"; exit 1 }
       - name: Start the built app once, with the stand-in OBS
         shell: pwsh
