@@ -112,7 +112,10 @@ class PhoneLinkRoutes:
                     assert link.phone_id is not None
                     device = message.get("device")
                     if isinstance(device, str):  # the phone's own name, if it knows it
-                        self.phones.use_device_name(link.phone_id, device)
+                        model = message.get("model")
+                        self.phones.use_device_name(
+                            link.phone_id, device, model if isinstance(model, str) else ""
+                        )
                     hub_id = self.hub.add_phone(send)
                     self._sockets.setdefault(link.phone_id, set()).add(socket)
                     continue

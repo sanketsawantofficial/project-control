@@ -96,3 +96,14 @@ def test_renaming_on_the_laptop(tmp_path):
     assert phones.rename(b.id, "Desk phone").name == "Desk phone"
     assert phones.rename(a.id, "Desk phone").name == "Desk phone 2"
     assert phones.rename(a.id, "   ") is None and phones.rename("nope", "x") is None
+
+
+def test_the_owners_own_phone_name_replaces_the_model_given_before(tmp_path):
+    phones = PairedPhones(tmp_path / "phones.json")
+    first = phones.add("Phone")
+    phones.use_device_name(first.id, "OnePlus CPH2447")  # a browser, or an older app
+    renamed = phones.use_device_name(first.id, "Sanket's phone", "OnePlus CPH2447")
+    assert renamed.name == "Sanket's phone"
+    chosen = phones.add("Desk phone")
+    assert phones.use_device_name(chosen.id, "Sanket's phone", "OnePlus CPH2447") is None
+    assert phones.use_device_name(first.id, "Sanket's phone", "OnePlus CPH2447") is None

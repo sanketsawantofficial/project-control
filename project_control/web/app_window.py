@@ -168,6 +168,9 @@ class AppWindowRoutes:
         if what == "suggest_apply":
             outcome = hub.apply_suggestion(body.get("kind"))
             return web.json_response({"ok": outcome.ok, "text": outcome.text})
+        if what == "try_key":
+            outcome = await hub.try_key(body.get("key"))
+            return web.json_response({"ok": outcome.ok, "text": outcome.text})
         if what == "start_over":
             return web.json_response(
                 self._start_over(body.get("phones") is True, body.get("counts") is True)

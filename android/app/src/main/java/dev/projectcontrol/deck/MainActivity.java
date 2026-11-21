@@ -555,9 +555,27 @@ public class MainActivity extends Activity {
             }
         }
 
-        /** This phone's name for the laptop's list, like "Asus ASUS_X00TD". */
+        /**
+         * The name the person gave this phone (Settings › About phone, Android 7.1 and
+         * newer, no permission needed), else its model.
+         */
         @JavascriptInterface
         public String deviceName() {
+            try {
+                String own = android.provider.Settings.Global.getString(
+                        getContentResolver(), "device_name");
+                if (own != null && !own.trim().isEmpty()) {
+                    return own.trim();
+                }
+            } catch (Exception ignored) {
+                // an old Android: the model below
+            }
+            return deviceModel();
+        }
+
+        /** This phone's model, like "Asus ASUS_X00TD". */
+        @JavascriptInterface
+        public String deviceModel() {
             String maker = Build.MANUFACTURER == null ? "" : Build.MANUFACTURER.trim();
             String model = Build.MODEL == null ? "" : Build.MODEL.trim();
             if (!maker.isEmpty()) {

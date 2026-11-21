@@ -20,7 +20,7 @@ Don't show the QR code on stream: anyone who scans it can press your keys.
 
 ## Phone names
 
-Each phone shows on the laptop under its own name, like **ASUS_X00TD** or **Samsung SM-A515F**: the phone says its model when it connects. Two phones never share a name: a second one with the same name gets **2** after it.
+Each phone shows on the laptop under its own name. The Android app uses the name you gave the phone (Settings › About phone, like **Sanket's phone**); in a browser the phone says its model (**ASUS_X00TD**). Two phones never share a name: a second one with the same name gets **2** after it.
 
 To pick your own name, press **Rename** next to the phone under **Phones**. A name you chose stays.
 

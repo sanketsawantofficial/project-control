@@ -18,7 +18,8 @@ On the laptop app's **Deck** page, your decks are at the top.
 4. **+ Add key** adds one. **Drag a key** to a new place; drop it on another page's name to move it to that page. **←** and **→** also move a key. **Delete key** removes it.
 5. **+ Add page**, **Rename page** and **Delete page** look after pages.
 6. Under the keys, choose what **Panic** does. One Panic for all your decks.
-7. Press **Save**. Your phone shows the new deck at once. **Cancel** throws the changes away.
+7. **▶ Try it** runs the key you're changing right now, on this laptop, so you can check it before saving.
+8. Press **Save**. Your phone shows the new deck at once. **Cancel** throws the changes away.
 
 ![The deck editor](../img/app-deck.jpg)
 

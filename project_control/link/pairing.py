@@ -75,12 +75,19 @@ class PairedPhones:
         self._save()
         return phone
 
-    def use_device_name(self, phone_id: str, device: str) -> Phone | None:
-        """The phone's own name ("ASUS ZenFone Max Pro M1"), told when it joins, replaces
-        a name nobody chose ("Phone", "Phone 2"). A name typed on the laptop stays."""
+    def use_device_name(self, phone_id: str, device: str, model: str = "") -> Phone | None:
+        """The phone's own name ("Sanket's phone", or its model), told when it joins,
+        replaces a name nobody chose: "Phone", "Phone 2", or the model it was given before
+        the Android app could tell its owner's name. A name typed on the laptop stays."""
         phone = self._phones.get(phone_id)
         device = " ".join(str(device).split())[:MAX_NAME]
-        if phone is None or not device or not DEFAULT_NAMES.fullmatch(phone.name):
+        model = " ".join(str(model).split())[:MAX_NAME]
+        if phone is None or not device or phone.name == device:
+            return None
+        given = DEFAULT_NAMES.fullmatch(phone.name) or (
+            model and re.fullmatch(re.escape(model) + r"( \d+)?", phone.name)
+        )
+        if not given:
             return None
         return self.rename(phone_id, device)
 

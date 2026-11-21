@@ -427,6 +427,11 @@ def parse_hours(raw: Any, where: str, problems: list[str]) -> Hours | None:
     return Hours(tuple(sorted(days)), times[0], times[1])
 
 
+def parse_key(raw: Any, where: str, problems: list[str]) -> Key | None:
+    """Check one key, as the editor's Try it sends it. Adds to `problems`."""
+    return _key(raw, where, problems)
+
+
 def parse_switch_when(raw: Any, where: str, problems: list[str]) -> tuple[tuple[str, ...], bool]:
     """Check a deck's "switch to me when" rules, as the app window sends them."""
     return _switch_when(raw, where, problems)
