@@ -902,3 +902,22 @@ body.theme-light .sound-tile { background: #FFFFFF; border-color: #E5E5EA; }
 .sound-settings .card { gap: 14px; }
 @media (max-width: 1100px) { .sound-settings { grid-template-columns: 1fr; } }
 #page-sounds .sound-grid { margin-top: 16px; }
+
+/* Settings › Backups */
+.backup-list { list-style: none; margin: 8px 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.backup-list li { display: flex; align-items: center; gap: 12px; padding: 8px 12px; border-radius: 12px; background: rgba(255, 255, 255, 0.03); border: 1px solid rgba(255, 255, 255, 0.06); }
+.backup-when { font-weight: 600; min-width: 150px; }
+.backup-list .muted { flex: 1; }
+.backup-list .btn { min-height: 32px; padding: 0 12px; font-size: 13px; }
+body.theme-light .backup-list li { background: #FFFFFF; border-color: #E5E5EA; }
+
+/* Deck: find a key */
+.key-find { position: relative; margin: 0 0 10px; max-width: 460px; }
+.key-find svg { position: absolute; left: 12px; top: 50%; width: 18px; height: 18px; transform: translateY(-50%); fill: none; stroke: var(--fog); stroke-width: 2; stroke-linecap: round; pointer-events: none; }
+.key-find input { width: 100%; padding-left: 38px; }
+.key-found { list-style: none; margin: 0 0 12px; padding: 6px; max-width: 460px; max-height: 280px; overflow-y: auto; border-radius: 14px; background: var(--graphite); border: 1px solid rgba(255, 255, 255, 0.08); }
+.key-found li.muted { padding: 8px 10px; }
+.key-found button { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; width: 100%; padding: 8px 10px; border: 0; border-radius: 10px; background: none; color: var(--snow); font: inherit; text-align: left; cursor: pointer; }
+.key-found button:hover, .key-found button:focus-visible { background: rgba(64, 156, 255, 0.12); }
+.key.found { box-shadow: 0 0 0 3px var(--link); transition: box-shadow .3s ease; }
+body.theme-light .key-found { background: #FFFFFF; border-color: #E5E5EA; }

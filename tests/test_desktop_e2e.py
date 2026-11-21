@@ -775,3 +775,44 @@ async def test_volumes_move_in_steps_of_five_with_a_master(window):
 
     mul = 10 ** (fake.volumes[SOURCE_NAME] / 20)
     assert abs(mul - 0.95 * 0.95) < 0.01  # its own volume times the master
+
+
+async def test_settings_lists_backups_and_restores_one(window, tmp_path):
+    from dataclasses import replace
+
+    from project_control.core.backups import Backups
+    from project_control.core.settings import save
+
+    page, fake, hub, saved = window
+    file = tmp_path / "backup-test.json"
+    old = replace(hub.settings, profiles=(replace(hub.settings.profiles[0], name="Old deck"),))
+    save(file, old)
+    hub.backups = Backups(tmp_path / "backups", file)
+    hub.backups.before_save()
+    await page.goto(page.url.split("#")[0] + "#settings")
+    row = page.locator("#backupList li").first
+    await row.wait_for()
+    assert "1 deck" in await row.inner_text()
+    page.on("dialog", lambda dialog: dialog.accept())
+    await row.locator("button:has-text('Restore')").click()
+    await page.wait_for_selector("#toast:has-text('Restored')")
+    assert hub.settings.profiles[0].name == "Old deck"
+
+
+async def test_find_a_key_opens_its_page(window):
+    page, fake, hub, saved = window
+    await page.goto(page.url.split("#")[0] + "#deck")
+    pages = hub.settings.profiles[0].pages
+    target_page = len(pages) - 1
+    target = pages[target_page].keys[-1]
+    await page.fill("#keyFind", target.label[:4].lower())
+    await page.wait_for_selector(f"#keyFound button:has-text('{target.label}')")
+    await page.fill("#keyFind", "nothing like this")
+    await page.wait_for_selector("#keyFound li:has-text('No key matches')")
+    await page.fill("#keyFind", target.label)
+    await page.click(f"#keyFound button:has-text('{target.label}')")
+    await page.wait_for_selector(f"#deckKeys .key.found:has-text('{target.label}')")
+    if len(pages) > 1:
+        tab = page.locator("#deckTabs button").nth(target_page)
+        assert "on" in (await tab.get_attribute("class") or "")
+    assert await page.is_hidden("#keyFound")

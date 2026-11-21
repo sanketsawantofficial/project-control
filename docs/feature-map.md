@@ -103,7 +103,8 @@ Each pack is a set of actions defined once (name, fields, icon, rules) and used 
 | Multi-step editor | Add, reorder and remove steps; add a wait | Done |
 | Import and export | Save a deck, or all of them, as one file; add decks from a file after a preview that names keys which open or type things, keys whose files are missing, and new names | Done |
 | Templates | Ready-made decks from the catalogue (`project_control/templates/`): Streaming (from your OBS scenes), Meetings, Work, Everyday, Presenting, Gaming. Asked on first run ("What will you use it for?") and from **+ Add a deck** | Done |
-| Automatic backups | A copy of the settings before every change, kept on the laptop | Planned |
+| Automatic backups | Copies of the decks while you change them (every half hour at most, the last 10), on the laptop, with Restore | Done (0.9.0) |
+| Find a key | Search every page and folder of a deck from the Deck page | Done (0.9.0) |
 
 Pricing stays on hold until the owner has tested the free app (owner's call). That includes how many pages and profiles the free version has.
 

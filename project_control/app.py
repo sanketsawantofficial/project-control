@@ -21,6 +21,7 @@ from project_control.config import Config, load_config
 from project_control.constants import OBS_PORT, OBS_RETRY_SECONDS
 from project_control.core import templates
 from project_control.core.actions import Laptop
+from project_control.core.backups import Backups
 from project_control.core.buildinfo import build_label
 from project_control.core.deckgen import deck_from_obs
 from project_control.core.hub import Hub
@@ -242,7 +243,15 @@ async def main(argv: list[str] | None = None, laptop: Laptop | None = None) -> N
     first_run = not settings_path.exists()
     settings = loaded.settings if not first_run else Settings()
 
-    hub = Hub(settings, laptop or make_laptop(), save=lambda new: save(settings_path, new))
+    backups = Backups(folder / "backups", settings_path)
+    backups.before_save()  # a copy as the app starts, unless one is recent
+
+    def save_with_backup(new: Settings) -> None:
+        backups.before_save()  # the deck as it was, at most every half hour
+        save(settings_path, new)
+
+    hub = Hub(settings, laptop or make_laptop(), save=save_with_backup)
+    hub.backups = backups
     hub.practice = bool(args.fake_obs)
     hub.usage = Usage(folder / "usage.json")  # key counts, on this laptop only
     hub.use_sound_library(SoundLibrary(folder / "sounds"))  # the person's own sounds

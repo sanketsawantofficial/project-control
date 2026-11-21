@@ -105,6 +105,7 @@ class AppWindowRoutes:
                     {"id": s.id, "name": s.name, "volume": s.volume} for s in hub.sounds.sounds
                 ],
                 "soundMaster": hub.sounds.master,
+                "backups": [b.info() for b in hub.backups.list()] if hub.backups else [],
                 "phoneAddress": self.phone_address,
             }
         )
@@ -223,6 +224,8 @@ class AppWindowRoutes:
         if what == "try_key":
             outcome = await hub.try_key(body.get("key"))
             return web.json_response({"ok": outcome.ok, "text": outcome.text})
+        if what in ("backup_now", "backup_restore"):
+            return web.json_response(self._backup(what, body.get("id")))
         if what == "start_over":
             return web.json_response(
                 self._start_over(body.get("phones") is True, body.get("counts") is True)
@@ -285,6 +288,22 @@ class AppWindowRoutes:
         ok = hub.sounds.delete(sound_id)
         hub.sounds_changed()
         return {"ok": ok, "text": "Deleted" if ok else "That sound isn't there any more"}
+
+    def _backup(self, what: str, name: Any) -> dict[str, Any]:
+        """Settings › Backups: a copy now, or a copy put back (the deck in use is kept
+        as a backup first, so a Restore can be undone)."""
+        backups = self.hub.backups
+        if backups is None:
+            return {"ok": False, "text": "Backups aren't kept here"}
+        if what == "backup_now":
+            made = backups.before_save(force=True)
+            return {"ok": True, "text": "Backed up" if made else "Already backed up: no changes"}
+        restored = backups.read(name)
+        if restored is None:
+            return {"ok": False, "text": "That backup can't be read"}
+        backups.before_save(force=True)
+        self.hub.change_settings(restored)
+        return {"ok": True, "text": "Restored. The deck you had is kept as a backup"}
 
     def _start_over(self, phones: bool, counts: bool) -> dict[str, Any]:
         """Everything back to a new install: decks, Panic, Mic Guard, the first question.

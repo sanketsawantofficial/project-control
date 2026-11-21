@@ -6,7 +6,7 @@ The short version, for the owner. Updated with every release.
 
 | | Done |
 | --- | --- |
-| 🧱 Building the free app (31 modules, 4 steps each) | **100%** |
+| 🧱 Building the free app (32 modules, 4 steps each) | **100%** |
 | 🧪 Tried on the owner's laptop and phone | **Early**: the app ran, the phone connected |
 | 💳 Accounts and payments | On hold by choice, after a free beta |
 
@@ -14,7 +14,7 @@ Version on the website: see the footer of the download page. Every update raises
 
 ## What's left
 
-0.8.0: Sounds has an add box in the grid, an All sounds master volume and steps of 5; chat comes in bundles so a raid can't slow the deck. 0.7.3: the Sounds page shows a clear frame where to drop files. 0.7.2: YouTube chat now shows on the phone as messages (YouTube blocked its chat box inside the deck). 0.7.1 fixed the download buttons: GitHub had left the newest build hidden, so the website had nothing to serve.
+0.9.0: automatic deck backups with Restore (Settings › Backups), and Find a key on the Deck page. 0.8.0: Sounds has an add box in the grid, an All sounds master volume and steps of 5; chat comes in bundles so a raid can't slow the deck. 0.7.3: the Sounds page shows a clear frame where to drop files. 0.7.2: YouTube chat now shows on the phone as messages (YouTube blocked its chat box inside the deck). 0.7.1 fixed the download buttons: GitHub had left the newest build hidden, so the website had nothing to serve.
 
 1. 🧪 **Test on the real laptop and phone** (about an hour):
    - the speed tests: `spikes/README.md`;
@@ -35,11 +35,11 @@ Version on the website: see the footer of the download page. Every update raises
 Best first, by how much they help for how little work:
 
 1. 🔔 **"Update available"** in the laptop app, only if turned on: no more checking the website.
-2. 💾 **Automatic deck backups** on the laptop (the last 10), with "Restore" in Settings.
+2. 💾 **Automatic deck backups** with Restore: done (0.9.0).
 3. 📱 **"Add to home screen"** for the phone page: done (0.7.0), and the website installs as an app.
 4. 🔊 **Sound board** with your own sound files: done (0.7.0).
 5. 🎚️ **Volume sliders** on the phone for OBS sources (mic, desktop, music), confirmed by OBS.
-6. 🧭 **Key search** in the editor, for big decks.
+6. 🧭 **Key search** in the editor: done (0.9.0).
 7. 🌐 **Hindi and other languages** for the phone page and website.
 8. 💬 **Kick chat** (unofficial, can break). YouTube chat on the deck is done (0.7.2).
 9. 🖼️ **Scene previews** on scene keys (a small picture from OBS), if it stays light on old laptops.

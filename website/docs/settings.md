@@ -10,6 +10,7 @@ Open **Settings** in the sidebar.
 | **Live chat on your phone** | Your Twitch channel and your YouTube channel or stream link. See [Live chat](live-chat.html) |
 | **Suggestions** | Turn favourite-key suggestions on or off; **Forget the counts** |
 | **Quit** | What closing the window does, and **Quit now** |
+| **Backups** | Copies of your decks, made by themselves; **Restore** puts one back |
 | **Start over** | Everything back to a new install, after keeping a copy |
 | **Help** | Show the tour again |
 
@@ -21,6 +22,12 @@ Closing the window asks: **Keep running** or **Quit**.
 - **Quit**: everything stops. Your stream carries on: OBS doesn't need this app.
 
 Tick **Remember my choice** to stop the question, and change it later under **Settings › Quit**. **Quit** at the foot of the sidebar quits at any time.
+
+## Backups
+
+The app keeps copies of your decks by itself, while you change things: at most one every half hour, plus one when it starts, and the last 10. They stay in the `backups` folder in the app's settings folder.
+
+**Settings › Backups** lists them, newest first, with how many decks and keys each has. **Restore** puts one back; the decks you have just then become a backup too, so a Restore can be undone. **Back up now** makes one at once.
 
 ## Start over
 

@@ -2,6 +2,11 @@
 
 A short log of what we decided and why, newest first. When a decision changes, add a line here and update the matching doc in the same pull request.
 
+## 21 November 2026: version 0.9.0, deck backups, find a key
+
+- **Backups:** before the settings are saved, the file as it was is copied to the `backups` folder, at most every half hour (one copy for a run of edits), plus one at start; the last 10 are kept, and an unchanged file isn't copied twice. Settings › Backups lists them (when, decks, keys) with **Restore**; the deck in use is backed up first, so a Restore can be undone. Only files of ours, by name, can be restored.
+- **Find a key:** a search box on the Deck page looks through every page and folder of the deck (name, scene, app, what the key does) and jumps to the key, lit up for a moment.
+
 ## 21 November 2026: version 0.8.0, master volume, the add box, chat in bundles
 
 - **The add box:** the whole-page drop frame was replaced by a box at the end of the sounds grid, as the owner asked: **Add sounds** (click to pick, or drop files on it). While files are dragged it says **Drop to add** and lights up.
