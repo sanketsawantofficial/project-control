@@ -721,3 +721,60 @@ h2 { letter-spacing: -0.025em; }
 }
 #look .gallery { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px 24px; }
 @media (max-width: 900px) { #look .gallery { grid-template-columns: repeat(6, 220px); overflow-x: auto; } }
+
+/* ===== Balanced: line icons and doodles, short professional words ===== */
+.ic { width: 20px; height: 20px; flex: none; color: var(--green); stroke-width: 1.9; }
+.trust li { display: inline-flex; align-items: center; gap: 8px; }
+.trust .ic { color: var(--green); }
+
+/* A hand-drawn underline under "control deck" */
+.scribble { position: relative; white-space: nowrap; }
+.scribble::after {
+  content: "";
+  position: absolute;
+  left: -2%;
+  right: -2%;
+  bottom: -0.12em;
+  height: 0.28em;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 20' preserveAspectRatio='none'%3E%3Cpath d='M3 14 C 40 4, 80 4, 120 10 S 180 16, 197 6' fill='none' stroke='%2330D158' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+  opacity: 0.85;
+}
+
+/* How it works: doodles */
+.steps3 li:not(.arrow) { width: 230px; padding: 22px 18px 24px; }
+.doodle { width: 150px; height: 104px; margin-bottom: 8px; fill: none; stroke: var(--snow); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.doodle .d-fill { fill: rgba(64, 156, 255, 0.10); stroke: none; }
+.doodle .d-accent { stroke: var(--green); stroke-width: 3.2; }
+.doodle .d-soft { stroke: var(--fog); stroke-width: 2; stroke-dasharray: 2 5; }
+.steps3 .arrow svg { width: 72px; height: 36px; fill: none; stroke: var(--fog); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 4 6; }
+.steps3 b { margin-top: 4px; }
+
+/* Decks as chips with icons */
+.emoji-list li { padding: 10px 16px 10px 12px; }
+.emoji-list .ic { color: var(--link); }
+
+/* Feature cards: icon tile, title, one line */
+.feature-cards { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; text-align: left; }
+.feature-cards li { align-items: flex-start; gap: 6px; padding: 20px; }
+.feature-cards b { font-size: 16px; }
+.feature-cards small { color: var(--fog); font-size: 14px; font-weight: 400; line-height: 1.45; }
+.f-tile { display: flex; align-items: center; justify-content: center; width: 42px; height: 42px; margin-bottom: 6px; border-radius: 12px; background: rgba(64, 156, 255, 0.12); }
+.f-tile .ic { width: 22px; height: 22px; color: var(--link); }
+.f-red .f-tile { background: rgba(255, 69, 58, 0.12); }
+.f-red .f-tile .ic { color: var(--red); }
+.f-green .f-tile { background: rgba(48, 209, 88, 0.12); }
+.f-green .f-tile .ic { color: var(--green); }
+.f-yellow .f-tile { background: rgba(255, 214, 10, 0.12); }
+.f-yellow .f-tile .ic { color: #FFD60A; }
+
+/* Phone captions: a title and a line */
+.gallery figcaption { font-weight: 400; color: var(--fog); }
+.gallery figcaption b { display: block; color: var(--snow); font-weight: 650; }
+.privacy-line .ic.lock { width: 22px; height: 22px; vertical-align: -4px; }
+
+@media (max-width: 900px) {
+  .feature-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 520px) {
+  .feature-cards { grid-template-columns: 1fr; }
+}

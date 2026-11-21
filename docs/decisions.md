@@ -2,6 +2,11 @@
 
 A short log of what we decided and why, newest first. When a decision changes, add a line here and update the matching doc in the same pull request.
 
+## 21 November 2026: version 0.5.4, a balanced website: line icons and doodles
+
+- **Asked:** the emoji version was hard to read and lost the professional look; use doodles and drawings, balanced, good enough to sell later.
+- **Decided:** no emoji. Line icons in the app's own style and colours (green for safety and trust, red for Panic and Mic Guard, blue for the rest); hand-drawn style drawings for the three steps (a laptop with a tick, a phone scanning, a finger tapping a key) with dashed doodle arrows; a hand-drawn green underline under "control deck". Features are cards again, each an icon tile, a title and one short line; phone pictures have a title and a line. The lead is one clear sentence again.
+
 ## 21 November 2026: version 0.5.3, the Studio opens with "mango"
 
 - **Asked:** no Netlify setup for now: use "mango" as the Studio's passphrase.
