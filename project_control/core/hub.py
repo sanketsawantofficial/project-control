@@ -18,6 +18,7 @@ from project_control import APP_NAME
 from project_control.core import precheck, templates
 from project_control.core.actions import ActionRunner, Laptop, LaptopActionError, Outcome
 from project_control.core.autoswitch import AutoSwitch
+from project_control.core.chat import ChatFeed, twitch_channel, youtube_chat_url
 from project_control.core.deckgen import deck_from_obs, scene_key, vertical_scene_key
 from project_control.core.live import Live
 from project_control.core.precheck import Check
@@ -68,6 +69,7 @@ class Hub:
         self.autoswitch = AutoSwitch(self)
         self.usage = Usage(None)  # key counts for favourites; app.py gives it a file
         self._second: dict[tuple[str, str], bool] = {}  # two-way keys on their second job
+        self.chat = ChatFeed(lambda message: self.broadcast({"v": VERSION, **message}))
         self._next = 0
 
     # Phones
@@ -78,6 +80,8 @@ class Hub:
         self._phones[self._next] = send
         send(self.deck_message())
         send(self.state_message())
+        if self.settings.chat_twitch or self.settings.chat_youtube:
+            send({"v": VERSION, "type": "chat", **self.chat.info()})
         if self.live is not None:
             for alert in self.live.alerts.values():
                 send(alert)
@@ -297,6 +301,26 @@ class Hub:
                 self._second[side] = not second
                 self._send_state()
         return outcome
+
+    async def set_chat(self, twitch: Any, youtube: Any) -> Outcome:
+        """The chat the phones show (Settings › Live chat). Blank turns it off."""
+        twitch = str(twitch or "").strip()
+        youtube = str(youtube or "").strip()
+        if twitch and not twitch_channel(twitch):
+            return Outcome(False, "That isn't a Twitch channel name, like yourname")
+        if youtube and not youtube_chat_url(youtube):
+            return Outcome(False, "Paste your YouTube channel (@name) or your stream's link")
+        self.change_settings(
+            replace(
+                self.settings,
+                chat_twitch=twitch_channel(twitch) if twitch else "",
+                chat_youtube=youtube,
+            )
+        )
+        await self.chat.use(self.settings.chat_twitch, self.settings.chat_youtube)
+        if not twitch and not youtube:
+            return Outcome(True, "Live chat is off")
+        return Outcome(True, "Live chat is on your phone: tap Chat at the top")
 
     async def try_key(self, raw: Any) -> Outcome:
         """Run a key from the editor, before it is saved: from the laptop window only.

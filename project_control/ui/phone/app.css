@@ -796,3 +796,85 @@ body.phone {
   font-size: 12.5px;
   line-height: 1.25;
 }
+
+/* Live chat: over the keys, the bar stays. Smooth, contained scrolling. */
+.chat-btn { position: relative; }
+.chat-btn.on { background: var(--snow); color: var(--ink); border-color: var(--snow); }
+.chat-badge {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border-radius: 10px;
+  background: var(--blue);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 20px;
+  text-align: center;
+}
+.round:not([hidden]) + .round { margin-left: 0; }
+.chat {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  padding: 0 12px;
+}
+.chat-head { flex: none; display: flex; align-items: center; gap: 10px; min-height: 44px; }
+.chat-title { font-size: 17px; }
+.chat-status { flex: 1 1 auto; min-width: 0; color: var(--fog); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chat-yt { flex: none; min-height: 40px; padding: 0 14px; border-radius: 20px; border: 1px solid #FF453A; background: transparent; color: var(--snow); font-weight: 600; }
+.chat-list {
+  flex: 1 1 auto;
+  min-height: 0;
+  margin: 0;
+  padding: 4px 2px 12px;
+  list-style: none;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  scroll-behavior: smooth;
+}
+.chat-list li {
+  padding: 7px 10px;
+  margin: 0 0 4px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, .04);
+  font-size: 16px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+  animation: chat-in .18s ease-out;
+}
+.chat-list b { font-weight: 700; }
+.text-big .chat-list li { font-size: 20px; }
+@keyframes chat-in { from { opacity: 0; transform: translateY(6px); } }
+.chat-empty { margin: 24px 4px; color: var(--fog); text-align: center; }
+.chat-new {
+  position: absolute;
+  left: 50%;
+  bottom: 14px;
+  transform: translateX(-50%);
+  min-height: 40px;
+  padding: 0 16px;
+  border-radius: 20px;
+  border: 0;
+  background: var(--blue);
+  color: #fff;
+  font-weight: 700;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, .45);
+}
+@media (prefers-reduced-motion: reduce) { .chat-list { scroll-behavior: auto; } .chat-list li { animation: none; } }
+
+/* With the chat button too, the header's first line still fits: the deck's name gives
+   way (it ends in "…"), never the tally or the buttons. */
+.top .tally { flex: 0 1 auto; min-width: 0; padding-left: 4px; }
+.top .chip { flex: 0 1 auto; min-width: 72px; }
+.top .round { flex: none; }
+@media (max-width: 420px) {
+  .top .round { width: 40px; height: 40px; }
+  .top .chip { max-width: 38%; padding: 0 8px 0 12px; }
+}

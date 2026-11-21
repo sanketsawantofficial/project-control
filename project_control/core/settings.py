@@ -229,6 +229,8 @@ class Settings:
     active: int = 0  # which profile the phone shows
     welcomed: bool = False  # the "What will you use it for?" question was answered
     use_obs: bool = True  # off: a control deck for work only; the app never looks for OBS
+    chat_twitch: str = ""  # a Twitch channel whose chat the phone shows (no account needed)
+    chat_youtube: str = ""  # a YouTube channel or stream link: the phone opens its chat page
 
     @classmethod
     def of(
@@ -266,6 +268,11 @@ class Settings:
             "activeProfile": self.profile.name,
             "welcomed": self.welcomed,
             **({} if self.use_obs else {"useObs": False}),  # written only when turned off
+            **(
+                {"chat": {"twitch": self.chat_twitch, "youtube": self.chat_youtube}}
+                if self.chat_twitch or self.chat_youtube
+                else {}
+            ),
             "profiles": [profile.to_dict() for profile in self.profiles],
             "panic": [step.to_dict() for step in self.panic],
             "micGuard": {
@@ -332,9 +339,25 @@ def parse(data: Any) -> Settings:
     if not isinstance(use_obs, bool):
         problems.append("useObs: must be true or false.")
         use_obs = True
+    chat = data.get("chat", {})
+    if not isinstance(chat, dict) or not all(
+        isinstance(chat.get(key, ""), str) and len(chat.get(key, "")) <= 200
+        for key in ("twitch", "youtube")
+    ):
+        problems.append("chat: a Twitch channel and a YouTube link, as text.")
+        chat = {}
     if problems:
         raise SettingsError(problems)
-    return Settings(profiles, panic, mic_guard, active, welcomed, use_obs)
+    return Settings(
+        profiles,
+        panic,
+        mic_guard,
+        active,
+        welcomed,
+        use_obs,
+        chat.get("twitch", ""),
+        chat.get("youtube", ""),
+    )
 
 
 def upgrade_v1(data: dict[str, Any]) -> dict[str, Any]:

@@ -2,6 +2,13 @@
 
 A short log of what we decided and why, newest first. When a decision changes, add a line here and update the matching doc in the same pull request.
 
+## 21 November 2026: version 0.5.0, live chat with no account
+
+- **Asked:** streamers use their phone to read chat; it should be free and need nothing (no YouTube account or API key). Smooth scrolling.
+- **Decided:** Twitch chat is read anonymously, the way anyone can watch a channel's chat (Twitch's chat server over a WebSocket, a "justinfan" name, read-only), by the laptop, and passed to the phones as plain text. This replaces "Twitch chat waits for accounts" for reading; writing in chat, markers and anything else with an account still wait. YouTube can't be read without its account-based API, so the phone opens YouTube's own chat page (from a stream link, or the channel's live page from "@name"). Kick stays later.
+- **Phone:** a chat button in the header with a count of new messages; chat over the keys with the bottom bar still there; it glides to new messages and stays put while the person reads back, with **New messages ↓**. Bigger text applies.
+- **Privacy:** chat goes from Twitch to this laptop and the person's phones only; nothing is kept after the app closes. The Android app opens YouTube links only.
+
 ## 21 November 2026: version 0.4.0, the phone's own name, Try it
 
 - **Checked against everything the owner asked in this chat;** two gaps closed:

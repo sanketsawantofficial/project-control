@@ -44,6 +44,7 @@ Done = written and checked; Draft = exists but needs a proper pass; — = not st
 | 27 | Make it yours: key size and density, hand side, colours, bigger text, contrast | Done | Done | Done | Done (key colours and icons; a colour per deck later) | — |
 | 28 | Vertical streams (Aitum Vertical plugin), every scene a key, landscape phone, UI clean-up | Done | Done | Done | Done (vertical untested on real OBS) | — |
 | 29 | More OBS keys: volume, filters, Studio Mode, virtual camera, pause recording, Mark this moment | Done | Done | Done | Done | — |
+| 30 | Live chat on the phone: Twitch with no account, YouTube's own chat page | Done | Done | Done | Done | — |
 
 Modules 2 to 7 and 10 were written before this way of working, so their design and doc are drafts. Each gets a proper design pass before more is added to it.
 
@@ -130,6 +131,13 @@ Next, in order: 15, 24 and 21 (done); 16, 19, 20, 22 and 23 first pass (done); 1
 - **Doc:** website Docs "Decks for every job", "Using the deck", "Change your deck". Behaviour: switching is shared by all phones (the laptop keeps the deck in use); one Panic for all decks; an app key brings the app to the front and presses its standard shortcut, or says "Teams isn't open"; Discord keys never change the window; the bar (Mic, Undo, Panic) shows on an OBS deck or while OBS is open.
 - **Code:** `core/registry.py` (micro controls), `core/templates.py` and `project_control/templates/*.json`, `core/hub.py` (profiles), `web/app_window.py` (`add_templates`, `use_profile`, `rename_profile`, `remove_profile`, `skip_welcome`), the phone page and the app window. Tests: `test_registry.py`, `test_templates.py`, the phone and desktop end-to-end tests.
 - **Untested on Windows:** bringing a window to the front and each app's shortcut. The owner's first test: Teams or Zoom in a call, Mute from the phone.
+
+## Live chat on the phone (module 30)
+
+- **Basics:** streamers use a phone as their chat reader. The owner wants it free and simple: no account, no key.
+- **Design:** a chat button in the header (a number counts new messages); chat fills the screen above the bottom bar, each line a viewer's name in their colour and their words; "Live chat", "Twitch: name" and **YouTube chat** at the top; **New messages ↓** when reading back. Picture: `chat.jpg`.
+- **Doc:** website Docs "Live chat on your phone". Twitch: the laptop reads the channel's public chat anonymously (`justinfan`, read-only, it can never write), keeps the last 100 messages, reconnects by itself. YouTube: no way to read chat without its account-based API, so the phone opens YouTube's own chat page (a stream link gives the chat page; a channel, its live page). Plain text only; only YouTube links open.
+- **Code:** `core/chat.py`, `core/hub.py` (`set_chat`), Settings card, the phone page (`#chat`), the Android app (`openLink`). Tests: `tests/test_chat.py` (a pretend Twitch chat server), a phone end-to-end test.
 
 ## The first modules, written up (modules 2, 3, 4, 5, 7, 10, 18, 23)
 

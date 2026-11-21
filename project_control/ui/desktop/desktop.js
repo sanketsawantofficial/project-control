@@ -104,6 +104,7 @@
     var obsLinks = document.querySelectorAll('.nav a[data-page="obs"], .nav a[data-page="micguard"]');
     for (var o = 0; o < obsLinks.length; o++) { obsLinks[o].hidden = !useObs; }
     $('useObs').checked = useObs;
+    fillChat();
     if (obsView) {
       setConn(connected ? (practice ? 'bad' : 'ok') : 'bad',
         connected ? (practice ? 'Practice OBS (not real)' : 'Connected to OBS') : 'OBS is closed');
@@ -534,6 +535,22 @@
         location.hash = '#home';
         poll();
       }
+    });
+  });
+  var chatFilled = false;
+  function fillChat() {
+    if (chatFilled || !data) { return; }
+    chatFilled = true;
+    $('chatTwitch').value = data.settings.chat ? data.settings.chat.twitch || '' : '';
+    $('chatYoutube').value = data.settings.chat ? data.settings.chat.youtube || '' : '';
+  }
+  window.addEventListener('hashchange', function () { if (location.hash === '#settings') { chatFilled = false; fillChat(); } });
+  $('chatSave').addEventListener('click', function () {
+    act('chat', {twitch: $('chatTwitch').value, youtube: $('chatYoutube').value}).then(function (r) {
+      toast(r.text, !r.ok);
+      chatFilled = false;
+      poll();
+      setTimeout(fillChat, 400);
     });
   });
   $('useObs').addEventListener('change', function () {

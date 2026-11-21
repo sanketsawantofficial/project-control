@@ -16,6 +16,7 @@
     <span id="scene" class="scene"></span>
     <span id="vtally" class="vtally" role="status" hidden></span>
   </div>
+  <button id="chatBtn" type="button" class="round chat-btn" aria-controls="chat" aria-expanded="false" aria-label="Live chat" hidden><span id="chatBadge" class="chat-badge" hidden></span></button>
   <button id="lookBtn" type="button" class="round" aria-haspopup="dialog" aria-controls="look" aria-label="Look on this phone" hidden></button>
   <button id="deckChip" type="button" class="chip" aria-haspopup="dialog" aria-controls="sheet" aria-expanded="false" hidden>
     <span id="deckName" class="chip-name"></span>
@@ -58,6 +59,17 @@
   <div id="track" class="track"></div>
   <div id="dots" class="dots" aria-hidden="true"></div>
 </main>
+
+<section id="chat" class="chat" aria-label="Live chat" hidden>
+  <div class="chat-head">
+    <b class="chat-title">Live chat</b>
+    <span id="chatStatus" class="chat-status" role="status"></span>
+    <button id="chatYoutube" type="button" class="chat-yt" hidden>YouTube chat</button>
+  </div>
+  <ol id="chatList" class="chat-list" aria-live="polite"></ol>
+  <p id="chatEmpty" class="chat-empty">No messages yet. They show here as they come.</p>
+  <button id="chatNew" type="button" class="chat-new" hidden>New messages ↓</button>
+</section>
 
 <footer id="bar" class="bar" hidden>
   <button id="mic" type="button" class="bar-key"><span class="bar-label">Mic</span></button>

@@ -277,10 +277,12 @@ async def main(argv: list[str] | None = None, laptop: Laptop | None = None) -> N
 
         shortcuts = start_tray(hub, server, asyncio.get_running_loop(), server.window_icon)
     front = asyncio.create_task(hub.watch_front_app())  # decks that switch by themselves
+    await hub.chat.use(hub.settings.chat_twitch, hub.settings.chat_youtube)  # live chat
     try:
         await follow_obs(hub, args, settings_path, first_run)
     finally:
         front.cancel()
+        await hub.chat.stop()
         hub.usage.save()
         if shortcuts is not None:
             shortcuts.stop()
