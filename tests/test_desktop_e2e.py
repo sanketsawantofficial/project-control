@@ -722,3 +722,27 @@ async def test_sounds_are_added_tried_and_deleted_on_the_laptop(window, tmp_path
     await page.click(".sound-tile button:has-text('Delete')")
     await page.wait_for_selector("#soundEmpty:not([hidden])")
     assert hub.sounds.sounds == []
+
+
+async def test_files_dragged_onto_sounds_show_where_to_drop_them(window):
+    page, fake, hub, saved = window
+    await page.goto(page.url.split("#")[0] + "#sounds")
+    await page.wait_for_selector("#soundEmpty:not([hidden])")
+    assert not await page.is_visible("#soundDrop")
+    drag = await page.evaluate_handle(
+        "() => { const d = new DataTransfer();"
+        " d.items.add(new File(['ID3 one'], 'drum_roll.mp3', {type: 'audio/mpeg'}));"
+        " d.items.add(new File(['ID3 two'], 'laugh.wav', {type: 'audio/wav'}));"
+        " return d; }"
+    )
+    await page.dispatch_event("#soundEmpty", "dragenter", {"dataTransfer": drag})
+    await page.dispatch_event("#soundEmpty", "dragover", {"dataTransfer": drag})
+    await page.wait_for_selector("#soundDrop", state="visible")
+    assert "Drop to add" in await page.inner_text("#soundDrop")
+    await page.dispatch_event("#soundEmpty", "dragleave", {"dataTransfer": drag})
+    await page.wait_for_selector("#soundDrop", state="hidden")  # left: the frame goes
+    await page.dispatch_event("#soundEmpty", "dragenter", {"dataTransfer": drag})
+    await page.dispatch_event("#soundEmpty", "drop", {"dataTransfer": drag})
+    await page.wait_for_selector("#soundDrop", state="hidden")
+    await page.wait_for_selector(".sound-tile:has-text('laugh')")
+    assert [s.name for s in hub.sounds.sounds] == ["drum roll", "laugh"]

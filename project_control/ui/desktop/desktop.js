@@ -670,8 +670,12 @@
   function addSounds(files) {
     var list = Array.prototype.slice.call(files || []);
     var next = Promise.resolve();
-    list.forEach(function (file) { next = next.then(function () { return uploadSound(file); }); });
-    next.then(function () { soundsDrawn = ''; poll(); });
+    list.forEach(function (file, n) {
+      next = next.then(function () {
+        if (list.length > 1) { toast('Adding ' + (n + 1) + ' of ' + list.length + ': ' + file.name); }
+        return uploadSound(file);
+      }).then(function () { soundsDrawn = ''; poll(); });
+    });
   }
 
   function renderSounds() {
@@ -742,9 +746,25 @@
       li.appendChild(tools);
       li.addEventListener('dragstart', function (event) {
         event.dataTransfer.setData('text/plain', 'sound:' + index);
+        event.dataTransfer.effectAllowed = 'move';
+        li.classList.add('dragging');
       });
-      li.addEventListener('dragover', function (event) { event.preventDefault(); });
+      li.addEventListener('dragend', function () {
+        li.classList.remove('dragging');
+        var marked = grid.querySelectorAll('.drop-target');
+        for (var m = 0; m < marked.length; m++) { marked[m].classList.remove('drop-target'); }
+      });
+      li.addEventListener('dragover', function (event) {
+        if (hasFiles(event)) { return; } // files: the page's frame takes them
+        event.preventDefault();
+        li.classList.add('drop-target');
+      });
+      li.addEventListener('dragleave', function (event) {
+        if (!li.contains(event.relatedTarget)) { li.classList.remove('drop-target'); }
+      });
       li.addEventListener('drop', function (event) {
+        li.classList.remove('drop-target');
+        if (hasFiles(event)) { return; }
         event.preventDefault();
         var raw = event.dataTransfer.getData('text/plain');
         if (raw.indexOf('sound:') === 0) {
@@ -772,15 +792,44 @@
       act('sounds_where', {laptop: event.currentTarget.getAttribute('data-value') === 'laptop'}).then(function (r) { toast(r.text, !r.ok); poll(); });
     });
   }
+  // Files from a folder: the whole page takes them, with a frame that says so.
+  function hasFiles(event) {
+    return !!(event.dataTransfer && Array.prototype.indexOf.call(event.dataTransfer.types || [], 'Files') >= 0);
+  }
   var soundPage = $('page-sounds');
+  var filesOver = 0; // dragenter and dragleave fire for every child: count them
+  function showDrop(on) {
+    if (!on) { filesOver = 0; }
+    soundPage.classList.toggle('files-over', on);
+  }
+  soundPage.addEventListener('dragenter', function (event) {
+    if (!hasFiles(event)) { return; }
+    event.preventDefault();
+    filesOver += 1;
+    showDrop(true);
+  });
   soundPage.addEventListener('dragover', function (event) {
-    if (event.dataTransfer && Array.prototype.indexOf.call(event.dataTransfer.types, 'Files') >= 0) { event.preventDefault(); }
+    if (!hasFiles(event)) { return; }
+    event.preventDefault();
+    event.dataTransfer.dropEffect = 'copy';
+    showDrop(true);
+  });
+  soundPage.addEventListener('dragleave', function (event) {
+    if (!hasFiles(event)) { return; }
+    filesOver = Math.max(0, filesOver - 1);
+    if (!filesOver) { showDrop(false); }
   });
   soundPage.addEventListener('drop', function (event) {
+    showDrop(false);
     if (event.dataTransfer && event.dataTransfer.files && event.dataTransfer.files.length) {
       event.preventDefault();
       addSounds(event.dataTransfer.files);
     }
+  });
+  // A file dropped anywhere else must never open in place of the app.
+  window.addEventListener('dragover', function (event) { if (hasFiles(event)) { event.preventDefault(); } });
+  window.addEventListener('drop', function (event) {
+    if (hasFiles(event)) { event.preventDefault(); showDrop(false); }
   });
 
   $('useObs').addEventListener('change', function () {

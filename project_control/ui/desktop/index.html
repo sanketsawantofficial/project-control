@@ -359,8 +359,15 @@
           <button type="button" role="radio" data-value="laptop">This laptop's speakers</button>
         </div>
       </div>
-      <p class="sound-empty muted" id="soundEmpty">No sounds yet. Press <b>+ Add sounds</b> and pick MP3, WAV or OGG files: a laugh, an air horn, your own catchphrase. Drop files here too.</p>
+      <p class="sound-empty muted" id="soundEmpty">No sounds yet. Press <b>+ Add sounds</b> and pick MP3, WAV or OGG files: a laugh, an air horn, your own catchphrase. Or drag files from a folder onto this page.</p>
       <ul class="sound-grid" id="soundGrid"></ul>
+      <div class="sound-drop" id="soundDrop" aria-hidden="true">
+        <div class="sound-drop-box">
+          <svg viewBox="0 0 24 24"><path d="M12 4v11 M7 10l5 5 5-5 M5 19h14"/></svg>
+          <b>Drop to add your sounds</b>
+          <span>MP3, WAV, OGG, M4A or FLAC, up to 15 MB each</span>
+        </div>
+      </div>
     </section>
 
     <!-- Settings: things done now and then -->
