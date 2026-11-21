@@ -2,6 +2,11 @@
 
 A short log of what we decided and why, newest first. When a decision changes, add a line here and update the matching doc in the same pull request.
 
+## 21 November 2026: version 0.14.1, no Audio page; plain volume sliders
+
+- **The phone's Audio page is gone** (owner: no audio controls in the app). OBS's volumes stay in OBS. The Volume up/down keys stay as keys. `core/mixer.py` and its messages were removed.
+- **Sounds volumes are a plain slider** that snaps in steps of 5, with the number beside it: no −5/+5 buttons (owner).
+
 ## 21 November 2026: version 0.14.0, the phone page in Hindi
 
 - **Look › Language:** English or हिन्दी, per phone. `ui/phone/lang.js` holds the Hindi words; it swaps the page's English words as they appear (a MutationObserver), so `app.js` stays in English and a new word needs only a new line there. `<html lang>` follows.
@@ -11,7 +16,7 @@ A short log of what we decided and why, newest first. When a decision changes, a
 
 ## 21 November 2026: version 0.13.0, two phones, two jobs, Kick chat
 
-- **Look › This phone shows:** Everything, Keys, Chat or Sounds, per phone (kept on the phone). Keys includes the Audio page and folders. The bottom bar (Mic, Undo, Panic) stays on every phone whatever its job: safety is never hidden.
+- **Look › This phone shows:** Everything, Keys, Chat or Sounds, per phone (kept on the phone). Keys includes folders. The bottom bar (Mic, Undo, Panic) stays on every phone whatever its job: safety is never hidden.
 - A job with nothing to show (Chat with no chat set up, Sounds with no sounds) shows everything, so a phone is never blank.
 - **Kick chat** (same version): the laptop reads the channel's chat room id from Kick's public channel page (`kick.com/api/v2/channels/<name>`) and subscribes to Kick's public chat feed (Pusher), the same one the website uses, with no account; emotes become `:name:`; lines start with **KK** when more than one chat is on. Unofficial: Kick's site can turn such readers away (Cloudflare); the phone then says "Kick: can't connect" and the laptop keeps trying, slowly.
 
@@ -27,7 +32,7 @@ A short log of what we decided and why, newest first. When a decision changes, a
 - **Settings › Updates**, off by default (rule: no telemetry; nothing reaches the internet unless the person sets it up). When on, the app asks the download website for `version.json` at start and every 6 hours, with a plain client name and nothing about the person or laptop. Home shows "Version N is out" with **Get it**, which opens the website. Nothing downloads or installs by itself.
 - The website build writes `version.json` (its version and build number).
 
-## 21 November 2026: version 0.10.0, the Audio page
+## 21 November 2026: version 0.10.0, the Audio page (removed in 0.14.1)
 
 - **Volume sliders on the phone:** an **Audio** page after the keys while OBS is open: every OBS source with sound (not cameras or pictures, not the app's own sound board source), 12 at most, with a slider, **On/Muted**, and OBS's number in dB.
 - **Never guess:** the list and the numbers come from OBS (read at start, then OBS's events). A slider sends at most every 150 ms; the number changes when OBS says so.
@@ -43,7 +48,7 @@ A short log of what we decided and why, newest first. When a decision changes, a
 ## 21 November 2026: version 0.8.0, master volume, the add box, chat in bundles
 
 - **The add box:** the whole-page drop frame was replaced by a box at the end of the sounds grid, as the owner asked: **Add sounds** (click to pick, or drop files on it). While files are dragged it says **Drop to add** and lights up.
-- **Volumes:** a master volume (**All sounds**) and every sound's own volume, both in steps of 5, with −5 and +5 buttons and the number. A sound plays at its own volume times the master (kept in sounds.json). A master change reaches a sound already playing in OBS.
+- **Volumes:** a master volume (**All sounds**) and every sound's own volume, both in steps of 5 with the number (the −5/+5 buttons were removed in 0.14.1). A sound plays at its own volume times the master (kept in sounds.json). A master change reaches a sound already playing in OBS.
 - **OBS's own slider for the sound source** is set on every play, so it can't be the volume control; the page says to use the app's. Asked by the owner: they saw the OBS slider jump when a sound played.
 - **Chat in a raid:** the laptop sends new messages to the phones in bundles, at most twice a second and at most 50 a bundle (the newest; a phone opening chat later still gets the last 100). The phone adds a bundle of more than 5 without the slide-in, and jumps to the end. Normal chat keeps its gentle animation (owner: "basic animation is okay").
 

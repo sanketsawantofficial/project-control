@@ -642,27 +642,6 @@ async def test_icons_only_bar_and_a_home_screen_icon(rig: Rig):
     assert manifest["display"] == "standalone" and manifest["icons"][0]["src"] == "/icon-192.png"
 
 
-async def test_the_audio_page_moves_obs_volumes_as_obs_confirms(rig: Rig):
-    await rig.open_paired()
-    await rig.page.wait_for_selector("#pages button:has-text('Audio')")
-    await rig.page.wait_for_selector(".key.on")  # rebuilding the pages kept OBS's state
-    await rig.page.click("#pages button:has-text('Audio')")
-    row = rig.page.locator(".mix-row[data-name='Desktop Audio']")
-    await row.wait_for()
-    assert await row.locator(".mix-db").inner_text() == "0 dB"
-    assert await rig.page.locator(".mix-row[data-name='Webcam']").count() == 0
-    await row.locator("input").fill("50")  # half way: -30 dB
-    await until(lambda: rig.fake.volumes["Desktop Audio"] == -30.0)
-    await row.locator(".mix-db:has-text('30.0 dB')").wait_for()
-    await row.locator(".mix-mute").click()
-    await row.locator(".mix-mute.muted:has-text('Muted')").wait_for()
-    assert rig.fake.muted["Desktop Audio"]
-    # Hidden in Look for a quieter phone: the page goes
-    await rig.page.click("#lookBtn")
-    await rig.page.click("[data-look='audio'] [data-value='off']")
-    await rig.page.wait_for_selector("#pages button:has-text('Audio')", state="detached")
-
-
 async def test_scene_pictures_are_off_until_turned_on_in_look(rig: Rig):
     rig.hub.previews.every = 0.05
     await rig.open_paired()

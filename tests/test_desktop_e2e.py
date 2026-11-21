@@ -755,14 +755,15 @@ async def test_volumes_move_in_steps_of_five_with_a_master(window):
     tile = page.locator(".sound-tile:has-text('Horn')")
     await tile.wait_for()
     assert await tile.locator("output").inner_text() == "100%"
-    await tile.locator("button[aria-label='5 quieter']").click()
+    assert await page.locator(".vol button, .sound-master button").count() == 0  # a slider only
+    await tile.locator("input[type='range']").press("ArrowLeft")  # one step: 5
     await tile.locator("output:has-text('95%')").wait_for()
     for _ in range(50):
         if hub.sounds.sounds[0].volume == 95:
             break
         await asyncio.sleep(0.02)
     assert hub.sounds.sounds[0].volume == 95
-    await page.click(".sound-master button[aria-label='5 quieter']")
+    await page.press("#soundMaster", "ArrowLeft")
     await page.wait_for_selector("#soundMasterValue:has-text('95%')")
     for _ in range(50):
         if hub.sounds.master == 95:

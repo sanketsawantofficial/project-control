@@ -47,7 +47,7 @@ Done = written and checked; Draft = exists but needs a proper pass; — = not st
 | 30 | Live chat on the phone: Twitch and YouTube with no account, in one list | Done | Done | Done | Done | — |
 | 31 | Sound board: your own sounds on the laptop, a Sounds page on the phone, played into OBS | Done | Done | Done | Done (untested on real OBS) | — |
 | 32 | Deck backups with Restore, and Find a key | Done | Done | Done | Done | — |
-| 33 | The phone's Audio page: OBS volumes and mutes | Done | Done | Done | Done (untested on real OBS) | — |
+| 33 | The phone's Audio page: OBS volumes and mutes | Removed in 0.14.1 (owner) | — | — | — | — |
 | 34 | "A new version is out", only if turned on | Done | Done | Done | Done | — |
 | 35 | Scene pictures on scene keys, off unless turned on | Done | Done | Done | Done (untested on real OBS) | — |
 | 36 | Two phones, two jobs: what each phone shows; Kick chat | Done | Done | Done | Done (Kick untested on the real site) | — |
@@ -149,7 +149,7 @@ Next, in order: 15, 24 and 21 (done); 16, 19, 20, 22 and 23 first pass (done); 1
 ## Sound board (module 31)
 
 - **Basics:** new streamers want a sound pad like the paid ones, but simple: their own meme sounds, one tap on the phone, heard on stream.
-- **Design:** laptop Sounds page (sidebar, under Deck): **+ Add sounds** (or drop files on the page), **Stop sounds**, "Where sounds play" (Into OBS / This laptop's speakers), a tile per sound with ▶, a volume slider, Rename, Delete, drag to reorder (the tile under it is outlined). The last box of the grid adds sounds (click, or drop files on it: "Drop to add"). **All sounds** master volume at the top; every volume in steps of 5 with −5/+5. Phone: a Sounds page to swipe to, a key per sound and **Stop**. Pictures: `app-sounds.jpg`, `sounds.jpg`.
+- **Design:** laptop Sounds page (sidebar, under Deck): **+ Add sounds** (or drop files on the page), **Stop sounds**, "Where sounds play" (Into OBS / This laptop's speakers), a tile per sound with ▶, a volume slider, Rename, Delete, drag to reorder (the tile under it is outlined). The last box of the grid adds sounds (click, or drop files on it: "Drop to add"). **All sounds** master volume at the top; every volume a slider that snaps in steps of 5. Phone: a Sounds page to swipe to, a key per sound and **Stop**. Pictures: `app-sounds.jpg`, `sounds.jpg`.
 - **Doc:** website Docs "Sound board". Files stay in the sounds folder on the laptop; phones get names only. Into OBS: one media source named after the app, added to the scene on air the first time a sound plays there, set to monitor and output. Nothing is bundled.
 - **Code:** `core/sounds.py` (`SoundLibrary`, `SoundPlayer`), `core/hub.py` (`play_sound`), `web/app_window.py` (`/api/sound`, `sound_*` actions), the stand-in OBS (`CreateInput`, `CreateSceneItem`, `TriggerMediaInputAction`…), both pages. Tests: `tests/test_sounds.py`, phone and desktop end-to-end tests.
 - **Untested on Windows:** the media source in real OBS and the speakers fallback. The owner's first test: two sounds, tapped while recording.

@@ -39,7 +39,6 @@
       'Vertical off air': 'वर्टिकल ऑफ़ एयर',
       'No keys on this page yet. Add them in the app on your laptop.': 'इस पेज पर अभी कोई बटन नहीं। लैपटॉप के ऐप में जोड़ें।',
       // Pages
-      'Audio': 'ऑडियो',
       'Sounds': 'आवाज़ें',
       'Chat': 'चैट',
       'Keys': 'बटन',
@@ -115,7 +114,6 @@
       'Two phones? Give each a job: one shows chat, the other your keys. Mic, Undo and Panic stay on both.': 'दो फ़ोन? हर एक को एक काम दें: एक पर चैट, दूसरे पर बटन। माइक, वापस और पैनिक दोनों पर रहते हैं।',
       'Scene pictures on scene keys': 'सीन बटनों पर सीन की तस्वीर',
       'Pictures ask a little more of an older laptop and phone: off is lighter.': 'तस्वीरें पुराने लैपटॉप और फ़ोन पर थोड़ा ज़्यादा भार डालती हैं: बंद रखना हल्का है।',
-      'Audio page (OBS volumes)': 'ऑडियो पेज (OBS वॉल्यूम)',
       'Show': 'दिखाएं',
       'Hide': 'छिपाएं',
       'High contrast': 'हाई कॉन्ट्रास्ट',
@@ -164,7 +162,7 @@
   function inChat(node) {
     var el = node.nodeType === 1 ? node : node.parentNode;
     while (el && el !== document.body) {
-      if (el.id === 'chatList' || el.classList && (el.classList.contains('label') || el.classList.contains('mix-name'))) {
+      if (el.id === 'chatList' || el.classList && (el.classList.contains('label'))) {
         return true; // the person's own words: chat, key names, source names
       }
       el = el.parentNode;
