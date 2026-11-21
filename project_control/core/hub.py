@@ -24,6 +24,7 @@ from project_control.core.deckgen import deck_from_obs, find_camera, scene_key, 
 from project_control.core.live import Live
 from project_control.core.mixer import Mixer
 from project_control.core.precheck import Check
+from project_control.core.previews import Previews
 from project_control.core.registry import REGISTRY
 from project_control.core.settings import (
     MAX_KEYS_PER_PAGE,
@@ -77,6 +78,12 @@ class Hub:
         self._second: dict[tuple[str, str], bool] = {}  # two-way keys on their second job
         self.chat = ChatFeed(lambda message: self.broadcast({"v": VERSION, **message}))
         self.mixer: Mixer | None = None  # OBS's sound sources, for the phone's Audio page
+        self.previews = Previews(
+            lambda: self.live.obs if self.live is not None else None,
+            self.deck_scenes,
+            lambda: self.live.scene if self.live is not None else "",
+            lambda message: self.broadcast({"v": VERSION, **message}),
+        )
         self.updates = UpdateCheck(lambda: None)  # the app window asks for it with its state
         self.backups: Backups | None = None  # app.py gives it the backups folder
         self.sounds = SoundLibrary(None)  # app.py gives it the sounds folder
@@ -246,6 +253,16 @@ class Hub:
         self.broadcast(self.mixer_message())
         self._send_state()
 
+    def deck_scenes(self) -> list[str]:
+        """The scenes the deck in use has keys for, in deck order: the ones worth a picture."""
+        found: list[str] = []
+        for key in leaf_keys(self.settings.profile.every_page):
+            for step in key.steps:
+                name = step.fields.get("name") if step.do == "scene" else None
+                if isinstance(name, str) and name and name not in found:
+                    found.append(name)
+        return found[:24]
+
     def mixer_message(self) -> Message:
         sources = self.mixer.info() if self.mixer is not None else []
         return {"v": VERSION, "type": "mixer", "sources": sources}
@@ -305,6 +322,9 @@ class Hub:
             outcome = await self.play_sound(message.get("id"))
         elif kind == "sound_stop":
             outcome = await self.sound_player.stop()
+        elif kind == "previews":
+            self.previews.ask(message.get("on") is True)  # scene pictures, while wanted
+            outcome = Outcome(True, "")
         elif kind == "volume":
             outcome = await self.set_volume(message.get("name"), message.get("db"))
         elif kind == "mute_source":

@@ -9,6 +9,9 @@ Tap the round **sliders** button at the top of the deck.
 ![Look on this phone](../img/look.jpg)
 
 - **Bottom bar**: **Icons and words**, or **Icons only** for a calmer bar.
+- **Scene pictures on scene keys**: **Off** (the start) or **On**. On, each scene key shows a small, dimmed picture of the scene, made by OBS and updated every few seconds while your phone's screen is on. Off is lighter for an older laptop and phone: the laptop then asks OBS for no pictures at all.
+
+  ![Scene pictures on scene keys](../img/pictures.jpg)
 - **Audio page**: **Show** or **Hide** the page of OBS volumes (hiding it means one page less to swipe, and less for an old phone to keep up to date).
 - **Theme**: **Dark**, **Light**, **Midnight**, **Neon Sunset** or **Forest**, for this phone. Green still means on and red muted, in every theme.
 - **Key size**: **Large** fits two keys across, **Medium** three (the start), **Small** four, and **List** shows one key a row with its name and state side by side. On a tablet or a phone on its side, more fit.

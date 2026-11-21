@@ -178,7 +178,7 @@ async def test_labels_are_shown_as_text_never_as_html(rig: Rig, tmp_path):
 
     rig.hub.use_settings(rebuild(rig.fake.scenes, mic=MIC, camera="", replay=False))
     await rig.open_paired()
-    assert await rig.page.locator(".key img").count() == 0
+    assert await rig.page.locator(".key img:not(.key-pic)").count() == 0
     assert await rig.page.locator(".key:has-text('<img src=x')").count() == 1
 
 
@@ -661,3 +661,23 @@ async def test_the_audio_page_moves_obs_volumes_as_obs_confirms(rig: Rig):
     await rig.page.click("#lookBtn")
     await rig.page.click("[data-look='audio'] [data-value='off']")
     await rig.page.wait_for_selector("#pages button:has-text('Audio')", state="detached")
+
+
+async def test_scene_pictures_are_off_until_turned_on_in_look(rig: Rig):
+    rig.hub.previews.every = 0.05
+    await rig.open_paired()
+    await rig.page.wait_for_selector(".key.on")
+    await asyncio.sleep(0.3)
+    assert rig.fake.screenshots == []  # off: the laptop never asks OBS
+    assert await rig.page.locator(".key-pic:not([hidden])").count() == 0
+    await rig.page.click("#lookBtn")
+    await rig.page.click("[data-look='pictures'] [data-value='on']")
+    await rig.page.click("#look .sheet-close")
+    await rig.page.wait_for_selector(".key-pic:not([hidden])")
+    src = await rig.page.get_attribute(".key-pic:not([hidden])", "src")
+    assert src.startswith("data:image/png;base64,")
+    await rig.page.click("#lookBtn")
+    await rig.page.click("[data-look='pictures'] [data-value='off']")
+    await rig.page.wait_for_selector(".key-pic:not([hidden])", state="detached")
+    await until(lambda: not rig.hub.previews.wanted)
+    await rig.hub.previews.stop()
