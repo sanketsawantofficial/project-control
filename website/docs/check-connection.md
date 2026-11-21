@@ -4,7 +4,7 @@ In the laptop app, open **Check connection**. It tests each link from your phone
 
 | Line | If it's red |
 | --- | --- |
-| Your real OBS | You started **try without OBS** (practice mode). Quit it from the tray and start the normal app |
+| Your real OBS | You started **try without OBS** (practice mode). Press **Quit** at the foot of the sidebar and start the normal app |
 | Remote control in OBS | In OBS: **Tools › WebSocket Server Settings**, tick **Enable WebSocket server** |
 | Password | Close and reopen OBS |
 | OBS answers | Open OBS; it's found within a few seconds |

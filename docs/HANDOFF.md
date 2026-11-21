@@ -59,6 +59,7 @@ KreZ Control (said "Crazy Control") turns a spare Android phone into a stream co
 | 21 Nov | Two phones got the same name; use the phone's own name | Every phone gets its own name (a second "Phone" becomes "Phone 2"); a phone tells its model when it connects (the app reads Android's maker and model; a browser reads it from Chrome's user agent) and replaces a default name only; Rename on the laptop's Phones page |
 | 21 Nov | QR not working; files and settings in their own tab; Deck on top, set-once items at the bottom; the star too often; drag and drop in edit mode; a better theme; tile sizes on the phone | Scanner crash fixed (androidx.core); sidebar in two groups with a new Settings page; suggestions rare (30 presses, no scene keys, 14-day rest, on/off); drag keys and drop on page tabs; phone sizes Large, Medium, Small and List; deeper theme on both |
 | 21 Nov | No Mic tile (the bar has Mic); Clip on the bottom bar; better experience | Up to two keys pinned to the phone's bottom bar per deck (drag or Pin in the editor); new Streaming and Gaming decks pin Clip and have no Mic tile |
+| 21 Nov | Quitting is hidden in the tray; a standalone PC app, not a browser | The app's own window (pywebview on WebView2, Edge as fallback); Quit in the sidebar and Settings; closing the window asks keep running or quit, and can remember |
 
 ## What was done
 

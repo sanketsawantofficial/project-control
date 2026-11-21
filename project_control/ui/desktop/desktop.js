@@ -1966,11 +1966,93 @@
   });
   if (location.hash === '#check') { runCheck(); }
 
+  // Quitting, and what the window's close button does. In the app's own window
+  // (appwindow.py) the close button asks first; the answer can be remembered.
+  var CLOSE_STORE = 'deck.onClose';
+  var stopped = false;
+
+  function ownWindow() { return window.pywebview && window.pywebview.api; }
+
+  function closeChoice() {
+    var choice = 'ask';
+    try { choice = localStorage.getItem(CLOSE_STORE) || 'ask'; } catch (e) { /* ask */ }
+    return ['ask', 'keep', 'quit'].indexOf(choice) < 0 ? 'ask' : choice;
+  }
+
+  function setCloseChoice(choice) {
+    try { localStorage.setItem(CLOSE_STORE, choice); } catch (e) { /* this time only */ }
+    if (ownWindow()) { window.pywebview.api.set_close(choice); }
+    drawCloseChoice();
+  }
+
+  function drawCloseChoice() {
+    var choice = closeChoice();
+    var buttons = $('closeChoice').querySelectorAll('button');
+    for (var i = 0; i < buttons.length; i++) {
+      buttons[i].setAttribute('aria-checked', String(buttons[i].getAttribute('data-value') === choice));
+    }
+    $('closeHint').textContent = !ownWindow() ?
+      'Closing this window keeps the deck running in the tray.' :
+      ({ask: 'Closing this window asks whether to keep running.',
+        keep: 'Closing this window keeps the deck running in the tray.',
+        quit: 'Closing this window quits the app.'})[choice];
+  }
+
+  function quitApp() {
+    act('quit').then(function (r) {
+      if (!r.ok) { toast(r.text, true); return; }
+      stopped = true;
+      $('closeAsk').hidden = true;
+      $('stopped').hidden = false;
+      setTimeout(function () {
+        if (ownWindow()) { window.pywebview.api.close(true); } else { window.close(); }
+      }, 700);
+    }).catch(function () { toast('The app didn\u2019t answer. Quit it from the tray.', true); });
+  }
+
+  function askQuit() {
+    if (window.confirm('Quit ' + (data ? data.app : 'the app') + '? Your phone, Mic Guard and the Panic shortcut stop until you start it again. The stream carries on.')) {
+      quitApp();
+    }
+  }
+
+  // Called by the app's own window when its close button is pressed and the answer is "ask".
+  window.deckAskClose = function () {
+    $('closeRemember').checked = false;
+    $('closeAsk').hidden = false;
+    $('closeKeep').focus();
+  };
+  $('closeCancel').addEventListener('click', function () { $('closeAsk').hidden = true; });
+  $('closeKeep').addEventListener('click', function () {
+    if ($('closeRemember').checked) { setCloseChoice('keep'); }
+    $('closeAsk').hidden = true;
+    if (ownWindow()) { window.pywebview.api.close(false); }
+  });
+  $('closeQuit').addEventListener('click', function () {
+    if ($('closeRemember').checked) { setCloseChoice('quit'); }
+    quitApp();
+  });
+  $('quitBtn').addEventListener('click', askQuit);
+  $('quitBtn2').addEventListener('click', askQuit);
+  var closeButtons = $('closeChoice').querySelectorAll('button');
+  for (var c = 0; c < closeButtons.length; c++) {
+    closeButtons[c].addEventListener('click', function (event) {
+      setCloseChoice(event.currentTarget.getAttribute('data-value'));
+    });
+  }
+  window.addEventListener('pywebviewready', function () {
+    window.pywebview.api.set_close(closeChoice());
+    $('closeChoiceCard').hidden = false;
+    drawCloseChoice();
+  });
+  $('closeChoiceCard').hidden = !ownWindow();
+  drawCloseChoice();
+
   window.addEventListener('hashchange', showPage);
   document.addEventListener('visibilitychange', poll);
   showPage();
   poll();
-  setInterval(poll, 1000);
+  setInterval(function () { if (!stopped) { poll(); } }, 1000);
   setInterval(function () {
     if (data && data.state.stream === 'live') { $('tallyText').textContent = streamWords(data.state); }
   }, 1000);
