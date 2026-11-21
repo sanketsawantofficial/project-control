@@ -42,6 +42,7 @@ from project_control.core.settings import (
 )
 from project_control.core.sharing import Incoming, free_name
 from project_control.core.sounds import SoundLibrary, SoundPlayer
+from project_control.core.updates import UpdateCheck
 from project_control.core.usage import Usage, favourites_first, into_folder
 from project_control.link.protocol import VERSION
 from project_control.obs.client import ObsClient, ObsError
@@ -76,6 +77,7 @@ class Hub:
         self._second: dict[tuple[str, str], bool] = {}  # two-way keys on their second job
         self.chat = ChatFeed(lambda message: self.broadcast({"v": VERSION, **message}))
         self.mixer: Mixer | None = None  # OBS's sound sources, for the phone's Audio page
+        self.updates = UpdateCheck(lambda: None)  # the app window asks for it with its state
         self.backups: Backups | None = None  # app.py gives it the backups folder
         self.sounds = SoundLibrary(None)  # app.py gives it the sounds folder
         self.sound_player = SoundPlayer(

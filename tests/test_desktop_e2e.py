@@ -816,3 +816,23 @@ async def test_find_a_key_opens_its_page(window):
         tab = page.locator("#deckTabs button").nth(target_page)
         assert "on" in (await tab.get_attribute("class") or "")
     assert await page.is_hidden("#keyFound")
+
+
+async def test_updates_are_off_until_turned_on_then_home_says_so(window):
+    page, fake, hub, saved = window
+
+    async def newer(url):
+        return {"version": "99.0.0"}
+
+    hub.updates.fetch = newer
+    await page.goto(page.url.split("#")[0] + "#settings")
+    assert not await page.is_checked("#updatesOn")
+    await page.check("#updatesOn")
+    await page.wait_for_selector("#toast:has-text('new version')")
+    assert hub.settings.check_updates
+    await page.goto(page.url.split("#")[0] + "#home")
+    await page.wait_for_selector("#updateNote:has-text('Version 99.0.0 is out')")
+    await page.click("#updateGet")
+    await page.wait_for_selector("#toast:has-text('Opening the website')")
+    assert ("open_website", "https://krez-control.netlify.app") in hub.laptop.calls
+    hub.updates.turn(False)

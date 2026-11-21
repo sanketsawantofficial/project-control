@@ -43,6 +43,16 @@
     <!-- Home -->
     <section class="page" id="page-home">
       <header class="page-head"><p class="greet" id="greet" hidden></p><h1>Home</h1><p id="homeSub" class="sub"></p></header>
+      <div class="card notice update-note" id="updateNote" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11 M7 10l5 5 5-5 M5 19h14"/></svg>
+        <div class="notice-text">
+          <b id="updateTitle"></b>
+          <span class="muted">Download it from the website and install it over this one: your decks, phones and sounds stay.</span>
+        </div>
+        <div class="notice-buttons">
+          <button class="btn primary" id="updateGet" type="button">Get it</button>
+        </div>
+      </div>
       <div class="card ready-card" id="readyCard" hidden>
         <span class="ready-dot"></span>
         <div>
@@ -443,6 +453,11 @@
         </div>
         <p class="quit-row"><button class="btn danger" id="quitBtn2" type="button">Quit {{APP_NAME}} now</button></p>
         <p class="muted small">The stream carries on either way: the app only sends commands to OBS.</p>
+      </div>
+      <div class="card">
+        <h2>Updates</h2>
+        <label class="switch-row"><input type="checkbox" id="updatesOn"> Tell me when a new version is out</label>
+        <p class="muted small">Asks the download website for its newest version number, at start and every 6 hours. Nothing about you or this laptop is sent, and nothing installs by itself. Off unless you turn it on.</p>
       </div>
       <div class="card">
         <h2>Backups</h2>

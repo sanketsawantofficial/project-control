@@ -2,6 +2,11 @@
 
 A short log of what we decided and why, newest first. When a decision changes, add a line here and update the matching doc in the same pull request.
 
+## 21 November 2026: version 0.11.0, "A new version is out", only if turned on
+
+- **Settings › Updates**, off by default (rule: no telemetry; nothing reaches the internet unless the person sets it up). When on, the app asks the download website for `version.json` at start and every 6 hours, with a plain client name and nothing about the person or laptop. Home shows "Version N is out" with **Get it**, which opens the website. Nothing downloads or installs by itself.
+- The website build writes `version.json` (its version and build number).
+
 ## 21 November 2026: version 0.10.0, the Audio page
 
 - **Volume sliders on the phone:** an **Audio** page after the keys while OBS is open: every OBS source with sound (not cameras or pictures, not the app's own sound board source), 12 at most, with a slider, **On/Muted**, and OBS's number in dB.
