@@ -61,14 +61,27 @@
       <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2h10v20H7z M11 18h2"/></svg>Works in your phone's browser</li>
       <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v12H3z M8 21h8 M12 17v4"/></svg>Its own app for Windows 10 and 11</li>
       <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16 M4 12h16 M4 18h10"/></svg>Streaming or work: OBS optional</li>
-      <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg>Free</li>
     </ul>
     {{APK_QR}}
   </div>
 </header>
 
 <main>
-  <section class="wrap" id="how">
+  <section class="wrap facts reveal" aria-label="At a glance">
+    <div class="fact"><b>7</b><span>ready-made decks</span></div>
+    <div class="fact"><b>0</b><span>accounts needed</span></div>
+    <div class="fact"><b>Free</b><span>safety, forever</span></div>
+    <div class="fact"><b>Your Wi-Fi</b><span>nothing goes online</span></div>
+  </section>
+
+  <div class="ticker" aria-hidden="true">
+    <div class="ticker-row">
+      <span>Scenes</span><span>Panic &amp; Undo</span><span>Mic Guard</span><span>Live chat</span><span>Clips</span><span>Vertical streams</span><span>Teams</span><span>Zoom</span><span>Google Meet</span><span>Slack</span><span>PowerPoint</span><span>Discord</span><span>DaVinci Resolve</span><span>Premiere Pro</span><span>CapCut</span><span>Photoshop</span><span>Shortcuts</span><span>Text snippets</span><span>Music keys</span><span>Working hours</span>
+      <span>Scenes</span><span>Panic &amp; Undo</span><span>Mic Guard</span><span>Live chat</span><span>Clips</span><span>Vertical streams</span><span>Teams</span><span>Zoom</span><span>Google Meet</span><span>Slack</span><span>PowerPoint</span><span>Discord</span><span>DaVinci Resolve</span><span>Premiere Pro</span><span>CapCut</span><span>Photoshop</span><span>Shortcuts</span><span>Text snippets</span><span>Music keys</span><span>Working hours</span>
+    </div>
+  </div>
+
+  <section class="wrap reveal" id="how">
     <p class="eyebrow">How it works</p>
     <h2>Three parts. One tap.</h2>
     <div class="flow">
@@ -92,7 +105,7 @@
     </div>
   </section>
 
-  <section class="wrap" id="uses">
+  <section class="wrap reveal" id="uses">
     <p class="eyebrow">Use it for</p>
     <h2>One deck for each job. One tap to switch.</h2>
     <p class="section-lead">Tell it what you do and it sets up a ready deck for each. Swipe between pages; tap the deck's name to switch to another. Every key can be changed.</p>
@@ -134,7 +147,7 @@
     </div>
   </section>
 
-  <section class="wrap" id="work">
+  <section class="wrap reveal" id="work">
     <div class="split">
       <div>
         <p class="eyebrow">No OBS? Still useful.</p>
@@ -157,7 +170,7 @@
     </div>
   </section>
 
-  <section class="wrap" id="app">
+  <section class="wrap reveal" id="app">
     <p class="eyebrow">The laptop app</p>
     <h2>Its own window. Calm, clear, out of the way.</h2>
     <p class="section-lead">A real Windows app with its own icon on the taskbar. Close the window and your phone keeps working; quit from the sidebar when you're done.</p>
@@ -184,7 +197,7 @@
     </div>
   </section>
 
-  <section class="wrap" id="features">
+  <section class="wrap reveal" id="features">
     <p class="eyebrow">Features</p>
     <h2>Made for the moments that go wrong.</h2>
     <div class="features">
@@ -251,7 +264,7 @@
     </div>
   </section>
 
-  <section class="wrap" id="look">
+  <section class="wrap reveal" id="look">
     <p class="eyebrow">On your phone</p>
     <h2>Clear keys. Plain words.</h2>
     <div class="gallery">
@@ -294,7 +307,7 @@
     </div>
   </section>
 
-  <section class="wrap" id="setup">
+  <section class="wrap reveal" id="setup">
     <div class="setup-band">
       <div>
         <p class="eyebrow">Set up</p>
@@ -310,7 +323,7 @@
     </div>
   </section>
 
-  <section class="wrap two-col" id="new">
+  <section class="wrap reveal two-col" id="new">
     <div>
       <p class="eyebrow">What's new</p>
       <h2>Fresh from the workshop.</h2>
@@ -327,7 +340,7 @@
     </div>
   </section>
 
-  <section class="wrap privacy">
+  <section class="wrap reveal privacy">
     <div class="privacy-card">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 10V7a6 6 0 0 1 12 0v3 M4 10h16v11H4z M12 14v3"/></svg>
       <div>
@@ -337,7 +350,7 @@
     </div>
   </section>
 
-  <section class="wrap" id="help">
+  <section class="wrap reveal" id="help">
     <p class="eyebrow">Help</p>
     <h2>Something not working?</h2>
     <div class="faq">
@@ -412,7 +425,7 @@
     </div>
   </section>
 
-  <section class="wrap">
+  <section class="wrap reveal">
     <div class="cta">
       <div>
         <h2>Ready when you are.</h2>
@@ -426,10 +439,19 @@
   </section>
 </main>
 
-<footer class="wrap foot">
-  <div class="brand">{{FOOTER_BRAND}}</div>
-  <nav class="foot-links"><a href="docs/index.html">Docs</a><a href="guide.html">Install guide</a><a href="#new">What's new</a><a href="#help">Help</a></nav>
-  <p>Early test build. Works with OBS Studio. Not made by or affiliated with the OBS Project.</p>
+<footer class="foot-band">
+  <div class="wrap foot-grid">
+    <div class="foot-about">
+      <div class="brand">{{FOOTER_BRAND}}</div>
+      <p>Your phone, as a control deck for streaming and work. Free, no account, private by design.</p>
+    </div>
+    <nav class="foot-col" aria-label="Get it"><b>Get it</b><a href="#download">Download</a><a href="guide.html">Install guide</a><a href="#new">What's new</a></nav>
+    <nav class="foot-col" aria-label="Learn"><b>Learn</b><a href="docs/index.html">Docs</a><a href="docs/live-chat.html">Live chat</a><a href="docs/work.html">Use it for work</a></nav>
+    <nav class="foot-col" aria-label="Help"><b>Help</b><a href="#help">Common questions</a><a href="docs/check-connection.html">When something doesn't work</a><a href="docs/privacy.html">Privacy</a></nav>
+  </div>
+  <div class="wrap foot foot-small">
+    <p>Early test build. Works with OBS Studio. Not made by or affiliated with the OBS Project.</p>
+  </div>
 </footer>
 
 <script src="site.js"></script>
