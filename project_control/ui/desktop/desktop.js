@@ -219,7 +219,7 @@
 
   function renderPhones() {
     var list = $('phoneList');
-    var ids = data.phones.map(function (p) { return p.id; }).join(',');
+    var ids = data.phones.map(function (p) { return p.id + ':' + p.name; }).join(',');
     if (list.getAttribute('data-ids') !== ids) {
       list.setAttribute('data-ids', ids);
       list.textContent = '';
@@ -240,8 +240,26 @@
         remove.addEventListener('click', function () {
           act('remove', {id: phone.id}).then(function (r) { toast(r.text, !r.ok); poll(); });
         });
+        var rename = document.createElement('button');
+        rename.className = 'btn quiet';
+        rename.type = 'button';
+        rename.textContent = 'Rename';
+        rename.addEventListener('click', function () {
+          var typed = window.prompt('Phone name', phone.name);
+          if (typed && typed.trim()) {
+            act('rename_phone', {id: phone.id, name: typed.trim()}).then(function (r) {
+              toast(r.text, !r.ok);
+              list.setAttribute('data-ids', '');
+              poll();
+            });
+          }
+        });
+        var buttons = document.createElement('span');
+        buttons.className = 'phone-buttons';
+        buttons.appendChild(rename);
+        buttons.appendChild(remove);
         li.appendChild(name);
-        li.appendChild(remove);
+        li.appendChild(buttons);
         list.appendChild(li);
       });
     }

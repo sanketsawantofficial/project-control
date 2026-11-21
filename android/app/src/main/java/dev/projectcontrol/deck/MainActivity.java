@@ -390,6 +390,20 @@ public class MainActivity extends Activity {
             }
         }
 
+        /** This phone's name for the laptop's list, like "Asus ASUS_X00TD". */
+        @JavascriptInterface
+        public String deviceName() {
+            String maker = Build.MANUFACTURER == null ? "" : Build.MANUFACTURER.trim();
+            String model = Build.MODEL == null ? "" : Build.MODEL.trim();
+            if (!maker.isEmpty()) {
+                maker = maker.substring(0, 1).toUpperCase() + maker.substring(1);
+            }
+            if (model.toLowerCase().startsWith(maker.toLowerCase())) {
+                return model;
+            }
+            return (maker + " " + model).trim();
+        }
+
         @JavascriptInterface
         public void changeLaptop() {
             runOnUiThread(new Runnable() {

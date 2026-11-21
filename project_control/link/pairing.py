@@ -6,14 +6,18 @@ or power cut can't leave half a file.
 """
 
 import json
+import re
 import time
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 from pathlib import Path
 
 from project_control.link.protocol import new_phone_id, new_secret
 from project_control.utils.files import write_whole_file
 
 FILE_VERSION = 1
+DEFAULT_NAME = "Phone"
+DEFAULT_NAMES = re.compile(r"Phone( \d+)?")  # names nobody chose
+MAX_NAME = 40
 
 
 @dataclass(frozen=True)
@@ -44,11 +48,41 @@ class PairedPhones:
         return phone.secret if phone else None
 
     def add(self, name: str) -> Phone:
-        """Pair a new phone and save. The secret goes to the phone only inside the QR code."""
-        phone = Phone(new_phone_id(), name.strip() or "Phone", new_secret(), int(time.time()))
+        """Pair a new phone and save. The secret goes to the phone only inside the QR code.
+        Two phones never share a name: the second "Phone" is "Phone 2"."""
+        phone = Phone(new_phone_id(), self.free_name(name), new_secret(), int(time.time()))
         self._phones[phone.id] = phone
         self._save()
         return phone
+
+    def free_name(self, name: str, phone_id: str = "") -> str:
+        """The name, or the name with the first free number after it."""
+        name = " ".join(name.split())[:MAX_NAME] or DEFAULT_NAME
+        taken = {p.name.lower() for p in self._phones.values() if p.id != phone_id}
+        if name.lower() not in taken:
+            return name
+        number = 2
+        while f"{name[: MAX_NAME - 4]} {number}".lower() in taken:
+            number += 1
+        return f"{name[: MAX_NAME - 4]} {number}"
+
+    def rename(self, phone_id: str, name: str) -> Phone | None:
+        phone = self._phones.get(phone_id)
+        if phone is None or not name.strip():
+            return None
+        phone = replace(phone, name=self.free_name(name, phone_id))
+        self._phones[phone_id] = phone
+        self._save()
+        return phone
+
+    def use_device_name(self, phone_id: str, device: str) -> Phone | None:
+        """The phone's own name ("ASUS ZenFone Max Pro M1"), told when it joins, replaces
+        a name nobody chose ("Phone", "Phone 2"). A name typed on the laptop stays."""
+        phone = self._phones.get(phone_id)
+        device = " ".join(str(device).split())[:MAX_NAME]
+        if phone is None or not device or not DEFAULT_NAMES.fullmatch(phone.name):
+            return None
+        return self.rename(phone_id, device)
 
     def remove(self, phone_id: str) -> bool:
         """Forget a phone. It can't connect again without a new QR code."""

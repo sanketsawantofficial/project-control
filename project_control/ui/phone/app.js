@@ -55,6 +55,28 @@
     return document.getElementById(id);
   }
 
+  // This phone's own name, so the laptop lists "ASUS_X00TD", not a second "Phone". The
+  // Android app knows it; a browser tells it in its user agent (Chrome now often hides it).
+  function deviceName() {
+    try {
+      if (window.AppBridge && window.AppBridge.deviceName) {
+        return String(window.AppBridge.deviceName()).slice(0, 40);
+      }
+    } catch (e) {}
+    var agent = navigator.userAgent;
+    var android = /Android[^;)]*;\s*([^;)]+?)(?:\s+Build\/[^;)]*)?\)/.exec(agent);
+    if (android && android[1] !== 'K' && !/^wv$/i.test(android[1])) {
+      return android[1].trim().slice(0, 40);
+    }
+    if (/iPhone/.test(agent)) {
+      return 'iPhone';
+    }
+    if (/iPad/.test(agent)) {
+      return 'iPad';
+    }
+    return /Android/.test(agent) ? 'Android phone' : '';
+  }
+
   // Pairing details: from the QR code's "#" part once, then from this phone's storage.
 
   function readPairing() {
@@ -143,7 +165,7 @@
         }
         hideBanner();
         if (pairing) {
-          send({type: 'join', phone: pairing.phone});
+          send({type: 'join', phone: pairing.phone, device: deviceName()});
         } else {
           showPair('');
         }
@@ -193,7 +215,7 @@
         savePairing(message.phone, message.secret);
         pairing = memoryPairing;
         $('pairNote').textContent = 'Paired.';
-        send({type: 'join', phone: pairing.phone});
+        send({type: 'join', phone: pairing.phone, device: deviceName()});
         break;
       case 'refused':
         refused(message);
@@ -1109,7 +1131,7 @@
       return;
     }
     if (socket && socket.readyState === 1) {
-      socket.send(JSON.stringify({v: VERSION, type: 'pair', code: code, name: 'Phone'}));
+      socket.send(JSON.stringify({v: VERSION, type: 'pair', code: code, name: deviceName() || 'Phone'}));
     }
   });
 

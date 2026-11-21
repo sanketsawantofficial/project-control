@@ -107,7 +107,7 @@ async def main() -> None:
         await obs.connect()
         await hub.attach(obs)  # so the live clock starts from OBS's own duration
         await fake.set_scene("Gameplay")
-        phone = phones.add("Phone")
+        phone = phones.add("ASUS_X00TD")
         path = "/opt/pw-browsers/chromium"
         options = {"executable_path": path} if os.path.exists(path) else {}
         async with async_playwright() as p:

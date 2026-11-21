@@ -56,6 +56,7 @@ KreZ Control (said "Crazy Control") turns a spare Android phone into a stream co
 | 21 Nov | Continue | Module 13: the first-run tour (five steps on the real controls, once per laptop, About › Show the tour again) and the phone's "How your deck works", once |
 | 21 Nov | Continue | Module 29: more OBS keys (volume, filters, Studio Mode and transition, virtual camera, pause recording, Mark this moment) |
 | 21 Nov | A QR scanner in the Android app; a camera scan should open the app if installed, else the browser | Scan QR code in the app (ZXing); on Android the phone page offers Open in the app (Chrome intent link, browser fallback); the app accepts home-network laptops only |
+| 21 Nov | Two phones got the same name; use the phone's own name | Every phone gets its own name (a second "Phone" becomes "Phone 2"); a phone tells its model when it connects (the app reads Android's maker and model; a browser reads it from Chrome's user agent) and replaces a default name only; Rename on the laptop's Phones page |
 
 ## What was done
 

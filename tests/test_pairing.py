@@ -69,3 +69,30 @@ def test_a_failed_write_keeps_the_old_file(tmp_path: Path, monkeypatch: pytest.M
         write_whole_file(path, "new")
     assert path.read_text(encoding="utf-8") == "old"
     assert [p.name for p in tmp_path.iterdir()] == ["settings.json"]
+
+
+# Names: never two alike, and the phone's own name when nobody chose one
+
+
+def test_two_phones_never_share_a_name(tmp_path):
+    phones = PairedPhones(tmp_path / "phones.json")
+    first, second, third = phones.add("Phone"), phones.add("Phone"), phones.add("phone")
+    assert [first.name, second.name, third.name] == ["Phone", "Phone 2", "phone 3"]
+
+
+def test_a_phone_tells_its_own_name_and_a_chosen_name_stays(tmp_path):
+    phones = PairedPhones(tmp_path / "phones.json")
+    default, chosen = phones.add("Phone"), phones.add("Sanket's tablet")
+    assert phones.use_device_name(default.id, "ASUS_X00TD").name == "ASUS_X00TD"
+    assert phones.use_device_name(chosen.id, "SM-T500") is None  # typed on the laptop: kept
+    again = phones.add("Phone")
+    assert phones.use_device_name(again.id, "ASUS_X00TD").name == "ASUS_X00TD 2"
+    assert PairedPhones(tmp_path / "phones.json").all()[0].name == "ASUS_X00TD"  # saved
+
+
+def test_renaming_on_the_laptop(tmp_path):
+    phones = PairedPhones(tmp_path / "phones.json")
+    a, b = phones.add("Phone"), phones.add("Phone")
+    assert phones.rename(b.id, "Desk phone").name == "Desk phone"
+    assert phones.rename(a.id, "Desk phone").name == "Desk phone 2"
+    assert phones.rename(a.id, "   ") is None and phones.rename("nope", "x") is None

@@ -131,6 +131,10 @@ class AppWindowRoutes:
             if removed:
                 self.close_phone(phone_id)
             return web.json_response({"ok": removed, "text": "Removed" if removed else "Not found"})
+        if what == "rename_phone":
+            renamed = self.phones.rename(str(body.get("id", "")), str(body.get("name", "")))
+            text = f"Renamed to {renamed.name}" if renamed else "Type a name"
+            return web.json_response({"ok": renamed is not None, "text": text})
         if what == "mic_guard_on":
             settings = hub.settings
             mic_guard = dataclasses.replace(settings.mic_guard, on=bool(body.get("on")))

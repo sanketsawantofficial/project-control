@@ -2,6 +2,12 @@
 
 A short log of what we decided and why, newest first. When a decision changes, add a line here and update the matching doc in the same pull request.
 
+## 21 November 2026: phone names
+
+- **Asked:** two phones both saved as "Phone" and got mixed up; use the phone's own name if possible.
+- **Decided:** names are unique on the laptop: a taken name gets " 2", " 3" and so on (case does not matter). When a phone connects it sends its model; the Android app reads Android's maker and model, and a browser reads the model from Chrome's user agent. The model replaces only a default name ("Phone", "Phone 2"); a name typed on the laptop stays. **Rename** on the Phones page sets any name up to 40 characters.
+- **Why the model, not the owner's name for the phone:** Android lets an app read the user-set device name only with extra permissions, and a web page cannot read it at all. The model is free to read and needs no permission. It leaves the home network only as far as the laptop.
+
 ## 21 November 2026: scanning in the Android app, and opening it from a camera scan
 
 The owner: a camera scan opens the browser, not the app; add a scanner, and open the app if it's installed, the browser if not.

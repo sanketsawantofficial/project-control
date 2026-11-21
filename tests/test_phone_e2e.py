@@ -499,3 +499,20 @@ async def test_a_camera_scan_on_android_offers_the_app_first(rig: Rig):
 async def test_a_laptop_browser_never_offers_the_app(rig: Rig):
     await rig.open_paired()
     assert await rig.page.locator("#appOffer").is_hidden()
+
+
+async def test_an_android_browser_names_itself_on_the_laptop(rig: Rig):
+    browser = rig.page.context.browser
+    context = await browser.new_context(
+        user_agent="Mozilla/5.0 (Linux; Android 10; ASUS_X00TD) AppleWebKit/537.36 "
+        "(KHTML, like Gecko) Chrome/95.0.4638.74 Mobile Safari/537.36"
+    )
+    await context.add_init_script(SEEN)
+    android = await context.new_page()
+    phone = rig.phones.add("Phone")
+    # From the app's own scanner the address carries web=1 already, or the person chose
+    # the browser: either way, no offer.
+    await android.goto(f"{rig.base}/?web=1#p={phone.id}&s={phone.secret}")
+    await android.wait_for_selector(".key")
+    await until(lambda: rig.phones.all()[-1].name == "ASUS_X00TD")
+    await context.close()
