@@ -14,13 +14,14 @@ Everything is on the website, [krez-control.netlify.app](https://krez-control.ne
 - **Android app** (optional, Android 5+): the deck full screen, a stronger buzz, its own QR scanner.
 - **Docs**: how to set it up and use every part, on the same site.
 
-Each change is built by GitHub and published as the "Latest test build"; the website always serves the newest one. Every update raises the version number (now 0.4.0).
+Each change is built by GitHub and published as the "Latest test build"; the website always serves the newest one. Every update raises the version number (now 0.5.0).
 
 ## What it does today
 
 | Area | What you get |
 | --- | --- |
 | Streaming (with OBS Studio) | A key for every scene, built from your OBS by itself; mic, camera, clips, recording, volume, filters, Studio Mode, virtual camera, chapters; vertical streams (Aitum Vertical plugin) |
+| Live chat | Twitch chat on the phone with no account (read the way anyone can watch it); YouTube's own chat page one tap away |
 | Safety, free forever | Panic and Undo (also Ctrl+Alt+P / Ctrl+Alt+U); Mic Guard (talking while muted, a silent mic); a check before you go live |
 | Work, no OBS needed | Shortcuts, typed text, apps, websites, folders and files, media keys, Windows' own mic mute for every app; Teams, Zoom, Meet, Slack, PowerPoint and Discord keys |
 | Decks | A deck for each job (streaming, meetings, work, everyday, presenting, gaming, editing), pages, folders, keys with several steps, two-way keys, a bottom bar with your two favourite keys, decks that switch by themselves (front app, working hours, going live), saving decks to files |

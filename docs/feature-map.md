@@ -81,7 +81,8 @@ Each pack is a set of actions defined once (name, fields, icon, rules) and used 
 | Work chat | Slack: jump to a chat, all unreads, set a status, huddle | Done (untested on Windows) |
 | Text | Snippets with today's date or time filled in | Planned |
 | Media | Spotify and other players through the media keys | Done |
-| Services with an account | Twitch and YouTube chat and markers, Slack status, Spotify, smart lights | Later: each needs the owner's decision on accounts and privacy |
+| Live chat, no account | Twitch chat read anonymously and shown on the phone; YouTube's own chat page opened from the phone | Done (0.5.0) |
+| Services with an account | YouTube chat in the deck itself, Twitch and YouTube markers, Slack status, Spotify, smart lights | Later: each needs the owner's decision on accounts and privacy |
 
 ## 2b. Ideas from outside the box
 

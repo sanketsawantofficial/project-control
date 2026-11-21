@@ -547,3 +547,38 @@ async def test_clip_sits_on_the_bottom_bar_and_saves_a_clip(rig: Rig):
     assert await rig.page.locator("#track .key:has-text('Mic')").count() == 0  # no Mic tile
     await rig.page.click("#bar .key.pin:has-text('Clip')")
     await until(lambda: rig.fake.replays_saved == 1)
+
+
+async def test_live_chat_scrolls_on_the_phone_as_plain_text(rig: Rig):
+    from project_control.core.chat import ChatMessage
+
+    assert (await rig.hub.set_chat("", "@SanketPlays")).ok  # YouTube: the button, no Twitch
+    await rig.open_paired()
+    await rig.page.wait_for_selector("#chatBtn:not([hidden])")
+    feed = rig.hub.chat
+    for n in range(30):
+        feed._message(ChatMessage(f"viewer{n}", f"<b>hi</b> {n}", "#1E90FF"))
+    await rig.page.wait_for_selector("#chatBadge:not([hidden])")
+    await rig.page.click("#chatBtn")
+    await rig.page.wait_for_selector("#chat:not([hidden])")
+    assert await rig.page.locator("#deck").is_hidden()
+    assert await rig.page.locator("#chatList li").count() == 30
+    assert await rig.page.locator("#chatList b:has-text('hi')").count() == 0  # never HTML
+    assert await rig.page.locator("#chatYoutube").is_visible()
+    at_end = (
+        "(() => { const l = document.getElementById('chatList');"
+        " return l.scrollHeight - l.scrollTop - l.clientHeight < 48; })()"
+    )
+    assert await rig.page.evaluate(at_end)
+    reading_back = (
+        "(() => { const l = document.getElementById('chatList');"
+        " l.style.scrollBehavior = 'auto'; l.scrollTop = 0; })()"
+    )
+    await rig.page.evaluate(reading_back)  # the person scrolled up to read
+    feed._message(ChatMessage("late", "new one"))
+    await rig.page.wait_for_selector("#chatNew:not([hidden])")
+    await rig.page.click("#chatNew")
+    await rig.page.wait_for_selector("#chatNew", state="hidden")
+    await rig.page.click("#chatBtn")  # back to the keys
+    await rig.page.wait_for_selector("#deck:not([hidden])")
+    await rig.hub.chat.stop()

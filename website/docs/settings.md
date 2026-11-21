@@ -6,6 +6,7 @@ Open **Settings** in the sidebar.
 | --- | --- |
 | **Decks in files** | Save the deck in use, or all decks, to a file; add decks from a file. See [Share your decks](share-decks.html) |
 | **OBS Studio** | Untick **I use OBS Studio** to use {{APP_NAME}} for work only. See [Use it for work](work.html) |
+| **Live chat on your phone** | Your Twitch channel and your YouTube channel or stream link. See [Live chat](live-chat.html) |
 | **Suggestions** | Turn favourite-key suggestions on or off; **Forget the counts** |
 | **Quit** | What closing the window does, and **Quit now** |
 | **Start over** | Everything back to a new install, after keeping a copy |

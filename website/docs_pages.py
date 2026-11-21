@@ -29,6 +29,7 @@ PAGES = (
     ("before-live", "Before you go live", "Use it"),
     ("vertical", "Vertical streams", "Use it"),
     ("mic-guard", "Mic Guard", "Use it"),
+    ("live-chat", "Live chat on your phone", "Use it"),
     ("obs-panel", "The panel inside OBS", "Use it"),
     ("android-app", "The Android app", "Use it"),
     ("settings", "Settings and quitting", "Use it"),

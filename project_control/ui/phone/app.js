@@ -211,6 +211,9 @@
       case 'toast':
         toast(message.text, false); // something the laptop did by itself
         break;
+      case 'chat':
+        applyChat(message);
+        break;
       case 'alert':
         showAlert(message);
         break;
@@ -257,6 +260,8 @@
     $('bar').hidden = true;
     $('deckChip').hidden = true;
     $('lookBtn').hidden = true;
+    $('chatBtn').hidden = true;
+    $('chat').hidden = true;
     $('pairNote').textContent = note || '';
     $('tally').className = 'tally off';
     $('tally').textContent = 'Not paired';
@@ -264,7 +269,7 @@
 
   function showDeck() {
     $('pair').hidden = true;
-    $('deck').hidden = false;
+    $('deck').hidden = !!chatOpen; // live chat stays open over a changed deck
     $('deckChip').hidden = !(deck.profiles && deck.profiles.length > 1);
     $('lookBtn').hidden = false;
     $('deckName').textContent = deck.profile || '';
@@ -918,6 +923,114 @@
       }(groups[g]));
     }
   }());
+
+  // Live chat: Twitch's chat, read by the laptop with no account, shown here as plain
+  // text; YouTube's own chat page opens from the button. Scrolls on its own and stays at
+  // the newest message unless the person scrolled up to read.
+  var chat = {twitch: '', youtube: '', status: 'off'};
+  var chatOpen = false;
+  var unread = 0;
+  var MAX_CHAT = 200;
+
+  function applyChat(message) {
+    if ('twitch' in message) {
+      chat.twitch = message.twitch;
+      chat.youtube = message.youtube;
+    }
+    if (message.status) { chat.status = message.status; }
+    if (message.messages) {
+      $('chatList').textContent = '';
+      message.messages.forEach(addChatLine);
+      unread = 0;
+      stickToEnd(false);
+    }
+    (message.new || []).forEach(function (line) {
+      var atEnd = nearEnd();
+      addChatLine(line);
+      if (!chatOpen) {
+        unread += 1;
+      } else if (atEnd) {
+        stickToEnd(true);
+      } else {
+        $('chatNew').hidden = false;
+      }
+    });
+    drawChat();
+  }
+
+  function addChatLine(line) {
+    var list = $('chatList');
+    var item = document.createElement('li');
+    var name = document.createElement('b');
+    name.textContent = line.name;
+    if (/^#[0-9A-Fa-f]{6}$/.test(line.color || '')) { name.style.color = line.color; }
+    var words = document.createElement('span');
+    words.textContent = ' ' + line.text; // plain text, never HTML
+    item.appendChild(name);
+    item.appendChild(words);
+    list.appendChild(item);
+    while (list.children.length > MAX_CHAT) { list.removeChild(list.firstChild); }
+  }
+
+  function nearEnd() {
+    var list = $('chatList');
+    return list.scrollHeight - list.scrollTop - list.clientHeight < 48;
+  }
+
+  function stickToEnd(smooth) {
+    var list = $('chatList');
+    if (smooth && !REDUCED && list.scrollTo) {
+      list.scrollTo({top: list.scrollHeight, behavior: 'smooth'});
+    } else {
+      list.style.scrollBehavior = 'auto'; // a jump, not the CSS glide
+      list.scrollTop = list.scrollHeight;
+      list.style.scrollBehavior = '';
+    }
+    $('chatNew').hidden = true;
+  }
+
+  function drawChat() {
+    var on = !!(chat.twitch || chat.youtube);
+    $('chatBtn').hidden = !on || !joined;
+    if (!on && chatOpen) { toggleChat(false); }
+    $('chatBadge').hidden = chatOpen || !unread;
+    $('chatBadge').textContent = unread > 99 ? '99+' : String(unread);
+    $('chatYoutube').hidden = !chat.youtube;
+    $('chatEmpty').hidden = !!$('chatList').children.length;
+    $('chatStatus').textContent = !chat.twitch ? '' :
+      ({live: 'Twitch: ' + chat.twitch, connecting: 'Connecting to Twitch…',
+        reconnecting: 'Twitch chat: reconnecting…'})[chat.status] || '';
+  }
+
+  function toggleChat(open) {
+    chatOpen = open;
+    $('chat').hidden = !open;
+    $('deck').hidden = open;
+    $('chatBtn').setAttribute('aria-expanded', String(open));
+    $('chatBtn').classList.toggle('on', open);
+    if (open) {
+      unread = 0;
+      stickToEnd(false);
+    } else {
+      goTo(page, false); // the deck's width may have changed meanwhile
+    }
+    drawChat();
+  }
+
+  $('chatBtn').insertBefore(icon('chat'), $('chatBadge'));
+  $('chatBtn').addEventListener('click', function () { toggleChat(!chatOpen); });
+  $('chatNew').addEventListener('click', function () { stickToEnd(true); });
+  $('chatList').addEventListener('scroll', function () {
+    if (nearEnd()) { $('chatNew').hidden = true; }
+  });
+  $('chatYoutube').addEventListener('click', function () {
+    if (!chat.youtube) { return; }
+    if (window.AppBridge && window.AppBridge.openLink) {
+      window.AppBridge.openLink(chat.youtube); // the app opens YouTube or the browser
+    } else {
+      window.open(chat.youtube, '_blank', 'noopener');
+    }
+  });
 
   $('lookBtn').appendChild(icon('sliders'));
   $('lookBtn').addEventListener('click', function () {

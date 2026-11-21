@@ -59,6 +59,7 @@ SHOTS = (
     "list.jpg",
     "small.jpg",
     "dock.jpg",
+    "chat.jpg",
 )
 
 
@@ -188,6 +189,28 @@ async def main() -> None:
             await page.screenshot(path=str(OUT / "vertical.jpg"), type="jpeg", quality=82)
             await page.click("#pages button:has-text('Main')")
             await asyncio.sleep(0.6)
+
+            # Live chat over the keys: Twitch messages, the bar still there
+            from project_control.core.chat import ChatMessage
+
+            await hub.set_chat("", "@yourchannel")
+            for name, color, text in (
+                ("Ravi", "#1E90FF", "first time here, love the stream!"),
+                ("meera_plays", "#FF7AB8", "that clutch was insane"),
+                ("Arjun", "#30D158", "what mic are you using?"),
+                ("nightowl", "", "gg"),
+                ("Kabir", "#FF9F0A", "can you show your settings after this round?"),
+                ("Ishaan", "#BF5AF2", "hello from Pune 👋"),
+                ("Sana", "#40C8E0", "BRB scene looks clean"),
+            ):
+                hub.chat._message(ChatMessage(name, text, color))
+            await page.click("#chatBtn")
+            await page.wait_for_selector("#chat:not([hidden])")
+            await asyncio.sleep(0.6)
+            await page.screenshot(path=str(OUT / "chat.jpg"), type="jpeg", quality=82)
+            await page.click("#chatBtn")
+            await hub.set_chat("", "")
+            await asyncio.sleep(0.4)
 
             # Look on this phone
             await page.click("#lookBtn")

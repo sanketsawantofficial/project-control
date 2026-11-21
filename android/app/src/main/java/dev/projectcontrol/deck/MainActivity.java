@@ -587,6 +587,23 @@ public class MainActivity extends Activity {
             return (maker + " " + model).trim();
         }
 
+        /** YouTube's own chat page, in the YouTube app or the browser. YouTube links only. */
+        @JavascriptInterface
+        public void openLink(String url) {
+            Uri uri = Uri.parse(url == null ? "" : url);
+            String host = uri.getHost() == null ? "" : uri.getHost().toLowerCase();
+            boolean youtube = host.equals("www.youtube.com") || host.equals("youtube.com")
+                    || host.equals("m.youtube.com") || host.equals("youtu.be");
+            if (!"https".equals(uri.getScheme()) || !youtube) {
+                return;
+            }
+            try {
+                startActivity(new Intent(Intent.ACTION_VIEW, uri));
+            } catch (Exception ignored) {
+                // no app can open it: nothing to do
+            }
+        }
+
         @JavascriptInterface
         public void changeLaptop() {
             runOnUiThread(new Runnable() {
