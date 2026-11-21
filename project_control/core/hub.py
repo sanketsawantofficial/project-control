@@ -33,6 +33,7 @@ from project_control.core.settings import (
     parse_switch_when,
 )
 from project_control.core.sharing import Incoming, free_name
+from project_control.core.usage import Usage, favourites_first, into_folder
 from project_control.link.protocol import VERSION
 from project_control.obs.client import ObsClient, ObsError
 
@@ -62,6 +63,7 @@ class Hub:
         self.obs_details: dict[str, Any] = {}
         self._phones: dict[int, Send] = {}
         self.autoswitch = AutoSwitch(self)
+        self.usage = Usage(None)  # key counts for favourites; app.py gives it a file
         self._next = 0
 
     # Phones
@@ -269,9 +271,14 @@ class Hub:
             return Outcome(False, "That key isn't on the deck any more.")
         if found.is_folder:
             return Outcome(False, "That's a folder: it opens on the phone.")
+        deck_name = self.settings.profile.name
         if found.multi:
-            return await self.runner.run_steps(found.label, found.steps, progress)
-        return await self.runner.run(found.action)
+            outcome = await self.runner.run_steps(found.label, found.steps, progress)
+        else:
+            outcome = await self.runner.run(found.action)
+        if outcome.ok:
+            self.usage.count(deck_name, found)  # for favourites, kept on the laptop only
+        return outcome
 
     async def panic(self) -> Outcome:
         """From the phone, the tray or the laptop keyboard."""
@@ -450,6 +457,32 @@ class Hub:
         if not self.live.mic:
             return Outcome(False, "No mic found in OBS")
         return await self.runner.run(Action("mute.toggle", {"source": self.live.mic}))
+
+    # Favourites (core/usage.py): suggestions from key counts, applied only when asked
+
+    def suggestions(self) -> dict[str, list[str]]:
+        profile = self.settings.profile
+        return {
+            "favourites": [key.label for key in self.usage.favourites(profile)],
+            "lessUsed": [key.label for key in self.usage.less_used(profile)],
+        }
+
+    def apply_suggestion(self, kind: Any) -> Outcome:
+        profile = self.settings.profile
+        if kind == "favourites":
+            keys = self.usage.favourites(profile)
+            changed = favourites_first(profile, keys) if keys else None
+            words = "Your most-used keys are first"
+        elif kind == "less_used":
+            keys = self.usage.less_used(profile)
+            changed = into_folder(profile, keys) if keys else None
+            words = "Less-used keys are in a folder"
+        else:
+            changed, words = None, ""
+        if changed is None:
+            return Outcome(False, "Nothing to change right now")
+        self.change_settings(self.settings.with_pages(changed.pages))
+        return Outcome(True, words)
 
     # The check before going live (core/precheck.py)
 

@@ -173,6 +173,17 @@
           <button class="btn primary" id="missingAdd" type="button">Add them</button>
         </div>
       </div>
+      <div class="card notice suggest" id="suggestCard" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg>
+        <div class="notice-text">
+          <b id="suggestTitle"></b>
+          <span class="muted" id="suggestNames"></span>
+        </div>
+        <div class="notice-buttons">
+          <button class="btn quiet" id="suggestSkip" type="button">Not now</button>
+          <button class="btn primary" id="suggestApply" type="button"></button>
+        </div>
+      </div>
       <div class="crumbs" id="crumbs" hidden>
         <button class="btn quiet" id="crumbBack" type="button">‹ Back</button>
         <span class="crumb-path"><span id="crumbFrom"></span> › <b id="crumbName"></b></span>
@@ -312,6 +323,7 @@
       <div class="card">
         <h2>Private by design</h2>
         <p class="muted">No account. No tracking. Your audio, video and chat never leave this laptop and your phone. Mic Guard reads only a sound level.</p>
+        <p class="muted">To suggest your favourites, the app counts how often each key is pressed, on this laptop only. <button class="link" id="forgetCounts" type="button">Forget the counts</button></p>
       </div>
     </section>
   </main>

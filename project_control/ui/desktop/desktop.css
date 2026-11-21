@@ -321,6 +321,9 @@ select {
 .notice-buttons { flex: none; display: flex; gap: 8px; }
 .notice-buttons .btn { min-height: 38px; padding: 0 14px; font-size: 14px; }
 
+.notice.suggest { border-color: rgba(48, 209, 88, 0.45); }
+.notice.suggest > svg { color: var(--green); }
+
 /* Before you go live */
 .precheck-list { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 6px; }
 .precheck-list:empty { display: none; }

@@ -24,3 +24,12 @@ In the laptop app, **Deck › Edit deck**, click a key:
 - **Icon**: **Automatic** follows what the key does; or pick any icon from the grid. A chosen icon stays when you change what the key does.
 
 Press **Save**, and every phone shows the new look at once.
+
+## Your favourites
+
+{{APP_NAME}} counts how often each key is pressed, on your laptop only, and makes suggestions on the **Deck** page:
+
+- **Your most-used keys: put them first?** Moves up to four favourites to the start of the first page, where your thumb is.
+- **Not pressed for two weeks: tuck them into a folder?** Moves keys nobody pressed while the deck was in use into a **Less used** folder, so the deck stays short. It waits until it has two weeks to go on.
+
+Nothing moves by itself: a suggestion changes your deck only when you click it. **Not now** hides it. The counts never leave your laptop; **About › Forget the counts** clears them.

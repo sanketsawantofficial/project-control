@@ -97,6 +97,7 @@ class AppWindowRoutes:
                 "missingScenes": hub.missing_scenes(),
                 "missingVertical": hub.missing_scenes(vertical=True),
                 "appNames": APP_NAMES,
+                "suggest": hub.suggestions(),
                 "phoneAddress": self.phone_address,
             }
         )
@@ -144,6 +145,12 @@ class AppWindowRoutes:
             return web.json_response(
                 self._save_deck(body.get("pages"), body.get("panic"), body.get("profile"))
             )
+        if what == "suggest_apply":
+            outcome = hub.apply_suggestion(body.get("kind"))
+            return web.json_response({"ok": outcome.ok, "text": outcome.text})
+        if what == "usage_forget":
+            hub.usage.forget()
+            return web.json_response({"ok": True, "text": "Key counts forgotten"})
         if what == "running_apps":
             programs = await hub.laptop.running_apps()
             return web.json_response(

@@ -454,3 +454,17 @@ async def test_switch_rules_go_to_the_deck_the_dialog_was_for(window):
     await page.wait_for_selector("#autoDialog", state="hidden")
     streaming, meetings = hub.settings.profiles
     assert streaming.on_live and not meetings.on_live
+
+
+async def test_favourites_are_suggested_and_put_first_on_a_click(window):
+    page, fake, hub, saved = window
+    keys = hub.settings.pages[0].keys
+    for _ in range(3):
+        hub.usage.count("Streaming", keys[-1])  # Clip, last on the deck
+    hub.usage.count("Streaming", keys[-2])
+    await page.goto(page.url.split("#")[0] + "#deck")
+    await page.wait_for_selector("#suggestCard:not([hidden])")
+    assert await page.inner_text("#suggestNames") == "Clip, Cam"
+    await page.click("#suggestApply")
+    await page.wait_for_selector("#suggestCard", state="hidden")
+    assert [key.label for key in hub.settings.pages[0].keys[:2]] == ["Clip", "Cam"]
