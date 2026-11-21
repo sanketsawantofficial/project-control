@@ -214,6 +214,9 @@
       case 'chat':
         applyChat(message);
         break;
+      case 'mixer':
+        applyMixer(message.sources || []);
+        break;
       case 'alert':
         showAlert(message);
         break;
@@ -319,13 +322,22 @@
     return !folder && !!(chat.twitch || chat.youtube);
   }
 
+  // Audio: OBS's sound sources with sliders, one more page after the keys while OBS is on.
+  function audioHere() {
+    return !folder && mixer.length > 0 && look.audio !== 'off';
+  }
+
   // The sound board: one more page, before Chat, when the laptop has sounds.
   function soundsHere() {
     return !folder && !!(deck && deck.sounds && deck.sounds.length);
   }
 
+  function soundsIndex() {
+    return pages().length + (audioHere() ? 1 : 0);
+  }
+
   function chatIndex() {
-    return pages().length + (soundsHere() ? 1 : 0);
+    return soundsIndex() + (soundsHere() ? 1 : 0);
   }
 
   function pageCount() {
@@ -347,6 +359,7 @@
     var count = pageCount();
     nav.hidden = count < 2 && !folder; // inside a folder its name always shows
     var names = list.map(function (p) { return p.name; });
+    if (audioHere()) { names.push('Audio'); }
     if (soundsHere()) { names.push('Sounds'); }
     if (chatHere()) { names.push('Chat'); }
     names.forEach(function (name, index) {
@@ -404,6 +417,9 @@
       section.appendChild(grid);
       track.appendChild(section);
     });
+    if (audioHere()) {
+      track.appendChild(audioPage());
+    }
     if (soundsHere()) {
       var soundPage = document.createElement('section');
       soundPage.className = 'page sounds-page';
@@ -526,6 +542,139 @@
   }
 
   // A sound: plays on stream (into OBS), as the laptop decides. Its line says so.
+  // The Audio page. A slider goes from silence to the source's own level (0 dB, never a
+  // boost); the number under it is what OBS confirmed, never the slider's guess.
+  var mixer = [];
+  var quiet = {}; // message numbers whose answer needs no buzz or word
+  var mixDragging = '';
+
+  function dbToPosition(db) {
+    if (db <= -99.9) { return 0; }
+    return Math.max(1, Math.min(100, Math.round((db + 60) / 0.6)));
+  }
+
+  function positionToDb(position) {
+    return position <= 0 ? -100 : Math.round((position * 0.6 - 60) * 10) / 10;
+  }
+
+  function dbWords(db) {
+    return db <= -99.9 ? 'Silent' : (db === 0 ? '0 dB' : db.toFixed(1).replace('-', '\u2212') + ' dB');
+  }
+
+  function sendQuiet(message) {
+    var sent = send(message);
+    if (sent) { quiet[sent] = true; }
+    return sent;
+  }
+
+  function audioPage() {
+    var section = document.createElement('section');
+    section.className = 'page audio-page';
+    section.setAttribute('aria-label', 'Audio');
+    var list = document.createElement('ul');
+    list.className = 'mix';
+    list.id = 'mixList';
+    mixer.forEach(function (source) {
+      list.appendChild(mixRow(source));
+    });
+    section.appendChild(list);
+    return section;
+  }
+
+  function mixRow(source) {
+    var row = document.createElement('li');
+    row.className = 'mix-row';
+    row.setAttribute('data-name', source.name);
+    var top = document.createElement('div');
+    top.className = 'mix-top';
+    var name = document.createElement('span');
+    name.className = 'mix-name';
+    name.textContent = source.name;
+    var mute = document.createElement('button');
+    mute.type = 'button';
+    mute.className = 'mix-mute';
+    mute.addEventListener('click', function () {
+      if (sendQuiet({type: 'mute_source', name: source.name})) { mute.classList.add('busy'); }
+    });
+    top.appendChild(name);
+    top.appendChild(mute);
+    var slider = document.createElement('input');
+    slider.type = 'range';
+    slider.min = '0';
+    slider.max = '100';
+    slider.step = '1';
+    slider.setAttribute('aria-label', 'Volume of ' + source.name);
+    var shown = document.createElement('span');
+    shown.className = 'mix-db';
+    var last = 0;
+    var timer = null;
+    function push(final) {
+      var db = positionToDb(Number(slider.value));
+      var now = Date.now();
+      if (!final && now - last < 150) { // at most every 150 ms while dragging
+        clearTimeout(timer);
+        timer = setTimeout(function () { push(false); }, 150);
+        return;
+      }
+      clearTimeout(timer);
+      last = now;
+      sendQuiet({type: 'volume', name: source.name, db: db});
+    }
+    slider.addEventListener('pointerdown', function () { mixDragging = source.name; });
+    slider.addEventListener('input', function () { mixDragging = source.name; push(false); });
+    slider.addEventListener('change', function () {
+      push(true);
+      setTimeout(function () { if (mixDragging === source.name) { mixDragging = ''; drawMixer(); } }, 400);
+    });
+    var bottom = document.createElement('div');
+    bottom.className = 'mix-bottom';
+    bottom.appendChild(slider);
+    bottom.appendChild(shown);
+    row.appendChild(top);
+    row.appendChild(bottom);
+    drawMixRow(row, source);
+    return row;
+  }
+
+  function drawMixRow(row, source) {
+    var mute = row.querySelector('.mix-mute');
+    mute.classList.remove('busy');
+    mute.textContent = source.muted ? 'Muted' : 'On';
+    mute.classList.toggle('muted', !!source.muted);
+    mute.setAttribute('aria-pressed', String(!!source.muted));
+    mute.setAttribute('aria-label', (source.muted ? 'Unmute ' : 'Mute ') + source.name);
+    row.classList.toggle('muted', !!source.muted);
+    var slider = row.querySelector('input');
+    if (mixDragging !== source.name) { slider.value = String(dbToPosition(source.db)); }
+    row.querySelector('.mix-db').textContent = dbWords(source.db);
+  }
+
+  function drawMixer() {
+    var list = $('mixList');
+    if (!list) { return; }
+    mixer.forEach(function (source) {
+      var rows = list.querySelectorAll('.mix-row');
+      for (var i = 0; i < rows.length; i++) {
+        if (rows[i].getAttribute('data-name') === source.name) { drawMixRow(rows[i], source); }
+      }
+    });
+  }
+
+  function applyMixer(sources) {
+    var before = audioHere();
+    var names = mixer.map(function (s) { return s.name; }).join('\n');
+    mixer = sources;
+    var same = names === mixer.map(function (s) { return s.name; }).join('\n');
+    if (deck && (before !== audioHere() || !same)) { // sources came or went: rebuild
+      buildPages();
+      buildTrack();
+      goTo(Math.min(page, pageCount() - 1), false);
+      render(); // the new keys show what OBS confirmed, as before
+    } else {
+      drawMixer();
+    }
+  }
+
   function soundKey(sound) {
     var button = document.createElement('button');
     button.type = 'button';
@@ -780,6 +929,11 @@
   }
 
   function settle(ack) {
+    if (quiet[ack.n]) { // a slider's step: only a problem is worth a word
+      delete quiet[ack.n];
+      if (!ack.ok && ack.toast) { toast(ack.toast, true); }
+      return;
+    }
     var waiting = pending[ack.n];
     if (waiting) {
       clearTimeout(waiting.timer);
@@ -974,7 +1128,7 @@
   // Look on this phone: key size, text, which hand, contrast, buzz. Kept on the phone.
 
   var LOOK_STORE = 'deck.look';
-  var LOOK_DEFAULT = {size: 'm', text: 'normal', hand: 'right', contrast: 'off', buzz: 'on', theme: 'dark', barText: 'words'};
+  var LOOK_DEFAULT = {size: 'm', text: 'normal', hand: 'right', contrast: 'off', buzz: 'on', theme: 'dark', barText: 'words', audio: 'on'};
   var look = readLook();
 
   function readLook() {
@@ -1023,6 +1177,12 @@
       /* private mode: the look lasts until the page closes */
     }
     applyLook();
+    if (name === 'audio' && deck) { // a page more or less
+      buildPages();
+      buildTrack();
+      page = Math.min(page, pageCount() - 1);
+      render();
+    }
     goTo(page, false); // a new key size can change the page width
   }
 
@@ -1081,6 +1241,7 @@
       buildPages();
       buildTrack();
       goTo(Math.min(page, pageCount() - 1), false);
+      render();
     }
     drawChat();
   }

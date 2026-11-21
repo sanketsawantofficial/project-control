@@ -2,6 +2,14 @@
 
 A short log of what we decided and why, newest first. When a decision changes, add a line here and update the matching doc in the same pull request.
 
+## 21 November 2026: version 0.10.0, the Audio page
+
+- **Volume sliders on the phone:** an **Audio** page after the keys while OBS is open: every OBS source with sound (not cameras or pictures, not the app's own sound board source), 12 at most, with a slider, **On/Muted**, and OBS's number in dB.
+- **Never guess:** the list and the numbers come from OBS (read at start, then OBS's events). A slider sends at most every 150 ms; the number changes when OBS says so.
+- **Never a boost:** the slider runs from silence to 0 dB, the source's own level. Its scale: 0 is silent, 1 to 100 is −60 dB to 0 dB.
+- **Light:** each slider step's answer needs no buzz or message; **Look › Audio page › Hide** removes the page for a quieter old phone.
+- **Bug found on the way:** a page coming or going (Audio, Chat) rebuilt the keys without their OBS state until the next change; they now redraw at once.
+
 ## 21 November 2026: version 0.9.0, deck backups, find a key
 
 - **Backups:** before the settings are saved, the file as it was is copied to the `backups` folder, at most every half hour (one copy for a run of edits), plus one at start; the last 10 are kept, and an unchanged file isn't copied twice. Settings › Backups lists them (when, decks, keys) with **Restore**; the deck in use is backed up first, so a Restore can be undone. Only files of ours, by name, can be restored.

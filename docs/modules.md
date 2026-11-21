@@ -47,6 +47,7 @@ Done = written and checked; Draft = exists but needs a proper pass; — = not st
 | 30 | Live chat on the phone: Twitch and YouTube with no account, in one list | Done | Done | Done | Done | — |
 | 31 | Sound board: your own sounds on the laptop, a Sounds page on the phone, played into OBS | Done | Done | Done | Done (untested on real OBS) | — |
 | 32 | Deck backups with Restore, and Find a key | Done | Done | Done | Done | — |
+| 33 | The phone's Audio page: OBS volumes and mutes | Done | Done | Done | Done (untested on real OBS) | — |
 
 Modules 2 to 7 and 10 were written before this way of working, so their design and doc are drafts. Each gets a proper design pass before more is added to it.
 

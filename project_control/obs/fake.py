@@ -48,6 +48,14 @@ DEFAULT_INPUTS = (
     ("Mic/Aux", "wasapi_input_capture"),
     ("Webcam", "dshow_input"),
 )
+# Kinds with no sound: OBS refuses volume requests for them, as here.
+SILENT_KINDS = {
+    "dshow_input",
+    "image_source",
+    "color_source_v3",
+    "text_gdiplus_v3",
+    "browser_source",
+}
 # What a client gets when it doesn't say which events it wants: everything but high-volume.
 DEFAULT_SUBSCRIPTIONS = (1 << 11) - 1
 DEFAULT_TRANSITIONS = (("Fade", "fade_transition"), ("Cut", "cut_transition"))
@@ -444,6 +452,8 @@ class FakeObs:
         name = self._input(data)
         if name is None:
             return STATUS_RESOURCE_NOT_FOUND, "No source was found.", None
+        if self.inputs[name] in SILENT_KINDS:
+            return STATUS_INVALID_RESOURCE_STATE, "The input does not support audio.", None
         db = self.volumes[name]
         return STATUS_SUCCESS, None, {"inputVolumeDb": db, "inputVolumeMul": 10 ** (db / 20)}
 
