@@ -276,6 +276,14 @@ class WindowsLaptop:
         if not await asyncio.to_thread(user32.LockWorkStation):
             raise LaptopActionError("Windows didn't lock")
 
+    async def mic_everywhere(self, change: str) -> bool | None:
+        from project_control.system.win.mic import microphone
+
+        try:
+            return await asyncio.to_thread(microphone, change)
+        except OSError as error:  # COM errors are OSErrors
+            raise LaptopActionError("Windows didn't change the microphone") from error
+
     async def focus_app(self, targets: tuple[str, ...]) -> bool:
         def find_and_raise() -> bool:
             hwnd = find_window(targets)

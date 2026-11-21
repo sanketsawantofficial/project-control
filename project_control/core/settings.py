@@ -9,6 +9,7 @@ The shape is in docs/architecture.md, "Settings file".
 
 import json
 import math
+import re
 import time
 from collections.abc import Iterable, Iterator
 from dataclasses import dataclass, field, replace
@@ -149,6 +150,37 @@ class MicGuardSettings:
 MAX_SWITCH_APPS = 20  # programs that bring one deck to the phone
 
 
+DAY_NAMES = ("mon", "tue", "wed", "thu", "fri", "sat", "sun")
+
+
+@dataclass(frozen=True)
+class Hours:
+    """When a deck comes onto the phone by itself: these days, from one time to another
+    (on this laptop's clock). "to" earlier than "from" runs past midnight."""
+
+    days: tuple[int, ...]  # 0 is Monday
+    start: str  # "09:00"
+    end: str  # "17:30"
+
+    def covers(self, weekday: int, minute: int) -> bool:
+        """Whether a moment (weekday 0-6, minutes since midnight) is inside these hours."""
+        start, end = _minutes(self.start), _minutes(self.end)
+        if start <= end:
+            return weekday in self.days and start <= minute < end
+        # past midnight: the evening of a listed day, or the small hours after it
+        return (weekday in self.days and minute >= start) or (
+            (weekday - 1) % 7 in self.days and minute < end
+        )
+
+    def to_dict(self) -> dict[str, Any]:
+        return {"days": [DAY_NAMES[day] for day in self.days], "from": self.start, "to": self.end}
+
+
+def _minutes(clock: str) -> int:
+    hours, minutes = clock.split(":")
+    return int(hours) * 60 + int(minutes)
+
+
 @dataclass(frozen=True)
 class Profile:
     """A whole deck for one purpose: Streaming, Meetings, Editing...
@@ -161,6 +193,7 @@ class Profile:
     pages: tuple[Page, ...] = (Page("Main"),)
     apps: tuple[str, ...] = ()
     on_live: bool = False
+    hours: Hours | None = None  # working hours: the deck comes up by itself
     # Up to two keys pinned to the phone's bottom bar, beside Mic, Undo and Panic.
     bar: tuple[Key, ...] = ()
 
@@ -172,8 +205,10 @@ class Profile:
 
     def to_dict(self) -> dict[str, Any]:
         data: dict[str, Any] = {"name": self.name}
-        if self.apps or self.on_live:
+        if self.apps or self.on_live or self.hours:
             data["switchWhen"] = {"apps": list(self.apps), "live": self.on_live}
+            if self.hours:
+                data["switchWhen"]["hours"] = self.hours.to_dict()
         data["pages"] = [page.to_dict() for page in self.pages]
         if self.bar:
             data["bar"] = [key.to_dict() for key in self.bar]
@@ -323,9 +358,15 @@ def _profiles(raw: Any, problems: list[str]) -> tuple[Profile, ...]:
             problems.append(f"{where}.name: two profiles are called {name!r}.")
         seen.add(name.lower())
         pages = _pages(profile.get("pages"), problems, f"{where}.pages")
-        apps, on_live = _switch_when(profile.get("switchWhen", {}), f"{where}.switchWhen", problems)
+        switch = profile.get("switchWhen", {})
+        apps, on_live = _switch_when(switch, f"{where}.switchWhen", problems)
+        hours = parse_hours(
+            switch.get("hours") if isinstance(switch, dict) else None,
+            f"{where}.switchWhen.hours",
+            problems,
+        )
         bar = parse_bar(profile.get("bar", []), problems, f"{where}.bar")
-        profiles.append(Profile(name, pages, apps, on_live, bar))
+        profiles.append(Profile(name, pages, apps, on_live, hours, bar))
     return tuple(profiles)
 
 
@@ -346,6 +387,38 @@ def parse_bar(raw: Any, problems: list[str], at: str = "bar") -> tuple[Key, ...]
             continue
         keys.append(parsed)
     return tuple(keys)
+
+
+def parse_hours(raw: Any, where: str, problems: list[str]) -> Hours | None:
+    """Working hours: {"days": ["mon", ...], "from": "09:00", "to": "17:30"}, or none."""
+    if raw is None:
+        return None
+    if not isinstance(raw, dict):
+        problems.append(f"{where}: not an object.")
+        return None
+    days_raw = raw.get("days", [])
+    if not isinstance(days_raw, list) or not days_raw:
+        problems.append(f"{where}.days: pick at least one day.")
+        return None
+    days = []
+    for day in days_raw:
+        if not isinstance(day, str) or day.lower() not in DAY_NAMES:
+            problems.append(f'{where}.days: {day!r} isn\'t a day like "mon".')
+            return None
+        number = DAY_NAMES.index(day.lower())
+        if number not in days:
+            days.append(number)
+    times = []
+    for key in ("from", "to"):
+        value = raw.get(key)
+        if not isinstance(value, str) or not re.fullmatch(r"([01]\d|2[0-3]):[0-5]\d", value):
+            problems.append(f"{where}.{key}: a time like 09:00.")
+            return None
+        times.append(value)
+    if times[0] == times[1]:
+        problems.append(f"{where}: the start and end are the same time.")
+        return None
+    return Hours(tuple(sorted(days)), times[0], times[1])
 
 
 def parse_switch_when(raw: Any, where: str, problems: list[str]) -> tuple[tuple[str, ...], bool]:

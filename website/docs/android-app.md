@@ -21,3 +21,7 @@ No camera? Type the address the **Phones** page shows, like `192.168.1.23:8765`,
 The link opens in the browser first. On Android it asks **Open in the app?**: press **Open in the app** and the app takes over, already paired. No app on this phone? Press **No app: use the browser** and the deck works right there.
 
 The app only connects to a laptop on your home Wi-Fi.
+
+## Laptop off?
+
+Open the app while the laptop app isn't running, and it says **Can't reach your laptop**, with what to do. It keeps looking and connects by itself as soon as the laptop app starts. **Try again now** looks at once; **Scan a new QR code** or **Type the laptop's address** connect to another laptop.

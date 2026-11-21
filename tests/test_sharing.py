@@ -141,3 +141,15 @@ def test_long_names_stay_short_enough():
     incoming = read_decks(json.dumps(deck), settings)
     assert incoming.ok and incoming.decks[0].name == "N" * 36 + " 3"
     assert parse(replace(settings, profiles=settings.profiles + incoming.decks).to_dict())
+
+
+def test_keys_pinned_to_the_bottom_bar_travel_with_the_deck():
+    from project_control.core.settings import Action, Key
+
+    settings = two_decks()
+    clip = Key("Clip", Action("replay.save"), "scissors")
+    profiles = (replace(settings.profiles[0], bar=(clip,)), settings.profiles[1])
+    settings = replace(settings, profiles=profiles)
+    text = json.dumps(export_decks(settings, "Streaming"))
+    incoming = read_decks(text, settings, exists=lambda path: True)
+    assert incoming.decks[0].bar == (clip,)

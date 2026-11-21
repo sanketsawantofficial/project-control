@@ -2,6 +2,13 @@
 
 A short log of what we decided and why, newest first. When a decision changes, add a line here and update the matching doc in the same pull request.
 
+## 21 November 2026: version 0.2.0, mic everywhere, working hours, no black screen
+
+- **Mic everywhere (module 18):** keys for Windows' own microphone mute (on/off, mute, unmute) through pycaw, for calls, games and OBS at once. The key says what Windows reads back afterwards, never what was asked. Only the mute switch is touched: never a level or any audio. On the Everyday template's Laptop page. Untested on the owner's laptop.
+- **Working hours (module 26):** a deck can come up on chosen days between two times (this laptop's clock; past midnight works). It comes up when they start and the deck from before comes back when they end, unless the person changed decks; never while live. In the settings file: `switchWhen.hours` with `days`, `from`, `to`.
+- **Android app, laptop off:** it opened to a black screen while the laptop app wasn't running. Now it looks for the laptop first (2.5 s), shows "Connecting…" or "Can't reach your laptop" with what to do, keeps looking by itself, and a page that hasn't loaded in 10 s goes back to that screen.
+- **Adding decks from a file** dropped their bottom-bar keys; it keeps them now (switching rules stay per laptop, as before).
+
 ## 21 November 2026: version 0.1.0, work without OBS, start over, the app's own name
 
 - **Window froze at its first start:** pywebview hands the page every public part of the window's helper object, and walks into public attributes. The helper held the window itself in a public attribute, so the first page load crawled the whole window and its Windows controls. Everything but the four calls the page may make is private now, and a test checks it. The icon is set with a posted message, which never waits.

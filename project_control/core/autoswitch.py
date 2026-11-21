@@ -55,6 +55,36 @@ class AutoSwitch:
         self._front = ""  # the program in front when we last looked
         self._live = False
         self._before_live: str | None = None  # the deck in use before going live
+        self._in_hours: dict[str, bool] = {}  # each deck with working hours: inside them?
+        self._before_hours: str | None = None  # the deck in use before working hours
+
+    def hours_tick(self, weekday: int, minute: int) -> Outcome | None:
+        """The laptop's clock, now (weekday 0-6, minutes since midnight). A deck comes up
+        when its working hours start, and the deck from before comes back when they end,
+        unless the person changed decks meanwhile. Never while live: the live deck wins."""
+        settings = self.hub.settings
+        said = None
+        for profile in settings.profiles:
+            if profile.hours is None:
+                self._in_hours.pop(profile.name, None)
+                continue
+            inside = profile.hours.covers(weekday, minute)
+            was = self._in_hours.get(profile.name)
+            self._in_hours[profile.name] = inside
+            if inside == was or self._live:
+                continue
+            current = self.hub.settings.profile.name
+            if inside and current != profile.name:
+                self._before_hours = current
+                self.hub.use_profile(profile.name)
+                said = Outcome(True, f"{profile.name} deck: working hours")
+            elif not inside and was and current == profile.name:
+                before, self._before_hours = self._before_hours, None
+                names = [p.name for p in self.hub.settings.profiles]
+                if before and before in names:
+                    self.hub.use_profile(before)
+                    said = Outcome(True, f"{before} deck: working hours are over")
+        return said
 
     @property
     def watches_apps(self) -> bool:

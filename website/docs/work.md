@@ -17,6 +17,7 @@
 | Open a website | Your calendar, a dashboard |
 | Open a folder or a file | Today's project folder, a price list |
 | Media | Play/pause, next track, volume |
+| Your mic, everywhere | **Mic everywhere on/off**: Windows' own mute, so calls, games and OBS all stop hearing you at once |
 | Ready-made work keys | Copy, paste, undo, switch app, show desktop, lock |
 | Meetings | Mute, camera, raise hand and leave, for Teams, Zoom and Google Meet |
 
