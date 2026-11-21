@@ -40,6 +40,6 @@
             android:screenOrientation="fullSensor"
             android:stateNotNeeded="true"
             android:theme="@style/Deck"
-            tools:replace="android:screenOrientation" />
+            tools:replace="android:screenOrientation,android:theme" />
     </application>
 </manifest>
