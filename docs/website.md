@@ -38,6 +38,8 @@ The Docs section (`/docs/`) is built from `website/docs/*.md`: one short page pe
 
 The website has a private area for you only. Everything in it is encrypted with a passphrase you choose; without it the files are unreadable, and nothing on the site points to it except one hidden link.
 
+**For now it opens with `mango`** (the owner's choice, 21 November 2026): nothing to set up. A single short word is easy to guess, so for real secrets set your own passphrase on Netlify as below; it replaces `mango` at the next deploy.
+
 1. Choose a passphrase: four or more random words is good, like `orange piano river candle`. Don't reuse a password.
 2. On Netlify: Site configuration › **Environment variables** › **Add a variable**. Key: `OWNER_PASSPHRASE`, value: your passphrase.
 3. Deploys › **Trigger deploy** › **Deploy site** (once; after that every build includes it).
