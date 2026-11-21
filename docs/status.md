@@ -14,6 +14,8 @@ Version on the website: see the footer of the download page. Every update raises
 
 ## What's left
 
+0.7.1 fixed the download buttons: GitHub had left the newest build hidden, so the website had nothing to serve.
+
 1. 🧪 **Test on the real laptop and phone** (about an hour):
    - the speed tests: `spikes/README.md`;
    - Mic Guard with your real mic;

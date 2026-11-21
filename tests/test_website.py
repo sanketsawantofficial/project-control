@@ -59,6 +59,7 @@ class FakeGitHub(BaseHTTPRequestHandler):
     seen_token_at_file_host = False
     release_calls = 0
     target_after = 2  # the release for this change "appears" on the second look
+    missing_looks = 0  # looks that find no release (GitHub swapping old for new)
 
     def log_message(self, *args):
         pass
@@ -68,6 +69,9 @@ class FakeGitHub(BaseHTTPRequestHandler):
         if self.path == "/repos/owner/repo/releases/tags/test-build":
             if self.headers.get("Authorization") != "Bearer secret":
                 return self._send(401, b"{}")
+            if FakeGitHub.missing_looks > 0:
+                FakeGitHub.missing_looks -= 1
+                return self._send(404, b"{}")
             assets = [
                 {"name": name, "url": f"http://127.0.0.1:{port}/assets/{name}"}
                 for name in self.files
@@ -158,6 +162,29 @@ def test_the_site_waits_for_this_changes_downloads(tmp_path, monkeypatch, github
     assert FakeGitHub.release_calls >= 2
     page = (out / "index.html").read_text(encoding="utf-8")
     assert "Build 42" in page and 'data-stamp="2026-11-20T14:05Z"' in page
+
+
+def test_a_release_missing_for_a_moment_is_waited_out(tmp_path, monkeypatch, github):
+    monkeypatch.setenv("GITHUB_REPOSITORY", "owner/repo")
+    monkeypatch.setattr(site, "POLL_SECONDS", 0.01)
+    FakeGitHub.release_calls = 0
+    FakeGitHub.missing_looks = 3
+    out = site.build(tmp_path / "public", token="secret", api=github, commit="abc123")
+    assert FakeGitHub.missing_looks == 0
+    assert (out / "downloads" / NAMES["setup"]).exists()
+
+
+def test_no_release_at_all_stops_the_build(tmp_path, monkeypatch, github):
+    monkeypatch.setenv("GITHUB_REPOSITORY", "owner/repo")
+    monkeypatch.setattr(site, "POLL_SECONDS", 0.01)
+    FakeGitHub.missing_looks = 10**6
+    try:
+        with pytest.raises(SystemExit, match="no published test build"):
+            site.build(
+                tmp_path / "public", token="secret", api=github, commit="abc", wait_seconds=0.05
+            )
+    finally:
+        FakeGitHub.missing_looks = 0
 
 
 def test_the_site_gives_up_waiting_and_uses_what_there_is(tmp_path, monkeypatch, github):
