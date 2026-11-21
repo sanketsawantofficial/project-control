@@ -2,6 +2,12 @@
 
 A short log of what we decided and why, newest first. When a decision changes, add a line here and update the matching doc in the same pull request.
 
+## 21 November 2026: version 0.13.0, two phones, two jobs, Kick chat
+
+- **Look › This phone shows:** Everything, Keys, Chat or Sounds, per phone (kept on the phone). Keys includes the Audio page and folders. The bottom bar (Mic, Undo, Panic) stays on every phone whatever its job: safety is never hidden.
+- A job with nothing to show (Chat with no chat set up, Sounds with no sounds) shows everything, so a phone is never blank.
+- **Kick chat** (same version): the laptop reads the channel's chat room id from Kick's public channel page (`kick.com/api/v2/channels/<name>`) and subscribes to Kick's public chat feed (Pusher), the same one the website uses, with no account; emotes become `:name:`; lines start with **KK** when more than one chat is on. Unofficial: Kick's site can turn such readers away (Cloudflare); the phone then says "Kick: can't connect" and the laptop keeps trying, slowly.
+
 ## 21 November 2026: version 0.12.0, scene pictures, off unless chosen
 
 - **Off by default**, for low-end laptops and phones (owner: "low effort for pc and mobile"). **Look › Scene pictures on scene keys › On**, per phone.

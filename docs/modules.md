@@ -50,6 +50,7 @@ Done = written and checked; Draft = exists but needs a proper pass; — = not st
 | 33 | The phone's Audio page: OBS volumes and mutes | Done | Done | Done | Done (untested on real OBS) | — |
 | 34 | "A new version is out", only if turned on | Done | Done | Done | Done | — |
 | 35 | Scene pictures on scene keys, off unless turned on | Done | Done | Done | Done (untested on real OBS) | — |
+| 36 | Two phones, two jobs: what each phone shows; Kick chat | Done | Done | Done | Done (Kick untested on the real site) | — |
 
 Modules 2 to 7 and 10 were written before this way of working, so their design and doc are drafts. Each gets a proper design pass before more is added to it.
 

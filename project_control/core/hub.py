@@ -19,7 +19,7 @@ from project_control.core import precheck, templates
 from project_control.core.actions import ActionRunner, Laptop, LaptopActionError, Outcome
 from project_control.core.autoswitch import AutoSwitch
 from project_control.core.backups import Backups
-from project_control.core.chat import ChatFeed, twitch_channel, youtube_chat_url
+from project_control.core.chat import ChatFeed, kick_channel, twitch_channel, youtube_chat_url
 from project_control.core.deckgen import deck_from_obs, find_camera, scene_key, vertical_scene_key
 from project_control.core.live import Live
 from project_control.core.mixer import Mixer
@@ -103,7 +103,7 @@ class Hub:
         self._phones[self._next] = send
         send(self.deck_message())
         send(self.state_message())
-        if self.settings.chat_twitch or self.settings.chat_youtube:
+        if self.settings.chat_twitch or self.settings.chat_youtube or self.settings.chat_kick:
             send({"v": VERSION, "type": "chat", **self.chat.info()})
         if self.live is not None:
             for alert in self.live.alerts.values():
@@ -409,12 +409,15 @@ class Hub:
         self.change_settings(replace(self.settings, me_name=name, me_color=color if name else ""))
         return Outcome(True, f"Hi, {name}!" if name else "Your name is cleared")
 
-    async def set_chat(self, twitch: Any, youtube: Any) -> Outcome:
+    async def set_chat(self, twitch: Any, youtube: Any, kick: Any = "") -> Outcome:
         """The chat the phones show (Settings › Live chat). Blank turns it off."""
         twitch = str(twitch or "").strip()
         youtube = str(youtube or "").strip()
+        kick = str(kick or "").strip()
         if twitch and not twitch_channel(twitch):
             return Outcome(False, "That isn't a Twitch channel name, like yourname")
+        if kick and not kick_channel(kick):
+            return Outcome(False, "That isn't a Kick channel name, like yourname")
         if youtube and not youtube_chat_url(youtube):
             return Outcome(False, "Paste your YouTube channel (@name) or your stream's link")
         self.change_settings(
@@ -422,10 +425,13 @@ class Hub:
                 self.settings,
                 chat_twitch=twitch_channel(twitch) if twitch else "",
                 chat_youtube=youtube,
+                chat_kick=kick_channel(kick) if kick else "",
             )
         )
-        await self.chat.use(self.settings.chat_twitch, self.settings.chat_youtube)
-        if not twitch and not youtube:
+        await self.chat.use(
+            self.settings.chat_twitch, self.settings.chat_youtube, self.settings.chat_kick
+        )
+        if not twitch and not youtube and not kick:
             return Outcome(True, "Live chat is off")
         return Outcome(True, "Live chat is on your phone: tap Chat at the top")
 

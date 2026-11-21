@@ -681,3 +681,23 @@ async def test_scene_pictures_are_off_until_turned_on_in_look(rig: Rig):
     await rig.page.wait_for_selector(".key-pic:not([hidden])", state="detached")
     await until(lambda: not rig.hub.previews.wanted)
     await rig.hub.previews.stop()
+
+
+async def test_two_phones_two_jobs_chat_only_then_everything(rig: Rig, monkeypatch):
+    from project_control.core import chat as chat_module
+
+    monkeypatch.setattr(chat_module.TwitchChat, "start", lambda self: None)  # no internet
+    assert (await rig.hub.set_chat("sanketplays", "")).ok
+    await rig.open_paired()
+    await rig.page.wait_for_selector("#pages .chat-tab")
+    await rig.page.click("#lookBtn")
+    await rig.page.click("[data-look='job'] [data-value='chat']")
+    await rig.page.click("#look .sheet-close")
+    await rig.page.wait_for_selector("#chat:not([hidden])")
+    assert await rig.page.locator("#track .page").count() == 1  # chat, and nothing else
+    assert await rig.page.is_visible("#panic")  # safety stays on every phone
+    await rig.page.click("#lookBtn")
+    await rig.page.click("[data-look='job'] [data-value='all']")
+    await rig.page.click("#look .sheet-close")
+    await rig.page.wait_for_selector(".key.on")
+    await rig.hub.chat.stop()

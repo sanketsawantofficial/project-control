@@ -241,6 +241,7 @@ class Settings:
     me_color: str = ""  # their avatar's colour, one of ME_COLORS
     sounds_on_laptop: bool = False  # the sound board plays on the speakers, not into OBS
     check_updates: bool = False  # Settings › Updates: ask the website for a newer version
+    chat_kick: str = ""  # a Kick channel whose chat the phone shows (no account needed)
 
     @classmethod
     def of(
@@ -282,8 +283,14 @@ class Settings:
             **({"soundsOnLaptop": True} if self.sounds_on_laptop else {}),
             **({"checkUpdates": True} if self.check_updates else {}),
             **(
-                {"chat": {"twitch": self.chat_twitch, "youtube": self.chat_youtube}}
-                if self.chat_twitch or self.chat_youtube
+                {
+                    "chat": {
+                        "twitch": self.chat_twitch,
+                        "youtube": self.chat_youtube,
+                        **({"kick": self.chat_kick} if self.chat_kick else {}),
+                    }
+                }
+                if self.chat_twitch or self.chat_youtube or self.chat_kick
                 else {}
             ),
             "profiles": [profile.to_dict() for profile in self.profiles],
@@ -355,9 +362,9 @@ def parse(data: Any) -> Settings:
     chat = data.get("chat", {})
     if not isinstance(chat, dict) or not all(
         isinstance(chat.get(key, ""), str) and len(chat.get(key, "")) <= 200
-        for key in ("twitch", "youtube")
+        for key in ("twitch", "youtube", "kick")
     ):
-        problems.append("chat: a Twitch channel and a YouTube link, as text.")
+        problems.append("chat: a Twitch channel, a YouTube link and a Kick channel, as text.")
         chat = {}
     me = data.get("me", {})
     if (
@@ -382,6 +389,7 @@ def parse(data: Any) -> Settings:
         me.get("color", ""),
         data.get("soundsOnLaptop", False) is True,
         data.get("checkUpdates", False) is True,
+        chat.get("kick", ""),
     )
 
 

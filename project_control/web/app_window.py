@@ -220,7 +220,7 @@ class AppWindowRoutes:
             outcome = hub.set_me(body.get("name"), body.get("color"))
             return web.json_response({"ok": outcome.ok, "text": outcome.text})
         if what == "chat":
-            outcome = await hub.set_chat(body.get("twitch"), body.get("youtube"))
+            outcome = await hub.set_chat(body.get("twitch"), body.get("youtube"), body.get("kick"))
             return web.json_response({"ok": outcome.ok, "text": outcome.text})
         if what == "try_key":
             outcome = await hub.try_key(body.get("key"))

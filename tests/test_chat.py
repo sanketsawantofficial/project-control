@@ -267,3 +267,122 @@ async def test_a_raid_reaches_the_phones_in_a_few_small_bundles():
     await asyncio.sleep(0.15)
     assert [m["name"] for m in sent[1]["new"]] == ["calm"]
     await feed.stop()
+
+
+def test_kick_names_and_messages():
+    from project_control.core.chat import kick_channel, parse_kick
+
+    assert kick_channel("SanketPlays") == "sanketplays"
+    assert kick_channel("https://kick.com/SanketPlays?x=1") == "sanketplays"
+    assert kick_channel("no spaces") == "" and kick_channel("ab") == ""
+    raw = json.dumps(
+        {
+            "content": "gg [emote:37226:KEKW] <b>wp</b>",
+            "sender": {"username": "Ravi", "identity": {"color": "#53FC18"}},
+        }
+    )
+    message = parse_kick(raw)
+    assert message.name == "Ravi" and message.platform == "kick" and message.color == "#53FC18"
+    assert message.text == "gg :KEKW: <b>wp</b>"  # plain text on the phone
+    assert message.to_dict()["platform"] == "kick"
+    assert parse_kick("not json") is None and parse_kick(json.dumps({"content": "x"})) is None
+
+
+async def test_kick_chat_finds_the_room_and_listens():
+    from project_control.core.chat import KICK_MESSAGE, KickChat
+
+    heard = []
+
+    async def channel(request):
+        assert request.match_info["name"] == "sanketplays"
+        return web.json_response({"chatroom": {"id": 4242}})
+
+    async def feed(request):
+        socket = web.WebSocketResponse()
+        await socket.prepare(request)
+        await socket.send_str(json.dumps({"event": "pusher:connection_established", "data": "{}"}))
+        async for frame in socket:
+            heard.append(json.loads(frame.data))
+            if heard[-1]["event"] == "pusher:subscribe":
+                await socket.send_str(
+                    json.dumps({"event": "pusher_internal:subscription_succeeded", "data": "{}"})
+                )
+                data = json.dumps({"content": "hello", "sender": {"username": "Meera"}})
+                await socket.send_str(json.dumps({"event": KICK_MESSAGE, "data": data}))
+                await socket.send_str(json.dumps({"event": "pusher:ping", "data": {}}))
+        return socket
+
+    app = web.Application()
+    app.router.add_get("/channels/{name}", channel)
+    app.router.add_get("/feed", feed)
+    runner = web.AppRunner(app)
+    await runner.setup()
+    site = web.TCPSite(runner, "127.0.0.1", 0)
+    await site.start()
+    port = site._server.sockets[0].getsockname()[1]
+    got = []
+    chat = KickChat(
+        "sanketplays",
+        got.append,
+        socket_url=f"http://127.0.0.1:{port}/feed",
+        channel_page=f"http://127.0.0.1:{port}/channels/{{}}",
+    )
+    chat.start()
+    try:
+        for _ in range(200):
+            if got and any(h["event"] == "pusher:pong" for h in heard):
+                break
+            await asyncio.sleep(0.01)
+    finally:
+        await chat.stop()
+        await runner.cleanup()
+    assert [m.name for m in got] == ["Meera"] and chat.status == "live"
+    assert heard[0]["data"]["channel"] == "chatrooms.4242.v2"
+    assert any(h["event"] == "pusher:pong" for h in heard)
+
+
+async def test_kick_turned_away_says_so():
+    from project_control.core.chat import KickChat
+
+    async def refuse(request):
+        return web.Response(status=403, text="blocked")
+
+    app = web.Application()
+    app.router.add_get("/channels/{name}", refuse)
+    runner = web.AppRunner(app)
+    await runner.setup()
+    site = web.TCPSite(runner, "127.0.0.1", 0)
+    await site.start()
+    port = site._server.sockets[0].getsockname()[1]
+    statuses = []
+    chat = KickChat(
+        "sanketplays",
+        lambda m: None,
+        statuses.append,
+        channel_page=f"http://127.0.0.1:{port}/channels/{{}}",
+    )
+    chat.start()
+    try:
+        for _ in range(100):
+            if statuses:
+                break
+            await asyncio.sleep(0.01)
+    finally:
+        await chat.stop()
+        await runner.cleanup()
+    assert statuses == ["blocked"]
+
+
+async def test_kick_is_set_from_the_laptop_and_kept(monkeypatch):
+    from project_control.core.chat import KickChat
+
+    monkeypatch.setattr(KickChat, "start", lambda self: None)
+    hub = Hub(Settings(), FakeLaptop())
+    assert not (await hub.set_chat("", "", "not a channel!")).ok
+    assert (await hub.set_chat("", "", "kick.com/SanketPlays")).ok
+    try:
+        data = hub.settings.to_dict()
+        assert data["chat"]["kick"] == "sanketplays" and parse(data).chat_kick == "sanketplays"
+        assert hub.chat.info()["kick"] == "sanketplays"
+    finally:
+        await hub.chat.stop()
