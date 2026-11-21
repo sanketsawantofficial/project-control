@@ -3,6 +3,33 @@
 (function () {
   'use strict';
 
+  // Sections rise into view as you scroll; without this file they simply show.
+  document.documentElement.className += ' js';
+  var reveal = document.querySelectorAll('.reveal');
+  if ('IntersectionObserver' in window) {
+    var watcher = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (entry.isIntersecting) {
+          entry.target.className += ' in';
+          watcher.unobserve(entry.target);
+        }
+      });
+    }, {rootMargin: '0px 0px -8% 0px'});
+    for (var r = 0; r < reveal.length; r++) { watcher.observe(reveal[r]); }
+  } else {
+    for (var q = 0; q < reveal.length; q++) { reveal[q].className += ' in'; }
+  }
+
+  // The top bar tightens once the page scrolls.
+  var top = document.querySelector('.top');
+  if (top) {
+    var onScroll = function () {
+      top.classList.toggle('scrolled', window.scrollY > 12);
+    };
+    window.addEventListener('scroll', onScroll, {passive: true});
+    onScroll();
+  }
+
   // Android visitors see the Android app first.
   if (/Android/i.test(navigator.userAgent)) {
     document.documentElement.className += ' on-android';

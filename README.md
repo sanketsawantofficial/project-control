@@ -1,69 +1,143 @@
-# KreZ Control
+<p align="center"><img src="website/src/logo.svg" alt="" width="72"></p>
 
-**Website and downloads: [krez-control.netlify.app](https://krez-control.netlify.app/)**
+<h1 align="center">KreZ Control</h1>
 
-Your phone, as a control deck for streaming and work. A Windows app, a phone page and an Android app: big keys on any Android phone (even an old one) for OBS Studio scenes, meetings, shortcuts, apps and websites, with a safety net that catches mistakes, like talking while your mic is muted, before anyone hears.
+<p align="center"><b>Your phone, as a control deck for streaming and work.</b><br>
+Big keys on any Android phone. Free. No account.</p>
 
-> The product is called KreZ Control ("Crazy Control"). In the code the name lives in one setting, `APP_NAME`. The repository and the code folder still carry the old working name, Project Control; users never see that.
+<p align="center"><a href="https://krez-control.netlify.app/"><b>Website and downloads: krez-control.netlify.app</b></a></p>
+
+<p align="center"><img src="website/src/img/deck.jpg" alt="The deck on a phone, live" width="220"> <img src="website/src/img/chat.jpg" alt="Live chat on the phone" width="220"> <img src="website/src/img/meetings.jpg" alt="The Meetings deck" width="220"></p>
+
+> Said "Crazy Control". In the code the name lives in one setting, `APP_NAME`. The repository and the code folder keep the old working name, Project Control; users never see it.
+
+## In one minute
+
+- **What:** a Windows app on your laptop and a page (or Android app) on your phone. Your phone shows big keys. Tap one and the laptop does it.
+- **For:** streamers with OBS Studio, and anyone who wants one-tap shortcuts for work, meetings and editing.
+- **Safe:** Panic hides everything in one tap. Mic Guard warns you when you talk while muted.
+- **Private:** no account, no tracking. Nothing leaves your laptop and phone.
+- **Light:** made for old laptops and old phones.
 
 ## Download
 
-Everything is on the website, [krez-control.netlify.app](https://krez-control.netlify.app/):
+Everything is on **[krez-control.netlify.app](https://krez-control.netlify.app/)**:
 
-- **Windows app** (Windows 10 or 11): installer, or a zip that needs no install.
-- **Android app** (optional, Android 5+): the deck full screen, a stronger buzz, its own QR scanner.
-- **Docs**: how to set it up and use every part, on the same site.
-
-Each change is built by GitHub and published as the "Latest test build"; the website always serves the newest one. Every update raises the version number (now 0.5.0).
-
-## What it does today
-
-| Area | What you get |
+| What | For |
 | --- | --- |
-| Streaming (with OBS Studio) | A key for every scene, built from your OBS by itself; mic, camera, clips, recording, volume, filters, Studio Mode, virtual camera, chapters; vertical streams (Aitum Vertical plugin) |
-| Live chat | Twitch chat on the phone with no account (read the way anyone can watch it); YouTube's own chat page one tap away |
-| Safety, free forever | Panic and Undo (also Ctrl+Alt+P / Ctrl+Alt+U); Mic Guard (talking while muted, a silent mic); a check before you go live |
-| Work, no OBS needed | Shortcuts, typed text, apps, websites, folders and files, media keys, Windows' own mic mute for every app; Teams, Zoom, Meet, Slack, PowerPoint and Discord keys |
-| Decks | A deck for each job (streaming, meetings, work, everyday, presenting, gaming, editing), pages, folders, keys with several steps, two-way keys, a bottom bar with your two favourite keys, decks that switch by themselves (front app, working hours, going live), saving decks to files |
-| Your phone, your way | Large, medium, small or list keys, bigger text, Panic on the left or right, high contrast, colours and icons per key |
-| The laptop app | Its own window, a first-run tour, a deck editor with drag and drop, Settings (OBS on or off, quit, start over) |
-| Privacy | No account, no tracking. Audio, video, chat and files never leave your laptop and phone |
+| Windows app | Windows 10 or 11. Installer, or a zip with no install |
+| Android app | Optional. Full screen, stronger buzz, its own QR scanner |
+| Docs | How to set up and use every part |
+
+Every update gets a new version number (now **0.5.1**).
+
+## Set up in 3 steps
+
+1. **Install** the app on your laptop. Streaming? Turn on OBS's remote control (Tools › WebSocket Server Settings).
+2. **Pick** what you'll use it for: streaming, meetings, work, editing…
+3. **Scan** the QR code with your phone. Done.
+
+<p><img src="website/src/img/app-chooser.jpg" alt="What will you use it for?" width="440"> <img src="website/src/img/app-phones.jpg" alt="Phones: the QR code" width="440"></p>
+
+## Features
+
+### Streaming (with OBS Studio)
+
+- A key for every scene, built from your OBS by itself.
+- Mic, camera, clips, recording, volume, filters, Studio Mode, virtual camera, chapter marks.
+- Vertical streams (TikTok, Shorts, Reels) with the Aitum Vertical plugin.
+- A key lights up only after OBS confirms it.
+
+<p><img src="website/src/img/deck.jpg" alt="Live deck" width="220"> <img src="website/src/img/vertical.jpg" alt="Vertical streams" width="220"> <img src="website/src/img/steps.jpg" alt="A key with several steps" width="220"></p>
+
+### Safety (free forever)
+
+- **Panic:** one tap mutes your mic, hides your camera, cuts to your break scene. **Undo** puts it back. Also Ctrl+Alt+P.
+- **Mic Guard:** talking while muted turns the phone red and buzzes.
+- **Check before going live:** mic muted? replay buffer off? You're told first, with one-tap fixes.
+
+<p><img src="website/src/img/panic.jpg" alt="After Panic" width="220"> <img src="website/src/img/mic-guard.jpg" alt="Mic Guard" width="220"> <img src="website/src/img/check.jpg" alt="The check before going live" width="220"></p>
+
+### Live chat
+
+- Twitch chat on your phone. No account, no key.
+- YouTube: opens YouTube's own chat page.
+- Chat sits over your keys; Mic, Undo and Panic stay at the bottom.
+
+### Work, meetings and editing (no OBS needed)
+
+- Shortcuts, typed text, apps, websites, folders, files, music keys.
+- Mute your mic for every app at once.
+- Teams, Zoom, Google Meet, Slack, PowerPoint, Discord.
+- DaVinci Resolve, Premiere Pro, CapCut, Photoshop.
+
+<p><img src="website/src/img/work.jpg" alt="The Work deck" width="220"> <img src="website/src/img/meetings.jpg" alt="The Meetings deck" width="220"> <img src="website/src/img/decks.jpg" alt="Switch decks" width="220"></p>
+
+### Your decks
+
+- A deck for each job, with pages and folders.
+- One key, several steps ("Go live": scene, wait, mic on, go live).
+- Two-way keys: tap once for one job, again for the other.
+- A bottom bar with your two favourite keys, beside Mic, Undo and Panic.
+- Decks that switch by themselves: when Zoom comes to the front, during working hours, or when you go live.
+- Save decks to a file and share them.
+
+### Your phone, your way
+
+- Key size: Large, Medium, Small, or a List.
+- Bigger text, high contrast, Panic on the left or right, a colour and icon per key.
+
+<p><img src="website/src/img/small.jpg" alt="Small keys" width="220"> <img src="website/src/img/list.jpg" alt="Keys as a list" width="220"> <img src="website/src/img/look.jpg" alt="Look on this phone" width="220"></p>
+
+### The laptop app
+
+- Its own window with its own icon. Close it and your phone keeps working; **Quit** when you're done.
+- Edit keys by dragging them. **Try it** before saving.
+- Settings: OBS on or off, live chat, quit, start over.
+- A panel inside OBS with Panic and Undo.
+
+<p><img src="website/src/img/app-home.jpg" alt="Home" width="440"> <img src="website/src/img/app-bar.jpg" alt="The deck editor and bottom bar" width="440"></p>
+<p><img src="website/src/img/app-settings.jpg" alt="Settings" width="440"> <img src="website/src/img/dock.jpg" alt="The panel inside OBS" width="160"></p>
+
+## Privacy
+
+- No account. No tracking, on the website or in the app.
+- Audio, video, chat and files never leave your laptop and phone.
+- Mic Guard reads a sound level only. Nothing is recorded.
+- If the app stops, OBS and your stream carry on.
 
 ## Progress
 
-**Building the free app: 100%.** All 29 modules in [docs/modules.md](docs/modules.md) are done in all four steps: basics, design, doc and code.
-**Tried on the owner's own laptop and phone: early.** Everything passes the automatic tests here (against a stand-in OBS and a real Chromium), but the Windows-only parts and the speed tests still need a run on the real hardware.
-
-What's left, in order:
-
-1. **On the owner's laptop and phone:** the speed tests ([spikes/README.md](spikes/README.md)), Mic Guard with a real mic, the app window, mic everywhere, working hours, the editing keys in each app. Numbers go in [spikes/RESULTS.md](spikes/RESULTS.md), and only then onto the website.
-2. **Fixes from that testing**, each released as a new version.
-3. **Later, on hold by choice:** store listings, accounts and payments (stage 6, after a free beta). See [docs/roadmap.md](docs/roadmap.md) and [docs/decisions.md](docs/decisions.md).
+| | |
+| --- | --- |
+| **Building the free app** | **100%**: all 30 modules done ([docs/modules.md](docs/modules.md)) |
+| **Tested on the owner's laptop and phone** | Early: the next big step |
+| **Accounts and payments** | On hold by choice, after a free beta |
 
 The plan has 7 stages: stage 1 of 7 (speed tests) is written and waiting for the owner's laptop; stage 2 (the first usable deck) is built. Picking up the project? Start with [docs/HANDOFF.md](docs/HANDOFF.md).
+
+What's next:
+
+1. Run the speed tests on the real laptop ([spikes/README.md](spikes/README.md)); results go in [spikes/RESULTS.md](spikes/RESULTS.md).
+2. Fix what that testing finds, one version at a time.
+3. A free beta.
+
+## How it works
+
+```
+Phone: web page or Android app
+        |  home Wi-Fi
+        v
+Laptop app (Python)  <-->  OBS Studio, your apps, Windows
+```
+
+Details: [docs/architecture.md](docs/architecture.md).
 
 ## Try it without OBS
 
 ```bash
 python -m project_control --fake-obs
 ```
-
-The stage 1 speed tests also run against the stand-in:
-
-```bash
-python -m spikes.tap_speed --fake-obs
-```
-
-## How it works
-
-```
-Phone: web page (no install)   or   Android app (same screens, more reliable)
-              |  Wi-Fi, or a USB cable later
-              v
-Laptop app (Python)  <-->  OBS Studio + Windows
-```
-
-Your stream, audio and chat never leave your own laptop and phone. If our app stops, OBS keeps streaming. Details: [docs/architecture.md](docs/architecture.md).
 
 ## Work on it from anywhere
 

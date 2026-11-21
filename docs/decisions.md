@@ -2,6 +2,12 @@
 
 A short log of what we decided and why, newest first. When a decision changes, add a line here and update the matching doc in the same pull request.
 
+## 21 November 2026: version 0.5.1, README with pictures, a website redesign
+
+- **README:** short, sectioned (in one minute, download, set up in 3 steps, features by area with the real screens, privacy, progress, how it works), pictures from `website/src/img/`.
+- **Website:** a glass top bar that tightens on scroll, a drifting glow in the hero, "at a glance" cards (7 ready-made decks, 0 accounts, free safety, nothing goes online), a gliding strip of everything it does, sections that rise into view (still for reduced motion and without JavaScript), cards that lift on hover, a footer with columns.
+- **YouTube chat from OBS:** asked; not possible. OBS shows YouTube chat in its own dock after signing in to YouTube there, but obs-websocket doesn't pass chat on. The phone's YouTube chat button opens the same page.
+
 ## 21 November 2026: version 0.5.0, live chat with no account
 
 - **Asked:** streamers use their phone to read chat; it should be free and need nothing (no YouTube account or API key). Smooth scrolling.
