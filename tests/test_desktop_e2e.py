@@ -282,7 +282,7 @@ async def test_save_a_deck_to_a_file_and_add_it_back(window, tmp_path):
     import json
 
     page, fake, hub, saved = window
-    await page.goto(page.url.split("#")[0] + "#deck")
+    await page.goto(page.url.split("#")[0] + "#settings")
     async with page.expect_download() as info:
         await page.click("#deckExport")
     download = await info.value
@@ -314,7 +314,7 @@ async def test_save_a_deck_to_a_file_and_add_it_back(window, tmp_path):
 
 async def test_a_file_that_isnt_decks_is_refused_with_a_reason(window, tmp_path):
     page, fake, hub, saved = window
-    await page.goto(page.url.split("#")[0] + "#deck")
+    await page.goto(page.url.split("#")[0] + "#settings")
     file = tmp_path / "photo.json"
     file.write_text('{"hello": "world"}')
     await page.set_input_files("#importFile", str(file))
@@ -468,11 +468,71 @@ async def test_favourites_are_suggested_and_put_first_on_a_click(window):
         hub.usage.count("Streaming", keys[-1])  # Clip, last on the deck
     hub.usage.count("Streaming", keys[-2])
     await page.goto(page.url.split("#")[0] + "#deck")
+    await page.wait_for_timeout(300)
+    assert await page.locator("#suggestCard").is_hidden()  # four presses: far too few
+    for _ in range(20):
+        hub.usage.count("Streaming", keys[-1])
+    for _ in range(12):
+        hub.usage.count("Streaming", keys[-2])
     await page.wait_for_selector("#suggestCard:not([hidden])")
     assert await page.inner_text("#suggestNames") == "Clip, Cam"
     await page.click("#suggestApply")
     await page.wait_for_selector("#suggestCard", state="hidden")
     assert [key.label for key in hub.settings.pages[0].keys[:2]] == ["Clip", "Cam"]
+
+
+async def test_not_now_rests_suggestions_for_two_weeks_and_settings_turns_them_off(window):
+    page, fake, hub, saved = window
+    keys = hub.settings.pages[0].keys
+    for _ in range(20):
+        hub.usage.count("Streaming", keys[-1])
+    for _ in range(12):
+        hub.usage.count("Streaming", keys[-2])
+    await page.goto(page.url.split("#")[0] + "#deck")
+    await page.wait_for_selector("#suggestCard:not([hidden])")
+    await page.click("#suggestSkip")
+    await page.wait_for_selector("#suggestCard", state="hidden")
+    for _ in range(30):
+        hub.usage.count("Streaming", keys[-3])  # the counts change: still resting
+    await page.wait_for_timeout(1500)
+    assert await page.locator("#suggestCard").is_hidden()
+    rest = await page.evaluate("Number(localStorage.getItem('deck.suggestRestUntil'))")
+    days = (rest / 1000 - await page.evaluate("Date.now() / 1000")) / 86400
+    assert 13.9 < days <= 14
+    await page.goto(page.url.split("#")[0] + "#settings")
+    await page.uncheck("#suggestOn")
+    assert await page.evaluate("localStorage.getItem('deck.suggestOff')") == "1"
+
+
+async def test_set_once_sections_sit_at_the_foot_of_the_sidebar(window):
+    page, fake, hub, saved = window
+    top = await page.eval_on_selector_all(
+        "nav.nav:not(.nav-setup) a", "els => els.map(e => e.dataset.page)"
+    )
+    foot = await page.eval_on_selector_all(".nav-setup a", "els => els.map(e => e.dataset.page)")
+    assert top == ["home", "deck", "micguard", "obs"]
+    assert foot == ["phones", "settings", "check", "about"]
+
+
+async def test_drag_a_key_to_a_new_place_while_editing(window):
+    page, fake, hub, saved = window
+    await page.goto(page.url.split("#")[0] + "#deck")
+    await page.click("#editToggle")
+    await page.wait_for_selector("#dragHint:not([hidden])")
+    labels = [key.label for key in hub.settings.pages[0].keys]
+    first = page.locator("#deckKeys .key").nth(0)
+    third = page.locator("#deckKeys .key").nth(2)
+    box = await third.bounding_box()
+    await first.drag_to(third, target_position={"x": box["width"] - 4, "y": box["height"] / 2})
+    words = "els => els.map(e => e.textContent)"
+    shown = await page.eval_on_selector_all("#deckKeys .key b", words)
+    assert shown[:3] == [labels[1], labels[2], labels[0]]
+    await page.click("#editToggle")  # Save
+    for _ in range(50):
+        if [key.label for key in hub.settings.pages[0].keys][:3] == shown[:3]:
+            break
+        await page.wait_for_timeout(50)
+    assert [key.label for key in hub.settings.pages[0].keys][:3] == shown[:3]
 
 
 async def test_the_first_run_tour_shows_once_and_again_on_request(window):
@@ -491,7 +551,7 @@ async def test_the_first_run_tour_shows_once_and_again_on_request(window):
     await page.click("#tourNext")
     await page.wait_for_selector("#tour", state="hidden")
     assert await page.evaluate("localStorage.getItem('deck.tourDone')") == "1"
-    await page.goto(page.url.split("#")[0] + "#about")
+    await page.goto(page.url.split("#")[0] + "#settings")
     await page.click("#tourAgain")
     await page.wait_for_selector("#tour:not([hidden])")
     await page.click("#tourSkip")

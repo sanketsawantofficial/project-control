@@ -2,6 +2,16 @@
 
 A short log of what we decided and why, newest first. When a decision changes, add a line here and update the matching doc in the same pull request.
 
+## 21 November 2026: QR scanner fix, a Settings page, drag and drop, key sizes, a richer look
+
+- **QR scanner:** it closed the moment it opened. The scanner screen asks for the camera through `androidx.core`, which the build had left out. `androidx.core` 1.0.2 (Apache-2.0) is now in the app, and the Android build checks the APK holds every class the scanner needs.
+- **Sidebar:** the things used every day come first: Home, Deck, Mic Guard, In OBS. The things set up once go at the foot under "Set up once": Phones, Settings, Check connection, About.
+- **Settings page:** saving decks to a file and adding decks from a file moved here from the Deck page, along with Suggestions (on/off, Forget the counts) and Show the tour again.
+- **Suggestions are rare:** they need at least 30 presses on a deck, and each favourite at least 5. Scene keys never count, since you press them all stream long and their order follows OBS. **Not now** rests every suggestion for 14 days; before, a new set of counts brought the card back at once. None show while live.
+- **Drag and drop:** while editing, drag a key to a new place, or onto another page's tab. ← and → stay for keyboards.
+- **Key sizes on the phone:** Large (2 across), Medium (3 across, the start; before it was 2), Small (4 across) and List (one a row). The owner found the keys too big. Large and Medium keep the 96 px rule. Small and List go down to 56 px, still past the 44 px tap target. Brand and CLAUDE.md say so.
+- **Look:** same colours, more depth: soft gradients on keys, cards and the background, a glow on keys that are on, and lit primary buttons. High contrast stays flat black and white.
+
 ## 21 November 2026: phone names
 
 - **Asked:** two phones both saved as "Phone" and got mixed up; use the phone's own name if possible.

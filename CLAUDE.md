@@ -73,7 +73,7 @@ The blueprint, the clickable design canvas and the deck are claude.ai artifacts 
 - Test OBS code against the stand-in in `project_control/obs/fake.py`; when the app needs a new OBS request, teach the stand-in the same request first.
 - Put every Windows-only API (audio, media keys, tray, hotkeys) behind a small interface with a fake, so tests run on Linux. Windows-only packages carry `sys_platform == "win32"` markers in `requirements.txt`.
 - Security: sign and number every message from a phone; show labels, scene names and chat as plain text, never as HTML; the phone can never create a key that runs a program, shortcut or website.
-- UI: keys at least 96 px tall, tap targets at least 44 px, never colour alone, every tap answers within 300 ms. Words follow the voice table in `docs/brand.md`.
+- UI: keys at least 96 px tall at the Large and Medium sizes (Small and List are the owner's choice for more keys: at least 56 px), tap targets at least 44 px, never colour alone, every tap answers within 300 ms. Words follow the voice table in `docs/brand.md`.
 - Small pull requests from a branch; `main` stays working.
 
 ## Commands

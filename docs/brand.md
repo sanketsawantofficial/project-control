@@ -78,7 +78,7 @@ Lead with what happened, then what to do. Use the streamer's own words (their sc
 ## UI rules
 
 - Mic and Panic sit in the same place on every live screen. The slot between them is the streamer's choice, Cam by default.
-- Keys at least 96 px tall; every tap target at least 44 px.
+- Keys at least 96 px tall at the Large and Medium sizes; Small (4 across) and List (one per row), chosen on the phone, are at least 56 px. Every tap target at least 44 px.
 - Never colour alone: every state also has a word or an icon.
 - Every tap answers within 300 ms with a short message.
 - Never guess: show a state only after OBS confirms it. If the answer is late, say "Still trying…", not "Done".

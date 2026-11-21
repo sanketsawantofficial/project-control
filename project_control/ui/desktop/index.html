@@ -14,10 +14,14 @@
     <div class="brand"><img src="/logo.svg" alt="" width="30" height="30"><span>{{APP_NAME}}</span></div>
     <nav class="nav" aria-label="Sections">
       <a href="#home" data-page="home"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7 M5 10v10h14V10"/></svg>Home</a>
-      <a href="#phones" data-page="phones"><svg viewBox="0 0 24 24"><path d="M7 2h10v20H7z M11 18h2"/></svg>Phones<span class="badge" id="navPhones"></span></a>
       <a href="#deck" data-page="deck"><svg viewBox="0 0 24 24"><path d="M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z"/></svg>Deck</a>
       <a href="#micguard" data-page="micguard"><svg viewBox="0 0 24 24"><path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3z M5 11a7 7 0 0 0 14 0 M12 18v3"/></svg>Mic Guard</a>
       <a href="#obs" data-page="obs"><svg viewBox="0 0 24 24"><path d="M3 5h18v12H3z M8 21h8 M12 17v4"/></svg>In OBS</a>
+    </nav>
+    <nav class="nav nav-setup" aria-label="Set up">
+      <span class="nav-label">Set up once</span>
+      <a href="#phones" data-page="phones"><svg viewBox="0 0 24 24"><path d="M7 2h10v20H7z M11 18h2"/></svg>Phones<span class="badge" id="navPhones"></span></a>
+      <a href="#settings" data-page="settings"><svg viewBox="0 0 24 24"><path d="M4 6h10 M18 6h2 M4 12h4 M12 12h8 M4 18h12 M20 18h0 M14 4v4 M8 10v4 M16 16v4"/></svg>Settings</a>
       <a href="#check" data-page="check"><svg viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></svg>Check connection</a>
       <a href="#about" data-page="about"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18 M12 11v6 M12 7.5v.5"/></svg>About</a>
     </nav>
@@ -154,13 +158,6 @@
           <button class="link" id="autoChange" type="button">Change</button>
         </div>
         <p class="muted small decks-note" id="decksNote" hidden>Save or cancel your changes to switch decks.</p>
-        <div class="decks-share">
-          <span class="decks-label">Share</span>
-          <button class="btn quiet" id="deckExport" type="button">Save this deck to a file</button>
-          <button class="btn quiet" id="deckExportAll" type="button">Save all decks</button>
-          <button class="btn quiet" id="deckImport" type="button">Add decks from a file…</button>
-          <input type="file" id="importFile" accept=".json,application/json" hidden>
-        </div>
       </div>
       <div class="card notice" id="missingScenes" hidden>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v12H3z M8 21h8 M12 17v4"/></svg>
@@ -195,6 +192,7 @@
         <button class="btn quiet" id="pageRename" type="button">Rename page</button>
         <button class="btn quiet" id="pageDelete" type="button">Delete page</button>
       </div>
+      <p class="drag-hint" id="dragHint" hidden>Drag a key to move it. Drop it on a page's name to move it to that page.</p>
       <div class="deck" id="deckKeys"></div>
 
       <div class="card" id="panicCard">
@@ -312,6 +310,31 @@
       <p class="muted small">"Copy details" copies a short report without any password, to paste in a message when asking for help.</p>
     </section>
 
+    <!-- Settings: things done now and then -->
+    <section class="page" id="page-settings" hidden>
+      <header class="page-head"><h1>Settings</h1><p class="sub">Things you do now and then. Your keys are on the Deck page.</p></header>
+      <div class="card">
+        <h2>Decks in files</h2>
+        <p class="muted">Keep a copy, move to another laptop, or share a deck with a friend. A file holds keys only: never your phones or your Panic.</p>
+        <div class="settings-buttons">
+          <button class="btn quiet" id="deckExport" type="button">Save the deck in use</button>
+          <button class="btn quiet" id="deckExportAll" type="button">Save all decks</button>
+          <button class="btn primary" id="deckImport" type="button">Add decks from a file…</button>
+          <input type="file" id="importFile" accept=".json,application/json" hidden>
+        </div>
+      </div>
+      <div class="card">
+        <h2>Suggestions</h2>
+        <p class="muted">Now and then the Deck page offers to put your most-used keys first. It counts presses on this laptop only, and never moves a key by itself.</p>
+        <label class="switch-row"><input type="checkbox" id="suggestOn" checked> Suggest changes from my key presses</label>
+        <p><button class="btn quiet" id="forgetCounts" type="button">Forget the counts</button></p>
+      </div>
+      <div class="card">
+        <h2>Help</h2>
+        <p><button class="btn quiet" id="tourAgain" type="button">Show the tour again</button></p>
+      </div>
+    </section>
+
     <!-- About -->
     <section class="page" id="page-about" hidden>
       <header class="page-head"><h1>About</h1></header>
@@ -319,12 +342,10 @@
         <h2 id="aboutName">{{APP_NAME}}</h2>
         <p class="muted" id="aboutVersion"></p>
         <p>A control deck for streaming and work that works with OBS Studio. If this app stops, OBS and your stream carry on: it only sends commands.</p>
-        <p><button class="btn quiet" id="tourAgain" type="button">Show the tour again</button></p>
       </div>
       <div class="card">
         <h2>Private by design</h2>
         <p class="muted">No account. No tracking. Your audio, video and chat never leave this laptop and your phone. Mic Guard reads only a sound level.</p>
-        <p class="muted">To suggest your favourites, the app counts how often each key is pressed, on this laptop only. <button class="link" id="forgetCounts" type="button">Forget the counts</button></p>
       </div>
     </section>
   </main>

@@ -4,15 +4,15 @@ Save your decks to a file to keep a copy, move them to another laptop, or give a
 
 ## Save decks to a file
 
-1. In the laptop app, open **Deck**.
-2. Under **Share**, press **Save this deck to a file** for the deck in use, or **Save all decks**.
+1. In the laptop app, open **Settings** (near the foot of the sidebar).
+2. Under **Decks in files**, press **Save the deck in use**, or **Save all decks**.
 3. The file lands in your **Downloads** folder, named after the deck: `Streaming deck.json`, or `All decks.json`.
 
 The file holds your decks' pages and keys, and nothing else: not your Panic, Mic Guard or paired phones, which belong to each laptop.
 
 ## Add decks from a file
 
-1. Open **Deck**, and under **Share** press **Add decks from a file…**. On a new laptop, the first-run question has a link for this too: **Moving from another laptop?**
+1. Open **Settings**, and under **Decks in files** press **Add decks from a file…**. On a new laptop, the first-run question has a link for this too: **Moving from another laptop?**
 2. Pick the file. Before anything is added, the app shows:
    - each deck in the file, with its pages and keys;
    - keys that open apps, files or websites, type text or press shortcuts chosen by the file, so you can check them;

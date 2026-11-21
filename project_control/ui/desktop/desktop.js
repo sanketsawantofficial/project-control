@@ -11,6 +11,7 @@
 
   var ICONS = window.DECK_ICONS || {};
   function $(id) { return document.getElementById(id); }
+  var MAX_KEYS = 48; // a page's keys, as settings.py allows
 
   function icon(name) {
     var ns = 'http://www.w3.org/2000/svg';
@@ -371,6 +372,7 @@
       'Editing ' + draft.profile + '. Click a key to change it; Save when you’re done.' :
       'One deck for each use: streaming, meetings, work… Your phone shows the one in use. Click Edit deck to change its keys.';
     $('pageTools').hidden = !draft;
+    $('dragHint').hidden = !draft;
     $('panicAdd').hidden = !draft;
     $('editCancel').hidden = !draft;
     $('editToggle').textContent = draft ? 'Save' : 'Edit deck';
@@ -384,6 +386,7 @@
       b.textContent = page.name;
       b.className = index === deckPage ? 'on' : '';
       b.addEventListener('click', function () { deckPage = index; selected = -1; closeDrawer(); render(); });
+      if (draft && index !== deckPage) { dropOnTab(b, index); }
       tabs.appendChild(b);
     });
 
@@ -417,6 +420,7 @@
       if (draft) {
         el.tabIndex = 0;
         el.addEventListener('click', function () { openKey(index); });
+        dragKey(el, index);
       } else if (key.folder) {
         el.tabIndex = 0;
         el.setAttribute('role', 'button');
@@ -438,10 +442,21 @@
   }
 
   // Favourites: suggestions from key counts (kept on this laptop). Applied only on a click.
+  // Rare by design: "Not now" rests every suggestion for two weeks, and Settings turns them off.
   var DISMISS_STORE = 'deck.dismissedSuggestions';
+  var REST_STORE = 'deck.suggestRestUntil';
+  var OFF_STORE = 'deck.suggestOff';
+  var REST_DAYS = 14;
 
   function dismissed() {
     try { return JSON.parse(localStorage.getItem(DISMISS_STORE) || '[]') || []; } catch (e) { return []; }
+  }
+
+  function suggestionsResting() {
+    try {
+      if (localStorage.getItem(OFF_STORE) === '1') { return true; }
+      return Date.now() < Number(localStorage.getItem(REST_STORE) || 0);
+    } catch (e) { return false; }
   }
 
   function currentSuggestion() {
@@ -464,7 +479,8 @@
   function renderSuggest() {
     var option = currentSuggestion();
     var card = $('suggestCard');
-    card.hidden = !!draft || !!folderAt || !option;
+    var live = data.state && data.state.stream === 'live';
+    card.hidden = !!draft || !!folderAt || !option || live || suggestionsResting();
     if (card.hidden) { return; }
     $('suggestTitle').textContent = option.title;
     $('suggestNames').textContent = option.labels.join(', ');
@@ -479,7 +495,20 @@
   $('suggestSkip').addEventListener('click', function () {
     var option = currentSuggestion();
     if (!option) { return; }
-    try { localStorage.setItem(DISMISS_STORE, JSON.stringify(dismissed().concat([option.id]))); } catch (e) { /* this time only */ }
+    try {
+      localStorage.setItem(DISMISS_STORE, JSON.stringify(dismissed().concat([option.id]).slice(-20)));
+      localStorage.setItem(REST_STORE, String(Date.now() + REST_DAYS * 86400000));
+    } catch (e) { /* this time only */ }
+    renderSuggest();
+    toast('No suggestions for two weeks. Turn them off in Settings.');
+  });
+  try { $('suggestOn').checked = localStorage.getItem(OFF_STORE) !== '1'; } catch (e) { /* default on */ }
+  $('suggestOn').addEventListener('change', function () {
+    try { localStorage.setItem(OFF_STORE, $('suggestOn').checked ? '0' : '1'); } catch (e) { /* this time only */ }
+    if ($('suggestOn').checked) {
+      try { localStorage.removeItem(REST_STORE); } catch (e) { /* fine */ }
+    }
+    toast($('suggestOn').checked ? 'Suggestions on' : 'Suggestions off');
     renderSuggest();
   });
   $('forgetCounts').addEventListener('click', function () {
@@ -1053,6 +1082,82 @@
     keys.splice(to, 0, key);
     selected = to;
     render();
+  }
+
+  // Drag a key to a new place, or onto another page's tab, while editing.
+  var dragFrom = -1;
+
+  function clearDropMarks() {
+    var marked = document.querySelectorAll('.drop-before, .drop-after, .drop-into');
+    for (var i = 0; i < marked.length; i++) {
+      marked[i].classList.remove('drop-before', 'drop-after', 'drop-into');
+    }
+  }
+
+  function dropSide(el, event) {
+    var box = el.getBoundingClientRect();
+    return event.clientX < box.left + box.width / 2 ? 'before' : 'after';
+  }
+
+  function dragKey(el, index) {
+    el.draggable = true;
+    el.addEventListener('dragstart', function (event) {
+      dragFrom = index;
+      el.classList.add('dragging');
+      event.dataTransfer.effectAllowed = 'move';
+      try { event.dataTransfer.setData('text/plain', String(index)); } catch (e) { /* some browsers */ }
+    });
+    el.addEventListener('dragend', function () {
+      dragFrom = -1;
+      el.classList.remove('dragging');
+      clearDropMarks();
+    });
+    el.addEventListener('dragover', function (event) {
+      if (dragFrom < 0 || dragFrom === index) { return; }
+      event.preventDefault();
+      event.dataTransfer.dropEffect = 'move';
+      var side = dropSide(el, event);
+      el.classList.toggle('drop-before', side === 'before');
+      el.classList.toggle('drop-after', side === 'after');
+    });
+    el.addEventListener('dragleave', function () { el.classList.remove('drop-before', 'drop-after'); });
+    el.addEventListener('drop', function (event) {
+      if (dragFrom < 0 || dragFrom === index) { return; }
+      event.preventDefault();
+      var to = index + (dropSide(el, event) === 'after' ? 1 : 0);
+      if (dragFrom < to) { to -= 1; }
+      var keys = levelPages()[deckPage].keys;
+      var key = keys.splice(dragFrom, 1)[0];
+      keys.splice(to, 0, key);
+      dragFrom = -1;
+      closeDrawer();
+      render();
+    });
+  }
+
+  function dropOnTab(tab, pageIndex) {
+    tab.addEventListener('dragover', function (event) {
+      if (dragFrom < 0) { return; }
+      event.preventDefault();
+      tab.classList.add('drop-into');
+    });
+    tab.addEventListener('dragleave', function () { tab.classList.remove('drop-into'); });
+    tab.addEventListener('drop', function (event) {
+      if (dragFrom < 0) { return; }
+      event.preventDefault();
+      var pages = levelPages();
+      if (pages[pageIndex].keys.length >= MAX_KEYS) {
+        toast(pages[pageIndex].name + ' is full', true);
+        clearDropMarks();
+        return;
+      }
+      var key = pages[deckPage].keys.splice(dragFrom, 1)[0];
+      pages[pageIndex].keys.push(key);
+      dragFrom = -1;
+      closeDrawer();
+      toast('Moved to ' + pages[pageIndex].name);
+      render();
+    });
   }
 
   function closeDrawer() {
