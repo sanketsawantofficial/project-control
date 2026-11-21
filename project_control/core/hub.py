@@ -15,7 +15,8 @@ from typing import Any
 
 from project_control import APP_NAME
 from project_control.core import precheck, templates
-from project_control.core.actions import ActionRunner, Laptop, Outcome
+from project_control.core.actions import ActionRunner, Laptop, LaptopActionError, Outcome
+from project_control.core.autoswitch import AutoSwitch
 from project_control.core.deckgen import deck_from_obs, scene_key, vertical_scene_key
 from project_control.core.live import Live
 from project_control.core.precheck import Check
@@ -29,6 +30,7 @@ from project_control.core.settings import (
     Profile,
     Settings,
     leaf_keys,
+    parse_switch_when,
 )
 from project_control.core.sharing import Incoming, free_name
 from project_control.link.protocol import VERSION
@@ -59,6 +61,7 @@ class Hub:
         # What the app found out about OBS on its last try, for "Check connection".
         self.obs_details: dict[str, Any] = {}
         self._phones: dict[int, Send] = {}
+        self.autoswitch = AutoSwitch(self)
         self._next = 0
 
     # Phones
@@ -137,7 +140,47 @@ class Hub:
         return state
 
     def _send_state(self) -> None:
-        self.broadcast(self.state_message())
+        state = self.state_message()
+        self.broadcast(state)
+        # The live deck, if one is set, follows the stream (as OBS confirmed it).
+        self._say(self.autoswitch.live_changed(bool(state.get("live"))))
+
+    def _say(self, outcome: Outcome | None) -> None:
+        """A short message on every phone, for something the laptop did by itself."""
+        if outcome is not None:
+            self.broadcast({"v": VERSION, "type": "toast", "text": outcome.text})
+
+    async def watch_front_app(self, every: float = 1.5) -> None:
+        """Decks that switch by themselves when a program comes to the front. Looks only
+        while some deck asks for it, and reads only the program's file name."""
+        while True:
+            await asyncio.sleep(every)
+            if not self.autoswitch.watches_apps:
+                continue
+            try:
+                program = await self.laptop.front_app()
+            except (OSError, LaptopActionError):
+                continue
+            self._say(self.autoswitch.front_changed(program))
+
+    def set_switch_rules(self, name: str, apps: Any, live: Any) -> Outcome:
+        """When a deck comes onto the phone by itself. Only one deck is the live deck."""
+        problems: list[str] = []
+        names, on_live = parse_switch_when({"apps": apps, "live": live}, "rules", problems)
+        if problems:
+            return Outcome(False, problems[0])
+        if name not in [profile.name for profile in self.settings.profiles]:
+            return Outcome(False, "That deck isn't there any more")
+        profiles = tuple(
+            replace(profile, apps=names, on_live=on_live)
+            if profile.name == name
+            else replace(profile, on_live=profile.on_live and not on_live)
+            for profile in self.settings.profiles
+        )
+        self.change_settings(replace(self.settings, profiles=profiles))
+        if not names and not on_live:
+            return Outcome(True, f"{name} switches only when you pick it")
+        return Outcome(True, f"{name} switches by itself")
 
     # OBS coming and going
 

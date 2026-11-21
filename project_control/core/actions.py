@@ -56,6 +56,14 @@ class Laptop(Protocol):
         "chrome.exe|Meet" for a browser window whose title has "Meet"). False if none."""
         ...
 
+    async def front_app(self) -> str:
+        """The file name of the program in front ("zoom.exe"), or "". Nothing else."""
+        ...
+
+    async def running_apps(self) -> list[str]:
+        """File names of programs with a window open, for picking one in the app."""
+        ...
+
 
 @dataclass
 class FakeLaptop:
@@ -64,6 +72,13 @@ class FakeLaptop:
     calls: list[tuple[str, str]] = field(default_factory=list)
     fail: dict[str, str] = field(default_factory=dict)
     open_apps: tuple[str, ...] | None = None  # None: every app counts as open
+    front: str = ""  # the program in front, for decks that switch by themselves
+
+    async def front_app(self) -> str:
+        return self.front
+
+    async def running_apps(self) -> list[str]:
+        return list(self.open_apps or ())
 
     async def _do(self, name: str, value: str) -> None:
         if name in self.fail:

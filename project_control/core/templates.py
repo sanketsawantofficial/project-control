@@ -42,6 +42,7 @@ class Template:
             "keys": keys,
             "fromObs": self.from_obs,
             "repeatable": self.repeatable,
+            "apps": list(self.apps),  # suggested when the deck may switch by itself
         }
 
     def profile(self, name: str | None = None) -> Profile:

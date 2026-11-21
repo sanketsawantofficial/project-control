@@ -145,15 +145,28 @@ class MicGuardSettings:
     on: bool = True
 
 
+MAX_SWITCH_APPS = 20  # programs that bring one deck to the phone
+
+
 @dataclass(frozen=True)
 class Profile:
-    """A whole deck for one purpose: Streaming, Meetings, Editing..."""
+    """A whole deck for one purpose: Streaming, Meetings, Editing...
+
+    It can switch onto the phone by itself (core/autoswitch.py): when one of `apps`
+    (program file names, like "ms-teams.exe") comes to the front of the laptop, or, with
+    `on_live`, while the stream is live. Both are off unless the person turns them on."""
 
     name: str
     pages: tuple[Page, ...] = (Page("Main"),)
+    apps: tuple[str, ...] = ()
+    on_live: bool = False
 
     def to_dict(self) -> dict[str, Any]:
-        return {"name": self.name, "pages": [page.to_dict() for page in self.pages]}
+        data: dict[str, Any] = {"name": self.name}
+        if self.apps or self.on_live:
+            data["switchWhen"] = {"apps": list(self.apps), "live": self.on_live}
+        data["pages"] = [page.to_dict() for page in self.pages]
+        return data
 
 
 @dataclass(frozen=True)
@@ -287,8 +300,38 @@ def _profiles(raw: Any, problems: list[str]) -> tuple[Profile, ...]:
             problems.append(f"{where}.name: two profiles are called {name!r}.")
         seen.add(name.lower())
         pages = _pages(profile.get("pages"), problems, f"{where}.pages")
-        profiles.append(Profile(name, pages))
+        apps, on_live = _switch_when(profile.get("switchWhen", {}), f"{where}.switchWhen", problems)
+        profiles.append(Profile(name, pages, apps, on_live))
     return tuple(profiles)
+
+
+def parse_switch_when(raw: Any, where: str, problems: list[str]) -> tuple[tuple[str, ...], bool]:
+    """Check a deck's "switch to me when" rules, as the app window sends them."""
+    return _switch_when(raw, where, problems)
+
+
+def _switch_when(raw: Any, where: str, problems: list[str]) -> tuple[tuple[str, ...], bool]:
+    """When a deck switches onto the phone by itself: programs in front, going live."""
+    if not isinstance(raw, dict):
+        problems.append(f"{where}: not an object.")
+        return (), False
+    apps = raw.get("apps", [])
+    if not isinstance(apps, list) or len(apps) > MAX_SWITCH_APPS:
+        problems.append(f"{where}.apps: a list of up to {MAX_SWITCH_APPS} program names.")
+        apps = []
+    names = []
+    for app in apps:
+        if not isinstance(app, str) or not app.strip() or len(app) > 60 or "|" in app:
+            problems.append(f'{where}.apps: {app!r} isn\'t a program name like "zoom.exe".')
+            continue
+        name = app.strip().lower()
+        if name not in names:
+            names.append(name)
+    live = raw.get("live", False)
+    if not isinstance(live, bool):
+        problems.append(f"{where}.live: must be true or false.")
+        live = False
+    return tuple(names), live
 
 
 def _pages(

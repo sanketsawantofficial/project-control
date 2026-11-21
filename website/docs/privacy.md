@@ -5,5 +5,6 @@
 - Your audio, video and chat **never leave your laptop and phone.**
 - Mic Guard reads only a sound level; **nothing is recorded.**
 - The app never watches your keyboard. It registers two shortcuts with Windows (Ctrl+Alt+P and Ctrl+Alt+U) and sees no other key.
+- If you set a deck to switch by itself, the app reads **only the file name of the program in front** (like `zoom.exe`), on your laptop, and never sends it anywhere. Not window titles, not what's on screen. Turn it off on the Deck page and it stops looking.
 - Your phone talks only to your laptop, on your own Wi-Fi, and every tap is signed so nothing else on the network can press your keys.
 - If the app stops, OBS and your stream carry on: it only sends commands.

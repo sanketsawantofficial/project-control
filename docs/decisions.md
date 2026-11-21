@@ -2,6 +2,17 @@
 
 A short log of what we decided and why, newest first. When a decision changes, add a line here and update the matching doc in the same pull request.
 
+## 21 November 2026: decks that switch by themselves
+
+| Choice | Why |
+| --- | --- |
+| Off by default; turned on per deck, by ticking programs | People choose what the app looks at |
+| Only the program's file name is read, never window titles | Titles hold document names, chat and more; the privacy promise covers them. So browser tabs (Meet, Slides) can't trigger a switch |
+| Edge-triggered: a switch happens when the program in front changes | A deck picked by hand must stay picked |
+| One live deck; the deck from before comes back when the stream ends, unless the person changed it | Going live shouldn't cost the deck you were using |
+| Looked at every 1.5 s, only while some deck names a program | Light on old laptops; nothing runs for people who don't use it |
+| The editor saves to the deck it was editing | A deck switching by itself must never put edits into the wrong deck |
+
 ## 20 November 2026: every scene, vertical streams, a UI pass
 
 The owner: "I have more than 10 scenes and only the first 8 are there"; "people do vertical streams now"; "make the UI better, some elements are not in the right places".

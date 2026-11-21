@@ -149,6 +149,10 @@
           </div>
         </div>
         <div class="deck-chips" id="deckChips"></div>
+        <div class="auto-line">
+          <span class="auto-words" id="autoWords"></span>
+          <button class="link" id="autoChange" type="button">Change</button>
+        </div>
         <p class="muted small decks-note" id="decksNote" hidden>Save or cancel your changes to switch decks.</p>
         <div class="decks-share">
           <span class="decks-label">Share</span>
@@ -321,6 +325,23 @@
       <button class="link chooser-import" id="chooserImport" type="button">Moving from another laptop? Add your decks from a file</button>
       <button class="btn quiet" id="chooserSkip" type="button">Skip for now</button>
       <button class="btn primary" id="chooserGo" type="button" disabled>Set up</button>
+    </div>
+  </div>
+</div>
+<div class="chooser" id="autoDialog" role="dialog" aria-modal="true" aria-labelledby="autoTitle" hidden>
+  <div class="chooser-panel narrow">
+    <h1 id="autoTitle">Switch by itself</h1>
+    <p class="sub">Your phone shows this deck by itself when one of these programs comes to the front of the laptop.</p>
+    <ul class="auto-apps" id="autoApps"></ul>
+    <div class="auto-add">
+      <input id="autoProgram" maxlength="60" placeholder="Another program, like zoom.exe" aria-label="Another program">
+      <button class="btn quiet" id="autoAddBtn" type="button">Add</button>
+    </div>
+    <label class="field check auto-live"><input type="checkbox" id="autoLive"> And while I'm live (back to the deck before when the stream ends). Only one deck can be the live deck.</label>
+    <p class="muted small">Only the name of the program in front is read: never what's on the screen, and nothing leaves this laptop. Works on Windows.</p>
+    <div class="chooser-buttons">
+      <button class="btn quiet" id="autoCancel" type="button">Cancel</button>
+      <button class="btn primary" id="autoSave" type="button">Save</button>
     </div>
   </div>
 </div>

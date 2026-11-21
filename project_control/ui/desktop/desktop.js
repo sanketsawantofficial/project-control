@@ -348,7 +348,7 @@
     // While editing, one deck is on the table: the deck list and sharing wait.
     $('decks').hidden = !!draft;
     $('deckSub').textContent = draft ?
-      'Editing ' + data.settings.activeProfile + '. Click a key to change it; Save when you’re done.' :
+      'Editing ' + draft.profile + '. Click a key to change it; Save when you’re done.' :
       'One deck for each use: streaming, meetings, work… Your phone shows the one in use. Click Edit deck to change its keys.';
     $('pageTools').hidden = !draft;
     $('panicAdd').hidden = !draft;
@@ -499,7 +499,8 @@
   }
 
   function startEditing() {
-    draft = {pages: clone(activeProfile().pages), panic: clone(data.settings.panic)};
+    var profile = activeProfile();
+    draft = {profile: profile.name, pages: clone(profile.pages), panic: clone(data.settings.panic)};
     selected = -1;
     act('obs_lists').then(function (r) {
       lists = {scenes: r.scenes || [], sources: r.sources || [], verticalScenes: r.verticalScenes || []};
@@ -517,7 +518,7 @@
   }
 
   function save() {
-    act('save_deck', {pages: draft.pages, panic: draft.panic}).then(function (r) {
+    act('save_deck', {profile: draft.profile, pages: draft.pages, panic: draft.panic}).then(function (r) {
       toast(r.text, !r.ok);
       if (r.ok) {
         draft = null;
@@ -1033,7 +1034,7 @@
   function renderDecks() {
     var settings = data.settings;
     var names = settings.profiles.map(function (p) { return p.name; });
-    var drawn = JSON.stringify([names, settings.activeProfile, !!draft]);
+    var drawn = JSON.stringify([names, settings.activeProfile, !!draft, activeRules()]);
     if (drawn === decksDrawn) { return; } // redrawn only on a change, so focus stays put
     decksDrawn = drawn;
     var holder = $('deckChips');
@@ -1062,12 +1063,134 @@
       });
       holder.appendChild(chip);
     });
+    drawAutoLine();
     $('deckRename').disabled = !!draft;
     $('deckRemove').disabled = !!draft || names.length < 2;
     $('deckAdd').disabled = !!draft;
     $('deckImport').disabled = !!draft;
     $('decksNote').hidden = !draft;
   }
+
+  // Decks that switch by themselves: programs in front, and the live deck
+
+  function appName(program) {
+    var names = data.appNames || {};
+    if (names[program]) { return names[program]; }
+    var base = program.replace(/\.exe$/, '');
+    return base.charAt(0).toUpperCase() + base.slice(1);
+  }
+
+  function activeRules() {
+    var profile = activeProfile();
+    var rules = profile.switchWhen || {};
+    return {apps: rules.apps || [], live: !!rules.live};
+  }
+
+  function drawAutoLine() {
+    var rules = activeRules();
+    var line = $('autoWords');
+    line.textContent = '';
+    var parts = [];
+    if (rules.apps.length) {
+      parts.push('when ' + rules.apps.map(appName).join(' or ') + ' is in front');
+    }
+    if (rules.live) { parts.push("while you're live"); }
+    var lead = document.createElement('span');
+    lead.textContent = parts.length ? 'Comes up by itself: ' : 'Comes up when you pick it. ';
+    line.appendChild(lead);
+    if (parts.length) {
+      var what = document.createElement('b');
+      what.textContent = parts.join(', and ');
+      line.appendChild(what);
+    }
+    $('autoChange').textContent = parts.length ? 'Change' : 'Switch by itself…';
+  }
+
+  var autoChoice = {};
+  var autoDeck = ''; // the deck the dialog is for, even if the phone's deck changes meanwhile
+
+  function openAuto() {
+    var profile = activeProfile();
+    var rules = activeRules();
+    autoDeck = profile.name;
+    $('autoTitle').textContent = 'Show “' + profile.name + '” by itself';
+    autoChoice = {};
+    rules.apps.forEach(function (program) { autoChoice[program] = true; });
+    // Suggestions: the programs its starting deck is for, then whatever is open now.
+    var suggested = [];
+    (data.templates || []).forEach(function (t) {
+      if (t.name.toLowerCase() === profile.name.toLowerCase()) { suggested = suggested.concat(t.apps || []); }
+    });
+    drawAutoApps(rules.apps.concat(suggested));
+    $('autoLive').checked = rules.live;
+    $('autoProgram').value = '';
+    $('autoDialog').hidden = false;
+    document.body.classList.add('chooser-open');
+    act('running_apps').then(function (r) {
+      var open = (r.apps || []).map(function (a) { return a.program; });
+      drawAutoApps(rules.apps.concat(suggested, open));
+    });
+  }
+
+  function drawAutoApps(programs) {
+    var list = $('autoApps');
+    list.textContent = '';
+    var seen = {};
+    programs.forEach(function (program) {
+      program = String(program).toLowerCase();
+      if (!program || seen[program]) { return; }
+      seen[program] = true;
+      var li = document.createElement('li');
+      var label = document.createElement('label');
+      var box = document.createElement('input');
+      box.type = 'checkbox';
+      box.checked = !!autoChoice[program];
+      box.addEventListener('change', function () { autoChoice[program] = box.checked; });
+      var words = document.createElement('span');
+      var name = document.createElement('b');
+      name.textContent = appName(program);
+      var file = document.createElement('small');
+      file.textContent = program;
+      words.appendChild(name);
+      words.appendChild(file);
+      label.appendChild(box);
+      label.appendChild(words);
+      li.appendChild(label);
+      list.appendChild(li);
+    });
+    if (!list.children.length) {
+      var none = document.createElement('li');
+      none.className = 'muted small';
+      none.textContent = 'Open the program on this laptop, or type its name below.';
+      list.appendChild(none);
+    }
+  }
+
+  function closeAuto() {
+    $('autoDialog').hidden = true;
+    document.body.classList.remove('chooser-open');
+  }
+
+  $('autoChange').addEventListener('click', openAuto);
+  $('autoCancel').addEventListener('click', closeAuto);
+  $('autoAddBtn').addEventListener('click', function () {
+    var program = $('autoProgram').value.trim().toLowerCase();
+    if (!program) { return; }
+    if (!/\.exe$/.test(program)) { program += '.exe'; }
+    autoChoice[program] = true;
+    var shown = [];
+    var boxes = $('autoApps').querySelectorAll('small');
+    for (var i = 0; i < boxes.length; i++) { shown.push(boxes[i].textContent); }
+    drawAutoApps(shown.concat([program]));
+    $('autoProgram').value = '';
+  });
+  $('autoSave').addEventListener('click', function () {
+    var apps = Object.keys(autoChoice).filter(function (p) { return autoChoice[p]; });
+    act('switch_rules', {name: autoDeck, apps: apps, live: $('autoLive').checked}).then(function (r) {
+      toast(r.text, !r.ok);
+      if (r.ok) { closeAuto(); decksDrawn = ''; poll(); }
+    });
+  });
 
   $('deckRename').addEventListener('click', function () {
     var old = data.settings.activeProfile;
@@ -1204,7 +1327,7 @@
   $('chooserImport').addEventListener('click', function () { $('importFile').click(); });
   document.addEventListener('keydown', function (event) {
     if (event.key !== 'Escape') { return; }
-    if (!$('importer').hidden) { closeImporter(); } else if (!$('chooser').hidden) { $('chooserSkip').click(); }
+    if (!$('autoDialog').hidden) { closeAuto(); } else if (!$('importer').hidden) { closeImporter(); } else if (!$('chooser').hidden) { $('chooserSkip').click(); }
   });
 
   // Share: save decks to a file, or add decks from one. The app checks a file first and

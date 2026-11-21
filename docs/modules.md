@@ -40,7 +40,7 @@ Done = written and checked; Draft = exists but needs a proper pass; — = not st
 | 23 | Editing, presenting and gaming packs and templates | Done | Draft | Done | Part: presenting, gaming, work (editing waits: shortcuts differ by app version) | — |
 | 24 | Owner area on the website (encrypted: plans, wireframes, screens, branding) | Done | Done | Done | Done | — |
 | 25 | Adapts to you: favourites and tidy-up suggestions from local key counts | Done | Draft | Draft | — | — |
-| 26 | Follows what you do: profiles switch by front app, working hours or going live | Done | Draft | Draft | — | — |
+| 26 | Follows what you do: profiles switch by front app, working hours or going live | Done | Done | Done | Done: front app and going live (working hours later; Windows part untested) | — |
 | 27 | Make it yours: key size and density, hand side, colours, bigger text, contrast | Done | Done | Done | Done (key colours and icons; a colour per deck later) | — |
 | 28 | Vertical streams (Aitum Vertical plugin), every scene a key, landscape phone, UI clean-up | Done | Done | Done | Done (vertical untested on real OBS) | — |
 
@@ -48,7 +48,15 @@ Modules 2 to 7 and 10 were written before this way of working, so their design a
 
 The direction widened on 20 November 2026: a control deck for streaming **and** work ([feature-map.md](feature-map.md), wireframes in [design/wireframes.md](design/wireframes.md)). Modules 15 to 21 come from it.
 
-Next, in order: 15, 24 and 21 (done); 16, 19, 20, 22 and 23 first pass (done); 17 keys with several steps, 20 sharing decks, 16 folders, 27 make it yours and 14 the pre-stream check (done) → 18 (mic everywhere, after the owner's Windows test) → 26 → 25 → 23 (editing), then 13. The owner keeps testing each from the website as it lands.
+Next, in order: 15, 24 and 21 (done); 16, 19, 20, 22 and 23 first pass (done); 17 keys with several steps, 20 sharing decks, 16 folders, 27 make it yours and 14 the pre-stream check (done) and 26 decks that switch by themselves (done) → 25 (favourites) → 13 (first-run tour) → 18 (mic everywhere, after the owner's Windows test) → 23 (editing). The owner keeps testing each from the website as it lands.
+
+## Decks that switch by themselves (module 26)
+
+- **Basics:** the phone shows the right deck without a tap: Meetings when Teams or Zoom comes to the front, the live deck while streaming. Off unless turned on per deck. Proof: on the real laptop, Meetings comes up when Zoom is clicked, and Streaming when the stream starts.
+- **Design:** Deck page, under the deck names: "Comes up by itself: when Teams or Zoom is in front, and while you're live" or "Comes up when you pick it", with **Switch by itself…** / **Change**. The dialog lists programs its starting deck is for and programs open now, a box for another program, and **And while I'm live**. The phone shows a message saying why it switched.
+- **Doc:** website Docs "Decks for every job" and "Privacy"; [architecture.md](architecture.md). Rules: edge-triggered (a deck picked by hand stays until the program in front changes); one live deck; the deck from before comes back when the stream ends unless the person changed it; the editor saves to the deck it was editing even if the phone's deck changed meanwhile.
+- **Privacy:** only the program's file name, read on the laptop every 1.5 s while some deck asks for it; never window titles or screen contents; never sent anywhere. Browser tabs can't trigger a switch for that reason.
+- **Code:** `core/autoswitch.py`, `core/settings.py` (`Profile.apps`, `on_live`), `core/hub.py` (`watch_front_app`, `set_switch_rules`), `system/win/laptop.py` (`front_program`, `open_programs`), the app window. Tests: `tests/test_autoswitch.py`, desktop and phone end-to-end tests.
 
 ## Vertical streams, every scene, a cleaner UI (module 28)
 

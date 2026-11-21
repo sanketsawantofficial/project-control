@@ -301,6 +301,18 @@ select {
 .step-buttons .btn { min-height: 36px; padding: 0 12px; font-size: 14px; }
 .step-title { margin: 12px 0 0; color: var(--link); font-size: 13px; font-weight: 700; }
 
+/* Decks that switch by themselves */
+.auto-line { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; color: var(--fog); font-size: 14px; }
+.auto-words b { color: var(--snow); font-weight: 600; }
+.auto-apps { list-style: none; margin: 18px 0 10px; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px; max-height: 260px; overflow-y: auto; }
+.auto-apps label { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 8px 12px; border-radius: 12px; border: 1px solid var(--edge); background: var(--graphite); cursor: pointer; }
+.auto-apps input { flex: none; width: 18px; height: 18px; min-height: 0; }
+.auto-apps span { display: flex; flex-direction: column; min-width: 0; }
+.auto-apps small { color: var(--fog); font-size: 12px; overflow: hidden; text-overflow: ellipsis; }
+.auto-add { display: flex; gap: 8px; margin-bottom: 12px; }
+.auto-add input { min-width: 0; }
+.auto-live { margin: 8px 0 12px; }
+
 /* Scenes in OBS with no key yet */
 .notice { display: flex; align-items: center; gap: 14px; padding: 14px 16px; border-color: rgba(64, 156, 255, 0.5); }
 .notice > svg { flex: none; width: 22px; height: 22px; color: var(--link); }
