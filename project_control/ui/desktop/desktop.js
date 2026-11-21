@@ -163,6 +163,8 @@
     renderDeck(state);
     if (data.settings.welcomed === false && !chooserDismissed && $('chooser').hidden) {
       openChooser('welcome');
+    } else if (tourAt < 0 && !tourDone() && $('chooser').hidden && $('importer').hidden && !draft) {
+      startTour(); // once per laptop, after "What will you use it for?"
     }
 
     // Mic Guard
@@ -1379,6 +1381,7 @@
   $('chooserImport').addEventListener('click', function () { $('importFile').click(); });
   document.addEventListener('keydown', function (event) {
     if (event.key !== 'Escape') { return; }
+    if (!$('tour').hidden) { endTour(); return; }
     if (!$('autoDialog').hidden) { closeAuto(); } else if (!$('importer').hidden) { closeImporter(); } else if (!$('chooser').hidden) { $('chooserSkip').click(); }
   });
 
@@ -1489,6 +1492,94 @@
       poll();
     });
   });
+
+  // The first-run tour: once per laptop, after "What will you use it for?". Each step
+  // opens the real page and points at the real control.
+  var TOUR_STORE = 'deck.tourDone';
+  var TOUR = [
+    {page: 'phones', target: '#showQr', title: 'Connect your phone',
+      text: 'Press Show QR code and scan it with your phone\u2019s camera. Same Wi-Fi as this laptop; nothing to install.'},
+    {page: 'deck', target: '#decks', title: 'Your decks',
+      text: 'One deck for each job. Edit deck changes the keys; Add a deck adds Meetings, Work and more. Your phone shows the one in use.'},
+    {page: 'home', target: '#statusCard', title: 'Your safety net',
+      text: 'Panic hides everything in one tap, and Undo brings it back. Before you go live, the app checks your mic, your scene and your replay buffer.'},
+    {page: 'micguard', target: '#mgOn', title: 'Mic Guard',
+      text: 'Talk while your mic is muted, and your phone turns red and buzzes. It reads only a sound level: nothing is recorded.'},
+    {page: 'obs', target: '#dockUrl', title: 'Inside OBS too',
+      text: 'Add Panic, Undo and Mic Guard as a panel in OBS: paste this address in Docks \u203a Custom Browser Docks.'}
+  ];
+  var tourAt = -1;
+
+  function tourDone() {
+    try { return localStorage.getItem(TOUR_STORE) === '1'; } catch (e) { return true; }
+  }
+
+  function startTour() {
+    tourAt = 0;
+    $('tour').hidden = false;
+    showTourStep();
+  }
+
+  function endTour() {
+    tourAt = -1;
+    $('tour').hidden = true;
+    try { localStorage.setItem(TOUR_STORE, '1'); } catch (e) { /* asked again next time */ }
+    location.hash = '#home';
+  }
+
+  function showTourStep() {
+    var step = TOUR[tourAt];
+    if (location.hash !== '#' + step.page) { location.hash = '#' + step.page; }
+    showPage();
+    $('tourStep').textContent = 'Step ' + (tourAt + 1) + ' of ' + TOUR.length;
+    $('tourTitle').textContent = step.title;
+    $('tourText').textContent = step.text;
+    $('tourBack').hidden = tourAt === 0;
+    $('tourNext').textContent = tourAt === TOUR.length - 1 ? 'Done' : 'Next';
+    requestAnimationFrame(placeTour);
+    $('tourNext').focus();
+  }
+
+  // The spotlight goes round the control; the card sits below it, or above if no room.
+  function placeTour() {
+    if (tourAt < 0) { return; }
+    var target = document.querySelector(TOUR[tourAt].target);
+    var spot = $('tourSpot');
+    var card = $('tourCard');
+    if (!target || !target.getClientRects().length) {
+      spot.style.width = spot.style.height = '0px';
+      card.style.left = '50%';
+      card.style.top = '30%';
+      card.style.transform = 'translateX(-50%)';
+      return;
+    }
+    target.scrollIntoView({block: 'center'});
+    var box = target.getBoundingClientRect();
+    var pad = 8;
+    spot.style.left = (box.left - pad) + 'px';
+    spot.style.top = (box.top - pad) + 'px';
+    spot.style.width = (box.width + pad * 2) + 'px';
+    spot.style.height = (box.height + pad * 2) + 'px';
+    card.style.transform = 'none';
+    var below = box.bottom + pad + 16;
+    var height = card.offsetHeight;
+    var top = below + height < window.innerHeight ? below : Math.max(16, box.top - pad - 16 - height);
+    var left = Math.min(Math.max(16, box.left), window.innerWidth - card.offsetWidth - 16);
+    card.style.top = top + 'px';
+    card.style.left = left + 'px';
+  }
+
+  $('tourNext').addEventListener('click', function () {
+    if (tourAt >= TOUR.length - 1) { endTour(); return; }
+    tourAt += 1;
+    showTourStep();
+  });
+  $('tourBack').addEventListener('click', function () {
+    if (tourAt > 0) { tourAt -= 1; showTourStep(); }
+  });
+  $('tourSkip').addEventListener('click', endTour);
+  $('tourAgain').addEventListener('click', startTour);
+  window.addEventListener('resize', placeTour);
 
   // Messages
 

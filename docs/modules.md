@@ -27,7 +27,7 @@ Done = written and checked; Draft = exists but needs a proper pass; — = not st
 | 10 | Android app | Done | Draft | Draft | Done | — |
 | 11 | Download website | Done | Done | Done | Done | — |
 | 12 | Deck and Panic editor in the app window | Done | Done | Done | Done | — |
-| 13 | First-run tour | Draft | — | — | — | — |
+| 13 | First-run tour | Done | Done | Done | Done | — |
 | 14 | Pre-stream check | Done | Done | Done | Done | — |
 | 15 | Action registry and settings version 2 (profiles → pages → keys; old files convert) | Done | n/a | Done | Done | — |
 | 16 | Phone deck v2: swipe pages, dots, folders, profile switch | Done | Done | Done | Done | — |
@@ -48,7 +48,14 @@ Modules 2 to 7 and 10 were written before this way of working, so their design a
 
 The direction widened on 20 November 2026: a control deck for streaming **and** work ([feature-map.md](feature-map.md), wireframes in [design/wireframes.md](design/wireframes.md)). Modules 15 to 21 come from it.
 
-Next, in order: 15, 24 and 21 (done); 16, 19, 20, 22 and 23 first pass (done); 17 keys with several steps, 20 sharing decks, 16 folders, 27 make it yours and 14 the pre-stream check (done) 26 decks that switch by themselves and 25 favourites (done) → 13 (first-run tour) → 18 (mic everywhere, after the owner's Windows test) → 23 (editing). The owner keeps testing each from the website as it lands.
+Next, in order: 15, 24 and 21 (done); 16, 19, 20, 22 and 23 first pass (done); 17 keys with several steps, 20 sharing decks, 16 folders, 27 make it yours and 14 the pre-stream check (done) 26 decks that switch by themselves, 25 favourites and 13 the first-run tour (done) → more OBS controls (volume, filters, studio mode, virtual camera) → 18 (mic everywhere, after the owner's Windows test) → 23 (editing) → 26 working hours. The owner keeps testing each from the website as it lands.
+
+## First-run tour (module 13)
+
+- **Basics:** a new person finds the five things that matter in a minute, and a new phone learns how the deck works. Proof: one of the owner's friends installs it and connects a phone without help.
+- **Design:** the app window dims, a blue ring circles the real control, and a card beside it says what it does: Connect your phone (Show QR code), Your decks, Your safety net (Panic, Undo, the check before going live), Mic Guard, Inside OBS too. Step N of 5, Back, Next/Done, Skip the tour. The phone shows "How your deck works" once (only the lines that apply: swipe, the deck's name, hold keys, Panic, the sliders).
+- **Doc:** website Docs "Getting started". Rules: after "What will you use it for?", once per laptop (About › Show the tour again) and once per phone; Escape skips.
+- **Code:** the app window (`desktop.js` TOUR, `#tour`), the phone page (`#tips`). Tests: desktop and phone end-to-end tests; the other end-to-end tests start past the tour.
 
 ## Learns your favourites (module 25)
 

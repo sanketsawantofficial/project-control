@@ -159,6 +159,9 @@
         if (!openedSent) {
           openedSent = true;
           send({type: 'opened', ms: openedAt});
+          if (!tipsSeen()) {
+            showTips();
+          }
         }
         break;
       case 'state':
@@ -717,6 +720,52 @@
     slideOut($('sheet'));
     slideOut($('look'));
     slideOut($('check'));
+    if (!$('tips').hidden) {
+      slideOut($('tips'));
+      try {
+        localStorage.setItem(TIPS_STORE, '1'); // shown once on this phone
+      } catch (e) {}
+    }
+  }
+
+  // How your deck works: a few lines, once per phone, the first time a deck shows.
+  var TIPS_STORE = 'deck.tipsSeen';
+
+  function tipsSeen() {
+    try {
+      return localStorage.getItem(TIPS_STORE) === '1';
+    } catch (e) {
+      return true;
+    }
+  }
+
+  function showTips() {
+    var list = $('tipsList');
+    list.textContent = '';
+    var tips = [];
+    if (deck.pages.length > 1) {
+      tips.push(['next', 'Swipe', ' left and right for more pages.']);
+    }
+    if (deck.profiles && deck.profiles.length > 1) {
+      tips.push(['grid', 'Tap the deck\u2019s name', ' at the top to switch decks.']);
+    }
+    tips.push(['stream', 'Hold', ' keys like End stream until the bar fills.']);
+    if (deck.usesObs !== false) {
+      tips.push(['shield', 'Panic', ' hides everything at once; Undo brings it back.']);
+    }
+    tips.push(['sliders', 'The sliders button', ' changes key size, text and more.']);
+    tips.forEach(function (tip) {
+      var li = document.createElement('li');
+      li.appendChild(icon(tip[0]));
+      var words = document.createElement('span');
+      var bold = document.createElement('b');
+      bold.textContent = tip[1];
+      words.appendChild(bold);
+      words.appendChild(document.createTextNode(tip[2]));
+      li.appendChild(words);
+      list.appendChild(li);
+    });
+    slideIn($('tips'));
   }
 
   // Before you go live: what the laptop held the stream back for, with one-tap fixes.

@@ -318,7 +318,8 @@
       <div class="card">
         <h2 id="aboutName">{{APP_NAME}}</h2>
         <p class="muted" id="aboutVersion"></p>
-        <p>A stream controller that works with OBS Studio. If this app stops, OBS and your stream carry on: it only sends commands.</p>
+        <p>A control deck for streaming and work that works with OBS Studio. If this app stops, OBS and your stream carry on: it only sends commands.</p>
+        <p><button class="btn quiet" id="tourAgain" type="button">Show the tour again</button></p>
       </div>
       <div class="card">
         <h2>Private by design</h2>
@@ -370,6 +371,19 @@
     <div class="chooser-buttons">
       <button class="btn quiet" id="importCancel" type="button">Cancel</button>
       <button class="btn primary" id="importGo" type="button">Add decks</button>
+    </div>
+  </div>
+</div>
+<div class="tour" id="tour" hidden>
+  <div class="tour-spot" id="tourSpot"></div>
+  <div class="tour-card" id="tourCard" role="dialog" aria-modal="true" aria-labelledby="tourTitle">
+    <p class="tour-step" id="tourStep"></p>
+    <h2 id="tourTitle"></h2>
+    <p id="tourText"></p>
+    <div class="tour-buttons">
+      <button class="link" id="tourSkip" type="button">Skip the tour</button>
+      <button class="btn quiet" id="tourBack" type="button">Back</button>
+      <button class="btn primary" id="tourNext" type="button">Next</button>
     </div>
   </div>
 </div>

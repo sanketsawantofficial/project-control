@@ -2,6 +2,14 @@
 
 A short log of what we decided and why, newest first. When a decision changes, add a line here and update the matching doc in the same pull request.
 
+## 21 November 2026: the first-run tour
+
+| Choice | Why |
+| --- | --- |
+| The tour points at the real controls on the real pages, not pictures | People learn where things are by seeing them |
+| Five steps, skippable, once per laptop, replayable from About | Short enough to finish; never in the way twice |
+| The phone's tips show only the lines that apply to that deck | A one-deck, one-page phone doesn't need "swipe" or "tap the deck's name" |
+
 ## 21 November 2026: favourites
 
 | Choice | Why |

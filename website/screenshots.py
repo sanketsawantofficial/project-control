@@ -31,6 +31,8 @@ from project_control.obs.fake import FakeObs  # noqa: E402
 from project_control.web.server import Server  # noqa: E402
 
 OUT = Path(__file__).resolve().parent / "src" / "img"
+# The pictures show the screens past the first-run tour and tips.
+SEEN = "localStorage.setItem('deck.tourDone', '1'); localStorage.setItem('deck.tipsSeen', '1');"
 MIC = "Mic/Aux"
 PHONE = {"width": 360, "height": 740}
 DESKTOP = {"width": 1180, "height": 760}
@@ -111,6 +113,7 @@ async def main() -> None:
         async with async_playwright() as p:
             browser = await p.chromium.launch(**options)
             page = await browser.new_page(viewport=PHONE, device_scale_factor=2)
+            await page.add_init_script(SEEN)
             await page.goto(f"http://127.0.0.1:{server.port}/#p={phone.id}&s={phone.secret}")
             await page.wait_for_selector(".key.on")
             await asyncio.sleep(0.5)
@@ -200,6 +203,7 @@ async def main() -> None:
 
             # The laptop app window
             desk = await browser.new_page(viewport=DESKTOP, device_scale_factor=1.5)
+            await desk.add_init_script(SEEN)
             await desk.goto(server.app_url)
             await desk.wait_for_selector("#tallyText:has-text('Live')")
             await asyncio.sleep(0.6)
