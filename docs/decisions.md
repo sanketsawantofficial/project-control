@@ -2,6 +2,11 @@
 
 A short log of what we decided and why, newest first. When a decision changes, add a line here and update the matching doc in the same pull request.
 
+## 21 November 2026: version 0.5.2, a simpler website, "Where we are" in the Studio
+
+- **Website:** fewer words, more pictures: emoji badges under the download buttons, the three steps as big icons, the decks as emoji chips beside two phones, features as a grid of icons with two or three words each, phone pictures with one-line captions, five quick answers instead of ten. The two phones side by side keep their own heights (the first had an empty, stretched frame).
+- **Studio:** a first page, "Where we are" (`docs/status.md`): progress, what's left, ideas for later, where to look. Kept up to date with every release (CLAUDE.md).
+
 ## 21 November 2026: version 0.5.1, README with pictures, a website redesign
 
 - **README:** short, sectioned (in one minute, download, set up in 3 steps, features by area with the real screens, privacy, progress, how it works), pictures from `website/src/img/`.

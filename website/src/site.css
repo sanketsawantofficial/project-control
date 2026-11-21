@@ -657,3 +657,67 @@ h2 { letter-spacing: -0.025em; }
   .glow, .ticker-row { animation: none; }
   .js .reveal { opacity: 1; transform: none; transition: none; }
 }
+
+/* ===== Simpler page: emoji, icons, pictures; few words ===== */
+.emo { font-size: 18px; line-height: 1; }
+.trust li { gap: 8px; }
+.center { text-align: center; }
+.center .eyebrow { margin-left: auto; margin-right: auto; }
+.lead { max-width: 26em; }
+
+.steps3 { list-style: none; display: flex; align-items: center; justify-content: center; gap: 18px; margin: 36px 0 0; padding: 0; flex-wrap: wrap; }
+.steps3 li:not(.arrow) {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  width: 200px;
+  padding: 26px 18px;
+  border-radius: 24px;
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.045), rgba(255, 255, 255, 0.01));
+}
+.steps3 b { font-size: 20px; }
+.steps3 span:not(.big-emo) { color: var(--fog); font-size: 15px; }
+.steps3 .arrow { color: var(--fog); font-size: 28px; }
+.big-emo { font-size: 44px; line-height: 1.1; margin-bottom: 6px; }
+
+.emoji-list { list-style: none; display: flex; flex-wrap: wrap; gap: 10px; margin: 22px 0 18px; padding: 0; }
+.emoji-list li { display: inline-flex; align-items: center; gap: 8px; padding: 10px 16px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.08); background: rgba(28, 28, 30, 0.8); font-weight: 600; }
+.emoji-list span { font-size: 20px; line-height: 1; }
+.note-line { color: var(--fog); margin-top: 14px; }
+
+.icon-grid { list-style: none; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; margin: 30px 0 6px; padding: 0; }
+.icon-grid li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 18px 8px;
+  border-radius: 20px;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  background: rgba(28, 28, 30, 0.6);
+  font-size: 15px;
+  font-weight: 600;
+  transition: transform 0.18s ease-out, border-color 0.2s ease;
+}
+.icon-grid li:hover { transform: translateY(-3px); border-color: rgba(64, 156, 255, 0.35); }
+.icon-grid span { font-size: 32px; line-height: 1; }
+
+.gallery figcaption { font-weight: 600; color: var(--snow); }
+#look .gallery { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 16px; }
+.showcase .tabs button span { display: none; }
+.privacy-line p { font-size: 19px; color: var(--fog); }
+.privacy-line b { color: var(--snow); }
+
+/* Two phones side by side: each keeps its own height (no stretched empty frame) */
+.split-shots { align-items: flex-start; }
+
+@media (max-width: 900px) {
+  .icon-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  #look .gallery { grid-template-columns: repeat(6, 200px); overflow-x: auto; }
+  .steps3 .arrow { display: none; }
+  .steps3 li:not(.arrow) { width: 100%; max-width: 320px; }
+}
+#look .gallery { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px 24px; }
+@media (max-width: 900px) { #look .gallery { grid-template-columns: repeat(6, 220px); overflow-x: auto; } }
