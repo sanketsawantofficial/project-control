@@ -856,3 +856,29 @@ body.theme-light ::-webkit-scrollbar-thumb { background: #C7C7CC; border-color: 
 .sound-tools { display: flex; gap: 6px; }
 .sound-tools .btn { min-height: 32px; padding: 0 10px; font-size: 13px; }
 body.theme-light .sound-tile { background: #FFFFFF; border-color: #E5E5EA; }
+.sound-tile.dragging { opacity: .45; }
+.sound-tile.drop-target { border-color: var(--link); box-shadow: 0 0 0 2px var(--link); }
+/* Files dragged over the Sounds page: a frame says where to drop them */
+#page-sounds { position: relative; }
+.sound-drop {
+  position: fixed;
+  inset: 12px 12px 12px 244px; /* the main area, beside the 232 px sidebar */
+  z-index: 40;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  border: 3px dashed var(--link);
+  border-radius: 20px;
+  background: rgba(10, 16, 26, 0.95);
+  pointer-events: none;
+}
+#page-sounds.files-over .sound-drop { display: flex; animation: drop-in .12s ease-out; }
+#page-sounds.files-over .sound-empty { border-color: var(--link); }
+.sound-drop-box { display: flex; flex-direction: column; align-items: center; gap: 8px; color: var(--snow); text-align: center; }
+.sound-drop-box svg { width: 56px; height: 56px; fill: none; stroke: var(--link); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.sound-drop-box b { font-size: 22px; }
+.sound-drop-box span { color: var(--fog); font-size: 14px; }
+body.theme-light .sound-drop { background: rgba(240, 246, 255, 0.96); }
+@keyframes drop-in { from { opacity: 0; transform: scale(.98); } }
+@media (prefers-reduced-motion: reduce) { #page-sounds.files-over .sound-drop { animation: none; } }
+@media (max-width: 860px) { .sound-drop { left: 88px; } }
