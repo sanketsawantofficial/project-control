@@ -122,6 +122,7 @@ Pricing stays on hold until the owner has tested the free app (owner's call). Th
 | --- | --- |
 | Download page, illustrated install guide, What's new | Done |
 | Docs: how to do each thing, one short page per task | Done |
+| Android app: its own QR scanner; a camera scan on Android offers "Open in the app" (the browser if not installed); home-network laptops only | Done (untested on a phone) |
 | First-run tour in the app (five steps on the real controls) and the phone's "How your deck works" | Done |
 
 ## How it is built (for the code)

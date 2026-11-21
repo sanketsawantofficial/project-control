@@ -109,8 +109,11 @@ class PhoneLinkRoutes:
                         break
                     continue
                 if message["type"] == "join":
-                    hub_id = self.hub.add_phone(send)
                     assert link.phone_id is not None
+                    device = message.get("device")
+                    if isinstance(device, str):  # the phone's own name, if it knows it
+                        self.phones.use_device_name(link.phone_id, device)
+                    hub_id = self.hub.add_phone(send)
                     self._sockets.setdefault(link.phone_id, set()).add(socket)
                     continue
                 task = asyncio.create_task(answer(message))

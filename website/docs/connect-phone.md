@@ -5,7 +5,7 @@ Your phone is the deck. Nothing to install: it works in the phone's browser. The
 ## With the QR code
 
 1. In the laptop app, open **Phones** and press **Show QR code**.
-2. Scan it with the phone's camera and open the link.
+2. Scan it with the phone's camera and open the link. Using the [Android app](android-app.html)? Scan inside it with **Scan QR code**; or, on Android, the link asks **Open in the app?**.
 3. Your deck appears.
 
 ![Phones, with the QR code](../img/app-phones.jpg)
@@ -17,6 +17,12 @@ Don't show the QR code on stream: anyone who scans it can press your keys.
 1. Under **Phones**, press **Use a 6-digit code**.
 2. On the phone, open the address it shows, like `192.168.1.23:8765`, and type the code.
 3. On the laptop, press **Yes, pair it**.
+
+## Phone names
+
+Each phone shows on the laptop under its own name, like **ASUS_X00TD** or **Samsung SM-A515F**: the phone says its model when it connects. Two phones never share a name: a second one with the same name gets **2** after it.
+
+To pick your own name, press **Rename** next to the phone under **Phones**. A name you chose stays.
 
 ## Remove a phone
 
