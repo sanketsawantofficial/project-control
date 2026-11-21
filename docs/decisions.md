@@ -2,6 +2,14 @@
 
 A short log of what we decided and why, newest first. When a decision changes, add a line here and update the matching doc in the same pull request.
 
+## 21 November 2026: version 0.6.0, chat as a page, bottom bar per deck, themes, You
+
+- **Chat as a page:** the chat button is gone; Chat is the last page to swipe to (after Main, Vertical…), with a count of new messages on its tab. YouTube chat now shows inside the page: with a channel, the laptop looks at the channel's public live page every minute (no account, no key) and finds the stream's id; the page shows YouTube's own chat for it (`frame-src https://www.youtube.com` on the phone page). With Twitch and YouTube both, **Twitch | YouTube** switches.
+- **Discord, Teams, Zoom states:** asked to show muted or not. They don't tell other programs, so the keys can't know; showing a state would be guessing (rule: never guess). The docs say why and suggest a two-way key.
+- **Bottom bar:** per deck `showBar` (Automatic, Always show, Hide). Automatic: shown on decks with OBS keys or pinned keys, so Discord and work decks get the whole screen. The Gaming template hides it, keeps Clip as a key, and gets a **Cam** key for OBS's camera when added with OBS open. Pinned keys swap by dragging one onto the other.
+- **Themes:** Dark, Light, Midnight, Neon Sunset and Forest, on each phone (Look) and the laptop (Settings › You, kept in the window). Green on, red muted and yellow warning keep their meaning in every theme. "Neon Sunset" is a sunset neon look; another game's name isn't used.
+- **You:** `me` (name, colour) in the settings file. The laptop greets by time of day and shows a chip in the sidebar; the phone's round button shows the initials in the colour, and the sheet says "Hi, Sanket".
+
 ## 21 November 2026: version 0.5.5, an audit of every screen
 
 - **How:** a real browser opened every page of the laptop app (1366, 900 and 760 wide, the editor open), the phone page (320×640 to 800×1280, landscape, every key size), the OBS panel, and every website and Docs page (360, 768, 1280 wide), looking for errors, broken pictures and anything wider than the screen.

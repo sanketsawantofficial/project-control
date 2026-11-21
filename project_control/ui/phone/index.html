@@ -16,7 +16,6 @@
     <span id="scene" class="scene"></span>
     <span id="vtally" class="vtally" role="status" hidden></span>
   </div>
-  <button id="chatBtn" type="button" class="round chat-btn" aria-controls="chat" aria-expanded="false" aria-label="Live chat" hidden><span id="chatBadge" class="chat-badge" hidden></span></button>
   <button id="lookBtn" type="button" class="round" aria-haspopup="dialog" aria-controls="look" aria-label="Look on this phone" hidden></button>
   <button id="deckChip" type="button" class="chip" aria-haspopup="dialog" aria-controls="sheet" aria-expanded="false" hidden>
     <span id="deckName" class="chip-name"></span>
@@ -62,12 +61,17 @@
 
 <section id="chat" class="chat" aria-label="Live chat" hidden>
   <div class="chat-head">
-    <b class="chat-title">Live chat</b>
+    <div class="seg chat-src" id="chatSrc" role="radiogroup" aria-label="Which chat" hidden>
+      <button type="button" role="radio" data-src="twitch">Twitch</button>
+      <button type="button" role="radio" data-src="youtube">YouTube</button>
+    </div>
     <span id="chatStatus" class="chat-status" role="status"></span>
-    <button id="chatYoutube" type="button" class="chat-yt" hidden>YouTube chat</button>
+    <button id="chatYoutube" type="button" class="chat-yt" hidden>Open in YouTube</button>
   </div>
   <ol id="chatList" class="chat-list" aria-live="polite"></ol>
   <p id="chatEmpty" class="chat-empty">No messages yet. They show here as they come.</p>
+  <iframe id="chatFrame" class="chat-frame" title="YouTube live chat" hidden></iframe>
+  <p id="chatWaiting" class="chat-empty" hidden>Your YouTube chat shows here while you're live. The laptop looks for your stream every minute.</p>
   <button id="chatNew" type="button" class="chat-new" hidden>New messages ↓</button>
 </section>
 
@@ -113,7 +117,21 @@
 <div id="look" class="sheet" role="dialog" aria-modal="true" aria-labelledby="lookTitle" hidden>
   <div class="sheet-back" data-close></div>
   <div class="sheet-panel">
+    <div class="me-head" id="meHead" hidden>
+      <span class="me-avatar" id="meAvatar" aria-hidden="true"></span>
+      <div><b id="meHello"></b><span class="me-sub">Your deck, your way</span></div>
+    </div>
     <h2 id="lookTitle" class="sheet-title">Look on this phone</h2>
+    <div class="look-row">
+      <span class="look-name" id="themeName">Theme</span>
+      <div class="seg theme-seg" role="radiogroup" aria-labelledby="themeName" data-look="theme">
+        <button type="button" role="radio" data-value="dark">Dark</button>
+        <button type="button" role="radio" data-value="light">Light</button>
+        <button type="button" role="radio" data-value="midnight">Midnight</button>
+        <button type="button" role="radio" data-value="sunset">Neon Sunset</button>
+        <button type="button" role="radio" data-value="forest">Forest</button>
+      </div>
+    </div>
     <div class="look-row">
       <span class="look-name" id="sizeName">Key size</span>
       <div class="seg" role="radiogroup" aria-labelledby="sizeName" data-look="size">

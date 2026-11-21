@@ -105,6 +105,7 @@
     for (var o = 0; o < obsLinks.length; o++) { obsLinks[o].hidden = !useObs; }
     $('useObs').checked = useObs;
     fillChat();
+    drawMe();
     if (obsView) {
       setConn(connected ? (practice ? 'bad' : 'ok') : 'bad',
         connected ? (practice ? 'Practice OBS (not real)' : 'Connected to OBS') : 'OBS is closed');
@@ -553,6 +554,107 @@
       setTimeout(fillChat, 400);
     });
   });
+  // You: a name and a colour, shown here and on every phone; a theme for this window.
+  var ME_COLORS = {blue: '#0B63CE', green: '#30D158', purple: '#BF5AF2', orange: '#FF9F0A', pink: '#FF7AB8', teal: '#40C8E0'};
+  var THEMES = [['dark', 'Dark'], ['light', 'Light'], ['midnight', 'Midnight'], ['sunset', 'Neon Sunset'], ['forest', 'Forest']];
+  var THEME_STORE = 'deck.theme';
+  var meColor = '';
+  var meFilled = false;
+
+  function initials(name) {
+    var words = String(name || '').trim().split(/\s+/).filter(Boolean);
+    return words.length ? (words[0].charAt(0) + (words[1] ? words[1].charAt(0) : '')).toUpperCase() : '?';
+  }
+
+  function paintAvatar(el, name, color) {
+    el.textContent = initials(name);
+    el.style.background = ME_COLORS[color] || '#3A3A3C';
+  }
+
+  function drawMeColors() {
+    var holder = $('meColors');
+    holder.textContent = '';
+    Object.keys(ME_COLORS).forEach(function (name) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'swatch';
+      b.style.background = ME_COLORS[name];
+      b.setAttribute('role', 'radio');
+      b.setAttribute('aria-label', name);
+      b.setAttribute('aria-checked', String(name === meColor));
+      b.addEventListener('click', function () {
+        meColor = name;
+        drawMeColors();
+        paintAvatar($('meAvatar'), $('meName').value, meColor);
+      });
+      holder.appendChild(b);
+    });
+  }
+
+  function theme() {
+    try { return localStorage.getItem(THEME_STORE) || 'dark'; } catch (e) { return 'dark'; }
+  }
+
+  function applyTheme() {
+    var now = theme();
+    THEMES.forEach(function (t) { document.body.classList.toggle('theme-' + t[0], t[0] === now && now !== 'dark'); });
+    var holder = $('themePicks');
+    holder.textContent = '';
+    THEMES.forEach(function (t) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'theme-pick theme-swatch-' + t[0];
+      b.setAttribute('role', 'radio');
+      b.setAttribute('aria-checked', String(t[0] === now));
+      var dot = document.createElement('span');
+      dot.className = 'theme-dot';
+      var words = document.createElement('span');
+      words.textContent = t[1];
+      b.appendChild(dot);
+      b.appendChild(words);
+      b.addEventListener('click', function () {
+        try { localStorage.setItem(THEME_STORE, t[0]); } catch (e) { /* this time only */ }
+        applyTheme();
+      });
+      holder.appendChild(b);
+    });
+  }
+
+  function greeting(name) {
+    var hour = new Date().getHours();
+    var part = hour < 5 ? 'Up late' : hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
+    return part + ', ' + name;
+  }
+
+  function drawMe() {
+    var name = data.settings.me ? data.settings.me.name || '' : '';
+    var color = data.settings.me ? data.settings.me.color || '' : '';
+    if (!meFilled) {
+      meFilled = true;
+      $('meName').value = name;
+      meColor = color || 'blue';
+      drawMeColors();
+      paintAvatar($('meAvatar'), name, meColor);
+    }
+    $('meChip').hidden = !name;
+    if (name) {
+      paintAvatar($('meChipAvatar'), name, color);
+      $('meChipName').textContent = name;
+    }
+    $('greet').hidden = !name;
+    $('greet').textContent = name ? greeting(name) : '';
+  }
+
+  $('meName').addEventListener('input', function () { paintAvatar($('meAvatar'), $('meName').value, meColor); });
+  $('meSave').addEventListener('click', function () {
+    act('me', {name: $('meName').value, color: meColor}).then(function (r) {
+      toast(r.text, !r.ok);
+      meFilled = false;
+      poll();
+    });
+  });
+  applyTheme();
+
   $('useObs').addEventListener('change', function () {
     act('use_obs', {on: $('useObs').checked}).then(function (r) { toast(r.text, !r.ok); poll(); });
   });
@@ -647,6 +749,7 @@
   function startEditing() {
     var profile = activeProfile();
     draft = {profile: profile.name, pages: clone(profile.pages), bar: clone(profile.bar || []),
+      showBar: typeof profile.showBar === 'boolean' ? profile.showBar : null,
       panic: clone(data.settings.panic)};
     selected = -1;
     act('obs_lists').then(function (r) {
@@ -665,7 +768,7 @@
   }
 
   function save() {
-    act('save_deck', {profile: draft.profile, pages: draft.pages, bar: draft.bar, panic: draft.panic}).then(function (r) {
+    act('save_deck', {profile: draft.profile, pages: draft.pages, bar: draft.bar, showBar: draft.showBar, panic: draft.panic}).then(function (r) {
       toast(r.text, !r.ok);
       if (r.ok) {
         draft = null;
@@ -1253,6 +1356,7 @@
       var first = key.steps ? key.steps[0] : key.action;
       var type = key.steps ? null : typeOf(first.do);
       var slot = barSlot(key.label, ICONS[key.icon] ? key.icon : (type ? type.icon : 'app'), 'pinned');
+      if (draft && pins.length > 1) { dragPin(slot, index); } // swap the two pinned keys
       if (draft) {
         var out = document.createElement('button');
         out.type = 'button';
@@ -1275,6 +1379,42 @@
       (pins.length ? 'Always in reach on every page of this deck.' :
         'Mic, Undo and Panic are always there. Pin up to two keys beside them while editing.');
     $('kPin').hidden = !draft || selected < 0 || !!(currentKey() && currentKey().folder);
+    var showBar = draft ? draft.showBar : activeProfile().showBar;
+    $('barShow').value = showBar === true ? 'show' : showBar === false ? 'hide' : 'auto';
+    $('barShow').disabled = !draft;
+    $('barCard').classList.toggle('bar-off', showBar === false);
+  }
+
+  $('barShow').addEventListener('change', function () {
+    if (!draft) { return; }
+    var v = $('barShow').value;
+    draft.showBar = v === 'show' ? true : v === 'hide' ? false : null;
+    render();
+  });
+
+  var pinFrom = -1;
+  function dragPin(slot, index) {
+    slot.draggable = true;
+    slot.addEventListener('dragstart', function (event) {
+      pinFrom = index;
+      event.dataTransfer.effectAllowed = 'move';
+      try { event.dataTransfer.setData('text/plain', 'pin' + index); } catch (e) { /* fine */ }
+    });
+    slot.addEventListener('dragend', function () { pinFrom = -1; });
+    slot.addEventListener('dragover', function (event) {
+      if (pinFrom < 0 || pinFrom === index) { return; }
+      event.preventDefault();
+      event.stopPropagation();
+    });
+    slot.addEventListener('drop', function (event) {
+      if (pinFrom < 0 || pinFrom === index) { return; }
+      event.preventDefault();
+      event.stopPropagation();
+      var moved = draft.bar.splice(pinFrom, 1)[0];
+      draft.bar.splice(index, 0, moved);
+      pinFrom = -1;
+      render();
+    });
   }
 
   function pinKey(index) {

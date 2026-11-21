@@ -29,14 +29,10 @@ SCENES_WITH_CONTROLS = 9
 SCENES_PER_PAGE = 12
 
 
-async def deck_from_obs(obs: ObsClient) -> Settings:
-    """Scene keys from top to bottom, then Cam; Clip on the bottom bar; Panic mutes,
-    hides, cuts."""
-    scenes, _ = await obs.scene_list()
-    special = await obs.call("GetSpecialInputs")
-    mic = special.get("mic1") or ""
+async def find_camera(obs: ObsClient) -> str:
+    """The name of OBS's first camera input, or ""."""
     inputs = (await obs.call("GetInputList")).get("inputs") or []
-    camera = next(
+    return next(
         (
             i["inputName"]
             for i in inputs
@@ -44,6 +40,15 @@ async def deck_from_obs(obs: ObsClient) -> Settings:
         ),
         "",
     )
+
+
+async def deck_from_obs(obs: ObsClient) -> Settings:
+    """Scene keys from top to bottom, then Cam; Clip on the bottom bar; Panic mutes,
+    hides, cuts."""
+    scenes, _ = await obs.scene_list()
+    special = await obs.call("GetSpecialInputs")
+    mic = special.get("mic1") or ""
+    camera = await find_camera(obs)
     try:
         replay = (await obs.call("GetReplayBufferStatus")) is not None
     except ObsRequestError:

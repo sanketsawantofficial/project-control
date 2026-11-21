@@ -20,7 +20,8 @@ Version on the website: see the footer of the download page. Every update raises
    - the app window, Quit, the green leaf in Task Manager;
    - mute the mic everywhere, working hours;
    - the Android app with the laptop off, then on;
-   - live chat with your Twitch channel; YouTube chat button;
+   - live chat: swipe to Chat; Twitch, and YouTube while you're live;
+   - themes and Settings › You;
    - the Editing keys in an app you use.
 2. 🛠️ **Fix what testing finds**, one version at a time.
 3. 🎉 **Free beta** with a few friends.
@@ -37,7 +38,7 @@ Best first, by how much they help for how little work:
 5. 🎚️ **Volume sliders** on the phone for OBS sources (mic, desktop, music), confirmed by OBS.
 6. 🧭 **Key search** in the editor, for big decks.
 7. 🌐 **Hindi and other languages** for the phone page and website.
-8. 💬 **YouTube chat inside the deck** (unofficial, can break) and Kick chat.
+8. 💬 **Kick chat** (unofficial, can break). YouTube chat inside the deck is done (0.6.0).
 9. 🖼️ **Scene previews** on scene keys (a small picture from OBS), if it stays light on old laptops.
 10. 🧑‍🤝‍🧑 **Two phones, two jobs:** one shows chat, one shows keys, at the same time.
 

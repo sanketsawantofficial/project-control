@@ -23,6 +23,7 @@
       <a href="#about" data-page="about"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18 M12 11v6 M12 7.5v.5"/></svg>About</a>
     </nav>
     <div class="side-foot">
+      <div class="me-chip" id="meChip" hidden><span class="avatar" id="meChipAvatar" aria-hidden="true"></span><span id="meChipName"></span></div>
       <div class="conn" id="conn"><span class="dot"></span><span id="connText">Starting…</span></div>
       <p class="hint" id="closeHint">Closing this window keeps the deck running in the tray.</p>
       <button class="btn quiet quit-btn" id="quitBtn" type="button">
@@ -40,7 +41,7 @@
 
     <!-- Home -->
     <section class="page" id="page-home">
-      <header class="page-head"><h1>Home</h1><p id="homeSub" class="sub"></p></header>
+      <header class="page-head"><p class="greet" id="greet" hidden></p><h1>Home</h1><p id="homeSub" class="sub"></p></header>
       <div class="card ready-card" id="readyCard" hidden>
         <span class="ready-dot"></span>
         <div>
@@ -199,6 +200,13 @@
         <div class="bar-card-head">
           <h2>Bottom bar on the phone</h2>
           <span class="muted small" id="barNote"></span>
+          <label class="bar-show">On this deck
+            <select id="barShow" aria-label="Bottom bar on this deck">
+              <option value="auto">Automatic</option>
+              <option value="show">Always show</option>
+              <option value="hide">Hide</option>
+            </select>
+          </label>
         </div>
         <div class="bar-preview" id="barPreview"></div>
       </div>
@@ -334,6 +342,21 @@
     <section class="page" id="page-settings" hidden>
       <header class="page-head"><h1>Settings</h1><p class="sub">Things you do now and then. Your keys are on the Deck page.</p></header>
       <div class="settings-grid">
+      <div class="card you-card">
+        <h2>You</h2>
+        <div class="you-row">
+          <span class="avatar big" id="meAvatar" aria-hidden="true">?</span>
+          <label class="field you-name">Your name<input id="meName" maxlength="40" placeholder="Like Sanket"></label>
+        </div>
+        <div class="field">Your colour
+          <div class="swatches" id="meColors" role="radiogroup" aria-label="Your colour"></div>
+        </div>
+        <div class="field">Theme on this laptop
+          <div class="theme-picks" id="themePicks" role="radiogroup" aria-label="Theme"></div>
+        </div>
+        <div class="settings-buttons"><button class="btn primary" id="meSave" type="button">Save</button></div>
+        <p class="muted small">Your phones show your name and colour. Each phone picks its own theme.</p>
+      </div>
       <div class="card">
         <h2>Decks in files</h2>
         <p class="muted">Keep a copy, move to another laptop, or share a deck with a friend. A file holds keys only: never your phones or your Panic.</p>

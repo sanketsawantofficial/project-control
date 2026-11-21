@@ -162,11 +162,18 @@ class AppWindowRoutes:
         if what == "save_deck":
             return web.json_response(
                 self._save_deck(
-                    body.get("pages"), body.get("panic"), body.get("profile"), body.get("bar")
+                    body.get("pages"),
+                    body.get("panic"),
+                    body.get("profile"),
+                    body.get("bar"),
+                    body.get("showBar", "unchanged"),
                 )
             )
         if what == "suggest_apply":
             outcome = hub.apply_suggestion(body.get("kind"))
+            return web.json_response({"ok": outcome.ok, "text": outcome.text})
+        if what == "me":
+            outcome = hub.set_me(body.get("name"), body.get("color"))
             return web.json_response({"ok": outcome.ok, "text": outcome.text})
         if what == "chat":
             outcome = await hub.set_chat(body.get("twitch"), body.get("youtube"))
@@ -235,7 +242,12 @@ class AppWindowRoutes:
         return {"ok": True, "text": "Started over." + kept}
 
     def _save_deck(
-        self, pages: Any, panic: Any, profile: Any = None, bar: Any = None
+        self,
+        pages: Any,
+        panic: Any,
+        profile: Any = None,
+        bar: Any = None,
+        show_bar: Any = "unchanged",
     ) -> dict[str, Any]:
         """The editor's whole deck, checked exactly like the settings file, then saved.
         `profile`: the deck that was being edited, even if another one came onto the
@@ -248,6 +260,10 @@ class AppWindowRoutes:
         edited["pages"] = pages
         if bar is not None:  # keys pinned to the phone's bottom bar
             edited["bar"] = bar
+        if show_bar is None:  # the bottom bar: decided by the deck again
+            edited.pop("showBar", None)
+        elif show_bar != "unchanged":
+            edited["showBar"] = show_bar
         data["panic"] = panic
         try:
             settings = parse(data)

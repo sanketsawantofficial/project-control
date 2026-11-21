@@ -19,13 +19,15 @@ from project_control.core import precheck, templates
 from project_control.core.actions import ActionRunner, Laptop, LaptopActionError, Outcome
 from project_control.core.autoswitch import AutoSwitch
 from project_control.core.chat import ChatFeed, twitch_channel, youtube_chat_url
-from project_control.core.deckgen import deck_from_obs, scene_key, vertical_scene_key
+from project_control.core.deckgen import deck_from_obs, find_camera, scene_key, vertical_scene_key
 from project_control.core.live import Live
 from project_control.core.precheck import Check
 from project_control.core.registry import REGISTRY
 from project_control.core.settings import (
     MAX_KEYS_PER_PAGE,
+    MAX_LABEL,
     MAX_PROFILES,
+    ME_COLORS,
     Action,
     Key,
     Page,
@@ -121,6 +123,8 @@ class Hub:
             "app": APP_NAME,
             "pages": pages,
             "bar": [_key_info(key) for key in self.settings.profile.bar],
+            "showBar": self.settings.profile.show_bar,
+            "me": {"name": self.settings.me_name, "color": self.settings.me_color},
             "panic": bool(self.settings.panic),
             "profile": self.settings.profile.name,
             "profiles": [profile.name for profile in self.settings.profiles],
@@ -302,6 +306,13 @@ class Hub:
                 self._send_state()
         return outcome
 
+    def set_me(self, name: Any, color: Any) -> Outcome:
+        """The person's own name and avatar colour (Settings › You), shown on every phone."""
+        name = " ".join(str(name or "").split())[:MAX_LABEL]
+        color = color if color in ME_COLORS else ""
+        self.change_settings(replace(self.settings, me_name=name, me_color=color if name else ""))
+        return Outcome(True, f"Hi, {name}!" if name else "Your name is cleared")
+
     async def set_chat(self, twitch: Any, youtube: Any) -> Outcome:
         """The chat the phones show (Settings › Live chat). Blank turns it off."""
         twitch = str(twitch or "").strip()
@@ -468,7 +479,13 @@ class Hub:
                 from_obs = await deck_from_obs(self.live.obs)
                 pages, bar = from_obs.pages, from_obs.profile.bar
                 panic = panic or from_obs.panic
-            profiles.append(Profile(name, pages, bar=bar))
+            if template.camera and self.live is not None:  # the person's own camera
+                camera = await find_camera(self.live.obs)
+                first = pages[0]
+                if camera and len(first.keys) < MAX_KEYS_PER_PAGE:
+                    cam = Key("Cam", Action("show.toggle", {"source": camera}), "camera")
+                    pages = (replace(first, keys=(*first.keys, cam)), *pages[1:])
+            profiles.append(Profile(name, pages, bar=bar, show_bar=template.show_bar))
             taken.add(name.lower())
             added.append(name)
         if not profiles:  # nothing chosen: keep the deck there was

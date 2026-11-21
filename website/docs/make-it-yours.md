@@ -8,6 +8,7 @@ Tap the round **sliders** button at the top of the deck.
 
 ![Look on this phone](../img/look.jpg)
 
+- **Theme**: **Dark**, **Light**, **Midnight**, **Neon Sunset** or **Forest**, for this phone. Green still means on and red muted, in every theme.
 - **Key size**: **Large** fits two keys across, **Medium** three (the start), **Small** four, and **List** shows one key a row with its name and state side by side. On a tablet or a phone on its side, more fit.
 - **Text**: **Bigger** for reading at arm's length.
 - **Panic on the**: **Left** or **Right**, so Panic sits under the thumb you use.
@@ -33,3 +34,7 @@ Press **Save**, and every phone shows the new look at once.
 - **Not pressed for two weeks: tuck them into a folder?** Moves keys nobody pressed while the deck was in use into a **Less used** folder, so the deck stays short. It waits until it has two weeks to go on.
 
 Nothing moves by itself: a suggestion changes your deck only when you click it. Suggestions are rare: they wait for plenty of presses, and scene keys never count, since you press them all stream long. **Not now** rests every suggestion for two weeks. **Settings › Suggestions** turns them off, and **Forget the counts** clears the counts. The counts never leave your laptop.
+
+## You
+
+On the laptop, **Settings › You**: your name and a colour. The laptop says hello ("Good evening, Sanket"), and the round button on every phone shows your initials in your colour; tap it for **Hi, Sanket** and this phone's look. **Theme on this laptop** picks the laptop app's own theme.
