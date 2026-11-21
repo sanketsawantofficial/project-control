@@ -32,6 +32,7 @@ from project_control.core.settings import (
     Settings,
     leaf_keys,
     parse_hours,
+    parse_key,
     parse_switch_when,
 )
 from project_control.core.sharing import Incoming, free_name
@@ -296,6 +297,19 @@ class Hub:
                 self._second[side] = not second
                 self._send_state()
         return outcome
+
+    async def try_key(self, raw: Any) -> Outcome:
+        """Run a key from the editor, before it is saved: from the laptop window only.
+        Checked exactly like a key in the settings file; not counted as a favourite."""
+        problems: list[str] = []
+        key = parse_key(raw, "key", problems)
+        if key is None or problems:
+            return Outcome(False, "Can't try it yet: " + (problems[0] if problems else "?"))
+        if key.is_folder:
+            return Outcome(False, "A folder opens on the phone: nothing to try here")
+        if key.multi:
+            return await self.runner.run_steps(key.label, key.steps)
+        return await self.runner.run(key.action)
 
     async def panic(self) -> Outcome:
         """From the phone, the tray or the laptop keyboard."""

@@ -63,6 +63,7 @@ KreZ Control (said "Crazy Control") turns a spare Android phone into a stream co
 | 21 Nov | Window froze at first start; one sidebar list; green leaf and own name in Task Manager; work without OBS; start over; better UI and website; raise the version on every update | Froze fix (private helper fields); KreZ Control.exe with name and icon; efficiency mode for the window in the background; one sidebar list; Settings › OBS Studio and work-first first run; Settings › Start over; version 0.1.0 and a Version check; website and Docs refreshed |
 | 21 Nov | Continue to full progress; black screen in the Android app when the laptop is off | 0.2.0: mic everywhere keys (18), working hours (26), the Android app's Connecting / Can't reach screen with retries; imports keep bottom-bar keys |
 | 21 Nov | The plan list explained; README with the website; continue | 0.3.0: two-way keys (17), Editing deck (23), every module's design and doc written up; README rewritten with krez-control.netlify.app, features and progress |
+| 21 Nov | Check everything asked in the chat for gaps; progress; what more | 0.4.0: the Android app sends the owner's phone name; Try it in the key editor |
 
 ## What was done
 

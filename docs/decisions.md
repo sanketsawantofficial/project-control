@@ -2,6 +2,12 @@
 
 A short log of what we decided and why, newest first. When a decision changes, add a line here and update the matching doc in the same pull request.
 
+## 21 November 2026: version 0.4.0, the phone's own name, Try it
+
+- **Checked against everything the owner asked in this chat;** two gaps closed:
+- **The phone's own name:** the Android app now sends the name the person gave the phone (Settings › About phone; Android's `device_name`, readable without a permission on Android 7.1+), and its model separately. A phone saved earlier under its model gets the owner's name; a name typed on the laptop stays. A browser still sends the model only.
+- **Try it:** the key panel in the editor runs the key being changed, on the laptop, before saving. Checked like a settings-file key; not counted as a favourite.
+
 ## 21 November 2026: version 0.3.0, two-way keys, editing apps, every module written up
 
 - **Two-way keys (module 17):** a key with one action can hold a second job (`second` in the settings file): taps take turns. The laptop counts the turns, per deck, and tells every phone (`second` in the state message), so the phone shows the job the next tap does, with "Then: …" under it. A failed tap keeps its turn. The second job is an action or steps, never a folder or another two-way key; it counts for every safety check like any key.

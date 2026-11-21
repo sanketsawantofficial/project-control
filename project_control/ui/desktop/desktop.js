@@ -1347,6 +1347,20 @@
   $('kLeft').addEventListener('click', function () { moveKey(-1); });
   $('kRight').addEventListener('click', function () { moveKey(1); });
   $('kPin').addEventListener('click', function () { readDrawer(); pinKey(selected); });
+  // Try a key from the laptop, before saving: what it would do on a phone tap.
+  $('kTry').addEventListener('click', function () {
+    readDrawer();
+    var key = clone(currentKey());
+    if (key.folder) { toast('A folder opens on the phone: nothing to try here', true); return; }
+    if (key.second && side === 1) { key = key.second; }
+    delete key.second;
+    $('kTry').disabled = true;
+    act('try_key', {key: key}).then(function (r) {
+      $('kTry').disabled = false;
+      toast(r.text, !r.ok);
+      poll();
+    }).catch(function () { $('kTry').disabled = false; });
+  });
   $('kDelete').addEventListener('click', function () {
     levelPages()[deckPage].keys.splice(selected, 1);
     closeDrawer();

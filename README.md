@@ -14,7 +14,7 @@ Everything is on the website, [krez-control.netlify.app](https://krez-control.ne
 - **Android app** (optional, Android 5+): the deck full screen, a stronger buzz, its own QR scanner.
 - **Docs**: how to set it up and use every part, on the same site.
 
-Each change is built by GitHub and published as the "Latest test build"; the website always serves the newest one. Every update raises the version number (now 0.3.0).
+Each change is built by GitHub and published as the "Latest test build"; the website always serves the newest one. Every update raises the version number (now 0.4.0).
 
 ## What it does today
 

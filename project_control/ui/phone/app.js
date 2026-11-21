@@ -57,6 +57,15 @@
 
   // This phone's own name, so the laptop lists "ASUS_X00TD", not a second "Phone". The
   // Android app knows it; a browser tells it in its user agent (Chrome now often hides it).
+  function deviceModel() {
+    try {
+      if (window.AppBridge && window.AppBridge.deviceModel) {
+        return String(window.AppBridge.deviceModel()).slice(0, 40);
+      }
+    } catch (e) {}
+    return '';
+  }
+
   function deviceName() {
     try {
       if (window.AppBridge && window.AppBridge.deviceName) {
@@ -165,7 +174,7 @@
         }
         hideBanner();
         if (pairing) {
-          send({type: 'join', phone: pairing.phone, device: deviceName()});
+          send({type: 'join', phone: pairing.phone, device: deviceName(), model: deviceModel()});
         } else {
           showPair('');
         }
@@ -215,7 +224,7 @@
         savePairing(message.phone, message.secret);
         pairing = memoryPairing;
         $('pairNote').textContent = 'Paired.';
-        send({type: 'join', phone: pairing.phone, device: deviceName()});
+        send({type: 'join', phone: pairing.phone, device: deviceName(), model: deviceModel()});
         break;
       case 'refused':
         refused(message);

@@ -643,3 +643,14 @@ async def test_obs_can_be_turned_off_for_a_work_only_deck(setup):
     async with http.get(f"{base}/api/state?t={server.token}") as r:
         data = await r.json()
     assert data["settings"]["useObs"] is False and data["deck"]["usesObs"] is False
+
+
+async def test_a_key_is_tried_from_the_editor_before_saving():
+    laptop = FakeLaptop()
+    hub = Hub(Settings(), laptop)
+    outcome = await hub.try_key({"label": "Next", "action": {"do": "media", "key": "next"}})
+    assert outcome.ok and laptop.calls == [("media", "next")]
+    assert not (await hub.try_key({"label": "X", "action": {"do": "nope"}})).ok
+    folder = {"label": "F", "folder": [{"name": "In", "keys": []}]}
+    assert "folder" in (await hub.try_key(folder)).text
+    assert hub.usage.counts == {}  # trying isn't using
