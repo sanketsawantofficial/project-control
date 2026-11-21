@@ -2,6 +2,15 @@
 
 A short log of what we decided and why, newest first. When a decision changes, add a line here and update the matching doc in the same pull request.
 
+## 21 November 2026: favourites
+
+| Choice | Why |
+| --- | --- |
+| Count presses per key and the day of the last one, nothing else | Enough for "favourites" and "quiet keys"; no timeline of the person's day |
+| Kept in usage.json on the laptop; "Forget the counts" in About | The privacy promise; the person can wipe it |
+| Suggestions only, applied on a click; "Not now" remembered | The deck is the person's; the app asks first (feature map, personal rules) |
+| Wait for two pressed keys, and for two weeks of the deck in use, before suggesting | No suggestions from too little to go on |
+
 ## 21 November 2026: decks that switch by themselves
 
 | Choice | Why |

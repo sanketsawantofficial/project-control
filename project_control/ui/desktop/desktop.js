@@ -414,7 +414,59 @@
     }
     renderPanic();
     renderMissing();
+    renderSuggest();
   }
+
+  // Favourites: suggestions from key counts (kept on this laptop). Applied only on a click.
+  var DISMISS_STORE = 'deck.dismissedSuggestions';
+
+  function dismissed() {
+    try { return JSON.parse(localStorage.getItem(DISMISS_STORE) || '[]') || []; } catch (e) { return []; }
+  }
+
+  function currentSuggestion() {
+    var suggest = data.suggest || {};
+    var skip = dismissed();
+    var options = [
+      {kind: 'favourites', labels: suggest.favourites || [], title: 'Your most-used keys: put them first?',
+        button: 'Put them first'},
+      {kind: 'less_used', labels: suggest.lessUsed || [], title: 'Not pressed for two weeks: tuck them into a folder?',
+        button: 'Into a folder'}
+    ];
+    for (var i = 0; i < options.length; i++) {
+      var option = options[i];
+      option.id = option.kind + ':' + option.labels.join('|');
+      if (option.labels.length && skip.indexOf(option.id) < 0) { return option; }
+    }
+    return null;
+  }
+
+  function renderSuggest() {
+    var option = currentSuggestion();
+    var card = $('suggestCard');
+    card.hidden = !!draft || !!folderAt || !option;
+    if (card.hidden) { return; }
+    $('suggestTitle').textContent = option.title;
+    $('suggestNames').textContent = option.labels.join(', ');
+    $('suggestApply').textContent = option.button;
+  }
+
+  $('suggestApply').addEventListener('click', function () {
+    var option = currentSuggestion();
+    if (!option) { return; }
+    act('suggest_apply', {kind: option.kind}).then(function (r) { toast(r.text, !r.ok); poll(); });
+  });
+  $('suggestSkip').addEventListener('click', function () {
+    var option = currentSuggestion();
+    if (!option) { return; }
+    try { localStorage.setItem(DISMISS_STORE, JSON.stringify(dismissed().concat([option.id]))); } catch (e) { /* this time only */ }
+    renderSuggest();
+  });
+  $('forgetCounts').addEventListener('click', function () {
+    if (window.confirm('Forget how often each key was pressed? Suggestions start again from nothing.')) {
+      act('usage_forget').then(function (r) { toast(r.text, !r.ok); poll(); });
+    }
+  });
 
   // Scenes added to OBS after the deck was made: offered here, one click to add them all.
   // "Not these" is remembered in this window only (some scenes live inside others).

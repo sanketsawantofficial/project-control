@@ -52,6 +52,7 @@ KreZ Control (said "Crazy Control") turns a spare Android phone into a stream co
 | 20 Nov | Continue | Module 14: the check before going live. A key that starts the stream waits while something's wrong (mic muted or silent, break scene, replay buffer, Mic Guard off, practice mode); the phone shows fixes and Go live anyway; Home shows the same list |
 | 20 Nov | More than 10 scenes but only 8 show; vertical streams; clean up the UI | Every scene gets a key (the limit of 8 is gone) and scenes added later are offered on the Deck page; vertical streams with the Aitum Vertical plugin (scenes, go live, end, record, clips, status on the phone); UI pass: landscape phone, scroll fade, pairing screen, Home, Deck page, editor, window size |
 | 21 Nov | Continue | Module 26: decks that switch by themselves (a chosen program in front, or going live; the deck from before comes back); reads only the program's file name |
+| 21 Nov | Continue | Module 25: favourites. Key counts on the laptop only; the Deck page suggests putting the most-used keys first and tucking quiet ones into a folder; About › Forget the counts |
 
 ## What was done
 

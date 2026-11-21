@@ -39,7 +39,7 @@ Done = written and checked; Draft = exists but needs a proper pass; — = not st
 | 22 | Personal setup: template catalogue (data files), "What will you use it for?", app suggestions, OBS optional, Home built from cards | Done | Done | Done | Part: catalogue, chooser, OBS optional, Home adapts (app suggestions later) | — |
 | 23 | Editing, presenting and gaming packs and templates | Done | Draft | Done | Part: presenting, gaming, work (editing waits: shortcuts differ by app version) | — |
 | 24 | Owner area on the website (encrypted: plans, wireframes, screens, branding) | Done | Done | Done | Done | — |
-| 25 | Adapts to you: favourites and tidy-up suggestions from local key counts | Done | Draft | Draft | — | — |
+| 25 | Adapts to you: favourites and tidy-up suggestions from local key counts | Done | Done | Done | Done | — |
 | 26 | Follows what you do: profiles switch by front app, working hours or going live | Done | Done | Done | Done: front app and going live (working hours later; Windows part untested) | — |
 | 27 | Make it yours: key size and density, hand side, colours, bigger text, contrast | Done | Done | Done | Done (key colours and icons; a colour per deck later) | — |
 | 28 | Vertical streams (Aitum Vertical plugin), every scene a key, landscape phone, UI clean-up | Done | Done | Done | Done (vertical untested on real OBS) | — |
@@ -48,7 +48,14 @@ Modules 2 to 7 and 10 were written before this way of working, so their design a
 
 The direction widened on 20 November 2026: a control deck for streaming **and** work ([feature-map.md](feature-map.md), wireframes in [design/wireframes.md](design/wireframes.md)). Modules 15 to 21 come from it.
 
-Next, in order: 15, 24 and 21 (done); 16, 19, 20, 22 and 23 first pass (done); 17 keys with several steps, 20 sharing decks, 16 folders, 27 make it yours and 14 the pre-stream check (done) and 26 decks that switch by themselves (done) → 25 (favourites) → 13 (first-run tour) → 18 (mic everywhere, after the owner's Windows test) → 23 (editing). The owner keeps testing each from the website as it lands.
+Next, in order: 15, 24 and 21 (done); 16, 19, 20, 22 and 23 first pass (done); 17 keys with several steps, 20 sharing decks, 16 folders, 27 make it yours and 14 the pre-stream check (done) 26 decks that switch by themselves and 25 favourites (done) → 13 (first-run tour) → 18 (mic everywhere, after the owner's Windows test) → 23 (editing). The owner keeps testing each from the website as it lands.
+
+## Learns your favourites (module 25)
+
+- **Basics:** the laptop counts key presses (per deck, on the laptop only) and suggests: most-used keys first; keys not pressed for two weeks into a folder. Proof: after a week of use, the owner's Deck page suggests their real favourites.
+- **Design:** a green suggestion card on the Deck page ("Your most-used keys: put them first?", the keys, **Not now** / **Put them first**; or "Not pressed for two weeks: tuck them into a folder?", **Into a folder**). About: "Forget the counts".
+- **Doc:** website Docs "Make it yours" and "Privacy"; [architecture.md](architecture.md). Rules: nothing moves by itself; at least two pressed keys before suggesting favourites; two weeks of counting, with the deck in use, before calling keys quiet; identical keys are moved one by one.
+- **Code:** `core/usage.py` (`Usage`, `favourites_first`, `into_folder`), `core/hub.py` (`press` counts, `suggestions`, `apply_suggestion`), the app window. Tests: `tests/test_usage.py`, a desktop end-to-end test.
 
 ## Decks that switch by themselves (module 26)
 

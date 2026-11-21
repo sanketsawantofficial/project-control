@@ -25,6 +25,7 @@ from project_control.core.buildinfo import build_label
 from project_control.core.deckgen import deck_from_obs
 from project_control.core.hub import Hub
 from project_control.core.settings import Settings, SettingsTooNew, load, save
+from project_control.core.usage import Usage
 from project_control.link.pairing import PairedPhones
 from project_control.obs.client import (
     Events,
@@ -224,6 +225,7 @@ async def main(argv: list[str] | None = None, laptop: Laptop | None = None) -> N
 
     hub = Hub(settings, laptop or make_laptop(), save=lambda new: save(settings_path, new))
     hub.practice = bool(args.fake_obs)
+    hub.usage = Usage(folder / "usage.json")  # key counts, on this laptop only
     phones = PairedPhones(folder / "phones.json")
     server = Server(hub, phones, token=laptop_token(folder))
     addresses = [args.host] if args.host else lan_addresses()
@@ -255,6 +257,7 @@ async def main(argv: list[str] | None = None, laptop: Laptop | None = None) -> N
         await follow_obs(hub, args, settings_path, first_run)
     finally:
         front.cancel()
+        hub.usage.save()
         if shortcuts is not None:
             shortcuts.stop()
         await runner.cleanup()
