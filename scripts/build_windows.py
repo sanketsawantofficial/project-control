@@ -26,6 +26,8 @@ from project_control import APP_NAME, __version__  # noqa: E402
 from project_control.system.icon import write_ico  # noqa: E402
 
 EMBED_URL = "https://www.python.org/ftp/python/{v}/python-{v}-embed-amd64.zip"
+# Published as source only on PyPI; needed by pywebview (the app's own window). MIT.
+SOURCE_ONLY = ("proxy_tools==0.1.0",)
 
 
 def slug() -> str:
@@ -79,6 +81,23 @@ def build(python_zip: Path, out: Path, *, skip_packages: bool = False) -> Path:
         ignore=shutil.ignore_patterns("__pycache__", "*.pyc"),
     )
     if not skip_packages:
+        # Ready-made packages only. The one package published as source alone (see
+        # SOURCE_ONLY) is turned into one first, from that exact version.
+        wheels = out / "cache" / "wheels"
+        subprocess.run(
+            [
+                sys.executable,
+                "-m",
+                "pip",
+                "wheel",
+                "--disable-pip-version-check",
+                "--no-deps",
+                "--wheel-dir",
+                str(wheels),
+                *SOURCE_ONLY,
+            ],
+            check=True,
+        )
         subprocess.run(
             [
                 sys.executable,
@@ -87,6 +106,8 @@ def build(python_zip: Path, out: Path, *, skip_packages: bool = False) -> Path:
                 "install",
                 "--disable-pip-version-check",
                 "--only-binary=:all:",
+                "--find-links",
+                str(wheels),
                 "--target",
                 str(app_dir / "packages"),
                 "-r",
@@ -121,7 +142,7 @@ def build(python_zip: Path, out: Path, *, skip_packages: bool = False) -> Path:
             f"{APP_NAME} {__version__}: a stream controller that works with OBS Studio.",
             "",
             f'1. Double-click "Start {APP_NAME}". Keep its window open while you stream.',
-            "2. Setup opens in your browser. Press Show QR code and scan it with the phone.",
+            "2. The app opens in its own window. Press Show QR code and scan it with the phone.",
             '3. No OBS at hand? Double-click "Try it without OBS".',
             "",
             "Windows may warn that the file is from the internet. This test build isn't",

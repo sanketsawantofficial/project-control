@@ -23,7 +23,9 @@ Its window then opens on **Home**: whether you're live, the scene on air, and bi
 
 ![Home in the laptop app](../img/app-home.jpg)
 
-Closing the window keeps the deck running in the tray, by the clock. Double-click the tray icon to open it again.
+The app opens in a window of its own, with its own icon on the taskbar. Close it and it asks: **Keep running** (your phone, Mic Guard and the Panic shortcut keep working, and the window opens again from the tray or the Start menu) or **Quit**. Tick **Remember my choice** and it stops asking; change it under **Settings › Quit**.
+
+To stop everything, press **Quit** at the foot of the sidebar, or **Settings › Quit now**. Your stream carries on: OBS doesn't need this app.
 
 > Use **{{APP_NAME}}**, not **{{APP_NAME}} - try without OBS**. The second one is practice mode with a pretend OBS: keys light up, but your real OBS hears nothing. Practice mode always shows a yellow banner.
 

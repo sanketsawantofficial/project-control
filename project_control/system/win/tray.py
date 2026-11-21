@@ -282,7 +282,7 @@ class Tray:
     def _do(self, choice: int) -> None:
         """Hand the choice to the app's event loop; never wait for it here."""
         if choice == MENU_SETUP:
-            open_window(self.server.app_url, self.server.window_profile)
+            open_window(self.server.app_url, self.server.window_profile, self.server.window_icon)
         elif choice == MENU_PANIC:
             self.loop.call_soon_threadsafe(_spawn, self.hub.panic, "Panic")
         elif choice == MENU_UNDO:

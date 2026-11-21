@@ -67,8 +67,10 @@ class Server(PhoneLinkRoutes, AppWindowRoutes, DockRoutes, SetupPageRoutes):
         self._waiting: dict[str, Waiting] = {}
         self._sockets: dict[str, set[web.WebSocketResponse]] = {}
         self.port = 0
-        self.window_profile: Path | None = None
-        self._icon: bytes | None = None  # the app window's own Edge profile
+        self.window_profile: Path | None = None  # the app window's own small profile
+        self.window_icon = ""  # the .ico the window and the tray show
+        self.quit_app: Callable[[], None] | None = None  # set by app.py: stops the whole app
+        self._icon: bytes | None = None
         self.mic_seconds = MIC_CHECK_SECONDS
         self._quiet: list[float] = []
         self.app = self._build()

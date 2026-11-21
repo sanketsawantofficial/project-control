@@ -46,6 +46,7 @@ async def window(tmp_path):
             save=lambda s: (saved.append(s), save(tmp_path / "settings.json", s)),
         )
         server = Server(hub, PairedPhones(tmp_path / "phones.json"))
+        server.quit_app = lambda: setattr(hub, "quit_asked", True)  # instead of stopping
         runner = await server.serve([], free_port())
         obs = ObsClient(fake.host, fake.port, events=EVENTS)
         await obs.connect()
@@ -615,3 +616,43 @@ async def test_pin_a_key_to_the_phones_bottom_bar(window):
     assert [key.label for key in hub.settings.profile.bar] == ["Cam", "Clip"]
     labels = [key.label for key in hub.settings.pages[0].keys]
     assert "Cam" not in labels and "Clip" not in labels
+
+
+async def test_quit_from_the_window_stops_the_app(window):
+    page, fake, hub, saved = window
+    await page.click("#quitBtn")  # the confirm question is accepted
+    await page.wait_for_selector("#stopped:not([hidden])")
+    for _ in range(40):
+        if getattr(hub, "quit_asked", False):
+            break
+        await page.wait_for_timeout(50)
+    assert hub.quit_asked
+
+
+OWN_WINDOW = """
+window.windowCalls = [];
+window.pywebview = {api: {
+  set_close: function (choice) { window.windowCalls.push('set:' + choice); },
+  close: function (quit) { window.windowCalls.push('close:' + quit); }
+}};
+"""
+
+
+async def test_closing_the_own_window_asks_and_can_remember(window):
+    page, fake, hub, saved = window
+    await page.add_init_script(OWN_WINDOW)
+    await page.goto(page.url.split("#")[0] + "#settings")
+    await page.reload()  # a hash change alone doesn't load the page again
+    await page.wait_for_selector("#closeChoiceCard:not([hidden])")
+    assert await page.inner_text("#closeHint") == (
+        "Closing this window asks whether to keep running."
+    )
+    await page.evaluate("window.deckAskClose()")  # what the close button does
+    await page.wait_for_selector("#closeAsk:not([hidden])")
+    await page.check("#closeRemember")
+    await page.click("#closeKeep")
+    await page.wait_for_selector("#closeAsk", state="hidden")
+    assert await page.evaluate("localStorage.getItem('deck.onClose')") == "keep"
+    assert await page.evaluate("window.windowCalls") == ["set:keep", "close:false"]
+    assert await page.get_attribute("#closeChoice [data-value='keep']", "aria-checked") == "true"
+    assert not getattr(hub, "quit_asked", False)  # the app keeps running

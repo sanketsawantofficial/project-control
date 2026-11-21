@@ -208,7 +208,8 @@ async def main(argv: list[str] | None = None, laptop: Laptop | None = None) -> N
             url = ""
         print(f"{APP_NAME} is already running.")
         if url and not args.no_browser:
-            open_window(url, folder / "window")
+            icon = folder / "icon.ico"
+            open_window(url, folder / "window", str(icon) if icon.exists() else "")
         return
     try:
         loaded = load(settings_path)
@@ -232,6 +233,15 @@ async def main(argv: list[str] | None = None, laptop: Laptop | None = None) -> N
     runner = await server.serve(addresses, args.port)
     write_whole_file(folder / "window-url.txt", server.app_url + "\n")
     server.window_profile = folder / "window"
+    if sys.platform == "win32":
+        from project_control.system.icon import write_ico
+
+        icon = folder / "icon.ico"
+        if not icon.exists():
+            write_ico(icon)
+        server.window_icon = str(icon)
+    main_task = asyncio.current_task()
+    server.quit_app = main_task.cancel if main_task else None
     print(f"{APP_NAME} {__version__} ({build_label()}) is running.")
     if not addresses:
         print("No home network found: only this laptop can open the deck.")
@@ -241,17 +251,13 @@ async def main(argv: list[str] | None = None, laptop: Laptop | None = None) -> N
     if args.qr:
         print(qr_text(server.phone_address))
     if not args.no_browser:
-        open_window(server.app_url, server.window_profile)
+        open_window(server.app_url, server.window_profile, server.window_icon)
 
     shortcuts = None
     if sys.platform == "win32" and not args.no_shortcuts:
-        from project_control.system.icon import write_ico
         from project_control.system.win.tray import start_tray
 
-        icon = folder / "icon.ico"
-        if not icon.exists():
-            write_ico(icon)
-        shortcuts = start_tray(hub, server, asyncio.get_running_loop(), str(icon))
+        shortcuts = start_tray(hub, server, asyncio.get_running_loop(), server.window_icon)
     front = asyncio.create_task(hub.watch_front_app())  # decks that switch by themselves
     try:
         await follow_obs(hub, args, settings_path, first_run)

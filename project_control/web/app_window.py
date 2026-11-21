@@ -4,6 +4,7 @@ Part of `Server` (web/server.py): a mixin that uses the server's shared state
 (self.hub, self.phones, self.token, self.allowed_hosts, ...).
 """
 
+import asyncio
 import dataclasses
 import logging
 from html import escape
@@ -112,6 +113,13 @@ class AppWindowRoutes:
         if what == "undo":
             outcome = await hub.undo()
             return web.json_response({"ok": outcome.ok, "text": outcome.text})
+        if what == "quit":
+            # Everything stops: the phone link, Mic Guard, the tray. OBS and the stream
+            # carry on. A moment's delay so this answer reaches the window first.
+            if self.quit_app is None:
+                return web.json_response({"ok": False, "text": "Quit from the tray instead."})
+            asyncio.get_running_loop().call_later(0.3, self.quit_app)
+            return web.json_response({"ok": True, "text": f"{APP_NAME} has stopped."})
         if what == "pair":
             phone = self.phones.add(str(body.get("name") or "Phone")[:40])
             link = f"{self.phone_address}/#p={phone.id}&s={phone.secret}"

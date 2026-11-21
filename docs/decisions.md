@@ -2,6 +2,14 @@
 
 A short log of what we decided and why, newest first. When a decision changes, add a line here and update the matching doc in the same pull request.
 
+## 21 November 2026: a window of its own, and an easy Quit
+
+- **Asked:** quitting meant finding the tray in the taskbar's hidden icons; and a standalone app, not a browser window.
+- **Decided, window:** the app opens in its own window: pywebview (BSD-3-Clause) on Microsoft WebView2, which Windows 10 and 11 already have, with our name and icon on the taskbar. It runs as its own small process, so the deck never waits on the window and a window crash never stops the deck. If pywebview or WebView2 can't start, the Edge app window opens as before. A second open brings the window to the front instead of opening another.
+- **Decided, quitting:** **Quit** at the foot of the sidebar and on Settings stops the whole app (phone link, Mic Guard, tray); the stream carries on. Closing the window asks **Keep running** or **Quit**, with **Remember my choice**; Settings › Quit changes the answer.
+- **New packages, all checked:** pywebview, pythonnet (MIT), clr_loader (MIT), proxy_tools (MIT), bottle (MIT), cffi (MIT), pycparser (BSD-3-Clause), typing_extensions (PSF). proxy_tools is published as source only: the Windows build turns that exact version into a package first.
+- **Light on old hardware:** WebView2 is the same engine as the Edge window it replaces. The 100 MB target is for the app itself; the window is closed while streaming, as before. Measure it on the owner's laptop.
+
 ## 21 November 2026: the bottom bar holds your favourite keys
 
 - **Asked:** a Mic tile repeats the Mic button on the bottom bar; Clip belongs on the bar too. Think about the experience.

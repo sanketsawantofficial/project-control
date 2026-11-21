@@ -50,7 +50,7 @@ jobs:
           Expand-Archive -Path (Get-Item dist/*.zip).FullName -DestinationPath smoke
           $folder = (Get-ChildItem smoke -Directory | Select-Object -First 1).FullName
           $python = Join-Path $folder "python\python.exe"
-          & $python -c "import project_control.app, project_control.system.win.laptop, project_control.system.win.tray; print('Windows parts load')"
+          & $python -c "import project_control.app, project_control.system.win.laptop, project_control.system.win.tray, project_control.system.appwindow, webview, clr; print('Windows parts load, the app window too')"
           if ($LASTEXITCODE -ne 0) { exit 1 }
           $app = Start-Process -FilePath $python -ArgumentList "-m","project_control","--fake-obs","--no-browser","--data","$env:RUNNER_TEMP\data" -WorkingDirectory $folder -PassThru -RedirectStandardOutput out.txt -RedirectStandardError err.txt
           Start-Sleep -Seconds 12

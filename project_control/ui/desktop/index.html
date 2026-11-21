@@ -27,7 +27,10 @@
     </nav>
     <div class="side-foot">
       <div class="conn" id="conn"><span class="dot"></span><span id="connText">Starting…</span></div>
-      <p class="hint">Closing this window keeps the deck running. Find it again in the tray.</p>
+      <p class="hint" id="closeHint">Closing this window keeps the deck running in the tray.</p>
+      <button class="btn quiet quit-btn" id="quitBtn" type="button">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v8 M6.3 6.3a8 8 0 1 0 11.4 0"/></svg>Quit {{APP_NAME}}
+      </button>
     </div>
   </aside>
 
@@ -339,6 +342,20 @@
         <p><button class="btn quiet" id="forgetCounts" type="button">Forget the counts</button></p>
       </div>
       <div class="card">
+        <h2>Quit</h2>
+        <p class="muted">Closing the window keeps {{APP_NAME}} running, so your phone, Mic Guard and the Panic shortcut keep working. To stop it all, quit.</p>
+        <div id="closeChoiceCard" hidden>
+          <p class="field-label">When I close the window</p>
+          <div class="seg close-choice" role="radiogroup" aria-label="When I close the window" id="closeChoice">
+            <button type="button" role="radio" data-value="ask">Ask me</button>
+            <button type="button" role="radio" data-value="keep">Keep running</button>
+            <button type="button" role="radio" data-value="quit">Quit the app</button>
+          </div>
+        </div>
+        <p class="quit-row"><button class="btn danger" id="quitBtn2" type="button">Quit {{APP_NAME}} now</button></p>
+        <p class="muted small">The stream carries on either way: the app only sends commands to OBS.</p>
+      </div>
+      <div class="card">
         <h2>Help</h2>
         <p><button class="btn quiet" id="tourAgain" type="button">Show the tour again</button></p>
       </div>
@@ -402,6 +419,25 @@
       <button class="btn quiet" id="importCancel" type="button">Cancel</button>
       <button class="btn primary" id="importGo" type="button">Add decks</button>
     </div>
+  </div>
+</div>
+<div class="chooser" id="closeAsk" role="dialog" aria-modal="true" aria-labelledby="closeTitle" hidden>
+  <div class="chooser-panel narrow close-panel">
+    <h1 id="closeTitle">Close the window?</h1>
+    <p class="sub">Keep {{APP_NAME}} running and your phone, Mic Guard and Panic keep working. The window opens again from the tray.</p>
+    <label class="switch-row"><input type="checkbox" id="closeRemember"> Remember my choice (change it in Settings)</label>
+    <div class="chooser-buttons">
+      <button class="btn quiet" id="closeCancel" type="button">Cancel</button>
+      <button class="btn danger" id="closeQuit" type="button">Quit {{APP_NAME}}</button>
+      <button class="btn primary" id="closeKeep" type="button">Keep running</button>
+    </div>
+  </div>
+</div>
+<div class="stopped" id="stopped" hidden>
+  <div class="stopped-card">
+    <img src="/logo.svg" alt="" width="48" height="48">
+    <h1>{{APP_NAME}} has stopped</h1>
+    <p class="sub">Your stream carries on: OBS doesn't need this app. Start it again from the Start menu.</p>
   </div>
 </div>
 <div class="tour" id="tour" hidden>

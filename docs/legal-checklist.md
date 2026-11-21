@@ -25,6 +25,13 @@ Every package in `requirements.txt` needs a row here; a test fails if one is mis
 | qrcode | BSD | The pairing QR code |
 | comtypes | MIT | Windows audio, with pycaw |
 | pycaw | MIT | Per-app volume; fallback level meter |
+| pywebview | BSD-3-Clause | The app's own window on Windows (Microsoft WebView2, part of Windows) |
+| pythonnet | MIT | pywebview's bridge to WebView2 |
+| clr_loader | MIT | Under pythonnet |
+| proxy_tools, bottle | MIT | Small helpers pywebview needs |
+| cffi | MIT | Under clr_loader |
+| pycparser | BSD-3-Clause | Under cffi |
+| typing_extensions | PSF | Under pywebview |
 | zxing-android-embedded 4.3.0 (Android app) | Apache-2.0 | Scanning the laptop's QR code in the app |
 | ZXing core 3.3.0 (Android app) | Apache-2.0 | Reading the QR code, under the scanner |
 | androidx.core 1.0.2 and its small helpers: annotation, collection, lifecycle, versionedparcelable (Android app) | Apache-2.0 | The scanner asks for the camera through it |
