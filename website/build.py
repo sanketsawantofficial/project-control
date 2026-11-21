@@ -108,8 +108,10 @@ def _api(token: str) -> dict[str, str]:
     }
 
 
-def get_release(repo: str, token: str, api: str) -> dict:
+def get_release(repo: str, token: str, api: str, missing_ok: bool = False) -> dict | None:
     status, _, body = _get(f"{api}/repos/{repo}/releases/tags/{RELEASE_TAG}", _api(token))
+    if status == 404 and missing_ok:
+        return None  # GitHub is replacing it, or it is still a draft
     if status != 200:
         raise SystemExit(
             f"GitHub said {status} for the release. Check GITHUB_TOKEN can read {repo}."
@@ -119,18 +121,20 @@ def get_release(repo: str, token: str, api: str) -> dict:
 
 def wait_for_release(repo: str, token: str, api: str, commit: str, seconds: float) -> dict:
     """Netlify starts as soon as a change reaches main; GitHub needs a few minutes to make
-    that change's downloads. Wait for them, so the site never serves older files."""
-    release = get_release(repo, token, api)
-    if not commit:
-        return release
+    that change's downloads. Wait for them, so the site never serves older files. While
+    GitHub swaps the old release for the new one, the release is missing for a moment:
+    that is waited out too, never a failed website."""
     deadline = time.monotonic() + seconds
-    while release.get("target_commitish") != commit:
+    release = get_release(repo, token, api, missing_ok=True)
+    while release is None or (commit and release.get("target_commitish") != commit):
         if time.monotonic() > deadline:
+            if release is None:
+                raise SystemExit("GitHub has no published test build. Did the last build finish?")
             print("The release for this change isn't ready; using the newest one there is.")
             return release
         print("Waiting for GitHub to finish this change's downloads…")
         time.sleep(POLL_SECONDS)
-        release = get_release(repo, token, api)
+        release = get_release(repo, token, api, missing_ok=True)
     return release
 
 

@@ -2,6 +2,10 @@
 
 A short log of what we decided and why, newest first. When a decision changes, add a line here and update the matching doc in the same pull request.
 
+## 21 November 2026: version 0.7.1, downloads always published
+
+- **Downloads broke after 0.7.0:** GitHub left the new test build as a hidden draft (no tag), so the website found no release and its downloads stopped. The release step now waits after removing the old build, checks the new one is published, publishes it if not, and fails the run if it still isn't. The website build waits out a missing release (GitHub swapping old for new) for up to 10 minutes instead of failing at once.
+
 ## 21 November 2026: version 0.7.0, sound board, icons-only bar, installable website
 
 - **Sound board:** the laptop's new Sounds page adds (pick or drop files: MP3, WAV, OGG, M4A, FLAC, 15 MB each, 60 at most), renames, sets the volume of, reorders and deletes the person's own sounds. They stay in the sounds folder next to the settings; phones get names only, never a file or a path. The phone gets a Sounds page to swipe to, with Stop.
