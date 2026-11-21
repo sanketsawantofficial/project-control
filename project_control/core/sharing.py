@@ -77,7 +77,7 @@ class Incoming:
                 {
                     "name": deck.name,
                     "pages": len(deck.pages),
-                    "keys": sum(1 for _ in leaf_keys(deck.pages)),
+                    "keys": sum(1 for _ in leaf_keys(deck.every_page)),
                 }
                 for deck in self.decks
             ],
@@ -129,7 +129,7 @@ def read_decks(
 
     runs, missing = [], []
     for deck in named:
-        for key in leaf_keys(deck.pages):  # the keys inside folders too
+        for key in leaf_keys(deck.every_page):  # the keys inside folders too
             where = f"{key.label} ({deck.name})"
             # An app, file, website, text or shortcut of the file's choosing. Fixed
             # controls (Teams: mute, Lock) name nothing, so they're not listed.

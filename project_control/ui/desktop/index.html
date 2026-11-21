@@ -195,6 +195,14 @@
       <p class="drag-hint" id="dragHint" hidden>Drag a key to move it. Drop it on a page's name to move it to that page.</p>
       <div class="deck" id="deckKeys"></div>
 
+      <div class="card bar-card" id="barCard">
+        <div class="bar-card-head">
+          <h2>Bottom bar on the phone</h2>
+          <span class="muted small" id="barNote"></span>
+        </div>
+        <div class="bar-preview" id="barPreview"></div>
+      </div>
+
       <div class="card" id="panicCard">
         <h2>Panic</h2>
         <p class="muted">What one tap of Panic does, all at once, with a Cut. Undo puts it all back. One Panic for all your decks.</p>
@@ -251,6 +259,7 @@
           <button class="btn primary" id="kDone" type="button">Done</button>
           <button class="btn quiet" id="kLeft" type="button" aria-label="Move left">←</button>
           <button class="btn quiet" id="kRight" type="button" aria-label="Move right">→</button>
+          <button class="btn quiet" id="kPin" type="button">Pin to the bottom bar</button>
           <button class="btn quiet danger-text" id="kDelete" type="button">Delete key</button>
         </div>
       </aside>

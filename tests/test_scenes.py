@@ -19,7 +19,8 @@ def test_a_few_scenes_share_a_page_with_the_controls():
     scenes = [f"Scene {i}" for i in range(1, 10)]
     settings = build_deck(scenes, mic=MIC, camera="Webcam", replay=True)
     assert [page.name for page in settings.pages] == ["Main"]
-    assert names(settings.pages[0]) == scenes + ["Mic", "Cam", "Clip"]
+    assert names(settings.pages[0]) == scenes + ["Cam"]  # Mic lives on the bottom bar
+    assert [key.label for key in settings.profile.bar] == ["Clip"]
 
 
 def test_every_scene_gets_a_key_however_many():
@@ -28,7 +29,7 @@ def test_every_scene_gets_a_key_however_many():
     assert [page.name for page in settings.pages] == ["Scenes", "Scenes 2", "Controls"]
     keyed = [label for page in settings.pages[:2] for label in names(page)]
     assert keyed == scenes  # all of them, in OBS's order
-    assert names(settings.pages[2]) == ["Mic", "Cam", "Clip"]
+    assert names(settings.pages[2]) == ["Cam"]
 
 
 def test_many_scenes_without_controls_need_no_controls_page():

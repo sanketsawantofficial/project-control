@@ -708,3 +708,39 @@ a.tile:hover { transform: translateY(-2px); }
   .nav-setup a { font-size: 0; }
   .nav-label { display: none; }
 }
+
+/* The phone's bottom bar, as it will look: Mic, pinned keys, Undo, Panic */
+.bar-card-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; margin-bottom: 12px; }
+.bar-card-head h2 { margin: 0; }
+.bar-preview {
+  display: flex;
+  gap: 10px;
+  padding: 10px;
+  border-radius: 18px;
+  background: var(--ink);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  transition: box-shadow 0.15s ease;
+}
+.bar-preview.drop-into { box-shadow: 0 0 0 2px var(--link); }
+.bar-slot {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 76px;
+  padding: 8px;
+  border-radius: 14px;
+  border: 1px solid var(--edge);
+  background: linear-gradient(180deg, #252528, #1A1A1C);
+  text-align: center;
+}
+.bar-slot b { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; }
+.bar-slot.fixed { color: var(--fog); }
+.bar-slot.panic { color: #fff; border-color: var(--red-fill); background: linear-gradient(180deg, #F0202D, var(--red-fill)); }
+.bar-slot.pinned { border-color: var(--link); box-shadow: inset 0 0 0 1px var(--link); }
+.bar-slot.empty { border-style: dashed; background: transparent; color: var(--fog); }
+.bar-slot .unpin { min-height: 28px; padding: 0 10px; font-size: 12px; margin-top: 2px; }

@@ -274,8 +274,25 @@
     }
     buildPages();
     buildTrack();
+    buildBar();
     goTo(page, false);
     render();
+  }
+
+  // Keys the deck pins to the bottom bar, after Mic: up to two, set on the laptop.
+  function buildBar() {
+    var old = $('bar').querySelectorAll('.key');
+    for (var i = 0; i < old.length; i++) {
+      old[i].parentNode.removeChild(old[i]);
+    }
+    var after = $('mic');
+    (deck.bar || []).slice(0, 2).forEach(function (key, index) {
+      var button = makeKey(key, 'b.' + index);
+      button.className += ' pin';
+      after.parentNode.insertBefore(button, after.nextSibling);
+      after = button;
+    });
+    document.body.classList.toggle('pins', !!(deck.bar && deck.bar.length));
   }
 
   // The pages being shown: the deck's, or the open folder's.
@@ -952,7 +969,7 @@
     $('bar').hidden = !bar;
     document.body.classList.toggle('no-bar', !bar);
 
-    var buttons = $('track').querySelectorAll('.key');
+    var buttons = document.querySelectorAll('#track .key, #bar .key');
     for (var i = 0; i < buttons.length; i++) {
       drawKey(buttons[i], connected);
     }

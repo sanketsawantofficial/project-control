@@ -151,7 +151,9 @@ class AppWindowRoutes:
             return web.json_response({"ok": True, **await hub.obs_lists()})
         if what == "save_deck":
             return web.json_response(
-                self._save_deck(body.get("pages"), body.get("panic"), body.get("profile"))
+                self._save_deck(
+                    body.get("pages"), body.get("panic"), body.get("profile"), body.get("bar")
+                )
             )
         if what == "suggest_apply":
             outcome = hub.apply_suggestion(body.get("kind"))
@@ -189,7 +191,9 @@ class AppWindowRoutes:
             return web.json_response(await self._mic_step(what))
         raise web.HTTPBadRequest(text="Unknown.")
 
-    def _save_deck(self, pages: Any, panic: Any, profile: Any = None) -> dict[str, Any]:
+    def _save_deck(
+        self, pages: Any, panic: Any, profile: Any = None, bar: Any = None
+    ) -> dict[str, Any]:
         """The editor's whole deck, checked exactly like the settings file, then saved.
         `profile`: the deck that was being edited, even if another one came onto the
         phone meanwhile (decks can switch by themselves)."""
@@ -199,6 +203,8 @@ class AppWindowRoutes:
         if edited is None:
             return {"ok": False, "text": "Not saved: that deck isn't there any more."}
         edited["pages"] = pages
+        if bar is not None:  # keys pinned to the phone's bottom bar
+            edited["bar"] = bar
         data["panic"] = panic
         try:
             settings = parse(data)

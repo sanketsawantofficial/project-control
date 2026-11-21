@@ -14,7 +14,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
-from project_control.core.settings import Page, Profile, SettingsError, parse_pages
+from project_control.core.settings import Key, Page, Profile, SettingsError, parse_bar, parse_pages
 
 FOLDER = Path(__file__).resolve().parent.parent / "templates"
 
@@ -30,6 +30,7 @@ class Template:
     pages: tuple[Page, ...]
     from_obs: bool = False  # built from the person's own OBS scenes when OBS is open
     repeatable: bool = False  # can be added again ("My deck 2"); others are added once
+    bar: tuple[Key, ...] = ()  # pinned to the phone's bottom bar
 
     def summary(self) -> dict[str, Any]:
         keys = sum(len(page.keys) for page in self.pages)
@@ -46,13 +47,14 @@ class Template:
         }
 
     def profile(self, name: str | None = None) -> Profile:
-        return Profile(name or self.name, self.pages)
+        return Profile(name or self.name, self.pages, bar=self.bar)
 
 
 def load_template(path: Path) -> Template:
     data = json.loads(path.read_text(encoding="utf-8"))
     problems: list[str] = []
     pages = parse_pages(data.get("pages"), problems, f"{path.name}.pages")
+    bar = parse_bar(data.get("bar", []), problems, f"{path.name}.bar")
     if problems:
         raise SettingsError(problems)
     return Template(
@@ -65,6 +67,7 @@ def load_template(path: Path) -> Template:
         pages=pages,
         from_obs=bool(data.get("fromObs", False)),
         repeatable=bool(data.get("repeatable", False)),
+        bar=bar,
     )
 
 

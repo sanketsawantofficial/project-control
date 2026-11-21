@@ -341,3 +341,40 @@ def test_a_phone_cant_sneak_a_laptop_key_into_another_profile():
         before, profiles=(Profile("Streaming", (Page("Main", (hotkey,)),)), before.profiles[1])
     )
     assert laptop_only_changes(before, after) == ["Run"]
+
+
+# Keys pinned to the phone's bottom bar
+
+
+def test_a_deck_pins_up_to_two_keys_to_the_bottom_bar():
+    from project_control.core.settings import Action, Key, Page, Profile, Settings, parse
+
+    clip = Key("Clip", Action("replay.save"), "scissors")
+    settings = Settings((Profile("Streaming", (Page("Main"),), bar=(clip,)),))
+    data = settings.to_dict()
+    assert data["profiles"][0]["bar"] == [
+        {"label": "Clip", "icon": "scissors", "action": {"do": "replay.save"}}
+    ]
+    again = parse(data)
+    assert again.profile.bar == (clip,)
+    assert again.find("b.0") == clip and again.find("b.1") is None and again.find("b.x") is None
+    assert [page.name for page in again.profile.every_page] == ["Main", "Bottom bar"]
+
+
+def test_the_bottom_bar_holds_two_keys_and_no_folder():
+    import pytest
+
+    from project_control.core.settings import SettingsError, parse
+
+    def deck(bar):
+        return {
+            "version": 2,
+            "profiles": [{"name": "S", "pages": [{"name": "Main", "keys": []}], "bar": bar}],
+        }
+
+    three = [{"label": f"K{i}", "action": {"do": "replay.save"}} for i in range(3)]
+    with pytest.raises(SettingsError, match="at most 2"):
+        parse(deck(three))
+    folder = [{"label": "F", "folder": [{"name": "In", "keys": []}]}]
+    with pytest.raises(SettingsError, match="folder"):
+        parse(deck(folder))

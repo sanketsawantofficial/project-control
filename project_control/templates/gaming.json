@@ -9,10 +9,12 @@
     {"name": "Play", "keys": [
       {"label": "Mute", "action": {"do": "discord.mute"}},
       {"label": "Deafen", "action": {"do": "discord.deafen"}},
-      {"label": "Clip", "action": {"do": "replay.save"}},
       {"label": "Play/pause", "action": {"do": "media", "key": "play_pause"}},
       {"label": "Next song", "action": {"do": "media", "key": "next"}},
       {"label": "Switch app", "action": {"do": "work.switch_app"}}
     ]}
+  ],
+  "bar": [
+    {"label": "Clip", "action": {"do": "replay.save"}}
   ]
 }

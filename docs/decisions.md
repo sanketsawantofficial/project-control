@@ -2,6 +2,13 @@
 
 A short log of what we decided and why, newest first. When a decision changes, add a line here and update the matching doc in the same pull request.
 
+## 21 November 2026: the bottom bar holds your favourite keys
+
+- **Asked:** a Mic tile repeats the Mic button on the bottom bar; Clip belongs on the bar too. Think about the experience.
+- **Decided:** a deck can pin up to two of its own keys to the phone's bottom bar: Mic, pins, Undo, Panic. Panic stays last, on the side the person chose. The bar is the same on every page, so pinned keys are always one tap away. A new Streaming deck (from OBS or the template) has no Mic tile and pins **Clip**; the Gaming template pins Clip too. Existing decks are not changed: their Mic tiles stay until the person removes them.
+- **How to pin:** in the deck editor, drag a key onto "Bottom bar on the phone", or press **Pin to the bottom bar** in its panel. **Unpin** puts it back on the page. A folder can't be pinned. The phone never pins: like every edit, it happens on the laptop.
+- **Settings file:** each deck's `bar`, a list of up to two keys; the phone presses one as `b.0` or `b.1`.
+
 ## 21 November 2026: QR scanner fix, a Settings page, drag and drop, key sizes, a richer look
 
 - **QR scanner:** it closed the moment it opened. The scanner screen asks for the camera through `androidx.core`, which the build had left out. `androidx.core` 1.0.2 (Apache-2.0) is now in the app, and the Android build checks the APK holds every class the scanner needs.

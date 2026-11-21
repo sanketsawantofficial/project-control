@@ -269,10 +269,10 @@ async def test_the_first_deck_comes_from_obs(fake: FakeObs):
         "Just Chatting",
         "BRB",
         "Ending",
-        "Mic",
         "Cam",
-        "Clip",
     ]
+    # Mic is always on the phone's bottom bar; Clip is pinned there.
+    assert [k.label for k in settings.profile.bar] == ["Clip"]
     assert [s.do for s in settings.panic] == ["mute", "hide", "scene"]
     assert settings.panic[2].fields == {"name": "BRB", "transition": "cut"}
 

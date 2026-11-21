@@ -12,7 +12,7 @@ The first time the laptop app opens, it asks **What will you use it for?** Pick 
 
 | Deck | What's on it |
 | --- | --- |
-| **Streaming** | Your own OBS scenes, mic, camera and clips, built from OBS when it's open. Needs OBS. |
+| **Streaming** | Your own OBS scenes and camera, built from OBS when it's open, with **Clip** pinned to the bottom bar beside Mic. Needs OBS. |
 | **Meetings** | A page each for Teams, Zoom and Google Meet: mute, camera, raise hand, share, chat, leave. |
 | **Work** | Copy, paste, cut, undo, redo, save, find; tabs, windows, screenshots, clipboard history, lock; Slack's handy keys. |
 | **Everyday** | Music and volume keys, tabs, desktop, screenshot, lock. |
