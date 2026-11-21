@@ -66,6 +66,7 @@ KreZ Control (said "Crazy Control") turns a spare Android phone into a stream co
 | 21 Nov | Check everything asked in the chat for gaps; progress; what more | 0.4.0: the Android app sends the owner's phone name; Try it in the key editor |
 | 21 Nov | Live chat on the phone, no YouTube account or API, free; smooth scrolling | 0.5.0: Twitch chat read anonymously and shown on the deck; YouTube's own chat page from the phone; Settings card; header fits the new button |
 | 21 Nov | README with pictures and simple sections; redesign the website; can OBS give us YouTube chat? | 0.5.1: README rewritten with screenshots; website redesign (glass bar, glow, at-a-glance cards, feature strip, reveal on scroll, footer columns); OBS doesn't share chat |
+| 21 Nov | Website too wordy, too many cards: emoji, icons, pictures; fix the stretched phone; a secret page with what's done and left | 0.5.2: simpler website; "Where we are" as the first page of the private Studio |
 
 ## What was done
 

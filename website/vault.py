@@ -33,6 +33,7 @@ ITERATIONS = 400_000  # PBKDF2 rounds: slow enough to make guessing costly, quic
 # hand-made HTML in website/owner/.
 PAGES = (
     ("dashboard", "Dashboard", "Overview", "generated"),
+    ("status", "Where we are", "Plan", "status.md"),
     ("feature-map", "Feature map", "Plan", "feature-map.md"),
     ("modules", "Modules", "Plan", "modules.md"),
     ("product", "Product", "Plan", "product.md"),
