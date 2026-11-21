@@ -31,6 +31,7 @@ project_control/
     sounds.py          the sound board: your own sounds, played into OBS
     chat.py            live chat from Twitch and YouTube, no account
     backups.py         automatic copies of the decks, and Restore
+    mixer.py           OBS's sound sources for the phone's Audio page
     buildinfo.py       which build this is (written by GitHub Actions)
 
   link/              phone security

@@ -9,6 +9,7 @@ Tap the round **sliders** button at the top of the deck.
 ![Look on this phone](../img/look.jpg)
 
 - **Bottom bar**: **Icons and words**, or **Icons only** for a calmer bar.
+- **Audio page**: **Show** or **Hide** the page of OBS volumes (hiding it means one page less to swipe, and less for an old phone to keep up to date).
 - **Theme**: **Dark**, **Light**, **Midnight**, **Neon Sunset** or **Forest**, for this phone. Green still means on and red muted, in every theme.
 - **Key size**: **Large** fits two keys across, **Medium** three (the start), **Small** four, and **List** shows one key a row with its name and state side by side. On a tablet or a phone on its side, more fit.
 - **Text**: **Bigger** for reading at arm's length.

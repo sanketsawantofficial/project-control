@@ -22,6 +22,7 @@ from project_control.core.backups import Backups
 from project_control.core.chat import ChatFeed, twitch_channel, youtube_chat_url
 from project_control.core.deckgen import deck_from_obs, find_camera, scene_key, vertical_scene_key
 from project_control.core.live import Live
+from project_control.core.mixer import Mixer
 from project_control.core.precheck import Check
 from project_control.core.registry import REGISTRY
 from project_control.core.settings import (
@@ -74,6 +75,7 @@ class Hub:
         self.usage = Usage(None)  # key counts for favourites; app.py gives it a file
         self._second: dict[tuple[str, str], bool] = {}  # two-way keys on their second job
         self.chat = ChatFeed(lambda message: self.broadcast({"v": VERSION, **message}))
+        self.mixer: Mixer | None = None  # OBS's sound sources, for the phone's Audio page
         self.backups: Backups | None = None  # app.py gives it the backups folder
         self.sounds = SoundLibrary(None)  # app.py gives it the sounds folder
         self.sound_player = SoundPlayer(
@@ -97,6 +99,8 @@ class Hub:
         if self.live is not None:
             for alert in self.live.alerts.values():
                 send(alert)
+        if self.mixer is not None:
+            send(self.mixer_message())
         return self._next
 
     def remove_phone(self, phone: int) -> None:
@@ -229,9 +233,26 @@ class Hub:
         self.runner.vertical = lambda: live.vertical
         await live.start()
         self.live = live
+        mixer = Mixer(
+            obs, lambda: self.broadcast(self.mixer_message()) if self.mixer is mixer else None
+        )
+        try:
+            await mixer.start()
+        except ObsError:
+            mixer.sources = {}
+        self.mixer = mixer
+        self.broadcast(self.mixer_message())
         self._send_state()
 
+    def mixer_message(self) -> Message:
+        sources = self.mixer.info() if self.mixer is not None else []
+        return {"v": VERSION, "type": "mixer", "sources": sources}
+
     def detach(self, problem: str) -> None:
+        if self.mixer is not None:
+            self.mixer.stop()
+            self.mixer = None
+            self.broadcast(self.mixer_message())  # nothing to show until OBS is back
         if self.live is not None:
             for kind in list(self.live.alerts):
                 self.broadcast({"v": VERSION, "type": "alert_clear", "kind": kind})
@@ -282,6 +303,10 @@ class Hub:
             outcome = await self.play_sound(message.get("id"))
         elif kind == "sound_stop":
             outcome = await self.sound_player.stop()
+        elif kind == "volume":
+            outcome = await self.set_volume(message.get("name"), message.get("db"))
+        elif kind == "mute_source":
+            outcome = await self.toggle_source_mute(message.get("name"))
         elif kind == "golive":
             outcome = await self.go_live()
         elif kind == "fix":
@@ -320,6 +345,27 @@ class Hub:
                 self._second[side] = not second
                 self._send_state()
         return outcome
+
+    # The Audio page (core/mixer.py): OBS answers with its event, and only then the
+    # phone shows the change.
+
+    async def set_volume(self, name: Any, db: Any) -> Outcome:
+        if self.mixer is None:
+            return Outcome(False, "OBS is closed")
+        try:
+            ok = await self.mixer.set_volume(name, db)
+        except ObsError as error:
+            return Outcome(False, f"OBS didn't change it: {error}")
+        return Outcome(True, "") if ok else Outcome(False, "That source isn't in OBS any more")
+
+    async def toggle_source_mute(self, name: Any) -> Outcome:
+        if self.mixer is None:
+            return Outcome(False, "OBS is closed")
+        try:
+            ok = await self.mixer.toggle_mute(name)
+        except ObsError as error:
+            return Outcome(False, f"OBS didn't change it: {error}")
+        return Outcome(True, "") if ok else Outcome(False, "That source isn't in OBS any more")
 
     # The sound board (core/sounds.py)
 
