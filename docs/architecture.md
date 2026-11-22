@@ -78,6 +78,7 @@ The laptop answers every press, sends state when it changes, and sends alerts wh
 
 - Every press gets an `ack` within 300 ms: done, or a plain reason why not.
 - `state` is sent in full when a phone connects, then only when something changes. The phone runs the clock itself from `liveSince`, so nothing is sent every second.
+- `{"v": 1, "type": "tick"}` goes to each phone every 10 seconds. A phone that hears nothing for 25 seconds knows the Wi-Fi dropped (even when the link never closed cleanly), dims its keys, says so and reconnects.
 - Each message is numbered (`n`), carries the connection's challenge (`c`), and is signed (`sig`) with the secret from pairing. `n` must rise within a connection, and the challenge is new for every connection, so a copied or replayed message is refused.
 - A page opened over plain `http://` on the home network gets no built-in crypto from Chrome, so the phone page carries its own small SHA-256 (`sign.js`, about 6 KB). A test runs it in Node against the laptop's checks.
 - If `v` doesn't match, the phone says "Update your laptop app" (or "Update the app") instead of breaking.

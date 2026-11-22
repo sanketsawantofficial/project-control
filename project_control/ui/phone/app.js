@@ -134,7 +134,9 @@
     pairing = readPairing() || memoryPairing;
     socket = new WebSocket('ws://' + location.host + '/live');
     joined = false;
+    heard();
     socket.onmessage = function (event) {
+      heard();
       var message;
       try {
         message = JSON.parse(event.data);
@@ -149,12 +151,26 @@
       }
     };
     socket.onclose = function () {
+      clearTimeout(silence);
+      document.body.classList.add('offline');
       joined = false;
       closeSheet();
       failPending('Lost the laptop');
       showBanner('Lost the laptop. Reconnecting…', true);
       retry = setTimeout(connect, 2000);
     };
+  }
+
+  // The laptop says "still here" every 10 seconds. 25 seconds of silence means the Wi-Fi
+  // dropped without the link closing: close it, which shows the banner and reconnects.
+  var silence = 0;
+  function heard() {
+    clearTimeout(silence);
+    silence = setTimeout(function () {
+      if (socket && socket.readyState <= 1) {
+        socket.close();
+      }
+    }, 25000);
   }
 
   function send(message) {
@@ -171,6 +187,8 @@
 
   function receive(message) {
     switch (message.type) {
+      case 'tick':
+        break;
       case 'hello':
         challenge = message.challenge;
         n = 0;
@@ -178,6 +196,7 @@
           document.title = message.app;
         }
         hideBanner();
+        document.body.classList.remove('offline');
         if (pairing) {
           send({type: 'join', phone: pairing.phone, device: deviceName(), model: deviceModel()});
         } else {
@@ -185,6 +204,9 @@
         }
         break;
       case 'deck':
+        if (!joined) {
+          setTimeout(screenTip, 4000);
+        }
         joined = true;
         if (!deck || deck.profile !== message.profile) {
           folder = null;
@@ -428,6 +450,13 @@
       section.setAttribute('aria-label', p.name);
       var grid = document.createElement('div');
       grid.className = 'keys';
+      // A page with few keys makes them bigger instead of leaving the screen empty
+      var count = p.keys.length + (folder ? 1 : 0);
+      if (count && count <= 4) {
+        grid.className = 'keys roomy two';
+      } else if (count && count <= 6) {
+        grid.className = 'keys roomy';
+      }
       if (folder) {
         grid.appendChild(backKey()); // first on every page of a folder
       } else if (!p.keys.length) {
@@ -1477,11 +1506,11 @@
     }
     if (connected && key.scene && key.scene === state.scene) {
       button.classList.add('on');
-      return 'On air';
+      return 'Showing';
     }
     if (connected && key.vscene && state.vertical && key.vscene === state.vertical.scene) {
       button.classList.add('on');
-      return 'On air';
+      return 'Showing';
     }
     if (connected && key.source && key.source === state.micName) {
       button.classList.add(state.mic === 'muted' ? 'muted' : 'on');
@@ -1502,6 +1531,23 @@
   }
 
   var toastTimer = null;
+  // In a plain browser the screen can sleep mid-stream (Chrome keeps it awake only on https
+  // pages; the laptop serves http). The Android app keeps it on: say so, once.
+  function screenTip() {
+    if (window.AppBridge || !/Android/i.test(navigator.userAgent)) {
+      return;
+    }
+    try {
+      if (localStorage.getItem('deck.screenTip')) {
+        return;
+      }
+      localStorage.setItem('deck.screenTip', '1');
+    } catch (e) {
+      return;
+    }
+    toast('Tip: the Android app keeps this screen on while you stream.', false);
+  }
+
   function toast(text, bad) {
     var el = $('toast');
     el.textContent = text;
@@ -1632,6 +1678,14 @@
 
   setBar('undo', 'undo', 'Undo');
   setBar('panic', 'shield', 'Panic');
+  // A QR link opened in a tab that already shows this page only changes the "#" part, which
+  // doesn't load the page again: read the new pairing and start afresh.
+  window.addEventListener('hashchange', function () {
+    if (/(^|&)p=/.test(location.hash.replace(/^#/, ''))) {
+      location.reload();
+    }
+  });
+
   if (!offerApp()) {
     connect();
   }

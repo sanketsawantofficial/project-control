@@ -19,7 +19,7 @@ from typing import Any
 
 from project_control import APP_NAME, DATA_FOLDER, __version__
 from project_control.config import Config, load_config
-from project_control.constants import OBS_PORT, OBS_RETRY_SECONDS
+from project_control.constants import OBS_PASSWORD_FILE, OBS_PORT, OBS_RETRY_SECONDS
 from project_control.core import templates
 from project_control.core.actions import Laptop
 from project_control.core.backups import Backups
@@ -84,8 +84,21 @@ def laptop_token(folder: Path) -> str:
     return token
 
 
+def read_obs_password(folder: Path) -> str:
+    """The OBS password typed on Check connection, kept on this laptop only (OBS keeps the
+    same password in its own settings file, readable the same way)."""
+    try:
+        text = (folder / OBS_PASSWORD_FILE).read_text(encoding="utf-8").strip()
+    except (OSError, UnicodeDecodeError):
+        return ""
+    return text if len(text) <= 200 and text.isprintable() else ""
+
+
 async def connect_obs(
-    args: argparse.Namespace, fake: FakeObs | None, details: dict[str, Any] | None = None
+    args: argparse.Namespace,
+    fake: FakeObs | None,
+    details: dict[str, Any] | None = None,
+    typed_password: str = "",
 ) -> ObsClient:
     """One try at connecting. Reads OBS's settings each time, so a new password is picked up.
     What it finds goes into `details` for the app's "Check connection" page."""
@@ -101,7 +114,7 @@ async def connect_obs(
     details.update(
         settings_file=str(settings.source) if settings else "",
         enabled=settings.enabled if settings else None,
-        password_found=bool(settings and settings.password),
+        password_found=bool(settings and settings.password) or bool(typed_password),
         auth_required=settings.auth_required if settings else None,
         port=args.obs_port or (settings.port if settings else OBS_PORT),
     )
@@ -112,21 +125,30 @@ async def connect_obs(
             "tick Enable WebSocket server."
         )
     port = args.obs_port or (settings.port if settings else OBS_PORT)
-    password = args.obs_password or (settings.password if settings else "")
-    client = ObsClient("127.0.0.1", port, password, events=EVENTS)
-    try:
-        await client.connect()
-    except ObsNotReachable as error:
-        details.update(problem="closed")
-        raise ObsProblem("OBS is closed. Open OBS and the deck comes back by itself.") from error
-    except ObsAuthError as error:
-        details.update(problem="password")
-        raise ObsProblem(
-            "OBS refused the password. Close and reopen OBS; if it still fails, "
-            "start this app with --obs-password."
-        ) from error
-    details.update(connected=True, obs_version=client.obs_version)
-    return client
+    # The password from the command line, then OBS's own settings, then the one typed on
+    # Check connection: each is tried in turn, so a stale one never locks OBS out.
+    found = settings.password if settings else ""
+    passwords = list(dict.fromkeys([args.obs_password or "", found, typed_password]))
+    passwords = [p for p in passwords if p] or [""]
+    for number, password in enumerate(passwords, 1):
+        client = ObsClient("127.0.0.1", port, password, events=EVENTS)
+        try:
+            await client.connect()
+        except ObsNotReachable as error:
+            details.update(problem="closed")
+            raise ObsProblem(
+                "OBS is closed. Open OBS and the deck comes back by itself."
+            ) from error
+        except ObsAuthError as error:
+            if number < len(passwords):
+                continue
+            details.update(problem="password")
+            raise ObsProblem(
+                "OBS refused the password. Type OBS's password on the Check connection page."
+            ) from error
+        details.update(connected=True, obs_version=client.obs_version)
+        return client
+    raise ObsProblem("OBS refused the password.")  # never reached: the loop always returns
 
 
 async def follow_obs(
@@ -149,7 +171,7 @@ async def follow_obs(
         if said == "off":
             said = ""
         try:
-            client = await connect_obs(args, fake, hub.obs_details)
+            client = await connect_obs(args, fake, hub.obs_details, hub.obs_password)
         except ObsProblem as problem:
             if str(problem) != said:
                 said = str(problem)
@@ -255,6 +277,7 @@ async def main(argv: list[str] | None = None, laptop: Laptop | None = None) -> N
     hub.backups = backups
     hub.updates.turn(settings.check_updates)  # off unless the person turned it on
     hub.practice = bool(args.fake_obs)
+    hub.obs_password = read_obs_password(folder)
     hub.usage = Usage(folder / "usage.json")  # key counts, on this laptop only
     hub.use_sound_library(SoundLibrary(folder / "sounds"))  # the person's own sounds
     phones = PairedPhones(folder / "phones.json")
@@ -290,6 +313,7 @@ async def main(argv: list[str] | None = None, laptop: Laptop | None = None) -> N
 
         shortcuts = start_tray(hub, server, asyncio.get_running_loop(), server.window_icon)
     front = asyncio.create_task(hub.watch_front_app())  # decks that switch by themselves
+    network = None if args.host else asyncio.create_task(server.follow_network())
     settings_now = hub.settings
     await hub.chat.use(  # live chat
         settings_now.chat_twitch, settings_now.chat_youtube, settings_now.chat_kick
@@ -298,6 +322,8 @@ async def main(argv: list[str] | None = None, laptop: Laptop | None = None) -> N
         await follow_obs(hub, args, settings_path, first_run)
     finally:
         front.cancel()
+        if network is not None:
+            network.cancel()
         await hub.chat.stop()
         hub.usage.save()
         if shortcuts is not None:

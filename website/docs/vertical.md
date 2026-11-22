@@ -6,7 +6,7 @@ Streaming to TikTok, YouTube Shorts or Instagram in 9:16 at the same time as you
 
 ## What you get
 
-- **Vertical scenes as keys**: tap one and the vertical canvas switches. It lights up **On air** once the plugin confirms it.
+- **Vertical scenes as keys**: tap one and the vertical canvas switches. It lights up **Showing** once the plugin confirms it.
 - **Vertical: go live** and **Vertical: end stream** (a long press), with the same [check before you go live](before-live.html).
 - **Vertical: record on/off** and **Vertical: save a clip** (the plugin's replay buffer, called Backtrack).
 - At the top of the phone, next to the scene on air: **Vertical off air**, or **Vertical live 12:34** and **Rec**, as the plugin reports them.

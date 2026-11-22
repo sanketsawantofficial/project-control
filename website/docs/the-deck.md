@@ -2,7 +2,7 @@
 
 ![The deck on a phone](../img/deck.jpg)
 
-- **Keys** show a picture, a name and, when it matters, a word: **On air** for the scene being shown, **On** or **Muted** for your mic.
+- **Keys** show a picture, a name and, when it matters, a word: **Showing** for the scene viewers see now, **On** or **Muted** for your mic.
 - A key lights up **only after OBS confirms** it. If OBS didn't do it, the key doesn't pretend.
 - **Pages**: swipe left and right, or tap a page's name at the top. The dots at the bottom show where you are. The phone remembers the page you were on, for each deck.
 - **Decks**: tap the deck's name at the top right to switch to another one. See [Decks for every job](decks.html).

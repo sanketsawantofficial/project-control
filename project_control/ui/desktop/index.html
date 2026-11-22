@@ -70,7 +70,7 @@
       <div class="status card" id="statusCard">
         <div class="status-main">
           <div class="tally" id="tally"><span class="dot"></span><span id="tallyText">Off air</span></div>
-          <p class="scene"><span class="label">On air</span><span id="scene">—</span></p>
+          <p class="scene"><span class="label">Showing</span><span id="scene">—</span></p>
           <p class="scene vline" id="vline" hidden><span class="label">Vertical</span><span id="vwords"></span></p>
         </div>
         <div class="status-side">
@@ -129,7 +129,7 @@
           <h2>Connect a phone</h2>
           <p class="muted">Scan the code with the phone's camera. Nothing to install.</p>
           <div class="pair-row">
-            <input id="phoneName" maxlength="40" value="Phone" aria-label="Phone name">
+            <input id="phoneName" maxlength="40" value="" placeholder="Name it, like Asus phone" aria-label="Phone name">
             <button class="btn primary" id="showQr" type="button">Show QR code</button>
           </div>
           <div id="qrBox" class="qr-box" hidden>
@@ -357,6 +357,14 @@
         </div>
       </header>
       <ol class="checks" id="checks"></ol>
+      <form class="card obs-password" id="obsPasswordForm" autocomplete="off">
+        <h2>OBS's password</h2>
+        <p class="muted">Only needed when the app can't find it by itself. In OBS: Tools › WebSocket Server Settings › Show Connect Info › copy the Server Password. It stays on this laptop.</p>
+        <div class="row-input">
+          <input id="obsPassword" type="password" maxlength="200" placeholder="Paste OBS's password" aria-label="OBS's password" spellcheck="false">
+          <button class="btn primary" type="submit">Use password</button>
+        </div>
+      </form>
       <p class="muted small">"Copy details" copies a short report without any password, to paste in a message when asking for help.</p>
     </section>
 
@@ -392,7 +400,7 @@
         </div>
       </div>
       </div>
-      <p class="muted small" id="soundEmpty">No sounds yet: a laugh, an air horn, your own catchphrase.</p>
+      <p class="muted small sound-empty" id="soundEmpty">No sounds yet: a laugh, an air horn, your own catchphrase.</p>
       <ul class="sound-grid" id="soundGrid"></ul>
     </section>
 

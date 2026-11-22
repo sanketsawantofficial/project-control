@@ -77,7 +77,7 @@ Each pack is a set of actions defined once (name, fields, icon, rules) and used 
 | Laptop, more | Type a text · copy · paste · open a file or folder · show desktop · lock · screenshot · clipboard history · tabs and windows | Done |
 | Laptop, more still | Mute the laptop's mic everywhere · system volume to a level | Next |
 | Meetings | Microsoft Teams, Zoom, Google Meet: mute, camera, raise hand, share screen, chat, leave (hold). Brings the app to the front, then presses its own shortcut, so no account is needed | Done (untested on Windows) |
-| Editing apps | Shortcut sets for popular editors: cut, ripple delete, add marker, play/pause, undo, export | Planned |
+| Editing apps | Shortcut sets for popular editors: cut, ripple delete, add marker, play/pause, undo, export | Done (the Editing deck) |
 | Presenting | PowerPoint and Google Slides: start, start from this slide, next, previous, black screen, end | Done (untested on Windows) |
 | Presenting, more | A talk timer | Planned |
 | Gaming | Discord mute and deafen (no window change, so the game keeps focus), save a clip | Done (untested on Windows) |
@@ -91,9 +91,9 @@ Each pack is a set of actions defined once (name, fields, icon, rules) and used 
 
 | Idea | What it means | Status |
 | --- | --- | --- |
-| Live scene pictures on keys | A scene key shows a small, slowly refreshed picture of that scene (OBS's own screenshot request), so you see what you're switching to | Planned |
+| Live scene pictures on keys | A scene key shows a small, slowly refreshed picture of that scene (OBS's own screenshot request), so you see what you're switching to | Done (off until turned on in Look) |
 | Mark this moment | One tap adds a chapter mark to the recording (OBS's record chapter request), so editing later is quick | Done |
-| Tablet layout | More keys per page on a tablet or a big phone, chosen automatically | Planned |
+| Tablet layout | Bigger keys on a tablet, and bigger keys on any page with only a few, chosen automatically | Done |
 | Starter sounds | A few original sounds for the soundboard, made once with ElevenLabs (owner's account) and shipped as files; only if the account's plan allows commercial use. Never meme or copyrighted sounds | Later |
 | A plugin inside OBS | Not needed: the OBS panel (Docks › Custom Browser Docks) does the job. A real plugin would be GPL in its own repository (decision of 15 November) | Replaced by the panel |
 

@@ -104,7 +104,7 @@ async def test_a_scene_key_switches_and_lights_only_when_obs_confirms(rig: Rig):
     await rig.page.click(".key:has-text('Gameplay')")
     await until(lambda: rig.fake.current_scene == "Gameplay")
     await rig.page.wait_for_selector(".key.on:has-text('Gameplay')")
-    assert "On air" in await rig.page.inner_text(".key.on")
+    assert "Showing" in await rig.page.inner_text(".key.on")
     assert "Switched to Gameplay" in await rig.page.inner_text("#toast")
     assert await rig.page.inner_text("#scene") == "Gameplay"
 

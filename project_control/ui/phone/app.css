@@ -165,12 +165,21 @@ body.phone { overflow: hidden; -webkit-tap-highlight-color: transparent; }
   pointer-events: none;
 }
 .dots { flex: none; display: flex; justify-content: center; gap: 6px; padding: 6px 0 var(--space-2); }
-.dots span { width: 6px; height: 6px; border-radius: 3px; background: var(--line-strong); transition: width .2s ease, background-color .2s ease; }
-.dots span.on { width: 18px; background: var(--text); }
+.dots span { width: 8px; height: 8px; border-radius: 4px; background: var(--line-strong); transition: width .2s ease, background-color .2s ease; }
+.dots span.on { width: 22px; background: var(--text); }
 
 /* ---------- Keys: the one tile ---------- */
 .keys { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-gap: 10px; }
 @media (min-width: 600px) { .keys { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); } }
+/* Few keys on a page (Medium size): bigger keys, not an empty screen */
+body:not(.size-s):not(.size-l):not(.size-list) .keys.roomy .key { min-height: 128px; }
+@media (max-width: 599px) {
+  body:not(.size-s):not(.size-l):not(.size-list) .keys.roomy.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  body:not(.size-s):not(.size-l):not(.size-list) .keys.roomy.two .key { min-height: 150px; font-size: var(--text-l); }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  body:not(.size-s):not(.size-l):not(.size-list) .keys.roomy .key { min-height: 96px; }
+}
 /* Tablets: bigger keys, not more empty space */
 @media (min-width: 900px) and (min-height: 600px) {
   .keys { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); grid-gap: 14px; }
@@ -593,3 +602,6 @@ body.phone.no-bar .toast { bottom: calc(var(--space-6) + env(safe-area-inset-bot
 .dock button { flex: 1; min-height: 44px; border-radius: var(--radius-s); border: 0; font-weight: 700; cursor: pointer; }
 .dock button.panic { background: var(--danger-fill); color: #fff; }
 .dock button[disabled] { opacity: .45; }
+
+/* Laptop out of reach: keys dim until it answers again (the banner says so) */
+body.offline .keys .key { opacity: .45; }

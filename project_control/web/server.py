@@ -10,6 +10,7 @@ Security (docs/architecture.md, "Security"):
   network. Pairing by typed code: the laptop must approve the phone.
 """
 
+import asyncio
 import hmac
 import logging
 import secrets
@@ -29,7 +30,7 @@ from project_control.constants import (
 )
 from project_control.core.hub import Hub
 from project_control.link.pairing import PairedPhones
-from project_control.system.net import is_this_computer
+from project_control.system.net import is_this_computer, lan_addresses
 from project_control.web.app_window import AppWindowRoutes
 from project_control.web.dock import DockRoutes
 from project_control.web.phone_link import PhoneLinkRoutes, Waiting
@@ -71,7 +72,10 @@ class Server(PhoneLinkRoutes, AppWindowRoutes, DockRoutes, SetupPageRoutes):
         self._wrong_codes = 0
         self._waiting: dict[str, Waiting] = {}
         self._sockets: dict[str, set[web.WebSocketResponse]] = {}
+        self.last_seen: dict[str, float] = {}  # phone id -> when it last left (this run)
         self.port = 0
+        self._runner: web.AppRunner | None = None
+        self._hosts: list[str] = []
         self.window_profile: Path | None = None  # the app window's own small profile
         self.window_icon = ""  # the .ico the window and the tray show
         self.data_folder: Path | None = None  # set by app.py: where "Start over" keeps a copy
@@ -179,5 +183,32 @@ class Server(PhoneLinkRoutes, AppWindowRoutes, DockRoutes, SetupPageRoutes):
             phone_host = addresses[0] if addresses else "127.0.0.1"
             self.phone_address = f"http://{phone_host}:{port}"
             self.port = port
+            self._runner, self._hosts = runner, hosts
             return runner
         raise OSError(f"No free port for the phone page: {last_error}")
+
+    async def follow_network(
+        self, find: Callable[[], list[str]] = lan_addresses, every: float = 30.0
+    ) -> None:
+        """Notice a new Wi-Fi without a restart: listen on its address too, and give the phone
+        that address (the QR code and Check connection follow)."""
+        while True:
+            await asyncio.sleep(every)
+            await self.use_addresses(await asyncio.to_thread(find))
+
+    async def use_addresses(self, addresses: list[str]) -> None:
+        if self._runner is None:
+            return
+        for host in addresses:
+            if host in self._hosts:
+                continue
+            try:
+                await web.TCPSite(self._runner, host, self.port).start()
+            except OSError as error:
+                log.warning("Can't listen on %s: %s", host, error)
+                continue
+            self._hosts.append(host)
+            self.allowed_hosts.add(f"{host}:{self.port}")
+            log.info("Now also on the network at %s", host)
+        if addresses and addresses[0] in self._hosts:
+            self.phone_address = f"http://{addresses[0]}:{self.port}"

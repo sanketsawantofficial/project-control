@@ -169,7 +169,7 @@ async def test_first_run_asks_what_it_is_for(window):
     assert await page.inner_text("#chooserTitle") == "What will you use it for?"
     streaming = page.locator(".choice:has-text('Streaming')")
     assert await streaming.is_disabled()  # the deck built from OBS is already there
-    assert "Already one of your decks" in await streaming.inner_text()
+    assert "Set up already" in await streaming.inner_text()
     await page.click(".choice:has-text('Meetings')")
     await page.click(".choice:has-text('Work')")
     assert await page.inner_text("#chooserGo") == "Set up 2 decks"
@@ -212,7 +212,7 @@ async def test_switch_rename_and_remove_decks(window):
     await page.wait_for_selector(".deck-chip.on:has-text('Music')")
     await page.click("#deckRemove")
     await until(lambda: [p.name for p in hub.settings.profiles] == ["Streaming"])
-    await page.wait_for_selector("#deckRemove[disabled]")
+    await page.wait_for_selector("#deckRemove", state="hidden")  # the last deck stays
 
 
 async def test_a_deck_without_obs_keys_needs_no_obs(window):

@@ -12,6 +12,7 @@ from pathlib import Path
 PHONE_PORT = 8765  # the first port tried for the phone page and the app window
 PORT_TRIES = 10  # ports tried after it, if it is taken
 OBS_PORT = 4455  # OBS's own default for its remote control
+OBS_PASSWORD_FILE = "obs-password.txt"  # typed on Check connection, kept on this laptop
 OBS_RETRY_SECONDS = 3.0  # how often to look for OBS again after it closes
 
 # The download website: Settings › Updates asks it for version.json, only when turned on

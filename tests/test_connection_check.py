@@ -80,3 +80,73 @@ async def test_the_app_window_runs_the_check(tmp_path):
             data = await r.json()
     await runner.cleanup()
     assert data["ok"] and data["checks"] and "OBS answers" in data["report"]
+
+
+async def test_when_obs_answers_nothing_before_it_shows_as_unknown(setup):
+    fake, hub, server = setup
+    hub.obs_details.update(settings_file="")  # OBS's file not found, yet OBS answers
+    obs = ObsClient(fake.host, fake.port, "secret-pass")
+    await obs.connect()
+    await hub.attach(obs)
+    checks = by_title(await run_checks(server))
+    for title in ("OBS's settings", "Remote control in OBS", "Password", "OBS answers"):
+        assert checks[title]["state"] == "ok", title
+    await obs.close()
+
+
+async def test_fixes_never_ask_for_command_line_flags(setup):
+    fake, hub, server = setup
+    hub.obs_details.update(settings_file="", problem="password")
+    server.phone_address = "http://127.0.0.1:8765"
+    text = report(await run_checks(server))
+    assert "--obs" not in text and "restart the app" not in text
+
+
+async def test_a_typed_password_is_tried_after_obs_own(tmp_path):
+    import json
+
+    from project_control.app import connect_obs, parse_args
+
+    async with FakeObs(password="right") as fake:
+        stale = tmp_path / "config.json"
+        stale.write_text(
+            json.dumps(
+                {
+                    "server_enabled": True,
+                    "server_port": fake.port,
+                    "auth_required": True,
+                    "server_password": "old",
+                }
+            ),
+            encoding="utf-8",
+        )
+        args = parse_args(["--obs-settings", str(stale), "--no-browser"])
+        details: dict = {}
+        with pytest.raises(Exception, match="Check connection"):
+            await connect_obs(args, None, details)
+        client = await connect_obs(args, None, details, typed_password="right")
+        assert details["connected"] is True
+        await client.close()
+
+
+async def test_the_window_keeps_a_typed_password_on_this_laptop_only(setup, tmp_path):
+    fake, hub, server = setup
+    server.data_folder = tmp_path
+    assert server._obs_password("  right  ")["ok"] is True
+    assert hub.obs_password == "right"
+    assert (tmp_path / "obs-password.txt").read_text().strip() == "right"
+    assert server._obs_password("x\nrm")["ok"] is False
+    assert server._obs_password("")["ok"] is True
+    assert not (tmp_path / "obs-password.txt").exists()
+
+
+async def test_a_new_wifi_is_used_without_a_restart(setup):
+    fake, hub, server = setup
+    runner = await server.serve([], free_port())
+    try:
+        await server.use_addresses(["127.0.0.2"])
+        assert server.phone_address == f"http://127.0.0.2:{server.port}"
+        assert f"127.0.0.2:{server.port}" in server.allowed_hosts
+        assert ("127.0.0.2", server.port) in [tuple(a[:2]) for a in runner.addresses]
+    finally:
+        await runner.cleanup()

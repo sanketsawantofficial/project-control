@@ -235,9 +235,19 @@
     });
   }
 
+  function ago(seconds) {
+    var minutes = Math.max(0, Math.floor((Date.now() / 1000 - seconds) / 60));
+    if (minutes < 1) { return 'just now'; }
+    if (minutes < 60) { return minutes + (minutes === 1 ? ' minute ago' : ' minutes ago'); }
+    var hours = Math.floor(minutes / 60);
+    return hours + (hours === 1 ? ' hour ago' : ' hours ago');
+  }
+
   function renderPhones() {
     var list = $('phoneList');
-    var ids = data.phones.map(function (p) { return p.id + ':' + p.name; }).join(',');
+    var ids = data.phones.map(function (p) {
+      return p.id + ':' + p.name + ':' + (p.online ? 1 : 0) + ':' + (p.seen ? Math.floor((Date.now() / 1000 - p.seen) / 60) : '');
+    }).join(',');
     if (list.getAttribute('data-ids') !== ids) {
       list.setAttribute('data-ids', ids);
       list.textContent = '';
@@ -250,7 +260,14 @@
       data.phones.forEach(function (phone) {
         var li = document.createElement('li');
         var name = document.createElement('span');
-        name.textContent = phone.name;
+        name.className = 'phone-name';
+        var title = document.createElement('b');
+        title.textContent = phone.name;
+        var status = document.createElement('small');
+        status.className = phone.online ? 'phone-status on' : 'phone-status';
+        status.textContent = phone.online ? 'Connected now' : (phone.seen ? 'Last seen ' + ago(phone.seen) : 'Not connected since the app started');
+        name.appendChild(title);
+        name.appendChild(status);
         var remove = document.createElement('button');
         remove.className = 'btn quiet';
         remove.type = 'button';
@@ -746,9 +763,37 @@
       setTimeout(fillChat, 400);
     });
   });
+  // Typed but not saved: say so on the button, and when leaving Settings
+  var unsaved = {};
+  function watchUnsaved(ids, button) {
+    ids.forEach(function (id) {
+      $(id).addEventListener('input', function () {
+        unsaved[button] = true;
+        $(button).textContent = 'Save changes';
+      });
+      $(id).addEventListener('keydown', function (event) {
+        if (event.key === 'Enter') { $(button).click(); }
+      });
+    });
+    $(button).addEventListener('click', function () {
+      unsaved[button] = false;
+      $(button).textContent = 'Save';
+    });
+  }
+  watchUnsaved(['chatTwitch', 'chatYoutube', 'chatKick'], 'chatSave');
+  watchUnsaved(['meName'], 'meSave');
+  var lastHash = location.hash;
+  window.addEventListener('hashchange', function () {
+    if (lastHash === '#settings' && location.hash !== '#settings' &&
+        Object.keys(unsaved).some(function (k) { return unsaved[k]; })) {
+      toast('Your Settings changes aren\u2019t saved yet: go back and press Save.', true);
+    }
+    lastHash = location.hash;
+  });
+
   // You: a name and a colour, shown here and on every phone; a theme for this window.
   var ME_COLORS = {blue: '#0B63CE', green: '#30D158', purple: '#BF5AF2', orange: '#FF9F0A', pink: '#FF7AB8', teal: '#40C8E0'};
-  var THEMES = [['dark', 'Dark'], ['light', 'Light'], ['midnight', 'Midnight'], ['sunset', 'Neon Sunset'], ['forest', 'Forest']];
+  var THEMES = [['dark', 'Dark'], ['light', 'Light'], ['midnight', 'Midnight'], ['sunset', 'Sunset'], ['forest', 'Forest']];
   var THEME_STORE = 'deck.theme';
   var meColor = '';
   var meFilled = false;
@@ -944,6 +989,9 @@
     var list = data.sounds || [];
     var key = JSON.stringify(list);
     $('soundEmpty').hidden = list.length > 0;
+    // With no sounds, the big Add tile is the one way in: no Stop, no second Add
+    $('soundStop').hidden = !list.length;
+    $('soundAdd').hidden = !list.length;
     if (key === soundsDrawn) { return; }
     soundsDrawn = key;
     var grid = $('soundGrid');
@@ -2025,7 +2073,8 @@
     });
     drawAutoLine();
     $('deckRename').disabled = !!draft;
-    $('deckRemove').disabled = !!draft || names.length < 2;
+    $('deckRemove').hidden = names.length < 2; // the last deck can't go: no button, not a grey one
+    $('deckRemove').disabled = !!draft;
     $('deckAdd').disabled = !!draft;
     $('deckImport').disabled = !!draft;
     $('decksNote').hidden = !draft;
@@ -2264,7 +2313,7 @@
       var meta = document.createElement('span');
       meta.className = 'meta';
       if (added) {
-        meta.textContent = 'Already one of your decks';
+        meta.textContent = 'Set up already: one of your decks';
       } else if (t.fromObs && connected) {
         meta.textContent = 'Built from your OBS scenes';
       } else if (!t.keys) {
@@ -2279,6 +2328,7 @@
       card.appendChild(meta);
       if (added) {
         card.disabled = true;
+        card.classList.add('added'); // shown ticked, not greyed: it's already yours
       } else {
         card.addEventListener('click', function () {
           chosen[t.id] = !chosen[t.id];
@@ -2674,6 +2724,17 @@
     });
   }
   $('runCheck').addEventListener('click', runCheck);
+  $('obsPasswordForm').addEventListener('submit', function (event) {
+    event.preventDefault();
+    var box = $('obsPassword');
+    act('obs_password', {password: box.value}).then(function (r) {
+      toast(r.text, !r.ok);
+      if (r.ok) {
+        box.value = '';
+        setTimeout(runCheck, 4000); // the app tries it within a few seconds
+      }
+    });
+  });
   $('copyReport').addEventListener('click', function () {
     var done = function () { toast('Copied. Paste it in your message.', false); };
     if (lastReport && navigator.clipboard && navigator.clipboard.writeText) {

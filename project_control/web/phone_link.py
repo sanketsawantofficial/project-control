@@ -9,6 +9,7 @@ import hmac
 import json
 import logging
 import secrets
+import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any
@@ -26,6 +27,7 @@ from project_control.link.protocol import MAX_MESSAGE_BYTES, VERSION, PhoneLink,
 
 log = logging.getLogger(__name__)
 QUEUE_LIMIT = 1000  # messages waiting for one phone
+TICK_SECONDS = 10.0  # "still here" to each phone; it gives up after 25 s of silence
 MAX_LINKS = 24  # open phone links at once: plenty for real phones, a wall for a flood
 
 
@@ -112,6 +114,15 @@ class PhoneLinkRoutes:
 
         writer = asyncio.create_task(write())
 
+        async def tick() -> None:
+            # A small "still here" now and then: a phone that hears nothing for a while knows
+            # the Wi-Fi dropped, even when the link never closed cleanly.
+            while True:
+                await asyncio.sleep(TICK_SECONDS)
+                send({"v": VERSION, "type": "tick"})
+
+        ticker = asyncio.create_task(tick())
+
         def send(message: dict[str, Any]) -> None:
             try:
                 queue.put_nowait(message)
@@ -170,11 +181,13 @@ class PhoneLinkRoutes:
                 self.hub.remove_phone(hub_id)
             if link.phone_id is not None:
                 self._sockets.get(link.phone_id, set()).discard(socket)
+                self.last_seen[link.phone_id] = time.time()
             try:
                 await asyncio.wait_for(queue.join(), 1.0)
             except TimeoutError:
                 pass
             writer.cancel()
+            ticker.cancel()
             for task in tasks:
                 task.cancel()
             await socket.close()

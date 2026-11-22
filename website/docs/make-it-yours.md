@@ -19,7 +19,7 @@ The sheet is in three groups, like your phone's own Settings, most used first.
 
 **Theme**
 
-- **Dark**, **Light**, **Midnight**, **Neon Sunset** or **Forest**, each shown as a small preview of itself. Green still means on and red muted, in every theme.
+- **Dark**, **Light**, **Midnight**, **Sunset** or **Forest**, each shown as a small preview of itself. Green still means on and red muted, in every theme.
 - **High contrast** (a switch): stronger edges and words, for a bright room or a dim old screen.
 
 **This phone**
