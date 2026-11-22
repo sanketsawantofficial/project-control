@@ -625,6 +625,10 @@ a.tile:hover { border-color: var(--line-strong); transform: translateY(-2px); }
 .choice:active:not([disabled]) { transform: scale(.98); }
 .choice[aria-pressed="true"] { border-color: var(--link); background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--link); }
 .choice[disabled] { opacity: .55; cursor: default; }
+.choice.added { opacity: 1; border-color: var(--line-strong); background: var(--surface-1); }
+.choice.added .meta { color: var(--ok-text); }
+.choice:focus { outline: none; }
+.choice:focus-visible { outline: 2px dashed var(--focus); outline-offset: 4px; }
 .choice-icon { display: flex; align-items: center; justify-content: center; width: 42px; height: 42px; margin-bottom: 4px; border-radius: var(--radius-s); background: var(--surface-3); }
 .choice-icon svg { width: 22px; height: 22px; }
 .choice b { font-size: 17px; }
@@ -634,7 +638,12 @@ a.tile:hover { border-color: var(--line-strong); transform: translateY(-2px); }
 .tick svg { width: 14px; height: 14px; stroke: #fff; stroke-width: 3; opacity: 0; }
 .choice[aria-pressed="true"] .tick { background: var(--link); border-color: var(--link); }
 .choice[aria-pressed="true"] .tick svg { opacity: 1; }
+.choice.added .tick { background: var(--ok); border-color: var(--ok); }
+.choice.added .tick svg { opacity: 1; }
 .chooser-buttons { display: flex; justify-content: flex-end; gap: 10px; }
+/* The chooser's buttons stay in view while its cards scroll */
+.chooser-panel > .chooser-buttons { position: sticky; bottom: -32px; margin: 0 -32px -32px; padding: 16px 32px 24px; border-top: 1px solid var(--line); background: var(--bg-2); border-radius: 0 0 24px 24px; }
+@media (max-width: 860px) { .chooser-panel > .chooser-buttons { bottom: -22px; margin: 0 -22px -22px; padding: 14px 22px 20px; } }
 .chooser-buttons .btn { min-width: 140px; }
 .chooser-import { margin-right: auto; font-size: 14px; }
 .import-list { list-style: none; margin: 18px 0 14px; padding: 0; display: grid; gap: 8px; }
@@ -682,3 +691,14 @@ a.tile:hover { border-color: var(--line-strong); transform: translateY(-2px); }
   .settings-layout { grid-template-columns: 1fr; }
   .settings-nav { position: static; flex-direction: row; flex-wrap: wrap; }
 }
+
+/* Check connection: OBS's password, when the app can't find it */
+.obs-password { margin-top: var(--space-4); }
+.obs-password h2 { margin: 0 0 6px; font-size: 17px; }
+.row-input { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
+.row-input input { flex: 1 1 240px; min-width: 0; }
+.sound-empty { margin: var(--space-5, 20px) 0 var(--space-3, 12px); }
+.phone-name { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.phone-status { color: var(--text-2); font-size: 12.5px; }
+.phone-status.on { color: var(--ok-text); }
+.phone-status.on::before { content: ""; display: inline-block; width: 7px; height: 7px; margin-right: 6px; border-radius: 50%; background: var(--ok); vertical-align: 1px; }

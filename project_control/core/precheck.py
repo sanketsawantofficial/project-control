@@ -66,7 +66,7 @@ def before_live(
     if live.scene and live.scene in breaks:
         checks.append(Check("scene", False, f"Your break scene, {live.scene}, is on air."))
     elif live.scene:
-        checks.append(Check("scene", True, f"On air: {live.scene}."))
+        checks.append(Check("scene", True, f"Showing: {live.scene}."))
     clips = any(
         step.do == "replay.save"
         for key in leaf_keys(settings.profile.every_page)

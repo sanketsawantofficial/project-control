@@ -47,7 +47,7 @@
           <span class="dl-text"><b>Download for Windows</b><small>Windows 10 or 11 · {{WIN_SETUP_SIZE}}</small></span>
         </a>
         <a class="dl" id="dl-android" href="{{APK_URL}}" download>
-          <svg class="dl-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2h10v20H7z M11 18h2"/></svg>
+          <svg class="dl-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/></svg>
           <span class="dl-text"><b>Android app</b><small>Optional · Android 5+ · {{APK_SIZE}}</small></span>
         </a>
       </div>
@@ -72,9 +72,9 @@
   <div class="wrap below-hero">
     <ul class="trust-strip">
       <li><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9c-4.5-1-8-4-8-9V6z"/></svg>Safety free, forever</li>
-      <li><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 10V7a6 6 0 0 1 12 0v3 M4 10h16v11H4z M12 14v3"/></svg>No account, no tracking</li>
+      <li><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 10V7a6 6 0 0 1 12 0v3 M12 14v3"/><rect x="4" y="10" width="16" height="11" rx="2"/></svg>No account, no tracking</li>
       <li><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 9a15 15 0 0 1 20 0 M5 12.5a10 10 0 0 1 14 0 M8.5 16a5 5 0 0 1 7 0 M12 19.5h.01"/></svg>Stays on your Wi-Fi</li>
-      <li><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2h10v20H7z M11 18h2"/></svg>The phone you already have</li>
+      <li><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/></svg>The phone you already have</li>
     </ul>
     {{APK_QR}}
   </div>
@@ -88,7 +88,7 @@
     <p class="section-lead">A free Windows app and a phone page. The app talks to OBS Studio and your laptop; the phone is the deck in your hand.</p>
     <div class="values">
       <article class="card value">
-        <span class="value-icon blue"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z"/></svg></span>
+        <span class="value-icon blue"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/></svg></span>
         <h3>Control without the keyboard</h3>
         <p>Scenes, sources, recording, clips, meetings, apps and shortcuts on big keys. Keys can run several steps, switch two ways, or sit in folders.</p>
       </article>
@@ -98,7 +98,7 @@
         <p><b>Panic</b> hides everything at once; <b>Undo</b> brings it back. <b>Mic Guard</b> turns your phone red when you talk while muted. A check before you go live.</p>
       </article>
       <article class="card value">
-        <span class="value-icon green"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg></span>
+        <span class="value-icon green"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h12a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H9l-5 4V7a2 2 0 0 1 2-2z"/></svg></span>
         <h3>Your audience, close by</h3>
         <p>Twitch, YouTube and Kick chat on the phone in one list, with no account. Your own sounds on a sound board, played straight into OBS.</p>
       </article>
@@ -108,39 +108,65 @@
   <!-- How it works -->
   <section class="wrap reveal center" id="how">
     <p class="eyebrow">How it works</p>
-    <h2>Set up in a minute. Then just tap.</h2>
-    <ol class="steps3">
-      <li>
-        <svg class="doodle" viewBox="0 0 160 110" aria-hidden="true">
-          <path class="d-fill" d="M30 20h100v58H30z"/>
-          <path d="M30 20h100v58H30z M20 78h120l-8 12H28z M70 84h20"/>
-          <path class="d-accent" d="M70 40l10 10 18-18"/>
-          <path class="d-soft" d="M8 30c4-6 10-6 14 0 M146 24l4-6 M150 34l6-2"/>
-        </svg>
-        <b>1. Install</b><span>the free app on your Windows laptop. It finds OBS by itself.</span>
+    <h2>Three steps. Then just tap.</h2>
+    <p class="section-lead">No account, no cables, nothing to learn first.</p>
+    <ol class="how-steps">
+      <li class="how-step">
+        <div class="how-art">
+          <svg class="doodle" viewBox="0 0 240 150" aria-hidden="true">
+<rect class="d-fill" x="52" y="22" width="136" height="86" rx="12"/><rect x="52" y="22" width="136" height="86" rx="12"/>
+<rect x="36" y="112" width="168" height="12" rx="6"/>
+<path class="d-accent" d="M120 44v32 M107 63l13 13 13-13 M104 92h32"/>
+          </svg>
+        </div>
+        <span class="how-num">1</span>
+        <h3>Install it on your laptop</h3>
+        <p>The free Windows app. It finds OBS Studio by itself, or works without it.</p>
+        <span class="how-tag">Windows 10 or 11</span>
       </li>
-      <li class="arrow" aria-hidden="true"><svg viewBox="0 0 80 40"><path d="M4 26c18-18 40-22 64-8 M60 10l10 8-12 6"/></svg></li>
-      <li>
-        <svg class="doodle" viewBox="0 0 160 110" aria-hidden="true">
-          <path class="d-fill" d="M58 8h44v94H58z"/>
-          <path d="M58 8h44v94H58z M74 94h12"/>
-          <path d="M68 28h10v10H68z M82 28h10v10H82z M68 42h10v10H68z M84 44h6v6h-6z"/>
-          <path class="d-accent" d="M62 64h36"/>
-          <path class="d-soft" d="M30 40l12 6 M30 56h14 M30 72l12-6 M120 30l6-6 M124 40h8"/>
-        </svg>
-        <b>2. Scan</b><span>the QR code with your phone's camera. Nothing to install on it.</span>
+      <li class="how-step">
+        <div class="how-art">
+          <svg class="doodle" viewBox="0 0 240 150" aria-hidden="true">
+<rect class="d-fill" x="18" y="32" width="96" height="62" rx="10"/><rect x="18" y="32" width="96" height="62" rx="10"/>
+<rect x="10" y="100" width="112" height="10" rx="5"/>
+<rect class="d-thin" x="44" y="46" width="14" height="14" rx="3"/>
+<rect class="d-thin" x="70" y="46" width="14" height="14" rx="3"/>
+<rect class="d-thin" x="44" y="68" width="14" height="14" rx="3"/>
+<rect class="d-thin" x="72" y="70" width="9" height="9" rx="2"/>
+<rect class="d-fill" x="150" y="14" width="62" height="120" rx="16"/><rect x="150" y="14" width="62" height="120" rx="16"/>
+<path d="M172 122h18"/>
+<path class="d-thin" d="M162 50v-6a4 4 0 0 1 4-4h6 M190 40h6a4 4 0 0 1 4 4v6 M200 84v6a4 4 0 0 1-4 4h-6 M172 94h-6a4 4 0 0 1-4-4v-6"/>
+<path class="d-accent" d="M162 67h38"/>
+<path class="d-soft" d="M120 62c9-7 19-7 26 0"/>
+          </svg>
+        </div>
+        <span class="how-num">2</span>
+        <h3>Scan the QR code</h3>
+        <p>With your phone's camera. The deck opens in the browser: nothing to install.</p>
+        <span class="how-tag">Any Android phone</span>
       </li>
-      <li class="arrow" aria-hidden="true"><svg viewBox="0 0 80 40"><path d="M4 26c18-18 40-22 64-8 M60 10l10 8-12 6"/></svg></li>
-      <li>
-        <svg class="doodle" viewBox="0 0 160 110" aria-hidden="true">
-          <path class="d-fill" d="M50 10h60v90H50z"/>
-          <path d="M50 10h60v90H50z"/>
-          <path d="M58 20h20v18H58z M82 20h20v18H82z M58 42h20v18H58z"/>
-          <path class="d-accent" d="M82 42h20v18H82z"/>
-          <path d="M96 58c0-6 8-6 8 0v10c4-2 8 0 8 4l-2 16c-1 6-6 8-12 8h-4c-5 0-8-3-10-7l-6-12c-2-4 2-7 6-4l4 4V58"/>
-          <path class="d-soft" d="M120 40l8-4 M122 50h10 M120 60l8 4"/>
-        </svg>
-        <b>3. Tap</b><span>a key: the laptop does it, and the key lights up once OBS confirms.</span>
+      <li class="how-step">
+        <div class="how-art">
+          <svg class="doodle" viewBox="0 0 240 150" aria-hidden="true">
+<rect class="d-fill" x="28" y="14" width="74" height="122" rx="16"/><rect x="28" y="14" width="74" height="122" rx="16"/>
+<rect x="40" y="28" width="22" height="22" rx="6"/>
+<rect x="68" y="28" width="22" height="22" rx="6"/>
+<rect x="40" y="56" width="22" height="22" rx="6"/>
+<rect class="d-greenfill" x="68" y="56" width="22" height="22" rx="6"/>
+<rect class="d-accent" x="68" y="56" width="22" height="22" rx="6"/>
+<circle class="d-accent d-thin" cx="79" cy="67" r="20" opacity=".5"/>
+<path class="d-soft" d="M112 78c14-12 28-14 40-8"/>
+<rect class="d-fill" x="156" y="46" width="74" height="50" rx="10"/><rect x="156" y="46" width="74" height="50" rx="10"/>
+<path d="M193 96v10 M181 108h24"/>
+<path class="d-thin" d="M166 86l13-11 9 7 8-6 14 10"/>
+<circle class="d-greenfill" cx="226" cy="42" r="12"/>
+<path class="d-accent" d="M220 42l4 4 8-8"/>
+          </svg>
+        </div>
+        <span class="how-num">3</span>
+        <h3>Tap a key</h3>
+        <p>The laptop does it in OBS, and the key lights up only once OBS confirms.</p>
+        <span class="how-tag">Confirmed, never guessed</span>
       </li>
     </ol>
   </section>
@@ -206,43 +232,149 @@
   <section class="wrap reveal" id="features">
     <p class="eyebrow">Features</p>
     <h2>What you get, and why it helps.</h2>
-    <div class="feature-groups">
-      <div class="feature-group">
-        <h3><span class="value-icon red small"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9c-4.5-1-8-4-8-9V6z"/></svg></span>Safety, free forever</h3>
-        <ul class="feature-list">
-          <li><b>Panic and Undo</b><span>One tap mutes your mic and puts a safe scene on air. Undo puts it all back.</span></li>
-          <li><b>Mic Guard</b><span>Talking while muted, or a silent mic: your phone turns red and buzzes.</span></li>
-          <li><b>Check before live</b><span>Mic muted? Replay buffer off? You're told before you go live, with a Fix.</span></li>
-          <li><b>Never in your stream's path</b><span>The app only sends commands. If it stops, OBS and your stream carry on.</span></li>
-        </ul>
-      </div>
-      <div class="feature-group">
-        <h3><span class="value-icon blue small"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg></span>Control in one tap</h3>
-        <ul class="feature-list">
-          <li><b>Every scene a key</b><span>Your deck is made from OBS's own scenes, and lights up only when OBS confirms.</span></li>
-          <li><b>Keys with steps</b><span>Scene, wait, mic on, go live: one tap runs them in order.</span></li>
-          <li><b>Two-way keys and folders</b><span>One key for on and off; folders keep big decks tidy.</span></li>
-          <li><b>Vertical streams</b><span>Run a vertical stream next to your main one, with its own keys.</span></li>
-        </ul>
-      </div>
-      <div class="feature-group">
-        <h3><span class="value-icon green small"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg></span>Your audience</h3>
-        <ul class="feature-list">
-          <li><b>Live chat on the phone</b><span>Twitch, YouTube and Kick in one list. No account, no key. Built to stay calm in a raid.</span></li>
-          <li><b>Sound board</b><span>Drop in your own sounds; tap them on the phone; viewers hear them through OBS.</span></li>
-          <li><b>Two phones, two jobs</b><span>An old phone on a stand reads chat; the other holds your keys.</span></li>
-        </ul>
-      </div>
-      <div class="feature-group">
-        <h3><span class="value-icon purple small"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h16v12H4z M9 8V5h6v3 M4 13h16"/></svg></span>Work, and every day</h3>
-        <ul class="feature-list">
-          <li><b>Decks for every job</b><span>Meetings, work, editing, presenting, gaming: ready decks, all changeable.</span></li>
-          <li><b>Decks that switch by themselves</b><span>When Zoom opens, during working hours, or when you go live.</span></li>
-          <li><b>No OBS needed</b><span>Shortcuts, apps, websites and media keys work on their own.</span></li>
-          <li><b>Backups and Find a key</b><span>Copies of your decks are kept for you; search finds any key.</span></li>
-        </ul>
-      </div>
+    <p class="section-lead left">Everything below is in the free app today.</p>
+    <div class="bento">
+      <article class="bento-tile wide red">
+        <svg class="doodle" viewBox="0 0 540 180" aria-hidden="true">
+<rect class="d-fill" x="40" y="12" width="86" height="150" rx="18"/><rect x="40" y="12" width="86" height="150" rx="18"/>
+<rect x="54" y="28" width="26" height="22" rx="6"/>
+<rect x="88" y="28" width="26" height="22" rx="6"/>
+<rect x="54" y="58" width="26" height="22" rx="6"/>
+<rect x="88" y="58" width="26" height="22" rx="6"/>
+<rect class="d-redfill" x="54" y="112" width="60" height="34" rx="10"/>
+<rect class="d-red" x="54" y="112" width="60" height="34" rx="10"/>
+<path class="d-red" d="M84 120l7 3v5c0 4-3 6-7 8-4-2-7-4-7-8v-5z"/>
+<path class="d-soft" d="M150 86c40-30 96-30 132-4"/>
+<path d="M272 73l12 9-14 5"/>
+<rect class="d-fill" x="300" y="28" width="200" height="120" rx="14"/><rect x="300" y="28" width="200" height="120" rx="14"/>
+<path class="d-dot" d="M314 42h.01 M322 42h.01 M330 42h.01"/>
+<path d="M368 84h48v22a16 16 0 0 1-16 16h-16a16 16 0 0 1-16-16z M416 90a8 8 0 0 1 0 16"/>
+<path class="d-soft" d="M382 66c-4 5 4 8 0 12 M400 64c-4 5 4 8 0 12"/>
+<path d="M456 98a4 4 0 0 1 8 0v10a4 4 0 0 1-8 0z M450 106a10 10 0 0 0 20 0 M460 116v6"/>
+<path class="d-red" d="M448 96l24 28"/>
+<path class="d-blue" d="M470 168c-90 9-230 9-320 0 M162 161l-12 7 12 7"/>
+          </svg>
+        <span class="tag">Safety · free forever</span>
+        <h3>Panic, and Undo</h3>
+        <p>One tap mutes your mic and cuts to a safe scene. Undo puts everything back the way it was.</p>
+      </article>
+      <article class="bento-tile red">
+        <svg class="doodle" viewBox="0 0 320 150" aria-hidden="true">
+<rect x="14" y="40" width="62" height="32" rx="12"/>
+<path d="M30 72l-4 10 12-10"/>
+<path class="d-dot" d="M32 56h.01 M45 56h.01 M58 56h.01"/>
+<path class="d-soft" d="M88 62c6 6 6 18 0 24 M100 54c10 10 10 30 0 40"/>
+<rect class="d-redfill" x="124" y="12" width="84" height="126" rx="18"/>
+<rect x="124" y="12" width="84" height="126" rx="18"/>
+<path d="M158 52a8 8 0 0 1 16 0v16a8 8 0 0 1-16 0z M150 66a16 16 0 0 0 32 0 M166 82v8 M156 126h20"/>
+<path class="d-red" d="M150 44l32 48 M112 52l-5 5 5 5-5 5 M220 52l5 5-5 5 5 5"/>
+          </svg>
+        <span class="tag">Safety · free forever</span>
+        <h3>Mic Guard</h3>
+        <p>Talking while muted, or a silent mic: your phone turns red and buzzes.</p>
+      </article>
+      <article class="bento-tile green">
+        <svg class="doodle" viewBox="0 0 320 150" aria-hidden="true">
+<rect class="d-fill" x="24" y="14" width="172" height="34" rx="12"/><rect x="24" y="14" width="172" height="34" rx="12"/>
+<path d="M40 48l-4 9 13-9"/>
+<path class="d-purple d-dot" d="M42 31h.01"/>
+<path class="d-thin" d="M56 27h100 M56 37h60"/>
+<rect class="d-fill" x="96" y="58" width="196" height="34" rx="12"/><rect x="96" y="58" width="196" height="34" rx="12"/>
+<path d="M274 92l4 9-13-9"/>
+<path class="d-red d-dot" d="M114 75h.01"/>
+<path class="d-thin" d="M128 71h126 M128 81h76"/>
+<rect class="d-fill" x="44" y="102" width="172" height="34" rx="12"/><rect x="44" y="102" width="172" height="34" rx="12"/>
+<path d="M60 136l-4 9 13-9"/>
+<path class="d-accent d-dot" d="M62 119h.01"/>
+<path class="d-thin" d="M76 115h106 M76 125h58"/>
+          </svg>
+        <span class="tag">Your audience</span>
+        <h3>Live chat, one list</h3>
+        <p>Twitch, YouTube and Kick together. No account, no key, and calm during a raid.</p>
+      </article>
+      <article class="bento-tile green">
+        <svg class="doodle" viewBox="0 0 320 150" aria-hidden="true">
+<rect x="62" y="20" width="54" height="46" rx="12"/>
+<rect x="124" y="20" width="54" height="46" rx="12"/>
+<rect x="186" y="20" width="54" height="46" rx="12"/>
+<rect x="62" y="76" width="54" height="46" rx="12"/>
+<rect x="186" y="76" width="54" height="46" rx="12"/>
+<rect class="d-greenfill" x="124" y="76" width="54" height="46" rx="12"/>
+<rect class="d-accent" x="124" y="76" width="54" height="46" rx="12"/>
+<path class="d-accent" d="M147 110V88l13-4v20"/>
+<path class="d-accent d-dot" d="M144 110h.01 M157 106h.01"/>
+<path class="d-accent" d="M256 74c8 8 8 20 0 28 M270 66c14 14 14 34 0 48"/>
+          </svg>
+        <span class="tag">Your audience</span>
+        <h3>Your own sound board</h3>
+        <p>Drop in your sounds on the laptop, tap them on the phone, and viewers hear them in OBS.</p>
+      </article>
+      <article class="bento-tile">
+        <svg class="doodle" viewBox="0 0 320 150" aria-hidden="true">
+<rect class="d-fill" x="98" y="16" width="124" height="126" rx="16"/><rect x="98" y="16" width="124" height="126" rx="16"/>
+<rect class="d-fill" x="136" y="8" width="48" height="16" rx="6"/>
+<rect x="136" y="8" width="48" height="16" rx="6"/>
+<path class="d-accent" d="M116 46l6 6 10-10 M116 74l6 6 10-10 M116 126l6 6 10-10"/>
+<path class="d-thin" d="M144 48h60 M144 76h52 M144 128h56"/>
+<path class="d-amber" d="M124 92v9 M124 108h.01 M144 102h46"/>
+          </svg>
+        <span class="tag">Safety · free forever</span>
+        <h3>A check before you go live</h3>
+        <p>Mic muted? Replay buffer off? You're told before going live, with a Fix button.</p>
+      </article>
+      <article class="bento-tile half blue">
+        <svg class="doodle" viewBox="0 0 420 150" aria-hidden="true">
+<rect class="d-fill" x="18" y="44" width="72" height="60" rx="14"/><rect x="18" y="44" width="72" height="60" rx="14"/>
+<rect class="d-fill" x="118" y="44" width="72" height="60" rx="14"/><rect x="118" y="44" width="72" height="60" rx="14"/>
+<rect class="d-fill" x="218" y="44" width="72" height="60" rx="14"/><rect x="218" y="44" width="72" height="60" rx="14"/>
+<rect class="d-fill" x="318" y="44" width="72" height="60" rx="14"/><rect x="318" y="44" width="72" height="60" rx="14"/>
+<rect x="38" y="62" width="32" height="22" rx="4"/>
+<path d="M54 84v6 M46 90h16"/>
+<circle cx="154" cy="74" r="15"/>
+<path d="M154 66v8l6 4"/>
+<path d="M248 60a6 6 0 0 1 12 0v14a6 6 0 0 1-12 0z M242 72a12 12 0 0 0 24 0 M254 84v6"/>
+<path class="d-red" d="M340 62c-8 8-8 16 0 24 M368 62c8 8 8 16 0 24"/>
+<path class="d-red d-dot big" d="M354 74h.01"/>
+<path class="d-soft" d="M94 74h18 M194 74h18 M294 74h18"/>
+          </svg>
+        <span class="tag">Control</span>
+        <h3>Keys with steps</h3>
+        <p>Scene, wait, mic on, go live: one tap runs them in order, and says which step it's on.</p>
+      </article>
+      <article class="bento-tile half purple">
+        <svg class="doodle" viewBox="0 0 420 150" aria-hidden="true">
+<rect class="d-fill" x="30" y="22" width="140" height="86" rx="12"/><rect x="30" y="22" width="140" height="86" rx="12"/>
+<rect x="16" y="112" width="168" height="10" rx="5"/>
+<rect class="d-thin" x="44" y="36" width="52" height="30" rx="6"/>
+<rect class="d-thin" x="104" y="36" width="52" height="30" rx="6"/>
+<rect class="d-thin" x="44" y="72" width="52" height="26" rx="6"/>
+<rect class="d-thin" x="104" y="72" width="52" height="26" rx="6"/>
+<circle cx="70" cy="47" r="6"/>
+<path d="M60 62a10 6 0 0 1 20 0"/>
+<path class="d-soft" d="M196 70c20-16 44-16 62 0"/>
+<path d="M248 62l11 9-13 4"/>
+<rect class="d-fill" x="282" y="14" width="76" height="126" rx="18"/><rect x="282" y="14" width="76" height="126" rx="18"/>
+<rect x="292" y="30" width="26" height="26" rx="7"/>
+<rect x="324" y="30" width="26" height="26" rx="7"/>
+<rect x="292" y="62" width="26" height="26" rx="7"/>
+<rect x="324" y="62" width="26" height="26" rx="7"/>
+<path class="d-thin" d="M302 38a3 3 0 0 1 6 0v7a3 3 0 0 1-6 0z M330 40h9v8h-9z M339 42l5-3v10l-5-3"/>
+<path class="d-purple" d="M300 80v-8 M305 80v-10 M310 80v-8"/>
+<path class="d-red" d="M330 78a7 5 0 0 1 14 0"/>
+          </svg>
+        <span class="tag">Work, and every day</span>
+        <h3>Decks that switch by themselves</h3>
+        <p>When Zoom opens, during working hours, or when you go live, the right deck is already up.</p>
+      </article>
     </div>
+    <ul class="mini-features">
+      <li><span class="value-icon blue small"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8a1 1 0 0 1 1-1h6l2 2h8a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/></svg></span><div><b>Two-way keys and folders</b><span>One key for on and off; folders keep big decks tidy.</span></div></li>
+      <li><span class="value-icon blue small"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="11" height="12" rx="2"/><rect x="17" y="4" width="4" height="16" rx="1.5"/></svg></span><div><b>Vertical streams</b><span>A vertical stream next to your main one, with its own keys.</span></div></li>
+      <li><span class="value-icon green small"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="7" height="16" rx="2"/><rect x="14" y="4" width="7" height="16" rx="2"/></svg></span><div><b>Two phones, two jobs</b><span>An old phone reads chat; the other holds your keys.</span></div></li>
+      <li><span class="value-icon purple small"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="8" width="16" height="12" rx="2"/><path d="M9 8V6a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2 M4 13h16"/></svg></span><div><b>No OBS needed</b><span>Shortcuts, apps, websites and media keys work on their own.</span></div></li>
+      <li><span class="value-icon purple small"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 4v6h8V4 M8 14h8"/></svg></span><div><b>Backups and Find a key</b><span>Copies of your decks are kept; search finds any key.</span></div></li>
+      <li><span class="value-icon red small"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8 M12 17v4"/></svg></span><div><b>Never in your stream's path</b><span>It only sends commands. If it stops, your stream carries on.</span></div></li>
+    </ul>
     <p class="note-line"><a href="docs/index.html">See how each one works →</a></p>
   </section>
 
@@ -298,12 +430,12 @@
     <p class="eyebrow">Why trust it</p>
     <h2>A new name, so here is exactly what it does and doesn't do.</h2>
     <div class="trust-grid">
-      <div class="trust-item"><span class="value-icon green small"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 10V7a6 6 0 0 1 12 0v3 M4 10h16v11H4z M12 14v3"/></svg></span><div><b>No account, no tracking</b><p>Nothing to sign up for. No trackers or ads, in the app or on this site.</p></div></div>
+      <div class="trust-item"><span class="value-icon green small"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 10V7a6 6 0 0 1 12 0v3 M12 14v3"/><rect x="4" y="10" width="16" height="11" rx="2"/></svg></span><div><b>No account, no tracking</b><p>Nothing to sign up for. No trackers or ads, in the app or on this site.</p></div></div>
       <div class="trust-item"><span class="value-icon green small"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 9a15 15 0 0 1 20 0 M5 12.5a10 10 0 0 1 14 0 M8.5 16a5 5 0 0 1 7 0 M12 19.5h.01"/></svg></span><div><b>Your things stay home</b><p>Audio, video, chat, sounds and decks stay on your laptop and phone. Mic Guard reads a sound level only; nothing is recorded.</p></div></div>
-      <div class="trust-item"><span class="value-icon green small"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v12H3z M8 21h8 M12 17v4"/></svg></span><div><b>Never in your stream's path</b><p>The app only sends commands to OBS. Close it, and your stream carries on.</p></div></div>
+      <div class="trust-item"><span class="value-icon green small"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8 M12 17v4"/></svg></span><div><b>Never in your stream's path</b><p>The app only sends commands to OBS. Close it, and your stream carries on.</p></div></div>
       <div class="trust-item"><span class="value-icon green small"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg></span><div><b>It never guesses</b><p>A key lights up only after OBS confirms it. If OBS didn't do it, the key doesn't pretend.</p></div></div>
       <div class="trust-item"><span class="value-icon green small"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9c-4.5-1-8-4-8-9V6z"/></svg></span><div><b>Locked to your phones</b><p>Every tap is signed, so nothing else on your Wi-Fi can press your keys. A phone can't add keys that run programs.</p></div></div>
-      <div class="trust-item"><span class="value-icon green small"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z M8 9h8 M8 12h5"/></svg></span><div><b>Honest about what's measured</b><p>No speed or CPU numbers until we've measured them on real hardware. Every change is listed in What's new below.</p></div></div>
+      <div class="trust-item"><span class="value-icon green small"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h12a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H9l-5 4V7a2 2 0 0 1 2-2z M8 9h8 M8 12h5"/></svg></span><div><b>Honest about what's measured</b><p>No speed or CPU numbers until we've measured them on real hardware. Every change is listed in What's new below.</p></div></div>
     </div>
     <p class="note-line">This is an early, free test build. Windows may warn about it because it isn't signed yet: see <a href="#help">Quick answers</a>. <a href="docs/privacy.html">Read the privacy page →</a></p>
   </section>

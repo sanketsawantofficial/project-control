@@ -69,6 +69,7 @@ class Hub:
         # True when running against the stand-in OBS ("try without OBS"): every screen
         # says so, because a deck that works there does nothing in the real OBS.
         self.practice = False
+        self.obs_password = ""  # typed on Check connection when OBS's own file isn't found
         # What the app found out about OBS on its last try, for "Check connection".
         self.obs_details: dict[str, Any] = {}
         self._phones: dict[int, Send] = {}

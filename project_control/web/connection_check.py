@@ -48,7 +48,8 @@ async def run_checks(server: Any) -> list[Check]:
                 WARN,
                 "OBS's settings",
                 "Not found on this laptop.",
-                "Open OBS once. A portable OBS: start this app with --obs-settings.",
+                "Open OBS once. If OBS still isn't found, type its password below "
+                "(OBS: Tools › WebSocket Server Settings › Show Connect Info).",
             )
         )
         enabled = details.get("enabled")
@@ -76,14 +77,26 @@ async def run_checks(server: Any) -> list[Check]:
                     BAD,
                     "Password",
                     "OBS refused it.",
-                    "Close and reopen OBS. Still failing: in OBS, Tools › WebSocket Server "
-                    "Settings › Show Connect Info, and start the app with --obs-password.",
+                    "In OBS: Tools › WebSocket Server Settings › Show Connect Info. Copy the "
+                    "password, then paste it in the box below and press Use password.",
                 )
             )
         else:
             checks.append(_check(SKIP, "Password", "Not checked yet."))
 
-    checks.append(await _obs_answers(hub))
+    answers = await _obs_answers(hub)
+    if answers["state"] == OK:
+        # OBS answered, so remote control is on and the password (if any) was accepted:
+        # never show those as unknown next to a working connection.
+        settled = {
+            "OBS's settings": "Not needed: OBS answers.",
+            "Remote control in OBS": "Switched on.",
+            "Password": "Accepted by OBS.",
+        }
+        for check in checks:
+            if check["title"] in settled and check["state"] in (SKIP, WARN):
+                check.update(state=OK, detail=settled[check["title"]], fix="")
+    checks.append(answers)
 
     phones = hub.phone_count
     paired = len(server.phones.all())
@@ -105,7 +118,7 @@ async def run_checks(server: Any) -> list[Check]:
                 BAD,
                 "Home network",
                 "This laptop isn't on a home network, so phones can't reach it.",
-                "Connect the laptop to your Wi-Fi, then restart the app.",
+                "Connect the laptop to your Wi-Fi. The app notices within half a minute.",
             )
         )
     else:
@@ -143,7 +156,7 @@ async def _obs_answers(hub: Any) -> Check:
     except (ObsError, TimeoutError) as error:
         return _check(BAD, "OBS answers", f"Connected, but OBS didn't answer a test: {error}")
     where = "practice OBS" if hub.practice else f"OBS {version.get('obsVersion', '?')}"
-    return _check(OK, "OBS answers", f"{where}: {len(scenes)} scenes, on air: {current}.")
+    return _check(OK, "OBS answers", f"{where}: {len(scenes)} scenes, showing: {current}.")
 
 
 def report(checks: list[Check]) -> str:

@@ -17,6 +17,7 @@ from aiohttp import web
 from project_control import APP_NAME, __version__
 from project_control.constants import (
     DESKTOP_FILES,
+    OBS_PASSWORD_FILE,
 )
 from project_control.core import sharing, sounds, templates
 from project_control.core.actions import LaptopActionError, Outcome
@@ -83,7 +84,14 @@ class AppWindowRoutes:
                 "alerts": list(live.alerts.values()) if live else [],
                 "phonesConnected": hub.phone_count,
                 "phones": [
-                    {"id": p.id, "name": p.name, "paired": p.paired_at} for p in self.phones.all()
+                    {
+                        "id": p.id,
+                        "name": p.name,
+                        "paired": p.paired_at,
+                        "online": bool(self._sockets.get(p.id)),
+                        "seen": self.last_seen.get(p.id),
+                    }
+                    for p in self.phones.all()
                 ],
                 "waiting": [{"id": w.id, "name": w.name} for w in self._waiting.values()],
                 "deck": hub.deck_message(),
@@ -231,6 +239,8 @@ class AppWindowRoutes:
             hub.updates.turn(on)
             text = "You'll hear when a new version is out" if on else "Update checks are off"
             return web.json_response({"ok": True, "text": text})
+        if what == "obs_password":
+            return web.json_response(self._obs_password(body.get("password")))
         if what == "open_website":
             try:
                 # Only the website's own pages: never an address from the request
@@ -287,6 +297,28 @@ class AppWindowRoutes:
         if what in ("mic_quiet", "mic_talk"):
             return web.json_response(await self._mic_step(what))
         raise web.HTTPBadRequest(text="Unknown.")
+
+    def _obs_password(self, typed: Any) -> dict[str, Any]:
+        """OBS's password, typed when OBS's own settings can't be found or are out of date.
+        Kept on this laptop only; never shown again, never in Copy details."""
+        password = typed.strip() if isinstance(typed, str) else ""
+        if len(password) > 200 or not password.isprintable():
+            return {"ok": False, "text": "That doesn't look like OBS's password"}
+        self.hub.obs_password = password
+        if self.data_folder is not None:
+            from project_control.utils.files import write_whole_file
+
+            path = self.data_folder / OBS_PASSWORD_FILE
+            try:
+                if password:
+                    write_whole_file(path, password + "\n")
+                else:
+                    path.unlink(missing_ok=True)
+            except OSError as error:
+                log.warning("Couldn't keep OBS's password: %s", error)
+        if not password:
+            return {"ok": True, "text": "Typed password removed"}
+        return {"ok": True, "text": "Trying it now: the page updates in a few seconds"}
 
     async def _sound(self, what: str, body: dict[str, Any]) -> dict[str, Any]:
         """The Sounds page: try a sound, stop, rename, set its volume, order, delete."""

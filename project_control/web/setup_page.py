@@ -71,7 +71,7 @@ class SetupPageRoutes:
         state = self.hub.state_message()
         if state.get("obs") == "connected":
             scene = escape(str(state.get("scene", "")))
-            obs = f'<p class="ok">Connected. On air: <b>{scene}</b></p>'
+            obs = f'<p class="ok">Connected. Showing: <b>{scene}</b></p>'
         else:
             obs = f'<p class="bad">{escape(str(state.get("text", "")))}</p>'
         waiting = "".join(
