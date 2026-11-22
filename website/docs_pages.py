@@ -105,6 +105,7 @@ def build_docs(out: Path, values: dict[str, str]) -> list[Path]:
 <title>{html.escape(title)} · {name} Docs</title>
 <link rel="icon" href="../logo.svg" type="image/svg+xml">
 <link rel="manifest" href="../manifest.webmanifest">
+<link rel="stylesheet" href="../design.css">
 <link rel="stylesheet" href="../site.css">
 </head>
 <body class="docs-page">
