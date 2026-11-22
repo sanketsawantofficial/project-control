@@ -284,3 +284,31 @@ def test_the_site_says_its_version_for_the_apps_update_check(tmp_path):
 
     out = site.build(tmp_path / "public")
     assert json.loads((out / "version.json").read_text())["version"] == __version__
+
+
+# The legal pages
+
+
+def test_the_legal_pages_are_built_and_linked(tmp_path, monkeypatch):
+    import re as regex
+
+    monkeypatch.setenv("GITHUB_REPOSITORY", "owner/repo")
+    out = site.build(tmp_path / "public")
+    for name in ("privacy.html", "terms.html", "licenses.html"):
+        text = (out / name).read_text(encoding="utf-8")
+        assert "{{" not in text and APP_NAME in text
+        assert 'aria-current="page"' in text
+        for target in regex.findall(r'(?:href|src)="([^"#:]+)(?:#[^"]*)?"', text):
+            assert (out / target).resolve().exists(), f"{name} -> {target}"
+    home = (out / "index.html").read_text(encoding="utf-8")
+    assert 'href="privacy.html"' in home and 'href="terms.html"' in home
+    assert not (out / ".well-known").exists()  # no contact yet, so no security.txt
+
+
+def test_the_contact_comes_from_netlify_never_the_code(tmp_path, monkeypatch):
+    monkeypatch.setenv("GITHUB_REPOSITORY", "owner/repo")
+    out = site.build(tmp_path / "public", contact_email="help@example.com")
+    assert 'href="mailto:help@example.com"' in (out / "privacy.html").read_text(encoding="utf-8")
+    assert "mailto:help@example.com" in (out / ".well-known" / "security.txt").read_text()
+    odd = site.build(tmp_path / "odd", contact_email='x"><script>@a.b')
+    assert "<script>@" not in (odd / "privacy.html").read_text(encoding="utf-8")

@@ -171,6 +171,15 @@ body.phone { overflow: hidden; -webkit-tap-highlight-color: transparent; }
 /* ---------- Keys: the one tile ---------- */
 .keys { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-gap: 10px; }
 @media (min-width: 600px) { .keys { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); } }
+/* Tablets: bigger keys, not more empty space */
+@media (min-width: 900px) and (min-height: 600px) {
+  .keys { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); grid-gap: 14px; }
+  .key { min-height: 120px; }
+  .size-l .keys { grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); }
+  .size-l .key { min-height: 150px; }
+  .size-s .keys { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
+  .size-s .key { min-height: 88px; }
+}
 .key {
   position: relative;
   display: block;

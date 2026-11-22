@@ -114,6 +114,8 @@ Every update gets a new version number (now **0.16.2**).
 - Mic Guard reads a sound level only. Nothing is recorded.
 - If the app stops, OBS and your stream carry on.
 
+The full [privacy policy](website/legal/privacy.md), [terms of use](website/legal/terms.md) and [open-source licences](website/legal/licenses.md) are also on the website.
+
 ## Progress
 
 | | |

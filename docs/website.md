@@ -47,6 +47,15 @@ The website has a private area for you only. Everything in it is encrypted with 
 
 To change the passphrase, change the variable and deploy again: the old link and passphrase stop working. If the variable is removed, the private area is no longer built.
 
+## Contact address for the legal pages
+
+The privacy policy and terms show a contact address only when you set one; it is never written in the code.
+
+1. On Netlify: Site configuration › **Environment variables** › **Add a variable**. Key: `CONTACT_EMAIL`, value: the address people should write to (a separate one for the app is wise, not your personal inbox).
+2. Deploys › **Trigger deploy** › **Deploy site**.
+
+The pages then show it, and the site gets `/.well-known/security.txt` so people who find a security problem know where to report it.
+
 ## Check it
 
 - Open the site on the laptop: the blue button says **Download for Windows** with a size in MB.

@@ -2,6 +2,13 @@
 
 A short log of what we decided and why, newest first. When a decision changes, add a line here and update the matching doc in the same pull request.
 
+## 22 November 2026: version 0.17.0, legal pages and every screen size
+
+- **Privacy policy, terms of use and open-source licences** are on the website (`/privacy.html`, `/terms.html`, `/licenses.html`), written in plain words from `website/legal/*.md`. They say what the app really does: no account, no tracking, chat read from the platforms only when set up, update checks off unless turned on. Terms follow the laws of India. Linked from the website footer, the Docs footer and the laptop app's About.
+- **Contact address:** never in the code. The build reads `CONTACT_EMAIL` from Netlify; until it is set the pages say one will be added. With it, the build also writes `/.well-known/security.txt`.
+- **Not legal advice:** a lawyer reads them before anything is sold (stage 6). Listed in `docs/legal-checklist.md`.
+- **Screen sizes checked** at 320, 375, 768, 1024, 1366, 1920 and 2560 wide, in a real browser, for sideways scrolling and items off the edge. Fixed: the install guide's footer at 320 px; the website name wrapping on small phones; links under 44 px on touch screens; tablets now get bigger keys instead of empty space; the laptop app uses more width on very wide screens; tables in the Docs scroll on phones.
+
 ## 22 November 2026: version 0.16.2, one alignment, and a bug and security audit
 
 - **Continuity:** Small keys centred their words while every other key, sound and tile is left-aligned; now every tile is left-aligned, icon above the words, at every size (owner).

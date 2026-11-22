@@ -151,6 +151,8 @@ def build_docs(out: Path, values: dict[str, str]) -> list[Path]:
   <div class="brand"><img src="../logo.svg" alt="" width="24" height="24">
     <span>{name} {version}</span></div>
   <p>Works with OBS Studio. Not made by or affiliated with the OBS Project.</p>
+  <nav class="foot-links"><a href="../privacy.html">Privacy policy</a>
+    <a href="../terms.html">Terms</a><a href="../licenses.html">Licences</a></nav>
 </footer>
 <script src="../site.js"></script>
 </body>
