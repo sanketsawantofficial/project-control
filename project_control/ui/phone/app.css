@@ -446,7 +446,7 @@ body.phone.no-bar .toast { bottom: calc(var(--space-6) + env(safe-area-inset-bot
 .look .item-label .item-hint { white-space: normal; }
 .look .item.stack .seg { flex: none; }
 /* Themes as small previews of themselves */
-.theme-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--space-2); }
+.theme-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-2); }
 .theme-grid button {
   display: flex;
   flex-direction: column;
@@ -478,6 +478,7 @@ body.phone.no-bar .toast { bottom: calc(var(--space-6) + env(safe-area-inset-bot
 .swatch.midnight { background: linear-gradient(160deg, #22305F, #080D1F); } .swatch.midnight::before { background: #1A2550; }
 .swatch.sunset { background: linear-gradient(160deg, #FF4FA3, #7A2CBF 55%, #14081F); } .swatch.sunset::before { background: #36154F; }
 .swatch.forest { background: linear-gradient(160deg, #24402F, #0A120D); } .swatch.forest::before { background: #1C3226; }
+.swatch.coast { background: linear-gradient(160deg, #FF3D8B, #FF9F43 35%, #12808F 70%, #071A22); } .swatch.coast::before { background: #18414F; }
 .theme-grid button[aria-checked="true"] { color: var(--text); }
 .theme-grid button[aria-checked="true"] .swatch { box-shadow: 0 0 0 2px var(--bg-2), 0 0 0 4px var(--link); }
 
@@ -608,3 +609,6 @@ body.phone.no-bar .toast { bottom: calc(var(--space-6) + env(safe-area-inset-bot
 
 /* Laptop out of reach: keys dim until it answers again (the banner says so) */
 body.offline .keys .key { opacity: .45; }
+
+/* Look › Bottom bar › Hidden: this phone shows no bar, and the keys take the space */
+.toggle[disabled] { opacity: .45; cursor: default; }

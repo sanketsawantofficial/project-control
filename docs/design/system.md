@@ -67,3 +67,25 @@ Three layers: raw colours (the brand palette), **semantic tokens** that componen
 - **Empty states** say what will be here and the one action that fills it.
 - **Risky actions** (Start over, Delete, Forget phones) are red, last in their group, and ask once with the exact consequence.
 - **Motion:** 160 ms, one curve; none with reduced motion or Old-phone mode.
+
+## Feedback: toasts and dialogs
+
+Every action answers, and the answer looks the same everywhere (owner, 22 November 2026: "like a React toast").
+
+| Type | Looks | When |
+| --- | --- | --- |
+| **Success** | green stripe, white check in a green circle | Something you did worked: "Key saved", "Backed up", "Sounds stopped" |
+| **Error** | red stripe, cross | It didn't work, and why, in plain words. Stays longer (about 5 s); tap to close |
+| **Warning** | amber stripe, ! | Worth knowing before it bites: "Unpin one first" |
+| **Info** | blue stripe, i | News the app gives by itself, tips, "Still trying…" |
+
+- In code: `toast(text, true)` is an error, `toast(text, false)` (the answer to something done) a success, `toast(text)` or `toast(text, null, 'info')` news.
+- One toast at a time; the newest replaces the last. Bottom centre on the phone, bottom right on the laptop.
+- Words always say it; the colour and icon only help.
+
+**Dialogs** replace the browser's own confirm and prompt boxes (`ask()` in desktop.js):
+
+- A title that asks ("Delete this backup?"), one line on what happens, then **Cancel** and the action, named for what it does ("Delete", "Restore", "Quit"), never "OK" alone.
+- The action is red when it deletes, with a bin icon; amber for a change that can be undone; blue to type a name.
+- Enter answers, Esc or a click outside cancels, and focus goes back where it was.
+- Ask only before something that can't be undone or loses work. Everything else just happens, with a success toast.

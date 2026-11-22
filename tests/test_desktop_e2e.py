@@ -28,6 +28,22 @@ def free_port() -> int:
         return probe.getsockname()[1]
 
 
+# The app asks in its own dialogs (never the browser's box): these tests answer every one
+# "yes", and type "Music" where a name is asked.
+ANSWER_DIALOGS = """
+new MutationObserver(function () {
+  var box = document.querySelector('.dialog-scrim .dialog');
+  if (!box || box.dataset.answered) { return; }
+  box.dataset.answered = '1';
+  setTimeout(function () {
+    var field = box.querySelector('input');
+    if (field) { field.value = 'Music'; }
+    box.querySelector('[data-ok]').click();
+  }, 30);
+}).observe(document, {childList: true, subtree: true});
+"""
+
+
 @pytest.fixture
 async def window(tmp_path):
     from project_control.app import EVENTS
@@ -66,6 +82,7 @@ async def window(tmp_path):
                 page = await browser.new_page(viewport={"width": 1180, "height": 800})
                 await page.add_init_script(SEEN)
                 page.on("dialog", lambda dialog: dialog.accept("Music"))
+                await page.add_init_script(ANSWER_DIALOGS)
                 await page.goto(server.app_url)
                 await page.wait_for_selector("#tallyText:has-text('Off air')")
                 yield page, fake, hub, saved
@@ -873,3 +890,27 @@ async def test_pages_on_the_phone_move_and_hide_sounds_and_chat(window):
         await page.wait_for_timeout(50)
     order = hub.settings.profile.tab_order
     assert order.index("sounds") < len(order) - 1 or order[0] == "sounds"
+
+
+async def test_select_keys_to_colour_move_and_delete_them_together(window):
+    page, fake, hub, saved = window
+    await page.goto(page.url.split("#")[0] + "#deck")
+    await page.click("#editToggle")
+    await page.click("#pickToggle")
+    keys = page.locator("#deckKeys .key[role='checkbox']")
+    first, second = await keys.nth(0).inner_text(), await keys.nth(1).inner_text()
+    await keys.nth(0).click()
+    await keys.nth(1).click()
+    await page.wait_for_selector("#bulkCount:has-text('2 keys selected')")
+    await page.select_option("#bulkColor", "orange")
+    await page.click("#bulkDelete")  # answered "yes" by the test's dialog helper
+    await page.wait_for_selector("#bulkCount:has-text('0 keys selected')")
+    await page.click("#bulkDone")
+    await page.click("#editToggle")  # Save deck
+    labels = [key.label for key in hub.settings.pages[0].keys]
+    for _ in range(60):
+        labels = [key.label for key in hub.settings.pages[0].keys]
+        if first.split("\n")[0] not in labels:
+            break
+        await page.wait_for_timeout(50)
+    assert first.split("\n")[0] not in labels and second.split("\n")[0] not in labels

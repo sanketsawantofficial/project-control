@@ -46,6 +46,7 @@ import com.google.zxing.integration.android.IntentResult;
  */
 public class MainActivity extends Activity {
     private static final String PREFS = "deck";
+    private static final String FULL_SCREEN = "fullScreen";
     private static final String KEY_LAPTOP = "laptop";
     private static final int INK = Color.rgb(0x0E, 0x0E, 0x0F);
     private static final int GRAPHITE = Color.rgb(0x1C, 0x1C, 0x1E);
@@ -518,17 +519,30 @@ public class MainActivity extends Activity {
         }, RETRY_MS);
     }
 
+    /**
+     * The phone's own status bar (clock, battery) and navigation buttons. Shown unless the
+     * person picks Full screen in Look on this phone (owner, 22 November 2026): hiding them
+     * by default left an empty space and hid the clock.
+     */
     @SuppressWarnings("deprecation")
     private void fullScreen() {
         if (web == null) {
             return;
         }
-        web.setSystemUiVisibility(View.SYSTEM_UI_FLAG_LAYOUT_STABLE
-                | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
-                | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
-                | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
-                | View.SYSTEM_UI_FLAG_FULLSCREEN
-                | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY);
+        if (Build.VERSION.SDK_INT >= 21) {
+            getWindow().setStatusBarColor(INK);
+            getWindow().setNavigationBarColor(INK);
+        }
+        if (prefs().getBoolean(FULL_SCREEN, false)) {
+            web.setSystemUiVisibility(View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+                    | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+                    | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+                    | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                    | View.SYSTEM_UI_FLAG_FULLSCREEN
+                    | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY);
+        } else {
+            web.setSystemUiVisibility(View.SYSTEM_UI_FLAG_VISIBLE);
+        }
     }
 
     /** What the page may ask of the app. Kept to the minimum. */
@@ -602,6 +616,23 @@ public class MainActivity extends Activity {
             } catch (Exception ignored) {
                 // no app can open it: nothing to do
             }
+        }
+
+        /** Look › Full screen: hide the phone's status bar and buttons, or show them. */
+        @JavascriptInterface
+        public void setFullScreen(final boolean on) {
+            prefs().edit().putBoolean(FULL_SCREEN, on).apply();
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    fullScreen();
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public boolean isFullScreen() {
+            return prefs().getBoolean(FULL_SCREEN, false);
         }
 
         @JavascriptInterface

@@ -45,6 +45,11 @@ NAMED_KEYS = {
     "plus": 0xBB,
     "comma": 0xBC,
     "period": 0xBE,
+    "backslash": 0xDC,
+    "slash": 0xBF,
+    "semicolon": 0xBA,
+    "openbracket": 0xDB,
+    "closebracket": 0xDD,
 }
 for _number in range(1, 25):
     NAMED_KEYS[f"f{_number}"] = 0x6F + _number

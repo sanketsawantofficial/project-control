@@ -2,6 +2,17 @@
 
 A short log of what we decided and why, newest first. When a decision changes, add a line here and update the matching doc in the same pull request.
 
+## 22 November 2026: version 0.21.0, feedback that looks the part, bulk edit, a new theme
+
+- **The phone's own bars (Android app):** the app hid the status bar (clock) and navigation buttons by itself and left their space empty. Now they show, coloured to match, and **Look › Full screen** hides them on purpose (saved in the app). In a browser the switch shows greyed out: only the app can do it.
+- **Look › Bottom bar › Hidden:** this phone shows no bottom bar (Mic, Undo and Panic go with it), for a second phone that only shows chat. The laptop's per-deck bar setting stays as it was.
+- **Key editor:** **Save key** is the last button, blue, with a tick; the top button says **Save deck**, so the two saves can't be mixed up. Save key says what's next ("Press Save deck to send it to your phone").
+- **Feedback rules** (docs/design/system.md › Feedback): toasts by type (success, error, warning, info) with an icon and a coloured edge; the app's own dialogs replace every browser confirm and prompt box (titles that ask, the action named, red for delete). Tests answer the dialogs with a small helper.
+- **Bulk edit:** in Edit deck, **Select keys**, then colour, move to another page or delete them together.
+- **More editing keys:** DaVinci Resolve (blade, selection, snapping, zoom to fit, full-screen viewer, go to start, redo), Premiere Pro (razor, selection, ripple delete, snapping, zoom to sequence, render, redo), CapCut (marker, delete, export), Photoshop (eraser, crop, free transform, new layer, deselect, save as), and Audacity (record, play, split, undo, redo, export), each its app's default shortcut. New key names: backslash, slash, semicolon, brackets.
+- **Neon Coast theme:** pink and orange sunset over deep teal, cyan links. Asked for as a "GTA 6" theme; the name and look of that game belong to Rockstar, so the theme only shares the mood.
+- **Settings:** every setting a row (name left, control right on a wide window), the card's buttons last, on the right, under a line; even spacing between groups.
+
 ## 22 November 2026: version 0.20.0, YouTube chat that works, a calmer Deck page
 
 - **YouTube chat stuck on "reconnecting":** tested against real YouTube streams this time. The app sent a bare browser name ("Mozilla/5.0"), and YouTube answers that with a near-empty page, so no chat was found. It now sends a full browser name (read 14 to 100 messages in 25 seconds from five live streams). It also follows the computer's proxy settings. The channel's Live tab now has a newer layout ("contentId" with a LIVE badge); both are read. **Every live stream on the channel is read** (up to 3), so a main and a vertical stream show together. "Chat is disabled for this live stream" now shows as **YouTube: chat is turned off for this stream**, instead of "reconnecting".

@@ -15,13 +15,14 @@ On the laptop app's **Deck** page, your decks are at the top.
 ## Keys and pages
 
 1. Press **Edit deck**. You change the deck in use; the others stay as they are.
-2. Click a key to change it: its name, and what it does. Scenes and sources come straight from OBS.
+2. Click a key to change it: its name, and what it does. Scenes and sources come straight from OBS. **Save key** (bottom right of the key's panel) keeps the change.
 3. **Pin a key to the bottom bar**: drag it onto **Bottom bar on the phone** under your keys, or click it and press **Pin to the bottom bar**. Up to two, beside Mic, Undo and Panic, on every page. **Unpin** puts it back. Drag one pinned key onto the other to swap them. **On this deck**: **Automatic** (shown on decks with OBS keys or pinned keys), **Always show** or **Hide**.
 4. **+ Add key** adds one. **Drag a key** to a new place; drop it on another page's name to move it to that page. **←** and **→** also move a key. **Delete key** removes it.
-5. **+ Add page**, **Rename page** and **Delete page** look after pages.
+5. **Add page**, **Rename page** and **Delete page** look after pages.
+   **Select keys** lets you pick several keys on a page, then give them one colour, move them to another page, or delete them together.
 6. Under the keys, choose what **Panic** does. One Panic for all your decks.
-7. **▶ Try it** runs the key you're changing right now, on this laptop, so you can check it before saving.
-8. Press **Save**. Your phone shows the new deck at once. **Cancel** throws the changes away.
+7. **Try it** runs the key you're changing right now, on this laptop, so you can check it before saving.
+8. Press **Save deck** at the top. Your phone shows the new deck at once. **Cancel** throws the changes away.
 
 ![The deck editor](../img/app-deck.jpg)
 
@@ -31,7 +32,7 @@ If something can't work (a website that isn't `https://`, a missing scene), the 
 
 ## Find a key
 
-On a big deck, type in **Find a key** above the pages: a key's name, a scene, an app or what it does. Click a result (or press Enter for the first) and its page opens, with the key lit up, even inside a folder.
+On a big deck, press **Edit deck** and type in **Find a key** above the pages: a key's name, a scene, an app or what it does. Click a result (or press Enter for the first) and its page opens, with the key lit up, even inside a folder.
 
 ## Keys with several steps
 
@@ -40,7 +41,7 @@ One tap can run several things in order: a **Go live** key that switches to your
 1. In **Edit deck**, click a key and choose **Several steps** under **Type**.
 2. **+ Add step** adds the next thing it does; pick it under **What it does**. **+ Add wait** adds a pause of 0.1 to 30 seconds.
 3. Click a step in the list to change it. **↑** and **↓** move it; **✕** removes it.
-4. Press **Done**, then **Save**.
+4. Press **Save key**, then **Save deck**.
 
 ![A Go live key running on the phone: Step 2 of 4, waiting](../img/steps.jpg)
 
@@ -52,7 +53,7 @@ One key, two jobs that take turns: the first tap does one thing, the next tap th
 
 1. In **Edit deck**, click a key with one action and tick **Two-way: the next tap does something else**.
 2. **Second tap** shows what the other tap does: pick it under **What it does**, and give it a name. **First tap** goes back to the first job.
-3. **Done**, then **Save**.
+3. **Save key**, then **Save deck**.
 
 On the phone the key shows the job its next tap does, with the other one underneath ("Then: Unmute Discord"). The laptop keeps count of the turns, so every phone shows the same. A tap that fails keeps its turn.
 
@@ -62,7 +63,7 @@ A folder is a key that opens its own pages of keys: a soundboard, your Zoom keys
 
 1. In **Edit deck**, click a key (or **+ Add key**) and choose **Folder** under **Type**. Name it.
 2. Press **Open folder ›**. You're now inside it: **+ Add key**, **+ Add page**, and the rest work as on the deck.
-3. **‹ Back** above the keys returns to the deck. Press **Save** when you're done.
+3. **‹ Back** above the keys returns to the deck. Press **Save deck** when you're done.
 
 Folders hold up to 10 pages, and can't hold other folders, so you're never more than one tap from home. Out of **Edit deck**, click a folder to see what's in it.
 
