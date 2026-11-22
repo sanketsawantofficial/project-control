@@ -195,7 +195,13 @@ def test_the_editing_template_uses_each_apps_own_shortcuts():
     from project_control.core.registry import REGISTRY
 
     editing = templates.by_id("editing")
-    assert [page.name for page in editing.pages] == ["Resolve", "Premiere", "CapCut", "Photoshop"]
+    assert [page.name for page in editing.pages] == [
+        "Resolve",
+        "Premiere",
+        "CapCut",
+        "Photoshop",
+        "Audacity",
+    ]
     for page in editing.pages:
         for key in page.keys:
             kind = REGISTRY[key.action.do]
@@ -212,3 +218,13 @@ async def test_an_editing_key_brings_its_app_forward_then_presses():
     outcome = await ActionRunner(None, laptop).run(Action("resolve.split"))
     assert outcome.ok
     assert laptop.calls == [("focus_app", "resolve.exe"), ("hotkey", "ctrl+b")]
+
+
+def test_every_editing_shortcut_is_one_the_laptop_can_press():
+    from project_control.core.registry import REGISTRY
+    from project_control.system.laptop import parse_keys
+
+    editing = [kind for kind in REGISTRY.values() if kind.pack == "editing"]
+    assert len(editing) >= 45  # a full set for each app, not a sample
+    for kind in editing:
+        parse_keys(kind.keys)  # raises if a key name is unknown

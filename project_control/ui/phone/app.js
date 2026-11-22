@@ -237,7 +237,7 @@
         progress(message);
         break;
       case 'toast':
-        toast(message.text, false); // something the laptop did by itself
+        toast(message.text, null, 'info'); // something the laptop did by itself
         break;
       case 'chat':
         applyChat(message);
@@ -866,7 +866,7 @@
       button.classList.remove('holding');
       line.textContent = idleWords(button.keyInfo);
       if (early) {
-        toast('Keep your finger on the key until the bar fills', false);
+        toast('Keep your finger on the key until the bar fills', null, 'info');
       }
     }
     if (window.PointerEvent) {
@@ -906,7 +906,7 @@
     });
     button.addEventListener('click', function (event) {
       if (event.detail === 0) {
-        toast('Hold this key down to use it', false); // Enter or Space can't hold
+        toast('Hold this key down to use it', null, 'info'); // Enter or Space can't hold
       }
     });
   }
@@ -925,7 +925,7 @@
     pending[sent] = {
       el: el,
       timer: setTimeout(function () {
-        toast('Still trying…', false);
+        toast('Still trying…', null, 'info');
       }, SLOW_MS)
     };
   }
@@ -942,7 +942,7 @@
     }
     clearTimeout(waiting.timer);
     waiting.timer = setTimeout(function () {
-      toast('Still trying…', false);
+      toast('Still trying…', null, 'info');
     }, (message.wait || 0) * 1000 + SLOW_MS);
   }
 
@@ -1147,7 +1147,7 @@
   // Look on this phone: key size, text, which hand, contrast, buzz. Kept on the phone.
 
   var LOOK_STORE = 'deck.look';
-  var LOOK_DEFAULT = {size: 'm', text: 'normal', hand: 'right', contrast: 'off', buzz: 'on', theme: 'dark', barText: 'words', pictures: 'off', job: 'all', lang: 'en'};
+  var LOOK_DEFAULT = {size: 'm', text: 'normal', hand: 'right', contrast: 'off', buzz: 'on', full: 'off', theme: 'dark', barText: 'words', pictures: 'off', job: 'all', lang: 'en'};
   var look = readLook();
 
   function readLook() {
@@ -1171,11 +1171,24 @@
     body.toggle('hand-left', look.hand === 'left');
     body.toggle('contrast', look.contrast === 'on');
     body.toggle('bar-icons', look.barText === 'icons');
-    ['light', 'midnight', 'sunset', 'forest'].forEach(function (name) {
+    body.toggle('bar-hidden', look.barText === 'hidden'); // this phone only: Panic goes too
+    // Full screen is the Android app's to give: in a browser the switch shows, greyed out
+    var app = !!(window.AppBridge && window.AppBridge.setFullScreen);
+    var fullSwitch = document.querySelector('[data-switch="full"]');
+    if (fullSwitch) {
+      fullSwitch.disabled = !app;
+      $('fullHint').textContent = app ?
+        'Hides the phone\u2019s clock and buttons; swipe from the edge to see them' :
+        'In the Android app only';
+    }
+    if (app) {
+      try { window.AppBridge.setFullScreen(look.full === 'on'); } catch (e) { /* older app */ }
+    }
+    ['light', 'midnight', 'sunset', 'forest', 'coast'].forEach(function (name) {
       body.toggle('theme-' + name, look.theme === name);
     });
     if (window.DECK_LANG) { window.DECK_LANG.use(look.lang); }
-    var tint = {light: '#F2F2F7', midnight: '#080D1F', sunset: '#14081F', forest: '#0A120D'}[look.theme] || '#0E0E0F';
+    var tint = {light: '#F2F2F7', midnight: '#080D1F', sunset: '#14081F', forest: '#0A120D', coast: '#071A22'}[look.theme] || '#0E0E0F';
     var meta = document.querySelector('meta[name="theme-color"]');
     if (meta) { meta.setAttribute('content', tint); }
     var groups = document.querySelectorAll('[data-look]');
@@ -1460,6 +1473,7 @@
     // keys. A deck for Discord or work gets the whole screen for its keys.
     var bar = deck.showBar === true ? true : deck.showBar === false ? false :
       (usesObs || !!(deck.bar && deck.bar.length));
+    if (look.barText === 'hidden') { bar = false; } // Look on this phone: hidden here
     $('bar').hidden = !bar;
     document.body.classList.toggle('no-bar', !bar);
 
@@ -1592,17 +1606,34 @@
     } catch (e) {
       return;
     }
-    toast('Tip: the Android app keeps this screen on while you stream.', false);
+    toast('Tip: the Android app keeps this screen on while you stream.', null, 'info');
   }
 
-  function toast(text, bad) {
+  // What happened, by type, with its icon (docs/design/system.md › Feedback):
+  // toast(text, true) an error, toast(text, false) a success, toast(text, null, 'info').
+  var TOAST_ICONS = {success: 'M5 12.5l4.5 4.5L19 7.5', error: 'M7 7l10 10 M17 7L7 17',
+    warning: 'M12 6v8 M12 18v.5', info: 'M12 11v6 M12 7v.5'};
+  function toast(text, bad, kind) {
+    if (!text) {
+      return;
+    }
+    kind = kind || (bad === true ? 'error' : bad === false ? 'success' : 'info');
     var el = $('toast');
-    el.textContent = text;
-    el.className = 'toast show' + (bad ? ' bad' : '');
+    el.textContent = '';
+    var badge = document.createElement('span');
+    badge.className = 'toast-icon';
+    var glyph = icon('app');
+    glyph.firstChild.setAttribute('d', TOAST_ICONS[kind] || TOAST_ICONS.info);
+    badge.appendChild(glyph);
+    var words = document.createElement('span');
+    words.textContent = text;
+    el.appendChild(badge);
+    el.appendChild(words);
+    el.className = 'toast show ' + kind;
     clearTimeout(toastTimer);
     toastTimer = setTimeout(function () {
-      el.className = 'toast' + (bad ? ' bad' : '');
-    }, bad ? 4000 : 2000);
+      el.className = 'toast ' + kind;
+    }, kind === 'error' ? 4500 : 2200);
   }
 
   function showBanner(text, bad) {

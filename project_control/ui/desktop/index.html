@@ -214,8 +214,22 @@
         <button class="btn quiet" id="pageAdd" type="button" data-icon="plus">Add page</button>
         <button class="btn quiet" id="pageRename" type="button" data-icon="edit">Rename page</button>
         <button class="btn quiet danger-text" id="pageDelete" type="button" data-icon="trash">Delete page</button>
+        <button class="btn quiet" id="pickToggle" type="button" data-icon="check">Select keys</button>
       </div>
       <p class="drag-hint" id="dragHint" hidden>Drag a key to move it. Drop it on a page's name to move it to that page.</p>
+      <div class="bulk-bar" id="bulkBar" hidden role="toolbar" aria-label="Selected keys">
+        <b id="bulkCount">0 selected</b>
+        <button class="btn quiet s" id="bulkAll" type="button">Select all</button>
+        <span class="bulk-spacer"></span>
+        <label class="bulk-field">Colour
+          <select id="bulkColor" aria-label="Colour for the selected keys"></select>
+        </label>
+        <label class="bulk-field">Move to
+          <select id="bulkMove" aria-label="Move the selected keys to a page"></select>
+        </label>
+        <button class="btn quiet danger-text s" id="bulkDelete" type="button" data-icon="trash">Delete</button>
+        <button class="btn primary s" id="bulkDone" type="button">Done</button>
+      </div>
       <div class="deck" id="deckKeys"></div>
 
       <div class="card tabs-card" id="tabsCard">
@@ -305,12 +319,12 @@
           <p class="muted small" id="kHint"></p>
         </div>
         <div class="drawer-buttons">
-          <button class="btn primary" id="kDone" type="button">Done</button>
-          <button class="btn quiet" id="kTry" type="button" title="Runs it now on this laptop, before saving">▶ Try it</button>
-          <button class="btn quiet" id="kLeft" type="button" aria-label="Move left">←</button>
-          <button class="btn quiet" id="kRight" type="button" aria-label="Move right">→</button>
-          <button class="btn quiet" id="kPin" type="button">Pin to the bottom bar</button>
+          <button class="btn quiet" id="kTry" type="button" title="Runs it now on this laptop, before saving" data-icon="next">Try it</button>
+          <button class="btn quiet icon-btn" id="kLeft" type="button" aria-label="Move left" title="Move left" data-icon="left"></button>
+          <button class="btn quiet icon-btn" id="kRight" type="button" aria-label="Move right" title="Move right" data-icon="right"></button>
+          <button class="btn quiet" id="kPin" type="button" data-icon="pin">Pin to the bottom bar</button>
           <button class="btn quiet danger-text" id="kDelete" type="button" data-icon="trash">Delete key</button>
+          <button class="btn primary drawer-save" id="kDone" type="button" data-icon="check">Save key</button>
         </div>
       </aside>
     </section>
@@ -434,8 +448,8 @@
             <label class="field">YouTube channel or stream link<input id="chatYoutube" maxlength="200" placeholder="@yourname, or the stream's link"></label>
             <label class="field">Kick channel<input id="chatKick" maxlength="200" placeholder="yourname, or kick.com/yourname"></label>
             <p class="muted small">YouTube and Kick chat are read without their official tools, so a change on their side can stop them until an update.</p>
-            <div class="settings-buttons"><button class="btn primary" id="chatSave" type="button">Save</button></div>
             <p class="muted small">Chat goes from the sites to this laptop and your phone, and nowhere else. The app can't write in chat.</p>
+            <div class="settings-buttons"><button class="btn primary" id="chatSave" type="button">Save</button></div>
           </div>
             <div class="card">
               <h2>OBS Studio</h2>
@@ -450,7 +464,7 @@
             <p class="muted">One <b>automatic</b> backup, replaced as you work: your decks from before your latest changes. <b>Back up now</b> keeps one of your own until you delete it. All on this laptop. Restore puts one back; the decks you have now become the automatic backup first.</p>
             <ul class="backup-list" id="backupList"></ul>
             <p class="muted small" id="backupNone">No backups yet: the automatic one is made when you change a deck.</p>
-            <p><button class="btn quiet" id="backupNow" type="button">Back up now</button></p>
+            <div class="settings-buttons"><button class="btn quiet" id="backupNow" type="button">Back up now</button></div>
           </div>
             <div class="settings-pair">
             <div class="card">
@@ -467,7 +481,7 @@
               <h2>Suggestions</h2>
               <p class="muted">Now and then the Deck page offers to put your most-used keys first. It counts presses on this laptop only, and never moves a key by itself.</p>
               <label class="switch-row"><input type="checkbox" id="suggestOn" checked> Suggest changes from my key presses</label>
-              <p><button class="btn quiet" id="forgetCounts" type="button">Forget the counts</button></p>
+              <div class="settings-buttons"><button class="btn quiet" id="forgetCounts" type="button">Forget the counts</button></div>
             </div>
             </div>
           </section>
@@ -485,8 +499,8 @@
             <div class="field">Theme on this laptop
               <div class="theme-picks" id="themePicks" role="radiogroup" aria-label="Theme"></div>
             </div>
-            <div class="settings-buttons"><button class="btn primary" id="meSave" type="button">Save</button></div>
             <p class="muted small">Your phones show your name and colour. Each phone picks its own theme.</p>
+            <div class="settings-buttons"><button class="btn primary" id="meSave" type="button">Save</button></div>
           </div>
           </section>
           <section class="settings-section" id="set-app" aria-labelledby="setAppTitle">
@@ -499,7 +513,7 @@
             </div>
             <div class="card">
               <h2>Help</h2>
-              <p><button class="btn quiet" id="tourAgain" type="button">Show the tour again</button></p>
+              <div class="settings-buttons"><button class="btn quiet" id="tourAgain" type="button">Show the tour again</button></div>
             </div>
             </div>
           <div class="card">
@@ -524,7 +538,7 @@
             <p class="muted">Back to a new install: every deck, Panic and Mic Guard as they first were, and the first question again. A copy of your settings is kept first.</p>
             <label class="switch-row"><input type="checkbox" id="overPhones"> Also forget paired phones (pair them again with the QR code)</label>
             <label class="switch-row"><input type="checkbox" id="overCounts"> Also forget how often keys were pressed</label>
-            <p><button class="btn quiet danger-text" id="startOver" type="button">Start over…</button></p>
+            <div class="settings-buttons"><button class="btn quiet danger-text" id="startOver" type="button">Start over…</button></div>
           </div>
           </section>
         </div>

@@ -162,7 +162,8 @@
         <span class="item-label" id="barTextName">Bottom bar</span>
         <div class="seg" role="radiogroup" aria-labelledby="barTextName" data-look="barText">
           <button type="button" role="radio" data-value="words">Words</button>
-          <button type="button" role="radio" data-value="icons">Icons only</button>
+          <button type="button" role="radio" data-value="icons">Icons</button>
+          <button type="button" role="radio" data-value="hidden">Hidden</button>
         </div>
       </div>
     </div>
@@ -176,6 +177,7 @@
           <button type="button" role="radio" data-value="midnight"><span class="swatch midnight"></span>Midnight</button>
           <button type="button" role="radio" data-value="sunset"><span class="swatch sunset"></span>Sunset</button>
           <button type="button" role="radio" data-value="forest"><span class="swatch forest"></span>Forest</button>
+          <button type="button" role="radio" data-value="coast"><span class="swatch coast"></span>Neon Coast</button>
         </div>
       </div>
       <div class="item">
@@ -198,6 +200,10 @@
       <div class="item">
         <span class="item-label" id="picturesName">Scene pictures<span class="item-hint">On scene keys. Off is lighter for an older laptop</span></span>
         <button type="button" class="toggle" role="switch" aria-labelledby="picturesName" data-switch="pictures"></button>
+      </div>
+      <div class="item" id="fullItem">
+        <span class="item-label" id="fullName">Full screen<span class="item-hint" id="fullHint">Hides the phone's clock and buttons; swipe from the edge to see them</span></span>
+        <button type="button" class="toggle" role="switch" aria-labelledby="fullName" data-switch="full"></button>
       </div>
       <div class="item">
         <span class="item-label" id="buzzName">Buzz on a tap<span class="item-hint">Mic Guard always buzzes</span></span>

@@ -15,11 +15,12 @@ The sheet is in three groups, like your phone's own Settings, most used first.
 - **Key size**: **Large** fits two keys across, **Medium** three (the start), **Small** four, and **List** shows one key a row with its name and state side by side. On a tablet or a phone on its side, more fit.
 - **Text**: **Bigger** for reading at arm's length.
 - **Panic side**: **Left** or **Right**, so Panic sits under the thumb you use.
-- **Bottom bar**: **Words**, or **Icons only** for a calmer bar.
+- **Bottom bar**: **Words**, **Icons** for a calmer bar, or **Hidden** on this phone (Mic, Undo and Panic go with it: good for a second phone that only shows chat).
+- **Full screen** (Android app): hides the phone's own clock and buttons; swipe from the edge to see them. Off at first, so the clock stays in sight.
 
 **Theme**
 
-- **Dark**, **Light**, **Midnight**, **Sunset** or **Forest**, each shown as a small preview of itself. Green still means on and red muted, in every theme.
+- **Dark**, **Light**, **Midnight**, **Sunset**, **Forest** or **Neon Coast**, each shown as a small preview of itself. Green still means on and red muted, in every theme.
 - **High contrast** (a switch): stronger edges and words, for a bright room or a dim old screen.
 
 **This phone**

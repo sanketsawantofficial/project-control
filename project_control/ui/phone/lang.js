@@ -110,7 +110,7 @@
       'Right': 'दाएं',
       'Bottom bar': 'नीचे की पट्टी',
       'Icons and words': 'चिह्न और शब्द',
-      'Icons only': 'सिर्फ़ चिह्न',
+      'Icons': 'चिह्न',
       'This phone shows': 'यह फ़ोन दिखाए',
       'Two phones? Give each a job: one shows chat, the other your keys. Mic, Undo and Panic stay on both.': 'दो फ़ोन? हर एक को एक काम दें: एक पर चैट, दूसरे पर बटन। माइक, वापस और पैनिक दोनों पर रहते हैं।',
       'Scene pictures on scene keys': 'सीन बटनों पर सीन की तस्वीर',

@@ -150,6 +150,25 @@ body.theme-sunset {
   --text-3: #C9A0D2;
   --selected: #4A1D66;
 }
+/* Neon Coast: a beach-city night, pink and orange sunset glow over deep teal, cyan links */
+body.theme-coast {
+  --bg: #071A22;
+  --bg-2: #0A2029;
+  --glow-a: rgba(255, 61, 139, .32);
+  --glow-b: rgba(73, 227, 255, .22);
+  --surface-1: #0D2833;
+  --surface-2: #123440;
+  --surface-3: #18414F;
+  --line: rgba(160, 230, 240, .16);
+  --line-strong: #2E6B7C;
+  --text-2: #A9DDE6;
+  --text-3: #86BCC6;
+  --selected: #1D4E5E;
+  --accent: #FF3D8B;
+  --accent-hi: #FF5C9F;
+  --accent-soft: rgba(255, 61, 139, .16);
+  --link: #49E3FF;
+}
 /* High contrast, on top of any theme: stronger edges and secondary words */
 body.contrast {
   --line: rgba(242, 242, 247, .5);
@@ -382,18 +401,28 @@ b, strong { font-weight: 650; }
   .sheet-panel { left: 50%; right: auto; width: 560px; margin-left: -280px; border-radius: 22px 22px 0 0; }
 }
 
-/* ---------- Toast: one line, what happened ---------- */
+/* ---------- Toast: what happened, by type ----------
+   success (green check), error (red cross), warning (amber !), info (blue i). One at a
+   time, at the bottom; errors stay longer and can be tapped away. Words always say it:
+   colour is never alone. */
 .toast {
   position: fixed;
   left: 50%;
   bottom: calc(var(--space-6) + env(safe-area-inset-bottom));
   z-index: 50;
-  max-width: calc(100% - 32px);
-  padding: var(--space-3) var(--space-4);
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: max-content;
+  max-width: min(440px, calc(100% - 32px));
+  padding: 10px var(--space-4) 10px 10px;
   border-radius: var(--radius-m);
-  background: var(--inverse-bg);
-  color: var(--inverse-text);
+  border: 1px solid var(--line-strong);
+  border-left: 4px solid var(--tone, var(--link));
+  background: var(--surface-2);
+  color: var(--text);
   font-weight: 600;
+  line-height: 1.35;
   box-shadow: var(--shadow-2);
   pointer-events: none;
   opacity: 0;
@@ -401,8 +430,57 @@ b, strong { font-weight: 650; }
   transform: translate(-50%, 12px);
   transition: opacity .18s ease, transform .18s ease, visibility 0s linear .18s;
 }
-.toast.show { opacity: 1; visibility: visible; transform: translate(-50%, 0); transition: opacity .18s ease, transform .18s ease; }
-.toast.bad { background: var(--danger-fill); color: #fff; }
+.toast.show { opacity: 1; visibility: visible; transform: translate(-50%, 0); pointer-events: auto; transition: opacity .18s ease, transform .18s ease; }
+.toast-icon { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 50%; background: var(--tone, var(--link)); color: #fff; }
+.toast-icon svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.toast.success { --tone: var(--ok); }
+.toast.success .toast-icon { color: #062b12; }
+.toast.error, .toast.bad { --tone: var(--danger); }
+.toast.warning { --tone: var(--warn); }
+.toast.warning .toast-icon { color: #3a2a00; }
+.toast.info { --tone: var(--link); }
+
+/* ---------- Dialog: a question that needs an answer ----------
+   Replaces the browser's own confirm and prompt boxes. A title that asks, one line on
+   what happens, then Cancel and the action (red when it deletes). Esc or the scrim
+   cancels; Enter confirms. */
+.dialog-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-4);
+  background: var(--scrim);
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
+  animation: dialog-fade .15s ease-out;
+}
+.dialog {
+  width: 100%;
+  max-width: 420px;
+  padding: var(--space-5);
+  border-radius: var(--radius-l);
+  border: 1px solid var(--line-strong);
+  background: var(--surface-1);
+  color: var(--text);
+  box-shadow: var(--shadow-2);
+  animation: dialog-rise .18s ease-out;
+}
+.dialog-head { display: flex; align-items: flex-start; gap: var(--space-3); }
+.dialog-icon { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 12px; background: var(--accent-soft); color: var(--link); }
+.dialog-icon svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.dialog.danger .dialog-icon { background: var(--danger-soft); color: var(--danger); }
+.dialog.warning .dialog-icon { background: rgba(255, 214, 10, .14); color: var(--warn); }
+.dialog-title { margin: 0 0 4px; font-size: 18px; line-height: 1.3; }
+.dialog-text { margin: 0; color: var(--text-2); font-size: 15px; line-height: 1.45; }
+.dialog-input { width: 100%; margin-top: var(--space-4); }
+.dialog-buttons { display: flex; justify-content: flex-end; gap: var(--space-2); margin-top: var(--space-5); }
+.dialog-buttons .btn { min-width: 104px; }
+@keyframes dialog-fade { from { opacity: 0; } }
+@keyframes dialog-rise { from { opacity: 0; transform: translateY(8px) scale(.98); } }
+@media (prefers-reduced-motion: reduce) { .dialog-scrim, .dialog { animation: none; } }
 
 /* ---------- Badge ---------- */
 .badge {

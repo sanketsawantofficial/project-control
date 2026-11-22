@@ -18,7 +18,7 @@ The first time the laptop app opens, it asks **What will you use it for?** Pick 
 | **Everyday** | Music and volume keys, tabs, desktop, screenshot, lock. |
 | **Presenting** | Start, next, previous, black screen and end, for PowerPoint and Google Slides. |
 | **Gaming** | Discord mute and deafen, **Clip**, **Cam** (your camera in OBS, when OBS is open), music, switch app. No bottom bar: the keys get the whole screen. |
-| **Editing** | A page each for DaVinci Resolve, Premiere Pro, CapCut and Photoshop: play, split or add edit, mark in and out, markers, undo, save, export, with each app's own default shortcuts. |
+| **Editing** | A page each for DaVinci Resolve, Premiere Pro, CapCut, Photoshop and Audacity: play, split, blade or razor, ripple delete, markers, snapping, zoom to fit, undo and redo, save, export, record, with each app's own default shortcuts. More are in **What it does** when you change a key. |
 
 ## Switch decks
 

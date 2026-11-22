@@ -287,19 +287,21 @@
         name.appendChild(status);
         var remove = iconButton('trash', 'Remove ' + phone.name, true);
         remove.addEventListener('click', function () {
-          if (!window.confirm('Remove ' + phone.name + '? It will need the QR code again to connect.')) { return; }
-          act('remove', {id: phone.id}).then(function (r) { toast(r.text, !r.ok); poll(); });
+          ask({title: 'Remove ' + phone.name + '?', text: 'It will need the QR code again to connect.', ok: 'Remove', danger: true}).then(function (yes) {
+            if (!yes) { return; }
+            act('remove', {id: phone.id}).then(function (r) { toast(r.text, !r.ok); poll(); });
+          });
         });
         var rename = iconButton('edit', 'Rename ' + phone.name);
         rename.addEventListener('click', function () {
-          var typed = window.prompt('Phone name', phone.name);
-          if (typed && typed.trim()) {
-            act('rename_phone', {id: phone.id, name: typed.trim()}).then(function (r) {
+          ask({title: 'Rename this phone', input: phone.name, ok: 'Save'}).then(function (typed) {
+            if (!typed) { return; }
+            act('rename_phone', {id: phone.id, name: typed}).then(function (r) {
               toast(r.text, !r.ok);
               list.setAttribute('data-ids', '');
               poll();
             });
-          }
+          });
         });
         var buttons = document.createElement('span');
         buttons.className = 'phone-buttons';
@@ -346,6 +348,8 @@
 
   var draft = null; // {pages, panic} while editing
   var selected = -1; // key index being edited on deckPage
+  var picking = false; // Select keys: clicks pick keys for a change to all of them
+  var picked = []; // their indexes on deckPage
   var lists = {scenes: [], sources: []};
 
   function clone(x) { return JSON.parse(JSON.stringify(x)); }
@@ -494,6 +498,7 @@
   }
 
   function renderDeck(state) {
+    if (!draft) { picking = false; picked = []; } // selecting is part of editing
     var pages = levelPages();
     if (deckPage >= pages.length) { deckPage = Math.max(0, pages.length - 1); }
     var inside = folderKey();
@@ -520,7 +525,7 @@
     $('dragHint').hidden = !draft;
     $('panicAdd').hidden = !draft;
     $('editCancel').hidden = !draft;
-    $('editToggle').textContent = draft ? 'Save' : 'Edit deck';
+    $('editToggle').textContent = draft ? 'Save deck' : 'Edit deck';
 
     var tabs = $('deckTabs');
     tabs.textContent = '';
@@ -530,7 +535,7 @@
       b.type = 'button';
       b.textContent = page.name;
       b.className = index === deckPage ? 'on' : '';
-      b.addEventListener('click', function () { deckPage = index; selected = -1; closeDrawer(); render(); });
+      b.addEventListener('click', function () { deckPage = index; selected = -1; picked = []; closeDrawer(); render(); });
       if (draft && index !== deckPage) { dropOnTab(b, index); }
       tabs.appendChild(b);
     });
@@ -568,7 +573,13 @@
         setTimeout(function () { el.classList.remove('found'); }, 1600);
         if (el.scrollIntoView) { setTimeout(function () { el.scrollIntoView({block: 'nearest'}); }, 0); }
       }
-      if (draft) {
+      if (draft && picking) {
+        el.tabIndex = 0;
+        el.setAttribute('role', 'checkbox');
+        el.setAttribute('aria-checked', picked.indexOf(index) >= 0 ? 'true' : 'false');
+        if (picked.indexOf(index) >= 0) { el.classList.add('picked'); }
+        el.addEventListener('click', function () { pickKey(index); });
+      } else if (draft) {
         el.tabIndex = 0;
         el.addEventListener('click', function () { openKey(index); });
         dragKey(el, index);
@@ -598,7 +609,8 @@
       holder.appendChild(el);
     });
     foundKey = null;
-    if (draft) {
+    renderBulk();
+    if (draft && !picking) {
       var add = document.createElement('div');
       add.className = 'key add';
       add.tabIndex = 0;
@@ -761,13 +773,17 @@
       restore.className = 'btn quiet';
       restore.textContent = 'Restore';
       restore.addEventListener('click', function () {
-        if (!window.confirm('Put back the decks from ' + when.textContent + '? The decks you have now are kept as a backup.')) { return; }
-        act('backup_restore', {id: backup.id}).then(function (r) { toast(r.text, !r.ok); backupsDrawn = ''; poll(); });
+        ask({title: 'Put back these decks?', text: 'The decks from ' + when.textContent + ' replace the ones you have now, which become the automatic backup.', ok: 'Restore', warning: true}).then(function (yes) {
+          if (!yes) { return; }
+          act('backup_restore', {id: backup.id}).then(function (r) { toast(r.text, !r.ok); backupsDrawn = ''; poll(); });
+        });
       });
       var remove = iconButton('trash', 'Delete this backup', true);
       remove.addEventListener('click', function () {
-        if (!window.confirm('Delete the backup from ' + new Date(backup.at * 1000).toLocaleString() + '? This can\u2019t be undone.')) { return; }
-        act('backup_delete', {id: backup.id}).then(function (r) { toast(r.text, !r.ok); backupsDrawn = ''; poll(); });
+        ask({title: 'Delete this backup?', text: 'The backup from ' + new Date(backup.at * 1000).toLocaleString() + ' goes for good.', ok: 'Delete', danger: true}).then(function (yes) {
+          if (!yes) { return; }
+          act('backup_delete', {id: backup.id}).then(function (r) { toast(r.text, !r.ok); backupsDrawn = ''; poll(); });
+        });
       });
       var buttons = document.createElement('span');
       buttons.className = 'backup-buttons';
@@ -784,7 +800,11 @@
   });
 
   $('startOver').addEventListener('click', function () {
-    if (!window.confirm('Start over? Every deck goes back to how it was on a new install. A copy of your settings is kept.')) { return; }
+    ask({title: 'Start over?', text: 'Every deck goes back to how it was on a new install. A copy of your settings is kept.', ok: 'Start over', danger: true}).then(function (yes) {
+      if (yes) { startOver(); }
+    });
+  });
+  function startOver() {
     act('start_over', {phones: $('overPhones').checked, counts: $('overCounts').checked}).then(function (r) {
       toast(r.text, !r.ok);
       if (r.ok) {
@@ -799,7 +819,7 @@
         poll();
       }
     });
-  });
+  }
   var chatFilled = false;
   function fillChat() {
     if (chatFilled || !data) { return; }
@@ -847,7 +867,7 @@
 
   // You: a name and a colour, shown here and on every phone; a theme for this window.
   var ME_COLORS = {blue: '#0B63CE', green: '#30D158', purple: '#BF5AF2', orange: '#FF9F0A', pink: '#FF7AB8', teal: '#40C8E0'};
-  var THEMES = [['dark', 'Dark'], ['light', 'Light'], ['midnight', 'Midnight'], ['sunset', 'Sunset'], ['forest', 'Forest']];
+  var THEMES = [['dark', 'Dark'], ['light', 'Light'], ['midnight', 'Midnight'], ['sunset', 'Sunset'], ['forest', 'Forest'], ['coast', 'Neon Coast']];
   var THEME_STORE = 'deck.theme';
   var meColor = '';
   var meFilled = false;
@@ -1071,16 +1091,17 @@
       tools.className = 'sound-tools';
       var rename = iconButton('edit', 'Rename ' + sound.name);
       rename.addEventListener('click', function () {
-        var typed = window.prompt('Name of this sound', sound.name);
-        if (typed && typed.trim()) {
-          act('sound_change', {id: sound.id, name: typed.trim()}).then(function (r) { toast(r.text, !r.ok); soundsDrawn = ''; poll(); });
-        }
+        ask({title: 'Rename this sound', input: sound.name, ok: 'Save'}).then(function (typed) {
+          if (!typed) { return; }
+          act('sound_change', {id: sound.id, name: typed}).then(function (r) { toast(r.text, !r.ok); soundsDrawn = ''; poll(); });
+        });
       });
       var remove = iconButton('trash', 'Delete ' + sound.name, true);
       remove.addEventListener('click', function () {
-        if (window.confirm('Delete "' + sound.name + '"? Its copy on this laptop goes too.')) {
+        ask({title: 'Delete \u201c' + sound.name + '\u201d?', text: 'Its copy on this laptop goes too.', ok: 'Delete', danger: true}).then(function (yes) {
+          if (!yes) { return; }
           act('sound_delete', {id: sound.id}).then(function (r) { toast(r.text, !r.ok); soundsDrawn = ''; poll(); });
-        }
+        });
       });
       tools.appendChild(rename);
       tools.appendChild(remove);
@@ -1185,9 +1206,9 @@
     act('use_obs', {on: $('useObs').checked}).then(function (r) { toast(r.text, !r.ok); poll(); });
   });
   $('forgetCounts').addEventListener('click', function () {
-    if (window.confirm('Forget how often each key was pressed? Suggestions start again from nothing.')) {
-      act('usage_forget').then(function (r) { toast(r.text, !r.ok); poll(); });
-    }
+    ask({title: 'Forget the key counts?', text: 'Suggestions start again from nothing.', ok: 'Forget', danger: true}).then(function (yes) {
+      if (yes) { act('usage_forget').then(function (r) { toast(r.text, !r.ok); poll(); }); }
+    });
   });
 
   // Scenes added to OBS after the deck was made: offered here, one click to add them all.
@@ -1578,13 +1599,18 @@
   }
 
   // One action, several steps, or a folder of keys
-  function useType(type) {
+  function useType(type, sure) {
     var key = currentKey();
     var now = key.folder ? 'folder' : (key.steps ? 'many' : 'one');
     if (type === now) { return; }
     if (now === 'folder') {
       var size = folderSize(key);
-      if (size && !window.confirm('Remove the ' + size + (size === 1 ? ' key' : ' keys') + ' inside "' + key.label + '"?')) { return; }
+      if (size && !sure) {
+        ask({title: 'Empty this folder?', text: 'The ' + size + (size === 1 ? ' key' : ' keys') + ' inside \u201c' + key.label + '\u201d go.', ok: 'Remove keys', danger: true}).then(function (yes) {
+          if (yes) { useType(type, true); }
+        });
+        return;
+      }
       var followBack = key.icon === 'folder' || !key.icon;
       delete key.folder;
       key.action = newStep();
@@ -1606,7 +1632,7 @@
     useSteps(type === 'many');
   }
 
-  function useSteps(many) {
+  function useSteps(many, sure) {
     var key = currentKey();
     if (many === !!key.steps) { return; }
     if (many) { delete key.second; side = 0; } // two-way keys are one action each way
@@ -1616,7 +1642,12 @@
       stepAt = 0;
     } else {
       var keep = doing(key)[0] || newStep();
-      if (key.steps.length > 1 && !window.confirm('Keep only "' + stepWords(keep) + '"?')) { return; }
+      if (key.steps.length > 1 && !sure) {
+        ask({title: 'Keep only one step?', text: 'Only \u201c' + stepWords(keep) + '\u201d stays; the other steps go.', ok: 'Keep one', warning: true}).then(function (yes) {
+          if (yes) { useSteps(false, true); }
+        });
+        return;
+      }
       var wasAuto = iconIsAuto(key);
       key.action = keep;
       delete key.steps;
@@ -2071,6 +2102,103 @@
     pinKey(from);
   });
 
+  // Bulk edit: pick keys on this page, then give them one colour, move them to another
+  // page, or delete them, all at once. Saved with the rest by Save deck.
+  function pickKey(index) {
+    var at = picked.indexOf(index);
+    if (at >= 0) { picked.splice(at, 1); } else { picked.push(index); }
+    render();
+  }
+
+  function setPicking(on) {
+    picking = on && !!draft;
+    picked = [];
+    if (picking) { closeDrawer(); }
+    render();
+  }
+
+  function renderBulk() {
+    var bar = $('bulkBar');
+    bar.hidden = !(draft && picking);
+    $('pickToggle').textContent = '';
+    $('pickToggle').appendChild(icon('check'));
+    $('pickToggle').appendChild(document.createTextNode(picking ? 'Stop selecting' : 'Select keys'));
+    if (bar.hidden) { return; }
+    var n = picked.length;
+    $('bulkCount').textContent = n + (n === 1 ? ' key selected' : ' keys selected');
+    ['bulkColor', 'bulkMove', 'bulkDelete'].forEach(function (id) { $(id).disabled = !n; });
+    var color = $('bulkColor');
+    color.textContent = '';
+    [['', 'Choose…'], ['none', 'No colour']].concat(KEY_COLORS.map(function (c) {
+      return [c, c.charAt(0).toUpperCase() + c.slice(1)];
+    })).forEach(function (pair) {
+      var o = document.createElement('option');
+      o.value = pair[0];
+      o.textContent = pair[1];
+      color.appendChild(o);
+    });
+    var move = $('bulkMove');
+    move.textContent = '';
+    var first = document.createElement('option');
+    first.value = '';
+    first.textContent = 'Choose a page…';
+    move.appendChild(first);
+    levelPages().forEach(function (page, index) {
+      if (index === deckPage) { return; }
+      var o = document.createElement('option');
+      o.value = String(index);
+      o.textContent = page.name;
+      move.appendChild(o);
+    });
+    move.disabled = !n || levelPages().length < 2;
+  }
+
+  function pickedKeys() {
+    var keys = levelPages()[deckPage].keys;
+    return picked.slice().sort(function (a, b) { return a - b; }).map(function (i) { return keys[i]; });
+  }
+
+  $('pickToggle').addEventListener('click', function () { setPicking(!picking); });
+  $('bulkDone').addEventListener('click', function () { setPicking(false); });
+  $('bulkAll').addEventListener('click', function () {
+    var keys = levelPages()[deckPage].keys;
+    picked = picked.length === keys.length ? [] : keys.map(function (_, i) { return i; });
+    render();
+  });
+  $('bulkColor').addEventListener('change', function () {
+    var value = $('bulkColor').value;
+    if (!value) { return; }
+    pickedKeys().forEach(function (key) {
+      if (value === 'none') { delete key.color; } else { key.color = value; }
+    });
+    toast('Colour changed on ' + picked.length + (picked.length === 1 ? ' key' : ' keys') + '. Save deck to keep it.', false);
+    render();
+  });
+  $('bulkMove').addEventListener('change', function () {
+    var to = Number($('bulkMove').value);
+    if ($('bulkMove').value === '') { return; }
+    var pages = levelPages();
+    var moving = pickedKeys();
+    if (pages[to].keys.length + moving.length > 48) { toast('That page has room for ' + (48 - pages[to].keys.length) + ' more keys.', true); render(); return; }
+    pages[deckPage].keys = pages[deckPage].keys.filter(function (key) { return moving.indexOf(key) < 0; });
+    pages[to].keys = pages[to].keys.concat(moving);
+    toast(moving.length + (moving.length === 1 ? ' key' : ' keys') + ' moved to ' + pages[to].name + '. Save deck to keep it.', false);
+    picked = [];
+    render();
+  });
+  $('bulkDelete').addEventListener('click', function () {
+    var n = picked.length;
+    ask({title: 'Delete ' + n + (n === 1 ? ' key?' : ' keys?'), text: 'Cancel at the top undoes everything since Edit deck.', ok: 'Delete', danger: true}).then(function (yes) {
+      if (!yes) { return; }
+      var gone = pickedKeys();
+      var page = levelPages()[deckPage];
+      page.keys = page.keys.filter(function (key) { return gone.indexOf(key) < 0; });
+      picked = [];
+      toast(n + (n === 1 ? ' key deleted' : ' keys deleted') + '. Save deck to keep it.', false);
+      render();
+    });
+  });
+
   function closeDrawer() {
     $('drawer').hidden = true;
     document.body.classList.remove('drawer-open');
@@ -2112,7 +2240,12 @@
   $('crumbBack').addEventListener('click', leaveFolder);
   $('kAddStep').addEventListener('click', function () { readDrawer(); addStep(newStep()); });
   $('kAddWait').addEventListener('click', function () { readDrawer(); addStep({do: 'wait', seconds: '2'}); });
-  $('kDone').addEventListener('click', function () { readDrawer(); closeDrawer(); render(); });
+  $('kDone').addEventListener('click', function () {
+    readDrawer();
+    closeDrawer();
+    render();
+    toast('Key saved. Press Save deck to send it to your phone.', false, 'success');
+  });
   $('kLeft').addEventListener('click', function () { moveKey(-1); });
   $('kRight').addEventListener('click', function () { moveKey(1); });
   $('kPin').addEventListener('click', function () { readDrawer(); pinKey(selected); });
@@ -2145,18 +2278,20 @@
   });
   $('pageRename').addEventListener('click', function () {
     var page = levelPages()[deckPage];
-    var name = window.prompt('Page name', page.name);
-    if (name && name.trim()) { page.name = name.trim().slice(0, 40); render(); }
+    ask({title: 'Rename this page', input: page.name, ok: 'Save'}).then(function (name) {
+      if (name) { page.name = name.slice(0, 40); render(); }
+    });
   });
   $('pageDelete').addEventListener('click', function () {
     var pages = levelPages();
     if (pages.length < 2) { toast(folderAt ? 'A folder needs at least one page.' : 'A deck needs at least one page.', true); return; }
-    if (window.confirm('Delete the page "' + pages[deckPage].name + '" and its keys?')) {
+    ask({title: 'Delete the page \u201c' + pages[deckPage].name + '\u201d?', text: 'Its keys go with it. Cancel at the top undoes everything since Edit deck.', ok: 'Delete page', danger: true}).then(function (yes) {
+      if (!yes) { return; }
       pages.splice(deckPage, 1);
       deckPage = 0;
       closeDrawer();
       render();
-    }
+    });
   });
   $('panicKind').addEventListener('change', fillPanicTargets);
   $('panicAddBtn').addEventListener('click', function () {
@@ -2382,23 +2517,24 @@
 
   $('deckRename').addEventListener('click', function () {
     var old = data.settings.activeProfile;
-    var name = window.prompt('Deck name', old);
-    if (name && name.trim() && name.trim() !== old) {
-      act('rename_profile', {name: old, new: name.trim()}).then(function (r) {
+    ask({title: 'Rename this deck', input: old, ok: 'Save'}).then(function (name) {
+      if (!name || name === old) { return; }
+      act('rename_profile', {name: old, new: name}).then(function (r) {
         toast(r.text, !r.ok);
         poll();
       });
-    }
+    });
   });
   $('deckRemove').addEventListener('click', function () {
     var name = data.settings.activeProfile;
-    if (window.confirm('Remove the deck "' + name + '" and all its keys?')) {
+    ask({title: 'Remove the deck \u201c' + name + '\u201d?', text: 'All its keys go with it. The automatic backup keeps a copy.', ok: 'Remove deck', danger: true}).then(function (yes) {
+      if (!yes) { return; }
       act('remove_profile', {name: name}).then(function (r) {
         toast(r.text, !r.ok);
         deckPage = 0;
         poll();
       });
-    }
+    });
   });
   $('deckAdd').addEventListener('click', function () { openChooser('add'); });
 
@@ -2723,12 +2859,120 @@
   // Messages
 
   var toastTimer = null;
-  function toast(text, bad) {
+  // What happened, by type (docs/design/system.md › Feedback): toast(text, true) is an
+  // error; toast(text, false), the answer to something done, a success; toast(text) news.
+  var TOAST_ICONS = {success: 'M5 12.5l4.5 4.5L19 7.5', error: 'M7 7l10 10 M17 7L7 17',
+    warning: 'M12 6v8 M12 18v.5', info: 'M12 11v6 M12 7v.5'};
+  function toast(text, bad, kind) {
+    if (!text) { return; }
+    kind = kind || (bad === true ? 'error' : bad === false ? 'success' : 'info');
     var el = $('toast');
-    el.textContent = text;
-    el.className = 'toast show' + (bad ? ' bad' : '');
+    el.textContent = '';
+    var badge = document.createElement('span');
+    badge.className = 'toast-icon';
+    var glyph = icon('app');
+    glyph.firstChild.setAttribute('d', TOAST_ICONS[kind] || TOAST_ICONS.info);
+    badge.appendChild(glyph);
+    var words = document.createElement('span');
+    words.textContent = text;
+    el.appendChild(badge);
+    el.appendChild(words);
+    el.className = 'toast show ' + kind;
+    el.setAttribute('role', kind === 'error' ? 'alert' : 'status');
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(function () { el.className = 'toast' + (bad ? ' bad' : ''); }, bad ? 4000 : 2200);
+    toastTimer = setTimeout(function () { el.className = 'toast ' + kind; }, kind === 'error' ? 5000 : 2600);
+  }
+  $('toast').addEventListener('click', function () { $('toast').className = 'toast'; });
+
+  // A question that needs an answer, in the app's own look (never the browser's box).
+  // ask({title, text, ok, danger, input}) -> then(answer): true, the typed words, or
+  // null for Cancel. Enter answers yes; Esc and a click outside cancel.
+  var DIALOG_ICONS = {danger: 'M4 7h16 M10 11v6 M14 11v6 M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12 M9 7V4h6v3',
+    warning: 'M12 3l10 18H2z M12 10v4 M12 17.5v.5', input: 'M4 20h4L19 9l-4-4L4 16z',
+    info: 'M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0 M12 11v6 M12 7.5v.5'};
+  function ask(options) {
+    return new Promise(function (resolve) {
+      var before = document.activeElement;
+      var scrim = document.createElement('div');
+      scrim.className = 'dialog-scrim';
+      var box = document.createElement('div');
+      var kind = options.danger ? 'danger' : (options.warning ? 'warning' : ('input' in options ? 'input' : 'info'));
+      box.className = 'dialog ' + kind;
+      box.setAttribute('role', 'alertdialog');
+      box.setAttribute('aria-modal', 'true');
+      var head = document.createElement('div');
+      head.className = 'dialog-head';
+      var badge = document.createElement('span');
+      badge.className = 'dialog-icon';
+      var glyph = icon('app');
+      glyph.firstChild.setAttribute('d', DIALOG_ICONS[kind]);
+      badge.appendChild(glyph);
+      var words = document.createElement('div');
+      var title = document.createElement('h2');
+      title.className = 'dialog-title';
+      title.id = 'dialogTitle';
+      title.textContent = options.title;
+      box.setAttribute('aria-labelledby', 'dialogTitle');
+      words.appendChild(title);
+      if (options.text) {
+        var text = document.createElement('p');
+        text.className = 'dialog-text';
+        text.textContent = options.text;
+        words.appendChild(text);
+      }
+      head.appendChild(badge);
+      head.appendChild(words);
+      box.appendChild(head);
+      var field = null;
+      if ('input' in options) {
+        field = document.createElement('input');
+        field.className = 'dialog-input';
+        field.maxLength = 40;
+        field.value = options.input || '';
+        field.setAttribute('aria-label', options.title);
+        box.appendChild(field);
+      }
+      var buttons = document.createElement('div');
+      buttons.className = 'dialog-buttons';
+      var cancel = document.createElement('button');
+      cancel.type = 'button';
+      cancel.className = 'btn quiet';
+      cancel.textContent = options.cancel || 'Cancel';
+      var ok = document.createElement('button');
+      ok.type = 'button';
+      ok.className = 'btn ' + (options.danger ? 'danger' : 'primary');
+      ok.setAttribute('data-ok', '');
+      ok.textContent = options.ok || 'OK';
+      buttons.appendChild(cancel);
+      buttons.appendChild(ok);
+      box.appendChild(buttons);
+      scrim.appendChild(box);
+      document.body.appendChild(scrim);
+      function done(answer) {
+        document.removeEventListener('keydown', keys, true);
+        scrim.remove();
+        if (before && before.focus) { before.focus(); }
+        resolve(answer);
+      }
+      function yes() {
+        if (field) {
+          var typed = field.value.trim();
+          done(typed ? typed : null);
+        } else {
+          done(true);
+        }
+      }
+      function keys(event) {
+        if (event.key === 'Escape') { event.stopPropagation(); event.preventDefault(); done(null); }
+        if (event.key === 'Enter') { event.preventDefault(); yes(); }
+      }
+      document.addEventListener('keydown', keys, true);
+      cancel.addEventListener('click', function () { done(null); });
+      ok.addEventListener('click', yes);
+      scrim.addEventListener('click', function (event) { if (event.target === scrim) { done(null); } });
+      (field || ok).focus();
+      if (field) { field.select(); }
+    });
   }
 
   // Buttons
@@ -2927,9 +3171,9 @@
   }
 
   function askQuit() {
-    if (window.confirm('Quit ' + (data ? data.app : 'the app') + '? Your phone, Mic Guard and the Panic shortcut stop until you start it again. The stream carries on.')) {
-      quitApp();
-    }
+    ask({title: 'Quit ' + (data ? data.app : 'the app') + '?', text: 'Your phone, Mic Guard and the Panic shortcut stop until you start it again. The stream carries on.', ok: 'Quit', warning: true}).then(function (yes) {
+      if (yes) { quitApp(); }
+    });
   }
 
   // Called by the app's own window when its close button is pressed and the answer is "ask".

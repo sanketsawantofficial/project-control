@@ -51,6 +51,7 @@ RESOLVE = ("resolve.exe",)
 PREMIERE = ("adobe premiere pro.exe",)
 CAPCUT = ("capcut.exe",)
 PHOTOSHOP = ("photoshop.exe",)
+AUDACITY = ("audacity.exe",)
 EDIT_HINT = (
     "Presses {keys} in {app}: its own default shortcut. Changed your shortcuts there? "
     "Use Press a shortcut instead."
@@ -413,6 +414,13 @@ _MICRO = (
     _edit("resolve.marker", "add marker", "flag", "m", RESOLVE, "DaVinci Resolve"),
     _edit("resolve.undo", "undo", "undo", "ctrl+z", RESOLVE, "DaVinci Resolve"),
     _edit("resolve.save", "save project", "save", "ctrl+s", RESOLVE, "DaVinci Resolve"),
+    _edit("resolve.redo", "redo", "redo", "ctrl+shift+z", RESOLVE, "DaVinci Resolve"),
+    _edit("resolve.blade", "blade tool", "scissors", "b", RESOLVE, "DaVinci Resolve"),
+    _edit("resolve.select", "selection tool", "switch", "a", RESOLVE, "DaVinci Resolve"),
+    _edit("resolve.snap", "snapping on/off", "grid", "n", RESOLVE, "DaVinci Resolve"),
+    _edit("resolve.fit", "zoom to fit", "window", "shift+z", RESOLVE, "DaVinci Resolve"),
+    _edit("resolve.cinema", "full-screen viewer", "present", "p", RESOLVE, "DaVinci Resolve"),
+    _edit("resolve.start", "go to start", "previous", "home", RESOLVE, "DaVinci Resolve"),
     _edit("premiere.play", "play/stop", "music", "space", PREMIERE, "Premiere Pro"),
     _edit("premiere.cut", "add edit", "scissors", "ctrl+k", PREMIERE, "Premiere Pro"),
     _edit("premiere.trim_before", "ripple trim before", "previous", "q", PREMIERE, "Premiere Pro"),
@@ -420,10 +428,20 @@ _MICRO = (
     _edit("premiere.marker", "add marker", "flag", "m", PREMIERE, "Premiere Pro"),
     _edit("premiere.undo", "undo", "undo", "ctrl+z", PREMIERE, "Premiere Pro"),
     _edit("premiere.export", "export", "share", "ctrl+m", PREMIERE, "Premiere Pro"),
+    _edit("premiere.redo", "redo", "redo", "ctrl+shift+z", PREMIERE, "Premiere Pro"),
+    _edit("premiere.razor", "razor tool", "scissors", "c", PREMIERE, "Premiere Pro"),
+    _edit("premiere.select", "selection tool", "switch", "v", PREMIERE, "Premiere Pro"),
+    _edit("premiere.ripple", "ripple delete", "leave", "shift+delete", PREMIERE, "Premiere Pro"),
+    _edit("premiere.snap", "snapping on/off", "grid", "s", PREMIERE, "Premiere Pro"),
+    _edit("premiere.fit", "zoom to sequence", "window", "backslash", PREMIERE, "Premiere Pro"),
+    _edit("premiere.render", "render in to out", "record", "enter", PREMIERE, "Premiere Pro"),
     _edit("capcut.play", "play/pause", "music", "space", CAPCUT, "CapCut"),
     _edit("capcut.split", "split", "scissors", "ctrl+b", CAPCUT, "CapCut"),
     _edit("capcut.undo", "undo", "undo", "ctrl+z", CAPCUT, "CapCut"),
     _edit("capcut.redo", "redo", "redo", "ctrl+shift+z", CAPCUT, "CapCut"),
+    _edit("capcut.marker", "add marker", "flag", "m", CAPCUT, "CapCut"),
+    _edit("capcut.delete", "delete clip", "leave", "delete", CAPCUT, "CapCut"),
+    _edit("capcut.export", "export", "share", "ctrl+e", CAPCUT, "CapCut"),
     _edit("photoshop.undo", "undo", "undo", "ctrl+z", PHOTOSHOP, "Photoshop"),
     _edit("photoshop.redo", "redo", "redo", "ctrl+shift+z", PHOTOSHOP, "Photoshop"),
     _edit("photoshop.brush", "brush", "text", "b", PHOTOSHOP, "Photoshop"),
@@ -431,6 +449,18 @@ _MICRO = (
     _edit("photoshop.duplicate", "duplicate layer", "copy", "ctrl+j", PHOTOSHOP, "Photoshop"),
     _edit("photoshop.fit", "fit on screen", "window", "ctrl+0", PHOTOSHOP, "Photoshop"),
     _edit("photoshop.save", "save", "save", "ctrl+s", PHOTOSHOP, "Photoshop"),
+    _edit("photoshop.eraser", "eraser", "text", "e", PHOTOSHOP, "Photoshop"),
+    _edit("photoshop.crop", "crop", "scissors", "c", PHOTOSHOP, "Photoshop"),
+    _edit("photoshop.transform", "free transform", "window", "ctrl+t", PHOTOSHOP, "Photoshop"),
+    _edit("photoshop.layer", "new layer", "copy", "ctrl+shift+n", PHOTOSHOP, "Photoshop"),
+    _edit("photoshop.deselect", "deselect", "blank", "ctrl+d", PHOTOSHOP, "Photoshop"),
+    _edit("photoshop.save_as", "save as", "save", "ctrl+shift+s", PHOTOSHOP, "Photoshop"),
+    _edit("audacity.record", "record", "record", "r", AUDACITY, "Audacity"),
+    _edit("audacity.play", "play/stop", "music", "space", AUDACITY, "Audacity"),
+    _edit("audacity.split", "split", "scissors", "ctrl+i", AUDACITY, "Audacity"),
+    _edit("audacity.undo", "undo", "undo", "ctrl+z", AUDACITY, "Audacity"),
+    _edit("audacity.redo", "redo", "redo", "ctrl+y", AUDACITY, "Audacity"),
+    _edit("audacity.export", "export audio", "share", "ctrl+shift+e", AUDACITY, "Audacity"),
     # Presenting: PowerPoint, or Google Slides in the browser
     _micro(
         "present.start", "present", "Start the slideshow", "present", "f5", SLIDES, "your slides"
