@@ -31,6 +31,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import docs_pages  # noqa: E402  (website/docs_pages.py: the public Docs)
+import legal  # noqa: E402  (website/legal.py: privacy, terms, licences)
 import vault  # noqa: E402  (website/vault.py: the owner area)
 
 ROOT = HERE.parent
@@ -224,6 +225,7 @@ def build(
     site_url: str = "",
     wait_seconds: float = 600,
     owner_passphrase: str = "",
+    contact_email: str = "",
 ) -> Path:
     name, version = app_info()
     wanted = file_names(name, version)
@@ -315,6 +317,7 @@ def build(
             raise SystemExit(f"Unfilled in {page_name}: {', '.join(leftover)}")
         (out / page_name).write_text(page, encoding="utf-8")
     docs_pages.build_docs(out, {"APP_NAME": name, "VERSION": version})
+    legal.build_legal(out, name, version, contact_email, footer_brand)
     for extra in ("site.css", "site.js", "logo.svg", "sw.js", "icon-192.png", "icon-512.png"):
         shutil.copy2(SOURCE / extra, out / extra)
     # The design system: the same tokens and components as the app (docs/design/system.md)
@@ -356,6 +359,7 @@ def main() -> None:
         # The owner's choice (21 November 2026): "mango" until a passphrase is set on
         # Netlify, which then wins. A short word is easy to guess; a longer one is safer.
         owner_passphrase=os.environ.get("OWNER_PASSPHRASE", "").strip() or "mango",
+        contact_email=os.environ.get("CONTACT_EMAIL", "").strip(),
     )
 
 

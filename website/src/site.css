@@ -30,6 +30,11 @@ img { max-width: 100%; height: auto; display: block; }
 .top-links { display: flex; align-items: center; gap: 22px; }
 .top-links a { color: var(--text-2); text-decoration: none; font-size: 15px; }
 .top-links a:hover { color: var(--text); }
+/* Touch screens: every link at least 44 px tall to tap */
+@media (pointer: coarse) {
+  .top-links a, .foot-links a, .foot-col a, .legal-nav a, .docs-menu a { display: inline-flex; align-items: center; min-height: 44px; }
+  .foot-col { gap: 0; }
+}
 .top-links .top-cta { padding: 8px 16px; border-radius: var(--radius-pill); background: var(--accent); color: #fff; font-weight: 650; box-shadow: 0 6px 18px rgba(11, 99, 206, .35); }
 .top-links .top-cta:hover { background: var(--accent-hi); color: #fff; }
 
@@ -279,7 +284,7 @@ details li b { color: var(--text); }
 
 /* ---------- Footer ---------- */
 .foot-band { margin-top: 120px; padding-bottom: env(safe-area-inset-bottom); border-top: 1px solid var(--line); background: linear-gradient(180deg, rgba(255, 255, 255, .02), transparent); }
-.foot-grid { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; gap: 32px; padding-top: 48px; padding-bottom: 32px; }
+.foot-grid { display: grid; grid-template-columns: 2fr repeat(4, 1fr); gap: 32px; padding-top: 48px; padding-bottom: 32px; }
 .foot-about p { color: var(--text-2); font-size: 15px; max-width: 26em; }
 .foot-col { display: flex; flex-direction: column; gap: var(--space-2); }
 .foot-col b { margin-bottom: 4px; color: var(--text); font-size: 13px; text-transform: uppercase; letter-spacing: .06em; }
@@ -287,7 +292,7 @@ details li b { color: var(--text); }
 .foot-col a:hover { color: var(--text); }
 .foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); color: var(--text-2); font-size: 14px; }
 .foot p { margin: 0; }
-.foot-links { display: flex; gap: 18px; }
+.foot-links { display: flex; flex-wrap: wrap; gap: 6px 18px; }
 .foot-links a { color: var(--text-2); text-decoration: none; }
 .foot-small { padding-top: var(--space-4); padding-bottom: 32px; border-top: 1px solid var(--line); }
 .foot-small p { color: var(--text-2); font-size: 13px; }
@@ -340,6 +345,19 @@ details li b { color: var(--text); }
 .docs-body th { color: var(--text-2); }
 .docs-body blockquote { margin: var(--space-4) 0; padding: 12px 16px; border-left: 3px solid var(--warn); background: var(--surface-1); border-radius: 0 var(--radius-m) var(--radius-m) 0; }
 .docs-body blockquote p { margin: 0; }
+/* Legal pages: privacy, terms, licences */
+.legal { padding-top: 40px; padding-bottom: 24px; }
+.legal-nav { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-bottom: 28px; }
+.legal-nav a { padding: 8px 14px; min-height: 44px; display: inline-flex; align-items: center; border: 1px solid var(--line); border-radius: 999px; color: var(--text-2); text-decoration: none; font-size: 15px; }
+.legal-nav a:hover { color: var(--text); border-color: var(--line-strong); }
+.legal-nav a[aria-current="page"] { color: var(--text); background: var(--surface-2); border-color: var(--line-strong); }
+.legal-body { margin: 0 auto 0 0; }
+.legal-body h2 { scroll-margin-top: 80px; }
+.legal-body a { overflow-wrap: anywhere; }
+@media (max-width: 700px) {
+  .docs-body table { display: block; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .docs-body th, .docs-body td { min-width: 130px; }
+}
 .doc-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: var(--space-3); margin-top: 20px; }
 .doc-card { display: flex; flex-direction: column; gap: 4px; padding: var(--space-4); border-radius: var(--radius-m); background: var(--surface-1); border: 1px solid var(--line); color: var(--text); text-decoration: none; }
 .doc-card:hover { border-color: var(--line-strong); }
@@ -378,6 +396,8 @@ details.docs-menu { border: 0; border-radius: 0; background: none; }
 }
 @media (max-width: 600px) {
   .top-links a:not(.top-cta):not(.keep) { display: none; }
+  .brand span { white-space: nowrap; }
+  .top-links { gap: 14px; }
   .hero { padding-top: 40px; }
   .dl { width: 100%; }
   .device.floating { width: 128px; right: 0; padding: 5px; border-radius: 26px; }
@@ -389,6 +409,11 @@ details.docs-menu { border: 0; border-radius: 0; background: none; }
   .cta { padding: 28px 20px; }
   .carousel-buttons { display: none; }
   .carousel { gap: 18px; }
+}
+@media (max-width: 360px) {
+  .top .brand img { width: 28px; height: 28px; }
+  .top .brand { gap: 8px; font-size: 15px; }
+  .top-links .top-cta { padding: 8px 12px; }
 }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }

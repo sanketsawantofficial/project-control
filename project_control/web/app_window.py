@@ -234,7 +234,13 @@ class AppWindowRoutes:
         if what == "open_website":
             try:
                 # Only the website's own pages: never an address from the request
-                pages = {"": "", "docs": "/docs/index.html", "privacy": "/docs/privacy.html"}
+                pages = {
+                    "": "",
+                    "docs": "/docs/index.html",
+                    "privacy": "/privacy.html",
+                    "terms": "/terms.html",
+                    "licenses": "/licenses.html",
+                }
                 page = pages.get(str(body.get("page") or ""), "")
                 await hub.laptop.open_website(hub.updates.info()["website"] + page)
             except LaptopActionError as error:

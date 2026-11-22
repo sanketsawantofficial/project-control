@@ -67,6 +67,7 @@ code { padding: 2px 6px; border-radius: 6px; background: var(--bg-2); font-famil
 
 .main { overflow-y: auto; padding: 32px 32px 48px; }
 .page { max-width: 1040px; margin: 0 auto; }
+@media (min-width: 1800px) { .page, .loading-page { max-width: 1240px; } }
 .page:not([hidden]) { animation: page-in .18s ease-out; }
 @keyframes page-in { from { opacity: 0; transform: translateY(6px); } }
 .page-head { margin-bottom: 20px; }
