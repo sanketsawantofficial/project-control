@@ -53,6 +53,17 @@ def plain(markup: str) -> str:
     return re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", markup))).strip().lower()
 
 
+def summary(markup: str, limit: int = 96) -> str:
+    """The page's first sentence: what a docs card says the page is about."""
+    words = ""
+    for paragraph in re.findall(r"<p>(.*?)</p>", markup, re.S):  # the first with words
+        words = re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", "", paragraph))).strip()
+        if words:
+            break
+    sentence = re.split(r"(?<=[.!?:])\s", words.strip(), maxsplit=1)[0].rstrip(":")
+    return sentence if len(sentence) <= limit else sentence[: limit - 1].rsplit(" ", 1)[0] + "…"
+
+
 def build_docs(out: Path, values: dict[str, str]) -> list[Path]:
     """Write every docs page. `values` fills {{APP_NAME}} and friends."""
     folder = out / "docs"
@@ -83,8 +94,8 @@ def build_docs(out: Path, values: dict[str, str]) -> list[Path]:
         body = rendered[stem]
         if stem == "index":
             cards = "".join(
-                f'<a class="doc-card" href="{s}.html"><b>{html.escape(t)}</b>'
-                f"<span>{html.escape(g)}</span></a>"
+                f'<a class="doc-card" href="{s}.html"><small>{html.escape(g)}</small>'
+                f"<b>{html.escape(t)}</b><span>{html.escape(summary(rendered[s]))}</span></a>"
                 for s, t, g in PAGES[1:]
             )
             body += f'<div class="doc-cards">{cards}</div>'
@@ -114,7 +125,7 @@ def build_docs(out: Path, values: dict[str, str]) -> list[Path]:
     <a class="brand" href="../index.html">
       <img src="../logo.svg" alt="" width="32" height="32"><span>{name}</span></a>
     <div class="top-links">
-      <a href="index.html">Docs</a>
+      <a class="keep" href="index.html">Docs</a>
       <a href="../guide.html">Install guide</a>
       <a class="top-cta" href="../index.html#download">Download</a>
     </div>
@@ -124,9 +135,12 @@ def build_docs(out: Path, values: dict[str, str]) -> list[Path]:
   <aside class="docs-nav">
     <input class="docs-search" id="docsSearch" type="search"
       placeholder="Search the docs…" aria-label="Search the docs">
-    <nav id="docsNav" aria-label="Docs pages">
+    <details class="docs-menu" id="docsMenu" open>
+      <summary>All docs pages</summary>
+      <nav id="docsNav" aria-label="Docs pages">
 {nav_html}
-    </nav>
+      </nav>
+    </details>
   </aside>
   <main class="docs-body" data-current="{stem}">
 {body}

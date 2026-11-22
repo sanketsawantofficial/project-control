@@ -2,6 +2,14 @@
 
 A short log of what we decided and why, newest first. When a decision changes, add a line here and update the matching doc in the same pull request.
 
+## 22 November 2026: version 0.16.1, a screen-by-screen polish pass
+
+Every screen captured and checked (phone: pairing, deck, decks, Look, Sounds, Chat, light theme, List, Small with bigger text, on its side, live and muted; laptop: every page, Add a deck, Switch by itself, Settings to the bottom, light theme, a narrow window; website: home, install guide, docs on a laptop and a phone). Fixed:
+
+- **Phone:** Small keys with bigger text cut "Gameplay" and showed "On air" too big; "Everything" was cramped (now **All**); the sound board's Stop key had a blank-box icon (now a stop sign); the pairing page has the logo.
+- **Laptop:** Check connection used text marks (✔ ✘) instead of the app's line icons; tick boxes were tiny browser defaults (now 20 px in the accent colour, and a chosen program is highlighted); in a narrow window the version text sat squeezed beside the logo; Home was tinted green even off air (green now means live only); About now links to the website, the docs and the privacy page (only those three addresses can be opened).
+- **Website:** on a phone the docs list pushed every page's words far down (now **All docs pages** folds away, and opens when you search); docs cards said only "Use it" (each now says what the page is about); Docs stays in the phone's top bar.
+
 ## 22 November 2026: version 0.16.0, the website on the same design system
 
 - **Same look as the app:** the website loads `design.css` (copied by the build) and its own `site.css` is rewritten on the tokens, without the layers left by earlier redesigns.

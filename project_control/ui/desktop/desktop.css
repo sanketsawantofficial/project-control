@@ -113,6 +113,8 @@ input, select, textarea {
 body.theme-light input, body.theme-light select { color-scheme: light; }
 input { flex: 1; }
 input:focus, select:focus { outline: 2px solid var(--focus); outline-offset: 0; border-color: transparent; }
+/* Tick boxes that aren't switches: the app's own accent, a size you can hit */
+input[type="checkbox"] { flex: none; width: 20px; height: 20px; min-height: 0; margin: 0; padding: 0; accent-color: var(--accent); cursor: pointer; }
 input[type="range"] { min-height: 0; padding: 0; border: 0; background: none; accent-color: var(--accent); }
 .field { display: flex; flex-direction: column; gap: 6px; margin: 0 0 14px; color: var(--text-2); font-size: 13px; font-weight: 600; }
 .field input, .field select, .panic-add select { width: 100%; color: var(--text); font-size: 15px; }
@@ -173,9 +175,10 @@ input[type="range"] { min-height: 0; padding: 0; border: 0; background: none; ac
   justify-content: space-between;
   gap: 24px;
   padding: 28px;
-  background: radial-gradient(600px 260px at 0% 0%, var(--ok-soft), rgba(0, 0, 0, 0)), linear-gradient(180deg, var(--surface-2), var(--surface-1));
+  background: linear-gradient(180deg, var(--surface-2), var(--surface-1));
 }
-.status.live { border-color: var(--ok); box-shadow: 0 0 0 1px var(--ok), 0 16px 40px var(--ok-soft); }
+/* Only live gets the green: off air stays calm (von Restorff) */
+.status.live { border-color: var(--ok); background: radial-gradient(600px 260px at 0% 0%, var(--ok-soft), rgba(0, 0, 0, 0)), linear-gradient(180deg, var(--surface-2), var(--surface-1)); box-shadow: 0 0 0 1px var(--ok), 0 16px 40px var(--ok-soft); }
 .tally { display: flex; align-items: center; gap: 12px; font-size: 32px; font-weight: 800; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
 .tally .dot { width: 16px; height: 16px; }
 .tally.live .dot { background: var(--ok); box-shadow: 0 0 0 6px var(--ok-soft); }
@@ -379,7 +382,8 @@ a.tile:hover { border-color: var(--line-strong); transform: translateY(-2px); }
 .panic-add { display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; margin-top: 8px; }
 .auto-apps { list-style: none; margin: 18px 0 10px; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px; max-height: 260px; overflow-y: auto; }
 .auto-apps label { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 8px 12px; border-radius: var(--radius-s); border: 1px solid var(--line); background: var(--surface-1); cursor: pointer; }
-.auto-apps input { flex: none; width: 18px; height: 18px; min-height: 0; }
+.auto-apps input { flex: none; width: 20px; height: 20px; min-height: 0; }
+.auto-apps label:has(input:checked) { border-color: var(--link); background: var(--accent-soft); }
 .auto-apps span { display: flex; flex-direction: column; min-width: 0; }
 .auto-apps small { color: var(--text-2); font-size: 12px; overflow: hidden; text-overflow: ellipsis; }
 .auto-add { display: flex; gap: 8px; margin-bottom: 12px; }
@@ -496,7 +500,8 @@ a.tile:hover { border-color: var(--line-strong); transform: translateY(-2px); }
 .copy-row code { flex: 1; padding: 10px 12px; }
 .checks { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
 .checks li { display: grid; grid-template-columns: 36px 1fr; gap: 12px; padding: 16px; border-radius: var(--radius-m); background: var(--surface-1); border: 1px solid var(--line); }
-.checks .mark { width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 800; color: #1C1C1E; }
+.checks .mark { width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: #1C1C1E; }
+.checks .mark svg { width: 16px; height: 16px; stroke-width: 2.6; }
 .checks .ok .mark { background: var(--ok); }
 .checks .bad .mark { background: var(--danger); color: #fff; }
 .checks .warn .mark { background: var(--warn); }
@@ -664,7 +669,8 @@ a.tile:hover { border-color: var(--line-strong); transform: translateY(-2px); }
   .brand span, .nav a { font-size: 0; }
   .nav a { justify-content: center; padding: 0; }
   .nav a svg { width: 22px; height: 22px; }
-  .nav .badge, .side-foot .hint, #connText { display: none; }
+  .nav .badge, .side-foot .hint, #connText, .brand small, .me-chip span:last-child { display: none; }
+  .brand { justify-content: center; padding: 4px 0 20px; }
   .quit-btn { font-size: 0; justify-content: center; padding: 0; }
   .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .two { grid-template-columns: 1fr; }

@@ -4,6 +4,7 @@
 window.DECK_ICONS = {
   app: 'M4 4h16v16H4z M4 9h16',
   blank: 'M3 4h18v12H3z M7 8h10v4H7z',
+  stop: 'M7 7h10v10H7z M12 2a10 10 0 1 0 0 20a10 10 0 1 0 0-20',
   camera: 'M3 7h12v10H3z M15 10l6-3v10l-6-3',
   chat: 'M4 5h16v11H9l-5 4z',
   check: 'M5 12.5l4.5 4.5L19 7.5',
