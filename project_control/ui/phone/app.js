@@ -141,7 +141,12 @@
       } catch (e) {
         return;
       }
-      receive(message);
+      try {
+        receive(message);
+      } catch (e2) {
+        // One message the page can't use never stops the deck: the next one still works
+        if (window.console) { console.error(e2); }
+      }
     };
     socket.onclose = function () {
       joined = false;

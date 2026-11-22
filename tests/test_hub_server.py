@@ -1,5 +1,6 @@
 """The hub and the server, without a browser: the checks a phone page can't bypass."""
 
+import asyncio
 import json
 import socket
 
@@ -668,3 +669,59 @@ def test_your_name_and_colour_reach_every_phone():
     assert "me" not in hub.settings.to_dict()
     hub.set_me("X", "rainbow")
     assert hub.settings.me_color == ""  # only the colours the app knows
+
+
+# Errors never leave a tap or a click without an answer
+
+
+async def test_a_bug_while_handling_a_tap_still_answers_the_phone(setup, monkeypatch):
+    hub, server, phones, http, base = setup
+    phone = await join(http, base, phones)
+    await phone.next_of("deck")
+
+    async def broken(*args, **kwargs):
+        raise RuntimeError("a bug")
+
+    monkeypatch.setattr(hub, "panic", broken)
+    await phone.send(type="panic")
+    ack = await phone.next_of("ack")
+    assert ack["n"] == phone.n and ack["ok"] is False and "didn't work" in ack["toast"]
+    # the link stays up: the next tap still works
+    monkeypatch.undo()
+    await phone.send(type="undo")
+    assert (await phone.next_of("ack"))["n"] == phone.n
+
+
+async def test_a_bug_behind_the_window_answers_with_words_not_silence(setup, monkeypatch):
+    hub, server, phones, http, base = setup
+
+    async def broken(*args, **kwargs):
+        raise RuntimeError("a bug")
+
+    monkeypatch.setattr(hub, "panic", broken)
+    async with http.post(
+        base + "/api/do", json={"t": server.token, "what": "panic"}, headers={"Origin": base}
+    ) as r:
+        answer = await r.json()
+    assert r.status == 500 and answer["ok"] is False and "went wrong" in answer["text"]
+    # the secret key is still required: a bug answer never skips the checks
+    async with http.post(
+        base + "/api/do", json={"t": "wrong", "what": "panic"}, headers={"Origin": base}
+    ) as r:
+        assert r.status == 403
+
+
+async def test_a_flood_of_links_is_turned_away_and_real_phones_still_join(setup, monkeypatch):
+    from project_control.web import phone_link
+
+    hub, server, phones, http, base = setup
+    monkeypatch.setattr(phone_link, "MAX_LINKS", 3)
+    held = [await http.ws_connect(base + "/live", headers={"Origin": base}) for _ in range(3)]
+    with pytest.raises(aiohttp.WSServerHandshakeError) as refused:
+        await http.ws_connect(base + "/live", headers={"Origin": base})
+    assert refused.value.status == 503
+    for link in held:
+        await link.close()
+    await asyncio.sleep(0.05)
+    phone = await join(http, base, phones)  # room again once they've gone
+    assert (await phone.next_of("deck"))["type"] == "deck"

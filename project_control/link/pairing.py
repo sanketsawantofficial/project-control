@@ -6,6 +6,7 @@ or power cut can't leave half a file.
 """
 
 import json
+import logging
 import re
 import time
 from dataclasses import asdict, dataclass, replace
@@ -13,6 +14,8 @@ from pathlib import Path
 
 from project_control.link.protocol import new_phone_id, new_secret
 from project_control.utils.files import write_whole_file
+
+log = logging.getLogger(__name__)
 
 FILE_VERSION = 1
 DEFAULT_NAME = "Phone"
@@ -99,20 +102,38 @@ class PairedPhones:
         return True
 
     def _load(self) -> None:
+        """Read the paired phones. A damaged file is moved aside, never deleted, and the
+        app starts with no phones: they pair again with the QR code (the safe way round)."""
         try:
             data = json.loads(self.path.read_text(encoding="utf-8"))
         except FileNotFoundError:
             return
+        except (OSError, ValueError):
+            self._set_aside()
+            return
         if not isinstance(data, dict) or data.get("version") != FILE_VERSION:
-            raise ValueError(f"{self.path} isn't a paired-phones file this app can read.")
+            self._set_aside()
+            return
         for entry in data.get("phones") or []:
-            phone = Phone(
-                id=str(entry["id"]),
-                name=str(entry["name"]),
-                secret=str(entry["secret"]),
-                paired_at=int(entry["paired_at"]),
-            )
-            self._phones[phone.id] = phone
+            try:
+                phone = Phone(
+                    id=str(entry["id"]),
+                    name=str(entry["name"])[:40],
+                    secret=str(entry["secret"]),
+                    paired_at=int(entry["paired_at"]),
+                )
+            except (KeyError, TypeError, ValueError):
+                continue  # one broken entry: that phone pairs again
+            if phone.id and len(phone.secret) >= 16:
+                self._phones[phone.id] = phone
+
+    def _set_aside(self) -> None:
+        aside = self.path.with_name(f"{self.path.stem}.broken-{int(time.time())}.json")
+        try:
+            self.path.replace(aside)
+            log.warning("Paired phones file couldn't be read; kept as %s", aside.name)
+        except OSError:
+            log.warning("Paired phones file couldn't be read")
 
     def _save(self) -> None:
         data = {"version": FILE_VERSION, "phones": [asdict(phone) for phone in self.all()]}

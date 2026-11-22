@@ -42,11 +42,28 @@ def test_no_file_means_no_phones(tmp_path: Path):
     assert len(phones) == 0 and phones.secret_for("x") is None
 
 
-def test_an_unknown_file_version_is_not_guessed_at(tmp_path: Path):
+def test_an_unknown_file_version_is_kept_aside_not_guessed_at(tmp_path: Path):
     path = tmp_path / "phones.json"
     path.write_text(json.dumps({"version": 99, "phones": []}), encoding="utf-8")
-    with pytest.raises(ValueError, match="paired-phones file"):
-        PairedPhones(path)
+    phones = PairedPhones(path)  # the app still starts
+    assert len(phones) == 0 and not path.exists()
+    kept = list(tmp_path.glob("phones.broken-*.json"))
+    assert len(kept) == 1 and json.loads(kept[0].read_text())["version"] == 99
+
+
+def test_a_damaged_file_never_stops_the_app(tmp_path: Path):
+    path = tmp_path / "phones.json"
+    path.write_text("{not json", encoding="utf-8")
+    assert len(PairedPhones(path)) == 0
+    good = {"id": "a1", "name": "Phone", "secret": "s" * 43, "paired_at": 1}
+    path.write_text(
+        json.dumps(
+            {"version": 1, "phones": [good, {"id": "x"}, {**good, "id": "b", "secret": ""}]}
+        ),
+        encoding="utf-8",
+    )
+    phones = PairedPhones(path)
+    assert [p.id for p in phones.all()] == ["a1"]  # broken entries pair again
 
 
 def test_a_whole_file_swap_leaves_no_temp_files(tmp_path: Path):

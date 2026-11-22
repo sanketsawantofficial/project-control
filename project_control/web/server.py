@@ -38,6 +38,11 @@ from project_control.web.setup_page import SetupPageRoutes
 
 log = logging.getLogger(__name__)
 
+UNEXPECTED = (
+    "Something went wrong on the laptop. Try again; if it keeps happening, "
+    "Check connection › Copy details helps find out why."
+)
+
 __all__ = ["PHONE_FILES", "PHONE_PAGES", "Server", "Waiting", "qr_svg", "qr_text"]
 
 
@@ -81,7 +86,15 @@ class Server(PhoneLinkRoutes, AppWindowRoutes, DockRoutes, SetupPageRoutes):
         async def guard(request: web.Request, handler: Any) -> web.StreamResponse:
             if request.host not in self.allowed_hosts:
                 raise web.HTTPForbidden(text="Wrong address.")
-            response = await handler(request)
+            try:
+                response = await handler(request)
+            except web.HTTPException:
+                raise
+            except Exception:  # a bug must never leave the window with no answer
+                log.exception("Unexpected error in %s", request.path)
+                if request.method != "POST":
+                    raise
+                response = web.json_response({"ok": False, "text": UNEXPECTED}, status=500)
             if not response.prepared:
                 response.headers["Content-Security-Policy"] = (
                     "default-src 'self'; "

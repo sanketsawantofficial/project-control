@@ -152,7 +152,8 @@ We defend against other people on the same Wi-Fi (a flatmate, a hostel network) 
 - Key labels, scene names and chat are always shown as plain text, never as HTML.
 - The OBS password stays on the laptop. We read it from OBS's own settings when connecting and keep no copy. The phone never sees it.
 - Twitch and other tokens go in Windows Credential Manager.
-- At most 20 presses a second per phone, so a stuck screen can't flood OBS.
+- At most 20 presses a second per phone, so a stuck screen can't flood OBS. At most 24 phone links at once, and at most 1000 messages waiting for one phone.
+- Every message type and every laptop window action is tested with hostile values (`tests/test_hostile_input.py`): always an answer, never a crash.
 - Paired phones are listed on the Setup page and can be removed with one click; a removed phone is disconnected at once.
 - On Windows, Ctrl+Alt+P is Panic and Ctrl+Alt+U is Undo, from any window. The app registers these two shortcuts with Windows and never sees any other key.
 - Settings and paired phones live in `%APPDATA%\project-control` on Windows (not named after the product, so a rename keeps them).
@@ -167,6 +168,8 @@ We defend against other people on the same Wi-Fi (a flatmate, a hostel network) 
 | Wi-Fi drops | A banner on the phone, a notice in the tray | Panic still works from the laptop keyboard and the tray |
 | Phone dies or locks | A notice in the tray | The same |
 | Power cut while saving | Nothing | Settings are saved by swapping whole files |
+| A file of ours is damaged (settings, paired phones, sounds list, key counts) | The app starts as usual; paired phones pair again if their file was damaged | The damaged file is kept aside, never deleted |
+| A bug while handling a tap or a click | "That didn't work. Try again." (phone), or the reason in words (laptop) | Logged; the link stays up and the next tap works |
 | OBS password changed, or remote control switched off | One plain fix on the laptop | Read OBS's settings again and reconnect |
 | A scene or source was renamed or deleted | The key says "Not found in OBS" | Follow renames; never press blind |
 
