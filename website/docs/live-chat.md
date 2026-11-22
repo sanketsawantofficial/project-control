@@ -29,7 +29,7 @@ Read your chat on the phone while you stream, without looking away to another sc
 
 All of them show in one list. With more than one set up, each line starts with **YT**, **TW** or **KK**. The app can never write in chat.
 
-The status line at the top says how each one is doing: "YouTube: not live yet", "YouTube: live", "reconnecting…", or "chat is turned off for this stream" when chat is off in YouTube Studio for that stream. YouTube's reading is unofficial: if YouTube changes its page, it may stop until an update fixes it. **Open in YouTube** always opens your chat in the YouTube app.
+The status line at the top says how each one is doing: "YouTube: not live yet", "YouTube: live", "reconnecting…", or "chat is turned off for this stream" when chat is turned off in YouTube for that stream. YouTube's reading is unofficial: if YouTube changes its page, it may stop until an update fixes it. **Open in YouTube** always opens your chat in the YouTube app.
 
 ### Why not show YouTube's own chat box, or the one in OBS?
 
