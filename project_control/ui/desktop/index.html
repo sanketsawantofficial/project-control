@@ -6,6 +6,7 @@
 <title>{{APP_NAME}}</title>
 <link rel="icon" href="/favicon.ico" sizes="any">
 <link rel="icon" href="/logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/design.css">
 <link rel="stylesheet" href="/app/desktop.css">
 </head>
 <body>
@@ -33,7 +34,12 @@
     </div>
   </aside>
 
-  <main class="main">
+  <main class="main loading">
+    <div class="loading-page" aria-hidden="true">
+      <div class="skeleton line"></div>
+      <div class="skeleton hero"></div>
+      <div class="loading-tiles"><span class="skeleton"></span><span class="skeleton"></span><span class="skeleton"></span><span class="skeleton"></span></div>
+    </div>
     <div class="practice" id="practice" role="status" hidden>
       <b>Practice mode.</b> This window is using the stand-in OBS, not your real one, so nothing changes in OBS.
       Quit it from the tray and start <b>{{APP_NAME}}</b> from the Start menu (not "try without OBS").
@@ -392,91 +398,119 @@
 
     <!-- Settings: things done now and then -->
     <section class="page" id="page-settings" hidden>
-      <header class="page-head"><h1>Settings</h1><p class="sub">Things you do now and then. Your keys are on the Deck page.</p></header>
-      <div class="settings-grid">
-      <div class="card you-card">
-        <h2>You</h2>
-        <div class="you-row">
-          <span class="avatar big" id="meAvatar" aria-hidden="true">?</span>
-          <label class="field you-name">Your name<input id="meName" maxlength="40" placeholder="Like Sanket"></label>
-        </div>
-        <div class="field">Your colour
-          <div class="swatches" id="meColors" role="radiogroup" aria-label="Your colour"></div>
-        </div>
-        <div class="field">Theme on this laptop
-          <div class="theme-picks" id="themePicks" role="radiogroup" aria-label="Theme"></div>
-        </div>
-        <div class="settings-buttons"><button class="btn primary" id="meSave" type="button">Save</button></div>
-        <p class="muted small">Your phones show your name and colour. Each phone picks its own theme.</p>
-      </div>
-      <div class="card">
-        <h2>Decks in files</h2>
-        <p class="muted">Keep a copy, move to another laptop, or share a deck with a friend. A file holds keys only: never your phones or your Panic.</p>
-        <div class="settings-buttons">
-          <button class="btn quiet" id="deckExport" type="button">Save the deck in use</button>
-          <button class="btn quiet" id="deckExportAll" type="button">Save all decks</button>
-          <button class="btn primary" id="deckImport" type="button">Add decks from a file…</button>
-          <input type="file" id="importFile" accept=".json,application/json" hidden>
-        </div>
-      </div>
-      <div class="card">
-        <h2>OBS Studio</h2>
-        <p class="muted">Not streaming? Turn this off and {{APP_NAME}} is a control deck for work: shortcuts, apps, websites, meetings and media. The app stops looking for OBS, and its pages leave the sidebar.</p>
-        <label class="switch-row"><input type="checkbox" id="useObs" checked> I use OBS Studio</label>
-      </div>
-      <div class="card">
-        <h2>Live chat on your phone</h2>
-        <p class="muted">Read your chat on the phone while you stream. No account and no key: the laptop reads your Twitch, YouTube and Kick chat the way anyone can watch it, and your phone shows it in one list.</p>
-        <label class="field">Twitch channel<input id="chatTwitch" maxlength="200" placeholder="yourname, or twitch.tv/yourname"></label>
-        <label class="field">YouTube channel or stream link<input id="chatYoutube" maxlength="200" placeholder="@yourname, or the stream's link"></label>
-        <label class="field">Kick channel<input id="chatKick" maxlength="200" placeholder="yourname, or kick.com/yourname"></label>
-        <p class="muted small">YouTube and Kick chat are read without their official tools, so a change on their side can stop them until an update.</p>
-        <div class="settings-buttons"><button class="btn primary" id="chatSave" type="button">Save</button></div>
-        <p class="muted small">Chat goes from the sites to this laptop and your phone, and nowhere else. The app can't write in chat.</p>
-      </div>
-      <div class="card">
-        <h2>Suggestions</h2>
-        <p class="muted">Now and then the Deck page offers to put your most-used keys first. It counts presses on this laptop only, and never moves a key by itself.</p>
-        <label class="switch-row"><input type="checkbox" id="suggestOn" checked> Suggest changes from my key presses</label>
-        <p><button class="btn quiet" id="forgetCounts" type="button">Forget the counts</button></p>
-      </div>
-      <div class="card">
-        <h2>Quit</h2>
-        <p class="muted">Closing the window keeps {{APP_NAME}} running, so your phone, Mic Guard and the Panic shortcut keep working. To stop it all, quit.</p>
-        <div id="closeChoiceCard" hidden>
-          <p class="field-label">When I close the window</p>
-          <div class="seg close-choice" role="radiogroup" aria-label="When I close the window" id="closeChoice">
-            <button type="button" role="radio" data-value="ask">Ask me</button>
-            <button type="button" role="radio" data-value="keep">Keep running</button>
-            <button type="button" role="radio" data-value="quit">Quit the app</button>
+      <header class="page-head"><h1>Settings</h1><p class="sub">Things you set now and then. Your keys are on the Deck page.</p></header>
+      <div class="settings-layout">
+        <nav class="settings-nav" id="settingsNav" aria-label="Settings sections">
+          <button type="button" data-go="set-streaming">Streaming</button>
+          <button type="button" data-go="set-decks">Your decks</button>
+          <button type="button" data-go="set-you">You and look</button>
+          <button type="button" data-go="set-app">App</button>
+          <button type="button" class="danger-link" data-go="set-over">Start over</button>
+        </nav>
+        <div class="settings-body">
+          <section class="settings-section" id="set-streaming" aria-labelledby="setStreamingTitle">
+            <h3 class="group-title" id="setStreamingTitle">Streaming</h3>
+          <div class="card">
+            <h2>Live chat on your phone</h2>
+            <p class="muted">Read your chat on the phone while you stream. No account and no key: the laptop reads your Twitch, YouTube and Kick chat the way anyone can watch it, and your phone shows it in one list.</p>
+            <label class="field">Twitch channel<input id="chatTwitch" maxlength="200" placeholder="yourname, or twitch.tv/yourname"></label>
+            <label class="field">YouTube channel or stream link<input id="chatYoutube" maxlength="200" placeholder="@yourname, or the stream's link"></label>
+            <label class="field">Kick channel<input id="chatKick" maxlength="200" placeholder="yourname, or kick.com/yourname"></label>
+            <p class="muted small">YouTube and Kick chat are read without their official tools, so a change on their side can stop them until an update.</p>
+            <div class="settings-buttons"><button class="btn primary" id="chatSave" type="button">Save</button></div>
+            <p class="muted small">Chat goes from the sites to this laptop and your phone, and nowhere else. The app can't write in chat.</p>
           </div>
+            <div class="card">
+              <h2>OBS Studio</h2>
+              <p class="muted">Not streaming? Turn this off and {{APP_NAME}} is a control deck for work: shortcuts, apps, websites, meetings and media. The app stops looking for OBS, and its pages leave the sidebar.</p>
+              <label class="switch-row"><input type="checkbox" id="useObs" checked> I use OBS Studio</label>
+            </div>
+          </section>
+          <section class="settings-section" id="set-decks" aria-labelledby="setDecksTitle">
+            <h3 class="group-title" id="setDecksTitle">Your decks</h3>
+          <div class="card">
+            <h2>Backups</h2>
+            <p class="muted">Copies of your decks, made by themselves while you change things (at most every half hour; the last 10 are kept, on this laptop). Restore puts one back; the deck you have now is kept as a backup first.</p>
+            <ul class="backup-list" id="backupList"></ul>
+            <p class="muted small" id="backupNone">No backups yet: the first is made when you change a deck.</p>
+            <p><button class="btn quiet" id="backupNow" type="button">Back up now</button></p>
+          </div>
+            <div class="settings-pair">
+            <div class="card">
+              <h2>Decks in files</h2>
+              <p class="muted">Keep a copy, move to another laptop, or share a deck with a friend. A file holds keys only: never your phones or your Panic.</p>
+              <div class="settings-buttons">
+                <button class="btn quiet" id="deckExport" type="button">Save the deck in use</button>
+                <button class="btn quiet" id="deckExportAll" type="button">Save all decks</button>
+                <button class="btn primary" id="deckImport" type="button">Add decks from a file…</button>
+                <input type="file" id="importFile" accept=".json,application/json" hidden>
+              </div>
+            </div>
+            <div class="card">
+              <h2>Suggestions</h2>
+              <p class="muted">Now and then the Deck page offers to put your most-used keys first. It counts presses on this laptop only, and never moves a key by itself.</p>
+              <label class="switch-row"><input type="checkbox" id="suggestOn" checked> Suggest changes from my key presses</label>
+              <p><button class="btn quiet" id="forgetCounts" type="button">Forget the counts</button></p>
+            </div>
+            </div>
+          </section>
+          <section class="settings-section" id="set-you" aria-labelledby="setYouTitle">
+            <h3 class="group-title" id="setYouTitle">You and look</h3>
+          <div class="card you-card">
+            <h2>You</h2>
+            <div class="you-row">
+              <span class="avatar big" id="meAvatar" aria-hidden="true">?</span>
+              <label class="field you-name">Your name<input id="meName" maxlength="40" placeholder="Like Sanket"></label>
+            </div>
+            <div class="field">Your colour
+              <div class="swatches" id="meColors" role="radiogroup" aria-label="Your colour"></div>
+            </div>
+            <div class="field">Theme on this laptop
+              <div class="theme-picks" id="themePicks" role="radiogroup" aria-label="Theme"></div>
+            </div>
+            <div class="settings-buttons"><button class="btn primary" id="meSave" type="button">Save</button></div>
+            <p class="muted small">Your phones show your name and colour. Each phone picks its own theme.</p>
+          </div>
+          </section>
+          <section class="settings-section" id="set-app" aria-labelledby="setAppTitle">
+            <h3 class="group-title" id="setAppTitle">App</h3>
+            <div class="settings-pair">
+            <div class="card">
+              <h2>Updates</h2>
+              <label class="switch-row"><input type="checkbox" id="updatesOn"> Tell me when a new version is out</label>
+              <p class="muted small">Asks the download website for its newest version number, at start and every 6 hours. Nothing about you or this laptop is sent, and nothing installs by itself. Off unless you turn it on.</p>
+            </div>
+            <div class="card">
+              <h2>Help</h2>
+              <p><button class="btn quiet" id="tourAgain" type="button">Show the tour again</button></p>
+            </div>
+            </div>
+          <div class="card">
+            <h2>Quit</h2>
+            <p class="muted">Closing the window keeps {{APP_NAME}} running, so your phone, Mic Guard and the Panic shortcut keep working. To stop it all, quit.</p>
+            <div id="closeChoiceCard" hidden>
+              <p class="field-label">When I close the window</p>
+              <div class="seg close-choice" role="radiogroup" aria-label="When I close the window" id="closeChoice">
+                <button type="button" role="radio" data-value="ask">Ask me</button>
+                <button type="button" role="radio" data-value="keep">Keep running</button>
+                <button type="button" role="radio" data-value="quit">Quit the app</button>
+              </div>
+            </div>
+            <p class="quit-row"><button class="btn danger" id="quitBtn2" type="button">Quit {{APP_NAME}} now</button></p>
+            <p class="muted small">The stream carries on either way: the app only sends commands to OBS.</p>
+          </div>
+          </section>
+          <section class="settings-section" id="set-over" aria-labelledby="setOverTitle">
+            <h3 class="group-title" id="setOverTitle">Start over</h3>
+          <div class="card danger-card">
+            <h2>Start over</h2>
+            <p class="muted">Back to a new install: every deck, Panic and Mic Guard as they first were, and the first question again. A copy of your settings is kept first.</p>
+            <label class="switch-row"><input type="checkbox" id="overPhones"> Also forget paired phones (pair them again with the QR code)</label>
+            <label class="switch-row"><input type="checkbox" id="overCounts"> Also forget how often keys were pressed</label>
+            <p><button class="btn quiet danger-text" id="startOver" type="button">Start over…</button></p>
+          </div>
+          </section>
         </div>
-        <p class="quit-row"><button class="btn danger" id="quitBtn2" type="button">Quit {{APP_NAME}} now</button></p>
-        <p class="muted small">The stream carries on either way: the app only sends commands to OBS.</p>
-      </div>
-      <div class="card">
-        <h2>Updates</h2>
-        <label class="switch-row"><input type="checkbox" id="updatesOn"> Tell me when a new version is out</label>
-        <p class="muted small">Asks the download website for its newest version number, at start and every 6 hours. Nothing about you or this laptop is sent, and nothing installs by itself. Off unless you turn it on.</p>
-      </div>
-      <div class="card">
-        <h2>Backups</h2>
-        <p class="muted">Copies of your decks, made by themselves while you change things (at most every half hour; the last 10 are kept, on this laptop). Restore puts one back; the deck you have now is kept as a backup first.</p>
-        <ul class="backup-list" id="backupList"></ul>
-        <p class="muted small" id="backupNone">No backups yet: the first is made when you change a deck.</p>
-        <p><button class="btn quiet" id="backupNow" type="button">Back up now</button></p>
-      </div>
-      <div class="card danger-card">
-        <h2>Start over</h2>
-        <p class="muted">Back to a new install: every deck, Panic and Mic Guard as they first were, and the first question again. A copy of your settings is kept first.</p>
-        <label class="switch-row"><input type="checkbox" id="overPhones"> Also forget paired phones (pair them again with the QR code)</label>
-        <label class="switch-row"><input type="checkbox" id="overCounts"> Also forget how often keys were pressed</label>
-        <p><button class="btn quiet danger-text" id="startOver" type="button">Start over…</button></p>
-      </div>
-      <div class="card">
-        <h2>Help</h2>
-        <p><button class="btn quiet" id="tourAgain" type="button">Show the tour again</button></p>
-      </div>
       </div>
     </section>
 

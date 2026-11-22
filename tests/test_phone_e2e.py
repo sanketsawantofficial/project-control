@@ -396,7 +396,7 @@ async def test_the_look_on_this_phone_is_chosen_and_kept(rig: Rig):
     await rig.page.click("[data-look='size'] [data-value='s']")
     await rig.page.click("[data-look='hand'] [data-value='left']")
     await rig.page.click("[data-look='text'] [data-value='big']")
-    await rig.page.click("[data-look='contrast'] [data-value='on']")
+    await rig.page.click("[data-switch='contrast']")
     classes = await rig.page.get_attribute("body", "class")
     assert {"size-s", "hand-left", "text-big", "contrast"} <= set(classes.split())
     bar = "getComputedStyle(document.getElementById('bar')).flexDirection"
@@ -650,13 +650,13 @@ async def test_scene_pictures_are_off_until_turned_on_in_look(rig: Rig):
     assert rig.fake.screenshots == []  # off: the laptop never asks OBS
     assert await rig.page.locator(".key-pic:not([hidden])").count() == 0
     await rig.page.click("#lookBtn")
-    await rig.page.click("[data-look='pictures'] [data-value='on']")
+    await rig.page.click("[data-switch='pictures']")
     await rig.page.click("#look .sheet-close")
     await rig.page.wait_for_selector(".key-pic:not([hidden])")
     src = await rig.page.get_attribute(".key-pic:not([hidden])", "src")
     assert src.startswith("data:image/png;base64,")
     await rig.page.click("#lookBtn")
-    await rig.page.click("[data-look='pictures'] [data-value='off']")
+    await rig.page.click("[data-switch='pictures']")
     await rig.page.wait_for_selector(".key-pic:not([hidden])", state="detached")
     await until(lambda: not rig.hub.previews.wanted)
     await rig.hub.previews.stop()

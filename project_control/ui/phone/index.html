@@ -9,6 +9,7 @@
 <link rel="apple-touch-icon" href="/icon-192.png">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="stylesheet" href="/design.css">
 <link rel="stylesheet" href="/app.css">
 </head>
 <body class="phone">
@@ -35,8 +36,8 @@
   <h1>Open in the app?</h1>
   <p>Have the Android app on this phone? The deck works best there: full screen, and it buzzes for Mic Guard.</p>
   <form class="offer-buttons">
-    <a id="openApp" class="offer-main" href="#">Open in the app</a>
-    <a id="useBrowser" class="offer-other" href="#">No app: use the browser</a>
+    <a id="openApp" class="btn btn-primary btn-l" href="#">Open in the app</a>
+    <a id="useBrowser" class="btn btn-secondary btn-l" href="#">No app: use the browser</a>
   </form>
   <p class="note">No app yet? It's on the download page, next to the Windows app.</p>
 </section>
@@ -44,18 +45,26 @@
 <section id="pair" class="pair" hidden>
   <h1>Pair this phone</h1>
   <ol class="pair-steps">
-    <li>On the laptop, open the app's <b>Phones</b> page and press <b>Show QR code</b>.</li>
-    <li>Scan it with this phone's camera. That's all.</li>
+    <li><span>On the laptop, open the app's <b>Phones</b> page and press <b>Show QR code</b>.</span></li>
+    <li><span>Scan it with this phone's camera. That's all.</span></li>
   </ol>
   <p class="note">Camera can't read it? On the laptop press <b>Use a 6-digit code</b>, then type it here.</p>
   <form id="codeForm">
     <label for="code">6-digit code</label>
-    <input id="code" inputmode="numeric" autocomplete="off" maxlength="7" placeholder="000 000">
-    <button type="submit">Pair</button>
+    <input id="code" class="input code" inputmode="numeric" autocomplete="off" maxlength="7" placeholder="000 000">
+    <button type="submit" class="btn btn-primary btn-l">Pair</button>
   </form>
   <p id="pairNote" class="note" role="status"></p>
-  <p><button id="changeLaptop" type="button" class="quiet" hidden>Wrong laptop? Change it</button></p>
+  <p><button id="changeLaptop" type="button" class="btn btn-plain" hidden>Wrong laptop? Change it</button></p>
 </section>
+
+<div id="loading" class="loading" aria-hidden="true">
+  <div class="loading-tabs"><span class="skeleton"></span><span class="skeleton"></span></div>
+  <div class="loading-keys">
+    <span class="skeleton"></span><span class="skeleton"></span><span class="skeleton"></span>
+    <span class="skeleton"></span><span class="skeleton"></span><span class="skeleton"></span>
+  </div>
+</div>
 
 <main id="deck" class="deck" hidden>
   <nav id="pages" class="pages" aria-label="Pages"></nav>
@@ -66,11 +75,11 @@
 <section id="chat" class="chat" aria-label="Live chat" hidden>
   <div class="chat-head">
     <span id="chatStatus" class="chat-status" role="status"></span>
-    <button id="chatYoutube" type="button" class="chat-yt" hidden>Open in YouTube</button>
+    <button id="chatYoutube" type="button" class="btn btn-s btn-secondary" hidden>Open in YouTube</button>
   </div>
   <ol id="chatList" class="chat-list" aria-live="polite"></ol>
   <p id="chatEmpty" class="chat-empty">No messages yet. They show here as they come.</p>
-  <button id="chatNew" type="button" class="chat-new" hidden>New messages ↓</button>
+  <button id="chatNew" type="button" class="btn btn-s btn-primary chat-new" hidden>New messages ↓</button>
 </section>
 
 <footer id="bar" class="bar" hidden>
@@ -88,7 +97,7 @@
     <h2 id="sheetTitle" class="sheet-title">Your decks</h2>
     <div id="sheetList" class="sheet-list"></div>
     <p class="note">Add a deck or change its keys in the app on your laptop.</p>
-    <button type="button" class="sheet-close" data-close>Close</button>
+    <button type="button" class="btn btn-secondary btn-block sheet-close" data-close>Close</button>
   </div>
 </div>
 
@@ -98,8 +107,10 @@
     <h2 id="checkTitle" class="sheet-title">Before you go live</h2>
     <ul id="checkList" class="check-list"></ul>
     <p id="checkAll" class="check-all" hidden>All set. Nothing to fix.</p>
-    <button type="button" id="goLive" class="go-live">Go live anyway</button>
-    <button type="button" class="sheet-close" data-close>Not now</button>
+    <div class="sheet-actions">
+      <button type="button" id="goLive" class="btn btn-primary btn-l btn-block">Go live anyway</button>
+      <button type="button" class="btn btn-secondary btn-block" data-close>Not now</button>
+    </div>
   </div>
 </div>
 
@@ -108,11 +119,11 @@
   <div class="sheet-panel">
     <h2 id="tipsTitle" class="sheet-title">How your deck works</h2>
     <ul id="tipsList" class="tips-list"></ul>
-    <button type="button" class="sheet-close" data-close>Got it</button>
+    <button type="button" class="btn btn-primary btn-block sheet-close" data-close>Got it</button>
   </div>
 </div>
 
-<div id="look" class="sheet" role="dialog" aria-modal="true" aria-labelledby="lookTitle" hidden>
+<div id="look" class="sheet look" role="dialog" aria-modal="true" aria-labelledby="lookTitle" hidden>
   <div class="sheet-back" data-close></div>
   <div class="sheet-panel">
     <div class="me-head" id="meHead" hidden>
@@ -120,87 +131,87 @@
       <div><b id="meHello"></b><span class="me-sub">Your deck, your way</span></div>
     </div>
     <h2 id="lookTitle" class="sheet-title">Look on this phone</h2>
-    <div class="look-row">
-      <span class="look-name" id="themeName">Theme</span>
-      <div class="seg theme-seg" role="radiogroup" aria-labelledby="themeName" data-look="theme">
-        <button type="button" role="radio" data-value="dark">Dark</button>
-        <button type="button" role="radio" data-value="light">Light</button>
-        <button type="button" role="radio" data-value="midnight">Midnight</button>
-        <button type="button" role="radio" data-value="sunset">Neon Sunset</button>
-        <button type="button" role="radio" data-value="forest">Forest</button>
+
+    <h3 class="group-title" id="keysGroup">Keys</h3>
+    <div class="group" role="group" aria-labelledby="keysGroup">
+      <div class="item stack">
+        <span class="item-label" id="sizeName">Key size</span>
+        <div class="seg" role="radiogroup" aria-labelledby="sizeName" data-look="size">
+          <button type="button" role="radio" data-value="l">Large</button>
+          <button type="button" role="radio" data-value="m">Medium</button>
+          <button type="button" role="radio" data-value="s">Small</button>
+          <button type="button" role="radio" data-value="list">List</button>
+        </div>
+      </div>
+      <div class="item">
+        <span class="item-label" id="textName">Text</span>
+        <div class="seg" role="radiogroup" aria-labelledby="textName" data-look="text">
+          <button type="button" role="radio" data-value="normal">Normal</button>
+          <button type="button" role="radio" data-value="big">Bigger</button>
+        </div>
+      </div>
+      <div class="item">
+        <span class="item-label" id="handName">Panic side</span>
+        <div class="seg" role="radiogroup" aria-labelledby="handName" data-look="hand">
+          <button type="button" role="radio" data-value="left">Left</button>
+          <button type="button" role="radio" data-value="right">Right</button>
+        </div>
+      </div>
+      <div class="item">
+        <span class="item-label" id="barTextName">Bottom bar</span>
+        <div class="seg" role="radiogroup" aria-labelledby="barTextName" data-look="barText">
+          <button type="button" role="radio" data-value="words">Words</button>
+          <button type="button" role="radio" data-value="icons">Icons only</button>
+        </div>
       </div>
     </div>
-    <div class="look-row">
-      <span class="look-name" id="sizeName">Key size</span>
-      <div class="seg" role="radiogroup" aria-labelledby="sizeName" data-look="size">
-        <button type="button" role="radio" data-value="l">Large</button>
-        <button type="button" role="radio" data-value="m">Medium</button>
-        <button type="button" role="radio" data-value="s">Small</button>
-        <button type="button" role="radio" data-value="list">List</button>
+
+    <h3 class="group-title" id="themeName">Theme</h3>
+    <div class="group">
+      <div class="item stack">
+        <div class="theme-grid" role="radiogroup" aria-labelledby="themeName" data-look="theme">
+          <button type="button" role="radio" data-value="dark"><span class="swatch dark"></span>Dark</button>
+          <button type="button" role="radio" data-value="light"><span class="swatch light"></span>Light</button>
+          <button type="button" role="radio" data-value="midnight"><span class="swatch midnight"></span>Midnight</button>
+          <button type="button" role="radio" data-value="sunset"><span class="swatch sunset"></span>Neon Sunset</button>
+          <button type="button" role="radio" data-value="forest"><span class="swatch forest"></span>Forest</button>
+        </div>
+      </div>
+      <div class="item">
+        <span class="item-label" id="contrastName">High contrast<span class="item-hint">Stronger edges and words</span></span>
+        <button type="button" class="toggle" role="switch" aria-labelledby="contrastName" data-switch="contrast"></button>
       </div>
     </div>
-    <div class="look-row">
-      <span class="look-name" id="textName">Text</span>
-      <div class="seg" role="radiogroup" aria-labelledby="textName" data-look="text">
-        <button type="button" role="radio" data-value="normal">Normal</button>
-        <button type="button" role="radio" data-value="big">Bigger</button>
+
+    <h3 class="group-title" id="phoneGroup">This phone</h3>
+    <div class="group" role="group" aria-labelledby="phoneGroup">
+      <div class="item stack">
+        <span class="item-label" id="jobName">Shows</span>
+        <div class="seg" role="radiogroup" aria-labelledby="jobName" data-look="job">
+          <button type="button" role="radio" data-value="all">Everything</button>
+          <button type="button" role="radio" data-value="keys">Keys</button>
+          <button type="button" role="radio" data-value="chat">Chat</button>
+          <button type="button" role="radio" data-value="sounds">Sounds</button>
+        </div>
+      </div>
+      <div class="item">
+        <span class="item-label" id="picturesName">Scene pictures<span class="item-hint">On scene keys. Off is lighter for an older laptop</span></span>
+        <button type="button" class="toggle" role="switch" aria-labelledby="picturesName" data-switch="pictures"></button>
+      </div>
+      <div class="item">
+        <span class="item-label" id="buzzName">Buzz on a tap<span class="item-hint">Mic Guard always buzzes</span></span>
+        <button type="button" class="toggle" role="switch" aria-labelledby="buzzName" data-switch="buzz"></button>
+      </div>
+      <div class="item">
+        <span class="item-label" id="langName">Language</span>
+        <div class="seg" role="radiogroup" aria-labelledby="langName" data-look="lang">
+          <button type="button" role="radio" data-value="en" lang="en">English</button>
+          <button type="button" role="radio" data-value="hi" lang="hi">हिन्दी</button>
+        </div>
       </div>
     </div>
-    <div class="look-row">
-      <span class="look-name" id="handName">Panic on the</span>
-      <div class="seg" role="radiogroup" aria-labelledby="handName" data-look="hand">
-        <button type="button" role="radio" data-value="left">Left</button>
-        <button type="button" role="radio" data-value="right">Right</button>
-      </div>
-    </div>
-    <div class="look-row">
-      <span class="look-name" id="barTextName">Bottom bar</span>
-      <div class="seg" role="radiogroup" aria-labelledby="barTextName" data-look="barText">
-        <button type="button" role="radio" data-value="words">Icons and words</button>
-        <button type="button" role="radio" data-value="icons">Icons only</button>
-      </div>
-    </div>
-    <div class="look-row">
-      <span class="look-name" id="langName">Language</span>
-      <div class="seg" role="radiogroup" aria-labelledby="langName" data-look="lang">
-        <button type="button" role="radio" data-value="en" lang="en">English</button>
-        <button type="button" role="radio" data-value="hi" lang="hi">हिन्दी</button>
-      </div>
-    </div>
-    <div class="look-row">
-      <span class="look-name" id="jobName">This phone shows</span>
-      <div class="seg seg-wrap" role="radiogroup" aria-labelledby="jobName" data-look="job">
-        <button type="button" role="radio" data-value="all">Everything</button>
-        <button type="button" role="radio" data-value="keys">Keys</button>
-        <button type="button" role="radio" data-value="chat">Chat</button>
-        <button type="button" role="radio" data-value="sounds">Sounds</button>
-      </div>
-    </div>
-    <p class="note look-note">Two phones? Give each a job: one shows chat, the other your keys. Mic, Undo and Panic stay on both.</p>
-    <div class="look-row">
-      <span class="look-name" id="picturesName">Scene pictures on scene keys</span>
-      <div class="seg" role="radiogroup" aria-labelledby="picturesName" data-look="pictures">
-        <button type="button" role="radio" data-value="off">Off</button>
-        <button type="button" role="radio" data-value="on">On</button>
-      </div>
-    </div>
-    <p class="note look-note">Pictures ask a little more of an older laptop and phone: off is lighter.</p>
-    <div class="look-row">
-      <span class="look-name" id="contrastName">High contrast</span>
-      <div class="seg" role="radiogroup" aria-labelledby="contrastName" data-look="contrast">
-        <button type="button" role="radio" data-value="off">Off</button>
-        <button type="button" role="radio" data-value="on">On</button>
-      </div>
-    </div>
-    <div class="look-row">
-      <span class="look-name" id="buzzName">Buzz on a tap</span>
-      <div class="seg" role="radiogroup" aria-labelledby="buzzName" data-look="buzz">
-        <button type="button" role="radio" data-value="off">Off</button>
-        <button type="button" role="radio" data-value="on">On</button>
-      </div>
-    </div>
-    <p class="note">Saved on this phone only. Mic Guard always buzzes.</p>
-    <button type="button" class="sheet-close" data-close>Done</button>
+    <p class="group-note">Two phones? Give each a job: one shows chat, the other your keys. Mic, Undo and Panic stay on both. Saved on this phone only.</p>
+    <button type="button" class="btn btn-primary btn-block sheet-close" data-close>Done</button>
   </div>
 </div>
 
