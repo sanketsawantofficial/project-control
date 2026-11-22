@@ -606,8 +606,8 @@ async def test_pin_a_key_to_the_phones_bottom_bar(window):
     page, fake, hub, saved = window
     assert [key.label for key in hub.settings.profile.bar] == ["Clip"]  # the first deck
     await page.goto(page.url.split("#")[0] + "#deck")
+    await page.click("#editToggle")  # the bottom bar is set while editing
     await page.wait_for_selector("#barPreview .bar-slot.pinned:has-text('Clip')")
-    await page.click("#editToggle")
     await page.click("#barPreview .unpin")  # Clip goes back onto the page
     await page.wait_for_selector("#deckKeys .key:has-text('Clip')")
     cam = page.locator("#deckKeys .key:has-text('Cam')")
@@ -720,7 +720,7 @@ async def test_sounds_are_added_tried_and_deleted_on_the_laptop(window, tmp_path
     assert [s.name for s in hub.sounds.sounds] == ["air horn"]
     await page.click(".sound-tile .sound-play")
     await page.wait_for_selector("#toast:has-text('Playing air horn')")
-    await page.click(".sound-tile button:has-text('Delete')")
+    await page.click(".sound-tile button[aria-label^='Delete']")
     await page.wait_for_selector("#soundEmpty:not([hidden])")
     assert hub.sounds.sounds == []
 
@@ -806,6 +806,7 @@ async def test_find_a_key_opens_its_page(window):
     pages = hub.settings.profiles[0].pages
     target_page = len(pages) - 1
     target = pages[target_page].keys[-1]
+    await page.click("#editToggle")  # Find a key is for editing a deck
     await page.fill("#keyFind", target.label[:4].lower())
     await page.wait_for_selector(f"#keyFound button:has-text('{target.label}')")
     await page.fill("#keyFind", "nothing like this")
@@ -837,3 +838,38 @@ async def test_updates_are_off_until_turned_on_then_home_says_so(window):
     await page.wait_for_selector("#toast:has-text('Opening the website')")
     assert ("open_website", "https://krez-control.netlify.app") in hub.laptop.calls
     hub.updates.turn(False)
+
+
+async def test_clicking_a_key_runs_it_and_editing_opens_it(window):
+    page, fake, hub, saved = window
+    await page.goto(page.url.split("#")[0] + "#deck")
+    other = next(s for s in fake.scenes if s != fake.current_scene)
+    await page.click(f"#deckKeys .key:has-text('{other}')")
+    for _ in range(60):
+        if fake.current_scene == other:
+            break
+        await page.wait_for_timeout(50)
+    assert fake.current_scene == other  # a click outside editing presses the key
+    assert await page.is_hidden("#drawer")
+    await page.click("#editToggle")
+    await page.click(f"#deckKeys .key:has-text('{other}')")
+    await page.wait_for_selector("#drawer:not([hidden])")  # while editing, it opens
+
+
+async def test_pages_on_the_phone_move_and_hide_sounds_and_chat(window):
+    page, fake, hub, saved = window
+    await page.goto(page.url.split("#")[0] + "#deck")
+    await page.wait_for_selector("#tabOrder .tab-item.extra:has-text('Chat')")
+    await page.click("#tabOrder .tab-item.extra:has-text('Chat') button:has-text('Hide')")
+    for _ in range(60):
+        if hub.settings.profile.hide_tabs == ("chat",):
+            break
+        await page.wait_for_timeout(50)
+    assert hub.settings.profile.hide_tabs == ("chat",)
+    await page.click("#tabOrder .tab-item.extra:has-text('Sounds') button[aria-label^='Move']")
+    for _ in range(60):
+        if hub.settings.profile.tab_order:
+            break
+        await page.wait_for_timeout(50)
+    order = hub.settings.profile.tab_order
+    assert order.index("sounds") < len(order) - 1 or order[0] == "sounds"

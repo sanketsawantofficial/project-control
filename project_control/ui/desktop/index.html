@@ -155,7 +155,7 @@
     <!-- Deck -->
     <section class="page" id="page-deck" hidden>
       <header class="page-head head-row">
-        <div><h1>Deck</h1><p class="sub" id="deckSub">One deck for each use: streaming, meetings, work… Your phone shows the one in use. Click <b>Edit deck</b> to change its keys.</p></div>
+        <div><h1>Deck</h1><p class="sub" id="deckSub">Your phone shows the deck in use. Click a key to run it; <b>Edit deck</b> to change it.</p></div>
         <div class="head-buttons">
           <button class="btn quiet" id="editCancel" type="button" hidden>Cancel</button>
           <button class="btn primary" id="editToggle" type="button">Edit deck</button>
@@ -165,9 +165,9 @@
         <div class="decks-head">
           <span class="decks-label">Decks</span>
           <div class="decks-tools">
-            <button class="btn quiet" id="deckRename" type="button">Rename</button>
-            <button class="btn quiet danger-text" id="deckRemove" type="button">Remove</button>
-            <button class="btn primary" id="deckAdd" type="button">+ Add a deck</button>
+            <button class="btn quiet icon-btn" id="deckRename" type="button" title="Rename this deck" aria-label="Rename this deck" data-icon="edit"></button>
+            <button class="btn quiet icon-btn danger-text" id="deckRemove" type="button" title="Remove this deck" aria-label="Remove this deck" data-icon="trash"></button>
+            <button class="btn quiet" id="deckAdd" type="button" data-icon="plus">New deck</button>
           </div>
         </div>
         <div class="deck-chips" id="deckChips"></div>
@@ -204,19 +204,28 @@
         <span class="crumb-path"><span id="crumbFrom"></span> › <b id="crumbName"></b></span>
         <span class="muted small">A folder: on the phone it opens with its own pages and a Back key.</span>
       </div>
-      <div class="key-find">
+      <div class="key-find" id="keyFindBox">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.5 4a6.5 6.5 0 1 1 0 13 6.5 6.5 0 0 1 0-13z M15.5 15.5L20 20"/></svg>
         <input type="search" id="keyFind" placeholder="Find a key: its name, a scene, an app…" aria-label="Find a key" autocomplete="off">
       </div>
       <ul class="key-found" id="keyFound" hidden></ul>
       <nav class="tabs" id="deckTabs"></nav>
       <div class="page-tools" id="pageTools" hidden>
-        <button class="btn quiet" id="pageAdd" type="button">+ Add page</button>
-        <button class="btn quiet" id="pageRename" type="button">Rename page</button>
-        <button class="btn quiet" id="pageDelete" type="button">Delete page</button>
+        <button class="btn quiet" id="pageAdd" type="button" data-icon="plus">Add page</button>
+        <button class="btn quiet" id="pageRename" type="button" data-icon="edit">Rename page</button>
+        <button class="btn quiet danger-text" id="pageDelete" type="button" data-icon="trash">Delete page</button>
       </div>
       <p class="drag-hint" id="dragHint" hidden>Drag a key to move it. Drop it on a page's name to move it to that page.</p>
       <div class="deck" id="deckKeys"></div>
+
+      <div class="card tabs-card" id="tabsCard">
+        <div class="tabs-card-head">
+          <h2>Pages on the phone</h2>
+          <span class="muted small">Swipe order on the phone. Sounds shows when you have sounds; Chat when live chat is set up (Settings). Move them, or hide them on this deck.</span>
+        </div>
+        <ol class="tab-order" id="tabOrder"></ol>
+      </div>
+      <p class="muted small edit-more" id="editMore">More in <b>Edit deck</b>: pages, the phone's bottom bar, and what Panic does.</p>
 
       <div class="card bar-card" id="barCard">
         <div class="bar-card-head">
@@ -301,7 +310,7 @@
           <button class="btn quiet" id="kLeft" type="button" aria-label="Move left">←</button>
           <button class="btn quiet" id="kRight" type="button" aria-label="Move right">→</button>
           <button class="btn quiet" id="kPin" type="button">Pin to the bottom bar</button>
-          <button class="btn quiet danger-text" id="kDelete" type="button">Delete key</button>
+          <button class="btn quiet danger-text" id="kDelete" type="button" data-icon="trash">Delete key</button>
         </div>
       </aside>
     </section>

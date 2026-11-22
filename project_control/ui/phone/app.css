@@ -129,6 +129,9 @@ body.phone { overflow: hidden; -webkit-tap-highlight-color: transparent; }
 }
 .pages button[aria-current="page"] { background: var(--text); color: var(--bg); border-color: var(--text); }
 .chat-tab .badge { margin-left: 6px; vertical-align: 1px; }
+/* Sounds and Chat: pages the app adds, marked with their icon */
+.pages .extra-tab { display: inline-flex; align-items: center; gap: 6px; }
+.pages .extra-tab .icon { width: 16px; height: 16px; margin: 0; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 
 /* Pages side by side; a swipe stops on exactly one (scroll snap) */
 .track {

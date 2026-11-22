@@ -23,6 +23,23 @@
     return svg;
   }
 
+  // A small square button with an icon only: its name in a tooltip and for screen readers.
+  function iconButton(iconName, label, danger) {
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'btn quiet icon-btn s' + (danger ? ' danger-text' : '');
+    b.title = label;
+    b.setAttribute('aria-label', label);
+    b.appendChild(icon(iconName));
+    return b;
+  }
+
+  // Buttons marked data-icon get their icon in front of their words (or alone, with a
+  // tooltip and a label for screen readers, where the meaning is plain).
+  Array.prototype.forEach.call(document.querySelectorAll('[data-icon]'), function (button) {
+    button.insertBefore(icon(button.getAttribute('data-icon')), button.firstChild);
+  });
+
   // Talking to the app
 
   function get() {
@@ -268,17 +285,12 @@
         status.textContent = phone.online ? 'Connected now' : (phone.seen ? 'Last seen ' + ago(phone.seen) : 'Not connected since the app started');
         name.appendChild(title);
         name.appendChild(status);
-        var remove = document.createElement('button');
-        remove.className = 'btn quiet';
-        remove.type = 'button';
-        remove.textContent = 'Remove';
+        var remove = iconButton('trash', 'Remove ' + phone.name, true);
         remove.addEventListener('click', function () {
+          if (!window.confirm('Remove ' + phone.name + '? It will need the QR code again to connect.')) { return; }
           act('remove', {id: phone.id}).then(function (r) { toast(r.text, !r.ok); poll(); });
         });
-        var rename = document.createElement('button');
-        rename.className = 'btn quiet';
-        rename.type = 'button';
-        rename.textContent = 'Rename';
+        var rename = iconButton('edit', 'Rename ' + phone.name);
         rename.addEventListener('click', function () {
           var typed = window.prompt('Phone name', phone.name);
           if (typed && typed.trim()) {
@@ -495,8 +507,16 @@
     $('decks').hidden = !!draft;
     $('deckSub').textContent = draft ?
       'Editing ' + draft.profile + '. Click a key to change it; Save when you’re done.' :
-      'One deck for each use: streaming, meetings, work… Your phone shows the one in use. Click Edit deck to change its keys.';
+      'Your phone shows the deck in use. Click a key to run it; Edit deck to change it.';
     $('pageTools').hidden = !draft;
+    // Using the deck: the keys and where pages sit. Editing: everything else too.
+    $('keyFindBox').hidden = !draft;
+    if (!draft) { $('keyFound').hidden = true; }
+    $('barCard').hidden = !draft;
+    $('panicCard').hidden = !draft;
+    $('editMore').hidden = !!draft;
+    $('tabsCard').hidden = !!draft || !!folderAt;
+    renderTabOrder();
     $('dragHint').hidden = !draft;
     $('panicAdd').hidden = !draft;
     $('editCancel').hidden = !draft;
@@ -556,6 +576,24 @@
         el.tabIndex = 0;
         el.setAttribute('role', 'button');
         el.addEventListener('click', function () { openFolder(index); });
+      } else {
+        // Not editing: a click presses the key, just like a tap on the phone
+        el.tabIndex = 0;
+        el.setAttribute('role', 'button');
+        el.title = 'Click to run it · Edit deck to change it';
+        var address = (folderAt ? folderAt.page + '.' + folderAt.index + '.' : '') + deckPage + '.' + index;
+        var press = function () {
+          el.classList.add('pressed');
+          act('press', {key: address}).then(function (r) {
+            el.classList.remove('pressed');
+            toast(r.text, !r.ok);
+            poll();
+          });
+        };
+        el.addEventListener('click', press);
+        el.addEventListener('keydown', function (event) {
+          if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); press(); }
+        });
       }
       holder.appendChild(el);
     });
@@ -726,10 +764,7 @@
         if (!window.confirm('Put back the decks from ' + when.textContent + '? The decks you have now are kept as a backup.')) { return; }
         act('backup_restore', {id: backup.id}).then(function (r) { toast(r.text, !r.ok); backupsDrawn = ''; poll(); });
       });
-      var remove = document.createElement('button');
-      remove.type = 'button';
-      remove.className = 'btn quiet danger-text';
-      remove.textContent = 'Delete';
+      var remove = iconButton('trash', 'Delete this backup', true);
       remove.addEventListener('click', function () {
         if (!window.confirm('Delete the backup from ' + new Date(backup.at * 1000).toLocaleString() + '? This can\u2019t be undone.')) { return; }
         act('backup_delete', {id: backup.id}).then(function (r) { toast(r.text, !r.ok); backupsDrawn = ''; poll(); });
@@ -1034,20 +1069,14 @@
       });
       var tools = document.createElement('div');
       tools.className = 'sound-tools';
-      var rename = document.createElement('button');
-      rename.type = 'button';
-      rename.className = 'btn quiet';
-      rename.textContent = 'Rename';
+      var rename = iconButton('edit', 'Rename ' + sound.name);
       rename.addEventListener('click', function () {
         var typed = window.prompt('Name of this sound', sound.name);
         if (typed && typed.trim()) {
           act('sound_change', {id: sound.id, name: typed.trim()}).then(function (r) { toast(r.text, !r.ok); soundsDrawn = ''; poll(); });
         }
       });
-      var remove = document.createElement('button');
-      remove.type = 'button';
-      remove.className = 'btn quiet danger-text';
-      remove.textContent = 'Delete';
+      var remove = iconButton('trash', 'Delete ' + sound.name, true);
       remove.addEventListener('click', function () {
         if (window.confirm('Delete "' + sound.name + '"? Its copy on this laptop goes too.')) {
           act('sound_delete', {id: sound.id}).then(function (r) { toast(r.text, !r.ok); soundsDrawn = ''; poll(); });
@@ -1057,8 +1086,8 @@
       tools.appendChild(remove);
       li.appendChild(play);
       li.appendChild(name);
-      li.appendChild(volume);
       li.appendChild(tools);
+      li.appendChild(volume);
       li.addEventListener('dragstart', function (event) {
         event.dataTransfer.setData('text/plain', 'sound:' + index);
         event.dataTransfer.effectAllowed = 'move';
@@ -1219,10 +1248,7 @@
       words.textContent = PANIC_WORDS[step.do] + ' ' + (step.name || step.source);
       li.appendChild(words);
       if (draft) {
-        var remove = document.createElement('button');
-        remove.className = 'btn quiet';
-        remove.type = 'button';
-        remove.textContent = 'Remove';
+        var remove = iconButton('trash', 'Remove this step', true);
         remove.addEventListener('click', function () { draft.panic.splice(index, 1); render(); });
         li.appendChild(remove);
       }
@@ -1842,6 +1868,95 @@
     label.textContent = words;
     slot.appendChild(label);
     return slot;
+  }
+
+  // Pages on the phone: the deck's pages, Sounds and Chat, in swipe order. Sounds and Chat
+  // move left or right among the pages, or hide on this deck. Saved at once.
+  var EXTRA = {sounds: {name: 'Sounds', icon: 'music'}, chat: {name: 'Chat', icon: 'chat'}};
+
+  function tabTokens() {
+    var deck = data.deck || {};
+    var count = (deck.pages || []).length;
+    var tabs = deck.tabs || {};
+    var out = [];
+    var pages = 0;
+    (tabs.order || []).forEach(function (token) {
+      if (token === 'page') {
+        if (pages < count) { out.push('page'); pages += 1; }
+      } else if (EXTRA[token] && out.indexOf(token) < 0) {
+        out.push(token);
+      }
+    });
+    while (pages < count) { out.push('page'); pages += 1; }
+    ['sounds', 'chat'].forEach(function (name) { if (out.indexOf(name) < 0) { out.push(name); } });
+    return out;
+  }
+
+  var tabsDrawn = '';
+  function renderTabOrder() {
+    var deck = data.deck || {};
+    var hide = (deck.tabs && deck.tabs.hide) || [];
+    var tokens = tabTokens();
+    var key = JSON.stringify([tokens, hide, (deck.pages || []).map(function (p) { return p.name; })]);
+    if (key === tabsDrawn) { return; }
+    tabsDrawn = key;
+    var list = $('tabOrder');
+    list.textContent = '';
+    var pageNo = 0;
+    tokens.forEach(function (token, at) {
+      var li = document.createElement('li');
+      if (token === 'page') {
+        li.className = 'tab-item';
+        li.textContent = deck.pages[pageNo].name;
+        pageNo += 1;
+        list.appendChild(li);
+        return;
+      }
+      var hidden = hide.indexOf(token) >= 0;
+      li.className = 'tab-item extra' + (hidden ? ' hidden-tab' : '');
+      var name = document.createElement('span');
+      name.className = 'tab-name';
+      name.appendChild(icon(EXTRA[token].icon));
+      name.appendChild(document.createTextNode(EXTRA[token].name));
+      li.appendChild(name);
+      var tools = document.createElement('span');
+      tools.className = 'tab-tools';
+      var save = function (order, hideNow) {
+        act('deck_tabs', {order: order, hide: hideNow}).then(function (r) { toast(r.text, !r.ok); poll(); });
+      };
+      var move = function (step, label, iconName) {
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'btn quiet icon-btn s';
+        b.title = label;
+        b.setAttribute('aria-label', label);
+        b.appendChild(icon(iconName));
+        var to = at + step;
+        b.disabled = hidden || to < 0 || to >= tokens.length;
+        b.addEventListener('click', function () {
+          var order = tokens.slice();
+          order[at] = order[to];
+          order[to] = token;
+          save(order, hide);
+        });
+        return b;
+      };
+      tools.appendChild(move(-1, 'Move ' + EXTRA[token].name + ' left', 'left'));
+      tools.appendChild(move(1, 'Move ' + EXTRA[token].name + ' right', 'right'));
+      var eye = document.createElement('button');
+      eye.type = 'button';
+      eye.className = 'btn quiet s';
+      eye.appendChild(icon(hidden ? 'eye' : 'eyeOff'));
+      eye.appendChild(document.createTextNode(hidden ? 'Show' : 'Hide'));
+      eye.addEventListener('click', function () {
+        var hideNow = hide.filter(function (h) { return h !== token; });
+        if (!hidden) { hideNow.push(token); }
+        save(tokens, hideNow);
+      });
+      tools.appendChild(eye);
+      li.appendChild(tools);
+      list.appendChild(li);
+    });
   }
 
   function renderBar() {

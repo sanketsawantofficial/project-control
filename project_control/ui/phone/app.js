@@ -381,16 +381,53 @@
     return !folder && doing('sounds') && !!(deck && deck.sounds && deck.sounds.length);
   }
 
-  function soundsIndex() {
-    return shownPages().length;
+  // Every page to swipe through, in order: the deck's own pages, Sounds and Chat, placed
+  // and hidden as the deck says (laptop: Deck › Pages on the phone). A phone whose job is
+  // only Chat or only Sounds shows that page even if the deck hides it.
+  function tabsList() {
+    var list = [];
+    var own = shownPages();
+    var have = {sounds: soundsHere(), chat: chatHere()};
+    var tabs = (!folder && deck && deck.tabs) || {};
+    var order = tabs.order || [];
+    var hide = job() === 'all' ? (tabs.hide || []) : [];
+    var next = 0;
+    var placed = {};
+    function addPage() {
+      if (next < own.length) {
+        list.push({kind: 'page', page: own[next], index: next});
+        next += 1;
+      }
+    }
+    function addExtra(name) {
+      if (!placed[name] && have[name] && hide.indexOf(name) < 0) {
+        list.push({kind: name});
+      }
+      placed[name] = true;
+    }
+    order.forEach(function (token) {
+      if (token === 'page') { addPage(); } else { addExtra(token); }
+    });
+    while (next < own.length) { addPage(); }
+    addExtra('sounds');
+    addExtra('chat');
+    return list;
+  }
+
+  function tabIndex(kind) {
+    var list = tabsList();
+    for (var i = 0; i < list.length; i++) {
+      if (list[i].kind === kind) { return i; }
+    }
+    return -1;
   }
 
   function chatIndex() {
-    return soundsIndex() + (soundsHere() ? 1 : 0);
+    return tabIndex('chat');
   }
 
   function pageCount() {
-    return chatIndex() + (chatHere() ? 1 : 0);
+    return tabsList().length;
   }
 
   function keyAt(address) {
@@ -403,19 +440,20 @@
 
   function buildPages() {
     var nav = $('pages');
-    var list = shownPages();
+    var tabs = tabsList();
     nav.textContent = '';
-    var count = pageCount();
+    var count = tabs.length;
     nav.hidden = count < 2 && !folder; // inside a folder its name always shows
-    var names = list.map(function (p) { return p.name; });
-    if (soundsHere()) { names.push('Sounds'); }
-    if (chatHere()) { names.push('Chat'); }
-    names.forEach(function (name, index) {
+    tabs.forEach(function (tab, index) {
       var button = document.createElement('button');
       button.type = 'button';
-      button.textContent = name;
-      if (chatHere() && index === chatIndex()) {
-        button.className = 'chat-tab';
+      button.textContent = tab.kind === 'page' ? tab.page.name : (tab.kind === 'sounds' ? 'Sounds' : 'Chat');
+      if (tab.kind !== 'page') {
+        button.className = 'extra-tab';
+        button.insertBefore(icon(tab.kind === 'sounds' ? 'music' : 'chat'), button.firstChild);
+      }
+      if (tab.kind === 'chat') {
+        button.className = 'extra-tab chat-tab';
         var badge = document.createElement('span');
         badge.id = 'chatBadge';
         badge.className = 'badge';
@@ -444,7 +482,22 @@
       document.body.appendChild(chatPanel); // kept while the pages are rebuilt
     }
     track.textContent = '';
-    shownPages().forEach(function (p, pageIndex) {
+    tabsList().forEach(function (tab) {
+      if (tab.kind === 'sounds') {
+        track.appendChild(soundsSection());
+        return;
+      }
+      if (tab.kind === 'chat') {
+        var chatPage = document.createElement('section');
+        chatPage.className = 'page chat-page';
+        chatPage.setAttribute('aria-label', 'Chat');
+        chatPage.appendChild(chatPanel);
+        chatPanel.hidden = false;
+        track.appendChild(chatPage);
+        return;
+      }
+      var p = tab.page;
+      var pageIndex = tab.index;
       var section = document.createElement('section');
       section.className = 'page';
       section.setAttribute('aria-label', p.name);
@@ -472,27 +525,20 @@
       section.appendChild(grid);
       track.appendChild(section);
     });
-    if (soundsHere()) {
-      var soundPage = document.createElement('section');
-      soundPage.className = 'page sounds-page';
-      soundPage.setAttribute('aria-label', 'Sounds');
-      var soundGrid = document.createElement('div');
-      soundGrid.className = 'keys';
-      deck.sounds.forEach(function (sound) {
-        soundGrid.appendChild(soundKey(sound));
-      });
-      soundGrid.appendChild(soundStopKey());
-      soundPage.appendChild(soundGrid);
-      track.appendChild(soundPage);
-    }
-    if (chatHere()) {
-      var chatPage = document.createElement('section');
-      chatPage.className = 'page chat-page';
-      chatPage.setAttribute('aria-label', 'Chat');
-      chatPage.appendChild(chatPanel);
-      chatPanel.hidden = false;
-      track.appendChild(chatPage);
-    }
+  }
+
+  function soundsSection() {
+    var soundPage = document.createElement('section');
+    soundPage.className = 'page sounds-page';
+    soundPage.setAttribute('aria-label', 'Sounds');
+    var soundGrid = document.createElement('div');
+    soundGrid.className = 'keys';
+    deck.sounds.forEach(function (sound) {
+      soundGrid.appendChild(soundKey(sound));
+    });
+    soundGrid.appendChild(soundStopKey());
+    soundPage.appendChild(soundGrid);
+    return soundPage;
   }
 
   // Folders: a key that opens its own pages, one level deep. Opening one sends nothing.
@@ -718,7 +764,7 @@
     for (var j = 0; j < dots.length; j++) {
       dots[j].className = j === page ? 'on' : '';
     }
-    var onChat = chatHere() && page === chatIndex();
+    var onChat = page === chatIndex();
     if (onChat !== chatOpen) {
       chatOpen = onChat;
       if (onChat) {
@@ -1203,7 +1249,7 @@
   var MAX_CHAT = 200;
 
   function applyChat(message) {
-    var before = chatHere();
+    var before = chatIndex() >= 0;
     if ('twitch' in message) {
       chat.twitch = message.twitch;
       chat.youtube = message.youtube;
@@ -1233,7 +1279,7 @@
         $('chatNew').hidden = false;
       }
     }
-    if (deck && before !== chatHere()) { // chat came or went: one page more or less
+    if (deck && before !== (chatIndex() >= 0)) { // chat came or went: one page more or less
       buildPages();
       buildTrack();
       goTo(Math.min(page, pageCount() - 1), false);
@@ -1284,7 +1330,8 @@
   var KICK_SAYS = {connecting: 'Connecting to Kick…', live: 'Kick: live', reconnecting: 'Kick: reconnecting…', blocked: "Kick: can't connect"};
   var YOUTUBE_SAYS = {
     waiting: 'YouTube: not live yet', connecting: 'Connecting to YouTube…',
-    live: 'YouTube: live', reconnecting: 'YouTube: reconnecting…', ended: 'YouTube: stream ended'
+    live: 'YouTube: live', reconnecting: 'YouTube: reconnecting…', ended: 'YouTube: stream ended',
+    disabled: 'YouTube: chat is turned off for this stream'
   };
 
   function drawChat() {

@@ -702,3 +702,20 @@ async def test_hindi_on_the_phone_and_back_to_english(rig: Rig):
     await rig.page.click("#look .sheet-close")
     await rig.page.wait_for_selector("#panic:has-text('Panic')")
     await rig.page.wait_for_selector("#mic:has-text('Mic muted')")
+
+
+async def test_the_deck_places_and_hides_chat_among_its_pages(rig: Rig, monkeypatch):
+    from project_control.core import chat as chat_module
+
+    monkeypatch.setattr(chat_module.TwitchChat, "start", lambda self: None)  # no internet
+    assert (await rig.hub.set_chat("sanketplays", "")).ok
+    await rig.open_paired()
+    await rig.page.wait_for_selector("#pages .chat-tab")
+    names = await rig.page.locator("#pages button").all_inner_texts()
+    assert names[-1].strip() == "Chat"  # usually last
+    assert rig.hub.set_tabs(["chat", "page"], []).ok  # moved to the front
+    await rig.page.wait_for_function(
+        "document.querySelector('#pages button').classList.contains('chat-tab')"
+    )
+    assert rig.hub.set_tabs(["chat", "page"], ["chat"]).ok  # hidden on this deck
+    await rig.page.wait_for_selector("#pages .chat-tab", state="detached")

@@ -175,7 +175,7 @@ class TwitchChat:
         tries = 0
         while True:
             try:
-                async with aiohttp.ClientSession() as session:
+                async with aiohttp.ClientSession(trust_env=True) as session:
                     async with session.ws_connect(self.url, heartbeat=None) as socket:
                         nick = f"justinfan{random.randint(10000, 99999)}"  # noqa: S311
                         await socket.send_str("CAP REQ :twitch.tv/tags")
@@ -211,8 +211,20 @@ VIDEO_ID = re.compile(r'"videoId":"([A-Za-z0-9_-]{11})"|watch\?v=([A-Za-z0-9_-]{
 YOUTUBE_LOOK_SECONDS = 60  # while no live stream is found, look again this often
 YOUTUBE_LOOK_LIVE_SECONDS = 15  # ...and this often while OBS says you're live (main or vertical)
 YOUTUBE = "https://www.youtube.com"
-BROWSER = {"User-Agent": "Mozilla/5.0", "Accept-Language": "en"}
+# YouTube sends a near-empty page to a short browser name: say what a real browser says
+BROWSER = {
+    "User-Agent": (
+        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
+        "(KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
+    ),
+    "Accept-Language": "en",
+}
 YOUTUBE_VERSION = "2.20240101.00.00"  # used only if the page doesn't say its own
+
+
+def _client(timeout: aiohttp.ClientTimeout) -> aiohttp.ClientSession:
+    """A web session that looks like a browser and follows the system's proxy settings."""
+    return aiohttp.ClientSession(timeout=timeout, headers=BROWSER, trust_env=True)
 
 
 def youtube_video(url: str) -> str:
@@ -226,34 +238,53 @@ async def _page(url: str, fetch: Callable[[str], Any] | None) -> str:
         if fetch is not None:
             return str(await fetch(url))
         timeout = aiohttp.ClientTimeout(total=8)
-        async with aiohttp.ClientSession(timeout=timeout, headers=BROWSER) as session:
+        async with aiohttp.ClientSession(
+            timeout=timeout, headers=BROWSER, trust_env=True
+        ) as session:
             async with session.get(url) as response:
                 return await response.text()
     except (TimeoutError, aiohttp.ClientError, OSError, UnicodeDecodeError):
         return ""
 
 
-def live_on_streams_tab(text: str) -> str:
-    """The first stream marked LIVE on a channel's Live tab (/streams), or "".
-    A vertical stream (Shorts) is listed there even when /live shows nothing."""
-    for chunk in text.split('"videoId":"')[1:]:
-        video = chunk[:11]
-        if re.fullmatch(r"[A-Za-z0-9_-]{11}", video) and '"style":"LIVE"' in chunk[:4000]:
-            return video
-    return ""
+STREAM_ID = re.compile(r'"(?:videoId|contentId)":"([A-Za-z0-9_-]{11})"')
+LIVE_MARKS = ('"style":"LIVE"', "BADGE_STYLE_LIVE", '"liveBadgeText"')
+MAX_STREAMS = 3  # a main and a vertical stream at once, and one more
+
+
+def live_on_streams_tab(text: str) -> list[str]:
+    """Every stream marked live on a channel's Live tab (/streams), in page order. A
+    vertical stream (Shorts) is listed there even when /live shows only the main one.
+    YouTube has used two layouts ("videoId" with a LIVE style, and "contentId" with a
+    LIVE badge); both are read."""
+    marks = [(m.start(), m.group(1)) for m in STREAM_ID.finditer(text)]
+    found: list[str] = []
+    for (start, video), (end, _) in zip(marks, marks[1:] + [(len(text), "")], strict=False):
+        part = text[start:end]
+        if video not in found and any(mark in part for mark in LIVE_MARKS):
+            found.append(video)
+    return found
+
+
+async def find_live_videos(live_page: str, fetch: Callable[[str], Any] | None = None) -> list[str]:
+    """A channel's streams now, from its public pages (no account, no key: the same pages
+    anyone opens): the one on /live first, then the Live tab's. [] if none."""
+    found: list[str] = []
+    text = await _page(live_page, fetch)
+    if '"isLive":true' in text or "isLiveNow" in text or '"liveBroadcastDetails"' in text:
+        first = VIDEO_ID.search(text)
+        if first:
+            found.append(first.group(1) or first.group(2))
+    if live_page.endswith("/live"):  # a channel: its Live tab lists every stream now
+        tab = await _page(live_page[: -len("live")] + "streams", fetch)
+        found += [video for video in live_on_streams_tab(tab) if video not in found]
+    return found[:MAX_STREAMS]
 
 
 async def find_live_video(live_page: str, fetch: Callable[[str], Any] | None = None) -> str:
-    """The video id of a channel's stream now, from its public pages (no account, no key:
-    the same pages anyone opens). "" if it isn't live or can't be read."""
-    text = await _page(live_page, fetch)
-    if '"isLive":true' in text or "isLiveNow" in text or '"liveBroadcastDetails"' in text:
-        found = VIDEO_ID.search(text)
-        if found:
-            return found.group(1) or found.group(2)
-    if live_page.endswith("/live"):  # a channel: its Live tab lists every stream now
-        return live_on_streams_tab(await _page(live_page[: -len("live")] + "streams", fetch))
-    return ""
+    """The first of find_live_videos, or ""."""
+    videos = await find_live_videos(live_page, fetch)
+    return videos[0] if videos else ""
 
 
 def _initial_data(page: str) -> dict[str, Any]:
@@ -379,9 +410,12 @@ class YouTubeChat:
         timeout = aiohttp.ClientTimeout(total=15)
         while True:
             try:
-                async with aiohttp.ClientSession(timeout=timeout, headers=BROWSER) as session:
+                async with aiohttp.ClientSession(
+                    timeout=timeout, headers=BROWSER, trust_env=True
+                ) as session:
                     if await self._follow(session):
-                        self._set("ended")
+                        if self.status != "disabled":
+                            self._set("ended")
                         return
             except asyncio.CancelledError:
                 raise
@@ -398,8 +432,12 @@ class YouTubeChat:
             page = await response.text()
         key = re.search(r'"INNERTUBE_API_KEY":"([^"]+)"', page)
         version = re.search(r'"INNERTUBE_CLIENT_VERSION":"([^"]+)"', page)
-        renderer = (_initial_data(page).get("contents") or {}).get("liveChatRenderer") or {}
+        contents = _initial_data(page).get("contents") or {}
+        renderer = contents.get("liveChatRenderer") or {}
         if not renderer:
+            if "messageRenderer" in contents:  # "Chat is disabled for this live stream."
+                self._set("disabled")
+                return True
             return False
         self._take(renderer.get("actions"))
         continuation, wait = _next(renderer.get("continuations"))
@@ -520,7 +558,9 @@ class KickChat:
         timeout = aiohttp.ClientTimeout(total=None, sock_connect=15)
         while True:
             try:
-                async with aiohttp.ClientSession(timeout=timeout, headers=BROWSER) as session:
+                async with aiohttp.ClientSession(
+                    timeout=timeout, headers=BROWSER, trust_env=True
+                ) as session:
                     if self.room is None:
                         self.room = await self._find_room(session)
                     if self.room is None:
@@ -573,8 +613,8 @@ class ChatFeed:
         self.kick: KickChat | None = None
         self.kick_urls: tuple[str, str] = (KICK_SOCKET, KICK_CHANNEL_PAGE)  # tests change them
         self.youtube_url = ""
-        self.youtube_video = ""  # the live stream's id, once known
-        self.youtube: YouTubeChat | None = None
+        # Each live stream's chat: a main and a vertical stream can be live together
+        self.youtubes: dict[str, YouTubeChat] = {}
         self._youtube_task: asyncio.Task[None] | None = None
         self.fetch: Callable[[str], Any] | None = None  # tests give a stand-in
         self.on_air: Callable[[], bool] = lambda: False  # the hub: is OBS live, main or vertical
@@ -589,12 +629,22 @@ class ChatFeed:
         return self.twitch.status if self.twitch is not None else "off"
 
     @property
+    def youtube(self) -> YouTubeChat | None:
+        """The first stream's chat, or None."""
+        return next(iter(self.youtubes.values()), None)
+
+    @property
     def youtube_status(self) -> str:
+        """One word for all the streams: live if any is."""
         if not self.youtube_url:
             return "off"
-        if self.youtube is None:
-            return "waiting"  # not live yet: the laptop looks every minute
-        return self.youtube.status
+        statuses = [chat.status for chat in self.youtubes.values()]
+        if not statuses:
+            return "waiting"  # not live yet: the laptop looks when OBS goes live
+        for status in ("live", "connecting", "reconnecting", "disabled"):
+            if status in statuses:
+                return status
+        return "ended"
 
     def info(self) -> dict[str, Any]:
         return {
@@ -613,7 +663,8 @@ class ChatFeed:
         if self._youtube_task is not None:
             self._youtube_task.cancel()
             self._youtube_task = None
-        await self._read_youtube(youtube_video(self.youtube_url))
+        link_video = youtube_video(self.youtube_url)
+        await self._read_youtube([link_video] if link_video else [], drop_others=True)
         if self.youtube_url.endswith("/live"):  # a channel: find its stream when live
             self._youtube_task = asyncio.create_task(self._watch_youtube(self.youtube_url))
         channel = twitch_channel(twitch) if twitch else ""
@@ -636,30 +687,32 @@ class ChatFeed:
             self.kick.start()
         self.send({"type": "chat", **self.info()})
 
-    async def _read_youtube(self, video: str) -> None:
-        """Read this stream's chat (or none, for "")."""
-        if video == self.youtube_video and (self.youtube is not None or not video):
-            return
-        if self.youtube is not None:
-            await self.youtube.stop()
-            self.youtube = None
-        self.youtube_video = video
-        if video:
-            self.youtube = YouTubeChat(
-                video, self._message, self._youtube_status, base=self.youtube_base
-            )
-            self.youtube.start()
+    async def _read_youtube(self, videos: list[str], drop_others: bool = False) -> bool:
+        """Read these streams' chats. Streams already read keep going; one that ended is
+        read again if it is live again. True if anything changed."""
+        changed = False
+        for video in list(self.youtubes):
+            chat = self.youtubes[video]
+            if (drop_others and video not in videos) or (
+                video in videos and chat.status == "ended"
+            ):
+                await chat.stop()
+                del self.youtubes[video]
+                changed = True
+        for video in videos[:MAX_STREAMS]:
+            if video not in self.youtubes:
+                chat = YouTubeChat(video, self._message, self._youtube_status, self.youtube_base)
+                self.youtubes[video] = chat
+                chat.start()
+                changed = True
+        return changed
 
     async def _watch_youtube(self, live_page: str) -> None:
         while True:
-            video = await find_live_video(live_page, self.fetch)
-            ended = self.youtube is not None and self.youtube.status == "ended"
-            if video and (video != self.youtube_video or ended):
-                if ended:
-                    self.youtube_video = ""  # the same stream came back: read it again
-                await self._read_youtube(video)
+            videos = await find_live_videos(live_page, self.fetch)
+            if await self._read_youtube(videos):
                 self.send({"type": "chat", "youtubeStatus": self.youtube_status})
-            reading = self.youtube is not None and self.youtube.status != "ended"
+            reading = any(c.status in ("live", "connecting") for c in self.youtubes.values())
             wait = (
                 YOUTUBE_LOOK_LIVE_SECONDS
                 if self.on_air() and not reading
@@ -700,7 +753,7 @@ class ChatFeed:
         self.send({"type": "chat", "kickStatus": status})
 
     def _youtube_status(self, status: str) -> None:
-        self.send({"type": "chat", "youtubeStatus": status})
+        self.send({"type": "chat", "youtubeStatus": self.youtube_status})  # all streams
 
     async def stop(self) -> None:
         if self._flush_timer is not None:
@@ -710,10 +763,9 @@ class ChatFeed:
         if self._youtube_task is not None:
             self._youtube_task.cancel()
             self._youtube_task = None
-        if self.youtube is not None:
-            await self.youtube.stop()
-            self.youtube = None
-            self.youtube_video = ""
+        for chat in self.youtubes.values():
+            await chat.stop()
+        self.youtubes.clear()
         if self.twitch is not None:
             await self.twitch.stop()
         if self.kick is not None:

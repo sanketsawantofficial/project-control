@@ -7,8 +7,10 @@ Your decks are changed in the laptop app, never on the phone. That way nobody el
 On the laptop app's **Deck** page, your decks are at the top.
 
 - Click a deck's name to put it on your phone.
-- **+ Add a deck** adds a ready-made one: Meetings, Work, Presenting and more. See [Decks for every job](decks.html).
-- **Rename** and **Remove** change the deck in use. There's always at least one deck.
+- **Click a key** to run it, just like tapping it on the phone.
+- **New deck** adds a ready-made one: Meetings, Work, Presenting and more. See [Decks for every job](decks.html).
+- The pencil renames the deck in use; the bin removes it. There's always at least one deck.
+- **Pages on the phone** shows the swipe order on your phone. **Sounds** and **Chat** are pages the app adds (Sounds when you have sounds, Chat when live chat is set up): move them left or right, or **Hide** them on this deck.
 
 ## Keys and pages
 

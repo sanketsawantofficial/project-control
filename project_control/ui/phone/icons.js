@@ -53,5 +53,12 @@ window.DECK_ICONS = {
   vertical: 'M8 2h8a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1z M10 6h4 M10 18h4',
   volumeDown: 'M4 9h4l5-4v14l-5-4H4z M15 12h5',
   volumeUp: 'M4 9h4l5-4v14l-5-4H4z M17 9v6 M14 12h6',
-  window: 'M3 5h18v14H3z M3 9h18'
+  window: 'M3 5h18v14H3z M3 9h18',
+  // For buttons: change, delete, hide, add, move
+  edit: 'M4 20h4L19 9l-4-4L4 16z M13.5 6.5l4 4',
+  trash: 'M4 7h16 M10 11v6 M14 11v6 M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12 M9 7V4h6v3',
+  eyeOff: 'M3 3l18 18 M10.6 5.1A10 10 0 0 1 12 5c6 0 10 7 10 7a17 17 0 0 1-3.2 3.9 M6.6 6.6C3.9 8.4 2 12 2 12s4 7 10 7a9.6 9.6 0 0 0 4.4-1.1 M9.9 9.9a3 3 0 0 0 4.2 4.2',
+  plus: 'M12 5v14 M5 12h14',
+  left: 'M15 6l-6 6 6 6',
+  right: 'M9 6l6 6-6 6'
 };
