@@ -176,23 +176,19 @@ h3 { margin: 0 0 var(--space-2); font-size: 19px; letter-spacing: -.01em; }
 .value-icon.purple { background: rgba(191, 90, 242, .14); color: #BF5AF2; }
 
 /* Doodles: hand-drawn line art, one style everywhere */
-.doodle { display: block; fill: none; stroke: var(--text); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; overflow: visible; }
+.doodle { display: block; fill: none; stroke: rgba(242, 242, 247, .86); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; overflow: visible; }
 .doodle .d-fill { fill: rgba(64, 156, 255, .09); stroke: none; }
 .doodle .d-greenfill { fill: rgba(48, 209, 88, .14); stroke: none; }
 .doodle .d-redfill { fill: rgba(255, 69, 58, .14); stroke: none; }
-.doodle .d-accent { stroke: var(--ok); stroke-width: 3; }
-.doodle .d-red { stroke: var(--danger); stroke-width: 3; }
-.doodle .d-blue { stroke: var(--link); stroke-width: 3; }
-.doodle .d-purple { stroke: #BF5AF2; stroke-width: 3; }
+.doodle .d-accent { stroke: var(--ok); stroke-width: 2.6; }
+.doodle .d-red { stroke: var(--danger); stroke-width: 2.6; }
+.doodle .d-blue { stroke: var(--link); stroke-width: 2.6; }
+.doodle .d-purple { stroke: #BF5AF2; stroke-width: 2.6; }
 .doodle .d-amber { stroke: #FFB340; stroke-width: 2.6; }
-.doodle .d-thin { stroke-width: 1.8; }
+.doodle .d-thin { stroke-width: 1.6; }
 .doodle .d-soft { stroke: var(--text-2); stroke-width: 2; stroke-dasharray: 2 6; }
 .doodle .d-dot { stroke-width: 8; }
 .doodle .d-dot.big { stroke-width: 16; }
-/* Lines draw themselves in when a section scrolls into view */
-.js .reveal .doodle path:not(.d-fill):not(.d-greenfill):not(.d-redfill):not(.d-soft):not(.d-dot) { stroke-dasharray: 700; stroke-dashoffset: 700; transition: stroke-dashoffset 1.6s ease .15s; }
-.js .reveal.in .doodle path:not(.d-fill):not(.d-greenfill):not(.d-redfill):not(.d-soft):not(.d-dot) { stroke-dashoffset: 0; }
-
 /* How it works: three numbered steps on one dashed line */
 .how-steps { position: relative; list-style: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px; margin: 8px 0 0; padding: 0; text-align: left; }
 .how-steps::before { content: ""; position: absolute; top: 184px; left: 12%; right: 12%; border-top: 2px dashed var(--line-strong); }
@@ -257,7 +253,6 @@ h3 { margin: 0 0 var(--space-2); font-size: 19px; letter-spacing: -.01em; }
 .mini-features span { color: var(--text-2); font-size: 14.5px; }
 
 /* Who it's for */
-.who-art { width: 120px; height: 84px; margin: 0 0 var(--space-3) -6px; }
 
 .who-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-4); text-align: left; }
 .who p { margin: 0; color: var(--text-2); font-size: 15px; }
@@ -445,21 +440,10 @@ details.docs-menu { border: 0; border-radius: 0; background: none; }
   .js .reveal { opacity: 1; transform: none; transition: none; }
 }
 
-/* Doodles around the page */
-.hero-doodle { position: absolute; z-index: 0; pointer-events: none; opacity: .9; }
-.hd-star { top: 64px; left: 4%; width: 46px; transform: rotate(-12deg); }
-.hd-loop { bottom: 150px; left: 41%; width: 130px; }
-.hd-spark { top: 90px; right: 4%; width: 54px; }
-.has-corner { position: relative; }
-.corner-doodle { position: absolute; top: 100px; right: 16px; width: 100px; height: 100px; }
-.has-corner h2 { padding-right: 130px; }
-.cta-doodle { width: 110px; height: 64px; margin-bottom: 6px; }
 @media (max-width: 1000px) {
   .bento-tile, .bento-tile.half { grid-column: span 3; }
   .bento-tile.wide { grid-column: span 6; }
   .mini-features { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .hd-loop, .corner-doodle { display: none; }
-  .has-corner h2 { padding-right: 0; }
 }
 @media (max-width: 860px) {
   .how-steps { grid-template-columns: 1fr; max-width: 440px; margin-left: auto; margin-right: auto; }
@@ -470,9 +454,7 @@ details.docs-menu { border: 0; border-radius: 0; background: none; }
   .bento-tile, .bento-tile.half, .bento-tile.wide { grid-column: auto; }
   .bento-tile .doodle, .bento-tile.wide .doodle { height: 120px; }
   .mini-features { grid-template-columns: 1fr; }
-  .hero-doodle { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .js .reveal .doodle path { stroke-dashoffset: 0 !important; transition: none !important; }
   .how-step:hover, .bento-tile:hover { transform: none; }
 }

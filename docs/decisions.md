@@ -9,7 +9,7 @@ A short log of what we decided and why, newest first. When a decision changes, a
 - **Wi-Fi changes:** the app looks for a new home-network address every 30 seconds and listens there too; the QR code follows.
 - **Dropped Wi-Fi:** the laptop sends each phone a small `tick` every 10 seconds; 25 seconds of silence and the phone closes the link, dims its keys and reconnects.
 - **Few keys, bigger keys:** at Medium size, a page with 4 keys or fewer shows them two across and taller; 5 or 6 are taller.
-- **Website (owner, 22 Nov: "looks very basic, people can't be convinced"):** How it works and Features rebuilt as illustrated cards in one hand-drawn line style; doodles in the hero, Who it's for, Why trust it and the closing download. Lines draw in as you scroll, and stay still for people who turn motion off. "Set up in a minute" became "Three steps": a time we haven't measured.
+- **Website (owner, 22 Nov: "looks very basic, people can't be convinced"):** How it works and Features rebuilt as illustrated cards in one hand-drawn line style; Owner, same day: "overdone, and sharp corners". So: rounded corners in every drawing and website icon, matching the rest of the design; thinner, softer lines; no draw-in animation; doodles only in How it works and Features. "Set up in a minute" became "Three steps": a time we haven't measured.
 - **Not done yet:** a live mic level on the Mic Guard page (needs levels sent to the window), and the other ideas in the audit list.
 
 ## 22 November 2026: version 0.17.0, legal pages and every screen size
