@@ -27,7 +27,7 @@ class DockRoutes:
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{escape(APP_NAME)}</title>
-<link rel="stylesheet" href="/app.css"></head>
+<link rel="stylesheet" href="/design.css"><link rel="stylesheet" href="/app.css"></head>
 <body class="dock">
 <div class="dock-head"><img src="/logo.svg" alt="" width="20" height="20">
 <span id="dockTally" class="tally off">Connecting…</span></div>

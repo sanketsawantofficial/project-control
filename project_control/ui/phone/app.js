@@ -257,7 +257,13 @@
 
   // Screens
 
+  // The loading shapes go once the laptop has answered one way or another.
+  function loaded() {
+    $('loading').hidden = true;
+  }
+
   function showPair(note) {
+    loaded();
     closeSheet();
     $('pair').hidden = false;
     $('deck').hidden = true;
@@ -271,6 +277,7 @@
   }
 
   function showDeck() {
+    loaded();
     $('pair').hidden = true;
     $('deck').hidden = false;
     $('deckChip').hidden = !(deck.profiles && deck.profiles.length > 1);
@@ -384,7 +391,7 @@
         button.className = 'chat-tab';
         var badge = document.createElement('span');
         badge.id = 'chatBadge';
-        badge.className = 'chat-badge';
+        badge.className = 'badge';
         badge.hidden = true;
         button.appendChild(badge);
       }
@@ -1030,6 +1037,7 @@
       if (problem.fix) {
         var fix = document.createElement('button');
         fix.type = 'button';
+        fix.className = 'btn btn-s btn-primary';
         fix.textContent = problem.fixWords || 'Fix';
         fix.addEventListener('click', function () {
           var sent = send({type: 'fix', what: problem.fix});
@@ -1099,6 +1107,10 @@
         options[o].setAttribute('aria-checked', on ? 'true' : 'false');
       }
     }
+    var switches = document.querySelectorAll('[data-switch]');
+    for (var w = 0; w < switches.length; w++) {
+      switches[w].setAttribute('aria-checked', look[switches[w].getAttribute('data-switch')] === 'on' ? 'true' : 'false');
+    }
   }
 
   function chooseLook(name, value) {
@@ -1127,6 +1139,14 @@
   }
 
   (function () {
+    // A switch flips its setting between on and off at once
+    var switches = document.querySelectorAll('[data-switch]');
+    for (var w = 0; w < switches.length; w++) {
+      switches[w].addEventListener('click', function (event) {
+        var name = event.currentTarget.getAttribute('data-switch');
+        chooseLook(name, look[name] === 'on' ? 'off' : 'on');
+      });
+    }
     var groups = document.querySelectorAll('[data-look]');
     for (var g = 0; g < groups.length; g++) {
       (function (group) {
@@ -1599,6 +1619,7 @@
       event.preventDefault();
       location.replace(browser);
     });
+    loaded();
     $('appOffer').hidden = false;
     $('tally').textContent = 'Opening…';
     return true;

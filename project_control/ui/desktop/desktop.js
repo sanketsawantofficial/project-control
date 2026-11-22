@@ -92,6 +92,7 @@
 
   function render() {
     if (!data) { return; }
+    document.querySelector('.main').classList.remove('loading'); // the app answered: no more shapes
     var state = data.state;
     var connected = state.obs === 'connected';
     document.title = data.app;
@@ -635,6 +636,34 @@
   $('updateGet').addEventListener('click', function () {
     act('open_website').then(function (r) { toast(r.text, !r.ok); });
   });
+
+  // Settings: the index on the side scrolls to a section and follows the reading.
+  (function () {
+    var nav = $('settingsNav');
+    if (!nav) { return; }
+    var links = nav.querySelectorAll('button[data-go]');
+    function mark(id) {
+      for (var i = 0; i < links.length; i++) {
+        links[i].classList.toggle('on', links[i].getAttribute('data-go') === id);
+      }
+    }
+    for (var i = 0; i < links.length; i++) {
+      links[i].addEventListener('click', function (event) {
+        var id = event.currentTarget.getAttribute('data-go');
+        var section = $(id);
+        if (section) { section.scrollIntoView({behavior: 'smooth', block: 'start'}); }
+        mark(id);
+      });
+    }
+    if (window.IntersectionObserver) {
+      var seen = new IntersectionObserver(function (entries) {
+        entries.forEach(function (entry) { if (entry.isIntersecting) { mark(entry.target.id); } });
+      }, {root: document.querySelector('.main'), rootMargin: '0px 0px -70% 0px'});
+      var sections = document.querySelectorAll('.settings-section');
+      for (var j = 0; j < sections.length; j++) { seen.observe(sections[j]); }
+    }
+    mark('set-streaming');
+  }());
 
   // Backups: the newest first, with when, how many decks and keys, and Restore.
   var backupsDrawn = '';

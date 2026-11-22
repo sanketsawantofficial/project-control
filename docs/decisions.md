@@ -2,6 +2,14 @@
 
 A short log of what we decided and why, newest first. When a decision changes, add a line here and update the matching doc in the same pull request.
 
+## 22 November 2026: version 0.15.0, one design system for the phone and the laptop
+
+- **Owner:** the UI felt random and "common": different buttons, tiles, popups and colours from screen to screen, no safe areas, settings in no order, no loading states; follow real guidelines (Apple's, the laws of UX). Hindi stays as it is until launch.
+- **[design/system.md](design/system.md)** is the rulebook: principles from Apple's Human Interface Guidelines (clarity, consistency, safe areas, 44 pt targets, grouped lists) and the Laws of UX (Fitts, Hick, Miller, Jakob, Doherty 400 ms, von Restorff, aesthetic-usability, Tesler, peak-end); tokens; components; patterns.
+- **`ui/phone/design.css`**, served at `/design.css` to the phone page, the laptop window, the Setup page and the OBS panel: semantic tokens (surfaces, lines, text, accent, ok/danger/warn, space, radius, type, shadows, motion), the five themes as token sets only (no rule per component any more), high contrast, and shared components: button, tile/card, segmented control, toggle, grouped list, sheet, toast, badge, field, skeleton, empty state.
+- **Phone:** rebuilt on the tokens; every edge in the safe area (status bar, notch, rounded corners, home indicator, and the side bar when turned); loading shapes until the laptop answers; Look in three groups (Keys, Theme, This phone) with theme previews and toggles for on/off settings; one button style everywhere; pairing steps numbered.
+- **Laptop:** rebuilt on the same tokens (about a hundred hard-coded colours gone, so every theme works everywhere); loading shapes; Settings regrouped by use (Streaming, Your decks, You and look, App, Start over) with an index on the side; on/off settings are toggles; theme previews like the phone's.
+
 ## 21 November 2026: version 0.14.1, no Audio page; plain volume sliders
 
 - **The phone's Audio page is gone** (owner: no audio controls in the app). OBS's volumes stay in OBS. The Volume up/down keys stay as keys. `core/mixer.py` and its messages were removed.

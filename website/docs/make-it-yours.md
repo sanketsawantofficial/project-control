@@ -8,20 +8,30 @@ Tap the round **sliders** button at the top of the deck.
 
 ![Look on this phone](../img/look.jpg)
 
-- **Bottom bar**: **Icons and words**, or **Icons only** for a calmer bar.
-- **Language**: **English** or **हिन्दी** (Hindi), on this phone. The deck's own words change; your key names, scene names and chat stay as you wrote them.
+The sheet is in three groups, like your phone's own Settings, most used first.
 
-  ![The deck in Hindi](../img/hindi.jpg)
-- **This phone shows**: **Everything** (the start), or only **Keys**, **Chat** or **Sounds**. With two phones, give each a job: an old phone on a stand as your chat reader, the other in your hand with the keys. **Mic**, **Undo** and **Panic** stay at the bottom of both. A job with nothing to show yet (no chat set up, no sounds) shows everything.
-- **Scene pictures on scene keys**: **Off** (the start) or **On**. On, each scene key shows a small, dimmed picture of the scene, made by OBS and updated every few seconds while your phone's screen is on. Off is lighter for an older laptop and phone: the laptop then asks OBS for no pictures at all.
+**Keys**
 
-  ![Scene pictures on scene keys](../img/pictures.jpg)
-- **Theme**: **Dark**, **Light**, **Midnight**, **Neon Sunset** or **Forest**, for this phone. Green still means on and red muted, in every theme.
 - **Key size**: **Large** fits two keys across, **Medium** three (the start), **Small** four, and **List** shows one key a row with its name and state side by side. On a tablet or a phone on its side, more fit.
 - **Text**: **Bigger** for reading at arm's length.
-- **Panic on the**: **Left** or **Right**, so Panic sits under the thumb you use.
-- **High contrast**: white edges and black keys, for a bright room or a dim old screen.
-- **Buzz on a tap**: turn the short buzz off. Mic Guard's warning always buzzes.
+- **Panic side**: **Left** or **Right**, so Panic sits under the thumb you use.
+- **Bottom bar**: **Words**, or **Icons only** for a calmer bar.
+
+**Theme**
+
+- **Dark**, **Light**, **Midnight**, **Neon Sunset** or **Forest**, each shown as a small preview of itself. Green still means on and red muted, in every theme.
+- **High contrast** (a switch): stronger edges and words, for a bright room or a dim old screen.
+
+**This phone**
+
+- **Shows**: **Everything** (the start), or only **Keys**, **Chat** or **Sounds**. With two phones, give each a job: an old phone on a stand as your chat reader, the other in your hand with the keys. **Mic**, **Undo** and **Panic** stay at the bottom of both. A job with nothing to show yet (no chat set up, no sounds) shows everything.
+- **Scene pictures** (a switch, off at the start): each scene key shows a small, dimmed picture of the scene, made by OBS and updated every few seconds while your phone's screen is on. Off is lighter for an older laptop and phone: the laptop then asks OBS for no pictures at all.
+
+  ![Scene pictures on scene keys](../img/pictures.jpg)
+- **Buzz on a tap** (a switch): the short buzz when a key answers. Mic Guard's warning always buzzes.
+- **Language**: **English** or **हिन्दी** (Hindi). The deck's own words change; your key names, scene names and chat stay as you wrote them.
+
+  ![The deck in Hindi](../img/hindi.jpg)
 
 These are saved on that phone only, so a second phone can look different.
 

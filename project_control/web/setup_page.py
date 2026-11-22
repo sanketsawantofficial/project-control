@@ -173,6 +173,6 @@ warning from {result.threshold_db:.0f} dB.</p>{back}"""
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{escape(APP_NAME)} Setup</title>
-<link rel="stylesheet" href="/app.css"></head>
+<link rel="stylesheet" href="/design.css"><link rel="stylesheet" href="/app.css"></head>
 <body class="laptop">{body}</body></html>"""
         return web.Response(text=html, content_type="text/html")

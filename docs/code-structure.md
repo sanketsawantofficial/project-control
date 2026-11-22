@@ -79,7 +79,7 @@ project_control/
 
 ## The phone page and the app window: `project_control/ui/`
 
-Plain HTML, CSS and JavaScript, written for Chrome 95, no framework and no build step. Each page has one `index.html`, one CSS file and one JS file. Labels and names are always set as text, never as HTML. The phone page signs every message with `sign.js`.
+Plain HTML, CSS and JavaScript, written for Chrome 95, no framework and no build step. Each page has one `index.html`, one CSS file and one JS file. Every page first loads `phone/design.css` (served at `/design.css`): the design system's tokens, themes and shared components ([design/system.md](design/system.md)). A page's own CSS holds only its layout and colours from tokens, never a raw colour for a theme. Labels and names are always set as text, never as HTML. The phone page signs every message with `sign.js`.
 
 ## The Android app: `android/`
 
