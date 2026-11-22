@@ -638,7 +638,7 @@
     var button = document.createElement('button');
     button.type = 'button';
     button.className = 'key sound-key stop';
-    button.appendChild(icon('blank'));
+    button.appendChild(icon('stop'));
     var label = document.createElement('span');
     label.className = 'label';
     label.textContent = 'Stop';

@@ -633,6 +633,12 @@
   $('updatesOn').addEventListener('change', function () {
     act('updates', {on: $('updatesOn').checked}).then(function (r) { toast(r.text, !r.ok); poll(); });
   });
+  var siteLinks = document.querySelectorAll('[data-site]');
+  for (var sl = 0; sl < siteLinks.length; sl++) {
+    siteLinks[sl].addEventListener('click', function (event) {
+      act('open_website', {page: event.currentTarget.getAttribute('data-site')}).then(function (r) { toast(r.text, !r.ok); });
+    });
+  }
   $('updateGet').addEventListener('click', function () {
     act('open_website').then(function (r) { toast(r.text, !r.ok); });
   });
@@ -2620,7 +2626,8 @@
   // Check connection
 
   var lastReport = '';
-  var MARK = {ok: '\u2714', bad: '\u2718', warn: '!', skip: '\u2013'};
+  // The same line icons as everywhere else, not text symbols
+  var MARK = {ok: 'M5 12.5l4.5 4.5L19 7.5', bad: 'M7 7l10 10 M17 7L7 17', warn: 'M12 6v8 M12 18v.5', skip: 'M7 12h10'};
   function runCheck() {
     var list = $('checks');
     list.textContent = '';
@@ -2635,7 +2642,9 @@
         li.className = c.state;
         var mark = document.createElement('span');
         mark.className = 'mark';
-        mark.textContent = MARK[c.state];
+        var glyph = icon('app');
+        glyph.firstChild.setAttribute('d', MARK[c.state] || MARK.skip);
+        mark.appendChild(glyph);
         var text = document.createElement('div');
         var title = document.createElement('b');
         title.textContent = c.title;

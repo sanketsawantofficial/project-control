@@ -107,6 +107,16 @@
     });
   }
 
+  // Docs on a phone: the page list folds away until asked for; searching opens it.
+  var docsMenu = document.getElementById('docsMenu');
+  if (docsMenu && window.matchMedia && window.matchMedia('(max-width: 900px)').matches) {
+    docsMenu.removeAttribute('open');
+    var docsSearch = document.getElementById('docsSearch');
+    if (docsSearch) {
+      docsSearch.addEventListener('input', function () { docsMenu.setAttribute('open', ''); });
+    }
+  }
+
   // Docs: mark the page you're on, and filter the list as you type.
   var docsNav = document.getElementById('docsNav');
   if (docsNav) {

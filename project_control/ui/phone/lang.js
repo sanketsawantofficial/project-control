@@ -43,6 +43,7 @@
       'Chat': 'चैट',
       'Keys': 'बटन',
       'Everything': 'सब कुछ',
+      'All': 'सब',
       'Pages': 'पेज',
       'Deck': 'डेक',
       'Your decks': 'आपके डेक',
