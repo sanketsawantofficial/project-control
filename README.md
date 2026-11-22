@@ -7,7 +7,7 @@ Big keys on any Android phone. Free. No account.</p>
 
 <p align="center"><a href="https://krez-control.netlify.app/"><b>Website and downloads: krez-control.netlify.app</b></a></p>
 
-<p align="center"><img src="website/src/img/deck.jpg" alt="The deck on a phone, live" width="220"> <img src="website/src/img/chat.jpg" alt="Live chat on the phone" width="220"> <img src="website/src/img/meetings.jpg" alt="The Meetings deck" width="220"></p>
+<p align="center"><img src="website/src/img/deck.jpg" alt="The deck on a phone, live" width="220"> <img src="website/src/img/chat.jpg" alt="Live chat on the phone" width="220"> <img src="website/src/img/sounds.jpg" alt="The sound board on the phone" width="220"></p>
 
 > Said "Crazy Control". In the code the name lives in one setting, `APP_NAME`. The repository and the code folder keep the old working name, Project Control; users never see it.
 
@@ -17,7 +17,8 @@ Big keys on any Android phone. Free. No account.</p>
 - **For:** streamers with OBS Studio, and anyone who wants one-tap shortcuts for work, meetings and editing.
 - **Safe:** Panic hides everything in one tap. Mic Guard warns you when you talk while muted.
 - **Private:** no account, no tracking. Nothing leaves your laptop and phone.
-- **Light:** made for old laptops and old phones.
+- **Light:** built to stay light on old laptops and old phones; heavier extras are off until you want them.
+- **One look:** the phone, the laptop app and the website share one design system ([docs/design/system.md](docs/design/system.md)).
 
 ## Download
 
@@ -29,7 +30,7 @@ Everything is on **[krez-control.netlify.app](https://krez-control.netlify.app/)
 | Android app | Optional. Full screen, stronger buzz, its own QR scanner |
 | Docs | How to set up and use every part |
 
-Every update gets a new version number (now **0.15.0**).
+Every update gets a new version number (now **0.16.0**).
 
 ## Set up in 3 steps
 
@@ -58,10 +59,14 @@ Every update gets a new version number (now **0.15.0**).
 
 <p><img src="website/src/img/panic.jpg" alt="After Panic" width="220"> <img src="website/src/img/mic-guard.jpg" alt="Mic Guard" width="220"> <img src="website/src/img/check.jpg" alt="The check before going live" width="220"></p>
 
-### Live chat
+### Live chat and sounds
 
-- YouTube, Twitch and Kick chat on your phone, in one list. No account, no key.
-- Chat is a page to swipe to; Mic, Undo and Panic stay at the bottom.
+- YouTube, Twitch and Kick chat on your phone, in one list. No account, no key. Built to stay calm in a raid.
+- A sound board: your own sound files, tapped on the phone, heard on stream through OBS. One volume for all and one per sound.
+- Chat and Sounds are pages to swipe to; Mic, Undo and Panic stay at the bottom.
+
+<p><img src="website/src/img/chat.jpg" alt="Live chat" width="220"> <img src="website/src/img/sounds.jpg" alt="Sounds on the phone" width="220"></p>
+<p><img src="website/src/img/app-sounds.jpg" alt="The Sounds page on the laptop" width="440"></p>
 
 ### Work, meetings and editing (no OBS needed)
 
@@ -79,23 +84,27 @@ Every update gets a new version number (now **0.15.0**).
 - Two-way keys: tap once for one job, again for the other.
 - A bottom bar with your two favourite keys, beside Mic, Undo and Panic.
 - Decks that switch by themselves: when Zoom comes to the front, during working hours, or when you go live.
-- Save decks to a file and share them.
+- Save decks to a file and share them. Backups are made by themselves, with **Restore**.
+- **Find a key** on big decks.
 
 ### Your phone, your way
 
 - Key size: Large, Medium, Small, or a List.
-- Bigger text, high contrast, Panic on the left or right, a colour and icon per key.
+- Five themes, bigger text, high contrast, Panic on the left or right, a colour and icon per key.
+- Two phones, two jobs: one shows chat, the other your keys.
+- Scene pictures on scene keys (off until you want them), and the deck in English or Hindi.
 
-<p><img src="website/src/img/small.jpg" alt="Small keys" width="220"> <img src="website/src/img/list.jpg" alt="Keys as a list" width="220"> <img src="website/src/img/look.jpg" alt="Look on this phone" width="220"></p>
+<p><img src="website/src/img/look.jpg" alt="Look on this phone" width="220"> <img src="website/src/img/pictures.jpg" alt="Scene pictures on scene keys" width="220"> <img src="website/src/img/list.jpg" alt="Keys as a list" width="220"></p>
 
 ### The laptop app
 
 - Its own window with its own icon. Close it and your phone keeps working; **Quit** when you're done.
 - Edit keys by dragging them. **Try it** before saving.
-- Settings: OBS on or off, live chat, quit, start over.
+- Settings grouped by use: streaming, your decks, you and look, the app, start over.
+- "A new version is out", only if you turn it on.
 - A panel inside OBS with Panic and Undo.
 
-<p><img src="website/src/img/app-home.jpg" alt="Home" width="440"> <img src="website/src/img/app-bar.jpg" alt="The deck editor and bottom bar" width="440"></p>
+<p><img src="website/src/img/app-home.jpg" alt="Home" width="440"> <img src="website/src/img/app-deck.jpg" alt="The deck editor" width="440"></p>
 <p><img src="website/src/img/app-settings.jpg" alt="Settings" width="440"> <img src="website/src/img/dock.jpg" alt="The panel inside OBS" width="160"></p>
 
 ## Privacy
@@ -171,7 +180,8 @@ The same checks run on GitHub for every push. The tests cover the OBS link, Mic 
 | [docs/brand.md](docs/brand.md) | The name, words we use, colours, type, voice and UI rules |
 | [docs/legal-checklist.md](docs/legal-checklist.md) | What must be settled before the first sale; the licence of every package |
 | [docs/decisions.md](docs/decisions.md) | What we decided and why, and what the owner still has to decide |
-| [docs/design/](docs/design/) | Screenshots of the current screens |
+| [docs/design/system.md](docs/design/system.md) | The design system: guidelines, tokens, components, patterns |
+| [docs/design/](docs/design/) | Wireframes and screens |
 | [docs/README.md](docs/README.md) | Links to the blueprint, designs, deck and timeline sheet |
 
 ## Licence

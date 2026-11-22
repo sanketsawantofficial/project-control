@@ -62,6 +62,7 @@
   function show(index) {
     for (var i = 0; i < tabs.length; i++) {
       tabs[i].setAttribute('aria-selected', i === index ? 'true' : 'false');
+      tabs[i].setAttribute('aria-pressed', i === index ? 'true' : 'false');
       shots[i].className = 'shot' + (i === index ? ' on' : '');
     }
   }
@@ -69,6 +70,41 @@
     tabs[t].addEventListener('click', (function (index) {
       return function () { show(index); };
     }(t)));
+  }
+
+  // The phone carousel: buttons move one screen, dots say where you are. A plain
+  // scroller (swipe, trackpad, arrow keys) without this file.
+  var carousel = document.getElementById('phoneCarousel');
+  var dotsBox = document.getElementById('phoneDots');
+  if (carousel) {
+    var slides = carousel.querySelectorAll('.slide');
+    var dots = [];
+    for (var s = 0; s < slides.length && dotsBox; s++) {
+      dots.push(dotsBox.appendChild(document.createElement('span')));
+    }
+    var step = function () {
+      return slides.length > 1 ? slides[1].offsetLeft - slides[0].offsetLeft : carousel.clientWidth;
+    };
+    var markDots = function () {
+      var at = Math.round(carousel.scrollLeft / Math.max(1, step()));
+      for (var k = 0; k < dots.length; k++) { dots[k].className = k === at ? 'on' : ''; }
+    };
+    carousel.addEventListener('scroll', function () { window.requestAnimationFrame(markDots); }, {passive: true});
+    markDots();
+    var buttons = document.querySelectorAll('[data-carousel]');
+    for (var b = 0; b < buttons.length; b++) {
+      buttons[b].addEventListener('click', function (event) {
+        var back = event.currentTarget.getAttribute('data-carousel') === 'prev';
+        var jump = Math.max(step(), Math.floor(carousel.clientWidth / step()) * step());
+        carousel.scrollBy({left: back ? -jump : jump, behavior: 'smooth'});
+      });
+    }
+    carousel.addEventListener('keydown', function (event) {
+      if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {
+        event.preventDefault();
+        carousel.scrollBy({left: event.key === 'ArrowLeft' ? -step() : step(), behavior: 'smooth'});
+      }
+    });
   }
 
   // Docs: mark the page you're on, and filter the list as you type.

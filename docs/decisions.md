@@ -2,6 +2,13 @@
 
 A short log of what we decided and why, newest first. When a decision changes, add a line here and update the matching doc in the same pull request.
 
+## 22 November 2026: version 0.16.0, the website on the same design system
+
+- **Same look as the app:** the website loads `design.css` (copied by the build) and its own `site.css` is rewritten on the tokens, without the layers left by earlier redesigns.
+- **Real phones:** every phone picture sits in a device frame with a status bar, camera dot and home bar, so nothing of the screenshot is cut by rounded corners.
+- **A carousel** of ten real phone screens (swipe, buttons, arrow keys, dots), each with a line on why it helps.
+- **What, how, who and why trust it:** what it is (control, safety, your audience); how it works (3 steps); features grouped by the job they do, each with why it helps; who it's for (new streamers, older laptops, calls and work, editors); why trust a new name: six plain facts the app keeps to (no account or trackers, your things stay home, never in the stream's path, never guesses, signed taps, only measured numbers), and the early-build status said out loud. No testimonials or numbers that weren't measured.
+
 ## 22 November 2026: version 0.15.0, one design system for the phone and the laptop
 
 - **Owner:** the UI felt random and "common": different buttons, tiles, popups and colours from screen to screen, no safe areas, settings in no order, no loading states; follow real guidelines (Apple's, the laws of UX). Hindi stays as it is until launch.

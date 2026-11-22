@@ -35,6 +35,7 @@ import vault  # noqa: E402  (website/vault.py: the owner area)
 
 ROOT = HERE.parent
 SOURCE = HERE / "src"
+DESIGN_CSS = HERE.parent / "project_control" / "ui" / "phone" / "design.css"  # shared with the app
 RELEASE_TAG = "test-build"
 POLL_SECONDS = 20
 
@@ -316,6 +317,8 @@ def build(
     docs_pages.build_docs(out, {"APP_NAME": name, "VERSION": version})
     for extra in ("site.css", "site.js", "logo.svg", "sw.js", "icon-192.png", "icon-512.png"):
         shutil.copy2(SOURCE / extra, out / extra)
+    # The design system: the same tokens and components as the app (docs/design/system.md)
+    shutil.copy2(DESIGN_CSS, out / "design.css")
     # Installable (a PWA): its name and icons, so phones and laptops can add it as an app.
     manifest = {
         "name": name,
