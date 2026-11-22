@@ -2,6 +2,12 @@
 
 A short log of what we decided and why, newest first. When a decision changes, add a line here and update the matching doc in the same pull request.
 
+## 22 November 2026: version 0.19.0, owner's test notes
+
+- **Backups (owner: "it takes backups multiple times"):** one automatic backup, replaced as you work (still at most every half hour, so it holds the decks from before the latest round of changes), and the owner's own with **Back up now**, kept until deleted (up to 50). **Delete** on each. Restore makes the decks in use the automatic backup, so it can be undone. The old ten copies become one: the newest is kept.
+- **A sound replayed when OBS started:** OBS plays a media source's file whenever it loads it. The app now empties its sound source when OBS says the sound ended (unless a newer tap is playing), when Stop is pressed, and when it connects to OBS. The app now asks OBS for media events.
+- **YouTube chat during a vertical stream:** the app found streams only on the channel's `/live` page, which may not show a vertical (Shorts) stream, and looked once a minute. It now also reads the channel's Live tab (`/streams`) for any stream marked live, looks the moment OBS goes live (main or vertical), then every 15 seconds until it finds it.
+
 ## 22 November 2026: version 0.18.0, a fresh-eyes audit and a livelier website
 
 - **Showing, not On air:** a scene key said "On air" while the top said "Off air". The scene viewers see now is **Showing**; "live" and "off air" mean streaming only.

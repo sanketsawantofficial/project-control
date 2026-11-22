@@ -92,6 +92,7 @@ async def test_odd_values_from_the_window_are_answered_never_a_crash(tmp_path):
         "panic undo pair code approve remove rename_phone mic_guard_on obs_filters obs_lists "
         "save_deck suggest_apply sound_master sound_play sound_stop sound_change sound_delete "
         "sound_move sounds_where me chat try_key updates open_website backup_now backup_restore "
+        "backup_delete obs_password "
         "use_obs usage_forget running_apps switch_rules add_scenes fix add_templates "
         "skip_welcome use_profile rename_profile remove_profile export import_check nonsense"
     ).split()

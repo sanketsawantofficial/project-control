@@ -143,7 +143,7 @@ Next, in order: 15, 24 and 21 (done); 16, 19, 20, 22 and 23 first pass (done); 1
 
 - **Basics:** streamers use a phone as their chat reader. The owner wants it free and simple: no account, no key.
 - **Design:** Chat is the last page to swipe to (a number on its tab counts new messages); each line a viewer's name and their words, YT or TW in front when both are on; the status line ("Twitch: name · YouTube: live") and **Open in YouTube** at the top; **New messages ↓** when reading back. Picture: `chat.jpg`.
-- **Doc:** website Docs "Live chat on your phone". Twitch: the laptop reads the channel's public chat anonymously (`justinfan`, read-only, it can never write), keeps the last 100 messages, reconnects by itself. YouTube: the laptop reads the stream's public chat page with no account (unofficial; 0.7.2), finding the stream from the channel's live page every minute. Plain text only; only YouTube links open.
+- **Doc:** website Docs "Live chat on your phone". Twitch: the laptop reads the channel's public chat anonymously (`justinfan`, read-only, it can never write), keeps the last 100 messages, reconnects by itself. YouTube: the laptop reads the stream's public chat page with no account (unofficial; 0.7.2), finding the stream from the channel's live page or Live tab, as soon as OBS goes live and then every 15 seconds (every minute while off air). Plain text only; only YouTube links open.
 - **Code:** `core/chat.py`, `core/hub.py` (`set_chat`), Settings card, the phone page (`#chat`), the Android app (`openLink`). Tests: `tests/test_chat.py` (a pretend Twitch chat server), a phone end-to-end test.
 
 ## Sound board (module 31)

@@ -1293,7 +1293,7 @@
     var empty = !$('chatList').children.length;
     $('chatEmpty').hidden = !empty;
     $('chatEmpty').textContent = chat.youtube && !chat.twitch && !chat.kick && chat.youtubeStatus === 'waiting' ?
-      "Your YouTube chat shows here while you're live. The laptop looks for your stream every minute." :
+      "Your YouTube chat shows here once you're live, main or vertical. It can take a minute for YouTube to list a new stream." :
       'No messages yet. They show here as they come.';
     $('chatYoutube').hidden = !chat.youtube;
     var says = [];

@@ -152,6 +152,7 @@ class FakeObs:
         self.input_settings: dict[str, dict[str, Any]] = {}  # inputs the app created
         self.monitor_types: dict[str, str] = {}
         self.media_actions: list[tuple[str, str, str]] = []  # (input, file, action)
+        self.media_states: dict[str, str] = {}  # like OBS_MEDIA_STATE_PLAYING
         self.hybrid_mp4 = True  # chapters need recording as Hybrid MP4 (OBS 30.2+)
         self.delay = delay  # seconds OBS "thinks" before answering
         self.requests: list[tuple[str, dict[str, Any]]] = []
@@ -884,8 +885,29 @@ class FakeObs:
         if name is None:
             return STATUS_RESOURCE_NOT_FOUND, "No source was found.", None
         file = str(self.input_settings.get(name, {}).get("local_file", ""))
-        self.media_actions.append((name, file, str(data.get("mediaAction", ""))))
+        action = str(data.get("mediaAction", ""))
+        self.media_actions.append((name, file, action))
+        if action.endswith("RESTART") or action.endswith("PLAY"):
+            self.media_states[name] = "OBS_MEDIA_STATE_PLAYING"
+        elif action.endswith("STOP"):
+            self.media_states[name] = "OBS_MEDIA_STATE_STOPPED"
         return STATUS_SUCCESS, None, None
+
+    async def _do_GetMediaInputStatus(self, data: dict[str, Any]) -> Result:
+        name = self._input(data)
+        if name is None:
+            return STATUS_RESOURCE_NOT_FOUND, "No source was found.", None
+        state = self.media_states.get(name, "OBS_MEDIA_STATE_NONE")
+        return (
+            STATUS_SUCCESS,
+            None,
+            {"mediaState": state, "mediaDuration": None, "mediaCursor": None},
+        )
+
+    async def end_media(self, name: str) -> None:
+        """A media source reached the end of its file, as OBS reports it."""
+        self.media_states[name] = "OBS_MEDIA_STATE_ENDED"
+        await self.emit("MediaInputPlaybackEnded", {"inputName": name}, Events.MEDIA_INPUTS)
 
     async def _do_SaveReplayBuffer(self, _: dict[str, Any]) -> Result:
         if not self.replay_buffer:
