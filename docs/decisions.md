@@ -2,6 +2,15 @@
 
 A short log of what we decided and why, newest first. When a decision changes, add a line here and update the matching doc in the same pull request.
 
+## 22 November 2026: version 0.16.2, one alignment, and a bug and security audit
+
+- **Continuity:** Small keys centred their words while every other key, sound and tile is left-aligned; now every tile is left-aligned, icon above the words, at every size (owner).
+- **Every tap and click gets an answer:** a bug while handling a phone message used to leave the phone on "Still trying…" forever; it now answers "That didn't work. Try again." and the link stays up. A bug behind the laptop window now answers in words (`ok: false`), never silence, and the window's buttons handle a lost app or a strange answer instead of doing nothing; the QR, the 6-digit code and Check connection check the answer before using it.
+- **Nothing on disk can stop the app starting:** a damaged or unknown paired-phones file is kept aside (never deleted) and the app starts with no paired phones (they pair again: the safe way round); one broken phone entry is skipped. A damaged laptop key file gets a new key.
+- **Floods:** at most 24 phone links at once (more are turned away with 503, real phones still join); the messages waiting for one phone are capped at 1000, so a phone that stops reading can't grow the laptop's memory.
+- **Hostile input, tested:** every phone message type and every laptop window action is sent odd values (empty, huge, wrong types, paths, markup): always an answer, never a crash, and no deck invented or renamed. The QR picture is placed on the page only if it is an SVG.
+- **Checked and already right:** the server answers only its own addresses (no DNS rebinding), checks the Origin and a secret key compared in constant time, Setup opens on the laptop only, every phone message is signed, numbered, size- and rate-limited, the pairing secret leaves the address bar, names are placed as text (no HTML) everywhere, file names never come from a request, only three website pages can be opened, and the Android app loads only the paired laptop's pages, has no file access, and opens YouTube links only.
+
 ## 22 November 2026: version 0.16.1, a screen-by-screen polish pass
 
 Every screen captured and checked (phone: pairing, deck, decks, Look, Sounds, Chat, light theme, List, Small with bigger text, on its side, live and muted; laptop: every page, Add a deck, Switch by itself, Settings to the bottom, light theme, a narrow window; website: home, install guide, docs on a laptop and a phone). Fixed:

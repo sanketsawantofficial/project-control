@@ -39,7 +39,12 @@
       method: 'POST',
       headers: {'Content-Type': 'application/json'},
       body: JSON.stringify(body)
-    }).then(function (r) { return r.json(); });
+    }).then(function (r) {
+      return r.json().catch(function () { return {ok: false, text: 'The app answered strangely. Try again.'}; });
+    }).catch(function () {
+      // The app stopped or the network broke: every caller still gets an answer to show
+      return {ok: false, text: 'Lost the app. Is it still running?'};
+    });
   }
 
   function poll() {
@@ -2553,7 +2558,9 @@
 
   $('showQr').addEventListener('click', function () {
     act('pair', {name: $('phoneName').value}).then(function (r) {
-      $('qr').innerHTML = r.qr; // our own server's QR picture, never user text
+      // Our own server's QR picture, never user text: and only ever an SVG
+      if (!r.qr || !/^\s*<svg[\s>]/.test(r.qr)) { toast(r.text || 'The QR code didn\u2019t come. Try again.', true); return; }
+      $('qr').innerHTML = r.qr;
       $('qrBox').hidden = false;
       $('codeBox').hidden = true;
       poll();
@@ -2565,6 +2572,7 @@
   });
   $('useCode').addEventListener('click', function () {
     act('code').then(function (r) {
+      if (!r.code) { toast(r.text || 'No code came. Try again.', true); return; }
       $('code').textContent = r.code.slice(0, 3) + ' ' + r.code.slice(3);
       $('codeAddress').textContent = r.address;
       $('codeBox').hidden = false;
@@ -2635,8 +2643,9 @@
     waiting.textContent = 'Checking…';
     list.appendChild(waiting);
     act('check').then(function (r) {
-      lastReport = r.report;
       list.textContent = '';
+      if (!r.checks) { toast(r.text || 'The check didn\u2019t run. Try again.', true); return; }
+      lastReport = r.report;
       r.checks.forEach(function (c) {
         var li = document.createElement('li');
         li.className = c.state;

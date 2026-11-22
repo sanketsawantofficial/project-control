@@ -10,6 +10,7 @@ import argparse
 import asyncio
 import logging
 import os
+import re
 import secrets
 import sys
 from dataclasses import replace
@@ -75,9 +76,9 @@ def laptop_token(folder: Path) -> str:
     path = folder / "laptop-key.txt"
     try:
         token = path.read_text(encoding="utf-8").strip()
-    except FileNotFoundError:
+    except (OSError, UnicodeDecodeError):  # missing or damaged: a new key, nothing breaks
         token = ""
-    if len(token) < 20:
+    if len(token) < 20 or not re.fullmatch(r"[A-Za-z0-9_-]+", token):
         token = secrets.token_urlsafe(24)
         write_whole_file(path, token + "\n")
     return token

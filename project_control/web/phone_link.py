@@ -25,6 +25,8 @@ from project_control.constants import (
 from project_control.link.protocol import MAX_MESSAGE_BYTES, VERSION, PhoneLink, Refused
 
 log = logging.getLogger(__name__)
+QUEUE_LIMIT = 1000  # messages waiting for one phone
+MAX_LINKS = 24  # open phone links at once: plenty for real phones, a wall for a flood
 
 
 @dataclass
@@ -82,10 +84,21 @@ class PhoneLinkRoutes:
         origin = request.headers.get("Origin", "")
         if origin.removeprefix("http://") not in self.allowed_hosts:
             raise web.HTTPForbidden(text="Wrong origin.")
+        open_links = getattr(self, "_open_links", 0)
+        if open_links >= MAX_LINKS:
+            raise web.HTTPServiceUnavailable(text="Too many phones at once.")
+        self._open_links = open_links + 1
+        try:
+            return await self._live_link(request)
+        finally:
+            self._open_links -= 1
+
+    async def _live_link(self, request: web.Request) -> web.StreamResponse:
         socket = web.WebSocketResponse(heartbeat=15, max_msg_size=MAX_MESSAGE_BYTES * 2)
         await socket.prepare(request)
 
-        queue: asyncio.Queue[dict[str, Any]] = asyncio.Queue()
+        # Bounded: a phone that stops reading can't make the laptop hold messages forever.
+        queue: asyncio.Queue[dict[str, Any]] = asyncio.Queue(maxsize=QUEUE_LIMIT)
 
         async def write() -> None:
             while True:
@@ -98,14 +111,30 @@ class PhoneLinkRoutes:
                     queue.task_done()
 
         writer = asyncio.create_task(write())
-        send = queue.put_nowait
+
+        def send(message: dict[str, Any]) -> None:
+            try:
+                queue.put_nowait(message)
+            except asyncio.QueueFull:
+                log.warning("A phone isn't reading its messages: one dropped")
+
         link = PhoneLink(self.phones.secret_for)
         send({**link.hello(), "app": APP_NAME})
         hub_id: int | None = None
         tasks: set[asyncio.Task[None]] = set()
 
         async def answer(message: dict[str, Any]) -> None:
-            reply = await self.hub.handle(message, send)
+            try:
+                reply = await self.hub.handle(message, send)
+            except Exception:  # never leave a tap unanswered: the phone would wait forever
+                log.exception("A phone message failed: %s", message.get("type"))
+                reply = {
+                    "v": VERSION,
+                    "type": "ack",
+                    "n": message.get("n"),
+                    "ok": False,
+                    "toast": "That didn't work. Try again.",
+                }
             if reply is not None:
                 send(reply)
 
