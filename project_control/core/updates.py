@@ -45,7 +45,9 @@ async def website_version(fetch: Callable[[str], Any] | None = None) -> str:
         else:
             timeout = aiohttp.ClientTimeout(total=8)
             headers = {"User-Agent": "update-check"}
-            async with aiohttp.ClientSession(timeout=timeout, headers=headers) as session:
+            async with aiohttp.ClientSession(
+                timeout=timeout, headers=headers, trust_env=True
+            ) as session:
                 async with session.get(url) as response:
                     if response.status != 200:
                         return ""

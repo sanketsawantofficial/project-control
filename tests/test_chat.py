@@ -432,3 +432,61 @@ async def test_going_live_makes_the_feed_look_at_once(monkeypatch):
             break
     assert started == ["abcDEF12345"]
     await feed.stop()
+
+
+def test_both_live_tab_layouts_and_every_live_stream():
+    from project_control.core.chat import live_on_streams_tab
+
+    page = (
+        '{"contentId":"mainLive123","badgeStyle":"THUMBNAIL_OVERLAY_BADGE_STYLE_LIVE"}'
+        '{"contentId":"pastVideo12","badgeStyle":"THUMBNAIL_OVERLAY_BADGE_STYLE_DEFAULT"}'
+        '{"videoId":"vertLive123","thumbnailOverlays":[{"style":"LIVE"}]}'
+    )
+    assert live_on_streams_tab(page) == ["mainLive123", "vertLive123"]
+    assert live_on_streams_tab("") == []
+
+
+async def test_a_main_and_a_vertical_stream_are_read_together(monkeypatch):
+    started = []
+    monkeypatch.setattr(YouTubeChat, "start", lambda self: started.append(self.video))
+    feed = ChatFeed(lambda message: None)
+
+    async def pages(url):
+        if url.endswith("/live"):
+            return '"isLiveNow":true "videoId":"mainLive123"'
+        return '{"contentId":"vertLive123","badgeStyle":"BADGE_STYLE_LIVE"}'
+
+    feed.fetch = pages
+    await feed.use("", "@SanketPlays")
+    for _ in range(50):
+        await asyncio.sleep(0.01)
+        if len(started) == 2:
+            break
+    assert started == ["mainLive123", "vertLive123"]
+    await feed.stop()
+
+
+async def test_chat_turned_off_on_youtube_says_so():
+    from aiohttp import web
+
+    async def page(request):
+        data = {"contents": {"messageRenderer": {"text": {"runs": [{"text": "Chat is disabled"}]}}}}
+        return web.Response(text=f"<script>var ytInitialData = {json.dumps(data)};</script>")
+
+    app = web.Application()
+    app.router.add_get("/live_chat", page)
+    runner = web.AppRunner(app)
+    await runner.setup()
+    site = web.TCPSite(runner, "127.0.0.1", 0)
+    await site.start()
+    port = site._server.sockets[0].getsockname()[1]
+    statuses = []
+    chat = YouTubeChat("abcDEF12345", lambda m: None, statuses.append, f"http://127.0.0.1:{port}")
+    chat.start()
+    for _ in range(100):
+        await asyncio.sleep(0.01)
+        if "disabled" in statuses:
+            break
+    await chat.stop()
+    await runner.cleanup()
+    assert statuses == ["disabled"]  # said once, not "reconnecting" forever

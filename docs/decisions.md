@@ -2,6 +2,15 @@
 
 A short log of what we decided and why, newest first. When a decision changes, add a line here and update the matching doc in the same pull request.
 
+## 22 November 2026: version 0.20.0, YouTube chat that works, a calmer Deck page
+
+- **YouTube chat stuck on "reconnecting":** tested against real YouTube streams this time. The app sent a bare browser name ("Mozilla/5.0"), and YouTube answers that with a near-empty page, so no chat was found. It now sends a full browser name (read 14 to 100 messages in 25 seconds from five live streams). It also follows the computer's proxy settings. The channel's Live tab now has a newer layout ("contentId" with a LIVE badge); both are read. **Every live stream on the channel is read** (up to 3), so a main and a vertical stream show together. "Chat is disabled for this live stream" now shows as **YouTube: chat is turned off for this stream**, instead of "reconnecting".
+- **Clicking a key on the Deck page runs it** (owner: "nothing happened"), the same as a tap on the phone; while editing, a click opens the key.
+- **Deck page, calmer:** using the deck shows the decks, the keys and **Pages on the phone**; Find a key, page tools, the bottom bar and Panic show while editing. Rename and Remove for a deck are icon buttons.
+- **Pages on the phone (owner: "where do Sounds and Chat come from? can't move or remove them"):** each deck keeps where Sounds and Chat sit among its pages (`tabOrder`, with `page` standing for the deck's next page) and which it hides (`hideTabs`). The phone marks them with their icons. A phone whose job is only Chat or only Sounds still shows that page.
+- **Icons for simple buttons:** Rename (pencil) and Remove/Delete (bin) are icon buttons with a tooltip and a spoken name; buttons whose meaning needs words (Restore, Unpin, Add page, Delete key) keep their words, with an icon in front. Removing a phone now asks first.
+- **Sounds page:** smaller tiles: play, name, rename and delete on one row, the volume under them.
+
 ## 22 November 2026: version 0.19.0, owner's test notes
 
 - **Backups (owner: "it takes backups multiple times"):** one automatic backup, replaced as you work (still at most every half hour, so it holds the decks from before the latest round of changes), and the owner's own with **Back up now**, kept until deleted (up to 50). **Delete** on each. Restore makes the decks in use the automatic backup, so it can be undone. The old ten copies become one: the newest is kept.

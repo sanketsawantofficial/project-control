@@ -206,6 +206,11 @@ class Profile:
     # The bottom bar on this deck: True shown, False hidden, None decided by the deck
     # (shown for decks with OBS keys or pinned keys).
     show_bar: bool | None = None
+    # Where the phone's Sounds and Chat pages sit among this deck's pages: "page" stands
+    # for the deck's next page, in order (owner, 22 November 2026). Empty: the deck's
+    # pages, then Sounds, then Chat. `hide_tabs` lists the ones this deck doesn't show.
+    tab_order: tuple[str, ...] = ()
+    hide_tabs: tuple[str, ...] = ()
 
     @property
     def every_page(self) -> tuple[Page, ...]:
@@ -224,6 +229,10 @@ class Profile:
             data["bar"] = [key.to_dict() for key in self.bar]
         if self.show_bar is not None:
             data["showBar"] = self.show_bar
+        if self.tab_order:
+            data["tabOrder"] = list(self.tab_order)
+        if self.hide_tabs:
+            data["hideTabs"] = list(self.hide_tabs)
         return data
 
 
@@ -402,6 +411,23 @@ def upgrade_v1(data: dict[str, Any]) -> dict[str, Any]:
     return upgraded
 
 
+EXTRA_TABS = ("sounds", "chat")  # the phone pages the app adds to every deck
+
+
+def parse_tabs(order: Any, hide: Any) -> tuple[tuple[str, ...], tuple[str, ...]]:
+    """A deck's tab order and hidden tabs, cleaned: unknown words dropped, never an
+    error (a bad value just means the usual order)."""
+    tokens: list[str] = []
+    if isinstance(order, list):
+        seen: set[str] = set()
+        for token in order[:200]:
+            if token == "page" or (token in EXTRA_TABS and token not in seen):
+                tokens.append(token)
+                seen.add(token)
+    hidden = tuple(t for t in EXTRA_TABS if t in hide) if isinstance(hide, list) else ()
+    return tuple(tokens), hidden
+
+
 def _profiles(raw: Any, problems: list[str]) -> tuple[Profile, ...]:
     if not isinstance(raw, list) or not raw:
         problems.append("profiles: there must be at least one profile.")
@@ -432,7 +458,10 @@ def _profiles(raw: Any, problems: list[str]) -> tuple[Profile, ...]:
         if show_bar is not None and not isinstance(show_bar, bool):
             problems.append(f"{where}.showBar: must be true or false.")
             show_bar = None
-        profiles.append(Profile(name, pages, apps, on_live, hours, bar, show_bar))
+        tab_order, hide_tabs = parse_tabs(profile.get("tabOrder"), profile.get("hideTabs"))
+        profiles.append(
+            Profile(name, pages, apps, on_live, hours, bar, show_bar, tab_order, hide_tabs)
+        )
     return tuple(profiles)
 
 

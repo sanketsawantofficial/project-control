@@ -224,6 +224,12 @@ class AppWindowRoutes:
             hub.change_settings(dataclasses.replace(hub.settings, sounds_on_laptop=on_laptop))
             text = "Sounds play on this laptop" if on_laptop else "Sounds play into OBS"
             return web.json_response({"ok": True, "text": text})
+        if what == "press":  # a key clicked on the Deck page: the same as a phone tap
+            outcome = await hub.press(hub.deck_id, body.get("key"))
+            return web.json_response({"ok": outcome.ok, "text": outcome.text})
+        if what == "deck_tabs":
+            outcome = hub.set_tabs(body.get("order"), body.get("hide"))
+            return web.json_response({"ok": outcome.ok, "text": outcome.text})
         if what == "me":
             outcome = hub.set_me(body.get("name"), body.get("color"))
             return web.json_response({"ok": outcome.ok, "text": outcome.text})

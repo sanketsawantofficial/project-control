@@ -39,6 +39,7 @@ from project_control.core.settings import (
     parse_hours,
     parse_key,
     parse_switch_when,
+    parse_tabs,
 )
 from project_control.core.sharing import Incoming, free_name
 from project_control.core.sounds import SoundLibrary, SoundPlayer
@@ -146,6 +147,10 @@ class Hub:
             "pages": pages,
             "bar": [_key_info(key) for key in self.settings.profile.bar],
             "showBar": self.settings.profile.show_bar,
+            "tabs": {
+                "order": list(self.settings.profile.tab_order),
+                "hide": list(self.settings.profile.hide_tabs),
+            },
             "me": {"name": self.settings.me_name, "color": self.settings.me_color},
             "sounds": [sound.info() for sound in self.sounds.sounds],
             "panic": bool(self.settings.panic),
@@ -368,6 +373,16 @@ class Hub:
     def sounds_changed(self) -> None:
         """The library changed on the laptop: every phone gets the new list."""
         self.broadcast(self.deck_message())
+
+    def set_tabs(self, order: Any, hide: Any) -> Outcome:
+        """Where Sounds and Chat sit among this deck's pages on the phone, and whether
+        they show (Deck › Pages on the phone)."""
+        tab_order, hide_tabs = parse_tabs(order, hide)
+        profiles = list(self.settings.profiles)
+        active = self.settings.active
+        profiles[active] = replace(profiles[active], tab_order=tab_order, hide_tabs=hide_tabs)
+        self.change_settings(replace(self.settings, profiles=tuple(profiles)))
+        return Outcome(True, "Pages on the phone saved")
 
     def set_me(self, name: Any, color: Any) -> Outcome:
         """The person's own name and avatar colour (Settings › You), shown on every phone."""

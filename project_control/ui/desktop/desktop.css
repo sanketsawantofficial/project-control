@@ -441,27 +441,30 @@ a.tile:hover { border-color: var(--line-strong); transform: translateY(-2px); }
 .vol input[type="range"] { flex: 1; min-width: 0; }
 .vol output, .sound-master output { min-width: 44px; text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; font-size: 13.5px; }
 #page-sounds .sound-grid { margin-top: 16px; }
-.sound-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
+.sound-grid { list-style: none; margin: 0; padding: 0; display: grid; align-items: start; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px; }
 .sound-tile {
-  display: flex;
-  flex-direction: column;
+  /* Compact: play, name and tools on one row, the volume under them */
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) auto;
+  align-items: center;
   gap: 10px;
-  padding: 16px;
+  padding: 12px;
   border-radius: var(--radius-l);
   border: 1px solid var(--line);
   background: linear-gradient(180deg, var(--surface-2), var(--surface-1));
   box-shadow: var(--shadow-1);
   cursor: grab;
 }
-.sound-tile b { font-size: 16px; overflow-wrap: anywhere; }
+.sound-tile b { font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sound-tile .vol { grid-column: 1 / -1; }
 .sound-tile.dragging { opacity: .45; }
 .sound-tile.drop-target { border-color: var(--link); box-shadow: 0 0 0 2px var(--link); }
-.sound-play { display: flex; align-items: center; justify-content: center; width: 48px; height: 48px; border-radius: var(--radius-m); border: 0; background: var(--accent-soft); color: var(--link); cursor: pointer; }
+.sound-play { display: flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: var(--radius-m); border: 0; background: var(--accent-soft); color: var(--link); cursor: pointer; }
 .sound-play:hover { background: rgba(64, 156, 255, .24); }
-.sound-play svg { width: 24px; height: 24px; }
-.sound-tools { display: flex; gap: 6px; }
+.sound-play svg { width: 20px; height: 20px; }
+.sound-tools { display: flex; gap: 4px; }
 /* The add box: the last box of the grid, where files are dropped */
-.sound-add { display: flex; min-height: 180px; }
+.sound-add { display: flex; min-height: 104px; }
 .sound-add-btn {
   flex: 1;
   display: flex;
@@ -480,7 +483,7 @@ a.tile:hover { border-color: var(--line-strong); transform: translateY(-2px); }
   transition: border-color .12s ease, background-color .12s ease, color .12s ease;
 }
 .sound-add-btn:hover, .sound-add-btn:focus-visible { border-color: var(--link); color: var(--text); }
-.sound-add-btn svg { width: 32px; height: 32px; stroke-width: 2; }
+.sound-add-btn svg { width: 24px; height: 24px; stroke-width: 2; }
 .sound-add-btn b { font-size: 16px; color: var(--text); }
 .sound-add-btn span { font-size: 12.5px; line-height: 1.35; }
 .sound-add .when-files { display: none; }
@@ -703,3 +706,30 @@ a.tile:hover { border-color: var(--line-strong); transform: translateY(-2px); }
 .phone-status.on { color: var(--ok-text); }
 .phone-status.on::before { content: ""; display: inline-block; width: 7px; height: 7px; margin-right: 6px; border-radius: 50%; background: var(--ok); vertical-align: 1px; }
 .backup-buttons { display: flex; gap: 8px; margin-left: auto; }
+
+/* Buttons with an icon: the icon leads; an icon-only button is square */
+.btn > svg { flex: none; width: 18px; height: 18px; }
+.btn.icon-btn { width: 44px; padding: 0; }
+.btn.s { min-height: 34px; padding: 0 10px; font-size: 13.5px; }
+.btn.icon-btn.s { width: 34px; padding: 0; }
+.btn.s > svg { width: 16px; height: 16px; }
+
+/* Deck page: a key clicked outside editing runs, with a short press */
+#page-deck:not(.editing) .deck .key[role="button"] { cursor: pointer; }
+#page-deck:not(.editing) .deck .key[role="button"]:hover { border-color: var(--line-strong); transform: translateY(-1px); }
+.deck .key.pressed { transform: scale(.97); border-color: var(--link); }
+.edit-more { margin: 4px 0 0; }
+
+/* Pages on the phone: swipe order, with Sounds and Chat movable */
+.tabs-card-head { display: flex; flex-direction: column; gap: 4px; margin-bottom: 12px; }
+.tabs-card-head h2 { margin: 0; }
+.tab-order { list-style: none; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; padding: 0; counter-reset: tab; }
+.tab-item { counter-increment: tab; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 4px 6px 4px 14px; border-radius: var(--radius-pill); border: 1px solid var(--line); background: var(--surface-1); font-weight: 600; }
+.tab-item:not(.extra) { padding-right: 14px; }
+.tab-item::before { content: counter(tab); display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 50%; background: var(--surface-3); color: var(--text-2); font-size: 11.5px; font-weight: 700; }
+.tab-item.extra { border-color: var(--line-strong); background: var(--surface-2); }
+.tab-item.hidden-tab { opacity: .6; border-style: dashed; }
+.tab-item.hidden-tab::before { content: "–"; }
+.tab-name { display: inline-flex; align-items: center; gap: 6px; }
+.tab-name svg { width: 16px; height: 16px; }
+.tab-tools { display: inline-flex; gap: 4px; }

@@ -18,7 +18,7 @@ Use sounds you made or have the right to use. The app never comes with meme or c
 
 ## Play them from your phone
 
-Swipe to **Sounds** (after your keys, before Chat), or tap **Sounds** at the top. Tap a sound and it plays. **Stop** stops what's playing.
+Swipe to **Sounds** (after your keys, unless you moved it in **Deck › Pages on the phone**), or tap **Sounds** at the top. Tap a sound and it plays. **Stop** stops what's playing.
 
 ## Where sounds play
 
