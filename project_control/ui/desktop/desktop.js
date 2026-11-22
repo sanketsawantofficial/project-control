@@ -708,6 +708,13 @@
       var when = document.createElement('span');
       when.className = 'backup-when';
       when.textContent = new Date(backup.at * 1000).toLocaleString([], {weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'});
+      if (backup.automatic) {
+        var badge = document.createElement('span');
+        badge.className = 'badge';
+        badge.textContent = 'Automatic';
+        when.appendChild(document.createTextNode(' '));
+        when.appendChild(badge);
+      }
       var what = document.createElement('span');
       what.className = 'muted small';
       what.textContent = backup.decks + (backup.decks === 1 ? ' deck, ' : ' decks, ') + backup.keys + (backup.keys === 1 ? ' key' : ' keys');
@@ -719,9 +726,21 @@
         if (!window.confirm('Put back the decks from ' + when.textContent + '? The decks you have now are kept as a backup.')) { return; }
         act('backup_restore', {id: backup.id}).then(function (r) { toast(r.text, !r.ok); backupsDrawn = ''; poll(); });
       });
+      var remove = document.createElement('button');
+      remove.type = 'button';
+      remove.className = 'btn quiet danger-text';
+      remove.textContent = 'Delete';
+      remove.addEventListener('click', function () {
+        if (!window.confirm('Delete the backup from ' + new Date(backup.at * 1000).toLocaleString() + '? This can\u2019t be undone.')) { return; }
+        act('backup_delete', {id: backup.id}).then(function (r) { toast(r.text, !r.ok); backupsDrawn = ''; poll(); });
+      });
+      var buttons = document.createElement('span');
+      buttons.className = 'backup-buttons';
+      buttons.appendChild(restore);
+      buttons.appendChild(remove);
       li.appendChild(when);
       li.appendChild(what);
-      li.appendChild(restore);
+      li.appendChild(buttons);
       ul.appendChild(li);
     });
   }

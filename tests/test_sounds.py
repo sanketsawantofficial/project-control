@@ -122,3 +122,35 @@ async def test_the_master_changes_a_sound_playing_in_obs_at_once(tmp_path):
             hub.sounds.set_master(50)
             await hub.sound_player.master_changed()
             assert round(fake.volumes[SOURCE_NAME]) == -6  # half
+
+
+async def test_a_finished_sound_never_plays_again_when_obs_starts(tmp_path):
+    import asyncio
+
+    from project_control.app import EVENTS
+    from project_control.obs.client import Events
+
+    hub = Hub(Settings(), FakeLaptop())
+    hub.use_sound_library(SoundLibrary(tmp_path / "sounds"))
+    horn = hub.sounds.add("Horn", "horn.mp3", b"ID3")
+    async with FakeObs() as fake:
+        async with ObsClient(fake.host, fake.port, events=EVENTS) as client:
+            await hub.attach(client)
+            assert (await hub.play_sound(horn.id)).ok
+            assert fake.input_settings[SOURCE_NAME]["local_file"]  # playing now
+            await fake.end_media(SOURCE_NAME)
+            for _ in range(50):
+                await asyncio.sleep(0.01)
+                if not fake.input_settings[SOURCE_NAME]["local_file"]:
+                    break
+            assert fake.input_settings[SOURCE_NAME]["local_file"] == ""  # OBS loads nothing
+            assert (await hub.play_sound(horn.id)).ok  # and the next tap still plays
+            assert fake.input_settings[SOURCE_NAME]["local_file"] == str(hub.sounds.path(horn))
+            # An old sound's "ended" arriving after a new tap never cuts the new sound
+            await fake.emit(
+                "MediaInputPlaybackEnded", {"inputName": SOURCE_NAME}, Events.MEDIA_INPUTS
+            )
+            await asyncio.sleep(0.1)
+            assert fake.input_settings[SOURCE_NAME]["local_file"] == str(hub.sounds.path(horn))
+            assert (await hub.sound_player.stop()).ok
+            assert fake.input_settings[SOURCE_NAME]["local_file"] == ""  # Stop empties it too

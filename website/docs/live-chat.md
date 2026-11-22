@@ -24,8 +24,7 @@ Read your chat on the phone while you stream, without looking away to another sc
 | | How |
 | --- | --- |
 | **Twitch** | The laptop reads your channel's chat the way anyone can watch it, with no account. Each viewer's own colour shows |
-| **YouTube** | The laptop reads your stream's public chat page, the same page anyone can open, with no account and no key. With your channel (`@name`), it looks every minute and starts when you go live; with your stream's link, at once. Super Chats show with their amount |
-
+| **YouTube** | The laptop reads your stream's public chat page, the same page anyone can open, with no account and no key. With your channel (`@name`), it looks as soon as OBS goes live (main or vertical stream), then every 15 seconds until YouTube lists it; a vertical stream is found on your channel's Live tab. With your stream's link, at once. Super Chats show with their amount |
 | **Kick** | The laptop finds your chat room on Kick's public channel page and listens to the same public chat feed the website uses, with no account. Unofficial: Kick sometimes turns such readers away, and then the phone says **Kick: can't connect** |
 
 All of them show in one list. With more than one set up, each line starts with **YT**, **TW** or **KK**. The app can never write in chat.

@@ -209,6 +209,7 @@ class TwitchChat:
 
 VIDEO_ID = re.compile(r'"videoId":"([A-Za-z0-9_-]{11})"|watch\?v=([A-Za-z0-9_-]{11})')
 YOUTUBE_LOOK_SECONDS = 60  # while no live stream is found, look again this often
+YOUTUBE_LOOK_LIVE_SECONDS = 15  # ...and this often while OBS says you're live (main or vertical)
 YOUTUBE = "https://www.youtube.com"
 BROWSER = {"User-Agent": "Mozilla/5.0", "Accept-Language": "en"}
 YOUTUBE_VERSION = "2.20240101.00.00"  # used only if the page doesn't say its own
@@ -220,27 +221,39 @@ def youtube_video(url: str) -> str:
     return found.group(1) if found else ""
 
 
-async def find_live_video(live_page: str, fetch: Callable[[str], Any] | None = None) -> str:
-    """The video id of a channel's stream now, from its public live page (no account,
-    no key: the same page anyone opens). "" if it isn't live or can't be read."""
+async def _page(url: str, fetch: Callable[[str], Any] | None) -> str:
     try:
         if fetch is not None:
-            text = await fetch(live_page)
-        else:
-            timeout = aiohttp.ClientTimeout(total=8)
-            async with aiohttp.ClientSession(timeout=timeout, headers=BROWSER) as session:
-                async with session.get(live_page) as response:
-                    text = await response.text()
+            return str(await fetch(url))
+        timeout = aiohttp.ClientTimeout(total=8)
+        async with aiohttp.ClientSession(timeout=timeout, headers=BROWSER) as session:
+            async with session.get(url) as response:
+                return await response.text()
     except (TimeoutError, aiohttp.ClientError, OSError, UnicodeDecodeError):
         return ""
-    if (
-        '"isLive":true' not in text
-        and "isLiveNow" not in text
-        and '"liveBroadcastDetails"' not in text
-    ):
-        return ""
-    found = VIDEO_ID.search(text)
-    return (found.group(1) or found.group(2)) if found else ""
+
+
+def live_on_streams_tab(text: str) -> str:
+    """The first stream marked LIVE on a channel's Live tab (/streams), or "".
+    A vertical stream (Shorts) is listed there even when /live shows nothing."""
+    for chunk in text.split('"videoId":"')[1:]:
+        video = chunk[:11]
+        if re.fullmatch(r"[A-Za-z0-9_-]{11}", video) and '"style":"LIVE"' in chunk[:4000]:
+            return video
+    return ""
+
+
+async def find_live_video(live_page: str, fetch: Callable[[str], Any] | None = None) -> str:
+    """The video id of a channel's stream now, from its public pages (no account, no key:
+    the same pages anyone opens). "" if it isn't live or can't be read."""
+    text = await _page(live_page, fetch)
+    if '"isLive":true' in text or "isLiveNow" in text or '"liveBroadcastDetails"' in text:
+        found = VIDEO_ID.search(text)
+        if found:
+            return found.group(1) or found.group(2)
+    if live_page.endswith("/live"):  # a channel: its Live tab lists every stream now
+        return live_on_streams_tab(await _page(live_page[: -len("live")] + "streams", fetch))
+    return ""
 
 
 def _initial_data(page: str) -> dict[str, Any]:
@@ -564,6 +577,8 @@ class ChatFeed:
         self.youtube: YouTubeChat | None = None
         self._youtube_task: asyncio.Task[None] | None = None
         self.fetch: Callable[[str], Any] | None = None  # tests give a stand-in
+        self.on_air: Callable[[], bool] = lambda: False  # the hub: is OBS live, main or vertical
+        self._look_now = asyncio.Event()
         self.youtube_base = YOUTUBE  # tests give a stand-in
         self.flush_seconds = FLUSH_SECONDS  # 0 sends each message at once (tests)
         self._pending: list[ChatMessage] = []
@@ -644,7 +659,21 @@ class ChatFeed:
                     self.youtube_video = ""  # the same stream came back: read it again
                 await self._read_youtube(video)
                 self.send({"type": "chat", "youtubeStatus": self.youtube_status})
-            await asyncio.sleep(YOUTUBE_LOOK_SECONDS)
+            reading = self.youtube is not None and self.youtube.status != "ended"
+            wait = (
+                YOUTUBE_LOOK_LIVE_SECONDS
+                if self.on_air() and not reading
+                else (YOUTUBE_LOOK_SECONDS)
+            )
+            self._look_now.clear()
+            try:
+                await asyncio.wait_for(self._look_now.wait(), wait)
+            except TimeoutError:
+                pass
+
+    def went_live(self) -> None:
+        """OBS started streaming (main or vertical): look for the YouTube stream now."""
+        self._look_now.set()
 
     def _message(self, message: ChatMessage) -> None:
         """A new message: kept, and sent in the next bundle. Bundles keep a raid of

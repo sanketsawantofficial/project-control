@@ -26,7 +26,7 @@ Tick **Remember my choice** to stop the question, and change it later under **Se
 
 ## Backups
 
-The app keeps copies of your decks by itself, while you change things: at most one every half hour, plus one when it starts, and the last 10. They stay in the `backups` folder in the app's settings folder.
+The app keeps **one automatic backup** by itself: your decks from before your latest changes, replaced at most every half hour as you work. **Back up now** keeps one of your own, until you delete it. Each has **Restore** and **Delete**. They stay in the `backups` folder in the app's settings folder.
 
 **Settings › Backups** lists them, newest first, with how many decks and keys each has. **Restore** puts one back; the decks you have just then become a backup too, so a Restore can be undone. **Back up now** makes one at once.
 

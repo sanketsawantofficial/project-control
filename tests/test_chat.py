@@ -386,3 +386,49 @@ async def test_kick_is_set_from_the_laptop_and_kept(monkeypatch):
         assert hub.chat.info()["kick"] == "sanketplays"
     finally:
         await hub.chat.stop()
+
+
+async def test_a_vertical_stream_is_found_on_the_channels_live_tab():
+    from project_control.core.chat import find_live_video
+
+    streams = (
+        '{"videoId":"oldVideo123","thumbnailOverlays":[{"style":"DEFAULT"}]}'
+        '{"videoId":"vertLive123","thumbnailOverlays":[{"style":"LIVE"}]}'
+    )
+
+    async def pages(url):
+        return streams if url.endswith("/streams") else "<html>no main stream</html>"
+
+    assert await find_live_video("https://www.youtube.com/@SanketPlays/live", pages) == (
+        "vertLive123"
+    )
+
+    async def nothing(url):
+        return '{"videoId":"oldVideo123","style":"DEFAULT"}'
+
+    assert await find_live_video("https://www.youtube.com/@SanketPlays/live", nothing) == ""
+
+
+async def test_going_live_makes_the_feed_look_at_once(monkeypatch):
+    started = []
+    monkeypatch.setattr(YouTubeChat, "start", lambda self: started.append(self.video))
+    feed = ChatFeed(lambda message: None)
+    live = {"now": False}
+
+    async def page(url):
+        if live["now"] and url.endswith("/live"):
+            return '"isLiveNow":true "videoId":"abcDEF12345"'
+        return "<html>offline</html>"
+
+    feed.fetch = page
+    await feed.use("", "@SanketPlays")
+    await asyncio.sleep(0.01)
+    assert not started
+    live["now"] = True
+    feed.went_live()  # OBS started streaming: no waiting a minute
+    for _ in range(50):
+        await asyncio.sleep(0.01)
+        if started:
+            break
+    assert started == ["abcDEF12345"]
+    await feed.stop()

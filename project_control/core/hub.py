@@ -77,6 +77,8 @@ class Hub:
         self.usage = Usage(None)  # key counts for favourites; app.py gives it a file
         self._second: dict[tuple[str, str], bool] = {}  # two-way keys on their second job
         self.chat = ChatFeed(lambda message: self.broadcast({"v": VERSION, **message}))
+        self._was_on_air = False
+        self.chat.on_air = lambda: self._on_air(self.state_message())
         self.previews = Previews(
             lambda: self.live.obs if self.live is not None else None,
             self.deck_scenes,
@@ -182,8 +184,17 @@ class Hub:
     def _send_state(self) -> None:
         state = self.state_message()
         self.broadcast(state)
+        on_air = self._on_air(state)
+        if on_air and not self._was_on_air:
+            self.chat.went_live()  # YouTube chat: look for the new stream at once
+        self._was_on_air = on_air
         # The live deck, if one is set, follows the stream (as OBS confirmed it).
         self._say(self.autoswitch.live_changed(bool(state.get("live"))))
+
+    @staticmethod
+    def _on_air(state: Message) -> bool:
+        vertical = state.get("vertical")
+        return bool(state.get("live")) or bool(isinstance(vertical, dict) and vertical.get("live"))
 
     def _say(self, outcome: Outcome | None) -> None:
         """A short message on every phone, for something the laptop did by itself."""
@@ -238,6 +249,7 @@ class Hub:
         self.runner.before_live = self.before_live
         self.runner.vertical = lambda: live.vertical
         await live.start()
+        self.sound_player.follow(obs)  # a finished sound never replays when OBS starts
         self.live = live
         self._send_state()
 

@@ -16,7 +16,9 @@ laptop's speakers instead.
 
 from __future__ import annotations
 
+import asyncio
 import json
+import logging
 import re
 import secrets
 from collections.abc import Callable
@@ -26,11 +28,13 @@ from typing import TYPE_CHECKING, Any
 
 from project_control import APP_NAME
 from project_control.core.actions import LaptopActionError, Outcome
-from project_control.obs.client import ObsRequestError
+from project_control.obs.client import ObsError, ObsRequestError
 from project_control.utils.files import write_whole_file
 
 if TYPE_CHECKING:
     from project_control.obs.client import ObsClient
+
+log = logging.getLogger(__name__)
 
 KINDS = {".mp3", ".wav", ".ogg", ".m4a", ".flac"}
 MAX_BYTES = 15 * 1024 * 1024  # one sound; a meme clip is far smaller
@@ -207,6 +211,7 @@ class SoundPlayer:
         self.program_scene = program_scene
         self.play_on_laptop = play_on_laptop
         self.last: Sound | None = None  # the last sound played into OBS
+        self._tasks: set[asyncio.Task[None]] = set()
 
     async def play(self, sound_id: Any, into_obs: bool = True) -> Outcome:
         sound = self.library.get(sound_id)
@@ -251,7 +256,45 @@ class SoundPlayer:
             )
         except ObsRequestError:
             return Outcome(True, "No sound playing")
+        await self.forget(obs)
         return Outcome(True, "Sounds stopped")
+
+    # OBS plays a media source's file whenever it loads it, so a sound left in our source
+    # would play again the next time OBS starts. Once a sound is over, the source is
+    # emptied: it stays in the scene, silent, until the next tap.
+
+    async def forget(self, obs: ObsClient) -> None:
+        try:
+            await obs.call(
+                "SetInputSettings",
+                {"inputName": SOURCE_NAME, "inputSettings": {"local_file": ""}},
+            )
+        except ObsRequestError:
+            pass  # not in OBS (yet): nothing to empty
+        except ObsError as error:
+            log.info("Couldn't empty the sound source: %s", error)
+
+    def follow(self, obs: ObsClient) -> None:
+        """Empty the source whenever OBS says its sound ended. Also empties it now, for a
+        sound left there before this app started."""
+
+        async def forget_unless_playing() -> None:
+            # A sound tapped while another was ending is playing now: keep it
+            try:
+                status = await obs.call("GetMediaInputStatus", {"inputName": SOURCE_NAME})
+            except ObsError:
+                return
+            if status.get("mediaState") != "OBS_MEDIA_STATE_PLAYING":
+                await self.forget(obs)
+
+        def ended(data: dict[str, Any]) -> None:
+            if data.get("inputName") == SOURCE_NAME:
+                self._tasks.add(task := asyncio.create_task(forget_unless_playing()))
+                task.add_done_callback(self._tasks.discard)
+
+        obs.on("MediaInputPlaybackEnded", ended)
+        self._tasks.add(task := asyncio.create_task(self.forget(obs)))
+        task.add_done_callback(self._tasks.discard)
 
     async def _into_obs(self, obs: ObsClient, path: str, loudness: float) -> None:
         # The scene on air, as OBS says now (a scene change may be on its way to us).

@@ -53,6 +53,7 @@ EVENTS = (
     | Events.SCENES
     | Events.INPUTS
     | Events.OUTPUTS
+    | Events.MEDIA_INPUTS  # a sound finished, so its file is cleared from OBS
     | Events.SCENE_ITEMS
     | Events.VENDORS  # plugins' own reports, such as the vertical canvas's
     | Events.INPUT_VOLUME_METERS

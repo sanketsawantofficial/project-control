@@ -256,7 +256,7 @@ class AppWindowRoutes:
             except LaptopActionError as error:
                 return web.json_response({"ok": False, "text": str(error)})
             return web.json_response({"ok": True, "text": "Opening the website"})
-        if what in ("backup_now", "backup_restore"):
+        if what in ("backup_now", "backup_restore", "backup_delete"):
             return web.json_response(self._backup(what, body.get("id")))
         if what == "start_over":
             return web.json_response(
@@ -344,20 +344,23 @@ class AppWindowRoutes:
         return {"ok": ok, "text": "Deleted" if ok else "That sound isn't there any more"}
 
     def _backup(self, what: str, name: Any) -> dict[str, Any]:
-        """Settings › Backups: a copy now, or a copy put back (the deck in use is kept
-        as a backup first, so a Restore can be undone)."""
+        """Settings › Backups: one of your own now, one put back (the decks in use become
+        the automatic backup first, so a Restore can be undone), or one deleted."""
         backups = self.hub.backups
         if backups is None:
             return {"ok": False, "text": "Backups aren't kept here"}
         if what == "backup_now":
-            made = backups.before_save(force=True)
+            made = backups.save_now()
             return {"ok": True, "text": "Backed up" if made else "Already backed up: no changes"}
+        if what == "backup_delete":
+            done = backups.delete(name)
+            return {"ok": done, "text": "Backup deleted" if done else "That backup isn't there"}
         restored = backups.read(name)
         if restored is None:
             return {"ok": False, "text": "That backup can't be read"}
         backups.before_save(force=True)
         self.hub.change_settings(restored)
-        return {"ok": True, "text": "Restored. The deck you had is kept as a backup"}
+        return {"ok": True, "text": "Restored. The decks you had are the automatic backup now"}
 
     def _start_over(self, phones: bool, counts: bool) -> dict[str, Any]:
         """Everything back to a new install: decks, Panic, Mic Guard, the first question.
