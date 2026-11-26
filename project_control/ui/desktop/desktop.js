@@ -79,8 +79,17 @@
 
   // Pages
 
+  // Pages that became a part of Settings: their old addresses still lead there
+  var MOVED = {micguard: 'set-mic', you: 'set-you'};
+
   function showPage() {
     var page = (location.hash || '#home').slice(1);
+    if (MOVED[page]) {
+      var section = MOVED[page];
+      history.replaceState(null, '', '#settings');
+      page = 'settings';
+      setTimeout(function () { if ($(section)) { $(section).scrollIntoView({block: 'start'}); } }, 0);
+    }
     if (!$('page-' + page)) { page = 'home'; }
     var pages = document.querySelectorAll('.page');
     for (var i = 0; i < pages.length; i++) {
@@ -279,7 +288,8 @@
         var name = document.createElement('span');
         name.className = 'phone-name';
         var title = document.createElement('b');
-        title.textContent = phone.name;
+        title.appendChild(icon(phone.kind === 'tablet' ? 'tablet' : 'vertical'));
+        title.appendChild(document.createTextNode(phone.name));
         var status = document.createElement('small');
         status.className = phone.online ? 'phone-status on' : 'phone-status';
         status.textContent = phone.online ? 'Connected now' : (phone.seen ? 'Last seen ' + ago(phone.seen) : 'Not connected since the app started');
@@ -312,7 +322,6 @@
         list.appendChild(li);
       });
     }
-    $('phoneAddress').textContent = 'Phone address: ' + data.phoneAddress;
 
     var box = $('waiting');
     var wids = data.waiting.map(function (w) { return w.id; }).join(',');
@@ -514,31 +523,18 @@
       'Editing ' + draft.profile + '. Click a key to change it; Save when you’re done.' :
       'Your phone shows the deck in use. Click a key to run it; Edit deck to change it.';
     $('pageTools').hidden = !draft;
+    $('addObsScenes').hidden = !!folderAt;
     // Using the deck: the keys and where pages sit. Editing: everything else too.
     $('keyFindBox').hidden = !draft;
     if (!draft) { $('keyFound').hidden = true; }
-    $('barCard').hidden = !draft;
-    $('panicCard').hidden = !draft;
+    if (!draft) { $('panicCard').hidden = true; } // Panic opens from the bar while editing
     $('editMore').hidden = !!draft;
-    $('tabsCard').hidden = !!draft || !!folderAt;
-    renderTabOrder();
     $('dragHint').hidden = !draft;
     $('panicAdd').hidden = !draft;
     $('editCancel').hidden = !draft;
     $('editToggle').textContent = draft ? 'Save deck' : 'Edit deck';
 
-    var tabs = $('deckTabs');
-    tabs.textContent = '';
-    tabs.hidden = pages.length < 2 && !draft;
-    pages.forEach(function (page, index) {
-      var b = document.createElement('button');
-      b.type = 'button';
-      b.textContent = page.name;
-      b.className = index === deckPage ? 'on' : '';
-      b.addEventListener('click', function () { deckPage = index; selected = -1; picked = []; closeDrawer(); render(); });
-      if (draft && index !== deckPage) { dropOnTab(b, index); }
-      tabs.appendChild(b);
-    });
+    drawTabs(pages);
 
     var holder = $('deckKeys');
     holder.textContent = '';
@@ -568,6 +564,10 @@
       el.appendChild(label);
       el.appendChild(kind);
       if (key.color) { el.setAttribute('data-color', key.color); }
+      if (key.hidden) {
+        el.classList.add('hidden-key');
+        kind.textContent = 'Hidden on the phone';
+      }
       if (foundKey && key.label === foundKey) {
         el.classList.add('found'); // the key just searched for: lit up for a moment
         setTimeout(function () { el.classList.remove('found'); }, 1600);
@@ -711,6 +711,14 @@
       act('open_website', {page: event.currentTarget.getAttribute('data-site')}).then(function (r) { toast(r.text, !r.ok); });
     });
   }
+  // A Home tile that leads to one part of Settings
+  Array.prototype.forEach.call(document.querySelectorAll('[data-go-to]'), function (link) {
+    link.addEventListener('click', function () {
+      var id = link.getAttribute('data-go-to');
+      setTimeout(function () { if ($(id)) { $(id).scrollIntoView({block: 'start'}); } }, 50);
+    });
+  });
+
   $('updateGet').addEventListener('click', function () {
     act('open_website').then(function (r) { toast(r.text, !r.ok); });
   });
@@ -877,9 +885,37 @@
     return words.length ? (words[0].charAt(0) + (words[1] ? words[1].charAt(0) : '')).toUpperCase() : '?';
   }
 
-  function paintAvatar(el, name, color) {
-    el.textContent = initials(name);
+  function paintAvatar(el, name, color, iconName) {
+    el.textContent = '';
+    if (iconName) {
+      el.appendChild(icon(iconName));
+    } else {
+      el.textContent = initials(name);
+    }
     el.style.background = ME_COLORS[color] || '#3A3A3C';
+  }
+
+  // The avatar: the person's initial, or one of a few icons
+  var ME_ICONS = ['', 'mic', 'headphones', 'camera', 'music', 'scene', 'hand'];
+  var meIcon = '';
+  function drawMeIcons() {
+    var holder = $('meIcons');
+    holder.textContent = '';
+    ME_ICONS.forEach(function (name) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'avatar-pick';
+      b.setAttribute('role', 'radio');
+      b.setAttribute('aria-checked', String(name === meIcon));
+      b.setAttribute('aria-label', name ? name : 'Your initial');
+      if (name) { b.appendChild(icon(name)); } else { b.textContent = initials($('meName').value) || 'A'; }
+      b.addEventListener('click', function () {
+        meIcon = name;
+        drawMeIcons();
+        paintAvatar($('meAvatar'), $('meName').value, meColor, meIcon);
+      });
+      holder.appendChild(b);
+    });
   }
 
   function drawMeColors() {
@@ -940,25 +976,31 @@
   function drawMe() {
     var name = data.settings.me ? data.settings.me.name || '' : '';
     var color = data.settings.me ? data.settings.me.color || '' : '';
+    var avatarIcon = data.settings.me ? data.settings.me.icon || '' : '';
     if (!meFilled) {
       meFilled = true;
       $('meName').value = name;
       meColor = color || 'blue';
+      meIcon = avatarIcon;
       drawMeColors();
-      paintAvatar($('meAvatar'), name, meColor);
+      drawMeIcons();
+      paintAvatar($('meAvatar'), name, meColor, meIcon);
     }
-    $('meChip').hidden = !name;
-    if (name) {
-      paintAvatar($('meChipAvatar'), name, color);
-      $('meChipName').textContent = name;
-    }
+    // The sidebar shows who you are; a click opens your profile to change it
+    $('meChip').hidden = false;
+    paintAvatar($('meChipAvatar'), name || '?', color, avatarIcon);
+    $('meChipName').textContent = name || 'Add your name';
     $('greet').hidden = !name;
     $('greet').textContent = name ? greeting(name) : '';
   }
 
-  $('meName').addEventListener('input', function () { paintAvatar($('meAvatar'), $('meName').value, meColor); });
+  $('meName').addEventListener('input', function () { paintAvatar($('meAvatar'), $('meName').value, meColor, meIcon); });
+  $('meChip').addEventListener('click', function () {
+    location.hash = '#settings';
+    setTimeout(function () { $('set-you').scrollIntoView({block: 'start'}); $('meName').focus(); }, 60);
+  });
   $('meSave').addEventListener('click', function () {
-    act('me', {name: $('meName').value, color: meColor}).then(function (r) {
+    act('me', {name: $('meName').value, color: meColor, icon: meIcon}).then(function (r) {
       toast(r.text, !r.ok);
       meFilled = false;
       poll();
@@ -1294,7 +1336,8 @@
     var profile = activeProfile();
     draft = {profile: profile.name, pages: clone(profile.pages), bar: clone(profile.bar || []),
       showBar: typeof profile.showBar === 'boolean' ? profile.showBar : null,
-      panic: clone(data.settings.panic)};
+      panic: clone(data.settings.panic),
+      tabs: clone((data.deck && data.deck.tabs) || {order: [], hide: []})};
     selected = -1;
     act('obs_lists').then(function (r) {
       lists = {scenes: r.scenes || [], sources: r.sources || [], verticalScenes: r.verticalScenes || []};
@@ -1312,7 +1355,7 @@
   }
 
   function save() {
-    act('save_deck', {profile: draft.profile, pages: draft.pages, bar: draft.bar, showBar: draft.showBar, panic: draft.panic}).then(function (r) {
+    act('save_deck', {profile: draft.profile, pages: draft.pages, bar: draft.bar, showBar: draft.showBar, panic: draft.panic, tabs: draft.tabs}).then(function (r) {
       toast(r.text, !r.ok);
       if (r.ok) {
         draft = null;
@@ -1384,13 +1427,45 @@
     side = 0;
     var key = currentKey();
     stepAt = key.steps ? 0 : -1;
+    $('panicCard').hidden = true;
     $('drawer').hidden = false;
     document.body.classList.add('drawer-open');
     $('drawerTitle').textContent = 'Key ' + (index + 1);
     $('kLabel').value = key.label;
+    keyBefore = clone(key); // Cancel and × put it back as it was
+    $('kHidden').checked = !!key.hidden;
+    fillPageMenus();
     drawDrawer();
     render();
     $('kLabel').focus();
+  }
+
+  var keyBefore = null;
+
+  function fillPageMenus() {
+    ['kCopyTo', 'kMoveTo'].forEach(function (id) {
+      var menu = $(id);
+      menu.textContent = '';
+      var first = document.createElement('option');
+      first.value = '';
+      first.textContent = 'Choose a page…';
+      menu.appendChild(first);
+      levelPages().forEach(function (page, index) {
+        if (id === 'kMoveTo' && index === deckPage) { return; }
+        var o = document.createElement('option');
+        o.value = String(index);
+        o.textContent = page.name + (index === deckPage ? ' (this page)' : '');
+        menu.appendChild(o);
+      });
+      menu.disabled = id === 'kMoveTo' && levelPages().length < 2;
+    });
+  }
+
+  function cancelKey() {
+    if (selected >= 0 && keyBefore) { levelPages()[deckPage].keys[selected] = keyBefore; }
+    keyBefore = null;
+    closeDrawer();
+    render();
   }
 
   // Colour and icon: decoration the person picks. The icon follows what the key does
@@ -1901,92 +1976,111 @@
     return slot;
   }
 
-  // Pages on the phone: the deck's pages, Sounds and Chat, in swipe order. Sounds and Chat
-  // move left or right among the pages, or hide on this deck. Saved at once.
+  // The tab row is the phone's swipe order: the deck's pages, then Sounds and Chat
+  // where the deck puts them (Chat only on decks that use OBS). Editing, every tab moves
+  // with ‹ ›, and Sounds and Chat can be hidden on this deck.
   var EXTRA = {sounds: {name: 'Sounds', icon: 'music'}, chat: {name: 'Chat', icon: 'chat'}};
 
-  function tabTokens() {
-    var deck = data.deck || {};
-    var count = (deck.pages || []).length;
-    var tabs = deck.tabs || {};
+  function tabEntries(pages) {
+    var tabs = (draft ? draft.tabs : (data.deck && data.deck.tabs)) || {};
     var out = [];
-    var pages = 0;
-    (tabs.order || []).forEach(function (token) {
-      if (token === 'page') {
-        if (pages < count) { out.push('page'); pages += 1; }
-      } else if (EXTRA[token] && out.indexOf(token) < 0) {
-        out.push(token);
+    var next = 0;
+    var have = {sounds: true, chat: !data.deck || data.deck.usesObs !== false};
+    function add(name) {
+      if (EXTRA[name] && have[name] && !out.some(function (e) { return e.kind === name; })) {
+        out.push({kind: name, hidden: (tabs.hide || []).indexOf(name) >= 0});
       }
-    });
-    while (pages < count) { out.push('page'); pages += 1; }
-    ['sounds', 'chat'].forEach(function (name) { if (out.indexOf(name) < 0) { out.push(name); } });
+    }
+    if (!folderAt) {
+      (tabs.order || []).forEach(function (token) {
+        if (token === 'page') {
+          if (next < pages.length) { out.push({kind: 'page', index: next}); next += 1; }
+        } else { add(token); }
+      });
+    }
+    while (next < pages.length) { out.push({kind: 'page', index: next}); next += 1; }
+    if (!folderAt) { add('sounds'); add('chat'); }
     return out;
   }
 
-  var tabsDrawn = '';
-  function renderTabOrder() {
-    var deck = data.deck || {};
-    var hide = (deck.tabs && deck.tabs.hide) || [];
-    var tokens = tabTokens();
-    var key = JSON.stringify([tokens, hide, (deck.pages || []).map(function (p) { return p.name; })]);
-    if (key === tabsDrawn) { return; }
-    tabsDrawn = key;
-    var list = $('tabOrder');
-    list.textContent = '';
-    var pageNo = 0;
-    tokens.forEach(function (token, at) {
-      var li = document.createElement('li');
-      if (token === 'page') {
-        li.className = 'tab-item';
-        li.textContent = deck.pages[pageNo].name;
-        pageNo += 1;
-        list.appendChild(li);
-        return;
+  function moveTab(entries, at, step) {
+    var to = at + step;
+    var moved = entries[at];
+    entries[at] = entries[to];
+    entries[to] = moved;
+    var current = levelPages()[deckPage];
+    var old = levelPages().slice();
+    var order = [];
+    var fresh = [];
+    entries.forEach(function (entry) {
+      if (entry.kind === 'page') {
+        fresh.push(old[entry.index]);
+        order.push('page');
+      } else {
+        order.push(entry.kind);
       }
-      var hidden = hide.indexOf(token) >= 0;
-      li.className = 'tab-item extra' + (hidden ? ' hidden-tab' : '');
-      var name = document.createElement('span');
-      name.className = 'tab-name';
-      name.appendChild(icon(EXTRA[token].icon));
-      name.appendChild(document.createTextNode(EXTRA[token].name));
-      li.appendChild(name);
-      var tools = document.createElement('span');
-      tools.className = 'tab-tools';
-      var save = function (order, hideNow) {
-        act('deck_tabs', {order: order, hide: hideNow}).then(function (r) { toast(r.text, !r.ok); poll(); });
-      };
-      var move = function (step, label, iconName) {
-        var b = document.createElement('button');
-        b.type = 'button';
-        b.className = 'btn quiet icon-btn s';
-        b.title = label;
-        b.setAttribute('aria-label', label);
-        b.appendChild(icon(iconName));
-        var to = at + step;
-        b.disabled = hidden || to < 0 || to >= tokens.length;
-        b.addEventListener('click', function () {
-          var order = tokens.slice();
-          order[at] = order[to];
-          order[to] = token;
-          save(order, hide);
-        });
-        return b;
-      };
-      tools.appendChild(move(-1, 'Move ' + EXTRA[token].name + ' left', 'left'));
-      tools.appendChild(move(1, 'Move ' + EXTRA[token].name + ' right', 'right'));
-      var eye = document.createElement('button');
-      eye.type = 'button';
-      eye.className = 'btn quiet s';
-      eye.appendChild(icon(hidden ? 'eye' : 'eyeOff'));
-      eye.appendChild(document.createTextNode(hidden ? 'Show' : 'Hide'));
-      eye.addEventListener('click', function () {
-        var hideNow = hide.filter(function (h) { return h !== token; });
-        if (!hidden) { hideNow.push(token); }
-        save(tokens, hideNow);
-      });
-      tools.appendChild(eye);
-      li.appendChild(tools);
-      list.appendChild(li);
+    });
+    var target = folderAt ? levelPages() : draft.pages;
+    target.length = 0;
+    fresh.forEach(function (page) { target.push(page); });
+    deckPage = Math.max(0, fresh.indexOf(current));
+    if (!folderAt) { draft.tabs.order = order; }
+    render();
+  }
+
+  function drawTabs(pages) {
+    var tabs = $('deckTabs');
+    tabs.textContent = '';
+    var entries = tabEntries(pages);
+    tabs.hidden = entries.length < 2 && !draft;
+    entries.forEach(function (entry, at) {
+      if (!draft && entry.hidden) { return; } // a hidden page isn't on the phone
+      var wrap = document.createElement('span');
+      wrap.className = 'tab-wrap' + (entry.hidden ? ' tab-hidden' : '');
+      var b = document.createElement('button');
+      b.type = 'button';
+      if (entry.kind === 'page') {
+        b.textContent = pages[entry.index].name;
+        b.className = entry.index === deckPage ? 'on' : '';
+        b.addEventListener('click', function () { deckPage = entry.index; selected = -1; picked = []; closeDrawer(); render(); });
+        if (draft && entry.index !== deckPage) { dropOnTab(b, entry.index); }
+      } else {
+        b.className = 'extra-tab';
+        b.appendChild(icon(EXTRA[entry.kind].icon));
+        b.appendChild(document.createTextNode(EXTRA[entry.kind].name));
+        b.title = entry.kind === 'sounds' ?
+          'Your sounds, on a page of their own. Change them on the Sounds page.' :
+          'Live chat, on a page of its own. Set it up in Settings.';
+        b.addEventListener('click', function () { location.hash = entry.kind === 'sounds' ? '#sounds' : '#settings'; });
+      }
+      wrap.appendChild(b);
+      if (draft) {
+        var tools = document.createElement('span');
+        tools.className = 'tab-tools';
+        var left = iconButton('left', 'Move left');
+        left.disabled = at === 0;
+        left.addEventListener('click', function () { moveTab(entries, at, -1); });
+        var right = iconButton('right', 'Move right');
+        right.disabled = at === entries.length - 1;
+        right.addEventListener('click', function () { moveTab(entries, at, 1); });
+        tools.appendChild(left);
+        tools.appendChild(right);
+        if (entry.kind !== 'page') {
+          var eye = iconButton(entry.hidden ? 'eye' : 'eyeOff', (entry.hidden ? 'Show ' : 'Hide ') + EXTRA[entry.kind].name + ' on this deck');
+          eye.addEventListener('click', function () {
+            var hide = (draft.tabs.hide || []).filter(function (h) { return h !== entry.kind; });
+            if (!entry.hidden) { hide.push(entry.kind); }
+            draft.tabs.hide = hide;
+            if (!draft.tabs.order || !draft.tabs.order.length) {
+              draft.tabs.order = entries.map(function (e) { return e.kind === 'page' ? 'page' : e.kind; });
+            }
+            render();
+          });
+          tools.appendChild(eye);
+        }
+        wrap.appendChild(tools);
+      }
+      tabs.appendChild(wrap);
     });
   }
 
@@ -2012,11 +2106,34 @@
       holder.appendChild(slot);
     });
     if (draft && pins.length < MAX_PINS) {
-      var empty = barSlot('Drop a key here', 'pin', 'empty');
+      var empty = barSlot(draft ? 'Add or drop a key' : 'Empty', 'pin', 'empty');
+      if (draft) {
+        empty.classList.add('clickable');
+        empty.tabIndex = 0;
+        empty.setAttribute('role', 'button');
+        empty.title = 'Pick a key from this page for the bottom bar';
+        empty.addEventListener('click', function () {
+          var keys = levelPages()[deckPage].keys;
+          var choices = [];
+          keys.forEach(function (key, i) { if (!key.folder) { choices.push([String(i), key.label]); } });
+          if (!choices.length) { toast('This page has no key to pin.', true); return; }
+          ask({title: 'Pin a key to the bottom bar', text: 'From the page you\u2019re on. It stays on every page of the phone.', choices: choices, ok: 'Pin'}).then(function (value) {
+            if (value !== null && value !== undefined) { pinKey(Number(value)); }
+          });
+        });
+      }
       holder.appendChild(empty);
     }
     holder.appendChild(barSlot('Undo', 'undo', 'fixed'));
-    holder.appendChild(barSlot('Panic', 'shield', 'fixed panic'));
+    var panicSlot = barSlot('Panic', 'shield', 'fixed panic');
+    if (draft) {
+      panicSlot.classList.add('clickable');
+      panicSlot.tabIndex = 0;
+      panicSlot.setAttribute('role', 'button');
+      panicSlot.title = 'Choose what Panic does';
+      panicSlot.addEventListener('click', openPanic);
+    }
+    holder.appendChild(panicSlot);
     $('barNote').textContent = draft ?
       'Drag a key here, or use Pin to the bottom bar. Up to ' + MAX_PINS + '.' :
       (pins.length ? 'Always in reach on every page of this deck.' :
@@ -2126,7 +2243,19 @@
     if (bar.hidden) { return; }
     var n = picked.length;
     $('bulkCount').textContent = n + (n === 1 ? ' key selected' : ' keys selected');
-    ['bulkColor', 'bulkMove', 'bulkDelete'].forEach(function (id) { $(id).disabled = !n; });
+    ['bulkColor', 'bulkMove', 'bulkDelete', 'bulkCopy', 'bulkHide'].forEach(function (id) { $(id).disabled = !n; });
+    var copyMenu = $('bulkCopy');
+    copyMenu.textContent = '';
+    var none = document.createElement('option');
+    none.value = '';
+    none.textContent = 'Choose a page…';
+    copyMenu.appendChild(none);
+    levelPages().forEach(function (page, index) {
+      var o = document.createElement('option');
+      o.value = String(index);
+      o.textContent = page.name + (index === deckPage ? ' (this page)' : '');
+      copyMenu.appendChild(o);
+    });
     var color = $('bulkColor');
     color.textContent = '';
     [['', 'Choose…'], ['none', 'No colour']].concat(KEY_COLORS.map(function (c) {
@@ -2159,6 +2288,42 @@
   }
 
   $('pickToggle').addEventListener('click', function () { setPicking(!picking); });
+  // Scenes in OBS (and the vertical canvas, when it's there) with no key on this deck yet:
+  // a key each, on this page or a new one when it's full. OBS asked afresh, so scenes made
+  // while the app was open, or while OBS was closed when the deck was made, come too.
+  $('addObsScenes').addEventListener('click', function () {
+    act('obs_lists').then(function (r) {
+      lists = {scenes: r.scenes || [], sources: r.sources || [], verticalScenes: r.verticalScenes || []};
+      if (!lists.scenes.length && !lists.verticalScenes.length) {
+        toast('OBS isn\u2019t open, or has no scenes. Open OBS and try again.', true);
+        return;
+      }
+      var have = {};
+      draft.pages.forEach(function (page) {
+        page.keys.forEach(function (key) {
+          (key.steps || (key.action ? [key.action] : [])).forEach(function (step) { have[step.do + ':' + step.name] = true; });
+        });
+      });
+      var fresh = [];
+      lists.scenes.forEach(function (name) {
+        if (!have['scene:' + name]) { fresh.push({label: name.slice(0, 40), action: {do: 'scene', name: name}, icon: 'scene'}); }
+      });
+      lists.verticalScenes.forEach(function (name) {
+        if (!have['vertical.scene:' + name]) { fresh.push({label: name.slice(0, 40), action: {do: 'vertical.scene', name: name}, icon: 'vertical'}); }
+      });
+      if (!fresh.length) { toast('Every scene in OBS already has a key.', null, 'info'); return; }
+      var page = levelPages()[deckPage];
+      if (page.keys.length + fresh.length > 48) {
+        draft.pages.push({name: 'Scenes', keys: fresh});
+        deckPage = draft.pages.length - 1;
+      } else {
+        page.keys = page.keys.concat(fresh);
+      }
+      fillPanicTargets();
+      toast(fresh.length + (fresh.length === 1 ? ' scene added' : ' scenes added') + '. Save deck to keep them.', false);
+      render();
+    });
+  });
   $('bulkDone').addEventListener('click', function () { setPicking(false); });
   $('bulkAll').addEventListener('click', function () {
     var keys = levelPages()[deckPage].keys;
@@ -2186,6 +2351,22 @@
     picked = [];
     render();
   });
+  $('bulkCopy').addEventListener('change', function () {
+    if ($('bulkCopy').value === '') { return; }
+    var page = levelPages()[Number($('bulkCopy').value)];
+    var copies = pickedKeys().map(clone);
+    if (page.keys.length + copies.length > 48) { toast(page.name + ' has room for ' + (48 - page.keys.length) + ' more keys.', true); render(); return; }
+    page.keys = page.keys.concat(copies);
+    toast(copies.length + (copies.length === 1 ? ' key' : ' keys') + ' copied to ' + page.name + '. Save deck to keep it.', false);
+    render();
+  });
+  $('bulkHide').addEventListener('click', function () {
+    var keys = pickedKeys();
+    var hide = keys.some(function (key) { return !key.hidden; });
+    keys.forEach(function (key) { if (hide) { key.hidden = true; } else { delete key.hidden; } });
+    toast((hide ? 'Hidden on the phone: ' : 'Shown again: ') + keys.length + (keys.length === 1 ? ' key' : ' keys') + '. Save deck to keep it.', false);
+    render();
+  });
   $('bulkDelete').addEventListener('click', function () {
     var n = picked.length;
     ask({title: 'Delete ' + n + (n === 1 ? ' key?' : ' keys?'), text: 'Cancel at the top undoes everything since Edit deck.', ok: 'Delete', danger: true}).then(function (yes) {
@@ -2208,8 +2389,37 @@
 
   function fillPanicTargets() {
     var kind = $('panicKind').value;
-    fillSelect($('panicTarget'), kind === 'scene' ? lists.scenes : lists.sources, '');
+    var scenes = lists.scenes.length ? lists.scenes : deckSceneNames(); // OBS closed: the deck's
+    fillSelect($('panicTarget'), kind === 'scene' ? scenes : lists.sources, '');
   }
+
+  function deckSceneNames() {
+    var found = [];
+    (draft ? draft.pages : []).forEach(function (page) {
+      page.keys.forEach(function (key) {
+        (key.steps || (key.action ? [key.action] : [])).forEach(function (step) {
+          if (step.do === 'scene' && step.name && found.indexOf(step.name) < 0) { found.push(step.name); }
+        });
+      });
+    });
+    return found;
+  }
+
+  function openPanic() {
+    closeDrawer();
+    fillPanicTargets();
+    $('panicCard').hidden = false;
+    document.body.classList.add('drawer-open');
+  }
+  function closePanic() {
+    $('panicCard').hidden = true;
+    if ($('drawer').hidden) { document.body.classList.remove('drawer-open'); }
+  }
+  $('panicClose').addEventListener('click', closePanic);
+  $('panicDone').addEventListener('click', function () {
+    closePanic();
+    toast('Panic set. Save deck to keep it.', false);
+  });
 
   $('editToggle').addEventListener('click', function () {
     if (draft) { readDrawer(); save(); } else { startEditing(); }
@@ -2242,6 +2452,7 @@
   $('kAddWait').addEventListener('click', function () { readDrawer(); addStep({do: 'wait', seconds: '2'}); });
   $('kDone').addEventListener('click', function () {
     readDrawer();
+    keyBefore = null;
     closeDrawer();
     render();
     toast('Key saved. Press Save deck to send it to your phone.', false, 'success');
@@ -2264,9 +2475,52 @@
     }).catch(function () { $('kTry').disabled = false; });
   });
   $('kDelete').addEventListener('click', function () {
-    levelPages()[deckPage].keys.splice(selected, 1);
-    closeDrawer();
+    var key = currentKey();
+    ask({title: 'Delete \u201c' + key.label + '\u201d?', text: 'Cancel at the top undoes everything since Edit deck.', ok: 'Delete key', danger: true}).then(function (yes) {
+      if (!yes) { return; }
+      levelPages()[deckPage].keys.splice(selected, 1);
+      closeDrawer();
+      render();
+      toast('Key deleted. Save deck to keep it.', false);
+    });
+  });
+  $('kCancel').addEventListener('click', cancelKey);
+  $('kClose').addEventListener('click', cancelKey);
+  $('kHidden').addEventListener('change', function () {
+    var key = currentKey();
+    if ($('kHidden').checked) { key.hidden = true; } else { delete key.hidden; }
     render();
+  });
+  $('kDuplicate').addEventListener('click', function () {
+    readDrawer();
+    var keys = levelPages()[deckPage].keys;
+    if (keys.length >= 48) { toast('This page is full.', true); return; }
+    var copy = clone(currentKey());
+    copy.label = (copy.label + ' copy').slice(0, 40);
+    keys.splice(selected + 1, 0, copy);
+    toast('Duplicated. Save deck to keep it.', false);
+    openKey(selected + 1);
+  });
+  function sendKey(to, move) {
+    readDrawer();
+    var pages = levelPages();
+    if (pages[to].keys.length >= 48) { toast(pages[to].name + ' is full.', true); return; }
+    var key = currentKey();
+    var copy = clone(key);
+    pages[to].keys.push(copy);
+    if (move) {
+      pages[deckPage].keys.splice(selected, 1);
+      closeDrawer();
+    }
+    toast((move ? 'Moved to ' : 'Copied to ') + pages[to].name + '. Save deck to keep it.', false);
+    render();
+    if (!move) { fillPageMenus(); }
+  }
+  $('kCopyTo').addEventListener('change', function () {
+    if ($('kCopyTo').value !== '') { sendKey(Number($('kCopyTo').value), false); }
+  });
+  $('kMoveTo').addEventListener('change', function () {
+    if ($('kMoveTo').value !== '') { sendKey(Number($('kMoveTo').value), true); }
   });
   $('pageAdd').addEventListener('click', function () {
     var pages = levelPages();
@@ -2774,7 +3028,7 @@
       text: 'One deck for each job. Edit deck changes the keys; Add a deck adds Meetings, Work and more. Your phone shows the one in use.'},
     {page: 'home', target: '#statusCard', title: 'Your safety net', obs: true,
       text: 'Panic hides everything in one tap, and Undo brings it back. Before you go live, the app checks your mic, your scene and your replay buffer.'},
-    {page: 'micguard', target: '#mgOn', title: 'Mic Guard', obs: true,
+    {page: 'settings', target: '#mgOn', title: 'Mic Guard', obs: true,
       text: 'Talk while your mic is muted, and your phone turns red and buzzes. It reads only a sound level: nothing is recorded.'},
     {page: 'obs', target: '#dockUrl', title: 'Inside OBS too', obs: true,
       text: 'Add Panic, Undo and Mic Guard as a panel in OBS: paste this address in Docks \u203a Custom Browser Docks.'}
@@ -2924,7 +3178,18 @@
       head.appendChild(words);
       box.appendChild(head);
       var field = null;
-      if ('input' in options) {
+      if (options.choices) {
+        field = document.createElement('select');
+        field.className = 'dialog-input';
+        field.setAttribute('aria-label', options.title);
+        options.choices.forEach(function (pair) {
+          var o = document.createElement('option');
+          o.value = pair[0];
+          o.textContent = pair[1];
+          field.appendChild(o);
+        });
+        box.appendChild(field);
+      } else if ('input' in options) {
         field = document.createElement('input');
         field.className = 'dialog-input';
         field.maxLength = 40;
@@ -2955,7 +3220,9 @@
         resolve(answer);
       }
       function yes() {
-        if (field) {
+        if (field && field.tagName === 'SELECT') {
+          done(field.value);
+        } else if (field) {
           var typed = field.value.trim();
           done(typed ? typed : null);
         } else {
@@ -2971,7 +3238,7 @@
       ok.addEventListener('click', yes);
       scrim.addEventListener('click', function (event) { if (event.target === scrim) { done(null); } });
       (field || ok).focus();
-      if (field) { field.select(); }
+      if (field && field.select && field.tagName === 'INPUT') { field.select(); }
     });
   }
 

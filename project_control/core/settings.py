@@ -38,6 +38,7 @@ MAX_BAR_KEYS = 2  # pinned beside Mic, Undo and Panic on the phone's bottom bar
 # A key's own colour: decoration only, so never green, red or yellow (on, muted, warning).
 KEY_COLORS = ("purple", "indigo", "teal", "orange", "pink", "sand")
 ME_COLORS = ("blue", "green", "purple", "orange", "pink", "teal")  # the person's avatar
+ME_ICONS = ("mic", "headphones", "camera", "music", "scene", "hand")  # or their initial
 MAX_WAIT_TOTAL = 60.0  # seconds of waiting in one key
 DEFAULT_PROFILE = "Streaming"
 
@@ -85,6 +86,8 @@ class Key:
     color: str = ""  # one of KEY_COLORS, or "" for none
     # A two-way key: the next tap runs this instead, then the first again, and so on.
     second: "Key | None" = None
+    # Kept in the deck but not shown on the phone (owner, 23 November 2026)
+    hidden: bool = False
 
     @classmethod
     def folder_of(
@@ -111,6 +114,8 @@ class Key:
             data["icon"] = self.icon
         if self.color:
             data["color"] = self.color
+        if self.hidden:
+            data["hidden"] = True
         if self.folder:
             data["folder"] = [page.to_dict() for page in self.folder]
         elif self.multi:
@@ -251,6 +256,7 @@ class Settings:
     sounds_on_laptop: bool = False  # the sound board plays on the speakers, not into OBS
     check_updates: bool = False  # Settings › Updates: ask the website for a newer version
     chat_kick: str = ""  # a Kick channel whose chat the phone shows (no account needed)
+    me_icon: str = ""  # their avatar: one of ME_ICONS, or "" for their initial
 
     @classmethod
     def of(
@@ -288,7 +294,17 @@ class Settings:
             "activeProfile": self.profile.name,
             "welcomed": self.welcomed,
             **({} if self.use_obs else {"useObs": False}),  # written only when turned off
-            **({"me": {"name": self.me_name, "color": self.me_color}} if self.me_name else {}),
+            **(
+                {
+                    "me": {
+                        "name": self.me_name,
+                        "color": self.me_color,
+                        **({"icon": self.me_icon} if self.me_icon else {}),
+                    }
+                }
+                if self.me_name
+                else {}
+            ),
             **({"soundsOnLaptop": True} if self.sounds_on_laptop else {}),
             **({"checkUpdates": True} if self.check_updates else {}),
             **(
@@ -399,6 +415,7 @@ def parse(data: Any) -> Settings:
         data.get("soundsOnLaptop", False) is True,
         data.get("checkUpdates", False) is True,
         chat.get("kick", ""),
+        me.get("icon", "") if me.get("icon", "") in ME_ICONS else "",
     )
 
 
@@ -607,6 +624,8 @@ def _key(raw: Any, where: str, problems: list[str], in_folder: bool = False) -> 
     key = _key_body(raw, where, problems, in_folder, label, icon)
     if key is not None and color:
         key = replace(key, color=color)
+    if key is not None and raw.get("hidden") is True:
+        key = replace(key, hidden=True)
     if key is not None and "second" in raw:
         key = _two_way(key, raw["second"], f"{where}.second", problems)
     return key

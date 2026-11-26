@@ -873,23 +873,25 @@ async def test_clicking_a_key_runs_it_and_editing_opens_it(window):
     await page.wait_for_selector("#drawer:not([hidden])")  # while editing, it opens
 
 
-async def test_pages_on_the_phone_move_and_hide_sounds_and_chat(window):
+async def test_tabs_move_and_hide_sounds_and_chat_while_editing(window):
     page, fake, hub, saved = window
     await page.goto(page.url.split("#")[0] + "#deck")
-    await page.wait_for_selector("#tabOrder .tab-item.extra:has-text('Chat')")
-    await page.click("#tabOrder .tab-item.extra:has-text('Chat') button:has-text('Hide')")
+    await page.wait_for_selector("#deckTabs .extra-tab:has-text('Chat')")
+    assert await page.locator("#deckTabs .tab-tools").count() == 0  # tools only when editing
+    await page.click("#editToggle")
+    chat = page.locator("#deckTabs .tab-wrap:has(.extra-tab:has-text('Chat'))")
+    await chat.locator("button[aria-label^='Hide']").click()
+    sounds = page.locator("#deckTabs .tab-wrap:has(.extra-tab:has-text('Sounds'))")
+    await sounds.locator("button[aria-label='Move left']").click()
+    await page.click("#editToggle")  # Save deck
     for _ in range(60):
         if hub.settings.profile.hide_tabs == ("chat",):
             break
         await page.wait_for_timeout(50)
     assert hub.settings.profile.hide_tabs == ("chat",)
-    await page.click("#tabOrder .tab-item.extra:has-text('Sounds') button[aria-label^='Move']")
-    for _ in range(60):
-        if hub.settings.profile.tab_order:
-            break
-        await page.wait_for_timeout(50)
     order = hub.settings.profile.tab_order
-    assert order.index("sounds") < len(order) - 1 or order[0] == "sounds"
+    assert order.index("sounds") < len(order) - 2  # moved before the last page
+
 
 
 async def test_select_keys_to_colour_move_and_delete_them_together(window):

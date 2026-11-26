@@ -170,6 +170,8 @@ class PhoneLinkRoutes:
                         self.phones.use_device_name(
                             link.phone_id, device, model if isinstance(model, str) else ""
                         )
+                    kind = "tablet" if message.get("tablet") is True else "phone"
+                    self.phones.mark_joined(link.phone_id, kind)
                     hub_id = self.hub.add_phone(send)
                     self._sockets.setdefault(link.phone_id, set()).add(socket)
                     continue

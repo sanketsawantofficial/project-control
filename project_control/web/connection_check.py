@@ -99,7 +99,7 @@ async def run_checks(server: Any) -> list[Check]:
     checks.append(answers)
 
     phones = hub.phone_count
-    paired = len(server.phones.all())
+    paired = len(server.phones.paired())
     checks.append(
         _check(OK, "Phone", f"{phones} connected, {paired} paired.")
         if phones

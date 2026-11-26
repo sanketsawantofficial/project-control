@@ -17,7 +17,6 @@
       <a href="#home" data-page="home"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7 M5 10v10h14V10"/></svg>Home</a>
       <a href="#deck" data-page="deck"><svg viewBox="0 0 24 24"><path d="M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z"/></svg>Deck</a>
       <a href="#sounds" data-page="sounds"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z M16 9a4 4 0 0 1 0 6 M19 6a8 8 0 0 1 0 12"/></svg>Sounds</a>
-      <a href="#micguard" data-page="micguard"><svg viewBox="0 0 24 24"><path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3z M5 11a7 7 0 0 0 14 0 M12 18v3"/></svg>Mic Guard</a>
       <a href="#obs" data-page="obs"><svg viewBox="0 0 24 24"><path d="M3 5h18v12H3z M8 21h8 M12 17v4"/></svg>In OBS</a>
       <a href="#phones" data-page="phones"><svg viewBox="0 0 24 24"><path d="M7 2h10v20H7z M11 18h2"/></svg>Phones<span class="badge" id="navPhones"></span></a>
       <a href="#settings" data-page="settings"><svg viewBox="0 0 24 24"><path d="M4 6h10 M18 6h2 M4 12h4 M12 12h8 M4 18h12 M20 18h0 M14 4v4 M8 10v4 M16 16v4"/></svg>Settings</a>
@@ -25,7 +24,7 @@
       <a href="#about" data-page="about"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18 M12 11v6 M12 7.5v.5"/></svg>About</a>
     </nav>
     <div class="side-foot">
-      <div class="me-chip" id="meChip" hidden><span class="avatar" id="meChipAvatar" aria-hidden="true"></span><span id="meChipName"></span></div>
+      <button class="me-chip" id="meChip" type="button" title="Your profile" aria-label="Your profile" hidden><span class="avatar" id="meChipAvatar" aria-hidden="true"></span><span id="meChipName"></span><span class="me-edit" data-icon="edit"></span></button>
       <div class="conn" id="conn"><span class="dot"></span><span id="connText">Starting…</span></div>
       <p class="hint" id="closeHint">Closing this window keeps the deck running in the tray.</p>
       <button class="btn quiet quit-btn" id="quitBtn" type="button">
@@ -102,7 +101,7 @@
           <b id="tileDeck">—</b>
           <span class="tile-note" id="tileDeckNote"></span>
         </a>
-        <a class="tile card obs-only" href="#micguard">
+        <a class="tile card obs-only" href="#settings" data-go-to="set-mic">
           <span class="tile-label">Mic</span>
           <b id="tileMic">—</b>
           <span class="tile-note" id="tileMicNote"></span>
@@ -147,7 +146,6 @@
         <div class="card">
           <h2>Paired phones</h2>
           <ul class="list" id="phoneList"></ul>
-          <p class="muted small" id="phoneAddress"></p>
         </div>
       </div>
     </section>
@@ -215,6 +213,7 @@
         <button class="btn quiet" id="pageRename" type="button" data-icon="edit">Rename page</button>
         <button class="btn quiet danger-text" id="pageDelete" type="button" data-icon="trash">Delete page</button>
         <button class="btn quiet" id="pickToggle" type="button" data-icon="check">Select keys</button>
+        <button class="btn quiet" id="addObsScenes" type="button" data-icon="scene">Add scenes from OBS</button>
       </div>
       <p class="drag-hint" id="dragHint" hidden>Drag a key to move it. Drop it on a page's name to move it to that page.</p>
       <div class="bulk-bar" id="bulkBar" hidden role="toolbar" aria-label="Selected keys">
@@ -224,6 +223,10 @@
         <label class="bulk-field">Colour
           <select id="bulkColor" aria-label="Colour for the selected keys"></select>
         </label>
+        <label class="bulk-field">Copy to
+          <select id="bulkCopy" aria-label="Copy the selected keys to a page"></select>
+        </label>
+        <button class="btn quiet s" id="bulkHide" type="button" data-icon="eyeOff">Hide / show</button>
         <label class="bulk-field">Move to
           <select id="bulkMove" aria-label="Move the selected keys to a page"></select>
         </label>
@@ -232,13 +235,6 @@
       </div>
       <div class="deck" id="deckKeys"></div>
 
-      <div class="card tabs-card" id="tabsCard">
-        <div class="tabs-card-head">
-          <h2>Pages on the phone</h2>
-          <span class="muted small">Swipe order on the phone. Sounds shows when you have sounds; Chat when live chat is set up (Settings). Move them, or hide them on this deck.</span>
-        </div>
-        <ol class="tab-order" id="tabOrder"></ol>
-      </div>
       <p class="muted small edit-more" id="editMore">More in <b>Edit deck</b>: pages, the phone's bottom bar, and what Panic does.</p>
 
       <div class="card bar-card" id="barCard">
@@ -256,8 +252,12 @@
         <div class="bar-preview" id="barPreview"></div>
       </div>
 
-      <div class="card" id="panicCard">
-        <h2>Panic</h2>
+      <aside class="drawer" id="panicCard" hidden aria-labelledby="panicTitle">
+        <div class="drawer-head">
+          <h2 id="panicTitle">Panic</h2>
+          <button class="btn quiet icon-btn s" id="panicClose" type="button" aria-label="Close" title="Close" data-icon="close"></button>
+        </div>
+        <div class="drawer-body">
         <p class="muted">What one tap of Panic does, all at once, with a Cut. Undo puts it all back. One Panic for all your decks.</p>
         <ul class="list" id="panicList"></ul>
         <div class="panic-add" id="panicAdd" hidden>
@@ -271,10 +271,19 @@
           <select id="panicTarget" aria-label="Which one"></select>
           <button class="btn quiet" id="panicAddBtn" type="button">+ Add step</button>
         </div>
-      </div>
+        </div>
+        <div class="drawer-foot">
+          <span class="drawer-foot-space"></span>
+          <button class="btn primary drawer-save" id="panicDone" type="button" data-icon="check">Done</button>
+        </div>
+      </aside>
 
       <aside class="drawer" id="drawer" hidden aria-labelledby="drawerTitle">
-        <h2 id="drawerTitle">Key</h2>
+        <div class="drawer-head">
+          <h2 id="drawerTitle">Key</h2>
+          <button class="btn quiet icon-btn s" id="kClose" type="button" aria-label="Close without saving" title="Close without saving" data-icon="close"></button>
+        </div>
+        <div class="drawer-body">
         <label class="field">Label<input id="kLabel" maxlength="40"></label>
         <div class="field">Colour
           <div class="swatches" id="kColors" role="radiogroup" aria-label="Key colour"></div>
@@ -318,39 +327,31 @@
           <div id="kFields"></div>
           <p class="muted small" id="kHint"></p>
         </div>
-        <div class="drawer-buttons">
-          <button class="btn quiet" id="kTry" type="button" title="Runs it now on this laptop, before saving" data-icon="next">Try it</button>
-          <button class="btn quiet icon-btn" id="kLeft" type="button" aria-label="Move left" title="Move left" data-icon="left"></button>
-          <button class="btn quiet icon-btn" id="kRight" type="button" aria-label="Move right" title="Move right" data-icon="right"></button>
-          <button class="btn quiet" id="kPin" type="button" data-icon="pin">Pin to the bottom bar</button>
-          <button class="btn quiet danger-text" id="kDelete" type="button" data-icon="trash">Delete key</button>
+        <label class="field check"><input type="checkbox" id="kHidden"> Hide on the phone (the key stays in the deck)</label>
+        <div class="drawer-tools">
+          <button class="btn quiet s" id="kTry" type="button" title="Runs it now on this laptop, before saving" data-icon="next">Try it</button>
+          <button class="btn quiet icon-btn s" id="kLeft" type="button" aria-label="Move left" title="Move left" data-icon="left"></button>
+          <button class="btn quiet icon-btn s" id="kRight" type="button" aria-label="Move right" title="Move right" data-icon="right"></button>
+          <button class="btn quiet s" id="kPin" type="button" data-icon="pin">Pin to the bottom bar</button>
+          <button class="btn quiet s" id="kDuplicate" type="button" data-icon="copy">Duplicate</button>
+          <label class="bulk-field">Copy to
+            <select id="kCopyTo" aria-label="Copy this key to a page"></select>
+          </label>
+          <label class="bulk-field">Move to
+            <select id="kMoveTo" aria-label="Move this key to a page"></select>
+          </label>
+        </div>
+        </div>
+        <div class="drawer-foot">
+          <button class="btn quiet icon-btn danger-text" id="kDelete" type="button" aria-label="Delete key" title="Delete key" data-icon="trash"></button>
+          <span class="drawer-foot-space"></span>
+          <button class="btn quiet" id="kCancel" type="button">Cancel</button>
           <button class="btn primary drawer-save" id="kDone" type="button" data-icon="check">Save key</button>
         </div>
       </aside>
     </section>
 
     <!-- Mic Guard -->
-    <section class="page" id="page-micguard" hidden>
-      <header class="page-head"><h1>Mic Guard</h1><p class="sub">Warns on your phone when you talk while your mic is muted. Nothing is recorded: only the level is read.</p></header>
-      <div class="card row-card">
-        <div>
-          <h2>Mic Guard</h2>
-          <p class="muted" id="mgMic">Watching: —</p>
-        </div>
-        <label class="switch"><input type="checkbox" id="mgOn"><span class="track"><span class="knob"></span></span><span id="mgOnText">On</span></label>
-      </div>
-      <div class="card">
-        <h2>Check my mic</h2>
-        <p class="muted">Two steps of 5 seconds. Mic Guard learns how quiet your room is and how loud you talk.</p>
-        <p>Warning level now: <b id="mgLevel">—</b></p>
-        <div class="steps-row">
-          <button class="btn primary" id="mgQuiet" type="button">1. Stay quiet</button>
-          <button class="btn primary" id="mgTalk" type="button" disabled>2. Talk normally</button>
-        </div>
-        <div class="progress" id="mgProgress" hidden><span></span></div>
-        <p id="mgNote" class="note" role="status"></p>
-      </div>
-    </section>
 
     <!-- In OBS -->
     <section class="page" id="page-obs" hidden>
@@ -433,6 +434,7 @@
       <div class="settings-layout">
         <nav class="settings-nav" id="settingsNav" aria-label="Settings sections">
           <button type="button" data-go="set-streaming">Streaming</button>
+          <button type="button" data-go="set-mic" class="obs-only">Mic Guard</button>
           <button type="button" data-go="set-decks">Your decks</button>
           <button type="button" data-go="set-you">You and look</button>
           <button type="button" data-go="set-app">App</button>
@@ -456,6 +458,28 @@
               <p class="muted">Not streaming? Turn this off and {{APP_NAME}} is a control deck for work: shortcuts, apps, websites, meetings and media. The app stops looking for OBS, and its pages leave the sidebar.</p>
               <label class="switch-row"><input type="checkbox" id="useObs" checked> I use OBS Studio</label>
             </div>
+          </section>
+          <section class="settings-section obs-only" id="set-mic" aria-labelledby="setMicTitle">
+            <h3 class="group-title" id="setMicTitle">Mic Guard</h3>
+      <div class="card row-card">
+        <div>
+          <h2>Mic Guard</h2>
+          <p class="muted">Warns on your phone when you talk while your mic is muted, or when your mic goes silent. Nothing is recorded: only the level is read.</p>
+          <p class="muted" id="mgMic">Watching: —</p>
+        </div>
+        <label class="switch"><input type="checkbox" id="mgOn"><span class="track"><span class="knob"></span></span><span id="mgOnText">On</span></label>
+      </div>
+      <div class="card">
+        <h2>Check my mic</h2>
+        <p class="muted">Two steps of 5 seconds. Mic Guard learns how quiet your room is and how loud you talk.</p>
+        <p>Warning level now: <b id="mgLevel">—</b></p>
+        <div class="steps-row">
+          <button class="btn primary" id="mgQuiet" type="button">1. Stay quiet</button>
+          <button class="btn primary" id="mgTalk" type="button" disabled>2. Talk normally</button>
+        </div>
+        <div class="progress" id="mgProgress" hidden><span></span></div>
+        <p id="mgNote" class="note" role="status"></p>
+      </div>
           </section>
           <section class="settings-section" id="set-decks" aria-labelledby="setDecksTitle">
             <h3 class="group-title" id="setDecksTitle">Your decks</h3>
@@ -492,6 +516,9 @@
             <div class="you-row">
               <span class="avatar big" id="meAvatar" aria-hidden="true">?</span>
               <label class="field you-name">Your name<input id="meName" maxlength="40" placeholder="Like Sanket"></label>
+            </div>
+            <div class="field">Your picture
+              <div class="avatar-picks" id="meIcons" role="radiogroup" aria-label="Your picture"></div>
             </div>
             <div class="field">Your colour
               <div class="swatches" id="meColors" role="radiogroup" aria-label="Your colour"></div>

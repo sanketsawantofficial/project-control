@@ -198,7 +198,8 @@
         hideBanner();
         document.body.classList.remove('offline');
         if (pairing) {
-          send({type: 'join', phone: pairing.phone, device: deviceName(), model: deviceModel()});
+          send({type: 'join', phone: pairing.phone, device: deviceName(), model: deviceModel(),
+            tablet: Math.min(screen.width, screen.height) >= 600});
         } else {
           showPair('');
         }
@@ -373,7 +374,9 @@
 
   // Live chat is one more page to swipe to, after the deck's own (never inside a folder).
   function chatHere() {
-    return !folder && doing('chat') && !!(chat.twitch || chat.youtube || chat.kick);
+    // Chat is for streaming: on decks that use OBS, or on a phone whose job is chat
+    var streaming = !deck || deck.usesObs !== false || job() === 'chat';
+    return !folder && doing('chat') && streaming && !!(chat.twitch || chat.youtube || chat.kick);
   }
 
   // The sound board: one more page, before Chat, when the laptop has sounds.
@@ -519,6 +522,7 @@
         section.appendChild(empty);
       }
       p.keys.forEach(function (key, index) {
+        if (key.hidden) { return; } // kept in the deck, not on the phone
         var address = (folder ? folder.address + '.' : '') + pageIndex + '.' + index;
         grid.appendChild(makeKey(key, address));
       });

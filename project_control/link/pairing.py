@@ -29,6 +29,10 @@ class Phone:
     name: str
     secret: str
     paired_at: int  # seconds since 1970, for the tray menu's "paired on"
+    # False until the phone first connects: a QR code shown and closed unscanned is never
+    # listed, and goes after a quarter of an hour (owner, 23 November 2026).
+    joined: bool = True
+    kind: str = "phone"  # "phone" or "tablet", as the device says when it joins
 
 
 class PairedPhones:
@@ -45,6 +49,18 @@ class PairedPhones:
     def all(self) -> list[Phone]:
         return sorted(self._phones.values(), key=lambda phone: phone.paired_at)
 
+    def paired(self) -> list[Phone]:
+        """The phones that have connected at least once: the ones to show."""
+        return [phone for phone in self.all() if phone.joined]
+
+    def mark_joined(self, phone_id: str, kind: str = "phone") -> None:
+        phone = self._phones.get(phone_id)
+        kind = kind if kind in ("phone", "tablet") else "phone"
+        if phone is None or (phone.joined and phone.kind == kind):
+            return
+        self._phones[phone_id] = replace(phone, joined=True, kind=kind)
+        self._save()
+
     def secret_for(self, phone_id: str) -> str | None:
         """For PhoneLink: the secret of a paired phone, or None."""
         phone = self._phones.get(phone_id)
@@ -53,7 +69,10 @@ class PairedPhones:
     def add(self, name: str) -> Phone:
         """Pair a new phone and save. The secret goes to the phone only inside the QR code.
         Two phones never share a name: the second "Phone" is "Phone 2"."""
-        phone = Phone(new_phone_id(), self.free_name(name), new_secret(), int(time.time()))
+        now = int(time.time())
+        for old in [p for p in self._phones.values() if not p.joined and now - p.paired_at > 900]:
+            del self._phones[old.id]  # a QR code nobody scanned
+        phone = Phone(new_phone_id(), self.free_name(name), new_secret(), now, joined=False)
         self._phones[phone.id] = phone
         self._save()
         return phone
@@ -121,6 +140,8 @@ class PairedPhones:
                     name=str(entry["name"])[:40],
                     secret=str(entry["secret"]),
                     paired_at=int(entry["paired_at"]),
+                    joined=entry.get("joined", True) is not False,
+                    kind="tablet" if entry.get("kind") == "tablet" else "phone",
                 )
             except (KeyError, TypeError, ValueError):
                 continue  # one broken entry: that phone pairs again

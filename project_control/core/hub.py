@@ -30,6 +30,7 @@ from project_control.core.settings import (
     MAX_LABEL,
     MAX_PROFILES,
     ME_COLORS,
+    ME_ICONS,
     Action,
     Key,
     Page,
@@ -151,8 +152,12 @@ class Hub:
                 "order": list(self.settings.profile.tab_order),
                 "hide": list(self.settings.profile.hide_tabs),
             },
-            "me": {"name": self.settings.me_name, "color": self.settings.me_color},
-            "sounds": [sound.info() for sound in self.sounds.sounds],
+            "me": {
+                "name": self.settings.me_name,
+                "color": self.settings.me_color,
+                "icon": self.settings.me_icon,
+            },
+            "sounds": [sound.info() for sound in self.sounds.sounds if not sound.hidden],
             "panic": bool(self.settings.panic),
             "profile": self.settings.profile.name,
             "profiles": [profile.name for profile in self.settings.profiles],
@@ -384,11 +389,19 @@ class Hub:
         self.change_settings(replace(self.settings, profiles=tuple(profiles)))
         return Outcome(True, "Pages on the phone saved")
 
-    def set_me(self, name: Any, color: Any) -> Outcome:
-        """The person's own name and avatar colour (Settings › You), shown on every phone."""
+    def set_me(self, name: Any, color: Any, icon: Any = "") -> Outcome:
+        """The person's own name, avatar colour and icon (Settings › You), on every phone."""
         name = " ".join(str(name or "").split())[:MAX_LABEL]
         color = color if color in ME_COLORS else ""
-        self.change_settings(replace(self.settings, me_name=name, me_color=color if name else ""))
+        icon = icon if icon in ME_ICONS else ""
+        self.change_settings(
+            replace(
+                self.settings,
+                me_name=name,
+                me_color=color if name else "",
+                me_icon=icon if name else "",
+            )
+        )
         return Outcome(True, f"Hi, {name}!" if name else "Your name is cleared")
 
     async def set_chat(self, twitch: Any, youtube: Any, kick: Any = "") -> Outcome:
@@ -752,6 +765,8 @@ def _icon_for(action: Action) -> str:
 def _key_info(key: Key) -> Message:
     """What the phone needs to draw a key: never what it runs."""
     info = _key_kind(key)
+    if key.hidden:
+        info["hidden"] = True
     if key.color:
         info["color"] = key.color
     if key.second is not None:  # two-way: the phone shows what the next tap does

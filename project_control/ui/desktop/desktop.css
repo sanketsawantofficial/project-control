@@ -344,14 +344,24 @@ a.tile:hover { border-color: var(--line-strong); transform: translateY(-2px); }
   right: 0;
   bottom: 0;
   z-index: 4;
-  width: 360px;
-  padding: 24px;
-  overflow-y: auto;
+  width: 380px;
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  overflow: hidden;
   background: var(--bg-2);
   border-left: 1px solid var(--line);
   box-shadow: var(--shadow-2);
 }
-.drawer-open .main { padding-right: 392px; }
+.drawer-open .main { padding-right: 412px; }
+.drawer[hidden] { display: none; }
+/* The key panel: a header with ×, a body that scrolls, a footer that stays */
+.drawer-head { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 18px 20px 12px; border-bottom: 1px solid var(--line); }
+.drawer-head h2 { margin: 0; font-size: 18px; }
+.drawer-body { flex: 1; min-height: 0; overflow-y: auto; padding: 16px 20px 20px; overscroll-behavior: contain; }
+.drawer-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--line); }
+.drawer-foot { flex: none; display: flex; align-items: center; gap: 8px; padding: 14px 20px calc(14px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); background: var(--bg-2); }
+.drawer-foot-space { flex: 1; }
 .drawer-buttons { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--line); }
 .drawer-buttons .drawer-save { margin-left: auto; min-width: 140px; }
 .steps { margin: 0 0 14px; }
@@ -768,3 +778,28 @@ a.tile:hover { border-color: var(--line-strong); transform: translateY(-2px); }
 .deck .key.picked { border-color: var(--link); box-shadow: inset 0 0 0 2px var(--link); }
 .deck .key[role="checkbox"]::after { content: ""; position: absolute; top: 10px; right: 10px; width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--line-strong); background: var(--surface-1); }
 .deck .key.picked::after { border-color: var(--link); background: var(--link) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center / 13px no-repeat; }
+.phone-name b { display: inline-flex; align-items: center; gap: 6px; }
+.phone-name b svg { width: 16px; height: 16px; }
+.deck .key.hidden-key { opacity: .55; border-style: dashed; }
+
+/* The tab row: pages, Sounds and Chat in the phone's order; tools while editing */
+.tab-wrap { display: inline-flex; align-items: center; gap: 2px; }
+#page-deck.editing .tab-wrap { padding: 3px; border-radius: var(--radius-pill); border: 1px solid var(--line); }
+.tab-wrap .tab-tools { display: inline-flex; gap: 2px; }
+.tab-wrap .tab-tools .btn.icon-btn.s { width: 28px; min-height: 28px; border-radius: 50%; }
+.tab-wrap.tab-hidden > button { opacity: .5; text-decoration: line-through; }
+#deckTabs .extra-tab { display: inline-flex; align-items: center; gap: 6px; }
+#deckTabs .extra-tab svg { width: 15px; height: 15px; }
+.bar-slot.clickable { cursor: pointer; }
+.bar-slot.clickable:hover { filter: brightness(1.12); }
+
+/* Profile: the sidebar chip opens it; the avatar is an initial or an icon */
+button.me-chip { width: 100%; border: 1px solid transparent; background: transparent; color: var(--text); font: inherit; text-align: left; cursor: pointer; border-radius: var(--radius-m); }
+button.me-chip:hover { background: var(--surface-2); border-color: var(--line); }
+.me-chip .me-edit { margin-left: auto; color: var(--text-2); display: inline-flex; }
+.me-chip .me-edit svg { width: 15px; height: 15px; }
+.avatar svg { width: 58%; height: 58%; stroke: #fff; }
+.avatar-picks { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+.avatar-pick { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: 50%; border: 2px solid var(--line-strong); background: var(--surface-2); color: var(--text); font-weight: 700; cursor: pointer; }
+.avatar-pick svg { width: 20px; height: 20px; }
+.avatar-pick[aria-checked="true"] { border-color: var(--link); box-shadow: 0 0 0 3px var(--accent-soft); }

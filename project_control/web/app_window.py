@@ -90,8 +90,9 @@ class AppWindowRoutes:
                         "paired": p.paired_at,
                         "online": bool(self._sockets.get(p.id)),
                         "seen": self.last_seen.get(p.id),
+                        "kind": p.kind,
                     }
-                    for p in self.phones.all()
+                    for p in self.phones.paired()
                 ],
                 "waiting": [{"id": w.id, "name": w.name} for w in self._waiting.values()],
                 "deck": hub.deck_message(),
@@ -110,7 +111,8 @@ class AppWindowRoutes:
                 "appNames": APP_NAMES,
                 "suggest": hub.suggestions(),
                 "sounds": [
-                    {"id": s.id, "name": s.name, "volume": s.volume} for s in hub.sounds.sounds
+                    {"id": s.id, "name": s.name, "volume": s.volume, "hidden": s.hidden}
+                    for s in hub.sounds.sounds
                 ],
                 "soundMaster": hub.sounds.master,
                 "updates": hub.updates.info(),
@@ -206,6 +208,7 @@ class AppWindowRoutes:
                     body.get("profile"),
                     body.get("bar"),
                     body.get("showBar", "unchanged"),
+                    body.get("tabs"),
                 )
             )
         if what == "suggest_apply":
@@ -231,7 +234,7 @@ class AppWindowRoutes:
             outcome = hub.set_tabs(body.get("order"), body.get("hide"))
             return web.json_response({"ok": outcome.ok, "text": outcome.text})
         if what == "me":
-            outcome = hub.set_me(body.get("name"), body.get("color"))
+            outcome = hub.set_me(body.get("name"), body.get("color"), body.get("icon"))
             return web.json_response({"ok": outcome.ok, "text": outcome.text})
         if what == "chat":
             outcome = await hub.set_chat(body.get("twitch"), body.get("youtube"), body.get("kick"))
@@ -336,7 +339,9 @@ class AppWindowRoutes:
             outcome = await hub.sound_player.stop()
             return {"ok": outcome.ok, "text": outcome.text}
         if what == "sound_change":
-            changed = hub.sounds.change(sound_id, body.get("name"), body.get("volume"))
+            changed = hub.sounds.change(
+                sound_id, body.get("name"), body.get("volume"), body.get("hidden")
+            )
             if changed is None:
                 return {"ok": False, "text": "That sound isn't there any more"}
             hub.sounds_changed()
@@ -395,6 +400,7 @@ class AppWindowRoutes:
         profile: Any = None,
         bar: Any = None,
         show_bar: Any = "unchanged",
+        tabs: Any = None,
     ) -> dict[str, Any]:
         """The editor's whole deck, checked exactly like the settings file, then saved.
         `profile`: the deck that was being edited, even if another one came onto the
@@ -411,6 +417,9 @@ class AppWindowRoutes:
             edited.pop("showBar", None)
         elif show_bar != "unchanged":
             edited["showBar"] = show_bar
+        if isinstance(tabs, dict):  # where Sounds and Chat sit, and which are hidden
+            edited["tabOrder"] = tabs.get("order") if isinstance(tabs.get("order"), list) else []
+            edited["hideTabs"] = tabs.get("hide") if isinstance(tabs.get("hide"), list) else []
         data["panic"] = panic
         try:
             settings = parse(data)

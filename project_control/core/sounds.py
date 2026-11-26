@@ -53,6 +53,7 @@ class Sound:
     name: str
     file: str  # the file's name inside the sounds folder
     volume: int = 100  # percent
+    hidden: bool = False  # kept on the laptop, not shown on the phone
 
     def info(self) -> dict[str, Any]:
         """What a phone sees: never a file or a path."""
@@ -100,6 +101,7 @@ class SoundLibrary:
                     clean_name(raw["name"]),
                     Path(str(raw["file"])).name,
                     max(0, min(100, int(raw.get("volume", 100)))),
+                    raw.get("hidden") is True,
                 )
             except (KeyError, TypeError, ValueError):
                 continue
@@ -146,10 +148,14 @@ class SoundLibrary:
         self._save()
         return sound
 
-    def change(self, sound_id: Any, name: Any = None, volume: Any = None) -> Sound | None:
+    def change(
+        self, sound_id: Any, name: Any = None, volume: Any = None, hidden: Any = None
+    ) -> Sound | None:
         sound = self.get(sound_id)
         if sound is None:
             return None
+        if isinstance(hidden, bool):
+            sound = replace(sound, hidden=hidden)
         if name is not None and clean_name(name):
             sound = replace(sound, name=clean_name(name))
         if volume is not None:
