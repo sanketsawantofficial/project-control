@@ -2,6 +2,12 @@
 
 A short log of what we decided and why, newest first. When a decision changes, add a line here and update the matching doc in the same pull request.
 
+## 27 November 2026: version 0.26.0, the new PC app's OBS client
+
+- **Our own small client, as in the Python app:** no OBS library, so nothing we don't understand runs against the streamer's OBS.
+- **One stand-in OBS for the tests and for trying the app**, built into the PC app (it costs a few hundred kilobytes and is never used unless asked for).
+- **The stand-in sends what real OBS sends**, including the events the Python stand-in skipped: the virtual camera turning on or off, a recording paused or resumed, a replay saved. "Never guess" can only be tested against news that arrives the way OBS sends it.
+
 ## 27 November 2026: version 0.25.0, the rebuild on the new stack starts
 
 - **The owner's call: a new stack, from scratch, with a free hand on the architecture.**

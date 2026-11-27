@@ -1,7 +1,7 @@
 # The PC app, in Rust (docs/rebuild.md). `core` holds everything that isn't a screen or
 # a Windows call, so it is tested on any computer; `app` is the Slint window.
 [workspace]
-members = ["core", "app"]
+members = ["core", "obs", "app"]
 resolver = "2"
 
 [workspace.package]

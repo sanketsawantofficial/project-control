@@ -19,7 +19,7 @@ If the PC app stops, OBS and the stream carry on: we only send commands to OBS.
 | Crate | What it does | Step |
 | --- | --- | --- |
 | `deck-core` | The settings and the deck, actions with Undo, live state from OBS, Mic Guard's rules, Panic. No Windows code and no network code, so all of it is tested on Linux | R1 (signing), R2 |
-| `deck-obs` | Our own small obs-websocket v5 client, and a stand-in OBS for tests (the twin of `project_control/obs/fake.py`) | R2 |
+| `deck-obs` | Our own small obs-websocket v5 client, and a stand-in OBS for tests and for trying the app without OBS. The stand-in answers the same 49 requests as `project_control/obs/fake.py`, and also sends the events real OBS sends that the Python one skips (the virtual camera, a paused recording, a saved replay) | R2a (built) |
 | `deck-link` | The phone link: the encrypted server, pairing, sign-in, messages. Also the OBS panel's page on 127.0.0.1 | R2 |
 | `deck-system` | The laptop itself, behind small interfaces with fakes: mic level and mute, media keys, tray, shortcuts, notifications. The real ones are Windows-only | R3 |
 | `deck-app` | The Slint window and the glue that starts everything | R1 (first window), R3 |
