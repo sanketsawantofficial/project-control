@@ -2,6 +2,15 @@
 
 A short log of what we decided and why, newest first. When a decision changes, add a line here and update the matching doc in the same pull request.
 
+## 27 November 2026: version 0.23.0, how a key shows a tap
+
+- **One small file decides** (`ui/phone/keys.js`): "Switching…", or the key's own word ("Unmuting…", "Hiding…", "Going live…"), after 150 ms with no answer; "Didn't work" 2 s later, with a message saying why; then back to what OBS last confirmed after 3 s. The page only draws. Node tests check every timer with a fake clock.
+- **The laptop gives OBS 2 s too**, so its own reason ("OBS didn't answer in time") usually arrives first. The phone's 2.15 s covers a laptop that doesn't answer at all.
+- **A late "yes" after Didn't work is believed** at once: OBS did it, so the key shows it. A late "no" changes nothing.
+- **"Still trying…" stays only for taps that aren't keys:** the bar's Mic, Undo and Panic, the check's buttons, choosing a deck. Panic (module 46) and Mic Guard (module 47) redo theirs.
+- **A dropped link:** every key that needs the PC turns dashed, says Waiting for PC and can't be tapped until the PC sends the deck again. Folders still open. If taps were in flight, a message says the laptop was lost, because they may or may not have happened.
+- **A second tap on a waiting key takes over**, and the key keeps saying what it's doing, without a flicker.
+
 ## 27 November 2026: version 0.22.0, Midnight colours in the app
 
 - **Midnight is the default look** on the phone, the laptop window, the panel inside OBS and the website. The default theme is still stored as `dark`, so nobody's choice breaks; its name on screen is **Midnight**.
