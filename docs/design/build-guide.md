@@ -25,6 +25,7 @@ Who it's for: whoever writes the code, person or Claude. Every number here is a 
 | `project_control/ui/phone/icons.js` | The one icon set, 24 px grid, outline. New icons (layouts, apps, desk sign) go here. |
 | `project_control/ui/phone/lang.js` | The phone's words in other languages. Key, scene and sound names and chat are never translated. |
 | `project_control/ui/phone/sign.js` | Signs and numbers every message from the phone. Never bypassed. |
+| `project_control/ui/phone/keys.js` | How a key shows a tap while the PC answers (section 5). The page draws; this file decides when. Tested to the millisecond in Node. |
 | `project_control/ui/desktop/` | The PC window: Home, Deck, key editor, Sounds, Phones, Settings, first run. |
 | `project_control/web/dock.py`, `ui/phone/dock.js` | The panel inside OBS. |
 | `website/src/`, `website/build.py` | The download site. The build copies `design.css`. |
@@ -108,7 +109,11 @@ nolink    --link back-------------> the PC sends every state again, then rest
 - The page never sets a confirmed state from its own press. Only a `state` message does.
 - A scene key says **On air** (red) while that stream is live and **Showing** (green) while off air. This sharpens the decision of 22 November, which kept "On air" off a scene key while off air.
 - A key with several steps shows "Step 2 of 4" instead of pending, and ends with a result line.
-- Today's `SLOW_MS` "Still trying…" toast becomes the pending word on the key; the toast stays for presses that aren't keys.
+- The old "Still trying…" message is now the key's own pending word. It stays for taps that aren't keys: the bar's Mic, Undo and Panic, the check's buttons, choosing a deck. Those change in their own modules.
+- Built in 0.23.0 (`ui/phone/keys.js`, `tests/test_keys_js.py`). Also decided there:
+  - A late "yes" after Didn't work is believed: the key shows what OBS confirmed at once. A late "no" changes nothing.
+  - A second tap on a key that still waits takes over, without a flicker.
+  - With no link, folders still open: they need no PC.
 
 ## 6. Effects levels
 

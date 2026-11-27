@@ -41,10 +41,11 @@ class Rig:
         self.page = page
         self.base = base
 
-    async def open_paired(self) -> None:
+    async def open_paired(self):
         phone = self.phones.add("Test phone")
         await self.page.goto(f"{self.base}/#p={phone.id}&s={phone.secret}")
         await self.page.wait_for_selector(".key")
+        return phone
 
 
 @pytest.fixture
@@ -107,6 +108,45 @@ async def test_a_scene_key_switches_and_lights_only_when_obs_confirms(rig: Rig):
     assert "Showing" in await rig.page.inner_text(".key.on")
     assert "Switched to Gameplay" in await rig.page.inner_text("#toast")
     assert await rig.page.inner_text("#scene") == "Gameplay"
+
+
+async def test_a_slow_answer_says_switching_then_what_obs_confirmed(rig: Rig):
+    """Build guide 5: after 150 ms with no answer the key says what it's doing; the
+    state it then shows comes from OBS, never from the tap."""
+    await rig.open_paired()
+    rig.fake.delay = 0.6
+    await rig.page.click(".key:has-text('Gameplay')")
+    await rig.page.wait_for_selector(".key[data-state='pending']:has-text('Switching…')")
+    assert await rig.page.locator(".key.on:has-text('Gameplay')").count() == 0
+    await rig.page.wait_for_selector(".key.on:has-text('Gameplay')", timeout=5000)
+    assert await rig.page.locator("#track .key[data-state]").count() == 0
+
+
+async def test_no_answer_says_didnt_work_and_why_then_what_obs_did(rig: Rig):
+    await rig.open_paired()
+    rig.fake.delay = 3.0  # OBS busy: it switches, but only after the laptop gave up
+    await rig.page.click(".key:has-text('Gameplay')")
+    await rig.page.wait_for_selector(
+        "#track .key[data-state='failed']:has-text(\"Didn't work\")", timeout=4000
+    )
+    assert "didn't answer in time" in await rig.page.inner_text("#toast")
+    rig.fake.delay = 0
+    # 3 s later the key shows what OBS confirmed: it did switch in the end.
+    await rig.page.wait_for_selector(".key.on:has-text('Gameplay')", timeout=8000)
+    assert await rig.page.locator("#track .key[data-state]").count() == 0
+
+
+async def test_a_dropped_link_says_waiting_for_pc_until_the_pc_is_back(rig: Rig):
+    phone = await rig.open_paired()
+    await rig.page.wait_for_selector(".key.on:has-text('Starting soon')")
+    rig.server.close_phone(phone.id)
+    waiting = "#track .key[data-state='nolink']:has-text('Waiting for PC')"
+    await rig.page.wait_for_selector(waiting)
+    assert await rig.page.locator(".key.on").count() == 0  # nothing claimed without the PC
+    assert await rig.page.locator(waiting).first.is_disabled()
+    # The page reconnects by itself; the PC sends the deck and what OBS confirmed again.
+    await rig.page.wait_for_selector("#track .key[data-state='nolink']", state="detached")
+    await rig.page.wait_for_selector(".key.on:has-text('Starting soon')")
 
 
 async def test_the_scene_viewers_see_says_on_air_only_while_live(rig: Rig):
@@ -360,12 +400,12 @@ async def test_a_key_with_steps_says_which_step_is_running(rig: Rig):
     key = rig.page.locator(".key:has-text('Go live')")
     assert "3 steps" in await key.inner_text()
     await key.click()
-    await rig.page.wait_for_selector(".key.busy:has-text('Step 2 of 3 · waiting')")
+    await rig.page.wait_for_selector(".key[data-state='step']:has-text('Step 2 of 3 · waiting')")
     assert rig.fake.current_scene == "Starting soon" and not rig.fake.recording
     await rig.page.wait_for_selector("#toast.show:has-text('Go live: done')", timeout=5000)
     assert rig.fake.recording
     assert await rig.page.locator("#toast:has-text('Still trying')").count() == 0
-    await rig.page.wait_for_selector(".key:not(.busy):has-text('3 steps')")
+    await rig.page.wait_for_selector(".key:not([data-state]):has-text('3 steps')")
 
 
 def _with_folder(settings):

@@ -39,6 +39,7 @@ PHONE_PAGES = {
     "/": ("index.html", "text/html"),
     "/app.js": ("app.js", "text/javascript"),
     "/sign.js": ("sign.js", "text/javascript"),
+    "/keys.js": ("keys.js", "text/javascript"),
     "/app.css": ("app.css", "text/css"),
     "/design.css": ("design.css", "text/css"),
     "/logo.svg": ("logo.svg", "image/svg+xml"),
