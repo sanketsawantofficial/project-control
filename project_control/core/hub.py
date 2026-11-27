@@ -21,6 +21,7 @@ from project_control.core.autoswitch import AutoSwitch
 from project_control.core.backups import Backups
 from project_control.core.chat import ChatFeed, kick_channel, twitch_channel, youtube_chat_url
 from project_control.core.deckgen import deck_from_obs, find_camera, scene_key, vertical_scene_key
+from project_control.core.levels import fader_db
 from project_control.core.live import Live
 from project_control.core.precheck import Check
 from project_control.core.previews import Previews
@@ -315,6 +316,10 @@ class Hub:
             outcome = self.use_profile(str(message.get("name", "")))
         elif kind == "mic":
             outcome = await self.mic()
+        elif kind == "level":
+            outcome = await self.level(
+                message.get("which"), message.get("volume"), message.get("mute")
+            )
         elif kind == "sound":
             outcome = await self.play_sound(message.get("id"))
         elif kind == "sound_stop":
@@ -651,6 +656,34 @@ class Hub:
         if not self.live.mic:
             return Outcome(False, "No mic found in OBS")
         return await self.runner.run(Action("mute.toggle", {"source": self.live.mic}))
+
+    async def level(self, which: Any, volume: Any, mute: Any) -> Outcome:
+        """The phone's Levels: the mic's or desktop audio's volume (0 to 100, where OBS's
+        fader sits) or its mute. Only those two: the phone never names a source."""
+        live = self.live
+        if live is None:
+            return Outcome(False, "OBS is closed")
+        name = (
+            {"mic": live.mic, "desktop": live.desktop}.get(which)
+            if isinstance(which, str)
+            else None
+        )
+        if not name:
+            return Outcome(False, "That sound isn't in OBS any more")
+        if isinstance(mute, bool):
+            return await self.runner.run(Action("mute" if mute else "unmute", {"source": name}))
+        if isinstance(volume, bool) or not isinstance(volume, int) or not 0 <= volume <= 100:
+            return Outcome(False, "The laptop couldn't read that. Reload the page.")
+        try:
+            await live.obs.call(
+                "SetInputVolume",
+                {"inputName": name, "inputVolumeDb": fader_db(volume)},
+                timeout=2.0,
+            )
+        except ObsError as error:
+            log.info("A volume from the phone failed: %s", error)
+            return Outcome(False, f"OBS didn't change {name}")
+        return Outcome(True, "")  # the slider shows what OBS confirms, from its event
 
     # Favourites (core/usage.py): suggestions from key counts, applied only when asked
 

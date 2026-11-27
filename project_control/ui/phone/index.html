@@ -13,19 +13,34 @@
 <link rel="stylesheet" href="/app.css">
 </head>
 <body class="phone">
+<div class="air-line" aria-hidden="true"></div>
 <div class="shell">
 <header class="top">
-  <div id="tally" class="tally off" role="status">Connecting…</div>
-  <div id="rec" class="rec" hidden>Rec</div>
-  <div id="subline" class="subline">
-    <span id="scene" class="scene"></span>
-    <span id="vtally" class="vtally" role="status" hidden></span>
-  </div>
-  <button id="lookBtn" type="button" class="round" aria-haspopup="dialog" aria-controls="look" aria-label="Look on this phone" hidden></button>
-  <button id="deckChip" type="button" class="chip" aria-haspopup="dialog" aria-controls="sheet" aria-expanded="false" hidden>
-    <span id="deckName" class="chip-name"></span>
+  <button id="deckChip" type="button" class="deck-title" aria-haspopup="dialog" aria-controls="sheet" aria-expanded="false" hidden>
+    <span id="deckName" class="deck-name"></span>
   </button>
+  <h1 id="deckOnly" class="deck-title deck-name" hidden></h1>
+  <span class="top-gap"></span>
+  <button id="levelsBtn" type="button" class="round" aria-haspopup="dialog" aria-controls="levelsSheet" aria-label="Levels" hidden></button>
+  <button id="lookBtn" type="button" class="round" aria-haspopup="dialog" aria-controls="look" aria-label="Look on this phone" hidden></button>
 </header>
+
+<section id="strip" class="strip" data-live="off" aria-label="Your stream" hidden>
+  <span id="stripSay" class="sr-only" role="status"></span>
+  <span class="strip-pic" aria-hidden="true">
+    <span id="stripPh" class="strip-ph"></span>
+    <img id="stripImg" class="strip-img" alt="" hidden>
+    <span id="scene" class="strip-scene"></span>
+  </span>
+  <span class="strip-body" aria-hidden="true">
+    <span class="strip-top">
+      <span id="tally" class="strip-pill">Off air</span>
+      <span class="strip-where"><span id="rec" class="rec" hidden>Rec</span><span id="vtally" class="vtally" hidden></span></span>
+    </span>
+    <span id="stripBig" class="strip-big"></span>
+    <span id="stripSub" class="strip-sub"></span>
+  </span>
+</section>
 
 <div id="practice" class="banner practice" role="status" hidden><b>Practice mode.</b> This is the stand-in OBS, not your real one: nothing changes in OBS. On the laptop, quit the practice app and start the normal one.</div>
 <div id="banner" class="banner" role="alert" hidden></div>
@@ -60,6 +75,7 @@
 </section>
 
 <div id="loading" class="loading" aria-hidden="true">
+  <div class="loading-strip skeleton"></div>
   <div class="loading-tabs"><span class="skeleton"></span><span class="skeleton"></span></div>
   <div class="loading-keys">
     <span class="skeleton"></span><span class="skeleton"></span><span class="skeleton"></span>
@@ -70,8 +86,11 @@
 <main id="deck" class="deck" hidden>
   <nav id="pages" class="pages" aria-label="Pages"></nav>
   <div id="track" class="track"></div>
-  <div id="dots" class="dots" aria-hidden="true"></div>
 </main>
+
+<section id="levels" class="levels" aria-labelledby="levelsName" hidden>
+  <h2 id="levelsName" class="sr-only">Levels</h2>
+</section>
 
 <section id="chat" class="chat" aria-label="Live chat" hidden>
   <div class="chat-head">
@@ -112,6 +131,15 @@
       <button type="button" id="goLive" class="btn btn-primary btn-l btn-block">Go live anyway</button>
       <button type="button" class="btn btn-secondary btn-block" data-close>Not now</button>
     </div>
+  </div>
+</div>
+
+<div id="levelsSheet" class="sheet" role="dialog" aria-modal="true" aria-labelledby="levelsTitle" hidden>
+  <div class="sheet-back" data-close></div>
+  <div class="sheet-panel">
+    <h2 id="levelsTitle" class="sheet-title">Levels</h2>
+    <div id="levelsHere"></div>
+    <button type="button" class="btn btn-secondary btn-block sheet-close" data-close>Close</button>
   </div>
 </div>
 

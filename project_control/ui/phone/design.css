@@ -47,6 +47,13 @@
   --warn: #F5B83D;
   --warn-text: #FFD27A;
   --warn-soft: rgba(245, 184, 61, .14);
+  --warn-line: #6B521C;
+  --live-glow: rgba(229, 72, 77, .45); /* the glow under a live strip and an on-air key */
+  /* Over a scene picture, in every theme: a dark chip with light words, and a fade at the
+     foot so a key's name stays clear on any picture */
+  --on-pic: #F0EEF8;
+  --pic-chip: rgba(10, 9, 18, .78);
+  --pic-fade: linear-gradient(180deg, rgba(10, 9, 18, .05) 0%, rgba(10, 9, 18, .35) 45%, rgba(10, 9, 18, .9) 100%);
   --safety: #D2C6FF;
   --safety-soft: rgba(180, 156, 255, .14);
   --link: #B3A4FF;
@@ -199,6 +206,8 @@ body.theme-light {
   --ok-line: #9FD3B6;
   --warn-text: #8A5A00;
   --warn-soft: rgba(245, 184, 61, .16);
+  --warn-line: #E6C77A;
+  --live-glow: rgba(217, 58, 64, .25);
   --safety: #5B3FE8;
   --safety-soft: rgba(91, 63, 232, .08);
   --glow-a: rgba(91, 63, 232, .06);
@@ -673,6 +682,16 @@ body.theme-light .skeleton::after { background: linear-gradient(90deg, rgba(255,
 /* ---------- Empty state ---------- */
 .empty-state { padding: var(--space-7) var(--space-4); text-align: center; color: var(--text-2); }
 .empty-state b { display: block; margin-bottom: var(--space-1); color: var(--text); font-size: 18px; }
+
+/* ---------- Effects: Light draws flat keys, no glow, nothing that pulses ----------
+   Set on <html data-effects="light"> (build guide 6; Look chooses it, module 55). */
+html[data-effects="light"] body {
+  --key-top: var(--surface-2);
+  --key-bottom: var(--surface-2);
+  --glow-top: var(--bg);
+  --live-glow: rgba(0, 0, 0, 0);
+}
+html[data-effects="light"] .pulse { animation: none; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation: none !important; }

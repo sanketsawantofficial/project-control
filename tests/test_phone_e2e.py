@@ -144,9 +144,61 @@ async def test_a_dropped_link_says_waiting_for_pc_until_the_pc_is_back(rig: Rig)
     await rig.page.wait_for_selector(waiting)
     assert await rig.page.locator(".key.on").count() == 0  # nothing claimed without the PC
     assert await rig.page.locator(waiting).first.is_disabled()
+    assert await rig.page.locator("#levels").is_hidden()  # no confirmed levels either
+    assert "Reconnecting" in await rig.page.inner_text("#tally")
+    await rig.page.click("#panic")  # can't reach the PC: say so, and the way that works
+    assert "Ctrl+Alt+P" in await rig.page.inner_text("#toast")
     # The page reconnects by itself; the PC sends the deck and what OBS confirmed again.
     await rig.page.wait_for_selector("#track .key[data-state='nolink']", state="detached")
     await rig.page.wait_for_selector(".key.on:has-text('Starting soon')")
+
+
+async def test_the_live_strip_says_live_scene_and_mic_in_one_look(rig: Rig):
+    await rig.open_paired()
+    await rig.page.wait_for_selector("#strip[data-live='off']")
+    assert await rig.page.inner_text("#stripBig") == "Starting soon"  # off air: the scene
+    assert "Mic on" in await rig.page.inner_text("#stripSub")
+    await rig.fake.set_output("stream", True)
+    await rig.fake.set_muted(MIC, True)
+    await rig.page.wait_for_selector("#strip[data-live='on']")
+    await rig.page.wait_for_selector("#stripSub:has-text('Mic muted')")
+    assert await rig.page.locator("body.on-air").count() == 1  # the red line along the top
+    assert ":" in await rig.page.inner_text("#stripBig")  # the time on air
+    said = await rig.page.inner_text("#stripSay")  # for a screen reader, without the clock
+    assert "Live" in said and "Starting soon" in said and ":" not in said.replace(". ", "")
+
+
+async def test_levels_set_the_desktop_volume_and_mute_from_the_phone(rig: Rig):
+    await rig.open_paired()
+    row = ".level:has-text('Desktop')"
+    await rig.page.wait_for_selector(row)
+    assert await rig.page.inner_text(f"{row} .level-value") == "100%"
+    await rig.page.evaluate(
+        "(function () { var s = document.querySelectorAll('.level input')[1];"
+        " s.value = '50'; s.dispatchEvent(new Event('input', {bubbles: true}));"
+        " s.dispatchEvent(new Event('change', {bubbles: true})); })()"
+    )
+    await until(lambda: round(rig.fake.volumes["Desktop Audio"], 1) == -18.7)
+    await rig.page.click(f"{row} .level-mute")
+    await until(lambda: rig.fake.muted["Desktop Audio"])
+    await rig.page.wait_for_selector(f"{row}.muted:has-text('Muted')")
+    label = await rig.page.get_attribute(f"{row} .level-mute", "aria-label")
+    assert label == "Unmute desktop audio"
+
+
+async def test_a_small_phone_keeps_levels_in_a_sheet(rig: Rig):
+    await rig.page.set_viewport_size({"width": 360, "height": 640})
+    await rig.open_paired()
+    assert await rig.page.get_attribute("html", "data-size") == "small"
+    await rig.page.wait_for_selector("#levelsBtn")
+    assert await rig.page.locator("#levelsSheet").is_hidden()
+    await rig.page.click("#levelsBtn")
+    await rig.page.wait_for_selector("#levelsSheet .level:has-text('Mic')")
+    keys = await rig.page.evaluate(
+        "[].map.call(document.querySelectorAll('#track .key'), function (k) {"
+        " return k.getBoundingClientRect().height; })"
+    )
+    assert min(keys) >= 96  # keys stay at least 96 px tall at Medium
 
 
 async def test_the_scene_viewers_see_says_on_air_only_while_live(rig: Rig):
@@ -228,12 +280,15 @@ async def test_mic_guard_alert_and_unmute_now(rig: Rig):
 async def test_the_phone_greys_out_when_obs_closes_and_comes_back(rig: Rig):
     await rig.open_paired()
     rig.hub.detach("OBS closed. The deck comes back when OBS opens.")
-    await rig.page.wait_for_selector("#banner:has-text('OBS closed')")
+    # The live strip says it, in the laptop's words; no banner over the keys
+    await rig.page.wait_for_selector("#strip[data-live='closed']:has-text('OBS closed')")
+    assert "OBS is closed" in await rig.page.inner_text("#tally")
+    assert await rig.page.locator("#banner").is_hidden()
     assert await rig.page.locator(".key[disabled]").count() == 7  # 6 keys and Clip on the bar
     obs = ObsClient(rig.fake.host, rig.fake.port)
     await obs.connect()
     await rig.hub.attach(obs)
-    await rig.page.wait_for_selector("#banner", state="hidden")
+    await rig.page.wait_for_selector("#strip[data-live='off']")
     await obs.close()
 
 
@@ -327,7 +382,6 @@ async def test_pages_follow_tabs_and_swipes(rig: Rig):
     await rig.page.wait_for_selector("#pages button[aria-current='page']:has-text('Teams')")
     await rig.page.click("#pages button:has-text('Zoom')")
     await rig.page.wait_for_selector("#pages button[aria-current='page']:has-text('Zoom')")
-    assert await rig.page.locator("#dots span.on").count() == 1
     # Let the slide finish (the page's CSP rules out wait_for_function's eval).
     track = "document.getElementById('track')"
     for _ in range(100):
@@ -345,7 +399,9 @@ async def test_a_deck_without_obs_keys_never_talks_about_obs(rig: Rig):
     rig.hub.use_settings(replace(_work_settings(rig.hub.settings), active=1))
     rig.hub.detach("OBS is closed. Open OBS and the deck comes back by itself.")
     await rig.open_paired()
-    await rig.page.wait_for_selector("#tally:has-text('Connected')")
+    await rig.page.wait_for_selector(".key:has-text('Mute')")
+    # No strip, no banner, no bar: nothing about OBS on a deck that doesn't use it
+    assert await rig.page.locator("#strip").is_hidden()
     assert await rig.page.locator("#banner").is_hidden()
     assert await rig.page.locator("#bar").is_hidden()
     assert await rig.page.locator(".key[disabled]").count() == 0
@@ -509,14 +565,14 @@ async def test_a_key_shows_its_colour(rig: Rig):
 
     settings = rig.hub.settings
     main = settings.pages[0]
-    coloured = (replace(main.keys[0], color="orange"), *main.keys[1:])
+    coloured = (main.keys[0], replace(main.keys[1], color="orange"), *main.keys[2:])
     rig.hub.use_settings(settings.with_pages((replace(main, keys=coloured),)))
     await rig.open_paired()
-    assert await rig.page.get_attribute(".key >> nth=0", "data-color") == "orange"
-    stripe = await rig.page.evaluate(
-        "getComputedStyle(document.querySelector('.key'), '::before').backgroundColor"
-    )
-    assert stripe == "rgb(255, 162, 102)"  # tangerine (brand.md)
+    assert await rig.page.get_attribute(".key >> nth=1", "data-color") == "orange"
+    line = "getComputedStyle(document.querySelectorAll('.key')[{}], '::before').backgroundColor"
+    assert await rig.page.evaluate(line.format(1)) == "rgb(255, 162, 102)"  # tangerine
+    # A lit key's line says its state instead: the scene on screen is green (Showing)
+    assert await rig.page.evaluate(line.format(0)) == "rgb(51, 192, 138)"
 
 
 async def test_before_going_live_the_phone_shows_what_to_fix(rig: Rig):
