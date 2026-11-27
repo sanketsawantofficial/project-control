@@ -44,6 +44,8 @@ jobs:
         working-directory: pc
     steps:
       - uses: actions/checkout@v5
+      # Slint finds fonts through fontconfig on Linux (Windows needs nothing extra)
+      - run: sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends libfontconfig-dev
       # rust-toolchain.toml names the Rust version; rustup installs it on first use
       - run: cargo fmt --check
       - run: cargo clippy --all-targets --locked -- -D warnings
