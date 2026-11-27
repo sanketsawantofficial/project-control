@@ -53,7 +53,7 @@ def build_legal(out: Path, name: str, version: str, email: str, footer_brand: st
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0E0E0F">
+<meta name="theme-color" content="#0A0912">
 <title>{html.escape(title)} · {html.escape(name)}</title>
 <link rel="icon" href="logo.svg" type="image/svg+xml">
 <link rel="manifest" href="manifest.webmanifest">

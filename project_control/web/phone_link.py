@@ -72,8 +72,8 @@ class PhoneLinkRoutes:
             "start_url": "/",
             "display": "standalone",
             "orientation": "any",
-            "background_color": "#0E0E0F",
-            "theme_color": "#0E0E0F",
+            "background_color": "#0A0912",
+            "theme_color": "#0A0912",
             "icons": [{"src": "/icon-192.png", "sizes": "192x192", "type": "image/png"}],
         }
         return web.json_response(body, content_type="application/manifest+json")

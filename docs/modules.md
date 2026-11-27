@@ -67,7 +67,7 @@ How to start a module: read CLAUDE.md, docs/HANDOFF.md and this file; read the b
 
 | # | Module | Board in the canvas | Done when | Basics | Design | Doc | Code |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 38 | Midnight colours and the shared parts | Palette, Components | Every token from the build guide in `design.css`; Graphite kept as a theme; switches show On or Off; a contrast test passes; every screen still works | Done | Done | Done | — |
+| 38 | Midnight colours and the shared parts | Palette, Components | Every token from the build guide in `design.css`; Graphite kept as a theme; switches show On or Off; a contrast test passes; every screen still works | Done | Done | Done | Done (0.22.0): `design.css`, `tests/test_design_tokens.py` |
 | 39 | Shared key logic: Switching… and Didn't work | Components, States | Pending word after 150 ms, Didn't work after 2 s, the last confirmed state after 3 s, dashed Waiting for PC when the link drops; no state from the phone's own press; Node tests for every timer | Done | Done | Done | — |
 | 40 | Stand-in OBS learns the final-pass requests | Build guide 13 | Every request and event in build guide section 13 answered by `obs/fake.py` the way obs-websocket does, each with a test | Done | n/a | Done | — |
 | 41 | Phone Deck, the reference screen | Phone-Deck | Header, live strip, pages, keys with picture and state, levels, bar with Panic side; folders, swipe, sizes, Hindi and phone jobs still work; every check in build guide 12 | Done | Done | Draft | — |

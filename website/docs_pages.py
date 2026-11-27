@@ -112,7 +112,7 @@ def build_docs(out: Path, values: dict[str, str]) -> list[Path]:
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#0E0E0F">
+<meta name="theme-color" content="#0A0912">
 <title>{html.escape(title)} · {name} Docs</title>
 <link rel="icon" href="../logo.svg" type="image/svg+xml">
 <link rel="manifest" href="../manifest.webmanifest">
