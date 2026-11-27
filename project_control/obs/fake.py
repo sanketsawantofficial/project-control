@@ -12,6 +12,7 @@ import json
 import math
 import os
 import uuid
+from collections.abc import Awaitable, Callable
 from typing import Any
 
 from aiohttp import WSMsgType, web
@@ -146,6 +147,19 @@ class FakeObs:
         self.filters.setdefault(mic, {}).update({"Noise Suppression": True, "Compressor": False})
         self.studio_mode = False
         self.preview_scene = self.scenes[-1] if self.scenes else ""
+        # Settings › Stream, as OBS keeps it. The key is a secret: the app must take it
+        # out before anything leaves this computer (docs/design/build-guide.md, 13).
+        self.stream_service = "rtmp_common"
+        self.stream_settings: dict[str, Any] = {
+            "service": "Twitch",
+            "server": "auto",
+            "key": "live_fake_stream_key_for_tests",
+        }
+        self.go_live_seconds = 0.0  # how long "starting" lasts before the stream is live
+        self._going_live = False
+        self.dropped_frames = 0  # frames the stream couldn't send
+        self.bytes_per_second = 750_000  # what the stream sends (about 6 Mb/s)
+        self.opened_dialogs: list[str] = []  # OpenInputPropertiesDialog, by input
         self.virtualcam = False
         self.record_paused = False
         self.chapters: list[str] = []
@@ -153,6 +167,8 @@ class FakeObs:
         self.monitor_types: dict[str, str] = {}
         self.media_actions: list[tuple[str, str, str]] = []  # (input, file, action)
         self.media_states: dict[str, str] = {}  # like OBS_MEDIA_STATE_PLAYING
+        self.media_lengths: dict[str, int] = {}  # ms, per media input (4 s if not set)
+        self.media_started: dict[str, float] = {}  # loop time each one started playing
         self.hybrid_mp4 = True  # chapters need recording as Hybrid MP4 (OBS 30.2+)
         self.delay = delay  # seconds OBS "thinks" before answering
         self.requests: list[tuple[str, dict[str, Any]]] = []
@@ -161,6 +177,7 @@ class FakeObs:
         self._clients: dict[web.WebSocketResponse, int] = {}
         self._runner: web.AppRunner | None = None
         self._meters: asyncio.Task[None] | None = None
+        self._later: set[asyncio.Task[None]] = set()  # things OBS finishes a moment later
 
     async def __aenter__(self) -> "FakeObs":
         await self.start()
@@ -182,6 +199,8 @@ class FakeObs:
 
     async def stop(self) -> None:
         self.stop_meters()
+        for task in list(self._later):
+            task.cancel()
         await self.drop_clients()
         if self._runner is not None:
             await self._runner.cleanup()
@@ -197,6 +216,53 @@ class FakeObs:
             {"sceneName": name, "sceneUuid": _id(name)},
             Events.SCENES,
         )
+
+    async def set_studio_mode(self, enabled: bool) -> None:
+        """Studio Mode on or off, as its button in OBS's Controls does. Turning it on puts
+        the program scene in the preview too, as OBS does."""
+        if self.studio_mode == enabled:
+            return
+        self.studio_mode = enabled
+        await self.emit("StudioModeStateChanged", {"studioModeEnabled": enabled}, Events.UI)
+        if enabled:
+            await self.set_preview(self.current_scene)
+
+    async def set_preview(self, name: str) -> None:
+        """A scene put in the preview (Studio Mode), announced as OBS does."""
+        self.preview_scene = name
+        await self.emit(
+            "CurrentPreviewSceneChanged",
+            {"sceneName": name, "sceneUuid": _id(name)},
+            Events.SCENES,
+        )
+
+    async def set_transition(self, name: str) -> None:
+        """The transition scene changes use from now on."""
+        self.transition = name
+        await self.emit(
+            "CurrentSceneTransitionChanged",
+            {"transitionName": name, "transitionUuid": _id(name)},
+            Events.TRANSITIONS,
+        )
+
+    def add_transition(self, name: str, kind: str) -> None:
+        """A transition the streamer added in OBS (Swipe, Slide, Stinger…)."""
+        self.transitions[name] = kind
+
+    async def start_media(self, name: str) -> None:
+        """A media source started playing its file, as OBS reports it."""
+        self.media_states[name] = "OBS_MEDIA_STATE_PLAYING"
+        self.media_started[name] = asyncio.get_running_loop().time()
+        await self.emit(
+            "MediaInputPlaybackStarted",
+            {"inputName": name, "inputUuid": _id(name)},
+            Events.MEDIA_INPUTS,
+        )
+
+    def set_stream_service(self, kind: str, settings: dict[str, Any]) -> None:
+        """Settings › Stream: "rtmp_common" with a service name, or "rtmp_custom"."""
+        self.stream_service = kind
+        self.stream_settings = dict(settings)
 
     async def add_scene(self, name: str) -> None:
         """A new scene at the bottom of the list, announced as OBS does."""
@@ -233,9 +299,23 @@ class FakeObs:
         setattr(self, "streaming" if output == "stream" else "recording", active)
         if output == "stream":
             self.stream_started = asyncio.get_running_loop().time() if active else None
-        event = "StreamStateChanged" if output == "stream" else "RecordStateChanged"
         state = "OBS_WEBSOCKET_OUTPUT_STARTED" if active else "OBS_WEBSOCKET_OUTPUT_STOPPED"
+        await self._output_state(output, state, active)
+
+    async def _output_state(self, output: str, state: str, active: bool) -> None:
+        event = "StreamStateChanged" if output == "stream" else "RecordStateChanged"
         await self.emit(event, {"outputActive": active, "outputState": state}, Events.OUTPUTS)
+
+    def _soon(self, seconds: float, work: Callable[[], Awaitable[None]]) -> None:
+        """Finish something a moment later, as OBS does while a stream connects."""
+
+        async def run() -> None:
+            await asyncio.sleep(seconds)
+            await work()
+
+        task = asyncio.ensure_future(run())
+        self._later.add(task)
+        task.add_done_callback(self._later.discard)
 
     async def set_replay_buffer(self, active: bool) -> None:
         self.replay_buffer = active
@@ -424,8 +504,8 @@ class FakeObs:
             {
                 "currentProgramSceneName": self.current_scene,
                 "currentProgramSceneUuid": _id(self.current_scene),
-                "currentPreviewSceneName": None,
-                "currentPreviewSceneUuid": None,
+                "currentPreviewSceneName": self.preview_scene if self.studio_mode else None,
+                "currentPreviewSceneUuid": _id(self.preview_scene) if self.studio_mode else None,
                 "scenes": list(reversed(scenes)),
             },
         )
@@ -539,14 +619,45 @@ class FakeObs:
         return STATUS_SUCCESS, None, {"studioModeEnabled": self.studio_mode}
 
     async def _do_SetStudioModeEnabled(self, data: dict[str, Any]) -> Result:
-        self.studio_mode = bool(data.get("studioModeEnabled"))
+        if not isinstance(data.get("studioModeEnabled"), bool):
+            return (
+                STATUS_MISSING_REQUEST_FIELD,
+                "Your request is missing the `studioModeEnabled` field.",
+                None,
+            )
+        await self.set_studio_mode(data["studioModeEnabled"])
+        return STATUS_SUCCESS, None, None
+
+    async def _do_GetCurrentPreviewScene(self, _: dict[str, Any]) -> Result:
+        if not self.studio_mode:
+            return STATUS_STUDIO_MODE_NOT_ACTIVE, "Studio mode is not active.", None
+        scene = self.preview_scene
+        return (
+            STATUS_SUCCESS,
+            None,
+            {
+                "sceneName": scene,
+                "sceneUuid": _id(scene),
+                "currentPreviewSceneName": scene,
+                "currentPreviewSceneUuid": _id(scene),
+            },
+        )
+
+    async def _do_SetCurrentPreviewScene(self, data: dict[str, Any]) -> Result:
+        if not self.studio_mode:
+            return STATUS_STUDIO_MODE_NOT_ACTIVE, "Studio mode is not active.", None
+        scene = self._scene(data)
+        if scene is None:
+            return STATUS_RESOURCE_NOT_FOUND, "No scene was found.", None
+        await self.set_preview(scene)
         return STATUS_SUCCESS, None, None
 
     async def _do_TriggerStudioModeTransition(self, _: dict[str, Any]) -> Result:
         if not self.studio_mode:
             return STATUS_STUDIO_MODE_NOT_ACTIVE, "Studio mode is not active.", None
-        preview, self.preview_scene = self.preview_scene, self.current_scene
-        await self.set_scene(preview)
+        program = self.current_scene
+        await self.set_scene(self.preview_scene)
+        await self.set_preview(program)  # OBS swaps them after the transition (its default)
         return STATUS_SUCCESS, None, None
 
     async def _do_ToggleVirtualCam(self, _: dict[str, Any]) -> Result:
@@ -601,11 +712,13 @@ class FakeObs:
             {
                 "cpuUsage": 3.2,
                 "memoryUsage": 412.0,
+                "availableDiskSpace": 51200.0,
                 "activeFps": 30.0,
+                "averageFrameRenderTime": 2.1,
                 "renderSkippedFrames": 0,
                 "renderTotalFrames": 1000,
-                "outputSkippedFrames": 0,
-                "outputTotalFrames": 1000,
+                "outputSkippedFrames": self.dropped_frames,
+                "outputTotalFrames": max(1000, self.dropped_frames),
             },
         )
 
@@ -679,32 +792,65 @@ class FakeObs:
         name = data.get("transitionName")
         if name not in self.transitions:
             return STATUS_RESOURCE_NOT_FOUND, "No transition was found.", None
-        self.transition = name
+        await self.set_transition(name)
         return STATUS_SUCCESS, None, None
+
+    async def _do_GetStreamServiceSettings(self, _: dict[str, Any]) -> Result:
+        return (
+            STATUS_SUCCESS,
+            None,
+            {
+                "streamServiceType": self.stream_service,
+                "streamServiceSettings": dict(self.stream_settings),
+            },
+        )
+
+    def _frames(self, duration_ms: int) -> int:
+        return max(self.dropped_frames, duration_ms * 30 // 1000)  # 30 frames a second
 
     async def _do_GetStreamStatus(self, _: dict[str, Any]) -> Result:
         duration = 0
         if self.stream_started is not None:
             duration = int((asyncio.get_running_loop().time() - self.stream_started) * 1000)
+        hours, rest = divmod(duration, 3_600_000)
+        minutes, rest = divmod(rest, 60_000)
+        seconds, millis = divmod(rest, 1000)
         return (
             STATUS_SUCCESS,
             None,
             {
                 "outputActive": self.streaming,
                 "outputReconnecting": False,
+                "outputTimecode": f"{hours:02}:{minutes:02}:{seconds:02}.{millis:03}",
                 "outputDuration": duration,
+                "outputCongestion": 0.0,
+                "outputBytes": duration * self.bytes_per_second // 1000,
+                "outputSkippedFrames": self.dropped_frames if self.streaming else 0,
+                "outputTotalFrames": self._frames(duration) if self.streaming else 0,
             },
         )
 
     async def _do_StartStream(self, _: dict[str, Any]) -> Result:
-        if self.streaming:
+        if self.streaming or self._going_live:
             return STATUS_OUTPUT_RUNNING, "The stream output is already running.", None
-        await self.set_output("stream", True)
+        # Like OBS: "starting" at once, live once the service answers.
+        self._going_live = True
+        await self._output_state("stream", "OBS_WEBSOCKET_OUTPUT_STARTING", False)
+
+        async def live() -> None:
+            self._going_live = False
+            await self.set_output("stream", True)
+
+        if self.go_live_seconds:
+            self._soon(self.go_live_seconds, live)
+        else:
+            await live()
         return STATUS_SUCCESS, None, None
 
     async def _do_StopStream(self, _: dict[str, Any]) -> Result:
         if not self.streaming:
             return STATUS_OUTPUT_NOT_RUNNING, "The stream output is not running.", None
+        await self._output_state("stream", "OBS_WEBSOCKET_OUTPUT_STOPPING", True)
         await self.set_output("stream", False)
         return STATUS_SUCCESS, None, None
 
@@ -880,6 +1026,21 @@ class FakeObs:
         self.monitor_types[name] = str(data.get("monitorType", ""))
         return STATUS_SUCCESS, None, None
 
+    async def _do_GetInputAudioMonitorType(self, data: dict[str, Any]) -> Result:
+        name = self._input(data)
+        if name is None:
+            return STATUS_RESOURCE_NOT_FOUND, "No source was found.", None
+        kind = self.monitor_types.get(name, "OBS_MONITORING_TYPE_NONE")
+        return STATUS_SUCCESS, None, {"monitorType": kind}
+
+    async def _do_OpenInputPropertiesDialog(self, data: dict[str, Any]) -> Result:
+        """Opens the source's settings window on the PC (the silent mic alert's button)."""
+        name = self._input(data)
+        if name is None:
+            return STATUS_RESOURCE_NOT_FOUND, "No source was found.", None
+        self.opened_dialogs.append(name)
+        return STATUS_SUCCESS, None, None
+
     async def _do_TriggerMediaInputAction(self, data: dict[str, Any]) -> Result:
         name = self._input(data)
         if name is None:
@@ -887,8 +1048,13 @@ class FakeObs:
         file = str(self.input_settings.get(name, {}).get("local_file", ""))
         action = str(data.get("mediaAction", ""))
         self.media_actions.append((name, file, action))
+        await self.emit(
+            "MediaInputActionTriggered",
+            {"inputName": name, "inputUuid": _id(name), "mediaAction": action},
+            Events.MEDIA_INPUTS,
+        )
         if action.endswith("RESTART") or action.endswith("PLAY"):
-            self.media_states[name] = "OBS_MEDIA_STATE_PLAYING"
+            await self.start_media(name)
         elif action.endswith("STOP"):
             self.media_states[name] = "OBS_MEDIA_STATE_STOPPED"
         return STATUS_SUCCESS, None, None
@@ -898,16 +1064,26 @@ class FakeObs:
         if name is None:
             return STATUS_RESOURCE_NOT_FOUND, "No source was found.", None
         state = self.media_states.get(name, "OBS_MEDIA_STATE_NONE")
+        duration = cursor = None
+        if state in ("OBS_MEDIA_STATE_PLAYING", "OBS_MEDIA_STATE_ENDED"):
+            duration = self.media_lengths.get(name, 4000)
+            started = self.media_started.get(name, asyncio.get_running_loop().time())
+            played = int((asyncio.get_running_loop().time() - started) * 1000)
+            cursor = duration if state == "OBS_MEDIA_STATE_ENDED" else min(duration, played)
         return (
             STATUS_SUCCESS,
             None,
-            {"mediaState": state, "mediaDuration": None, "mediaCursor": None},
+            {"mediaState": state, "mediaDuration": duration, "mediaCursor": cursor},
         )
 
     async def end_media(self, name: str) -> None:
         """A media source reached the end of its file, as OBS reports it."""
         self.media_states[name] = "OBS_MEDIA_STATE_ENDED"
-        await self.emit("MediaInputPlaybackEnded", {"inputName": name}, Events.MEDIA_INPUTS)
+        await self.emit(
+            "MediaInputPlaybackEnded",
+            {"inputName": name, "inputUuid": _id(name)},
+            Events.MEDIA_INPUTS,
+        )
 
     async def _do_SaveReplayBuffer(self, _: dict[str, Any]) -> Result:
         if not self.replay_buffer:
