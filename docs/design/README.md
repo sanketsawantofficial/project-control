@@ -1,5 +1,9 @@
 # Design screenshots
 
+## The final designs (27 November 2026)
+
+Every screen of the phone app, the PC app and the website, drawn in the design canvas (https://claude.ai/artifact/8XmHUcAbs4sEJhwgt5X4C7, a claude.ai artifact). Everything code needs from it is in [build-guide.md](build-guide.md); the work, one module per screen, is in [modules.md](../modules.md) (modules 38 to 82). The screens below are what is built today; they change module by module.
+
 ## Screens as built
 
 These are the design record now: the real screens, retaken by `python website/screenshots.py` whenever a screen changes, and shown on the website. They are in `website/src/img/`.

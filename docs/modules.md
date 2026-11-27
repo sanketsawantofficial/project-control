@@ -57,7 +57,61 @@ Modules 2 to 7 and 10 were written before this way of working, so their design a
 
 The direction widened on 20 November 2026: a control deck for streaming **and** work ([feature-map.md](feature-map.md), wireframes in [design/wireframes.md](design/wireframes.md)). Modules 15 to 21 come from it.
 
-Next, in order: 15, 24 and 21 (done); 16, 19, 20, 22 and 23 first pass (done); 17 keys with several steps, 20 sharing decks, 16 folders, 27 make it yours and 14 the pre-stream check (done) 26 decks that switch by themselves, 25 favourites and 13 the first-run tour and 29 more OBS keys (done) → 18 (mic everywhere, after the owner's Windows test) → 23 (editing) → 26 working hours. The owner keeps testing each from the website as it lands.
+Next, in order: the final designs' modules, 38 onward (below). Modules 1 to 37 are built; the ones the final designs redraw say "redesign" in that table.
+
+## The final designs: one module per screen (27 November 2026)
+
+The final designs (canvas: https://claude.ai/artifact/8XmHUcAbs4sEJhwgt5X4C7) are copied into [design/build-guide.md](design/build-guide.md): colours, shared parts, the key state machine, sizes, words, tests and the flows of the final pass. Each screen below is one module with the same four steps. **Basics** is the screen's review card in the canvas (why it exists, the questions asked, what changed); **Design** is its board; **Doc** is written when the module starts, into [architecture.md](architecture.md) or a section here. Work top to bottom: 38 to 41 are the base every later screen copies.
+
+How to start a module: read CLAUDE.md, docs/HANDOFF.md and this file; read the board with the Artifact tool if the build guide isn't enough; one branch `module/<name>` off `develop`, one pull request; "Done when" is the test list.
+
+| # | Module | Board in the canvas | Done when | Basics | Design | Doc | Code |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 38 | Midnight colours and the shared parts | Palette, Components | Every token from the build guide in `design.css`; Graphite kept as a theme; switches show On or Off; a contrast test passes; every screen still works | Done | Done | Done | — |
+| 39 | Shared key logic: Switching… and Didn't work | Components, States | Pending word after 150 ms, Didn't work after 2 s, the last confirmed state after 3 s, dashed Waiting for PC when the link drops; no state from the phone's own press; Node tests for every timer | Done | Done | Done | — |
+| 40 | Stand-in OBS learns the final-pass requests | Build guide 13 | Every request and event in build guide section 13 answered by `obs/fake.py` the way obs-websocket does, each with a test | Done | n/a | Done | — |
+| 41 | Phone Deck, the reference screen | Phone-Deck | Header, live strip, pages, keys with picture and state, levels, bar with Panic side; folders, swipe, sizes, Hindi and phone jobs still work; every check in build guide 12 | Done | Done | Draft | — |
+| 42 | Pair this phone (module 2, redesign) | Phone-Pair | Finds the PC first, six code boxes over one input, Skip for now, wrong-code and no-PC states | Done | Done | Draft | — |
+| 43 | Chat page | Phone-Chat | Chips with counts (Questions, Paid, Mentions), pin on this phone, hold sheet with Undo, Quiet, YT, TW and KK tags; plain text only | Done | Done | — | — |
+| 44 | Sounds page | Phone-Sounds | Now playing with Stop all; Starting… until OBS confirms; groups; Play both or Stop the first; quieter music; short wait; Test mode banner; empty state | Done | Done | — | — |
+| 45 | Preview page and Preview first | Phone-Preview | One picture every 2 s only while open; Preview first (Studio Mode) with Next and On air; transition; Hiding… and Showing… for sources | Done | Done | — | — |
+| 46 | Panic: one tap, then Undo | Phone-Panic | One tap hides at once; each row ticks on its own confirm; Bring back one item; Undo all waits; One failed and No link states; Ask first as a setting; under 300 ms to hidden (measure) | Done | Done | — | — |
+| 47 | Mic Guard alert (module 5, redesign) | Phone-MicGuard | Unmute waits for OBS; Didn't work path; calls version; silent mic steps; Pause 10 minutes; the bar stays; no sound on the PC | Done | Done | — | — |
+| 48 | Before you go live (module 14, redesign) | Phone-PreLive | Problems first, passing checks folded; Fix the safe ones; pop-ups reminder; countdown 3, 5 or 10 s; On air only after OBS confirms; OBS missing state | Done | Done | — | — |
+| 49 | Look: pages, bar and text size | Phone-Look | Pages: order, show or hide, Main first; Bar editor up to 5 with Panic side; Text size 100 to 200% | Done | Done | — | — |
+| 50 | Tablet layout | Tablet-Deck | Live strip; 6 columns with chat beside; the Work layout (call keys, focus, desk sign, snippets) | Done | Done | — | — |
+| 51 | Tally light and desk sign | Phone-Tally | On air, Ready, REC, Off air and NO LINK from OBS only; desk sign In a meeting, Focus, Free, Back soon; no meeting names; buttons hide after 3 s | Done | Done | — | — |
+| 52 | Show plan and timers | Phone-Plan | Parts with times, cues with a buzz, repeating timers, Break to BRB and back, Next switches the scene, overtime warning | Done | Done | — | — |
+| 53 | Android extras | Phone-Extras | Quick Settings tiles, widget and lock screen for streaming and work (Mute everywhere, Focus, Desk sign); Not connected instead of guessing | Done | Done | — | — |
+| 54 | Phone on its side | Phone-Landscape | 5 × 2 keys and the rail with Panic in the same place | Done | Done | Draft | — |
+| 55 | Effects and battery | Phone-Effects | Auto, Full, Light; Auto picks Light on weak phones; reduced motion respected | Done | Done | — | — |
+| 56 | First time on the phone (module 13, redesign) | Phone-Tour | Three cards (keys, bar, Panic), Skip always there, never blocks a key | Done | Done | Draft | — |
+| 57 | Work deck | Phone-Work | Mute everywhere, call keys, focus ring; the Done? prompt once per block, no sound | Done | Done | — | — |
+| 58 | Editing with dials | Phone-Editing | Dials with Fine, Normal, Fast steps and a buzz per step; Shift layer | Done | Done | — | — |
+| 59 | Small phones | Phone-Small | 360 × 640: 3 columns, keys never under 96 px, levels in a sheet | Done | Done | Done | — |
+| 60 | Keys that show live numbers | Phone-Data | Numbers only after their source sends them; dashes until then | Done | Done | — | — |
+| 61 | First run on the PC (redesign) | PC-Setup | Four steps, each says what it checks; code boxes; OBS optional | Done | Done | Draft | — |
+| 62 | PC Home | PC-Home | Off air check card; Live tiles from OBS (time, dropped frames, sending speed, Mic Guard); Work state | Done | Done | — | — |
+| 63 | PC Deck page | PC-Deck | Keys as the phone shows them; Find a key (Ctrl+F); Live now and Work now panels | Done | Done | Draft | — |
+| 64 | Key editor and action library | PC-Edit | Tap, Hold, Double tap and Shift slots; searchable library; Try this key | Done | Done | Draft | — |
+| 65 | New deck from a template | PC-Templates | Template cards with a preview; import and export | Done | Done | Draft | — |
+| 66 | PC Sounds | PC-Sounds | Add, rename, volume, who hears (On stream, Only you), shown on phones; switches with words | Done | Done | Draft | — |
+| 67 | Phones and their jobs | PC-Phones | Jobs Deck, Chat, Tally, Clock, Desk sign, Helper with a line each; effects per phone; Identify; remove asks first | Done | Done | — | — |
+| 68 | PC Settings | PC-Settings | Groups with Panic, Mic Guard, Before you go live, Speed and effects, Privacy; hotkeys shown; Remove and reset last | Done | Done | — | — |
+| 69 | Tray and alerts | PC-Tray | Panic with Ctrl+Alt+P; Mini deck and Mic light switches; Which alerts show; Mic Guard and phone alerts always on while live | Done | Done | — | — |
+| 70 | After the stream | PC-After | Chapters from marks with their source; copy for YouTube; clips; Make it a key | Done | Done | — | — |
+| 71 | Icons and images | PC-Icons | Icon groups incl. Apps and Layout; your images; style; app keys use the program's own icon | Done | Done | — | — |
+| 72 | Command palette | PC-Command | Ctrl+K: keys, scenes, sounds, routines, apps, snippets, work actions, pages, settings; inside the window only | Done | Done | — | — |
+| 73 | Make your own theme | PC-Theme | Presets incl. Midnight and Graphite; key colours; the contrast guard; red and green keep their meaning | Done | Done | — | — |
+| 74 | Performance and effects on the PC | PC-Effects | Effects Auto, Full, Light; hardware acceleration needs a restart (check on the owner's laptop) | Done | Done | — | — |
+| 75 | Add an app or game | PC-Apps | Pick a program, its icon, put it on the bar; Try it now | Done | Done | — | — |
+| 76 | Routines | PC-Routines | When and Then, each step waits for a confirm; Recent runs say where a run stopped and why; Panic stops a routine | Done | Done | — | — |
+| 77 | Mini deck and mic light | PC-Mini | Always on top, clicks pass to the game except on keys; See-through; Mic light that never takes focus; exclusive full screen note | Done | Done | — | — |
+| 78 | Panel inside OBS (module 7, redesign) | PC-Dock | Tally, scene, mic, Mic Guard alert, Panic and Undo with their hotkeys; App closed state; works from 220 px wide | Done | Done | Draft | — |
+| 79 | Website home | Web-Home | For work section; Midnight; the deep brand gradient on big buttons only | Done | Done | — | — |
+| 80 | Download page | Web-Download | Windows and Android cards, checksums, what's new, SmartScreen help | Done | Done | — | — |
+| 81 | Help pages | Web-Docs | A topic list, search, numbered steps, Did this help (sends nothing unless pressed) | Done | Done | — | — |
+| 82 | Privacy page | Web-Privacy | What goes where, in a table; only with a yes: crash reports, update check | Done | Done | — | — |
 
 ## More OBS keys (module 29)
 
