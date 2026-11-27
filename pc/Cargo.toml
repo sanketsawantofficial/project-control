@@ -1,0 +1,15 @@
+# The PC app, in Rust (docs/rebuild.md). `core` holds everything that isn't a screen or
+# a Windows call, so it is tested on any computer; `app` is the Slint window.
+[workspace]
+members = ["core", "app"]
+resolver = "2"
+
+[workspace.package]
+edition = "2021"
+publish = false
+
+[profile.release]
+# Small and quick to start on an old laptop
+lto = "thin"
+codegen-units = 1
+strip = true

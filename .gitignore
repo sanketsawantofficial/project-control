@@ -47,3 +47,14 @@ desktop.ini
 # The download website's build output (website/build.py)
 website/public/
 project_control/build_info.json
+
+# The new apps (docs/rebuild.md): build output and downloaded packages
+/pc/target/
+/phone/.gradle/
+/phone/.kotlin/
+/phone/build/
+/phone/*/build/
+/phone/local.properties
+/site/node_modules/
+/site/dist/
+/site/.astro/

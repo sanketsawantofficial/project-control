@@ -1,0 +1,5 @@
+[toolchain]
+# The same Rust here and on GitHub, so a newer lint never surprises a pull request
+channel = "1.97.0"
+components = ["rustfmt", "clippy"]
+profile = "minimal"

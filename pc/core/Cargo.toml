@@ -1,0 +1,15 @@
+[package]
+name = "deck-core"
+# The product's version comes from project_control/__init__.py (see build.rs)
+version = "0.0.0"
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+base64 = "0.23"
+getrandom = "0.4"
+hmac = "0.13"
+sha2 = "0.11"
+
+[dev-dependencies]
+serde_json = "1"

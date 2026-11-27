@@ -1,0 +1,22 @@
+// The new website: plain pages built ahead of time, no server to break into.
+import { readFileSync } from "node:fs";
+import { defineConfig } from "astro/config";
+
+// The name and version live in one place until the switch (docs/rebuild.md)
+const home = readFileSync(new URL("../project_control/__init__.py", import.meta.url), "utf8");
+
+function value(name) {
+  const found = home.match(new RegExp(`^${name} = "([^"]+)"`, "m"));
+  if (!found) throw new Error(`${name} is missing from project_control/__init__.py`);
+  return found[1];
+}
+
+export default defineConfig({
+  output: "static",
+  vite: {
+    define: {
+      __APP_NAME__: JSON.stringify(value("APP_NAME")),
+      __APP_VERSION__: JSON.stringify(value("__version__")),
+    },
+  },
+});
