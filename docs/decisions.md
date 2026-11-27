@@ -2,6 +2,18 @@
 
 A short log of what we decided and why, newest first. When a decision changes, add a line here and update the matching doc in the same pull request.
 
+## 27 November 2026: version 0.23.1, the stand-in OBS learns the final pass
+
+- **It follows obs-websocket, not our hopes:**
+  - Turning Studio Mode on puts the program scene in the preview.
+  - Setting a preview scene without Studio Mode is refused (506).
+  - Putting the preview on air swaps the two scenes, as OBS does by default.
+  - Every change sends its event, so the app's "never guess" can be tested.
+- **Going live says "starting" first, then "started"**; `go_live_seconds` holds it at "starting", so tests can check that On air waits for OBS.
+- **It hands out a stream key with the service, as OBS does,** so tests can prove the app takes it out before anything leaves the PC.
+- **Pictures stay PNG:** the tests only need an image, and a JPEG would need an image library.
+- **A test keeps the build guide's list of OBS requests and the stand-in in step:** a request named there and unknown to the stand-in fails the build.
+
 ## 27 November 2026: version 0.23.0, how a key shows a tap
 
 - **One small file decides** (`ui/phone/keys.js`): "Switching…", or the key's own word ("Unmuting…", "Hiding…", "Going live…"), after 150 ms with no answer; "Didn't work" 2 s later, with a message saying why; then back to what OBS last confirmed after 3 s. The page only draws. Node tests check every timer with a fake clock.

@@ -219,7 +219,7 @@ Every flow shows a result only after its confirm event arrives. Timings are star
 | Preview first (Studio Mode) | The switch sends `SetStudioModeEnabled` and waits for `StudioModeStateChanged`. Tapping a scene sends `SetCurrentPreviewScene`: it becomes Next. Put … on air sends `TriggerStudioModeTransition`. Pictures: `GetSourceScreenshot`, 320 wide JPEG, every 2 s, only while the page is open. | Studio Mode also changes OBS on the PC; say so the first time it's turned on. |
 | Tally, desk sign, chat | Tally: On air from the program scene, Ready from preview, REC from recording. Desk sign: from a key, the focus timer, or a call starting. Chat filters run on the phone: "?" for Questions, paid tags, @name for Mentions. | No link shows NO LINK, never Off air. The desk sign never shows meeting names. Pinned and hidden chat stays on that phone and clears after the stream. |
 
-**OBS requests and events.** `project_control/obs/fake.py` learns each one, with a test, before the app uses it (module 40):
+**OBS requests and events.** `project_control/obs/fake.py` learns each one, with a test, before the app uses it (module 40, done in 0.23.1). `tests/test_fake_obs.py` fails if this table names one the stand-in doesn't know:
 
 | Request or event | Why |
 | --- | --- |
