@@ -118,7 +118,7 @@ jobs:
           Copy-Item dist/*.zip, dist/*-setup-*.exe dist/out/
           Get-ChildItem dist/out
       - if: github.event_name != 'pull_request'
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v5
         with:
           path: dist/out
           key: downloads-windows-${{ github.run_id }}
@@ -129,11 +129,11 @@ jobs:
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v5
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: "17"
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@v5
         with:
           gradle-version: "8.11.1"
       - name: Stamp the build number
@@ -157,7 +157,7 @@ jobs:
           mkdir -p dist/out
           cp android/app/build/outputs/apk/release/app-release.apk "dist/out/$name"
       - if: github.event_name != 'pull_request'
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v5
         with:
           path: dist/out
           key: downloads-android-${{ github.run_id }}
@@ -171,13 +171,13 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@v5
-      - uses: actions/cache/restore@v4
+      - uses: actions/cache/restore@v5
         with:
           path: dist/out
           key: downloads-windows-${{ github.run_id }}
           enableCrossOsArchive: true
           fail-on-cache-miss: true
-      - uses: actions/cache/restore@v4
+      - uses: actions/cache/restore@v5
         with:
           path: dist/out
           key: downloads-android-${{ github.run_id }}
