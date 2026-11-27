@@ -83,9 +83,11 @@ Built in step R2b (`pc/core`: `deck.rs`, `store.rs`, `actions.rs`).
 
 OBS is the truth. The PC app asks OBS for everything when it connects, then follows OBS's events. A key is on only when OBS says so, and the phone shows the PC's view, never its own guess. If OBS closes, every OBS key says so.
 
+Built in step R2c (`pc/core/src/live.rs`). The live state has no task of its own: the app hands it each OBS event and gets back exactly what changed (the state, an alert raised or cleared, a vertical clip saved), so phones hear only of real changes. If the app falls behind OBS's events, it asks OBS for everything again.
+
 ## Mic Guard and Panic
 
-- **Mic Guard** reads a sound level only; nothing is recorded. It takes the mic's level from OBS's own meters, or from Windows when OBS isn't open. Its rules (talking while muted, a silent mic) live in `deck-core`, tested with recorded levels: numbers only.
+- **Mic Guard** reads a sound level only; nothing is recorded. It takes the mic's level from OBS's own meters, or from Windows when OBS isn't open. Its rules (talking while muted, a silent mic while live, the mic check) live in `deck-core` (`micguard.rs`, built in R2c), tested with made-up levels: numbers only.
 - **Panic** is one action that hides the stream at once: the safe scene, the mic muted. Undo puts it all back. It is on the phone, in the tray, and on Ctrl+Alt+P. Target: fully hidden in under 300 ms.
 
 Both stay free forever.
