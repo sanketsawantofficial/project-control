@@ -66,7 +66,11 @@ The owner's call: the product is rebuilt from scratch in Rust, Kotlin and Astro 
 | Step | What | Done when | Basics | Design | Doc | Code |
 | --- | --- | --- | --- | --- | --- | --- |
 | R1 | Foundations: the plan, the architecture, the three folders, their checks on GitHub, the sign-in signature in Rust and Kotlin, a first window, app and page | All three build on GitHub; the signing examples pass in Python, Rust and Kotlin | Done | n/a | Done | Done (0.25.0): `pc/`, `phone/`, `site/`, `new-apps.yml`, `tests/test_new_apps.py` |
-| R2 | PC core in Rust: settings and the deck, the import, the OBS client and stand-in, live state, Mic Guard's rules, actions with Undo, Panic, the encrypted link | Rust tests drive it against the stand-in OBS and a stand-in phone | Done | n/a | Draft | — |
+| R2 | PC core in Rust, in four modules (R2a to R2d) | Rust tests drive it against the stand-in OBS and a stand-in phone | Done | n/a | Draft | Started |
+| R2a | The OBS client and the stand-in OBS (`pc/obs`) | Every Python OBS client and stand-in test has a Rust twin, passing | Done | n/a | Done | Done (0.26.0): `pc/obs`, 44 tests |
+| R2b | Settings, the deck with key ids, bringing the current app's decks over | The import reads every deck the current app writes | Done | n/a | Draft | — |
+| R2c | Live state, actions with Undo, Panic, Mic Guard's rules | Rust twins of the Python core tests pass against the stand-in OBS | Done | n/a | Draft | — |
+| R2d | The encrypted link: TLS, pairing by QR and by matching numbers, sign-in, the messages | A stand-in phone pairs, signs in and presses keys, and a stranger on the Wi-Fi can't | Done | n/a | Draft | — |
 | R3 | PC app in Slint: the screens, the Windows parts, the installer, the OBS panel | Installs and starts on Windows in GitHub Actions; the owner measures it | Done | Done | Draft | — |
 | R4 | Phone app in Kotlin: pairing, the Deck and every phone screen | Runs on Android 6 and newer; tried on the owner's Asus | Done | Done | Draft | — |
 | R5 | Website in Astro: every page of today's site and the owner's Studio | Netlify builds it | Done | Done | Draft | — |
