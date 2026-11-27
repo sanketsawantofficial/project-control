@@ -1,0 +1,528 @@
+//! The hub: what phones and the PC say to each other once a phone is signed in (the
+//! twin of project_control/core/hub.py, in the new link's words).
+//!
+//! It holds the deck, the live state and the runner, and turns each phone message into
+//! OBS work and answers, and each OBS event into news for the phones. It never holds
+//! anything up while a key runs, so Panic can always cut in.
+//!
+//! | From | Message | Answer |
+//! | --- | --- | --- |
+//! | Phone | `press` (`id`, `deck`, `key`, `checked`) | `progress` for keys with steps, then `ack` |
+//! | Phone | `panic`, `undo` | `ack`, and `state` with `canUndo` |
+//! | Phone | `mic_guard` (`answer`: "meant_it") | `ack`, and `alert_clear` |
+//! | Phone | `profile` (`name`) | `ack`, `deck` and `state` |
+//! | Phone | `level` (`which`: mic or desktop, `volume` 0 to 100 or `mute`) | `ack`; the slider moves when OBS confirms |
+//! | PC | `deck`, `state`, `alert`, `alert_clear`, `toast` | To every phone, as things change |
+//!
+//! A phone sees labels, icons and kinds only: what a key runs stays on the PC.
+
+use std::collections::BTreeSet;
+use std::sync::{Arc, Mutex, MutexGuard};
+use std::time::{SystemTime, UNIX_EPOCH};
+
+use deck_obs::Event;
+use serde_json::{json, Map, Value};
+use tokio::sync::mpsc;
+
+use crate::actions::action_type;
+use crate::deck::{new_id, Action, Body, Key, Settings};
+use crate::levels::fader_db;
+use crate::live::{Alert, Live};
+use crate::runner::{Outcome, Runner};
+
+/// A message for one phone, or for every phone.
+#[derive(Clone, Debug, PartialEq)]
+pub enum Outgoing {
+    To(String, Value),
+    All(Value),
+}
+
+struct State {
+    settings: Settings,
+    /// Changes whenever the deck does, so a phone with an old view is told.
+    deck_id: String,
+    live: Option<Live>,
+    /// Why OBS isn't connected, in plain words.
+    obs_problem: String,
+    /// Two-way keys whose next tap runs their second job.
+    second: BTreeSet<String>,
+}
+
+struct Inner {
+    state: Mutex<State>,
+    runner: Arc<Runner>,
+    out: mpsc::UnboundedSender<Outgoing>,
+}
+
+/// The hub. Cheap to clone: every clone is the same hub.
+#[derive(Clone)]
+pub struct Hub {
+    inner: Arc<Inner>,
+}
+
+impl Hub {
+    /// A hub with this deck and runner. Its messages come out of the receiver.
+    pub fn new(
+        settings: Settings,
+        runner: Arc<Runner>,
+    ) -> (Hub, mpsc::UnboundedReceiver<Outgoing>) {
+        let (out, receiver) = mpsc::unbounded_channel();
+        let state = State {
+            settings,
+            deck_id: new_id(),
+            live: None,
+            obs_problem: "Looking for OBS".into(),
+            second: BTreeSet::new(),
+        };
+        let inner = Inner {
+            state: Mutex::new(state),
+            runner,
+            out,
+        };
+        (
+            Hub {
+                inner: Arc::new(inner),
+            },
+            receiver,
+        )
+    }
+
+    fn state(&self) -> MutexGuard<'_, State> {
+        self.inner
+            .state
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+    }
+
+    fn send(&self, message: Outgoing) {
+        let _ = self.inner.out.send(message);
+    }
+
+    /// OBS is connected: this is what it says now.
+    pub fn attach(&self, live: Live) {
+        self.inner
+            .runner
+            .set_vertical(live.state().vertical.clone());
+        self.state().live = Some(live);
+        self.send_state();
+    }
+
+    /// OBS went away, and why.
+    pub fn detach(&self, problem: &str) {
+        {
+            let mut state = self.state();
+            state.live = None;
+            state.obs_problem = problem.to_string();
+        }
+        self.inner.runner.set_vertical(None);
+        self.send_state();
+    }
+
+    /// One event from OBS: the phones hear only what changed.
+    pub fn obs_event(&self, event: &Event) {
+        let changes = {
+            let mut state = self.state();
+            let Some(live) = state.live.as_mut() else {
+                return;
+            };
+            let changes = live.handle(event);
+            if changes.state {
+                self.inner
+                    .runner
+                    .set_vertical(live.state().vertical.clone());
+            }
+            changes
+        };
+        if changes.clip_saved {
+            self.inner.runner.clip_saved();
+        }
+        for alert in changes.alerts {
+            self.send(Outgoing::All(alert_message(&alert)));
+        }
+        if changes.state {
+            self.send_state();
+        }
+    }
+
+    /// A phone signed in: everything it needs to show the deck.
+    pub fn welcome(&self, phone: &str) {
+        let (deck, state, alerts) = {
+            let state = self.state();
+            let alerts: Vec<Value> = state
+                .live
+                .iter()
+                .flat_map(|live| live.alerts().iter())
+                .map(|(kind, text)| json!({"type": "alert", "kind": kind, "text": text}))
+                .collect();
+            (
+                deck_message(&state),
+                state_message(&state, &self.inner.runner),
+                alerts,
+            )
+        };
+        self.send(Outgoing::To(phone.to_string(), deck));
+        self.send(Outgoing::To(phone.to_string(), state));
+        for alert in alerts {
+            self.send(Outgoing::To(phone.to_string(), alert));
+        }
+    }
+
+    /// The deck and settings as they are now.
+    pub fn settings(&self) -> Settings {
+        self.state().settings.clone()
+    }
+
+    /// The deck changed on the PC: every phone gets it anew.
+    pub fn change_settings(&self, settings: Settings) {
+        let deck = {
+            let mut state = self.state();
+            if let Some(live) = state.live.as_mut() {
+                live.retune(settings.mic_guard.clone());
+            }
+            state.settings = settings;
+            state.deck_id = new_id();
+            state.second.clear();
+            deck_message(&state)
+        };
+        self.send(Outgoing::All(deck));
+        self.send_state();
+    }
+
+    /// What the phones get as `state`.
+    pub fn state_message(&self) -> Value {
+        state_message(&self.state(), &self.inner.runner)
+    }
+
+    /// What the phones get as `deck`.
+    pub fn deck_message(&self) -> Value {
+        deck_message(&self.state())
+    }
+
+    fn send_state(&self) {
+        let state = self.state_message();
+        self.send(Outgoing::All(state));
+    }
+
+    /// Act on one message from a signed-in phone. Answers go out as they come; a key
+    /// with steps sends its progress first.
+    pub async fn handle(&self, phone: &str, message: &Value) {
+        let id = message.get("id").cloned().unwrap_or(Value::Null);
+        let outcome = match message["type"].as_str().unwrap_or_default() {
+            "press" => self.press(phone, message, &id).await,
+            "panic" => {
+                let steps = self.state().settings.panic.clone();
+                let outcome = self.inner.runner.panic(&steps).await;
+                self.send_state();
+                outcome
+            }
+            "undo" => {
+                let outcome = self.inner.runner.undo().await;
+                self.send_state();
+                outcome
+            }
+            "mic_guard" => self.mic_guard(message),
+            "profile" => self.use_profile(message["name"].as_str().unwrap_or_default()),
+            "level" => self.level(message).await,
+            "opened" => return, // the phone says how fast it opened: nothing to answer
+            _ => Outcome::failed("The PC app doesn't know that yet. Update it."),
+        };
+        let mut ack = json!({"type": "ack", "id": id, "ok": outcome.ok, "toast": outcome.text});
+        if let Some(check) = outcome.check {
+            ack["check"] = json!(check); // what still stands between you and going live
+        }
+        self.send(Outgoing::To(phone.to_string(), ack));
+    }
+
+    async fn press(&self, phone: &str, message: &Value, id: &Value) -> Outcome {
+        let found = {
+            let state = self.state();
+            if message["deck"].as_str() != Some(state.deck_id.as_str()) {
+                return Outcome::failed("The deck changed. Try again.");
+            }
+            let key_id = message["key"].as_str().unwrap_or_default();
+            let Some(key) = find_key(state.settings.profile(), key_id) else {
+                return Outcome::failed("That key isn't on the deck any more.");
+            };
+            if key.is_folder() {
+                return Outcome::failed("That's a folder: it opens on the phone.");
+            }
+            let second = key.second.is_some() && state.second.contains(&key.id);
+            (key.clone(), second)
+        };
+        let (key, second) = found;
+        let doing: &Key = match (&key.second, second) {
+            (Some(other), true) => other,
+            _ => &key,
+        };
+        let steps = doing.steps().to_vec();
+        let checked = message["checked"].as_bool() == Some(true);
+        let outcome = if steps.len() > 1 {
+            let out = self.inner.out.clone();
+            let (phone, id) = (phone.to_string(), id.clone());
+            self.inner
+                .runner
+                .run_steps(&doing.label, &steps, move |step, of, wait| {
+                    let mut news = json!({"type": "progress", "id": id, "step": step, "of": of});
+                    if wait > 0.0 {
+                        news["wait"] = json!(wait);
+                    }
+                    let _ = out.send(Outgoing::To(phone.clone(), news));
+                })
+                .await
+        } else if let Some(step) = steps.first() {
+            self.inner.runner.run(step, checked).await
+        } else {
+            Outcome::failed("That key does nothing yet.")
+        };
+        if outcome.ok && key.second.is_some() {
+            {
+                let mut state = self.state();
+                if !state.second.remove(&key.id) {
+                    state.second.insert(key.id.clone()); // the other job next time
+                }
+            }
+            self.send_state();
+        }
+        outcome
+    }
+
+    fn mic_guard(&self, message: &Value) -> Outcome {
+        if message["answer"].as_str() != Some("meant_it") {
+            return Outcome::failed("The PC app doesn't know that answer yet. Update it.");
+        }
+        let cleared = match self.state().live.as_mut() {
+            Some(live) => live.meant_it(),
+            None => return Outcome::failed("OBS is closed"),
+        };
+        for alert in cleared {
+            self.send(Outgoing::All(alert_message(&alert)));
+        }
+        Outcome::done("")
+    }
+
+    fn use_profile(&self, name: &str) -> Outcome {
+        let deck = {
+            let mut state = self.state();
+            let Some(index) = state.settings.profiles.iter().position(|p| p.name == name) else {
+                return Outcome::failed(format!("There's no deck called {name}"));
+            };
+            state.settings.active = index;
+            state.deck_id = new_id();
+            state.second.clear();
+            deck_message(&state)
+        };
+        self.send(Outgoing::All(deck));
+        self.send_state();
+        Outcome::done(format!("Showing {name}"))
+    }
+
+    /// The phone's Levels: the mic's or desktop audio's volume (0 to 100, where OBS's
+    /// fader sits) or its mute. Only those two: the phone never names a source.
+    async fn level(&self, message: &Value) -> Outcome {
+        let name = {
+            let state = self.state();
+            let Some(live) = state.live.as_ref() else {
+                return Outcome::failed("OBS is closed");
+            };
+            match message["which"].as_str() {
+                Some("mic") => live.state().mic.clone(),
+                Some("desktop") => live.state().desktop.clone(),
+                _ => None,
+            }
+        };
+        let Some(name) = name else {
+            return Outcome::failed("That sound isn't in OBS any more");
+        };
+        if let Some(mute) = message["mute"].as_bool() {
+            let action = Action::new(if mute { "mute" } else { "unmute" }, &[("source", &name)]);
+            return self.inner.runner.run(&action, false).await;
+        }
+        let volume = match &message["volume"] {
+            Value::Number(volume) => volume.as_u64().filter(|v| *v <= 100),
+            _ => None,
+        };
+        let Some(volume) = volume else {
+            return Outcome::failed("The PC couldn't read that. Try again.");
+        };
+        let request = json!({"inputName": name, "inputVolumeDb": fader_db(volume as u8)});
+        match self.inner.runner.call_obs("SetInputVolume", request).await {
+            Ok(_) => Outcome::done(""), // the slider shows what OBS confirms, from its event
+            Err(_) => Outcome::failed(format!("OBS didn't change {name}")),
+        }
+    }
+}
+
+fn alert_message(alert: &Alert) -> Value {
+    match alert {
+        Alert::Raised { kind, text } => json!({"type": "alert", "kind": kind, "text": text}),
+        Alert::Cleared { kind } => json!({"type": "alert_clear", "kind": kind}),
+    }
+}
+
+fn state_message(state: &State, runner: &Runner) -> Value {
+    let body = match &state.live {
+        Some(live) => live.state().to_json(),
+        None => json!({"obs": "closed", "text": state.obs_problem}),
+    };
+    let mut message = json!({"type": "state"});
+    if let (Value::Object(message), Value::Object(body)) = (&mut message, body) {
+        message.extend(body);
+    }
+    message["canUndo"] = json!(runner.can_undo());
+    message["second"] = json!(state.second.iter().collect::<Vec<_>>());
+    message["profile"] = json!(state.settings.profile().name);
+    message["usesObs"] = json!(state.settings.use_obs);
+    // So the phone can run the live clock on the PC's time
+    let now = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|d| d.as_secs())
+        .unwrap_or(0);
+    message["now"] = json!(now);
+    message
+}
+
+fn deck_message(state: &State) -> Value {
+    let settings = &state.settings;
+    let profile = settings.profile();
+    let pages: Vec<Value> = profile
+        .pages
+        .iter()
+        .map(|page| json!({"id": page.id, "name": page.name, "keys": page.keys.iter().map(key_info).collect::<Vec<_>>()}))
+        .collect();
+    let vertical = settings
+        .profile()
+        .pages
+        .iter()
+        .flat_map(|p| &p.keys)
+        .chain(&profile.bar)
+        .any(|key| {
+            let mut all = vec![key];
+            if let Body::Folder(pages) = &key.body {
+                all.extend(pages.iter().flat_map(|p| &p.keys));
+            }
+            all.iter()
+                .flat_map(|k| k.steps())
+                .any(|step| step.id.starts_with("vertical."))
+        });
+    json!({
+        "type": "deck",
+        "id": state.deck_id,
+        "app": crate::APP_NAME,
+        "profile": profile.name,
+        "profiles": settings.profiles.iter().map(|p| p.name.as_str()).collect::<Vec<_>>(),
+        "pages": pages,
+        "bar": profile.bar.iter().map(key_info).collect::<Vec<_>>(),
+        "showBar": profile.show_bar,
+        "tabs": {"order": profile.tab_order, "hide": profile.hide_tabs},
+        "me": {"name": settings.me_name, "color": settings.me_color},
+        "panic": !settings.panic.is_empty(),
+        "usesObs": settings.use_obs,
+        // Any key for the vertical canvas: then the phone shows the vertical stream too
+        "vertical": vertical,
+    })
+}
+
+/// The key with this id on a deck: its pages, its folders' pages, its bottom bar.
+fn find_key<'a>(profile: &'a crate::deck::Profile, id: &str) -> Option<&'a Key> {
+    let mut keys: Vec<&Key> = Vec::new();
+    for page in &profile.pages {
+        for key in &page.keys {
+            keys.push(key);
+            if let Body::Folder(pages) = &key.body {
+                keys.extend(pages.iter().flat_map(|page| &page.keys));
+            }
+        }
+    }
+    keys.extend(&profile.bar);
+    keys.into_iter().find(|key| key.id == id)
+}
+
+/// What the phone needs to draw a key: never what it runs.
+fn key_info(key: &Key) -> Value {
+    let mut info = key_kind(key);
+    if !key.color.is_empty() {
+        info["color"] = json!(key.color);
+    }
+    if let Some(second) = &key.second {
+        // Two-way: the phone shows what the next tap does
+        let other = key_kind(second);
+        info["second"] = json!({"label": other["label"], "icon": other["icon"]});
+        info["needsObs"] = json!(info["needsObs"] == true || other["needsObs"] == true);
+    }
+    info
+}
+
+fn key_kind(key: &Key) -> Value {
+    match &key.body {
+        Body::Folder(pages) => {
+            let pages: Vec<Value> = pages
+                .iter()
+                .map(|page| json!({"id": page.id, "name": page.name, "keys": page.keys.iter().map(key_info).collect::<Vec<_>>()}))
+                .collect();
+            json!({
+                "id": key.id,
+                "label": key.label,
+                "icon": if key.icon.is_empty() { "folder" } else { key.icon.as_str() },
+                "kind": "group",
+                "needsObs": false,
+                "hold": false,
+                "pages": pages,
+            })
+        }
+        Body::Steps(steps) if steps.len() > 1 => {
+            let doing: Vec<&Action> = steps.iter().filter(|step| step.id != "wait").collect();
+            json!({
+                "id": key.id,
+                "label": key.label,
+                "icon": if key.icon.is_empty() { "steps" } else { key.icon.as_str() },
+                "kind": "steps",
+                "needsObs": doing.iter().any(|step| needs_obs(step)),
+                "hold": doing.iter().any(|step| hold(step)), // ends a stream: must be held
+                "steps": steps.len(), // waits count: the phone says "Step 2 of 4"
+            })
+        }
+        Body::Steps(steps) => {
+            let Some(action) = steps.first() else {
+                return json!({"id": key.id, "label": key.label, "icon": key.icon, "kind": "none", "needsObs": false, "hold": false});
+            };
+            let icon = if key.icon.is_empty() {
+                action_type(&action.id)
+                    .map(|kind| kind.icon)
+                    .unwrap_or_default()
+            } else {
+                key.icon.as_str()
+            };
+            let mut info = json!({
+                "id": key.id,
+                "label": key.label,
+                "icon": icon,
+                "kind": action.id,
+                "needsObs": needs_obs(action),
+                "hold": hold(action),
+            });
+            if let (Value::Object(info), Value::Object(target)) = (&mut info, target(action)) {
+                info.extend(target);
+            }
+            info
+        }
+    }
+}
+
+fn needs_obs(action: &Action) -> bool {
+    action_type(&action.id).is_some_and(|kind| kind.needs_obs)
+}
+
+fn hold(action: &Action) -> bool {
+    action_type(&action.id).is_some_and(|kind| kind.hold)
+}
+
+/// What a key's light follows on the phone: its scene, or its source.
+fn target(action: &Action) -> Value {
+    let field = |name: &str| action.field(name).unwrap_or_default();
+    match action.id.as_str() {
+        "scene" => json!({"scene": field("name")}),
+        "vertical.scene" => json!({"vscene": field("name")}),
+        "mute" | "unmute" | "mute.toggle" => json!({"source": field("source")}),
+        _ => Value::Object(Map::new()),
+    }
+}

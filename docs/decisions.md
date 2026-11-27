@@ -2,6 +2,12 @@
 
 A short log of what we decided and why, newest first. When a decision changes, add a line here and update the matching doc in the same pull request.
 
+## 27 November 2026: version 0.31.0, the new PC app's hub
+
+- **The phone's messages keep the current app's meaning** (press, Panic, Undo, levels, Mic Guard, decks), in the new link's words, so the new phone app's screens can follow the final designs without a new idea of what a key does.
+- **Keys are pressed by their id, on a deck with an id**, never by their place: a phone with an old view can't press the wrong key.
+- **Each phone message is handled on its own**, so a key in the middle of its steps never holds up Panic.
+
 ## 27 November 2026: version 0.30.0, the new link between phone and PC
 
 - **TLS with the PC's own certificate, pinned by its fingerprint**, instead of signing each message: everything is private both ways, with tested, standard crypto (rustls with ring).

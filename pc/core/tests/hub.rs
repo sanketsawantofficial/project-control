@@ -1,0 +1,433 @@
+//! The hub, fed phone messages and OBS events, against the stand-in OBS (the twin of
+//! the press, Panic, Undo, level and deck parts of tests/test_hub.py).
+
+use std::sync::Arc;
+use std::time::Duration;
+
+use deck_core::deck::{Action, Body, Key, Page, Profile, Settings};
+use deck_core::hub::{Hub, Outgoing};
+use deck_core::laptop::FakeLaptop;
+use deck_core::live::Live;
+use deck_core::runner::Runner;
+use deck_obs::{Client, Events, FakeObs};
+use serde_json::{json, Value};
+use tokio::sync::{broadcast, mpsc};
+
+const MIC: &str = "Mic/Aux";
+const PHONE: &str = "phone-1";
+
+struct Rig {
+    fake: FakeObs,
+    obs: Arc<Client>,
+    events: broadcast::Receiver<deck_obs::Event>,
+    hub: Hub,
+    out: mpsc::UnboundedReceiver<Outgoing>,
+    next_id: u64,
+}
+
+fn key(label: &str, action: Action) -> Key {
+    Key::new(label, action)
+}
+
+fn settings() -> Settings {
+    let scenes = Page::new(
+        "Main",
+        vec![
+            key("Gameplay", Action::new("scene", &[("name", "Gameplay")])),
+            key("Mic", Action::new("mute.toggle", &[("source", MIC)])),
+            key("Hello", Action::new("hotkey", &[("keys", "ctrl+h")])),
+            Key {
+                second: Some(Box::new(key(
+                    "Cam",
+                    Action::new("show", &[("source", "Webcam")]),
+                ))),
+                ..key("Cam", Action::new("hide", &[("source", "Webcam")]))
+            },
+            Key {
+                body: Body::Steps(vec![
+                    Action::new("scene", &[("name", "Starting soon")]),
+                    Action::new("wait", &[("seconds", "0.1")]),
+                    Action::new("stream.start", &[]),
+                ]),
+                ..key("Go live", Action::new("stream.start", &[]))
+            },
+            Key {
+                body: Body::Folder(vec![Page::new(
+                    "More",
+                    vec![key("Rec", Action::new("record.toggle", &[]))],
+                )]),
+                ..key("More", Action::new("record.toggle", &[]))
+            },
+        ],
+    );
+    Settings {
+        profiles: vec![
+            Profile::new("Streaming", vec![scenes]),
+            Profile::new("Meetings", vec![Page::new("Calls", Vec::new())]),
+        ],
+        panic: vec![
+            Action::new("mute", &[("source", MIC)]),
+            Action::new("scene", &[("name", "BRB"), ("transition", "cut")]),
+        ],
+        ..Settings::default()
+    }
+}
+
+async fn rig() -> Rig {
+    let fake = FakeObs::start().await.unwrap();
+    let obs = Arc::new(
+        Client::connect(&fake.url(), None, Events::ALL)
+            .await
+            .unwrap(),
+    );
+    let events = obs.events();
+    let runner = Arc::new(Runner::new(Some(obs.clone()), Arc::new(FakeLaptop::new())));
+    let settings = settings();
+    let (hub, out) = Hub::new(settings.clone(), runner);
+    let live = Live::start(
+        &obs,
+        settings.mic_guard.clone(),
+        Arc::new(|| 0.0),
+        Arc::new(|| 1_800_000_000.0),
+    )
+    .await
+    .unwrap();
+    hub.attach(live);
+    let mut rig = Rig {
+        fake,
+        obs,
+        events,
+        hub,
+        out,
+        next_id: 0,
+    };
+    rig.drain();
+    rig
+}
+
+impl Rig {
+    fn drain(&mut self) -> Vec<Outgoing> {
+        let mut all = Vec::new();
+        while let Ok(message) = self.out.try_recv() {
+            all.push(message);
+        }
+        all
+    }
+
+    /// Hand the hub every OBS event so far, as the app does.
+    async fn settle(&mut self) {
+        self.obs.call("GetVersion", Value::Null).await.unwrap();
+        while let Ok(event) = self.events.try_recv() {
+            self.hub.obs_event(&event);
+        }
+    }
+
+    /// Send a message as the phone; give the ack, and everything else that went out.
+    async fn ask(&mut self, mut message: Value) -> (Value, Vec<Outgoing>) {
+        self.next_id += 1;
+        message["id"] = json!(self.next_id);
+        self.hub.handle(PHONE, &message).await;
+        self.settle().await;
+        let sent = self.drain();
+        let ack = sent
+            .iter()
+            .find_map(|m| match m {
+                Outgoing::To(_, v) if v["type"] == "ack" && v["id"] == self.next_id => {
+                    Some(v.clone())
+                }
+                _ => None,
+            })
+            .expect("every message gets its ack");
+        (ack, sent)
+    }
+
+    fn deck_id(&self) -> String {
+        self.hub.deck_message()["id"].as_str().unwrap().to_string()
+    }
+
+    fn key_id(&self, label: &str) -> String {
+        let deck = self.hub.deck_message();
+        deck["pages"][0]["keys"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|k| k["label"] == label)
+            .unwrap()["id"]
+            .as_str()
+            .unwrap()
+            .to_string()
+    }
+
+    async fn press(&mut self, label: &str) -> (Value, Vec<Outgoing>) {
+        let message = json!({"type": "press", "deck": self.deck_id(), "key": self.key_id(label)});
+        self.ask(message).await
+    }
+}
+
+fn broadcasts(sent: &[Outgoing], kind: &str) -> Vec<Value> {
+    sent.iter()
+        .filter_map(|m| match m {
+            Outgoing::All(v) if v["type"] == kind => Some(v.clone()),
+            _ => None,
+        })
+        .collect()
+}
+
+// The deck the phone sees
+
+#[tokio::test]
+async fn the_phone_sees_labels_and_kinds_never_what_a_key_runs() {
+    let r = rig().await;
+    let deck = r.hub.deck_message();
+    let text = deck.to_string();
+    assert!(!text.contains("ctrl+h"), "a key's shortcut stays on the PC");
+    let keys = deck["pages"][0]["keys"].as_array().unwrap();
+    assert_eq!(keys[0]["kind"], "scene");
+    assert_eq!(
+        keys[0]["scene"], "Gameplay",
+        "a scene key's light follows its scene"
+    );
+    assert_eq!(keys[1]["source"], MIC);
+    assert_eq!(keys[3]["second"]["label"], "Cam");
+    assert_eq!(keys[4]["kind"], "steps");
+    assert_eq!(keys[4]["steps"], 3);
+    assert_eq!(keys[5]["kind"], "group");
+    assert_eq!(deck["profiles"], json!(["Streaming", "Meetings"]));
+    assert_eq!(deck["panic"], true);
+}
+
+#[tokio::test]
+async fn a_new_phone_gets_the_deck_and_the_state() {
+    let mut r = rig().await;
+    r.hub.welcome(PHONE);
+    let sent = r.drain();
+    let kinds: Vec<&str> = sent
+        .iter()
+        .map(|m| match m {
+            Outgoing::To(phone, v) => {
+                assert_eq!(phone, PHONE);
+                v["type"].as_str().unwrap()
+            }
+            Outgoing::All(_) => panic!("a welcome is for one phone"),
+        })
+        .collect();
+    assert_eq!(kinds, ["deck", "state"]);
+}
+
+// Presses
+
+#[tokio::test]
+async fn a_press_runs_its_key_and_the_state_follows_obs() {
+    let mut r = rig().await;
+    let (ack, sent) = r.press("Gameplay").await;
+    assert_eq!(
+        (ack["ok"].clone(), ack["toast"].clone()),
+        (json!(true), json!("Switched to Gameplay"))
+    );
+    assert_eq!(r.fake.world().current_scene, "Gameplay");
+    let states = broadcasts(&sent, "state");
+    assert_eq!(
+        states.last().unwrap()["scene"],
+        "Gameplay",
+        "only once OBS said so"
+    );
+}
+
+#[tokio::test]
+async fn a_press_on_an_old_deck_is_refused() {
+    let mut r = rig().await;
+    let message = json!({"type": "press", "deck": "old", "key": r.key_id("Gameplay")});
+    let (ack, _) = r.ask(message).await;
+    assert_eq!(ack["toast"], "The deck changed. Try again.");
+    assert_eq!(r.fake.world().current_scene, "Starting soon");
+}
+
+#[tokio::test]
+async fn a_key_that_isnt_there_or_is_a_folder_says_so() {
+    let mut r = rig().await;
+    let missing = json!({"type": "press", "deck": r.deck_id(), "key": "gone"});
+    assert_eq!(
+        r.ask(missing).await.0["toast"],
+        "That key isn't on the deck any more."
+    );
+    assert_eq!(
+        r.press("More").await.0["toast"],
+        "That's a folder: it opens on the phone."
+    );
+}
+
+#[tokio::test]
+async fn a_key_inside_a_folder_runs() {
+    let mut r = rig().await;
+    let deck = r.hub.deck_message();
+    let inside = deck["pages"][0]["keys"][5]["pages"][0]["keys"][0]["id"]
+        .as_str()
+        .unwrap()
+        .to_string();
+    let message = json!({"type": "press", "deck": r.deck_id(), "key": inside});
+    assert_eq!(r.ask(message).await.0["toast"], "Recording");
+}
+
+#[tokio::test]
+async fn a_two_way_key_takes_turns() {
+    let mut r = rig().await;
+    assert_eq!(r.press("Cam").await.0["toast"], "Webcam hidden");
+    assert_eq!(r.hub.state_message()["second"], json!([r.key_id("Cam")]));
+    assert_eq!(r.press("Cam").await.0["toast"], "Webcam showing");
+    assert_eq!(r.hub.state_message()["second"], json!([]));
+}
+
+#[tokio::test]
+async fn a_key_with_steps_says_each_step_then_its_answer() {
+    let mut r = rig().await;
+    let (ack, sent) = r.press("Go live").await;
+    assert_eq!(ack["toast"], "Go live: done");
+    let steps: Vec<(u64, u64)> = sent
+        .iter()
+        .filter_map(|m| match m {
+            Outgoing::To(_, v) if v["type"] == "progress" => {
+                Some((v["step"].as_u64()?, v["of"].as_u64()?))
+            }
+            _ => None,
+        })
+        .collect();
+    assert_eq!(steps, [(1, 3), (2, 3), (3, 3)]);
+    assert!(r.fake.world().streaming);
+}
+
+// Panic and Undo
+
+#[tokio::test]
+async fn panic_and_undo_from_the_phone() {
+    let mut r = rig().await;
+    r.fake.set_scene("Gameplay");
+    r.settle().await;
+    let (ack, sent) = r.ask(json!({"type": "panic"})).await;
+    assert_eq!(ack["toast"], "Hidden. Tap Undo to bring it back.");
+    assert!(r.fake.world().muted[MIC]);
+    assert_eq!(broadcasts(&sent, "state").last().unwrap()["canUndo"], true);
+    let (ack, _) = r.ask(json!({"type": "undo"})).await;
+    assert_eq!(ack["toast"], "Back as it was");
+    assert_eq!(r.fake.world().current_scene, "Gameplay");
+    assert_eq!(r.hub.state_message()["canUndo"], false);
+}
+
+#[tokio::test]
+async fn panic_cuts_into_a_key_running_its_steps() {
+    let mut r = rig().await;
+    let mut settings = r.hub.settings();
+    if let Body::Steps(steps) = &mut settings.profiles[0].pages[0].keys[4].body {
+        steps[1] = Action::new("wait", &[("seconds", "5")]);
+    }
+    r.hub.change_settings(settings);
+    r.drain();
+    let press =
+        json!({"id": "go", "type": "press", "deck": r.deck_id(), "key": r.key_id("Go live")});
+    let hub = r.hub.clone();
+    let running = tokio::spawn(async move { hub.handle(PHONE, &press).await });
+    tokio::time::sleep(Duration::from_millis(50)).await;
+    let (ack, mut sent) = r.ask(json!({"type": "panic"})).await;
+    assert!(ack["ok"].as_bool().unwrap());
+    running.await.unwrap();
+    sent.extend(r.drain());
+    let stopped = sent.iter().any(
+        |m| matches!(m, Outgoing::To(_, v) if v["toast"] == "Stopped by Panic at step 2 of 3"),
+    );
+    assert!(stopped, "{sent:?}");
+    assert!(!r.fake.world().streaming);
+}
+
+// Levels, decks, Mic Guard
+
+#[tokio::test]
+async fn levels_move_the_mic_and_desktop_and_nothing_else() {
+    let mut r = rig().await;
+    let (ack, sent) = r
+        .ask(json!({"type": "level", "which": "desktop", "volume": 50}))
+        .await;
+    assert_eq!(
+        (ack["ok"].clone(), ack["toast"].clone()),
+        (json!(true), json!(""))
+    );
+    assert_eq!(
+        (r.fake.world().volumes["Desktop Audio"] * 10.0).round() / 10.0,
+        -18.7
+    );
+    let state = broadcasts(&sent, "state").pop().unwrap();
+    assert_eq!(
+        state["levels"][1]["volume"], 50,
+        "the slider moves when OBS confirms"
+    );
+    assert!(r
+        .ask(json!({"type": "level", "which": "mic", "mute": true}))
+        .await
+        .0["ok"]
+        .as_bool()
+        .unwrap());
+    assert!(r.fake.world().muted[MIC]);
+    for bad in [
+        json!({"type": "level", "which": "Webcam", "volume": 50}),
+        json!({"type": "level", "which": "desktop", "volume": 101}),
+        json!({"type": "level", "which": "desktop", "volume": "50"}),
+        json!({"type": "level", "which": "desktop", "volume": true}),
+        json!({"type": "level", "which": "desktop"}),
+    ] {
+        r.fake.clear_requests();
+        let (ack, _) = r.ask(bad.clone()).await;
+        assert_eq!(ack["ok"], false, "{bad}");
+        assert!(
+            !r.fake
+                .requests()
+                .iter()
+                .any(|(name, _)| name.starts_with("SetInput")),
+            "{bad}"
+        );
+    }
+}
+
+#[tokio::test]
+async fn switching_decks_sends_the_new_deck_to_every_phone() {
+    let mut r = rig().await;
+    let before = r.deck_id();
+    let (ack, sent) = r.ask(json!({"type": "profile", "name": "Meetings"})).await;
+    assert_eq!(ack["toast"], "Showing Meetings");
+    let deck = broadcasts(&sent, "deck").pop().unwrap();
+    assert_eq!(deck["profile"], "Meetings");
+    assert_ne!(deck["id"], before);
+    assert_eq!(
+        r.ask(json!({"type": "profile", "name": "Nope"})).await.0["ok"],
+        false
+    );
+}
+
+#[tokio::test]
+async fn mic_guard_meant_it_clears_the_alert_for_every_phone() {
+    let mut r = rig().await;
+    let (ack, _) = r
+        .ask(json!({"type": "mic_guard", "answer": "meant_it"}))
+        .await;
+    assert_eq!(ack["ok"], true);
+    let (ack, _) = r.ask(json!({"type": "mic_guard", "answer": "maybe"})).await;
+    assert_eq!(ack["ok"], false);
+}
+
+#[tokio::test]
+async fn with_obs_closed_every_obs_answer_says_so() {
+    let mut r = rig().await;
+    r.hub.detach("OBS is closed");
+    r.drain();
+    assert_eq!(r.hub.state_message()["obs"], "closed");
+    assert_eq!(
+        r.ask(json!({"type": "level", "which": "mic", "volume": 40}))
+            .await
+            .0["toast"],
+        "OBS is closed"
+    );
+}
+
+#[tokio::test]
+async fn an_unknown_message_is_answered_plainly() {
+    let mut r = rig().await;
+    let (ack, _) = r.ask(json!({"type": "make_coffee"})).await;
+    assert_eq!(ack["toast"], "The PC app doesn't know that yet. Update it.");
+}

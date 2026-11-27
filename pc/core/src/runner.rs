@@ -791,6 +791,11 @@ impl Runner {
             .ok_or(Fail::Obs(RequestError::Closed(Default::default())))
     }
 
+    /// Ask OBS something directly, within this runner's timeout (the phone's Levels).
+    pub async fn call_obs(&self, request: &str, data: Value) -> Result<Value, RequestError> {
+        self.call(request, data).await
+    }
+
     async fn call(&self, request: &str, data: Value) -> Result<Value, RequestError> {
         let Some(obs) = self.obs.as_deref() else {
             return Err(RequestError::Closed(Default::default()));
