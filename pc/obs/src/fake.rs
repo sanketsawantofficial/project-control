@@ -281,6 +281,12 @@ impl FakeObs {
         self.shared.emit(World::vertical_event(kind, extra));
     }
 
+    /// What one level reading for every input says: the data of the
+    /// InputVolumeMeters event OBS would send now.
+    pub fn meter_reading(&self) -> Value {
+        self.world().meters().data
+    }
+
     /// One level reading for every input.
     pub fn send_meters(&self) {
         let meters = self.world().meters();

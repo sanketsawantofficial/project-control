@@ -195,6 +195,9 @@ pub struct World {
     pub vertical_recording: bool,
     pub vertical_backtrack: bool,
     pub vertical_clips: u32,
+    /// Requests OBS refuses whatever they ask, with this code and comment: a test's way
+    /// to make OBS say no (an OBS without a replay buffer set up, say).
+    pub refusals: HashMap<String, (u64, String)>,
 }
 
 impl World {
@@ -275,6 +278,7 @@ impl World {
             vertical_recording: false,
             vertical_backtrack: true,
             vertical_clips: 0,
+            refusals: HashMap::new(),
         }
     }
 
@@ -593,6 +597,9 @@ impl World {
 
     /// Answer a request, as OBS would.
     pub fn answer(&mut self, request_type: &str, data: &Value, now: Instant) -> Reply {
+        if let Some((code, comment)) = self.refusals.get(request_type) {
+            return Reply::no(*code, comment.clone());
+        }
         match request_type {
             "GetVersion" => Reply::data(json!({
                 "obsVersion": "32.0.0",

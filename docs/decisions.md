@@ -2,6 +2,12 @@
 
 A short log of what we decided and why, newest first. When a decision changes, add a line here and update the matching doc in the same pull request.
 
+## 27 November 2026: version 0.28.0, the new PC app's live state and Mic Guard
+
+- **The live state is a plain state machine:** the app hands it each OBS event and it says what changed. No task of its own, so the tests feed it events one by one and nothing depends on timing.
+- **Mic Guard's rules are the current app's, number for number**, with twins of all its tests.
+- **R2 is five modules now:** the actions with Panic and Undo (R2d) come before the encrypted link (R2e), because the link carries their answers.
+
 ## 27 November 2026: version 0.27.0, the new PC app's deck file
 
 - **Today's shape, plus an id on every deck, page and key** (version 3), rather than a new shape: every deck the current app makes comes over as it is, and the two apps check a deck the same way, with the same words.

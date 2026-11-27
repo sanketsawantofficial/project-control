@@ -1,0 +1,590 @@
+//! What is true in OBS right now, and Mic Guard watching the mic (the twin of
+//! project_control/core/live.py and vertical.py).
+//!
+//! Everything here comes from OBS's own answers and events, never from what we asked
+//! for ("never guess"). [`Live::start`] asks OBS for everything once; then the app hands
+//! it each OBS event ([`Live::handle`]) and gets back what changed, so the phones are
+//! told only when something really did. No task of its own: the tests feed it events
+//! one by one, and so does the app.
+
+use std::collections::BTreeMap;
+use std::sync::Arc;
+use std::time::Duration;
+
+use deck_obs::{Client, Event, RequestError};
+use serde_json::{json, Value};
+
+use crate::deck;
+use crate::levels::{fader_percent, volume_db};
+use crate::micguard::{input_peak_db, MicGuard, TalkDetector};
+
+/// Seconds, from a clock that only goes forward.
+pub type Clock = Arc<dyn Fn() -> f64 + Send + Sync>;
+/// Seconds since 1970, for "live since".
+pub type Wall = Arc<dyn Fn() -> f64 + Send + Sync>;
+
+/// Below this the mic is giving nothing at all.
+pub const SILENT_DB: f64 = -60.0;
+pub const TALKING_WHILE_MUTED: &str = "You're talking, but your mic is muted";
+/// The Aitum Vertical plugin's name in obs-websocket.
+pub const VERTICAL_VENDOR: &str = "aitum-vertical-canvas";
+
+const STARTED: &str = "OBS_WEBSOCKET_OUTPUT_STARTED";
+const STOPPED: &str = "OBS_WEBSOCKET_OUTPUT_STOPPED";
+
+/// What a stream output's state means for the phone.
+fn stream_word(state: &str) -> Option<&'static str> {
+    Some(match state {
+        "OBS_WEBSOCKET_OUTPUT_STARTING" => "starting",
+        STARTED | "OBS_WEBSOCKET_OUTPUT_RECONNECTED" => "live",
+        "OBS_WEBSOCKET_OUTPUT_RECONNECTING" => "reconnecting",
+        "OBS_WEBSOCKET_OUTPUT_STOPPING" => "stopping",
+        STOPPED => "off",
+        _ => return None,
+    })
+}
+
+/// The vertical canvas, as the Aitum Vertical plugin reports it.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Vertical {
+    pub scenes: Vec<String>,
+    pub scene: String,
+    pub streaming: bool,
+    pub live_since: Option<i64>,
+    pub recording: bool,
+    /// The plugin's replay buffer.
+    pub backtrack: bool,
+}
+
+/// One of the phone's Levels sliders: the mic or desktop audio, as OBS confirmed it.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Level {
+    pub which: &'static str,
+    pub name: String,
+    pub muted: bool,
+    /// 0 to 100, where OBS's own fader sits.
+    pub volume: u8,
+}
+
+/// OBS's state, as OBS confirmed it.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct LiveState {
+    pub scene: String,
+    /// Every scene, top to bottom as OBS shows them.
+    pub scenes: Vec<String>,
+    /// "off", "starting", "live", "reconnecting" or "stopping".
+    pub stream: &'static str,
+    pub live_since: Option<i64>,
+    pub recording: bool,
+    /// `None`: OBS has no replay buffer set up.
+    pub replay: Option<bool>,
+    pub mic: Option<String>,
+    pub mic_muted: bool,
+    /// Desktop Audio, for the phone's Levels.
+    pub desktop: Option<String>,
+    pub desktop_muted: bool,
+    /// The mic's and desktop's volumes, 0 to 100 as OBS's fader.
+    pub volumes: BTreeMap<String, u8>,
+    /// `None` when OBS hasn't the vertical canvas plugin.
+    pub vertical: Option<Vertical>,
+}
+
+impl LiveState {
+    pub fn live(&self) -> bool {
+        self.stream == "live"
+    }
+
+    /// The phone's Levels: the mic and desktop audio, each as OBS confirmed it.
+    pub fn levels(&self) -> Vec<Level> {
+        let rows = [
+            ("mic", &self.mic, self.mic_muted),
+            ("desktop", &self.desktop, self.desktop_muted),
+        ];
+        rows.into_iter()
+            .filter_map(|(which, name, muted)| {
+                let name = name.as_ref()?;
+                let volume = *self.volumes.get(name)?;
+                Some(Level {
+                    which,
+                    name: name.clone(),
+                    muted,
+                    volume,
+                })
+            })
+            .collect()
+    }
+
+    /// The state as the phone gets it.
+    pub fn to_json(&self) -> Value {
+        let mic = match (&self.mic, self.mic_muted) {
+            (None, _) => "none",
+            (Some(_), true) => "muted",
+            (Some(_), false) => "on",
+        };
+        let levels: Vec<Value> = self
+            .levels()
+            .into_iter()
+            .map(|level| {
+                json!({"which": level.which, "name": level.name, "muted": level.muted, "volume": level.volume})
+            })
+            .collect();
+        let vertical = self.vertical.as_ref().map(|v| {
+            json!({
+                "scene": v.scene,
+                "live": v.streaming,
+                "liveSince": if v.streaming { json!(v.live_since) } else { Value::Null },
+                "recording": v.recording,
+                "backtrack": v.backtrack,
+            })
+        });
+        json!({
+            "obs": "connected",
+            "scene": self.scene,
+            "live": self.live(),
+            "stream": self.stream,
+            "liveSince": self.live_since,
+            "recording": self.recording,
+            "replay": self.replay,
+            "mic": mic,
+            "micName": self.mic.clone().unwrap_or_default(),
+            "levels": levels,
+            "vertical": vertical,
+        })
+    }
+}
+
+/// An alert Mic Guard raised or cleared.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Alert {
+    Raised { kind: &'static str, text: String },
+    Cleared { kind: &'static str },
+}
+
+/// What one event changed.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Changes {
+    /// The state the phones see is different now.
+    pub state: bool,
+    pub alerts: Vec<Alert>,
+    /// The vertical canvas said it saved a clip.
+    pub clip_saved: bool,
+}
+
+/// Confirmed OBS state plus Mic Guard, for one OBS connection.
+pub struct Live {
+    state: LiveState,
+    settings: deck::MicGuard,
+    guard: MicGuard,
+    /// Alerts showing now: kind and words.
+    alerts: BTreeMap<&'static str, String>,
+    last_sound: f64,
+    listening: Option<Vec<f64>>,
+    clock: Clock,
+    wall: Wall,
+}
+
+impl Live {
+    /// Ask OBS what is on now. Then hand every event to [`Live::handle`].
+    pub async fn start(
+        obs: &Client,
+        settings: deck::MicGuard,
+        clock: Clock,
+        wall: Wall,
+    ) -> Result<Live, RequestError> {
+        let window = settings.talk_seconds;
+        let detector = TalkDetector::with(settings.threshold_db, window, window / 2.0);
+        let mut live = Live {
+            state: LiveState {
+                stream: "off",
+                ..LiveState::default()
+            },
+            guard: MicGuard::new(detector, false),
+            alerts: BTreeMap::new(),
+            last_sound: clock(),
+            listening: None,
+            settings,
+            clock,
+            wall,
+        };
+        live.sync(obs).await?;
+        Ok(live)
+    }
+
+    async fn sync(&mut self, obs: &Client) -> Result<(), RequestError> {
+        let scene = obs.call("GetCurrentProgramScene", Value::Null).await?;
+        self.state.scene = text(&scene, "currentProgramSceneName")
+            .or_else(|| text(&scene, "sceneName"))
+            .unwrap_or_default();
+        let listed = obs.call("GetSceneList", Value::Null).await?;
+        self.state.scenes = scene_names(&listed["scenes"]);
+        let stream = obs.call("GetStreamStatus", Value::Null).await?;
+        if stream["outputActive"].as_bool() == Some(true) {
+            self.state.stream = "live";
+            let duration = stream["outputDuration"].as_f64().unwrap_or(0.0) / 1000.0;
+            self.state.live_since = Some(((self.wall)() - duration) as i64);
+        }
+        let record = obs.call("GetRecordStatus", Value::Null).await?;
+        self.state.recording = record["outputActive"].as_bool() == Some(true);
+        self.state.replay = match obs.call("GetReplayBufferStatus", Value::Null).await {
+            Ok(replay) => Some(replay["outputActive"].as_bool() == Some(true)),
+            Err(RequestError::Refused { .. }) => None, // not set up in OBS's settings
+            Err(error) => return Err(error),
+        };
+        let special = obs.call("GetSpecialInputs", Value::Null).await?;
+        self.find_mic(obs, &special).await?;
+        self.find_desktop(obs, &special).await?;
+        for name in [self.state.mic.clone(), self.state.desktop.clone()]
+            .into_iter()
+            .flatten()
+        {
+            self.read_volume(obs, &name).await?;
+        }
+        self.state.vertical = find_vertical(obs, &self.wall).await;
+        Ok(())
+    }
+
+    async fn find_mic(&mut self, obs: &Client, special: &Value) -> Result<(), RequestError> {
+        let name = if self.settings.source.is_empty() {
+            text(special, "mic1").unwrap_or_default()
+        } else {
+            self.settings.source.clone()
+        };
+        if name.is_empty() {
+            return Ok(());
+        }
+        match obs.call("GetInputMute", json!({"inputName": name})).await {
+            Ok(answer) => {
+                self.state.mic_muted = answer["inputMuted"].as_bool() == Some(true);
+                self.state.mic = Some(name);
+                self.guard.muted = self.state.mic_muted;
+                Ok(())
+            }
+            Err(RequestError::Refused { .. }) => Ok(()), // named in settings, but not in OBS
+            Err(error) => Err(error),
+        }
+    }
+
+    /// Desktop Audio, as OBS's settings name it: the second slider on the phone.
+    async fn find_desktop(&mut self, obs: &Client, special: &Value) -> Result<(), RequestError> {
+        let Some(name) =
+            text(special, "desktop1").filter(|name| Some(name) != self.state.mic.as_ref())
+        else {
+            return Ok(());
+        };
+        match obs.call("GetInputMute", json!({"inputName": name})).await {
+            Ok(answer) => {
+                self.state.desktop_muted = answer["inputMuted"].as_bool() == Some(true);
+                self.state.desktop = Some(name);
+                Ok(())
+            }
+            Err(RequestError::Refused { .. }) => Ok(()),
+            Err(error) => Err(error),
+        }
+    }
+
+    async fn read_volume(&mut self, obs: &Client, name: &str) -> Result<(), RequestError> {
+        match obs.call("GetInputVolume", json!({"inputName": name})).await {
+            Ok(answer) => {
+                self.state
+                    .volumes
+                    .insert(name.to_string(), fader_percent(volume_db(&answer)));
+                Ok(())
+            }
+            Err(RequestError::Refused { .. }) => Ok(()), // a source with no sound has no slider
+            Err(error) => Err(error),
+        }
+    }
+
+    /// OBS's state as confirmed so far.
+    pub fn state(&self) -> &LiveState {
+        &self.state
+    }
+
+    /// Mic Guard's alerts showing now: kind and words.
+    pub fn alerts(&self) -> &BTreeMap<&'static str, String> {
+        &self.alerts
+    }
+
+    /// How long the mic has given no sound at all (for the check before going live).
+    pub fn seconds_since_sound(&self) -> f64 {
+        ((self.clock)() - self.last_sound).max(0.0)
+    }
+
+    /// The streamer says the mute is on purpose.
+    pub fn meant_it(&mut self) -> Vec<Alert> {
+        self.guard.meant_it();
+        self.clear("mic_guard").into_iter().collect()
+    }
+
+    /// New Mic Guard settings, without reconnecting.
+    pub fn retune(&mut self, settings: deck::MicGuard) {
+        self.guard.detector.threshold_db = settings.threshold_db;
+        self.settings = settings;
+    }
+
+    /// Start writing down the mic's levels, for the mic check. Nothing else is kept.
+    pub fn listen(&mut self) {
+        self.listening = Some(Vec::new());
+    }
+
+    /// The levels written down since [`Live::listen`], and stop.
+    pub fn heard(&mut self) -> Vec<f64> {
+        self.listening.take().unwrap_or_default()
+    }
+
+    /// Take one OBS event. Says what changed.
+    pub fn handle(&mut self, event: &Event) -> Changes {
+        let before = self.state.clone();
+        let mut changes = Changes::default();
+        let data = &event.data;
+        match event.kind.as_str() {
+            "CurrentProgramSceneChanged" => {
+                if let Some(scene) = text(data, "sceneName") {
+                    self.state.scene = scene;
+                }
+            }
+            "SceneNameChanged" => {
+                let (old, new) = (
+                    text(data, "oldSceneName"),
+                    text(data, "sceneName").unwrap_or_default(),
+                );
+                for name in &mut self.state.scenes {
+                    if Some(&*name) == old.as_ref() {
+                        *name = new.clone();
+                    }
+                }
+                if old.as_ref() == Some(&self.state.scene) && !new.is_empty() {
+                    self.state.scene = new;
+                }
+            }
+            "SceneListChanged" => {
+                let mut listed: Vec<&Value> = data["scenes"]
+                    .as_array()
+                    .map(|s| s.iter().collect())
+                    .unwrap_or_default();
+                listed.sort_by_key(|scene| scene["sceneIndex"].as_i64().unwrap_or(0));
+                self.state.scenes = listed
+                    .into_iter()
+                    .rev()
+                    .filter_map(|scene| text(scene, "sceneName"))
+                    .collect();
+            }
+            "StreamStateChanged" => {
+                let state = data["outputState"].as_str().unwrap_or_default();
+                if let Some(word) = stream_word(state) {
+                    self.state.stream = word;
+                }
+                if state == STARTED && self.state.live_since.is_none() {
+                    self.state.live_since = Some((self.wall)() as i64);
+                    self.last_sound = (self.clock)();
+                } else if state == STOPPED {
+                    self.state.live_since = None;
+                    changes.alerts.extend(self.clear("silent_mic"));
+                }
+            }
+            "RecordStateChanged" => match data["outputState"].as_str() {
+                Some(STARTED) => self.state.recording = true,
+                Some(STOPPED) => self.state.recording = false,
+                _ => {}
+            },
+            "ReplayBufferStateChanged" => {
+                self.state.replay = Some(data["outputActive"].as_bool() == Some(true));
+            }
+            "InputMuteStateChanged" => {
+                let name = text(data, "inputName");
+                let muted = data["inputMuted"].as_bool() == Some(true);
+                if name.is_some() && name == self.state.desktop {
+                    self.state.desktop_muted = muted;
+                } else if name.is_some() && name == self.state.mic {
+                    self.state.mic_muted = muted;
+                    self.guard.set_muted(muted);
+                    self.last_sound = (self.clock)();
+                    let gone = if muted { "silent_mic" } else { "mic_guard" };
+                    changes.alerts.extend(self.clear(gone));
+                }
+            }
+            "InputVolumeChanged" => {
+                if let Some(name) = text(data, "inputName") {
+                    if Some(&name) == self.state.mic.as_ref()
+                        || Some(&name) == self.state.desktop.as_ref()
+                    {
+                        self.state
+                            .volumes
+                            .insert(name, fader_percent(volume_db(data)));
+                    }
+                }
+            }
+            "InputNameChanged" => {
+                if let (Some(old), Some(new)) =
+                    (text(data, "oldInputName"), text(data, "inputName"))
+                {
+                    if !new.is_empty() {
+                        if let Some(volume) = self.state.volumes.remove(&old) {
+                            self.state.volumes.insert(new.clone(), volume);
+                        }
+                        if Some(&old) == self.state.mic.as_ref() {
+                            self.state.mic = Some(new);
+                        } else if Some(&old) == self.state.desktop.as_ref() {
+                            self.state.desktop = Some(new);
+                        }
+                    }
+                }
+            }
+            "InputVolumeMeters" => changes.alerts.extend(self.meters(data)),
+            "VendorEvent" => changes.clip_saved = self.vertical_event(data),
+            _ => {}
+        }
+        changes.state = self.state != before;
+        changes
+    }
+
+    fn meters(&mut self, data: &Value) -> Vec<Alert> {
+        let Some(mic) = self.state.mic.clone() else {
+            return Vec::new();
+        };
+        let meter = data["inputs"].as_array().and_then(|inputs| {
+            inputs
+                .iter()
+                .find(|input| input["inputName"].as_str() == Some(&mic))
+        });
+        // OBS sends no meter for an input that is giving nothing
+        let level = meter.and_then(input_peak_db).unwrap_or(-100.0);
+        if let Some(listening) = &mut self.listening {
+            listening.push(level);
+        }
+        if !self.settings.on {
+            return Vec::new();
+        }
+        let now = (self.clock)();
+        let mut alerts = Vec::new();
+        if self.guard.feed(now, level).is_some() {
+            alerts.extend(self.raise("mic_guard", TALKING_WHILE_MUTED.to_string()));
+        }
+        if level > SILENT_DB {
+            self.last_sound = now;
+            alerts.extend(self.clear("silent_mic"));
+        } else if self.state.live()
+            && !self.state.mic_muted
+            && now - self.last_sound >= self.settings.silent_minutes * 60.0
+        {
+            let minutes = self.settings.silent_minutes;
+            let unit = if minutes == 1.0 { "minute" } else { "minutes" };
+            let text =
+                format!("Your mic has been silent for {minutes} {unit}. Is it plugged in and on?");
+            alerts.extend(self.raise("silent_mic", text));
+        }
+        alerts
+    }
+
+    /// The plugin's news. True when it says a clip was saved.
+    fn vertical_event(&mut self, data: &Value) -> bool {
+        if data["vendorName"].as_str() != Some(VERTICAL_VENDOR) {
+            return false;
+        }
+        let wall = (self.wall)() as i64;
+        let Some(vertical) = &mut self.state.vertical else {
+            return false;
+        };
+        let body = &data["eventData"];
+        match data["eventType"].as_str().unwrap_or_default() {
+            "switch_scene" => {
+                if let Some(scene) = text(body, "new_scene").filter(|s| !s.is_empty()) {
+                    vertical.scene = scene;
+                }
+            }
+            "streaming_started" => {
+                vertical.streaming = true;
+                vertical.live_since = Some(wall);
+            }
+            "streaming_stopped" => {
+                vertical.streaming = false;
+                vertical.live_since = None;
+            }
+            "recording_started" => vertical.recording = true,
+            "recording_stopped" => vertical.recording = false,
+            "backtrack_started" => vertical.backtrack = true,
+            "backtrack_stopped" => vertical.backtrack = false,
+            "backtrack_saved" => return true,
+            _ => {} // "starting", "stopping" and others: wait for what actually happened
+        }
+        false
+    }
+
+    fn raise(&mut self, kind: &'static str, text: String) -> Option<Alert> {
+        if self.alerts.contains_key(kind) {
+            return None;
+        }
+        self.alerts.insert(kind, text.clone());
+        Some(Alert::Raised { kind, text })
+    }
+
+    fn clear(&mut self, kind: &'static str) -> Option<Alert> {
+        self.alerts.remove(kind).map(|_| Alert::Cleared { kind })
+    }
+}
+
+/// Ask the vertical canvas plugin something. Gives what it answered.
+pub async fn vendor(
+    obs: &Client,
+    request: &str,
+    data: Value,
+    timeout: Duration,
+) -> Result<Value, RequestError> {
+    let ask = json!({"vendorName": VERTICAL_VENDOR, "requestType": request, "requestData": data});
+    let answer = obs.call_within("CallVendorRequest", ask, timeout).await?;
+    Ok(answer["responseData"].clone())
+}
+
+/// The vertical canvas, if OBS has the plugin.
+async fn find_vertical(obs: &Client, wall: &Wall) -> Option<Vertical> {
+    let quick = Duration::from_secs(2);
+    let version = vendor(obs, "version", json!({}), quick).await.ok()?;
+    if version["success"].as_bool() != Some(true) {
+        return None;
+    }
+    let listed = vendor(obs, "get_scenes", json!({}), quick).await.ok()?;
+    let scenes = listed["scenes"]
+        .as_array()
+        .map(|scenes| {
+            scenes
+                .iter()
+                .filter_map(|scene| text(scene, "name"))
+                .collect()
+        })
+        .unwrap_or_default();
+    let current = vendor(obs, "current_scene", json!({}), quick).await.ok()?;
+    let status = vendor(obs, "status", json!({}), quick).await.ok()?;
+    let mut vertical = Vertical {
+        scenes,
+        scene: text(&current, "scene").unwrap_or_default(),
+        ..Vertical::default()
+    };
+    if status["success"].as_bool() == Some(true) {
+        vertical.streaming = status["streaming"].as_bool() == Some(true);
+        vertical.recording = status["recording"].as_bool() == Some(true);
+        vertical.backtrack = status["backtrack"].as_bool() == Some(true);
+        if vertical.streaming {
+            vertical.live_since = Some(wall() as i64); // the plugin doesn't say since when
+        }
+    }
+    Some(vertical)
+}
+
+fn text(data: &Value, field: &str) -> Option<String> {
+    data[field].as_str().map(str::to_string)
+}
+
+/// OBS lists scenes bottom first; people read them top to bottom.
+fn scene_names(scenes: &Value) -> Vec<String> {
+    let mut names: Vec<String> = scenes
+        .as_array()
+        .map(|scenes| {
+            scenes
+                .iter()
+                .filter_map(|scene| text(scene, "sceneName"))
+                .collect()
+        })
+        .unwrap_or_default();
+    names.reverse();
+    names
+}
