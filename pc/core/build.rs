@@ -1,5 +1,5 @@
-//! The product's name and version live in one place until the switch to the new apps
-//! (docs/rebuild.md): project_control/__init__.py. Read them from there at build time.
+//! The product's name, version and data folder live in one place until the switch to
+//! the new apps (docs/rebuild.md): project_control/__init__.py. Read them at build time.
 
 use std::fs;
 use std::path::Path;
@@ -12,6 +12,10 @@ fn main() {
     println!(
         "cargo:rustc-env=DECK_VERSION={}",
         value(&text, "__version__")
+    );
+    println!(
+        "cargo:rustc-env=DECK_DATA_FOLDER={}",
+        value(&text, "DATA_FOLDER")
     );
 }
 

@@ -1,0 +1,1022 @@
+{
+  "version": 2,
+  "activeProfile": "Streaming",
+  "welcomed": true,
+  "me": {
+    "name": "Sam",
+    "color": "teal"
+  },
+  "soundsOnLaptop": true,
+  "checkUpdates": true,
+  "chat": {
+    "twitch": "somechannel",
+    "youtube": "https://www.youtube.com/@somechannel",
+    "kick": "somechannel"
+  },
+  "profiles": [
+    {
+      "name": "Streaming",
+      "switchWhen": {
+        "apps": [],
+        "live": true
+      },
+      "pages": [
+        {
+          "name": "Main",
+          "keys": [
+            {
+              "label": "Starting soon",
+              "icon": "scene",
+              "action": {
+                "do": "scene",
+                "name": "Starting soon"
+              }
+            },
+            {
+              "label": "Gameplay",
+              "icon": "scene",
+              "action": {
+                "do": "scene",
+                "name": "Gameplay"
+              }
+            },
+            {
+              "label": "Just Chatting",
+              "icon": "scene",
+              "action": {
+                "do": "scene",
+                "name": "Just Chatting"
+              }
+            },
+            {
+              "label": "BRB",
+              "icon": "scene",
+              "action": {
+                "do": "scene",
+                "name": "BRB"
+              }
+            },
+            {
+              "label": "Ending",
+              "icon": "scene",
+              "action": {
+                "do": "scene",
+                "name": "Ending"
+              }
+            },
+            {
+              "label": "Cam",
+              "icon": "camera",
+              "action": {
+                "do": "show.toggle",
+                "source": "Webcam"
+              }
+            },
+            {
+              "label": "More",
+              "icon": "folder",
+              "color": "purple",
+              "folder": [
+                {
+                  "name": "Outputs",
+                  "keys": [
+                    {
+                      "label": "Record",
+                      "action": {
+                        "do": "record.toggle"
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "label": "Go live",
+              "icon": "broadcast",
+              "color": "orange",
+              "steps": [
+                {
+                  "do": "scene",
+                  "name": "Starting soon"
+                },
+                {
+                  "do": "wait",
+                  "seconds": "3"
+                },
+                {
+                  "do": "stream.start"
+                }
+              ]
+            },
+            {
+              "label": "Cam",
+              "icon": "camera",
+              "action": {
+                "do": "hide",
+                "source": "Webcam"
+              },
+              "second": {
+                "label": "Cam",
+                "icon": "camera",
+                "action": {
+                  "do": "show",
+                  "source": "Webcam"
+                }
+              }
+            },
+            {
+              "label": "Horn",
+              "icon": "music",
+              "action": {
+                "do": "sound",
+                "file": "C:/Sounds/my-horn.wav"
+              }
+            },
+            {
+              "label": "Spotify",
+              "action": {
+                "do": "app",
+                "path": "C:/Program Files/Spotify/Spotify.exe"
+              }
+            },
+            {
+              "label": "Docs",
+              "action": {
+                "do": "website",
+                "url": "https://example.com/help"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Vertical",
+          "keys": [
+            {
+              "label": "Vertical",
+              "icon": "vertical",
+              "action": {
+                "do": "vertical.scene",
+                "name": "Vertical"
+              }
+            },
+            {
+              "label": "Vertical clip",
+              "icon": "scissors",
+              "action": {
+                "do": "vertical.clip"
+              }
+            },
+            {
+              "label": "Vertical live",
+              "icon": "stream",
+              "action": {
+                "do": "vertical.stream.start"
+              }
+            }
+          ]
+        }
+      ],
+      "bar": [
+        {
+          "label": "Clip",
+          "icon": "scissors",
+          "action": {
+            "do": "replay.save"
+          }
+        }
+      ],
+      "showBar": true,
+      "tabOrder": [
+        "page",
+        "chat",
+        "sounds"
+      ],
+      "hideTabs": [
+        "sounds"
+      ]
+    },
+    {
+      "name": "Streaming 2",
+      "pages": [
+        {
+          "name": "Main",
+          "keys": [
+            {
+              "label": "Go live",
+              "action": {
+                "do": "stream.start"
+              }
+            },
+            {
+              "label": "Record",
+              "action": {
+                "do": "record.toggle"
+              }
+            },
+            {
+              "label": "End stream",
+              "action": {
+                "do": "stream.stop"
+              }
+            }
+          ]
+        }
+      ],
+      "bar": [
+        {
+          "label": "Clip",
+          "action": {
+            "do": "replay.save"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Meetings",
+      "pages": [
+        {
+          "name": "Teams",
+          "keys": [
+            {
+              "label": "Mute",
+              "action": {
+                "do": "teams.mute"
+              }
+            },
+            {
+              "label": "Camera",
+              "action": {
+                "do": "teams.camera"
+              }
+            },
+            {
+              "label": "Raise hand",
+              "action": {
+                "do": "teams.hand"
+              }
+            },
+            {
+              "label": "Share",
+              "action": {
+                "do": "teams.share"
+              }
+            },
+            {
+              "label": "Leave",
+              "action": {
+                "do": "teams.leave"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Zoom",
+          "keys": [
+            {
+              "label": "Mute",
+              "action": {
+                "do": "zoom.mute"
+              }
+            },
+            {
+              "label": "Camera",
+              "action": {
+                "do": "zoom.camera"
+              }
+            },
+            {
+              "label": "Raise hand",
+              "action": {
+                "do": "zoom.hand"
+              }
+            },
+            {
+              "label": "Share",
+              "action": {
+                "do": "zoom.share"
+              }
+            },
+            {
+              "label": "Chat",
+              "action": {
+                "do": "zoom.chat"
+              }
+            },
+            {
+              "label": "Leave",
+              "action": {
+                "do": "zoom.leave"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Meet",
+          "keys": [
+            {
+              "label": "Mute",
+              "action": {
+                "do": "meet.mute"
+              }
+            },
+            {
+              "label": "Camera",
+              "action": {
+                "do": "meet.camera"
+              }
+            },
+            {
+              "label": "Raise hand",
+              "action": {
+                "do": "meet.hand"
+              }
+            },
+            {
+              "label": "Chat",
+              "action": {
+                "do": "meet.chat"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Work",
+      "switchWhen": {
+        "apps": [
+          "excel.exe",
+          "code.exe"
+        ],
+        "live": false,
+        "hours": {
+          "days": [
+            "mon",
+            "tue",
+            "wed",
+            "thu",
+            "fri"
+          ],
+          "from": "09:00",
+          "to": "17:30"
+        }
+      },
+      "pages": [
+        {
+          "name": "Edit",
+          "keys": [
+            {
+              "label": "Copy",
+              "action": {
+                "do": "work.copy"
+              }
+            },
+            {
+              "label": "Paste",
+              "action": {
+                "do": "work.paste"
+              }
+            },
+            {
+              "label": "Cut",
+              "action": {
+                "do": "work.cut"
+              }
+            },
+            {
+              "label": "Undo",
+              "action": {
+                "do": "work.undo"
+              }
+            },
+            {
+              "label": "Redo",
+              "action": {
+                "do": "work.redo"
+              }
+            },
+            {
+              "label": "Select all",
+              "action": {
+                "do": "work.select_all"
+              }
+            },
+            {
+              "label": "Save",
+              "action": {
+                "do": "work.save"
+              }
+            },
+            {
+              "label": "Find",
+              "action": {
+                "do": "work.find"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Windows",
+          "keys": [
+            {
+              "label": "Switch app",
+              "action": {
+                "do": "work.switch_app"
+              }
+            },
+            {
+              "label": "All windows",
+              "action": {
+                "do": "work.task_view"
+              }
+            },
+            {
+              "label": "Desktop",
+              "action": {
+                "do": "work.show_desktop"
+              }
+            },
+            {
+              "label": "Screenshot",
+              "action": {
+                "do": "work.screenshot"
+              }
+            },
+            {
+              "label": "Clipboard",
+              "action": {
+                "do": "work.clipboard"
+              }
+            },
+            {
+              "label": "Emoji",
+              "action": {
+                "do": "work.emoji"
+              }
+            },
+            {
+              "label": "Files",
+              "action": {
+                "do": "work.explorer"
+              }
+            },
+            {
+              "label": "Lock",
+              "action": {
+                "do": "lock"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Slack",
+          "keys": [
+            {
+              "label": "Jump to",
+              "action": {
+                "do": "slack.jump"
+              }
+            },
+            {
+              "label": "Unreads",
+              "action": {
+                "do": "slack.unreads"
+              }
+            },
+            {
+              "label": "Status",
+              "action": {
+                "do": "slack.status"
+              }
+            },
+            {
+              "label": "Huddle",
+              "action": {
+                "do": "slack.huddle"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Everyday",
+      "pages": [
+        {
+          "name": "Music",
+          "keys": [
+            {
+              "label": "Play/pause",
+              "action": {
+                "do": "media",
+                "key": "play_pause"
+              }
+            },
+            {
+              "label": "Next",
+              "action": {
+                "do": "media",
+                "key": "next"
+              }
+            },
+            {
+              "label": "Previous",
+              "action": {
+                "do": "media",
+                "key": "previous"
+              }
+            },
+            {
+              "label": "Volume +",
+              "action": {
+                "do": "media",
+                "key": "volume_up"
+              }
+            },
+            {
+              "label": "Volume −",
+              "action": {
+                "do": "media",
+                "key": "volume_down"
+              }
+            },
+            {
+              "label": "Sound on/off",
+              "action": {
+                "do": "media",
+                "key": "volume_mute"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Laptop",
+          "keys": [
+            {
+              "label": "New tab",
+              "action": {
+                "do": "work.new_tab"
+              }
+            },
+            {
+              "label": "Close tab",
+              "action": {
+                "do": "work.close_tab"
+              }
+            },
+            {
+              "label": "Reopen tab",
+              "action": {
+                "do": "work.reopen_tab"
+              }
+            },
+            {
+              "label": "Desktop",
+              "action": {
+                "do": "work.show_desktop"
+              }
+            },
+            {
+              "label": "Screenshot",
+              "action": {
+                "do": "work.screenshot"
+              }
+            },
+            {
+              "label": "Lock",
+              "action": {
+                "do": "lock"
+              }
+            },
+            {
+              "label": "Mic everywhere",
+              "action": {
+                "do": "mic.all.toggle"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Presenting",
+      "pages": [
+        {
+          "name": "Slides",
+          "keys": [
+            {
+              "label": "Start",
+              "action": {
+                "do": "present.start"
+              }
+            },
+            {
+              "label": "From here",
+              "action": {
+                "do": "present.from_here"
+              }
+            },
+            {
+              "label": "Previous",
+              "action": {
+                "do": "present.previous"
+              }
+            },
+            {
+              "label": "Next",
+              "action": {
+                "do": "present.next"
+              }
+            },
+            {
+              "label": "Black screen",
+              "action": {
+                "do": "present.black"
+              }
+            },
+            {
+              "label": "End",
+              "action": {
+                "do": "present.end"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Gaming",
+      "pages": [
+        {
+          "name": "Play",
+          "keys": [
+            {
+              "label": "Mute",
+              "action": {
+                "do": "discord.mute"
+              }
+            },
+            {
+              "label": "Deafen",
+              "action": {
+                "do": "discord.deafen"
+              }
+            },
+            {
+              "label": "Clip",
+              "action": {
+                "do": "replay.save"
+              }
+            },
+            {
+              "label": "Play/pause",
+              "action": {
+                "do": "media",
+                "key": "play_pause"
+              }
+            },
+            {
+              "label": "Next song",
+              "action": {
+                "do": "media",
+                "key": "next"
+              }
+            },
+            {
+              "label": "Switch app",
+              "action": {
+                "do": "work.switch_app"
+              }
+            }
+          ]
+        }
+      ],
+      "showBar": false
+    },
+    {
+      "name": "Editing",
+      "pages": [
+        {
+          "name": "Resolve",
+          "keys": [
+            {
+              "label": "Play/stop",
+              "action": {
+                "do": "resolve.play"
+              }
+            },
+            {
+              "label": "Split",
+              "action": {
+                "do": "resolve.split"
+              }
+            },
+            {
+              "label": "Mark in",
+              "action": {
+                "do": "resolve.in"
+              }
+            },
+            {
+              "label": "Mark out",
+              "action": {
+                "do": "resolve.out"
+              }
+            },
+            {
+              "label": "Marker",
+              "action": {
+                "do": "resolve.marker"
+              }
+            },
+            {
+              "label": "Undo",
+              "action": {
+                "do": "resolve.undo"
+              }
+            },
+            {
+              "label": "Save",
+              "action": {
+                "do": "resolve.save"
+              }
+            },
+            {
+              "label": "Blade",
+              "action": {
+                "do": "resolve.blade"
+              }
+            },
+            {
+              "label": "Select",
+              "action": {
+                "do": "resolve.select"
+              }
+            },
+            {
+              "label": "Redo",
+              "action": {
+                "do": "resolve.redo"
+              }
+            },
+            {
+              "label": "Zoom to fit",
+              "action": {
+                "do": "resolve.fit"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Premiere",
+          "keys": [
+            {
+              "label": "Play/stop",
+              "action": {
+                "do": "premiere.play"
+              }
+            },
+            {
+              "label": "Add edit",
+              "action": {
+                "do": "premiere.cut"
+              }
+            },
+            {
+              "label": "Trim before",
+              "action": {
+                "do": "premiere.trim_before"
+              }
+            },
+            {
+              "label": "Trim after",
+              "action": {
+                "do": "premiere.trim_after"
+              }
+            },
+            {
+              "label": "Marker",
+              "action": {
+                "do": "premiere.marker"
+              }
+            },
+            {
+              "label": "Undo",
+              "action": {
+                "do": "premiere.undo"
+              }
+            },
+            {
+              "label": "Export",
+              "action": {
+                "do": "premiere.export"
+              }
+            },
+            {
+              "label": "Razor",
+              "action": {
+                "do": "premiere.razor"
+              }
+            },
+            {
+              "label": "Ripple delete",
+              "action": {
+                "do": "premiere.ripple"
+              }
+            },
+            {
+              "label": "Redo",
+              "action": {
+                "do": "premiere.redo"
+              }
+            }
+          ]
+        },
+        {
+          "name": "CapCut",
+          "keys": [
+            {
+              "label": "Play/pause",
+              "action": {
+                "do": "capcut.play"
+              }
+            },
+            {
+              "label": "Split",
+              "action": {
+                "do": "capcut.split"
+              }
+            },
+            {
+              "label": "Undo",
+              "action": {
+                "do": "capcut.undo"
+              }
+            },
+            {
+              "label": "Redo",
+              "action": {
+                "do": "capcut.redo"
+              }
+            },
+            {
+              "label": "Marker",
+              "action": {
+                "do": "capcut.marker"
+              }
+            },
+            {
+              "label": "Delete",
+              "action": {
+                "do": "capcut.delete"
+              }
+            },
+            {
+              "label": "Export",
+              "action": {
+                "do": "capcut.export"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Photoshop",
+          "keys": [
+            {
+              "label": "Undo",
+              "action": {
+                "do": "photoshop.undo"
+              }
+            },
+            {
+              "label": "Redo",
+              "action": {
+                "do": "photoshop.redo"
+              }
+            },
+            {
+              "label": "Brush",
+              "action": {
+                "do": "photoshop.brush"
+              }
+            },
+            {
+              "label": "Move",
+              "action": {
+                "do": "photoshop.move"
+              }
+            },
+            {
+              "label": "Duplicate layer",
+              "action": {
+                "do": "photoshop.duplicate"
+              }
+            },
+            {
+              "label": "Fit",
+              "action": {
+                "do": "photoshop.fit"
+              }
+            },
+            {
+              "label": "Save",
+              "action": {
+                "do": "photoshop.save"
+              }
+            },
+            {
+              "label": "Transform",
+              "action": {
+                "do": "photoshop.transform"
+              }
+            },
+            {
+              "label": "New layer",
+              "action": {
+                "do": "photoshop.layer"
+              }
+            },
+            {
+              "label": "Crop",
+              "action": {
+                "do": "photoshop.crop"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Audacity",
+          "keys": [
+            {
+              "label": "Record",
+              "action": {
+                "do": "audacity.record"
+              }
+            },
+            {
+              "label": "Play/stop",
+              "action": {
+                "do": "audacity.play"
+              }
+            },
+            {
+              "label": "Split",
+              "action": {
+                "do": "audacity.split"
+              }
+            },
+            {
+              "label": "Undo",
+              "action": {
+                "do": "audacity.undo"
+              }
+            },
+            {
+              "label": "Redo",
+              "action": {
+                "do": "audacity.redo"
+              }
+            },
+            {
+              "label": "Export",
+              "action": {
+                "do": "audacity.export"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "My deck",
+      "pages": [
+        {
+          "name": "Main",
+          "keys": []
+        }
+      ]
+    }
+  ],
+  "panic": [
+    {
+      "do": "mute",
+      "source": "Mic/Aux"
+    },
+    {
+      "do": "hide",
+      "source": "Webcam"
+    },
+    {
+      "do": "scene",
+      "name": "BRB",
+      "transition": "cut"
+    }
+  ],
+  "micGuard": {
+    "on": true,
+    "talkSeconds": 4.0,
+    "silentMinutes": 3.0,
+    "source": "Mic/Aux",
+    "thresholdDb": -35.5
+  }
+}

@@ -1,0 +1,655 @@
+//! The deck file: the current app's decks come over whole, every rule the current app
+//! checks is checked the same way (the twin of tests/test_settings.py), ids stay put,
+//! and the file on disk is never lost.
+
+use std::path::{Path, PathBuf};
+
+use deck_core::deck::{self, laptop_only_changes, parse, Action, Body, Hours, Key, Settings};
+use deck_core::store::{self, LoadError};
+use serde_json::{json, Value};
+
+const ROOT: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../..");
+
+fn current_app_file() -> Value {
+    let text =
+        std::fs::read_to_string(format!("{ROOT}/tests/vectors/decks/current-app.json")).unwrap();
+    serde_json::from_str(&text).unwrap()
+}
+
+fn read(data: &Value) -> Settings {
+    parse(data)
+        .unwrap_or_else(|error| panic!("{error}"))
+        .settings
+}
+
+fn problems(data: &Value) -> Vec<String> {
+    parse(data)
+        .expect_err("this deck should be refused")
+        .problems
+}
+
+/// A deck file with its ids taken out and the version the current app writes.
+fn without_ids(mut data: Value) -> Value {
+    fn strip(value: &mut Value) {
+        match value {
+            Value::Object(fields) => {
+                fields.shift_remove("id");
+                fields.values_mut().for_each(strip);
+            }
+            Value::Array(items) => items.iter_mut().for_each(strip),
+            _ => {}
+        }
+    }
+    strip(&mut data);
+    data["version"] = json!(2);
+    data
+}
+
+fn with_key(action: Value) -> Value {
+    json!({"version": 1, "pages": [{"name": "Main", "keys": [{"label": "K", "action": action}]}]})
+}
+
+fn first_key(settings: &Settings) -> &Key {
+    &settings.profiles[0].pages[0].keys[0]
+}
+
+/// The example from docs/architecture.md, "Settings file".
+fn example() -> Value {
+    json!({
+        "version": 1,
+        "pages": [{
+            "name": "Main",
+            "keys": [
+                {"label": "Gameplay", "icon": "scene", "action": {"do": "scene", "name": "Gameplay"}},
+                {"label": "Clip", "icon": "scissors", "action": {"do": "replay.save"}},
+                {"label": "Discord", "icon": "headphones", "action": {"do": "hotkey", "keys": "ctrl+shift+m"}},
+            ],
+        }],
+        "panic": [
+            {"do": "mute", "source": "Mic"},
+            {"do": "hide", "source": "Webcam"},
+            {"do": "scene", "name": "BRB", "transition": "cut"},
+        ],
+        "micGuard": {"talkSeconds": 3, "silentMinutes": 2},
+    })
+}
+
+// The current app's decks come over
+
+#[test]
+fn the_current_apps_decks_come_over_whole() {
+    let original = current_app_file();
+    let parsed = parse(&original).unwrap();
+    assert!(
+        parsed.changed,
+        "a version 2 file needs saving with its new ids"
+    );
+    let settings = parsed.settings;
+    assert_eq!(settings.profiles.len(), 9);
+    // Field for field what the current app wrote, ids aside
+    let written = without_ids(settings.to_json());
+    assert_eq!(
+        serde_json::to_string(&written).unwrap(),
+        serde_json::to_string(&original).unwrap()
+    );
+}
+
+#[test]
+fn every_deck_page_and_key_gets_its_own_id() {
+    let settings = read(&current_app_file());
+    let mut ids = Vec::new();
+    for profile in &settings.profiles {
+        ids.push(profile.id.clone());
+        for page in &profile.pages {
+            ids.push(page.id.clone());
+            for key in &page.keys {
+                ids.push(key.id.clone());
+                if let Body::Folder(pages) = &key.body {
+                    for page in pages {
+                        ids.push(page.id.clone());
+                        ids.extend(page.keys.iter().map(|key| key.id.clone()));
+                    }
+                }
+            }
+        }
+    }
+    let count = ids.len();
+    ids.sort();
+    ids.dedup();
+    assert_eq!(ids.len(), count, "no id is used twice");
+    assert!(count > 150);
+}
+
+#[test]
+fn ids_stay_put_from_one_save_to_the_next() {
+    let first = read(&current_app_file());
+    let again = parse(&first.to_json()).unwrap();
+    assert!(
+        !again.changed,
+        "a version 3 file with good ids needs no saving"
+    );
+    assert_eq!(again.settings, first);
+}
+
+#[test]
+fn a_copied_key_keeps_its_id_and_the_copy_gets_a_new_one() {
+    let mut data = with_key(json!({"do": "replay.save"}));
+    data["version"] = json!(2);
+    data["profiles"] = json!([{"name": "Streaming", "pages": [{"id": "page1", "name": "Main", "keys": [
+        {"id": "same", "label": "One", "action": {"do": "replay.save"}},
+        {"id": "same", "label": "Two", "action": {"do": "replay.save"}},
+        {"id": "not an id!", "label": "Three", "action": {"do": "replay.save"}},
+    ]}]}]);
+    data.as_object_mut().unwrap().remove("pages");
+    let parsed = parse(&data).unwrap();
+    assert!(parsed.changed);
+    let keys = &parsed.settings.profiles[0].pages[0].keys;
+    assert_eq!(keys[0].id, "same");
+    assert_ne!(keys[1].id, "same");
+    assert_ne!(keys[2].id, "not an id!");
+    assert_eq!(parsed.settings.profiles[0].pages[0].id, "page1");
+}
+
+#[test]
+fn a_key_is_found_by_its_id_wherever_it_is() {
+    let settings = read(&current_app_file());
+    for key in settings.every_key() {
+        assert_eq!(
+            settings.key(&key.id).map(|found| &found.label),
+            Some(&key.label)
+        );
+    }
+    assert!(settings.key("no-such-key").is_none());
+}
+
+// The same rules as the current app (tests/test_settings.py)
+
+#[test]
+fn the_documented_example_reads_and_writes_back_unchanged() {
+    let settings = read(&example());
+    let discord = &settings.profiles[0].pages[0].keys[2];
+    assert_eq!(
+        discord.steps(),
+        [Action::new("hotkey", &[("keys", "ctrl+shift+m")])]
+    );
+    let panic: Vec<&str> = settings.panic.iter().map(|step| step.id.as_str()).collect();
+    assert_eq!(panic, ["mute", "hide", "scene"]);
+    let written = without_ids(settings.to_json());
+    assert_eq!(
+        written,
+        json!({
+            "version": 2,
+            "activeProfile": "Streaming",
+            "welcomed": false,
+            "profiles": [{"name": "Streaming", "pages": example()["pages"]}],
+            "panic": example()["panic"],
+            "micGuard": {"on": true, "talkSeconds": 3.0, "silentMinutes": 2.0, "thresholdDb": -40.0},
+        })
+    );
+    assert_eq!(read(&settings.to_json()), settings);
+}
+
+#[test]
+fn mic_guard_can_name_its_mic_and_level() {
+    let data = json!({
+        "version": 1,
+        "pages": [{"name": "M"}],
+        "micGuard": {"source": "Blue Yeti", "thresholdDb": -32, "on": false},
+    });
+    let mic = read(&data).mic_guard;
+    assert_eq!(
+        (mic.source.as_str(), mic.threshold_db, mic.on),
+        ("Blue Yeti", -32.0, false)
+    );
+}
+
+#[test]
+fn missing_parts_take_defaults() {
+    let settings = read(&json!({"version": 1, "pages": [{"name": "Main"}]}));
+    assert!(settings.panic.is_empty());
+    assert_eq!(settings.mic_guard, deck::MicGuard::default());
+    assert_eq!(settings.profiles[0].pages[0].name, "Main");
+    assert!(settings.profiles[0].pages[0].keys.is_empty());
+}
+
+#[test]
+fn every_key_type_is_accepted() {
+    for action in [
+        json!({"do": "scene", "name": "Game", "uuid": "abc"}),
+        json!({"do": "mute.toggle", "source": "Mic"}),
+        json!({"do": "show.toggle", "source": "Webcam", "scene": "Game"}),
+        json!({"do": "stream.start"}),
+        json!({"do": "record.toggle"}),
+        json!({"do": "sound", "file": "C:\\Sounds\\horn.wav"}),
+        json!({"do": "media", "key": "play_pause"}),
+        json!({"do": "app", "path": "C:\\Program Files\\Spotify\\Spotify.exe"}),
+        json!({"do": "website", "url": "https://example.com"}),
+    ] {
+        let settings = read(&with_key(action.clone()));
+        assert_eq!(first_key(&settings).steps()[0].to_json(), action);
+    }
+}
+
+#[test]
+fn a_bad_action_is_named_with_where_it_is() {
+    for (action, says) in [
+        (json!({"do": "launch"}), "unknown action"),
+        (json!({"name": "x"}), "needs \"do\""),
+        (json!({"do": "scene"}), "needs 'name'"),
+        (json!({"do": "scene", "name": ""}), "must be text"),
+        (json!({"do": "scene", "name": 5}), "must be text"),
+        (
+            json!({"do": "scene", "name": "A", "transition": "fade"}),
+            "\"cut\"",
+        ),
+        (json!({"do": "media", "key": "eject"}), "play_pause"),
+        (
+            json!({"do": "website", "url": "javascript:alert(1)"}),
+            "https://",
+        ),
+        (json!({"do": "website", "url": "file:///C:/x"}), "https://"),
+        (
+            json!({"do": "replay.save", "seconds": 30}),
+            "doesn't take seconds",
+        ),
+        (json!({"do": "scene", "name": "x".repeat(501)}), "too long"),
+    ] {
+        let found = problems(&with_key(action.clone()));
+        assert_eq!(found.len(), 1, "{action}: {found:?}");
+        // A version 1 file becomes the "Streaming" profile, so problems point there
+        assert!(
+            found[0].starts_with("profiles[0].pages[0].keys[0]"),
+            "{}",
+            found[0]
+        );
+        assert!(found[0].contains(says), "{} should say {says}", found[0]);
+    }
+}
+
+#[test]
+fn every_problem_is_listed_not_just_the_first() {
+    let data = json!({"version": 1, "pages": [{"name": "Main", "keys": [
+        {"label": "A", "action": {"do": "launch"}},
+        {"label": "", "action": {"do": "stream.start"}},
+        {"label": "C", "action": {"do": "scene"}},
+    ]}]});
+    assert_eq!(problems(&data).len(), 3);
+}
+
+#[test]
+fn labels_must_be_short_text() {
+    for label in [json!(""), json!("   "), json!(7), json!("x".repeat(41))] {
+        let data = json!({"version": 1, "pages": [{"name": "M", "keys": [{"label": label, "action": {"do": "stream.start"}}]}]});
+        assert_eq!(problems(&data).len(), 1, "{label}");
+    }
+}
+
+#[test]
+fn labels_are_kept_as_plain_text() {
+    let label = "<b>Live</b> & loud";
+    let data = json!({"version": 1, "pages": [{"name": "M", "keys": [{"label": label, "action": {"do": "stream.start"}}]}]});
+    assert_eq!(first_key(&read(&data)).label, label);
+}
+
+#[test]
+fn there_must_be_a_page() {
+    for pages in [json!([]), json!(null), json!("Main")] {
+        let found = problems(&json!({"version": 1, "pages": pages}));
+        assert!(found[0].contains("at least one page"), "{found:?}");
+    }
+}
+
+#[test]
+fn page_and_key_counts_are_capped() {
+    let key = json!({"label": "K", "action": {"do": "stream.start"}});
+    let page = json!({"name": "P", "keys": vec![key; 49]});
+    let found = problems(&json!({"version": 1, "pages": [page]}));
+    assert_eq!(found, ["profiles[0].pages[0].keys: at most 48 on a page."]);
+    let pages = vec![json!({"name": "P"}); 51];
+    let found = problems(&json!({"version": 1, "pages": pages}));
+    assert_eq!(found, ["profiles[0].pages: at most 50."]);
+}
+
+#[test]
+fn mic_guard_timings_stay_sensible() {
+    for (mic, ok) in [
+        (json!({"talkSeconds": 2, "silentMinutes": 30}), true),
+        (json!({"talkSeconds": 1}), false),
+        (json!({"talkSeconds": 11}), false),
+        (json!({"silentMinutes": 0}), false),
+        (json!({"talkSeconds": true}), false),
+        (json!({"talkSeconds": "3"}), false),
+        (json!({"thresholdDb": 1}), false),
+    ] {
+        let data = json!({"version": 1, "pages": [{"name": "M"}], "micGuard": mic});
+        assert_eq!(parse(&data).is_ok(), ok, "{mic}");
+    }
+}
+
+#[test]
+fn an_unknown_version_is_refused() {
+    for version in [json!(0), json!("2"), json!(null), json!(2.5), json!(true)] {
+        let error = parse(&json!({"version": version, "profiles": []})).unwrap_err();
+        assert!(!error.too_new);
+        assert!(
+            error.problems[0].starts_with("Unknown settings version"),
+            "{version}"
+        );
+    }
+}
+
+#[test]
+fn a_newer_version_says_so() {
+    let error = parse(&json!({"version": 4, "profiles": []})).unwrap_err();
+    assert!(error.too_new);
+    assert!(error.problems[0].contains("newer version"));
+}
+
+#[test]
+fn a_phone_may_move_rename_copy_or_delete_laptop_keys() {
+    let before = read(&with_key(json!({"do": "app", "path": "C:/x.exe"})));
+    let mut after = before.clone();
+    let page = &mut after.profiles[0].pages[0];
+    page.keys[0].label = "Renamed".into();
+    let mut copy = page.keys[0].clone();
+    copy.id = deck::new_id();
+    page.keys.push(copy);
+    assert!(laptop_only_changes(&before, &after).is_empty());
+    after.profiles[0].pages[0].keys.clear();
+    assert!(laptop_only_changes(&before, &after).is_empty());
+}
+
+#[test]
+fn a_phone_may_not_add_or_change_what_a_laptop_key_runs() {
+    let before = read(&with_key(json!({"do": "app", "path": "C:/x.exe"})));
+    let mut changed = before.clone();
+    changed.profiles[0].pages[0].keys[0].body =
+        Body::Steps(vec![Action::new("app", &[("path", "C:/evil.exe")])]);
+    assert_eq!(laptop_only_changes(&before, &changed), ["K"]);
+    let mut added = before.clone();
+    added.profiles[0].pages[0].keys.push(Key::new(
+        "Site",
+        Action::new("website", &[("url", "https://example.com")]),
+    ));
+    assert_eq!(laptop_only_changes(&before, &added), ["Site"]);
+}
+
+#[test]
+fn a_phone_cant_sneak_a_laptop_key_into_another_profile() {
+    let before = read(&current_app_file());
+    let mut after = before.clone();
+    let program = Action::new("app", &[("path", "C:/other.exe")]);
+    after.profiles[4].pages[0]
+        .keys
+        .push(Key::new("Sneaky", program));
+    assert_eq!(laptop_only_changes(&before, &after), ["Sneaky"]);
+}
+
+#[test]
+fn the_active_profile_is_the_one_in_use() {
+    let mut data = current_app_file();
+    data["activeProfile"] = json!("Meetings");
+    assert_eq!(read(&data).profile().name, "Meetings");
+    data["activeProfile"] = json!("No such deck");
+    assert_eq!(read(&data).active, 0);
+}
+
+#[test]
+fn profile_names_are_unique() {
+    let data = json!({"version": 2, "profiles": [
+        {"name": "Work", "pages": [{"name": "M"}]},
+        {"name": "work", "pages": [{"name": "M"}]},
+    ]});
+    assert_eq!(
+        problems(&data),
+        ["profiles[1].name: two profiles are called 'work'."]
+    );
+}
+
+#[test]
+fn the_bottom_bar_holds_two_keys_and_no_folder() {
+    let key = json!({"label": "K", "action": {"do": "replay.save"}});
+    let folder = json!({"label": "F", "folder": [{"name": "In", "keys": [key]}]});
+    let three = json!({"version": 2, "profiles": [{"name": "S", "pages": [{"name": "M"}], "bar": [key, key, key]}]});
+    assert_eq!(
+        problems(&three),
+        ["profiles[0].bar: at most 2 keys on the bottom bar."]
+    );
+    let with_folder = json!({"version": 2, "profiles": [{"name": "S", "pages": [{"name": "M"}], "bar": [folder]}]});
+    assert_eq!(
+        problems(&with_folder),
+        ["profiles[0].bar[0]: a folder can't go on the bottom bar."]
+    );
+}
+
+#[test]
+fn a_folder_holds_keys_and_never_another_folder() {
+    let key = json!({"label": "K", "action": {"do": "replay.save"}});
+    let inner = json!({"label": "In", "folder": [{"name": "P", "keys": [key]}]});
+    let outer = json!({"label": "Out", "folder": [{"name": "P", "keys": [inner]}]});
+    let found = problems(&json!({"version": 1, "pages": [{"name": "M", "keys": [outer]}]}));
+    assert!(
+        found[0].ends_with("a folder can't hold another folder."),
+        "{found:?}"
+    );
+}
+
+#[test]
+fn a_two_way_key_has_two_jobs_and_no_more() {
+    let data = json!({"version": 1, "pages": [{"name": "M", "keys": [{
+        "label": "Cam",
+        "action": {"do": "hide", "source": "Webcam"},
+        "second": {"label": "Cam", "action": {"do": "show", "source": "Webcam"}},
+    }]}]});
+    let settings = read(&data);
+    let second = first_key(&settings).second.as_ref().unwrap();
+    assert_eq!(second.steps()[0].id, "show");
+    let mut nested = data.clone();
+    nested["pages"][0]["keys"][0]["second"]["second"] =
+        json!({"label": "x", "action": {"do": "show", "source": "W"}});
+    assert!(problems(&nested)[0].contains("nothing more"));
+}
+
+#[test]
+fn steps_wait_but_never_too_long_and_never_only_wait() {
+    let steps = |list: Value| json!({"version": 1, "pages": [{"name": "M", "keys": [{"label": "S", "steps": list}]}]});
+    let good = read(&steps(
+        json!([{"do": "wait", "seconds": 2}, {"do": "stream.start"}]),
+    ));
+    assert_eq!(first_key(&good).steps()[0].field("seconds"), Some("2"));
+    let only_wait = problems(&steps(json!([{"do": "wait", "seconds": "2"}])));
+    assert!(only_wait[0].contains("does something"));
+    let long: Vec<Value> = (0..3)
+        .map(|_| json!({"do": "wait", "seconds": "25"}))
+        .chain([json!({"do": "stream.start"})])
+        .collect();
+    assert!(problems(&steps(json!(long)))[0].contains("at most 60 seconds"));
+    let alone = problems(&with_key(json!({"do": "wait", "seconds": "2"})));
+    assert!(alone[0].contains("one of several steps"));
+}
+
+#[test]
+fn panic_steps_always_end_in_the_same_place() {
+    let mut data = with_key(json!({"do": "stream.start"}));
+    data["panic"] = json!([{"do": "mute.toggle", "source": "Mic"}]);
+    let found = problems(&data);
+    assert!(
+        found[0].starts_with("panic[0]: Panic steps can be"),
+        "{found:?}"
+    );
+    assert!(found[0].ends_with("not 'mute.toggle'."));
+}
+
+#[test]
+fn working_hours_can_run_past_midnight() {
+    let day = Hours {
+        days: vec![0, 1, 2, 3, 4],
+        start: "09:00".into(),
+        end: "17:30".into(),
+    };
+    assert!(day.covers(0, 9 * 60));
+    assert!(!day.covers(0, 17 * 60 + 30));
+    assert!(!day.covers(5, 10 * 60));
+    let night = Hours {
+        days: vec![4],
+        start: "22:00".into(),
+        end: "02:00".into(),
+    };
+    assert!(night.covers(4, 23 * 60)); // Friday evening
+    assert!(night.covers(5, 60)); // the small hours of Saturday
+    assert!(!night.covers(4, 60)); // but not Friday's small hours
+    let bad = json!({"version": 2, "profiles": [{"name": "W", "pages": [{"name": "M"}],
+        "switchWhen": {"hours": {"days": ["mon"], "from": "9:00", "to": "17:00"}}}]});
+    assert_eq!(
+        problems(&bad),
+        ["profiles[0].switchWhen.hours.from: a time like 09:00."]
+    );
+}
+
+// The file on disk
+
+struct Folder(PathBuf);
+
+impl Folder {
+    fn new(name: &str) -> Folder {
+        let path = std::env::temp_dir().join(format!("deck-test-{name}-{}", deck::new_id()));
+        std::fs::create_dir_all(&path).unwrap();
+        Folder(path)
+    }
+
+    fn file(&self, name: &str) -> PathBuf {
+        self.0.join(name)
+    }
+
+    fn names(&self) -> Vec<String> {
+        let mut names: Vec<String> = std::fs::read_dir(&self.0)
+            .unwrap()
+            .map(|entry| entry.unwrap().file_name().to_string_lossy().to_string())
+            .collect();
+        names.sort();
+        names
+    }
+}
+
+impl Drop for Folder {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.0);
+    }
+}
+
+fn load(path: &Path) -> store::Loaded {
+    store::load(path).unwrap_or_else(|error| panic!("{error:?}"))
+}
+
+#[test]
+fn no_file_gives_a_fresh_deck() {
+    let folder = Folder::new("fresh");
+    let loaded = load(&folder.file("deck.json"));
+    assert_eq!(loaded.settings.profiles.len(), 1);
+    assert!(loaded.problem.is_none());
+}
+
+#[test]
+fn saved_settings_read_back_the_same() {
+    let folder = Folder::new("save");
+    let path = folder.file("deck.json");
+    let settings = read(&current_app_file());
+    store::save(&path, &settings).unwrap();
+    assert_eq!(load(&path).settings, settings);
+    assert_eq!(
+        folder.names(),
+        ["deck.json"],
+        "no temporary file is left behind"
+    );
+}
+
+#[test]
+fn a_broken_file_is_moved_aside_never_lost() {
+    for text in ["{not json", "[]", "{\"version\": 2, \"profiles\": []}"] {
+        let folder = Folder::new("broken");
+        let path = folder.file("deck.json");
+        std::fs::write(&path, text).unwrap();
+        let loaded = load(&path);
+        assert!(loaded.problem.unwrap().contains("couldn't be read"));
+        let backup = loaded.backup.unwrap();
+        assert_eq!(std::fs::read_to_string(&backup).unwrap(), text);
+        assert!(backup
+            .file_name()
+            .unwrap()
+            .to_string_lossy()
+            .starts_with("deck.broken-"));
+    }
+}
+
+#[test]
+fn two_broken_files_in_one_second_keep_both() {
+    let folder = Folder::new("twice");
+    let path = folder.file("deck.json");
+    for text in ["{one", "{two"] {
+        std::fs::write(&path, text).unwrap();
+        load(&path);
+    }
+    let broken: Vec<String> = folder
+        .names()
+        .into_iter()
+        .filter(|n| n.contains("broken"))
+        .collect();
+    assert_eq!(broken.len(), 2);
+}
+
+#[test]
+fn a_file_saved_by_notepad_with_a_byte_order_mark_reads() {
+    let folder = Folder::new("bom");
+    let path = folder.file("deck.json");
+    let mut bytes = b"\xEF\xBB\xBF".to_vec();
+    bytes.extend(serde_json::to_vec(&read(&example()).to_json()).unwrap());
+    std::fs::write(&path, bytes).unwrap();
+    assert!(load(&path).problem.is_none());
+}
+
+#[test]
+fn a_file_from_a_newer_app_is_left_alone() {
+    let folder = Folder::new("newer");
+    let path = folder.file("deck.json");
+    let text = "{\"version\": 9, \"whatever\": true}";
+    std::fs::write(&path, text).unwrap();
+    assert!(matches!(store::load(&path), Err(LoadError::TooNew)));
+    assert_eq!(std::fs::read_to_string(&path).unwrap(), text);
+}
+
+#[test]
+fn an_older_file_is_kept_as_a_backup_and_saved_with_ids() {
+    let folder = Folder::new("older");
+    let path = folder.file("deck.json");
+    let text = serde_json::to_string(&example()).unwrap();
+    std::fs::write(&path, &text).unwrap();
+    let loaded = load(&path);
+    assert_eq!(
+        std::fs::read_to_string(folder.file("deck.v1-backup.json")).unwrap(),
+        text
+    );
+    let saved: Value = serde_json::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap();
+    assert_eq!(saved["version"], 3);
+    // The ids it was given are the ones it keeps
+    assert_eq!(load(&path).settings, loaded.settings);
+}
+
+#[test]
+fn the_current_apps_file_is_read_and_never_changed() {
+    let folder = Folder::new("import");
+    assert!(store::import_current_app(&folder.0).unwrap().is_none());
+    let path = folder.file("settings.json");
+    let text =
+        std::fs::read_to_string(format!("{ROOT}/tests/vectors/decks/current-app.json")).unwrap();
+    std::fs::write(&path, &text).unwrap();
+    let imported = store::import_current_app(&folder.0).unwrap().unwrap();
+    assert_eq!(imported.profiles.len(), 9);
+    assert_eq!(std::fs::read_to_string(&path).unwrap(), text);
+    assert_eq!(folder.names(), ["settings.json"]);
+}
+
+#[test]
+fn the_new_app_keeps_its_files_apart_from_the_current_one() {
+    let folder = store::app_folder();
+    assert!(folder.ends_with(Path::new(store::DATA_FOLDER).join(store::APP_FOLDER)));
+}
