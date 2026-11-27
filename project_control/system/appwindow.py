@@ -183,7 +183,7 @@ def run(url: str, storage: Path | None, icon: str = "") -> int:
             width=width,
             height=height,
             min_size=(760, 540),
-            background_color="#0E0E0F",
+            background_color="#0A0912",
             text_select=False,
         )
         bridge._window = window

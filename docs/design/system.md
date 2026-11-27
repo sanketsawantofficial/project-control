@@ -14,7 +14,7 @@ From Apple's Human Interface Guidelines and the Laws of UX (Yablonski, lawsofux.
 | **44 pt targets** (Apple), **Fitts's law** | Every tap target is at least 44 px; the most used ones (keys, Mic, Panic) are much bigger and sit where the thumb rests |
 | **Hick's law**, **Miller's law** | Few choices at a time: settings are grouped (at most about seven rows per group), the most used first; rare and risky things go last |
 | **Doherty threshold** (400 ms) | Every tap answers within 300 ms (brand rule). Anything that takes longer shows a skeleton shimmer, never a blank screen |
-| **Von Restorff** | Only what matters stands out: green for live/on, red for muted/Panic/danger, yellow for warnings. Everything else is neutral |
+| **Von Restorff** | Only what matters stands out: red for live, on air, muted and Panic; green for on; amber for warnings; violet for the one action. Everything else is neutral |
 | **Aesthetic-usability** | A calm, finished look makes the app feel easier and more trustworthy, which matters for a new brand |
 | **Tesler's law** | The app carries the complexity: OBS's address and password are found by themselves, decks come from OBS's scenes, setup is a wizard |
 | **Peak-end** | The end of a task gets a clear, short confirmation ("Clip saved", "Paired") |
@@ -25,12 +25,20 @@ Three layers: raw colours (the brand palette), **semantic tokens** that componen
 
 | Token | Meaning |
 | --- | --- |
-| `--bg` | The page behind everything |
+| `--bg`, `--bg-2`, `--sunken` | The page behind everything; the sheet behind; fields, tracks and segmented backgrounds |
+| `--glow-top`, `--glow-a`, `--glow-b` | The soft glow at the top of each screen; each theme's own glows |
 | `--surface-1`, `--surface-2`, `--surface-3` | Cards and tiles, a raised tile, a pressed or selected tile |
-| `--line`, `--line-strong` | Hairlines and dividers; the edge of a key (3:1 on the background) |
+| `--key-top`, `--key-bottom` | A key's soft gradient |
+| `--line`, `--line-2`, `--line-strong` | Hairlines and card edges; key edges; edges that must stay visible (3.2:1 on the background) |
 | `--text`, `--text-2`, `--text-3` | Main text, secondary text, hints |
-| `--accent`, `--accent-text` | The main action (blue) and text on it |
-| `--ok`, `--danger`, `--danger-fill`, `--warn` | Live/on, muted/danger, Panic fill, warning |
+| `--accent`, `--accent-hi`, `--accent-lo`, `--accent-text` | The main action (violet), its top and bottom, and words on it |
+| `--accent-soft`, `--accent-line`, `--accent-glow` | Selected fill and edge; the main button's glow |
+| `--live`, `--live-text`, `--live-soft`, `--live-line` | Live, on air and muted: the dot, red words, red fills, red edges |
+| `--ok`, `--ok-text`, `--ok-soft`, `--ok-line` | On, ready, saved (not live) |
+| `--danger`, `--danger-text`, `--danger-fill`, `--danger-soft`, `--panic` | The same red, for risky buttons; Panic and End stream only |
+| `--warn`, `--warn-text`, `--warn-soft` | Check this |
+| `--safety`, `--safety-soft` | Notes about the free-forever safety net |
+| `--brand`, `--brand-strong` | Brand moments only, never a state; the deeper one can carry white words |
 | `--link` | Links and Back |
 | `--focus` | The keyboard focus ring |
 | `--space-1` … `--space-8` | 4, 8, 12, 16, 20, 24, 32, 48 px |

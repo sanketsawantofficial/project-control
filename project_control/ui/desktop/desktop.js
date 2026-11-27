@@ -112,6 +112,26 @@
     return {starting: 'Going live…', stopping: 'Ending…', reconnecting: 'Reconnecting stream…'}[state.stream] || 'Off air';
   }
 
+  // Every switch row says On or Off in words at its end (never colour alone). The word is
+  // hidden from screen readers: the checkbox itself says whether it's on.
+  function switchWords() {
+    var rows = document.querySelectorAll('.switch-row');
+    for (var i = 0; i < rows.length; i++) {
+      var box = rows[i].querySelector('input[type="checkbox"]');
+      if (!box) { continue; }
+      var word = rows[i].querySelector('.toggle-word');
+      if (!word) {
+        word = document.createElement('span');
+        word.className = 'toggle-word';
+        word.setAttribute('aria-hidden', 'true');
+        rows[i].appendChild(word);
+      }
+      word.textContent = box.checked ? 'On' : 'Off';
+      word.classList.toggle('on', box.checked);
+    }
+  }
+  document.addEventListener('change', switchWords);
+
   function render() {
     if (!data) { return; }
     document.querySelector('.main').classList.remove('loading'); // the app answered: no more shapes
@@ -214,6 +234,7 @@
     $('sideVersion').textContent = 'Version ' + data.version;
     $('aboutVersion').textContent = 'Version ' + data.version +
       (build.build && build.build !== 'dev' ? ' · build ' + build.build + (build.date ? ' · ' + build.date.slice(0, 10) : '') : ' · from the code');
+    switchWords();
   }
 
   // Before you go live: every check, passed or not, with one-click fixes.
@@ -557,7 +578,7 @@
         var many = isMany(key);
         var first = key.steps ? key.steps[0] : key.action;
         var target = !many && first.do === 'scene' ? first.name : '';
-        el.className = 'key' + (!draft && target && target === state.scene ? ' on' : '') +
+        el.className = 'key' + (!draft && target && target === state.scene ? (state.live ? ' air' : ' on') : '') +
           (draft && index === selected ? ' selected' : '');
         var kindType = many ? null : typeOf(first.do);
         var fallback = many ? 'steps' : (kindType ? kindType.icon : 'app');
@@ -867,7 +888,7 @@
 
   // You: a name and a colour, shown here and on every phone; a theme for this window.
   var ME_COLORS = {blue: '#0B63CE', green: '#30D158', purple: '#BF5AF2', orange: '#FF9F0A', pink: '#FF7AB8', teal: '#40C8E0'};
-  var THEMES = [['dark', 'Dark'], ['light', 'Light'], ['midnight', 'Midnight'], ['sunset', 'Sunset'], ['forest', 'Forest'], ['coast', 'Neon Coast']];
+  var THEMES = [['dark', 'Midnight'], ['graphite', 'Graphite'], ['light', 'Light'], ['midnight', 'Navy'], ['sunset', 'Sunset'], ['forest', 'Forest'], ['coast', 'Neon Coast']];
   var THEME_STORE = 'deck.theme';
   var meColor = '';
   var meFilled = false;
@@ -3179,6 +3200,7 @@
   // Called by the app's own window when its close button is pressed and the answer is "ask".
   window.deckAskClose = function () {
     $('closeRemember').checked = false;
+    switchWords();
     $('closeAsk').hidden = false;
     $('closeKeep').focus();
   };

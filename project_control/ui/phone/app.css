@@ -38,7 +38,7 @@ body.phone { overflow: hidden; -webkit-tap-highlight-color: transparent; }
   vertical-align: 1px;
   transition: background-color .3s ease;
 }
-.tally.live::before { background: var(--ok); box-shadow: 0 0 0 4px var(--ok-soft); }
+.tally.live::before { background: var(--live); box-shadow: 0 0 0 4px var(--live-soft); }
 .tally.ready::before { background: var(--link); }
 .tally.off { color: var(--text-2); }
 .rec {
@@ -54,7 +54,7 @@ body.phone { overflow: hidden; -webkit-tap-highlight-color: transparent; }
 .scene { flex: 0 1 auto; min-width: 0; color: var(--text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .vtally { flex: none; display: inline-flex; align-items: center; gap: 6px; color: var(--text-2); font-size: var(--text-s); font-weight: 600; white-space: nowrap; }
 .vtally::before { content: ""; width: 8px; height: 14px; border-radius: 2px; border: 2px solid currentColor; }
-.vtally.live { color: var(--ok-text); }
+.vtally.live { color: var(--live-text); }
 @media (max-width: 420px) {
   /* A narrow phone: the scene gets its own line, never cut to "S…" */
   .top .subline { order: 9; flex: 1 0 100%; margin: -4px 0 2px; padding-left: 22px; }
@@ -199,9 +199,9 @@ body:not(.size-s):not(.size-l):not(.size-list) .keys.roomy .key { min-height: 12
   min-height: 96px;
   padding: var(--space-3);
   border-radius: var(--radius-l);
-  border: 1px solid var(--line);
-  background: linear-gradient(180deg, var(--surface-2), var(--surface-1));
-  box-shadow: var(--shadow-1);
+  border: 1px solid var(--line-2);
+  background: linear-gradient(180deg, var(--key-top), var(--key-bottom));
+  box-shadow: inset 0 1px 0 var(--surface-top), 0 1px 0 rgba(0, 0, 0, .5), 0 8px 18px -10px rgba(0, 0, 0, .8);
   color: var(--text);
   text-align: left;
   font-size: var(--text-m);
@@ -220,15 +220,10 @@ body:not(.size-s):not(.size-l):not(.size-list) .keys.roomy .key { min-height: 12
 .key .icon { display: block; width: 24px; height: 24px; margin-bottom: 6px; }
 .key .label { display: block; }
 .key .state { display: block; min-height: 18px; margin-top: var(--space-1); font-size: 13px; font-weight: 500; color: var(--text-2); }
-/* Lighting up draws a ring inside the key, so the grid never moves */
-.key.on { border-color: var(--ok); background: linear-gradient(180deg, var(--ok-soft), rgba(0, 0, 0, 0)), var(--surface-1); box-shadow: inset 0 0 0 2px var(--ok), 0 0 18px var(--ok-soft); }
-.key.on .state { color: var(--ok-text); font-weight: 650; }
-.key.muted { border-color: var(--danger); background: linear-gradient(180deg, var(--danger-soft), rgba(0, 0, 0, 0)), var(--surface-1); box-shadow: inset 0 0 0 2px var(--danger), 0 0 18px var(--danger-soft); }
-.key.muted .state { color: var(--danger-text); font-weight: 650; }
-.key.busy .state { color: var(--text); }
+/* Lit states (on, on air, muted, waiting, didn't work) live in design.css: they draw
+   inside the key, so the grid never moves. */
 .key.busy .icon { animation: busy .7s ease-in-out infinite alternate; }
 .key.done { border-color: var(--text); }
-.key.failed { border-color: var(--danger); }
 .key[disabled] { opacity: .45; }
 /* A folder: a second edge behind it, like a stack of cards */
 .key.folder { box-shadow: 4px 4px 0 -1px var(--bg), 4px 4px 0 0 var(--line-strong), var(--shadow-1); }
@@ -243,7 +238,7 @@ body:not(.size-s):not(.size-l):not(.size-list) .keys.roomy .key { min-height: 12
   right: 0;
   bottom: 0;
   height: 5px;
-  background: var(--danger);
+  background: var(--live);
   transform: scaleX(0);
   transform-origin: left;
 }
@@ -252,14 +247,15 @@ body:not(.size-s):not(.size-l):not(.size-list) .keys.roomy .key { min-height: 12
 @keyframes hold-fill { to { transform: scaleX(1); } }
 @keyframes busy { to { opacity: .3; } }
 
-/* A key's own colour (set on the laptop): its icon and a stripe on top. Never green,
-   red or yellow, which mean on, muted and warning. */
-.key[data-color="purple"] { --key-color: #BF5AF2; }
-.key[data-color="indigo"] { --key-color: #7D7AFF; }
-.key[data-color="teal"] { --key-color: #40C8E0; }
-.key[data-color="orange"] { --key-color: #FF9F0A; }
-.key[data-color="pink"] { --key-color: #FF7AB8; }
-.key[data-color="sand"] { --key-color: #C8A97E; }
+/* A key's own colour (set on the laptop): its icon and a stripe on top. Never red or
+   green, which mean live and on (brand.md: lilac, sky, mint, tangerine, bubblegum, sand;
+   the stored names stay as they were). */
+.key[data-color="purple"] { --key-color: #B49CFF; }
+.key[data-color="indigo"] { --key-color: #7FAEFF; }
+.key[data-color="teal"] { --key-color: #4FD8C8; }
+.key[data-color="orange"] { --key-color: #FFA266; }
+.key[data-color="pink"] { --key-color: #FF8FCF; }
+.key[data-color="sand"] { --key-color: #E0C48F; }
 .key[data-color] .icon { color: var(--key-color); }
 .key[data-color]::before {
   content: "";
@@ -276,7 +272,7 @@ body:not(.size-s):not(.size-l):not(.size-list) .keys.roomy .key { min-height: 12
 .key .key-pic { position: absolute; top: 0; right: 0; bottom: 0; left: 0; width: 100%; height: 100%; object-fit: cover; opacity: .42; border-radius: inherit; pointer-events: none; z-index: 0; }
 .key > .key-pic ~ * { position: relative; z-index: 1; }
 .key .key-pic:not([hidden]) ~ .icon, .key .key-pic:not([hidden]) ~ .label, .key .key-pic:not([hidden]) ~ .state { text-shadow: 0 1px 3px rgba(0, 0, 0, .8); }
-.key.on .key-pic { opacity: .55; }
+.key.on .key-pic, .key.air .key-pic { opacity: .55; }
 
 /* Sizes, chosen on this phone. Large: 2 across. Medium (the start): 3. Small: 4. List.
    Every key stays at least 56 px tall, past the 44 px a thumb needs. */
@@ -305,29 +301,32 @@ body:not(.size-s):not(.size-l):not(.size-list) .keys.roomy .key { min-height: 12
 .text-big .key .state, .text-big .scene, .text-big .note, .text-big .empty { font-size: 17px; }
 .text-big .tally, .text-big .pages button, .text-big .bar-key, .text-big .chip, .text-big .toast { font-size: 18px; }
 
-/* ---------- The bottom bar: Mic, pins, Undo, Panic ---------- */
+/* ---------- The bottom bar: Mic, pins, Undo, Panic, in one tray ---------- */
 .bar {
   flex: none;
   display: flex;
-  gap: var(--space-2);
-  padding: var(--space-2) var(--space-3) calc(var(--space-2) + env(safe-area-inset-bottom));
-  background: linear-gradient(180deg, rgba(0, 0, 0, 0), var(--bg) 30%);
-  border-top: 1px solid var(--line);
+  gap: 6px;
+  margin: 0 var(--space-3) calc(var(--space-2) + env(safe-area-inset-bottom));
+  padding: 6px;
+  border-radius: 22px;
+  border: 1px solid var(--line);
+  background: linear-gradient(180deg, var(--surface-1), var(--bg-2));
+  box-shadow: inset 0 1px 0 var(--surface-top), 0 -12px 30px -14px rgba(0, 0, 0, .9);
 }
 .bar-key, .bar .key.pin {
   flex: 1;
   min-width: 0;
-  min-height: 64px;
+  min-height: 56px;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: 2px;
   padding: 6px var(--space-1);
-  border-radius: var(--radius-l);
-  border: 1px solid var(--line);
-  background: linear-gradient(180deg, var(--surface-2), var(--surface-1));
-  box-shadow: var(--shadow-1);
+  border-radius: 16px;
+  border: 1px solid var(--line-2);
+  background: linear-gradient(180deg, var(--surface-3), var(--surface-2));
+  box-shadow: inset 0 1px 0 var(--surface-top);
   color: var(--text);
   font-size: var(--text-s);
   font-weight: 700;
@@ -338,11 +337,18 @@ body:not(.size-s):not(.size-l):not(.size-list) .keys.roomy .key { min-height: 12
 }
 .bar-key:active:not([disabled]) { transform: scale(.96); }
 .bar-key .icon, .bar .key.pin .icon { width: 24px; height: 24px; margin: 0 0 2px; }
-.bar-key.muted, .bar-key.panic {
-  background: linear-gradient(180deg, #F0202D, var(--danger-fill));
+/* Panic: the one solid red button. A muted mic is red too, but soft, so the two never
+   look alike. */
+.bar-key.panic {
+  background: var(--panic);
   border-color: var(--danger-fill);
   color: #fff;
-  box-shadow: 0 6px 18px rgba(215, 0, 21, .35);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .16), 0 10px 22px -12px rgba(180, 35, 43, .95);
+}
+.bar-key.muted {
+  background: var(--live-soft);
+  border-color: var(--live-line);
+  color: var(--live-text);
 }
 .bar-key.busy .icon { animation: busy .7s ease-in-out infinite alternate; }
 .bar-key[disabled] { opacity: .45; }
@@ -369,9 +375,12 @@ body:not(.size-s):not(.size-l):not(.size-list) .keys.roomy .key { min-height: 12
     width: calc(112px + env(safe-area-inset-right));
     flex-direction: column;
     padding: calc(var(--space-2) + env(safe-area-inset-top)) calc(var(--space-2) + env(safe-area-inset-right)) calc(var(--space-2) + env(safe-area-inset-bottom)) var(--space-2);
-    border-top: 0;
+    margin: 0;
+    border: 0;
     border-left: 1px solid var(--line);
-    background: var(--bg);
+    border-radius: 0;
+    background: var(--bg-2);
+    box-shadow: none;
   }
   .bar-key, .bar .key.pin { min-height: 0; }
   .hand-left .bar { flex-direction: column-reverse; }
@@ -473,7 +482,8 @@ body.phone.no-bar .toast { bottom: calc(var(--space-6) + env(safe-area-inset-bot
 .theme-grid .swatch::before, .theme-grid .swatch::after { content: ""; position: absolute; left: 8px; right: 8px; height: 12px; border-radius: 4px; }
 .theme-grid .swatch::before { top: 10px; }
 .theme-grid .swatch::after { bottom: 10px; right: 24px; background: #30D158; }
-.swatch.dark { background: #0E0E0F; } .swatch.dark::before { background: #2E2E32; }
+.swatch.dark { background: linear-gradient(160deg, #3A2A78, #0A0912 70%); } .swatch.dark::before { background: #252136; }
+.swatch.graphite { background: #0E0E0F; } .swatch.graphite::before { background: #2E2E32; }
 .swatch.light { background: #F2F2F7; } .swatch.light::before { background: #FFFFFF; box-shadow: 0 1px 3px rgba(0, 0, 0, .15); }
 .swatch.midnight { background: linear-gradient(160deg, #22305F, #080D1F); } .swatch.midnight::before { background: #1A2550; }
 .swatch.sunset { background: linear-gradient(160deg, #FF4FA3, #7A2CBF 55%, #14081F); } .swatch.sunset::before { background: #36154F; }

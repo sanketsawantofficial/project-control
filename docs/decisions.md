@@ -2,6 +2,16 @@
 
 A short log of what we decided and why, newest first. When a decision changes, add a line here and update the matching doc in the same pull request.
 
+## 27 November 2026: version 0.22.0, Midnight colours in the app
+
+- **Midnight is the default look** on the phone, the laptop window, the panel inside OBS and the website. The default theme is still stored as `dark`, so nobody's choice breaks; its name on screen is **Midnight**.
+- **Theme names:** the old navy theme (stored as `midnight`) is now called **Navy**; **Graphite** (stored as `graphite`) is the old default grey and blue. Navy, Forest and Sunset keep their blue buttons.
+- **Two old contrast failures fixed:** Light's green words were 4.2:1 on white (now #1F7A4D, 5.3:1); Neon Coast's pink buttons had 3.3:1 white words (now #D6246F, 4.8:1). A test now checks every theme.
+- **A scene viewers see says On air in red while that stream is live**, and Showing in green off air. The phone, the laptop's Deck page and the panel follow it.
+- **Switches say On or Off in words**, on the phone and the laptop. On is violet now, not green: a switch is a control, and green means a confirmed state.
+- **A muted mic on the bar is soft red;** only Panic is solid red, so the two never look alike.
+- **Key edges** use #635E7A where they must stay visible (3.2:1), not the canvas's #4E4964 (2.3:1).
+
 ## 27 November 2026: the final designs, and how we build them
 
 - **The final designs** are in the design canvas (https://claude.ai/artifact/8XmHUcAbs4sEJhwgt5X4C7) and copied into [design/build-guide.md](design/build-guide.md). Code follows the build guide; if the two disagree, the build guide wins and the canvas gets fixed.

@@ -43,7 +43,7 @@ Midnight replaces the grey-and-blue look. What each colour means stays the same,
 | `--sunken` | new | #0E0C17 | Fields, tracks, segmented backgrounds |
 | `--line` | white 8% | #262233 | Card edges |
 | `--line-2` | new | #332F45 | Key edges |
-| `--line-strong` | #636366 | #4E4964 | Busy key edge, 3:1 edges |
+| `--line-strong` | #636366 | #635E7A | Busy key edge, fields, edges that must stay visible (3.2:1; the canvas's #4E4964 was only 2.3:1) |
 | `--text` | #F2F2F7 | #F0EEF8 | Main text |
 | `--text-2` | #A1A1A6 | #ACA7C0 | Secondary text |
 | `--text-3` | #8E8E93 | #918BA8 | Hints, 12 px at least |
@@ -78,9 +78,9 @@ Use these. Don't make a second version of any of them.
 
 | Part | Class today | State | Screen reader and keyboard |
 | --- | --- | --- | --- |
-| Key | `.key` (with `.pin`, `.folder`, `.hold`, `[data-color]`) | today `.busy`, `.done`, `.failed`, `.on`, `.muted`; add `data-state` = rest, pending, air, on, off, failed, nolink | A real button. Toggles use `aria-pressed`. The name includes the state: "Gameplay, on air". |
+| Key | `.key` (with `.pin`, `.folder`, `.hold`, `[data-color]`) | `.on`, `.air` (on air while live), `.muted`, `.busy`, `.done`, `.failed`, styled in `design.css`; `data-state` = rest, pending, air, on, off, failed, nolink does the same | A real button. Toggles use `aria-pressed`. The name includes the state: "Gameplay, on air". |
 | Bar | `.bar`, `.bar-key`, `.bar .key.pin` | like keys | Panic is always at one end (Look › Panic side), never needs a hold. |
-| Switch | `.toggle` (`aria-checked`) | add the word: `.toggle-word` "On" or "Off", left of the switch | `role=switch`. Never colour alone. |
+| Switch | `.toggle` (`aria-checked`); on the PC `.switch-row` checkboxes | `.toggle-word` "On" or "Off" beside it (`aria-hidden`), kept in step by the page | `role=switch`. Violet when on. Never colour alone. |
 | Segmented | `.seg button` (`aria-checked` or `aria-pressed`) | one chosen | `role=radiogroup` with radios. Arrow keys move. |
 | Tile and card | `.tile`, `.card` | `.selected` | |
 | Grouped list | `.group`, `.item`, `.item-label`, `.item-hint` | | Settings and choices, like the phone's own Settings. |
@@ -106,7 +106,7 @@ nolink    --link back-------------> the PC sends every state again, then rest
 ```
 
 - The page never sets a confirmed state from its own press. Only a `state` message does.
-- A scene key says **On air** while streaming and **Showing** while off air (decision of 22 November).
+- A scene key says **On air** (red) while that stream is live and **Showing** (green) while off air. This sharpens the decision of 22 November, which kept "On air" off a scene key while off air.
 - A key with several steps shows "Step 2 of 4" instead of pending, and ends with a result line.
 - Today's `SLOW_MS` "Still trying…" toast becomes the pending word on the key; the toast stays for presses that aren't keys.
 

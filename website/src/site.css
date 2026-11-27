@@ -55,7 +55,7 @@ img { max-width: 100%; height: auto; display: block; }
 .pill { display: inline-flex; align-items: center; gap: 8px; margin: 0 0 20px; padding: 6px 14px; border-radius: var(--radius-pill); border: 1px solid var(--line); background: var(--surface-1); color: var(--text-2); font-size: 14px; }
 .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 0 4px var(--ok-soft); }
 h1 { margin: 0 0 18px; font-size: clamp(38px, 5vw, 64px); line-height: 1.04; letter-spacing: -.035em; font-weight: 800; }
-.accent { background: linear-gradient(92deg, #FFFFFF 0%, #8CF0A8 55%, var(--ok) 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.accent { background: var(--brand); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .scribble { position: relative; white-space: nowrap; }
 .scribble::after {
   content: "";
@@ -83,7 +83,7 @@ h1 { margin: 0 0 18px; font-size: clamp(38px, 5vw, 64px); line-height: 1.04; let
   transition: transform .15s ease-out, box-shadow .2s ease, border-color .2s ease;
 }
 .dl:hover, .dl:focus-visible { transform: translateY(-2px); border-color: var(--text-2); }
-.dl.primary { background: linear-gradient(180deg, var(--accent-hi), var(--accent)); border-color: transparent; color: #fff; box-shadow: 0 10px 30px rgba(11, 99, 206, .35); }
+.dl.primary { background: var(--brand-strong); border-color: transparent; color: #fff; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .18), 0 14px 34px -12px rgba(155, 63, 230, .7); }
 .dl-icon { width: 26px; height: 26px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .dl-text { display: flex; flex-direction: column; line-height: 1.3; }
 .dl-text b { font-size: 17px; }
@@ -118,7 +118,7 @@ h1 { margin: 0 0 18px; font-size: clamp(38px, 5vw, 64px); line-height: 1.04; let
   box-shadow: 0 0 0 1px rgba(255, 255, 255, .1) inset, 0 40px 80px -30px rgba(0, 0, 0, .9);
 }
 .device::before { content: ""; position: absolute; top: 110px; right: -3px; width: 3px; height: 56px; border-radius: 0 3px 3px 0; background: #2C2C2E; }
-.device-screen { position: relative; overflow: hidden; border-radius: 38px; background: #0E0E0F; }
+.device-screen { position: relative; overflow: hidden; border-radius: 38px; background: #0A0912; }
 .device-status { position: relative; display: flex; align-items: center; justify-content: space-between; height: 30px; padding: 4px 24px 0; color: #F2F2F7; font: 600 12px/1 var(--font); }
 .device-status::after { content: ""; position: absolute; left: 50%; top: 9px; width: 11px; height: 11px; margin-left: -5px; border-radius: 50%; background: #000; box-shadow: 0 0 0 2px #1C1C1E; }
 .device-icons { display: inline-flex; align-items: center; gap: 5px; }
@@ -148,9 +148,9 @@ main > section { padding-top: 112px; }
   margin: 0 0 var(--space-3);
   padding: 4px 12px;
   border-radius: var(--radius-pill);
-  background: var(--ok-soft);
-  border: 1px solid rgba(48, 209, 88, .25);
-  color: var(--ok);
+  background: var(--accent-soft);
+  border: 1px solid var(--accent-line);
+  color: var(--link);
   font-size: 13px;
   font-weight: 700;
   letter-spacing: .08em;
@@ -180,7 +180,7 @@ h3 { margin: 0 0 var(--space-2); font-size: 19px; letter-spacing: -.01em; }
 .doodle .d-fill { fill: rgba(64, 156, 255, .09); stroke: none; }
 .doodle .d-greenfill { fill: rgba(48, 209, 88, .14); stroke: none; }
 .doodle .d-redfill { fill: rgba(255, 69, 58, .14); stroke: none; }
-.doodle .d-accent { stroke: var(--ok); stroke-width: 2.6; }
+.doodle .d-accent { stroke: var(--link); stroke-width: 2.6; }
 .doodle .d-red { stroke: var(--danger); stroke-width: 2.6; }
 .doodle .d-blue { stroke: var(--link); stroke-width: 2.6; }
 .doodle .d-purple { stroke: #BF5AF2; stroke-width: 2.6; }
