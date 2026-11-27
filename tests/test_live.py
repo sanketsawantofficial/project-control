@@ -96,6 +96,10 @@ async def test_the_first_state_is_what_obs_says(fake: FakeObs, obs: ObsClient, c
         "replay": True,
         "mic": "on",
         "micName": MIC,
+        "levels": [  # the phone's Levels: 100 is 0 dB, the top of OBS's fader
+            {"which": "mic", "name": MIC, "muted": False, "volume": 100},
+            {"which": "desktop", "name": "Desktop Audio", "muted": False, "volume": 100},
+        ],
         "vertical": None,  # no vertical canvas plugin in this OBS
     }
 
@@ -106,12 +110,13 @@ async def test_state_follows_obs_and_is_sent_only_on_change(
     w = await watch(obs, clock)
     await fake.set_scene("Gameplay")
     await fake.set_muted(MIC, True)
-    await fake.set_muted("Desktop Audio", True)  # not the mic: no new state
+    await fake.set_muted("Desktop Audio", True)  # the phone's Levels show it
+    await fake.set_muted("Webcam", True)  # not on the phone: no new state
     await fake.set_output("stream", True)
     await fake.set_output("record", True)
     await fake.set_replay_buffer(False)
     await settle(obs)
-    assert len(w.states) == 6
+    assert len(w.states) == 7
     assert w.last["scene"] == "Gameplay"
     assert w.last["mic"] == "muted"
     assert w.last["live"] and w.last["liveSince"] == 1_800_000_000

@@ -57,6 +57,30 @@
     return document.getElementById(id);
   }
 
+  // Size classes (build guide 8). Chrome 95 has no container queries, so the page names
+  // its size on <html data-size> and the CSS takes columns and key heights from it.
+  // Small: a narrow or short phone. Side: on its side. Then phone, large, tablets.
+  var size = '';
+  function sizeClass() {
+    var w = window.innerWidth;
+    var h = window.innerHeight;
+    if (h <= 480 && w > h) { return 'side'; }
+    if (w <= 360 || (h <= 700 && w < 600)) { return 'small'; }
+    if (w <= 430) { return 'phone'; }
+    if (w <= 599) { return 'large'; }
+    return w <= 899 ? 'tablet-s' : 'tablet';
+  }
+
+  function setSize() {
+    var now = sizeClass();
+    if (now === size) { return; }
+    size = now;
+    document.documentElement.setAttribute('data-size', size);
+    placeLevels();
+  }
+  setSize();
+  window.addEventListener('resize', setSize);
+
   // This phone's own name, so the laptop lists "ASUS_X00TD", not a second "Phone". The
   // Android app knows it; a browser tells it in its user agent (Chrome now often hides it).
   function deviceModel() {
@@ -163,7 +187,11 @@
         toast('Lost the laptop', true); // those taps may or may not have happened
       }
       drawNoLink();
-      showBanner('Lost the laptop. Reconnecting…', true);
+      if (deck && !$('deck').hidden) {
+        drawStrip(); // the strip says it: Reconnecting, your stream carries on
+      } else {
+        showBanner('Lost the laptop. Reconnecting…', true);
+      }
       retry = setTimeout(connect, 2000);
     };
   }
@@ -303,20 +331,27 @@
     $('deck').hidden = true;
     $('bar').hidden = true;
     $('deckChip').hidden = true;
+    $('deckOnly').hidden = true;
     $('lookBtn').hidden = true;
+    $('levelsBtn').hidden = true;
+    $('strip').hidden = true;
+    $('levels').hidden = true;
     $('chat').hidden = true;
     $('pairNote').textContent = note || '';
-    $('tally').className = 'tally off';
-    $('tally').textContent = 'Not paired';
+    document.body.classList.remove('on-air');
   }
 
   function showDeck() {
     loaded();
     $('pair').hidden = true;
     $('deck').hidden = false;
-    $('deckChip').hidden = !(deck.profiles && deck.profiles.length > 1);
+    var many = !!(deck.profiles && deck.profiles.length > 1);
+    $('deckChip').hidden = !many; // more than one deck: the name opens the list
+    $('deckOnly').hidden = many;
     $('lookBtn').hidden = false;
     $('deckName').textContent = deck.profile || '';
+    $('deckOnly').textContent = deck.profile || '';
+    $('deckChip').setAttribute('aria-label', 'Change deck. Now: ' + (deck.profile || ''));
     drawMe();
     if (folder) {
       // The deck changed: stay in the folder if it's still there, as a folder.
@@ -443,7 +478,7 @@
     return p ? p.keys[Number(bits[1])] : null;
   }
 
-  // Pages: named tabs at the top, a swipe between them, and dots for where you are.
+  // Pages: one segmented bar of names at the top, and a swipe between them.
 
   function buildPages() {
     var nav = $('pages');
@@ -455,12 +490,8 @@
       var button = document.createElement('button');
       button.type = 'button';
       button.textContent = tab.kind === 'page' ? tab.page.name : (tab.kind === 'sounds' ? 'Sounds' : 'Chat');
-      if (tab.kind !== 'page') {
-        button.className = 'extra-tab';
-        button.insertBefore(icon(tab.kind === 'sounds' ? 'music' : 'chat'), button.firstChild);
-      }
       if (tab.kind === 'chat') {
-        button.className = 'extra-tab chat-tab';
+        button.className = 'chat-tab';
         var badge = document.createElement('span');
         badge.id = 'chatBadge';
         badge.className = 'badge';
@@ -473,12 +504,6 @@
       });
       nav.appendChild(button);
     });
-    var dots = $('dots');
-    dots.textContent = '';
-    dots.hidden = count < 2;
-    for (var d = 0; d < count; d++) {
-      dots.appendChild(document.createElement('span'));
-    }
   }
 
   function buildTrack() {
@@ -596,45 +621,59 @@
     return false;
   };
 
-  function backKey() {
+  // Every key is built the same way: at the top its icon and, on the right, a mark (a
+  // folder's arrow); at the foot its name, then its state in words.
+  function keyParts(className, iconName, words, mark) {
     var button = document.createElement('button');
     button.type = 'button';
-    button.className = 'key back';
-    button.appendChild(icon('previous'));
+    button.className = className;
+    var top = document.createElement('span');
+    top.className = 'key-top';
+    top.appendChild(icon(ICONS[iconName] ? iconName : 'app'));
+    if (mark) {
+      var sign = icon(mark);
+      sign.setAttribute('class', 'icon key-mark');
+      top.appendChild(sign);
+    }
+    var foot = document.createElement('span');
+    foot.className = 'key-foot';
     var label = document.createElement('span');
     label.className = 'label';
-    label.textContent = 'Back';
+    label.textContent = words;
     var line = document.createElement('span');
     line.className = 'state';
-    line.textContent = 'Out of ' + folder.key.label;
-    button.appendChild(label);
-    button.appendChild(line);
+    foot.appendChild(label);
+    foot.appendChild(line);
+    button.appendChild(top);
+    button.appendChild(foot);
+    return button;
+  }
+
+  function backKey() {
+    var button = keyParts('key back', 'previous', 'Back');
+    button.querySelector('.state').textContent = 'Out of ' + folder.key.label;
     button.addEventListener('click', leaveFolder);
     return button;
   }
 
   function makeKey(key, address) {
-    var button = document.createElement('button');
-    button.type = 'button';
-    button.className = 'key' + (key.hold ? ' hold' : '') + (key.pages ? ' folder' : '');
+    var button = keyParts('key' + (key.hold ? ' hold' : '') + (key.pages ? ' folder' : ''),
+      key.icon, key.label, key.pages ? 'next' : '');
     button.setAttribute('data-key', address);
     if (key.color) {
       button.setAttribute('data-color', key.color); // one of the names app.css knows
     }
-    button.appendChild(icon(ICONS[key.icon] ? key.icon : 'app'));
-    var label = document.createElement('span');
-    label.className = 'label';
-    label.textContent = key.label;
-    var line = document.createElement('span');
-    line.className = 'state';
-    button.appendChild(label);
-    button.appendChild(line);
+    var line = button.querySelector('.state');
     if (key.scene) { // a scene key: room for its picture, when pictures are on
       var picture = document.createElement('img');
       picture.className = 'key-pic';
       picture.alt = '';
       picture.setAttribute('data-scene', key.scene);
       picture.hidden = true;
+      var fade = document.createElement('span');
+      fade.className = 'key-fade';
+      fade.hidden = true;
+      button.insertBefore(fade, button.firstChild);
       button.insertBefore(picture, button.firstChild);
       drawPicture(picture);
     }
@@ -672,6 +711,13 @@
       img.hidden = true;
       img.removeAttribute('src');
     }
+    // On a key, the picture fills it: a fade keeps the name clear, the state a chip
+    var key = img.parentNode;
+    if (key && key.classList && key.classList.contains('key')) {
+      key.classList.toggle('has-pic', !!src);
+      var fade = key.querySelector('.key-fade');
+      if (fade) { fade.hidden = !src; }
+    }
   }
 
   function drawPictures() {
@@ -686,7 +732,10 @@
   function applyPicture(message) {
     if (typeof message.scene !== 'string' || !PICTURE.test(message.image || '')) { return; }
     pictures[message.scene] = message.image;
-    if (picturesOn()) { drawPictures(); }
+    if (picturesOn()) {
+      drawPictures();
+      drawStrip();
+    }
   }
   setInterval(askPictures, 30000);
   document.addEventListener('visibilitychange', askPictures);
@@ -701,18 +750,8 @@
   }
 
   function soundKey(sound) {
-    var button = document.createElement('button');
-    button.type = 'button';
-    button.className = 'key sound-key';
+    var button = keyParts('key sound-key', 'sound', sound.name);
     button.doing = {kind: 'sound'}; // its word while it waits: "Playing…"
-    button.appendChild(icon('sound'));
-    var label = document.createElement('span');
-    label.className = 'label';
-    label.textContent = sound.name;
-    var line = document.createElement('span');
-    line.className = 'state';
-    button.appendChild(label);
-    button.appendChild(line);
     button.addEventListener('click', function () {
       var sent = send({type: 'sound', id: sound.id});
       if (sent) {
@@ -723,19 +762,9 @@
   }
 
   function soundStopKey() {
-    var button = document.createElement('button');
-    button.type = 'button';
-    button.className = 'key sound-key stop';
+    var button = keyParts('key sound-key stop', 'stop', 'Stop');
     button.doing = {kind: 'sound.stop'};
-    button.appendChild(icon('stop'));
-    var label = document.createElement('span');
-    label.className = 'label';
-    label.textContent = 'Stop';
-    var line = document.createElement('span');
-    line.className = 'state';
-    line.textContent = 'All sounds';
-    button.appendChild(label);
-    button.appendChild(line);
+    button.querySelector('.state').textContent = 'All sounds';
     button.addEventListener('click', function () {
       var sent = send({type: 'sound_stop'});
       if (sent) {
@@ -769,10 +798,6 @@
         tabs[i].removeAttribute('aria-current');
       }
     }
-    var dots = $('dots').children;
-    for (var j = 0; j < dots.length; j++) {
-      dots[j].className = j === page ? 'on' : '';
-    }
     var onChat = page === chatIndex();
     if (onChat !== chatOpen) {
       chatOpen = onChat;
@@ -782,9 +807,12 @@
       }
       drawChat();
     }
+    if (deck && joined) {
+      drawLevels(); // Levels go with the keys, not over Chat or Sounds
+    }
   }
 
-  // A swipe ends on a page (CSS scroll snap); the tabs and dots follow it.
+  // A swipe ends on a page (CSS scroll snap); the tabs follow it.
   var scrollFrame = 0;
   $('track').addEventListener('scroll', function () {
     if (scrollFrame || !deck) {
@@ -1046,6 +1074,11 @@
         line.textContent = 'Waiting for PC';
       }
     }
+    // The bar's Mic can't say on or muted without the PC: no guess, no tap
+    var mic = $('mic');
+    mic.disabled = true;
+    mic.classList.remove('muted');
+    setBar('mic', 'mic', 'Mic');
   }
 
   function failPending(text) {
@@ -1121,6 +1154,7 @@
     slideOut($('sheet'));
     slideOut($('look'));
     slideOut($('check'));
+    slideOut($('levelsSheet'));
     if (!$('tips').hidden) {
       slideOut($('tips'));
       try {
@@ -1495,6 +1529,11 @@
 
   $('deckChip').appendChild(icon('down'));
   $('deckChip').addEventListener('click', openSheet);
+  $('stripPh').appendChild(icon('scene'));
+  $('levelsBtn').appendChild(icon('levels'));
+  $('levelsBtn').addEventListener('click', function () {
+    slideIn($('levelsSheet'));
+  });
   var closers = document.querySelectorAll('[data-close]');
   for (var c = 0; c < closers.length; c++) {
     closers[c].addEventListener('click', closeSheet);
@@ -1514,23 +1553,8 @@
     var connected = state.obs === 'connected';
     // A deck with no OBS key (Meetings, Work…) never talks about OBS, unless OBS is open.
     var usesObs = deck.usesObs !== false;
-    var tally = $('tally');
-    if (connected) {
-      hideBanner();
-      tally.className = 'tally' + (state.live ? ' live' : ' off');
-      tally.textContent = streamWords();
-      $('scene').textContent = state.scene || '';
-    } else if (usesObs) {
-      tally.className = 'tally off';
-      tally.textContent = 'OBS is closed';
-      $('scene').textContent = '';
-      showBanner(state.text || 'OBS is closed', false);
-    } else {
-      hideBanner();
-      tally.className = 'tally ready';
-      tally.textContent = 'Connected';
-      $('scene').textContent = '';
-    }
+    hideBanner(); // the strip says what OBS is doing, or that it's closed
+    drawStrip();
     drawVertical(connected);
     $('rec').hidden = !(connected && state.recording);
     // The safety net: streaming with the replay buffer off means "Clip" saves nothing.
@@ -1557,6 +1581,219 @@
       state.mic === 'muted' ? 'Mic muted' : (state.mic === 'on' ? 'Mic on' : 'No mic'));
     $('undo').disabled = !state.canUndo;
     $('panic').disabled = !connected || !deck.panic;
+    drawLevels();
+  }
+
+  // The live strip (build guide 4): in one look, live or not, which scene, mic on or off.
+  // Only what OBS confirmed; the clock runs on the laptop's time. "nolink": the PC is out
+  // of reach. A deck with no OBS key has no strip while OBS is closed: its keys get the room.
+  var stripSaid = '';
+  function stripLook() {
+    if (!deck) { return ''; }
+    if (!joined) { return 'nolink'; }
+    if (state.obs === 'connected') { return state.live ? 'on' : 'off'; }
+    return deck.usesObs !== false ? 'closed' : '';
+  }
+
+  function drawStrip() {
+    var strip = $('strip');
+    var now = stripLook();
+    strip.hidden = !now || $('deck').hidden;
+    document.body.classList.toggle('on-air', now === 'on');
+    if (!now) {
+      return;
+    }
+    strip.setAttribute('data-live', now);
+    var connected = now === 'on' || now === 'off';
+    var pill = {on: 'Live', nolink: 'Reconnecting', closed: 'OBS is closed'}[now] || streamWords();
+    $('tally').textContent = pill;
+    var big = $('stripBig');
+    if (now === 'on') {
+      big.textContent = clock(Date.now() / 1000 + clockOffset - (state.liveSince || 0));
+    } else if (now === 'off') {
+      big.textContent = state.scene || '';
+    } else {
+      big.textContent = now === 'nolink' ? 'Your stream carries on' : (state.text || 'OBS is closed');
+    }
+    if (now !== 'nolink') {
+      $('scene').textContent = connected ? state.scene || '' : '';
+    } else {
+      $('scene').textContent = 'Waiting for PC';
+    }
+    var img = $('stripImg');
+    var src = connected && picturesOn() ? pictures[state.scene] : '';
+    if (src) {
+      if (img.getAttribute('src') !== src) { img.setAttribute('src', src); }
+      img.hidden = false;
+    } else if (now !== 'nolink') { // with no link the last picture stays, greyed
+      img.hidden = true;
+      img.removeAttribute('src');
+    }
+    $('stripPh').hidden = !img.hidden;
+    if (now === 'nolink') { // nothing here is confirmed any more
+      $('vtally').hidden = true;
+      $('rec').hidden = true;
+      drawLevels();
+    }
+    var sub = $('stripSub');
+    sub.textContent = '';
+    sub.className = 'strip-sub';
+    var micWords = '';
+    if (connected && state.mic !== 'none') {
+      micWords = state.mic === 'muted' ? 'Mic muted' : 'Mic on';
+      sub.className = 'strip-sub ' + (state.mic === 'muted' ? 'muted' : 'on');
+      sub.appendChild(icon(state.mic === 'muted' ? 'micOff' : 'mic'));
+      var words = document.createElement('span');
+      words.textContent = micWords;
+      sub.appendChild(words);
+    } else if (now === 'nolink') {
+      sub.textContent = 'Keys wait until your PC answers';
+    }
+    // For a screen reader, said politely, and only when something other than the clock
+    // changed. Each part is whole, so it can be said in another language too.
+    var parts = now === 'nolink' ? ['Reconnecting', 'Your stream carries on', 'Keys wait until your PC answers'] :
+      [pill === 'Live' ? 'Live' : pill, connected ? state.scene || '' : big.textContent, micWords];
+    var said = parts.join('|');
+    if (said !== stripSaid) {
+      stripSaid = said;
+      var say = $('stripSay');
+      say.textContent = '';
+      parts.forEach(function (part) {
+        if (!part) { return; }
+        var piece = document.createElement('span');
+        piece.textContent = part;
+        say.appendChild(piece);
+        say.appendChild(document.createTextNode('. '));
+      });
+    }
+  }
+
+  // Levels: the mic and desktop audio, as OBS confirmed them (state.levels). A slider
+  // follows the finger while it moves, then OBS's answer; the laptop only ever changes
+  // these two sources. On a small phone they live in a sheet behind the Levels button.
+  var LEVEL_NAMES = {mic: 'Mic', desktop: 'Desktop'};
+  var levelRows = {};
+
+  function placeLevels() {
+    var levels = $('levels');
+    if (size === 'small') {
+      if (levels.parentNode !== $('levelsHere')) { $('levelsHere').appendChild(levels); }
+    } else if (levels.parentNode !== $('bar').parentNode) {
+      $('bar').parentNode.insertBefore(levels, $('bar'));
+      slideOut($('levelsSheet'));
+    }
+    if (deck) { drawLevels(); }
+  }
+
+  function setIcon(button, name) {
+    var old = button.querySelector('.icon');
+    if (old && old.getAttribute('data-icon') === name) { return; }
+    var fresh = icon(name);
+    fresh.setAttribute('data-icon', name);
+    if (old) { button.replaceChild(fresh, old); } else { button.appendChild(fresh); }
+  }
+
+  function drawLevels() {
+    var connected = joined && state.obs === 'connected';
+    var list = tabsList();
+    var onKeys = !list.length || !list[page] || list[page].kind === 'page';
+    var rows = connected && doing('keys') && deck.usesObs !== false ? (state.levels || []) : [];
+    var seen = {};
+    rows.forEach(function (row) {
+      if (!LEVEL_NAMES[row.which] || seen[row.which]) { return; }
+      seen[row.which] = true;
+      drawLevel(levelRows[row.which] || makeLevel(row.which), row);
+    });
+    Object.keys(levelRows).forEach(function (which) {
+      if (!seen[which]) {
+        levelRows[which].row.parentNode.removeChild(levelRows[which].row);
+        delete levelRows[which];
+      }
+    });
+    var any = Object.keys(levelRows).length > 0;
+    $('levels').hidden = !any || (size !== 'small' && !onKeys);
+    $('levelsBtn').hidden = !(any && size === 'small');
+  }
+
+  function drawLevel(it, row) {
+    it.muted = !!row.muted;
+    it.row.classList.toggle('muted', it.muted);
+    it.word.textContent = it.muted ? 'Muted' : 'On';
+    var mic = it.which === 'mic';
+    setIcon(it.mute, mic ? (it.muted ? 'micOff' : 'mic') : (it.muted ? 'soundOff' : 'sound'));
+    var name = mic ? (it.muted ? 'Unmute mic' : 'Mute mic') :
+      (it.muted ? 'Unmute desktop audio' : 'Mute desktop audio');
+    if (it.name !== name) { // set only when it changes: another language swaps it too
+      it.name = name;
+      it.mute.setAttribute('aria-label', name);
+    }
+    var volume = Math.max(0, Math.min(100, Number(row.volume) || 0));
+    if (!it.dragging && Date.now() > it.calm) { // never pull a slider from under a finger
+      it.slider.value = String(volume);
+      it.value.textContent = volume + '%';
+    }
+  }
+
+  function makeLevel(which) {
+    var row = document.createElement('div');
+    row.className = 'level';
+    var mute = document.createElement('button');
+    mute.type = 'button';
+    mute.className = 'level-mute';
+    var name = document.createElement('span');
+    name.className = 'level-name';
+    var title = document.createElement('b');
+    title.textContent = LEVEL_NAMES[which];
+    var word = document.createElement('span');
+    word.className = 'level-state';
+    name.appendChild(title);
+    name.appendChild(word);
+    var slider = document.createElement('input');
+    slider.type = 'range';
+    slider.min = '0';
+    slider.max = '100';
+    slider.step = '1';
+    slider.setAttribute('aria-label', which === 'mic' ? 'Mic volume' : 'Desktop volume');
+    var value = document.createElement('span');
+    value.className = 'level-value';
+    value.setAttribute('aria-hidden', 'true');
+    row.appendChild(mute);
+    row.appendChild(name);
+    row.appendChild(slider);
+    row.appendChild(value);
+    var it = {which: which, row: row, mute: mute, word: word, slider: slider, value: value,
+      muted: false, dragging: false, calm: 0, last: 0, timer: 0};
+    mute.addEventListener('click', function () {
+      // The mic's own button does what the bar's Mic does (Mic Guard knows it)
+      var sent = which === 'mic' ? send({type: 'mic'}) :
+        send({type: 'level', which: which, mute: !it.muted});
+      if (sent) { wait(sent, mute); }
+    });
+    slider.addEventListener('input', function () {
+      it.dragging = true;
+      value.textContent = slider.value + '%';
+      clearTimeout(it.timer);
+      var since = Date.now() - it.last;
+      if (since >= 150) { // at most about 7 a second while the finger moves
+        sendVolume(it);
+      } else {
+        it.timer = setTimeout(function () { sendVolume(it); }, 150 - since);
+      }
+    });
+    slider.addEventListener('change', function () {
+      clearTimeout(it.timer);
+      sendVolume(it);
+      it.dragging = false;
+      it.calm = Date.now() + 800; // OBS's answers to the last moves are still coming
+    });
+    $('levels').appendChild(row);
+    levelRows[which] = it;
+    return it;
+  }
+
+  function sendVolume(it) {
+    it.last = Date.now();
+    sendQuiet({type: 'level', which: it.which, volume: Number(it.slider.value)});
   }
 
   // The vertical stream (Aitum Vertical plugin), as the plugin reports it
@@ -1568,7 +1805,6 @@
       line.className = 'vtally' + (v.live ? ' live' : '');
       line.textContent = verticalWords(v);
     }
-    $('subline').hidden = !$('scene').textContent && line.hidden;
   }
 
   function verticalWords(v) {
@@ -1614,12 +1850,12 @@
       var onSecond = (state.second || []).indexOf(button.getAttribute('data-key')) >= 0;
       var next = onSecond ? key.second : key;
       button.querySelector('.label').textContent = next.label;
-      var shown = button.querySelector('svg');
+      var shown = button.querySelector('.key-top .icon');
       var want = ICONS[next.icon] ? next.icon : 'app';
       if (shown && shown.getAttribute('data-icon') !== want) {
         var fresh = icon(want);
         fresh.setAttribute('data-icon', want);
-        button.replaceChild(fresh, shown);
+        shown.parentNode.replaceChild(fresh, shown);
       }
       line.textContent = 'Then: ' + (onSecond ? key.label : key.second.label);
       return;
@@ -1762,6 +1998,8 @@
     var sent = send({type: 'panic'});
     if (sent) {
       wait(sent, $('panic'));
+    } else { // no link: say so at once, and the way that still works
+      toast('Nothing was hidden: this phone can\'t reach your PC. On the laptop, press Ctrl+Alt+P.', true);
     }
   });
   $('undo').addEventListener('click', function () {
@@ -1792,8 +2030,8 @@
 
   // The live clock ticks on the phone; nothing is sent every second.
   setInterval(function () {
-    if (joined && state.stream === 'live') {
-      $('tally').textContent = streamWords();
+    if (joined && state.live && !$('strip').hidden) {
+      $('stripBig').textContent = clock(Date.now() / 1000 + clockOffset - (state.liveSince || 0));
     }
     if (joined && state.vertical && state.vertical.live && !$('vtally').hidden) {
       $('vtally').textContent = verticalWords(state.vertical);

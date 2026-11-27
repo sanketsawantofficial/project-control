@@ -7,10 +7,12 @@ when something changes, and an `alert` when Mic Guard has something to say.
 
 import asyncio
 import logging
+import math
 import time
 from collections.abc import Callable
 from typing import Any
 
+from project_control.core.levels import fader_percent
 from project_control.core.micguard import MicGuard, TalkDetector, input_peak_db
 from project_control.core.settings import MicGuardSettings
 from project_control.core.vertical import Vertical
@@ -68,6 +70,9 @@ class Live:
         self.replay: bool | None = None  # None: OBS has no replay buffer set up
         self.mic: str | None = None
         self.mic_muted = False
+        self.desktop: str | None = None  # Desktop Audio, for the phone's Levels
+        self.desktop_muted = False
+        self.volumes: dict[str, int] = {}  # the mic's and desktop's, 0 to 100 as OBS's fader
         self.vertical: Vertical | None = None  # the vertical canvas, with its plugin
         self.alerts: dict[str, Message] = {}
 
@@ -96,6 +101,9 @@ class Live:
         except ObsRequestError:
             self.replay = None  # replay buffer not set up in OBS's settings
         await self._find_mic()
+        await self._find_desktop()
+        for name in (self.mic, self.desktop):
+            await self._read_volume(name)
         self.vertical = await Vertical.find(obs, lambda: self._send_state(), self._wall)
 
         handlers = {
@@ -106,6 +114,7 @@ class Live:
             "RecordStateChanged": self._record_changed,
             "ReplayBufferStateChanged": self._replay_changed,
             "InputMuteStateChanged": self._mute_changed,
+            "InputVolumeChanged": self._volume_changed,
             "InputNameChanged": self._input_renamed,
             "InputVolumeMeters": self._meters,
         }
@@ -130,6 +139,28 @@ class Live:
         self.mic_muted = bool(muted.get("inputMuted"))
         self.guard.muted = self.mic_muted
 
+    async def _find_desktop(self) -> None:
+        """Desktop Audio, as OBS's settings name it: the second slider on the phone."""
+        special = await self.obs.call("GetSpecialInputs")
+        name = special.get("desktop1") or ""
+        if not name or name == self.mic:
+            return
+        try:
+            muted = await self.obs.call("GetInputMute", {"inputName": name})
+        except ObsRequestError:
+            return
+        self.desktop = name
+        self.desktop_muted = bool(muted.get("inputMuted"))
+
+    async def _read_volume(self, name: str | None) -> None:
+        if not name:
+            return
+        try:
+            answer = await self.obs.call("GetInputVolume", {"inputName": name})
+        except ObsRequestError:
+            return  # a source with no sound has no slider
+        self.volumes[name] = fader_percent(_db(answer))
+
     # The state message
 
     def state(self) -> Message:
@@ -149,8 +180,22 @@ class Live:
             "replay": self.replay,
             "mic": mic,
             "micName": self.mic or "",
+            "levels": self._levels(),
             "vertical": self.vertical.state() if self.vertical else None,
         }
+
+    def _levels(self) -> list[Message]:
+        """The phone's Levels: the mic and desktop audio, each as OBS confirmed it."""
+        rows = []
+        for which, name, muted in (
+            ("mic", self.mic, self.mic_muted),
+            ("desktop", self.desktop, self.desktop_muted),
+        ):
+            if name and name in self.volumes:
+                rows.append(
+                    {"which": which, "name": name, "muted": muted, "volume": self.volumes[name]}
+                )
+        return rows
 
     def _send_state(self, *, force: bool = False) -> None:
         message = self.state()
@@ -210,6 +255,10 @@ class Live:
         self._send_state()
 
     def _mute_changed(self, data: dict[str, Any]) -> None:
+        if self.desktop is not None and data.get("inputName") == self.desktop:
+            self.desktop_muted = bool(data.get("inputMuted"))
+            self._send_state()
+            return
         if data.get("inputName") != self.mic:
             return
         self.mic_muted = bool(data.get("inputMuted"))
@@ -221,9 +270,23 @@ class Live:
             self._clear("silent_mic")
         self._send_state()
 
+    def _volume_changed(self, data: dict[str, Any]) -> None:
+        name = data.get("inputName")
+        if name and name in (self.mic, self.desktop):
+            self.volumes[name] = fader_percent(_db(data))
+            self._send_state()
+
     def _input_renamed(self, data: dict[str, Any]) -> None:
-        if self.mic is not None and data.get("oldInputName") == self.mic:
-            self.mic = data.get("inputName", self.mic)
+        old, new = data.get("oldInputName"), data.get("inputName")
+        if not old or not isinstance(new, str) or not new:
+            return
+        if old in self.volumes:
+            self.volumes[new] = self.volumes.pop(old)
+        if old == self.mic:
+            self.mic = new
+            self._send_state()
+        elif old == self.desktop:
+            self.desktop = new
             self._send_state()
 
     async def listen(self, seconds: float) -> list[float]:
@@ -286,3 +349,15 @@ class Live:
     def _clear(self, kind: str) -> None:
         if self.alerts.pop(kind, None) is not None:
             self._on_alert({"v": VERSION, "type": "alert_clear", "kind": kind})
+
+
+def _db(data: dict[str, Any]) -> float:
+    """An input's volume in dB from OBS's answer. Silence comes as no dB at all (OBS can't
+    send minus infinity), so the multiplier says it then."""
+    db = data.get("inputVolumeDb")
+    if isinstance(db, (int, float)) and not isinstance(db, bool) and math.isfinite(db):
+        return float(db)
+    mul = data.get("inputVolumeMul")
+    if isinstance(mul, (int, float)) and not isinstance(mul, bool) and mul > 0:
+        return 20 * math.log10(mul)
+    return -100.0
