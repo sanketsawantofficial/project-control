@@ -1,10 +1,13 @@
 # Builds the downloads: the Windows installer (Setup.exe), the same app as a zip,
 # and the Android app (an APK).
 # - Pull requests that touch the app: both are built and the Windows one is started
-#   once, so a broken build shows before merging.
+#   once, so a broken build shows before merging. Nothing is kept.
 # - Every push to main: the "Latest test build" release is replaced with fresh builds,
 #   so the newest one is always at the same link.
 # - A tag like v0.1.0: a release with that name.
+# The build jobs hand their files to the publish job through a cache, not an
+# artifact: artifacts count against the account's storage limit, which filled up on
+# 27 November 2026 and stopped every build. Caches have their own space.
 # Product names come from project_control/__init__.py, never from this file.
 name: Builds
 
@@ -107,13 +110,19 @@ jobs:
           Start-Sleep -Seconds 3
           if (Test-Path (Join-Path $dir "python")) { Write-Host "Uninstall left files behind"; exit 1 }
           Write-Host "Installed, started and uninstalled cleanly"
-      - uses: actions/upload-artifact@v4
+      - name: Put the downloads aside for the publish job
+        if: github.event_name != 'pull_request'
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force dist/out | Out-Null
+          Copy-Item dist/*.zip, dist/*-setup-*.exe dist/out/
+          Get-ChildItem dist/out
+      - if: github.event_name != 'pull_request'
+        uses: actions/cache/save@v4
         with:
-          name: windows
-          path: |
-            dist/*.zip
-            dist/*.exe
-          if-no-files-found: error
+          path: dist/out
+          key: downloads-windows-${{ github.run_id }}
+          enableCrossOsArchive: true
 
   android:
     runs-on: ubuntu-latest
@@ -145,13 +154,14 @@ jobs:
       - name: Name it
         run: |
           name=$(python3 -c "import re, project_control as p; print(re.sub(r'[^A-Za-z0-9]+', '-', p.APP_NAME).strip('-') + '-android-' + p.__version__ + '.apk')")
-          mkdir -p dist
-          cp android/app/build/outputs/apk/release/app-release.apk "dist/$name"
-      - uses: actions/upload-artifact@v4
+          mkdir -p dist/out
+          cp android/app/build/outputs/apk/release/app-release.apk "dist/out/$name"
+      - if: github.event_name != 'pull_request'
+        uses: actions/cache/save@v4
         with:
-          name: android
-          path: dist/*.apk
-          if-no-files-found: error
+          path: dist/out
+          key: downloads-android-${{ github.run_id }}
+          enableCrossOsArchive: true
 
   publish:
     needs: [windows, android]
@@ -161,22 +171,34 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@v5
-      - uses: actions/download-artifact@v4
+      - uses: actions/cache/restore@v4
         with:
-          path: dist
-          merge-multiple: true
+          path: dist/out
+          key: downloads-windows-${{ github.run_id }}
+          enableCrossOsArchive: true
+          fail-on-cache-miss: true
+      - uses: actions/cache/restore@v4
+        with:
+          path: dist/out
+          key: downloads-android-${{ github.run_id }}
+          enableCrossOsArchive: true
+          fail-on-cache-miss: true
+      - name: Every download is there
+        run: |
+          ls -l dist/out
+          ls dist/out/*.zip dist/out/*-setup-*.exe dist/out/*.apk > /dev/null
       - name: Publish the release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           # build-info.json lets the website show which build it serves.
-          python3 -c "import json, datetime, os; json.dump({'build': os.environ['GITHUB_RUN_NUMBER'], 'commit': os.environ['GITHUB_SHA'], 'date': datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%MZ')}, open('dist/build-info.json', 'w'))"
+          python3 -c "import json, datetime, os; json.dump({'build': os.environ['GITHUB_RUN_NUMBER'], 'commit': os.environ['GITHUB_SHA'], 'date': datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%MZ')}, open('dist/out/build-info.json', 'w'))"
           if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
-            gh release create "$GITHUB_REF_NAME" dist/* --title "$GITHUB_REF_NAME" --notes-file .github/release-notes.md
+            gh release create "$GITHUB_REF_NAME" dist/out/* --title "$GITHUB_REF_NAME" --notes-file .github/release-notes.md
           else
             gh release delete test-build --yes --cleanup-tag || true
             sleep 5  # let GitHub finish removing the old tag before it is made again
-            gh release create test-build dist/* --prerelease --target "$GITHUB_SHA" \
+            gh release create test-build dist/out/* --prerelease --target "$GITHUB_SHA" \
               --title "Latest test build (#$GITHUB_RUN_NUMBER)" --notes-file .github/release-notes.md
             # GitHub can leave the new release as a hidden draft (it happened on build 82):
             # the website then finds no downloads. Publish it, and fail loudly if it won't.
