@@ -222,7 +222,7 @@ body:not(.size-s):not(.size-l):not(.size-list) .keys.roomy .key { min-height: 12
 .key .state { display: block; min-height: 18px; margin-top: var(--space-1); font-size: 13px; font-weight: 500; color: var(--text-2); }
 /* Lit states (on, on air, muted, waiting, didn't work) live in design.css: they draw
    inside the key, so the grid never moves. */
-.key.busy .icon { animation: busy .7s ease-in-out infinite alternate; }
+.key[data-state="pending"] .icon, .key[data-state="step"] .icon { animation: busy .7s ease-in-out infinite alternate; }
 .key.done { border-color: var(--text); }
 .key[disabled] { opacity: .45; }
 /* A folder: a second edge behind it, like a stack of cards */
@@ -616,9 +616,6 @@ body.phone.no-bar .toast { bottom: calc(var(--space-6) + env(safe-area-inset-bot
 .dock button { flex: 1; min-height: 44px; border-radius: var(--radius-s); border: 0; font-weight: 700; cursor: pointer; }
 .dock button.panic { background: var(--danger-fill); color: #fff; }
 .dock button[disabled] { opacity: .45; }
-
-/* Laptop out of reach: keys dim until it answers again (the banner says so) */
-body.offline .keys .key { opacity: .45; }
 
 /* Look › Bottom bar › Hidden: this phone shows no bar, and the keys take the space */
 .toggle[disabled] { opacity: .45; cursor: default; }

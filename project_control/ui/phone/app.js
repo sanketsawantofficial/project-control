@@ -45,7 +45,9 @@
   var state = {obs: 'closed'};
   var page = 0;
   var folder = null; // the open folder: {address: 'page.index', key, from: the deck page}
-  var pending = {}; // n -> {el, timer}
+  var pending = {}; // n -> {el, timer}: taps of things that aren't keys
+  // Keys: what a key says while its tap is out, and when (keys.js, build guide 5).
+  var keyWaits = window.KeyWaits.create({draw: drawWait, noAnswer: noAnswer});
   var clockOffset = 0; // laptop clock minus phone clock, in seconds
   var openedAt = Math.round(performance.now());
   var openedSent = false;
@@ -155,7 +157,12 @@
       document.body.classList.add('offline');
       joined = false;
       closeSheet();
+      var unanswered = keyWaits.lost();
       failPending('Lost the laptop');
+      if (unanswered) {
+        toast('Lost the laptop', true); // those taps may or may not have happened
+      }
+      drawNoLink();
       showBanner('Lost the laptop. Reconnecting…', true);
       retry = setTimeout(connect, 2000);
     };
@@ -697,6 +704,7 @@
     var button = document.createElement('button');
     button.type = 'button';
     button.className = 'key sound-key';
+    button.doing = {kind: 'sound'}; // its word while it waits: "Playing…"
     button.appendChild(icon('sound'));
     var label = document.createElement('span');
     label.className = 'label';
@@ -718,6 +726,7 @@
     var button = document.createElement('button');
     button.type = 'button';
     button.className = 'key sound-key stop';
+    button.doing = {kind: 'sound.stop'};
     button.appendChild(icon('stop'));
     var label = document.createElement('span');
     label.className = 'label';
@@ -853,6 +862,9 @@
       timer = setTimeout(function () {
         timer = null;
         button.classList.remove('holding');
+        if (button.disabled) {
+          return; // the link dropped mid-hold: the key already says so
+        }
         line.textContent = idleWords(button.keyInfo);
         press(button);
       }, HOLD_MS);
@@ -918,7 +930,14 @@
     }
   }
 
+  // A key's tap: its own words say what's happening (keys.js). Anything else (the bar,
+  // the check's buttons, a deck from the list) dims while it waits, and a slow answer
+  // gets a "Still trying…" message.
   function wait(sent, el) {
+    if (el && el.classList.contains('key')) {
+      keyWaits.start(sent, el, el.keyInfo || el.doing, state);
+      return;
+    }
     if (el) {
       el.classList.add('busy');
     }
@@ -932,18 +951,7 @@
 
   // A key with several steps says which one is running; a wait isn't "slow".
   function progress(message) {
-    var waiting = pending[message.n];
-    if (!waiting) {
-      return;
-    }
-    if (waiting.el) {
-      waiting.el.querySelector('.state').textContent = 'Step ' + message.step + ' of ' +
-        message.of + (message.wait ? ' · waiting' : '');
-    }
-    clearTimeout(waiting.timer);
-    waiting.timer = setTimeout(function () {
-      toast('Still trying…', null, 'info');
-    }, (message.wait || 0) * 1000 + SLOW_MS);
+    keyWaits.step(message.n, message.step, message.of, message.wait);
   }
 
   function settle(ack) {
@@ -952,11 +960,12 @@
       if (!ack.ok && ack.toast) { toast(ack.toast, true); }
       return;
     }
+    var ok = ack.ok || !!ack.check; // held back for the check isn't a failure
     var waiting = pending[ack.n];
-    if (waiting) {
+    if (!keyWaits.answer(ack.n, ok) && waiting) {
       clearTimeout(waiting.timer);
       if (waiting.el) {
-        flash(waiting.el, ack.ok || !!ack.check); // held back for the check isn't a failure
+        flash(waiting.el, ok);
       }
       delete pending[ack.n];
     }
@@ -971,14 +980,72 @@
     render();
   }
 
-  // A short glow on the key that answered: the toast says what happened in words.
+  // A short glow on what answered: the toast says what happened in words.
   function flash(el, ok) {
     el.classList.remove('busy');
-    var mark = ok ? 'done' : 'failed';
+    glow(el, ok ? 'done' : 'failed');
+  }
+
+  function glow(el, mark) {
     el.classList.add(mark);
     setTimeout(function () {
       el.classList.remove(mark);
     }, 450);
+  }
+
+  // A key while its tap is out, as keys.js says: 'pending', 'step' and 'failed' show
+  // their words; 'done' and 'rest' draw the key again from what OBS confirmed.
+  function drawWait(el, look, words) {
+    var line = el.querySelector('.state');
+    if (look === 'pending' || look === 'step' || look === 'failed') {
+      if (!el.hasAttribute('data-state')) {
+        el.restWords = line ? line.textContent : ''; // a sound key's own line, for later
+      }
+      el.classList.remove('on', 'air', 'muted', 'done');
+      el.setAttribute('data-state', look);
+      if (line) {
+        line.textContent = words;
+      }
+      return;
+    }
+    if (el.getAttribute('data-state') === 'nolink') {
+      return; // the link dropped meanwhile: the key waits for the PC
+    }
+    el.removeAttribute('data-state');
+    if (el.keyInfo) {
+      drawKey(el, state.obs === 'connected');
+    } else if (line) {
+      line.textContent = el.restWords || '';
+    }
+    if (look === 'done') {
+      glow(el, 'done');
+    }
+  }
+
+  // No answer in time: say why, in words (the key already says "Didn't work").
+  function noAnswer(el, key) {
+    toast(key && key.needsObs === false ? 'The laptop didn\'t answer in time.' :
+      'OBS didn\'t answer in time. Check OBS on your laptop.', true);
+  }
+
+  // The link to the PC dropped: every key that needs the PC says so, dashed, until the
+  // PC sends the deck and what OBS confirmed again (a fresh deck replaces these keys).
+  // Folders still open: they need no PC.
+  function drawNoLink() {
+    var keys = document.querySelectorAll('#track .key, #bar .key');
+    for (var i = 0; i < keys.length; i++) {
+      var el = keys[i];
+      if (el.classList.contains('folder') || el.classList.contains('back')) {
+        continue;
+      }
+      el.classList.remove('on', 'air', 'muted', 'done', 'holding');
+      el.setAttribute('data-state', 'nolink');
+      el.disabled = true;
+      var line = el.querySelector('.state');
+      if (line) {
+        line.textContent = 'Waiting for PC';
+      }
+    }
   }
 
   function failPending(text) {
@@ -1539,7 +1606,7 @@
     var needsObs = key.needsObs !== false; // from the laptop's action registry
     button.disabled = needsObs && !connected;
     button.classList.remove('on', 'air', 'muted');
-    if (button.classList.contains('busy') || button.classList.contains('holding')) {
+    if (button.classList.contains('holding') || keyWaits.showing(button)) {
       return; // its line says what is happening now
     }
     if (key.second) {

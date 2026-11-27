@@ -611,8 +611,8 @@ b, strong { font-weight: 650; }
   box-shadow: inset 0 0 0 1px var(--live-line), var(--shadow-1);
 }
 .key.muted .state, .key[data-state="muted"] .state { color: var(--live-text); font-weight: 650; }
-.key.busy, .key[data-state="pending"] { border-color: var(--line-strong); }
-.key.busy .state, .key[data-state="pending"] .state { color: var(--text); }
+.key.busy, .key[data-state="pending"], .key[data-state="step"] { border-color: var(--line-strong); }
+.key.busy .state, .key[data-state="pending"] .state, .key[data-state="step"] .state { color: var(--text); }
 .key.failed, .key[data-state="failed"] { border-color: var(--live); }
 .key.failed .state, .key[data-state="failed"] .state { color: var(--live-text); font-weight: 650; }
 .key[data-state="nolink"] { border-style: dashed; border-color: var(--line-strong); background: transparent; box-shadow: none; }
