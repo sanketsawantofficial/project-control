@@ -2,6 +2,19 @@
 
 A short log of what we decided and why, newest first. When a decision changes, add a line here and update the matching doc in the same pull request.
 
+## 27 November 2026: the final designs, and how we build them
+
+- **The final designs** are in the design canvas (https://claude.ai/artifact/8XmHUcAbs4sEJhwgt5X4C7) and copied into [design/build-guide.md](design/build-guide.md). Code follows the build guide; if the two disagree, the build guide wins and the canvas gets fixed.
+- **Midnight colours** (owner: the old colours were "too much normal"): ink surfaces with a violet undertone, one vivid violet for actions and safety, brighter lights, candy key colours, and a brand gradient for brand moments only. **Graphite** stays as a theme with the old grey and blue.
+- **Red means live, on air and muted; green means on** (from the version 2 designs; the code still lights live keys green until module 38 and 41 change it).
+- **Panic is one tap by default:** it hides at once, then the sheet ticks each step as OBS confirms it, with Bring back for one item and Undo for all. **Ask first** stays as a setting.
+- **Mic Guard:** "Don't warn me again" becomes **Pause for 10 minutes**, which turns itself back on. **Keep muted** (I meant it) asks again after 5 minutes of talking. The laptop stays silent: the canvas's "Play a sound on this PC" switch is dropped, because OBS could broadcast it (brand.md).
+- **Scene pictures on Preview:** every 2 seconds, only while the Preview page is open (the old plan said every 10 s).
+- **The bar:** up to 4 pinned keys plus Panic (was 2), Panic at the end each phone chooses.
+- **Chat stays read only.** Pin and hide work on that phone only and clear after the stream.
+- **New rules:** the stream key never leaves the PC (phones see the service name only); the desk sign never shows meeting names; Test mode always shows a banner; Hindi uses the phone's own font.
+- **How we build:** one module per screen, 38 to 82 in [modules.md](modules.md), base first (38 to 41). Every reply ends with **Next: Max** or **Next: Normal** for the next step (owner, 27 November 2026), so heavy steps get the most effort and simple ones save credits.
+
 ## 22 November 2026: version 0.21.0, feedback that looks the part, bulk edit, a new theme
 
 - **The phone's own bars (Android app):** the app hid the status bar (clock) and navigation buttons by itself and left their space empty. Now they show, coloured to match, and **Look › Full screen** hides them on purpose (saved in the app). In a browser the switch shows greyed out: only the app can do it.

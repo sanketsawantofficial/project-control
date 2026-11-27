@@ -7,6 +7,7 @@ A Windows app, a phone page and an Android app that turn a spare Android phone i
 ## Where things stand
 
 - Building has started. Stage 1 is written: three test scripts in `spikes/` (OBS link, phone tap speed, Mic Guard) on top of the first real parts in `project_control/`. Next: the owner runs them on the laptop (`spikes/README.md`) and the numbers go in `spikes/RESULTS.md`. Stage 2's first usable deck is written too (`python -m project_control`; owner's steps in `docs/try-the-app.md`), tested against the stand-in OBS and a real Chromium. The Windows-only parts (`project_control/system/win/`) are untested until the owner runs them. See `docs/roadmap.md`.
+- The final designs (27 November 2026) are in the design canvas and copied into `docs/design/build-guide.md`, which wins if the two disagree. `docs/modules.md` has one module per screen (38 to 82); 38 to 41 are the base the rest copy.
 - The plan was reviewed on 15 November 2026. `docs/decisions.md` lists what changed, why, and what the owner still has to decide. Read it before proposing a change of direction, and add a line to it when a decision changes. The licence and pricing decisions are on hold until there is a working product; don't raise them again unless a task needs one. The name is a working name: none of the checks in `docs/brand.md` has been run on it, and they must pass before money is spent on it.
 - Free first: build and test every feature free. No accounts, licences or payments until stage 6, after a free beta.
 - Code first (owner, 20 November 2026): work on the project code only. Pricing, Pro features, accounts, backend, store accounts and name searches wait until the owner has used and tested the free app. Don't raise them.
@@ -15,6 +16,8 @@ A Windows app, a phone page and an Android app that turn a spare Android phone i
 ## How we work
 
 The owner tests from the download website, so every change goes to `main` as soon as its checks pass (owner, 20 November 2026): pull request from `develop`, wait for checks, merge. GitHub then rebuilds the release, and Netlify's build waits for that release before publishing, so the website always serves the newest build. Retake the website's pictures (`python website/screenshots.py`) whenever a screen changes. Every pull request to `main` raises `__version__` in `project_control/__init__.py` (owner, 21 November 2026): the last number for fixes, the middle one for new features; the Version check fails otherwise. Keep `docs/status.md` ("Where we are", the first page of the owner's private Studio) up to date in the same pull request: progress and what's left, in plain words.
+
+End every reply with one last line: **Next: Max** or **Next: Normal**, for the next step, and what to send (owner, 27 November 2026). Max for the base and for risky parts (Panic, Mic Guard, pairing and signing, Windows-only parts, message changes); Normal for screens built from the shared parts, words, docs and the website.
 
 One module or screen at a time, four steps each: basics, design, doc, code (owner, 20 November 2026). The list of modules and where each stands is `docs/modules.md`; update it in the same pull request as the work. Branches: `main` is what the owner downloads; `develop` is the working branch; each module gets a short branch off `develop` named `module/<name>`, merged by pull request, then deleted. Never leave old branches behind.
 
@@ -31,6 +34,7 @@ One module or screen at a time, four steps each: basics, design, doc, code (owne
 | What we decided and why; open decisions | `docs/decisions.md` |
 | Every module, its four steps and where it stands | `docs/modules.md` |
 | Everything the app will do (streaming and work), and its status | `docs/feature-map.md` |
+| The final designs for code: colours, shared parts, key states, sizes, words, tests, flows | `docs/design/build-guide.md` |
 | Wireframes for the planned screens | `docs/design/wireframes.md` |
 | The download website on Netlify, and the owner's private Studio | `docs/website.md` |
 | Where every piece of code lives, and the rules for adding more | `docs/code-structure.md` |

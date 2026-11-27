@@ -35,26 +35,29 @@ When we do name Elgato's product, write "Elgato Stream Deck" in full and add onc
 
 ## Colours
 
+Midnight (final designs, 27 November 2026): ink surfaces with a violet undertone, one vivid violet for doing things, brighter lights, and candy colours for people's own keys. Every token, with today's value beside the new one, is in [design/build-guide.md](design/build-guide.md#3-colours-midnight).
+
 | Role | Name | Hex | Used for |
 | --- | --- | --- | --- |
-| Background | Ink | #0E0E0F | App and website background |
-| Surface | Graphite | #1C1C1E | Keys and cards |
-| Line | Slate | #2C2C2E | Borders and dividers |
-| Secondary text | Fog | #A1A1A6 | Labels and hints |
-| Primary text | Snow | #F2F2F7 | Everything you read |
-| Live, all good | Signal Green | #30D158 | The tally dot, on, live |
-| Muted, danger | Alert Red | #FF453A (fill #D70015) | Muted mic, Panic, ending a stream |
-| Warning | Caution Yellow | #FFD60A | Warnings only |
-| Main action off-air | Action Blue | #0B63CE | Main button when not live |
-| Links | Link Blue | #409CFF | Links and Back |
+| Background | Ink | #0A0912 | App and website background, with a soft violet glow (#1A1530) at the top of each screen |
+| Surface | Night | #15131F, #1D1A2A, #28243A | Cards; keys and raised tiles; pressed and selected |
+| Line | Dusk | #262233 (cards), #332F45 (keys) | Borders and dividers |
+| Primary text | Moon | #F0EEF8 | Everything you read |
+| Secondary text | Haze | #ACA7C0, hints #918BA8 | Labels and hints |
+| Action and safety | Volt Violet | #6B4EF6 (words #B3A4FF) | The main button, links, focus, switches that are on, safety notes |
+| Live, on air, muted | Signal Red | #E5484D (words #FF9B96; Panic fill #C42A33) | The tally, on air, a muted mic, Panic, ending a stream |
+| On | Signal Green | #33C08A (words #74E3B2) | On, ready, saved: not live |
+| Check this | Amber | #F5B83D (words #FFD27A) | Warnings only |
+| Brand moments | Volt gradient | #7458FF → #B44FF0 → #FF6FA8 | The website's big moments, the app icon, the first-run welcome. Never a state |
 
-Green means on or live; red means muted or danger; yellow only warns; blue is the main button when you're not live.
+Red means live, on air and muted, the way YouTube and Twitch show live (changed in the version 2 designs; it used to be green). Green means on. Amber warns. Violet acts. Every state also has a word.
 
-**Key colours** (chosen per key, decoration only, shown on the icon and a top stripe): purple #BF5AF2, indigo #7D7AFF, teal #40C8E0, orange #FF9F0A, pink #FF7AB8, sand #C8A97E. Never green, red or yellow, so a key's own colour can't be read as *on*, *muted* or *warning*.
+**Key colours** (chosen per key, decoration only, shown on the icon and a top stripe): lilac #B49CFF, sky #7FAEFF, mint #4FD8C8, tangerine #FFA266, bubblegum #FF8FCF, sand #E0C48F. Never red or green, so a key's own colour can't be read as *live* or *on*.
 
-- Every text pair passes WCAG 2.2 AA (4.5:1). The tightest are white on the red fill (4.8:1) and red on Graphite (5.0:1), so don't darken the red.
-- Key edges are the weak spot: Graphite on Ink is only 1.1:1, and Slate on Ink 1.4:1. On a dim old screen in a bright room the keys can melt into the background. Check on the real phone at low brightness; if the edges disappear, draw the key border in #636366 (3.2:1 on Ink).
-- The palette is deliberately familiar, close to the dark-mode colours phones already use. What is ours is the dot, the name and the voice.
+- Every text pair passes WCAG 2.2 AA (4.5:1): white on violet 5.2:1, violet words on ink 9.1:1, hints on the lightest surface 4.6:1, white on the Panic fill 5.6:1.
+- The brand gradient's light end can't carry white words (2.6:1). Buttons with words use the deeper one: #6B4EF6 → #9B3FE6 → #C93A78, at least 4.8:1 everywhere.
+- Themes: **Midnight** is the default; **Graphite** keeps the old grey and blue for people who like it calm; **Light** and **High contrast** too. Each phone picks its own.
+- Key edges stay the weak spot on dim old screens: keys use the Line 2 edge and a top highlight. Check on the real phone at low brightness; High contrast raises the edge to about 4:1.
 
 ## Type and icons
 
@@ -81,9 +84,9 @@ Lead with what happened, then what to do. Use the streamer's own words (their sc
 - Keys at least 96 px tall at the Large and Medium sizes; Small (4 across) and List (one per row), chosen on the phone, are at least 56 px. Every tap target at least 44 px.
 - Never colour alone: every state also has a word or an icon.
 - Every tap answers within 300 ms with a short message.
-- Never guess: show a state only after OBS confirms it. If the answer is late, say "Still trying…", not "Done".
+- Never guess: show a state only after OBS confirms it. If the answer is late, the key says what it's doing ("Switching…", "Unmuting…") after 150 ms, and "Didn't work" after 2 s. Never "Done" early.
 - Alerts never make a sound on the laptop: OBS would broadcast it. The phone buzzes instead.
 - Never sell while live: no upgrade prompts during a stream.
 - Editing is its own mode, so nothing moves mid-stream.
 - Old-phone mode: no animations, slower refresh, screen dims when idle.
-- Every control has a text name for screen readers, and text can grow by a third without breaking the keys.
+- Every control has a text name for screen readers, and text can grow to double size (Look › Text size) without breaking the keys.
