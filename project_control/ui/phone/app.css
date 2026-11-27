@@ -310,6 +310,11 @@ body.size-list { --cols: var(--cols-list); --key-h: 56px; }
 /* Few keys on a page (Medium): bigger keys, not an empty screen */
 body:not(.size-s):not(.size-l):not(.size-list) .keys.roomy { --key-h: calc(var(--key-h-m) + 24px); }
 html:not([data-size="side"]) body:not(.size-s):not(.size-l):not(.size-list) .keys.roomy.two { --cols: 2; --key-h: calc(var(--key-h-m) + 44px); }
+/* Bigger text on a phone: 3 columns become 2, so names wrap between words, never inside
+   one, and state words are never cut (build guide 8) */
+html[data-size="small"] body.text-big:not(.size-s):not(.size-l):not(.size-list),
+html[data-size="phone"] body.text-big:not(.size-s):not(.size-l):not(.size-list) { --cols: 2; }
+.key .state { overflow-wrap: normal; }
 
 /* ---------- Keys: the one tile ---------- */
 .keys { display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); grid-gap: var(--key-gap); }
