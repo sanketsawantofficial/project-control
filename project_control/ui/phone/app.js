@@ -1184,11 +1184,11 @@
     if (app) {
       try { window.AppBridge.setFullScreen(look.full === 'on'); } catch (e) { /* older app */ }
     }
-    ['light', 'midnight', 'sunset', 'forest', 'coast'].forEach(function (name) {
+    ['graphite', 'light', 'midnight', 'sunset', 'forest', 'coast'].forEach(function (name) {
       body.toggle('theme-' + name, look.theme === name);
     });
     if (window.DECK_LANG) { window.DECK_LANG.use(look.lang); }
-    var tint = {light: '#F2F2F7', midnight: '#080D1F', sunset: '#14081F', forest: '#0A120D', coast: '#071A22'}[look.theme] || '#0E0E0F';
+    var tint = {graphite: '#0E0E0F', light: '#F2F2F7', midnight: '#080D1F', sunset: '#14081F', forest: '#0A120D', coast: '#071A22'}[look.theme] || '#0A0912';
     var meta = document.querySelector('meta[name="theme-color"]');
     if (meta) { meta.setAttribute('content', tint); }
     var groups = document.querySelectorAll('[data-look]');
@@ -1203,6 +1203,7 @@
     var switches = document.querySelectorAll('[data-switch]');
     for (var w = 0; w < switches.length; w++) {
       switches[w].setAttribute('aria-checked', look[switches[w].getAttribute('data-switch')] === 'on' ? 'true' : 'false');
+      switchWord(switches[w]);
     }
   }
 
@@ -1537,7 +1538,7 @@
     var line = button.querySelector('.state');
     var needsObs = key.needsObs !== false; // from the laptop's action registry
     button.disabled = needsObs && !connected;
-    button.classList.remove('on', 'muted');
+    button.classList.remove('on', 'air', 'muted');
     if (button.classList.contains('busy') || button.classList.contains('holding')) {
       return; // its line says what is happening now
     }
@@ -1565,19 +1566,31 @@
     if (key.hold || key.steps || key.pages) {
       return idleWords(key);
     }
+    // The scene viewers see: On air (red) while that stream is live, Showing (green) off air
     if (connected && key.scene && key.scene === state.scene) {
-      button.classList.add('on');
-      return 'Showing';
+      button.classList.add(state.live ? 'air' : 'on');
+      return state.live ? 'On air' : 'Showing';
     }
     if (connected && key.vscene && state.vertical && key.vscene === state.vertical.scene) {
-      button.classList.add('on');
-      return 'Showing';
+      button.classList.add(state.vertical.live ? 'air' : 'on');
+      return state.vertical.live ? 'On air' : 'Showing';
     }
     if (connected && key.source && key.source === state.micName) {
       button.classList.add(state.mic === 'muted' ? 'muted' : 'on');
       return state.mic === 'muted' ? 'Muted' : 'On';
     }
     return !connected && needsObs ? 'OBS is closed' : '';
+  }
+
+  // Every switch says On or Off in words beside it (never colour alone). The word is
+  // hidden from screen readers: the switch itself says whether it's on.
+  function switchWord(button) {
+    var word = button.previousElementSibling;
+    if (word && word.classList.contains('toggle-word')) {
+      var on = button.getAttribute('aria-checked') === 'true';
+      word.textContent = on ? 'On' : 'Off';
+      word.classList.toggle('on', on);
+    }
   }
 
   // Messages to the streamer

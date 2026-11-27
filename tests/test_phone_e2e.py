@@ -109,6 +109,39 @@ async def test_a_scene_key_switches_and_lights_only_when_obs_confirms(rig: Rig):
     assert await rig.page.inner_text("#scene") == "Gameplay"
 
 
+async def test_the_scene_viewers_see_says_on_air_only_while_live(rig: Rig):
+    await rig.open_paired()
+    await rig.fake.set_scene("Gameplay")
+    await rig.page.wait_for_selector(".key.on:has-text('Gameplay')")
+    assert "Showing" in await rig.page.inner_text(".key.on")
+    await rig.fake.set_output("stream", True)
+    await rig.page.wait_for_selector(".key.air:has-text('Gameplay')")
+    assert "On air" in await rig.page.inner_text(".key.air")
+    assert await rig.page.locator(".key.on:has-text('Gameplay')").count() == 0
+    await rig.fake.set_output("stream", False)
+    await rig.page.wait_for_selector(".key.on:has-text('Gameplay')")
+
+
+async def test_every_switch_says_on_or_off_in_words(rig: Rig):
+    await rig.open_paired()
+    await rig.page.click("#lookBtn")
+    pairs = await rig.page.eval_on_selector_all(
+        "#look .toggle",
+        "els => els.map(b => [b.getAttribute('aria-checked'),"
+        " b.previousElementSibling.textContent])",
+    )
+    assert len(pairs) == 4
+    for checked, word in pairs:
+        assert word == ("On" if checked == "true" else "Off")
+    buzz = rig.page.locator("[data-switch='buzz']")
+    before = await buzz.get_attribute("aria-checked")
+    await buzz.click()
+    after_word = await rig.page.eval_on_selector(
+        "[data-switch='buzz']", "b => b.previousElementSibling.textContent"
+    )
+    assert after_word == ("Off" if before == "true" else "On")
+
+
 async def test_a_change_made_in_obs_shows_on_the_phone(rig: Rig):
     await rig.open_paired()
     await rig.fake.set_scene("BRB")
@@ -443,7 +476,7 @@ async def test_a_key_shows_its_colour(rig: Rig):
     stripe = await rig.page.evaluate(
         "getComputedStyle(document.querySelector('.key'), '::before').backgroundColor"
     )
-    assert stripe == "rgb(255, 159, 10)"
+    assert stripe == "rgb(255, 162, 102)"  # tangerine (brand.md)
 
 
 async def test_before_going_live_the_phone_shows_what_to_fix(rig: Rig):

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0E0E0F">
+<meta name="theme-color" content="#0A0912">
 <title>Deck</title>
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/icon-192.png">
@@ -172,9 +172,10 @@
     <div class="group">
       <div class="item stack">
         <div class="theme-grid" role="radiogroup" aria-labelledby="themeName" data-look="theme">
-          <button type="button" role="radio" data-value="dark"><span class="swatch dark"></span>Dark</button>
+          <button type="button" role="radio" data-value="dark"><span class="swatch dark"></span>Midnight</button>
+          <button type="button" role="radio" data-value="graphite"><span class="swatch graphite"></span>Graphite</button>
           <button type="button" role="radio" data-value="light"><span class="swatch light"></span>Light</button>
-          <button type="button" role="radio" data-value="midnight"><span class="swatch midnight"></span>Midnight</button>
+          <button type="button" role="radio" data-value="midnight"><span class="swatch midnight"></span>Navy</button>
           <button type="button" role="radio" data-value="sunset"><span class="swatch sunset"></span>Sunset</button>
           <button type="button" role="radio" data-value="forest"><span class="swatch forest"></span>Forest</button>
           <button type="button" role="radio" data-value="coast"><span class="swatch coast"></span>Neon Coast</button>
@@ -182,7 +183,7 @@
       </div>
       <div class="item">
         <span class="item-label" id="contrastName">High contrast<span class="item-hint">Stronger edges and words</span></span>
-        <button type="button" class="toggle" role="switch" aria-labelledby="contrastName" data-switch="contrast"></button>
+        <span class="toggle-word" aria-hidden="true"></span><button type="button" class="toggle" role="switch" aria-labelledby="contrastName" data-switch="contrast"></button>
       </div>
     </div>
 
@@ -199,15 +200,15 @@
       </div>
       <div class="item">
         <span class="item-label" id="picturesName">Scene pictures<span class="item-hint">On scene keys. Off is lighter for an older laptop</span></span>
-        <button type="button" class="toggle" role="switch" aria-labelledby="picturesName" data-switch="pictures"></button>
+        <span class="toggle-word" aria-hidden="true"></span><button type="button" class="toggle" role="switch" aria-labelledby="picturesName" data-switch="pictures"></button>
       </div>
       <div class="item" id="fullItem">
         <span class="item-label" id="fullName">Full screen<span class="item-hint" id="fullHint">Hides the phone's clock and buttons; swipe from the edge to see them</span></span>
-        <button type="button" class="toggle" role="switch" aria-labelledby="fullName" data-switch="full"></button>
+        <span class="toggle-word" aria-hidden="true"></span><button type="button" class="toggle" role="switch" aria-labelledby="fullName" data-switch="full"></button>
       </div>
       <div class="item">
         <span class="item-label" id="buzzName">Buzz on a tap<span class="item-hint">Mic Guard always buzzes</span></span>
-        <button type="button" class="toggle" role="switch" aria-labelledby="buzzName" data-switch="buzz"></button>
+        <span class="toggle-word" aria-hidden="true"></span><button type="button" class="toggle" role="switch" aria-labelledby="buzzName" data-switch="buzz"></button>
       </div>
       <div class="item">
         <span class="item-label" id="langName">Language</span>
