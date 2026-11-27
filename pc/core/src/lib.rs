@@ -1,0 +1,9 @@
+//! The PC app's brains, with no window and no Windows-only code, so every part runs
+//! and is tested on any computer (docs/rebuild-architecture.md).
+
+pub mod link;
+
+/// The product's name. Never written anywhere else in the code.
+pub const APP_NAME: &str = env!("DECK_APP_NAME");
+/// The product's version, the same for the PC app, the phone app and the website.
+pub const VERSION: &str = env!("DECK_VERSION");

@@ -1,0 +1,30 @@
+//! The product's name and version live in one place until the switch to the new apps
+//! (docs/rebuild.md): project_control/__init__.py. Read them from there at build time.
+
+use std::fs;
+use std::path::Path;
+
+fn main() {
+    let home = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../project_control/__init__.py");
+    println!("cargo:rerun-if-changed={}", home.display());
+    let text = fs::read_to_string(&home).expect("project_control/__init__.py names the product");
+    println!("cargo:rustc-env=DECK_APP_NAME={}", value(&text, "APP_NAME"));
+    println!(
+        "cargo:rustc-env=DECK_VERSION={}",
+        value(&text, "__version__")
+    );
+}
+
+/// The text between the quotes on the line `NAME = "…"`.
+fn value(text: &str, name: &str) -> String {
+    text.lines()
+        .find_map(|line| {
+            let rest = line
+                .strip_prefix(name)?
+                .trim_start()
+                .strip_prefix('=')?
+                .trim();
+            Some(rest.trim_matches('"').to_string())
+        })
+        .unwrap_or_else(|| panic!("{name} is missing from project_control/__init__.py"))
+}

@@ -1,0 +1,113 @@
+# Checks the new apps (docs/rebuild.md) on every pull request and push that touches
+# them: the PC app in Rust (pc/), the phone app in Kotlin (phone/) and the website in
+# Astro (site/). They don't reach the download page until step R6, so nothing is kept.
+name: New apps
+
+on:
+  push:
+    branches: [main, develop]
+    paths:
+      - "pc/**"
+      - "phone/**"
+      - "site/**"
+      - "tests/vectors/**"
+      - "project_control/__init__.py"
+      - "project_control/ui/phone/design.css"
+      - "android/test-signing.p12"
+      - ".github/workflows/new-apps.yml"
+  pull_request:
+    paths:
+      - "pc/**"
+      - "phone/**"
+      - "site/**"
+      - "tests/vectors/**"
+      - "project_control/__init__.py"
+      - "project_control/ui/phone/design.css"
+      - "android/test-signing.p12"
+      - ".github/workflows/new-apps.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: new-apps-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  pc:
+    name: PC app (Linux checks)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: pc
+    steps:
+      - uses: actions/checkout@v5
+      # Slint finds fonts through fontconfig on Linux (Windows needs nothing extra)
+      - run: sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends libfontconfig-dev
+      # rust-toolchain.toml names the Rust version; rustup installs it on first use
+      - run: cargo fmt --check
+      - run: cargo clippy --all-targets --locked -- -D warnings
+      - run: cargo test --locked
+
+  pc-windows:
+    name: PC app (Windows build)
+    runs-on: windows-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: pc
+    steps:
+      - uses: actions/checkout@v5
+      - run: cargo test --locked -p deck-core
+      - run: cargo build --release --locked -p deck-app
+      - name: The app starts and says its name and version
+        shell: pwsh
+        run: |
+          $app = Resolve-Path target/release/deck-app.exe
+          Start-Process -FilePath $app -ArgumentList "--version" -Wait -NoNewWindow -RedirectStandardOutput version.txt
+          $said = Get-Content version.txt -Raw
+          Write-Output "deck-app --version: $said"
+          if ($said -notmatch '\d+\.\d+\.\d+') { throw "The app didn't say its version" }
+          $size = (Get-Item $app).Length / 1MB
+          Write-Output ("deck-app.exe: {0:N1} MB" -f $size)
+
+  phone:
+    name: Phone app
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: gradle/actions/setup-gradle@v5
+        with:
+          gradle-version: "9.9.1"
+      - name: Android 17 platform (the Compose libraries compile against it)
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0" "build-tools;37.0.0" > /dev/null
+      - run: gradle -p phone :shared:jvmTest :androidApp:assembleRelease --no-daemon --stacktrace
+      - name: Size of the app
+        run: ls -l phone/androidApp/build/outputs/apk/release/*.apk
+
+  site:
+    name: Website
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: site
+    env:
+      ASTRO_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "22.23.5"
+          cache: npm
+          cache-dependency-path: site/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - run: npm run check
+      - run: npm run build

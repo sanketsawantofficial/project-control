@@ -6,6 +6,7 @@ A Windows app, a phone page and an Android app that turn a spare Android phone i
 
 ## Where things stand
 
+- **The rebuild (owner, 27 November 2026):** the product is rebuilt from scratch on a new stack, with a free hand on the architecture. The PC app is Rust with Slint (`pc/`), the phone app Kotlin with Compose Multiplatform (`phone/`), the website TypeScript with Astro (`site/`). The steps (R1 to R6) are in `docs/rebuild.md`, how the new apps work in `docs/rebuild-architecture.md`. New screens and features go into the new apps. The current Python app, the WebView Android app and the Python website stay on the download page until the switch (R6). R1, the foundations, is done; R2, the PC core in Rust, is next.
 - Building has started. Stage 1 is written: three test scripts in `spikes/` (OBS link, phone tap speed, Mic Guard) on top of the first real parts in `project_control/`. Next: the owner runs them on the laptop (`spikes/README.md`) and the numbers go in `spikes/RESULTS.md`. Stage 2's first usable deck is written too (`python -m project_control`; owner's steps in `docs/try-the-app.md`), tested against the stand-in OBS and a real Chromium. The Windows-only parts (`project_control/system/win/`) are untested until the owner runs them. See `docs/roadmap.md`.
 - The final designs (27 November 2026) are in the design canvas and copied into `docs/design/build-guide.md`, which wins if the two disagree. `docs/modules.md` has one module per screen (38 to 82); 38 to 41 are the base the rest copy.
 - The plan was reviewed on 15 November 2026. `docs/decisions.md` lists what changed, why, and what the owner still has to decide. Read it before proposing a change of direction, and add a line to it when a decision changes. The licence and pricing decisions are on hold until there is a working product; don't raise them again unless a task needs one. The name is a working name: none of the checks in `docs/brand.md` has been run on it, and they must pass before money is spent on it.
@@ -40,6 +41,8 @@ One module or screen at a time, four steps each: basics, design, doc, code (owne
 | Where every piece of code lives, and the rules for adding more | `docs/code-structure.md` |
 | Current screens, and where they are behind the plan | `docs/design/` |
 | How the owner runs the stage 1 tests; what they measured | `spikes/README.md`, `spikes/RESULTS.md` |
+| The rebuild: the new stack, steps R1 to R6, rules for the new code, their checks | `docs/rebuild.md` |
+| How the new apps work: parts, the encrypted link, pairing, data, tests | `docs/rebuild-architecture.md` |
 
 The blueprint, the clickable design canvas and the deck are claude.ai artifacts linked in `docs/README.md`. A cloud session may not be able to open them, and they lag behind the last review, so the files here are the source of truth for code. When a decision changes, update the matching doc in the same pull request.
 
@@ -53,7 +56,7 @@ The blueprint, the clickable design canvas and the deck are claude.ai artifacts 
 - **Safety stays free forever:** Panic, Mic Guard (talking while muted and a silent mic) and the pre-stream check are never paywalled.
 - **Say only what we measured:** no number goes on a screen, a store page or the website without a measurement in `spikes/RESULTS.md` or a later test report.
 - **Sounds:** users' own sound files stay on their PC. Never bundle meme or copyrighted sounds.
-- **Licences:** no GPL or LGPL package in the laptop app, the phone page or the Android app until the open-source decision is made. Check a package's licence before adding it, and add its row to `docs/legal-checklist.md`.
+- **Licences:** no GPL or LGPL package in the laptop app, the phone page, the Android app or the new apps until the open-source decision is made. Check a package's licence, and what it brings with it, before adding it, and add its row to `docs/legal-checklist.md`. Slint is used under its Royalty-free licence, which needs its About notice in the PC app and its badge on the download page.
 - **OBS plugin:** not planned for the first release. If we build one, it goes in its own public GPL repository. Never copy OBS source code into this repo.
 
 ## Where the code lives
@@ -67,7 +70,10 @@ The blueprint, the clickable design canvas and the deck are claude.ai artifacts 
 | `website/` | The download website: `src/` is the pages, `build.py` fills in the name, version and downloads; `vault.py` and `owner/` build the owner's encrypted Studio (plans, wireframes, screens, branding); `netlify.toml` at the top tells Netlify how to build it |
 | `.github/workflows/` | `checks.yml` runs tests and lint; `builds.yml` builds the downloads and publishes the "Latest test build" release from `main` |
 | `spikes/` | Stage 1 test scripts, run as `python -m spikes.obs_link`, `spikes.tap_speed`, `spikes.mic_guard`; the test phone page is in `spikes/phone/` |
-| `tests/` | Everything runs on Linux against the stand-in OBS. `--fake-obs` on any spike does the same by hand |
+| `tests/` | Everything runs on Linux against the stand-in OBS. `--fake-obs` on any spike does the same by hand. `tests/vectors/` holds worked examples that Python, Rust and Kotlin all check |
+| `pc/` | The new PC app, a Rust workspace: `core/` the brains (no Windows code, no window), `app/` the Slint window. Rust's version is pinned in `rust-toolchain.toml` |
+| `phone/` | The new phone app, Kotlin with Gradle: `shared/` the link and the screens (Android now, iPhone later), `androidApp/` the Android app. Every version in `gradle/libs.versions.toml` |
+| `site/` | The new website, Astro and TypeScript: `src/pages/`, `src/styles/`, and `src/lib/product.ts` for the name and version |
 
 ## Code conventions
 
@@ -79,12 +85,25 @@ The blueprint, the clickable design canvas and the deck are claude.ai artifacts 
 - Security: sign and number every message from a phone; show labels, scene names and chat as plain text, never as HTML; the phone can never create a key that runs a program, shortcut or website.
 - UI: keys at least 96 px tall at the Large and Medium sizes (Small and List are the owner's choice for more keys: at least 56 px), tap targets at least 44 px, never colour alone, every tap answers within 300 ms. Words follow the voice table in `docs/brand.md`.
 - Small pull requests from a branch; `main` stays working.
+- The new apps ([rebuild.md](docs/rebuild.md)):
+  - **PC app:** Rust, `cargo fmt` and `cargo clippy -D warnings` clean; Slint with the software renderer; no `unsafe` outside the Windows parts, which sit behind interfaces with fakes as above.
+  - **Phone app:** Kotlin; shared code in `phone/shared` (commonMain), Android-only code in `androidMain` or `androidApp`; Android 6 (API 23) and newer; crypto from the system's own libraries, never our own.
+  - **Website:** Astro, TypeScript strict, pages built ahead of time, no script on a page unless it needs one.
+  - The name and version are read from `project_control/__init__.py` by every build until the switch; never typed into the new code.
 
 ## Commands
 
 ```bash
 python -m pytest          # tests
 ruff check . && ruff format --check .   # lint and formatting
+```
+
+The new apps (Gradle 9.9.1 and the Android SDK, with `ANDROID_HOME` set, for the phone app):
+
+```bash
+cd pc && cargo fmt --check && cargo clippy --all-targets -- -D warnings && cargo test
+gradle -p phone :shared:jvmTest :androidApp:assembleRelease
+cd site && npm ci && npm run check && npm run build
 ```
 
 The tests run with the internet blocked (`--allow-hosts` in `pyproject.toml`): a test may talk to this computer only. The same checks run in GitHub Actions for every pull request.

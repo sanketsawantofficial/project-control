@@ -1,0 +1,58 @@
+// The PC app's window. Colours are the Midnight tokens (docs/design/build-guide.md, 3);
+// screens arrive one module at a time (docs/rebuild.md, R3).
+import { AboutSlint, VerticalBox } from "std-widgets.slint";
+
+export global Midnight {
+    out property <color> bg: #0A0912;
+    out property <color> surface-1: #15131F;
+    out property <color> surface-2: #1D1A2A;
+    out property <color> line-2: #332F45;
+    out property <color> text: #F0EEF8;
+    out property <color> text-2: #ACA7C0;
+    out property <color> text-3: #918BA8;
+    out property <color> accent: #6B4EF6;
+    out property <color> link: #B3A4FF;
+}
+
+export component AppWindow inherits Window {
+    in property <string> app-name;
+    in property <string> version;
+    title: root.app-name;
+    preferred-width: 960px;
+    preferred-height: 600px;
+    min-width: 640px;
+    min-height: 420px;
+    background: Midnight.bg;
+    default-font-size: 15px;
+
+    VerticalBox {
+        padding: 32px;
+        spacing: 16px;
+        alignment: start;
+
+        Text {
+            text: root.app-name;
+            color: Midnight.text;
+            font-size: 28px;
+            font-weight: 650;
+        }
+        Text {
+            text: "Version " + root.version + ". The new app is being built; the one on the download page is still the one to use.";
+            color: Midnight.text-2;
+            wrap: word-wrap;
+        }
+        Rectangle {
+            height: 1px;
+            background: Midnight.line-2;
+        }
+        Text {
+            text: "About";
+            color: Midnight.text-3;
+            font-size: 13px;
+        }
+        // Slint's free licence asks for this notice in the About screen
+        AboutSlint {
+            max-height: 220px;
+        }
+    }
+}

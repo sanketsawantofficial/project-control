@@ -6,7 +6,10 @@ licence row all fail here.
 """
 
 import csv
+import os
 import re
+from collections.abc import Iterator
+from fnmatch import fnmatch
 from pathlib import Path
 
 import pytest
@@ -15,16 +18,29 @@ ROOT = Path(__file__).resolve().parent.parent
 DOCS = ROOT / "docs"
 
 
-def _is_ours(path: Path) -> bool:
-    """Skip hidden folders such as .venv and .git."""
-    return not any(part.startswith(".") for part in path.relative_to(ROOT).parts[:-1])
+# What builds write or download (gitignored), never what anyone types: the Python
+# app's builds, the PC app's target/, the phone app's build/, the website's node_modules/
+# and dist/, and the current website's public/.
+BUILD_FOLDERS = {"build", "dist", "node_modules", "target"}
+BUILT_PATHS = {ROOT / "website" / "public"}
+
+
+def _ours(pattern: str) -> Iterator[Path]:
+    """Our files that match a pattern, skipping hidden folders (.git, .venv) and builds."""
+    for folder, subfolders, names in os.walk(ROOT):
+        subfolders[:] = [
+            name
+            for name in subfolders
+            if not name.startswith(".")
+            and name not in BUILD_FOLDERS
+            and Path(folder, name) not in BUILT_PATHS
+        ]
+        yield from (Path(folder, name) for name in names if fnmatch(name, pattern))
 
 
 # website/docs/ are pages of the built website: their links point at the built site and
 # are checked there (tests/test_website.py).
-MARKDOWN_FILES = sorted(
-    p for p in ROOT.rglob("*.md") if _is_ours(p) and p.parent != ROOT / "website" / "docs"
-)
+MARKDOWN_FILES = sorted(p for p in _ours("*.md") if p.parent != ROOT / "website" / "docs")
 MARKDOWN_IDS = [str(p.relative_to(ROOT)) for p in MARKDOWN_FILES]
 
 FENCED_CODE = re.compile(r"```.*?```", re.DOTALL)
@@ -180,10 +196,12 @@ def test_no_package_we_ruled_out():
 # The product name
 
 
-def _is_build_output(path: Path) -> bool:
-    """Files the builds write from APP_NAME (gitignored), not code anyone types."""
-    parts = path.relative_to(ROOT).parts
-    return parts[:2] == ("website", "public") or parts[0] in ("dist", "build")
+# The current app (Python, the phone page) and the new apps (docs/rebuild.md): Rust and
+# Slint, Kotlin and its Android files, TypeScript and Astro.
+CODE_FILES = (
+    *("*.py", "*.html", "*.js", "*.css"),
+    *("*.rs", "*.slint", "*.kt", "*.kts", "*.xml", "*.astro", "*.ts", "*.mjs"),
+)
 
 
 def test_the_product_name_is_written_in_one_place_only():
@@ -191,12 +209,7 @@ def test_the_product_name_is_written_in_one_place_only():
     from project_control import APP_NAME
 
     home = ROOT / "project_control" / "__init__.py"
-    code = [
-        path
-        for pattern in ("*.py", "*.html", "*.js", "*.css")
-        for path in ROOT.rglob(pattern)
-        if _is_ours(path) and path != home and not _is_build_output(path)
-    ]
+    code = [path for pattern in CODE_FILES for path in _ours(pattern) if path != home]
     assert code, "found no code to check"
     for path in code:
         text = path.read_text(encoding="utf-8")

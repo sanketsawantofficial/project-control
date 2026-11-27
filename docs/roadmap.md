@@ -2,6 +2,8 @@
 
 Free first: every feature is built and tested free, then licences and payments come after a free beta. Most likely about **110 working days at 2 hours a day** (94–138). Plan on about 130: estimates like this usually run over. Day counts per stage: [timeline.csv](timeline.csv).
 
+**The rebuild (27 November 2026):** the product is being rebuilt from scratch on a new stack, step by step, in [rebuild.md](rebuild.md). The stages below still say what each part must prove.
+
 | Stage | What gets built | Likely days | Done by day |
 | --- | --- | --- | --- |
 | 1. Test the risky parts | OBS link, phone page, tap speed, Mic Guard from OBS's meter (`spikes/`); start the slow waits | 5 | 5 |

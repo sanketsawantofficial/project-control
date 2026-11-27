@@ -2,6 +2,23 @@
 
 A short log of what we decided and why, newest first. When a decision changes, add a line here and update the matching doc in the same pull request.
 
+## 27 November 2026: version 0.25.0, the rebuild on the new stack starts
+
+- **The owner's call: a new stack, from scratch, with a free hand on the architecture.**
+  - The PC app in Rust with Slint, the phone app in Kotlin with Compose Multiplatform, the website in TypeScript with Astro.
+  - The plan is [rebuild.md](rebuild.md); how the new apps work is [rebuild-architecture.md](rebuild-architecture.md).
+- **Side by side until the switch.** The current app stays on the download page until the new apps do everything it does (step R6).
+- **A new, encrypted link replaces today's.**
+  - TLS both ways, and the phone trusts only its own PC's certificate.
+  - Pairing by a one-time QR ticket, or by matching numbers on both screens; the secret never sits in the QR code.
+  - The phone signs in by signing a fresh challenge (HMAC-SHA256).
+  - Why: today's link can be read by anyone on the Wi-Fi, and the PC's messages to the phone aren't signed.
+- **Decks carry over; phones pair again once.** The new PC app reads the current settings file once, without changing it.
+- **Every key gets its own id**, not a position, so moving keys never breaks Undo, the favourites or a phone's view.
+- **Slint under its Royalty-free 2.0 licence:** Slint's About notice in the PC app, and the Slint badge on the download page.
+- **The phone app is built for Android 17 and runs on Android 6 and newer.** The Compose libraries need Android 17 to build.
+- **Tools and libraries are pinned**, and a new version is taken only when it is at least two weeks old.
+
 ## 27 November 2026: version 0.24.0, the phone's Deck in the final design
 
 - **The live strip says only what the PC sends today.**

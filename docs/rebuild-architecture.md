@@ -1,0 +1,113 @@
+# The new apps: how they're built
+
+The architecture for steps R2 to R5 of [rebuild.md](rebuild.md). The owner gave a free hand on 27 November 2026 ("full scratch"): the data, the messages and the parts are designed afresh, for the best app we can make. Everything under "Rules that don't bend" in CLAUDE.md still holds.
+
+Only what step R1 lists is built so far. Each part below says which step builds it.
+
+## The parts
+
+```text
+Phone app (Kotlin)  <-- encrypted link, home Wi-Fi -->  PC app (Rust)  <-- obs-websocket -->  OBS Studio
+                                                             |
+                                       the laptop itself: mic level, media keys, tray, shortcuts
+```
+
+If the PC app stops, OBS and the stream carry on: we only send commands to OBS.
+
+**The PC app** is one program with no web engine inside. It is a Cargo workspace in `pc/`:
+
+| Crate | What it does | Step |
+| --- | --- | --- |
+| `deck-core` | The settings and the deck, actions with Undo, live state from OBS, Mic Guard's rules, Panic. No Windows code and no network code, so all of it is tested on Linux | R1 (signing), R2 |
+| `deck-obs` | Our own small obs-websocket v5 client, and a stand-in OBS for tests (the twin of `project_control/obs/fake.py`) | R2 |
+| `deck-link` | The phone link: the encrypted server, pairing, sign-in, messages. Also the OBS panel's page on 127.0.0.1 | R2 |
+| `deck-system` | The laptop itself, behind small interfaces with fakes: mic level and mute, media keys, tray, shortcuts, notifications. The real ones are Windows-only | R3 |
+| `deck-app` | The Slint window and the glue that starts everything | R1 (first window), R3 |
+
+**The phone app** is Kotlin with Compose Multiplatform, in `phone/`:
+
+| Module | What it does | Step |
+| --- | --- | --- |
+| `shared`, `link` | The connection, pairing, sign-in and messages | R1 (signing), R4 |
+| `shared`, `deck` | The deck as the PC sends it; key states and their timers (the rules of `keys.js`) | R4 |
+| `shared`, `ui` | Every screen, in Midnight, with IBM Plex; English and Hindi | R1 (first screen), R4 |
+| `androidApp` | Android 6 and newer: the camera for the QR code (CameraX and ZXing), haptics, keeping the screen on | R1 (first app), R4 |
+
+iPhone later reuses `shared` whole; only the camera and the few phone-only parts are new.
+
+**The website** is Astro in `site/`: plain pages built ahead of time, TypeScript, no server. Netlify builds it (R5).
+
+## The link between phone and PC
+
+The current app signs the phone's messages but sends everything in the clear, and the PC's messages to the phone are not signed. The new link encrypts every message both ways with TLS, so nobody on the Wi-Fi can read the chat or the scene names, or fake what the PC says. Step R2 builds the PC side, R4 the phone side.
+
+- **The PC's identity.** On first start, the PC app makes its own certificate (P-256, kept in its settings folder). The phone trusts that one certificate for that PC and no other, checked by its SHA-256 fingerprint.
+- **Finding the PC.** The PC announces itself on the home network (mDNS, `_ctrldeck._tcp`) with its name and fingerprint. A paired phone tries the PC's last addresses first, then looks it up by fingerprint if the router gave it a new one.
+- **Pairing with the QR code (the main way).**
+  1. The QR code holds the PC's addresses and port, its fingerprint, and a one-time pairing ticket: 16 random bytes, good for one phone and 5 minutes.
+  2. The phone connects, checks the fingerprint, then sends the ticket and its own name.
+  3. The PC answers with the phone's id and a new 32-byte secret, over the encrypted link.
+
+  The secret never appears in the QR code, so a photo of the screen is useless once the ticket is used or old. The QR code is a link to the download page with everything after `#`, so a phone without the app opens the download page, and the part after `#` never leaves the phone.
+- **Pairing without the camera.**
+  1. The phone lists the PCs it finds, and the person picks one.
+  2. Both screens show the same 6-digit number, and the person taps Yes on the PC only if they match, as Bluetooth does.
+  3. The number comes from random values from both sides, and the phone commits to its value before it sees the PC's. So someone else on the Wi-Fi can't make the two numbers match, except by a 1-in-a-million chance.
+- **Signing in, every time.** The PC sends a fresh challenge. The phone answers with HMAC-SHA256 of it under its secret: the signing that `tests/vectors/signing.json` pins down in Python, Rust and Kotlin. A wrong answer closes the link. The PC still turns away taps faster than a person can make.
+- **Messages.** JSON, one per WebSocket frame:
+  - Each request from the phone has an id, and the PC answers it with done or failed and why.
+  - The state comes whole when the phone connects, then as changes.
+  - A version number goes with the first message both ways, and an old phone app is asked to update.
+- **Speed.** TLS costs a little once per connection, not per tap. The tap targets in CLAUDE.md stand.
+- **Android 6.** It speaks TLS 1.2 with the ECDHE-ECDSA AES-GCM ciphers, which the PC offers next to TLS 1.3.
+
+The phone can never create a key that runs a program, a shortcut or a website: the PC checks every key a phone sends against the safe list.
+
+## The OBS panel
+
+OBS docks are web pages, so the PC app serves a small panel page on 127.0.0.1 only (R3). Any web page in the person's browser can try to reach 127.0.0.1. So the panel's address carries a random key that the page must give before anything else, and the PC checks where the page came from.
+
+## Settings and data
+
+- **One settings folder** per Windows user, with a version number and step-by-step upgrades. Files are written whole or not at all (write, then rename), with automatic backups as today.
+- **The deck:** profiles, decks, pages, keys. Every key has its own random id, not a position, so moving a key never breaks a phone's view, an Undo or the favourites count.
+- **Actions are a closed list**, each checked on the PC before it runs.
+- **Bringing the current app's decks over:** on first start, the PC app offers to read the current app's settings file once, without changing it. Phones pair again, because the link is new.
+
+## Never guess
+
+OBS is the truth. The PC app asks OBS for everything when it connects, then follows OBS's events. A key is on only when OBS says so, and the phone shows the PC's view, never its own guess. If OBS closes, every OBS key says so.
+
+## Mic Guard and Panic
+
+- **Mic Guard** reads a sound level only; nothing is recorded. It takes the mic's level from OBS's own meters, or from Windows when OBS isn't open. Its rules (talking while muted, a silent mic) live in `deck-core`, tested with recorded levels: numbers only.
+- **Panic** is one action that hides the stream at once: the safe scene, the mic muted. Undo puts it all back. It is on the phone, in the tray, and on Ctrl+Alt+P. Target: fully hidden in under 300 ms.
+
+Both stay free forever.
+
+## The laptop itself
+
+Every Windows-only part sits behind a small interface with a fake, so the tests run on Linux:
+
+- mic level and mute (Windows Core Audio);
+- media keys, sent only: the app never watches the keyboard;
+- the tray, and our own two shortcuts (Windows' RegisterHotKey);
+- notifications.
+
+The installer is Inno Setup. It adds a firewall rule for private networks only, so the phone can reach the PC at home and nowhere else.
+
+## Speed and size
+
+The targets are CLAUDE.md's: under 2% CPU and 100 MB of memory on the laptop while streaming, the tap and Panic times, and the phone app open in under 2 seconds. How the new apps aim for them:
+
+- **The PC app:** no web engine; Slint's software renderer, so no graphics driver is needed; work only when something happens, never a busy loop.
+- **The phone app:** Compose, shrunk by R8 in release builds.
+
+Nothing is claimed until it is measured on the owner's laptop and phone and recorded in `spikes/RESULTS.md`.
+
+## Tests
+
+- **Rust:** the stand-in OBS and a stand-in phone drive the PC app end to end on Linux.
+- **Kotlin:** the shared code is tested on Java; screens with Compose's test tools.
+- **Across the languages:** `tests/vectors/` holds worked examples that Python, Rust and Kotlin all check. Signing is there now; the pairing number and the messages follow in R2.
+- **GitHub Actions:** `new-apps.yml` runs the Rust checks on Linux, builds the PC app on Windows, builds the Android app and builds the website, on every pull request that touches them.
