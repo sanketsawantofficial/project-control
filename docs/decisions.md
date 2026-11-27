@@ -2,6 +2,12 @@
 
 A short log of what we decided and why, newest first. When a decision changes, add a line here and update the matching doc in the same pull request.
 
+## 27 November 2026: version 0.27.0, the new PC app's deck file
+
+- **Today's shape, plus an id on every deck, page and key** (version 3), rather than a new shape: every deck the current app makes comes over as it is, and the two apps check a deck the same way, with the same words.
+- **The new app keeps its own file**, `pc\deck.json` inside the current app's folder. It reads the current app's `settings.json` once and never writes to it, so both can be used side by side until the switch.
+- **The list of actions is generated from the current app's** until the switch, and a test fails if they drift.
+
 ## 27 November 2026: version 0.26.0, the new PC app's OBS client
 
 - **Our own small client, as in the Python app:** no OBS library, so nothing we don't understand runs against the streamer's OBS.

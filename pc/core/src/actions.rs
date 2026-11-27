@@ -1,0 +1,165 @@
+//! Everything a key can do: a closed list. A key's action must be one of these, with
+//! the fields this list gives it, or the deck won't load. Before the switch the list
+//! is generated from the current app's (scripts/export_actions.py).
+
+#[rustfmt::skip]
+mod table;
+
+pub use table::ACTIONS;
+
+/// The media keys a "media" action can press.
+pub const MEDIA_KEYS: [&str; 6] = [
+    "play_pause",
+    "next",
+    "previous",
+    "volume_up",
+    "volume_down",
+    "volume_mute",
+];
+/// The longest one Wait step may be, in seconds.
+pub const MAX_WAIT_SECONDS: f64 = 30.0;
+
+/// The groups the editor shows actions in.
+pub const PACKS: [(&str, &str); 9] = [
+    ("obs", "OBS"),
+    ("laptop", "This laptop"),
+    ("work", "Work"),
+    ("meetings", "Meetings"),
+    ("present", "Presenting"),
+    ("gaming", "Gaming"),
+    ("editing", "Editing"),
+    ("vertical", "Vertical stream"),
+    ("steps", "Steps"),
+];
+
+/// What a field holds, which says how it is checked and how the editor asks for it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum FieldKind {
+    /// A scene in OBS.
+    Scene,
+    /// A source (input) in OBS.
+    Source,
+    /// OBS's own id for a scene or source, so a key follows a rename. Never shown.
+    Hidden,
+    /// A transition: only "cut" so far.
+    Cut,
+    /// A filter on a source.
+    Filter,
+    /// A sound file on this PC.
+    File,
+    /// One of [`MEDIA_KEYS`].
+    Media,
+    /// A keyboard shortcut, like "ctrl+shift+m".
+    Keys,
+    /// A program, file or folder on this PC.
+    Path,
+    /// A web address.
+    Url,
+    /// Text to type.
+    Text,
+    /// A scene on the vertical canvas.
+    VerticalScene,
+    /// A number of seconds, for Wait.
+    Seconds,
+}
+
+/// One field of an action.
+#[derive(Debug)]
+pub struct Field {
+    pub name: &'static str,
+    pub kind: FieldKind,
+    /// How the editor names it.
+    pub label: &'static str,
+    pub required: bool,
+}
+
+/// One thing a key can do.
+#[derive(Debug)]
+pub struct ActionType {
+    /// What the deck file stores as "do".
+    pub id: &'static str,
+    /// Its group in the editor: one of [`PACKS`].
+    pub pack: &'static str,
+    /// How the editor names it.
+    pub label: &'static str,
+    /// One of the outline icons.
+    pub icon: &'static str,
+    pub fields: &'static [Field],
+    /// Runs something on the PC (a program, a shortcut, a website): a phone may never
+    /// make one, or change what one runs.
+    pub laptop_only: bool,
+    /// Allowed as a Panic step: it always ends in the same place.
+    pub panic: bool,
+    /// Greyed out on the phone while OBS is closed.
+    pub needs_obs: bool,
+    /// One plain sentence for the editor.
+    pub hint: &'static str,
+    /// For an app's fixed shortcut: the keys, pressed after bringing `focus` to the front.
+    pub keys: &'static str,
+    /// The program (and, after "|", a word in its window title) that gets the shortcut.
+    pub focus: &'static [&'static str],
+    /// The app's name, for "Teams isn't open".
+    pub app: &'static str,
+    /// The phone asks for a long press (ending a stream, leaving a call).
+    pub hold: bool,
+    /// Only one of several steps, never a whole key (Wait).
+    pub step_only: bool,
+}
+
+/// The action with this id, if there is one.
+pub fn action_type(id: &str) -> Option<&'static ActionType> {
+    ACTIONS.iter().find(|action| action.id == id)
+}
+
+/// The ids of every action Panic may use.
+pub fn panic_actions() -> impl Iterator<Item = &'static str> {
+    ACTIONS.iter().filter(|a| a.panic).map(|a| a.id)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn every_id_is_listed_once() {
+        let mut ids: Vec<&str> = ACTIONS.iter().map(|a| a.id).collect();
+        ids.sort_unstable();
+        let before = ids.len();
+        ids.dedup();
+        assert_eq!(before, ids.len());
+    }
+
+    #[test]
+    fn every_action_is_in_a_known_pack() {
+        for action in ACTIONS {
+            assert!(
+                PACKS.iter().any(|(pack, _)| *pack == action.pack),
+                "{}",
+                action.id
+            );
+        }
+    }
+
+    #[test]
+    fn a_shortcut_key_always_says_which_program_gets_it() {
+        for action in ACTIONS
+            .iter()
+            .filter(|a| a.pack != "work" && !a.keys.is_empty())
+        {
+            if action.pack != "gaming" {
+                assert!(
+                    !action.focus.is_empty(),
+                    "{} has keys but no program",
+                    action.id
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn panic_steps_never_run_programs() {
+        for id in panic_actions() {
+            assert!(!action_type(id).unwrap().laptop_only, "{id}");
+        }
+    }
+}

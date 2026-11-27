@@ -69,10 +69,15 @@ OBS docks are web pages, so the PC app serves a small panel page on 127.0.0.1 on
 
 ## Settings and data
 
-- **One settings folder** per Windows user, with a version number and step-by-step upgrades. Files are written whole or not at all (write, then rename), with automatic backups as today.
-- **The deck:** profiles, decks, pages, keys. Every key has its own random id, not a position, so moving a key never breaks a phone's view, an Undo or the favourites count.
-- **Actions are a closed list**, each checked on the PC before it runs.
-- **Bringing the current app's decks over:** on first start, the PC app offers to read the current app's settings file once, without changing it. Phones pair again, because the link is new.
+Built in step R2b (`pc/core`: `deck.rs`, `store.rs`, `actions.rs`).
+
+- **Where:** `%APPDATA%\project-control\pc\deck.json`. The current app keeps its own files in `%APPDATA%\project-control\`, so the two never touch each other's.
+- **The deck file** is the current app's settings file (version 2) plus one thing, version 3: every deck, page and key has its own random id, not a position. Moving a key never breaks a phone's view, an Undo or the favourites count.
+  - A missing or broken id is given a new one, and so is the second of two keys with the same id (a copy made by hand). The file is then saved, so ids never change from one start to the next.
+- **Every value is checked as the current app checks it**, with the same words for each problem, so a deck that loads in one loads in the other.
+- **Files are written whole or not at all** (a temporary file, then a rename). A broken file is moved aside with the time in its name, never deleted; a file from a newer app is left alone. Backups you can restore come with the screens (R3).
+- **Actions are a closed list.** Before the switch it is generated from the current app's list (`scripts/export_current_app.py`), and a test fails if the two differ.
+- **Bringing the current app's decks over:** the PC app reads the current app's settings file once, without changing it, and gives every key its id. A test imports a full deck file written by the current app (`tests/vectors/decks/current-app.json`: 9 decks, every kind of key and setting) and checks that, ids aside, it writes it back field for field. Phones pair again, because the link is new.
 
 ## Never guess
 
