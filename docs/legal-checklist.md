@@ -58,6 +58,9 @@ The new apps ([rebuild.md](rebuild.md)); a test fails if one of their packages h
 | tokio | PC | MIT | Waiting on the network without busy loops |
 | tokio-tungstenite | PC | MIT | The WebSocket to OBS, and the stand-in OBS |
 | futures-util | PC | MIT OR Apache-2.0 | Under the WebSocket |
+| rustls | PC | Apache-2.0 OR ISC OR MIT | TLS for the phone link (with ring's crypto: Apache-2.0 AND ISC) |
+| tokio-rustls | PC | MIT OR Apache-2.0 | TLS on the network sockets |
+| rcgen | PC | MIT OR Apache-2.0 | The PC's own certificate, made on first start |
 | org.jetbrains.compose.runtime:runtime | Phone | Apache-2.0 | Compose |
 | org.jetbrains.compose.foundation:foundation | Phone | Apache-2.0 | Layout and text |
 | org.jetbrains.compose.ui:ui | Phone | Apache-2.0 | Drawing and touch |
@@ -69,7 +72,7 @@ The new apps ([rebuild.md](rebuild.md)); a test fails if one of their packages h
 
 What they bring with them was checked too (27 November 2026):
 
-- **The PC app:** 348 Rust crates in the Windows build (checked again on 27 November 2026 with the OBS client). All are MIT, Apache-2.0, BSD, Zlib, ISC, BSL-1.0, Unicode-3.0 or CC0, except Slint's own crates, which are licensed as slint.
+- **The PC app:** 376 Rust crates in the Windows build (checked again on 27 November 2026 with the phone link). ring, under rustls, is Apache-2.0 AND ISC; none carries the old OpenSSL licence. All are MIT, Apache-2.0, BSD, Zlib, ISC, BSL-1.0, Unicode-3.0 or CC0, except Slint's own crates, which are licensed as slint.
 - **The Android app:** only AndroidX, JetBrains (Compose, Kotlin) and Guava's small `listenablefuture` libraries, all Apache-2.0.
 - **The website's build:** MIT, ISC, BSD, Apache-2.0, BlueOak, CC0 and MPL-2.0 packages. One exception: Astro's optional image tool, sharp, brings libvips (LGPL-3.0). It runs only while the site builds; nothing of it is in the published pages, and no image goes through it yet.
 - **The tools:** Rust's standard library (MIT OR Apache-2.0), Kotlin's (Apache-2.0), Gradle and the Android Gradle plugin (Apache-2.0) build the apps.

@@ -2,6 +2,14 @@
 
 A short log of what we decided and why, newest first. When a decision changes, add a line here and update the matching doc in the same pull request.
 
+## 27 November 2026: version 0.30.0, the new link between phone and PC
+
+- **TLS with the PC's own certificate, pinned by its fingerprint**, instead of signing each message: everything is private both ways, with tested, standard crypto (rustls with ring).
+- **The QR code never holds the secret:** it carries a one-time ticket good for 5 minutes, and the secret comes over the encrypted link.
+- **Matching numbers instead of a typed code:** the phone commits to its nonce first, so someone in the middle can't make the screens agree. No typing on the phone.
+- **The pairing examples are worked out by Python from the written spec**, so Rust and Kotlin each answer to an implementation that isn't theirs.
+- **R2 grows to six modules:** the hub (R2f) carries the deck, state and presses over the link.
+
 ## 27 November 2026: version 0.29.0, the new PC app's keys, Panic and Undo
 
 - **The same answers as the current app, word for word**, from what OBS confirmed: twins of all its action tests.

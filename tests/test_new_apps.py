@@ -117,3 +117,19 @@ def test_what_the_new_apps_take_from_the_current_app_is_up_to_date():
     hint = "run: python scripts/export_current_app.py"
     assert export.TABLE.read_text(encoding="utf-8") == export.table(), hint
     assert export.DECK.read_text(encoding="utf-8") == export.deck_text(), hint
+
+
+def test_the_link_examples_are_what_the_spec_says():
+    """tests/vectors/pairing.json is worked out from the spec by Python's own hashlib, so
+    the Rust and Kotlin apps are checked against an implementation that isn't theirs."""
+    spec = importlib.util.spec_from_file_location(
+        "link_vectors", ROOT / "scripts" / "link_vectors.py"
+    )
+    vectors = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(vectors)
+    assert vectors.VECTORS.read_text(encoding="utf-8") == vectors.text(), (
+        "run: python scripts/link_vectors.py"
+    )
+    codes = [case["code"] for case in vectors.vectors()["pairing"]]
+    assert all(len(code) == 6 and code.isdigit() for code in codes)
+    assert len(set(codes)) == len(codes)

@@ -20,7 +20,7 @@ If the PC app stops, OBS and the stream carry on: we only send commands to OBS.
 | --- | --- | --- |
 | `deck-core` | The settings and the deck, live state from OBS, Mic Guard's rules, every action, Panic and Undo. The PC itself is one small interface (`laptop.rs`) with a fake, so all of it is tested on Linux | R1 (signing), R2b to R2d (built) |
 | `deck-obs` | Our own small obs-websocket v5 client, and a stand-in OBS for tests and for trying the app without OBS. The stand-in answers the same 49 requests as `project_control/obs/fake.py`, and also sends the events real OBS sends that the Python one skips (the virtual camera, a paused recording, a saved replay) | R2a (built) |
-| `deck-link` | The phone link: the encrypted server, pairing, sign-in, messages. Also the OBS panel's page on 127.0.0.1 | R2 |
+| `deck-link` | The phone link: the encrypted server, pairing, sign-in, and a stand-in phone for tests. The OBS panel's page on 127.0.0.1 comes with R3 | R2e (built) |
 | `deck-system` | The laptop itself, behind small interfaces with fakes: mic level and mute, media keys, tray, shortcuts, notifications. The real ones are Windows-only | R3 |
 | `deck-app` | The Slint window and the glue that starts everything | R1 (first window), R3 |
 
@@ -62,6 +62,30 @@ The current app signs the phone's messages but sends everything in the clear, an
 - **Android 6.** It speaks TLS 1.2 with the ECDHE-ECDSA AES-GCM ciphers, which the PC offers next to TLS 1.3.
 
 The phone can never create a key that runs a program, a shortcut or a website: the PC checks every key a phone sends against the safe list.
+
+### The link, as built (step R2e, `pc/link`)
+
+The Kotlin phone app follows this exactly. `pc/link/src/phone.rs` is a stand-in phone that does it in Rust, and the tests drive the PC with it. All binary values are base64url without padding.
+
+| Who | Message | What it holds |
+| --- | --- | --- |
+| PC | `hello` | `v` (2), `pc` (the PC's name), `challenge` (16 random bytes, new for each connection) |
+| Phone | `auth` | `v`, `phone` (its id), `proof`: HMAC-SHA256 with its secret of `deck-auth/1`, a newline, the challenge, a newline, the PC certificate's fingerprint |
+| Phone | `pair` | `v`, `ticket` (from the QR code), `name` |
+| Phone | `pair_start` | `v`, `name`, `commit`: SHA-256 of `deck-pair-commit/1` then the phone's 16-byte nonce |
+| PC | `pair_nonce` | `nonce`: the PC's 16 bytes |
+| Phone | `pair_reveal` | `nonce`: the phone's 16 bytes, which must match the commit |
+| PC | `pair_wait` | Both screens now show the code: the first 4 bytes (big-endian) of SHA-256 of `deck-pair-code/1`, the fingerprint, the phone's nonce and the PC's nonce, modulo 1,000,000, as 6 digits |
+| PC | `paired` | `phone` (its new id), `secret` (32 bytes), `name`. The phone is signed in at once |
+| PC | `welcome` | `v`, `phone`, `name`: signed in; the app's own messages follow |
+| PC | `refused` | `kind` and `text`. Every kind closes the link except `too_fast` |
+
+- **The fingerprint** is SHA-256 of the PC certificate (DER). The phone refuses any other certificate.
+- **Refusals:** `version` (update the app), `unknown_phone` and `bad_proof` (pair again), `ticket` (used or older than 5 minutes), `busy` (one pairing by numbers at a time), `declined`, `timeout` (2 minutes), `malformed`, `too_fast` (over 40 messages a second; that one is skipped).
+- **Limits:** port 8780 or the next free one up to 8789 (the current app uses 8765 onward); 64 KiB per message; 10 seconds to finish TLS and the first message.
+- **The QR code:** `https://krez-control.netlify.app/pair#v=2&h=<addresses>&p=<port>&f=<fingerprint>&t=<ticket>&n=<PC name>`.
+- **Worked examples** of the code and the proof are in `tests/vectors/pairing.json`, made by Python from this spec (`scripts/link_vectors.py`), so Rust and Kotlin are each checked against an implementation that isn't theirs.
+- **Still to come:** finding the PC on the network (mDNS) comes with the PC app (R3); the deck, state and press messages come with the hub (R2f).
 
 ## The OBS panel
 
