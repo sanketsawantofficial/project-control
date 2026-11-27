@@ -580,7 +580,12 @@ class FakeObs:
         self.volumes[name] = max(-100.0, min(26.0, db))  # OBS's own limits
         await self.emit(
             "InputVolumeChanged",
-            {"inputName": name, "inputVolumeDb": self.volumes[name]},
+            {
+                "inputName": name,
+                "inputUuid": _id(name),
+                "inputVolumeMul": 10 ** (self.volumes[name] / 20),
+                "inputVolumeDb": self.volumes[name],
+            },
             Events.INPUTS,
         )
         return STATUS_SUCCESS, None, None

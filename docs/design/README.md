@@ -11,7 +11,8 @@ These are the design record now: the real screens, retaken by `python website/sc
 | File | Screen | Module |
 | --- | --- | --- |
 | app-phones.jpg | Phones: QR code, "Don't show this on stream", paired phones with Rename and Remove | 2 |
-| deck.jpg, small.jpg, list.jpg | The phone deck live: Medium, Small and List keys, the scene on air outlined and saying "On air" | 3, 27 |
+| deck.jpg, small.jpg, list.jpg | The phone deck in the final design (0.24.0): the deck's name, the live strip (LIVE, time on air, mic), pages in one bar, keys with their state in words, Levels, the bar; Medium, Small and List keys | 3, 27, 41 |
+| pictures.jpg, hindi.jpg | Scene pictures filling their keys; the deck in Hindi | 41 |
 | deck.jpg, panic.jpg | The bottom bar: Mic, pinned keys, Undo, Panic; after Panic: mic muted, break scene, Undo ready | 4, 21 |
 | mic-guard.jpg, app-micguard.jpg | Mic Guard: the red full screen with Unmute now / I meant it; the laptop's switch and Check my mic | 5 |
 | dock.jpg | The panel inside OBS: Panic, Undo and Mic Guard in a narrow dock | 7 |

@@ -34,7 +34,7 @@ OUT = Path(__file__).resolve().parent / "src" / "img"
 # The pictures show the screens past the first-run tour and tips.
 SEEN = "localStorage.setItem('deck.tourDone', '1'); localStorage.setItem('deck.tipsSeen', '1');"
 MIC = "Mic/Aux"
-PHONE = {"width": 360, "height": 740}
+PHONE = {"width": 390, "height": 844}  # the design size (size class "phone")
 DESKTOP = {"width": 1180, "height": 760}
 SHOTS = (
     "deck.jpg",
@@ -161,10 +161,10 @@ async def main() -> None:
             await asyncio.sleep(2.5)  # let Undo's message fade
             await page.evaluate("document.getElementById('toast').className = 'toast'")
             await page.click(".key:has-text('Go live')")
-            await page.wait_for_selector(".key.busy:has-text('waiting')")
+            await page.wait_for_selector(".key[data-state='step']:has-text('waiting')")
             await asyncio.sleep(0.3)
             await page.screenshot(path=str(OUT / "steps.jpg"), type="jpeg", quality=82)
-            await page.wait_for_selector(".key:not(.busy):has-text('4 steps')", timeout=8000)
+            await page.wait_for_selector(".key:not([data-state]):has-text('4 steps')", timeout=8000)
             await asyncio.sleep(4.5)  # let its message fade
             await fake.set_scene("Gameplay")
 
@@ -362,7 +362,7 @@ async def main() -> None:
             # The Work deck with OBS closed: no OBS words, no OBS buttons
             hub.use_profile("Work")
             hub.detach("OBS is closed. Open OBS and the deck comes back by itself.")
-            await page.wait_for_selector("#tally:has-text('Connected')")
+            await page.wait_for_selector("#strip", state="hidden")  # no OBS words at all
             await asyncio.sleep(2.5)  # let the toast fade
             await page.screenshot(path=str(OUT / "work.jpg"), type="jpeg", quality=82)
             await browser.close()

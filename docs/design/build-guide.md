@@ -89,7 +89,7 @@ Use these. Don't make a second version of any of them.
 | Dialog | `.dialog`, `.dialog-scrim` (`.danger`, `.warning`) | | Asks with a title; names the action; red only to delete or end. |
 | Toast | `.toast` (`.success`, `.error`, `.warning`, `.info`) | one at a time | `role=status`; errors `role=alert` and stay about 5 s. Undo inside when it can be undone. |
 | Chip | `.chip` | on air, on, off, muted | Text always. |
-| Live strip (new) | `.strip` | `data-live` = on, off, nolink | `role=status`, read politely. Tap opens Preview. |
+| Live strip | `.strip` (built in 0.24.0) | `data-live` = on, off, nolink, closed (OBS closed) | A hidden `role=status` line is read politely, never the ticking clock. Tap opens Preview (module 45). |
 | Mode strip (new) | `.mode-strip` (practice, panic, no OBS) | shown while the mode is on | `role=status`. Its button names the way out. |
 | Code boxes (new) | `.code` with one real input | filled, current, wrong, ok | One numeric input; the boxes are `aria-hidden`. |
 
@@ -150,7 +150,7 @@ No container queries in Chrome 95. Use media queries, plus a size class that Jav
 
 | Size class | When | Layout |
 | --- | --- | --- |
-| `small` | width 360 or less, or height 700 or less | 3 columns, keys 96 px, slim live strip; Levels fold into a sheet |
+| `small` | width 360 or less, or height 700 or less on anything narrower than 600 | 3 columns, keys 96 px, slim live strip; Levels fold into a sheet |
 | `phone` | 361 to 430 wide | the design size (390 × 844), keys 104 px |
 | `large` | 431 to 599 wide | 4 columns |
 | `side` | height 480 or less | 5 × 2 keys, the bar becomes a rail on the right |
@@ -189,6 +189,23 @@ Safe in Chrome 95: grid, gap in flexbox, `clamp()`, `:focus-visible`, `aspect-ra
 3. The stand-in OBS learns the requests in section 13 (module 40).
 4. The phone Deck screen, as the pattern for every other screen (module 41).
 5. Then one screen per module, in the order of [modules.md](../modules.md) (modules 42 onward), each with its own pull request.
+
+**The Deck as built (0.24.0), the pattern for the rest:**
+
+- **One key anatomy** (`keyParts` in `app.js`): at the top the icon, and a mark on the right (a folder's arrow); at the foot the name, then the state in words with a dot. A scene key with its picture shows the picture over the whole key, a fade at the foot, and the state as a chip in the corner.
+- **Sizes:** `app.js` sets `<html data-size>`; `app.css` reads `--cols` and `--key-h` from it and from Look's key size. Nothing else decides columns.
+- **The strip shows only what the PC sends today:**
+  - live: the time on air; off air: the scene on screen;
+  - the mic, on or muted;
+  - the vertical stream, and Rec.
+  - The canvas's "No dropped frames" and "5 of 6 ready" wait for the PC to send them (Home and module 48). Until then the strip says nothing about them, rather than guess.
+- **Showing stays green** (section 5), where the canvas draws it violet.
+- **Levels:** the mic and desktop audio only, on OBS's own fader scale (`core/levels.py`), so the phone's slider sits where OBS's does. On a small phone they live in a sheet behind the Levels button. Hidden on Chat and Sounds, and while the PC is out of reach.
+- **No link:**
+  - keys turn dashed and say Waiting for PC;
+  - the bar's Mic says just Mic;
+  - Levels go;
+  - Panic says nothing was hidden and names Ctrl+Alt+P on the laptop.
 
 ## 12. Checklist for every pull request that touches a screen
 

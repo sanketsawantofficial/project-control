@@ -24,6 +24,7 @@ project_control/
   core/              the brains; no web or Windows code, so all of it is tested on Linux
     settings.py        the settings file: read, check every value, save
     actions.py         what a key, Panic and Undo do in OBS (and on the laptop)
+    levels.py          volumes as the phone's sliders show them: OBS's own fader scale
     live.py            OBS's confirmed state, and Mic Guard watching the mic
     micguard.py        Mic Guard's arithmetic: when a level means "talking"
     deckgen.py         the first deck, built from OBS's scenes

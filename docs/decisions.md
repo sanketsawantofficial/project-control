@@ -2,6 +2,20 @@
 
 A short log of what we decided and why, newest first. When a decision changes, add a line here and update the matching doc in the same pull request.
 
+## 27 November 2026: version 0.24.0, the phone's Deck in the final design
+
+- **The live strip says only what the PC sends today.**
+  - It shows the time on air, or the scene off air; the mic, on or muted; the vertical stream; Rec.
+  - The canvas's "No dropped frames" and "5 of 6 ready" wait until the PC sends them (Home, module 48). Saying nothing beats guessing.
+- **Showing stays green, as the build guide says**, though the canvas draws it violet. Red is on air, green is on.
+- **Levels use OBS's own fader scale** (96 dB range, 6 dB offset, as in libobs), so the phone's slider sits where OBS's does. 100 is 0 dB; the middle is about -19 dB.
+- **The phone can only move the mic and Desktop Audio.** The new `level` message names `mic` or `desktop`, never a source, so a phone can't reach anything else.
+- **On a small phone (360 wide, or under 700 tall), Levels move into a sheet** behind a button at the top. The keys keep the room.
+- **No link:**
+  - Levels go, and the bar's Mic just says Mic: nothing there is confirmed any more.
+  - A tap on Panic says nothing was hidden, and names Ctrl+Alt+P on the laptop. Panic itself is redone in module 46.
+- **The website's phone pictures are now 390 × 844**, the design size. The owner's 360-wide phone gets the small layout.
+
 ## 27 November 2026: version 0.23.1, the stand-in OBS learns the final pass
 
 - **It follows obs-websocket, not our hopes:**
