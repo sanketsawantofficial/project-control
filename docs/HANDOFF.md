@@ -92,6 +92,7 @@ KreZ Control (said "Crazy Control") turns a spare Android phone into a stream co
 | 21 Nov | YouTube chat shows an error box (blocked); would OBS's chat help? YouTube matters most | 0.7.2: the laptop reads YouTube chat from the public chat page and sends it as messages, in one list with Twitch; OBS can't pass chat on |
 | 21 Nov | Downloads not working, PC and phone | 0.7.1: the release was left a hidden draft by GitHub; the release step now makes sure it's published, and the website waits it out |
 | 21 Nov | A sound board like a paid sound pad: Sounds tab on the laptop, Sounds page on the phone, played on stream; hide words on common keys; installable website | 0.7.0: Sounds page (add, rename, volume, reorder, delete), phone Sounds page, sounds into OBS with monitor-and-output; icons-only bottom bar; website manifest and service worker; phone home-screen manifest |
+| 27 Nov | New stack, new features and the new designs, all from scratch, with a free hand on the architecture | 0.25.0: the rebuild's plan ([rebuild.md](rebuild.md)) and architecture ([rebuild-architecture.md](rebuild-architecture.md)); step R1, the foundations of the Rust PC app, the Kotlin phone app and the Astro website, built on GitHub |
 
 ## What was done
 
@@ -127,6 +128,8 @@ KreZ Control (said "Crazy Control") turns a spare Android phone into a stream co
 ## What to do next
 
 Work module by module: [modules.md](modules.md) has the order and each module's state.
+
+**The rebuild comes first (27 November 2026):** follow [rebuild.md](rebuild.md) step by step. New screens and features are built in the new apps, not in the current one, which stays on the download page until the switch.
 
 1. **Wait for the owner's stage 1 results.** When they arrive, copy them into `spikes/RESULTS.md` and check them against the targets in [architecture.md](architecture.md#speed-targets).
 2. **If a result fails**, change the plan before building more (the "What each stage must prove" table in [roadmap.md](roadmap.md)). The likely ones: Mic Guard thresholds on a real mic, tap speed under a game, the phone's Chrome version.

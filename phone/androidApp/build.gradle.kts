@@ -1,0 +1,79 @@
+// The Android app: Android 6 and newer. Everything it shows lives in :shared.
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+
+plugins {
+    alias(libs.plugins.android.application)
+    alias(libs.plugins.kotlin.compose)
+}
+
+// The name and version come from the one place they live until the switch (docs/rebuild.md)
+val home = rootProject.file("../project_control/__init__.py").readText()
+
+fun value(name: String): String =
+    Regex("""(?m)^$name = "([^"]+)"""").find(home)?.groupValues?.get(1)
+        ?: error("$name is missing from project_control/__init__.py")
+
+val appName = value("APP_NAME")
+
+android {
+    namespace = "dev.projectcontrol.deck"
+    compileSdk = 37
+
+    defaultConfig {
+        // Next to the current app on the same phone until the switch, then it takes
+        // the current app's id (dev.projectcontrol.deck) and installs over it.
+        applicationId = "dev.projectcontrol.deck.next"
+        minSdk = 23 // Android 6
+        targetSdk = 36
+        // Each GitHub build gets a higher number, so a new APK installs over the last one
+        versionCode = (System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInt()
+        versionName = value("__version__")
+        resValue("string", "app_name", "$appName (new)")
+        buildConfigField("String", "APP_NAME", "\"$appName\"")
+    }
+
+    buildFeatures {
+        buildConfig = true
+        resValues = true
+    }
+
+    signingConfigs {
+        // For test builds only, so each new build installs over the last one.
+        // A Google Play build uses a secret key kept out of this repository.
+        create("testBuilds") {
+            storeFile = rootProject.file("../android/test-signing.p12")
+            storeType = "pkcs12"
+            storePassword = "test-builds-only"
+            keyAlias = "test"
+            keyPassword = "test-builds-only"
+        }
+    }
+
+    buildTypes {
+        debug { signingConfig = signingConfigs.getByName("testBuilds") }
+        release {
+            isMinifyEnabled = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
+            signingConfig = signingConfigs.getByName("testBuilds")
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+
+    lint {
+        checkReleaseBuilds = false
+        abortOnError = false
+    }
+}
+
+kotlin {
+    compilerOptions { jvmTarget.set(JvmTarget.JVM_17) }
+}
+
+dependencies {
+    implementation(project(":shared"))
+    implementation(libs.activity.compose)
+}

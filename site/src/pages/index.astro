@@ -1,0 +1,22 @@
+---
+// The new website's first page. Home, Download, Docs and the rest arrive in step R5
+// (docs/rebuild.md); until then the current site in website/ is the one on the web.
+import "../styles/midnight.css";
+import { APP_NAME, VERSION } from "../lib/product";
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>{APP_NAME}</title>
+  </head>
+  <body>
+    <main>
+      <h1>{APP_NAME}</h1>
+      <p>Version {VERSION}. The new website is being built; the current one is still the one to use.</p>
+    </main>
+  </body>
+</html>

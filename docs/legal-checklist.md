@@ -44,6 +44,33 @@ Test-only tools in `requirements-dev.txt` never ship with the app: pytest (MIT),
 
 Fonts and icons: IBM Plex (SIL Open Font License), Lucide (ISC). Keep their notices.
 
+The new apps ([rebuild.md](rebuild.md)); a test fails if one of their packages has no row here:
+
+| Package | App | Licence | Used for |
+| --- | --- | --- | --- |
+| slint | PC | GPL-3.0-only, or Slint Royalty-free 2.0, or Slint Software 3.0: we take Royalty-free 2.0 | The window. Needs Slint's About notice in the app and the Slint badge on the download page |
+| slint-build | PC, build only | As slint | Turns the `.slint` files into Rust |
+| hmac | PC | MIT OR Apache-2.0 | The sign-in signature |
+| sha2 | PC | MIT OR Apache-2.0 | SHA-256, under hmac |
+| base64 | PC | MIT OR Apache-2.0 | Secrets and signatures as text |
+| getrandom | PC | MIT OR Apache-2.0 | Random secrets from Windows |
+| serde_json | PC, tests only | MIT OR Apache-2.0 | Reading the worked examples |
+| org.jetbrains.compose.runtime:runtime | Phone | Apache-2.0 | Compose |
+| org.jetbrains.compose.foundation:foundation | Phone | Apache-2.0 | Layout and text |
+| org.jetbrains.compose.ui:ui | Phone | Apache-2.0 | Drawing and touch |
+| androidx.activity:activity-compose | Phone | Apache-2.0 | Shows Compose in the Android app |
+| org.jetbrains.kotlinx:kotlinx-serialization-json | Phone, tests only for now | Apache-2.0 | Reading the worked examples; the messages from R4 |
+| astro | Website, build only | MIT | Builds the pages |
+| @astrojs/check | Website, build only | MIT | Checks the TypeScript |
+| typescript | Website, build only | Apache-2.0 | Checks the TypeScript |
+
+What they bring with them was checked too (27 November 2026):
+
+- **The PC app:** 330 Rust crates in the Windows build. All are MIT, Apache-2.0, BSD, Zlib, ISC, BSL-1.0, Unicode-3.0 or CC0, except Slint's own crates, which are licensed as slint.
+- **The Android app:** only AndroidX, JetBrains (Compose, Kotlin) and Guava's small `listenablefuture` libraries, all Apache-2.0.
+- **The website's build:** MIT, ISC, BSD, Apache-2.0, BlueOak, CC0 and MPL-2.0 packages. One exception: Astro's optional image tool, sharp, brings libvips (LGPL-3.0). It runs only while the site builds; nothing of it is in the published pages, and no image goes through it yet.
+- **The tools:** Rust's standard library (MIT OR Apache-2.0), Kotlin's (Apache-2.0), Gradle and the Android Gradle plugin (Apache-2.0) build the apps.
+
 Not allowed without a decision first:
 
 | Package | Licence | What we do instead |

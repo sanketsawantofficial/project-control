@@ -1,0 +1,40 @@
+// The phone app's own code, shared by Android now and iPhone later: the link to the PC
+// and the screens. The jvm target runs the tests on any computer.
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+
+plugins {
+    alias(libs.plugins.kotlin.multiplatform)
+    alias(libs.plugins.android.kmp.library)
+    alias(libs.plugins.kotlin.compose)
+}
+
+kotlin {
+    android {
+        namespace = "dev.projectcontrol.deck.shared"
+        compileSdk = 37
+        minSdk = 23 // Android 6
+        compilerOptions { jvmTarget.set(JvmTarget.JVM_17) }
+    }
+    jvm {
+        compilerOptions { jvmTarget.set(JvmTarget.JVM_17) }
+    }
+
+    sourceSets {
+        commonMain.dependencies {
+            implementation(libs.compose.runtime)
+            implementation(libs.compose.foundation)
+            implementation(libs.compose.ui)
+        }
+        commonTest.dependencies {
+            implementation(kotlin("test"))
+            implementation(libs.serialization.json)
+        }
+    }
+}
+
+// The worked examples Python, Rust and Kotlin must all agree on
+val vectors = rootProject.file("../tests/vectors")
+tasks.named<Test>("jvmTest") {
+    inputs.dir(vectors)
+    systemProperty("deck.vectors", vectors.absolutePath)
+}

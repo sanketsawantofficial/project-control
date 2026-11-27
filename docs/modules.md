@@ -57,7 +57,20 @@ Modules 2 to 7 and 10 were written before this way of working, so their design a
 
 The direction widened on 20 November 2026: a control deck for streaming **and** work ([feature-map.md](feature-map.md), wireframes in [design/wireframes.md](design/wireframes.md)). Modules 15 to 21 come from it.
 
-Next, in order: the final designs' modules, 38 onward (below). Modules 1 to 37 are built; the ones the final designs redraw say "redesign" in that table.
+Next, in order: the rebuild's steps, R2 onward (below), with the final designs' screens built in the new apps. Modules 1 to 41 are built in the current app; the ones the final designs redraw say "redesign" in that table.
+
+## The rebuild on the new stack (27 November 2026)
+
+The owner's call: the product is rebuilt from scratch in Rust, Kotlin and Astro ([rebuild.md](rebuild.md), [rebuild-architecture.md](rebuild-architecture.md)). Each step is one or more modules with the same four steps; the screens below (42 to 82) are built in the new apps.
+
+| Step | What | Done when | Basics | Design | Doc | Code |
+| --- | --- | --- | --- | --- | --- | --- |
+| R1 | Foundations: the plan, the architecture, the three folders, their checks on GitHub, the sign-in signature in Rust and Kotlin, a first window, app and page | All three build on GitHub; the signing examples pass in Python, Rust and Kotlin | Done | n/a | Done | Done (0.25.0): `pc/`, `phone/`, `site/`, `new-apps.yml`, `tests/test_new_apps.py` |
+| R2 | PC core in Rust: settings and the deck, the import, the OBS client and stand-in, live state, Mic Guard's rules, actions with Undo, Panic, the encrypted link | Rust tests drive it against the stand-in OBS and a stand-in phone | Done | n/a | Draft | — |
+| R3 | PC app in Slint: the screens, the Windows parts, the installer, the OBS panel | Installs and starts on Windows in GitHub Actions; the owner measures it | Done | Done | Draft | — |
+| R4 | Phone app in Kotlin: pairing, the Deck and every phone screen | Runs on Android 6 and newer; tried on the owner's Asus | Done | Done | Draft | — |
+| R5 | Website in Astro: every page of today's site and the owner's Studio | Netlify builds it | Done | Done | Draft | — |
+| R6 | The switch: the downloads become the new apps | The owner has streamed with them | Done | n/a | Draft | — |
 
 ## The final designs: one module per screen (27 November 2026)
 
