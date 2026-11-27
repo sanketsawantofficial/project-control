@@ -87,6 +87,21 @@ What the phone sends (all signed): `join`, `golive` (start the stream after seei
 
 Pairing by typed code: the laptop shows a 6-digit code (one phone, 5 minutes, locked after 10 wrong tries). The phone sends it unsigned; the laptop's Setup page asks "Yes, pair it?"; only then does the laptop send that phone its ID and secret, once, over the Wi-Fi.
 
+### Changes the final designs need (not built yet)
+
+The final designs of 27 November 2026 ([design/build-guide.md](design/build-guide.md)) need these message changes. Each moves into the text above in the same pull request as its code, with the module that builds it ([modules.md](modules.md)).
+
+| Change | Why | Module |
+| --- | --- | --- |
+| `deck.bar` grows from 2 pinned keys to 4; Panic stays outside the list, at the end the phone chose (Look › Panic side) | The bar editor: up to 5 buttons with Panic | 49 |
+| `fix` gets `what: scene` (switch to the start scene); Windows pop-ups is never a fix | Before you go live: Fix the safe ones | 48 |
+| `state` gains `preview` (the Next scene) and `studio` (Studio Mode on or off) | Preview first; Ready on the tally | 45, 51 |
+| `panic` answers with one result per step (`steps`: camera, mic, scene, sound, each ok or not, with the reason) and the PC keeps the snapshot that Undo restores; `undo` can name one item (`item`) to bring back | The Panic sheet ticks each row and brings back one thing | 46 |
+| `mic_guard` gets `answer: pause` (10 minutes, then on again by itself); `meant_it` waits 5 minutes of talking before asking again | Mic Guard: Pause instead of "don't warn me again" | 47 |
+| A new `sound` message while the Sounds page is open: `playing`, `progress` (0 to 1, at most twice a second), `ended` | Now playing and the pad's progress | 44 |
+| `hello` names the phone's job (deck, chat, tally, clock, desk sign, helper); `state` carries the desk sign (`sign`: meeting, focus, free, back) | Phones with jobs; the desk sign | 51, 67 |
+| The stream service name (never the key) in `state` before going live | "Going live on YouTube" | 48 |
+
 ## Settings file
 
 ```json
