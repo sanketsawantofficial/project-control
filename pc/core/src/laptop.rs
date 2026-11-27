@@ -1,0 +1,159 @@
+//! What the PC itself can do for a key: sounds, media keys, shortcuts, programs,
+//! websites, typing, locking, the mic for every app. The Windows version comes with the
+//! app's window (step R3); [`FakeLaptop`] stands in for it everywhere else.
+//!
+//! The app never watches the keyboard: these only send.
+
+use std::sync::Mutex;
+
+/// The PC itself. Each call is quick; an `Err` is plain words for the phone.
+pub trait Laptop: Send + Sync {
+    fn play_sound(&self, file: &str) -> Result<(), String>;
+    fn media(&self, key: &str) -> Result<(), String>;
+    fn hotkey(&self, keys: &str) -> Result<(), String>;
+    fn open_app(&self, path: &str) -> Result<(), String>;
+    fn open_website(&self, url: &str) -> Result<(), String>;
+    fn type_text(&self, text: &str) -> Result<(), String>;
+    fn lock(&self) -> Result<(), String>;
+    /// Windows' own mic mute for every app: "toggle", "mute" or "unmute". Gives what
+    /// Windows reads back afterwards, or `None` when there is no microphone.
+    fn mic_everywhere(&self, change: &str) -> Result<Option<bool>, String>;
+    /// Bring the first open program of `targets` to the front ("zoom.exe", or
+    /// "chrome.exe|Meet" for a window whose title has "Meet"). False if none is open.
+    fn focus_app(&self, targets: &[&str]) -> Result<bool, String>;
+    /// The program in front, like "obs64.exe".
+    fn front_app(&self) -> String;
+    fn running_apps(&self) -> Vec<String>;
+}
+
+/// Remembers what it was asked to do. Tests make a call fail with [`FakeLaptop::fail`].
+#[derive(Default)]
+pub struct FakeLaptop {
+    state: Mutex<FakeState>,
+}
+
+#[derive(Default)]
+struct FakeState {
+    calls: Vec<(String, String)>,
+    fail: Vec<(String, String)>,
+    /// `None`: every app counts as open.
+    open_apps: Option<Vec<String>>,
+    front: String,
+    /// Windows' own mic mute; `None`: no microphone.
+    mic_muted: Option<bool>,
+}
+
+impl FakeLaptop {
+    pub fn new() -> FakeLaptop {
+        let laptop = FakeLaptop::default();
+        laptop.state().mic_muted = Some(false);
+        laptop
+    }
+
+    fn state(&self) -> std::sync::MutexGuard<'_, FakeState> {
+        self.state
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+    }
+
+    /// Every call so far: its name and what it was given.
+    pub fn calls(&self) -> Vec<(String, String)> {
+        self.state().calls.clone()
+    }
+
+    /// Make `call` fail with these words.
+    pub fn fail(&self, call: &str, words: &str) {
+        self.state()
+            .fail
+            .push((call.to_string(), words.to_string()));
+    }
+
+    /// Only these programs are open.
+    pub fn set_open_apps(&self, apps: &[&str]) {
+        self.state().open_apps = Some(apps.iter().map(|app| app.to_string()).collect());
+    }
+
+    pub fn set_front(&self, app: &str) {
+        self.state().front = app.to_string();
+    }
+
+    /// Windows' mic mute; `None` for a PC with no microphone.
+    pub fn set_mic(&self, muted: Option<bool>) {
+        self.state().mic_muted = muted;
+    }
+
+    fn call(&self, name: &str, value: &str) -> Result<(), String> {
+        let mut state = self.state();
+        if let Some((_, words)) = state.fail.iter().find(|(call, _)| call == name) {
+            return Err(words.clone());
+        }
+        state.calls.push((name.to_string(), value.to_string()));
+        Ok(())
+    }
+}
+
+impl Laptop for FakeLaptop {
+    fn play_sound(&self, file: &str) -> Result<(), String> {
+        self.call("play_sound", file)
+    }
+
+    fn media(&self, key: &str) -> Result<(), String> {
+        self.call("media", key)
+    }
+
+    fn hotkey(&self, keys: &str) -> Result<(), String> {
+        self.call("hotkey", keys)
+    }
+
+    fn open_app(&self, path: &str) -> Result<(), String> {
+        self.call("open_app", path)
+    }
+
+    fn open_website(&self, url: &str) -> Result<(), String> {
+        self.call("open_website", url)
+    }
+
+    fn type_text(&self, text: &str) -> Result<(), String> {
+        self.call("type_text", text)
+    }
+
+    fn lock(&self) -> Result<(), String> {
+        self.call("lock", "")
+    }
+
+    fn mic_everywhere(&self, change: &str) -> Result<Option<bool>, String> {
+        self.call("mic_everywhere", change)?;
+        let mut state = self.state();
+        let Some(muted) = state.mic_muted else {
+            return Ok(None);
+        };
+        let muted = match change {
+            "toggle" => !muted,
+            "mute" => true,
+            _ => false,
+        };
+        state.mic_muted = Some(muted);
+        Ok(Some(muted))
+    }
+
+    fn focus_app(&self, targets: &[&str]) -> Result<bool, String> {
+        self.call("focus_app", &targets.join(","))?;
+        let state = self.state();
+        let Some(open) = &state.open_apps else {
+            return Ok(true);
+        };
+        let wanted: Vec<String> = targets
+            .iter()
+            .map(|target| target.split('|').next().unwrap_or_default().to_lowercase())
+            .collect();
+        Ok(open.iter().any(|app| wanted.contains(&app.to_lowercase())))
+    }
+
+    fn front_app(&self) -> String {
+        self.state().front.clone()
+    }
+
+    fn running_apps(&self) -> Vec<String> {
+        self.state().open_apps.clone().unwrap_or_default()
+    }
+}

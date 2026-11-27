@@ -1,0 +1,978 @@
+//! Runs keys against one OBS connection and the PC itself: every action, keys with
+//! several steps, Panic in one go, and Undo (the twin of project_control/core/actions.py).
+//!
+//! Every word a key answers with comes from what OBS (or Windows) confirmed, never
+//! from what was asked.
+
+use std::sync::{Arc, Mutex};
+use std::time::Duration;
+
+use deck_obs::protocol::status;
+use deck_obs::{Client, RequestError};
+use serde_json::{json, Value};
+use tokio::sync::{watch, Notify};
+
+use crate::actions::{action_type, ActionType};
+use crate::deck::Action;
+use crate::laptop::Laptop;
+use crate::live::{vendor, Vertical};
+
+/// One tap of Volume up or down.
+pub const VOLUME_STEP_DB: f64 = 3.0;
+/// How long a key waits for OBS before saying it didn't answer.
+pub const TIMEOUT: Duration = Duration::from_secs(2);
+const CUT_KIND: &str = "cut_transition";
+
+/// The answer to one press: whether it worked, and a short message for the phone.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Outcome {
+    pub ok: bool,
+    pub text: String,
+    /// What stopped a stream starting (the check before going live), for the phone to
+    /// show with its fixes; `None` when no check was made.
+    pub check: Option<Vec<Value>>,
+}
+
+impl Outcome {
+    pub fn done(text: impl Into<String>) -> Outcome {
+        Outcome {
+            ok: true,
+            text: text.into(),
+            check: None,
+        }
+    }
+
+    pub fn failed(text: impl Into<String>) -> Outcome {
+        Outcome {
+            ok: false,
+            text: text.into(),
+            check: None,
+        }
+    }
+}
+
+/// Why an action didn't finish.
+enum Fail {
+    Obs(RequestError),
+    Laptop(String),
+}
+
+impl From<RequestError> for Fail {
+    fn from(error: RequestError) -> Fail {
+        Fail::Obs(error)
+    }
+}
+
+type Step = Result<Outcome, Fail>;
+
+/// One OBS request: its type and data.
+type Request = (String, Value);
+/// One Panic step: what to send, how to undo it, and its name for the phone.
+type Planned = (Request, Option<Request>, String);
+
+/// The check before going live: the checks that failed (each with its "words"), for
+/// the main stream or, with `true`, the vertical one.
+pub type BeforeLive = Arc<dyn Fn(bool) -> Vec<Value> + Send + Sync>;
+
+/// Runs actions against one OBS connection (or none: laptop keys work without OBS).
+pub struct Runner {
+    obs: Option<Arc<Client>>,
+    laptop: Arc<dyn Laptop>,
+    timeout: Duration,
+    undo: Mutex<Vec<(String, Value)>>,
+    /// Panic and Undo never overlap.
+    lock: tokio::sync::Mutex<()>,
+    /// The key running its steps now, if any: Panic stops it, and only one runs at once.
+    running: Mutex<Option<(String, watch::Sender<bool>)>>,
+    before_live: Mutex<Option<BeforeLive>>,
+    vertical: Mutex<Option<Vertical>>,
+    clip_saved: Arc<Notify>,
+}
+
+impl Runner {
+    pub fn new(obs: Option<Arc<Client>>, laptop: Arc<dyn Laptop>) -> Runner {
+        Runner::with_timeout(obs, laptop, TIMEOUT)
+    }
+
+    pub fn with_timeout(
+        obs: Option<Arc<Client>>,
+        laptop: Arc<dyn Laptop>,
+        timeout: Duration,
+    ) -> Runner {
+        Runner {
+            obs,
+            laptop,
+            timeout,
+            undo: Mutex::new(Vec::new()),
+            lock: tokio::sync::Mutex::new(()),
+            running: Mutex::new(None),
+            before_live: Mutex::new(None),
+            vertical: Mutex::new(None),
+            clip_saved: Arc::new(Notify::new()),
+        }
+    }
+
+    pub fn can_undo(&self) -> bool {
+        !lock(&self.undo).is_empty()
+    }
+
+    /// The check before going live, from the app.
+    pub fn set_before_live(&self, check: BeforeLive) {
+        *lock(&self.before_live) = Some(check);
+    }
+
+    /// The vertical canvas as OBS last reported it (from the live state).
+    pub fn set_vertical(&self, vertical: Option<Vertical>) {
+        *lock(&self.vertical) = vertical;
+    }
+
+    /// The vertical canvas said it saved a clip (from the live state).
+    pub fn clip_saved(&self) {
+        self.clip_saved.notify_waiters();
+    }
+
+    // One key
+
+    /// Carry out one action. `checked`: the person saw the check before going live and
+    /// chose to go anyway.
+    pub async fn run(&self, action: &Action, checked: bool) -> Outcome {
+        let kind = action_type(&action.id);
+        let Some(kind) = kind else {
+            return Outcome::failed(format!("This key can't do '{}' yet", action.id));
+        };
+        if self.obs.is_none() && kind.needs_obs {
+            return Outcome::failed("OBS is closed");
+        }
+        let starts = matches!(action.id.as_str(), "stream.start" | "vertical.stream.start");
+        if starts && !checked {
+            let check = lock(&self.before_live).clone();
+            if let Some(check) = check {
+                let found = check(action.id == "vertical.stream.start");
+                if let Some(first) = found.first() {
+                    let words = first["words"].as_str().unwrap_or_default();
+                    return Outcome {
+                        ok: false,
+                        text: format!("Not live yet: {words}"),
+                        check: Some(found.clone()),
+                    };
+                }
+            }
+        }
+        match self.act(action, kind).await {
+            Ok(outcome) => outcome,
+            Err(Fail::Laptop(words)) => Outcome::failed(words),
+            Err(Fail::Obs(RequestError::Refused { code, comment, .. })) => {
+                Outcome::failed(refusal(action, code, comment.as_deref()))
+            }
+            Err(Fail::Obs(RequestError::Closed(_))) => Outcome::failed("OBS is closed"),
+            Err(Fail::Obs(RequestError::TimedOut)) => Outcome::failed("OBS didn't answer in time"),
+        }
+    }
+
+    // A key with several steps
+
+    /// Run a key's steps in order, each after the last one finished. Stops at the first
+    /// step that fails, and when Panic is pressed. `on_step(number, of, wait)` says which
+    /// step is starting (wait: its seconds, or 0).
+    pub async fn run_steps(
+        &self,
+        name: &str,
+        steps: &[Action],
+        mut on_step: impl FnMut(usize, usize, f64),
+    ) -> Outcome {
+        let (stop, mut stopped) = watch::channel(false);
+        {
+            let mut running = lock(&self.running);
+            if let Some((other, _)) = running.as_ref() {
+                return Outcome::failed(format!("{other} is still running its steps"));
+            }
+            *running = Some((name.to_string(), stop));
+        }
+        let total = steps.len();
+        let outcome = async {
+            for (index, step) in steps.iter().enumerate() {
+                let number = index + 1;
+                let wait = if step.id == "wait" {
+                    step.field("seconds")
+                        .and_then(|s| s.parse::<f64>().ok())
+                        .unwrap_or(0.0)
+                } else {
+                    0.0
+                };
+                on_step(number, total, wait);
+                if step.id == "wait" {
+                    let sleep = tokio::time::sleep(Duration::from_secs_f64(wait));
+                    tokio::select! {
+                        _ = sleep => {}
+                        _ = stopped.wait_for(|stop| *stop) => {}
+                    }
+                    if !*stopped.borrow() {
+                        continue;
+                    }
+                }
+                if *stopped.borrow() {
+                    return Outcome::failed(format!(
+                        "Stopped by Panic at step {number} of {total}"
+                    ));
+                }
+                let outcome = self.run(step, false).await;
+                if !outcome.ok {
+                    return Outcome {
+                        ok: false,
+                        text: format!("Step {number} of {total}: {}", outcome.text),
+                        check: outcome.check,
+                    };
+                }
+            }
+            Outcome::done(format!("{name}: done"))
+        }
+        .await;
+        *lock(&self.running) = None;
+        outcome
+    }
+
+    /// Panic: the key running its steps stops before its next one.
+    pub fn stop_steps(&self) {
+        if let Some((_, stop)) = lock(&self.running).as_ref() {
+            let _ = stop.send(true);
+        }
+    }
+
+    async fn act(&self, action: &Action, kind: &'static ActionType) -> Step {
+        let field = |name: &str| action.field(name).unwrap_or_default().to_string();
+        let id = action.id.as_str();
+        if id == "wait" {
+            let seconds: f64 = field("seconds").parse().unwrap_or(0.0);
+            tokio::time::sleep(Duration::from_secs_f64(seconds)).await;
+            return Ok(Outcome::done(format!("Waited {} s", number(seconds))));
+        }
+        if id.starts_with("vertical.") {
+            return self.vertical(action).await;
+        }
+        if kind.pack != "obs" {
+            return self.on_the_pc(action, kind);
+        }
+        match id {
+            "scene" => {
+                if action.field("transition") == Some("cut") {
+                    let (cut, before) =
+                        cut_from(&self.call("GetSceneTransitionList", Value::Null).await?);
+                    let switch = ("SetCurrentProgramScene", scene(action));
+                    match (cut, before) {
+                        (Some(cut), Some(before)) if cut != before => {
+                            let results = self
+                                .obs()?
+                                .batch_within(
+                                    &[
+                                        (
+                                            "SetCurrentSceneTransition",
+                                            json!({"transitionName": cut}),
+                                        ),
+                                        switch,
+                                    ],
+                                    false,
+                                    self.timeout,
+                                )
+                                .await?;
+                            // The streamer's own transition goes back after the switch, as in Panic
+                            self.call(
+                                "SetCurrentSceneTransition",
+                                json!({"transitionName": before}),
+                            )
+                            .await?;
+                            if let Some(failed) = results.iter().find(|result| !succeeded(result)) {
+                                return Err(as_error(failed).into());
+                            }
+                        }
+                        _ => {
+                            self.call(switch.0, switch.1).await?;
+                        }
+                    }
+                } else {
+                    self.call("SetCurrentProgramScene", scene(action)).await?;
+                }
+                Ok(Outcome::done(format!("Switched to {}", field("name"))))
+            }
+            "mute" | "unmute" => {
+                let mut data = input(action);
+                data["inputMuted"] = json!(id == "mute");
+                self.call("SetInputMute", data).await?;
+                Ok(Outcome::done(mute_words(&field("source"), id == "mute")))
+            }
+            "mute.toggle" => {
+                let answer = self.call("ToggleInputMute", input(action)).await?;
+                let muted = answer["inputMuted"].as_bool() == Some(true);
+                Ok(Outcome::done(mute_words(&field("source"), muted)))
+            }
+            "hide" | "show" | "show.toggle" => {
+                let in_scene = match action.field("scene").filter(|s| !s.is_empty()) {
+                    Some(scene) => scene.to_string(),
+                    None => self.current_scene().await?,
+                };
+                let listing = self
+                    .call("GetSceneItemList", json!({"sceneName": in_scene}))
+                    .await?;
+                let Some(item) = match_item(&listing["sceneItems"], action) else {
+                    return Ok(Outcome::failed(format!(
+                        "{} not found in {in_scene}",
+                        field("source")
+                    )));
+                };
+                let show = if id == "show.toggle" {
+                    item["sceneItemEnabled"].as_bool() != Some(true)
+                } else {
+                    id == "show"
+                };
+                let target = json!({"sceneName": in_scene, "sceneItemId": item["sceneItemId"], "sceneItemEnabled": show});
+                self.call("SetSceneItemEnabled", target).await?;
+                let words = if show { "showing" } else { "hidden" };
+                Ok(Outcome::done(format!("{} {words}", field("source"))))
+            }
+            "stream.start" => {
+                self.call("StartStream", Value::Null).await?;
+                Ok(Outcome::done("Stream starting"))
+            }
+            "stream.stop" => {
+                self.call("StopStream", Value::Null).await?;
+                Ok(Outcome::done("Stream ending"))
+            }
+            "record.toggle" | "record.start" | "record.stop" => {
+                let start = match id {
+                    "record.toggle" => {
+                        let status = self.call("GetRecordStatus", Value::Null).await?;
+                        status["outputActive"].as_bool() != Some(true)
+                    }
+                    other => other == "record.start",
+                };
+                if start {
+                    self.call("StartRecord", Value::Null).await?;
+                    Ok(Outcome::done("Recording"))
+                } else {
+                    self.call("StopRecord", Value::Null).await?;
+                    Ok(Outcome::done("Recording stopped"))
+                }
+            }
+            "replay.save" => {
+                self.call("SaveReplayBuffer", Value::Null).await?;
+                Ok(Outcome::done("Clip saved"))
+            }
+            _ => self.obs_more(action).await,
+        }
+    }
+
+    /// Volume, filters, Studio Mode, the virtual camera, pausing and chapters. The words
+    /// come from what OBS answers, never from what was asked.
+    async fn obs_more(&self, action: &Action) -> Step {
+        let field = |name: &str| action.field(name).unwrap_or_default().to_string();
+        let refused_as = |error: &RequestError, code: u64| error.code() == Some(code);
+        match action.id.as_str() {
+            "volume.up" | "volume.down" => {
+                let now = self.call("GetInputVolume", input(action)).await?;
+                let now = now["inputVolumeDb"].as_f64().unwrap_or(0.0);
+                let step = if action.id == "volume.up" {
+                    VOLUME_STEP_DB
+                } else {
+                    -VOLUME_STEP_DB
+                };
+                let target = (now + step).clamp(-100.0, 0.0); // never louder than as recorded
+                let mut data = input(action);
+                data["inputVolumeDb"] = json!(target);
+                self.call("SetInputVolume", data).await?;
+                let confirmed = self.call("GetInputVolume", input(action)).await?;
+                let confirmed = confirmed["inputVolumeDb"].as_f64().unwrap_or(0.0);
+                Ok(Outcome::done(format!(
+                    "{}: {}",
+                    field("source"),
+                    db_words(confirmed)
+                )))
+            }
+            "filter.toggle" => {
+                let place = json!({"sourceName": field("source"), "filterName": field("filter")});
+                let on = match self.call("GetSourceFilter", place.clone()).await {
+                    Ok(answer) => answer["filterEnabled"].as_bool() == Some(true),
+                    Err(error) if refused_as(&error, status::RESOURCE_NOT_FOUND) => {
+                        let words = format!("{} not found on {}", field("filter"), field("source"));
+                        return Ok(Outcome::failed(words));
+                    }
+                    Err(error) => return Err(error.into()),
+                };
+                let mut set = place.clone();
+                set["filterEnabled"] = json!(!on);
+                self.call("SetSourceFilterEnabled", set).await?;
+                let on = self.call("GetSourceFilter", place).await?["filterEnabled"].as_bool()
+                    == Some(true);
+                Ok(Outcome::done(format!(
+                    "{} {}",
+                    field("filter"),
+                    if on { "on" } else { "off" }
+                )))
+            }
+            "studio.toggle" => {
+                let on = self.call("GetStudioModeEnabled", Value::Null).await?["studioModeEnabled"]
+                    == true;
+                self.call("SetStudioModeEnabled", json!({"studioModeEnabled": !on}))
+                    .await?;
+                let on = self.call("GetStudioModeEnabled", Value::Null).await?["studioModeEnabled"]
+                    == true;
+                Ok(Outcome::done(format!(
+                    "Studio Mode {}",
+                    if on { "on" } else { "off" }
+                )))
+            }
+            "studio.transition" => {
+                match self.call("TriggerStudioModeTransition", Value::Null).await {
+                    Ok(_) => Ok(Outcome::done("Transition")),
+                    Err(error) if refused_as(&error, status::STUDIO_MODE_NOT_ACTIVE) => {
+                        Ok(Outcome::failed("Studio Mode is off"))
+                    }
+                    Err(error) => Err(error.into()),
+                }
+            }
+            "virtualcam.toggle" => {
+                let on = self.call("ToggleVirtualCam", Value::Null).await?["outputActive"] == true;
+                Ok(Outcome::done(format!(
+                    "Virtual camera {}",
+                    if on { "on" } else { "off" }
+                )))
+            }
+            "record.pause.toggle" => match self.call("ToggleRecordPause", Value::Null).await {
+                Ok(_) => {
+                    let paused =
+                        self.call("GetRecordStatus", Value::Null).await?["outputPaused"] == true;
+                    Ok(Outcome::done(if paused {
+                        "Recording paused"
+                    } else {
+                        "Recording again"
+                    }))
+                }
+                Err(error) if refused_as(&error, status::OUTPUT_NOT_RUNNING) => {
+                    Ok(Outcome::failed("You're not recording"))
+                }
+                Err(error) => Err(error.into()),
+            },
+            "chapter.add" => match self.call("CreateRecordChapter", Value::Null).await {
+                Ok(_) => Ok(Outcome::done("Moment marked")),
+                Err(error) if refused_as(&error, status::OUTPUT_NOT_RUNNING) => {
+                    Ok(Outcome::failed("You're not recording"))
+                }
+                Err(RequestError::Refused { .. }) => Ok(Outcome::failed(
+                    "OBS can't mark it: it needs OBS 30.2+, recording Hybrid MP4",
+                )),
+                Err(error) => Err(error.into()),
+            },
+            other => Ok(Outcome::failed(format!("This key can't do '{other}' yet"))),
+        }
+    }
+
+    /// The vertical canvas (the Aitum Vertical plugin). Words come from what it confirms.
+    async fn vertical(&self, action: &Action) -> Step {
+        let Some(vertical) = lock(&self.vertical).clone() else {
+            return Ok(Outcome::failed(
+                "No vertical canvas in OBS: it needs the Aitum Vertical plugin",
+            ));
+        };
+        let obs = self.obs()?;
+        let ask = |request: &'static str, data: Value| vendor(obs, request, data, self.timeout);
+        match action.id.as_str() {
+            "vertical.scene" => {
+                let name = action.field("name").unwrap_or_default();
+                ask("switch_scene", json!({"scene": name})).await?;
+                // The plugin says "done" whatever happened, so ask what is on now
+                let on_air = ask("current_scene", json!({})).await?;
+                if on_air["scene"].as_str() != Some(name) {
+                    return Ok(Outcome::failed(format!("{name} isn't a vertical scene")));
+                }
+                Ok(Outcome::done(format!("Vertical: {name}")))
+            }
+            "vertical.stream.start" => {
+                if vertical.streaming {
+                    return Ok(Outcome::failed("Your vertical stream is already live"));
+                }
+                ask("start_streaming", json!({})).await?;
+                Ok(Outcome::done("Vertical stream starting"))
+            }
+            "vertical.stream.stop" => {
+                if !vertical.streaming {
+                    return Ok(Outcome::failed("Your vertical stream isn't live"));
+                }
+                ask("stop_streaming", json!({})).await?;
+                Ok(Outcome::done("Vertical stream ending"))
+            }
+            "vertical.record.toggle" => {
+                ask("toggle_recording", json!({})).await?;
+                Ok(Outcome::done(if vertical.recording {
+                    "Vertical recording stopping"
+                } else {
+                    "Vertical recording"
+                }))
+            }
+            _ => {
+                if !vertical.backtrack {
+                    return Ok(Outcome::failed(
+                        "The vertical replay buffer (Backtrack) is off",
+                    ));
+                }
+                let saved = self.clip_saved.notified();
+                tokio::pin!(saved);
+                saved.as_mut().enable(); // listen before asking, so the news can't slip past
+                ask("save_backtrack", json!({})).await?;
+                match tokio::time::timeout(Duration::from_secs(3), saved).await {
+                    Ok(()) => Ok(Outcome::done("Vertical clip saved")),
+                    Err(_) => Ok(Outcome::failed(
+                        "The vertical canvas didn't say it saved the clip",
+                    )),
+                }
+            }
+        }
+    }
+
+    /// Something the PC itself does: a sound, a media key, a shortcut, a program...
+    fn on_the_pc(&self, action: &Action, kind: &ActionType) -> Step {
+        let field = |name: &str| action.field(name).unwrap_or_default().to_string();
+        let laptop = &self.laptop;
+        let done = |result: Result<(), String>, words: String| match result {
+            Ok(()) => Ok(Outcome::done(words)),
+            Err(error) => Err(Fail::Laptop(error)),
+        };
+        match action.id.as_str() {
+            "sound" => done(
+                laptop.play_sound(&field("file")),
+                format!("Playing {}", file_name(&field("file"))),
+            ),
+            "media" => {
+                let key = field("key");
+                done(laptop.media(&key), media_words(&key).to_string())
+            }
+            "hotkey" => done(
+                laptop.hotkey(&field("keys")),
+                format!("Pressed {}", field("keys")),
+            ),
+            "app" | "folder" | "file" => done(
+                laptop.open_app(&field("path")),
+                format!("Opened {}", file_name(&field("path"))),
+            ),
+            "website" => done(laptop.open_website(&field("url")), "Website opened".into()),
+            "text" => done(laptop.type_text(&field("text")), "Typed".into()),
+            "lock" => done(laptop.lock(), "Locked".into()),
+            "mic.all.toggle" | "mic.all.mute" | "mic.all.unmute" => {
+                let change = action.id.trim_start_matches("mic.all.");
+                match laptop.mic_everywhere(change).map_err(Fail::Laptop)? {
+                    None => Ok(Outcome::failed("No microphone on this laptop")),
+                    // What Windows read back, never what was asked
+                    Some(true) => Ok(Outcome::done("Mic muted for every app")),
+                    Some(false) => Ok(Outcome::done("Mic on for every app")),
+                }
+            }
+            _ if !kind.keys.is_empty() => {
+                // A micro control: bring its app to the front, then press its shortcut
+                if !kind.focus.is_empty() && !laptop.focus_app(kind.focus).map_err(Fail::Laptop)? {
+                    return Ok(Outcome::failed(format!("{} isn't open", kind.app)));
+                }
+                done(laptop.hotkey(kind.keys), kind.label.replace(" (hold)", ""))
+            }
+            other => Ok(Outcome::failed(format!("This key can't do '{other}' yet"))),
+        }
+    }
+
+    // Panic and Undo
+
+    /// Run every Panic step in one OBS batch, with a Cut, and remember how to undo it.
+    /// A step that fails doesn't stop the others: hiding most things beats hiding none.
+    pub async fn panic(&self, steps: &[Action]) -> Outcome {
+        self.stop_steps(); // a key still running its steps must not undo Panic's work
+        let steps: Vec<&Action> = steps
+            .iter()
+            .filter(|step| action_type(&step.id).is_some_and(|kind| kind.panic))
+            .collect();
+        if steps.is_empty() {
+            return Outcome::failed("Panic has no steps yet. Add them in Setup.");
+        }
+        if self.obs.is_none() {
+            return Outcome::failed("OBS is closed. Nothing was hidden.");
+        }
+        let _guard = self.lock.lock().await;
+        match self.hide(&steps).await {
+            Ok(outcome) => outcome,
+            Err(RequestError::TimedOut) => Outcome::failed("OBS didn't answer. Check OBS now."),
+            Err(_) => Outcome::failed("OBS is closed. Nothing was hidden."),
+        }
+    }
+
+    async fn hide(&self, steps: &[&Action]) -> Result<Outcome, RequestError> {
+        let obs = self.obs().map_err(|_| RequestError::TimedOut)?;
+        // 1. What is on now, so Undo can put it back, and which transition is the Cut
+        let mutes: Vec<&&Action> = steps
+            .iter()
+            .filter(|s| matches!(s.id.as_str(), "mute" | "unmute"))
+            .collect();
+        let mut asks: Vec<(&str, Value)> = vec![
+            ("GetCurrentProgramScene", Value::Null),
+            ("GetSceneTransitionList", Value::Null),
+        ];
+        asks.extend(mutes.iter().map(|step| ("GetInputMute", input(step))));
+        let first = obs.batch_within(&asks, false, self.timeout).await?;
+        let current = scene_name(&data(first.first()));
+        let (cut, before) = cut_from(&data(first.get(1)));
+        let was_muted: Vec<Option<bool>> = (0..mutes.len())
+            .map(|index| {
+                first
+                    .get(2 + index)
+                    .filter(|result| succeeded(result))
+                    .and_then(|result| result["responseData"]["inputMuted"].as_bool())
+            })
+            .collect();
+
+        // 2. The items to hide or show, in each scene they are in
+        let place = |step: &Action| -> String {
+            action_field(step, "scene")
+                .filter(|s| !s.is_empty())
+                .map(str::to_string)
+                .unwrap_or_else(|| current.clone())
+        };
+        let mut item_scenes: Vec<String> = steps
+            .iter()
+            .filter(|s| matches!(s.id.as_str(), "hide" | "show"))
+            .map(|s| place(s))
+            .collect();
+        item_scenes.sort();
+        item_scenes.dedup();
+        let lists: Vec<(&str, Value)> = item_scenes
+            .iter()
+            .map(|scene| ("GetSceneItemList", json!({"sceneName": scene})))
+            .collect();
+        let listed = if lists.is_empty() {
+            Vec::new()
+        } else {
+            obs.batch_within(&lists, false, self.timeout).await?
+        };
+        let items_in = |scene: &str| -> Value {
+            item_scenes
+                .iter()
+                .position(|s| s == scene)
+                .and_then(|index| listed.get(index))
+                .filter(|result| succeeded(result))
+                .map(|result| result["responseData"]["sceneItems"].clone())
+                .unwrap_or(json!([]))
+        };
+
+        // 3. One batch: the Cut, then every step in order
+        let mut problems: Vec<String> = Vec::new();
+        let mut planned: Vec<Planned> = Vec::new();
+        let mut mute_index = 0;
+        for step in steps {
+            let field = |name: &str| action_field(step, name).unwrap_or_default().to_string();
+            match step.id.as_str() {
+                "scene" => planned.push((
+                    ("SetCurrentProgramScene".into(), scene(step)),
+                    Some((
+                        "SetCurrentProgramScene".into(),
+                        json!({"sceneName": current}),
+                    )),
+                    field("name"),
+                )),
+                "mute" | "unmute" => {
+                    let previous = was_muted.get(mute_index).copied().flatten();
+                    mute_index += 1;
+                    let undo = previous.map(|was| {
+                        let mut data = input(step);
+                        data["inputMuted"] = json!(was);
+                        ("SetInputMute".to_string(), data)
+                    });
+                    let mut data = input(step);
+                    data["inputMuted"] = json!(step.id == "mute");
+                    planned.push((("SetInputMute".into(), data), undo, field("source")));
+                }
+                _ => {
+                    let in_scene = place(step);
+                    let items = items_in(&in_scene);
+                    let Some(item) = match_item(&items, step) else {
+                        problems.push(format!("{} not found in {in_scene}", field("source")));
+                        continue;
+                    };
+                    let target = |enabled: Value| json!({"sceneName": in_scene, "sceneItemId": item["sceneItemId"], "sceneItemEnabled": enabled});
+                    planned.push((
+                        (
+                            "SetSceneItemEnabled".into(),
+                            target(json!(step.id == "show")),
+                        ),
+                        Some((
+                            "SetSceneItemEnabled".into(),
+                            target(item["sceneItemEnabled"].clone()),
+                        )),
+                        field("source"),
+                    ));
+                }
+            }
+        }
+        let use_cut = matches!((&cut, &before), (Some(cut), Some(before)) if cut != before)
+            && steps.iter().any(|s| s.id == "scene");
+        let mut requests: Vec<(&str, Value)> = planned
+            .iter()
+            .map(|((kind, data), _, _)| (kind.as_str(), data.clone()))
+            .collect();
+        if use_cut {
+            requests.insert(
+                0,
+                ("SetCurrentSceneTransition", json!({"transitionName": cut})),
+            );
+        }
+        let results = if requests.is_empty() {
+            Vec::new()
+        } else {
+            obs.batch_within(&requests, false, self.timeout).await?
+        };
+        let step_results = if use_cut {
+            results.get(1..).unwrap_or_default()
+        } else {
+            &results[..]
+        };
+
+        let mut undo = Vec::new();
+        for ((_, undo_request, name), result) in planned.iter().zip(step_results) {
+            if succeeded(result) {
+                undo.extend(undo_request.clone());
+            } else {
+                problems.push(batch_problem(name, result));
+            }
+        }
+        for _ in step_results.len()..planned.len() {
+            problems.push("OBS didn't finish every step".into());
+        }
+
+        // 4. The streamer's own transition goes back, after the switch
+        if use_cut {
+            let back = [(
+                "SetCurrentSceneTransition",
+                json!({"transitionName": before}),
+            )];
+            obs.batch_within(&back, false, self.timeout).await?;
+        }
+        undo.reverse();
+        *lock(&self.undo) = undo;
+        if problems.is_empty() {
+            Ok(Outcome::done("Hidden. Tap Undo to bring it back."))
+        } else {
+            Ok(Outcome::failed(format!("Panic: {}", problems.join("; "))))
+        }
+    }
+
+    /// Put back what the last Panic changed.
+    pub async fn undo(&self) -> Outcome {
+        let _guard = self.lock.lock().await;
+        let undo = lock(&self.undo).clone();
+        if undo.is_empty() {
+            return Outcome::failed("Nothing to undo");
+        }
+        let Ok(obs) = self.obs() else {
+            return Outcome::failed("OBS is closed");
+        };
+        let requests: Vec<(&str, Value)> = undo
+            .iter()
+            .map(|(kind, data)| (kind.as_str(), data.clone()))
+            .collect();
+        let results = match obs.batch_within(&requests, false, self.timeout).await {
+            Ok(results) => results,
+            Err(RequestError::TimedOut) => return Outcome::failed("OBS didn't answer in time"),
+            Err(_) => return Outcome::failed("OBS is closed"),
+        };
+        lock(&self.undo).clear();
+        if !results.is_empty() && results.iter().all(succeeded) {
+            Outcome::done("Back as it was")
+        } else {
+            Outcome::failed("Some things couldn't be put back. Check OBS.")
+        }
+    }
+
+    // Asking OBS
+
+    fn obs(&self) -> Result<&Client, Fail> {
+        self.obs
+            .as_deref()
+            .ok_or(Fail::Obs(RequestError::Closed(Default::default())))
+    }
+
+    async fn call(&self, request: &str, data: Value) -> Result<Value, RequestError> {
+        let Some(obs) = self.obs.as_deref() else {
+            return Err(RequestError::Closed(Default::default()));
+        };
+        obs.call_within(request, data, self.timeout).await
+    }
+
+    async fn current_scene(&self) -> Result<String, RequestError> {
+        Ok(scene_name(
+            &self.call("GetCurrentProgramScene", Value::Null).await?,
+        ))
+    }
+}
+
+fn lock<T>(mutex: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
+    mutex
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner())
+}
+
+fn action_field<'a>(action: &'a Action, name: &str) -> Option<&'a str> {
+    action.field(name)
+}
+
+/// OBS's own id when the key has it (it follows a rename), else the name.
+fn scene(action: &Action) -> Value {
+    match action.field("uuid").filter(|uuid| !uuid.is_empty()) {
+        Some(uuid) => json!({"sceneUuid": uuid}),
+        None => json!({"sceneName": action.field("name").unwrap_or_default()}),
+    }
+}
+
+fn input(action: &Action) -> Value {
+    match action.field("uuid").filter(|uuid| !uuid.is_empty()) {
+        Some(uuid) => json!({"inputUuid": uuid}),
+        None => json!({"inputName": action.field("source").unwrap_or_default()}),
+    }
+}
+
+fn scene_name(data: &Value) -> String {
+    data["currentProgramSceneName"]
+        .as_str()
+        .or_else(|| data["sceneName"].as_str())
+        .unwrap_or_default()
+        .to_string()
+}
+
+fn data(result: Option<&Value>) -> Value {
+    result
+        .map(|result| result["responseData"].clone())
+        .unwrap_or(Value::Null)
+}
+
+/// The name of OBS's Cut transition (it is translated, so found by its kind) and the
+/// transition in use now.
+fn cut_from(data: &Value) -> (Option<String>, Option<String>) {
+    let cut = data["transitions"].as_array().and_then(|transitions| {
+        transitions
+            .iter()
+            .find(|t| t["transitionKind"].as_str() == Some(CUT_KIND))
+            .and_then(|t| t["transitionName"].as_str())
+            .map(str::to_string)
+    });
+    (
+        cut,
+        data["currentSceneTransitionName"]
+            .as_str()
+            .map(str::to_string),
+    )
+}
+
+fn match_item<'a>(items: &'a Value, action: &Action) -> Option<&'a Value> {
+    let items = items.as_array()?;
+    if let Some(uuid) = action.field("uuid").filter(|uuid| !uuid.is_empty()) {
+        if let Some(found) = items
+            .iter()
+            .find(|item| item["sourceUuid"].as_str() == Some(uuid))
+        {
+            return Some(found);
+        }
+    }
+    let source = action.field("source").unwrap_or_default();
+    items
+        .iter()
+        .find(|item| item["sourceName"].as_str() == Some(source))
+}
+
+fn succeeded(result: &Value) -> bool {
+    result["requestStatus"]["result"].as_bool() == Some(true)
+}
+
+fn as_error(result: &Value) -> RequestError {
+    let status = &result["requestStatus"];
+    RequestError::Refused {
+        request_type: result["requestType"].as_str().unwrap_or("?").to_string(),
+        code: status["code"].as_u64().unwrap_or(0),
+        comment: status["comment"].as_str().map(str::to_string),
+    }
+}
+
+fn batch_problem(name: &str, result: &Value) -> String {
+    if result["requestStatus"]["code"].as_u64() == Some(status::RESOURCE_NOT_FOUND) {
+        format!("{name} not found in OBS")
+    } else {
+        format!("OBS couldn't change {name}")
+    }
+}
+
+/// OBS's refusal, in the streamer's words.
+fn refusal(action: &Action, code: u64, comment: Option<&str>) -> String {
+    let id = action.id.as_str();
+    if code == status::RESOURCE_NOT_FOUND {
+        let thing = action
+            .field("name")
+            .or_else(|| action.field("source"))
+            .filter(|thing| !thing.is_empty())
+            .unwrap_or("That");
+        return format!("{thing} not found in OBS");
+    }
+    match (id, code) {
+        ("stream.start", status::OUTPUT_RUNNING) => "You're already live".into(),
+        ("stream.stop", status::OUTPUT_NOT_RUNNING) => "You're not live".into(),
+        (record, status::OUTPUT_RUNNING) if record.starts_with("record") => {
+            "Already recording".into()
+        }
+        (record, status::OUTPUT_NOT_RUNNING) if record.starts_with("record") => {
+            "Not recording".into()
+        }
+        ("replay.save", status::OUTPUT_NOT_RUNNING) => {
+            "Replay buffer is off. Start it in OBS's Controls panel.".into()
+        }
+        _ => format!("OBS said no: {}", comment.unwrap_or("no reason given")),
+    }
+}
+
+fn mute_words(source: &str, muted: bool) -> String {
+    let name = if source.to_lowercase().contains("mic") {
+        "Mic"
+    } else {
+        source
+    };
+    if muted {
+        format!("{name} muted")
+    } else {
+        format!("{name} on")
+    }
+}
+
+fn media_words(key: &str) -> &'static str {
+    match key {
+        "play_pause" => "Play/pause",
+        "next" => "Next track",
+        "previous" => "Previous track",
+        "volume_up" => "Volume up",
+        "volume_down" => "Volume down",
+        _ => "Sound on/off",
+    }
+}
+
+fn db_words(db: f64) -> String {
+    if db <= -100.0 {
+        "silent".into()
+    } else {
+        format!("{db:.0} dB")
+    }
+}
+
+/// The last part of a Windows or other path: "C:\Sounds\horn.wav" is "horn.wav".
+fn file_name(path: &str) -> String {
+    let name = path.rsplit(['\\', '/']).next().unwrap_or_default();
+    if name.is_empty() {
+        path.to_string()
+    } else {
+        name.to_string()
+    }
+}
+
+/// A number of seconds as Python's "g" writes it: 3, 1.5.
+fn number(value: f64) -> String {
+    if value.fract() == 0.0 {
+        format!("{}", value as i64)
+    } else {
+        format!("{value}")
+    }
+}

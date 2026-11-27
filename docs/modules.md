@@ -70,7 +70,7 @@ The owner's call: the product is rebuilt from scratch in Rust, Kotlin and Astro 
 | R2a | The OBS client and the stand-in OBS (`pc/obs`) | Every Python OBS client and stand-in test has a Rust twin, passing | Done | n/a | Done | Done (0.26.0): `pc/obs`, 44 tests |
 | R2b | Settings, the deck with key ids, bringing the current app's decks over | The import reads every deck the current app writes | Done | n/a | Done | Done (0.27.0): `pc/core` deck, store and actions, 43 tests |
 | R2c | Live state and Mic Guard: OBS's confirmed state, the vertical canvas, talking while muted, a silent mic, the mic check | Rust twins of the Python live and Mic Guard tests pass against the stand-in OBS | Done | n/a | Done | Done (0.28.0): `pc/core` live, micguard and levels, 38 tests |
-| R2d | Actions with Panic and Undo: every action, keys with steps, Panic in one go with Undo | Rust twins of the Python action tests pass against the stand-in OBS | Done | n/a | Draft | — |
+| R2d | Actions with Panic and Undo: every action, keys with steps, Panic in one go with Undo | Rust twins of the Python action tests pass against the stand-in OBS | Done | n/a | Done | Done (0.29.0): `pc/core` runner and laptop, 39 tests |
 | R2e | The encrypted link: TLS, pairing by QR and by matching numbers, sign-in, the messages | A stand-in phone pairs, signs in and presses keys, and a stranger on the Wi-Fi can't | Done | n/a | Draft | — |
 | R3 | PC app in Slint: the screens, the Windows parts, the installer, the OBS panel | Installs and starts on Windows in GitHub Actions; the owner measures it | Done | Done | Draft | — |
 | R4 | Phone app in Kotlin: pairing, the Deck and every phone screen | Runs on Android 6 and newer; tried on the owner's Asus | Done | Done | Draft | — |

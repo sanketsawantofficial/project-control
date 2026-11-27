@@ -18,7 +18,7 @@ If the PC app stops, OBS and the stream carry on: we only send commands to OBS.
 
 | Crate | What it does | Step |
 | --- | --- | --- |
-| `deck-core` | The settings and the deck, actions with Undo, live state from OBS, Mic Guard's rules, Panic. No Windows code and no network code, so all of it is tested on Linux | R1 (signing), R2 |
+| `deck-core` | The settings and the deck, live state from OBS, Mic Guard's rules, every action, Panic and Undo. The PC itself is one small interface (`laptop.rs`) with a fake, so all of it is tested on Linux | R1 (signing), R2b to R2d (built) |
 | `deck-obs` | Our own small obs-websocket v5 client, and a stand-in OBS for tests and for trying the app without OBS. The stand-in answers the same 49 requests as `project_control/obs/fake.py`, and also sends the events real OBS sends that the Python one skips (the virtual camera, a paused recording, a saved replay) | R2a (built) |
 | `deck-link` | The phone link: the encrypted server, pairing, sign-in, messages. Also the OBS panel's page on 127.0.0.1 | R2 |
 | `deck-system` | The laptop itself, behind small interfaces with fakes: mic level and mute, media keys, tray, shortcuts, notifications. The real ones are Windows-only | R3 |
@@ -89,6 +89,9 @@ Built in step R2c (`pc/core/src/live.rs`). The live state has no task of its own
 
 - **Mic Guard** reads a sound level only; nothing is recorded. It takes the mic's level from OBS's own meters, or from Windows when OBS isn't open. Its rules (talking while muted, a silent mic while live, the mic check) live in `deck-core` (`micguard.rs`, built in R2c), tested with made-up levels: numbers only.
 - **Panic** is one action that hides the stream at once: the safe scene, the mic muted. Undo puts it all back. It is on the phone, in the tray, and on Ctrl+Alt+P. Target: fully hidden in under 300 ms.
+  - Built in step R2d (`pc/core/src/runner.rs`), as the current app does it: one OBS batch with a Cut (found by its kind, so a translated OBS works), the streamer's own transition put back after it, and Undo for exactly what Panic changed.
+  - A step that fails doesn't stop the rest: hiding most things beats hiding none.
+  - Panic also stops a key that is in the middle of its steps.
 
 Both stay free forever.
 

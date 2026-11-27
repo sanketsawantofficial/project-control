@@ -271,6 +271,17 @@ impl Client {
         requests: &[(&str, Value)],
         halt_on_failure: bool,
     ) -> Result<Vec<Value>, RequestError> {
+        self.batch_within(requests, halt_on_failure, REQUEST_TIMEOUT)
+            .await
+    }
+
+    /// As [`Client::batch`], waiting at most `timeout`.
+    pub async fn batch_within(
+        &self,
+        requests: &[(&str, Value)],
+        halt_on_failure: bool,
+        timeout: Duration,
+    ) -> Result<Vec<Value>, RequestError> {
         let requests: Vec<Value> = requests
             .iter()
             .map(|(kind, data)| {
@@ -282,7 +293,7 @@ impl Client {
             })
             .collect();
         let batch = json!({"haltOnFailure": halt_on_failure, "requests": requests});
-        let answer = self.ask(op::REQUEST_BATCH, batch, REQUEST_TIMEOUT).await?;
+        let answer = self.ask(op::REQUEST_BATCH, batch, timeout).await?;
         Ok(answer["results"].as_array().cloned().unwrap_or_default())
     }
 
