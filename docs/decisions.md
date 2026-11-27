@@ -2,6 +2,12 @@
 
 A short log of what we decided and why, newest first. When a decision changes, add a line here and update the matching doc in the same pull request.
 
+## 27 November 2026: version 0.29.0, the new PC app's keys, Panic and Undo
+
+- **The same answers as the current app, word for word**, from what OBS confirmed: twins of all its action tests.
+- **The PC itself is one small interface** (`Laptop`) with a fake. The Windows version comes with the app's window (R3); the app never watches the keyboard, it only sends.
+- **A key that runs its steps holds the line:** a second one waits its turn, and Panic stops it before its next step.
+
 ## 27 November 2026: version 0.28.0, the new PC app's live state and Mic Guard
 
 - **The live state is a plain state machine:** the app hands it each OBS event and it says what changed. No task of its own, so the tests feed it events one by one and nothing depends on timing.

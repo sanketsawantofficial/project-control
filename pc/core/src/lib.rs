@@ -3,10 +3,12 @@
 
 pub mod actions;
 pub mod deck;
+pub mod laptop;
 pub mod levels;
 pub mod link;
 pub mod live;
 pub mod micguard;
+pub mod runner;
 pub mod store;
 
 /// The product's name. Never written anywhere else in the code.
