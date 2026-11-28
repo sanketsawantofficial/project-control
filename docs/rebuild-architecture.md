@@ -85,7 +85,25 @@ The Kotlin phone app follows this exactly. `pc/link/src/phone.rs` is a stand-in 
 - **Limits:** port 8780 or the next free one up to 8789 (the current app uses 8765 onward); 64 KiB per message; 10 seconds to finish TLS and the first message.
 - **The QR code:** `https://krez-control.netlify.app/pair#v=2&h=<addresses>&p=<port>&f=<fingerprint>&t=<ticket>&n=<PC name>`.
 - **Worked examples** of the code and the proof are in `tests/vectors/pairing.json`, made by Python from this spec (`scripts/link_vectors.py`), so Rust and Kotlin are each checked against an implementation that isn't theirs.
-- **Still to come:** finding the PC on the network (mDNS) comes with the PC app (R3); the deck, state and press messages come with the hub (R2f).
+- **Still to come:** finding the PC on the network (mDNS) comes with the PC app (R3).
+
+### The hub, as built (step R2f, `pc/core/src/hub.rs`)
+
+Once a phone is signed in, the hub turns its messages into OBS work and answers, and OBS's events into news. `pc/link/src/glue.rs` runs it over the link, each message on its own so a key running its steps never holds up Panic.
+
+| From | Message | Answer |
+| --- | --- | --- |
+| Phone | `press` (`id`, `deck`, `key`, `checked`) | `progress` (`step`, `of`, `wait`) for keys with steps, then `ack` (`id`, `ok`, `toast`, `check`) |
+| Phone | `panic`, `undo` | `ack`, then `state` with `canUndo` |
+| Phone | `mic_guard` (`answer`: `meant_it`) | `ack`, then `alert_clear` to every phone |
+| Phone | `profile` (`name`) | `ack`, then `deck` and `state` to every phone |
+| Phone | `level` (`which`: `mic` or `desktop`; `volume` 0 to 100, or `mute`) | `ack` with no words; the slider moves when OBS confirms |
+| PC | `deck` | The deck in use: pages and keys with `id`, `label`, `icon`, `kind`, `needsObs`, `hold`, and what a key's light follows (`scene`, `source`). Never what a key runs |
+| PC | `state` | OBS's confirmed state (as the live state gives it), `canUndo`, `second` (two-way keys on their second job), `profile`, `now` |
+| PC | `alert`, `alert_clear` | Mic Guard's alerts, with `kind` and `text` |
+
+- **The deck has an id that changes with every change**, and a press for an old deck is refused ("The deck changed. Try again."), so a phone can never press the wrong key.
+- **End to end:** a test pairs a stand-in phone over TLS 1.2, presses a key, and checks OBS changed, the phone heard it from OBS, and Panic and Undo work, all through the real link and hub.
 
 ## The OBS panel
 

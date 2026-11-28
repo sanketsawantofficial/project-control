@@ -3,6 +3,7 @@
 
 pub mod actions;
 pub mod deck;
+pub mod hub;
 pub mod laptop;
 pub mod levels;
 pub mod link;
