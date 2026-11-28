@@ -16,7 +16,7 @@ A Windows app, a phone page and an Android app that turn a spare Android phone i
 
 ## How we work
 
-The owner tests from the download website, so every change goes to `main` as soon as its checks pass (owner, 20 November 2026): pull request from `develop`, wait for checks, merge. GitHub then rebuilds the release, and Netlify's build waits for that release before publishing, so the website always serves the newest build. Retake the website's pictures (`python website/screenshots.py`) whenever a screen changes. Every pull request to `main` raises `__version__` in `project_control/__init__.py` (owner, 21 November 2026): the last number for fixes, the middle one for new features; the Version check fails otherwise. Keep `docs/status.md` ("Where we are", the first page of the owner's private Studio) up to date in the same pull request: progress and what's left, in plain words.
+The owner tests from the download website, so work goes to `main` in batches of a few modules (owner, 28 November 2026; before, after every change): pull request from `develop`, wait for checks, merge. GitHub then rebuilds the release, and Netlify's build waits for that release before publishing, so the website always serves the newest build. Retake the website's pictures (`python website/screenshots.py`) whenever a screen changes. Every pull request to `main` raises `__version__` in `project_control/__init__.py` (owner, 21 November 2026): the last number for fixes, the middle one for new features; the Version check fails otherwise. Keep `docs/status.md` ("Where we are", the first page of the owner's private Studio) up to date in the same pull request: progress and what's left, in plain words.
 
 End every reply with one last line: **Next: Max** or **Next: Normal**, for the next step, and what to send (owner, 27 November 2026). Max for the base and for risky parts (Panic, Mic Guard, pairing and signing, Windows-only parts, message changes); Normal for screens built from the shared parts, words, docs and the website.
 
@@ -106,7 +106,7 @@ gradle -p phone :shared:jvmTest :androidApp:assembleRelease
 cd site && npm ci && npm run check && npm run build
 ```
 
-The tests run with the internet blocked (`--allow-hosts` in `pyproject.toml`): a test may talk to this computer only. The same checks run in GitHub Actions for every pull request.
+The tests run with the internet blocked (`--allow-hosts` in `pyproject.toml`): a test may talk to this computer only. GitHub Actions runs the same checks only on pull requests into `main` (owner, 28 November 2026), to save the free build minutes of a private repository: run every check above yourself before pushing to `develop`, and send work to `main` in batches rather than after each module.
 
 In cloud sessions, `scripts/cloud-setup.sh` (run by the SessionStart hook in `.claude/settings.json`) installs `requirements-dev.txt` into `.venv` and puts it first on PATH. If a package is missing, run `.venv/bin/python -m pip install -r requirements-dev.txt`.
 

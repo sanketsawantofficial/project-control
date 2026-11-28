@@ -1,6 +1,6 @@
 # Builds the downloads: the Windows installer (Setup.exe), the same app as a zip,
 # and the Android app (an APK).
-# - Pull requests that touch the app: both are built and the Windows one is started
+# - Pull requests into main that touch the app: both are built and the Windows one is started
 #   once, so a broken build shows before merging. Nothing is kept.
 # - Every push to main: the "Latest test build" release is replaced with fresh builds,
 #   so the newest one is always at the same link.
@@ -16,6 +16,7 @@ on:
     branches: [main]
     tags: ["v*"]
   pull_request:
+    branches: [main]
     paths:
       - "project_control/**"
       - "android/**"

@@ -1,21 +1,12 @@
-# Checks the new apps (docs/rebuild.md) on every pull request and push that touches
-# them: the PC app in Rust (pc/), the phone app in Kotlin (phone/) and the website in
-# Astro (site/). They don't reach the download page until step R6, so nothing is kept.
+# Checks the new apps (docs/rebuild.md) on pull requests into main that touch them:
+# the PC app in Rust (pc/), the phone app in Kotlin (phone/) and the website in Astro
+# (site/). Only into main, to save GitHub's free build minutes (owner, 28 November
+# 2026). They don't reach the download page until step R6, so nothing is kept.
 name: New apps
 
 on:
-  push:
-    branches: [main, develop]
-    paths:
-      - "pc/**"
-      - "phone/**"
-      - "site/**"
-      - "tests/vectors/**"
-      - "project_control/__init__.py"
-      - "project_control/ui/phone/design.css"
-      - "android/test-signing.p12"
-      - ".github/workflows/new-apps.yml"
   pull_request:
+    branches: [main]
     paths:
       - "pc/**"
       - "phone/**"
