@@ -141,6 +141,17 @@ impl Rig {
         (ack, sent)
     }
 
+    /// Feed the hub OBS's events as they come, as the app does, for answers that wait
+    /// for OBS's own word (the check's fixes).
+    fn feed_live(&self) {
+        let (hub, mut events) = (self.hub.clone(), self.obs.events());
+        tokio::spawn(async move {
+            while let Ok(event) = events.recv().await {
+                hub.obs_event(&event);
+            }
+        });
+    }
+
     fn deck_id(&self) -> String {
         self.hub.deck_message()["id"].as_str().unwrap().to_string()
     }
@@ -208,7 +219,7 @@ async fn a_new_phone_gets_the_deck_and_the_state() {
                 assert_eq!(phone, PHONE);
                 v["type"].as_str().unwrap()
             }
-            Outgoing::All(_) => panic!("a welcome is for one phone"),
+            Outgoing::All(_) | Outgoing::Settings(_) => panic!("a welcome is for one phone"),
         })
         .collect();
     assert_eq!(kinds, ["deck", "state"]);
@@ -430,4 +441,181 @@ async fn an_unknown_message_is_answered_plainly() {
     let mut r = rig().await;
     let (ack, _) = r.ask(json!({"type": "make_coffee"})).await;
     assert_eq!(ack["toast"], "The PC app doesn't know that yet. Update it.");
+}
+
+// The check before going live (the twins of tests/test_precheck.py)
+
+fn problem_ids(checks: &[deck_core::precheck::Check]) -> Vec<&'static str> {
+    checks.iter().filter(|c| !c.ok).map(|c| c.id).collect()
+}
+
+/// The rig's deck, plus a key that starts the stream and one that saves a clip.
+fn with_go_live_and_clip(r: &Rig, mic_guard: bool) -> Settings {
+    let mut settings = r.hub.settings();
+    settings.profiles[0].pages[0].keys.extend([
+        key("Start", Action::new("stream.start", &[])),
+        key("Clip", Action::new("replay.save", &[])),
+    ]);
+    settings.mic_guard.on = mic_guard;
+    settings
+}
+
+#[tokio::test]
+async fn all_good_means_nothing_held_back() {
+    let r = rig().await;
+    let checks = r.hub.check(false);
+    assert_eq!(problem_ids(&checks), Vec::<&str>::new());
+    let words: Vec<&str> = checks.iter().map(|c| c.words.as_str()).collect();
+    assert!(words.contains(&"Your mic is on.") && words.contains(&"Mic Guard is on."));
+}
+
+#[tokio::test]
+async fn each_problem_is_named_with_its_fix() {
+    let mut r = rig().await;
+    r.hub.change_settings(with_go_live_and_clip(&r, false));
+    r.hub.set_practice(true);
+    r.fake.set_muted(MIC, true);
+    r.fake.set_replay_buffer(false);
+    r.fake.set_scene("BRB"); // Panic's break scene
+    r.settle().await;
+    let checks = r.hub.check(false);
+    assert_eq!(
+        problem_ids(&checks),
+        ["practice", "mic", "scene", "replay", "micguard"]
+    );
+    let found = |id: &str| checks.iter().find(|c| c.id == id).unwrap().clone();
+    assert_eq!(
+        (found("mic").fix, found("mic").fix_words),
+        ("unmute", "Unmute")
+    );
+    assert_eq!(found("replay").fix, "replay");
+    assert_eq!(found("micguard").fix, "micguard");
+    assert_eq!(found("scene").words, "Your break scene, BRB, is on air.");
+    assert_eq!(
+        found("scene").fix,
+        "",
+        "only the person can choose the scene"
+    );
+    assert_eq!(
+        found("mic").to_json(),
+        json!({"id": "mic", "ok": false, "words": "Your mic is muted.", "fix": "unmute", "fixWords": "Unmute"})
+    );
+}
+
+#[tokio::test]
+async fn a_key_that_starts_the_stream_asks_the_check_first() {
+    let mut r = rig().await;
+    r.hub.change_settings(with_go_live_and_clip(&r, true));
+    r.fake.set_muted(MIC, true);
+    r.settle().await;
+    let (ack, _) = r.press("Start").await;
+    assert_eq!(ack["ok"], false);
+    assert_eq!(ack["toast"], "Not live yet: Your mic is muted.");
+    assert_eq!(ack["check"][0]["fix"], "unmute");
+    assert!(!r.fake.world().streaming && !r.fake.world().going_live);
+
+    // Going live anyway is the person's call
+    let (ack, _) = r.ask(json!({"type": "go_live"})).await;
+    assert_eq!(ack["ok"], true, "{ack}");
+    assert!(r.fake.world().going_live || r.fake.world().streaming);
+}
+
+#[tokio::test]
+async fn a_fix_puts_one_problem_right_and_says_what_is_left() {
+    let mut r = rig().await;
+    r.hub.change_settings(with_go_live_and_clip(&r, true));
+    r.hub.set_practice(true);
+    r.fake.set_muted(MIC, true);
+    r.fake.set_replay_buffer(false);
+    r.settle().await;
+    r.feed_live();
+
+    let (ack, _) = r.ask(json!({"type": "fix", "what": "unmute"})).await;
+    assert_eq!(ack["ok"], true, "{ack}");
+    assert!(!r.fake.world().muted[MIC]);
+    let left: Vec<&str> = ack["check"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|c| c["id"].as_str().unwrap())
+        .collect();
+    assert_eq!(left, ["practice", "replay"]);
+
+    let (ack, _) = r.ask(json!({"type": "fix", "what": "replay"})).await;
+    assert_eq!(ack["toast"], "Replay buffer on");
+    assert!(r.fake.world().replay_buffer);
+    assert_eq!(ack["check"], json!([r.hub.check(false)[0].to_json()]));
+
+    let (ack, _) = r.ask(json!({"type": "fix", "what": "scene"})).await;
+    assert_eq!(
+        (ack["ok"].clone(), ack["toast"].clone()),
+        (json!(false), json!("That can't be fixed from here"))
+    );
+}
+
+#[tokio::test]
+async fn turning_mic_guard_on_from_the_check_is_saved() {
+    let mut r = rig().await;
+    r.hub.change_settings(with_go_live_and_clip(&r, false));
+    r.drain();
+    let (ack, sent) = r.ask(json!({"type": "fix", "what": "micguard"})).await;
+    assert_eq!(ack["toast"], "Mic Guard is on");
+    assert!(r.hub.settings().mic_guard.on);
+    let saved: Vec<&Settings> = sent
+        .iter()
+        .filter_map(|m| match m {
+            Outgoing::Settings(settings) => Some(settings.as_ref()),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(saved.len(), 1, "the app is asked to save it, once");
+    assert!(saved[0].mic_guard.on);
+}
+
+#[tokio::test]
+async fn switching_decks_is_saved_too() {
+    let mut r = rig().await;
+    let (_, sent) = r.ask(json!({"type": "profile", "name": "Meetings"})).await;
+    let saved = sent.iter().find_map(|m| match m {
+        Outgoing::Settings(settings) => Some(settings.active),
+        _ => None,
+    });
+    assert_eq!(saved, Some(1), "the PC keeps the deck in use");
+}
+
+#[tokio::test]
+async fn the_bars_mic_mutes_and_unmutes_the_mic_mic_guard_watches() {
+    let mut r = rig().await;
+    let (ack, _) = r.ask(json!({"type": "mic"})).await;
+    assert_eq!(ack["ok"], true, "{ack}");
+    assert!(r.fake.world().muted[MIC]);
+    r.ask(json!({"type": "mic"})).await;
+    assert!(!r.fake.world().muted[MIC]);
+}
+
+#[tokio::test]
+async fn with_obs_closed_the_check_says_so() {
+    let mut r = rig().await;
+    r.hub.detach("OBS is closed");
+    let checks = r.hub.check(false);
+    assert_eq!(checks.len(), 1);
+    assert_eq!((checks[0].id, checks[0].ok), ("obs", false));
+    assert_eq!(r.hub.obs_problem(), "OBS is closed");
+    let (ack, _) = r.ask(json!({"type": "go_live"})).await;
+    assert_eq!(ack["toast"], "OBS is closed");
+    assert_eq!(
+        r.ask(json!({"type": "mic"})).await.0["toast"],
+        "OBS is closed"
+    );
+}
+
+#[tokio::test]
+async fn while_live_the_check_holds_nothing_back() {
+    let mut r = rig().await;
+    r.fake.set_muted(MIC, true);
+    r.fake.set_output("stream", true);
+    r.settle().await;
+    let checks = r.hub.check(false);
+    assert_eq!(checks.len(), 1);
+    assert_eq!((checks[0].id, checks[0].ok), ("live", true));
 }

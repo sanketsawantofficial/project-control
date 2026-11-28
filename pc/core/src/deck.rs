@@ -267,6 +267,17 @@ pub struct Profile {
 }
 
 impl Profile {
+    /// Every key of this deck that runs something: folders' keys, pinned keys and
+    /// two-way keys' second jobs included.
+    pub fn every_key(&self) -> Vec<&Key> {
+        let mut keys = Vec::new();
+        for page in &self.pages {
+            collect(&page.keys, &mut keys);
+        }
+        collect(&self.bar, &mut keys);
+        keys
+    }
+
     pub fn new(name: &str, pages: Vec<Page>) -> Profile {
         Profile {
             id: new_id(),
@@ -395,14 +406,10 @@ impl Settings {
     /// Every key that runs something, in every profile: folders' keys, pinned keys
     /// and two-way keys' second jobs included.
     pub fn every_key(&self) -> Vec<&Key> {
-        let mut keys = Vec::new();
-        for profile in &self.profiles {
-            for page in &profile.pages {
-                collect(&page.keys, &mut keys);
-            }
-            collect(&profile.bar, &mut keys);
-        }
-        keys
+        self.profiles
+            .iter()
+            .flat_map(|profile| profile.every_key())
+            .collect()
     }
 
     /// The key with this id, anywhere.

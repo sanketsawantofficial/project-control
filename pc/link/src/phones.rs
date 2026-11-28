@@ -80,6 +80,27 @@ impl Phones {
         }
     }
 
+    /// Give a phone a new name, as the person typed it. Each name is used once, so two
+    /// phones never look the same on the screen.
+    pub fn rename(&mut self, id: &str, name: &str) -> Result<String, &'static str> {
+        let name = clean_name(name);
+        let taken = self
+            .list
+            .iter()
+            .any(|phone| phone.id != id && phone.name.eq_ignore_ascii_case(&name));
+        if taken {
+            return Err("Another phone already has that name");
+        }
+        let phone = self
+            .list
+            .iter_mut()
+            .find(|phone| phone.id == id)
+            .ok_or("That phone isn't paired any more")?;
+        phone.name = name.clone();
+        self.save();
+        Ok(name)
+    }
+
     /// Unpair a phone. It can't sign in again until it pairs again.
     pub fn forget(&mut self, id: &str) -> bool {
         let before = self.list.len();

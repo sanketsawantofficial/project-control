@@ -74,9 +74,10 @@ type Planned = (Request, Option<Request>, String);
 /// the main stream or, with `true`, the vertical one.
 pub type BeforeLive = Arc<dyn Fn(bool) -> Vec<Value> + Send + Sync>;
 
-/// Runs actions against one OBS connection (or none: laptop keys work without OBS).
+/// Runs actions against the OBS connection of the moment (or none: laptop keys work
+/// without OBS). The app hands it each new connection when OBS comes back.
 pub struct Runner {
-    obs: Option<Arc<Client>>,
+    obs: Mutex<Option<Arc<Client>>>,
     laptop: Arc<dyn Laptop>,
     timeout: Duration,
     undo: Mutex<Vec<(String, Value)>>,
@@ -100,7 +101,7 @@ impl Runner {
         timeout: Duration,
     ) -> Runner {
         Runner {
-            obs,
+            obs: Mutex::new(obs),
             laptop,
             timeout,
             undo: Mutex::new(Vec::new()),
@@ -110,6 +111,16 @@ impl Runner {
             vertical: Mutex::new(None),
             clip_saved: Arc::new(Notify::new()),
         }
+    }
+
+    /// OBS connected (or, with `None`, went away). Panic's Undo stays: it names scenes
+    /// and sources, which a restarted OBS still has.
+    pub fn set_obs(&self, obs: Option<Arc<Client>>) {
+        *lock(&self.obs) = obs;
+    }
+
+    fn has_obs(&self) -> bool {
+        lock(&self.obs).is_some()
     }
 
     pub fn can_undo(&self) -> bool {
@@ -140,7 +151,7 @@ impl Runner {
         let Some(kind) = kind else {
             return Outcome::failed(format!("This key can't do '{}' yet", action.id));
         };
-        if self.obs.is_none() && kind.needs_obs {
+        if !self.has_obs() && kind.needs_obs {
             return Outcome::failed("OBS is closed");
         }
         let starts = matches!(action.id.as_str(), "stream.start" | "vertical.stream.start");
@@ -472,7 +483,7 @@ impl Runner {
             ));
         };
         let obs = self.obs()?;
-        let ask = |request: &'static str, data: Value| vendor(obs, request, data, self.timeout);
+        let ask = |request: &'static str, data: Value| vendor(&obs, request, data, self.timeout);
         match action.id.as_str() {
             "vertical.scene" => {
                 let name = action.field("name").unwrap_or_default();
@@ -587,7 +598,7 @@ impl Runner {
         if steps.is_empty() {
             return Outcome::failed("Panic has no steps yet. Add them in Setup.");
         }
-        if self.obs.is_none() {
+        if !self.has_obs() {
             return Outcome::failed("OBS is closed. Nothing was hidden.");
         }
         let _guard = self.lock.lock().await;
@@ -785,9 +796,9 @@ impl Runner {
 
     // Asking OBS
 
-    fn obs(&self) -> Result<&Client, Fail> {
-        self.obs
-            .as_deref()
+    fn obs(&self) -> Result<Arc<Client>, Fail> {
+        lock(&self.obs)
+            .clone()
             .ok_or(Fail::Obs(RequestError::Closed(Default::default())))
     }
 
@@ -797,7 +808,7 @@ impl Runner {
     }
 
     async fn call(&self, request: &str, data: Value) -> Result<Value, RequestError> {
-        let Some(obs) = self.obs.as_deref() else {
+        let Some(obs) = lock(&self.obs).clone() else {
             return Err(RequestError::Closed(Default::default()));
         };
         obs.call_within(request, data, self.timeout).await

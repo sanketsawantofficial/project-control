@@ -243,6 +243,23 @@ impl Link {
             .collect()
     }
 
+    /// The paired phones in full, for the PC's Phones screen; their secrets left out.
+    pub fn paired(&self) -> Vec<crate::PairedPhone> {
+        lock(&self.shared.phones)
+            .all()
+            .iter()
+            .map(|phone| crate::PairedPhone {
+                secret: String::new(),
+                ..phone.clone()
+            })
+            .collect()
+    }
+
+    /// Give a paired phone a new name (see [`crate::Phones::rename`]).
+    pub fn rename(&self, phone: &str, name: &str) -> Result<String, &'static str> {
+        lock(&self.shared.phones).rename(phone, name)
+    }
+
     /// The phones signed in now, by id.
     pub fn connected(&self) -> Vec<String> {
         let mut phones: Vec<String> = lock(&self.shared.sessions)

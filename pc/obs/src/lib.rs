@@ -4,8 +4,10 @@
 
 pub mod client;
 pub mod fake;
+pub mod find;
 pub mod protocol;
 
 pub use client::{Client, Closed, ConnectError, Event, RequestError};
 pub use fake::{FakeObs, FakeOptions};
+pub use find::ObsRemoteSettings;
 pub use protocol::Events;
