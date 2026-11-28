@@ -164,8 +164,39 @@ jobs:
           key: downloads-android-${{ github.run_id }}
           enableCrossOsArchive: true
 
+  # The new PC app (docs/rebuild.md), so the owner can try it from "Latest test build"
+  # before the switch. Pull requests check it in new-apps.yml, so this runs on main only.
+  new-pc-app:
+    if: github.event_name != 'pull_request'
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+      - name: Build the new PC app
+        working-directory: pc
+        run: cargo build --release --locked -p deck-app
+      - name: Build its installer
+        shell: pwsh
+        run: |
+          choco install innosetup -y --no-progress | Out-Null
+          $name = python -c "from project_control import APP_NAME; print(APP_NAME)"
+          $version = python -c "from project_control import __version__; print(__version__)"
+          $slug = python -c "from scripts.build_windows import slug; print(slug())"
+          $source = Join-Path $env:RUNNER_TEMP "pc-app"
+          New-Item -ItemType Directory -Force $source, dist/out | Out-Null
+          Copy-Item pc/target/release/deck-app.exe $source
+          $iscc = Join-Path ${env:ProgramFiles(x86)} "Inno Setup 6\ISCC.exe"
+          & $iscc "/DAppName=$name" "/DAppVersion=$version" "/DSourceDir=$source" "/DOutputDir=$PWD\dist\out" "/DOutputName=$slug-new-app-setup-$version" installer\pc-setup.iss
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          Get-ChildItem dist/out
+      - uses: actions/cache/save@v5
+        with:
+          path: dist/out
+          key: downloads-new-pc-app-${{ github.run_id }}
+          enableCrossOsArchive: true
+
   publish:
-    needs: [windows, android]
+    needs: [windows, android, new-pc-app]
     if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
     runs-on: ubuntu-latest
     permissions:
@@ -182,6 +213,12 @@ jobs:
         with:
           path: dist/out
           key: downloads-android-${{ github.run_id }}
+          enableCrossOsArchive: true
+          fail-on-cache-miss: true
+      - uses: actions/cache/restore@v5
+        with:
+          path: dist/out
+          key: downloads-new-pc-app-${{ github.run_id }}
           enableCrossOsArchive: true
           fail-on-cache-miss: true
       - name: Every download is there
