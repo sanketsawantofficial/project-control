@@ -431,6 +431,34 @@ impl Engine {
         self.send(json!({"type": "fix", "what": what}));
     }
 
+    /// Ask OBS for its scene and source names, for the deck editor (OBS's own list:
+    /// nothing is guessed). The view has them a moment later.
+    pub fn fetch_names(&self) {
+        let engine = self.clone();
+        self.inner.runtime.spawn(async move {
+            let scenes = engine.inner.hub.scenes();
+            let sources = match engine
+                .inner
+                .runner
+                .call_obs("GetInputList", Value::Null)
+                .await
+            {
+                Ok(answer) => answer["inputs"]
+                    .as_array()
+                    .map(|inputs| {
+                        inputs
+                            .iter()
+                            .filter_map(|input| input["inputName"].as_str())
+                            .map(str::to_string)
+                            .collect()
+                    })
+                    .unwrap_or_default(),
+                Err(_) => Vec::new(),
+            };
+            engine.change_view(|view| view.names = crate::view::ObsNames { scenes, sources });
+        });
+    }
+
     pub fn use_deck(&self, name: &str) {
         self.send(json!({"type": "profile", "name": name}));
     }

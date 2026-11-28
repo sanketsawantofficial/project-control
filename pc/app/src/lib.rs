@@ -1,7 +1,10 @@
 //! The PC app without its window: everything the window shows and does, so all of it
 //! is tested on any computer (`tests/engine.rs`). `main.rs` puts the Slint window on it.
 
+pub mod editor;
 pub mod engine;
+#[rustfmt::skip]
+pub mod icons;
 pub mod network;
 pub mod ui;
 pub mod view;

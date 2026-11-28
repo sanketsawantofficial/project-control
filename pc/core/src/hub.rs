@@ -121,6 +121,15 @@ impl Hub {
         )
     }
 
+    /// OBS's scenes, top to bottom as OBS lists them (none while OBS is closed).
+    pub fn scenes(&self) -> Vec<String> {
+        self.state()
+            .live
+            .as_ref()
+            .map(|live| live.state().scenes.clone())
+            .unwrap_or_default()
+    }
+
     /// Why OBS isn't connected, in plain words (empty while it is).
     pub fn obs_problem(&self) -> String {
         let state = self.state();

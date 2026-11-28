@@ -363,3 +363,102 @@ fn the_qr_code_has_a_quiet_edge_and_holds_the_whole_link() {
     // A version 7 or 8 code (45 or 49 modules) with four modules of edge on each side
     assert!((53..=57).contains(&size.width), "{size:?}");
 }
+
+// The Deck screen
+
+fn key(label: &str, action: Action) -> Key {
+    Key::new(label, action)
+}
+
+#[test]
+fn a_scene_key_says_on_air_while_live_and_showing_off_air() {
+    let mut view = off_air(); // OBS on Starting soon, off air
+    let starting = key(
+        "Starting",
+        Action::new("scene", &[("name", "Starting soon")]),
+    );
+    let other = key("Gameplay", Action::new("scene", &[("name", "Gameplay")]));
+    assert_eq!(words::key_state(&starting, &view), ("Showing".into(), "ok"));
+    assert_eq!(words::key_state(&other, &view), (String::new(), "neutral"));
+    view.state["live"] = json!(true);
+    assert_eq!(
+        words::key_state(&starting, &view),
+        ("On air".into(), "live")
+    );
+}
+
+#[test]
+fn a_mute_key_follows_what_obs_says_of_its_source() {
+    let mut view = off_air(); // the desk mic is muted
+    view.state["levels"] =
+        json!([{"which": "desktop", "name": "Desktop Audio", "muted": false, "volume": 80}]);
+    let mic = key("Mic", Action::new("mute.toggle", &[("source", "Desk mic")]));
+    let desktop = key(
+        "Desktop",
+        Action::new("mute", &[("source", "Desktop Audio")]),
+    );
+    let camera = key("Cam", Action::new("mute", &[("source", "Webcam")]));
+    assert_eq!(words::key_state(&mic, &view), ("Muted".into(), "live"));
+    assert_eq!(words::key_state(&desktop, &view), ("On".into(), "ok"));
+    assert_eq!(
+        words::key_state(&camera, &view),
+        (String::new(), "neutral"),
+        "OBS doesn't report this one: nothing is guessed"
+    );
+}
+
+#[test]
+fn with_obs_closed_obs_keys_say_so_and_others_do_not() {
+    let mut view = off_air();
+    view.state = json!({"type": "state", "obs": "closed"});
+    let scene = key("Gameplay", Action::new("scene", &[("name", "Gameplay")]));
+    let media = key("Play", Action::new("media", &[("key", "play_pause")]));
+    assert_eq!(
+        words::key_state(&scene, &view),
+        ("OBS is closed".into(), "off")
+    );
+    assert_eq!(words::key_state(&media, &view).1, "neutral");
+}
+
+#[test]
+fn tiles_carry_the_icon_colour_and_folder_mark() {
+    let view = off_air();
+    let mut coloured = key("Clip", Action::new("replay.save", &[]));
+    coloured.color = "teal".into();
+    let folder = Key {
+        body: deck_core::deck::Body::Folder(vec![Page::new("More", Vec::new())]),
+        ..key("More", Action::new("replay.save", &[]))
+    };
+    let tiles = words::tiles(&[coloured, folder], &view);
+    assert_eq!(tiles[0].color, Some((0x4F, 0xD8, 0xC8)), "mint");
+    assert!(tiles[0].icon.starts_with('M'));
+    assert!(tiles[1].folder);
+    assert_eq!(tiles[1].state, "Folder");
+    assert_eq!(
+        words::key_colour("red"),
+        None,
+        "red and green mean states, never colours"
+    );
+}
+
+#[test]
+fn fields_offer_obs_names_and_keep_one_obs_does_not_list() {
+    let mut view = off_air();
+    view.names.scenes = vec!["Starting soon".into(), "Gameplay".into()];
+    let action = Action::new("scene", &[("name", "Old scene")]);
+    let fields = words::fields(&action, &view);
+    let names: Vec<&str> = fields.iter().map(|f| f.name.as_str()).collect();
+    assert_eq!(names, ["name", "transition"], "OBS's own id is never shown");
+    assert_eq!(fields[0].kind, "choice");
+    assert_eq!(
+        fields[0].choices,
+        ["Old scene", "Starting soon", "Gameplay"]
+    );
+    assert!(fields[0].required);
+    assert_eq!(fields[1].kind, "switch");
+    view.names.scenes.clear();
+    assert_eq!(
+        words::fields(&action, &view)[0].hint,
+        "Open OBS to pick from its scenes"
+    );
+}

@@ -2,6 +2,15 @@
 
 A short log of what we decided and why, newest first. When a decision changes, add a line here and update the matching doc in the same pull request.
 
+## 28 November 2026: version 0.35.0, the new PC app's Deck and key editor
+
+- **The editor works on a copy.** Phones get nothing until Save; Save checks the deck exactly as the deck file is checked and names any problem by deck, page and key.
+- **A new key starts from what it does:** Add a key opens the action library, and the key is named after the action. A key that does nothing is never made.
+- **A key's light comes from OBS only:** a scene key says On air or Showing, a mute key Muted or On for the sources OBS reports on. Any other key says nothing rather than guess.
+- **Clicking a key on the PC runs it, as a phone would**, through the hub, and only on the deck the phones show.
+- **Folders, keys with several steps and two-way keys** show what they are; editing inside them comes next.
+- **The key icons are the phone's own set**, generated from `icons.js` by `scripts/export_current_app.py`, so the two never differ.
+
 ## 28 November 2026: version 0.34.0, the new PC app's Phones screen
 
 - **The QR code is dark on white**, though the window is dark: cameras read that best.
