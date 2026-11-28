@@ -2,6 +2,14 @@
 
 A short log of what we decided and why, newest first. When a decision changes, add a line here and update the matching doc in the same pull request.
 
+## 28 November 2026: version 0.37.0, the new PC app's Windows parts
+
+- **One crate holds every Windows call** (`pc/system`, deck-system), each `unsafe` with its reason; its rules are plain Rust tested on Linux, and its Windows calls are compiled for Windows before each push.
+- **Ctrl+Alt+P is registered with Windows**, so only the app's own shortcut is ever reported; the keyboard is never watched.
+- **Laptop keys copy the current app exactly**: its key names, its window-matching rule, its Alt tap before bringing an app to the front, its sound players.
+- **On Windows the app lives in the tray**: closing the window hides it, so phones and Ctrl+Alt+P keep working. Quit is in the tray's menu.
+- **Mic Guard and Windows' own mic level** are joined in a later Max step, once it's decided which mute counts during a call.
+
 ## 28 November 2026: GitHub checks only on the way to main
 
 - **Why:** the repository is private, so GitHub's free plan gives it 2,000 build minutes a month (Windows minutes count double). Checking every push and every pull request used them up, and GitHub stopped running jobs.
