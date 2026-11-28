@@ -14,4 +14,11 @@ object Midnight {
     val text3 = Color(0xFF918BA8)
     val accent = Color(0xFF6B4EF6)
     val link = Color(0xFFB3A4FF)
+    val surface3 = Color(0xFF28243A)
+    val live = Color(0xFFE5484D)
+    val liveText = Color(0xFFFF9B96)
+    val liveLine = Color(0xFF64233A)
+    val ok = Color(0xFF33C08A)
+    val okText = Color(0xFF74E3B2)
+    val okLine = Color(0xFF1D5840)
 }
