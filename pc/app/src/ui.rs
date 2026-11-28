@@ -171,6 +171,8 @@ struct Desk {
 thread_local! {
     /// Where the settings file is, for Settings to say.
     static FILE: RefCell<String> = const { RefCell::new(String::new()) };
+    /// The panel inside OBS's address, with its key, for Settings to show.
+    static PANEL: RefCell<String> = const { RefCell::new(String::new()) };
     static DESK: RefCell<Desk> = RefCell::new(Desk::default());
     /// The view the window last drew, for the Deck screen's own changes.
     static LATEST: RefCell<View> = RefCell::new(View::default());
@@ -426,6 +428,7 @@ fn settings_model(view: &View) -> SettingsModel {
         level_shown: level.is_some(),
         hears: level.is_some_and(|db| db >= guard.threshold_db),
         file: FILE.with(|file| file.borrow().clone()).into(),
+        panel: PANEL.with(|panel| panel.borrow().clone()).into(),
         phones: view.phones.len() as i32,
     }
 }
@@ -563,6 +566,10 @@ pub fn connect(window: &AppWindow, engine: &Engine) {
 fn connect_settings(window: &AppWindow, engine: &Engine) {
     let file = engine.folder().join(deck_core::store::DECK_FILE);
     FILE.with(|shown| *shown.borrow_mut() = file.display().to_string());
+    let panel = crate::panel::key_in(engine.folder())
+        .map(|key| key.address(crate::panel::PORT))
+        .unwrap_or_default();
+    PANEL.with(|shown| *shown.borrow_mut() = panel);
     let doing = engine.clone();
     window.on_settings_shown(move |shown| {
         if shown {
