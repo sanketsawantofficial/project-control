@@ -7,6 +7,7 @@ pub mod engine;
 pub mod icons;
 pub mod laptop;
 pub mod network;
+pub mod panel;
 pub mod setup;
 pub mod shortcuts;
 pub mod ui;

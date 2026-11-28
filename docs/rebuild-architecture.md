@@ -205,7 +205,15 @@ The Midnight look of `docs/design/build-guide.md`, in Slint, drawn by its softwa
 
 ## The OBS panel
 
-OBS docks are web pages, so the PC app serves a small panel page on 127.0.0.1 only (R3). Any web page in the person's browser can try to reach 127.0.0.1. So the panel's address carries a random key that the page must give before anything else, and the PC checks where the page came from.
+OBS docks are web pages, so the PC app serves a small panel page on 127.0.0.1 only (R3h). Any web page in the person's browser can try to reach 127.0.0.1. So the panel's address carries a random key that the page must give before anything else, and the PC checks where the page came from.
+
+Built so far (step R3h, `deck-link/src/panel.rs`, `deck-app/src/panel.rs`):
+
+- **Address:** `http://127.0.0.1:47821/panel?k=<key>`. The port is fixed and the key is made once and kept in `panel.key` in the app's folder, because OBS saves the dock's address. A damaged key file is replaced.
+- **Every request is checked** (`panel::check`, 5 tests): the Host must be 127.0.0.1 or localhost on that port (this stops DNS rebinding); the key must match, compared without leaking how much matched; the live connection must come from the panel's own page (Origin). Anything else gets a bare 403.
+- **The page** shows Panic, Undo when there is something to undo, whether OBS is connected, and the mic, all as plain text. It is sent with a strict Content-Security-Policy (`connect-src 'self'`).
+- **The live connection takes two commands, Panic and Undo**, and nothing else. The panel can never run a key, change a deck or pair a phone. A test checks that a hostile page can't connect, and that Panic from the panel mutes the mic through OBS.
+- **Next:** show the address in Settings › OBS with a Copy button, and steps for adding it in OBS (Docks › Custom Browser Docks).
 
 ## Settings and data
 

@@ -85,6 +85,16 @@ fn main() -> Result<(), slint::PlatformError> {
         }
     };
     ui::connect(&window, &engine);
+    // The panel inside OBS, on 127.0.0.1 only. If its port is taken, the app runs without it.
+    if let Ok(key) = deck_app::panel::key_in(engine.folder()) {
+        let panel_engine = engine.clone();
+        runtime.spawn(async move {
+            let at = ("127.0.0.1", deck_app::panel::PORT);
+            if let Ok(listener) = tokio::net::TcpListener::bind(at).await {
+                deck_app::panel::serve(panel_engine, listener, key).await;
+            }
+        });
+    }
     // Ctrl+Alt+P runs Panic from any app, window or not
     #[cfg(windows)]
     deck_app::shortcuts::connect(&engine, &deck_app::shortcuts::WindowsShortcuts);
