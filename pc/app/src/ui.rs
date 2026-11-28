@@ -14,6 +14,7 @@ use deck_core::actions::{action_type, PACKS};
 
 use crate::editor::{self, Editor};
 use crate::engine::Engine;
+use crate::setup;
 use crate::view::View;
 use crate::words::{self, CheckWords, HomeWords, SideWords};
 
@@ -168,6 +169,8 @@ struct Desk {
 }
 
 thread_local! {
+    /// Where the settings file is, for Settings to say.
+    static FILE: RefCell<String> = const { RefCell::new(String::new()) };
     static DESK: RefCell<Desk> = RefCell::new(Desk::default());
     /// The view the window last drew, for the Deck screen's own changes.
     static LATEST: RefCell<View> = RefCell::new(View::default());
@@ -324,6 +327,121 @@ fn edit(window: &AppWindow, whole: bool, change: impl FnOnce(&mut Editor) -> Res
     redraw_deck(window, whole);
 }
 
+const OBS_OWN_MIC: &str = "OBS's own mic";
+const NO_SCENE: &str = "No scene";
+
+/// The mic and desktop audio as OBS names them now (or as Mic Guard last knew the mic).
+fn sound_sources(view: &View) -> (String, String) {
+    let mic = view.state["micName"]
+        .as_str()
+        .filter(|name| !name.is_empty())
+        .map(str::to_string)
+        .unwrap_or_else(|| view.settings.mic_guard.source.clone());
+    let desktop = view.state["levels"]
+        .as_array()
+        .and_then(|levels| levels.iter().find(|level| level["which"] == "desktop"))
+        .and_then(|level| level["name"].as_str())
+        .unwrap_or_default()
+        .to_string();
+    (mic, desktop)
+}
+
+/// The Settings screen's model, from the settings in use and OBS's own names.
+fn settings_model(view: &View) -> SettingsModel {
+    let settings = &view.settings;
+    let (mic, desktop) = sound_sources(view);
+    let safe = setup::safe_scene(settings);
+    let mut scenes = vec![SharedString::from(NO_SCENE)];
+    if let Some(safe) = &safe {
+        if !view.names.scenes.contains(safe) {
+            scenes.push(safe.as_str().into());
+        }
+    }
+    scenes.extend(
+        view.names
+            .scenes
+            .iter()
+            .map(|s| SharedString::from(s.as_str())),
+    );
+    let guard = &settings.mic_guard;
+    let mut sources = vec![SharedString::from(OBS_OWN_MIC)];
+    if !guard.source.is_empty() && !view.names.sources.contains(&guard.source) {
+        sources.push(guard.source.as_str().into());
+    }
+    sources.extend(
+        view.names
+            .sources
+            .iter()
+            .map(|s| SharedString::from(s.as_str())),
+    );
+    let watched: Vec<&str> = [mic.as_str(), desktop.as_str()]
+        .into_iter()
+        .filter(|name| !name.is_empty())
+        .collect();
+    let level = view.mic_level;
+    SettingsModel {
+        name: settings.me_name.as_str().into(),
+        me_color: settings.me_color.as_str().into(),
+        obs_words: view.obs.words.as_str().into(),
+        obs_connected: view.obs.connected,
+        uses_obs: settings.use_obs,
+        safe_scene: safe.unwrap_or_else(|| NO_SCENE.into()).into(),
+        scenes: model(scenes),
+        mute_mic: !mic.is_empty() && setup::panic_mutes(settings, &mic),
+        mic: mic.as_str().into(),
+        mute_desktop: !desktop.is_empty() && setup::panic_mutes(settings, &desktop),
+        desktop: desktop.as_str().into(),
+        other_steps: model(
+            setup::other_panic_steps(settings, &watched)
+                .into_iter()
+                .map(|(index, words)| StepItem {
+                    index: index as i32,
+                    words: words.into(),
+                })
+                .collect(),
+        ),
+        guard_on: guard.on,
+        guard_source: if guard.source.is_empty() {
+            OBS_OWN_MIC.into()
+        } else {
+            guard.source.as_str().into()
+        },
+        sources: model(sources),
+        silent: setup::minutes_words(guard.silent_minutes).into(),
+        silent_choices: model(
+            setup::SILENT_MINUTES
+                .iter()
+                .map(|m| setup::minutes_words(*m).into())
+                .collect(),
+        ),
+        talk: setup::seconds_words(guard.talk_seconds).into(),
+        talk_choices: model(
+            setup::TALK_SECONDS
+                .iter()
+                .map(|s| setup::seconds_words(*s).into())
+                .collect(),
+        ),
+        threshold: setup::threshold_share(settings) as f32,
+        level: level.map(setup::level_share).unwrap_or(0.0) as f32,
+        level_shown: level.is_some(),
+        hears: level.is_some_and(|db| db >= guard.threshold_db),
+        file: FILE.with(|file| file.borrow().clone()).into(),
+        phones: view.phones.len() as i32,
+    }
+}
+
+/// Change one setting on a copy of the settings in use, and save it at once.
+fn change_setting(
+    engine: &Engine,
+    change: impl FnOnce(&mut deck_core::deck::Settings) -> Result<(), String>,
+) {
+    let mut settings = LATEST.with(|latest| (*latest.borrow().settings).clone());
+    let saved = change(&mut settings).and_then(|()| engine.save_settings(settings));
+    if let Err(problem) = saved {
+        engine.tell(false, problem);
+    }
+}
+
 /// The window, made once with what never changes.
 pub fn window() -> Result<AppWindow, slint::PlatformError> {
     let window = AppWindow::new()?;
@@ -373,6 +491,7 @@ pub fn show(window: &AppWindow, view: &View) {
         }
     }
     window.set_problem(view.problem.clone().unwrap_or_default().into());
+    window.set_settings(settings_model(view));
     LATEST.with(|latest| *latest.borrow_mut() = view.clone());
     // While editing, the editor's fields are drawn again only when OBS's names change,
     // so a box being typed in keeps its place
@@ -437,6 +556,145 @@ pub fn connect(window: &AppWindow, engine: &Engine) {
         doing.forget_phone(&id);
     });
     connect_deck(window, engine);
+    connect_settings(window, engine);
+}
+
+/// The Settings screen's switches and boxes: each change saves at once.
+fn connect_settings(window: &AppWindow, engine: &Engine) {
+    let file = engine.folder().join(deck_core::store::DECK_FILE);
+    FILE.with(|shown| *shown.borrow_mut() = file.display().to_string());
+    let doing = engine.clone();
+    window.on_settings_shown(move |shown| {
+        if shown {
+            doing.fetch_names(); // OBS's scenes and sources, for the choices
+        }
+        doing.watch_level(shown);
+    });
+    let doing = engine.clone();
+    window.on_set_name(move |name| {
+        change_setting(&doing, |s| setup::set_name(s, &name));
+        doing.tell(true, "Name saved");
+    });
+    let doing = engine.clone();
+    window.on_set_me_color(move |color| change_setting(&doing, |s| setup::set_me_color(s, &color)));
+    let doing = engine.clone();
+    window.on_use_obs(move |on| {
+        change_setting(&doing, |s| {
+            s.use_obs = on;
+            Ok(())
+        })
+    });
+    let doing = engine.clone();
+    window.on_look_for_obs(move || doing.look_for_obs());
+    let doing = engine.clone();
+    window.on_set_password(move |password| {
+        if password.trim().is_empty() {
+            return;
+        }
+        match doing.set_obs_password(&password) {
+            Ok(()) => doing.tell(true, "Trying OBS with that password"),
+            Err(error) => doing.tell(false, format!("Couldn't keep the password: {error}")),
+        }
+    });
+    let doing = engine.clone();
+    window.on_set_safe_scene(move |scene| {
+        let scene = (scene.as_str() != NO_SCENE).then_some(scene.to_string());
+        change_setting(&doing, |s| {
+            setup::set_safe_scene(s, scene.as_deref());
+            Ok(())
+        })
+    });
+    let doing = engine.clone();
+    window.on_set_mute_mic(move |on| {
+        let (mic, _) = LATEST.with(|latest| sound_sources(&latest.borrow()));
+        let mic = if mic.is_empty() {
+            "Mic/Aux".to_string()
+        } else {
+            mic
+        };
+        change_setting(&doing, |s| {
+            setup::set_panic_mute(s, &mic, on);
+            Ok(())
+        })
+    });
+    let doing = engine.clone();
+    window.on_set_mute_desktop(move |on| {
+        let (_, desktop) = LATEST.with(|latest| sound_sources(&latest.borrow()));
+        change_setting(&doing, |s| {
+            setup::set_panic_mute(s, &desktop, on);
+            Ok(())
+        })
+    });
+    let doing = engine.clone();
+    window.on_remove_step(move |index| {
+        change_setting(&doing, |s| {
+            setup::remove_panic_step(s, index as usize);
+            Ok(())
+        })
+    });
+    let doing = engine.clone();
+    window.on_guard_on(move |on| {
+        change_setting(&doing, |s| {
+            setup::set_guard_on(s, on);
+            Ok(())
+        })
+    });
+    let doing = engine.clone();
+    window.on_guard_source(move |source| {
+        let source = if source.as_str() == OBS_OWN_MIC {
+            String::new()
+        } else {
+            source.to_string()
+        };
+        change_setting(&doing, |s| {
+            setup::set_guard_source(s, &source);
+            Ok(())
+        })
+    });
+    let doing = engine.clone();
+    window.on_silent(move |words| {
+        let minutes = setup::SILENT_MINUTES
+            .iter()
+            .copied()
+            .find(|m| setup::minutes_words(*m) == words.as_str());
+        if let Some(minutes) = minutes {
+            change_setting(&doing, |s| setup::set_silent_minutes(s, minutes));
+        }
+    });
+    let doing = engine.clone();
+    window.on_talk(move |words| {
+        let seconds = setup::TALK_SECONDS
+            .iter()
+            .copied()
+            .find(|s| setup::seconds_words(*s) == words.as_str());
+        if let Some(seconds) = seconds {
+            change_setting(&doing, |s| setup::set_talk_seconds(s, seconds));
+        }
+    });
+    let doing = engine.clone();
+    window.on_threshold(move |share| {
+        change_setting(&doing, |s| {
+            setup::set_threshold(s, share as f64);
+            Ok(())
+        })
+    });
+    let doing = engine.clone();
+    window.on_forget_phones(move || {
+        let gone = doing.forget_all_phones();
+        doing.tell(
+            true,
+            if gone == 1 {
+                "1 phone removed".to_string()
+            } else {
+                format!("{gone} phones removed")
+            },
+        );
+    });
+    let doing = engine.clone();
+    window.on_start_over(move || match doing.start_over() {
+        Ok(()) => doing.tell(true, "Started over: a fresh deck, and no phones"),
+        Err(problem) => doing.tell(false, problem),
+    });
 }
 
 /// The Deck screen's buttons: viewing, then the editor.

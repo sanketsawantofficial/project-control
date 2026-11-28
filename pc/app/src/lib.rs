@@ -6,6 +6,7 @@ pub mod engine;
 #[rustfmt::skip]
 pub mod icons;
 pub mod network;
+pub mod setup;
 pub mod ui;
 pub mod view;
 pub mod words;

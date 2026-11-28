@@ -12,8 +12,9 @@ import { HomeScreen, HomeModel, Stat, CheckRow, CheckLine, PhoneRow, DeckRow, Lo
 import { AboutScreen } from "about.slint";
 import { PhonesScreen, PhoneItem } from "phones.slint";
 import { DeckScreen, DeckModel, KeyTile, LibraryItem, FieldItem } from "deck.slint";
+import { SettingsScreen, SettingsModel, StepItem } from "settings.slint";
 
-export { HomeModel, Stat, CheckRow, PhoneRow, DeckRow, LogRow, PhoneItem, DeckModel, KeyTile, LibraryItem, FieldItem }
+export { HomeModel, Stat, CheckRow, PhoneRow, DeckRow, LogRow, PhoneItem, DeckModel, KeyTile, LibraryItem, FieldItem, SettingsModel, StepItem }
 
 // The status at the top of the sidebar
 export struct Side {
@@ -236,6 +237,7 @@ export component AppWindow inherits Window {
     in property <string> asking-code;
     // The Deck screen and its editor
     in property <DeckModel> deck;
+    in property <SettingsModel> settings;
     property <bool> toast-shown;
     in-out property <bool> asking;
     property <bool> narrow: root.width < 1100px;
@@ -274,6 +276,24 @@ export component AppWindow inherits Window {
     callback add-deck();
     callback rename-deck(string);
     callback remove-deck();
+    // Settings
+    callback settings-shown(bool);
+    callback set-name(string);
+    callback set-me-color(string);
+    callback use-obs(bool);
+    callback look-for-obs();
+    callback set-password(string);
+    callback set-safe-scene(string);
+    callback set-mute-mic(bool);
+    callback set-mute-desktop(bool);
+    callback remove-step(int);
+    callback guard-on(bool);
+    callback guard-source(string);
+    callback silent(string);
+    callback talk(string);
+    callback threshold(float);
+    callback forget-phones();
+    callback start-over();
 
     title: root.app-name;
     min-width: 960px;
@@ -292,6 +312,8 @@ export component AppWindow inherits Window {
         if (root.page != "phones" && root.pairing) {
             root.close-pairing();
         }
+        // The mic's level is read only while Settings shows it
+        root.settings-shown(root.page == "settings");
     }
     changed toast-serial => {
         root.toast-shown = root.toast-text != "";
@@ -368,6 +390,13 @@ export component AppWindow inherits Window {
                         narrow: root.narrow;
                         selected: root.page == "phones";
                         clicked => { root.page = "phones"; }
+                    }
+                    NavItem {
+                        label: "Settings";
+                        icon: Icons.settings;
+                        narrow: root.narrow;
+                        selected: root.page == "settings";
+                        clicked => { root.page = "settings"; }
                     }
                 }
                 Rectangle { }
@@ -462,6 +491,28 @@ export component AppWindow inherits Window {
                 close-pairing => { root.close-pairing(); }
                 rename(id, name) => { return root.rename-phone(id, name); }
                 forget(id) => { root.forget-phone(id); }
+            }
+            if root.page == "settings": SettingsScreen {
+                vertical-stretch: 1;
+                model: root.settings;
+                version: root.version;
+                set-name(name) => { root.set-name(name); }
+                set-me-color(name) => { root.set-me-color(name); }
+                use-obs(on) => { root.use-obs(on); }
+                look-for-obs => { root.look-for-obs(); }
+                set-password(text) => { root.set-password(text); }
+                set-safe-scene(name) => { root.set-safe-scene(name); }
+                set-mute-mic(on) => { root.set-mute-mic(on); }
+                set-mute-desktop(on) => { root.set-mute-desktop(on); }
+                remove-step(index) => { root.remove-step(index); }
+                guard-on(on) => { root.guard-on(on); }
+                guard-source(name) => { root.guard-source(name); }
+                silent(words) => { root.silent(words); }
+                talk(words) => { root.talk(words); }
+                threshold(share) => { root.threshold(share); }
+                forget-phones => { root.forget-phones(); }
+                start-over => { root.start-over(); }
+                open-about => { root.page = "about"; }
             }
             if root.page == "about": AboutScreen {
                 vertical-stretch: 1;

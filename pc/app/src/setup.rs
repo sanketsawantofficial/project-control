@@ -1,0 +1,171 @@
+//! Settings changes, one at a time: each is made on a copy of the settings and saved at
+//! once ("changes save by themselves"). Plain functions, so each is tested without a
+//! window. Panic, Mic Guard and the check stay free forever (CLAUDE.md).
+
+use deck_core::actions::action_type;
+use deck_core::deck::{Action, Settings, KEY_COLORS, MAX_LABEL};
+
+/// Mic Guard's choices, as the screen offers them.
+pub const SILENT_MINUTES: [f64; 5] = [1.0, 2.0, 5.0, 10.0, 30.0];
+pub const TALK_SECONDS: [f64; 4] = [2.0, 3.0, 5.0, 10.0];
+/// The talking level a slider can set, in dB.
+pub const QUIETEST_DB: f64 = -70.0;
+pub const LOUDEST_DB: f64 = -10.0;
+
+/// The person's own name on their phones: plain, short; empty for none.
+pub fn set_name(settings: &mut Settings, name: &str) -> Result<(), String> {
+    let name: String = name
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ")
+        .chars()
+        .filter(|c| !c.is_control())
+        .collect();
+    if name.chars().count() > MAX_LABEL {
+        return Err(format!("A name can be {MAX_LABEL} letters at most"));
+    }
+    settings.me_name = name;
+    Ok(())
+}
+
+/// The person's colour on their phones: one of the key colours, or none.
+pub fn set_me_color(settings: &mut Settings, color: &str) -> Result<(), String> {
+    if !color.is_empty() && !KEY_COLORS.contains(&color) {
+        return Err("That isn't one of the colours".into());
+    }
+    settings.me_color = color.to_string();
+    Ok(())
+}
+
+// Panic
+
+/// The scene Panic cuts to, if it has one.
+pub fn safe_scene(settings: &Settings) -> Option<String> {
+    settings
+        .panic
+        .iter()
+        .find(|step| step.id == "scene")
+        .and_then(|step| step.field("name"))
+        .map(str::to_string)
+}
+
+/// Cut to this scene on Panic, or no scene at all. The scene step goes first, so the
+/// screen is hidden before anything else.
+pub fn set_safe_scene(settings: &mut Settings, scene: Option<&str>) {
+    settings.panic.retain(|step| step.id != "scene");
+    if let Some(scene) = scene.map(str::trim).filter(|scene| !scene.is_empty()) {
+        settings.panic.insert(
+            0,
+            Action::new("scene", &[("name", scene), ("transition", "cut")]),
+        );
+    }
+}
+
+/// Panic mutes this source.
+pub fn panic_mutes(settings: &Settings, source: &str) -> bool {
+    settings
+        .panic
+        .iter()
+        .any(|step| step.id == "mute" && step.field("source") == Some(source))
+}
+
+/// Mute this source on Panic, or not.
+pub fn set_panic_mute(settings: &mut Settings, source: &str, on: bool) {
+    settings
+        .panic
+        .retain(|step| !(step.id == "mute" && step.field("source") == Some(source)));
+    if on && !source.trim().is_empty() {
+        settings
+            .panic
+            .push(Action::new("mute", &[("source", source.trim())]));
+    }
+}
+
+/// Panic's other steps, in words, with where they are in the list: the ones the screen's
+/// switches don't cover (hiding a camera, say).
+pub fn other_panic_steps(settings: &Settings, sources: &[&str]) -> Vec<(usize, String)> {
+    settings
+        .panic
+        .iter()
+        .enumerate()
+        .filter(|(_, step)| step.id != "scene")
+        .filter(|(_, step)| {
+            !(step.id == "mute" && step.field("source").is_some_and(|s| sources.contains(&s)))
+        })
+        .map(|(index, step)| (index, step_words(step)))
+        .collect()
+}
+
+/// One Panic step in words: "Hide Webcam", "Mute Music".
+pub fn step_words(step: &Action) -> String {
+    let what = action_type(&step.id)
+        .map(|kind| kind.label)
+        .unwrap_or("Unknown step");
+    match step.field("source").or(step.field("name")) {
+        Some(target) => format!("{what}: {target}"),
+        None => what.to_string(),
+    }
+}
+
+pub fn remove_panic_step(settings: &mut Settings, index: usize) {
+    if index < settings.panic.len() {
+        settings.panic.remove(index);
+    }
+}
+
+// Mic Guard
+
+pub fn set_guard_on(settings: &mut Settings, on: bool) {
+    settings.mic_guard.on = on;
+}
+
+/// The mic Mic Guard watches; empty for OBS's own Mic/Auxiliary Audio.
+pub fn set_guard_source(settings: &mut Settings, source: &str) {
+    settings.mic_guard.source = source.trim().to_string();
+}
+
+pub fn set_silent_minutes(settings: &mut Settings, minutes: f64) -> Result<(), String> {
+    if !SILENT_MINUTES.contains(&minutes) {
+        return Err("Pick one of the times offered".into());
+    }
+    settings.mic_guard.silent_minutes = minutes;
+    Ok(())
+}
+
+pub fn set_talk_seconds(settings: &mut Settings, seconds: f64) -> Result<(), String> {
+    if !TALK_SECONDS.contains(&seconds) {
+        return Err("Pick one of the times offered".into());
+    }
+    settings.mic_guard.talk_seconds = seconds;
+    Ok(())
+}
+
+/// How loud counts as talking, from the slider: 0 (quiet voice) to 1 (loud voice).
+pub fn set_threshold(settings: &mut Settings, share: f64) {
+    let share = share.clamp(0.0, 1.0);
+    let db = QUIETEST_DB + share * (LOUDEST_DB - QUIETEST_DB);
+    settings.mic_guard.threshold_db = (db * 2.0).round() / 2.0;
+}
+
+/// Where the slider sits for the talking level: 0 to 1.
+pub fn threshold_share(settings: &Settings) -> f64 {
+    ((settings.mic_guard.threshold_db - QUIETEST_DB) / (LOUDEST_DB - QUIETEST_DB)).clamp(0.0, 1.0)
+}
+
+/// A level in dB as a meter's fill: 0 (silence) to 1 (as loud as it gets).
+pub fn level_share(db: f64) -> f64 {
+    ((db - QUIETEST_DB) / (0.0 - QUIETEST_DB)).clamp(0.0, 1.0)
+}
+
+/// "2 minutes", "1 minute", "30 seconds".
+pub fn minutes_words(minutes: f64) -> String {
+    if minutes == 1.0 {
+        "1 minute".into()
+    } else {
+        format!("{minutes} minutes")
+    }
+}
+
+pub fn seconds_words(seconds: f64) -> String {
+    format!("{seconds} seconds")
+}

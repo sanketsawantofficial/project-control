@@ -178,6 +178,8 @@ pub struct Live {
     /// Alerts showing now: kind and words.
     alerts: BTreeMap<&'static str, String>,
     last_sound: f64,
+    /// The mic's latest level from OBS's meters, in dB: a number only, nothing kept.
+    level: Option<f64>,
     listening: Option<Vec<f64>>,
     clock: Clock,
     wall: Wall,
@@ -201,6 +203,7 @@ impl Live {
             guard: MicGuard::new(detector, false),
             alerts: BTreeMap::new(),
             last_sound: clock(),
+            level: None,
             listening: None,
             settings,
             clock,
@@ -320,6 +323,11 @@ impl Live {
     pub fn retune(&mut self, settings: deck::MicGuard) {
         self.guard.detector.threshold_db = settings.threshold_db;
         self.settings = settings;
+    }
+
+    /// The mic's latest level in dB, while OBS sends its meters (for "Try it").
+    pub fn mic_level(&self) -> Option<f64> {
+        self.level
     }
 
     /// Start writing down the mic's levels, for the mic check. Nothing else is kept.
@@ -449,6 +457,7 @@ impl Live {
         });
         // OBS sends no meter for an input that is giving nothing
         let level = meter.and_then(input_peak_db).unwrap_or(-100.0);
+        self.level = Some(level);
         if let Some(listening) = &mut self.listening {
             listening.push(level);
         }
