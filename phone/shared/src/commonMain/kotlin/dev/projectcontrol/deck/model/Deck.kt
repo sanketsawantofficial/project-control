@@ -1,0 +1,118 @@
+// The deck as the PC sends it ("deck" message, pc/core/src/hub.rs), and what each key
+// says, from OBS's confirmed state only ("state" message). The same rules as the PC's
+// own Deck screen (pc/app/src/words.rs, key_state): the phone never guesses.
+package dev.projectcontrol.deck.model
+
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.intOrNull
+
+data class Deck(
+    val id: String,
+    val name: String,
+    val decks: List<String>,
+    val pages: List<Page>,
+    val bar: List<Key>,
+    val hasPanic: Boolean,
+    val usesObs: Boolean,
+)
+
+data class Page(val id: String, val name: String, val keys: List<Key>)
+
+data class Key(
+    val id: String,
+    val label: String,
+    val icon: String,
+    /** The action ("scene", "mute.toggle"…), or "group" for a folder, "steps", "none". */
+    val kind: String,
+    val needsObs: Boolean,
+    /** Ends a stream or recording: pressed and held, never a tap. */
+    val hold: Boolean,
+    val color: String = "",
+    val scene: String? = null,
+    val source: String? = null,
+    val steps: Int = 0,
+    val pages: List<Page> = emptyList(),
+)
+
+/** How a key's words look: never colour alone, the words always say it too. */
+enum class Tone { Neutral, Ok, Live, Off }
+
+/** Read a "deck" message. Null if it isn't one. */
+fun readDeck(message: JsonObject): Deck? {
+    if (message.text("type") != "deck") return null
+    return Deck(
+        id = message.text("id").orEmpty(),
+        name = message.text("profile").orEmpty(),
+        decks = (message["profiles"] as? JsonArray).orEmpty().mapNotNull { (it as? JsonPrimitive)?.contentOrNull },
+        pages = pagesOf(message["pages"]),
+        bar = keysOf(message["bar"]),
+        hasPanic = message.flag("panic"),
+        usesObs = message["usesObs"]?.let { (it as? JsonPrimitive)?.booleanOrNull } ?: true,
+    )
+}
+
+private fun pagesOf(value: Any?): List<Page> = (value as? JsonArray).orEmpty().mapNotNull { item ->
+    val page = item as? JsonObject ?: return@mapNotNull null
+    Page(page.text("id").orEmpty(), page.text("name").orEmpty(), keysOf(page["keys"]))
+}
+
+private fun keysOf(value: Any?): List<Key> = (value as? JsonArray).orEmpty().mapNotNull { item ->
+    val key = item as? JsonObject ?: return@mapNotNull null
+    Key(
+        id = key.text("id") ?: return@mapNotNull null,
+        label = key.text("label").orEmpty(),
+        icon = key.text("icon").orEmpty(),
+        kind = key.text("kind") ?: "none",
+        needsObs = key.flag("needsObs"),
+        hold = key.flag("hold"),
+        color = key.text("color").orEmpty(),
+        scene = key.text("scene"),
+        source = key.text("source"),
+        steps = (key["steps"] as? JsonPrimitive)?.intOrNull ?: 0,
+        pages = pagesOf(key["pages"]),
+    )
+}
+
+/** What a key says now, and how: "On air", "Showing", "Muted"… Empty when it has no state. */
+fun keyState(key: Key, state: JsonObject?): Pair<String, Tone> {
+    if (key.kind == "group") return "Folder" to Tone.Neutral
+    if (key.kind == "steps") return "${key.steps} steps" to Tone.Neutral
+    if (key.kind == "none") return "" to Tone.Neutral
+    val connected = state?.text("obs") == "connected"
+    if (key.needsObs && !connected) return "OBS is closed" to Tone.Off
+    state ?: return "" to Tone.Neutral
+    val live = state.flag("live")
+    return when (key.kind) {
+        "scene" -> if (key.scene != null && key.scene == state.text("scene")) {
+            if (live) "On air" to Tone.Live else "Showing" to Tone.Ok
+        } else {
+            "" to Tone.Neutral
+        }
+        "mute", "unmute", "mute.toggle" -> when (sourceMuted(key.source, state)) {
+            true -> "Muted" to Tone.Live
+            false -> "On" to Tone.Ok
+            null -> "" to Tone.Neutral
+        }
+        "record.start", "record.stop", "record.toggle" ->
+            if (state.flag("recording")) "Recording" to Tone.Live else "" to Tone.Neutral
+        "stream.start", "stream.stop" -> if (live) "Live" to Tone.Live else "" to Tone.Neutral
+        else -> "" to Tone.Neutral
+    }
+}
+
+/** Whether OBS says this source is muted: the mic and the sources OBS reports levels for. */
+private fun sourceMuted(source: String?, state: JsonObject): Boolean? {
+    source ?: return null
+    if (state.text("micName") == source) return state.text("mic") == "muted"
+    return (state["levels"] as? JsonArray).orEmpty()
+        .mapNotNull { it as? JsonObject }
+        .firstOrNull { it.text("name") == source }
+        ?.let { (it["muted"] as? JsonPrimitive)?.booleanOrNull }
+}
+
+private fun JsonObject.text(name: String): String? = (this[name] as? JsonPrimitive)?.contentOrNull
+private fun JsonObject.flag(name: String): Boolean = (this[name] as? JsonPrimitive)?.booleanOrNull ?: false
