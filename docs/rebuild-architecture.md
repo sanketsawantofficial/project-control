@@ -203,6 +203,14 @@ The Midnight look of `docs/design/build-guide.md`, in Slint, drawn by its softwa
 - **The mic's level from Windows** (`deck_system::mic::level`): the default mic's peak, 0 to 1, from Windows' own meter; a number only. Windows' meter moves only while some app has the mic open.
 - **Next (a Mic Guard change, so a Max step):** feed that level to Mic Guard while OBS is closed, with Windows' own mute as the muted state, so a call in Teams or Zoom is guarded too. Open question for that step: which mute counts when OBS is open and the call app has its own.
 
+### The installer (step R3g, `installer/pc-setup.iss`)
+
+- Inno Setup, for this Windows user only (no admin password), Windows 10 and newer, 64-bit.
+- Until the switch it installs **beside** the current app: its own AppId, its own folder and Start menu entry, "(new app)" after the name, so the two never touch each other's files.
+- One file, `deck-app.exe`; shortcuts: Start menu, "try without OBS" (`--practice`), and, if ticked, the desktop and start with Windows.
+- **Checked in GitHub's Windows build** (`new-apps.yml`, pull requests into `main`): build it, install it silently, check the files and the Start menu shortcut, run the installed app's `--version`, uninstall it, check the app is gone.
+- **Not yet:** the app's own icon (the installer and the tray use Windows' default for now), and putting the installer on the download page (R6).
+
 ## The OBS panel
 
 OBS docks are web pages, so the PC app serves a small panel page on 127.0.0.1 only (R3h). Any web page in the person's browser can try to reach 127.0.0.1. So the panel's address carries a random key that the page must give before anything else, and the PC checks where the page came from.
