@@ -291,3 +291,75 @@ fn what_happened_shows_the_newest_six() {
     assert_eq!(home.log[0].what, "Thing 0");
     assert_eq!(home.log[0].time, "8:15 PM");
 }
+
+// Phones
+
+#[test]
+fn the_phones_screen_lists_every_phone_with_when_it_was_paired() {
+    let mut view = off_air();
+    let now = evening();
+    let today = now.timestamp() - 3600;
+    let earlier = Local
+        .with_ymd_and_hms(2026, 11, 3, 12, 0, 0)
+        .unwrap()
+        .timestamp();
+    view.phones = vec![
+        PhoneView {
+            id: "a".into(),
+            name: "Old tablet".into(),
+            connected: false,
+            paired: earlier,
+            seen: now.timestamp() - 300,
+        },
+        PhoneView {
+            id: "b".into(),
+            name: "Riya's phone".into(),
+            connected: true,
+            paired: today,
+            seen: now.timestamp(),
+        },
+    ];
+    let phones = words::phones(&view, now);
+    let shown: Vec<(&str, &str, &str)> = phones
+        .iter()
+        .map(|p| (p.name.as_str(), p.status.as_str(), p.detail.as_str()))
+        .collect();
+    assert_eq!(
+        shown,
+        [
+            ("Riya's phone", "Online", "Paired today"),
+            ("Old tablet", "Seen 5 minutes ago", "Paired 3 Nov"),
+        ]
+    );
+}
+
+#[test]
+fn the_pairing_panel_says_where_the_pc_is() {
+    let mut view = off_air();
+    view.link.port = 8780;
+    view.link.addresses = vec!["192.168.1.23".into()];
+    assert_eq!(words::pair_where(&view), "This PC: 192.168.1.23, port 8780");
+    view.link.addresses.push("10.0.0.5".into());
+    assert_eq!(
+        words::pair_where(&view),
+        "This PC: 192.168.1.23 or 10.0.0.5, port 8780"
+    );
+    view.link.addresses.clear();
+    assert!(words::pair_where(&view).starts_with("This PC isn't on a home network"));
+}
+
+#[test]
+fn the_six_digits_read_in_two_groups() {
+    assert_eq!(words::code_words("482913"), "482 913");
+    assert_eq!(words::code_words("12"), "12");
+}
+
+#[test]
+fn the_qr_code_has_a_quiet_edge_and_holds_the_whole_link() {
+    let link = "https://krez-control.netlify.app/pair#v=2&h=192.168.1.23&p=8780&f=2XfzN75yo3ORGp7Nag6gQ8i09wD9Q-BosPk4pAriBoU&t=r1e2feebj8RuszZeZC1qhQ&n=Streaming%20PC";
+    let image = deck_app::ui::qr_image(link);
+    let size = image.size();
+    assert_eq!(size.width, size.height);
+    // A version 7 or 8 code (45 or 49 modules) with four modules of edge on each side
+    assert!((53..=57).contains(&size.width), "{size:?}");
+}

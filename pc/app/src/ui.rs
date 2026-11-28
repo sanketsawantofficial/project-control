@@ -1,10 +1,12 @@
 //! The window: the engine's view drawn with the words of `words.rs`, and the window's
 //! buttons wired to the engine. Nothing here decides anything; it only shows and asks.
 
+use std::cell::RefCell;
 use std::rc::Rc;
 
 use chrono::Local;
-use slint::{ModelRc, SharedString, VecModel};
+use qrcodegen::{QrCode, QrCodeEcc};
+use slint::{Image, ModelRc, Rgb8Pixel, SharedPixelBuffer, SharedString, VecModel};
 
 use crate::engine::Engine;
 use crate::view::View;
@@ -106,6 +108,42 @@ fn home_model(home: &HomeWords) -> HomeModel {
     }
 }
 
+/// The QR code a phone pairs with: one pixel per module, a quiet edge of four, dark on
+/// white (cameras read that best). The window draws it large with sharp edges.
+pub fn qr_image(link: &str) -> Image {
+    let Ok(code) = QrCode::encode_text(link, QrCodeEcc::Medium) else {
+        return Image::default();
+    };
+    const EDGE: i32 = 4;
+    let size = (code.size() + EDGE * 2) as u32;
+    let mut pixels = SharedPixelBuffer::<Rgb8Pixel>::new(size, size);
+    for (index, pixel) in pixels.make_mut_slice().iter_mut().enumerate() {
+        let x = (index as u32 % size) as i32 - EDGE;
+        let y = (index as u32 / size) as i32 - EDGE;
+        *pixel = if code.get_module(x, y) {
+            Rgb8Pixel::new(0x0A, 0x09, 0x12)
+        } else {
+            Rgb8Pixel::new(0xFF, 0xFF, 0xFF)
+        };
+    }
+    Image::from_rgb8(pixels)
+}
+
+thread_local! {
+    /// The QR code shown now, made again only when its link changes.
+    static QR: RefCell<(String, Image)> = RefCell::new((String::new(), Image::default()));
+}
+
+fn qr_for(link: &str) -> Image {
+    QR.with(|cached| {
+        let mut cached = cached.borrow_mut();
+        if cached.0 != link {
+            *cached = (link.to_string(), qr_image(link));
+        }
+        cached.1.clone()
+    })
+}
+
 /// The window, made once with what never changes.
 pub fn window() -> Result<AppWindow, slint::PlatformError> {
     let window = AppWindow::new()?;
@@ -127,6 +165,33 @@ pub fn show(window: &AppWindow, view: &View) {
     }
     window.set_home(home_model(&home));
     window.set_mode(words::mode(view).into());
+    window.set_phones(model(
+        words::phones(view, now)
+            .iter()
+            .map(|phone| PhoneItem {
+                id: phone.id.as_str().into(),
+                name: phone.name.as_str().into(),
+                connected: phone.connected,
+                status: phone.status.as_str().into(),
+                detail: phone.detail.as_str().into(),
+            })
+            .collect(),
+    ));
+    window.set_pairing(view.pairing.is_some());
+    if let Some(link) = &view.pairing {
+        window.set_pair_qr(qr_for(link));
+    }
+    window.set_pair_where(words::pair_where(view).into());
+    match &view.asking {
+        Some(asking) => {
+            window.set_asking_phone(asking.name.as_str().into());
+            window.set_asking_code(words::code_words(&asking.code).into());
+        }
+        None => {
+            window.set_asking_phone(SharedString::new());
+            window.set_asking_code(SharedString::new());
+        }
+    }
     window.set_problem(view.problem.clone().unwrap_or_default().into());
     if let Some(toast) = &view.toast {
         if window.get_toast_serial() != toast.serial as i32 {
@@ -162,4 +227,23 @@ pub fn connect(window: &AppWindow, engine: &Engine) {
     window.on_fix(move |what| doing.fix(&what));
     let doing = engine.clone();
     window.on_use_deck(move |name| doing.use_deck(&name));
+    let doing = engine.clone();
+    window.on_add_phone(move || {
+        doing.show_pairing();
+    });
+    let doing = engine.clone();
+    window.on_close_pairing(move || doing.hide_pairing());
+    let doing = engine.clone();
+    window.on_answer_pairing(move |yes| {
+        doing.answer_pairing(yes);
+    });
+    let doing = engine.clone();
+    window.on_rename_phone(move |id, name| match doing.rename_phone(&id, &name) {
+        Ok(_) => SharedString::new(),
+        Err(problem) => problem.into(),
+    });
+    let doing = engine.clone();
+    window.on_forget_phone(move |id| {
+        doing.forget_phone(&id);
+    });
 }

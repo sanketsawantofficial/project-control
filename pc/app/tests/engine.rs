@@ -49,6 +49,7 @@ fn options(folder: &Path, shared: &Path, obs: ObsChoice) -> Options {
         timing: Timing::default(),
         retry: Duration::from_millis(50),
         stats_every: Duration::from_millis(60),
+        announce: false,
     }
 }
 

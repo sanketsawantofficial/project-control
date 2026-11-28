@@ -2,6 +2,13 @@
 
 A short log of what we decided and why, newest first. When a decision changes, add a line here and update the matching doc in the same pull request.
 
+## 28 November 2026: version 0.34.0, the new PC app's Phones screen
+
+- **The QR code is dark on white**, though the window is dark: cameras read that best.
+- **Matching numbers ask in a window of their own**, on any screen, saying why it matters: "Anyone on your Wi-Fi could be asking".
+- **The PC announces itself on the home network** (mDNS, `_ctrldeck._tcp`) with its name, port and certificate fingerprint only. If the network doesn't allow it, the QR code still works.
+- **Leaving the Phones screen puts the QR code away**, so a code is shown only while someone is pairing.
+
 ## 28 November 2026: version 0.33.0, the new PC app's Midnight look and Home
 
 - **Panic stays on the PC's Home**, beside Go live, though the canvas's Home dropped it: Panic is always one tap away, phone or no phone.

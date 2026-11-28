@@ -324,22 +324,29 @@ component PhoneLine {
 
 component PhonesCard inherits Card {
     in property <HomeModel> model;
+    callback manage();
+    callback add-phone();
     CardTitle {
         text: "Phones";
+        link: root.model.phones.length > 0 ? "Manage" : "";
+        link-clicked => { root.manage(); }
     }
     if root.model.phones.length == 0: VerticalLayout {
-        spacing: 4px;
+        spacing: 8px;
         Text {
-            text: "No phone paired yet.";
-            font-size: 14px;
-            font-weight: 600;
-            color: Theme.text;
-        }
-        Text {
-            text: "Pairing with the QR code comes to this window in the next update.";
-            font-size: 12.5px;
-            color: Theme.text-3;
+            text: "No phone paired yet. Pair one to press your keys from it.";
+            font-size: 13px;
+            color: Theme.text-2;
             wrap: word-wrap;
+        }
+        HorizontalLayout {
+            alignment: start;
+            Button {
+                compact: true;
+                text: "Add a phone";
+                icon: Icons.phone;
+                clicked => { root.add-phone(); }
+            }
         }
     }
     for phone in root.model.phones: PhoneLine {
@@ -503,6 +510,8 @@ export component HomeScreen inherits Rectangle {
     callback go-live();
     callback fix(string);
     callback use-deck(string);
+    callback manage-phones();
+    callback add-phone();
     property <bool> wide: root.width >= 860px;
 
     accessible-role: main;
@@ -604,6 +613,8 @@ export component HomeScreen inherits Rectangle {
                         }
                         PhonesCard {
                             model: root.model;
+                            manage => { root.manage-phones(); }
+                            add-phone => { root.add-phone(); }
                         }
                     }
                 }
@@ -633,6 +644,8 @@ export component HomeScreen inherits Rectangle {
                 }
                 PhonesCard {
                     model: root.model;
+                    manage => { root.manage-phones(); }
+                    add-phone => { root.add-phone(); }
                 }
                 LogCard {
                     model: root.model;

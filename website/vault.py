@@ -104,6 +104,9 @@ NEW_PC_SHOTS = [
     ("home-live", "New PC app: Home while live, figures from OBS"),
     ("home-no-obs", "New PC app: OBS is closed"),
     ("home-small", "New PC app: a small window"),
+    ("phones-pair", "New PC app: adding a phone with the QR code"),
+    ("phones-question", "New PC app: pairing by matching numbers"),
+    ("phones-two", "New PC app: two paired phones"),
     ("about", "New PC app: About"),
 ]
 

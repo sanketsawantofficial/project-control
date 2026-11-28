@@ -6,7 +6,7 @@ use chrono::{DateTime, Local, TimeZone, Timelike};
 use deck_core::precheck::Check;
 use serde_json::Value;
 
-use crate::engine::seen_words;
+use crate::engine::seen_words_at;
 use crate::view::View;
 
 /// How many phones, and lines of "What happened", Home shows.
@@ -359,7 +359,7 @@ pub fn home(view: &View, now: DateTime<Local>) -> HomeWords {
             seen: if phone.connected {
                 "Online".into()
             } else {
-                seen_words(phone.seen, false)
+                seen_words_at(phone.seen, false, now.timestamp())
             },
         })
         .collect();
@@ -429,6 +429,64 @@ pub fn home(view: &View, now: DateTime<Local>) -> HomeWords {
         },
         decks,
         log,
+    }
+}
+
+/// One paired phone on the Phones screen.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct PhoneItemWords {
+    pub id: String,
+    pub name: String,
+    pub connected: bool,
+    /// "Online", or "Seen 5 minutes ago".
+    pub status: String,
+    /// "Paired today", "Paired 3 Nov".
+    pub detail: String,
+}
+
+/// Every paired phone, online ones first, then the most recently seen.
+pub fn phones(view: &View, now: DateTime<Local>) -> Vec<PhoneItemWords> {
+    let mut phones: Vec<_> = view.phones.iter().collect();
+    phones.sort_by_key(|phone| (!phone.connected, -phone.seen));
+    phones
+        .into_iter()
+        .map(|phone| PhoneItemWords {
+            id: phone.id.clone(),
+            name: phone.name.clone(),
+            connected: phone.connected,
+            status: if phone.connected {
+                "Online".into()
+            } else {
+                seen_words_at(phone.seen, false, now.timestamp())
+            },
+            detail: match when(phone.paired, now).as_str() {
+                time if time.contains(':') => "Paired today".into(),
+                "Yesterday" => "Paired yesterday".into(),
+                "" => String::new(),
+                day => format!("Paired {day}"),
+            },
+        })
+        .collect()
+}
+
+/// Where phones reach this PC, for when the camera can't: "This PC: 192.168.1.23, port
+/// 8780".
+pub fn pair_where(view: &View) -> String {
+    match view.link.addresses.as_slice() {
+        [] => {
+            "This PC isn't on a home network right now. Connect it to your Wi-Fi or router.".into()
+        }
+        [one] => format!("This PC: {one}, port {}", view.link.port),
+        many => format!("This PC: {}, port {}", many.join(" or "), view.link.port),
+    }
+}
+
+/// The six digits both screens show, in two groups: "482 913".
+pub fn code_words(code: &str) -> String {
+    if code.len() == 6 && code.is_ascii() {
+        format!("{} {}", &code[..3], &code[3..])
+    } else {
+        code.to_string()
     }
 }
 

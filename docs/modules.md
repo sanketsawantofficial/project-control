@@ -76,6 +76,7 @@ The owner's call: the product is rebuilt from scratch in Rust, Kotlin and Astro 
 | R3 | PC app in Slint, in eight modules (R3a to R3h): the screens, the Windows parts, the installer, the OBS panel | Installs and starts on Windows in GitHub Actions; the owner measures it | Done | Done | Draft | Started (0.32.0) |
 | R3a | The engine: OBS found, followed and found again; the phone link with saved phones; decks on disk and the first start's offer; the check before going live; what the window shows | Tests drive the whole app without a window, against the stand-in OBS and a stand-in phone | Done | n/a | Done | Done (0.32.0): `pc/app` engine, `pc/core` precheck, `pc/obs` find, 49 new tests |
 | R3b | The Midnight look in Slint: the shared parts, the sidebar, Home (module 62) and About; pictures without a screen | Every state of Home drawn from the real engine: ready, a problem, Go live anyway, live with OBS's figures, OBS closed, a small window | Done | Done | Done | Done (0.33.0): `pc/app/ui`, `words.rs`, `examples/shots.rs`, 14 new tests |
+| R3c | Phones (module 67, first part): the list with rename and remove, the QR code, matching numbers, the PC announced on the home network | A stand-in phone pairs by QR and a stand-in tablet by matching numbers, drawn from the real engine; a phone browsing the network finds the PC | Done | Done | Done | Done (0.34.0): `phones.slint`, `pc/link` announce, 7 new tests |
 | R4 | Phone app in Kotlin: pairing, the Deck and every phone screen | Runs on Android 6 and newer; tried on the owner's Asus | Done | Done | Draft | — |
 | R5 | Website in Astro: every page of today's site and the owner's Studio | Netlify builds it | Done | Done | Draft | — |
 | R6 | The switch: the downloads become the new apps | The owner has streamed with them | Done | n/a | Draft | — |
@@ -117,7 +118,7 @@ How to start a module: read CLAUDE.md, docs/HANDOFF.md and this file; read the b
 | 64 | Key editor and action library | PC-Edit | Tap, Hold, Double tap and Shift slots; searchable library; Try this key | Done | Done | Draft | — |
 | 65 | New deck from a template | PC-Templates | Template cards with a preview; import and export | Done | Done | Draft | — |
 | 66 | PC Sounds | PC-Sounds | Add, rename, volume, who hears (On stream, Only you), shown on phones; switches with words | Done | Done | Draft | — |
-| 67 | Phones and their jobs | PC-Phones | Jobs Deck, Chat, Tally, Clock, Desk sign, Helper with a line each; effects per phone; Identify; remove asks first | Done | Done | — | — |
+| 67 | Phones and their jobs | PC-Phones | Jobs Deck, Chat, Tally, Clock, Desk sign, Helper with a line each; effects per phone; Identify; remove asks first | Done | Done | Started | Started in the new app (0.34.0): list, rename, remove asks first, QR code, matching numbers. Jobs, effects and Identify wait for the phone app (R4) |
 | 68 | PC Settings | PC-Settings | Groups with Panic, Mic Guard, Before you go live, Speed and effects, Privacy; hotkeys shown; Remove and reset last | Done | Done | — | — |
 | 69 | Tray and alerts | PC-Tray | Panic with Ctrl+Alt+P; Mini deck and Mic light switches; Which alerts show; Mic Guard and phone alerts always on while live | Done | Done | — | — |
 | 70 | After the stream | PC-After | Chapters from marks with their source; copy for YouTube; clips; Make it a key | Done | Done | — | — |
