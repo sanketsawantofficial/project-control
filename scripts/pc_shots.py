@@ -28,6 +28,8 @@ KEEP = {
     "phones-pair": "Phones: adding a phone with the QR code",
     "phones-question": "Phones: pairing without the camera, by matching numbers",
     "phones-two": "Phones: two paired phones",
+    "settings": "Settings: profile, OBS and Panic",
+    "settings-all": "Settings: every section, with the mic's level live",
     "about": "About",
 }
 

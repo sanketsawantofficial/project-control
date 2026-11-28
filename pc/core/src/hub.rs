@@ -121,6 +121,11 @@ impl Hub {
         )
     }
 
+    /// The mic's latest level in dB, while OBS sends its meters.
+    pub fn mic_level(&self) -> Option<f64> {
+        self.state().live.as_ref().and_then(Live::mic_level)
+    }
+
     /// OBS's scenes, top to bottom as OBS lists them (none while OBS is closed).
     pub fn scenes(&self) -> Vec<String> {
         self.state()

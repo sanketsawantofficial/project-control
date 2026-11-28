@@ -141,6 +141,8 @@ struct Inner {
     tasks: Mutex<Vec<JoinHandle<()>>>,
     /// The PC on the home network, while announced.
     announcer: Mutex<Option<Announcer>>,
+    /// Settings shows the mic's level ("Try it"): OBS's meters are asked for meanwhile.
+    watching_level: AtomicBool,
 }
 
 /// The running app. Cheap to clone: every clone is the same engine.
@@ -272,6 +274,7 @@ impl Engine {
                 pairing: Mutex::new(None),
                 tasks: Mutex::new(Vec::new()),
                 announcer: Mutex::new(announcer),
+                watching_level: AtomicBool::new(false),
             }),
         };
         engine.refresh_phones();
@@ -329,6 +332,11 @@ impl Engine {
 
     fn change_view(&self, change: impl FnOnce(&mut View)) {
         self.inner.view.send_modify(change);
+    }
+
+    /// Say something in the window's toast: an answer to what the person just did.
+    pub fn tell(&self, ok: bool, text: impl Into<String>) {
+        self.toast(ok, text);
     }
 
     fn toast(&self, ok: bool, text: impl Into<String>) {
@@ -664,6 +672,29 @@ impl Engine {
         gone
     }
 
+    /// Unpair every phone. Each must pair again.
+    pub fn forget_all_phones(&self) -> usize {
+        let ids: Vec<String> = self.inner.link.paired().into_iter().map(|p| p.id).collect();
+        let gone = ids.iter().filter(|id| self.inner.link.forget(id)).count();
+        self.refresh_phones();
+        gone
+    }
+
+    /// Start over: a fresh deck and no phones on this PC. The first-run questions come
+    /// back. OBS and its settings are never touched.
+    pub fn start_over(&self) -> Result<(), String> {
+        let fresh = Settings {
+            welcomed: false,
+            ..Settings::default()
+        };
+        self.save_settings(fresh)?;
+        self.hide_pairing();
+        self.forget_all_phones();
+        self.change_view(|view| view.log.clear());
+        self.log("Started over", "A fresh deck, and no phones", "neutral");
+        Ok(())
+    }
+
     pub fn rename_phone(&self, phone: &str, name: &str) -> Result<String, String> {
         let named = self
             .inner
@@ -783,7 +814,8 @@ impl Engine {
     }
 
     fn events_wanted(&self) -> Events {
-        if self.inner.hub.settings().mic_guard.on {
+        let watching = self.inner.watching_level.load(Ordering::Relaxed);
+        if self.inner.hub.settings().mic_guard.on || watching {
             Events::ALL | Events::INPUT_VOLUME_METERS // Mic Guard reads the mic's level
         } else {
             Events::ALL
@@ -798,6 +830,30 @@ impl Engine {
         let events = self.events_wanted();
         self.inner.runtime.spawn(async move {
             let _ = obs.reidentify(events).await;
+        });
+    }
+
+    /// Show the mic's level, ten times a second, while Settings is open at Mic Guard;
+    /// stop when it closes. Only a number: nothing is recorded.
+    pub fn watch_level(&self, on: bool) {
+        let was = self.inner.watching_level.swap(on, Ordering::Relaxed);
+        if was == on {
+            return;
+        }
+        self.listen_to_meters();
+        if !on {
+            self.change_view(|view| view.mic_level = None);
+            return;
+        }
+        let engine = self.clone();
+        self.inner.runtime.spawn(async move {
+            while engine.inner.watching_level.load(Ordering::Relaxed) {
+                let level = engine.inner.hub.mic_level();
+                if engine.inner.view.borrow().mic_level != level {
+                    engine.change_view(|view| view.mic_level = level);
+                }
+                tokio::time::sleep(Duration::from_millis(100)).await;
+            }
         });
     }
 

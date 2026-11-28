@@ -712,3 +712,59 @@ async fn live_figures_come_from_obs_and_only_while_live() {
     until(&engine, "the figures gone", |view| view.stream.is_none()).await;
     engine.stop();
 }
+
+// Settings
+
+#[tokio::test]
+async fn the_mic_level_shows_only_while_settings_watches_it() {
+    let fake = FakeObs::start().await.unwrap();
+    fake.world().levels.insert(MIC.into(), 0.25);
+    fake.start_meters(Duration::from_millis(20));
+    let (folder, shared) = folders();
+    let engine = Engine::start(options(&folder, &shared, at(&fake)))
+        .await
+        .unwrap();
+    connected(&engine).await;
+    assert!(engine.snapshot().mic_level.is_none());
+    engine.watch_level(true);
+    let view = until(&engine, "a level", |view| view.mic_level.is_some()).await;
+    let db = view.mic_level.unwrap();
+    assert!(
+        (-13.0..=-11.0).contains(&db),
+        "0.25 is about -12 dB, got {db}"
+    );
+    engine.watch_level(false);
+    until(&engine, "no level", |view| view.mic_level.is_none()).await;
+    fake.stop_meters();
+    engine.stop();
+}
+
+#[tokio::test]
+async fn starting_over_brings_a_fresh_deck_and_forgets_every_phone() {
+    let fake = FakeObs::start().await.unwrap();
+    let (folder, shared) = folders();
+    store::save(&folder.join(store::DECK_FILE), &streaming_deck()).unwrap();
+    let engine = Engine::start(options(&folder, &shared, at(&fake)))
+        .await
+        .unwrap();
+    let mut phone = pair(&engine).await;
+    until(&engine, "the phone", |view| !view.phones.is_empty()).await;
+    engine.start_over().unwrap();
+    let view = engine.snapshot();
+    assert!(view.phones.is_empty());
+    assert!(!view.settings.welcomed, "the first-run questions come back");
+    assert_eq!(view.settings.profiles.len(), 1);
+    assert!(
+        view.settings.profiles[0].pages[0].keys.is_empty(),
+        "a fresh deck"
+    );
+    assert_eq!(view.log.len(), 1);
+    let saved = store::load(&folder.join(store::DECK_FILE))
+        .unwrap()
+        .settings;
+    assert!(saved.profiles[0].pages[0].keys.is_empty());
+    assert!(!saved.welcomed);
+    let refused = until_phone(&mut phone, |m| m["type"] == "refused").await;
+    assert_eq!(refused["kind"], "unknown_phone");
+    engine.stop();
+}

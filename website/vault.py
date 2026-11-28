@@ -110,6 +110,8 @@ NEW_PC_SHOTS = [
     ("phones-pair", "New PC app: adding a phone with the QR code"),
     ("phones-question", "New PC app: pairing by matching numbers"),
     ("phones-two", "New PC app: two paired phones"),
+    ("settings", "New PC app: Settings"),
+    ("settings-all", "New PC app: every Settings section, the mic's level live"),
     ("about", "New PC app: About"),
 ]
 

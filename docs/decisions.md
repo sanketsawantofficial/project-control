@@ -2,6 +2,15 @@
 
 A short log of what we decided and why, newest first. When a decision changes, add a line here and update the matching doc in the same pull request.
 
+## 28 November 2026: version 0.36.0, the new PC app's Settings with Mic Guard
+
+- **Every change saves by itself**, on a copy of the settings checked as the deck file is. A change that fails says why and changes nothing.
+- **What can never change is shown, not hidden:** keys show only what OBS confirms, the stream key stays in OBS, the encrypted link, phones can't add risky keys, no tracking, the keyboard never watched, no alert sounds on the PC. Each says Always or Never with a lock.
+- **Panic's safe scene is cut to first**, before any mute, so the screen is hidden before anything else. Panic's other steps (made in the current app) are listed and can be removed.
+- **Mic Guard's talking level is set with a live meter:** the mic's level shows only while Settings is open, ten times a second, as a number; nothing is recorded. The slider runs from -70 dB (quiet voice) to -10 dB (loud voice).
+- **Start over** gives a fresh deck, forgets every phone and brings the first-run questions back; OBS and its settings are never touched. Remove all phones and Start over each ask first, in the page itself.
+- **First run is its own module (R3i)**, after the Windows parts, so its steps can check the mic and the tray for real.
+
 ## 28 November 2026: version 0.35.0, the new PC app's Deck and key editor
 
 - **The editor works on a copy.** Phones get nothing until Save; Save checks the deck exactly as the deck file is checked and names any problem by deck, page and key.

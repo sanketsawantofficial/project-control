@@ -280,6 +280,21 @@ fn main() {
     camera.shoot("about", &engine.snapshot(), 1280, 800);
     camera.window.set_page("home".into());
 
+    // Settings: the top, then every section in a tall window, with the mic's level live
+    fake.world().levels.insert("Mic/Aux".into(), 0.2);
+    {
+        let _inside = runtime.enter();
+        fake.start_meters(Duration::from_millis(50));
+    }
+    camera.window.set_page("settings".into());
+    slint::platform::update_timers_and_animations(); // runs the window's "changed page"
+    wait(&engine, "the mic's level", |view| view.mic_level.is_some());
+    camera.shoot("settings", &engine.snapshot(), 1280, 800);
+    camera.shoot("settings-all", &engine.snapshot(), 1280, 2480);
+    camera.window.set_page("home".into());
+    slint::platform::update_timers_and_animations();
+    fake.stop_meters();
+
     // OBS closed
     drop(fake);
     wait(&engine, "OBS closed", |view| !view.obs.connected);
