@@ -37,6 +37,8 @@ export struct SettingsModel {
     hears: bool,
     file: string,
     phones: int,
+    // The panel inside OBS: its address, with its key
+    panel: string,
 }
 
 // An on/off switch, with its word beside it: never colour alone
@@ -328,6 +330,29 @@ export component SettingsScreen inherits Rectangle {
                         text: "Look again now";
                         enabled: root.model.uses-obs;
                         clicked => { root.look-for-obs(); }
+                    }
+                }
+                Line { }
+                Row {
+                    label: "Panel inside OBS";
+                    hint: "In OBS: Docks, Custom Browser Docks, paste this address. Keep it private: it can run Panic.";
+                    HorizontalLayout {
+                        spacing: 8px;
+                        panel-field := LineEdit {
+                            read-only: true;
+                            text: root.model.panel;
+                            width: 200px;
+                        }
+                        Button {
+                            compact: true;
+                            text: "Copy";
+                            enabled: root.model.panel != "";
+                            clicked => {
+                                panel-field.select-all();
+                                panel-field.copy();
+                                panel-field.clear-selection();
+                            }
+                        }
                     }
                 }
                 Line { }
