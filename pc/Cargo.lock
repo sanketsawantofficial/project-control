@@ -1014,10 +1014,12 @@ checksum = "be1e0bca6c3637f992fc1cc7cbc52a78c1ef6db076dbf1059c4323d6a2048376"
 name = "deck-app"
 version = "0.0.0"
 dependencies = [
+ "chrono",
  "deck-core",
  "deck-link",
  "deck-obs",
  "if-addrs",
+ "png",
  "serde_json",
  "slint",
  "slint-build",

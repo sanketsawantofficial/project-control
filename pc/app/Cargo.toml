@@ -6,6 +6,8 @@ edition.workspace = true
 publish.workspace = true
 
 [dependencies]
+# Local time, for the greeting and "What happened"
+chrono = { version = "0.4.45", default-features = false, features = ["clock", "std"] }
 deck-core = { path = "../core" }
 deck-link = { path = "../link" }
 deck-obs = { path = "../obs" }
@@ -20,3 +22,7 @@ slint = { version = "1.19", default-features = false, features = ["std", "compat
 
 [build-dependencies]
 slint-build = "1.19"
+
+[dev-dependencies]
+# Pictures of the window, drawn without a screen (examples/shots.rs)
+png = "0.18"

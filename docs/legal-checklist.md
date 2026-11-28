@@ -62,6 +62,9 @@ The new apps ([rebuild.md](rebuild.md)); a test fails if one of their packages h
 | tokio-rustls | PC | MIT OR Apache-2.0 | TLS on the network sockets |
 | rcgen | PC | MIT OR Apache-2.0 | The PC's own certificate, made on first start |
 | if-addrs | PC | MIT OR BSD-3-Clause | This PC's addresses on the home network, for the QR code |
+| chrono | PC | MIT OR Apache-2.0 | Local time, for the greeting and "What happened" |
+| png | PC, pictures only | MIT OR Apache-2.0 | Saves the window's pictures (`examples/shots.rs`); never in the app |
+| IBM Plex Sans and Mono (fonts) | PC | SIL Open Font License 1.1 | The window's type: 5 weights cut down to Latin, with `OFL.txt` beside them in `pc/app/ui/fonts/` |
 | org.jetbrains.compose.runtime:runtime | Phone | Apache-2.0 | Compose |
 | org.jetbrains.compose.foundation:foundation | Phone | Apache-2.0 | Layout and text |
 | org.jetbrains.compose.ui:ui | Phone | Apache-2.0 | Drawing and touch |

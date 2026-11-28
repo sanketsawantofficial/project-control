@@ -75,6 +75,7 @@ The owner's call: the product is rebuilt from scratch in Rust, Kotlin and Astro 
 | R2f | The hub: the deck, state, presses, Panic, Undo, levels and alerts between phones and the PC | A stand-in phone presses keys against the stand-in OBS and sees only confirmed state | Done | n/a | Done | Done (0.31.0): `pc/core` hub, `pc/link` glue, 16 tests |
 | R3 | PC app in Slint, in eight modules (R3a to R3h): the screens, the Windows parts, the installer, the OBS panel | Installs and starts on Windows in GitHub Actions; the owner measures it | Done | Done | Draft | Started (0.32.0) |
 | R3a | The engine: OBS found, followed and found again; the phone link with saved phones; decks on disk and the first start's offer; the check before going live; what the window shows | Tests drive the whole app without a window, against the stand-in OBS and a stand-in phone | Done | n/a | Done | Done (0.32.0): `pc/app` engine, `pc/core` precheck, `pc/obs` find, 49 new tests |
+| R3b | The Midnight look in Slint: the shared parts, the sidebar, Home (module 62) and About; pictures without a screen | Every state of Home drawn from the real engine: ready, a problem, Go live anyway, live with OBS's figures, OBS closed, a small window | Done | Done | Done | Done (0.33.0): `pc/app/ui`, `words.rs`, `examples/shots.rs`, 14 new tests |
 | R4 | Phone app in Kotlin: pairing, the Deck and every phone screen | Runs on Android 6 and newer; tried on the owner's Asus | Done | Done | Draft | — |
 | R5 | Website in Astro: every page of today's site and the owner's Studio | Netlify builds it | Done | Done | Draft | — |
 | R6 | The switch: the downloads become the new apps | The owner has streamed with them | Done | n/a | Draft | — |
@@ -111,7 +112,7 @@ How to start a module: read CLAUDE.md, docs/HANDOFF.md and this file; read the b
 | 59 | Small phones | Phone-Small | 360 × 640: 3 columns, keys never under 96 px, levels in a sheet | Done | Done | Done | — |
 | 60 | Keys that show live numbers | Phone-Data | Numbers only after their source sends them; dashes until then | Done | Done | — | — |
 | 61 | First run on the PC (redesign) | PC-Setup | Four steps, each says what it checks; code boxes; OBS optional | Done | Done | Draft | — |
-| 62 | PC Home | PC-Home | Off air check card; Live tiles from OBS (time, dropped frames, sending speed, Mic Guard); Work state | Done | Done | — | — |
+| 62 | PC Home | PC-Home | Off air check card; Live tiles from OBS (time, dropped frames, sending speed, Mic Guard); Work state | Done | Done | Done | Done in the new app (0.33.0): no scene picture, Panic kept on Home |
 | 63 | PC Deck page | PC-Deck | Keys as the phone shows them; Find a key (Ctrl+F); Live now and Work now panels | Done | Done | Draft | — |
 | 64 | Key editor and action library | PC-Edit | Tap, Hold, Double tap and Shift slots; searchable library; Try this key | Done | Done | Draft | — |
 | 65 | New deck from a template | PC-Templates | Template cards with a preview; import and export | Done | Done | Draft | — |

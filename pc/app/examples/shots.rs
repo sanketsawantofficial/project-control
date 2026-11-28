@@ -1,0 +1,250 @@
+//! Pictures of the PC window in each of its states, drawn without a screen: the real
+//! engine against a stand-in OBS and a stand-in phone, and Slint's software renderer.
+//!
+//!     cargo run -p deck-app --example shots -- <folder> [scale]
+//!
+//! The pictures are for checking each screen (docs/design/build-guide.md, 10); the
+//! names and figures in them come from the stand-ins.
+
+use std::cell::Cell;
+use std::path::{Path, PathBuf};
+use std::rc::Rc;
+use std::sync::Arc;
+use std::time::{Duration, Instant};
+
+use deck_app::{ui, Engine, ObsChoice, Options, View};
+use deck_core::deck::{Action, Key, Page, Profile, Settings};
+use deck_core::laptop::FakeLaptop;
+use deck_link::server::local_address;
+use deck_link::{StandInPhone, Timing};
+use deck_obs::FakeObs;
+use slint::platform::software_renderer::{MinimalSoftwareWindow, RepaintBufferType};
+use slint::platform::{Platform, WindowAdapter};
+use slint::{ComponentHandle, PhysicalSize, PlatformError};
+
+/// A window with no screen, and a clock the pictures move on by hand, so toasts and
+/// other timers end as they would on a real screen.
+struct Headless {
+    window: Rc<MinimalSoftwareWindow>,
+    clock: Rc<Cell<Duration>>,
+}
+
+impl Platform for Headless {
+    fn create_window_adapter(&self) -> Result<Rc<dyn WindowAdapter>, PlatformError> {
+        Ok(self.window.clone())
+    }
+
+    fn duration_since_start(&self) -> Duration {
+        self.clock.get()
+    }
+}
+
+/// The deck in the pictures: a few streaming keys and a Clip key.
+fn deck() -> Settings {
+    let scene = |name: &str| Key::new(name, Action::new("scene", &[("name", name)]));
+    let keys = vec![
+        scene("Starting soon"),
+        scene("Gameplay"),
+        scene("BRB"),
+        Key::new("Mic", Action::new("mute.toggle", &[("source", "Mic/Aux")])),
+        Key::new("Clip", Action::new("replay.save", &[])),
+    ];
+    let mut settings = Settings {
+        profiles: vec![
+            Profile::new("Streaming", vec![Page::new("Main", keys)]),
+            Profile::new(
+                "Meetings",
+                vec![Page::new(
+                    "Calls",
+                    vec![Key::new("Mute", Action::new("mic.all.toggle", &[]))],
+                )],
+            ),
+        ],
+        panic: vec![
+            Action::new("mute", &[("source", "Mic/Aux")]),
+            Action::new("scene", &[("name", "BRB"), ("transition", "cut")]),
+        ],
+        ..Settings::default()
+    };
+    settings.me_name = "Riya".into();
+    settings
+}
+
+fn wait(engine: &Engine, what: &str, wanted: impl Fn(&View) -> bool) {
+    let deadline = Instant::now() + Duration::from_secs(10);
+    while !wanted(&engine.snapshot()) {
+        let now = engine.snapshot();
+        assert!(
+            Instant::now() < deadline,
+            "waited too long for {what}: {:?} {:?}",
+            now.check,
+            now.state
+        );
+        std::thread::sleep(Duration::from_millis(20));
+    }
+}
+
+struct Camera {
+    adapter: Rc<MinimalSoftwareWindow>,
+    clock: Rc<Cell<Duration>>,
+    window: ui::AppWindow,
+    folder: PathBuf,
+    scale: f32,
+}
+
+impl Camera {
+    fn shoot(&self, name: &str, view: &View, width: u32, height: u32) {
+        let size = PhysicalSize::new(
+            (width as f32 * self.scale) as u32,
+            (height as f32 * self.scale) as u32,
+        );
+        self.adapter
+            .window()
+            .dispatch_event(slint::platform::WindowEvent::ScaleFactorChanged {
+                scale_factor: self.scale,
+            });
+        self.adapter.window().set_size(size);
+        ui::show(&self.window, view);
+        ui::tick(&self.window, view);
+        // Ten seconds on: a toast from earlier has gone, as it would have
+        slint::platform::update_timers_and_animations();
+        self.clock.set(self.clock.get() + Duration::from_secs(10));
+        slint::platform::update_timers_and_animations();
+        let picture = self.window.window().take_snapshot().expect("a picture");
+        save(&self.folder.join(format!("{name}.png")), &picture);
+        println!("{name}.png");
+    }
+}
+
+fn save(path: &Path, picture: &slint::SharedPixelBuffer<slint::Rgba8Pixel>) {
+    let file = std::fs::File::create(path).expect("a file for the picture");
+    let mut encoder = png::Encoder::new(
+        std::io::BufWriter::new(file),
+        picture.width(),
+        picture.height(),
+    );
+    encoder.set_color(png::ColorType::Rgba);
+    encoder.set_depth(png::BitDepth::Eight);
+    let mut writer = encoder.write_header().expect("a picture header");
+    writer
+        .write_image_data(picture.as_bytes())
+        .expect("the picture");
+}
+
+fn main() {
+    let mut args = std::env::args().skip(1);
+    let folder = PathBuf::from(args.next().unwrap_or_else(|| "shots".into()));
+    let scale: f32 = args.next().and_then(|s| s.parse().ok()).unwrap_or(1.0);
+    std::fs::create_dir_all(&folder).expect("a folder for the pictures");
+
+    let runtime = tokio::runtime::Builder::new_multi_thread()
+        .worker_threads(2)
+        .enable_all()
+        .build()
+        .expect("a runtime");
+    let fake = runtime
+        .block_on(FakeObs::start())
+        .expect("the stand-in OBS");
+    let data = std::env::temp_dir().join(format!("deck-shots-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&data);
+    std::fs::create_dir_all(data.join("pc")).expect("a data folder");
+    deck_core::store::save(&data.join("pc").join(deck_core::store::DECK_FILE), &deck())
+        .expect("the deck");
+    let options = Options {
+        folder: data.join("pc"),
+        shared: data.clone(),
+        obs: ObsChoice::At {
+            url: fake.url(),
+            password: None,
+        },
+        port: Some(0),
+        laptop: Arc::new(FakeLaptop::new()),
+        pc_name: "Streaming PC".into(),
+        timing: Timing::default(),
+        retry: Duration::from_millis(200),
+        stats_every: Duration::from_millis(500),
+    };
+    let engine = runtime
+        .block_on(Engine::start(options))
+        .expect("the engine");
+    wait(&engine, "OBS", |view| view.obs.connected);
+
+    // A phone, paired with the QR code's ticket
+    let link = engine.show_pairing();
+    engine.hide_pairing();
+    let ticket = link
+        .split("&t=")
+        .nth(1)
+        .and_then(|rest| rest.split('&').next())
+        .unwrap()
+        .to_string();
+    let view = engine.snapshot();
+    let mut phone = runtime.block_on(async {
+        let mut phone =
+            StandInPhone::connect(local_address(view.link.port), &view.link.fingerprint, true)
+                .await
+                .expect("the stand-in phone");
+        phone
+            .pair_with_ticket(&ticket, "Riya's phone")
+            .await
+            .expect("paired");
+        phone
+    });
+    wait(&engine, "the phone", |view| {
+        view.phones.iter().any(|phone| phone.connected)
+    });
+
+    let adapter = MinimalSoftwareWindow::new(RepaintBufferType::NewBuffer);
+    let clock = Rc::new(Cell::new(Duration::ZERO));
+    slint::platform::set_platform(Box::new(Headless {
+        window: adapter.clone(),
+        clock: clock.clone(),
+    }))
+    .expect("the platform");
+    let window = ui::window().expect("the window");
+    window.show().expect("shown");
+    let camera = Camera {
+        adapter,
+        clock,
+        window,
+        folder,
+        scale,
+    };
+
+    // Ready
+    camera.shoot("home-ready", &engine.snapshot(), 1280, 800);
+    camera.shoot("home-small", &engine.snapshot(), 960, 600);
+
+    // Two things to check
+    fake.set_muted("Mic/Aux", true);
+    fake.set_replay_buffer(false);
+    wait(&engine, "two problems", |view| {
+        view.check.iter().filter(|check| !check.ok).count() == 2
+    });
+    camera.shoot("home-check", &engine.snapshot(), 1280, 800);
+    camera.window.set_asking(true);
+    camera.shoot("home-go-live", &engine.snapshot(), 1280, 800);
+    camera.window.set_asking(false);
+
+    // Live, with OBS's figures
+    fake.set_muted("Mic/Aux", false);
+    fake.set_replay_buffer(true);
+    fake.set_scene("Gameplay");
+    fake.set_output("stream", true);
+    wait(&engine, "live figures", |view| view.stream.is_some());
+    camera.shoot("home-live", &engine.snapshot(), 1280, 800);
+
+    // About
+    camera.window.set_page("about".into());
+    camera.shoot("about", &engine.snapshot(), 1280, 800);
+    camera.window.set_page("home".into());
+
+    // OBS closed
+    drop(fake);
+    wait(&engine, "OBS closed", |view| !view.obs.connected);
+    camera.shoot("home-no-obs", &engine.snapshot(), 1280, 800);
+
+    runtime.block_on(async move { drop(phone.next().await) });
+    engine.stop();
+    let _ = std::fs::remove_dir_all(&data);
+}
