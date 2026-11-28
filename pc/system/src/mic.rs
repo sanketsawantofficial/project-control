@@ -27,11 +27,11 @@ mod tests {
 }
 
 #[cfg(windows)]
-pub use on_windows::microphone;
+pub use on_windows::{level, microphone};
 
 #[cfg(windows)]
 mod on_windows {
-    use windows::Win32::Media::Audio::Endpoints::IAudioEndpointVolume;
+    use windows::Win32::Media::Audio::Endpoints::{IAudioEndpointVolume, IAudioMeterInformation};
     use windows::Win32::Media::Audio::{
         eCapture, eMultimedia, IMMDeviceEnumerator, MMDeviceEnumerator,
     };
@@ -75,6 +75,29 @@ mod on_windows {
                 CoUninitialize();
             }
             result
+        }
+    }
+
+    /// The default microphone's loudness right now, 0 (silence) to 1, as Windows' own
+    /// meter reads it: a number only, nothing is recorded. `None` when there is no mic.
+    /// Windows' meter moves only while some app has the mic open (OBS, a call).
+    pub fn level() -> Option<f64> {
+        // SAFETY: COM for this thread, undone below; each call gets plain values.
+        unsafe {
+            let started = CoInitializeEx(None, COINIT_MULTITHREADED).is_ok();
+            let read = (|| {
+                let devices: IMMDeviceEnumerator =
+                    CoCreateInstance(&MMDeviceEnumerator, None, CLSCTX_ALL).ok()?;
+                let mic = devices
+                    .GetDefaultAudioEndpoint(eCapture, eMultimedia)
+                    .ok()?;
+                let meter: IAudioMeterInformation = mic.Activate(CLSCTX_ALL, None).ok()?;
+                meter.GetPeakValue().ok().map(f64::from)
+            })();
+            if started {
+                CoUninitialize();
+            }
+            read
         }
     }
 }
