@@ -7,7 +7,7 @@ The short version, for the owner. Updated with every release.
 | | Done |
 | --- | --- |
 | 🧱 Building the free app (36 modules, 4 steps each; module 33 removed) | **100%** |
-| 🦀 The new apps, from scratch: PC app in Rust, phone app in Kotlin, website in Astro (6 steps) | **Started**: steps 1 and 2 of 6 done (the foundations; the PC app's core: OBS, decks, Mic Guard, Panic, the encrypted link); step 3, the PC app, under way: all 9 parts built (the engine; the look and Home; Phones; the Deck and its editor; Settings with Mic Guard; the Windows parts; the installer; the panel inside OBS; first run); left: Mic Guard hearing the mic through Windows, and trying it all on your laptop |
+| 🦀 The new apps, from scratch: PC app in Rust, phone app in Kotlin, website in Astro (6 steps) | **Started**: steps 1 and 2 of 6 done (the foundations; the PC app's core: OBS, decks, Mic Guard, Panic, the encrypted link); step 3, the PC app, under way: all 9 parts built (the engine; the look and Home; Phones; the Deck and its editor; Settings with Mic Guard; the Windows parts; the installer; the panel inside OBS; first run); left: Mic Guard hearing the mic through Windows, and trying it all on your laptop. Step 4, the phone app, started: its pairing pieces |
 | 🎨 The final designs, built screen by screen (45 modules, 38 to 82) | **Started**: 6 of 45 built (colours, how keys answer, the stand-in OBS, the Deck; in the new PC app, Home and the Deck), and Phones, the key editor and Settings started |
 | 🧪 Tried on the owner's laptop and phone | **Early**: the app ran, the phone connected |
 | 💳 Accounts and payments | On hold by choice, after a free beta |
