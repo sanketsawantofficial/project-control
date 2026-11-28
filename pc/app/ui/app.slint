@@ -143,6 +143,97 @@ component GoLiveDialog inherits Rectangle {
     }
 }
 
+// First run: bring the current app's decks over, then a short welcome
+component FirstRun inherits Rectangle {
+    in property <string> import-words;
+    in property <string> obs-words;
+    in property <bool> obs-connected;
+    callback answer-import(bool);
+    callback pair();
+    callback done();
+    background: #05040ACC;
+    TouchArea { }
+    Rectangle {
+        width: min(480px, root.width - 48px);
+        height: box.preferred-height;
+        border-radius: 16px;
+        border-width: 1px;
+        border-color: Theme.accent-line;
+        background: #1A1726;
+        drop-shadow-offset-y: 24px;
+        drop-shadow-blur: 48px;
+        drop-shadow-color: #000000C0;
+        accessible-role: groupbox;
+        accessible-label: root.import-words != "" ? "Bring your decks over?" : "Welcome";
+        box := VerticalLayout {
+            padding: 24px;
+            spacing: 14px;
+            if root.import-words != "": VerticalLayout {
+                spacing: 14px;
+                Text {
+                    text: "Bring your decks over?";
+                    font-size: 18px;
+                    font-weight: 600;
+                    color: Theme.text;
+                }
+                Text {
+                    text: root.import-words;
+                    font-size: 13.5px;
+                    color: Theme.text-2;
+                    wrap: word-wrap;
+                }
+                HorizontalLayout {
+                    spacing: 8px;
+                    alignment: end;
+                    Button {
+                        text: "Start fresh";
+                        clicked => { root.answer-import(false); }
+                    }
+                    Button {
+                        kind: "primary";
+                        text: "Bring them over";
+                        clicked => { root.answer-import(true); }
+                    }
+                }
+            }
+            if root.import-words == "": VerticalLayout {
+                spacing: 14px;
+                Text {
+                    text: "Welcome";
+                    font-size: 18px;
+                    font-weight: 600;
+                    color: Theme.text;
+                }
+                Text {
+                    text: root.obs-connected ? root.obs-words : "OBS Studio isn't open. Start it any time: the app finds it by itself. Keys for your PC work without it.";
+                    font-size: 13.5px;
+                    color: Theme.text-2;
+                    wrap: word-wrap;
+                }
+                Text {
+                    text: "Pair your phone to use it as your deck. Panic is on Home, on your phone, and on Ctrl+Alt+P in any app.";
+                    font-size: 13.5px;
+                    color: Theme.text-2;
+                    wrap: word-wrap;
+                }
+                HorizontalLayout {
+                    spacing: 8px;
+                    alignment: end;
+                    Button {
+                        text: "Later";
+                        clicked => { root.done(); }
+                    }
+                    Button {
+                        kind: "primary";
+                        text: "Pair a phone";
+                        clicked => { root.pair(); }
+                    }
+                }
+            }
+        }
+    }
+}
+
 // "Pair Old tablet?": both screens show the same six digits, and only Yes pairs
 component PairQuestion inherits Rectangle {
     in property <string> phone;
@@ -248,6 +339,11 @@ export component AppWindow inherits Window {
     callback fix(string);
     callback use-deck(string);
     callback add-phone();
+    // First run: shown until the welcome is answered, and while decks wait to come over
+    in property <bool> first-run;
+    in property <string> import-words;
+    callback answer-import(bool);
+    callback first-run-done();
     callback close-pairing();
     callback answer-pairing(bool);
     callback rename-phone(string, string) -> string;
@@ -528,6 +624,21 @@ export component AppWindow inherits Window {
         y: root.height - self.height - 24px;
         text: root.toast-text;
         ok: root.toast-ok;
+    }
+
+    if root.first-run && root.asking-code == "": FirstRun {
+        width: root.width;
+        height: root.height;
+        import-words: root.import-words;
+        obs-words: root.settings.obs-words;
+        obs-connected: root.settings.obs-connected;
+        answer-import(yes) => { root.answer-import(yes); }
+        pair => {
+            root.page = "phones";
+            root.first-run-done();
+            root.add-phone();
+        }
+        done => { root.first-run-done(); }
     }
 
     if root.asking-code != "": PairQuestion {

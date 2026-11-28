@@ -31,6 +31,7 @@ KEEP = {
     "settings": "Settings: profile, OBS and Panic",
     "settings-all": "Settings: every section, with the mic's level live",
     "about": "About",
+    "first-run": "First run: the welcome",
 }
 
 

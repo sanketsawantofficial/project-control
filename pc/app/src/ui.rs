@@ -494,6 +494,14 @@ pub fn show(window: &AppWindow, view: &View) {
         }
     }
     window.set_problem(view.problem.clone().unwrap_or_default().into());
+    window.set_first_run(!view.settings.welcomed || view.import.is_some());
+    window.set_import_words(
+        view.import
+            .as_ref()
+            .map(words::import_offer)
+            .unwrap_or_default()
+            .into(),
+    );
     window.set_settings(settings_model(view));
     LATEST.with(|latest| *latest.borrow_mut() = view.clone());
     // While editing, the editor's fields are drawn again only when OBS's names change,
@@ -539,6 +547,19 @@ pub fn connect(window: &AppWindow, engine: &Engine) {
     window.on_fix(move |what| doing.fix(&what));
     let doing = engine.clone();
     window.on_use_deck(move |name| doing.use_deck(&name));
+    let doing = engine.clone();
+    window.on_answer_import(move |yes| {
+        if let Err(problem) = doing.answer_import(yes) {
+            doing.tell(false, problem);
+        }
+    });
+    let doing = engine.clone();
+    window.on_first_run_done(move || {
+        change_setting(&doing, |settings| {
+            settings.welcomed = true;
+            Ok(())
+        });
+    });
     let doing = engine.clone();
     window.on_add_phone(move || {
         doing.show_pairing();

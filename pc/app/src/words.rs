@@ -701,3 +701,20 @@ pub fn mode(view: &View) -> String {
 fn text(value: &Value) -> String {
     value.as_str().unwrap_or_default().to_string()
 }
+
+/// The first run's offer to bring the current app's decks over, in words.
+pub fn import_offer(offer: &crate::view::ImportOffer) -> String {
+    let decks = match offer.decks.len() {
+        0 => "no decks".to_string(),
+        1 => format!("1 deck ({})", offer.decks[0]),
+        n => format!("{n} decks ({})", offer.decks.join(", ")),
+    };
+    let keys = if offer.keys == 1 {
+        "1 key".to_string()
+    } else {
+        format!("{} keys", offer.keys)
+    };
+    format!(
+        "The current app has {decks}, with {keys}. They come over as they are, and the current app's own file isn't changed. Your phones pair again, because the link is new."
+    )
+}
