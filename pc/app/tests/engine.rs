@@ -768,3 +768,48 @@ async fn starting_over_brings_a_fresh_deck_and_forgets_every_phone() {
     assert_eq!(refused["kind"], "unknown_phone");
     engine.stop();
 }
+
+// Shortcuts
+
+#[tokio::test]
+async fn ctrl_alt_p_runs_panic_and_other_keys_never_reach_the_app() {
+    use deck_app::shortcuts::{self, FakeShortcuts, PANIC};
+    let fake = FakeObs::start().await.unwrap();
+    let (folder, shared) = folders();
+    store::save(&folder.join(store::DECK_FILE), &streaming_deck()).unwrap();
+    let engine = Engine::start(options(&folder, &shared, at(&fake)))
+        .await
+        .unwrap();
+    connected(&engine).await;
+    let keys = FakeShortcuts::default();
+    shortcuts::connect(&engine, &keys);
+    assert!(!keys.press("Ctrl+Alt+Q"), "only the app's own keys");
+    assert!(keys.press(PANIC));
+    until(&engine, "the mic muted", |view| {
+        view.state["mic"] == "muted"
+    })
+    .await;
+    assert!(fake.world().muted[MIC]);
+    engine.stop();
+}
+
+#[tokio::test]
+async fn a_shortcut_another_app_holds_is_named_once() {
+    use deck_app::shortcuts::{self, FakeShortcuts, PANIC};
+    let fake = FakeObs::start().await.unwrap();
+    let (folder, shared) = folders();
+    let engine = Engine::start(options(&folder, &shared, at(&fake)))
+        .await
+        .unwrap();
+    let keys = FakeShortcuts::with_taken(&[PANIC]);
+    shortcuts::connect(&engine, &keys);
+    let toast = engine.snapshot().toast.unwrap();
+    assert!(!toast.ok);
+    assert!(
+        toast.text.starts_with("Ctrl+Alt+P is used by another app"),
+        "{}",
+        toast.text
+    );
+    assert!(!keys.press(PANIC));
+    engine.stop();
+}

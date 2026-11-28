@@ -10,7 +10,6 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 use deck_app::{ui, Engine, ObsChoice, Options, View};
-use deck_core::laptop::NotYet;
 use slint::ComponentHandle;
 
 /// What the command line asked for.
@@ -60,7 +59,11 @@ fn main() -> Result<(), slint::PlatformError> {
         .build()
         .map_err(|error| slint::PlatformError::Other(error.to_string()))?;
     let started = asked().and_then(|asked| {
-        let mut options = Options::for_this_pc(Arc::new(NotYet));
+        #[cfg(windows)]
+        let laptop: Arc<dyn deck_core::laptop::Laptop> = Arc::new(deck_app::laptop::WindowsLaptop);
+        #[cfg(not(windows))]
+        let laptop: Arc<dyn deck_core::laptop::Laptop> = Arc::new(deck_core::laptop::NotYet);
+        let mut options = Options::for_this_pc(laptop);
         options.obs = if asked.practice {
             ObsChoice::StandIn
         } else {
@@ -82,6 +85,9 @@ fn main() -> Result<(), slint::PlatformError> {
         }
     };
     ui::connect(&window, &engine);
+    // Ctrl+Alt+P runs Panic from any app, window or not
+    #[cfg(windows)]
+    deck_app::shortcuts::connect(&engine, &deck_app::shortcuts::WindowsShortcuts);
 
     // What the engine says, drawn as it changes
     let latest: Rc<RefCell<View>> = Rc::new(RefCell::new(engine.snapshot()));

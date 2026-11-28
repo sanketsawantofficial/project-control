@@ -1,0 +1,11 @@
+//! The PC app's Windows parts. Everything here sits behind a small interface in
+//! `deck-app` with a fake, so the app's tests run on Linux (CLAUDE.md).
+
+pub mod apps;
+pub mod keys;
+pub mod mic;
+
+#[cfg(windows)]
+pub mod hotkeys;
+#[cfg(windows)]
+pub mod laptop;

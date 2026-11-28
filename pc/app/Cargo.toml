@@ -11,6 +11,7 @@ chrono = { version = "0.4.45", default-features = false, features = ["clock", "s
 deck-core = { path = "../core" }
 deck-link = { path = "../link" }
 deck-obs = { path = "../obs" }
+deck-system = { path = "../system" }
 # This PC's addresses on the home network, for the QR code
 if-addrs = "0.15"
 # The QR code a phone pairs with

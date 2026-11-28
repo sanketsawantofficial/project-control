@@ -194,6 +194,13 @@ The Midnight look of `docs/design/build-guide.md`, in Slint, drawn by its softwa
   - While Settings is open the engine asks the hub for the mic's last meter level ten times a second (`Engine::watch_level`), and OBS sends meters even with Mic Guard off; when Settings closes, both stop. Only a number, never sound.
 - **Remove and reset:** forget every phone; Start over (default settings, `welcomed` false, no phones, the log cleared). Both ask first, in the page.
 
+### The Windows parts, as built so far (step R3f, `pc/system`)
+
+- **deck-system** is the only crate with Windows calls and `unsafe`, each with a SAFETY note. Its rules (shortcut names, which window wins, mute or unmute) are plain Rust, tested on Linux; the Windows calls are compiled for Windows (`cargo clippy -p deck-system --target x86_64-pc-windows-msvc`).
+- **Ctrl+Alt+P runs Panic** in any app (`RegisterHotKey`): Windows reports only the app's own shortcuts, so the keyboard is never watched. A shortcut another app holds is named once; Panic stays on Home and the phones. `deck-app/src/shortcuts.rs` has the interface and a fake.
+- **Laptop keys** (`deck-app/src/laptop.rs`, `WindowsLaptop`), as the current app does them: shortcuts and media keys with `SendInput` (the current app's key names), typing as Unicode, programs and websites with `ShellExecute`, `LockWorkStation`, sounds (.wav with `PlaySound`, MP3 with MCI; a new sound stops the last), bringing an app to the front (the frontmost window of the first matching target, an Alt tap so Windows allows it), and Windows' own mute on the default microphone, read back after each change.
+- **Next:** the tray icon, and the mic's level from Windows for Mic Guard while OBS is closed.
+
 ## The OBS panel
 
 OBS docks are web pages, so the PC app serves a small panel page on 127.0.0.1 only (R3). Any web page in the person's browser can try to reach 127.0.0.1. So the panel's address carries a random key that the page must give before anything else, and the PC checks where the page came from.
