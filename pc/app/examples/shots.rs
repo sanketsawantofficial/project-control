@@ -203,6 +203,7 @@ fn main() {
     }))
     .expect("the platform");
     let window = ui::window().expect("the window");
+    ui::connect(&window, &engine);
     window.show().expect("shown");
     let camera = Camera {
         adapter,
@@ -234,6 +235,19 @@ fn main() {
     fake.set_output("stream", true);
     wait(&engine, "live figures", |view| view.stream.is_some());
     camera.shoot("home-live", &engine.snapshot(), 1280, 800);
+
+    // The Deck: the keys as the phones show them, then the editor
+    camera.window.set_page("deck".into());
+    camera.shoot("deck", &engine.snapshot(), 1280, 800);
+    camera.window.invoke_edit_deck();
+    wait(&engine, "OBS's names", |view| !view.names.scenes.is_empty());
+    camera.window.invoke_key_clicked(1);
+    camera.shoot("deck-edit", &engine.snapshot(), 1280, 800);
+    camera.window.invoke_change_action();
+    camera.shoot("deck-library", &engine.snapshot(), 1280, 800);
+    camera.window.invoke_library_close();
+    camera.window.invoke_cancel_edit();
+    camera.window.set_page("home".into());
 
     // Phones: the list, the QR code, and a phone asking by matching numbers
     camera.window.set_page("phones".into());

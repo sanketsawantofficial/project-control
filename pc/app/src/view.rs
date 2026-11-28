@@ -37,6 +37,14 @@ pub struct View {
     pub log: Vec<LogEntry>,
     /// The stream's sending speed and dropped frames, from OBS, while live.
     pub stream: Option<StreamStats>,
+    /// OBS's scene and source names, for the deck editor to offer.
+    pub names: ObsNames,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct ObsNames {
+    pub scenes: Vec<String>,
+    pub sources: Vec<String>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
