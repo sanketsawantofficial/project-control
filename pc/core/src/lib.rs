@@ -15,3 +15,5 @@ pub mod store;
 pub const APP_NAME: &str = env!("DECK_APP_NAME");
 /// The product's version, the same for the PC app, the phone app and the website.
 pub const VERSION: &str = env!("DECK_VERSION");
+/// The download website.
+pub const WEBSITE: &str = env!("DECK_WEBSITE");

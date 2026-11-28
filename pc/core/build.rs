@@ -17,6 +17,15 @@ fn main() {
         "cargo:rustc-env=DECK_DATA_FOLDER={}",
         value(&text, "DATA_FOLDER")
     );
+    let constants =
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../project_control/constants.py");
+    println!("cargo:rerun-if-changed={}", constants.display());
+    let constants =
+        fs::read_to_string(&constants).expect("project_control/constants.py names the website");
+    println!(
+        "cargo:rustc-env=DECK_WEBSITE={}",
+        value(&constants, "WEBSITE")
+    );
 }
 
 /// The text between the quotes on the line `NAME = "…"`.
