@@ -135,6 +135,43 @@ fn main() -> Result<(), slint::PlatformError> {
         },
     );
 
+    // On Windows the app lives in the tray: closing the window hides it, so phones and
+    // Ctrl+Alt+P keep working, and the tray's Quit ends the app.
+    #[cfg(windows)]
+    let result = {
+        use deck_system::tray::{Choice, Tray};
+        window
+            .window()
+            .on_close_requested(|| slint::CloseRequestResponse::HideWindow);
+        // A lock, so the tray's thread may hold the window's handle
+        let opening = std::sync::Mutex::new(window.as_weak());
+        let panicking = engine.clone();
+        let hover = format!("{} {}", deck_core::APP_NAME, deck_core::VERSION);
+        let tray = Tray::show(deck_core::APP_NAME, &hover, move |choice| match choice {
+            Choice::Panic => panicking.panic(),
+            Choice::Open => {
+                let shown = opening.lock().map(|w| w.clone());
+                let _ = shown.map(|w| {
+                    w.upgrade_in_event_loop(|window| {
+                        let _ = window.show();
+                    })
+                });
+            }
+            Choice::Quit => {
+                let _ = slint::invoke_from_event_loop(|| {
+                    let _ = slint::quit_event_loop();
+                });
+            }
+        });
+        match tray {
+            // No tray: closing the window quits, as on other computers
+            Err(_) => window.run(),
+            Ok(_tray) => window
+                .show()
+                .and_then(|_| slint::run_event_loop_until_quit()),
+        }
+    };
+    #[cfg(not(windows))]
     let result = window.run();
     engine.stop(); // OBS and the stream carry on
     runtime.shutdown_timeout(std::time::Duration::from_secs(1));
