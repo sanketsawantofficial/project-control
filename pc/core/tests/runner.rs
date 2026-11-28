@@ -1,0 +1,701 @@
+//! Keys, Panic and Undo, run against the stand-in OBS and a pretend PC (the twin of
+//! tests/test_actions.py).
+
+use std::sync::Arc;
+use std::time::Duration;
+
+use deck_core::deck::Action;
+use deck_core::laptop::FakeLaptop;
+use deck_core::live::Vertical;
+use deck_core::runner::{Outcome, Runner};
+use deck_obs::fake::id;
+use deck_obs::{Client, Events, FakeObs, FakeOptions};
+use serde_json::json;
+
+const MIC: &str = "Mic/Aux";
+
+struct Rig {
+    fake: FakeObs,
+    obs: Arc<Client>,
+    laptop: Arc<FakeLaptop>,
+    runner: Runner,
+}
+
+async fn rig_with(fake: FakeObs, timeout: Duration) -> Rig {
+    let obs = Arc::new(
+        Client::connect(&fake.url(), None, Events::ALL)
+            .await
+            .unwrap(),
+    );
+    let laptop = Arc::new(FakeLaptop::new());
+    let runner = Runner::with_timeout(Some(obs.clone()), laptop.clone(), timeout);
+    Rig {
+        fake,
+        obs,
+        laptop,
+        runner,
+    }
+}
+
+async fn rig() -> Rig {
+    rig_with(FakeObs::start().await.unwrap(), Duration::from_secs(2)).await
+}
+
+fn act(id: &str, fields: &[(&str, &str)]) -> Action {
+    Action::new(id, fields)
+}
+
+fn done(text: &str) -> Outcome {
+    Outcome::done(text)
+}
+
+fn failed(text: &str) -> Outcome {
+    Outcome::failed(text)
+}
+
+impl Rig {
+    async fn run(&self, action: Action) -> Outcome {
+        self.runner.run(&action, false).await
+    }
+
+    fn sent(&self) -> Vec<String> {
+        self.fake
+            .requests()
+            .into_iter()
+            .map(|(name, _)| name)
+            .collect()
+    }
+}
+
+fn panic_steps() -> Vec<Action> {
+    vec![
+        act("mute", &[("source", MIC)]),
+        act("hide", &[("source", "Webcam")]),
+        act("scene", &[("name", "BRB"), ("transition", "cut")]),
+    ]
+}
+
+// Scenes
+
+#[tokio::test]
+async fn switches_scene() {
+    let r = rig().await;
+    assert_eq!(
+        r.run(act("scene", &[("name", "Gameplay")])).await,
+        done("Switched to Gameplay")
+    );
+    assert_eq!(r.fake.world().current_scene, "Gameplay");
+    assert_eq!(
+        r.fake.world().scene_changes,
+        [("Gameplay".to_string(), "Fade".to_string())]
+    );
+}
+
+#[tokio::test]
+async fn a_scene_key_follows_a_rename_by_obs_id() {
+    let r = rig().await;
+    let outcome = r
+        .run(act("scene", &[("name", "Old name"), ("uuid", &id("BRB"))]))
+        .await;
+    assert!(outcome.ok);
+    assert_eq!(r.fake.world().current_scene, "BRB");
+}
+
+#[tokio::test]
+async fn a_missing_scene_says_so() {
+    let r = rig().await;
+    assert_eq!(
+        r.run(act("scene", &[("name", "Outro")])).await,
+        failed("Outro not found in OBS")
+    );
+    assert_eq!(r.fake.world().current_scene, "Starting soon");
+}
+
+#[tokio::test]
+async fn a_cut_switches_with_cut_and_puts_the_fade_back() {
+    let r = rig().await;
+    assert!(
+        r.run(act("scene", &[("name", "BRB"), ("transition", "cut")]))
+            .await
+            .ok
+    );
+    assert_eq!(
+        r.fake.world().scene_changes,
+        [("BRB".to_string(), "Cut".to_string())]
+    );
+    assert_eq!(r.fake.world().transition, "Fade");
+}
+
+#[tokio::test]
+async fn the_cut_is_found_by_kind_not_by_its_english_name() {
+    let fake = FakeObs::start().await.unwrap();
+    {
+        let mut world = fake.world();
+        world.transitions = vec![
+            ("Fundido".into(), "fade_transition".into()),
+            ("Corte".into(), "cut_transition".into()),
+        ];
+        world.transition = "Fundido".into();
+    }
+    let r = rig_with(fake, Duration::from_secs(2)).await;
+    r.run(act("scene", &[("name", "BRB"), ("transition", "cut")]))
+        .await;
+    assert_eq!(
+        r.fake.world().scene_changes,
+        [("BRB".to_string(), "Corte".to_string())]
+    );
+    assert_eq!(r.fake.world().transition, "Fundido");
+}
+
+// Sound inputs
+
+#[tokio::test]
+async fn mutes_and_unmutes() {
+    let r = rig().await;
+    assert_eq!(
+        r.run(act("mute", &[("source", MIC)])).await,
+        done("Mic muted")
+    );
+    assert!(r.fake.world().muted[MIC]);
+    assert_eq!(
+        r.run(act("unmute", &[("source", MIC)])).await,
+        done("Mic on")
+    );
+    assert!(!r.fake.world().muted[MIC]);
+}
+
+#[tokio::test]
+async fn a_toggle_says_what_obs_says() {
+    let r = rig().await;
+    let toggle = || act("mute.toggle", &[("source", "Desktop Audio")]);
+    assert_eq!(r.run(toggle()).await.text, "Desktop Audio muted");
+    assert!(r.fake.world().muted["Desktop Audio"]);
+    assert_eq!(r.run(toggle()).await.text, "Desktop Audio on");
+}
+
+#[tokio::test]
+async fn a_missing_source_says_so() {
+    let r = rig().await;
+    assert_eq!(
+        r.run(act("mute", &[("source", "Guest mic")])).await,
+        failed("Guest mic not found in OBS")
+    );
+}
+
+#[tokio::test]
+async fn volume_goes_up_and_down_in_steps_never_above_zero() {
+    let r = rig().await;
+    let up = act("volume.up", &[("source", MIC)]);
+    assert_eq!(r.run(up.clone()).await, done("Mic/Aux: 0 dB")); // already at the top
+    assert_eq!(
+        r.run(act("volume.down", &[("source", MIC)])).await,
+        done("Mic/Aux: -3 dB")
+    );
+    assert_eq!(r.run(up).await, done("Mic/Aux: 0 dB"));
+}
+
+// Showing and hiding
+
+#[tokio::test]
+async fn hides_and_shows_in_the_live_scene() {
+    let r = rig().await;
+    assert_eq!(
+        r.run(act("hide", &[("source", "Webcam")])).await,
+        done("Webcam hidden")
+    );
+    assert!(!r.fake.world().visible("Starting soon", "Webcam"));
+    assert!(r.fake.world().visible("Gameplay", "Webcam"));
+    assert_eq!(
+        r.run(act("show.toggle", &[("source", "Webcam")]))
+            .await
+            .text,
+        "Webcam showing"
+    );
+    assert!(r.fake.world().visible("Starting soon", "Webcam"));
+}
+
+#[tokio::test]
+async fn hides_in_a_named_scene() {
+    let r = rig().await;
+    assert!(
+        r.run(act("hide", &[("source", "Webcam"), ("scene", "Gameplay")]))
+            .await
+            .ok
+    );
+    assert!(!r.fake.world().visible("Gameplay", "Webcam"));
+    assert!(r.fake.world().visible("Starting soon", "Webcam"));
+}
+
+#[tokio::test]
+async fn hiding_something_not_in_the_scene_says_where() {
+    let r = rig().await;
+    assert_eq!(
+        r.run(act("hide", &[("source", "Alerts")])).await,
+        failed("Alerts not found in Starting soon")
+    );
+}
+
+// Stream, recording, replay
+
+#[tokio::test]
+async fn stream_start_and_stop() {
+    let r = rig().await;
+    assert_eq!(
+        r.run(act("stream.start", &[])).await,
+        done("Stream starting")
+    );
+    assert!(r.fake.world().streaming);
+    assert_eq!(
+        r.run(act("stream.start", &[])).await,
+        failed("You're already live")
+    );
+    assert_eq!(r.run(act("stream.stop", &[])).await, done("Stream ending"));
+    assert_eq!(
+        r.run(act("stream.stop", &[])).await,
+        failed("You're not live")
+    );
+}
+
+#[tokio::test]
+async fn recording() {
+    let r = rig().await;
+    assert_eq!(r.run(act("record.toggle", &[])).await.text, "Recording");
+    assert!(r.fake.world().recording);
+    assert_eq!(
+        r.run(act("record.start", &[])).await.text,
+        "Already recording"
+    );
+    assert_eq!(
+        r.run(act("record.toggle", &[])).await.text,
+        "Recording stopped"
+    );
+    assert_eq!(r.run(act("record.stop", &[])).await.text, "Not recording");
+}
+
+#[tokio::test]
+async fn saves_a_clip() {
+    let r = rig().await;
+    assert_eq!(r.run(act("replay.save", &[])).await, done("Clip saved"));
+    assert_eq!(r.fake.world().replays_saved, 1);
+}
+
+#[tokio::test]
+async fn a_clip_with_the_replay_buffer_off_says_how_to_fix_it() {
+    let r = rig().await;
+    r.fake.world().replay_buffer = false;
+    let outcome = r.run(act("replay.save", &[])).await;
+    assert!(!outcome.ok && outcome.text.contains("Replay buffer is off"));
+}
+
+#[tokio::test]
+async fn studio_mode_the_virtual_camera_and_pausing_say_what_obs_did() {
+    let r = rig().await;
+    assert_eq!(
+        r.run(act("studio.transition", &[])).await,
+        failed("Studio Mode is off")
+    );
+    assert_eq!(
+        r.run(act("studio.toggle", &[])).await,
+        done("Studio Mode on")
+    );
+    assert_eq!(
+        r.run(act("virtualcam.toggle", &[])).await,
+        done("Virtual camera on")
+    );
+    assert_eq!(
+        r.run(act("record.pause.toggle", &[])).await,
+        failed("You're not recording")
+    );
+    r.run(act("record.start", &[])).await;
+    assert_eq!(
+        r.run(act("record.pause.toggle", &[])).await,
+        done("Recording paused")
+    );
+    assert_eq!(r.run(act("chapter.add", &[])).await, done("Moment marked"));
+    let filter = act(
+        "filter.toggle",
+        &[("source", MIC), ("filter", "Compressor")],
+    );
+    assert_eq!(r.run(filter).await, done("Compressor on"));
+    let missing = act("filter.toggle", &[("source", MIC), ("filter", "Reverb")]);
+    assert_eq!(r.run(missing).await, failed("Reverb not found on Mic/Aux"));
+}
+
+// PC steps
+
+#[tokio::test]
+async fn pc_steps() {
+    for (action, call, text) in [
+        (
+            act("sound", &[("file", "C:\\Sounds\\horn.wav")]),
+            ("play_sound", "C:\\Sounds\\horn.wav"),
+            "Playing horn.wav",
+        ),
+        (
+            act("media", &[("key", "next")]),
+            ("media", "next"),
+            "Next track",
+        ),
+        (
+            act("hotkey", &[("keys", "ctrl+shift+m")]),
+            ("hotkey", "ctrl+shift+m"),
+            "Pressed ctrl+shift+m",
+        ),
+        (
+            act("app", &[("path", "C:\\Apps\\Spotify.exe")]),
+            ("open_app", "C:\\Apps\\Spotify.exe"),
+            "Opened Spotify.exe",
+        ),
+        (
+            act("website", &[("url", "https://example.com")]),
+            ("open_website", "https://example.com"),
+            "Website opened",
+        ),
+    ] {
+        let r = rig().await;
+        assert_eq!(r.run(action).await, done(text));
+        assert_eq!(r.laptop.calls(), [(call.0.to_string(), call.1.to_string())]);
+    }
+}
+
+#[tokio::test]
+async fn a_failed_pc_step_gives_its_reason() {
+    let r = rig().await;
+    r.laptop.fail("play_sound", "horn.wav isn't there any more");
+    assert_eq!(
+        r.run(act("sound", &[("file", "horn.wav")])).await,
+        failed("horn.wav isn't there any more")
+    );
+}
+
+#[tokio::test]
+async fn an_app_shortcut_needs_its_app_open() {
+    let r = rig().await;
+    r.laptop.set_open_apps(&["obs64.exe"]);
+    assert_eq!(
+        r.run(act("teams.mute", &[])).await,
+        failed("Teams isn't open")
+    );
+    r.laptop.set_open_apps(&["ms-teams.exe"]);
+    assert!(r.run(act("teams.mute", &[])).await.ok);
+    assert_eq!(
+        r.laptop.calls().last().unwrap(),
+        &("hotkey".to_string(), "ctrl+shift+m".to_string())
+    );
+}
+
+#[tokio::test]
+async fn the_mic_for_every_app_says_what_windows_read_back() {
+    let r = rig().await;
+    assert_eq!(
+        r.run(act("mic.all.mute", &[])).await,
+        done("Mic muted for every app")
+    );
+    assert_eq!(
+        r.run(act("mic.all.toggle", &[])).await,
+        done("Mic on for every app")
+    );
+    r.laptop.set_mic(None);
+    assert_eq!(
+        r.run(act("mic.all.toggle", &[])).await,
+        failed("No microphone on this laptop")
+    );
+}
+
+#[tokio::test]
+async fn pc_keys_work_with_obs_closed() {
+    let laptop = Arc::new(FakeLaptop::new());
+    let runner = Runner::new(None, laptop.clone());
+    assert!(
+        runner
+            .run(&act("media", &[("key", "next")]), false)
+            .await
+            .ok
+    );
+    assert_eq!(
+        runner.run(&act("scene", &[("name", "BRB")]), false).await,
+        failed("OBS is closed")
+    );
+}
+
+// When OBS is gone or slow
+
+#[tokio::test]
+async fn obs_closed_is_said_plainly() {
+    let r = rig().await;
+    r.fake.drop_clients();
+    r.obs.closed().await;
+    assert_eq!(
+        r.run(act("scene", &[("name", "BRB")])).await,
+        failed("OBS is closed")
+    );
+    let panic = r.runner.panic(&[act("mute", &[("source", MIC)])]).await;
+    assert!(panic.text.starts_with("OBS is closed"), "{}", panic.text);
+}
+
+#[tokio::test]
+async fn a_slow_obs_is_never_reported_as_done() {
+    let fake = FakeObs::with(FakeOptions {
+        delay: Duration::from_millis(300),
+        ..FakeOptions::default()
+    })
+    .await
+    .unwrap();
+    let r = rig_with(fake, Duration::from_millis(100)).await;
+    assert_eq!(
+        r.run(act("scene", &[("name", "BRB")])).await,
+        failed("OBS didn't answer in time")
+    );
+}
+
+#[tokio::test]
+async fn going_live_waits_for_the_check_before_going_live() {
+    let r = rig().await;
+    r.runner.set_before_live(Arc::new(|_vertical| {
+        vec![json!({"ok": false, "words": "Your mic is muted"})]
+    }));
+    let held = r.runner.run(&act("stream.start", &[]), false).await;
+    assert_eq!(held.text, "Not live yet: Your mic is muted");
+    assert_eq!(held.check.unwrap().len(), 1);
+    assert!(!r.fake.world().streaming);
+    assert!(
+        r.runner.run(&act("stream.start", &[]), true).await.ok,
+        "going anyway"
+    );
+}
+
+// Keys with several steps
+
+#[tokio::test]
+async fn steps_run_in_order_and_say_each_one() {
+    let r = rig().await;
+    let steps = [
+        act("scene", &[("name", "Starting soon")]),
+        act("wait", &[("seconds", "0.1")]),
+        act("stream.start", &[]),
+    ];
+    let mut seen = Vec::new();
+    let outcome = r
+        .runner
+        .run_steps("Go live", &steps, |n, of, wait| seen.push((n, of, wait)))
+        .await;
+    assert_eq!(outcome, done("Go live: done"));
+    assert_eq!(seen, [(1, 3, 0.0), (2, 3, 0.1), (3, 3, 0.0)]);
+    assert!(r.fake.world().streaming);
+}
+
+#[tokio::test]
+async fn steps_stop_at_the_first_that_fails() {
+    let r = rig().await;
+    let steps = [act("scene", &[("name", "Nope")]), act("stream.start", &[])];
+    let outcome = r.runner.run_steps("Go live", &steps, |_, _, _| {}).await;
+    assert_eq!(outcome, failed("Step 1 of 2: Nope not found in OBS"));
+    assert!(!r.fake.world().streaming);
+}
+
+#[tokio::test]
+async fn panic_stops_a_key_in_the_middle_of_its_steps() {
+    let r = rig().await;
+    let steps = [act("wait", &[("seconds", "5")]), act("stream.start", &[])];
+    let (outcome, _) = tokio::join!(r.runner.run_steps("Go live", &steps, |_, _, _| {}), async {
+        tokio::time::sleep(Duration::from_millis(50)).await;
+        r.runner.panic(&panic_steps()).await
+    });
+    assert_eq!(outcome, failed("Stopped by Panic at step 1 of 2"));
+    assert!(!r.fake.world().streaming);
+}
+
+// Panic and Undo
+
+#[tokio::test]
+async fn panic_hides_everything_with_a_cut() {
+    let r = rig().await;
+    r.fake.set_scene("Gameplay");
+    assert_eq!(
+        r.runner.panic(&panic_steps()).await,
+        done("Hidden. Tap Undo to bring it back.")
+    );
+    let world = r.fake.world();
+    assert!(world.muted[MIC]);
+    assert!(!world.visible("Gameplay", "Webcam"));
+    assert_eq!(world.current_scene, "BRB");
+    assert_eq!(
+        world.scene_changes.last().unwrap(),
+        &("BRB".to_string(), "Cut".to_string())
+    );
+    assert_eq!(world.transition, "Fade");
+    drop(world);
+    assert!(r.runner.can_undo());
+}
+
+#[tokio::test]
+async fn panic_sends_its_steps_in_one_batch() {
+    let r = rig().await;
+    r.fake.clear_requests();
+    r.runner.panic(&panic_steps()).await;
+    let sent = r.sent();
+    let start = sent
+        .iter()
+        .position(|name| name == "SetCurrentSceneTransition")
+        .unwrap();
+    assert_eq!(
+        sent[start..start + 4],
+        [
+            "SetCurrentSceneTransition",
+            "SetInputMute",
+            "SetSceneItemEnabled",
+            "SetCurrentProgramScene"
+        ]
+    );
+}
+
+#[tokio::test]
+async fn undo_puts_back_exactly_what_was_on() {
+    let r = rig().await;
+    r.fake.set_scene("Gameplay");
+    r.fake.set_muted("Desktop Audio", true);
+    let mut steps = panic_steps();
+    steps.push(act("unmute", &[("source", "Desktop Audio")]));
+    r.runner.panic(&steps).await;
+    assert!(!r.fake.world().muted["Desktop Audio"]);
+    assert_eq!(r.runner.undo().await, done("Back as it was"));
+    {
+        let world = r.fake.world();
+        assert_eq!(world.current_scene, "Gameplay");
+        assert!(!world.muted[MIC]);
+        assert!(world.muted["Desktop Audio"]);
+        assert!(world.visible("Gameplay", "Webcam"));
+    }
+    assert!(!r.runner.can_undo());
+    assert_eq!(r.runner.undo().await, failed("Nothing to undo"));
+}
+
+#[tokio::test]
+async fn undo_leaves_hidden_what_was_already_hidden() {
+    let r = rig().await;
+    r.fake.set_item_enabled("Starting soon", "Webcam", false);
+    r.fake.set_muted(MIC, true);
+    r.runner.panic(&panic_steps()).await;
+    r.runner.undo().await;
+    assert!(!r.fake.world().visible("Starting soon", "Webcam"));
+    assert!(r.fake.world().muted[MIC]);
+}
+
+#[tokio::test]
+async fn panic_keeps_going_when_one_step_is_missing() {
+    let r = rig().await;
+    let mut steps = vec![
+        act("hide", &[("source", "Alerts")]),
+        act("mute", &[("source", "Guest mic")]),
+    ];
+    steps.extend(panic_steps());
+    let outcome = r.runner.panic(&steps).await;
+    assert!(!outcome.ok);
+    assert!(
+        outcome.text.contains("Alerts not found in Starting soon"),
+        "{}",
+        outcome.text
+    );
+    assert!(
+        outcome.text.contains("Guest mic not found in OBS"),
+        "{}",
+        outcome.text
+    );
+    assert!(r.fake.world().muted[MIC]);
+    assert_eq!(r.fake.world().current_scene, "BRB");
+    r.runner.undo().await;
+    assert!(!r.fake.world().muted[MIC]);
+    assert_eq!(r.fake.world().current_scene, "Starting soon");
+}
+
+#[tokio::test]
+async fn panic_without_steps_says_where_to_add_them() {
+    let r = rig().await;
+    assert_eq!(
+        r.runner.panic(&[]).await,
+        failed("Panic has no steps yet. Add them in Setup.")
+    );
+}
+
+#[tokio::test]
+async fn panic_ignores_steps_it_doesnt_allow() {
+    let r = rig().await;
+    let outcome = r
+        .runner
+        .panic(&[act("stream.stop", &[]), act("mute", &[("source", MIC)])])
+        .await;
+    assert!(outcome.ok && r.fake.world().muted[MIC]);
+    assert!(!r.sent().contains(&"StopStream".to_string()));
+}
+
+#[tokio::test]
+async fn panic_with_no_scene_step_leaves_the_transition_alone() {
+    let r = rig().await;
+    r.fake.clear_requests();
+    r.runner.panic(&[act("mute", &[("source", MIC)])]).await;
+    assert!(!r.sent().contains(&"SetCurrentSceneTransition".to_string()));
+}
+
+#[tokio::test]
+async fn panic_is_fully_hidden_quickly() {
+    // CLAUDE.md: Panic fully hidden under 300 ms. The stand-in answers at once, so this
+    // checks our own share of it; the real figure is measured on the owner's laptop.
+    let r = rig().await;
+    let started = std::time::Instant::now();
+    assert!(r.runner.panic(&panic_steps()).await.ok);
+    assert!(
+        started.elapsed() < Duration::from_millis(300),
+        "{:?}",
+        started.elapsed()
+    );
+}
+
+// The vertical canvas
+
+#[tokio::test]
+async fn vertical_keys_need_the_plugin() {
+    let r = rig().await;
+    let outcome = r.run(act("vertical.stream.start", &[])).await;
+    assert!(
+        outcome.text.contains("Aitum Vertical plugin"),
+        "{}",
+        outcome.text
+    );
+}
+
+#[tokio::test]
+async fn vertical_keys_say_what_the_plugin_confirmed() {
+    let fake = FakeObs::with(FakeOptions {
+        vertical: vec!["Vertical main".into(), "Vertical chat".into()],
+        ..FakeOptions::default()
+    })
+    .await
+    .unwrap();
+    let r = rig_with(fake, Duration::from_secs(2)).await;
+    r.runner.set_vertical(Some(Vertical {
+        scene: "Vertical main".into(),
+        backtrack: true,
+        ..Vertical::default()
+    }));
+    assert_eq!(
+        r.run(act("vertical.scene", &[("name", "Vertical chat")]))
+            .await,
+        done("Vertical: Vertical chat")
+    );
+    assert_eq!(
+        r.run(act("vertical.scene", &[("name", "Nope")])).await,
+        failed("Nope isn't a vertical scene")
+    );
+    assert_eq!(
+        r.run(act("vertical.stream.start", &[])).await,
+        done("Vertical stream starting")
+    );
+    assert!(r.fake.world().vertical_streaming);
+    // The clip is saved only when the plugin says so (the live state passes that on)
+    let (outcome, _) = tokio::join!(r.run(act("vertical.clip", &[])), async {
+        tokio::time::sleep(Duration::from_millis(50)).await;
+        r.runner.clip_saved();
+    });
+    assert_eq!(outcome, done("Vertical clip saved"));
+    assert_eq!(r.fake.world().vertical_clips, 1);
+}

@@ -1,0 +1,1320 @@
+//! The deck file: decks (profiles) of pages of keys, the Panic steps and Mic Guard's
+//! settings. Every value is checked when the file is read, so the rest of the app
+//! never meets a half-made key, and every problem is named with where it is.
+//!
+//! The shape is the current app's (project_control/core/settings.py, version 2) with
+//! one addition, version 3: every deck, page and key has its own id, so moving a key
+//! never breaks Undo, the favourites count or a phone's view. Versions 1 and 2 read
+//! as they are and get their ids, which is how the current app's decks come over.
+
+use std::collections::HashSet;
+use std::fmt;
+
+use base64::engine::general_purpose::URL_SAFE_NO_PAD;
+use base64::Engine;
+use serde_json::{json, Map, Value};
+
+use crate::actions::{action_type, FieldKind, MAX_WAIT_SECONDS, MEDIA_KEYS};
+
+/// 3: version 2 with an id on every deck, page and key.
+pub const VERSION: u64 = 3;
+pub const MAX_LABEL: usize = 40;
+pub const MAX_PAGES: usize = 50;
+pub const MAX_KEYS_PER_PAGE: usize = 48;
+pub const MAX_PROFILES: usize = 20;
+/// In one key.
+pub const MAX_STEPS: usize = 12;
+/// In one folder.
+pub const MAX_FOLDER_PAGES: usize = 10;
+/// Pinned beside Mic, Undo and Panic on the phone's bottom bar.
+pub const MAX_BAR_KEYS: usize = 2;
+/// Programs that bring one deck to the phone.
+pub const MAX_SWITCH_APPS: usize = 20;
+/// Seconds of waiting in one key.
+pub const MAX_WAIT_TOTAL: f64 = 60.0;
+/// A key's own colour: decoration only, so never green, red or yellow (on, muted,
+/// warning).
+pub const KEY_COLORS: [&str; 6] = ["purple", "indigo", "teal", "orange", "pink", "sand"];
+/// The person's avatar colours.
+pub const ME_COLORS: [&str; 6] = ["blue", "green", "purple", "orange", "pink", "teal"];
+pub const DAY_NAMES: [&str; 7] = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
+/// The phone pages the app adds to every deck.
+pub const EXTRA_TABS: [&str; 2] = ["sounds", "chat"];
+pub const DEFAULT_PROFILE: &str = "Streaming";
+const MAX_FIELD: usize = 500;
+const MAX_ID: usize = 24;
+
+/// The file can't be used: every problem, each saying where it is.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct SettingsError {
+    pub problems: Vec<String>,
+    /// Written by a newer version of the app: leave the file alone.
+    pub too_new: bool,
+}
+
+impl fmt::Display for SettingsError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "{}", self.problems.join("; "))
+    }
+}
+
+impl std::error::Error for SettingsError {}
+
+/// One thing a key does: an action from the closed list, with its fields in order.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Action {
+    pub id: String,
+    pub fields: Vec<(String, String)>,
+}
+
+impl Action {
+    pub fn new(id: &str, fields: &[(&str, &str)]) -> Action {
+        Action {
+            id: id.to_string(),
+            fields: fields
+                .iter()
+                .map(|(name, value)| (name.to_string(), value.to_string()))
+                .collect(),
+        }
+    }
+
+    pub fn field(&self, name: &str) -> Option<&str> {
+        self.fields
+            .iter()
+            .find(|(field, _)| field == name)
+            .map(|(_, value)| value.as_str())
+    }
+
+    /// Runs something on the PC: a phone may never make one.
+    pub fn laptop_only(&self) -> bool {
+        action_type(&self.id).is_some_and(|kind| kind.laptop_only)
+    }
+
+    fn step_only(&self) -> bool {
+        action_type(&self.id).is_some_and(|kind| kind.step_only)
+    }
+
+    pub fn to_json(&self) -> Value {
+        let mut data = Map::new();
+        data.insert("do".into(), json!(self.id));
+        for (name, value) in &self.fields {
+            data.insert(name.clone(), json!(value));
+        }
+        Value::Object(data)
+    }
+}
+
+/// What a key does when tapped.
+#[derive(Clone, Debug, PartialEq)]
+pub enum Body {
+    /// One action, or several steps run in order (at most [`MAX_STEPS`]).
+    Steps(Vec<Action>),
+    /// Pages of its own keys, opened on the phone itself; nothing is sent or run. One
+    /// level only: never a folder inside a folder.
+    Folder(Vec<Page>),
+}
+
+/// One key.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Key {
+    pub id: String,
+    pub label: String,
+    pub icon: String,
+    /// One of [`KEY_COLORS`], or empty for none.
+    pub color: String,
+    pub body: Body,
+    /// A two-way key: the next tap runs this instead, then the first again, and so on.
+    pub second: Option<Box<Key>>,
+}
+
+impl Key {
+    /// A key with one action and a fresh id.
+    pub fn new(label: &str, action: Action) -> Key {
+        Key {
+            id: new_id(),
+            label: label.to_string(),
+            icon: String::new(),
+            color: String::new(),
+            body: Body::Steps(vec![action]),
+            second: None,
+        }
+    }
+
+    pub fn is_folder(&self) -> bool {
+        matches!(self.body, Body::Folder(_))
+    }
+
+    /// What the key runs, in order. A folder runs nothing.
+    pub fn steps(&self) -> &[Action] {
+        match &self.body {
+            Body::Steps(steps) => steps,
+            Body::Folder(_) => &[],
+        }
+    }
+
+    pub fn to_json(&self) -> Value {
+        let mut data = Map::new();
+        data.insert("id".into(), json!(self.id));
+        data.insert("label".into(), json!(self.label));
+        if !self.icon.is_empty() {
+            data.insert("icon".into(), json!(self.icon));
+        }
+        if !self.color.is_empty() {
+            data.insert("color".into(), json!(self.color));
+        }
+        match &self.body {
+            Body::Folder(pages) => {
+                data.insert("folder".into(), pages.iter().map(Page::to_json).collect());
+            }
+            Body::Steps(steps) if steps.len() > 1 => {
+                data.insert("steps".into(), steps.iter().map(Action::to_json).collect());
+            }
+            Body::Steps(steps) => {
+                let action = steps.first().map(Action::to_json).unwrap_or(Value::Null);
+                data.insert("action".into(), action);
+            }
+        }
+        if let Some(second) = &self.second {
+            data.insert("second".into(), second.to_json());
+        }
+        Value::Object(data)
+    }
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct Page {
+    pub id: String,
+    pub name: String,
+    pub keys: Vec<Key>,
+}
+
+impl Page {
+    pub fn new(name: &str, keys: Vec<Key>) -> Page {
+        Page {
+            id: new_id(),
+            name: name.to_string(),
+            keys,
+        }
+    }
+
+    pub fn to_json(&self) -> Value {
+        json!({
+            "id": self.id,
+            "name": self.name,
+            "keys": self.keys.iter().map(Key::to_json).collect::<Vec<_>>(),
+        })
+    }
+}
+
+/// When a deck comes onto the phone by itself: these days, from one time to another
+/// (on this PC's clock). An end earlier than the start runs past midnight.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Hours {
+    /// 0 is Monday.
+    pub days: Vec<u8>,
+    /// "09:00"
+    pub start: String,
+    /// "17:30"
+    pub end: String,
+}
+
+impl Hours {
+    /// Whether a moment (weekday 0 to 6, minutes since midnight) is inside these hours.
+    pub fn covers(&self, weekday: u8, minute: u32) -> bool {
+        let (start, end) = (minutes(&self.start), minutes(&self.end));
+        if start <= end {
+            return self.days.contains(&weekday) && start <= minute && minute < end;
+        }
+        // Past midnight: the evening of a listed day, or the small hours after it
+        (self.days.contains(&weekday) && minute >= start)
+            || (self.days.contains(&((weekday + 6) % 7)) && minute < end)
+    }
+
+    pub fn to_json(&self) -> Value {
+        let days: Vec<&str> = self
+            .days
+            .iter()
+            .map(|day| DAY_NAMES[*day as usize])
+            .collect();
+        json!({"days": days, "from": self.start, "to": self.end})
+    }
+}
+
+fn minutes(clock: &str) -> u32 {
+    let (hours, minutes) = clock.split_once(':').unwrap_or(("0", "0"));
+    hours.parse::<u32>().unwrap_or(0) * 60 + minutes.parse::<u32>().unwrap_or(0)
+}
+
+/// A whole deck for one purpose: Streaming, Meetings, Editing...
+#[derive(Clone, Debug, PartialEq)]
+pub struct Profile {
+    pub id: String,
+    pub name: String,
+    pub pages: Vec<Page>,
+    /// Program file names that bring this deck to the phone when they come to the front.
+    pub apps: Vec<String>,
+    /// Comes to the phone while the stream is live.
+    pub on_live: bool,
+    /// Working hours: the deck comes up by itself.
+    pub hours: Option<Hours>,
+    /// Up to two keys pinned to the phone's bottom bar.
+    pub bar: Vec<Key>,
+    /// The bottom bar: shown, hidden, or decided by the deck.
+    pub show_bar: Option<bool>,
+    /// Where Sounds and Chat sit among the pages: "page" stands for the deck's next page.
+    pub tab_order: Vec<String>,
+    pub hide_tabs: Vec<String>,
+}
+
+impl Profile {
+    pub fn new(name: &str, pages: Vec<Page>) -> Profile {
+        Profile {
+            id: new_id(),
+            name: name.to_string(),
+            pages,
+            apps: Vec::new(),
+            on_live: false,
+            hours: None,
+            bar: Vec::new(),
+            show_bar: None,
+            tab_order: Vec::new(),
+            hide_tabs: Vec::new(),
+        }
+    }
+
+    pub fn to_json(&self) -> Value {
+        let mut data = Map::new();
+        data.insert("id".into(), json!(self.id));
+        data.insert("name".into(), json!(self.name));
+        if !self.apps.is_empty() || self.on_live || self.hours.is_some() {
+            let mut switch = json!({"apps": self.apps, "live": self.on_live});
+            if let Some(hours) = &self.hours {
+                switch["hours"] = hours.to_json();
+            }
+            data.insert("switchWhen".into(), switch);
+        }
+        data.insert(
+            "pages".into(),
+            self.pages.iter().map(Page::to_json).collect(),
+        );
+        if !self.bar.is_empty() {
+            data.insert("bar".into(), self.bar.iter().map(Key::to_json).collect());
+        }
+        if let Some(show) = self.show_bar {
+            data.insert("showBar".into(), json!(show));
+        }
+        if !self.tab_order.is_empty() {
+            data.insert("tabOrder".into(), json!(self.tab_order));
+        }
+        if !self.hide_tabs.is_empty() {
+            data.insert("hideTabs".into(), json!(self.hide_tabs));
+        }
+        Value::Object(data)
+    }
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct MicGuard {
+    pub on: bool,
+    /// Talking this long while muted raises the alert.
+    pub talk_seconds: f64,
+    /// A mic this quiet for this long while live raises the alert.
+    pub silent_minutes: f64,
+    /// The mic input in OBS; empty means OBS's own "Mic/Auxiliary Audio".
+    pub source: String,
+    /// The level that counts as talking, from the first-run check. Until then a guess.
+    pub threshold_db: f64,
+}
+
+impl Default for MicGuard {
+    fn default() -> MicGuard {
+        MicGuard {
+            on: true,
+            talk_seconds: 3.0,
+            silent_minutes: 2.0,
+            source: String::new(),
+            threshold_db: -40.0,
+        }
+    }
+}
+
+/// Everything in the deck file.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Settings {
+    pub profiles: Vec<Profile>,
+    /// Which profile the phone shows.
+    pub active: usize,
+    /// One Panic for every profile: safety doesn't change.
+    pub panic: Vec<Action>,
+    pub mic_guard: MicGuard,
+    /// The "What will you use it for?" question was answered.
+    pub welcomed: bool,
+    /// Off: a control deck for work only; the app never looks for OBS.
+    pub use_obs: bool,
+    pub chat_twitch: String,
+    pub chat_youtube: String,
+    pub chat_kick: String,
+    /// The person's own name, for "Good evening, Sanket".
+    pub me_name: String,
+    pub me_color: String,
+    /// The sound board plays on the speakers, not into OBS.
+    pub sounds_on_laptop: bool,
+    /// Ask the website for a newer version (off unless turned on).
+    pub check_updates: bool,
+}
+
+impl Default for Settings {
+    fn default() -> Settings {
+        Settings {
+            profiles: vec![Profile::new(
+                DEFAULT_PROFILE,
+                vec![Page::new("Main", Vec::new())],
+            )],
+            active: 0,
+            panic: Vec::new(),
+            mic_guard: MicGuard::default(),
+            welcomed: false,
+            use_obs: true,
+            chat_twitch: String::new(),
+            chat_youtube: String::new(),
+            chat_kick: String::new(),
+            me_name: String::new(),
+            me_color: String::new(),
+            sounds_on_laptop: false,
+            check_updates: false,
+        }
+    }
+}
+
+impl Settings {
+    /// The profile the phone shows.
+    pub fn profile(&self) -> &Profile {
+        &self.profiles[self.active.min(self.profiles.len() - 1)]
+    }
+
+    /// Every key that runs something, in every profile: folders' keys, pinned keys
+    /// and two-way keys' second jobs included.
+    pub fn every_key(&self) -> Vec<&Key> {
+        let mut keys = Vec::new();
+        for profile in &self.profiles {
+            for page in &profile.pages {
+                collect(&page.keys, &mut keys);
+            }
+            collect(&profile.bar, &mut keys);
+        }
+        keys
+    }
+
+    /// The key with this id, anywhere.
+    pub fn key(&self, id: &str) -> Option<&Key> {
+        self.every_key().into_iter().find(|key| key.id == id)
+    }
+
+    pub fn to_json(&self) -> Value {
+        let mut data = Map::new();
+        data.insert("version".into(), json!(VERSION));
+        data.insert("activeProfile".into(), json!(self.profile().name));
+        data.insert("welcomed".into(), json!(self.welcomed));
+        if !self.use_obs {
+            data.insert("useObs".into(), json!(false)); // written only when turned off
+        }
+        if !self.me_name.is_empty() {
+            data.insert(
+                "me".into(),
+                json!({"name": self.me_name, "color": self.me_color}),
+            );
+        }
+        if self.sounds_on_laptop {
+            data.insert("soundsOnLaptop".into(), json!(true));
+        }
+        if self.check_updates {
+            data.insert("checkUpdates".into(), json!(true));
+        }
+        if !(self.chat_twitch.is_empty()
+            && self.chat_youtube.is_empty()
+            && self.chat_kick.is_empty())
+        {
+            let mut chat = json!({"twitch": self.chat_twitch, "youtube": self.chat_youtube});
+            if !self.chat_kick.is_empty() {
+                chat["kick"] = json!(self.chat_kick);
+            }
+            data.insert("chat".into(), chat);
+        }
+        data.insert(
+            "profiles".into(),
+            self.profiles.iter().map(Profile::to_json).collect(),
+        );
+        data.insert(
+            "panic".into(),
+            self.panic.iter().map(Action::to_json).collect(),
+        );
+        let mut mic = json!({
+            "on": self.mic_guard.on,
+            "talkSeconds": self.mic_guard.talk_seconds,
+            "silentMinutes": self.mic_guard.silent_minutes,
+        });
+        if !self.mic_guard.source.is_empty() {
+            mic["source"] = json!(self.mic_guard.source);
+        }
+        mic["thresholdDb"] = json!(self.mic_guard.threshold_db);
+        data.insert("micGuard".into(), mic);
+        Value::Object(data)
+    }
+}
+
+fn collect<'a>(keys: &'a [Key], into: &mut Vec<&'a Key>) {
+    for key in keys {
+        match &key.body {
+            Body::Folder(pages) => {
+                for page in pages {
+                    collect(&page.keys, into);
+                }
+            }
+            Body::Steps(_) => {
+                into.push(key);
+                if let Some(second) = &key.second {
+                    into.push(second);
+                }
+            }
+        }
+    }
+}
+
+/// Keys a phone tried to add or change that run a program, shortcut or website.
+///
+/// An edit from a phone is refused if this isn't empty. Moving, relabelling, copying
+/// or deleting such a key is fine: it runs nothing new. Making one, or changing what
+/// it runs, happens on the PC only.
+pub fn laptop_only_changes(before: &Settings, after: &Settings) -> Vec<String> {
+    let existing: HashSet<&Action> = before
+        .every_key()
+        .into_iter()
+        .flat_map(|key| key.steps())
+        .filter(|step| step.laptop_only())
+        .collect();
+    after
+        .every_key()
+        .into_iter()
+        .filter(|key| {
+            key.steps()
+                .iter()
+                .any(|step| step.laptop_only() && !existing.contains(step))
+        })
+        .map(|key| key.label.clone())
+        .collect()
+}
+
+impl std::hash::Hash for Action {
+    fn hash<H: std::hash::Hasher>(&self, state: &mut H) {
+        self.id.hash(state);
+        let mut fields = self.fields.clone();
+        fields.sort();
+        fields.hash(state);
+    }
+}
+
+/// A fresh id: 6 random bytes as base64url, like "x3Fq_9Ab".
+pub fn new_id() -> String {
+    let mut bytes = [0u8; 6];
+    getrandom::fill(&mut bytes).expect("the computer gives random bytes");
+    URL_SAFE_NO_PAD.encode(bytes)
+}
+
+// Reading
+
+/// What reading has found so far: the problems, and the ids already taken.
+struct Reader {
+    problems: Vec<String>,
+    ids: HashSet<String>,
+    /// How many ids reading had to make (missing, broken or taken twice).
+    made: usize,
+}
+
+impl Reader {
+    fn problem(&mut self, text: impl Into<String>) {
+        self.problems.push(text.into());
+    }
+
+    fn id(&mut self, raw: Option<&Value>) -> String {
+        if let Some(Value::String(id)) = raw {
+            let good = !id.is_empty()
+                && id.len() <= MAX_ID
+                && id
+                    .chars()
+                    .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_');
+            if good && self.ids.insert(id.clone()) {
+                return id.clone();
+            }
+        }
+        self.made += 1;
+        loop {
+            let id = new_id();
+            if self.ids.insert(id.clone()) {
+                return id;
+            }
+        }
+    }
+}
+
+/// Settings read from a deck file, and whether reading had to give anything an id.
+#[derive(Debug)]
+pub struct Parsed {
+    pub settings: Settings,
+    /// The file needs saving again: it is an older version, or ids were made.
+    pub changed: bool,
+}
+
+/// Check a deck file's contents and turn them into Settings.
+pub fn parse(data: &Value) -> Result<Parsed, SettingsError> {
+    let refuse = |problem: String, too_new: bool| SettingsError {
+        problems: vec![problem],
+        too_new,
+    };
+    let Value::Object(data) = data else {
+        return Err(refuse(
+            "The settings file isn't a JSON object.".into(),
+            false,
+        ));
+    };
+    let version = data.get("version");
+    let number = version
+        .and_then(Value::as_u64)
+        .filter(|_| version.is_some_and(Value::is_u64));
+    match number {
+        Some(number) if number > VERSION => {
+            let problem = "These settings come from a newer version of the app.";
+            return Err(refuse(problem.into(), true));
+        }
+        Some(1..=VERSION) => {}
+        _ => {
+            let shown = version.map_or("None".to_string(), python_repr);
+            return Err(refuse(format!("Unknown settings version: {shown}."), false));
+        }
+    }
+    let number = number.unwrap_or(VERSION);
+    let upgraded;
+    let data = if number == 1 {
+        upgraded = upgrade_v1(data);
+        &upgraded
+    } else {
+        data
+    };
+
+    let mut reader = Reader {
+        problems: Vec::new(),
+        ids: HashSet::new(),
+        made: 0,
+    };
+    let profiles = profiles(data.get("profiles"), &mut reader);
+    let active = data
+        .get("activeProfile")
+        .and_then(Value::as_str)
+        .and_then(|name| profiles.iter().position(|p| p.name == name))
+        .unwrap_or(0);
+    let panic = panic(data.get("panic").unwrap_or(&json!([])), &mut reader);
+    let mic_guard = mic_guard(data.get("micGuard").unwrap_or(&json!({})), &mut reader);
+    let welcomed = boolean(data.get("welcomed"), false, "welcomed", &mut reader);
+    let use_obs = boolean(data.get("useObs"), true, "useObs", &mut reader);
+    let empty = Map::new();
+    let chat = match data.get("chat") {
+        None => &empty,
+        Some(Value::Object(chat))
+            if ["twitch", "youtube", "kick"]
+                .iter()
+                .all(|field| match chat.get(*field) {
+                    None => true,
+                    Some(Value::String(text)) => text.chars().count() <= 200,
+                    _ => false,
+                }) =>
+        {
+            chat
+        }
+        Some(_) => {
+            reader.problem("chat: a Twitch channel, a YouTube link and a Kick channel, as text.");
+            &empty
+        }
+    };
+    let me = match data.get("me") {
+        None => &empty,
+        Some(Value::Object(me))
+            if matches!(me.get("name"), None | Some(Value::String(_)))
+                && match me.get("color") {
+                    None => true,
+                    Some(Value::String(color)) => {
+                        color.is_empty() || ME_COLORS.contains(&color.as_str())
+                    }
+                    _ => false,
+                } =>
+        {
+            me
+        }
+        Some(_) => {
+            reader.problem(format!("me: a name and one of {}.", ME_COLORS.join(", ")));
+            &empty
+        }
+    };
+    if !reader.problems.is_empty() {
+        return Err(SettingsError {
+            problems: reader.problems,
+            too_new: false,
+        });
+    }
+    let text = |map: &Map<String, Value>, field: &str| {
+        map.get(field)
+            .and_then(Value::as_str)
+            .unwrap_or_default()
+            .to_string()
+    };
+    let me_name: String = text(me, "name")
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ")
+        .chars()
+        .take(MAX_LABEL)
+        .collect();
+    let settings = Settings {
+        profiles,
+        active,
+        panic,
+        mic_guard,
+        welcomed,
+        use_obs,
+        chat_twitch: text(chat, "twitch"),
+        chat_youtube: text(chat, "youtube"),
+        chat_kick: text(chat, "kick"),
+        me_name,
+        me_color: text(me, "color"),
+        sounds_on_laptop: data.get("soundsOnLaptop") == Some(&json!(true)),
+        check_updates: data.get("checkUpdates") == Some(&json!(true)),
+    };
+    Ok(Parsed {
+        settings,
+        changed: number < VERSION || reader.made > 0,
+    })
+}
+
+/// Version 1 had one list of pages; it becomes the "Streaming" profile.
+fn upgrade_v1(data: &Map<String, Value>) -> Map<String, Value> {
+    let mut upgraded: Map<String, Value> = data
+        .iter()
+        .filter(|(field, _)| *field != "pages")
+        .map(|(field, value)| (field.clone(), value.clone()))
+        .collect();
+    let pages = data.get("pages").cloned().unwrap_or(Value::Null);
+    upgraded.insert(
+        "profiles".into(),
+        json!([{"name": DEFAULT_PROFILE, "pages": pages}]),
+    );
+    upgraded.insert("activeProfile".into(), json!(DEFAULT_PROFILE));
+    upgraded
+}
+
+/// How Python would show a value in a message, so both apps say the same thing.
+fn python_repr(value: &Value) -> String {
+    match value {
+        Value::String(text) if text.contains('\'') && !text.contains('"') => format!("\"{text}\""),
+        Value::String(text) => format!("'{text}'"),
+        Value::Null => "None".into(),
+        Value::Bool(true) => "True".into(),
+        Value::Bool(false) => "False".into(),
+        other => other.to_string(),
+    }
+}
+
+fn quoted(text: &str) -> String {
+    python_repr(&json!(text))
+}
+
+fn boolean(value: Option<&Value>, default: bool, field: &str, reader: &mut Reader) -> bool {
+    match value {
+        None => default,
+        Some(Value::Bool(value)) => *value,
+        Some(_) => {
+            reader.problem(format!("{field}: must be true or false."));
+            default
+        }
+    }
+}
+
+fn label(value: Option<&Value>, at: &str, reader: &mut Reader) -> String {
+    match value {
+        Some(Value::String(text)) if !text.trim().is_empty() => {
+            if text.chars().count() > MAX_LABEL {
+                reader.problem(format!("{at}: at most {MAX_LABEL} characters."));
+            }
+            text.trim().to_string()
+        }
+        _ => {
+            reader.problem(format!("{at}: must be text."));
+            String::new()
+        }
+    }
+}
+
+fn profiles(raw: Option<&Value>, reader: &mut Reader) -> Vec<Profile> {
+    let Some(Value::Array(raw)) =
+        raw.filter(|raw| raw.as_array().is_some_and(|list| !list.is_empty()))
+    else {
+        reader.problem("profiles: there must be at least one profile.");
+        return Vec::new();
+    };
+    if raw.len() > MAX_PROFILES {
+        reader.problem(format!("profiles: at most {MAX_PROFILES}."));
+    }
+    let mut profiles = Vec::new();
+    let mut seen = HashSet::new();
+    for (index, profile) in raw.iter().take(MAX_PROFILES).enumerate() {
+        let at = format!("profiles[{index}]");
+        let Value::Object(profile) = profile else {
+            reader.problem(format!("{at}: not a profile."));
+            continue;
+        };
+        let id = reader.id(profile.get("id"));
+        let name = label(profile.get("name"), &format!("{at}.name"), reader);
+        if !seen.insert(name.to_lowercase()) {
+            reader.problem(format!(
+                "{at}.name: two profiles are called {}.",
+                quoted(&name)
+            ));
+        }
+        let pages = pages(profile.get("pages"), &format!("{at}.pages"), false, reader);
+        let empty = json!({});
+        let switch = profile.get("switchWhen").unwrap_or(&empty);
+        let (apps, on_live) = switch_when(switch, &format!("{at}.switchWhen"), reader);
+        let hours = parse_hours(
+            switch.get("hours"),
+            &format!("{at}.switchWhen.hours"),
+            reader,
+        );
+        let bar = bar(
+            profile.get("bar").unwrap_or(&json!([])),
+            &format!("{at}.bar"),
+            reader,
+        );
+        let show_bar = match profile.get("showBar") {
+            None | Some(Value::Null) => None,
+            Some(Value::Bool(show)) => Some(*show),
+            Some(_) => {
+                reader.problem(format!("{at}.showBar: must be true or false."));
+                None
+            }
+        };
+        let (tab_order, hide_tabs) = tabs(profile.get("tabOrder"), profile.get("hideTabs"));
+        profiles.push(Profile {
+            id,
+            name,
+            pages,
+            apps,
+            on_live,
+            hours,
+            bar,
+            show_bar,
+            tab_order,
+            hide_tabs,
+        });
+    }
+    profiles
+}
+
+/// A deck's tab order and hidden tabs, cleaned: unknown words dropped, never an error.
+fn tabs(order: Option<&Value>, hide: Option<&Value>) -> (Vec<String>, Vec<String>) {
+    let mut tokens = Vec::new();
+    if let Some(Value::Array(order)) = order {
+        let mut seen = HashSet::new();
+        for token in order.iter().take(200).filter_map(Value::as_str) {
+            if token == "page" || (EXTRA_TABS.contains(&token) && seen.insert(token)) {
+                tokens.push(token.to_string());
+            }
+        }
+    }
+    let hidden = match hide {
+        Some(Value::Array(hide)) => EXTRA_TABS
+            .iter()
+            .filter(|tab| hide.iter().any(|value| value.as_str() == Some(**tab)))
+            .map(|tab| tab.to_string())
+            .collect(),
+        _ => Vec::new(),
+    };
+    (tokens, hidden)
+}
+
+/// Keys pinned to the phone's bottom bar: up to two, and no folders.
+fn bar(raw: &Value, at: &str, reader: &mut Reader) -> Vec<Key> {
+    let Value::Array(raw) = raw else {
+        reader.problem(format!("{at}: not a list."));
+        return Vec::new();
+    };
+    if raw.len() > MAX_BAR_KEYS {
+        reader.problem(format!(
+            "{at}: at most {MAX_BAR_KEYS} keys on the bottom bar."
+        ));
+    }
+    let mut keys = Vec::new();
+    for (index, key) in raw.iter().take(MAX_BAR_KEYS).enumerate() {
+        let Some(parsed) = read_key(key, &format!("{at}[{index}]"), false, reader) else {
+            continue;
+        };
+        if parsed.is_folder() {
+            reader.problem(format!(
+                "{at}[{index}]: a folder can't go on the bottom bar."
+            ));
+            continue;
+        }
+        keys.push(parsed);
+    }
+    keys
+}
+
+fn parse_hours(raw: Option<&Value>, at: &str, reader: &mut Reader) -> Option<Hours> {
+    let raw = match raw {
+        None | Some(Value::Null) => return None,
+        Some(Value::Object(raw)) => raw,
+        Some(_) => {
+            reader.problem(format!("{at}: not an object."));
+            return None;
+        }
+    };
+    let Some(Value::Array(days_raw)) = raw
+        .get("days")
+        .filter(|days| days.as_array().is_some_and(|d| !d.is_empty()))
+    else {
+        reader.problem(format!("{at}.days: pick at least one day."));
+        return None;
+    };
+    let mut days = Vec::new();
+    for day in days_raw {
+        let number = day.as_str().and_then(|day| {
+            DAY_NAMES
+                .iter()
+                .position(|name| *name == day.to_lowercase())
+        });
+        let Some(number) = number else {
+            reader.problem(format!(
+                "{at}.days: {} isn't a day like \"mon\".",
+                python_repr(day)
+            ));
+            return None;
+        };
+        if !days.contains(&(number as u8)) {
+            days.push(number as u8);
+        }
+    }
+    let mut times = Vec::new();
+    for field in ["from", "to"] {
+        match raw.get(field).and_then(Value::as_str) {
+            Some(time) if is_clock(time) => times.push(time.to_string()),
+            _ => {
+                reader.problem(format!("{at}.{field}: a time like 09:00."));
+                return None;
+            }
+        }
+    }
+    if times[0] == times[1] {
+        reader.problem(format!("{at}: the start and end are the same time."));
+        return None;
+    }
+    days.sort_unstable();
+    let end = times.pop().unwrap_or_default();
+    let start = times.pop().unwrap_or_default();
+    Some(Hours { days, start, end })
+}
+
+/// "09:00": two digits of hours (00 to 23), a colon, two of minutes.
+fn is_clock(text: &str) -> bool {
+    let bytes = text.as_bytes();
+    if bytes.len() != 5 || bytes[2] != b':' || !text.is_ascii() {
+        return false;
+    }
+    let digits = |range: std::ops::Range<usize>| text[range].parse::<u32>().ok();
+    let all_digits = [0, 1, 3, 4].iter().all(|i| bytes[*i].is_ascii_digit());
+    all_digits && digits(0..2).is_some_and(|h| h <= 23) && digits(3..5).is_some_and(|m| m <= 59)
+}
+
+/// When a deck switches onto the phone by itself: programs in front, going live.
+fn switch_when(raw: &Value, at: &str, reader: &mut Reader) -> (Vec<String>, bool) {
+    let Value::Object(raw) = raw else {
+        reader.problem(format!("{at}: not an object."));
+        return (Vec::new(), false);
+    };
+    let empty = Vec::new();
+    let apps = match raw.get("apps") {
+        None => &empty,
+        Some(Value::Array(apps)) if apps.len() <= MAX_SWITCH_APPS => apps,
+        Some(_) => {
+            reader.problem(format!(
+                "{at}.apps: a list of up to {MAX_SWITCH_APPS} program names."
+            ));
+            &empty
+        }
+    };
+    let mut names: Vec<String> = Vec::new();
+    for app in apps {
+        let good = app.as_str().filter(|app| {
+            !app.trim().is_empty() && app.chars().count() <= 60 && !app.contains('|')
+        });
+        let Some(app) = good else {
+            reader.problem(format!(
+                "{at}.apps: {} isn't a program name like \"zoom.exe\".",
+                python_repr(app)
+            ));
+            continue;
+        };
+        let name = app.trim().to_lowercase();
+        if !names.contains(&name) {
+            names.push(name);
+        }
+    }
+    let live = boolean(raw.get("live"), false, &format!("{at}.live"), reader);
+    (names, live)
+}
+
+fn pages(raw: Option<&Value>, at: &str, in_folder: bool, reader: &mut Reader) -> Vec<Page> {
+    let most = if in_folder {
+        MAX_FOLDER_PAGES
+    } else {
+        MAX_PAGES
+    };
+    let Some(Value::Array(raw)) =
+        raw.filter(|raw| raw.as_array().is_some_and(|list| !list.is_empty()))
+    else {
+        reader.problem(format!("{at}: there must be at least one page."));
+        return Vec::new();
+    };
+    if raw.len() > most {
+        reader.problem(format!("{at}: at most {most}."));
+    }
+    let mut pages = Vec::new();
+    for (index, page) in raw.iter().take(most).enumerate() {
+        let here = format!("{at}[{index}]");
+        let Value::Object(page) = page else {
+            reader.problem(format!("{here}: not a page."));
+            continue;
+        };
+        let id = reader.id(page.get("id"));
+        let name = label(page.get("name"), &format!("{here}.name"), reader);
+        let empty = Vec::new();
+        let keys_raw = match page.get("keys") {
+            None => &empty,
+            Some(Value::Array(keys)) => keys,
+            Some(_) => {
+                reader.problem(format!("{here}.keys: not a list."));
+                &empty
+            }
+        };
+        if keys_raw.len() > MAX_KEYS_PER_PAGE {
+            reader.problem(format!(
+                "{here}.keys: at most {MAX_KEYS_PER_PAGE} on a page."
+            ));
+        }
+        let mut keys = Vec::new();
+        for (k, key) in keys_raw.iter().take(MAX_KEYS_PER_PAGE).enumerate() {
+            if let Some(key) = read_key(key, &format!("{here}.keys[{k}]"), in_folder, reader) {
+                keys.push(key);
+            }
+        }
+        pages.push(Page { id, name, keys });
+    }
+    pages
+}
+
+fn read_key(raw: &Value, at: &str, in_folder: bool, reader: &mut Reader) -> Option<Key> {
+    let Value::Object(raw) = raw else {
+        reader.problem(format!("{at}: not a key."));
+        return None;
+    };
+    let id = reader.id(raw.get("id"));
+    let label = label(raw.get("label"), &format!("{at}.label"), reader);
+    let icon = match raw.get("icon") {
+        None => String::new(),
+        Some(Value::String(icon)) if icon.chars().count() <= MAX_LABEL => icon.clone(),
+        Some(_) => {
+            reader.problem(format!("{at}.icon: must be a short name."));
+            String::new()
+        }
+    };
+    let color = match raw.get("color") {
+        None => String::new(),
+        Some(Value::String(color)) if color.is_empty() || KEY_COLORS.contains(&color.as_str()) => {
+            color.clone()
+        }
+        Some(_) => {
+            reader.problem(format!("{at}.color: one of {}.", KEY_COLORS.join(", ")));
+            String::new()
+        }
+    };
+    let body = key_body(raw, at, in_folder, reader)?;
+    let mut key = Key {
+        id,
+        label,
+        icon,
+        color,
+        body,
+        second: None,
+    };
+    if let Some(second) = raw.get("second") {
+        let here = format!("{at}.second");
+        if key.is_folder() {
+            reader.problem(format!("{here}: a folder can't be two-way."));
+            return None;
+        }
+        if second
+            .as_object()
+            .is_some_and(|second| second.contains_key("folder") || second.contains_key("second"))
+        {
+            reader.problem(format!(
+                "{here}: the second job is an action or steps, nothing more."
+            ));
+            return None;
+        }
+        key.second = Some(Box::new(read_key(second, &here, true, reader)?));
+    }
+    Some(key)
+}
+
+/// What a key does: a folder of keys, several steps, or one action.
+fn key_body(
+    raw: &Map<String, Value>,
+    at: &str,
+    in_folder: bool,
+    reader: &mut Reader,
+) -> Option<Body> {
+    if let Some(folder) = raw.get("folder") {
+        if raw.contains_key("action") || raw.contains_key("steps") {
+            reader.problem(format!(
+                "{at}: a folder holds keys; it has no \"action\" or \"steps\"."
+            ));
+            return None;
+        }
+        if in_folder {
+            reader.problem(format!("{at}: a folder can't hold another folder."));
+            return None;
+        }
+        let before = reader.problems.len();
+        let pages = pages(Some(folder), &format!("{at}.folder"), true, reader);
+        return (reader.problems.len() == before).then_some(Body::Folder(pages));
+    }
+    if let Some(steps) = raw.get("steps") {
+        if raw.contains_key("action") {
+            reader.problem(format!(
+                "{at}: a key has \"action\" or \"steps\", not both."
+            ));
+            return None;
+        }
+        let steps = read_steps(steps, &format!("{at}.steps"), reader);
+        return (!steps.is_empty()).then_some(Body::Steps(steps));
+    }
+    let here = format!("{at}.action");
+    let action = action_from(raw.get("action"), &here, reader)?;
+    if action.step_only() {
+        reader.problem(format!("{here}: a wait can only be one of several steps."));
+        return None;
+    }
+    Some(Body::Steps(vec![action]))
+}
+
+/// The steps of one key, run in order. Empty if they can't be used.
+fn read_steps(raw: &Value, at: &str, reader: &mut Reader) -> Vec<Action> {
+    let Some(raw) = raw.as_array().filter(|list| !list.is_empty()) else {
+        reader.problem(format!("{at}: a list of at least one step."));
+        return Vec::new();
+    };
+    if raw.len() > MAX_STEPS {
+        reader.problem(format!("{at}: at most {MAX_STEPS} steps in one key."));
+        return Vec::new();
+    }
+    let before = reader.problems.len();
+    let steps: Vec<Option<Action>> = raw
+        .iter()
+        .enumerate()
+        .map(|(index, step)| action_from(Some(step), &format!("{at}[{index}]"), reader))
+        .collect();
+    if reader.problems.len() > before {
+        return Vec::new();
+    }
+    let steps: Vec<Action> = steps.into_iter().flatten().collect();
+    if steps.iter().all(Action::step_only) {
+        reader.problem(format!(
+            "{at}: needs at least one step that does something."
+        ));
+        return Vec::new();
+    }
+    let waiting: f64 = steps
+        .iter()
+        .filter(|step| step.id == "wait")
+        .filter_map(|step| step.field("seconds")?.parse::<f64>().ok())
+        .sum();
+    if waiting > MAX_WAIT_TOTAL {
+        reader.problem(format!(
+            "{at}: at most {MAX_WAIT_TOTAL} seconds of waiting in one key."
+        ));
+        return Vec::new();
+    }
+    steps
+}
+
+fn panic(raw: &Value, reader: &mut Reader) -> Vec<Action> {
+    let Value::Array(raw) = raw else {
+        reader.problem("panic: not a list of steps.");
+        return Vec::new();
+    };
+    let mut steps = Vec::new();
+    for (index, step) in raw.iter().enumerate() {
+        let Some(action) = action_from(Some(step), &format!("panic[{index}]"), reader) else {
+            continue;
+        };
+        if !action_type(&action.id).is_some_and(|kind| kind.panic) {
+            let mut allowed: Vec<&str> = crate::actions::panic_actions().collect();
+            allowed.sort_unstable();
+            reader.problem(format!(
+                "panic[{index}]: Panic steps can be {}; not {}.",
+                allowed.join(", "),
+                quoted(&action.id)
+            ));
+            continue;
+        }
+        steps.push(action);
+    }
+    steps
+}
+
+fn mic_guard(raw: &Value, reader: &mut Reader) -> MicGuard {
+    let defaults = MicGuard::default();
+    let Value::Object(raw) = raw else {
+        reader.problem("micGuard: not an object.");
+        return defaults;
+    };
+    let mut number = |field: &str, default: f64, low: f64, high: f64| -> f64 {
+        match raw.get(field) {
+            None => default,
+            Some(Value::Number(value)) => match value.as_f64() {
+                Some(value) if value.is_finite() && (low..=high).contains(&value) => value,
+                _ => {
+                    reader.problem(format!(
+                        "micGuard.{field}: must be a number from {low} to {high}."
+                    ));
+                    default
+                }
+            },
+            Some(_) => {
+                reader.problem(format!(
+                    "micGuard.{field}: must be a number from {low} to {high}."
+                ));
+                default
+            }
+        }
+    };
+    let talk_seconds = number("talkSeconds", defaults.talk_seconds, 2.0, 10.0);
+    let silent_minutes = number("silentMinutes", defaults.silent_minutes, 1.0, 30.0);
+    let threshold_db = number("thresholdDb", defaults.threshold_db, -90.0, 0.0);
+    let source = match raw.get("source") {
+        None => String::new(),
+        Some(Value::String(source)) if source.chars().count() <= MAX_FIELD => {
+            source.trim().to_string()
+        }
+        Some(_) => {
+            reader.problem("micGuard.source: must be the name of a sound input in OBS.");
+            String::new()
+        }
+    };
+    let on = boolean(raw.get("on"), true, "micGuard.on", reader);
+    MicGuard {
+        on,
+        talk_seconds,
+        silent_minutes,
+        source,
+        threshold_db,
+    }
+}
+
+/// Check one action. Adds to the problems and gives None if it can't be used.
+fn action_from(raw: Option<&Value>, at: &str, reader: &mut Reader) -> Option<Action> {
+    let Some((raw, id)) = raw
+        .and_then(Value::as_object)
+        .and_then(|raw| Some((raw, raw.get("do")?.as_str()?)))
+    else {
+        reader.problem(format!("{at}: an action needs \"do\"."));
+        return None;
+    };
+    let Some(kind) = action_type(id) else {
+        reader.problem(format!("{at}: unknown action {}.", quoted(id)));
+        return None;
+    };
+    let before = reader.problems.len();
+    let mut fields = Vec::new();
+    for field in kind.fields {
+        let Some(value) = raw.get(field.name) else {
+            if field.required {
+                reader.problem(format!(
+                    "{at}: {} needs {}.",
+                    quoted(id),
+                    quoted(field.name)
+                ));
+            }
+            continue;
+        };
+        let value = match value {
+            // A number typed into the file by hand
+            Value::Number(number) if field.kind == FieldKind::Seconds => {
+                json!(python_number(number.as_f64().unwrap_or(f64::NAN)))
+            }
+            other => other.clone(),
+        };
+        match field_problem(field.kind, &value) {
+            Some(problem) => reader.problem(format!("{at}.{}: {problem}", field.name)),
+            None => fields.push((
+                field.name.to_string(),
+                value.as_str().unwrap_or_default().to_string(),
+            )),
+        }
+    }
+    let mut extra: Vec<&String> = raw
+        .keys()
+        .filter(|name| *name != "do" && !kind.fields.iter().any(|field| field.name == *name))
+        .collect();
+    extra.sort();
+    if !extra.is_empty() {
+        let extra: Vec<&str> = extra.iter().map(|name| name.as_str()).collect();
+        reader.problem(format!(
+            "{at}: {} doesn't take {}.",
+            quoted(id),
+            extra.join(", ")
+        ));
+    }
+    (reader.problems.len() == before).then(|| Action {
+        id: id.to_string(),
+        fields,
+    })
+}
+
+/// A number the way Python's "g" format writes it: 3, 1.5, 0.1.
+fn python_number(value: f64) -> String {
+    if value.fract() == 0.0 && value.abs() < 1e15 {
+        format!("{}", value as i64)
+    } else {
+        format!("{value}")
+    }
+}
+
+fn field_problem(kind: FieldKind, value: &Value) -> Option<String> {
+    let Some(text) = value.as_str().filter(|text| !text.trim().is_empty()) else {
+        return Some("must be text.".into());
+    };
+    if text.chars().count() > MAX_FIELD {
+        return Some("too long.".into());
+    }
+    match kind {
+        FieldKind::Cut if text != "cut" => Some("the only transition here is \"cut\".".into()),
+        FieldKind::Media if !MEDIA_KEYS.contains(&text) => {
+            Some(format!("must be one of {}.", MEDIA_KEYS.join(", ")))
+        }
+        FieldKind::Url if !text.starts_with("https://") && !text.starts_with("http://") => {
+            Some("must start with https:// or http://.".into())
+        }
+        FieldKind::Seconds => {
+            let seconds = text.trim().parse::<f64>().unwrap_or(f64::NAN);
+            (!(0.1..=MAX_WAIT_SECONDS).contains(&seconds))
+                .then(|| format!("must be a number of seconds from 0.1 to {MAX_WAIT_SECONDS}."))
+        }
+        _ => None,
+    }
+}

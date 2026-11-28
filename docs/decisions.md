@@ -2,6 +2,44 @@
 
 A short log of what we decided and why, newest first. When a decision changes, add a line here and update the matching doc in the same pull request.
 
+## 27 November 2026: version 0.31.0, the new PC app's hub
+
+- **The phone's messages keep the current app's meaning** (press, Panic, Undo, levels, Mic Guard, decks), in the new link's words, so the new phone app's screens can follow the final designs without a new idea of what a key does.
+- **Keys are pressed by their id, on a deck with an id**, never by their place: a phone with an old view can't press the wrong key.
+- **Each phone message is handled on its own**, so a key in the middle of its steps never holds up Panic.
+
+## 27 November 2026: version 0.30.0, the new link between phone and PC
+
+- **TLS with the PC's own certificate, pinned by its fingerprint**, instead of signing each message: everything is private both ways, with tested, standard crypto (rustls with ring).
+- **The QR code never holds the secret:** it carries a one-time ticket good for 5 minutes, and the secret comes over the encrypted link.
+- **Matching numbers instead of a typed code:** the phone commits to its nonce first, so someone in the middle can't make the screens agree. No typing on the phone.
+- **The pairing examples are worked out by Python from the written spec**, so Rust and Kotlin each answer to an implementation that isn't theirs.
+- **R2 grows to six modules:** the hub (R2f) carries the deck, state and presses over the link.
+
+## 27 November 2026: version 0.29.0, the new PC app's keys, Panic and Undo
+
+- **The same answers as the current app, word for word**, from what OBS confirmed: twins of all its action tests.
+- **The PC itself is one small interface** (`Laptop`) with a fake. The Windows version comes with the app's window (R3); the app never watches the keyboard, it only sends.
+- **A key that runs its steps holds the line:** a second one waits its turn, and Panic stops it before its next step.
+
+## 27 November 2026: version 0.28.0, the new PC app's live state and Mic Guard
+
+- **The live state is a plain state machine:** the app hands it each OBS event and it says what changed. No task of its own, so the tests feed it events one by one and nothing depends on timing.
+- **Mic Guard's rules are the current app's, number for number**, with twins of all its tests.
+- **R2 is five modules now:** the actions with Panic and Undo (R2d) come before the encrypted link (R2e), because the link carries their answers.
+
+## 27 November 2026: version 0.27.0, the new PC app's deck file
+
+- **Today's shape, plus an id on every deck, page and key** (version 3), rather than a new shape: every deck the current app makes comes over as it is, and the two apps check a deck the same way, with the same words.
+- **The new app keeps its own file**, `pc\deck.json` inside the current app's folder. It reads the current app's `settings.json` once and never writes to it, so both can be used side by side until the switch.
+- **The list of actions is generated from the current app's** until the switch, and a test fails if they drift.
+
+## 27 November 2026: version 0.26.0, the new PC app's OBS client
+
+- **Our own small client, as in the Python app:** no OBS library, so nothing we don't understand runs against the streamer's OBS.
+- **One stand-in OBS for the tests and for trying the app**, built into the PC app (it costs a few hundred kilobytes and is never used unless asked for).
+- **The stand-in sends what real OBS sends**, including the events the Python stand-in skipped: the virtual camera turning on or off, a recording paused or resumed, a replay saved. "Never guess" can only be tested against news that arrives the way OBS sends it.
+
 ## 27 November 2026: version 0.25.0, the rebuild on the new stack starts
 
 - **The owner's call: a new stack, from scratch, with a free hand on the architecture.**

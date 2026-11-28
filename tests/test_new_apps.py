@@ -5,6 +5,7 @@ can't import Python, so the facts they share are checked here: the signing examp
 they test against, the Midnight colours, and a licence row for every package.
 """
 
+import importlib.util
 import json
 import re
 import tomllib
@@ -103,3 +104,32 @@ def test_every_package_of_the_new_apps_has_a_licence_row():
             f"{package} is used by a new app but has no row in docs/legal-checklist.md. "
             "Check its licence, and what it brings with it, first."
         )
+
+
+def test_what_the_new_apps_take_from_the_current_app_is_up_to_date():
+    """The action list and the sample deck file the Rust tests import are written by
+    scripts/export_current_app.py from the current app; a change there must be exported."""
+    spec = importlib.util.spec_from_file_location(
+        "export_current_app", ROOT / "scripts" / "export_current_app.py"
+    )
+    export = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(export)
+    hint = "run: python scripts/export_current_app.py"
+    assert export.TABLE.read_text(encoding="utf-8") == export.table(), hint
+    assert export.DECK.read_text(encoding="utf-8") == export.deck_text(), hint
+
+
+def test_the_link_examples_are_what_the_spec_says():
+    """tests/vectors/pairing.json is worked out from the spec by Python's own hashlib, so
+    the Rust and Kotlin apps are checked against an implementation that isn't theirs."""
+    spec = importlib.util.spec_from_file_location(
+        "link_vectors", ROOT / "scripts" / "link_vectors.py"
+    )
+    vectors = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(vectors)
+    assert vectors.VECTORS.read_text(encoding="utf-8") == vectors.text(), (
+        "run: python scripts/link_vectors.py"
+    )
+    codes = [case["code"] for case in vectors.vectors()["pairing"]]
+    assert all(len(code) == 6 and code.isdigit() for code in codes)
+    assert len(set(codes)) == len(codes)

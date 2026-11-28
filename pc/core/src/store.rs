@@ -1,0 +1,224 @@
+//! Where the PC app keeps its files, and how it reads and writes the deck file: a
+//! missing file gives a fresh deck, a broken one is moved aside and never lost, and a
+//! save swaps in a whole new file, so a crash mid-save never leaves half a deck.
+
+use std::fs;
+use std::io::{self, Write};
+use std::path::{Path, PathBuf};
+use std::time::{SystemTime, UNIX_EPOCH};
+
+use serde_json::Value;
+
+use crate::deck::{self, Settings, SettingsError};
+
+/// The folder both apps share, named in project_control/__init__.py until the switch.
+pub const DATA_FOLDER: &str = env!("DECK_DATA_FOLDER");
+/// The new PC app's own files go in this folder inside it, apart from the current app's.
+pub const APP_FOLDER: &str = "pc";
+/// The deck file's name.
+pub const DECK_FILE: &str = "deck.json";
+/// The current app's settings file, which the new app reads once and never changes.
+pub const CURRENT_APP_FILE: &str = "settings.json";
+
+/// The shared folder: `%APPDATA%\<DATA_FOLDER>` on Windows, `~/.config/<DATA_FOLDER>`
+/// elsewhere.
+pub fn shared_folder() -> PathBuf {
+    let base = if cfg!(windows) {
+        std::env::var_os("APPDATA")
+            .map(PathBuf::from)
+            .unwrap_or_else(|| home().join("AppData").join("Roaming"))
+    } else {
+        std::env::var_os("XDG_CONFIG_HOME")
+            .map(PathBuf::from)
+            .unwrap_or_else(|| home().join(".config"))
+    };
+    base.join(DATA_FOLDER)
+}
+
+/// The new PC app's own folder.
+pub fn app_folder() -> PathBuf {
+    shared_folder().join(APP_FOLDER)
+}
+
+fn home() -> PathBuf {
+    let home = if cfg!(windows) { "USERPROFILE" } else { "HOME" };
+    std::env::var_os(home)
+        .map(PathBuf::from)
+        .unwrap_or_default()
+}
+
+/// What reading the deck file found.
+#[derive(Debug)]
+pub struct Loaded {
+    pub settings: Settings,
+    /// Plain words for the person, shown once, if something went wrong.
+    pub problem: Option<String>,
+    /// Where a broken file was moved.
+    pub backup: Option<PathBuf>,
+}
+
+/// Why the deck file can't be read.
+#[derive(Debug)]
+pub enum LoadError {
+    /// A newer version of the app wrote it. It is left alone, so going back to an older
+    /// version loses nothing.
+    TooNew,
+    /// The disk said no.
+    Io(io::Error),
+}
+
+/// Read the deck file. A missing file gives a fresh deck; an older or id-less file is
+/// read, kept as a backup, and saved again in today's shape.
+pub fn load(path: &Path) -> Result<Loaded, LoadError> {
+    let bytes = match fs::read(path) {
+        Ok(bytes) => bytes,
+        Err(error) if error.kind() == io::ErrorKind::NotFound => {
+            return Ok(Loaded {
+                settings: Settings::default(),
+                problem: None,
+                backup: None,
+            })
+        }
+        Err(error) => return Err(LoadError::Io(error)),
+    };
+    match read(&bytes) {
+        Ok((parsed, version)) => {
+            if parsed.changed {
+                if version < deck::VERSION {
+                    // Keep the old file as it was, then write the new shape
+                    let backup = free_name(path, &format!("v{version}-backup"));
+                    fs::write(&backup, &bytes).map_err(LoadError::Io)?;
+                }
+                save(path, &parsed.settings).map_err(LoadError::Io)?;
+            }
+            Ok(Loaded {
+                settings: parsed.settings,
+                problem: None,
+                backup: None,
+            })
+        }
+        Err(error) if error.too_new => Err(LoadError::TooNew),
+        Err(error) => {
+            let backup = free_name(path, &format!("broken-{}", timestamp()));
+            fs::rename(path, &backup).map_err(LoadError::Io)?;
+            let name = backup.file_name().unwrap_or_default().to_string_lossy();
+            let detail: Vec<&str> = error.problems.iter().take(3).map(String::as_str).collect();
+            let problem = format!(
+                "Your deck file couldn't be read, so a fresh deck was started. The old file is saved as {name}. {}",
+                detail.join("; ")
+            );
+            Ok(Loaded {
+                settings: Settings::default(),
+                problem: Some(problem.trim().to_string()),
+                backup: Some(backup),
+            })
+        }
+    }
+}
+
+/// Read a deck file's bytes: its settings and the version it was written in.
+pub fn read(bytes: &[u8]) -> Result<(deck::Parsed, u64), SettingsError> {
+    // Notepad may add a byte-order mark
+    let bytes = bytes.strip_prefix(b"\xEF\xBB\xBF").unwrap_or(bytes);
+    let data: Value = serde_json::from_slice(bytes).map_err(|_| SettingsError {
+        problems: vec!["The settings file isn't JSON.".into()],
+        too_new: false,
+    })?;
+    let version = data.get("version").and_then(Value::as_u64).unwrap_or(0);
+    Ok((deck::parse(&data)?, version))
+}
+
+/// Write the settings, swapping in a whole new file.
+pub fn save(path: &Path, settings: &Settings) -> io::Result<()> {
+    let mut text = serde_json::to_string_pretty(&settings.to_json()).map_err(io::Error::other)?;
+    text.push('\n');
+    write_whole_file(path, text.as_bytes())
+}
+
+/// Write a file all at once: to a temporary file beside it, then renamed over it.
+pub fn write_whole_file(path: &Path, bytes: &[u8]) -> io::Result<()> {
+    if let Some(folder) = path.parent() {
+        fs::create_dir_all(folder)?;
+    }
+    let temporary = path.with_extension(format!("{}.tmp", std::process::id()));
+    let written = (|| {
+        let mut file = fs::File::create(&temporary)?;
+        file.write_all(bytes)?;
+        file.sync_all()
+    })();
+    if let Err(error) = written.and_then(|_| fs::rename(&temporary, path)) {
+        let _ = fs::remove_file(&temporary);
+        return Err(error);
+    }
+    Ok(())
+}
+
+/// The current app's decks and settings, read once from its own file in the shared
+/// folder, with fresh ids. The file itself is never changed. `None` if there is none.
+pub fn import_current_app(shared: &Path) -> Result<Option<Settings>, SettingsError> {
+    let path = shared.join(CURRENT_APP_FILE);
+    let bytes = match fs::read(&path) {
+        Ok(bytes) => bytes,
+        Err(_) => return Ok(None),
+    };
+    let (parsed, _) = read(&bytes)?;
+    Ok(Some(parsed.settings))
+}
+
+/// `deck.json` becomes `deck.<tag>.json`, or `deck.<tag>-2.json` if that is taken.
+fn free_name(path: &Path, tag: &str) -> PathBuf {
+    let stem = path.file_stem().unwrap_or_default().to_string_lossy();
+    let suffix = path
+        .extension()
+        .map(|e| format!(".{}", e.to_string_lossy()))
+        .unwrap_or_default();
+    let mut candidate = path.with_file_name(format!("{stem}.{tag}{suffix}"));
+    let mut number = 2;
+    while candidate.exists() {
+        candidate = path.with_file_name(format!("{stem}.{tag}-{number}{suffix}"));
+        number += 1;
+    }
+    candidate
+}
+
+/// The time now, as 20261127-213045 (UTC), for a file name.
+fn timestamp() -> String {
+    let seconds = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|d| d.as_secs())
+        .unwrap_or(0);
+    let (days, rest) = (seconds / 86_400, seconds % 86_400);
+    let (year, month, day) = civil_date(days as i64);
+    format!(
+        "{year:04}{month:02}{day:02}-{:02}{:02}{:02}",
+        rest / 3600,
+        rest % 3600 / 60,
+        rest % 60
+    )
+}
+
+/// The calendar date `days` after 1970-01-01 (Howard Hinnant's days-to-civil).
+fn civil_date(days: i64) -> (i64, u32, u32) {
+    let z = days + 719_468;
+    let era = z.div_euclid(146_097);
+    let doe = z.rem_euclid(146_097);
+    let yoe = (doe - doe / 1460 + doe / 36_524 - doe / 146_096) / 365;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let day = (doy - (153 * mp + 2) / 5 + 1) as u32;
+    let month = if mp < 10 { mp + 3 } else { mp - 9 } as u32;
+    let year = yoe + era * 400 + i64::from(month <= 2);
+    (year, month, day)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn dates_come_out_right() {
+        assert_eq!(civil_date(0), (1970, 1, 1));
+        assert_eq!(civil_date(20_784), (2026, 11, 27));
+        assert_eq!(civil_date(11_016), (2000, 2, 29));
+    }
+}

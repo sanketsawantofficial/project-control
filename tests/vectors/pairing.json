@@ -1,0 +1,87 @@
+{
+  "about": "The new link's pairing number and sign-in proof, worked out by scripts/link_vectors.py from the spec in docs/rebuild-architecture.md. All values are base64url without padding.",
+  "pairing": [
+    {
+      "fingerprint": "JTA7RlFcZ3J9iJOeqbS_ytXg6_YBDBciLThDTllkb3o",
+      "phoneNonce": "X2p1gIuWoay3ws3Y4-75BA",
+      "pcNonce": "maSvusXQ2-bx_AcSHSgzPg",
+      "commit": "ibhkIp9ZTHZg1dbw_Q3CKVikrBN9y_l9LFHsQ1X6l90",
+      "code": "944903"
+    },
+    {
+      "fingerprint": "SlVga3aBjJeirbjDztnk7_oFEBsmMTxHUl1oc36JlJ8",
+      "phoneNonce": "hI-apbC7xtHc5_L9CBMeKQ",
+      "pcNonce": "vsnU3-r1AAsWISw3Qk1YYw",
+      "commit": "gm4S4b0RICvBUpThN0N7tHJU8Es5jYOmstWRm3dgis0",
+      "code": "716173"
+    },
+    {
+      "fingerprint": "b3qFkJumsbzH0t3o8_4JFB8qNUBLVmFsd4KNmKOuucQ",
+      "phoneNonce": "qbS_ytXg6_YBDBciLThDTg",
+      "pcNonce": "4-75BA8aJTA7RlFcZ3J9iA",
+      "commit": "qxUGyLGm9rsIRUMiuw3nxdwNUJfIKqX3zkIBMpvGfbk",
+      "code": "694051"
+    },
+    {
+      "fingerprint": "lJ-qtcDL1uHs9wINGCMuOURPWmVwe4aRnKeyvcjT3uk",
+      "phoneNonce": "ztnk7_oFEBsmMTxHUl1ocw",
+      "pcNonce": "CBMeKTQ_SlVga3aBjJeirQ",
+      "commit": "iBkRtFo0ZoXJMjaySe6WpL_P0xzYSyx6ULIh8V5n8B8",
+      "code": "272127"
+    },
+    {
+      "fingerprint": "ucTP2uXw-wYRHCcyPUhTXml0f4qVoKu2wczX4u34Aw4",
+      "phoneNonce": "8_4JFB8qNUBLVmFsd4KNmA",
+      "pcNonce": "LThDTllkb3qFkJumsbzH0g",
+      "commit": "slLE017_iEOOC3Ihoi60FJ_kKIsEvnsoY5BZl3unna8",
+      "code": "401685"
+    },
+    {
+      "fingerprint": "3un0_woVICs2QUxXYm14g46ZpK-6xdDb5vH8BxIdKDM",
+      "phoneNonce": "GCMuOURPWmVwe4aRnKeyvQ",
+      "pcNonce": "Ul1oc36JlJ-qtcDL1uHs9w",
+      "commit": "wQd6xSr9Q_awvsP7A8Mj8SYsQEP4Sk8Dlj8nYDcfj-8",
+      "code": "611238"
+    },
+    {
+      "fingerprint": "Aw4ZJC86RVBbZnF8h5KdqLO-ydTf6vUACxYhLDdCTVg",
+      "phoneNonce": "PUhTXml0f4qVoKu2wczX4g",
+      "pcNonce": "d4KNmKOuucTP2uXw-wYRHA",
+      "commit": "R-9s1TEhCXpwDR5f5KAHd7g6ERONNq7OZNLBBkYSR0g",
+      "code": "994164"
+    },
+    {
+      "fingerprint": "KDM-SVRfanWAi5ahrLfCzdjj7vkEDxolMDtGUVxncn0",
+      "phoneNonce": "Ym14g46ZpK-6xdDb5vH8Bw",
+      "pcNonce": "nKeyvcjT3un0_woVICs2QQ",
+      "commit": "yG-9GV9EpprRQ2wLNEprxEWH246_lWPMxKJDQ8sS7c8",
+      "code": "937794"
+    }
+  ],
+  "signIn": [
+    {
+      "secret": "097p9P8KFSArNkFMV2JteIOOmaSvusXQ2-bx_AcSHSg",
+      "challenge": "DRgjLjlET1plcHuGkZynsg",
+      "fingerprint": "JTA7RlFcZ3J9iJOeqbS_ytXg6_YBDBciLThDTllkb3o",
+      "proof": "1wgzxd9LaDtA7M2n1KLVKuQXdmhYT-mnawlT7-lzt5k"
+    },
+    {
+      "secret": "-AMOGSQvOkVQW2ZxfIeSnaizvsnU3-r1AAsWISw3Qk0",
+      "challenge": "Mj1IU15pdH-KlaCrtsHM1w",
+      "fingerprint": "SlVga3aBjJeirbjDztnk7_oFEBsmMTxHUl1oc36JlJ8",
+      "proof": "MxGGjT0JUSfnQcCfv1l5zk7ghZWBaPg331jWrmEwG60"
+    },
+    {
+      "secret": "HSgzPklUX2p1gIuWoay3ws3Y4-75BA8aJTA7RlFcZ3I",
+      "challenge": "V2JteIOOmaSvusXQ2-bx_A",
+      "fingerprint": "b3qFkJumsbzH0t3o8_4JFB8qNUBLVmFsd4KNmKOuucQ",
+      "proof": "7UTjqvk0JmgE17XemFF-VP6Kq3FV6Ll_E-rzzZuy6ko"
+    },
+    {
+      "secret": "Qk1YY255hI-apbC7xtHc5_L9CBMeKTQ_SlVga3aBjJc",
+      "challenge": "fIeSnaizvsnU3-r1AAsWIQ",
+      "fingerprint": "lJ-qtcDL1uHs9wINGCMuOURPWmVwe4aRnKeyvcjT3uk",
+      "proof": "-R_E_ou0ZN6ojqoTpIGLOsBRYYWjJk8GdLUohps0JxY"
+    }
+  ]
+}

@@ -18,9 +18,9 @@ If the PC app stops, OBS and the stream carry on: we only send commands to OBS.
 
 | Crate | What it does | Step |
 | --- | --- | --- |
-| `deck-core` | The settings and the deck, actions with Undo, live state from OBS, Mic Guard's rules, Panic. No Windows code and no network code, so all of it is tested on Linux | R1 (signing), R2 |
-| `deck-obs` | Our own small obs-websocket v5 client, and a stand-in OBS for tests (the twin of `project_control/obs/fake.py`) | R2 |
-| `deck-link` | The phone link: the encrypted server, pairing, sign-in, messages. Also the OBS panel's page on 127.0.0.1 | R2 |
+| `deck-core` | The settings and the deck, live state from OBS, Mic Guard's rules, every action, Panic and Undo. The PC itself is one small interface (`laptop.rs`) with a fake, so all of it is tested on Linux | R1 (signing), R2b to R2d (built) |
+| `deck-obs` | Our own small obs-websocket v5 client, and a stand-in OBS for tests and for trying the app without OBS. The stand-in answers the same 49 requests as `project_control/obs/fake.py`, and also sends the events real OBS sends that the Python one skips (the virtual camera, a paused recording, a saved replay) | R2a (built) |
+| `deck-link` | The phone link: the encrypted server, pairing, sign-in, and a stand-in phone for tests. The OBS panel's page on 127.0.0.1 comes with R3 | R2e (built) |
 | `deck-system` | The laptop itself, behind small interfaces with fakes: mic level and mute, media keys, tray, shortcuts, notifications. The real ones are Windows-only | R3 |
 | `deck-app` | The Slint window and the glue that starts everything | R1 (first window), R3 |
 
@@ -63,25 +63,77 @@ The current app signs the phone's messages but sends everything in the clear, an
 
 The phone can never create a key that runs a program, a shortcut or a website: the PC checks every key a phone sends against the safe list.
 
+### The link, as built (step R2e, `pc/link`)
+
+The Kotlin phone app follows this exactly. `pc/link/src/phone.rs` is a stand-in phone that does it in Rust, and the tests drive the PC with it. All binary values are base64url without padding.
+
+| Who | Message | What it holds |
+| --- | --- | --- |
+| PC | `hello` | `v` (2), `pc` (the PC's name), `challenge` (16 random bytes, new for each connection) |
+| Phone | `auth` | `v`, `phone` (its id), `proof`: HMAC-SHA256 with its secret of `deck-auth/1`, a newline, the challenge, a newline, the PC certificate's fingerprint |
+| Phone | `pair` | `v`, `ticket` (from the QR code), `name` |
+| Phone | `pair_start` | `v`, `name`, `commit`: SHA-256 of `deck-pair-commit/1` then the phone's 16-byte nonce |
+| PC | `pair_nonce` | `nonce`: the PC's 16 bytes |
+| Phone | `pair_reveal` | `nonce`: the phone's 16 bytes, which must match the commit |
+| PC | `pair_wait` | Both screens now show the code: the first 4 bytes (big-endian) of SHA-256 of `deck-pair-code/1`, the fingerprint, the phone's nonce and the PC's nonce, modulo 1,000,000, as 6 digits |
+| PC | `paired` | `phone` (its new id), `secret` (32 bytes), `name`. The phone is signed in at once |
+| PC | `welcome` | `v`, `phone`, `name`: signed in; the app's own messages follow |
+| PC | `refused` | `kind` and `text`. Every kind closes the link except `too_fast` |
+
+- **The fingerprint** is SHA-256 of the PC certificate (DER). The phone refuses any other certificate.
+- **Refusals:** `version` (update the app), `unknown_phone` and `bad_proof` (pair again), `ticket` (used or older than 5 minutes), `busy` (one pairing by numbers at a time), `declined`, `timeout` (2 minutes), `malformed`, `too_fast` (over 40 messages a second; that one is skipped).
+- **Limits:** port 8780 or the next free one up to 8789 (the current app uses 8765 onward); 64 KiB per message; 10 seconds to finish TLS and the first message.
+- **The QR code:** `https://krez-control.netlify.app/pair#v=2&h=<addresses>&p=<port>&f=<fingerprint>&t=<ticket>&n=<PC name>`.
+- **Worked examples** of the code and the proof are in `tests/vectors/pairing.json`, made by Python from this spec (`scripts/link_vectors.py`), so Rust and Kotlin are each checked against an implementation that isn't theirs.
+- **Still to come:** finding the PC on the network (mDNS) comes with the PC app (R3).
+
+### The hub, as built (step R2f, `pc/core/src/hub.rs`)
+
+Once a phone is signed in, the hub turns its messages into OBS work and answers, and OBS's events into news. `pc/link/src/glue.rs` runs it over the link, each message on its own so a key running its steps never holds up Panic.
+
+| From | Message | Answer |
+| --- | --- | --- |
+| Phone | `press` (`id`, `deck`, `key`, `checked`) | `progress` (`step`, `of`, `wait`) for keys with steps, then `ack` (`id`, `ok`, `toast`, `check`) |
+| Phone | `panic`, `undo` | `ack`, then `state` with `canUndo` |
+| Phone | `mic_guard` (`answer`: `meant_it`) | `ack`, then `alert_clear` to every phone |
+| Phone | `profile` (`name`) | `ack`, then `deck` and `state` to every phone |
+| Phone | `level` (`which`: `mic` or `desktop`; `volume` 0 to 100, or `mute`) | `ack` with no words; the slider moves when OBS confirms |
+| PC | `deck` | The deck in use: pages and keys with `id`, `label`, `icon`, `kind`, `needsObs`, `hold`, and what a key's light follows (`scene`, `source`). Never what a key runs |
+| PC | `state` | OBS's confirmed state (as the live state gives it), `canUndo`, `second` (two-way keys on their second job), `profile`, `now` |
+| PC | `alert`, `alert_clear` | Mic Guard's alerts, with `kind` and `text` |
+
+- **The deck has an id that changes with every change**, and a press for an old deck is refused ("The deck changed. Try again."), so a phone can never press the wrong key.
+- **End to end:** a test pairs a stand-in phone over TLS 1.2, presses a key, and checks OBS changed, the phone heard it from OBS, and Panic and Undo work, all through the real link and hub.
+
 ## The OBS panel
 
 OBS docks are web pages, so the PC app serves a small panel page on 127.0.0.1 only (R3). Any web page in the person's browser can try to reach 127.0.0.1. So the panel's address carries a random key that the page must give before anything else, and the PC checks where the page came from.
 
 ## Settings and data
 
-- **One settings folder** per Windows user, with a version number and step-by-step upgrades. Files are written whole or not at all (write, then rename), with automatic backups as today.
-- **The deck:** profiles, decks, pages, keys. Every key has its own random id, not a position, so moving a key never breaks a phone's view, an Undo or the favourites count.
-- **Actions are a closed list**, each checked on the PC before it runs.
-- **Bringing the current app's decks over:** on first start, the PC app offers to read the current app's settings file once, without changing it. Phones pair again, because the link is new.
+Built in step R2b (`pc/core`: `deck.rs`, `store.rs`, `actions.rs`).
+
+- **Where:** `%APPDATA%\project-control\pc\deck.json`. The current app keeps its own files in `%APPDATA%\project-control\`, so the two never touch each other's.
+- **The deck file** is the current app's settings file (version 2) plus one thing, version 3: every deck, page and key has its own random id, not a position. Moving a key never breaks a phone's view, an Undo or the favourites count.
+  - A missing or broken id is given a new one, and so is the second of two keys with the same id (a copy made by hand). The file is then saved, so ids never change from one start to the next.
+- **Every value is checked as the current app checks it**, with the same words for each problem, so a deck that loads in one loads in the other.
+- **Files are written whole or not at all** (a temporary file, then a rename). A broken file is moved aside with the time in its name, never deleted; a file from a newer app is left alone. Backups you can restore come with the screens (R3).
+- **Actions are a closed list.** Before the switch it is generated from the current app's list (`scripts/export_current_app.py`), and a test fails if the two differ.
+- **Bringing the current app's decks over:** the PC app reads the current app's settings file once, without changing it, and gives every key its id. A test imports a full deck file written by the current app (`tests/vectors/decks/current-app.json`: 9 decks, every kind of key and setting) and checks that, ids aside, it writes it back field for field. Phones pair again, because the link is new.
 
 ## Never guess
 
 OBS is the truth. The PC app asks OBS for everything when it connects, then follows OBS's events. A key is on only when OBS says so, and the phone shows the PC's view, never its own guess. If OBS closes, every OBS key says so.
 
+Built in step R2c (`pc/core/src/live.rs`). The live state has no task of its own: the app hands it each OBS event and gets back exactly what changed (the state, an alert raised or cleared, a vertical clip saved), so phones hear only of real changes. If the app falls behind OBS's events, it asks OBS for everything again.
+
 ## Mic Guard and Panic
 
-- **Mic Guard** reads a sound level only; nothing is recorded. It takes the mic's level from OBS's own meters, or from Windows when OBS isn't open. Its rules (talking while muted, a silent mic) live in `deck-core`, tested with recorded levels: numbers only.
+- **Mic Guard** reads a sound level only; nothing is recorded. It takes the mic's level from OBS's own meters, or from Windows when OBS isn't open. Its rules (talking while muted, a silent mic while live, the mic check) live in `deck-core` (`micguard.rs`, built in R2c), tested with made-up levels: numbers only.
 - **Panic** is one action that hides the stream at once: the safe scene, the mic muted. Undo puts it all back. It is on the phone, in the tray, and on Ctrl+Alt+P. Target: fully hidden in under 300 ms.
+  - Built in step R2d (`pc/core/src/runner.rs`), as the current app does it: one OBS batch with a Cut (found by its kind, so a translated OBS works), the streamer's own transition put back after it, and Undo for exactly what Panic changed.
+  - A step that fails doesn't stop the rest: hiding most things beats hiding none.
+  - Panic also stops a key that is in the middle of its steps.
 
 Both stay free forever.
 
