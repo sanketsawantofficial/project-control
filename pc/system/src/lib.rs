@@ -4,6 +4,7 @@
 pub mod apps;
 pub mod keys;
 pub mod mic;
+pub mod tray;
 
 #[cfg(windows)]
 pub mod hotkeys;

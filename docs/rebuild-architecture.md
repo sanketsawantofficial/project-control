@@ -199,7 +199,8 @@ The Midnight look of `docs/design/build-guide.md`, in Slint, drawn by its softwa
 - **deck-system** is the only crate with Windows calls and `unsafe`, each with a SAFETY note. Its rules (shortcut names, which window wins, mute or unmute) are plain Rust, tested on Linux; the Windows calls are compiled for Windows (`cargo clippy -p deck-system --target x86_64-pc-windows-msvc`).
 - **Ctrl+Alt+P runs Panic** in any app (`RegisterHotKey`): Windows reports only the app's own shortcuts, so the keyboard is never watched. A shortcut another app holds is named once; Panic stays on Home and the phones. `deck-app/src/shortcuts.rs` has the interface and a fake.
 - **Laptop keys** (`deck-app/src/laptop.rs`, `WindowsLaptop`), as the current app does them: shortcuts and media keys with `SendInput` (the current app's key names), typing as Unicode, programs and websites with `ShellExecute`, `LockWorkStation`, sounds (.wav with `PlaySound`, MP3 with MCI; a new sound stops the last), bringing an app to the front (the frontmost window of the first matching target, an Alt tap so Windows allows it), and Windows' own mute on the default microphone, read back after each change.
-- **Next:** the tray icon, and the mic's level from Windows for Mic Guard while OBS is closed.
+- **The tray** (`deck-system/src/tray.rs`): the app's icon by the clock. A click opens the window; its menu has Open, Panic and Quit. Closing the window hides it, so phones and Ctrl+Alt+P keep working; Quit ends the app (OBS and the stream carry on). If Windows won't show the icon, closing the window quits, as on other computers.
+- **Next:** the mic's level from Windows, for Mic Guard while OBS is closed.
 
 ## The OBS panel
 
