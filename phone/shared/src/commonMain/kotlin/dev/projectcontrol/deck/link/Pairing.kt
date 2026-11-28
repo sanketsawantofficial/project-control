@@ -78,3 +78,6 @@ fun signInProof(secret: String, challenge: String, fingerprint: String): String 
 
 /** base64url without padding, as every binary value on the link. */
 fun decode64(text: String): ByteArray = base64url.decode(text)
+
+/** Bytes as base64url without padding. */
+fun encode64(bytes: ByteArray): String = base64url.encode(bytes)
