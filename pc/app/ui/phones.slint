@@ -1,0 +1,396 @@
+// Phones (module 67, PC-Phones): the phones that can press your keys, and adding one
+// with the QR code or matching numbers. A phone you remove stops at once.
+import { ScrollView, LineEdit } from "std-widgets.slint";
+import { Theme, Icons } from "theme.slint";
+import { Icon, Chip, Card, Button, LinkButton } from "parts.slint";
+
+export struct PhoneItem {
+    id: string,
+    name: string,
+    connected: bool,
+    // "Online", or "Seen 5 minutes ago"
+    status: string,
+    // "Paired 3 Nov"
+    detail: string,
+}
+
+component PhoneCard inherits Card {
+    in property <PhoneItem> phone;
+    callback rename(string, string) -> string;
+    callback forget(string);
+    property <bool> editing;
+    property <bool> asking;
+    property <string> problem;
+
+    HorizontalLayout {
+        spacing: 14px;
+        Rectangle {
+            width: 44px;
+            height: 44px;
+            border-radius: 12px;
+            border-width: 1px;
+            border-color: root.phone.connected ? Theme.ok-line : Theme.line-2;
+            background: root.phone.connected ? Theme.ok-soft : Theme.surface-2;
+            Icon {
+                path: Icons.phone;
+                size: 22px;
+                color: root.phone.connected ? Theme.ok-text : Theme.text-2;
+            }
+        }
+        VerticalLayout {
+            alignment: center;
+            spacing: 3px;
+            horizontal-stretch: 1;
+            Text {
+                text: root.phone.name;
+                font-size: 15px;
+                font-weight: 600;
+                color: Theme.text;
+                overflow: elide;
+            }
+            Text {
+                text: root.phone.detail;
+                font-size: 12px;
+                color: Theme.text-3;
+            }
+        }
+        VerticalLayout {
+            alignment: center;
+            Chip {
+                small: false;
+                text: root.phone.status;
+                tone: root.phone.connected ? "ok" : "neutral";
+            }
+        }
+    }
+
+    if !root.editing && !root.asking: HorizontalLayout {
+        spacing: 8px;
+        alignment: end;
+        Button {
+            compact: true;
+            text: "Rename";
+            description: "Give " + root.phone.name + " another name";
+            clicked => {
+                root.problem = "";
+                root.editing = true;
+            }
+        }
+        Button {
+            compact: true;
+            text: "Remove";
+            description: "Unpair " + root.phone.name + ". It stops working at once.";
+            clicked => { root.asking = true; }
+        }
+    }
+
+    if root.editing: VerticalLayout {
+        spacing: 6px;
+        HorizontalLayout {
+            spacing: 8px;
+            name := LineEdit {
+                horizontal-stretch: 1;
+                text: root.phone.name;
+                accessible-label: "New name for " + root.phone.name;
+                accepted(text) => {
+                    root.problem = root.rename(root.phone.id, text);
+                    root.editing = root.problem != "";
+                }
+                init => { self.focus(); }
+            }
+            Button {
+                compact: true;
+                kind: "primary";
+                text: "Save";
+                clicked => {
+                    root.problem = root.rename(root.phone.id, name.text);
+                    root.editing = root.problem != "";
+                }
+            }
+            Button {
+                compact: true;
+                text: "Cancel";
+                clicked => {
+                    root.problem = "";
+                    root.editing = false;
+                }
+            }
+        }
+        if root.problem != "": Text {
+            text: root.problem;
+            font-size: 12.5px;
+            color: Theme.live-text;
+            accessible-role: AccessibleRole.text;
+            accessible-live-region: assertive;
+        }
+    }
+
+    if root.asking: Rectangle {
+        border-radius: 10px;
+        border-width: 1px;
+        border-color: Theme.live-line;
+        background: Theme.live-soft;
+        accessible-role: groupbox;
+        accessible-label: "Remove " + root.phone.name + "?";
+        HorizontalLayout {
+            padding: 10px;
+            padding-left: 14px;
+            spacing: 8px;
+            Text {
+                text: "Remove " + root.phone.name + "? It stops working at once.";
+                font-size: 13.5px;
+                font-weight: 600;
+                color: Theme.live-text;
+                vertical-alignment: center;
+                wrap: word-wrap;
+                horizontal-stretch: 1;
+            }
+            VerticalLayout {
+                alignment: center;
+                Button {
+                    compact: true;
+                    text: "Keep it";
+                    clicked => { root.asking = false; }
+                }
+            }
+            VerticalLayout {
+                alignment: center;
+                Button {
+                    compact: true;
+                    kind: "danger";
+                    text: "Remove";
+                    clicked => {
+                        root.asking = false;
+                        root.forget(root.phone.id);
+                    }
+                }
+            }
+        }
+    }
+}
+
+component PairPanel inherits Rectangle {
+    in property <image> qr;
+    in property <string> app-name;
+    in property <string> where;
+    callback close();
+    border-radius: 16px;
+    border-width: 1px;
+    border-color: Theme.accent-line;
+    background: Theme.card-raised;
+    accessible-role: groupbox;
+    accessible-label: "Add a phone";
+    VerticalLayout {
+        padding: 20px;
+        spacing: 14px;
+        HorizontalLayout {
+            Text {
+                text: "Add a phone";
+                font-size: 17px;
+                font-weight: 600;
+                color: Theme.text;
+                vertical-alignment: center;
+                horizontal-stretch: 1;
+            }
+            Button {
+                compact: true;
+                icon: Icons.close;
+                text: "Close";
+                clicked => { root.close(); }
+            }
+        }
+        Text {
+            text: "Open the " + root.app-name + " app on your phone, tap Pair, and point it at this code.";
+            font-size: 13.5px;
+            color: Theme.text-2;
+            wrap: word-wrap;
+        }
+        HorizontalLayout {
+            alignment: center;
+            Rectangle {
+                width: 232px;
+                height: 232px;
+                border-radius: 14px;
+                background: #FFFFFF;
+                accessible-role: image;
+                accessible-label: "QR code to pair a phone with this PC";
+                Image {
+                    width: 216px;
+                    height: 216px;
+                    source: root.qr;
+                    image-rendering: pixelated;
+                }
+            }
+        }
+        // Words, not colour: the code is a key to the deck while it lasts
+        Rectangle {
+            border-radius: 10px;
+            border-width: 1px;
+            border-color: Theme.warn-line;
+            background: Theme.warn-soft;
+            HorizontalLayout {
+                padding: 10px;
+                spacing: 10px;
+                Icon {
+                    y: 1px;
+                    path: Icons.alert;
+                    color: Theme.warn-text;
+                    size: 18px;
+                    stroke: 2.2px;
+                }
+                Text {
+                    text: "Don't show this on stream. Anyone who scans it in the next 5 minutes can pair.";
+                    font-size: 12.5px;
+                    color: Theme.warn-text;
+                    wrap: word-wrap;
+                    horizontal-stretch: 1;
+                }
+            }
+        }
+        HorizontalLayout {
+            spacing: 8px;
+            alignment: center;
+            Rectangle {
+                width: 8px;
+                height: 8px;
+                y: (parent.height - self.height) / 2;
+                border-radius: 4px;
+                background: Theme.link;
+            }
+            Text {
+                text: "Waiting for a phone…";
+                font-size: 13.5px;
+                font-weight: 600;
+                color: Theme.link;
+                accessible-role: AccessibleRole.text;
+            }
+        }
+        Rectangle {
+            height: 1px;
+            background: Theme.line;
+        }
+        Text {
+            text: "No camera? On the phone, choose Pair without the camera. When both screens show the same six digits, choose Yes here.";
+            font-size: 12.5px;
+            color: Theme.text-3;
+            wrap: word-wrap;
+        }
+        Text {
+            text: root.where;
+            font-size: 12px;
+            font-family: Theme.mono;
+            color: Theme.text-3;
+            wrap: word-wrap;
+        }
+    }
+}
+
+export component PhonesScreen inherits Rectangle {
+    in property <[PhoneItem]> phones;
+    in property <bool> pairing;
+    in property <image> qr;
+    in property <string> app-name;
+    in property <string> where;
+    callback add-phone();
+    callback close-pairing();
+    callback rename(string, string) -> string;
+    callback forget(string);
+    property <bool> wide: root.width >= 900px;
+
+    accessible-role: main;
+    accessible-label: "Phones";
+
+    sv := ScrollView {
+        content-width: self.visible-width;
+        content-height: page.preferred-height;
+        page := VerticalLayout {
+            width: sv.visible-width;
+            padding-left: 32px;
+            padding-right: 32px;
+            padding-top: 28px;
+            padding-bottom: 32px;
+            spacing: 18px;
+            alignment: start;
+
+            HorizontalLayout {
+                spacing: 16px;
+                VerticalLayout {
+                    spacing: 4px;
+                    horizontal-stretch: 1;
+                    Text {
+                        text: "Phones and tablets";
+                        font-size: 28px;
+                        font-weight: 600;
+                        letter-spacing: -0.4px;
+                        color: Theme.text;
+                    }
+                    Text {
+                        text: "Each phone you pair can press your keys. Remove one and it stops at once.";
+                        font-size: 14.5px;
+                        color: Theme.text-2;
+                        wrap: word-wrap;
+                    }
+                }
+                if !root.pairing: VerticalLayout {
+                    alignment: center;
+                    Button {
+                        kind: "primary";
+                        text: "Add a phone";
+                        icon: Icons.phone;
+                        clicked => { root.add-phone(); }
+                    }
+                }
+            }
+
+            HorizontalLayout {
+                spacing: 16px;
+                VerticalLayout {
+                    horizontal-stretch: 1;
+                    spacing: 12px;
+                    alignment: start;
+                    if root.phones.length == 0: Rectangle {
+                        height: 120px;
+                        border-radius: 16px;
+                        border-width: 1px;
+                        border-color: Theme.line-2;
+                        VerticalLayout {
+                            alignment: center;
+                            spacing: 4px;
+                            Text {
+                                text: "No phones yet";
+                                font-size: 15px;
+                                font-weight: 600;
+                                color: Theme.text;
+                                horizontal-alignment: center;
+                            }
+                            Text {
+                                text: "Add a phone to press your keys from it.";
+                                font-size: 13.5px;
+                                color: Theme.text-2;
+                                horizontal-alignment: center;
+                            }
+                        }
+                    }
+                    for phone in root.phones: PhoneCard {
+                        phone: phone;
+                        rename(id, name) => { return root.rename(id, name); }
+                        forget(id) => { root.forget(id); }
+                    }
+                }
+                if root.pairing && root.wide: PairPanel {
+                    width: 360px;
+                    qr: root.qr;
+                    app-name: root.app-name;
+                    where: root.where;
+                    close => { root.close-pairing(); }
+                }
+            }
+            if root.pairing && !root.wide: PairPanel {
+                qr: root.qr;
+                app-name: root.app-name;
+                where: root.where;
+                close => { root.close-pairing(); }
+            }
+        }
+    }
+}

@@ -85,7 +85,7 @@ The Kotlin phone app follows this exactly. `pc/link/src/phone.rs` is a stand-in 
 - **Limits:** port 8780 or the next free one up to 8789 (the current app uses 8765 onward); 64 KiB per message; 10 seconds to finish TLS and the first message.
 - **The QR code:** `https://krez-control.netlify.app/pair#v=2&h=<addresses>&p=<port>&f=<fingerprint>&t=<ticket>&n=<PC name>`.
 - **Worked examples** of the code and the proof are in `tests/vectors/pairing.json`, made by Python from this spec (`scripts/link_vectors.py`), so Rust and Kotlin are each checked against an implementation that isn't theirs.
-- **Still to come:** finding the PC on the network (mDNS) comes with the PC app (R3).
+- **Finding the PC** (`pc/link/src/announce.rs`, R3c): the PC announces `_ctrldeck._tcp` on the home network with TXT `v` (2), `f` (the fingerprint) and `n` (the PC's name), and nothing else. A phone pairing without the camera lists what it finds; a paired phone finds its PC again by `f`.
 
 ### The hub, as built (step R2f, `pc/core/src/hub.rs`)
 
@@ -160,6 +160,18 @@ The Midnight look of `docs/design/build-guide.md`, in Slint, drawn by its softwa
 - **`words.rs`** turns the view into every word on Home, so the words are tested without a window (`tests/words.rs`). `ui.rs` only copies them to the window and sends its buttons to the engine.
 - **The type** is IBM Plex Sans and Mono, cut down to Latin and embedded (`ui/fonts`, with its licence).
 - **Pictures without a screen:** `examples/shots.rs` runs the real engine against a stand-in OBS and a stand-in phone, and draws every state of the window with Slint's software renderer. `scripts/pc_shots.py` keeps the ones the owner's Studio shows (`docs/design/pc/`).
+
+### Phones, as built (step R3c, `pc/app/ui/phones.slint`)
+
+- **The list:** every paired phone, online first. Each has its status ("Online", "Seen 5 minutes ago") and when it was paired.
+  - Rename: each name is used once.
+  - Remove asks first, then the phone stops at once.
+- **Add a phone:** the QR code, drawn dark on white with a quiet edge (it decodes to the pairing link).
+  - "Don't show this on stream" is in words beside it.
+  - It shows "Waiting for a phone…", how to pair without a camera, and the PC's address and port.
+  - The ticket renews while shown, and leaving the screen puts the code away.
+- **Matching numbers** ask in a window of their own, on any screen: the phone's name, the six digits in two groups, No or "Yes, pair it".
+- **Home's Phones card** links here ("Manage", "Add a phone").
 
 ## The OBS panel
 

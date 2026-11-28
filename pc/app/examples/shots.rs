@@ -163,6 +163,7 @@ fn main() {
         timing: Timing::default(),
         retry: Duration::from_millis(200),
         stats_every: Duration::from_millis(500),
+        announce: false,
     };
     let engine = runtime
         .block_on(Engine::start(options))
@@ -233,6 +234,32 @@ fn main() {
     fake.set_output("stream", true);
     wait(&engine, "live figures", |view| view.stream.is_some());
     camera.shoot("home-live", &engine.snapshot(), 1280, 800);
+
+    // Phones: the list, the QR code, and a phone asking by matching numbers
+    camera.window.set_page("phones".into());
+    camera.shoot("phones", &engine.snapshot(), 1280, 800);
+    engine.show_pairing();
+    camera.shoot("phones-pair", &engine.snapshot(), 1280, 800);
+    let view = engine.snapshot();
+    let (address, fingerprint) = (local_address(view.link.port), view.link.fingerprint.clone());
+    let asking = runtime.spawn(async move {
+        let mut tablet = StandInPhone::connect(address, &fingerprint, true)
+            .await
+            .expect("the stand-in tablet");
+        let code = tablet.pair_with_numbers("Old tablet").await.expect("asked");
+        (tablet, code)
+    });
+    wait(&engine, "the question", |view| view.asking.is_some());
+    camera.shoot("phones-question", &engine.snapshot(), 1280, 800);
+    engine.answer_pairing(true);
+    let (mut tablet, _) = runtime.block_on(asking).expect("the tablet");
+    runtime.block_on(async { drop(tablet.next().await) });
+    wait(&engine, "the tablet in the list", |view| {
+        view.phones.len() == 2
+    });
+    engine.hide_pairing();
+    camera.shoot("phones-two", &engine.snapshot(), 1280, 800);
+    camera.window.set_page("home".into());
 
     // About
     camera.window.set_page("about".into());

@@ -3,6 +3,7 @@
 //! pairing by a one-time QR ticket or by matching numbers, and sign-in by a signed
 //! challenge.
 
+pub mod announce;
 pub mod glue;
 pub mod identity;
 pub mod pairing;
@@ -10,6 +11,7 @@ pub mod phone;
 pub mod phones;
 pub mod server;
 
+pub use announce::Announcer;
 pub use identity::Identity;
 pub use phone::StandInPhone;
 pub use phones::{PairedPhone, Phones};

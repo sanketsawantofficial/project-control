@@ -20,7 +20,7 @@ use deck_core::laptop::Laptop;
 use deck_core::live::Live;
 use deck_core::runner::Runner;
 use deck_core::store::{self, LoadError};
-use deck_link::{glue, Identity, Link, LinkEvent, Phones, Timing};
+use deck_link::{glue, Announcer, Identity, Link, LinkEvent, Phones, Timing};
 use deck_obs::{find, Client, ConnectError, Events, FakeObs};
 use serde_json::{json, Value};
 use tokio::runtime::Handle;
@@ -83,6 +83,8 @@ pub struct Options {
     pub retry: Duration,
     /// How often to read the stream's figures while live.
     pub stats_every: Duration,
+    /// Announce the PC on the home network (mDNS), so phones find it without the camera.
+    pub announce: bool,
 }
 
 impl Options {
@@ -102,6 +104,7 @@ impl Options {
             timing: Timing::default(),
             retry: OBS_RETRY,
             stats_every: STATS_EVERY,
+            announce: true,
         }
     }
 }
@@ -136,6 +139,8 @@ struct Inner {
     /// The QR code's ticket shown now, and when it was made.
     pairing: Mutex<Option<(String, Instant)>>,
     tasks: Mutex<Vec<JoinHandle<()>>>,
+    /// The PC on the home network, while announced.
+    announcer: Mutex<Option<Announcer>>,
 }
 
 /// The running app. Cheap to clone: every clone is the same engine.
@@ -213,6 +218,13 @@ impl Engine {
         )
         .await?;
         let link = Arc::new(link);
+        // Phones that pair without the camera find the PC this way; without it the QR
+        // code still works, as it holds the PC's addresses
+        let announcer = if options.announce {
+            Announcer::start(&options.pc_name, link.port(), link.fingerprint()).ok()
+        } else {
+            None
+        };
 
         let view = View {
             obs: ObsView {
@@ -259,6 +271,7 @@ impl Engine {
                 toasts: AtomicU64::new(0),
                 pairing: Mutex::new(None),
                 tasks: Mutex::new(Vec::new()),
+                announcer: Mutex::new(announcer),
             }),
         };
         engine.refresh_phones();
@@ -304,6 +317,7 @@ impl Engine {
     /// Stop: the phones are let go and OBS is left as it is. The stream carries on.
     pub fn stop(&self) {
         let _ = self.inner.stop.send(true);
+        lock(&self.inner.announcer).take(); // goodbye to the home network
         self.inner.link.stop();
         for task in lock(&self.inner.tasks).drain(..) {
             task.abort();
@@ -1047,10 +1061,15 @@ fn offer_of(settings: &Settings) -> ImportOffer {
 
 /// When a phone last signed in, in words: "Now", "5 minutes ago", "Yesterday".
 pub fn seen_words(seen: i64, connected: bool) -> String {
+    seen_words_at(seen, connected, now())
+}
+
+/// The same, as of `now` (seconds since 1970).
+pub fn seen_words_at(seen: i64, connected: bool, now: i64) -> String {
     if connected {
         return "Connected now".into();
     }
-    let ago = (now() - seen).max(0);
+    let ago = (now - seen).max(0);
     match ago {
         0..=59 => "Seen just now".into(),
         60..=3599 => {

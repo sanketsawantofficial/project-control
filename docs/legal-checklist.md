@@ -63,6 +63,8 @@ The new apps ([rebuild.md](rebuild.md)); a test fails if one of their packages h
 | rcgen | PC | MIT OR Apache-2.0 | The PC's own certificate, made on first start |
 | if-addrs | PC | MIT OR BSD-3-Clause | This PC's addresses on the home network, for the QR code |
 | chrono | PC | MIT OR Apache-2.0 | Local time, for the greeting and "What happened" |
+| qrcodegen | PC | MIT | The QR code a phone pairs with |
+| mdns-sd | PC | Apache-2.0 OR MIT | Announces the PC on the home network (`_ctrldeck._tcp`), for pairing without the camera |
 | png | PC, pictures only | MIT OR Apache-2.0 | Saves the window's pictures (`examples/shots.rs`); never in the app |
 | IBM Plex Sans and Mono (fonts) | PC | SIL Open Font License 1.1 | The window's type: 5 weights cut down to Latin, with `OFL.txt` beside them in `pc/app/ui/fonts/` |
 | org.jetbrains.compose.runtime:runtime | Phone | Apache-2.0 | Compose |
@@ -76,7 +78,7 @@ The new apps ([rebuild.md](rebuild.md)); a test fails if one of their packages h
 
 What they bring with them was checked too (27 November 2026):
 
-- **The PC app:** 377 Rust crates in the Windows build (checked again on 28 November 2026 with the app's engine). ring, under rustls, is Apache-2.0 AND ISC; none carries the old OpenSSL licence. All are MIT, Apache-2.0, BSD, Zlib, ISC, BSL-1.0, Unicode-3.0 or CC0, except Slint's own crates, which are licensed as slint.
+- **The PC app:** 383 Rust crates in the Windows build (checked again on 28 November 2026 with the Phones screen). ring, under rustls, is Apache-2.0 AND ISC; none carries the old OpenSSL licence. All are MIT, Apache-2.0, BSD, Zlib, ISC, BSL-1.0, Unicode-3.0 or CC0, except Slint's own crates, which are licensed as slint.
 - **The Android app:** only AndroidX, JetBrains (Compose, Kotlin) and Guava's small `listenablefuture` libraries, all Apache-2.0.
 - **The website's build:** MIT, ISC, BSD, Apache-2.0, BlueOak, CC0 and MPL-2.0 packages. One exception: Astro's optional image tool, sharp, brings libvips (LGPL-3.0). It runs only while the site builds; nothing of it is in the published pages, and no image goes through it yet.
 - **The tools:** Rust's standard library (MIT OR Apache-2.0), Kotlin's (Apache-2.0), Gradle and the Android Gradle plugin (Apache-2.0) build the apps.

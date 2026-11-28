@@ -22,6 +22,9 @@ KEEP = {
     "home-live": "Home, live: the figures come from OBS",
     "home-no-obs": "Home: OBS is closed",
     "home-small": "Home in a small window",
+    "phones-pair": "Phones: adding a phone with the QR code",
+    "phones-question": "Phones: pairing without the camera, by matching numbers",
+    "phones-two": "Phones: two paired phones",
     "about": "About",
 }
 

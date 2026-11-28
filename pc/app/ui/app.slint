@@ -10,8 +10,9 @@ import { Theme, Icons } from "theme.slint";
 import { Icon, Dot, Chip, Button, NavItem, Toast, ModeStrip } from "parts.slint";
 import { HomeScreen, HomeModel, Stat, CheckRow, CheckLine, PhoneRow, DeckRow, LogRow } from "home.slint";
 import { AboutScreen } from "about.slint";
+import { PhonesScreen, PhoneItem } from "phones.slint";
 
-export { HomeModel, Stat, CheckRow, PhoneRow, DeckRow, LogRow }
+export { HomeModel, Stat, CheckRow, PhoneRow, DeckRow, LogRow, PhoneItem }
 
 // The status at the top of the sidebar
 export struct Side {
@@ -140,6 +141,69 @@ component GoLiveDialog inherits Rectangle {
     }
 }
 
+// "Pair Old tablet?": both screens show the same six digits, and only Yes pairs
+component PairQuestion inherits Rectangle {
+    in property <string> phone;
+    in property <string> code;
+    callback answer(bool);
+    background: #05040ACC;
+    TouchArea { }
+    panel := Rectangle {
+        width: min(440px, root.width - 48px);
+        height: box.preferred-height;
+        border-radius: 16px;
+        border-width: 1px;
+        border-color: Theme.accent-line;
+        background: #1A1726;
+        drop-shadow-offset-y: 24px;
+        drop-shadow-blur: 48px;
+        drop-shadow-color: #000000C0;
+        accessible-role: groupbox;
+        accessible-label: "Pair " + root.phone + "?";
+        box := VerticalLayout {
+            padding: 24px;
+            spacing: 14px;
+            Text {
+                text: "Pair " + root.phone + "?";
+                font-size: 18px;
+                font-weight: 600;
+                color: Theme.text;
+                wrap: word-wrap;
+            }
+            Text {
+                text: "Choose Yes only if your phone shows the same number. Anyone on your Wi-Fi could be asking.";
+                font-size: 13.5px;
+                color: Theme.text-2;
+                wrap: word-wrap;
+            }
+            Text {
+                text: root.code;
+                font-family: Theme.mono;
+                font-size: 40px;
+                font-weight: 600;
+                letter-spacing: 4px;
+                color: Theme.text;
+                horizontal-alignment: center;
+                accessible-role: AccessibleRole.text;
+                accessible-label: "The number: " + root.code;
+            }
+            HorizontalLayout {
+                spacing: 10px;
+                alignment: end;
+                Button {
+                    text: "No";
+                    clicked => { root.answer(false); }
+                }
+                Button {
+                    kind: "primary";
+                    text: "Yes, pair it";
+                    clicked => { root.answer(true); }
+                }
+            }
+        }
+    }
+}
+
 export component AppWindow inherits Window {
     in property <string> app-name;
     in property <string> version;
@@ -162,6 +226,13 @@ export component AppWindow inherits Window {
     in property <string> toast-text;
     in property <bool> toast-ok: true;
     in property <int> toast-serial;
+    // Phones
+    in property <[PhoneItem]> phones;
+    in property <bool> pairing;
+    in property <image> pair-qr;
+    in property <string> pair-where;
+    in property <string> asking-phone;
+    in property <string> asking-code;
     property <bool> toast-shown;
     in-out property <bool> asking;
     property <bool> narrow: root.width < 1100px;
@@ -171,6 +242,11 @@ export component AppWindow inherits Window {
     callback go-live();
     callback fix(string);
     callback use-deck(string);
+    callback add-phone();
+    callback close-pairing();
+    callback answer-pairing(bool);
+    callback rename-phone(string, string) -> string;
+    callback forget-phone(string);
 
     title: root.app-name;
     min-width: 960px;
@@ -184,6 +260,12 @@ export component AppWindow inherits Window {
         Palette.color-scheme = ColorScheme.dark;
     }
 
+    // Leaving Phones puts the QR code away
+    changed page => {
+        if (root.page != "phones" && root.pairing) {
+            root.close-pairing();
+        }
+    }
     changed toast-serial => {
         root.toast-shown = root.toast-text != "";
         toast-timer.running = false;
@@ -246,6 +328,13 @@ export component AppWindow inherits Window {
                         selected: root.page == "home";
                         clicked => { root.page = "home"; }
                     }
+                    NavItem {
+                        label: "Phones";
+                        icon: Icons.phone;
+                        narrow: root.narrow;
+                        selected: root.page == "phones";
+                        clicked => { root.page = "phones"; }
+                    }
                 }
                 Rectangle { }
                 NavItem {
@@ -294,6 +383,23 @@ export component AppWindow inherits Window {
                 }
                 fix(what) => { root.fix(what); }
                 use-deck(name) => { root.use-deck(name); }
+                manage-phones => { root.page = "phones"; }
+                add-phone => {
+                    root.page = "phones";
+                    root.add-phone();
+                }
+            }
+            if root.page == "phones": PhonesScreen {
+                vertical-stretch: 1;
+                phones: root.phones;
+                pairing: root.pairing;
+                qr: root.pair-qr;
+                app-name: root.app-name;
+                where: root.pair-where;
+                add-phone => { root.add-phone(); }
+                close-pairing => { root.close-pairing(); }
+                rename(id, name) => { return root.rename-phone(id, name); }
+                forget(id) => { root.forget-phone(id); }
             }
             if root.page == "about": AboutScreen {
                 vertical-stretch: 1;
@@ -309,6 +415,14 @@ export component AppWindow inherits Window {
         y: root.height - self.height - 24px;
         text: root.toast-text;
         ok: root.toast-ok;
+    }
+
+    if root.asking-code != "": PairQuestion {
+        width: root.width;
+        height: root.height;
+        phone: root.asking-phone;
+        code: root.asking-code;
+        answer(yes) => { root.answer-pairing(yes); }
     }
 
     if root.asking: GoLiveDialog {
