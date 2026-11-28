@@ -211,6 +211,12 @@ The Midnight look of `docs/design/build-guide.md`, in Slint, drawn by its softwa
 - **Checked in GitHub's Windows build** (`new-apps.yml`, pull requests into `main`): build it, install it silently, check the files and the Start menu shortcut, run the installed app's `--version`, uninstall it, check the app is gone.
 - **Not yet:** the app's own icon (the installer and the tray use Windows' default for now), and putting the installer on the download page (R6).
 
+### First run (step R3i, `FirstRun` in `pc/app/ui/app.slint`)
+
+- Shown while the welcome isn't answered (`welcomed` false: a new PC, or after Start over), and while the current app's decks wait to come over.
+- **Bring your decks over?** names the decks and counts the keys, says the current app's file isn't changed and phones pair again; Bring them over or Start fresh (`Engine::answer_import`).
+- **Welcome** says whether OBS is open (and that the app finds it by itself), where Panic is (Home, the phone, Ctrl+Alt+P), and offers Pair a phone (opens Phones with the QR code) or Later. Either answer sets `welcomed`.
+
 ## The OBS panel
 
 OBS docks are web pages, so the PC app serves a small panel page on 127.0.0.1 only (R3h). Any web page in the person's browser can try to reach 127.0.0.1. So the panel's address carries a random key that the page must give before anything else, and the PC checks where the page came from.

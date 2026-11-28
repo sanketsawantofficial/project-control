@@ -113,6 +113,7 @@ NEW_PC_SHOTS = [
     ("settings", "New PC app: Settings"),
     ("settings-all", "New PC app: every Settings section, the mic's level live"),
     ("about", "New PC app: About"),
+    ("first-run", "New PC app: the first run's welcome"),
 ]
 
 

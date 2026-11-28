@@ -64,6 +64,7 @@ fn deck() -> Settings {
             Action::new("mute", &[("source", "Mic/Aux")]),
             Action::new("scene", &[("name", "BRB"), ("transition", "cut")]),
         ],
+        welcomed: true,
         ..Settings::default()
     };
     settings.me_name = "Riya".into();
@@ -299,6 +300,10 @@ fn main() {
     drop(fake);
     wait(&engine, "OBS closed", |view| !view.obs.connected);
     camera.shoot("home-no-obs", &engine.snapshot(), 1280, 800);
+
+    // Starting over brings the first run back
+    engine.start_over().expect("started over");
+    camera.shoot("first-run", &engine.snapshot(), 1280, 800);
 
     runtime.block_on(async move { drop(phone.next().await) });
     engine.stop();
