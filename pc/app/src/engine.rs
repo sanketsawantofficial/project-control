@@ -29,7 +29,9 @@ use tokio::sync::{mpsc, oneshot, watch, Notify};
 use tokio::task::JoinHandle;
 
 use crate::network;
-use crate::view::{Asking, ImportOffer, LinkView, ObsView, PhoneView, Toast, View};
+use crate::view::{
+    Asking, ImportOffer, LinkView, LogEntry, ObsView, PhoneView, StreamStats, Toast, View,
+};
 
 /// The window's own name on the hub: its answers come back to it, not to a phone. (A
 /// phone's id is random and longer, so it can never be this.)
@@ -40,6 +42,10 @@ pub const OBS_RETRY: Duration = Duration::from_secs(3);
 pub const TICKET_REFRESH: Duration = Duration::from_secs(240);
 /// The OBS password typed on the PC, kept in the app's folder only.
 pub const PASSWORD_FILE: &str = "obs-password.txt";
+/// How many lines "What happened" keeps.
+pub const LOG_LINES: usize = 30;
+/// How often the stream's sending speed and dropped frames are read from OBS, while live.
+pub const STATS_EVERY: Duration = Duration::from_secs(2);
 pub const PHONES_FILE: &str = "phones.json";
 
 /// Which OBS to follow.
@@ -75,6 +81,8 @@ pub struct Options {
     pub timing: Timing,
     /// How long to wait before looking for OBS again.
     pub retry: Duration,
+    /// How often to read the stream's figures while live.
+    pub stats_every: Duration,
 }
 
 impl Options {
@@ -93,6 +101,7 @@ impl Options {
             pc_name: network::pc_name(),
             timing: Timing::default(),
             retry: OBS_RETRY,
+            stats_every: STATS_EVERY,
         }
     }
 }
@@ -110,6 +119,7 @@ struct Inner {
     runtime: Handle,
     choice: ObsChoice,
     retry: Duration,
+    stats_every: Duration,
     /// The stand-in OBS, kept running while the app uses it.
     stand_in: Option<FakeObs>,
     /// OBS as connected now.
@@ -238,6 +248,7 @@ impl Engine {
                 runtime: Handle::current(),
                 choice: options.obs,
                 retry: options.retry,
+                stats_every: options.stats_every,
                 stand_in,
                 obs: Mutex::new(None),
                 obs_wake: Notify::new(),
@@ -261,6 +272,7 @@ impl Engine {
             tokio::spawn(engine.clone().follow_link(link_news)),
             tokio::spawn(engine.clone().follow_obs()),
             tokio::spawn(engine.clone().keep_ticket_fresh()),
+            tokio::spawn(engine.clone().follow_stream_stats()),
         ];
         lock(&engine.inner.tasks).extend(tasks);
         Ok(engine)
@@ -313,6 +325,50 @@ impl Engine {
             text: text.into(),
         };
         self.change_view(|view| view.toast = Some(toast));
+    }
+
+    /// One line for "What happened", newest first.
+    fn log(&self, what: impl Into<String>, who: impl Into<String>, tone: &'static str) {
+        let entry = LogEntry {
+            at: now(),
+            what: what.into(),
+            who: who.into(),
+            tone,
+        };
+        self.change_view(|view| {
+            view.log.insert(0, entry);
+            view.log.truncate(LOG_LINES);
+        });
+    }
+
+    /// What changed between two of OBS's confirmed states, worth a line in the log.
+    fn log_state(&self, before: &Value, after: &Value) {
+        let was = |field: &str| before[field] == true;
+        let is = |field: &str| after[field] == true;
+        if !was("live") && is("live") {
+            self.log(
+                "Stream started",
+                after["scene"].as_str().unwrap_or_default(),
+                "live",
+            );
+        } else if was("live") && !is("live") && after["obs"] == "connected" {
+            let since = before["liveSince"].as_i64().unwrap_or_else(now);
+            self.log(
+                "Stream ended",
+                format!("After {}", duration_words(now() - since)),
+                "neutral",
+            );
+        }
+        if !was("recording") && is("recording") {
+            self.log("Recording started", "", "live");
+        } else if was("recording") && !is("recording") && after["obs"] == "connected" {
+            self.log("Recording stopped", "", "neutral");
+        }
+        if !was("canUndo") && is("canUndo") {
+            self.log("Panic hid the stream", "Undo brings it back", "live");
+        } else if was("canUndo") && !is("canUndo") {
+            self.log("Put back as it was", "Undo after Panic", "ok");
+        }
     }
 
     // What the window does, as a phone would
@@ -418,10 +474,12 @@ impl Engine {
         match message["type"].as_str() {
             Some("state") => {
                 let check = hub.check(false);
+                let before = self.inner.view.borrow().state.clone();
                 self.change_view(|view| {
                     view.state = message.clone();
                     view.check = check;
                 });
+                self.log_state(&before, message);
             }
             Some("deck") => {
                 let settings = Arc::new(hub.settings());
@@ -430,6 +488,8 @@ impl Engine {
             Some("alert") => {
                 let kind = message["kind"].as_str().unwrap_or_default().to_string();
                 let text = message["text"].as_str().unwrap_or_default().to_string();
+                let tone = if kind == "talking" { "live" } else { "warn" };
+                self.log(format!("Mic Guard: {text}"), "", tone);
                 self.change_view(|view| {
                     view.alerts.insert(kind, text);
                 });
@@ -575,8 +635,23 @@ impl Engine {
     async fn follow_link(self, mut news: mpsc::UnboundedReceiver<LinkEvent>) {
         while let Some(event) = news.recv().await {
             match event {
-                LinkEvent::Connected { .. } | LinkEvent::Disconnected { .. } => {
-                    self.refresh_phones()
+                LinkEvent::Connected { name, .. } => {
+                    self.refresh_phones();
+                    self.log(format!("{name} connected"), "", "ok");
+                }
+                LinkEvent::Disconnected { phone } => {
+                    let name = self
+                        .inner
+                        .view
+                        .borrow()
+                        .phones
+                        .iter()
+                        .find(|known| known.id == phone)
+                        .map(|known| known.name.clone());
+                    self.refresh_phones();
+                    if let Some(name) = name {
+                        self.log(format!("{name} left"), "", "neutral");
+                    }
                 }
                 LinkEvent::PairingAsked { name, code } => {
                     self.change_view(|view| view.asking = Some(Asking { name, code }))
@@ -585,6 +660,7 @@ impl Engine {
                 LinkEvent::Paired { name, .. } => {
                     self.refresh_phones();
                     self.toast(true, format!("Paired with {name}"));
+                    self.log(format!("Paired: {name}"), "", "ok");
                     // The ticket on the screen was just used: the next phone gets a new one
                     if lock(&self.inner.pairing).is_some() {
                         self.show_pairing();
@@ -742,7 +818,14 @@ impl Engine {
 
     fn obs_gone(&self, words: &str) {
         self.inner.runner.set_obs(None);
-        lock(&self.inner.obs).take();
+        let was_connected = lock(&self.inner.obs).take().is_some();
+        if was_connected && !words.is_empty() {
+            self.log(
+                "OBS closed",
+                "The deck comes back when OBS opens",
+                "neutral",
+            );
+        }
         self.inner.hub.detach(words);
         let practice = self.inner.stand_in.is_some();
         self.change_view(|view| {
@@ -831,6 +914,15 @@ impl Engine {
             self.inner.hub.attach(live);
             let practice = self.inner.stand_in.is_some();
             let version = client.obs_version().to_string();
+            if practice {
+                self.log(
+                    "Practice OBS started",
+                    "The stand-in, not your real OBS",
+                    "neutral",
+                );
+            } else {
+                self.log(format!("Connected to OBS {version}"), "", "ok");
+            }
             self.change_view(|view| {
                 view.obs = ObsView {
                     connected: true,
@@ -874,6 +966,74 @@ impl Engine {
                 said = "off".into();
             }
         }
+    }
+}
+
+impl Engine {
+    /// While live, read the stream's sending speed and dropped frames from OBS every
+    /// 2 seconds; never while off air.
+    async fn follow_stream_stats(self) {
+        let mut stop = self.inner.stop.subscribe();
+        let mut last: Option<(u64, Instant)> = None;
+        loop {
+            tokio::select! {
+                _ = tokio::time::sleep(self.inner.stats_every) => {}
+                _ = stop.changed() => return,
+            }
+            let live = self.inner.view.borrow().state["live"] == true;
+            if !live {
+                last = None;
+                if self.inner.view.borrow().stream.is_some() {
+                    self.change_view(|view| view.stream = None);
+                }
+                continue;
+            }
+            let Ok(status) = self
+                .inner
+                .runner
+                .call_obs("GetStreamStatus", Value::Null)
+                .await
+            else {
+                continue;
+            };
+            let bytes = status["outputBytes"].as_u64().unwrap_or(0);
+            let skipped = status["outputSkippedFrames"].as_f64().unwrap_or(0.0);
+            let total = status["outputTotalFrames"].as_f64().unwrap_or(0.0);
+            let now = Instant::now();
+            let kbps = match last {
+                Some((before, then)) if bytes >= before => {
+                    let seconds = now.duration_since(then).as_secs_f64().max(0.001);
+                    ((bytes - before) as f64 * 8.0 / 1000.0 / seconds).round() as u64
+                }
+                _ => 0,
+            };
+            let first = last.is_none();
+            last = Some((bytes, now));
+            if first {
+                continue; // the speed needs two readings
+            }
+            let stats = StreamStats {
+                kbps,
+                dropped_percent: if total > 0.0 {
+                    skipped * 100.0 / total
+                } else {
+                    0.0
+                },
+            };
+            self.change_view(|view| view.stream = Some(stats));
+        }
+    }
+}
+
+/// "2 h 14 min", "5 min", "40 s".
+pub fn duration_words(seconds: i64) -> String {
+    let seconds = seconds.max(0);
+    let (hours, minutes) = (seconds / 3600, seconds % 3600 / 60);
+    match (hours, minutes) {
+        (0, 0) => format!("{seconds} s"),
+        (0, minutes) => format!("{minutes} min"),
+        (hours, 0) => format!("{hours} h"),
+        (hours, minutes) => format!("{hours} h {minutes} min"),
     }
 }
 

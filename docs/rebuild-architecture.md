@@ -140,6 +140,27 @@ Everything the PC app does, without its window, so all of it is tested on Linux 
   - `--obs-port` and `--obs-settings` are for an OBS the settings file can't find (a portable one).
   - Until the Windows parts arrive (R3f), keys that act on the PC itself say they come in the next update.
 
+### The window, as built (step R3b, `pc/app/ui`, `ui.rs`, `words.rs`)
+
+The Midnight look of `docs/design/build-guide.md`, in Slint, drawn by its software renderer.
+
+- **`theme.slint`:** the Midnight tokens and the outline icons (the phone's set, 24 px grid).
+- **`parts.slint`:** the shared parts. A button (primary, danger for Panic, warn for a fix), a chip with words and a dot, a card, a sidebar place, the check's ring, a toast, the mode strip. Keyboard focus shows a ring only when it came from Tab.
+- **`home.slint`, Home (module 62):**
+  - the greeting;
+  - a headline that says the state in words;
+  - Panic, Undo and Go live;
+  - while live, OBS's own figures: time on air, dropped frames, sending speed, Mic Guard;
+  - the check before going live, with a ring and its one-tap fix;
+  - the mic and Mic Guard, the phones, "What happened" and the decks.
+- **Go live with something unready** asks first, listing what's in the way: "Go live anyway" or "Not now".
+- **Under 1100 px wide** the sidebar shows icons only.
+- **`about.slint`:** the app's promises, the fonts' licence and Slint's own notice (AboutSlint).
+- **The engine adds** "What happened" (the last 30 lines) and, while live only, OBS's stream figures every 2 seconds.
+- **`words.rs`** turns the view into every word on Home, so the words are tested without a window (`tests/words.rs`). `ui.rs` only copies them to the window and sends its buttons to the engine.
+- **The type** is IBM Plex Sans and Mono, cut down to Latin and embedded (`ui/fonts`, with its licence).
+- **Pictures without a screen:** `examples/shots.rs` runs the real engine against a stand-in OBS and a stand-in phone, and draws every state of the window with Slint's software renderer. `scripts/pc_shots.py` keeps the ones the owner's Studio shows (`docs/design/pc/`).
+
 ## The OBS panel
 
 OBS docks are web pages, so the PC app serves a small panel page on 127.0.0.1 only (R3). Any web page in the person's browser can try to reach 127.0.0.1. So the panel's address carries a random key that the page must give before anything else, and the PC checks where the page came from.

@@ -1,0 +1,293 @@
+//! The window's words, from the engine's view: what each state of Home says, worked out
+//! without a window.
+
+use std::sync::Arc;
+
+use chrono::{Local, TimeZone};
+use deck_app::view::{LogEntry, ObsView, PhoneView, StreamStats, View};
+use deck_app::words::{self, clock, greeting, when};
+use deck_core::deck::{Action, Key, Page, Profile, Settings};
+use deck_core::precheck::Check;
+use serde_json::json;
+
+fn check(
+    id: &'static str,
+    ok: bool,
+    words: &str,
+    fix: &'static str,
+    fix_words: &'static str,
+) -> Check {
+    Check {
+        id,
+        ok,
+        words: words.into(),
+        fix,
+        fix_words,
+    }
+}
+
+fn settings() -> Settings {
+    let keys = vec![Key::new("Clip", Action::new("replay.save", &[]))];
+    Settings {
+        profiles: vec![
+            Profile::new("Streaming", vec![Page::new("Main", keys)]),
+            Profile::new("Meetings", vec![Page::new("Calls", Vec::new())]),
+        ],
+        me_name: "Riya".into(),
+        ..Settings::default()
+    }
+}
+
+/// Off air, OBS connected, with the mic muted.
+fn off_air() -> View {
+    View {
+        obs: ObsView {
+            connected: true,
+            words: "Connected to OBS 32.0.2".into(),
+            version: "32.0.2".into(),
+            ..ObsView::default()
+        },
+        state: json!({"type": "state", "obs": "connected", "live": false, "scene": "Starting soon", "mic": "muted", "micName": "Desk mic", "canUndo": false}),
+        check: vec![
+            check(
+                "practice",
+                true,
+                "Your real OBS, not practice mode.",
+                "",
+                "",
+            ),
+            check("mic", false, "Your mic is muted.", "unmute", "Unmute"),
+            check("scene", true, "Showing: Starting soon.", "", ""),
+            check(
+                "replay",
+                true,
+                "The replay buffer is on: Clip will save.",
+                "",
+                "",
+            ),
+            check("micguard", true, "Mic Guard is on.", "", ""),
+        ],
+        settings: Arc::new(settings()),
+        ..View::default()
+    }
+}
+
+fn evening() -> chrono::DateTime<Local> {
+    Local.with_ymd_and_hms(2026, 11, 28, 20, 15, 0).unwrap()
+}
+
+#[test]
+fn the_greeting_follows_the_hour_and_the_name() {
+    assert_eq!(greeting("Riya", 9), "Good morning, Riya");
+    assert_eq!(greeting("Riya", 13), "Good afternoon, Riya");
+    assert_eq!(greeting(" ", 21), "Good evening");
+    assert_eq!(greeting("", 2), "Good evening");
+}
+
+#[test]
+fn time_on_air_reads_like_a_clock() {
+    assert_eq!(clock(0), "0:00");
+    assert_eq!(clock(245), "4:05");
+    assert_eq!(clock(3802), "1:03:22");
+    assert_eq!(clock(-5), "0:00");
+}
+
+#[test]
+fn when_says_a_time_today_and_a_day_before() {
+    let now = evening();
+    let today = Local.with_ymd_and_hms(2026, 11, 28, 22, 41, 0).unwrap();
+    assert_eq!(when(today.timestamp(), now), "10:41 PM");
+    let yesterday = Local.with_ymd_and_hms(2026, 11, 27, 9, 0, 0).unwrap();
+    assert_eq!(when(yesterday.timestamp(), now), "Yesterday");
+    let before = Local.with_ymd_and_hms(2026, 11, 20, 9, 0, 0).unwrap();
+    assert_eq!(when(before.timestamp(), now), "20 Nov");
+}
+
+#[test]
+fn off_air_with_one_problem_names_it_and_its_fix() {
+    let home = words::home(&off_air(), evening());
+    assert_eq!(home.greeting, "Good evening, Riya");
+    assert_eq!(
+        home.headline,
+        "Off air. Good to go, with one thing to check."
+    );
+    assert_eq!(home.check_title, "Ready to go live?");
+    assert_eq!(home.check_summary, "4 of 5 ready. Your mic is muted.");
+    assert_eq!((home.check_done, home.check_total), (4, 5));
+    assert_eq!(
+        (home.fix.as_str(), home.fix_words.as_str()),
+        ("unmute", "Unmute")
+    );
+    assert_eq!(home.problems.len(), 1);
+    assert_eq!(home.problems[0].label, "Mic");
+    assert_eq!(
+        home.problems[0].words, "Your mic is muted",
+        "no full stop in a line"
+    );
+    // Two columns, read across
+    let left: Vec<&str> = home.checks_left.iter().map(|c| c.label.as_str()).collect();
+    let right: Vec<&str> = home.checks_right.iter().map(|c| c.label.as_str()).collect();
+    assert_eq!(left, ["OBS", "Scene", "Mic Guard"]);
+    assert_eq!(right, ["Mic", "Replay buffer"]);
+    assert_eq!(home.mic, "muted");
+    assert_eq!(home.mic_name, "Desk mic");
+    assert!(home.stats.is_empty(), "figures only while live");
+}
+
+#[test]
+fn everything_ready_says_so() {
+    let mut view = off_air();
+    view.check.retain(|check| check.ok);
+    let home = words::home(&view, evening());
+    assert_eq!(home.headline, "Off air. Everything is ready when you are.");
+    assert_eq!(home.check_summary, "All 4 ready. Go live when you like.");
+    assert_eq!(home.fix, "");
+}
+
+#[test]
+fn live_shows_obs_figures_or_says_it_waits_for_them() {
+    let mut view = off_air();
+    let since = evening().timestamp() - 3802;
+    view.state = json!({"type": "state", "obs": "connected", "live": true, "liveSince": since, "scene": "Gameplay", "mic": "on", "canUndo": false});
+    let home = words::home(&view, evening());
+    assert_eq!(
+        home.headline,
+        "You're live. Everything here comes from OBS."
+    );
+    assert_eq!(home.check_title, "Live now");
+    let labels: Vec<&str> = home.stats.iter().map(|s| s.label.as_str()).collect();
+    assert_eq!(labels, ["On air", "Dropped frames", "Sending", "Mic Guard"]);
+    assert_eq!(home.stats[0].value, "1:03:22");
+    assert!(
+        home.stats[0].sub.starts_with("Gameplay, since "),
+        "{}",
+        home.stats[0].sub
+    );
+    assert_eq!(
+        home.stats[1].value, "…",
+        "no figure is shown before OBS gives one"
+    );
+    view.stream = Some(StreamStats {
+        kbps: 6012,
+        dropped_percent: 1.5,
+    });
+    let home = words::home(&view, evening());
+    assert_eq!(home.stats[1].value, "1.5%");
+    assert_eq!(home.stats[1].tone, "warn");
+    assert_eq!(home.stats[2].value, "6,012 kbps");
+    assert_eq!(home.stats[2].tone, "ok");
+}
+
+#[test]
+fn with_obs_closed_it_says_so_and_waits() {
+    let mut view = off_air();
+    view.obs = ObsView {
+        words: "OBS is closed. Open OBS and the deck comes back by itself.".into(),
+        ..ObsView::default()
+    };
+    view.state = json!({"type": "state", "obs": "closed", "text": "OBS is closed"});
+    view.check = vec![check("obs", false, "OBS is closed.", "", "")];
+    let home = words::home(&view, evening());
+    assert_eq!(
+        home.headline,
+        "OBS is closed. Open OBS and the deck comes back by itself."
+    );
+    assert_eq!(home.check_title, "Waiting for OBS");
+    assert_eq!(home.mic, "none");
+    let side = words::side(&view);
+    assert_eq!(
+        (side.chip.as_str(), side.obs.as_str()),
+        ("No OBS", "OBS is closed")
+    );
+    assert!(!side.obs_ok);
+}
+
+#[test]
+fn a_deck_for_work_only_never_talks_about_obs() {
+    let mut view = off_air();
+    let mut settings = settings();
+    settings.use_obs = false;
+    view.settings = Arc::new(settings);
+    view.obs = ObsView::default();
+    let home = words::home(&view, evening());
+    assert_eq!(home.headline, "Your deck is ready. It doesn't need OBS.");
+    assert!(!home.uses_obs);
+    let side = words::side(&view);
+    assert_eq!(
+        (side.chip.as_str(), side.obs.as_str()),
+        ("Work", "OBS isn't needed")
+    );
+}
+
+#[test]
+fn the_sidebar_says_on_air_in_words_not_only_red() {
+    let mut view = off_air();
+    view.state["live"] = json!(true);
+    let side = words::side(&view);
+    assert_eq!((side.chip.as_str(), side.tone), ("On air", "live"));
+    assert_eq!(side.obs, "OBS Studio connected");
+    view.obs.practice = true;
+    assert_eq!(words::side(&view).obs, "Practice OBS");
+    assert!(words::mode(&view).starts_with("Practice: this is the stand-in OBS"));
+}
+
+#[test]
+fn phones_online_first_and_at_most_three() {
+    let mut view = off_air();
+    let phone = |id: &str, connected: bool, seen: i64| PhoneView {
+        id: id.into(),
+        name: format!("Phone {id}"),
+        connected,
+        paired: 0,
+        seen,
+    };
+    let now = evening().timestamp();
+    view.phones = vec![
+        phone("a", false, now - 7200),
+        phone("b", true, now),
+        phone("c", false, now - 60),
+        phone("d", false, now - 86_400 * 3),
+    ];
+    let side = words::side(&view);
+    assert_eq!(side.phones, "1 phone online");
+    let home = words::home(&view, evening());
+    let names: Vec<&str> = home.phones.iter().map(|p| p.name.as_str()).collect();
+    assert_eq!(names, ["Phone b", "Phone c", "Phone a"]);
+    assert_eq!(home.phones[0].seen, "Online");
+    assert_eq!(home.more_phones, "And 1 more on the Phones page");
+    view.phones.clear();
+    assert_eq!(words::side(&view).phones, "No phone paired");
+}
+
+#[test]
+fn decks_say_how_many_keys_and_which_is_in_use() {
+    let home = words::home(&off_air(), evening());
+    assert_eq!(home.decks.len(), 2);
+    assert_eq!(
+        (
+            home.decks[0].name.as_str(),
+            home.decks[0].detail.as_str(),
+            home.decks[0].in_use
+        ),
+        ("Streaming", "1 key", true)
+    );
+    assert_eq!(home.decks[1].detail, "0 keys");
+}
+
+#[test]
+fn what_happened_shows_the_newest_six() {
+    let mut view = off_air();
+    let at = evening().timestamp();
+    view.log = (0..8)
+        .map(|n| LogEntry {
+            at: at - n * 60,
+            what: format!("Thing {n}"),
+            who: String::new(),
+            tone: "ok",
+        })
+        .collect();
+    let home = words::home(&view, evening());
+    assert_eq!(home.log.len(), 6);
+    assert_eq!(home.log[0].what, "Thing 0");
+    assert_eq!(home.log[0].time, "8:15 PM");
+}

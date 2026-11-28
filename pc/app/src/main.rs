@@ -4,13 +4,14 @@
 // No console window behind the app on Windows, in a release build
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+use std::cell::RefCell;
 use std::path::PathBuf;
+use std::rc::Rc;
 use std::sync::Arc;
 
-use deck_app::{Engine, ObsChoice, Options, View};
+use deck_app::{ui, Engine, ObsChoice, Options, View};
 use deck_core::laptop::NotYet;
-
-slint::include_modules!();
+use slint::ComponentHandle;
 
 /// What the command line asked for.
 struct Asked {
@@ -49,9 +50,7 @@ fn main() -> Result<(), slint::PlatformError> {
         println!("{} {}", deck_core::APP_NAME, deck_core::VERSION);
         return Ok(());
     }
-    let window = AppWindow::new()?;
-    window.set_app_name(deck_core::APP_NAME.into());
-    window.set_version(deck_core::VERSION.into());
+    let window = ui::window()?;
 
     // The engine runs on two small threads; the window keeps the main one
     let runtime = tokio::runtime::Builder::new_multi_thread()
@@ -82,53 +81,56 @@ fn main() -> Result<(), slint::PlatformError> {
             return window.run();
         }
     };
-
-    // Buttons
-    let doing = engine.clone();
-    window.on_panic(move || doing.panic());
-    let doing = engine.clone();
-    window.on_undo(move || doing.undo());
+    ui::connect(&window, &engine);
 
     // What the engine says, drawn as it changes
+    let latest: Rc<RefCell<View>> = Rc::new(RefCell::new(engine.snapshot()));
+    ui::show(&window, &latest.borrow());
     let weak = window.as_weak();
     let mut view = engine.view();
+    let (to_window, mut changes) = tokio::sync::mpsc::unbounded_channel::<View>();
     runtime.spawn(async move {
-        loop {
+        while view.changed().await.is_ok() {
             let now = view.borrow_and_update().clone();
-            let shown = weak.clone();
-            if shown
-                .upgrade_in_event_loop(move |window| show(&window, &now))
-                .is_err()
-            {
-                return; // the window is gone
-            }
-            if view.changed().await.is_err() {
+            if to_window.send(now).is_err() {
                 return;
             }
+            let _ = weak.upgrade_in_event_loop(|_| {}); // wake the window
         }
     });
+    let drawing = latest.clone();
+    let shown = window.as_weak();
+    let redraw = slint::Timer::default();
+    redraw.start(
+        slint::TimerMode::Repeated,
+        std::time::Duration::from_millis(50),
+        move || {
+            let mut newest = None;
+            while let Ok(view) = changes.try_recv() {
+                newest = Some(view);
+            }
+            if let (Some(view), Some(window)) = (newest, shown.upgrade()) {
+                ui::show(&window, &view);
+                *drawing.borrow_mut() = view;
+            }
+        },
+    );
+    // Time on air ticks once a second while live
+    let ticking = latest.clone();
+    let clock_window = window.as_weak();
+    let clock = slint::Timer::default();
+    clock.start(
+        slint::TimerMode::Repeated,
+        std::time::Duration::from_secs(1),
+        move || {
+            if let Some(window) = clock_window.upgrade() {
+                ui::tick(&window, &ticking.borrow());
+            }
+        },
+    );
 
     let result = window.run();
     engine.stop(); // OBS and the stream carry on
     runtime.shutdown_timeout(std::time::Duration::from_secs(1));
     result
-}
-
-fn show(window: &AppWindow, view: &View) {
-    window.set_obs_words(view.obs.words.as_str().into());
-    window.set_obs_connected(view.obs.connected);
-    let connected = view.phones.iter().filter(|phone| phone.connected).count();
-    let phones = match (view.phones.len(), connected) {
-        (0, _) => "No phone paired yet".to_string(),
-        (paired, 0) => format!("{paired} paired, none connected now"),
-        (paired, connected) => format!("{connected} of {paired} connected"),
-    };
-    window.set_phones_words(phones.into());
-    window.set_can_undo(view.state["canUndo"] == true);
-    if let Some(toast) = &view.toast {
-        window.set_toast(toast.text.as_str().into());
-    }
-    if let Some(problem) = &view.problem {
-        window.set_problem(problem.as_str().into());
-    }
 }

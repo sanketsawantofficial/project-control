@@ -2,6 +2,14 @@
 
 A short log of what we decided and why, newest first. When a decision changes, add a line here and update the matching doc in the same pull request.
 
+## 28 November 2026: version 0.33.0, the new PC app's Midnight look and Home
+
+- **Panic stays on the PC's Home**, beside Go live, though the canvas's Home dropped it: Panic is always one tap away, phone or no phone.
+- **No scene picture on the PC's Home.** It would ask OBS for a picture every 2 seconds on an old laptop; the scene's name and OBS's own figures say the same.
+- **"What happened" lists only what the PC saw itself:** OBS coming and going, the stream and recording, Panic and Undo, Mic Guard, phones. A line never says which phone did something until the hub knows.
+- **The window's type is IBM Plex**, cut down to Latin and embedded in the app (about 170 KB), so it looks the same on every PC.
+- **The canvas's matching numbers replace its typed code** on the Phones screen (decided with the link, 0.30.0).
+
 ## 28 November 2026: version 0.32.0, the new PC app's engine
 
 - **The PC window speaks to the hub as a phone does**, under the name "pc": Panic, Undo, a key tried from the PC and the check's fixes take exactly the same path as on a phone, and their answers come back to the window.

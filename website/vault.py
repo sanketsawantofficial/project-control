@@ -97,6 +97,17 @@ def _image(path: Path) -> str:
     return f"data:{kind};base64,{base64.b64encode(path.read_bytes()).decode()}"
 
 
+# The new PC app's pictures (docs/design/pc/, made by scripts/pc_shots.py), in order
+NEW_PC_SHOTS = [
+    ("home-check", "New PC app: Home, off air, the check finds two things"),
+    ("home-go-live", "New PC app: Go live with things to check"),
+    ("home-live", "New PC app: Home while live, figures from OBS"),
+    ("home-no-obs", "New PC app: OBS is closed"),
+    ("home-small", "New PC app: a small window"),
+    ("about", "New PC app: About"),
+]
+
+
 def screens_page() -> str:
     """Real screens from the app (shared with the public site) and the old design canvas."""
     shots = [
@@ -123,10 +134,24 @@ def screens_page() -> str:
         f"<figcaption>{html.escape(png.stem)}</figcaption></figure>"
         for png in sorted((DOCS / "design").glob("*.png"))
     )
+    new_pc = "".join(
+        f'<figure class="shot"><img src="{_image(DOCS / "design" / "pc" / f"{name}.jpg")}" '
+        f'alt="" loading="lazy"><figcaption>{html.escape(caption)}</figcaption></figure>'
+        for name, caption in NEW_PC_SHOTS
+        if (DOCS / "design" / "pc" / f"{name}.jpg").is_file()
+    )
     return (
         "<h1>Screens</h1><p>The app as it is now, taken from the real code by "
         "<code>website/screenshots.py</code>.</p>"
         f'<div class="shots">{now}</div>'
+        + (
+            "<h2>The new PC app, as built so far</h2><p>The rebuild in Rust, drawn by "
+            "the app itself against a stand-in OBS and phone "
+            "(<code>scripts/pc_shots.py</code>). Not on the download page yet.</p>"
+            f'<div class="shots">{new_pc}</div>'
+            if new_pc
+            else ""
+        )
         + (
             "<h2>The first design canvas</h2><p>From before the plan review: kept for "
             'reference; <a href="#wireframes">Wireframes</a> shows where the screens are '

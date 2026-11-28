@@ -3,7 +3,9 @@
 
 pub mod engine;
 pub mod network;
+pub mod ui;
 pub mod view;
+pub mod words;
 
 pub use engine::{Engine, ObsChoice, Options};
 pub use view::View;

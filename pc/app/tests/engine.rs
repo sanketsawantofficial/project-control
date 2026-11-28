@@ -48,6 +48,7 @@ fn options(folder: &Path, shared: &Path, obs: ObsChoice) -> Options {
         pc_name: "Streaming PC".into(),
         timing: Timing::default(),
         retry: Duration::from_millis(50),
+        stats_every: Duration::from_millis(60),
     }
 }
 
@@ -625,5 +626,88 @@ async fn a_phone_sees_obs_close_and_open_through_the_engine() {
     })
     .await;
     assert_eq!(state["scene"], "Starting soon");
+    engine.stop();
+}
+
+// What happened, and OBS's figures
+
+#[tokio::test]
+async fn what_happened_is_kept_newest_first() {
+    let fake = FakeObs::start().await.unwrap();
+    let (folder, shared) = folders();
+    store::save(&folder.join(store::DECK_FILE), &streaming_deck()).unwrap();
+    let engine = Engine::start(options(&folder, &shared, at(&fake)))
+        .await
+        .unwrap();
+    connected(&engine).await;
+    let _phone = pair(&engine).await;
+    until(&engine, "the pairing logged", |view| {
+        view.log
+            .iter()
+            .any(|entry| entry.what == "Paired: Asus ZenFone")
+    })
+    .await;
+    engine.request(json!({"type": "panic"})).await;
+    until(&engine, "Panic logged", |view| {
+        view.log
+            .first()
+            .is_some_and(|entry| entry.what == "Panic hid the stream")
+    })
+    .await;
+    engine.request(json!({"type": "undo"})).await;
+    let view = until(&engine, "Undo logged", |view| {
+        view.log
+            .first()
+            .is_some_and(|entry| entry.what == "Put back as it was")
+    })
+    .await;
+    let lines: Vec<&str> = view.log.iter().map(|entry| entry.what.as_str()).collect();
+    assert!(lines.ends_with(&["Connected to OBS 32.0.0"]), "{lines:?}");
+    fake.set_output("stream", true);
+    until(&engine, "the stream logged", |view| {
+        view.log
+            .first()
+            .is_some_and(|entry| entry.what == "Stream started")
+    })
+    .await;
+    fake.set_output("stream", false);
+    let view = until(&engine, "its end logged", |view| {
+        view.log
+            .first()
+            .is_some_and(|entry| entry.what == "Stream ended")
+    })
+    .await;
+    assert!(view.log[0].who.starts_with("After "), "{:?}", view.log[0]);
+    engine.stop();
+}
+
+#[tokio::test]
+async fn live_figures_come_from_obs_and_only_while_live() {
+    let fake = FakeObs::start().await.unwrap();
+    let (folder, shared) = folders();
+    let engine = Engine::start(options(&folder, &shared, at(&fake)))
+        .await
+        .unwrap();
+    connected(&engine).await;
+    let asked = || {
+        fake.requests()
+            .iter()
+            .filter(|(name, _)| name == "GetStreamStatus")
+            .count()
+    };
+    let before = asked(); // the first look at OBS asks once, to know if it's live
+    tokio::time::sleep(Duration::from_millis(300)).await;
+    assert!(
+        engine.snapshot().stream.is_none(),
+        "nothing is read off air"
+    );
+    assert_eq!(asked(), before, "OBS isn't asked again while off air");
+    fake.set_output("stream", true);
+    let view = until(&engine, "the figures", |view| view.stream.is_some()).await;
+    let stream = view.stream.unwrap();
+    assert!(stream.kbps > 1000, "{stream:?}");
+    assert_eq!(stream.dropped_percent, 0.0);
+    fake.set_output("stream", false);
+    until(&engine, "the figures gone", |view| view.stream.is_none()).await;
     engine.stop();
 }
