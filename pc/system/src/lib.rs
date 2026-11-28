@@ -5,3 +5,5 @@ pub mod keys;
 
 #[cfg(windows)]
 pub mod hotkeys;
+#[cfg(windows)]
+pub mod laptop;

@@ -1,0 +1,121 @@
+//! What a key can do to the PC itself on Windows: press a shortcut or a media key, type
+//! text, open a program or a website, lock the PC. These only send; nothing is read.
+
+use std::mem::size_of;
+
+use windows::core::{HSTRING, PCWSTR};
+use windows::Win32::System::Shutdown::LockWorkStation;
+use windows::Win32::UI::Input::KeyboardAndMouse::{
+    SendInput, INPUT, INPUT_0, INPUT_KEYBOARD, KEYBDINPUT, KEYBD_EVENT_FLAGS, KEYEVENTF_KEYUP,
+    KEYEVENTF_UNICODE, VIRTUAL_KEY,
+};
+use windows::Win32::UI::Shell::ShellExecuteW;
+use windows::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL;
+
+use crate::keys;
+
+fn key(code: u16, scan: u16, flags: KEYBD_EVENT_FLAGS) -> INPUT {
+    INPUT {
+        r#type: INPUT_KEYBOARD,
+        Anonymous: INPUT_0 {
+            ki: KEYBDINPUT {
+                wVk: VIRTUAL_KEY(code),
+                wScan: scan,
+                dwFlags: flags,
+                time: 0,
+                dwExtraInfo: 0,
+            },
+        },
+    }
+}
+
+fn send(inputs: &[INPUT]) -> Result<(), String> {
+    // SAFETY: a slice of fully built INPUTs, with their true size.
+    let sent = unsafe { SendInput(inputs, size_of::<INPUT>() as i32) };
+    if sent as usize == inputs.len() {
+        Ok(())
+    } else {
+        Err("Windows didn't take the keys. An app running as administrator may be in front.".into())
+    }
+}
+
+/// Press these keys down in order, then let them go in reverse.
+fn press_codes(codes: &[u32]) -> Result<(), String> {
+    let mut inputs: Vec<INPUT> = codes
+        .iter()
+        .map(|c| key(*c as u16, 0, KEYBD_EVENT_FLAGS(0)))
+        .collect();
+    inputs.extend(
+        codes
+            .iter()
+            .rev()
+            .map(|c| key(*c as u16, 0, KEYEVENTF_KEYUP)),
+    );
+    send(&inputs)
+}
+
+/// "ctrl+shift+m".
+pub fn hotkey(text: &str) -> Result<(), String> {
+    press_codes(&keys::press_order(text)?)
+}
+
+/// "play_pause", "next", "volume_up" and the rest of `MEDIA_KEYS`.
+pub fn media(name: &str) -> Result<(), String> {
+    let code = keys::media_key(name).ok_or_else(|| format!("'{name}' isn't a media key"))?;
+    press_codes(&[code])
+}
+
+/// Type text into the app in front, as if typed, letter by letter.
+pub fn type_text(text: &str) -> Result<(), String> {
+    let inputs: Vec<INPUT> = text
+        .encode_utf16()
+        .flat_map(|unit| {
+            [
+                key(0, unit, KEYEVENTF_UNICODE),
+                key(0, unit, KEYEVENTF_UNICODE | KEYEVENTF_KEYUP),
+            ]
+        })
+        .collect();
+    send(&inputs)
+}
+
+pub fn lock() -> Result<(), String> {
+    // SAFETY: no arguments.
+    unsafe { LockWorkStation() }.map_err(|_| "Windows didn't lock".to_string())
+}
+
+/// Open a program, a file or a website, as a double-click would.
+fn open(target: &str) -> Result<(), String> {
+    let target = HSTRING::from(target);
+    // SAFETY: wide strings that live until the call returns.
+    let done = unsafe {
+        ShellExecuteW(
+            None,
+            &HSTRING::from("open"),
+            &target,
+            PCWSTR::null(),
+            PCWSTR::null(),
+            SW_SHOWNORMAL,
+        )
+    };
+    // Above 32 means it opened (Windows' own rule for ShellExecute)
+    if done.0 as isize > 32 {
+        Ok(())
+    } else {
+        Err("Windows couldn't open it. Check the path still exists.".into())
+    }
+}
+
+pub fn open_app(path: &str) -> Result<(), String> {
+    if path.trim().is_empty() {
+        return Err("This key has no program".into());
+    }
+    open(path.trim())
+}
+
+pub fn open_website(url: &str) -> Result<(), String> {
+    if !url.starts_with("https://") && !url.starts_with("http://") {
+        return Err("Websites must start with https://".into());
+    }
+    open(url)
+}
