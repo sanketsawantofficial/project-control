@@ -2,6 +2,13 @@
 
 A short log of what we decided and why, newest first. When a decision changes, add a line here and update the matching doc in the same pull request.
 
+## 28 November 2026: GitHub checks only on the way to main
+
+- **Why:** the repository is private, so GitHub's free plan gives it 2,000 build minutes a month (Windows minutes count double). Checking every push and every pull request used them up, and GitHub stopped running jobs.
+- **Now:** the checks, the new apps' checks and the download builds run only on pull requests into `main`, and by hand ("Run workflow"). A push to `main` still builds the release for the website.
+- **Work into `develop`** is checked on the computer that made it, with the commands in CLAUDE.md, before it is pushed.
+- **Work goes to `main` in batches**, a few modules at a time, not after every module. This replaces "every change goes to main as soon as its checks pass" (20 November 2026) for as long as the repository is private.
+
 ## 28 November 2026: version 0.34.0, the new PC app's Phones screen
 
 - **The QR code is dark on white**, though the window is dark: cameras read that best.
