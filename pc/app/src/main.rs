@@ -82,6 +82,9 @@ fn main() -> Result<(), slint::PlatformError> {
         }
     };
     ui::connect(&window, &engine);
+    // Ctrl+Alt+P runs Panic from any app, window or not
+    #[cfg(windows)]
+    deck_app::shortcuts::connect(&engine, &deck_app::shortcuts::WindowsShortcuts);
 
     // What the engine says, drawn as it changes
     let latest: Rc<RefCell<View>> = Rc::new(RefCell::new(engine.snapshot()));

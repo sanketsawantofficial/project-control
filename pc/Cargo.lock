@@ -1018,6 +1018,7 @@ dependencies = [
  "deck-core",
  "deck-link",
  "deck-obs",
+ "deck-system",
  "if-addrs",
  "png",
  "qrcodegen",
@@ -1070,6 +1071,13 @@ dependencies = [
  "sha2",
  "tokio",
  "tokio-tungstenite",
+]
+
+[[package]]
+name = "deck-system"
+version = "0.0.0"
+dependencies = [
+ "windows",
 ]
 
 [[package]]

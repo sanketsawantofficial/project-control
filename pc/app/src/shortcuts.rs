@@ -35,6 +35,17 @@ pub fn connect(engine: &Engine, shortcuts: &dyn Shortcuts) {
     }
 }
 
+/// Windows' own shortcuts (RegisterHotKey), from `deck-system`.
+#[cfg(windows)]
+pub struct WindowsShortcuts;
+
+#[cfg(windows)]
+impl Shortcuts for WindowsShortcuts {
+    fn listen(&self, keys: &[&str], on_press: OnPress) -> Result<(), String> {
+        deck_system::hotkeys::listen(keys, on_press)
+    }
+}
+
 /// A stand-in for Windows: keys are "pressed" by the test.
 #[derive(Default)]
 pub struct FakeShortcuts {
