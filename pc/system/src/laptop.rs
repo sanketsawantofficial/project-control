@@ -4,6 +4,8 @@
 use std::mem::size_of;
 
 use windows::core::{HSTRING, PCWSTR};
+use windows::Win32::Media::Audio::{PlaySoundW, SND_ASYNC, SND_FILENAME, SND_NODEFAULT};
+use windows::Win32::Media::Multimedia::mciSendStringW;
 use windows::Win32::System::Shutdown::LockWorkStation;
 use windows::Win32::UI::Input::KeyboardAndMouse::{
     SendInput, INPUT, INPUT_0, INPUT_KEYBOARD, KEYBDINPUT, KEYBD_EVENT_FLAGS, KEYEVENTF_KEYUP,
@@ -118,4 +120,57 @@ pub fn open_website(url: &str) -> Result<(), String> {
         return Err("Websites must start with https://".into());
     }
     open(url)
+}
+
+/// The name Windows' MCI player knows the last sound by, so the next one stops it.
+const SOUND: &str = "deck_sound";
+
+/// Play a sound file on this PC's speakers: .wav with Windows' own player, MP3 and the
+/// rest with its MCI player. A new sound stops the last one. Nothing is recorded.
+pub fn play_sound(file: &str) -> Result<(), String> {
+    let path = std::path::Path::new(file);
+    let name = path
+        .file_name()
+        .map(|n| n.to_string_lossy().into_owned())
+        .unwrap_or_default();
+    if !path.is_file() {
+        return Err(format!("{name} isn't there any more"));
+    }
+    let mci = |command: &str| {
+        // SAFETY: a wide string that lives until the call returns; no reply wanted.
+        unsafe { mciSendStringW(&HSTRING::from(command), None, None) }
+    };
+    mci(&format!("close {SOUND}"));
+    if path
+        .extension()
+        .is_some_and(|e| e.eq_ignore_ascii_case("wav"))
+    {
+        // SAFETY: a wide string that lives until the call returns; played in the background.
+        let played = unsafe {
+            PlaySoundW(
+                &HSTRING::from(file),
+                None,
+                SND_FILENAME | SND_ASYNC | SND_NODEFAULT,
+            )
+        };
+        return if played.as_bool() {
+            Ok(())
+        } else {
+            Err(format!("Windows couldn't play {name}"))
+        };
+    }
+    if file.contains('"') {
+        return Err("That sound's file name has a quote mark in it. Rename it.".into());
+    }
+    for command in [
+        format!("open \"{file}\" type mpegvideo alias {SOUND}"),
+        format!("play {SOUND}"),
+    ] {
+        if mci(&command) != 0 {
+            return Err(format!(
+                "Windows couldn't play {name}. Try a .wav or .mp3 file."
+            ));
+        }
+    }
+    Ok(())
 }

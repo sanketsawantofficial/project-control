@@ -1,5 +1,5 @@
 //! The PC itself on Windows, from `deck-system`: shortcuts, media keys, typing, programs,
-//! websites, locking, bringing an app to the front. Sounds and the mic for every app come
+//! websites, locking, bringing an app to the front, sounds. The mic for every app comes
 //! next; until then they say so, as on other computers.
 
 #[cfg(windows)]
@@ -14,7 +14,7 @@ mod windows_laptop {
 
     impl Laptop for WindowsLaptop {
         fn play_sound(&self, file: &str) -> Result<(), String> {
-            NotYet.play_sound(file)
+            win::play_sound(file)
         }
 
         fn media(&self, key: &str) -> Result<(), String> {
