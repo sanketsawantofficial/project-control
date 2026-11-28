@@ -1,13 +1,12 @@
 //! The PC itself on Windows, from `deck-system`: shortcuts, media keys, typing, programs,
-//! websites, locking, bringing an app to the front, sounds. The mic for every app comes
-//! next; until then they say so, as on other computers.
+//! websites, locking, bringing an app to the front, sounds, the mic for every app.
 
 #[cfg(windows)]
 pub use windows_laptop::WindowsLaptop;
 
 #[cfg(windows)]
 mod windows_laptop {
-    use deck_core::laptop::{Laptop, NotYet};
+    use deck_core::laptop::Laptop;
     use deck_system::laptop as win;
 
     pub struct WindowsLaptop;
@@ -42,7 +41,7 @@ mod windows_laptop {
         }
 
         fn mic_everywhere(&self, change: &str) -> Result<Option<bool>, String> {
-            NotYet.mic_everywhere(change)
+            deck_system::mic::microphone(change)
         }
 
         fn focus_app(&self, targets: &[&str]) -> Result<bool, String> {
