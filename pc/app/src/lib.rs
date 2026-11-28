@@ -7,6 +7,7 @@ pub mod engine;
 pub mod icons;
 pub mod network;
 pub mod setup;
+pub mod shortcuts;
 pub mod ui;
 pub mod view;
 pub mod words;
