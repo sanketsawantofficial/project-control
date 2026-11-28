@@ -12,13 +12,16 @@
 //! | Phone | `mic_guard` (`answer`: "meant_it") | `ack`, and `alert_clear` |
 //! | Phone | `profile` (`name`) | `ack`, `deck` and `state` |
 //! | Phone | `level` (`which`: mic or desktop, `volume` 0 to 100 or `mute`) | `ack`; the slider moves when OBS confirms |
+//! | Phone | `mic` | `ack`: the bar's Mic mutes or unmutes the mic Mic Guard watches |
+//! | Phone | `go_live` (`vertical`) | `ack`: the stream starts after the person saw the check |
+//! | Phone | `fix` (`what`: unmute, replay or micguard) | `ack` with `check`: what's still in the way |
 //! | PC | `deck`, `state`, `alert`, `alert_clear`, `toast` | To every phone, as things change |
 //!
 //! A phone sees labels, icons and kinds only: what a key runs stays on the PC.
 
 use std::collections::BTreeSet;
-use std::sync::{Arc, Mutex, MutexGuard};
-use std::time::{SystemTime, UNIX_EPOCH};
+use std::sync::{Arc, Mutex, MutexGuard, Weak};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use deck_obs::Event;
 use serde_json::{json, Map, Value};
@@ -28,13 +31,17 @@ use crate::actions::action_type;
 use crate::deck::{new_id, Action, Body, Key, Settings};
 use crate::levels::fader_db;
 use crate::live::{Alert, Live};
+use crate::precheck::{self, Check};
 use crate::runner::{Outcome, Runner};
 
-/// A message for one phone, or for every phone.
+/// A message for one phone or for every phone, or news for the PC app.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Outgoing {
     To(String, Value),
     All(Value),
+    /// The settings changed (a phone switched decks, or turned Mic Guard on from the
+    /// check): the app saves them. Never sent to a phone.
+    Settings(Box<Settings>),
 }
 
 struct State {
@@ -46,6 +53,8 @@ struct State {
     obs_problem: String,
     /// Two-way keys whose next tap runs their second job.
     second: BTreeSet<String>,
+    /// On the stand-in OBS, not the real one: the check says so.
+    practice: bool,
 }
 
 struct Inner {
@@ -73,18 +82,53 @@ impl Hub {
             live: None,
             obs_problem: "Looking for OBS".into(),
             second: BTreeSet::new(),
+            practice: false,
         };
-        let inner = Inner {
+        let inner = Arc::new(Inner {
             state: Mutex::new(state),
             runner,
             out,
-        };
-        (
-            Hub {
-                inner: Arc::new(inner),
-            },
-            receiver,
+        });
+        // A key that starts the stream asks the check first (a weak link: the runner
+        // lives inside the hub)
+        let hub: Weak<Inner> = Arc::downgrade(&inner);
+        inner.runner.set_before_live(Arc::new(move |vertical| {
+            let Some(inner) = hub.upgrade() else {
+                return Vec::new();
+            };
+            let found = Hub { inner }.check(vertical);
+            precheck::problems(&found)
+                .iter()
+                .map(Check::to_json)
+                .collect()
+        }));
+        (Hub { inner }, receiver)
+    }
+
+    /// The app runs on the stand-in OBS ("practice"), or the real one.
+    pub fn set_practice(&self, practice: bool) {
+        self.state().practice = practice;
+    }
+
+    /// The check before going live, every line passed or not (for the PC's Home).
+    pub fn check(&self, vertical: bool) -> Vec<Check> {
+        let state = self.state();
+        precheck::before_live(
+            state.live.as_ref(),
+            &state.settings,
+            state.practice,
+            vertical,
         )
+    }
+
+    /// Why OBS isn't connected, in plain words (empty while it is).
+    pub fn obs_problem(&self) -> String {
+        let state = self.state();
+        if state.live.is_some() {
+            String::new()
+        } else {
+            state.obs_problem.clone()
+        }
     }
 
     fn state(&self) -> MutexGuard<'_, State> {
@@ -172,7 +216,7 @@ impl Hub {
         self.state().settings.clone()
     }
 
-    /// The deck changed on the PC: every phone gets it anew.
+    /// The deck changed on the PC: every phone gets it anew. (The PC saved it itself.)
     pub fn change_settings(&self, settings: Settings) {
         let deck = {
             let mut state = self.state();
@@ -186,6 +230,12 @@ impl Hub {
         };
         self.send(Outgoing::All(deck));
         self.send_state();
+    }
+
+    /// A change made from a phone: the same, and the app is asked to save it.
+    fn change_and_save(&self, settings: Settings) {
+        self.change_settings(settings.clone());
+        self.send(Outgoing::Settings(Box::new(settings)));
     }
 
     /// What the phones get as `state`.
@@ -223,6 +273,19 @@ impl Hub {
             "mic_guard" => self.mic_guard(message),
             "profile" => self.use_profile(message["name"].as_str().unwrap_or_default()),
             "level" => self.level(message).await,
+            "mic" => self.mic().await,
+            "go_live" if self.state().live.is_none() => Outcome::failed("OBS is closed"),
+            "go_live" => {
+                let id = if message["vertical"].as_bool() == Some(true) {
+                    "vertical.stream.start"
+                } else {
+                    "stream.start"
+                };
+                let outcome = self.inner.runner.run(&Action::new(id, &[]), true).await;
+                self.send_state();
+                outcome
+            }
+            "fix" => self.fix(message["what"].as_str().unwrap_or_default()).await,
             "opened" => return, // the phone says how fast it opened: nothing to answer
             _ => Outcome::failed("The PC app doesn't know that yet. Update it."),
         };
@@ -301,7 +364,7 @@ impl Hub {
     }
 
     fn use_profile(&self, name: &str) -> Outcome {
-        let deck = {
+        let (deck, settings) = {
             let mut state = self.state();
             let Some(index) = state.settings.profiles.iter().position(|p| p.name == name) else {
                 return Outcome::failed(format!("There's no deck called {name}"));
@@ -309,11 +372,82 @@ impl Hub {
             state.settings.active = index;
             state.deck_id = new_id();
             state.second.clear();
-            deck_message(&state)
+            (deck_message(&state), state.settings.clone())
         };
         self.send(Outgoing::All(deck));
         self.send_state();
+        self.send(Outgoing::Settings(Box::new(settings))); // the PC keeps the deck in use
         Outcome::done(format!("Showing {name}"))
+    }
+
+    /// The Mic button on the phone's bar: mute or unmute the mic Mic Guard watches.
+    async fn mic(&self) -> Outcome {
+        let mic = {
+            let state = self.state();
+            let Some(live) = state.live.as_ref() else {
+                return Outcome::failed("OBS is closed");
+            };
+            live.state().mic.clone()
+        };
+        let Some(mic) = mic else {
+            return Outcome::failed("No mic found in OBS");
+        };
+        let action = Action::new("mute.toggle", &[("source", &mic)]);
+        self.inner.runner.run(&action, false).await
+    }
+
+    /// One tap from the check: put one problem right, then say what's left.
+    async fn fix(&self, what: &str) -> Outcome {
+        let mic = {
+            let state = self.state();
+            let Some(live) = state.live.as_ref() else {
+                return Outcome::failed("OBS is closed");
+            };
+            live.state().mic.clone()
+        };
+        let mut outcome = match (what, mic) {
+            ("unmute", Some(mic)) => {
+                let action = Action::new("unmute", &[("source", &mic)]);
+                let outcome = self.inner.runner.run(&action, false).await;
+                self.settled(|live| !live.state().mic_muted).await;
+                outcome
+            }
+            ("replay", _) => {
+                let outcome = match self
+                    .inner
+                    .runner
+                    .call_obs("StartReplayBuffer", Value::Null)
+                    .await
+                {
+                    Ok(_) => Outcome::done("Replay buffer on"),
+                    Err(_) => Outcome::failed("OBS couldn't start the replay buffer"),
+                };
+                self.settled(|live| live.state().replay == Some(true)).await;
+                outcome
+            }
+            ("micguard", _) => {
+                let mut settings = self.settings();
+                settings.mic_guard.on = true;
+                self.change_and_save(settings);
+                Outcome::done("Mic Guard is on")
+            }
+            _ => Outcome::failed("That can't be fixed from here"),
+        };
+        let left = precheck::problems(&self.check(false));
+        outcome.check = Some(left.iter().map(Check::to_json).collect());
+        outcome
+    }
+
+    /// Wait a moment for OBS's own report of a change: it can follow the answer.
+    async fn settled(&self, done: impl Fn(&Live) -> bool) {
+        let deadline = Instant::now() + Duration::from_millis(500);
+        loop {
+            let finished = self.state().live.as_ref().is_none_or(&done);
+            if finished || Instant::now() >= deadline {
+                return;
+            }
+            tokio::time::sleep(Duration::from_millis(20)).await;
+        }
     }
 
     /// The phone's Levels: the mic's or desktop audio's volume (0 to 100, where OBS's

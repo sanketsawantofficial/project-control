@@ -1,6 +1,7 @@
 // The PC app's window. Colours are the Midnight tokens (docs/design/build-guide.md, 3);
-// screens arrive one module at a time (docs/rebuild.md, R3).
-import { AboutSlint, VerticalBox } from "std-widgets.slint";
+// screens arrive one module at a time (docs/rebuild.md, R3). For now: what OBS and the
+// phones say, and Panic and Undo.
+import { AboutSlint, Button, VerticalBox, HorizontalBox } from "std-widgets.slint";
 
 export global Midnight {
     out property <color> bg: #0A0912;
@@ -12,11 +13,22 @@ export global Midnight {
     out property <color> text-3: #918BA8;
     out property <color> accent: #6B4EF6;
     out property <color> link: #B3A4FF;
+    out property <color> ok: #33C08A;
+    out property <color> warn-text: #FFD27A;
 }
 
 export component AppWindow inherits Window {
     in property <string> app-name;
     in property <string> version;
+    in property <string> obs-words: "Looking for OBS";
+    in property <bool> obs-connected;
+    in property <string> phones-words: "No phone paired yet";
+    in property <bool> can-undo;
+    in property <string> toast;
+    in property <string> problem;
+    callback panic();
+    callback undo();
+
     title: root.app-name;
     preferred-width: 960px;
     preferred-height: 600px;
@@ -40,6 +52,62 @@ export component AppWindow inherits Window {
             text: "Version " + root.version + ". The new app is being built; the one on the download page is still the one to use.";
             color: Midnight.text-2;
             wrap: word-wrap;
+        }
+        if root.problem != "": Text {
+            text: root.problem;
+            color: Midnight.warn-text;
+            wrap: word-wrap;
+        }
+        Rectangle {
+            height: 1px;
+            background: Midnight.line-2;
+        }
+        // Words, not colour: the dot only helps
+        HorizontalBox {
+            padding: 0;
+            spacing: 10px;
+            alignment: start;
+            Rectangle {
+                width: 10px;
+                height: 10px;
+                y: (parent.height - self.height) / 2;
+                border-radius: 5px;
+                background: root.obs-connected ? Midnight.ok : Midnight.text-3;
+            }
+            Text {
+                text: root.obs-words;
+                color: Midnight.text;
+                wrap: word-wrap;
+            }
+        }
+        Text {
+            text: "Phones: " + root.phones-words;
+            color: Midnight.text-2;
+        }
+        HorizontalBox {
+            padding: 0;
+            spacing: 12px;
+            alignment: start;
+            Button {
+                text: "Panic";
+                primary: true;
+                clicked => {
+                    root.panic();
+                }
+            }
+            Button {
+                text: "Undo";
+                enabled: root.can-undo;
+                clicked => {
+                    root.undo();
+                }
+            }
+        }
+        if root.toast != "": Text {
+            text: root.toast;
+            color: Midnight.text-2;
+            wrap: word-wrap;
+            accessible-role: text;
         }
         Rectangle {
             height: 1px;

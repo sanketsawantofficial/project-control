@@ -135,7 +135,13 @@ impl FakeObs {
 
     /// Start one as `options` say.
     pub async fn with(options: FakeOptions) -> std::io::Result<FakeObs> {
-        let listener = TcpListener::bind("127.0.0.1:0").await?;
+        FakeObs::with_port(options, 0).await
+    }
+
+    /// Start one on this port of 127.0.0.1 (0: any free one), as OBS opening again on
+    /// its usual port.
+    pub async fn with_port(options: FakeOptions, port: u16) -> std::io::Result<FakeObs> {
+        let listener = TcpListener::bind(("127.0.0.1", port)).await?;
         let address = listener.local_addr()?;
         let shared = Arc::new(Shared {
             world: Mutex::new(World::new(

@@ -1,0 +1,915 @@
+//! The engine: everything the PC app does, without its window.
+//!
+//! It starts the link to the phones, follows OBS (and finds it again whenever it
+//! closes), runs the hub between them, and keeps the deck and the paired phones on disk.
+//! The window draws [`View`] and calls the engine's methods; so do the tests.
+//!
+//! The window speaks to the hub just as a phone does, under the name [`WINDOW`]: Panic
+//! on the PC is the very same Panic as on a phone, and its answer comes back here.
+
+use std::collections::HashMap;
+use std::io;
+use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::{Arc, Mutex, MutexGuard};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
+
+use deck_core::deck::Settings;
+use deck_core::hub::{Hub, Outgoing};
+use deck_core::laptop::Laptop;
+use deck_core::live::Live;
+use deck_core::runner::Runner;
+use deck_core::store::{self, LoadError};
+use deck_link::{glue, Identity, Link, LinkEvent, Phones, Timing};
+use deck_obs::{find, Client, ConnectError, Events, FakeObs};
+use serde_json::{json, Value};
+use tokio::runtime::Handle;
+use tokio::sync::broadcast::error::RecvError;
+use tokio::sync::{mpsc, oneshot, watch, Notify};
+use tokio::task::JoinHandle;
+
+use crate::network;
+use crate::view::{Asking, ImportOffer, LinkView, ObsView, PhoneView, Toast, View};
+
+/// The window's own name on the hub: its answers come back to it, not to a phone. (A
+/// phone's id is random and longer, so it can never be this.)
+pub const WINDOW: &str = "pc";
+/// How often to look for OBS again, after it closed or couldn't be reached.
+pub const OBS_RETRY: Duration = Duration::from_secs(3);
+/// A QR code's ticket works for 5 minutes; the screen gets a fresh one before that.
+pub const TICKET_REFRESH: Duration = Duration::from_secs(240);
+/// The OBS password typed on the PC, kept in the app's folder only.
+pub const PASSWORD_FILE: &str = "obs-password.txt";
+pub const PHONES_FILE: &str = "phones.json";
+
+/// Which OBS to follow.
+#[derive(Clone)]
+pub enum ObsChoice {
+    /// OBS on this PC: its port and password come from OBS's own settings file, unless
+    /// given here (or typed in the app).
+    ThisPc {
+        port: Option<u16>,
+        password: Option<String>,
+        settings_file: Option<PathBuf>,
+    },
+    /// The stand-in OBS, to try the app without OBS. The check says it's practice.
+    StandIn,
+    /// OBS at this address (tests).
+    At {
+        url: String,
+        password: Option<String>,
+    },
+}
+
+/// How to start.
+pub struct Options {
+    /// The app's own folder: the deck, the PC's certificate, the paired phones.
+    pub folder: PathBuf,
+    /// The current app's folder, read once to bring its decks over. Never written.
+    pub shared: PathBuf,
+    pub obs: ObsChoice,
+    /// The phones' port; `None`: 8780, or the next free one.
+    pub port: Option<u16>,
+    pub laptop: Arc<dyn Laptop>,
+    pub pc_name: String,
+    pub timing: Timing,
+    /// How long to wait before looking for OBS again.
+    pub retry: Duration,
+}
+
+impl Options {
+    /// As people run it: the app's own folder, and OBS on this PC.
+    pub fn for_this_pc(laptop: Arc<dyn Laptop>) -> Options {
+        Options {
+            folder: store::app_folder(),
+            shared: store::shared_folder(),
+            obs: ObsChoice::ThisPc {
+                port: None,
+                password: None,
+                settings_file: None,
+            },
+            port: None,
+            laptop,
+            pc_name: network::pc_name(),
+            timing: Timing::default(),
+            retry: OBS_RETRY,
+        }
+    }
+}
+
+struct Inner {
+    hub: Hub,
+    runner: Arc<Runner>,
+    link: Arc<Link>,
+    view: watch::Sender<View>,
+    folder: PathBuf,
+    shared: PathBuf,
+    deck_path: PathBuf,
+    /// False when the deck file came from a newer app: it is never written over.
+    writable: AtomicBool,
+    runtime: Handle,
+    choice: ObsChoice,
+    retry: Duration,
+    /// The stand-in OBS, kept running while the app uses it.
+    stand_in: Option<FakeObs>,
+    /// OBS as connected now.
+    obs: Mutex<Option<Arc<Client>>>,
+    /// Wakes the OBS loop at once: a password was typed, or "use OBS" changed.
+    obs_wake: Notify,
+    stop: watch::Sender<bool>,
+    /// The current app's decks, offered on first start until the person answers.
+    import: Mutex<Option<Settings>>,
+    /// The window's own requests waiting for their answers.
+    answers: Mutex<HashMap<u64, oneshot::Sender<Value>>>,
+    next_id: AtomicU64,
+    toasts: AtomicU64,
+    /// The QR code's ticket shown now, and when it was made.
+    pairing: Mutex<Option<(String, Instant)>>,
+    tasks: Mutex<Vec<JoinHandle<()>>>,
+}
+
+/// The running app. Cheap to clone: every clone is the same engine.
+#[derive(Clone)]
+pub struct Engine {
+    inner: Arc<Inner>,
+}
+
+fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
+    mutex
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner())
+}
+
+fn now() -> i64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|d| d.as_secs() as i64)
+        .unwrap_or(0)
+}
+
+impl Engine {
+    /// Start everything: the deck from disk, the link to the phones, and the search
+    /// for OBS. Call it inside the tokio runtime the app keeps running.
+    pub async fn start(options: Options) -> io::Result<Engine> {
+        std::fs::create_dir_all(&options.folder)?;
+
+        // The deck, or on first start the offer to bring the current app's decks over
+        let deck_path = options.folder.join(store::DECK_FILE);
+        let first_start = !deck_path.exists();
+        let mut writable = true;
+        let (settings, mut problem) = match store::load(&deck_path) {
+            Ok(loaded) => (loaded.settings, loaded.problem),
+            Err(LoadError::TooNew) => {
+                writable = false;
+                let words = "Your deck file was saved by a newer version of the app, so it is left as it is. Update the app to use it.";
+                (Settings::default(), Some(words.to_string()))
+            }
+            Err(LoadError::Io(error)) => {
+                writable = false;
+                let words = format!("Your deck file couldn't be read ({error}), so it is left as it is and a fresh deck is in use.");
+                (Settings::default(), Some(words))
+            }
+        };
+        let mut offer = None;
+        if first_start {
+            match store::import_current_app(&options.shared) {
+                Ok(found) => offer = found,
+                Err(error) => {
+                    problem = Some(format!(
+                        "Your decks in the current app couldn't be read, so none were brought over: {error}"
+                    ))
+                }
+            }
+        }
+
+        // The hub, and the stand-in OBS if that's the choice
+        let runner = Arc::new(Runner::new(None, options.laptop.clone()));
+        let (hub, out) = Hub::new(settings.clone(), runner.clone());
+        let stand_in = match options.obs {
+            ObsChoice::StandIn => Some(FakeObs::start().await?),
+            _ => None,
+        };
+        hub.set_practice(stand_in.is_some());
+
+        // The link to the phones
+        let identity = Identity::load_or_make(&options.folder)?;
+        let phones = Phones::load(&options.folder.join(PHONES_FILE));
+        let (link, link_events) = Link::start(
+            identity,
+            phones,
+            &options.pc_name,
+            options.port,
+            options.timing,
+        )
+        .await?;
+        let link = Arc::new(link);
+
+        let view = View {
+            obs: ObsView {
+                practice: stand_in.is_some(),
+                words: "Looking for OBS".into(),
+                ..ObsView::default()
+            },
+            state: hub.state_message(),
+            check: hub.check(false),
+            settings: Arc::new(settings),
+            import: offer.as_ref().map(offer_of),
+            problem,
+            link: LinkView {
+                port: link.port(),
+                fingerprint: link.fingerprint().to_string(),
+                addresses: network::home_addresses(),
+                pc_name: options.pc_name.clone(),
+            },
+            ..View::default()
+        };
+        let (view, _) = watch::channel(view);
+        let (stop, _) = watch::channel(false);
+        let engine = Engine {
+            inner: Arc::new(Inner {
+                hub: hub.clone(),
+                runner,
+                link: link.clone(),
+                view,
+                folder: options.folder,
+                shared: options.shared,
+                deck_path,
+                writable: AtomicBool::new(writable),
+                runtime: Handle::current(),
+                choice: options.obs,
+                retry: options.retry,
+                stand_in,
+                obs: Mutex::new(None),
+                obs_wake: Notify::new(),
+                stop,
+                import: Mutex::new(offer),
+                answers: Mutex::new(HashMap::new()),
+                next_id: AtomicU64::new(0),
+                toasts: AtomicU64::new(0),
+                pairing: Mutex::new(None),
+                tasks: Mutex::new(Vec::new()),
+            }),
+        };
+        engine.refresh_phones();
+
+        // Everything that runs on its own
+        let (to_phones, phones_out) = mpsc::unbounded_channel();
+        let (others, link_news) = mpsc::unbounded_channel();
+        let tasks = vec![
+            tokio::spawn(engine.clone().tee(out, to_phones)),
+            tokio::spawn(glue::run(link, link_events, hub, phones_out, others)),
+            tokio::spawn(engine.clone().follow_link(link_news)),
+            tokio::spawn(engine.clone().follow_obs()),
+            tokio::spawn(engine.clone().keep_ticket_fresh()),
+        ];
+        lock(&engine.inner.tasks).extend(tasks);
+        Ok(engine)
+    }
+
+    /// What the window shows, kept up to date.
+    pub fn view(&self) -> watch::Receiver<View> {
+        self.inner.view.subscribe()
+    }
+
+    /// The view as it is now.
+    pub fn snapshot(&self) -> View {
+        self.inner.view.borrow().clone()
+    }
+
+    pub fn hub(&self) -> &Hub {
+        &self.inner.hub
+    }
+
+    pub fn link(&self) -> &Link {
+        &self.inner.link
+    }
+
+    /// The folder the app keeps its files in.
+    pub fn folder(&self) -> &Path {
+        &self.inner.folder
+    }
+
+    /// Stop: the phones are let go and OBS is left as it is. The stream carries on.
+    pub fn stop(&self) {
+        let _ = self.inner.stop.send(true);
+        self.inner.link.stop();
+        for task in lock(&self.inner.tasks).drain(..) {
+            task.abort();
+        }
+        if let Some(obs) = lock(&self.inner.obs).take() {
+            self.inner.runtime.spawn(async move { obs.close().await });
+        }
+    }
+
+    fn change_view(&self, change: impl FnOnce(&mut View)) {
+        self.inner.view.send_modify(change);
+    }
+
+    fn toast(&self, ok: bool, text: impl Into<String>) {
+        let serial = self.inner.toasts.fetch_add(1, Ordering::Relaxed) + 1;
+        let toast = Toast {
+            serial,
+            ok,
+            text: text.into(),
+        };
+        self.change_view(|view| view.toast = Some(toast));
+    }
+
+    // What the window does, as a phone would
+
+    /// Ask the hub as the window, and wait for its answer (the `ack`).
+    pub async fn request(&self, mut message: Value) -> Value {
+        let id = self.inner.next_id.fetch_add(1, Ordering::Relaxed) + 1;
+        message["id"] = json!(id);
+        let (answer, answered) = oneshot::channel();
+        lock(&self.inner.answers).insert(id, answer);
+        self.inner.hub.handle(WINDOW, &message).await;
+        answered.await.unwrap_or_else(
+            |_| json!({"type": "ack", "id": id, "ok": false, "toast": "The app is closing"}),
+        )
+    }
+
+    /// The same without waiting: for the window's buttons. The answer shows as a toast.
+    pub fn send(&self, message: Value) {
+        let engine = self.clone();
+        self.inner.runtime.spawn(async move {
+            engine.request(message).await;
+        });
+    }
+
+    pub fn panic(&self) {
+        self.send(json!({"type": "panic"}));
+    }
+
+    pub fn undo(&self) {
+        self.send(json!({"type": "undo"}));
+    }
+
+    /// Press a key of the deck in use, as if on a phone ("Try this key").
+    pub fn press(&self, key: &str) {
+        let deck = self.inner.hub.deck_message()["id"].clone();
+        self.send(json!({"type": "press", "deck": deck, "key": key}));
+    }
+
+    /// Start the stream after the person saw the check.
+    pub fn go_live(&self, vertical: bool) {
+        self.send(json!({"type": "go_live", "vertical": vertical}));
+    }
+
+    /// One fix from the check: "unmute", "replay" or "micguard".
+    pub fn fix(&self, what: &str) {
+        self.send(json!({"type": "fix", "what": what}));
+    }
+
+    pub fn use_deck(&self, name: &str) {
+        self.send(json!({"type": "profile", "name": name}));
+    }
+
+    /// Mic Guard asked about talking while muted: the mute is on purpose.
+    pub fn meant_it(&self) {
+        self.send(json!({"type": "mic_guard", "answer": "meant_it"}));
+    }
+
+    /// The hub's messages: the window's answers to it, news to the window and the
+    /// phones, settings to save.
+    async fn tee(
+        self,
+        mut out: mpsc::UnboundedReceiver<Outgoing>,
+        phones: mpsc::UnboundedSender<Outgoing>,
+    ) {
+        while let Some(message) = out.recv().await {
+            match message {
+                Outgoing::To(phone, message) if phone == WINDOW => self.for_window(message),
+                Outgoing::All(message) => {
+                    self.news(&message);
+                    let _ = phones.send(Outgoing::All(message));
+                }
+                Outgoing::Settings(settings) => self.saved_by_phone(*settings),
+                other => {
+                    let _ = phones.send(other);
+                }
+            }
+        }
+    }
+
+    fn for_window(&self, message: Value) {
+        match message["type"].as_str() {
+            Some("ack") => {
+                let text = message["toast"].as_str().unwrap_or_default().to_string();
+                if !text.is_empty() {
+                    self.toast(message["ok"] == true, text);
+                }
+                let id = message["id"].as_u64().unwrap_or_default();
+                if let Some(answer) = lock(&self.inner.answers).remove(&id) {
+                    let _ = answer.send(message);
+                }
+            }
+            Some("progress") => {
+                let (step, of) = (&message["step"], &message["of"]);
+                self.toast(true, format!("Step {step} of {of}"));
+            }
+            _ => {}
+        }
+    }
+
+    /// News for every phone is news for the window too.
+    fn news(&self, message: &Value) {
+        let hub = &self.inner.hub;
+        match message["type"].as_str() {
+            Some("state") => {
+                let check = hub.check(false);
+                self.change_view(|view| {
+                    view.state = message.clone();
+                    view.check = check;
+                });
+            }
+            Some("deck") => {
+                let settings = Arc::new(hub.settings());
+                self.change_view(|view| view.settings = settings);
+            }
+            Some("alert") => {
+                let kind = message["kind"].as_str().unwrap_or_default().to_string();
+                let text = message["text"].as_str().unwrap_or_default().to_string();
+                self.change_view(|view| {
+                    view.alerts.insert(kind, text);
+                });
+            }
+            Some("alert_clear") => {
+                let kind = message["kind"].as_str().unwrap_or_default();
+                self.change_view(|view| {
+                    view.alerts.remove(kind);
+                });
+            }
+            _ => {}
+        }
+    }
+
+    // The deck and settings
+
+    /// Use and save new settings from the window (the deck editor, Settings).
+    pub fn save_settings(&self, settings: Settings) -> Result<(), String> {
+        self.write(&settings)?;
+        let watch_meters = settings.mic_guard.on != self.inner.hub.settings().mic_guard.on;
+        let use_obs = settings.use_obs != self.inner.hub.settings().use_obs;
+        let shown = Arc::new(settings.clone());
+        self.change_view(|view| view.settings = shown); // the window sees its own save at once
+        self.inner.hub.change_settings(settings);
+        if watch_meters {
+            self.listen_to_meters();
+        }
+        if use_obs {
+            self.inner.obs_wake.notify_one();
+        }
+        Ok(())
+    }
+
+    fn write(&self, settings: &Settings) -> Result<(), String> {
+        if !self.inner.writable.load(Ordering::Relaxed) {
+            return Err("Your deck file is from a newer version of the app, so nothing is saved over it. Update the app.".into());
+        }
+        store::save(&self.inner.deck_path, settings)
+            .map_err(|error| format!("Couldn't save your deck: {error}"))
+    }
+
+    /// A phone changed the settings (switched decks, turned Mic Guard on): save them.
+    fn saved_by_phone(&self, settings: Settings) {
+        let meters = settings.mic_guard.on;
+        if let Err(problem) = self.write(&settings) {
+            self.toast(false, problem);
+        }
+        self.change_view(|view| view.settings = Arc::new(settings));
+        if meters {
+            self.listen_to_meters();
+        }
+    }
+
+    /// The first start's question: bring the current app's decks over, or start fresh.
+    /// Either way the answer is saved, so it is asked only once.
+    pub fn answer_import(&self, bring_over: bool) -> Result<(), String> {
+        let offered = lock(&self.inner.import).take();
+        let settings = match (bring_over, offered) {
+            (true, Some(settings)) => settings,
+            (true, None) => return Err("There are no decks to bring over".into()),
+            (false, _) => self.inner.hub.settings(),
+        };
+        self.save_settings(settings)?;
+        self.change_view(|view| view.import = None);
+        if bring_over {
+            let decks = self.inner.hub.settings().profiles.len();
+            let words = if decks == 1 {
+                "Your deck is here".to_string()
+            } else {
+                format!("Your {decks} decks are here")
+            };
+            self.toast(true, words);
+        }
+        Ok(())
+    }
+
+    // Phones
+
+    fn refresh_phones(&self) {
+        let connected = self.inner.link.connected();
+        let phones: Vec<PhoneView> = self
+            .inner
+            .link
+            .paired()
+            .into_iter()
+            .map(|phone| PhoneView {
+                connected: connected.contains(&phone.id),
+                id: phone.id,
+                name: phone.name,
+                paired: phone.paired,
+                seen: phone.seen,
+            })
+            .collect();
+        self.change_view(|view| view.phones = phones);
+    }
+
+    /// Show a QR code to pair a phone: its link, with a fresh one-time ticket.
+    pub fn show_pairing(&self) -> String {
+        let link = self.new_ticket();
+        self.change_view(|view| view.pairing = Some(link.clone()));
+        link
+    }
+
+    /// The QR code is put away: its ticket stops being renewed (and runs out by itself).
+    pub fn hide_pairing(&self) {
+        lock(&self.inner.pairing).take();
+        self.change_view(|view| view.pairing = None);
+    }
+
+    fn new_ticket(&self) -> String {
+        let ticket = self.inner.link.new_ticket();
+        let addresses = network::home_addresses();
+        let link = self.inner.link.pair_link(&ticket, &addresses);
+        *lock(&self.inner.pairing) = Some((ticket, Instant::now()));
+        self.change_view(|view| view.link.addresses = addresses);
+        link
+    }
+
+    /// The person's answer to "pair this phone?" (matching numbers).
+    pub fn answer_pairing(&self, yes: bool) -> bool {
+        let answered = self.inner.link.answer_pairing(yes);
+        self.change_view(|view| view.asking = None);
+        answered
+    }
+
+    /// Unpair a phone: it is let go at once and can't sign in again.
+    pub fn forget_phone(&self, phone: &str) -> bool {
+        let gone = self.inner.link.forget(phone);
+        self.refresh_phones();
+        gone
+    }
+
+    pub fn rename_phone(&self, phone: &str, name: &str) -> Result<String, String> {
+        let named = self
+            .inner
+            .link
+            .rename(phone, name)
+            .map_err(str::to_string)?;
+        self.refresh_phones();
+        Ok(named)
+    }
+
+    async fn follow_link(self, mut news: mpsc::UnboundedReceiver<LinkEvent>) {
+        while let Some(event) = news.recv().await {
+            match event {
+                LinkEvent::Connected { .. } | LinkEvent::Disconnected { .. } => {
+                    self.refresh_phones()
+                }
+                LinkEvent::PairingAsked { name, code } => {
+                    self.change_view(|view| view.asking = Some(Asking { name, code }))
+                }
+                LinkEvent::PairingEnded => self.change_view(|view| view.asking = None),
+                LinkEvent::Paired { name, .. } => {
+                    self.refresh_phones();
+                    self.toast(true, format!("Paired with {name}"));
+                    // The ticket on the screen was just used: the next phone gets a new one
+                    if lock(&self.inner.pairing).is_some() {
+                        self.show_pairing();
+                    }
+                }
+                LinkEvent::Message { .. } => {} // the glue hands these to the hub
+            }
+        }
+    }
+
+    async fn keep_ticket_fresh(self) {
+        let mut stop = self.inner.stop.subscribe();
+        loop {
+            tokio::select! {
+                _ = tokio::time::sleep(Duration::from_secs(15)) => {}
+                _ = stop.changed() => return,
+            }
+            let stale = lock(&self.inner.pairing)
+                .as_ref()
+                .is_some_and(|(_, made)| made.elapsed() >= TICKET_REFRESH);
+            if stale {
+                self.show_pairing();
+            }
+        }
+    }
+
+    // OBS
+
+    /// The OBS password typed on the PC, used next time the app knocks. Empty forgets it.
+    pub fn set_obs_password(&self, password: &str) -> io::Result<()> {
+        let path = self.inner.folder.join(PASSWORD_FILE);
+        let password = password.trim();
+        if password.is_empty() {
+            match std::fs::remove_file(&path) {
+                Err(error) if error.kind() != io::ErrorKind::NotFound => return Err(error),
+                _ => {}
+            }
+        } else {
+            store::write_whole_file(&path, format!("{password}\n").as_bytes())?;
+        }
+        self.inner.obs_wake.notify_one();
+        Ok(())
+    }
+
+    /// Try OBS again now, not in a few seconds.
+    pub fn look_for_obs(&self) {
+        self.inner.obs_wake.notify_one();
+    }
+
+    /// Passwords to try, in order: given when the app started, OBS's own file, typed
+    /// on this PC, typed in the current app. A stale one never locks OBS out.
+    fn passwords(&self, given: Option<String>, found: Option<String>) -> Vec<Option<String>> {
+        let typed = |folder: &Path| {
+            std::fs::read_to_string(folder.join(PASSWORD_FILE))
+                .ok()
+                .map(|text| text.trim().to_string())
+                .filter(|text| text.len() <= 200 && !text.chars().any(char::is_control))
+        };
+        let mut all: Vec<String> = Vec::new();
+        for password in [
+            given,
+            found,
+            typed(&self.inner.folder),
+            typed(&self.inner.shared),
+        ]
+        .into_iter()
+        .flatten()
+        {
+            if !password.is_empty() && !all.contains(&password) {
+                all.push(password);
+            }
+        }
+        if all.is_empty() {
+            vec![None]
+        } else {
+            all.into_iter().map(Some).collect()
+        }
+    }
+
+    fn events_wanted(&self) -> Events {
+        if self.inner.hub.settings().mic_guard.on {
+            Events::ALL | Events::INPUT_VOLUME_METERS // Mic Guard reads the mic's level
+        } else {
+            Events::ALL
+        }
+    }
+
+    /// Mic Guard was turned on or off: OBS's meters come, or stop.
+    fn listen_to_meters(&self) {
+        let Some(obs) = lock(&self.inner.obs).clone() else {
+            return;
+        };
+        let events = self.events_wanted();
+        self.inner.runtime.spawn(async move {
+            let _ = obs.reidentify(events).await;
+        });
+    }
+
+    /// One try at OBS. The error is what to tell the person.
+    async fn connect_obs(&self) -> Result<Client, String> {
+        let (url, passwords) = match &self.inner.choice {
+            ObsChoice::StandIn => {
+                let url = self
+                    .inner
+                    .stand_in
+                    .as_ref()
+                    .map(FakeObs::url)
+                    .unwrap_or_default();
+                (url, vec![None])
+            }
+            ObsChoice::At { url, password } => {
+                (url.clone(), self.passwords(password.clone(), None))
+            }
+            ObsChoice::ThisPc {
+                port,
+                password,
+                settings_file,
+            } => {
+                let found = find::find_on_this_pc(settings_file.as_slice());
+                if let Some(found) = &found {
+                    if !found.enabled && port.is_none() {
+                        return Err("Remote control is off in OBS. In OBS: Tools › WebSocket Server Settings › tick Enable WebSocket server.".into());
+                    }
+                }
+                let port = port
+                    .or(found.as_ref().map(|found| found.port))
+                    .unwrap_or(find::DEFAULT_PORT);
+                let passwords = self.passwords(password.clone(), found.map(|found| found.password));
+                (format!("ws://127.0.0.1:{port}"), passwords)
+            }
+        };
+        let events = self.events_wanted();
+        for password in &passwords {
+            match Client::connect(&url, password.as_deref(), events).await {
+                Ok(client) => return Ok(client),
+                Err(ConnectError::NeedsPassword | ConnectError::WrongPassword) => continue,
+                Err(ConnectError::NotReachable(_)) => {
+                    return Err("OBS is closed. Open OBS and the deck comes back by itself.".into())
+                }
+                Err(ConnectError::UnsupportedVersion) => {
+                    return Err(
+                        "This OBS is too old for the app. Update OBS to version 28 or newer."
+                            .into(),
+                    )
+                }
+                Err(ConnectError::Protocol(_)) => {
+                    return Err(
+                        "OBS answered in a way the app doesn't understand. Update OBS.".into(),
+                    )
+                }
+            }
+        }
+        Err("OBS asked for a password and none worked. Type OBS's password in the app: OBS shows it in Tools › WebSocket Server Settings.".into())
+    }
+
+    fn obs_gone(&self, words: &str) {
+        self.inner.runner.set_obs(None);
+        lock(&self.inner.obs).take();
+        self.inner.hub.detach(words);
+        let practice = self.inner.stand_in.is_some();
+        self.change_view(|view| {
+            view.obs = ObsView {
+                connected: false,
+                practice,
+                words: words.to_string(),
+                version: String::new(),
+            }
+        });
+    }
+
+    async fn obs_live(&self, obs: &Client) -> Option<Live> {
+        let start = Instant::now();
+        Live::start(
+            obs,
+            self.inner.hub.settings().mic_guard,
+            Arc::new(move || start.elapsed().as_secs_f64()),
+            Arc::new(|| {
+                SystemTime::now()
+                    .duration_since(UNIX_EPOCH)
+                    .map(|d| d.as_secs_f64())
+                    .unwrap_or(0.0)
+            }),
+        )
+        .await
+        .ok()
+    }
+
+    /// Wait before trying OBS again; a nudge (a password typed) cuts it short. False
+    /// when the app is stopping.
+    async fn pause(&self, stop: &mut watch::Receiver<bool>, how_long: Duration) -> bool {
+        tokio::select! {
+            _ = tokio::time::sleep(how_long) => true,
+            _ = self.inner.obs_wake.notified() => true,
+            _ = stop.changed() => false,
+        }
+    }
+
+    /// Find OBS, follow it, and find it again whenever it closes, until the app stops.
+    async fn follow_obs(self) {
+        let mut stop = self.inner.stop.subscribe();
+        let mut said = String::new();
+        loop {
+            if *stop.borrow() {
+                return;
+            }
+            if !self.inner.hub.settings().use_obs {
+                // A deck for work only: OBS is never looked for
+                if said != "off" {
+                    said = "off".into();
+                    self.obs_gone("");
+                }
+                if !self.pause(&mut stop, Duration::from_secs(3600)).await {
+                    return;
+                }
+                continue;
+            }
+            let client = match self.connect_obs().await {
+                Ok(client) => Arc::new(client),
+                Err(words) => {
+                    if words != said {
+                        said = words.clone();
+                        self.obs_gone(&words);
+                    }
+                    if !self.pause(&mut stop, self.inner.retry).await {
+                        return;
+                    }
+                    continue;
+                }
+            };
+            said.clear();
+            // Events first, so nothing between the first look and following is missed
+            let mut events = client.events();
+            let Some(live) = self.obs_live(&client).await else {
+                said = "OBS didn't answer. Trying again.".into();
+                self.obs_gone(&said);
+                client.close().await;
+                if !self.pause(&mut stop, self.inner.retry).await {
+                    return;
+                }
+                continue;
+            };
+            self.inner.runner.set_obs(Some(client.clone()));
+            *lock(&self.inner.obs) = Some(client.clone());
+            self.inner.hub.attach(live);
+            let practice = self.inner.stand_in.is_some();
+            let version = client.obs_version().to_string();
+            self.change_view(|view| {
+                view.obs = ObsView {
+                    connected: true,
+                    practice,
+                    words: if practice {
+                        "Practice: the stand-in OBS, not your real one".into()
+                    } else {
+                        format!("Connected to OBS {version}")
+                    },
+                    version,
+                }
+            });
+            let words = loop {
+                tokio::select! {
+                    event = events.recv() => match event {
+                        Ok(event) => self.inner.hub.obs_event(&event),
+                        Err(RecvError::Lagged(_)) => {
+                            // Fell behind OBS: ask it for everything again
+                            if let Some(live) = self.obs_live(&client).await {
+                                self.inner.hub.attach(live);
+                            }
+                        }
+                        Err(RecvError::Closed) => break "OBS closed. The deck comes back when OBS opens.",
+                    },
+                    _ = client.closed() => break "OBS closed. The deck comes back when OBS opens.",
+                    _ = self.inner.obs_wake.notified() => {
+                        if !self.inner.hub.settings().use_obs {
+                            break "";
+                        }
+                    }
+                    _ = stop.changed() => {
+                        client.close().await;
+                        return;
+                    }
+                }
+            };
+            client.close().await;
+            said = words.to_string();
+            self.obs_gone(words);
+            if !self.inner.hub.settings().use_obs {
+                said = "off".into();
+            }
+        }
+    }
+}
+
+/// What the first start offers to bring over, in words for the screen.
+fn offer_of(settings: &Settings) -> ImportOffer {
+    ImportOffer {
+        decks: settings.profiles.iter().map(|p| p.name.clone()).collect(),
+        keys: settings.every_key().len(),
+    }
+}
+
+/// When a phone last signed in, in words: "Now", "5 minutes ago", "Yesterday".
+pub fn seen_words(seen: i64, connected: bool) -> String {
+    if connected {
+        return "Connected now".into();
+    }
+    let ago = (now() - seen).max(0);
+    match ago {
+        0..=59 => "Seen just now".into(),
+        60..=3599 => {
+            let minutes = ago / 60;
+            if minutes == 1 {
+                "Seen a minute ago".into()
+            } else {
+                format!("Seen {minutes} minutes ago")
+            }
+        }
+        3600..=86_399 => {
+            let hours = ago / 3600;
+            if hours == 1 {
+                "Seen an hour ago".into()
+            } else {
+                format!("Seen {hours} hours ago")
+            }
+        }
+        86_400..=172_799 => "Seen yesterday".into(),
+        _ => format!("Seen {} days ago", ago / 86_400),
+    }
+}

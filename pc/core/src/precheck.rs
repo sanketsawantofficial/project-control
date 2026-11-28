@@ -1,0 +1,170 @@
+//! The check before going live (the twin of `project_control/core/precheck.py`): what
+//! would embarrass you on stream, said before it does.
+//!
+//! It reads only what the live state already follows: nothing new is asked of OBS, so
+//! it's instant. A problem names itself in plain words and, where the PC can put it right
+//! in one tap, says how ("Unmute"). Going live anyway is always the person's call. The
+//! check is part of the safety net: free forever.
+
+use serde_json::{json, Value};
+
+use crate::deck::Settings;
+use crate::live::Live;
+
+/// No sound from the mic for this long, while unmuted, is worth a word.
+pub const QUIET_SECONDS: f64 = 30.0;
+
+/// One line of the check.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Check {
+    pub id: &'static str,
+    pub ok: bool,
+    pub words: String,
+    /// What the PC can do about it: "unmute", "replay" or "micguard"; empty if nothing.
+    pub fix: &'static str,
+    /// The button for the fix: "Unmute".
+    pub fix_words: &'static str,
+}
+
+impl Check {
+    fn passed(id: &'static str, words: impl Into<String>) -> Check {
+        Check {
+            id,
+            ok: true,
+            words: words.into(),
+            fix: "",
+            fix_words: "",
+        }
+    }
+
+    fn problem(id: &'static str, words: impl Into<String>) -> Check {
+        Check {
+            ok: false,
+            ..Check::passed(id, words)
+        }
+    }
+
+    fn fixable(
+        id: &'static str,
+        words: impl Into<String>,
+        fix: &'static str,
+        fix_words: &'static str,
+    ) -> Check {
+        Check {
+            fix,
+            fix_words,
+            ..Check::problem(id, words)
+        }
+    }
+
+    /// As the phone gets it: `id`, `ok`, `words`, and `fix` with `fixWords` when the PC
+    /// can put it right.
+    pub fn to_json(&self) -> Value {
+        let mut data = json!({"id": self.id, "ok": self.ok, "words": self.words});
+        if !self.fix.is_empty() {
+            data["fix"] = json!(self.fix);
+            data["fixWords"] = json!(self.fix_words);
+        }
+        data
+    }
+}
+
+/// Every check, passed or not, in the order the person reads them. `vertical`: for the
+/// vertical stream (it shares the mic and Mic Guard with the main one). `practice`: the
+/// app is on the stand-in OBS, not the real one.
+pub fn before_live(
+    live: Option<&Live>,
+    settings: &Settings,
+    practice: bool,
+    vertical: bool,
+) -> Vec<Check> {
+    let Some(live) = live else {
+        return vec![Check::problem("obs", "OBS is closed.")];
+    };
+    let state = live.state();
+    let on_air = match (&state.vertical, vertical) {
+        (Some(canvas), true) => canvas.streaming,
+        _ => state.stream != "off",
+    };
+    if on_air {
+        return vec![Check::passed("live", "You're live.")]; // nothing to hold back
+    }
+    let mut checks = vec![if practice {
+        Check::problem(
+            "practice",
+            "This is practice mode: the stand-in OBS, not your real one.",
+        )
+    } else {
+        Check::passed("practice", "Your real OBS, not practice mode.")
+    }];
+    match (&state.mic, state.mic_muted) {
+        (None, _) => checks.push(Check::problem(
+            "mic",
+            "OBS has no mic set up, so nobody would hear you.",
+        )),
+        (Some(_), true) => checks.push(Check::fixable(
+            "mic",
+            "Your mic is muted.",
+            "unmute",
+            "Unmute",
+        )),
+        (Some(_), false) => {
+            checks.push(Check::passed("mic", "Your mic is on."));
+            let quiet = live.seconds_since_sound();
+            if quiet >= QUIET_SECONDS {
+                checks.push(Check::problem(
+                    "sound",
+                    format!(
+                        "No sound from your mic for {} seconds. Is it plugged in?",
+                        quiet as u64
+                    ),
+                ));
+            }
+        }
+    }
+    let is_break = settings
+        .panic
+        .iter()
+        .any(|step| step.id == "scene" && step.field("name") == Some(state.scene.as_str()));
+    if !state.scene.is_empty() && is_break {
+        checks.push(Check::problem(
+            "scene",
+            format!("Your break scene, {}, is on air.", state.scene),
+        ));
+    } else if !state.scene.is_empty() {
+        checks.push(Check::passed("scene", format!("Showing: {}.", state.scene)));
+    }
+    let clips = settings
+        .profile()
+        .every_key()
+        .iter()
+        .flat_map(|key| key.steps())
+        .any(|step| step.id == "replay.save");
+    if clips {
+        checks.push(match state.replay {
+            Some(false) => Check::fixable(
+                "replay",
+                "The replay buffer is off, so Clip won't save.",
+                "replay",
+                "Start it",
+            ),
+            None => Check::problem(
+                "replay",
+                "The replay buffer isn't set up in OBS, so Clip won't save. \
+                 In OBS: Settings › Output › Replay Buffer.",
+            ),
+            Some(true) => Check::passed("replay", "The replay buffer is on: Clip will save."),
+        });
+    }
+    checks.push(if settings.mic_guard.on {
+        Check::passed("micguard", "Mic Guard is on.")
+    } else {
+        Check::fixable("micguard", "Mic Guard is off.", "micguard", "Turn on")
+    });
+    checks
+}
+
+/// The checks that didn't pass.
+pub fn problems(checks: &[Check]) -> Vec<Check> {
+    checks.iter().filter(|check| !check.ok).cloned().collect()
+}

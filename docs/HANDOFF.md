@@ -93,6 +93,7 @@ KreZ Control (said "Crazy Control") turns a spare Android phone into a stream co
 | 21 Nov | Downloads not working, PC and phone | 0.7.1: the release was left a hidden draft by GitHub; the release step now makes sure it's published, and the website waits it out |
 | 21 Nov | A sound board like a paid sound pad: Sounds tab on the laptop, Sounds page on the phone, played on stream; hide words on common keys; installable website | 0.7.0: Sounds page (add, rename, volume, reorder, delete), phone Sounds page, sounds into OBS with monitor-and-output; icons-only bottom bar; website manifest and service worker; phone home-screen manifest |
 | 27 Nov | New stack, new features and the new designs, all from scratch, with a free hand on the architecture | 0.25.0: the rebuild's plan ([rebuild.md](rebuild.md)) and architecture ([rebuild-architecture.md](rebuild-architecture.md)); step R1, the foundations of the Rust PC app, the Kotlin phone app and the Astro website, built on GitHub |
+| 27 Nov | Full scratch: a free hand on the architecture, the data and the messages, for the best app we can make | 0.26.0 to 0.31.0: the PC app's core in Rust (R2: OBS, decks, live state, Mic Guard, keys, Panic, the encrypted link, the hub). 0.32.0: its engine (R3a), so the new app runs as an app |
 
 ## What was done
 

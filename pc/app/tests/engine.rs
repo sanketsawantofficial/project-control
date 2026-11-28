@@ -1,0 +1,629 @@
+//! The PC app's engine, as the app runs it, in a folder of its own: the stand-in OBS
+//! instead of OBS, a stand-in phone over the real encrypted link, and the files it
+//! keeps on disk. Nothing here needs a window, a real OBS or a phone.
+
+use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::Arc;
+use std::time::Duration;
+
+use deck_app::engine::{seen_words, PASSWORD_FILE};
+use deck_app::{Engine, ObsChoice, Options, View};
+use deck_core::deck::{Action, Key, Page, Profile, Settings};
+use deck_core::laptop::FakeLaptop;
+use deck_core::store;
+use deck_link::server::local_address;
+use deck_link::{StandInPhone, Timing};
+use deck_obs::{FakeObs, FakeOptions};
+use serde_json::{json, Value};
+
+const MIC: &str = "Mic/Aux";
+const CURRENT_APP: &str = concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/../../tests/vectors/decks/current-app.json"
+);
+
+/// A new empty folder: the app's own, with the current app's beside it.
+fn folders() -> (PathBuf, PathBuf) {
+    static NEXT: AtomicU64 = AtomicU64::new(0);
+    let root = std::env::temp_dir().join(format!(
+        "deck-engine-{}-{}",
+        std::process::id(),
+        NEXT.fetch_add(1, Ordering::Relaxed)
+    ));
+    let _ = std::fs::remove_dir_all(&root);
+    let shared = root.join("project-control");
+    let folder = shared.join("pc");
+    std::fs::create_dir_all(&shared).unwrap();
+    (folder, shared)
+}
+
+fn options(folder: &Path, shared: &Path, obs: ObsChoice) -> Options {
+    Options {
+        folder: folder.to_path_buf(),
+        shared: shared.to_path_buf(),
+        obs,
+        port: Some(0),
+        laptop: Arc::new(FakeLaptop::new()),
+        pc_name: "Streaming PC".into(),
+        timing: Timing::default(),
+        retry: Duration::from_millis(50),
+    }
+}
+
+fn at(fake: &FakeObs) -> ObsChoice {
+    ObsChoice::At {
+        url: fake.url(),
+        password: None,
+    }
+}
+
+/// Wait until the view says so (or fail after a few seconds, with what it said).
+async fn until(engine: &Engine, what: &str, wanted: impl Fn(&View) -> bool) -> View {
+    let mut view = engine.view();
+    let waited = tokio::time::timeout(Duration::from_secs(5), async {
+        loop {
+            if wanted(&view.borrow_and_update()) {
+                return;
+            }
+            view.changed().await.unwrap();
+        }
+    })
+    .await;
+    let now = engine.snapshot();
+    assert!(waited.is_ok(), "waited for {what}; the view is {now:#?}");
+    now
+}
+
+async fn connected(engine: &Engine) -> View {
+    until(engine, "OBS", |view| view.obs.connected).await
+}
+
+/// A deck with a scene key and the mic's key, and Panic muting the mic.
+fn streaming_deck() -> Settings {
+    let keys = vec![
+        Key::new("Gameplay", Action::new("scene", &[("name", "Gameplay")])),
+        Key::new("Mic", Action::new("mute.toggle", &[("source", MIC)])),
+    ];
+    Settings {
+        profiles: vec![
+            Profile::new("Streaming", vec![Page::new("Main", keys)]),
+            Profile::new("Meetings", vec![Page::new("Calls", Vec::new())]),
+        ],
+        panic: vec![Action::new("mute", &[("source", MIC)])],
+        ..Settings::default()
+    }
+}
+
+async fn until_phone(phone: &mut StandInPhone, wanted: impl Fn(&Value) -> bool) -> Value {
+    tokio::time::timeout(Duration::from_secs(5), async {
+        loop {
+            let message = phone.next().await.expect("the PC keeps talking");
+            if wanted(&message) {
+                return message;
+            }
+        }
+    })
+    .await
+    .expect("the phone heard it")
+}
+
+// Starting
+
+#[tokio::test]
+async fn it_finds_obs_and_shows_what_obs_says() {
+    let fake = FakeObs::start().await.unwrap();
+    let (folder, shared) = folders();
+    let engine = Engine::start(options(&folder, &shared, at(&fake)))
+        .await
+        .unwrap();
+    let view = connected(&engine).await;
+    assert_eq!(view.state["scene"], "Starting soon");
+    assert_eq!(view.state["mic"], "on");
+    assert!(
+        view.obs.words.starts_with("Connected to OBS"),
+        "{:?}",
+        view.obs
+    );
+    assert!(!view.obs.practice);
+    assert_eq!(view.link.pc_name, "Streaming PC");
+    assert!(view.link.port > 0 && !view.link.fingerprint.is_empty());
+    let problems: Vec<_> = view.check.iter().filter(|c| !c.ok).collect();
+    assert!(problems.is_empty(), "{problems:?}");
+    engine.stop();
+}
+
+#[tokio::test]
+async fn the_stand_in_obs_is_practice_and_the_check_says_so() {
+    let (folder, shared) = folders();
+    let engine = Engine::start(options(&folder, &shared, ObsChoice::StandIn))
+        .await
+        .unwrap();
+    let view = connected(&engine).await;
+    assert!(view.obs.practice);
+    assert_eq!(
+        view.obs.words,
+        "Practice: the stand-in OBS, not your real one"
+    );
+    let practice = view.check.iter().find(|c| c.id == "practice").unwrap();
+    assert!(!practice.ok);
+    engine.stop();
+}
+
+#[tokio::test]
+async fn when_obs_closes_it_says_so_and_comes_back_by_itself() {
+    let fake = FakeObs::start().await.unwrap();
+    let port = fake.port();
+    let (folder, shared) = folders();
+    let engine = Engine::start(options(&folder, &shared, at(&fake)))
+        .await
+        .unwrap();
+    connected(&engine).await;
+    drop(fake); // OBS closes
+    let view = until(&engine, "OBS closed", |view| !view.obs.connected).await;
+    assert_eq!(view.state["obs"], "closed");
+    assert!(view.obs.words.starts_with("OBS"), "{}", view.obs.words);
+    assert_eq!(view.check[0].id, "obs");
+
+    // OBS opens again on the same port
+    let again = loop {
+        let options = FakeOptions::default();
+        match FakeObs::with_port(options, port).await {
+            Ok(fake) => break fake,
+            Err(_) => tokio::time::sleep(Duration::from_millis(20)).await,
+        }
+    };
+    let view = connected(&engine).await;
+    assert_eq!(view.state["obs"], "connected");
+    again.set_scene("Gameplay");
+    until(&engine, "the scene", |view| {
+        view.state["scene"] == "Gameplay"
+    })
+    .await;
+    engine.stop();
+}
+
+#[tokio::test]
+async fn a_password_obs_asks_for_is_typed_once_and_kept_on_this_pc() {
+    let fake = FakeObs::with(FakeOptions {
+        password: "hunter2-but-longer".into(),
+        ..FakeOptions::default()
+    })
+    .await
+    .unwrap();
+    let (folder, shared) = folders();
+    let engine = Engine::start(options(&folder, &shared, at(&fake)))
+        .await
+        .unwrap();
+    let view = until(&engine, "a password problem", |view| {
+        view.obs.words.contains("password")
+    })
+    .await;
+    assert!(!view.obs.connected);
+    engine.set_obs_password("hunter2-but-longer").unwrap();
+    connected(&engine).await;
+    assert_eq!(
+        std::fs::read_to_string(folder.join(PASSWORD_FILE)).unwrap(),
+        "hunter2-but-longer\n"
+    );
+    engine.stop();
+
+    // Next start, it is used straight away
+    let engine = Engine::start(options(&folder, &shared, at(&fake)))
+        .await
+        .unwrap();
+    connected(&engine).await;
+    engine.stop();
+}
+
+#[tokio::test]
+async fn a_deck_for_work_only_never_looks_for_obs() {
+    let fake = FakeObs::start().await.unwrap();
+    let (folder, shared) = folders();
+    store::save(
+        &folder.join(store::DECK_FILE),
+        &Settings {
+            use_obs: false,
+            ..Settings::default()
+        },
+    )
+    .unwrap();
+    let engine = Engine::start(options(&folder, &shared, at(&fake)))
+        .await
+        .unwrap();
+    tokio::time::sleep(Duration::from_millis(300)).await;
+    assert_eq!(fake.clients(), 0, "OBS is never knocked on");
+    assert!(!engine.snapshot().obs.connected);
+
+    // Turned back on, OBS is found at once
+    let mut settings = engine.hub().settings();
+    settings.use_obs = true;
+    engine.save_settings(settings).unwrap();
+    connected(&engine).await;
+    engine.stop();
+}
+
+// The deck on disk
+
+#[tokio::test]
+async fn first_start_offers_the_current_apps_decks_and_never_changes_its_file() {
+    let fake = FakeObs::start().await.unwrap();
+    let (folder, shared) = folders();
+    let original = std::fs::read(CURRENT_APP).unwrap();
+    std::fs::write(shared.join(store::CURRENT_APP_FILE), &original).unwrap();
+    let engine = Engine::start(options(&folder, &shared, at(&fake)))
+        .await
+        .unwrap();
+    let offer = engine.snapshot().import.expect("an offer");
+    assert_eq!(offer.decks.len(), 9);
+    assert!(offer.keys > 20, "{offer:?}");
+
+    engine.answer_import(true).unwrap();
+    let view = engine.snapshot();
+    assert!(view.import.is_none());
+    assert_eq!(view.settings.profiles.len(), 9);
+    assert_eq!(view.toast.unwrap().text, "Your 9 decks are here");
+    assert!(folder.join(store::DECK_FILE).exists());
+    assert_eq!(
+        std::fs::read(shared.join(store::CURRENT_APP_FILE)).unwrap(),
+        original,
+        "the current app's file is read, never written"
+    );
+    engine.stop();
+
+    // Asked once only
+    let engine = Engine::start(options(&folder, &shared, at(&fake)))
+        .await
+        .unwrap();
+    assert!(engine.snapshot().import.is_none());
+    assert_eq!(engine.hub().settings().profiles.len(), 9);
+    engine.stop();
+}
+
+#[tokio::test]
+async fn starting_fresh_is_remembered_too() {
+    let fake = FakeObs::start().await.unwrap();
+    let (folder, shared) = folders();
+    std::fs::copy(CURRENT_APP, shared.join(store::CURRENT_APP_FILE)).unwrap();
+    let engine = Engine::start(options(&folder, &shared, at(&fake)))
+        .await
+        .unwrap();
+    assert!(engine.snapshot().import.is_some());
+    engine.answer_import(false).unwrap();
+    engine.stop();
+    let engine = Engine::start(options(&folder, &shared, at(&fake)))
+        .await
+        .unwrap();
+    assert!(engine.snapshot().import.is_none());
+    assert_eq!(engine.hub().settings().profiles.len(), 1);
+    engine.stop();
+}
+
+#[tokio::test]
+async fn a_deck_file_from_a_newer_app_is_left_alone() {
+    let fake = FakeObs::start().await.unwrap();
+    let (folder, shared) = folders();
+    std::fs::create_dir_all(&folder).unwrap();
+    let newer = r#"{"version": 99, "profiles": []}"#;
+    std::fs::write(folder.join(store::DECK_FILE), newer).unwrap();
+    let engine = Engine::start(options(&folder, &shared, at(&fake)))
+        .await
+        .unwrap();
+    assert!(engine.snapshot().problem.unwrap().contains("newer version"));
+    let problem = engine.save_settings(Settings::default()).unwrap_err();
+    assert!(problem.contains("newer version"), "{problem}");
+    assert_eq!(
+        std::fs::read_to_string(folder.join(store::DECK_FILE)).unwrap(),
+        newer
+    );
+    engine.stop();
+}
+
+#[tokio::test]
+async fn a_saved_deck_reaches_every_phone_and_the_file() {
+    let fake = FakeObs::start().await.unwrap();
+    let (folder, shared) = folders();
+    let engine = Engine::start(options(&folder, &shared, at(&fake)))
+        .await
+        .unwrap();
+    connected(&engine).await;
+    let mut phone = pair(&engine).await;
+    until_phone(&mut phone, |m| m["type"] == "state").await;
+
+    engine.save_settings(streaming_deck()).unwrap();
+    let deck = until_phone(&mut phone, |m| m["type"] == "deck").await;
+    assert_eq!(deck["pages"][0]["keys"][0]["label"], "Gameplay");
+    let saved = store::load(&folder.join(store::DECK_FILE))
+        .unwrap()
+        .settings;
+    assert_eq!(saved.profiles[0].pages[0].keys[0].label, "Gameplay");
+    assert_eq!(engine.snapshot().settings.profiles.len(), 2);
+    engine.stop();
+}
+
+#[tokio::test]
+async fn a_phone_switching_decks_is_saved() {
+    let fake = FakeObs::start().await.unwrap();
+    let (folder, shared) = folders();
+    store::save(&folder.join(store::DECK_FILE), &streaming_deck()).unwrap();
+    let engine = Engine::start(options(&folder, &shared, at(&fake)))
+        .await
+        .unwrap();
+    connected(&engine).await;
+    let mut phone = pair(&engine).await;
+    phone
+        .send(&json!({"type": "profile", "id": 1, "name": "Meetings"}))
+        .await;
+    let ack = until_phone(&mut phone, |m| m["type"] == "ack").await;
+    assert_eq!(ack["toast"], "Showing Meetings");
+    until(&engine, "the deck in use", |view| view.settings.active == 1).await;
+    let saved = store::load(&folder.join(store::DECK_FILE))
+        .unwrap()
+        .settings;
+    assert_eq!(saved.active, 1, "the PC keeps the deck in use");
+    engine.stop();
+}
+
+// What the window does
+
+#[tokio::test]
+async fn panic_from_the_pc_works_with_no_phone_at_all() {
+    let fake = FakeObs::start().await.unwrap();
+    let (folder, shared) = folders();
+    store::save(&folder.join(store::DECK_FILE), &streaming_deck()).unwrap();
+    let engine = Engine::start(options(&folder, &shared, at(&fake)))
+        .await
+        .unwrap();
+    connected(&engine).await;
+    let ack = engine.request(json!({"type": "panic"})).await;
+    assert_eq!(ack["toast"], "Hidden. Tap Undo to bring it back.");
+    assert!(fake.world().muted[MIC]);
+    let view = until(&engine, "Undo", |view| view.state["canUndo"] == true).await;
+    assert_eq!(
+        view.toast.unwrap().text,
+        "Hidden. Tap Undo to bring it back."
+    );
+    until(&engine, "the mic muted", |view| {
+        view.state["mic"] == "muted"
+    })
+    .await;
+
+    engine.undo();
+    until(&engine, "Undo done", |view| {
+        view.toast
+            .as_ref()
+            .is_some_and(|t| t.text == "Back as it was")
+    })
+    .await;
+    assert!(!fake.world().muted[MIC]);
+    engine.stop();
+}
+
+#[tokio::test]
+async fn the_window_presses_a_key_as_a_phone_would() {
+    let fake = FakeObs::start().await.unwrap();
+    let (folder, shared) = folders();
+    store::save(&folder.join(store::DECK_FILE), &streaming_deck()).unwrap();
+    let engine = Engine::start(options(&folder, &shared, at(&fake)))
+        .await
+        .unwrap();
+    connected(&engine).await;
+    let key = engine.hub().settings().profiles[0].pages[0].keys[0]
+        .id
+        .clone();
+    engine.press(&key);
+    until(&engine, "Gameplay on air", |view| {
+        view.state["scene"] == "Gameplay"
+    })
+    .await;
+    assert_eq!(fake.world().current_scene, "Gameplay");
+    engine.stop();
+}
+
+#[tokio::test]
+async fn the_check_and_its_fixes_work_from_the_pc() {
+    let fake = FakeObs::start().await.unwrap();
+    let (folder, shared) = folders();
+    let engine = Engine::start(options(&folder, &shared, at(&fake)))
+        .await
+        .unwrap();
+    connected(&engine).await;
+    fake.set_muted(MIC, true);
+    let view = until(&engine, "the muted mic in the check", |view| {
+        view.check.iter().any(|c| c.id == "mic" && !c.ok)
+    })
+    .await;
+    let mic = view.check.iter().find(|c| c.id == "mic").unwrap();
+    assert_eq!((mic.fix, mic.fix_words), ("unmute", "Unmute"));
+    let ack = engine
+        .request(json!({"type": "fix", "what": "unmute"}))
+        .await;
+    assert_eq!(ack["ok"], true, "{ack}");
+    assert_eq!(ack["check"], json!([]), "nothing left in the way");
+    until(&engine, "the mic on in the check", |view| {
+        view.check.iter().all(|c| c.ok)
+    })
+    .await;
+    engine.stop();
+}
+
+#[tokio::test]
+async fn turning_mic_guard_off_from_settings_is_saved_and_heard() {
+    let fake = FakeObs::start().await.unwrap();
+    let (folder, shared) = folders();
+    let engine = Engine::start(options(&folder, &shared, at(&fake)))
+        .await
+        .unwrap();
+    connected(&engine).await;
+    let mut settings = engine.hub().settings();
+    settings.mic_guard.on = false;
+    engine.save_settings(settings).unwrap();
+    let view = until(&engine, "Mic Guard off in the check", |view| {
+        view.check.iter().any(|c| c.id == "micguard" && !c.ok)
+    })
+    .await;
+    assert!(!view.settings.mic_guard.on);
+    let saved = store::load(&folder.join(store::DECK_FILE))
+        .unwrap()
+        .settings;
+    assert!(!saved.mic_guard.on);
+    engine.stop();
+}
+
+// Phones
+
+/// Pair a stand-in phone with the QR code's ticket, as the camera would.
+async fn pair(engine: &Engine) -> StandInPhone {
+    let link = engine.show_pairing();
+    let ticket = link
+        .split('#')
+        .nth(1)
+        .unwrap()
+        .split('&')
+        .find_map(|part| part.strip_prefix("t="))
+        .unwrap()
+        .to_string();
+    let view = engine.snapshot();
+    let mut phone =
+        StandInPhone::connect(local_address(view.link.port), &view.link.fingerprint, true)
+            .await
+            .unwrap();
+    let paired = phone
+        .pair_with_ticket(&ticket, "Asus ZenFone")
+        .await
+        .unwrap();
+    assert_eq!(paired["type"], "paired", "{paired}");
+    phone
+}
+
+#[tokio::test]
+async fn the_qr_code_pairs_a_phone_and_the_next_phone_gets_a_new_ticket() {
+    let fake = FakeObs::start().await.unwrap();
+    let (folder, shared) = folders();
+    let engine = Engine::start(options(&folder, &shared, at(&fake)))
+        .await
+        .unwrap();
+    let link = engine.show_pairing();
+    assert!(link.contains("/pair#v=2&h="), "{link}");
+    assert!(link.contains("&n=Streaming%20PC"), "{link}");
+    assert_eq!(engine.snapshot().pairing.as_deref(), Some(link.as_str()));
+
+    let _phone = pair(&engine).await;
+    let view = until(&engine, "the phone in the list", |view| {
+        view.phones.iter().any(|p| p.connected)
+    })
+    .await;
+    assert_eq!(view.phones[0].name, "Asus ZenFone");
+    assert_eq!(view.toast.unwrap().text, "Paired with Asus ZenFone");
+    assert_ne!(view.pairing.unwrap(), link, "the used ticket is replaced");
+    assert_eq!(seen_words(view.phones[0].seen, true), "Connected now");
+
+    engine.hide_pairing();
+    assert!(engine.snapshot().pairing.is_none());
+    engine.stop();
+}
+
+#[tokio::test]
+async fn pairing_by_matching_numbers_waits_for_yes_on_the_pc() {
+    let fake = FakeObs::start().await.unwrap();
+    let (folder, shared) = folders();
+    let engine = Engine::start(options(&folder, &shared, at(&fake)))
+        .await
+        .unwrap();
+    let view = engine.snapshot();
+    let mut phone =
+        StandInPhone::connect(local_address(view.link.port), &view.link.fingerprint, false)
+            .await
+            .unwrap();
+    let shown = phone.pair_with_numbers("Old tablet").await.unwrap();
+    let asking = until(&engine, "the question", |view| view.asking.is_some())
+        .await
+        .asking
+        .unwrap();
+    assert_eq!(asking.name, "Old tablet");
+    assert_eq!(asking.code, shown, "both screens show the same number");
+    assert!(engine.answer_pairing(true));
+    let paired = phone.next().await.unwrap();
+    assert_eq!(paired["type"], "paired", "{paired}");
+    until(&engine, "the question gone", |view| view.asking.is_none()).await;
+    until(&engine, "the tablet in the list", |view| {
+        view.phones.iter().any(|p| p.name == "Old tablet")
+    })
+    .await;
+    engine.stop();
+}
+
+#[tokio::test]
+async fn phones_and_the_pcs_identity_are_kept_across_restarts() {
+    let fake = FakeObs::start().await.unwrap();
+    let (folder, shared) = folders();
+    let engine = Engine::start(options(&folder, &shared, at(&fake)))
+        .await
+        .unwrap();
+    let fingerprint = engine.snapshot().link.fingerprint;
+    let mut phone = pair(&engine).await;
+    let welcome = until_phone(&mut phone, |m| m["type"] == "state").await;
+    assert_eq!(welcome["type"], "state");
+    let id = engine.snapshot().phones[0].id.clone();
+    engine.stop();
+
+    let engine = Engine::start(options(&folder, &shared, at(&fake)))
+        .await
+        .unwrap();
+    let view = engine.snapshot();
+    assert_eq!(
+        view.link.fingerprint, fingerprint,
+        "the phone trusts the same PC"
+    );
+    assert_eq!(view.phones.len(), 1);
+    assert_eq!(view.phones[0].id, id);
+    assert!(!view.phones[0].connected);
+    engine.stop();
+}
+
+#[tokio::test]
+async fn a_phone_is_renamed_and_forgotten_from_the_pc() {
+    let fake = FakeObs::start().await.unwrap();
+    let (folder, shared) = folders();
+    let engine = Engine::start(options(&folder, &shared, at(&fake)))
+        .await
+        .unwrap();
+    let mut phone = pair(&engine).await;
+    let id = until(&engine, "the phone", |view| !view.phones.is_empty())
+        .await
+        .phones[0]
+        .id
+        .clone();
+    assert_eq!(
+        engine.rename_phone(&id, "Desk phone").unwrap(),
+        "Desk phone"
+    );
+    assert_eq!(engine.snapshot().phones[0].name, "Desk phone");
+    assert!(engine.forget_phone(&id));
+    assert!(engine.snapshot().phones.is_empty());
+    let refused = until_phone(&mut phone, |m| m["type"] == "refused").await;
+    assert_eq!(refused["kind"], "unknown_phone");
+    engine.stop();
+}
+
+#[tokio::test]
+async fn a_phone_sees_obs_close_and_open_through_the_engine() {
+    let fake = FakeObs::start().await.unwrap();
+    let (folder, shared) = folders();
+    let engine = Engine::start(options(&folder, &shared, at(&fake)))
+        .await
+        .unwrap();
+    connected(&engine).await;
+    let mut phone = pair(&engine).await;
+    let state = until_phone(&mut phone, |m| m["type"] == "state").await;
+    assert_eq!(state["obs"], "connected");
+    fake.drop_clients();
+    let state = until_phone(&mut phone, |m| m["type"] == "state" && m["obs"] == "closed").await;
+    assert!(state["text"].as_str().unwrap().starts_with("OBS"));
+    let state = until_phone(&mut phone, |m| {
+        m["type"] == "state" && m["obs"] == "connected"
+    })
+    .await;
+    assert_eq!(state["scene"], "Starting soon");
+    engine.stop();
+}
