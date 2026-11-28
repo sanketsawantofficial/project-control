@@ -72,7 +72,7 @@ The new apps ([rebuild.md](rebuild.md)); a test fails if one of their packages h
 | org.jetbrains.compose.foundation:foundation | Phone | Apache-2.0 | Layout and text |
 | org.jetbrains.compose.ui:ui | Phone | Apache-2.0 | Drawing and touch |
 | androidx.activity:activity-compose | Phone | Apache-2.0 | Shows Compose in the Android app |
-| org.jetbrains.kotlinx:kotlinx-serialization-json | Phone, tests only for now | Apache-2.0 | Reading the worked examples; the messages from R4 |
+| org.jetbrains.kotlinx:kotlinx-serialization-json | Phone | Apache-2.0 | The link's messages (R4), and reading the worked examples in tests |
 | astro | Website, build only | MIT | Builds the pages |
 | @astrojs/check | Website, build only | MIT | Checks the TypeScript |
 | typescript | Website, build only | Apache-2.0 | Checks the TypeScript |
