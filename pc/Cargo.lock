@@ -1019,6 +1019,7 @@ dependencies = [
  "deck-link",
  "deck-obs",
  "deck-system",
+ "futures-util",
  "if-addrs",
  "png",
  "qrcodegen",
@@ -1026,6 +1027,7 @@ dependencies = [
  "slint",
  "slint-build",
  "tokio",
+ "tokio-tungstenite",
 ]
 
 [[package]]

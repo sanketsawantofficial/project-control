@@ -8,7 +8,8 @@ use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use base64::Engine as _;
 use sha2::{Digest, Sha256};
 
-/// The panel's secret, made fresh at each start and put in the dock's address only.
+/// The panel's secret, made once and kept on this PC (OBS saves the dock's address), and
+/// put in that address only.
 #[derive(Clone)]
 pub struct PanelKey(String);
 
