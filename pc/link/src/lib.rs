@@ -7,6 +7,7 @@ pub mod announce;
 pub mod glue;
 pub mod identity;
 pub mod pairing;
+pub mod panel;
 pub mod phone;
 pub mod phones;
 pub mod server;
