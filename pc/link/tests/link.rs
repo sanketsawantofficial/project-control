@@ -498,6 +498,31 @@ async fn a_forgotten_phone_is_closed_and_cant_sign_in_again() {
 }
 
 #[tokio::test]
+async fn a_phone_can_be_renamed_but_never_to_another_phones_name() {
+    let (link, _events) = link().await;
+    let (first, _) = paired(&link).await;
+    let (second, _) = paired(&link).await;
+    assert_eq!(
+        link.rename(&first, "  Desk   phone "),
+        Ok("Desk phone".into())
+    );
+    assert_eq!(
+        link.rename(&second, "desk PHONE"),
+        Err("Another phone already has that name")
+    );
+    assert_eq!(
+        link.rename("nobody", "Tablet"),
+        Err("That phone isn't paired any more")
+    );
+    let names: Vec<String> = link.paired().into_iter().map(|p| p.name).collect();
+    assert_eq!(names, ["Desk phone", "Asus ZenFone"]);
+    assert!(
+        link.paired().iter().all(|p| p.secret.is_empty()),
+        "the screen never gets a secret"
+    );
+}
+
+#[tokio::test]
 async fn paired_phones_are_remembered_across_restarts() {
     let folder = std::env::temp_dir().join(format!(
         "deck-phones-{}",

@@ -38,6 +38,7 @@ pub async fn run(
                 match message {
                     Some(Outgoing::To(phone, message)) => link.send(&phone, &message),
                     Some(Outgoing::All(message)) => link.broadcast(&message),
+                    Some(Outgoing::Settings(_)) => {} // for the app to save, not for phones
                     None => break,
                 }
             }

@@ -157,3 +157,57 @@ impl Laptop for FakeLaptop {
         self.state().open_apps.clone().unwrap_or_default()
     }
 }
+
+/// The PC app until its Windows parts arrive: every key that acts on the PC itself says
+/// so plainly, instead of pretending it worked.
+#[derive(Default)]
+pub struct NotYet;
+
+/// What a PC key answers until the Windows parts are in.
+pub const NOT_YET: &str = "Keys that act on the PC itself come in the next update of the new app";
+
+impl Laptop for NotYet {
+    fn play_sound(&self, _: &str) -> Result<(), String> {
+        Err(NOT_YET.into())
+    }
+
+    fn media(&self, _: &str) -> Result<(), String> {
+        Err(NOT_YET.into())
+    }
+
+    fn hotkey(&self, _: &str) -> Result<(), String> {
+        Err(NOT_YET.into())
+    }
+
+    fn open_app(&self, _: &str) -> Result<(), String> {
+        Err(NOT_YET.into())
+    }
+
+    fn open_website(&self, _: &str) -> Result<(), String> {
+        Err(NOT_YET.into())
+    }
+
+    fn type_text(&self, _: &str) -> Result<(), String> {
+        Err(NOT_YET.into())
+    }
+
+    fn lock(&self) -> Result<(), String> {
+        Err(NOT_YET.into())
+    }
+
+    fn mic_everywhere(&self, _: &str) -> Result<Option<bool>, String> {
+        Err(NOT_YET.into())
+    }
+
+    fn focus_app(&self, _: &[&str]) -> Result<bool, String> {
+        Err(NOT_YET.into())
+    }
+
+    fn front_app(&self) -> String {
+        String::new()
+    }
+
+    fn running_apps(&self) -> Vec<String> {
+        Vec::new()
+    }
+}

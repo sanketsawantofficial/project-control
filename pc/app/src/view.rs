@@ -1,0 +1,92 @@
+//! What the window shows: one plain value the engine keeps up to date. The window
+//! never asks OBS or a phone anything itself; it draws this, and only this, so what it
+//! shows is what OBS and the phones confirmed.
+
+use std::collections::BTreeMap;
+use std::sync::Arc;
+
+use deck_core::deck::Settings;
+use deck_core::precheck::Check;
+use serde_json::Value;
+
+#[derive(Clone, Debug, Default)]
+pub struct View {
+    pub obs: ObsView,
+    /// OBS's confirmed state, exactly as the phones get it (the hub's `state`).
+    pub state: Value,
+    /// The check before going live, every line, passed or not.
+    pub check: Vec<Check>,
+    /// Mic Guard's alerts showing now: kind, and words.
+    pub alerts: BTreeMap<String, String>,
+    /// The paired phones, and which are connected now.
+    pub phones: Vec<PhoneView>,
+    /// The QR code's link, while the Phones screen shows it.
+    pub pairing: Option<String>,
+    /// A phone asks to pair by matching numbers: show its code and ask Yes or No.
+    pub asking: Option<Asking>,
+    /// The decks and settings in use.
+    pub settings: Arc<Settings>,
+    /// On first start: the current app's decks, offered until the person answers.
+    pub import: Option<ImportOffer>,
+    /// The latest answer to something done from the window ("Hidden. Tap Undo…").
+    pub toast: Option<Toast>,
+    pub link: LinkView,
+    /// Something that went wrong at start, in plain words, shown once.
+    pub problem: Option<String>,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct ObsView {
+    pub connected: bool,
+    /// On the stand-in OBS, not the real one.
+    pub practice: bool,
+    /// What is going on, in plain words: "OBS is closed. Open OBS and…".
+    pub words: String,
+    /// OBS's own version, like "32.0.2", while connected.
+    pub version: String,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct PhoneView {
+    pub id: String,
+    pub name: String,
+    pub connected: bool,
+    /// Seconds since 1970: when it was paired, and last signed in.
+    pub paired: i64,
+    pub seen: i64,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Asking {
+    /// The phone's own name, as it says.
+    pub name: String,
+    /// The six digits both screens show.
+    pub code: String,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ImportOffer {
+    /// The decks' names, in order.
+    pub decks: Vec<String>,
+    /// Every key that runs something, in all of them.
+    pub keys: usize,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Toast {
+    /// Counts up with every toast, so the same words twice still show twice.
+    pub serial: u64,
+    pub ok: bool,
+    pub text: String,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct LinkView {
+    /// The port phones connect to.
+    pub port: u16,
+    /// What a phone checks the PC by.
+    pub fingerprint: String,
+    /// This PC's addresses on the home network, the likeliest first.
+    pub addresses: Vec<String>,
+    pub pc_name: String,
+}

@@ -18,11 +18,11 @@ If the PC app stops, OBS and the stream carry on: we only send commands to OBS.
 
 | Crate | What it does | Step |
 | --- | --- | --- |
-| `deck-core` | The settings and the deck, live state from OBS, Mic Guard's rules, every action, Panic and Undo. The PC itself is one small interface (`laptop.rs`) with a fake, so all of it is tested on Linux | R1 (signing), R2b to R2d (built) |
-| `deck-obs` | Our own small obs-websocket v5 client, and a stand-in OBS for tests and for trying the app without OBS. The stand-in answers the same 49 requests as `project_control/obs/fake.py`, and also sends the events real OBS sends that the Python one skips (the virtual camera, a paused recording, a saved replay) | R2a (built) |
+| `deck-core` | The settings and the deck, live state from OBS, Mic Guard's rules, every action, Panic and Undo, the hub, the check before going live. The PC itself is one small interface (`laptop.rs`) with a fake, so all of it is tested on Linux | R1 (signing), R2b to R2d and R2f (built), R3a (the check) |
+| `deck-obs` | Our own small obs-websocket v5 client, and a stand-in OBS for tests and for trying the app without OBS. The stand-in answers the same 49 requests as `project_control/obs/fake.py`, and also sends the events real OBS sends that the Python one skips (the virtual camera, a paused recording, a saved replay). `find.rs` reads OBS's own settings file for its port and password, as the current app does | R2a, R3a (built) |
 | `deck-link` | The phone link: the encrypted server, pairing, sign-in, and a stand-in phone for tests. The OBS panel's page on 127.0.0.1 comes with R3 | R2e (built) |
 | `deck-system` | The laptop itself, behind small interfaces with fakes: mic level and mute, media keys, tray, shortcuts, notifications. The real ones are Windows-only | R3 |
-| `deck-app` | The Slint window and the glue that starts everything | R1 (first window), R3 |
+| `deck-app` | The engine that starts everything (`engine.rs`, tested without a window), and the Slint window on top of it | R1 (first window), R3a (the engine, built), R3 |
 
 **The phone app** is Kotlin with Compose Multiplatform, in `phone/`:
 
@@ -98,12 +98,47 @@ Once a phone is signed in, the hub turns its messages into OBS work and answers,
 | Phone | `mic_guard` (`answer`: `meant_it`) | `ack`, then `alert_clear` to every phone |
 | Phone | `profile` (`name`) | `ack`, then `deck` and `state` to every phone |
 | Phone | `level` (`which`: `mic` or `desktop`; `volume` 0 to 100, or `mute`) | `ack` with no words; the slider moves when OBS confirms |
+| Phone | `mic` | `ack`: the bar's Mic mutes or unmutes the mic Mic Guard watches |
+| Phone | `go_live` (`vertical`) | `ack`: the stream starts after the person saw the check |
+| Phone | `fix` (`what`: `unmute`, `replay` or `micguard`) | `ack` with `check`: what still stands between the person and going live |
 | PC | `deck` | The deck in use: pages and keys with `id`, `label`, `icon`, `kind`, `needsObs`, `hold`, and what a key's light follows (`scene`, `source`). Never what a key runs |
 | PC | `state` | OBS's confirmed state (as the live state gives it), `canUndo`, `second` (two-way keys on their second job), `profile`, `now` |
 | PC | `alert`, `alert_clear` | Mic Guard's alerts, with `kind` and `text` |
 
 - **The deck has an id that changes with every change**, and a press for an old deck is refused ("The deck changed. Try again."), so a phone can never press the wrong key.
 - **End to end:** a test pairs a stand-in phone over TLS 1.2, presses a key, and checks OBS changed, the phone heard it from OBS, and Panic and Undo work, all through the real link and hub.
+
+### The check before going live (step R3a, `pc/core/src/precheck.rs`)
+
+The twin of `project_control/core/precheck.py`, part of the safety net (free forever). It reads only what the live state already follows, so it is instant: practice mode, a muted or silent mic, the break scene on air, the replay buffer off while the deck has a Clip key, Mic Guard off. Each line says what's wrong, and where the PC can put it right in one tap, how (`fix`, `fixWords`).
+
+- A key that starts the stream asks it first. If something is wrong, its `ack` says "Not live yet:" with the first problem and carries every problem in `check`.
+- `go_live` then starts the stream anyway: the person's call. `fix` puts one problem right, waits for OBS to confirm, and answers with what's left.
+- The PC's Home shows the same list, every line, passed ones ticked.
+
+### The engine, as built (step R3a, `pc/app/src/engine.rs`)
+
+Everything the PC app does, without its window, so all of it is tested on Linux (`pc/app/tests/engine.rs`, 19 tests: the stand-in OBS, a stand-in phone over the real link, and real files in a folder of their own).
+
+- **OBS:** it reads OBS's own settings file for the port and password, then knocks. When OBS closes it says so, and looks again every 3 seconds until OBS is back.
+  - Passwords are tried in this order: one given at start, OBS's own file, one typed on the PC (`obs-password.txt` in the app's folder), one typed in the current app. A stale one never locks OBS out.
+  - A deck for work only never looks for OBS.
+  - If the app falls behind OBS's events, it asks OBS for everything again.
+  - Mic Guard's meters are asked for only while Mic Guard is on.
+- **The phones:** the PC's certificate and the paired phones are kept in the app's folder, so a phone trusts the same PC after a restart.
+  - The QR code gets a fresh ticket every 4 minutes while it is shown, and a new one as soon as a phone uses it.
+  - Matching numbers wait for Yes on the PC.
+  - Phones can be renamed (each name used once) and forgotten.
+- **The deck:** loaded at start. On first start, the current app's decks are offered once (bring them over, or start fresh). A file from a newer app is never written over.
+  - A deck saved on the PC reaches every phone and the file.
+  - A phone switching decks, or turning Mic Guard on from the check, is saved too: the hub says so with `Outgoing::Settings`.
+- **The window** draws one `View` (OBS in words, the confirmed state, the check, alerts, phones, the QR link, the pairing question, the deck, the latest answer) and calls the engine.
+  - Its own requests go to the hub under the name `pc`, as a phone's would. Panic on the PC works with no phone at all.
+- **Stopping** lets the phones go and leaves OBS as it is: the stream carries on.
+- **The app itself** (`main.rs`) runs the engine on two small threads and the window on the main one.
+  - `--practice` uses the stand-in OBS.
+  - `--obs-port` and `--obs-settings` are for an OBS the settings file can't find (a portable one).
+  - Until the Windows parts arrive (R3f), keys that act on the PC itself say they come in the next update.
 
 ## The OBS panel
 

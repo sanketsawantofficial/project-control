@@ -2,6 +2,13 @@
 
 A short log of what we decided and why, newest first. When a decision changes, add a line here and update the matching doc in the same pull request.
 
+## 28 November 2026: version 0.32.0, the new PC app's engine
+
+- **The PC window speaks to the hub as a phone does**, under the name "pc": Panic, Undo, a key tried from the PC and the check's fixes take exactly the same path as on a phone, and their answers come back to the window.
+- **The check before going live moves into the new app now** (`precheck.rs`), not with the screens: it is part of the safety net, and the phone's Go live needs it.
+- **Keys that act on the PC itself say "coming in the next update"** until the Windows parts are in (R3f), instead of pretending they worked.
+- **R3 is split into eight modules**, R3a to R3h, like R2.
+
 ## 27 November 2026: version 0.31.0, the new PC app's hub
 
 - **The phone's messages keep the current app's meaning** (press, Panic, Undo, levels, Mic Guard, decks), in the new link's words, so the new phone app's screens can follow the final designs without a new idea of what a key does.
