@@ -1,0 +1,940 @@
+// The Deck (modules 63 and 64, PC-Deck and PC-Edit): the keys as the phones show them,
+// a click runs one; and the editor, where every change waits for Save.
+import { ScrollView, LineEdit, ComboBox, CheckBox } from "std-widgets.slint";
+import { Theme, Icons } from "theme.slint";
+import { Icon, Dot, Chip, Card, Button, LinkButton } from "parts.slint";
+
+export struct KeyTile {
+    id: string,
+    label: string,
+    // The icon's path on the 24-unit grid
+    icon: string,
+    state: string,
+    // "live", "ok", "off" or "neutral"
+    tone: string,
+    has-color: bool,
+    color: color,
+    folder: bool,
+}
+
+export struct LibraryItem {
+    id: string,
+    label: string,
+    group: string,
+    pc-only: bool,
+}
+
+export struct FieldItem {
+    name: string,
+    label: string,
+    // "text", "choice" or "switch"
+    kind: string,
+    value: string,
+    choices: [string],
+    required: bool,
+    hint: string,
+}
+
+export struct DeckModel {
+    decks: [string],
+    deck: int,
+    // The deck shown is the one on the phones
+    in-use: bool,
+    pages: [string],
+    page: int,
+    keys: [KeyTile],
+    editing: bool,
+    changed: bool,
+    // -1: no key picked
+    selected: int,
+    key-label: string,
+    key-color: string,
+    key-action: string,
+    key-group: string,
+    key-folder: bool,
+    key-steps: int,
+    key-pc-only: bool,
+    fields: [FieldItem],
+    // The library: while adding a key, or changing what one does
+    library-open: bool,
+    adding: bool,
+    library: [LibraryItem],
+    groups: [string],
+    group: string,
+    deck-name: string,
+    page-name: string,
+    problems: [string],
+}
+
+// One key, as the phone draws it: the icon at the top, the name and its state below
+component KeyTileView {
+    in property <KeyTile> key;
+    in property <bool> selected;
+    in property <bool> editing;
+    callback clicked;
+    property <bool> lit: root.key.tone == "live" || root.key.tone == "ok";
+    accessible-role: button;
+    accessible-label: root.key.label + (root.key.state != "" ? ", " + root.key.state : "");
+    accessible-action-default => { root.clicked(); }
+    Rectangle {
+        border-radius: 14px;
+        border-width: root.selected ? 2px : 1px;
+        border-color: root.selected ? Theme.link : root.key.tone == "live" ? Theme.live-line : Theme.line-2;
+        background: touch.has-hover ? @linear-gradient(180deg, #2C2740 0%, #211D30 100%) : @linear-gradient(180deg, #252136 0%, #1B1828 100%);
+        opacity: root.key.tone == "off" ? 0.6 : 1.0;
+        drop-shadow-offset-y: 1px;
+        drop-shadow-blur: 2px;
+        drop-shadow-color: #00000080;
+        clip: true;
+        // A lit key: a line across the top in its state's colour
+        if root.lit: Rectangle {
+            y: 0;
+            height: 3px;
+            background: root.key.tone == "live" ? Theme.live : Theme.ok;
+        }
+        // A key's own colour: a short stripe on top
+        if !root.lit && root.key.has-color: Rectangle {
+            x: 14px;
+            y: 0;
+            width: parent.width - 28px;
+            height: 3px;
+            border-radius: 2px;
+            background: root.key.color;
+        }
+        VerticalLayout {
+            padding: 12px;
+            padding-top: 14px;
+            spacing: 4px;
+            HorizontalLayout {
+                Icon {
+                    path: root.key.icon;
+                    size: 22px;
+                    color: root.key.has-color ? root.key.color : Theme.text-2;
+                }
+                Rectangle { }
+                if root.key.folder: Icon {
+                    path: "M9 6l6 6-6 6";
+                    size: 18px;
+                    color: Theme.text-3;
+                }
+            }
+            Rectangle { }
+            Text {
+                text: root.key.label;
+                font-size: 14px;
+                font-weight: 600;
+                color: Theme.text;
+                overflow: elide;
+            }
+            HorizontalLayout {
+                spacing: 6px;
+                height: 16px;
+                if root.key.state != "": Dot {
+                    y: (parent.height - self.height) / 2;
+                    size: 6px;
+                    tint: root.key.tone == "live" ? Theme.live : root.key.tone == "ok" ? Theme.ok : Theme.text-3;
+                }
+                Text {
+                    text: root.key.state;
+                    font-size: 12px;
+                    font-weight: 500;
+                    color: root.key.tone == "live" ? Theme.live-text : root.key.tone == "ok" ? Theme.ok-text : Theme.text-3;
+                    overflow: elide;
+                    vertical-alignment: center;
+                }
+            }
+        }
+    }
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}
+
+// The keys of a page in rows, as many across as fit
+component KeyGrid {
+    in property <[KeyTile]> keys;
+    in property <bool> editing;
+    in property <int> selected: -1;
+    callback clicked(int);
+    callback add();
+    property <length> tile-width: 150px;
+    property <length> tile-height: 112px;
+    property <length> gap: 12px;
+    property <int> columns: max(1, floor((root.width + root.gap) / (root.tile-width + root.gap)));
+    property <int> count: root.keys.length + (root.editing ? 1 : 0);
+    property <int> rows: max(1, ceil(root.count / root.columns));
+    min-height: root.rows * (root.tile-height + root.gap) - root.gap;
+    preferred-height: self.min-height;
+    for key[index] in root.keys: KeyTileView {
+        x: mod(index, root.columns) * (root.tile-width + root.gap);
+        y: floor(index / root.columns) * (root.tile-height + root.gap);
+        width: root.tile-width;
+        height: root.tile-height;
+        key: key;
+        editing: root.editing;
+        selected: root.editing && index == root.selected;
+        clicked => { root.clicked(index); }
+    }
+    if root.editing: Rectangle {
+        x: mod(root.keys.length, root.columns) * (root.tile-width + root.gap);
+        y: floor(root.keys.length / root.columns) * (root.tile-height + root.gap);
+        width: root.tile-width;
+        height: root.tile-height;
+        border-radius: 14px;
+        border-width: 1px;
+        border-color: add-touch.has-hover ? Theme.link : Theme.line-2;
+        background: add-touch.has-hover ? #1D1A2A : transparent;
+        accessible-role: button;
+        accessible-label: "Add a key";
+        accessible-action-default => { root.add(); }
+        VerticalLayout {
+            alignment: center;
+            spacing: 6px;
+            HorizontalLayout {
+                alignment: center;
+                Icon {
+                    path: "M12 5v14 M5 12h14";
+                    size: 22px;
+                    color: Theme.link;
+                }
+            }
+            Text {
+                text: "Add a key";
+                font-size: 13.5px;
+                font-weight: 600;
+                color: Theme.link;
+                horizontal-alignment: center;
+            }
+        }
+        add-touch := TouchArea {
+            mouse-cursor: pointer;
+            clicked => { root.add(); }
+        }
+    }
+}
+
+// A row of choices: one picked. Decks, and a deck's pages.
+component Tabs {
+    in property <[string]> items;
+    in property <int> current;
+    in property <string> label;
+    callback picked(int);
+    accessible-role: tab-list;
+    accessible-label: root.label;
+    HorizontalLayout {
+        spacing: 4px;
+        alignment: start;
+        for item[index] in root.items: Rectangle {
+            height: 34px;
+            width: tab-text.preferred-width + 28px;
+            border-radius: 8px;
+            background: index == root.current ? Theme.nav-on : (tab-touch.has-hover ? #1D1A2A : transparent);
+            border-width: index == root.current ? 1px : 0px;
+            border-color: Theme.line-2;
+            accessible-role: tab;
+            accessible-label: item;
+            accessible-item-selected: index == root.current;
+            accessible-action-default => { root.picked(index); }
+            tab-text := Text {
+                text: item;
+                font-size: 13.5px;
+                font-weight: index == root.current ? 600 : 500;
+                color: index == root.current ? Theme.text : Theme.text-2;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+            }
+            tab-touch := TouchArea {
+                mouse-cursor: pointer;
+                clicked => { root.picked(index); }
+            }
+        }
+    }
+}
+
+component FieldRow {
+    in property <FieldItem> field;
+    callback changed(string, string);
+    VerticalLayout {
+        spacing: 6px;
+        Text {
+            text: root.field.label + (root.field.required ? "" : " (optional)");
+            font-size: 12.5px;
+            font-weight: 600;
+            color: Theme.text-2;
+        }
+        if root.field.kind == "text": LineEdit {
+            text: root.field.value;
+            placeholder-text: root.field.hint;
+            accessible-label: root.field.label;
+            edited(text) => { root.changed(root.field.name, text); }
+        }
+        if root.field.kind == "choice" && root.field.choices.length > 0: ComboBox {
+            model: root.field.choices;
+            current-value: root.field.value;
+            selected(value) => { root.changed(root.field.name, value); }
+        }
+        if root.field.kind == "choice" && root.field.choices.length == 0: LineEdit {
+            text: root.field.value;
+            placeholder-text: "Type its name";
+            accessible-label: root.field.label;
+            edited(text) => { root.changed(root.field.name, text); }
+        }
+        if root.field.kind == "switch": CheckBox {
+            text: root.field.hint;
+            checked: root.field.value != "";
+            toggled => { root.changed(root.field.name, self.checked ? "cut" : ""); }
+        }
+        if root.field.hint != "" && root.field.kind != "switch": Text {
+            text: root.field.hint;
+            font-size: 12px;
+            color: Theme.text-3;
+            wrap: word-wrap;
+        }
+    }
+}
+
+component Swatch {
+    in property <string> name;
+    in property <color> shade;
+    in property <bool> none;
+    in property <bool> picked;
+    callback clicked;
+    width: 30px;
+    height: 30px;
+    accessible-role: radio-button;
+    accessible-label: root.none ? "No colour" : root.name;
+    accessible-checked: root.picked;
+    accessible-action-default => { root.clicked(); }
+    Rectangle {
+        border-radius: 15px;
+        border-width: root.picked ? 2px : 1px;
+        border-color: root.picked ? Theme.text : Theme.line-2;
+        background: root.none ? transparent : root.shade;
+        if root.none: Icon {
+            path: "M6 18L18 6";
+            size: 18px;
+            color: Theme.text-3;
+        }
+    }
+    TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}
+
+component KeyEditor inherits Card {
+    in property <DeckModel> model;
+    callback set-label(string);
+    callback set-color(string);
+    callback set-field(string, string);
+    callback change-action();
+    callback move-key(int);
+    callback remove-key();
+    property <bool> asking;
+    // The name box shows the key's name when another key is picked, and otherwise keeps
+    // what the person is typing
+    property <int> shown-key: -1;
+    changed model => {
+        if (root.model.selected != root.shown-key) {
+            root.shown-key = root.model.selected;
+            label-field.text = root.model.key-label;
+            root.asking = false;
+        }
+    }
+    Text {
+        text: "This key";
+        font-size: 17px;
+        font-weight: 600;
+        color: Theme.text;
+    }
+    VerticalLayout {
+        spacing: 6px;
+        Text {
+            text: "Name on the key";
+            font-size: 12.5px;
+            font-weight: 600;
+            color: Theme.text-2;
+        }
+        label-field := LineEdit {
+            text: root.model.key-label;
+            accessible-label: "Name on the key";
+            edited(text) => { root.set-label(text); }
+        }
+    }
+    VerticalLayout {
+        spacing: 6px;
+        Text {
+            text: "Colour";
+            font-size: 12.5px;
+            font-weight: 600;
+            color: Theme.text-2;
+        }
+        HorizontalLayout {
+            spacing: 8px;
+            alignment: start;
+            Swatch {
+                none: true;
+                picked: root.model.key-color == "";
+                clicked => { root.set-color(""); }
+            }
+            Swatch {
+                name: "Lilac";
+                shade: #B49CFF;
+                picked: root.model.key-color == "purple";
+                clicked => { root.set-color("purple"); }
+            }
+            Swatch {
+                name: "Sky";
+                shade: #7FAEFF;
+                picked: root.model.key-color == "indigo";
+                clicked => { root.set-color("indigo"); }
+            }
+            Swatch {
+                name: "Mint";
+                shade: #4FD8C8;
+                picked: root.model.key-color == "teal";
+                clicked => { root.set-color("teal"); }
+            }
+            Swatch {
+                name: "Tangerine";
+                shade: #FFA266;
+                picked: root.model.key-color == "orange";
+                clicked => { root.set-color("orange"); }
+            }
+            Swatch {
+                name: "Bubblegum";
+                shade: #FF8FCF;
+                picked: root.model.key-color == "pink";
+                clicked => { root.set-color("pink"); }
+            }
+            Swatch {
+                name: "Sand";
+                shade: #E0C48F;
+                picked: root.model.key-color == "sand";
+                clicked => { root.set-color("sand"); }
+            }
+        }
+    }
+    Rectangle {
+        height: 1px;
+        background: Theme.line;
+    }
+    HorizontalLayout {
+        spacing: 10px;
+        VerticalLayout {
+            spacing: 2px;
+            horizontal-stretch: 1;
+            Text {
+                text: "What it does";
+                font-size: 12.5px;
+                font-weight: 600;
+                color: Theme.text-2;
+            }
+            Text {
+                text: root.model.key-folder ? "Opens its own keys on the phone" : root.model.key-action;
+                font-size: 15px;
+                font-weight: 600;
+                color: Theme.text;
+                wrap: word-wrap;
+            }
+            if root.model.key-group != "": Text {
+                text: root.model.key-group;
+                font-size: 12px;
+                color: Theme.text-3;
+            }
+        }
+        if !root.model.key-folder: VerticalLayout {
+            alignment: center;
+            Button {
+                compact: true;
+                text: "Change";
+                clicked => { root.change-action(); }
+            }
+        }
+    }
+    if root.model.key-folder: Text {
+        text: "A folder. Changing what's inside comes in the next update.";
+        font-size: 12.5px;
+        color: Theme.text-3;
+        wrap: word-wrap;
+    }
+    if root.model.key-steps > 1: Text {
+        text: "This key runs " + root.model.key-steps + " steps. Changing steps one by one comes in the next update; Change replaces them with one action.";
+        font-size: 12.5px;
+        color: Theme.text-3;
+        wrap: word-wrap;
+    }
+    for field in root.model.fields: FieldRow {
+        field: field;
+        changed(name, value) => { root.set-field(name, value); }
+    }
+    if root.model.key-pc-only: Rectangle {
+        border-radius: 10px;
+        border-width: 1px;
+        border-color: Theme.accent-line;
+        background: Theme.safety-soft;
+        Text {
+            x: 12px;
+            width: parent.width - 24px;
+            text: "Keys that open apps, files, websites or shortcuts can only be made here on the PC. Phones can use them.";
+            font-size: 12.5px;
+            color: Theme.safety;
+            wrap: word-wrap;
+            vertical-alignment: center;
+        }
+        height: 64px;
+    }
+    Rectangle {
+        height: 1px;
+        background: Theme.line;
+    }
+    if !root.asking: HorizontalLayout {
+        spacing: 8px;
+        Button {
+            compact: true;
+            text: "Earlier";
+            icon: "M15 6l-6 6 6 6";
+            description: "Move this key one place earlier";
+            clicked => { root.move-key(-1); }
+        }
+        Button {
+            compact: true;
+            text: "Later";
+            icon: "M9 6l6 6-6 6";
+            description: "Move this key one place later";
+            clicked => { root.move-key(1); }
+        }
+        Rectangle { }
+        Button {
+            compact: true;
+            text: "Remove";
+            clicked => { root.asking = true; }
+        }
+    }
+    if root.asking: Rectangle {
+        border-radius: 10px;
+        border-width: 1px;
+        border-color: Theme.live-line;
+        background: Theme.live-soft;
+        HorizontalLayout {
+            padding: 10px;
+            spacing: 8px;
+            Text {
+                text: "Remove this key?";
+                font-size: 13.5px;
+                font-weight: 600;
+                color: Theme.live-text;
+                vertical-alignment: center;
+                horizontal-stretch: 1;
+            }
+            Button {
+                compact: true;
+                text: "Keep it";
+                clicked => { root.asking = false; }
+            }
+            Button {
+                compact: true;
+                kind: "danger";
+                text: "Remove";
+                clicked => {
+                    root.asking = false;
+                    root.remove-key();
+                }
+            }
+        }
+    }
+}
+
+component Library inherits Card {
+    in property <DeckModel> model;
+    callback search(string);
+    callback group(string);
+    callback pick(string);
+    callback close();
+    HorizontalLayout {
+        Text {
+            text: root.model.adding ? "Add a key: what should it do?" : "What should this key do?";
+            font-size: 16px;
+            font-weight: 600;
+            color: Theme.text;
+            vertical-alignment: center;
+            horizontal-stretch: 1;
+            wrap: word-wrap;
+        }
+        Button {
+            compact: true;
+            icon: Icons.close;
+            text: "Close";
+            clicked => { root.close(); }
+        }
+    }
+    LineEdit {
+        placeholder-text: "Find an action";
+        accessible-label: "Find an action";
+        edited(text) => { root.search(text); }
+        init => { self.focus(); }
+    }
+    ComboBox {
+        model: root.model.groups;
+        current-value: root.model.group;
+        selected(value) => { root.group(value); }
+    }
+    ScrollView {
+        height: 340px;
+        VerticalLayout {
+            spacing: 2px;
+            if root.model.library.length == 0: Text {
+                text: "No action matches. Try another word, or another group.";
+                font-size: 13px;
+                color: Theme.text-3;
+                wrap: word-wrap;
+            }
+            for item in root.model.library: Rectangle {
+                height: 46px;
+                border-radius: 8px;
+                background: item-touch.has-hover ? #1D1A2A : transparent;
+                accessible-role: button;
+                accessible-label: item.label + ", " + item.group;
+                accessible-action-default => { root.pick(item.id); }
+                HorizontalLayout {
+                    padding-left: 10px;
+                    padding-right: 10px;
+                    spacing: 8px;
+                    VerticalLayout {
+                        alignment: center;
+                        horizontal-stretch: 1;
+                        Text {
+                            text: item.label;
+                            font-size: 13.5px;
+                            font-weight: 600;
+                            color: Theme.text;
+                            overflow: elide;
+                        }
+                        Text {
+                            text: item.group;
+                            font-size: 11.5px;
+                            color: Theme.text-3;
+                        }
+                    }
+                    if item.pc-only: VerticalLayout {
+                        alignment: center;
+                        Chip {
+                            text: "PC only";
+                            tone: "accent";
+                            dot: false;
+                        }
+                    }
+                }
+                item-touch := TouchArea {
+                    mouse-cursor: pointer;
+                    clicked => { root.pick(item.id); }
+                }
+            }
+        }
+    }
+}
+
+export component DeckScreen inherits Rectangle {
+    in property <DeckModel> model;
+    // Viewing
+    callback deck-picked(int);
+    callback page-picked(int);
+    callback key-clicked(int);
+    callback use-deck();
+    callback edit();
+    // Editing
+    callback cancel();
+    callback save();
+    callback add-key();
+    callback change-action();
+    callback library-search(string);
+    callback library-group(string);
+    callback library-pick(string);
+    callback library-close();
+    callback set-label(string);
+    callback set-color(string);
+    callback set-field(string, string);
+    callback move-key(int);
+    callback remove-key();
+    callback add-page();
+    callback rename-page(string);
+    callback remove-page();
+    callback add-deck();
+    callback rename-deck(string);
+    callback remove-deck();
+    property <bool> asking-deck;
+    accessible-role: main;
+    accessible-label: root.model.editing ? "Edit deck" : "Deck";
+
+    sv := ScrollView {
+        content-width: self.visible-width;
+        content-height: page.preferred-height;
+        page := VerticalLayout {
+            width: sv.visible-width;
+            padding-left: 32px;
+            padding-right: 32px;
+            padding-top: 28px;
+            padding-bottom: 32px;
+            spacing: 16px;
+            alignment: start;
+
+            // The heading
+            HorizontalLayout {
+                spacing: 12px;
+                Text {
+                    text: root.model.editing ? "Edit deck" : "Deck";
+                    font-size: 28px;
+                    font-weight: 600;
+                    letter-spacing: -0.4px;
+                    color: Theme.text;
+                    vertical-alignment: center;
+                }
+                Rectangle { }
+                if !root.model.editing: VerticalLayout {
+                    alignment: center;
+                    Button {
+                        text: "Edit deck";
+                        icon: "M4 20h4l10-10-4-4L4 16z M13 7l4 4";
+                        clicked => { root.edit(); }
+                    }
+                }
+                if root.model.editing: VerticalLayout {
+                    alignment: center;
+                    Button {
+                        text: root.model.changed ? "Cancel" : "Close";
+                        description: "Leaves the deck as it was";
+                        clicked => { root.cancel(); }
+                    }
+                }
+                if root.model.editing: VerticalLayout {
+                    alignment: center;
+                    Button {
+                        kind: "primary";
+                        text: "Save deck";
+                        icon: Icons.check;
+                        enabled: root.model.changed;
+                        description: "Saves the deck and sends it to every phone";
+                        clicked => { root.save(); }
+                    }
+                }
+            }
+
+            for problem in root.model.problems: Rectangle {
+                border-radius: 10px;
+                border-width: 1px;
+                border-color: Theme.warn-line;
+                background: Theme.warn-soft;
+                height: problem-text.preferred-height + 20px;
+                accessible-role: AccessibleRole.text;
+                accessible-label: problem;
+                accessible-live-region: assertive;
+                problem-text := Text {
+                    x: 12px;
+                    width: parent.width - 24px;
+                    text: problem;
+                    font-size: 13px;
+                    color: Theme.warn-text;
+                    wrap: word-wrap;
+                }
+            }
+
+            // Decks
+            HorizontalLayout {
+                spacing: 12px;
+                Tabs {
+                    label: "Decks";
+                    items: root.model.decks;
+                    current: root.model.deck;
+                    picked(index) => { root.deck-picked(index); }
+                }
+                Rectangle { }
+                if root.model.editing: VerticalLayout {
+                    alignment: center;
+                    Button {
+                        compact: true;
+                        text: "New deck";
+                        icon: "M12 5v14 M5 12h14";
+                        clicked => { root.add-deck(); }
+                    }
+                }
+            }
+            if !root.model.editing: HorizontalLayout {
+                spacing: 12px;
+                Text {
+                    text: root.model.in-use ? "On your phones now. Click a key to run it, as a phone would." : "This deck isn't on your phones now.";
+                    font-size: 13.5px;
+                    color: Theme.text-2;
+                    vertical-alignment: center;
+                    wrap: word-wrap;
+                    horizontal-stretch: 1;
+                }
+                if !root.model.in-use: VerticalLayout {
+                    alignment: center;
+                    Button {
+                        compact: true;
+                        kind: "primary";
+                        text: "Use this deck";
+                        clicked => { root.use-deck(); }
+                    }
+                }
+            }
+            if root.model.editing && !root.asking-deck: HorizontalLayout {
+                spacing: 8px;
+                deck-field := LineEdit {
+                    horizontal-stretch: 1;
+                    text: root.model.deck-name;
+                    accessible-label: "Deck name";
+                    accepted(text) => { root.rename-deck(text); }
+                }
+                Button {
+                    compact: true;
+                    text: "Rename deck";
+                    clicked => { root.rename-deck(deck-field.text); }
+                }
+                Button {
+                    compact: true;
+                    text: "Remove deck";
+                    clicked => { root.asking-deck = true; }
+                }
+            }
+            if root.asking-deck: Rectangle {
+                border-radius: 10px;
+                border-width: 1px;
+                border-color: Theme.live-line;
+                background: Theme.live-soft;
+                HorizontalLayout {
+                    padding: 10px;
+                    spacing: 8px;
+                    Text {
+                        text: "Remove " + root.model.deck-name + " and all its keys? It goes when you save.";
+                        font-size: 13.5px;
+                        font-weight: 600;
+                        color: Theme.live-text;
+                        vertical-alignment: center;
+                        horizontal-stretch: 1;
+                        wrap: word-wrap;
+                    }
+                    Button {
+                        compact: true;
+                        text: "Keep it";
+                        clicked => { root.asking-deck = false; }
+                    }
+                    Button {
+                        compact: true;
+                        kind: "danger";
+                        text: "Remove";
+                        clicked => {
+                            root.asking-deck = false;
+                            root.remove-deck();
+                        }
+                    }
+                }
+            }
+
+            // Pages
+            if root.model.pages.length > 1 || root.model.editing: HorizontalLayout {
+                spacing: 12px;
+                Tabs {
+                    label: "Pages";
+                    items: root.model.pages;
+                    current: root.model.page;
+                    picked(index) => { root.page-picked(index); }
+                }
+                Rectangle { }
+                if root.model.editing: VerticalLayout {
+                    alignment: center;
+                    Button {
+                        compact: true;
+                        text: "New page";
+                        icon: "M12 5v14 M5 12h14";
+                        clicked => { root.add-page(); }
+                    }
+                }
+            }
+            if root.model.editing: HorizontalLayout {
+                spacing: 8px;
+                page-field := LineEdit {
+                    horizontal-stretch: 1;
+                    text: root.model.page-name;
+                    accessible-label: "Page name";
+                    accepted(text) => { root.rename-page(text); }
+                }
+                Button {
+                    compact: true;
+                    text: "Rename page";
+                    clicked => { root.rename-page(page-field.text); }
+                }
+                Button {
+                    compact: true;
+                    text: "Remove page";
+                    enabled: root.model.pages.length > 1;
+                    clicked => { root.remove-page(); }
+                }
+            }
+
+            // The keys, and the editor beside them
+            HorizontalLayout {
+                spacing: 20px;
+                VerticalLayout {
+                    horizontal-stretch: 1;
+                    alignment: start;
+                    spacing: 10px;
+                    if root.model.keys.length == 0 && !root.model.editing: Text {
+                        text: "No keys on this page yet. Edit deck to add some.";
+                        font-size: 13.5px;
+                        color: Theme.text-3;
+                    }
+                    KeyGrid {
+                        keys: root.model.keys;
+                        editing: root.model.editing;
+                        selected: root.model.selected;
+                        clicked(index) => { root.key-clicked(index); }
+                        add => { root.add-key(); }
+                    }
+                    if root.model.editing: Text {
+                        text: "Pick a key to change it. Phones get the deck when you save.";
+                        font-size: 12.5px;
+                        color: Theme.text-3;
+                        wrap: word-wrap;
+                    }
+                }
+                if root.model.editing: VerticalLayout {
+                    width: 380px;
+                    alignment: start;
+                    if root.model.library-open: Library {
+                        model: root.model;
+                        search(words) => { root.library-search(words); }
+                        group(name) => { root.library-group(name); }
+                        pick(id) => { root.library-pick(id); }
+                        close => { root.library-close(); }
+                    }
+                    if !root.model.library-open && root.model.selected >= 0: KeyEditor {
+                        model: root.model;
+                        set-label(text) => { root.set-label(text); }
+                        set-color(name) => { root.set-color(name); }
+                        set-field(name, value) => { root.set-field(name, value); }
+                        change-action => { root.change-action(); }
+                        move-key(by) => { root.move-key(by); }
+                        remove-key => { root.remove-key(); }
+                    }
+                    if !root.model.library-open && root.model.selected < 0: Card {
+                        Text {
+                            text: "Pick a key to change it, or add one.";
+                            font-size: 14px;
+                            font-weight: 600;
+                            color: Theme.text;
+                            wrap: word-wrap;
+                        }
+                        Text {
+                            text: "Names, colours and what each key does are set here, and phones get them when you save.";
+                            font-size: 12.5px;
+                            color: Theme.text-3;
+                            wrap: word-wrap;
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

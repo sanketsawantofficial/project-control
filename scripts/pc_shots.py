@@ -22,9 +22,14 @@ KEEP = {
     "home-live": "Home, live: the figures come from OBS",
     "home-no-obs": "Home: OBS is closed",
     "home-small": "Home in a small window",
+    "deck": "Deck: the keys as the phones show them",
+    "deck-edit": "Deck: editing a key",
+    "deck-library": "Deck: picking what a key does",
     "phones-pair": "Phones: adding a phone with the QR code",
     "phones-question": "Phones: pairing without the camera, by matching numbers",
     "phones-two": "Phones: two paired phones",
+    "settings": "Settings: profile, OBS and Panic",
+    "settings-all": "Settings: every section, with the mic's level live",
     "about": "About",
 }
 

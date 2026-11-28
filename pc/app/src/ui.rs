@@ -6,9 +6,15 @@ use std::rc::Rc;
 
 use chrono::Local;
 use qrcodegen::{QrCode, QrCodeEcc};
-use slint::{Image, ModelRc, Rgb8Pixel, SharedPixelBuffer, SharedString, VecModel};
+use slint::{
+    ComponentHandle, Image, Model, ModelRc, Rgb8Pixel, SharedPixelBuffer, SharedString, VecModel,
+};
 
+use deck_core::actions::{action_type, PACKS};
+
+use crate::editor::{self, Editor};
 use crate::engine::Engine;
+use crate::setup;
 use crate::view::View;
 use crate::words::{self, CheckWords, HomeWords, SideWords};
 
@@ -144,6 +150,298 @@ fn qr_for(link: &str) -> Image {
     })
 }
 
+/// Where the Deck screen is: the deck and page shown, and the editor's working copy
+/// while editing. It lives on the window's thread.
+#[derive(Default)]
+struct Desk {
+    deck: usize,
+    page: usize,
+    editor: Option<Editor>,
+    library_open: bool,
+    adding: bool,
+    query: String,
+    group: String,
+    problems: Vec<String>,
+    /// The deck shown follows the one on the phones until the person picks another.
+    picked: bool,
+    /// OBS's names the editor's fields last offered.
+    names: crate::view::ObsNames,
+}
+
+thread_local! {
+    /// Where the settings file is, for Settings to say.
+    static FILE: RefCell<String> = const { RefCell::new(String::new()) };
+    static DESK: RefCell<Desk> = RefCell::new(Desk::default());
+    /// The view the window last drew, for the Deck screen's own changes.
+    static LATEST: RefCell<View> = RefCell::new(View::default());
+}
+
+fn colour(rgb: Option<(u8, u8, u8)>) -> slint::Color {
+    let (r, g, b) = rgb.unwrap_or((0, 0, 0));
+    slint::Color::from_rgb_u8(r, g, b)
+}
+
+const ALL_GROUPS: &str = "All groups";
+
+/// The Deck screen's model: the live deck, or the editor's working copy.
+fn deck_model(view: &View, desk: &mut Desk) -> DeckModel {
+    let settings = match &desk.editor {
+        Some(editor) => editor.settings().clone(),
+        None => (*view.settings).clone(),
+    };
+    if !desk.picked && desk.editor.is_none() {
+        desk.deck = settings.active;
+    }
+    let (deck, page, selected) = match &desk.editor {
+        Some(editor) => (editor.deck, editor.page, editor.key),
+        None => {
+            desk.deck = desk.deck.min(settings.profiles.len().saturating_sub(1));
+            let pages = settings.profiles[desk.deck].pages.len();
+            desk.page = desk.page.min(pages.saturating_sub(1));
+            (desk.deck, desk.page, None)
+        }
+    };
+    let profile = &settings.profiles[deck];
+    let keys = &profile.pages[page].keys;
+    let tiles: Vec<KeyTile> = words::tiles(keys, view)
+        .into_iter()
+        .map(|tile| KeyTile {
+            id: tile.id.as_str().into(),
+            label: tile.label.as_str().into(),
+            icon: tile.icon.into(),
+            state: tile.state.as_str().into(),
+            tone: tile.tone.into(),
+            has_color: tile.color.is_some(),
+            color: colour(tile.color),
+            folder: tile.folder,
+        })
+        .collect();
+    let key = selected.and_then(|index| keys.get(index));
+    let action = key.and_then(|key| key.steps().first());
+    let kind = action.and_then(|action| action_type(&action.id));
+    let fields: Vec<FieldItem> = match (key, action) {
+        (Some(key), Some(action)) if key.steps().len() == 1 => words::fields(action, view)
+            .into_iter()
+            .map(|field| FieldItem {
+                name: field.name.as_str().into(),
+                label: field.label.as_str().into(),
+                kind: field.kind.into(),
+                value: field.value.as_str().into(),
+                choices: model(field.choices.iter().map(|c| c.as_str().into()).collect()),
+                required: field.required,
+                hint: field.hint.as_str().into(),
+            })
+            .collect(),
+        _ => Vec::new(),
+    };
+    let library: Vec<LibraryItem> = if desk.library_open {
+        editor::library(&desk.query, &desk.group)
+            .into_iter()
+            .map(|kind| LibraryItem {
+                id: kind.id.into(),
+                label: kind.label.into(),
+                group: editor::pack_name(kind.pack).into(),
+                pc_only: kind.laptop_only,
+            })
+            .collect()
+    } else {
+        Vec::new()
+    };
+    let mut groups = vec![SharedString::from(ALL_GROUPS)];
+    groups.extend(PACKS.iter().map(|(_, name)| SharedString::from(*name)));
+    DeckModel {
+        decks: model(
+            settings
+                .profiles
+                .iter()
+                .map(|p| p.name.as_str().into())
+                .collect(),
+        ),
+        deck: deck as i32,
+        in_use: deck == settings.active,
+        pages: model(
+            profile
+                .pages
+                .iter()
+                .map(|p| p.name.as_str().into())
+                .collect(),
+        ),
+        page: page as i32,
+        keys: model(tiles),
+        editing: desk.editor.is_some(),
+        changed: desk.editor.as_ref().is_some_and(Editor::changed),
+        selected: selected.map(|index| index as i32).unwrap_or(-1),
+        key_label: key.map(|k| k.label.as_str()).unwrap_or_default().into(),
+        key_color: key.map(|k| k.color.as_str()).unwrap_or_default().into(),
+        key_action: kind.map(|k| k.label).unwrap_or_default().into(),
+        key_group: kind
+            .map(|k| editor::pack_name(k.pack))
+            .unwrap_or_default()
+            .into(),
+        key_folder: key.is_some_and(|k| k.is_folder()),
+        key_steps: key.map(|k| k.steps().len() as i32).unwrap_or(0),
+        key_pc_only: kind.is_some_and(|k| k.laptop_only),
+        fields: model(fields),
+        library_open: desk.library_open,
+        adding: desk.adding,
+        library: model(library),
+        groups: model(groups),
+        group: if desk.group.is_empty() {
+            ALL_GROUPS.into()
+        } else {
+            editor::pack_name(&desk.group).into()
+        },
+        deck_name: profile.name.as_str().into(),
+        page_name: profile.pages[page].name.as_str().into(),
+        problems: model(desk.problems.iter().map(|p| p.as_str().into()).collect()),
+    }
+}
+
+/// Draw the Deck screen again after one of its own changes. `whole`: false keeps the
+/// editor's fields as they are, so typing in one never loses its place.
+fn redraw_deck(window: &AppWindow, whole: bool) {
+    let next = LATEST
+        .with(|latest| DESK.with(|desk| deck_model(&latest.borrow(), &mut desk.borrow_mut())));
+    if whole {
+        window.set_deck(next);
+    } else {
+        let mut now = window.get_deck();
+        now.keys = next.keys;
+        now.changed = next.changed;
+        now.problems = next.problems;
+        window.set_deck(now);
+    }
+}
+
+/// Do something to the editor's working copy; a problem is shown above the keys.
+fn edit(window: &AppWindow, whole: bool, change: impl FnOnce(&mut Editor) -> Result<(), String>) {
+    DESK.with(|desk| {
+        let mut desk = desk.borrow_mut();
+        if let Some(editor) = desk.editor.as_mut() {
+            desk.problems = match change(editor) {
+                Ok(()) => Vec::new(),
+                Err(problem) => vec![problem],
+            };
+        }
+    });
+    redraw_deck(window, whole);
+}
+
+const OBS_OWN_MIC: &str = "OBS's own mic";
+const NO_SCENE: &str = "No scene";
+
+/// The mic and desktop audio as OBS names them now (or as Mic Guard last knew the mic).
+fn sound_sources(view: &View) -> (String, String) {
+    let mic = view.state["micName"]
+        .as_str()
+        .filter(|name| !name.is_empty())
+        .map(str::to_string)
+        .unwrap_or_else(|| view.settings.mic_guard.source.clone());
+    let desktop = view.state["levels"]
+        .as_array()
+        .and_then(|levels| levels.iter().find(|level| level["which"] == "desktop"))
+        .and_then(|level| level["name"].as_str())
+        .unwrap_or_default()
+        .to_string();
+    (mic, desktop)
+}
+
+/// The Settings screen's model, from the settings in use and OBS's own names.
+fn settings_model(view: &View) -> SettingsModel {
+    let settings = &view.settings;
+    let (mic, desktop) = sound_sources(view);
+    let safe = setup::safe_scene(settings);
+    let mut scenes = vec![SharedString::from(NO_SCENE)];
+    if let Some(safe) = &safe {
+        if !view.names.scenes.contains(safe) {
+            scenes.push(safe.as_str().into());
+        }
+    }
+    scenes.extend(
+        view.names
+            .scenes
+            .iter()
+            .map(|s| SharedString::from(s.as_str())),
+    );
+    let guard = &settings.mic_guard;
+    let mut sources = vec![SharedString::from(OBS_OWN_MIC)];
+    if !guard.source.is_empty() && !view.names.sources.contains(&guard.source) {
+        sources.push(guard.source.as_str().into());
+    }
+    sources.extend(
+        view.names
+            .sources
+            .iter()
+            .map(|s| SharedString::from(s.as_str())),
+    );
+    let watched: Vec<&str> = [mic.as_str(), desktop.as_str()]
+        .into_iter()
+        .filter(|name| !name.is_empty())
+        .collect();
+    let level = view.mic_level;
+    SettingsModel {
+        name: settings.me_name.as_str().into(),
+        me_color: settings.me_color.as_str().into(),
+        obs_words: view.obs.words.as_str().into(),
+        obs_connected: view.obs.connected,
+        uses_obs: settings.use_obs,
+        safe_scene: safe.unwrap_or_else(|| NO_SCENE.into()).into(),
+        scenes: model(scenes),
+        mute_mic: !mic.is_empty() && setup::panic_mutes(settings, &mic),
+        mic: mic.as_str().into(),
+        mute_desktop: !desktop.is_empty() && setup::panic_mutes(settings, &desktop),
+        desktop: desktop.as_str().into(),
+        other_steps: model(
+            setup::other_panic_steps(settings, &watched)
+                .into_iter()
+                .map(|(index, words)| StepItem {
+                    index: index as i32,
+                    words: words.into(),
+                })
+                .collect(),
+        ),
+        guard_on: guard.on,
+        guard_source: if guard.source.is_empty() {
+            OBS_OWN_MIC.into()
+        } else {
+            guard.source.as_str().into()
+        },
+        sources: model(sources),
+        silent: setup::minutes_words(guard.silent_minutes).into(),
+        silent_choices: model(
+            setup::SILENT_MINUTES
+                .iter()
+                .map(|m| setup::minutes_words(*m).into())
+                .collect(),
+        ),
+        talk: setup::seconds_words(guard.talk_seconds).into(),
+        talk_choices: model(
+            setup::TALK_SECONDS
+                .iter()
+                .map(|s| setup::seconds_words(*s).into())
+                .collect(),
+        ),
+        threshold: setup::threshold_share(settings) as f32,
+        level: level.map(setup::level_share).unwrap_or(0.0) as f32,
+        level_shown: level.is_some(),
+        hears: level.is_some_and(|db| db >= guard.threshold_db),
+        file: FILE.with(|file| file.borrow().clone()).into(),
+        phones: view.phones.len() as i32,
+    }
+}
+
+/// Change one setting on a copy of the settings in use, and save it at once.
+fn change_setting(
+    engine: &Engine,
+    change: impl FnOnce(&mut deck_core::deck::Settings) -> Result<(), String>,
+) {
+    let mut settings = LATEST.with(|latest| (*latest.borrow().settings).clone());
+    let saved = change(&mut settings).and_then(|()| engine.save_settings(settings));
+    if let Err(problem) = saved {
+        engine.tell(false, problem);
+    }
+}
+
 /// The window, made once with what never changes.
 pub fn window() -> Result<AppWindow, slint::PlatformError> {
     let window = AppWindow::new()?;
@@ -193,6 +491,17 @@ pub fn show(window: &AppWindow, view: &View) {
         }
     }
     window.set_problem(view.problem.clone().unwrap_or_default().into());
+    window.set_settings(settings_model(view));
+    LATEST.with(|latest| *latest.borrow_mut() = view.clone());
+    // While editing, the editor's fields are drawn again only when OBS's names change,
+    // so a box being typed in keeps its place
+    let whole = DESK.with(|desk| {
+        let mut desk = desk.borrow_mut();
+        let names_changed = desk.names != view.names;
+        desk.names = view.names.clone();
+        desk.editor.is_none() || names_changed
+    });
+    redraw_deck(window, whole);
     if let Some(toast) = &view.toast {
         if window.get_toast_serial() != toast.serial as i32 {
             window.set_toast_text(toast.text.as_str().into());
@@ -246,4 +555,411 @@ pub fn connect(window: &AppWindow, engine: &Engine) {
     window.on_forget_phone(move |id| {
         doing.forget_phone(&id);
     });
+    connect_deck(window, engine);
+    connect_settings(window, engine);
+}
+
+/// The Settings screen's switches and boxes: each change saves at once.
+fn connect_settings(window: &AppWindow, engine: &Engine) {
+    let file = engine.folder().join(deck_core::store::DECK_FILE);
+    FILE.with(|shown| *shown.borrow_mut() = file.display().to_string());
+    let doing = engine.clone();
+    window.on_settings_shown(move |shown| {
+        if shown {
+            doing.fetch_names(); // OBS's scenes and sources, for the choices
+        }
+        doing.watch_level(shown);
+    });
+    let doing = engine.clone();
+    window.on_set_name(move |name| {
+        change_setting(&doing, |s| setup::set_name(s, &name));
+        doing.tell(true, "Name saved");
+    });
+    let doing = engine.clone();
+    window.on_set_me_color(move |color| change_setting(&doing, |s| setup::set_me_color(s, &color)));
+    let doing = engine.clone();
+    window.on_use_obs(move |on| {
+        change_setting(&doing, |s| {
+            s.use_obs = on;
+            Ok(())
+        })
+    });
+    let doing = engine.clone();
+    window.on_look_for_obs(move || doing.look_for_obs());
+    let doing = engine.clone();
+    window.on_set_password(move |password| {
+        if password.trim().is_empty() {
+            return;
+        }
+        match doing.set_obs_password(&password) {
+            Ok(()) => doing.tell(true, "Trying OBS with that password"),
+            Err(error) => doing.tell(false, format!("Couldn't keep the password: {error}")),
+        }
+    });
+    let doing = engine.clone();
+    window.on_set_safe_scene(move |scene| {
+        let scene = (scene.as_str() != NO_SCENE).then_some(scene.to_string());
+        change_setting(&doing, |s| {
+            setup::set_safe_scene(s, scene.as_deref());
+            Ok(())
+        })
+    });
+    let doing = engine.clone();
+    window.on_set_mute_mic(move |on| {
+        let (mic, _) = LATEST.with(|latest| sound_sources(&latest.borrow()));
+        let mic = if mic.is_empty() {
+            "Mic/Aux".to_string()
+        } else {
+            mic
+        };
+        change_setting(&doing, |s| {
+            setup::set_panic_mute(s, &mic, on);
+            Ok(())
+        })
+    });
+    let doing = engine.clone();
+    window.on_set_mute_desktop(move |on| {
+        let (_, desktop) = LATEST.with(|latest| sound_sources(&latest.borrow()));
+        change_setting(&doing, |s| {
+            setup::set_panic_mute(s, &desktop, on);
+            Ok(())
+        })
+    });
+    let doing = engine.clone();
+    window.on_remove_step(move |index| {
+        change_setting(&doing, |s| {
+            setup::remove_panic_step(s, index as usize);
+            Ok(())
+        })
+    });
+    let doing = engine.clone();
+    window.on_guard_on(move |on| {
+        change_setting(&doing, |s| {
+            setup::set_guard_on(s, on);
+            Ok(())
+        })
+    });
+    let doing = engine.clone();
+    window.on_guard_source(move |source| {
+        let source = if source.as_str() == OBS_OWN_MIC {
+            String::new()
+        } else {
+            source.to_string()
+        };
+        change_setting(&doing, |s| {
+            setup::set_guard_source(s, &source);
+            Ok(())
+        })
+    });
+    let doing = engine.clone();
+    window.on_silent(move |words| {
+        let minutes = setup::SILENT_MINUTES
+            .iter()
+            .copied()
+            .find(|m| setup::minutes_words(*m) == words.as_str());
+        if let Some(minutes) = minutes {
+            change_setting(&doing, |s| setup::set_silent_minutes(s, minutes));
+        }
+    });
+    let doing = engine.clone();
+    window.on_talk(move |words| {
+        let seconds = setup::TALK_SECONDS
+            .iter()
+            .copied()
+            .find(|s| setup::seconds_words(*s) == words.as_str());
+        if let Some(seconds) = seconds {
+            change_setting(&doing, |s| setup::set_talk_seconds(s, seconds));
+        }
+    });
+    let doing = engine.clone();
+    window.on_threshold(move |share| {
+        change_setting(&doing, |s| {
+            setup::set_threshold(s, share as f64);
+            Ok(())
+        })
+    });
+    let doing = engine.clone();
+    window.on_forget_phones(move || {
+        let gone = doing.forget_all_phones();
+        doing.tell(
+            true,
+            if gone == 1 {
+                "1 phone removed".to_string()
+            } else {
+                format!("{gone} phones removed")
+            },
+        );
+    });
+    let doing = engine.clone();
+    window.on_start_over(move || match doing.start_over() {
+        Ok(()) => doing.tell(true, "Started over: a fresh deck, and no phones"),
+        Err(problem) => doing.tell(false, problem),
+    });
+}
+
+/// The Deck screen's buttons: viewing, then the editor.
+fn connect_deck(window: &AppWindow, engine: &Engine) {
+    let weak = window.as_weak();
+    let on = move |work: fn(&AppWindow)| {
+        let weak = weak.clone();
+        move || {
+            if let Some(window) = weak.upgrade() {
+                work(&window);
+            }
+        }
+    };
+    let weak = window.as_weak();
+    window.on_deck_picked(move |index| {
+        DESK.with(|desk| {
+            let mut desk = desk.borrow_mut();
+            desk.problems.clear();
+            match desk.editor.as_mut() {
+                Some(editor) => editor.open_deck(index as usize),
+                None => {
+                    desk.deck = index as usize;
+                    desk.page = 0;
+                    desk.picked = true;
+                }
+            }
+        });
+        if let Some(window) = weak.upgrade() {
+            redraw_deck(&window, true);
+        }
+    });
+    let weak = window.as_weak();
+    window.on_page_picked(move |index| {
+        DESK.with(|desk| {
+            let mut desk = desk.borrow_mut();
+            match desk.editor.as_mut() {
+                Some(editor) => editor.open_page(index as usize),
+                None => desk.page = index as usize,
+            }
+        });
+        if let Some(window) = weak.upgrade() {
+            redraw_deck(&window, true);
+        }
+    });
+    let weak = window.as_weak();
+    let doing = engine.clone();
+    window.on_key_clicked(move |index| {
+        let Some(window) = weak.upgrade() else {
+            return;
+        };
+        let editing = DESK.with(|desk| desk.borrow().editor.is_some());
+        if editing {
+            DESK.with(|desk| {
+                let mut desk = desk.borrow_mut();
+                desk.library_open = false;
+                if let Some(editor) = desk.editor.as_mut() {
+                    editor.select(Some(index as usize));
+                }
+            });
+            redraw_deck(&window, true);
+            return;
+        }
+        // Viewing: run the key, as a phone would, if its deck is on the phones
+        let model = window.get_deck();
+        let Some(key) = model.keys.row_data(index as usize) else {
+            return;
+        };
+        let problem = if !model.in_use {
+            Some("This deck isn't on your phones. Use this deck to run its keys.")
+        } else if key.folder {
+            Some("A folder opens its keys on the phone.")
+        } else {
+            doing.press(&key.id);
+            None
+        };
+        DESK.with(|desk| {
+            desk.borrow_mut().problems = problem.map(|p| vec![p.to_string()]).unwrap_or_default()
+        });
+        redraw_deck(&window, true);
+    });
+    let weak = window.as_weak();
+    let doing = engine.clone();
+    window.on_use_shown_deck(move || {
+        if let Some(window) = weak.upgrade() {
+            let model = window.get_deck();
+            if let Some(name) = model.decks.row_data(model.deck as usize) {
+                doing.use_deck(&name);
+            }
+            DESK.with(|desk| {
+                let mut desk = desk.borrow_mut();
+                desk.picked = false;
+                desk.problems.clear();
+            });
+        }
+    });
+    let weak = window.as_weak();
+    let doing = engine.clone();
+    window.on_edit_deck(move || {
+        let settings = LATEST.with(|latest| (*latest.borrow().settings).clone());
+        DESK.with(|desk| {
+            let mut desk = desk.borrow_mut();
+            let mut editor = Editor::new(settings);
+            editor.open_deck(desk.deck);
+            editor.open_page(desk.page);
+            desk.editor = Some(editor);
+            desk.library_open = false;
+            desk.problems.clear();
+        });
+        doing.fetch_names(); // OBS's scenes and sources, for the fields
+        if let Some(window) = weak.upgrade() {
+            redraw_deck(&window, true);
+        }
+    });
+    window.on_cancel_edit(on(|window| {
+        DESK.with(|desk| {
+            let mut desk = desk.borrow_mut();
+            if let Some(editor) = desk.editor.take() {
+                desk.deck = editor.deck;
+                desk.page = editor.page;
+            }
+            desk.library_open = false;
+            desk.problems.clear();
+        });
+        redraw_deck(window, true);
+    }));
+    let weak = window.as_weak();
+    let doing = engine.clone();
+    window.on_save_deck(move || {
+        let Some(window) = weak.upgrade() else {
+            return;
+        };
+        let checked = DESK.with(|desk| desk.borrow().editor.as_ref().map(Editor::check));
+        match checked {
+            Some(Ok(settings)) => match doing.save_settings(settings) {
+                Ok(()) => DESK.with(|desk| {
+                    let mut desk = desk.borrow_mut();
+                    if let Some(editor) = desk.editor.take() {
+                        desk.deck = editor.deck;
+                        desk.page = editor.page;
+                        desk.picked = editor.deck != editor.settings().active;
+                    }
+                    desk.library_open = false;
+                    desk.problems.clear();
+                }),
+                Err(problem) => DESK.with(|desk| desk.borrow_mut().problems = vec![problem]),
+            },
+            Some(Err(problems)) => DESK.with(|desk| desk.borrow_mut().problems = problems),
+            None => {}
+        }
+        redraw_deck(&window, true);
+    });
+    window.on_add_key(on(|window| {
+        DESK.with(|desk| {
+            let mut desk = desk.borrow_mut();
+            desk.library_open = true;
+            desk.adding = true;
+            desk.query.clear();
+            desk.group.clear();
+        });
+        redraw_deck(window, true);
+    }));
+    window.on_change_action(on(|window| {
+        DESK.with(|desk| {
+            let mut desk = desk.borrow_mut();
+            desk.library_open = true;
+            desk.adding = false;
+            desk.query.clear();
+            desk.group.clear();
+        });
+        redraw_deck(window, true);
+    }));
+    let weak = window.as_weak();
+    window.on_library_search(move |words| {
+        DESK.with(|desk| desk.borrow_mut().query = words.to_string());
+        if let Some(window) = weak.upgrade() {
+            // Only the list changes: the search box keeps its place
+            let next = LATEST.with(|latest| {
+                DESK.with(|desk| deck_model(&latest.borrow(), &mut desk.borrow_mut()))
+            });
+            let mut now = window.get_deck();
+            now.library = next.library;
+            window.set_deck(now);
+        }
+    });
+    let weak = window.as_weak();
+    window.on_library_group(move |name| {
+        let pack = PACKS
+            .iter()
+            .find(|(_, shown)| *shown == name.as_str())
+            .map(|(id, _)| id.to_string())
+            .unwrap_or_default();
+        DESK.with(|desk| desk.borrow_mut().group = pack);
+        if let Some(window) = weak.upgrade() {
+            let next = LATEST.with(|latest| {
+                DESK.with(|desk| deck_model(&latest.borrow(), &mut desk.borrow_mut()))
+            });
+            let mut now = window.get_deck();
+            now.library = next.library;
+            now.group = next.group;
+            window.set_deck(now);
+        }
+    });
+    let weak = window.as_weak();
+    window.on_library_pick(move |id| {
+        let adding = DESK.with(|desk| {
+            let mut desk = desk.borrow_mut();
+            desk.library_open = false;
+            desk.adding
+        });
+        if let Some(window) = weak.upgrade() {
+            edit(&window, true, |editor| {
+                if adding {
+                    editor.add_key(&id)
+                } else {
+                    editor.set_action(&id)
+                }
+            });
+        }
+    });
+    window.on_library_close(on(|window| {
+        DESK.with(|desk| desk.borrow_mut().library_open = false);
+        redraw_deck(window, true);
+    }));
+    let weak = window.as_weak();
+    window.on_set_label(move |text| {
+        if let Some(window) = weak.upgrade() {
+            edit(&window, false, |editor| editor.set_label(&text));
+        }
+    });
+    let weak = window.as_weak();
+    window.on_set_color(move |name| {
+        if let Some(window) = weak.upgrade() {
+            edit(&window, true, |editor| editor.set_color(&name));
+        }
+    });
+    let weak = window.as_weak();
+    window.on_set_field(move |name, value| {
+        if let Some(window) = weak.upgrade() {
+            edit(&window, false, |editor| editor.set_field(&name, &value));
+        }
+    });
+    let weak = window.as_weak();
+    window.on_move_key(move |by| {
+        if let Some(window) = weak.upgrade() {
+            edit(&window, true, |editor| {
+                editor.move_key(by as isize);
+                Ok(())
+            });
+        }
+    });
+    window.on_remove_key(on(|window| edit(window, true, Editor::remove_key)));
+    window.on_add_page(on(|window| edit(window, true, Editor::add_page)));
+    let weak = window.as_weak();
+    window.on_rename_page(move |name| {
+        if let Some(window) = weak.upgrade() {
+            edit(&window, true, |editor| editor.rename_page(&name));
+        }
+    });
+    window.on_remove_page(on(|window| edit(window, true, Editor::remove_page)));
+    window.on_add_deck(on(|window| edit(window, true, Editor::add_deck)));
+    let weak = window.as_weak();
+    window.on_rename_deck(move |name| {
+        if let Some(window) = weak.upgrade() {
+            edit(&window, true, |editor| editor.rename_deck(&name));
+        }
+    });
+    window.on_remove_deck(on(|window| edit(window, true, Editor::remove_deck)));
 }

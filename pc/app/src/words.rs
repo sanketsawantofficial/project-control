@@ -3,6 +3,8 @@
 //! plain, and only what OBS and the phones confirmed.
 
 use chrono::{DateTime, Local, TimeZone, Timelike};
+use deck_core::actions::{action_type, FieldKind, MEDIA_KEYS};
+use deck_core::deck::{Action, Key};
 use deck_core::precheck::Check;
 use serde_json::Value;
 
@@ -488,6 +490,202 @@ pub fn code_words(code: &str) -> String {
     } else {
         code.to_string()
     }
+}
+
+/// A key as the Deck screen draws it, like the phone: its name, icon, colour, and its
+/// state in words.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct KeyTileWords {
+    pub id: String,
+    pub label: String,
+    /// The icon's path on the 24-unit grid.
+    pub icon: &'static str,
+    /// "On air", "Showing", "Muted"…; empty when the key has no state to show.
+    pub state: String,
+    /// "live", "ok", "off" or "neutral".
+    pub tone: &'static str,
+    /// The key's own colour, if it has one.
+    pub color: Option<(u8, u8, u8)>,
+    pub folder: bool,
+}
+
+/// A key colour's look (brand.md: lilac, sky, mint, tangerine, bubblegum, sand). Never
+/// red or green, which mean live and on.
+pub fn key_colour(name: &str) -> Option<(u8, u8, u8)> {
+    Some(match name {
+        "purple" => (0xB4, 0x9C, 0xFF),
+        "indigo" => (0x7F, 0xAE, 0xFF),
+        "teal" => (0x4F, 0xD8, 0xC8),
+        "orange" => (0xFF, 0xA2, 0x66),
+        "pink" => (0xFF, 0x8F, 0xCF),
+        "sand" => (0xE0, 0xC4, 0x8F),
+        _ => return None,
+    })
+}
+
+/// What a key's light says, from OBS's confirmed state only. A key never lights up from
+/// its own press.
+pub fn key_state(key: &Key, view: &View) -> (String, &'static str) {
+    if key.is_folder() {
+        return ("Folder".into(), "neutral");
+    }
+    let steps = key.steps();
+    if steps.len() > 1 {
+        return (format!("{} steps", steps.len()), "neutral");
+    }
+    let Some(action) = steps.first() else {
+        return (String::new(), "neutral");
+    };
+    let state = &view.state;
+    let connected = state["obs"] == "connected";
+    if action_type(&action.id).is_some_and(|kind| kind.needs_obs) && !connected {
+        return ("OBS is closed".into(), "off");
+    }
+    let live = state["live"] == true;
+    let said = |words: &str, tone| (words.to_string(), tone);
+    match action.id.as_str() {
+        "scene" if action.field("name") == state["scene"].as_str() => {
+            if live {
+                said("On air", "live")
+            } else {
+                said("Showing", "ok")
+            }
+        }
+        "mute" | "unmute" | "mute.toggle" => match source_muted(action, state) {
+            Some(true) => said("Muted", "live"),
+            Some(false) => said("On", "ok"),
+            None => said("", "neutral"),
+        },
+        "record.start" | "record.stop" | "record.toggle" if state["recording"] == true => {
+            said("Recording", "live")
+        }
+        "stream.start" | "stream.stop" if live => said("Live", "live"),
+        _ => said("", "neutral"),
+    }
+}
+
+/// Whether OBS says this key's sound source is muted: the mic and desktop audio are the
+/// two OBS reports on.
+fn source_muted(action: &Action, state: &Value) -> Option<bool> {
+    let source = action.field("source")?;
+    if state["micName"].as_str() == Some(source) {
+        return Some(state["mic"] == "muted");
+    }
+    state["levels"]
+        .as_array()?
+        .iter()
+        .find(|level| level["name"].as_str() == Some(source))
+        .and_then(|level| level["muted"].as_bool())
+}
+
+/// The keys of a page as tiles.
+pub fn tiles(keys: &[Key], view: &View) -> Vec<KeyTileWords> {
+    keys.iter()
+        .map(|key| {
+            let icon_name = if !key.icon.is_empty() {
+                key.icon.as_str()
+            } else if key.is_folder() {
+                "folder"
+            } else if key.steps().len() > 1 {
+                "steps"
+            } else {
+                key.steps()
+                    .first()
+                    .and_then(|action| action_type(&action.id))
+                    .map(|kind| kind.icon)
+                    .unwrap_or("app")
+            };
+            let (state, tone) = key_state(key, view);
+            KeyTileWords {
+                id: key.id.clone(),
+                label: key.label.clone(),
+                icon: crate::icons::icon(icon_name),
+                state,
+                tone,
+                color: key_colour(&key.color),
+                folder: key.is_folder(),
+            }
+        })
+        .collect()
+}
+
+/// One field of an action in the editor: what it asks for and how.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct FieldWords {
+    pub name: String,
+    pub label: String,
+    /// "text", "choice" or "switch".
+    pub kind: &'static str,
+    pub value: String,
+    /// What a "choice" offers: OBS's own names, or the media keys.
+    pub choices: Vec<String>,
+    pub required: bool,
+    pub hint: String,
+}
+
+/// The fields of an action for the editor, with OBS's names where it has them. A name
+/// OBS doesn't list (renamed, or OBS closed) stays offered, so nothing is lost.
+pub fn fields(action: &Action, view: &View) -> Vec<FieldWords> {
+    let Some(kind) = action_type(&action.id) else {
+        return Vec::new();
+    };
+    crate::editor::visible_fields(kind)
+        .map(|field| {
+            let value = action.field(field.name).unwrap_or_default().to_string();
+            let with_value = |mut list: Vec<String>| {
+                if !value.is_empty() && !list.contains(&value) {
+                    list.insert(0, value.clone());
+                }
+                list
+            };
+            let (kind_word, choices, hint) = match field.kind {
+                FieldKind::Scene | FieldKind::VerticalScene => (
+                    "choice",
+                    with_value(view.names.scenes.clone()),
+                    if view.names.scenes.is_empty() {
+                        "Open OBS to pick from its scenes"
+                    } else {
+                        ""
+                    },
+                ),
+                FieldKind::Source | FieldKind::Filter => (
+                    "choice",
+                    with_value(view.names.sources.clone()),
+                    if view.names.sources.is_empty() {
+                        "Open OBS to pick from its sources"
+                    } else {
+                        ""
+                    },
+                ),
+                FieldKind::Media => (
+                    "choice",
+                    MEDIA_KEYS.iter().map(|key| key.to_string()).collect(),
+                    "",
+                ),
+                FieldKind::Cut => (
+                    "switch",
+                    Vec::new(),
+                    "Cut straight away, not the usual transition",
+                ),
+                FieldKind::Seconds => ("text", Vec::new(), "Seconds, up to 30"),
+                FieldKind::Keys => ("text", Vec::new(), "Like ctrl+shift+m"),
+                FieldKind::Url => ("text", Vec::new(), "A web address"),
+                FieldKind::Path => ("text", Vec::new(), "A program, file or folder on this PC"),
+                FieldKind::File => ("text", Vec::new(), "A sound file on this PC"),
+                FieldKind::Text => ("text", Vec::new(), "The words to type"),
+                FieldKind::Hidden => ("text", Vec::new(), ""),
+            };
+            FieldWords {
+                name: field.name.to_string(),
+                label: field.label.to_string(),
+                kind: kind_word,
+                value,
+                choices,
+                required: field.required,
+                hint: hint.to_string(),
+            }
+        })
+        .collect()
 }
 
 /// The strip every screen shows while the app is in a mode: practice on the stand-in.

@@ -125,6 +125,7 @@ def test_what_the_new_apps_take_from_the_current_app_is_up_to_date():
     hint = "run: python scripts/export_current_app.py"
     assert export.TABLE.read_text(encoding="utf-8") == export.table(), hint
     assert export.DECK.read_text(encoding="utf-8") == export.deck_text(), hint
+    assert export.ICONS.read_text(encoding="utf-8") == export.icons(), hint
 
 
 def test_the_link_examples_are_what_the_spec_says():

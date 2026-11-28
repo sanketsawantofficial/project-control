@@ -203,6 +203,7 @@ fn main() {
     }))
     .expect("the platform");
     let window = ui::window().expect("the window");
+    ui::connect(&window, &engine);
     window.show().expect("shown");
     let camera = Camera {
         adapter,
@@ -235,6 +236,19 @@ fn main() {
     wait(&engine, "live figures", |view| view.stream.is_some());
     camera.shoot("home-live", &engine.snapshot(), 1280, 800);
 
+    // The Deck: the keys as the phones show them, then the editor
+    camera.window.set_page("deck".into());
+    camera.shoot("deck", &engine.snapshot(), 1280, 800);
+    camera.window.invoke_edit_deck();
+    wait(&engine, "OBS's names", |view| !view.names.scenes.is_empty());
+    camera.window.invoke_key_clicked(1);
+    camera.shoot("deck-edit", &engine.snapshot(), 1280, 800);
+    camera.window.invoke_change_action();
+    camera.shoot("deck-library", &engine.snapshot(), 1280, 800);
+    camera.window.invoke_library_close();
+    camera.window.invoke_cancel_edit();
+    camera.window.set_page("home".into());
+
     // Phones: the list, the QR code, and a phone asking by matching numbers
     camera.window.set_page("phones".into());
     camera.shoot("phones", &engine.snapshot(), 1280, 800);
@@ -265,6 +279,21 @@ fn main() {
     camera.window.set_page("about".into());
     camera.shoot("about", &engine.snapshot(), 1280, 800);
     camera.window.set_page("home".into());
+
+    // Settings: the top, then every section in a tall window, with the mic's level live
+    fake.world().levels.insert("Mic/Aux".into(), 0.2);
+    {
+        let _inside = runtime.enter();
+        fake.start_meters(Duration::from_millis(50));
+    }
+    camera.window.set_page("settings".into());
+    slint::platform::update_timers_and_animations(); // runs the window's "changed page"
+    wait(&engine, "the mic's level", |view| view.mic_level.is_some());
+    camera.shoot("settings", &engine.snapshot(), 1280, 800);
+    camera.shoot("settings-all", &engine.snapshot(), 1280, 2480);
+    camera.window.set_page("home".into());
+    slint::platform::update_timers_and_animations();
+    fake.stop_meters();
 
     // OBS closed
     drop(fake);

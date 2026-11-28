@@ -1,0 +1,724 @@
+// Settings (module 68, PC-Settings): each change saves by itself. Panic, Mic Guard and
+// the check before going live are free, always.
+import { ScrollView, LineEdit, ComboBox, Slider } from "std-widgets.slint";
+import { Theme, Icons } from "theme.slint";
+import { Icon, Dot, Chip, Button, LinkButton } from "parts.slint";
+
+export struct StepItem {
+    index: int,
+    words: string,
+}
+
+export struct SettingsModel {
+    name: string,
+    me-color: string,
+    obs-words: string,
+    obs-connected: bool,
+    uses-obs: bool,
+    safe-scene: string,
+    scenes: [string],
+    mic: string,
+    mute-mic: bool,
+    desktop: string,
+    mute-desktop: bool,
+    other-steps: [StepItem],
+    guard-on: bool,
+    guard-source: string,
+    sources: [string],
+    silent: string,
+    silent-choices: [string],
+    talk: string,
+    talk-choices: [string],
+    // 0 to 1, where the slider sits
+    threshold: float,
+    // The mic's level now, 0 to 1, while shown
+    level: float,
+    level-shown: bool,
+    hears: bool,
+    file: string,
+    phones: int,
+}
+
+// An on/off switch, with its word beside it: never colour alone
+export component Switch {
+    in property <bool> on;
+    in property <string> label;
+    callback toggled(bool);
+    property <bool> keyboard;
+    min-width: 92px;
+    height: 32px;
+    accessible-role: switch;
+    accessible-label: root.label;
+    accessible-checkable: true;
+    accessible-checked: root.on;
+    accessible-action-default => { root.toggled(!root.on); }
+    forward-focus: focus;
+    HorizontalLayout {
+        spacing: 10px;
+        alignment: end;
+        Text {
+            text: root.on ? "On" : "Off";
+            font-size: 13px;
+            font-weight: 600;
+            color: root.on ? Theme.ok-text : Theme.text-2;
+            vertical-alignment: center;
+        }
+        Rectangle {
+            width: 44px;
+            height: 24px;
+            y: (parent.height - self.height) / 2;
+            border-radius: 12px;
+            border-width: root.on ? 0px : 1px;
+            border-color: Theme.line-strong;
+            background: root.on ? Theme.accent : Theme.surface-3;
+            Rectangle {
+                width: 18px;
+                height: 18px;
+                y: 3px;
+                x: root.on ? parent.width - self.width - 3px : 3px;
+                border-radius: 9px;
+                background: root.on ? #FFFFFF : Theme.text-2;
+                animate x { duration: 120ms; }
+            }
+            Rectangle {
+                x: -3px;
+                y: -3px;
+                width: parent.width + 6px;
+                height: parent.height + 6px;
+                border-radius: 15px;
+                border-width: focus.has-focus && root.keyboard ? 2px : 0px;
+                border-color: Theme.focus;
+            }
+        }
+    }
+    TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.toggled(!root.on); }
+    }
+    focus := FocusScope {
+        focus-on-click: false;
+        focus-gained(reason) => { root.keyboard = reason == FocusReason.tab-navigation; }
+        focus-lost => { root.keyboard = false; }
+        key-pressed(event) => {
+            if (event.text == Key.Return || event.text == " ") {
+                root.toggled(!root.on);
+                return accept;
+            }
+            return reject;
+        }
+    }
+}
+
+// One setting: what it is on the left, how to change it on the right
+component Row {
+    in property <string> label;
+    in property <string> hint;
+    min-height: 56px;
+    HorizontalLayout {
+        padding-top: 10px;
+        padding-bottom: 10px;
+        spacing: 16px;
+        VerticalLayout {
+            alignment: center;
+            spacing: 2px;
+            horizontal-stretch: 1;
+            Text {
+                text: root.label;
+                font-size: 14px;
+                font-weight: 600;
+                color: Theme.text;
+                wrap: word-wrap;
+            }
+            if root.hint != "": Text {
+                text: root.hint;
+                font-size: 12.5px;
+                color: Theme.text-3;
+                wrap: word-wrap;
+            }
+        }
+        VerticalLayout {
+            alignment: center;
+            @children
+        }
+    }
+}
+
+// A promise that can't be switched off
+component Lock inherits Row {
+    in property <string> value: "Always";
+    HorizontalLayout {
+        spacing: 6px;
+        alignment: end;
+        Icon {
+            y: (parent.height - self.height) / 2;
+            path: "M7 11V8a5 5 0 0 1 10 0v3 M6 11h12v10H6z";
+            size: 14px;
+            color: Theme.ok-text;
+        }
+        Text {
+            text: root.value;
+            font-size: 13px;
+            font-weight: 600;
+            color: Theme.ok-text;
+            vertical-alignment: center;
+        }
+    }
+}
+
+component Line inherits Rectangle {
+    height: 1px;
+    background: Theme.line;
+}
+
+component Note inherits Rectangle {
+    in property <string> text;
+    in property <string> tone: "safety";
+    border-radius: 10px;
+    border-width: 1px;
+    border-color: root.tone == "warn" ? Theme.warn-line : Theme.accent-line;
+    background: root.tone == "warn" ? Theme.warn-soft : Theme.safety-soft;
+    height: note-text.preferred-height + 20px;
+    note-text := Text {
+        x: 12px;
+        width: parent.width - 24px;
+        text: root.text;
+        font-size: 12.5px;
+        color: root.tone == "warn" ? Theme.warn-text : Theme.safety;
+        wrap: word-wrap;
+    }
+}
+
+component Section inherits Rectangle {
+    in property <string> title;
+    in property <string> note;
+    in property <string> icon;
+    border-radius: 16px;
+    border-width: 1px;
+    border-color: Theme.line;
+    background: Theme.card;
+    accessible-role: groupbox;
+    accessible-label: root.title;
+    VerticalLayout {
+        padding: 18px;
+        padding-top: 16px;
+        spacing: 0px;
+        HorizontalLayout {
+            spacing: 10px;
+            padding-bottom: 6px;
+            Icon {
+                y: (parent.height - self.height) / 2;
+                path: root.icon;
+                size: 20px;
+                color: Theme.link;
+            }
+            Text {
+                text: root.title;
+                font-size: 17px;
+                font-weight: 600;
+                color: Theme.text;
+                vertical-alignment: center;
+                horizontal-stretch: 1;
+            }
+            if root.note != "": Text {
+                text: root.note;
+                font-size: 12px;
+                color: Theme.text-3;
+                vertical-alignment: center;
+            }
+        }
+        @children
+    }
+}
+
+export component SettingsScreen inherits Rectangle {
+    in property <SettingsModel> model;
+    in property <string> version;
+    callback set-name(string);
+    callback set-me-color(string);
+    callback use-obs(bool);
+    callback look-for-obs();
+    callback set-password(string);
+    callback set-safe-scene(string);
+    callback set-mute-mic(bool);
+    callback set-mute-desktop(bool);
+    callback remove-step(int);
+    callback guard-on(bool);
+    callback guard-source(string);
+    callback silent(string);
+    callback talk(string);
+    callback threshold(float);
+    callback forget-phones();
+    callback start-over();
+    callback open-about();
+    property <bool> asking-phones;
+    property <bool> asking-start;
+    accessible-role: main;
+    accessible-label: "Settings";
+
+    sv := ScrollView {
+        content-width: self.visible-width;
+        content-height: page.preferred-height;
+        page := VerticalLayout {
+            width: min(sv.visible-width, 960px);
+            padding-left: 32px;
+            padding-right: 32px;
+            padding-top: 28px;
+            padding-bottom: 40px;
+            spacing: 16px;
+            alignment: start;
+
+            VerticalLayout {
+                spacing: 4px;
+                Text {
+                    text: "Settings";
+                    font-size: 28px;
+                    font-weight: 600;
+                    letter-spacing: -0.4px;
+                    color: Theme.text;
+                }
+                Text {
+                    text: "Each change saves by itself.";
+                    font-size: 14.5px;
+                    color: Theme.text-2;
+                }
+            }
+
+            Section {
+                title: "Profile";
+                note: "Shown on your phones";
+                icon: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8z M4 21a8 8 0 0 1 16 0";
+                Row {
+                    label: "Your name";
+                    hint: "Home greets you by it. Leave it empty for none.";
+                    name-field := LineEdit {
+                        width: 260px;
+                        text: root.model.name;
+                        accessible-label: "Your name";
+                        accepted(text) => { root.set-name(text); }
+                    }
+                }
+                HorizontalLayout {
+                    alignment: end;
+                    Button {
+                        compact: true;
+                        text: "Save name";
+                        clicked => { root.set-name(name-field.text); }
+                    }
+                }
+            }
+
+            Section {
+                title: "OBS Studio";
+                icon: "M5 4h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z M8 20h8 M12 16v4";
+                Row {
+                    label: "Use OBS";
+                    hint: "Off for a deck for work only: the app never looks for OBS.";
+                    Switch {
+                        label: "Use OBS";
+                        on: root.model.uses-obs;
+                        toggled(on) => { root.use-obs(on); }
+                    }
+                }
+                Line { }
+                Row {
+                    label: "Connection";
+                    hint: root.model.obs-words;
+                    Button {
+                        compact: true;
+                        text: "Look again now";
+                        enabled: root.model.uses-obs;
+                        clicked => { root.look-for-obs(); }
+                    }
+                }
+                Line { }
+                Row {
+                    label: "OBS's password";
+                    hint: "Only if OBS's own settings file can't be read. Kept on this PC only.";
+                    HorizontalLayout {
+                        spacing: 8px;
+                        password := LineEdit {
+                            width: 200px;
+                            input-type: InputType.password;
+                            placeholder-text: "From OBS's settings";
+                            accessible-label: "OBS's password";
+                            accepted(text) => {
+                                root.set-password(text);
+                                self.text = "";
+                            }
+                        }
+                        Button {
+                            compact: true;
+                            text: "Use it";
+                            clicked => {
+                                root.set-password(password.text);
+                                password.text = "";
+                            }
+                        }
+                    }
+                }
+                Line { }
+                Lock {
+                    label: "Keys show only what OBS confirms";
+                    hint: "A key never guesses";
+                }
+                Line { }
+                Lock {
+                    label: "Your stream key stays in OBS";
+                    hint: "Phones see the service's name only, like YouTube";
+                }
+            }
+
+            Section {
+                title: "Panic";
+                note: "Free, always";
+                icon: "M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z M9 12l2 2 4-4";
+                Row {
+                    label: "Safe scene";
+                    hint: "Panic cuts here at once";
+                    ComboBox {
+                        width: 240px;
+                        model: root.model.scenes;
+                        current-value: root.model.safe-scene;
+                        selected(value) => { root.set-safe-scene(value); }
+                    }
+                }
+                Line { }
+                Row {
+                    label: "Mute the mic";
+                    hint: root.model.mic != "" ? root.model.mic : "OBS's own mic, when OBS is open";
+                    Switch {
+                        label: "Mute the mic on Panic";
+                        on: root.model.mute-mic;
+                        toggled(on) => { root.set-mute-mic(on); }
+                    }
+                }
+                if root.model.desktop != "": Line { }
+                if root.model.desktop != "": Row {
+                    label: "Mute desktop sound";
+                    hint: root.model.desktop;
+                    Switch {
+                        label: "Mute desktop sound on Panic";
+                        on: root.model.mute-desktop;
+                        toggled(on) => { root.set-mute-desktop(on); }
+                    }
+                }
+                for step in root.model.other-steps: VerticalLayout {
+                    Line { }
+                    Row {
+                        label: step.words;
+                        hint: "Also on Panic";
+                        Button {
+                            compact: true;
+                            text: "Remove";
+                            clicked => { root.remove-step(step.index); }
+                        }
+                    }
+                }
+                Line { }
+                Row {
+                    label: "Undo";
+                    hint: "Puts back exactly what Panic changed";
+                    Text {
+                        text: "On Home and on phones";
+                        font-size: 13px;
+                        color: Theme.text-2;
+                    }
+                }
+                Note {
+                    text: "Panic only sends commands to OBS. If this app stops, your stream carries on as it is.";
+                }
+            }
+
+            Section {
+                title: "Mic Guard";
+                note: "Free, always";
+                icon: "M12 3a3 3 0 0 1 3 3v6a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3z M5 11a7 7 0 0 0 14 0 M12 18v3";
+                Row {
+                    label: "Mic Guard";
+                    hint: "Warns you here and on your phone when you talk while muted, or your mic goes silent while live";
+                    Switch {
+                        label: "Mic Guard";
+                        on: root.model.guard-on;
+                        toggled(on) => { root.guard-on(on); }
+                    }
+                }
+                Line { }
+                Row {
+                    label: "Mic to watch";
+                    hint: "From OBS";
+                    ComboBox {
+                        width: 240px;
+                        model: root.model.sources;
+                        current-value: root.model.guard-source;
+                        selected(value) => { root.guard-source(value); }
+                    }
+                }
+                Line { }
+                Row {
+                    label: "Talking while muted for";
+                    hint: "Before it warns you";
+                    ComboBox {
+                        width: 160px;
+                        model: root.model.talk-choices;
+                        current-value: root.model.talk;
+                        selected(value) => { root.talk(value); }
+                    }
+                }
+                Line { }
+                Row {
+                    label: "Silent while live for";
+                    hint: "Before it warns you";
+                    ComboBox {
+                        width: 160px;
+                        model: root.model.silent-choices;
+                        current-value: root.model.silent;
+                        selected(value) => { root.silent(value); }
+                    }
+                }
+                Line { }
+                VerticalLayout {
+                    padding-top: 10px;
+                    padding-bottom: 10px;
+                    spacing: 8px;
+                    Text {
+                        text: "How loud counts as talking";
+                        font-size: 14px;
+                        font-weight: 600;
+                        color: Theme.text;
+                    }
+                    HorizontalLayout {
+                        spacing: 12px;
+                        Text {
+                            text: "Quiet voice";
+                            font-size: 12.5px;
+                            color: Theme.text-3;
+                            vertical-alignment: center;
+                        }
+                        Slider {
+                            horizontal-stretch: 1;
+                            minimum: 0;
+                            maximum: 1;
+                            value: root.model.threshold;
+                            accessible-label: "How loud counts as talking";
+                            released(value) => { root.threshold(value); }
+                        }
+                        Text {
+                            text: "Loud voice";
+                            font-size: 12.5px;
+                            color: Theme.text-3;
+                            vertical-alignment: center;
+                        }
+                    }
+                }
+                Line { }
+                VerticalLayout {
+                    padding-top: 10px;
+                    padding-bottom: 10px;
+                    spacing: 8px;
+                    HorizontalLayout {
+                        Text {
+                            text: "Try it: say something";
+                            font-size: 14px;
+                            font-weight: 600;
+                            color: Theme.text;
+                            horizontal-stretch: 1;
+                        }
+                        Text {
+                            text: !root.model.level-shown ? "Open OBS to try it" : root.model.hears ? "Hears you" : "Quiet";
+                            font-size: 13px;
+                            font-weight: 600;
+                            color: root.model.hears ? Theme.ok-text : Theme.text-3;
+                            accessible-role: AccessibleRole.text;
+                            accessible-live-region: polite;
+                        }
+                    }
+                    Rectangle {
+                        height: 10px;
+                        border-radius: 5px;
+                        background: Theme.surface-3;
+                        Rectangle {
+                            x: 0;
+                            width: parent.width * root.model.level;
+                            border-radius: 5px;
+                            background: root.model.hears ? Theme.ok : Theme.text-3;
+                        }
+                        // Where talking starts
+                        Rectangle {
+                            x: parent.width * root.model.threshold - 1px;
+                            width: 2px;
+                            y: -3px;
+                            height: parent.height + 6px;
+                            background: Theme.link;
+                        }
+                    }
+                    Text {
+                        text: "If the bar passes the line when you talk, Mic Guard is set.";
+                        font-size: 12.5px;
+                        color: Theme.text-3;
+                        wrap: word-wrap;
+                    }
+                }
+                Line { }
+                Lock {
+                    label: "Sound on this PC";
+                    hint: "Alerts never make a sound here: OBS could broadcast it. Your phone buzzes instead.";
+                    value: "Never";
+                }
+                Note {
+                    text: "Mic Guard reads a sound level only. Nothing is recorded or sent anywhere.";
+                }
+            }
+
+            Section {
+                title: "Before you go live";
+                note: "Free, always";
+                icon: "M9 11l3 3 8-8 M20 12v6a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h9";
+                Lock {
+                    label: "The check runs every time you go live";
+                    hint: "A muted mic, the break scene on air or Mic Guard off are named first, with one-tap fixes. Going live anyway is your call.";
+                }
+            }
+
+            Section {
+                title: "Security";
+                icon: "M7 11V8a5 5 0 0 1 10 0v3 M6 11h12a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-8a1 1 0 0 1 1-1z";
+                Lock {
+                    label: "Encrypted link";
+                    hint: "Only your paired phones can read or send. Each one checks it's this PC.";
+                }
+                Line { }
+                Lock {
+                    label: "Phones can't add risky keys";
+                    hint: "No key made on a phone can open a program, shortcut or website";
+                }
+            }
+
+            Section {
+                title: "Privacy";
+                note: "Nothing leaves your PC and phones";
+                icon: "M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z";
+                Lock {
+                    label: "Usage tracking";
+                    hint: "Nothing about how you use the app leaves this PC";
+                    value: "Never";
+                }
+                Line { }
+                Lock {
+                    label: "Your keyboard";
+                    hint: "The app never watches it";
+                    value: "Never";
+                }
+                Line { }
+                Row {
+                    label: "Your settings";
+                    hint: root.model.file;
+                }
+            }
+
+            Section {
+                title: "About";
+                note: "Version " + root.version;
+                icon: Icons.info;
+                Row {
+                    label: "What this app promises, and what it's made with";
+                    LinkButton {
+                        text: "Open About";
+                        clicked => { root.open-about(); }
+                    }
+                }
+            }
+
+            Section {
+                title: "Remove and reset";
+                note: "Asks before it does anything";
+                icon: "M20 11a8 8 0 1 0-2.3 5.7 M20 4v7h-7";
+                if !root.asking-phones: Row {
+                    label: "Remove every phone";
+                    hint: root.model.phones == 1 ? "1 phone is paired. It must pair again." : root.model.phones + " phones are paired. Each must pair again.";
+                    Button {
+                        compact: true;
+                        text: "Remove all";
+                        enabled: root.model.phones > 0;
+                        clicked => { root.asking-phones = true; }
+                    }
+                }
+                if root.asking-phones: Rectangle {
+                    border-radius: 10px;
+                    border-width: 1px;
+                    border-color: Theme.live-line;
+                    background: Theme.live-soft;
+                    HorizontalLayout {
+                        padding: 10px;
+                        spacing: 8px;
+                        Text {
+                            text: "Remove every phone? They stop working at once.";
+                            font-size: 13.5px;
+                            font-weight: 600;
+                            color: Theme.live-text;
+                            vertical-alignment: center;
+                            horizontal-stretch: 1;
+                            wrap: word-wrap;
+                        }
+                        Button {
+                            compact: true;
+                            text: "Keep them";
+                            clicked => { root.asking-phones = false; }
+                        }
+                        Button {
+                            compact: true;
+                            kind: "danger";
+                            text: "Remove all";
+                            clicked => {
+                                root.asking-phones = false;
+                                root.forget-phones();
+                            }
+                        }
+                    }
+                }
+                Line { }
+                if !root.asking-start: Row {
+                    label: "Start over";
+                    hint: "A fresh deck and no phones on this PC. OBS isn't touched.";
+                    Button {
+                        compact: true;
+                        text: "Start over…";
+                        clicked => { root.asking-start = true; }
+                    }
+                }
+                if root.asking-start: Rectangle {
+                    border-radius: 10px;
+                    border-width: 1px;
+                    border-color: Theme.live-line;
+                    background: Theme.live-soft;
+                    HorizontalLayout {
+                        padding: 10px;
+                        spacing: 8px;
+                        Text {
+                            text: "Start over? Your decks and phones on this PC go. This can't be undone.";
+                            font-size: 13.5px;
+                            font-weight: 600;
+                            color: Theme.live-text;
+                            vertical-alignment: center;
+                            horizontal-stretch: 1;
+                            wrap: word-wrap;
+                        }
+                        Button {
+                            compact: true;
+                            text: "Keep everything";
+                            clicked => { root.asking-start = false; }
+                        }
+                        Button {
+                            compact: true;
+                            kind: "danger";
+                            text: "Start over";
+                            clicked => {
+                                root.asking-start = false;
+                                root.start-over();
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
