@@ -1,5 +1,5 @@
 //! The PC itself on Windows, from `deck-system`: shortcuts, media keys, typing, programs,
-//! websites, locking. Sounds, the mic for every app and bringing an app to the front come
+//! websites, locking, bringing an app to the front. Sounds and the mic for every app come
 //! next; until then they say so, as on other computers.
 
 #[cfg(windows)]
@@ -46,15 +46,15 @@ mod windows_laptop {
         }
 
         fn focus_app(&self, targets: &[&str]) -> Result<bool, String> {
-            NotYet.focus_app(targets)
+            deck_system::apps::focus(targets)
         }
 
         fn front_app(&self) -> String {
-            NotYet.front_app()
+            deck_system::apps::front_program()
         }
 
         fn running_apps(&self) -> Vec<String> {
-            NotYet.running_apps()
+            deck_system::apps::open_programs()
         }
     }
 }

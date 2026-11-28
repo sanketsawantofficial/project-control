@@ -40,7 +40,7 @@ fn send(inputs: &[INPUT]) -> Result<(), String> {
 }
 
 /// Press these keys down in order, then let them go in reverse.
-fn press_codes(codes: &[u32]) -> Result<(), String> {
+pub(crate) fn press_codes(codes: &[u32]) -> Result<(), String> {
     let mut inputs: Vec<INPUT> = codes
         .iter()
         .map(|c| key(*c as u16, 0, KEYBD_EVENT_FLAGS(0)))
