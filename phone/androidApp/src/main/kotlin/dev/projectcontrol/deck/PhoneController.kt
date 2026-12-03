@@ -89,6 +89,14 @@ class PhoneController(
         send(buildJsonObject { put("type", "press"); put("deck", current.id); put("key", key.id) })
     }
 
+    fun useDeck(name: String) = send(buildJsonObject { put("type", "profile"); put("name", name) })
+
+    fun volume(which: String, volume: Int) =
+        send(buildJsonObject { put("type", "level"); put("which", which); put("volume", volume) })
+
+    fun mute(which: String, mute: Boolean) =
+        send(buildJsonObject { put("type", "level"); put("which", which); put("mute", mute) })
+
     fun meantIt() = send(buildJsonObject { put("type", "mic_guard"); put("answer", "meant_it") })
 
     fun panic() = send(buildJsonObject { put("type", "panic") })

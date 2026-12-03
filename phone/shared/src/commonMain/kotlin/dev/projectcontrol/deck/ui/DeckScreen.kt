@@ -26,6 +26,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -76,13 +77,32 @@ fun DeckScreen(
     /** Mic Guard's warnings now, by kind ("mic_guard", "silent_mic"), in the PC's words. */
     alerts: Map<String, String> = emptyMap(),
     onMeantIt: () -> Unit = {},
+    /** Put another deck on this phone (and the PC's other phones). */
+    onUseDeck: (String) -> Unit = {},
+    /** "mic" or "desktop": a new volume (0 to 100), or mute true/false. */
+    onVolume: (String, Int) -> Unit = { _, _ -> },
+    onMute: (String, Boolean) -> Unit = { _, _ -> },
 ) {
+    var showLevels by remember { mutableStateOf(false) }
     val canUndo = (state?.get("canUndo") as? JsonPrimitive)?.booleanOrNull == true
     var pageIndex by remember(deck.id) { mutableIntStateOf(0) }
     val page = deck.pages.getOrNull(pageIndex) ?: deck.pages.firstOrNull()
     Column(Modifier.fillMaxSize().background(Midnight.bg).safeDrawingPadding().padding(12.dp)) {
         BasicText(deck.name, style = TextStyle(color = Midnight.text, fontSize = 20.sp, fontWeight = FontWeight.SemiBold))
-        BasicText(statusWords(state), style = TextStyle(color = Midnight.text2, fontSize = 14.sp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            BasicText(statusWords(state), modifier = Modifier.weight(1f), style = TextStyle(color = Midnight.text2, fontSize = 14.sp))
+            if (levelsOf(state).isNotEmpty()) {
+                Chip(if (showLevels) "Hide levels" else "Levels", showLevels) { showLevels = !showLevels }
+            }
+        }
+        if (deck.decks.size > 1) {
+            Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                deck.decks.forEach { each -> Chip(each, each == deck.name) { if (each != deck.name) onUseDeck(each) } }
+            }
+        }
+        if (showLevels) {
+            for (level in levelsOf(state)) LevelRow(level, onVolume, onMute)
+        }
         if (deck.pages.size > 1) {
             Row(Modifier.padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 deck.pages.forEachIndexed { index, each ->
@@ -113,6 +133,53 @@ fun DeckScreen(
         }
         if (canUndo) UndoButton(onUndo)
         if (deck.hasPanic) PanicButton(onPanic)
+    }
+}
+
+/** One of OBS's two sounds the phone can set: the mic and desktop audio. */
+data class LevelView(val which: String, val name: String, val muted: Boolean, val volume: Int)
+
+fun levelsOf(state: JsonObject?): List<LevelView> =
+    (state?.get("levels") as? kotlinx.serialization.json.JsonArray).orEmpty().mapNotNull { item ->
+        val level = item as? JsonObject ?: return@mapNotNull null
+        val which = (level["which"] as? JsonPrimitive)?.contentOrNull ?: return@mapNotNull null
+        LevelView(
+            which,
+            (level["name"] as? JsonPrimitive)?.contentOrNull.orEmpty(),
+            (level["muted"] as? JsonPrimitive)?.booleanOrNull == true,
+            (level["volume"] as? JsonPrimitive)?.contentOrNull?.toIntOrNull() ?: 0,
+        )
+    }
+
+@Composable
+private fun Chip(words: String, chosen: Boolean, onClick: () -> Unit) {
+    BasicText(
+        words,
+        style = TextStyle(color = if (chosen) Midnight.text else Midnight.text2, fontSize = 14.sp),
+        modifier = Modifier
+            .heightIn(min = 44.dp)
+            .background(if (chosen) Midnight.surface3 else Midnight.surface1, RoundedCornerShape(10.dp))
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 12.dp),
+    )
+}
+
+/** A sound's volume in steps of 10, and its mute, in words: OBS's confirmed values only. */
+@Composable
+private fun LevelRow(level: LevelView, onVolume: (String, Int) -> Unit, onMute: (String, Boolean) -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().padding(top = 8.dp).background(Midnight.surface1, RoundedCornerShape(12.dp)).padding(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        BasicText(
+            "${level.name}: ${if (level.muted) "Muted" else "${level.volume}%"}",
+            modifier = Modifier.weight(1f),
+            style = TextStyle(color = Midnight.text, fontSize = 15.sp),
+        )
+        Chip("−", false) { onVolume(level.which, (level.volume - 10).coerceAtLeast(0)) }
+        Chip("+", false) { onVolume(level.which, (level.volume + 10).coerceAtMost(100)) }
+        Chip(if (level.muted) "Unmute" else "Mute", level.muted) { onMute(level.which, !level.muted) }
     }
 }
 
