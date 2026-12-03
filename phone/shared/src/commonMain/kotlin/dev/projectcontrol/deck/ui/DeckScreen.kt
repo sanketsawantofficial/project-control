@@ -84,9 +84,11 @@ fun DeckScreen(
     onMute: (String, Boolean) -> Unit = { _, _ -> },
 ) {
     var showLevels by remember { mutableStateOf(false) }
+    // A folder key opens its own pages here; Back returns to the deck
+    var folder by remember(deck.id) { mutableStateOf<Key?>(null) }
+    val press: (Key) -> Unit = { key -> if (key.kind == "group") folder = key else onPress(key) }
     val canUndo = (state?.get("canUndo") as? JsonPrimitive)?.booleanOrNull == true
     var pageIndex by remember(deck.id) { mutableIntStateOf(0) }
-    val page = deck.pages.getOrNull(pageIndex) ?: deck.pages.firstOrNull()
     Column(Modifier.fillMaxSize().background(Midnight.bg).safeDrawingPadding().padding(12.dp)) {
         BasicText(deck.name, style = TextStyle(color = Midnight.text, fontSize = 20.sp, fontWeight = FontWeight.SemiBold))
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -103,9 +105,18 @@ fun DeckScreen(
         if (showLevels) {
             for (level in levelsOf(state)) LevelRow(level, onVolume, onMute)
         }
-        if (deck.pages.size > 1) {
+        val open = folder
+        val pages = open?.pages ?: deck.pages
+        val page = pages.getOrNull(pageIndex) ?: pages.firstOrNull()
+        if (open != null) {
+            Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Chip("Back", false) { folder = null; pageIndex = 0 }
+                BasicText(open.label, style = TextStyle(color = Midnight.text, fontSize = 16.sp, fontWeight = FontWeight.Medium))
+            }
+        }
+        if (pages.size > 1) {
             Row(Modifier.padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                deck.pages.forEachIndexed { index, each ->
+                pages.forEachIndexed { index, each ->
                     val chosen = index == pageIndex
                     BasicText(
                         each.name,
@@ -126,7 +137,7 @@ fun DeckScreen(
             horizontalArrangement = Arrangement.spacedBy(10.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            items(page?.keys.orEmpty(), key = { it.id }) { key -> KeyTile(key, state, onPress) }
+            items(page?.keys.orEmpty(), key = { it.id }) { key -> KeyTile(key, state, press) }
         }
         if (!toast.isNullOrBlank()) {
             BasicText(toast, modifier = Modifier.padding(bottom = 8.dp), style = TextStyle(color = Midnight.text2, fontSize = 14.sp))
