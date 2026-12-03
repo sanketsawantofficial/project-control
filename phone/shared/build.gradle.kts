@@ -27,6 +27,13 @@ kotlin {
             // The link's messages are JSON (docs/rebuild-architecture.md)
             implementation(libs.serialization.json)
         }
+        // The link's socket, shared by Android and the jvm tests (OkHttp runs on both)
+        val jvmAndroidMain by creating {
+            dependsOn(commonMain.get())
+            dependencies { implementation(libs.okhttp) }
+        }
+        jvmMain.get().dependsOn(jvmAndroidMain)
+        androidMain.get().dependsOn(jvmAndroidMain)
         commonTest.dependencies {
             implementation(kotlin("test"))
             implementation(libs.serialization.json)
@@ -39,4 +46,6 @@ val vectors = rootProject.file("../tests/vectors")
 tasks.named<Test>("jvmTest") {
     inputs.dir(vectors)
     systemProperty("deck.vectors", vectors.absolutePath)
+    // The real PC link with nothing behind it (pc/link/examples/stand_in_pc.rs)
+    systemProperty("deck.standInPc", rootProject.file("../pc/target/debug/examples/stand_in_pc").absolutePath)
 }

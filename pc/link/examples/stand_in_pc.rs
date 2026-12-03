@@ -1,0 +1,53 @@
+//! The real PC link with nothing behind it, for the phone app's tests
+//! (phone/shared, jvmTest): it prints one line of JSON (port, fingerprint, a pairing
+//! ticket), sends a small deck to each phone that signs in, answers "panic" with an ack,
+//! and stops when its standard input closes.
+//!
+//!     cargo run -q -p deck-link --example stand_in_pc
+
+use std::io::Read;
+
+use deck_link::{Identity, Link, LinkEvent, Phones, Timing};
+use serde_json::json;
+
+#[tokio::main(flavor = "current_thread")]
+async fn main() {
+    let (link, mut events) = Link::start(
+        Identity::in_memory().expect("an identity"),
+        Phones::in_memory(),
+        "Stand-in PC",
+        Some(0),
+        Timing::default(),
+    )
+    .await
+    .expect("the link");
+    println!(
+        "{}",
+        json!({"port": link.port(), "fingerprint": link.fingerprint(), "ticket": link.new_ticket()})
+    );
+    // Stop when the test closes our input
+    let (done, mut stopped) = tokio::sync::oneshot::channel::<()>();
+    std::thread::spawn(move || {
+        let _ = std::io::stdin().read_to_end(&mut Vec::new());
+        let _ = done.send(());
+    });
+    loop {
+        tokio::select! {
+            _ = &mut stopped => return,
+            event = events.recv() => match event {
+                Some(LinkEvent::Connected { phone, .. }) => link.send(&phone, &json!({
+                    "type": "deck", "id": "d1", "profile": "Streaming", "profiles": ["Streaming"],
+                    "pages": [{"id": "p1", "name": "Main", "keys": [
+                        {"id": "k1", "label": "Gameplay", "icon": "scene", "kind": "scene",
+                         "needsObs": true, "hold": false, "scene": "Gameplay"}]}],
+                    "bar": [], "panic": true, "usesObs": true,
+                })),
+                Some(LinkEvent::Message { phone, message }) if message["type"] == "panic" => {
+                    link.send(&phone, &json!({"type": "ack", "id": message["id"], "ok": true}))
+                }
+                Some(_) => {}
+                None => return,
+            },
+        }
+    }
+}

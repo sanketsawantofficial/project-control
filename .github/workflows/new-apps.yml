@@ -110,6 +110,9 @@ jobs:
           gradle-version: "9.9.1"
       - name: Android 17 platform (the Compose libraries compile against it)
         run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0" "build-tools;37.0.0" > /dev/null
+      - name: The stand-in PC the phone's connection test talks to (the real PC link)
+        working-directory: pc
+        run: cargo build --locked -p deck-link --example stand_in_pc
       - run: gradle -p phone :shared:jvmTest :androidApp:assembleRelease --no-daemon --stacktrace
       - name: Size of the app
         run: ls -l phone/androidApp/build/outputs/apk/release/*.apk

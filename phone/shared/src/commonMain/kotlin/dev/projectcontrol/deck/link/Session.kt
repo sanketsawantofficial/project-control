@@ -50,17 +50,22 @@ class Session(private val start: Start, private val fingerprint: String) {
     var signedIn: Boolean = false
         private set
 
+    /** The PC's name, from its hello. ("paired" and "welcome" carry the phone's name.) */
+    private var pcName: String = ""
+
     fun hear(message: JsonObject): List<Event> {
         val type = message.text("type")
         if (type == "refused") {
             return listOf(Event.Refused(Refusal(message.text("kind").orEmpty(), message.text("text").orEmpty())))
         }
-        if (signedIn) return listOf(Event.FromPc(message))
+        // After "paired" the PC also says "welcome": the phone is already in
+        if (signedIn) return if (type == "welcome") emptyList() else listOf(Event.FromPc(message))
         return when (type) {
             "hello" -> {
                 if (message["v"]?.jsonPrimitive?.intOrNull != LINK_VERSION) {
                     listOf(Event.Refused(Refusal("version", "The PC app is a different version. Update both apps.")))
                 } else {
+                    pcName = message.text("pc").orEmpty()
                     listOf(Event.Send(first(message.text("challenge").orEmpty())))
                 }
             }
@@ -80,13 +85,13 @@ class Session(private val start: Start, private val fingerprint: String) {
                 val secret = message.text("secret")
                 if (id == null || secret == null || start is Start.SignIn) return emptyList()
                 signedIn = true
-                val pairing = Pairing(id, secret, message.text("name").orEmpty(), fingerprint)
+                val pairing = Pairing(id, secret, pcName, fingerprint)
                 listOf(Event.Paired(pairing), Event.SignedIn(pairing.pcName))
             }
             "welcome" -> {
                 if (start !is Start.SignIn) return emptyList()
                 signedIn = true
-                listOf(Event.SignedIn(message.text("name") ?: start.pairing.pcName))
+                listOf(Event.SignedIn(pcName.ifEmpty { start.pairing.pcName }))
             }
             else -> emptyList()
         }
