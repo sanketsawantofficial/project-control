@@ -16,7 +16,7 @@ Version on the website: see the footer of the download page. Every update raises
 
 ## What's left
 
-Coming next: the new phone app finds the PC again when the router changes its address, pairs without the camera (pick your PC, check the six digits), shows Mic Guard's warnings with a buzz and "I meant it", switches decks, sets the mic and desktop volume, and opens folder keys.
+0.39.0: the new phone app finds the PC again when the router changes its address, pairs without the camera (pick your PC, check the six digits), shows Mic Guard's warnings with a buzz and "I meant it", switches decks, sets the mic and desktop volume, opens folder keys, shows the check before going live with one-tap fixes, and lets you choose key sizes (Look). The sound board is in both new apps: your current sounds come over by themselves; add, play, set volumes and remove them on the PC's new Sounds page, and play them from the phone's Sounds page, into OBS so viewers hear them.
 
 0.38.0: the new phone app pairs with the new PC app by its QR code and shows your deck, lit by what OBS confirms. Tap keys, Panic and Undo from the phone. It reconnects by itself. Steps: docs/try-the-new-app.md.
 
