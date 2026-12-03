@@ -14,6 +14,8 @@ export const build = data as {
   files: { setup: Download; apk: Download };
   changes: { title: string; date: string }[];
   apkQr: string;
+  /** The owner's Studio, behind the footer logo */
+  owner: string;
 };
 
 /** "14.2 MB", or "download" when the size isn't known (the buttons link to GitHub). */
