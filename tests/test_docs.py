@@ -22,7 +22,12 @@ DOCS = ROOT / "docs"
 # app's builds, the PC app's target/, the phone app's build/, the website's node_modules/
 # and dist/, and the current website's public/.
 BUILD_FOLDERS = {"build", "dist", "node_modules", "target"}
-BUILT_PATHS = {ROOT / "website" / "public"}
+# Made by the builds (gitignored), never written by hand
+BUILT_PATHS = {
+    ROOT / "website" / "public",
+    ROOT / "site" / "public" / "s",
+    ROOT / "site" / "public" / "downloads",
+}
 
 
 def _ours(pattern: str) -> Iterator[Path]:
@@ -40,7 +45,13 @@ def _ours(pattern: str) -> Iterator[Path]:
 
 # website/docs/ are pages of the built website: their links point at the built site and
 # are checked there (tests/test_website.py).
-MARKDOWN_FILES = sorted(p for p in _ours("*.md") if p.parent != ROOT / "website" / "docs")
+# The website's own pages link as built pages (docs/x.html), not as files here
+SITE_PAGES = (
+    ROOT / "website" / "docs",
+    ROOT / "site" / "src" / "docs",
+    ROOT / "site" / "src" / "legal",
+)
+MARKDOWN_FILES = sorted(p for p in _ours("*.md") if p.parent not in SITE_PAGES)
 MARKDOWN_IDS = [str(p.relative_to(ROOT)) for p in MARKDOWN_FILES]
 
 FENCED_CODE = re.compile(r"```.*?```", re.DOTALL)

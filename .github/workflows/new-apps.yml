@@ -76,9 +76,9 @@ jobs:
           Copy-Item pc/target/release/deck-app.exe $source
           $out = Join-Path $env:RUNNER_TEMP "pc-setup"
           $iscc = Join-Path ${env:ProgramFiles(x86)} "Inno Setup 6\ISCC.exe"
-          & $iscc "/DAppName=$name" "/DAppVersion=$version" "/DSourceDir=$source" "/DOutputDir=$out" "/DOutputName=$slug-new-app-setup-$version" installer\pc-setup.iss
+          & $iscc "/DAppName=$name" "/DAppVersion=$version" "/DSourceDir=$source" "/DOutputDir=$out" "/DOutputName=$slug-setup-$version" installer\pc-setup.iss
           if ($LASTEXITCODE -ne 0) { exit 1 }
-          $setup = (Get-Item "$out/*-new-app-setup-*.exe").FullName
+          $setup = (Get-Item "$out/*-setup-*.exe").FullName
           Write-Output ("Setup: {0:N1} MB" -f ((Get-Item $setup).Length / 1MB))
           Start-Process -FilePath $setup -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART","/CURRENTUSER" -Wait
           $shown = "$name (new app)"

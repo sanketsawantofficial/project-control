@@ -5,7 +5,7 @@ The new PC app (Rust, step 3 of the rebuild) installs **beside** the current app
 ## Get it
 
 1. Open the download website's GitHub release "Latest test build".
-2. Download the file ending in `-new-app-setup-<version>.exe`.
+2. Download the file ending in `-setup-<version>.exe`.
 3. Run it. Windows may warn that the app isn't known yet (no paid signature in the free beta): **More info, Run anyway**.
 
 ## Try it (about 20 minutes)
@@ -21,7 +21,7 @@ The new PC app (Rust, step 3 of the rebuild) installs **beside** the current app
 
 ## The new phone app (0.38.0 and newer)
 
-1. From the same release, download `-new-app-android-<version>.apk` on your phone and install it ("(new)" after the name; your current Android app stays).
+1. From the same release, download `-android-<version>.apk` on your phone (or use the download page) and install it. From 0.40.0 it installs over the old Android app.
 2. On the PC: **Phones, Add a phone**. On the phone: **Scan the QR code**, allow the camera.
 3. The phone shows your deck. Tap a scene key: OBS switches, and the key says **On air** or **Showing**.
 4. Tap **Panic**: the safe scene and the mic muted; **Undo** appears.

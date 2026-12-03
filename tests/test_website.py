@@ -150,8 +150,12 @@ def test_names_match_what_the_release_builds():
     from scripts.build_windows import slug
 
     assert site.slug(APP_NAME) == slug()
-    workflow = (Path(__file__).resolve().parent.parent / ".github/workflows/builds.yml").read_text()
-    assert "-setup-$version" in workflow and "'-android-'" in workflow
+    root = Path(__file__).resolve().parent.parent
+    workflow = (root / ".github/workflows/builds.yml").read_text()
+    assert "$slug-setup-$version" in workflow and "$slug-android-$version.apk" in workflow
+    # The website (site/) picks the files by the same names
+    prepare = (root / "site/scripts/prepare.mjs").read_text()
+    assert "-setup-${version}.exe" in prepare and "-android-${version}.apk" in prepare
 
 
 def test_the_site_waits_for_this_changes_downloads(tmp_path, monkeypatch, github):
