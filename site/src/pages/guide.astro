@@ -1,0 +1,167 @@
+---
+// The install guide, nine steps with pictures (from website/src/guide.html).
+import { build, buildLine, size } from "../lib/build";
+---
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0A0912">
+<title>Install guide · {build.name}</title>
+<meta name="description" content="Step by step, with pictures: install the stream controller, connect your phone, check your mic and add Panic to OBS.">
+<link rel="icon" href="logo.svg" type="image/svg+xml">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="design.css">
+<link rel="stylesheet" href="site.css">
+</head>
+<body class="guide-page">
+
+<nav class="top">
+  <div class="wrap top-row">
+    <a class="brand" href="index.html"><img src="logo.svg" alt="" width="32" height="32"><span>{build.name}</span></a>
+    <div class="top-links">
+      <a class="keep" href="docs/index.html">Docs</a>
+      <a href="index.html#app">The app</a>
+      <a href="index.html#help">Help</a>
+      <a class="top-cta" href="{build.files.setup.url}" download>Download</a>
+    </div>
+  </div>
+</nav>
+
+<header class="wrap guide-head">
+  <p class="eyebrow">Install guide</p>
+  <h1>From download to your first tap.</h1>
+  <p class="lead">Nine short steps with pictures. You need your Windows laptop with OBS Studio 30 or newer, and an Android phone on the same Wi-Fi. {buildLine}.</p>
+</header>
+
+<div class="wrap guide">
+  <aside class="guide-nav" aria-label="Steps">
+    <ol>
+      <li><a href="#s1">Download</a></li>
+      <li><a href="#s2">Install</a></li>
+      <li><a href="#s3">Turn on OBS's remote control</a></li>
+      <li><a href="#s4">Open the app</a></li>
+      <li><a href="#s5">Connect your phone</a></li>
+      <li><a href="#s6">Try Panic</a></li>
+      <li><a href="#s7">Check your mic</a></li>
+      <li><a href="#s8">Make the deck yours</a></li>
+      <li><a href="#s9">Add Panic to OBS</a></li>
+    </ol>
+  </aside>
+
+  <main class="guide-steps">
+    <section class="gstep" id="s1">
+      <span class="num">1</span>
+      <div>
+        <h2>Download</h2>
+        <p>Get the Windows installer. On a phone? Grab the Android app too: it keeps the screen on by itself.</p>
+        <div class="downloads">
+          <a class="dl primary" href="{build.files.setup.url}" download>
+            <svg class="dl-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11 M7 10l5 5 5-5 M5 20h14"/></svg>
+            <span class="dl-text"><b>Windows installer</b><small>{size(build.files.setup)}</small></span>
+          </a>
+          <a class="dl" href="{build.files.apk.url}" download>
+            <svg class="dl-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/></svg>
+            <span class="dl-text"><b>Android app</b><small>Optional · {size(build.files.apk)}</small></span>
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <section class="gstep" id="s2">
+      <span class="num">2</span>
+      <div>
+        <h2>Install</h2>
+        <p>Open the file you downloaded and click through. No admin password needed.</p>
+        <div class="tip"><b>Windows says it protected your PC?</b> This early build isn't signed yet. Choose <b>More info</b>, then <b>Run anyway</b>.</div>
+        <p>When it finishes, the app starts. If Windows Firewall asks, press <b>Allow</b>: that is how your phone reaches the laptop.</p>
+      </div>
+    </section>
+
+    <section class="gstep" id="s3">
+      <span class="num">3</span>
+      <div>
+        <h2>Turn on OBS's remote control</h2>
+        <p>Once, in OBS: <b>Tools › WebSocket Server Settings</b>, tick <b>Enable WebSocket server</b>, press <b>OK</b>.</p>
+        <p class="muted">The app finds the password by itself. You never type it.</p>
+      </div>
+    </section>
+
+    <section class="gstep" id="s4">
+      <span class="num">4</span>
+      <div>
+        <h2>Open the app</h2>
+        <p>From the Start menu. The first time, it asks what you'll use it for (streaming, meetings, work…) and sets up a ready deck for each; the streaming one is built from your OBS scenes. Home shows whether you're live, the scene on air, and big Panic and Undo buttons.</p>
+        <figure class="shot-frame"><div class="window"><div class="window-bar"><span></span><span></span><span></span></div><img src="img/app-home.jpg" alt="The app's Home: Live, the scene on air, Panic and Undo" width="1770" height="1140" loading="lazy"></div></figure>
+        <p class="muted">The app opens in a window of its own. Closing it asks: <b>Keep running</b> (your phone keeps working; open it again from the Start menu) or <b>Quit</b>. <b>Quit</b> at the foot of the sidebar stops it any time.</p>
+      </div>
+    </section>
+
+    <section class="gstep" id="s5">
+      <span class="num">5</span>
+      <div>
+        <h2>Connect your phone</h2>
+        <p>In the app, open <b>Phones</b> and press <b>Show QR code</b>. Scan it with the phone's camera. Your deck appears.</p>
+        <div class="pair-shots">
+          <figure class="shot-frame"><div class="window"><div class="window-bar"><span></span><span></span><span></span></div><img src="img/app-phones.jpg" alt="Phones: the QR code to scan" width="1770" height="1140" loading="lazy"></div></figure>
+          <div class="device small"><div class="device-screen"><div class="device-status"><span>9:41</span><span class="device-icons"><i class="sig"></i><i class="wifi"></i><i class="bat"></i></span></div><img src="img/deck.jpg" alt="The deck on the phone" width="720" height="1480" loading="lazy"><div class="device-home"></div></div></div>
+        </div>
+        <div class="tip"><b>Camera can't read it?</b> Press <b>Use a 6-digit code</b>, open the address it shows on the phone, type the code, then press <b>Yes, pair it</b> on the laptop.</div>
+        <div class="tip warn"><b>Don't show the QR code on stream.</b> Anyone who scans it can press your keys. You can remove a phone any time under <b>Phones</b>.</div>
+      </div>
+    </section>
+
+    <section class="gstep" id="s6">
+      <span class="num">6</span>
+      <div>
+        <h2>Try Panic</h2>
+        <p>Tap <b>Panic</b> on the phone: your mic mutes, your camera hides and OBS cuts to your break scene, all at once. Tap <b>Undo</b> and it all comes back.</p>
+        <div class="device small center"><div class="device-screen"><div class="device-status"><span>9:41</span><span class="device-icons"><i class="sig"></i><i class="wifi"></i><i class="bat"></i></span></div><img src="img/panic.jpg" alt="After Panic: mic muted, BRB on air, Undo ready" width="720" height="1480" loading="lazy"><div class="device-home"></div></div></div>
+        <p class="muted">On the laptop keyboard, Ctrl+Alt+P is Panic and Ctrl+Alt+U is Undo, from any window.</p>
+      </div>
+    </section>
+
+    <section class="gstep" id="s7">
+      <span class="num">7</span>
+      <div>
+        <h2>Check your mic</h2>
+        <p>In the app, open <b>Mic Guard</b> and press <b>Stay quiet</b>, then <b>Talk normally</b>. Mic Guard learns your room and your voice.</p>
+        <figure class="shot-frame"><div class="window"><div class="window-bar"><span></span><span></span><span></span></div><img src="img/app-micguard.jpg" alt="Mic Guard: on/off switch and Check my mic" width="1770" height="1140" loading="lazy"></div></figure>
+        <p>Now mute your mic in OBS and talk: the phone turns red and buzzes.</p>
+      </div>
+    </section>
+
+    <section class="gstep" id="s8">
+      <span class="num">8</span>
+      <div>
+        <h2>Make the deck yours</h2>
+        <p>In the app, open <b>Deck</b> and press <b>Edit deck</b>. Click a key to change it, or <b>+ Add key</b>. Pick scenes and sources straight from OBS. Set what Panic does underneath. Press <b>Save</b>: your phone updates at once.</p>
+        <figure class="shot-frame"><div class="window"><div class="window-bar"><span></span><span></span><span></span></div><img src="img/app-deck.jpg" alt="The deck editor with a key's settings open" width="1770" height="1140" loading="lazy"></div></figure>
+      </div>
+    </section>
+
+    <section class="gstep" id="s9">
+      <span class="num">9</span>
+      <div>
+        <h2>Add Panic to OBS <span class="opt">optional</span></h2>
+        <p>In the app, open <b>In OBS</b> and press <b>Copy</b>. In OBS: <b>Docks › Custom Browser Docks…</b>, paste it as the URL, press <b>Apply</b>. A panel with Panic, Undo and Mic Guard appears inside OBS.</p>
+      </div>
+    </section>
+
+    <section class="done-card">
+      <h2>You're set.</h2>
+      <p>Something not right? The <a href="index.html#help">help answers</a> cover the usual fixes: Wi-Fi set to Public, the firewall, OBS's remote control.</p>
+    </section>
+  </main>
+</div>
+
+<footer class="wrap foot">
+  <div class="brand"><img src="logo.svg" alt="" width="24" height="24"><span>{build.name} {build.version}</span></div>
+  <nav class="foot-links"><a href="index.html">Home</a><a href="docs/index.html">Docs</a><a href="index.html#new">What's new</a><a href="index.html#help">Help</a><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a></nav>
+  <p>Works with OBS Studio. Not made by or affiliated with the OBS Project.</p>
+</footer>
+<script is:inline src="site.js"></script>
+</body>
+</html>
