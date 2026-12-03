@@ -23,7 +23,7 @@ class MainActivity : ComponentActivity() {
         val bars = SystemBarStyle.dark(Color.TRANSPARENT)
         enableEdgeToEdge(statusBarStyle = bars, navigationBarStyle = bars)
         super.onCreate(savedInstanceState)
-        phone = PhoneController(PairingStore(this))
+        phone = PhoneController(PairingStore(this), PcFinder(this))
         setContent { PhoneApp() }
     }
 

@@ -2,6 +2,9 @@
 <!-- The PC is on the home network; the camera (asked for by the scanner) reads its QR code -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Finding the PC again on the home network (mDNS) when its address changes -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />
     <!-- No backup: the pairing secret must never leave the phone -->
     <application
         android:allowBackup="false"

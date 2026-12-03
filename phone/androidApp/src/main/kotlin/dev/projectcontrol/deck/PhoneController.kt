@@ -29,7 +29,7 @@ sealed interface Screen {
     data object Live : Screen
 }
 
-class PhoneController(private val store: PairingStore) {
+class PhoneController(private val store: PairingStore, private val finder: PcFinder? = null) {
     var screen: Screen by mutableStateOf(Screen.Unpaired)
         private set
     var deck: Deck? by mutableStateOf(null)
@@ -98,8 +98,18 @@ class PhoneController(private val store: PairingStore) {
                 val saved = store.load()
                 val pairAgain = update.reason.startsWith("This isn't your PC")
                 screen = Screen.Problem(update.reason, canRetry = saved != null && !pairAgain)
-                // A paired phone keeps trying, quietly, every 3 seconds
-                if (saved != null && !pairAgain) main.postDelayed({ start() }, 3000)
+                if (saved == null || pairAgain) return
+                // The router may have given the PC a new address: look it up by its
+                // fingerprint, keep the new address, and try again; otherwise every 3 s
+                val search = finder ?: return run { main.postDelayed({ start() }, 3000) }
+                search.find(saved.pairing.fingerprint) { found ->
+                    if (found != null && (found.first !in saved.hosts || found.second != saved.port)) {
+                        store.save(saved.copy(hosts = listOf(found.first) + saved.hosts, port = found.second))
+                        start()
+                    } else {
+                        main.postDelayed({ start() }, 3000)
+                    }
+                }
             }
             is LinkUpdate.Heard -> when (val event = update.event) {
                 is Event.Paired -> {
