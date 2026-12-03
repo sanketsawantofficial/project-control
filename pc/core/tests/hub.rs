@@ -661,3 +661,96 @@ async fn a_phone_sees_the_board_and_plays_a_sound_into_obs() {
     let (gone, _) = r.ask(json!({"type": "sound", "sound": "nope"})).await;
     assert_eq!(gone["ok"], json!(false));
 }
+
+/// Everything the hub sent, as JSON, wherever it went.
+fn messages(out: &mut mpsc::UnboundedReceiver<Outgoing>) -> Vec<Value> {
+    let mut all = Vec::new();
+    while let Ok(message) = out.try_recv() {
+        match message {
+            Outgoing::All(value) | Outgoing::To(_, value) => all.push(value),
+            Outgoing::Settings(_) => {}
+        }
+    }
+    all
+}
+
+fn alerts(sent: &[Value]) -> Vec<String> {
+    sent.iter()
+        .filter(|m| m["kind"] == "mic_guard")
+        .map(|m| m["type"].as_str().unwrap_or("").to_string())
+        .collect()
+}
+
+#[tokio::test]
+async fn with_obs_closed_windows_mute_and_meter_drive_mic_guard() {
+    let runner = Arc::new(Runner::new(None, Arc::new(FakeLaptop::new())));
+    let mut settings = settings();
+    settings.mic_guard.on = true;
+    let (hub, mut out) = Hub::new(settings, runner);
+    assert!(hub.wants_windows_mic());
+    let loud = 0.5; // about -6 dB, well over the line
+    let mut now = 0.0;
+
+    // Talking with the mic on in Windows: nothing to say
+    for _ in 0..30 {
+        hub.windows_mic(now, Some((loud, false)));
+        now += 0.1;
+    }
+    assert!(alerts(&messages(&mut out)).is_empty());
+    assert!(
+        hub.mic_level().unwrap() > -10.0,
+        "the Settings bar shows Windows' level"
+    );
+
+    // Muted in Windows, then talking: one alert for every phone
+    for _ in 0..30 {
+        hub.windows_mic(now, Some((loud, true)));
+        now += 0.1;
+    }
+    assert_eq!(alerts(&messages(&mut out)), ["alert"]);
+
+    // A phone that signs in now sees it too
+    hub.welcome(PHONE);
+    assert_eq!(alerts(&messages(&mut out)), ["alert"]);
+
+    // "I meant it" clears it and keeps it quiet while still muted
+    hub.handle(
+        PHONE,
+        &json!({"type": "mic_guard", "answer": "meant_it", "id": 1}),
+    )
+    .await;
+    assert_eq!(alerts(&messages(&mut out)), ["alert_clear"]);
+    for _ in 0..30 {
+        hub.windows_mic(now, Some((loud, true)));
+        now += 0.1;
+    }
+    assert!(alerts(&messages(&mut out)).is_empty());
+
+    // Unmute, mute again and talk: it warns again; unmuting clears it
+    hub.windows_mic(now, Some((0.0, false)));
+    for _ in 0..30 {
+        hub.windows_mic(now, Some((loud, true)));
+        now += 0.1;
+    }
+    hub.windows_mic(now, Some((loud, false)));
+    assert_eq!(alerts(&messages(&mut out)), ["alert", "alert_clear"]);
+
+    // No microphone: nothing, and no level
+    hub.windows_mic(now, None);
+    assert_eq!(hub.mic_level(), None);
+}
+
+#[tokio::test]
+async fn opening_obs_hands_mic_guard_back_to_obs() {
+    let mut r = rig().await;
+    let mut settings = r.hub.settings();
+    settings.mic_guard.on = true;
+    r.hub.change_settings(settings);
+    r.drain();
+    // OBS is open: Windows' mic is not read, and readings change nothing
+    assert!(!r.hub.wants_windows_mic());
+    for step in 0..30 {
+        r.hub.windows_mic(f64::from(step) * 0.1, Some((0.5, true)));
+    }
+    assert!(alerts(&messages(&mut r.out)).is_empty());
+}

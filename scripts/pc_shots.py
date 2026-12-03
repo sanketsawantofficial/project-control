@@ -1,4 +1,4 @@
-"""Pictures of the new PC app's window for the owner's Studio (docs/design/pc/).
+"""Pictures of the PC app's window for the owner's Studio (docs/design/pc/).
 
 Runs the app's picture tool (pc/app/examples/shots.rs: the real engine against a
 stand-in OBS and a stand-in phone, drawn without a screen) and keeps the states worth

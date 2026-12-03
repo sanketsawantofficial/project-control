@@ -384,6 +384,9 @@ fn settings_model(view: &View) -> SettingsModel {
     SettingsModel {
         name: settings.me_name.as_str().into(),
         me_color: settings.me_color.as_str().into(),
+        chat_twitch: settings.chat_twitch.as_str().into(),
+        chat_youtube: settings.chat_youtube.as_str().into(),
+        chat_kick: settings.chat_kick.as_str().into(),
         obs_words: view.obs.words.as_str().into(),
         obs_connected: view.obs.connected,
         uses_obs: settings.use_obs,
@@ -659,6 +662,10 @@ fn connect_settings(window: &AppWindow, engine: &Engine) {
     });
     let doing = engine.clone();
     window.on_set_me_color(move |color| change_setting(&doing, |s| setup::set_me_color(s, &color)));
+    let doing = engine.clone();
+    window.on_set_chat(move |site, text| {
+        change_setting(&doing, |s| setup::set_chat(s, &site, &text));
+    });
     let doing = engine.clone();
     window.on_use_obs(move |on| {
         change_setting(&doing, |s| {

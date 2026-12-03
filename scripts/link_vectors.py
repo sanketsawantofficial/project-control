@@ -4,7 +4,7 @@ sign-in proof (docs/rebuild-architecture.md, "The link"), from the spec alone.
     python scripts/link_vectors.py
 
 Python's own hashlib and hmac compute them, so the Rust PC app and the Kotlin phone app
-are each checked against an implementation that isn't theirs. tests/test_new_apps.py
+are each checked against an implementation that isn't theirs. tests/test_apps.py
 fails if the file and this script disagree.
 """
 

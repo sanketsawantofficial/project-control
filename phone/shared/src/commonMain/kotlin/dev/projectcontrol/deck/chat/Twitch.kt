@@ -1,10 +1,12 @@
-// Twitch chat, read anonymously from Twitch's public chat server, as the current app does
-// it (project_control/core/chat.py). Chat goes from Twitch to this phone only, and is shown
-// as plain text.
+// Twitch chat, read anonymously from Twitch's public chat server. Chat goes from Twitch to
+// this phone only, and is shown as plain text.
 package dev.projectcontrol.deck.chat
 
-/** One chat message: who, what, and their name's colour (#RRGGBB) or "". */
-data class ChatLine(val name: String, val text: String, val color: String)
+/** One chat message: who, what, their name's colour (#RRGGBB) or "", and where from. */
+data class ChatLine(val name: String, val text: String, val color: String, val platform: String = "twitch")
+
+/** Many spaces in a row become one, and the text is cut at [MAX_TEXT]. */
+fun tidy(text: String): String = text.split(Regex("\\s+")).filter { it.isNotEmpty() }.joinToString(" ").take(MAX_TEXT)
 
 const val MAX_TEXT = 500
 

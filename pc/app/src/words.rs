@@ -715,6 +715,6 @@ pub fn import_offer(offer: &crate::view::ImportOffer) -> String {
         format!("{} keys", offer.keys)
     };
     format!(
-        "The current app has {decks}, with {keys}. They come over as they are, and the current app's own file isn't changed. Your phones pair again, because the link is new."
+        "The earlier version of the app has {decks}, with {keys}. They come over as they are, and its own file isn't changed. Your phones pair again, because the link is new."
     )
 }

@@ -1,53 +1,35 @@
-# Try the app
+# Trying the app
 
-The first usable deck. About 15 minutes. Tell Claude what happened at each step, especially anything that looks wrong.
+What to try on your laptop and phone, and what to tell me. About 30 minutes.
 
-## Before you start
+## Get it
 
-Easiest: download from the repository's **Releases** page, "Latest test build" (the steps are on that page). Open the `-setup-` file and click through; it lands in the Start menu. Python isn't needed.
+1. On the download website, press **Download for Windows**, or download the `-setup-<version>.exe` file from the GitHub release "Latest test build".
+2. Run it. Windows may warn that the app isn't known yet (no paid signature in the free beta): **More info, Run anyway**.
+3. Still have the first Python app installed? Setup removes it for you; its decks stay and come over on first start.
 
-From the code instead:
+## The PC app
 
-- Python 3.13 on the laptop (the same as for stage 1).
-- In the project folder, once: `python -m pip install -r requirements.txt`
+1. **First start:** it offers to bring your earlier decks over. Choose **Bring them over**. The earlier file is only read.
+2. **Home** says OBS is connected (open OBS if not).
+3. **Deck:** click a scene key: OBS switches, and the key says **On air** or **Showing**.
+4. **Panic:** press **Ctrl+Alt+P** while another app is in front. OBS cuts to your safe scene and mutes the mic. Then **Undo** on Home.
+5. **Laptop keys:** try a music key (play/pause), a shortcut key, an app key.
+6. **Tray:** close the window. The icon stays by the clock; right-click it: **Open**, **Panic**, **Quit**.
+7. **Panel inside OBS:** Settings › OBS › **Copy** the panel's address. In OBS: **Docks › Custom Browser Docks**, paste it. The dock shows Panic and the mic.
+8. **Mic Guard with OBS open:** Settings › Mic Guard, turn it on. Mute the mic in OBS and talk: the phone turns red and buzzes.
+9. **Mic Guard with OBS closed:** close OBS. Mute the mic in Windows (sound settings, or a key that mutes the mic everywhere) and talk while another app (a call, Sound Recorder) has the mic open. The phone should warn. Unmute: the warning goes.
 
-## Without OBS first (5 minutes)
+## The phone app
 
-1. In the project folder, run `python -m project_control --fake-obs`
-2. The app opens in its own window. Go to **Phones** and press **Show QR code**.
-3. Scan the QR code with the phone's camera. The phone must be on the same Wi-Fi.
-4. Tap a scene key. It should turn green and say "On air".
-5. Tap **Panic**, then **Undo**.
-6. Close the window (or press Ctrl+C) to stop. The stand-in keeps its own deck, so your real one starts fresh from OBS.
+1. Download the `-android-<version>.apk` on your phone and install it. It installs over the earlier Android app.
+2. On the PC: **Phones › Add a phone**. On the phone: **Scan the QR code**, allow the camera. Or pick your PC from the list and check the six digits.
+3. The phone shows your deck. Tap keys, **Panic** and **Undo**.
+4. Close the phone app and open it again: it reaches the PC by itself.
+5. **Sounds:** play one from the phone.
+6. **Chat:** on the PC, Settings › Chat on your phone: type your Twitch name, YouTube @handle and Kick name, then **Save chats**. On the phone, **Chat** shows them while you're live; each line names its site.
+7. **Look › Language:** switch to Hindi and back.
 
-## With OBS (10 minutes)
+## Tell me
 
-1. Open OBS. Tools › WebSocket Server Settings › tick **Enable WebSocket server**.
-2. Run `python -m project_control`
-3. The first time, it builds a deck from your OBS scenes. Pair the phone as above.
-4. Try each key. Watch OBS: the phone should only light a key after OBS has changed.
-5. Press **Ctrl+Alt+P** on the laptop keyboard: Panic. **Ctrl+Alt+U**: Undo.
-6. Right-click the tray icon (bottom right): try Open, Panic, Undo. Close the app window: the deck should keep working.
-7. In the app, open **Deck** › **Edit deck**: change a key, add one, press **Save**. The phone should show it straight away.
-8. In the app, open **Mic Guard** and run **Check my mic** (quiet, then talking).
-9. Mute your mic in OBS and talk for 3 seconds: the phone should turn red and buzz. Tap **Unmute now**.
-10. Close OBS: the phone should say OBS is closed. Open OBS again: the deck should come back by itself.
-
-## The Android app (optional)
-
-1. On the phone, open the Releases page and download the `.apk`. Allow the install when Android asks.
-2. Open the app, type the address the laptop app shows under **Phones** (like `192.168.1.23:8765`), press **Connect**.
-3. Pair with **Use a code** on the laptop. The screen should stay on by itself.
-
-## The panel inside OBS (optional)
-
-1. In the laptop app, open **In OBS** and press **Copy**.
-2. In OBS: **Docks › Custom Browser Docks…**, paste it, press **Apply**.
-3. Press Panic in the panel. Then Undo.
-
-## Tell Claude
-
-- Anything that didn't happen as written above.
-- Mic Guard: did it warn when you talked muted? Did it warn when you didn't talk (false alarm)?
-- How Panic felt: did everything hide at once?
-- The phone model, and its Chrome version (Chrome › Settings › About Chrome).
+For each step: worked, or what you saw instead (a photo of the screen is best). Also: how much CPU and memory the PC app uses in Task Manager while streaming, and your phone's model and Android version.

@@ -7,8 +7,8 @@ The short version, for the owner. Updated with every release.
 | | Done |
 | --- | --- |
 | 🧱 Building the free app (36 modules, 4 steps each; module 33 removed) | **100%** |
-| 🦀 The new apps, from scratch: PC app in Rust, phone app in Kotlin, website in Astro (6 steps) | **Started**: steps 1 and 2 of 6 done (the foundations; the PC app's core: OBS, decks, Mic Guard, Panic, the encrypted link); step 3, the PC app, under way: all 9 parts built (the engine; the look and Home; Phones; the Deck and its editor; Settings with Mic Guard; the Windows parts; the installer; the panel inside OBS; first run); left: Mic Guard hearing the mic through Windows, and trying it all on your laptop. Step 4, the phone app, started: its pairing pieces |
-| 🎨 The final designs, built screen by screen (45 modules, 38 to 82) | **Started**: 6 of 45 built (colours, how keys answer, the stand-in OBS, the Deck; in the new PC app, Home and the Deck), and Phones, the key editor and Settings started |
+| 🦀 The rebuild: PC app in Rust, phone app in Kotlin, website in Astro (6 steps) | **100%**: all 6 steps done. The PC app (Home, Deck and its editor, Phones, Settings, Sounds, Windows keys, tray, installer, the panel inside OBS, first run), Mic Guard through OBS and through Windows, the phone app (pairing, deck, Panic and Undo, Mic Guard, the check, Levels, Look, Sounds, tally light, Twitch, YouTube and Kick chat, Hindi), the website with your Studio |
+| 🎨 The final designs, built screen by screen (45 modules, 38 to 82) | **Started**: the base and the main screens are built in the apps (Deck, Home, Phones, the key editor, Settings, first run); the rest follow, screen by screen |
 | 🧪 Tried on the owner's laptop and phone | **Early**: the app ran, the phone connected |
 | 💳 Accounts and payments | On hold by choice, after a free beta |
 
@@ -16,13 +16,18 @@ Version on the website: see the footer of the download page. Every update raises
 
 ## What's left
 
-0.40.0: the switch. The download page now gives you the new apps: the PC app in Rust and the phone app in Kotlin. The website itself is the new one too (same pages, same Studio, same passphrase). The new Android app installs over the old one; pair it again with the new PC app. The new PC app installs beside the old one: once you're happy, uninstall the old one in Windows' Settings. Also new on the phone: a tally light (the screen goes red while your scene is on air) and Twitch chat. The old code has left the repo. Next: the website's words and pictures for the new apps, YouTube and Kick chat, Mic Guard hearing the mic with OBS closed, and Hindi.
+- **Try it on your laptop and phone:** `docs/try-the-app.md`, about 30 minutes. Tell me what worked and what didn't.
+- **Then:** the final designs' remaining screens, one at a time.
+
+0.41.0: one app. Nothing calls it "new" any more. Mic Guard now works with OBS closed: it listens to Windows' own mic level and mute, so talking while muted in a call is caught too (a level only, nothing recorded); open OBS and Mic Guard goes back to OBS. The phone shows YouTube and Kick chat beside Twitch; set your channels on the PC in Settings › Chat on your phone. The phone speaks Hindi: Look › Language. The installer removes the first Python app for you; your decks stay and come over.
+
+0.40.0: the switch. The download page now gives you the rebuilt apps: the PC app in Rust and the phone app in Kotlin. The website itself is the new one too (same pages, same Studio, same passphrase). The new Android app installs over the old one; pair it again with the new PC app. The new PC app installs beside the old one: once you're happy, uninstall the old one in Windows' Settings. Also new on the phone: a tally light (the screen goes red while your scene is on air) and Twitch chat. The old code has left the repo. Next: the website's words and pictures for the new apps, YouTube and Kick chat, Mic Guard hearing the mic with OBS closed, and Hindi.
 
 0.39.0: the new phone app finds the PC again when the router changes its address, pairs without the camera (pick your PC, check the six digits), shows Mic Guard's warnings with a buzz and "I meant it", switches decks, sets the mic and desktop volume, opens folder keys, shows the check before going live with one-tap fixes, and lets you choose key sizes (Look). The sound board is in both new apps: your current sounds come over by themselves; add, play, set volumes and remove them on the PC's new Sounds page, and play them from the phone's Sounds page, into OBS so viewers hear them.
 
-0.38.0: the new phone app pairs with the new PC app by its QR code and shows your deck, lit by what OBS confirms. Tap keys, Panic and Undo from the phone. It reconnects by itself. Steps: docs/try-the-new-app.md.
+0.38.0: the new phone app pairs with the new PC app by its QR code and shows your deck, lit by what OBS confirms. Tap keys, Panic and Undo from the phone. It reconnects by itself. Steps: docs/try-the-app.md.
 
-To try the new PC app on your laptop: docs/try-the-new-app.md (the release "Latest test build" has its installer once 0.37.0 is out).
+To try the new PC app on your laptop: docs/try-the-app.md (the release "Latest test build" has its installer once 0.37.0 is out).
 
 0.37.0: the new PC app works with Windows itself. Ctrl+Alt+P runs Panic from any app. Keys that press a shortcut, play music controls, type text, open an app or website, lock the PC, play a sound, bring an app to the front or mute the mic for every app now do it, as in the current app. These need trying on your laptop. On first start it offers to bring your current decks over, then welcomes you with one button to pair your phone. There's also a small panel inside OBS: Settings › OBS gives you its address to paste into OBS (Docks, Custom Browser Docks), and it has Panic and Undo right next to your scenes. The app also sits in the tray by the clock: closing its window keeps it running there, with Open, Panic and Quit. Still to come in this part: Mic Guard hearing your mic when OBS is closed.
 

@@ -27,7 +27,7 @@ mod tests {
 }
 
 #[cfg(windows)]
-pub use on_windows::{level, microphone};
+pub use on_windows::{level, microphone, muted};
 
 #[cfg(windows)]
 mod on_windows {
@@ -75,6 +75,27 @@ mod on_windows {
                 CoUninitialize();
             }
             result
+        }
+    }
+
+    /// Whether Windows has the default microphone muted; `None` when there is no mic.
+    pub fn muted() -> Option<bool> {
+        // SAFETY: COM for this thread, undone below; each call gets plain values.
+        unsafe {
+            let started = CoInitializeEx(None, COINIT_MULTITHREADED).is_ok();
+            let read = (|| {
+                let devices: IMMDeviceEnumerator =
+                    CoCreateInstance(&MMDeviceEnumerator, None, CLSCTX_ALL).ok()?;
+                let mic = devices
+                    .GetDefaultAudioEndpoint(eCapture, eMultimedia)
+                    .ok()?;
+                let volume: IAudioEndpointVolume = mic.Activate(CLSCTX_ALL, None).ok()?;
+                volume.GetMute().ok().map(|muted| muted.as_bool())
+            })();
+            if started {
+                CoUninitialize();
+            }
+            read
         }
     }
 

@@ -112,6 +112,8 @@ impl Options {
 struct Inner {
     hub: Hub,
     runner: Arc<Runner>,
+    /// The PC itself: Windows' mic for Mic Guard while OBS is closed.
+    laptop: Arc<dyn Laptop>,
     link: Arc<Link>,
     view: watch::Sender<View>,
     folder: PathBuf,
@@ -193,7 +195,7 @@ impl Engine {
                 Ok(found) => offer = found,
                 Err(error) => {
                     problem = Some(format!(
-                        "Your decks in the current app couldn't be read, so none were brought over: {error}"
+                        "Your decks in the earlier version of the app couldn't be read, so none were brought over: {error}"
                     ))
                 }
             }
@@ -259,6 +261,7 @@ impl Engine {
             inner: Arc::new(Inner {
                 hub: hub.clone(),
                 runner,
+                laptop: options.laptop.clone(),
                 link: link.clone(),
                 view,
                 folder: options.folder,
@@ -295,6 +298,7 @@ impl Engine {
             tokio::spawn(engine.clone().follow_obs()),
             tokio::spawn(engine.clone().keep_ticket_fresh()),
             tokio::spawn(engine.clone().follow_stream_stats()),
+            tokio::spawn(engine.clone().follow_windows_mic()),
         ];
         lock(&engine.inner.tasks).extend(tasks);
         engine.refresh_sounds();
@@ -822,6 +826,32 @@ impl Engine {
                 }
                 LinkEvent::Message { .. } => {} // the glue hands these to the hub
             }
+        }
+    }
+
+    /// While OBS is closed and Mic Guard is on (or its bar is open in Settings), read
+    /// Windows' own mic five times a second: its level and mute, a number only. While OBS
+    /// is open, OBS's meter and mute count instead (decisions, 3 December 2026).
+    async fn follow_windows_mic(self) {
+        let mut stop = self.inner.stop.subscribe();
+        let started = std::time::Instant::now();
+        loop {
+            tokio::select! {
+                _ = tokio::time::sleep(Duration::from_millis(200)) => {}
+                _ = stop.changed() => return,
+            }
+            let hub = &self.inner.hub;
+            let showing = self.inner.watching_level.load(Ordering::Relaxed)
+                && lock(&self.inner.obs).is_none();
+            if !hub.wants_windows_mic() && !showing {
+                continue;
+            }
+            let laptop = self.inner.laptop.clone();
+            let reading = tokio::task::spawn_blocking(move || laptop.mic_meter())
+                .await
+                .ok()
+                .flatten();
+            hub.windows_mic(started.elapsed().as_secs_f64(), reading);
         }
     }
 

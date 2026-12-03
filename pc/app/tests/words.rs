@@ -471,7 +471,7 @@ fn the_first_runs_offer_names_the_decks_and_keys() {
         decks: vec!["Streaming".into()],
         keys: 1,
     });
-    assert!(one.starts_with("The current app has 1 deck (Streaming), with 1 key."));
+    assert!(one.starts_with("The earlier version of the app has 1 deck (Streaming), with 1 key."));
     let two = import_offer(&ImportOffer {
         decks: vec!["Streaming".into(), "Work".into()],
         keys: 12,
