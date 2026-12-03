@@ -26,6 +26,9 @@ The new PC app (Rust, step 3 of the rebuild) installs **beside** the current app
 3. The phone shows your deck. Tap a scene key: OBS switches, and the key says **On air** or **Showing**.
 4. Tap **Panic**: the safe scene and the mic muted; **Undo** appears.
 5. Close the phone app and open it again: it reaches the PC by itself, no scan.
+6. **Sounds** on the PC: your current sounds should be there. Play one from the phone's **Sounds** chip.
+7. Mute the mic in OBS and talk: the phone shows a red warning and buzzes; **I meant it** clears it.
+8. Press a key that starts the stream with the mic muted: the phone shows the check with **Unmute**, and **Go live anyway**.
 
 ## Tell me
 

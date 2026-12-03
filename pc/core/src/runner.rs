@@ -794,6 +794,41 @@ impl Runner {
         }
     }
 
+    // The sound board
+
+    /// Play a board sound: into OBS (viewers hear it), or on this PC's speakers when the
+    /// person chose that or OBS is closed.
+    pub async fn play_board_sound(
+        &self,
+        path: &std::path::Path,
+        name: &str,
+        loudness: f64,
+        on_laptop: bool,
+    ) -> Outcome {
+        let obs = lock(&self.obs).clone();
+        match obs {
+            Some(obs) if !on_laptop => match crate::sounds::play_in_obs(&obs, path, loudness).await
+            {
+                Ok(()) => Outcome::done(format!("Playing {name}")),
+                Err(text) => Outcome::failed(text),
+            },
+            _ => match self.laptop.play_sound(&path.to_string_lossy()) {
+                Ok(()) => Outcome::done(format!("Playing {name} on the PC")),
+                Err(text) => Outcome::failed(text),
+            },
+        }
+    }
+
+    pub async fn stop_board_sound(&self) -> Outcome {
+        let Some(obs) = lock(&self.obs).clone() else {
+            return Outcome::done("Stopped");
+        };
+        match crate::sounds::stop_in_obs(&obs).await {
+            Ok(()) => Outcome::done("Stopped"),
+            Err(text) => Outcome::failed(text),
+        }
+    }
+
     // Asking OBS
 
     fn obs(&self) -> Result<Arc<Client>, Fail> {

@@ -59,6 +59,8 @@ struct State {
 
 struct Inner {
     state: Mutex<State>,
+    /// The sound board, once the app has opened it (`set_sounds`).
+    sounds: Mutex<Option<crate::sounds::Library>>,
     runner: Arc<Runner>,
     out: mpsc::UnboundedSender<Outgoing>,
 }
@@ -86,6 +88,7 @@ impl Hub {
         };
         let inner = Arc::new(Inner {
             state: Mutex::new(state),
+            sounds: Mutex::new(None),
             runner,
             out,
         });
@@ -103,6 +106,71 @@ impl Hub {
                 .collect()
         }));
         (Hub { inner }, receiver)
+    }
+
+    /// Open the sound board; every phone hears its list.
+    pub fn set_sounds(&self, library: crate::sounds::Library) {
+        *self.inner.sounds.lock().unwrap_or_else(|e| e.into_inner()) = Some(library);
+        self.sounds_changed();
+    }
+
+    /// Change the board (add, rename, volume, remove) and tell every phone.
+    pub fn change_sounds<T>(
+        &self,
+        change: impl FnOnce(&mut crate::sounds::Library) -> T,
+    ) -> Option<T> {
+        let result = {
+            let mut sounds = self.inner.sounds.lock().unwrap_or_else(|e| e.into_inner());
+            sounds.as_mut().map(change)
+        };
+        self.sounds_changed();
+        result
+    }
+
+    /// Read the board (for the PC's Sounds page).
+    pub fn with_sounds<T>(&self, read: impl FnOnce(&crate::sounds::Library) -> T) -> Option<T> {
+        self.inner
+            .sounds
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .as_ref()
+            .map(read)
+    }
+
+    fn sounds_message(&self) -> Option<Value> {
+        self.with_sounds(|library| json!({"type": "sounds", "sounds": library.info()}))
+    }
+
+    fn sounds_changed(&self) {
+        if let Some(message) = self.sounds_message() {
+            self.send(Outgoing::All(message));
+        }
+    }
+
+    /// Play a board sound, for a phone or the PC's own Sounds page.
+    pub async fn play_sound(&self, id: &str) -> Outcome {
+        let found = self.with_sounds(|library| {
+            library.get(id).map(|sound| {
+                (
+                    library.path(sound),
+                    sound.name.clone(),
+                    library.loudness(sound),
+                )
+            })
+        });
+        let Some((path, name, loudness)) = found.flatten() else {
+            return Outcome::failed("That sound isn't on the board any more");
+        };
+        let on_laptop = self.state().settings.sounds_on_laptop;
+        self.inner
+            .runner
+            .play_board_sound(&path, &name, loudness, on_laptop)
+            .await
+    }
+
+    /// Stop the board's sound.
+    pub async fn stop_sound(&self) -> Outcome {
+        self.inner.runner.stop_board_sound().await
     }
 
     /// The app runs on the stand-in OBS ("practice"), or the real one.
@@ -220,6 +288,9 @@ impl Hub {
         };
         self.send(Outgoing::To(phone.to_string(), deck));
         self.send(Outgoing::To(phone.to_string(), state));
+        if let Some(sounds) = self.sounds_message() {
+            self.send(Outgoing::To(phone.to_string(), sounds));
+        }
         for alert in alerts {
             self.send(Outgoing::To(phone.to_string(), alert));
         }
@@ -299,6 +370,11 @@ impl Hub {
                 self.send_state();
                 outcome
             }
+            "sound" => {
+                self.play_sound(message["sound"].as_str().unwrap_or_default())
+                    .await
+            }
+            "sound_stop" => self.inner.runner.stop_board_sound().await,
             "fix" => self.fix(message["what"].as_str().unwrap_or_default()).await,
             "opened" => return, // the phone says how fast it opened: nothing to answer
             _ => Outcome::failed("The PC app doesn't know that yet. Update it."),

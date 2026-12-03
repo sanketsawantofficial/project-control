@@ -26,6 +26,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -51,6 +52,17 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.contentOrNull
 
+/**
+ * How big keys are (Look). Large and Medium keep keys at least 96 dp tall; Small and List
+ * fit more keys, at least 56 dp (CLAUDE.md).
+ */
+enum class KeySize(val words: String, val columnWidth: Int, val height: Int) {
+    Large("Large", 140, 112),
+    Medium("Medium", 104, 96),
+    Small("Small", 80, 56),
+    List("List", 600, 56),
+}
+
 /** The top line: what's on air and whether OBS is there, in words. */
 fun statusWords(state: JsonObject?): String {
     if (state == null || (state["obs"] as? JsonPrimitive)?.contentOrNull != "connected") return "OBS is closed"
@@ -73,16 +85,64 @@ fun DeckScreen(
     onUndo: () -> Unit = {},
     /** The PC's last answer ("Hidden. Tap Undo to bring it back."), shown until the next. */
     toast: String? = null,
+    /** Mic Guard's warnings now, by kind ("mic_guard", "silent_mic"), in the PC's words. */
+    alerts: Map<String, String> = emptyMap(),
+    onMeantIt: () -> Unit = {},
+    /** Put another deck on this phone (and the PC's other phones). */
+    onUseDeck: (String) -> Unit = {},
+    /** "mic" or "desktop": a new volume (0 to 100), or mute true/false. */
+    onVolume: (String, Int) -> Unit = { _, _ -> },
+    onMute: (String, Boolean) -> Unit = { _, _ -> },
+    keySize: KeySize = KeySize.Medium,
+    onKeySize: (KeySize) -> Unit = {},
+    /** The PC's sound board: (id, name), in order. */
+    sounds: kotlin.collections.List<Pair<String, String>> = emptyList(),
+    onSound: (String) -> Unit = {},
+    onStopSound: () -> Unit = {},
 ) {
+    var showSounds by remember { mutableStateOf(false) }
+    var showLook by remember { mutableStateOf(false) }
+    var showLevels by remember { mutableStateOf(false) }
+    // A folder key opens its own pages here; Back returns to the deck
+    var folder by remember(deck.id) { mutableStateOf<Key?>(null) }
+    val press: (Key) -> Unit = { key -> if (key.kind == "group") folder = key else onPress(key) }
     val canUndo = (state?.get("canUndo") as? JsonPrimitive)?.booleanOrNull == true
     var pageIndex by remember(deck.id) { mutableIntStateOf(0) }
-    val page = deck.pages.getOrNull(pageIndex) ?: deck.pages.firstOrNull()
     Column(Modifier.fillMaxSize().background(Midnight.bg).safeDrawingPadding().padding(12.dp)) {
         BasicText(deck.name, style = TextStyle(color = Midnight.text, fontSize = 20.sp, fontWeight = FontWeight.SemiBold))
-        BasicText(statusWords(state), style = TextStyle(color = Midnight.text2, fontSize = 14.sp))
-        if (deck.pages.size > 1) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            BasicText(statusWords(state), modifier = Modifier.weight(1f), style = TextStyle(color = Midnight.text2, fontSize = 14.sp))
+            if (sounds.isNotEmpty()) Chip("Sounds", showSounds) { showSounds = !showSounds }
+            Chip("Look", showLook) { showLook = !showLook }
+            if (levelsOf(state).isNotEmpty()) {
+                Chip(if (showLevels) "Hide levels" else "Levels", showLevels) { showLevels = !showLevels }
+            }
+        }
+        if (deck.decks.size > 1) {
+            Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                deck.decks.forEach { each -> Chip(each, each == deck.name) { if (each != deck.name) onUseDeck(each) } }
+            }
+        }
+        if (showLook) {
+            Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                KeySize.entries.forEach { size -> Chip(size.words, size == keySize) { onKeySize(size) } }
+            }
+        }
+        if (showLevels) {
+            for (level in levelsOf(state)) LevelRow(level, onVolume, onMute)
+        }
+        val open = folder
+        val pages = open?.pages ?: deck.pages
+        val page = pages.getOrNull(pageIndex) ?: pages.firstOrNull()
+        if (open != null) {
+            Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Chip("Back", false) { folder = null; pageIndex = 0 }
+                BasicText(open.label, style = TextStyle(color = Midnight.text, fontSize = 16.sp, fontWeight = FontWeight.Medium))
+            }
+        }
+        if (pages.size > 1) {
             Row(Modifier.padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                deck.pages.forEachIndexed { index, each ->
+                pages.forEachIndexed { index, each ->
                     val chosen = index == pageIndex
                     BasicText(
                         each.name,
@@ -96,14 +156,20 @@ fun DeckScreen(
                 }
             }
         }
+        for ((kind, words) in alerts) AlertBanner(words, if (kind == "mic_guard") onMeantIt else null)
         LazyVerticalGrid(
-            columns = GridCells.Adaptive(minSize = 104.dp),
+            columns = GridCells.Adaptive(minSize = keySize.columnWidth.dp),
             modifier = Modifier.weight(1f).padding(vertical = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(10.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            items(page?.keys.orEmpty(), key = { it.id }) { key -> KeyTile(key, state, onPress) }
+            if (showSounds) {
+                items(sounds, key = { it.first }) { (id, name) -> SoundTile(name, keySize.height) { onSound(id) } }
+            } else {
+                items(page?.keys.orEmpty(), key = { it.id }) { key -> KeyTile(key, state, press, keySize.height) }
+            }
         }
+        if (showSounds) Chip("Stop the sound", false, onStopSound)
         if (!toast.isNullOrBlank()) {
             BasicText(toast, modifier = Modifier.padding(bottom = 8.dp), style = TextStyle(color = Midnight.text2, fontSize = 14.sp))
         }
@@ -112,8 +178,55 @@ fun DeckScreen(
     }
 }
 
+/** One of OBS's two sounds the phone can set: the mic and desktop audio. */
+data class LevelView(val which: String, val name: String, val muted: Boolean, val volume: Int)
+
+fun levelsOf(state: JsonObject?): List<LevelView> =
+    (state?.get("levels") as? kotlinx.serialization.json.JsonArray).orEmpty().mapNotNull { item ->
+        val level = item as? JsonObject ?: return@mapNotNull null
+        val which = (level["which"] as? JsonPrimitive)?.contentOrNull ?: return@mapNotNull null
+        LevelView(
+            which,
+            (level["name"] as? JsonPrimitive)?.contentOrNull.orEmpty(),
+            (level["muted"] as? JsonPrimitive)?.booleanOrNull == true,
+            (level["volume"] as? JsonPrimitive)?.contentOrNull?.toIntOrNull() ?: 0,
+        )
+    }
+
 @Composable
-private fun KeyTile(key: Key, state: JsonObject?, onPress: (Key) -> Unit) {
+private fun Chip(words: String, chosen: Boolean, onClick: () -> Unit) {
+    BasicText(
+        words,
+        style = TextStyle(color = if (chosen) Midnight.text else Midnight.text2, fontSize = 14.sp),
+        modifier = Modifier
+            .heightIn(min = 44.dp)
+            .background(if (chosen) Midnight.surface3 else Midnight.surface1, RoundedCornerShape(10.dp))
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 12.dp),
+    )
+}
+
+/** A sound's volume in steps of 10, and its mute, in words: OBS's confirmed values only. */
+@Composable
+private fun LevelRow(level: LevelView, onVolume: (String, Int) -> Unit, onMute: (String, Boolean) -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().padding(top = 8.dp).background(Midnight.surface1, RoundedCornerShape(12.dp)).padding(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        BasicText(
+            "${level.name}: ${if (level.muted) "Muted" else "${level.volume}%"}",
+            modifier = Modifier.weight(1f),
+            style = TextStyle(color = Midnight.text, fontSize = 15.sp),
+        )
+        Chip("−", false) { onVolume(level.which, (level.volume - 10).coerceAtLeast(0)) }
+        Chip("+", false) { onVolume(level.which, (level.volume + 10).coerceAtMost(100)) }
+        Chip(if (level.muted) "Unmute" else "Mute", level.muted) { onMute(level.which, !level.muted) }
+    }
+}
+
+@Composable
+private fun KeyTile(key: Key, state: JsonObject?, onPress: (Key) -> Unit, height: Int = 96) {
     val (words, tone) = keyState(key, state)
     val (line, dot) = when (tone) {
         Tone.Live -> Midnight.liveLine to Midnight.live
@@ -129,7 +242,7 @@ private fun KeyTile(key: Key, state: JsonObject?, onPress: (Key) -> Unit) {
     }
     Column(
         Modifier
-            .heightIn(min = 96.dp)
+            .heightIn(min = height.dp)
             .fillMaxWidth()
             .background(Midnight.surface1, RoundedCornerShape(14.dp))
             .border(1.dp, line, RoundedCornerShape(14.dp))
@@ -148,6 +261,50 @@ private fun KeyTile(key: Key, state: JsonObject?, onPress: (Key) -> Unit) {
             if (dot != Color.Transparent) Box(Modifier.size(8.dp).background(dot, CircleShape))
             BasicText(said, maxLines = 1, style = TextStyle(color = Midnight.text2, fontSize = 12.sp))
         }
+    }
+}
+
+/** A warning in words, on Panic's red so it can't be missed; "I meant it" when it fits. */
+@Composable
+private fun AlertBanner(words: String, onMeantIt: (() -> Unit)?) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .padding(top = 8.dp)
+            .background(Midnight.liveLine, RoundedCornerShape(12.dp))
+            .semantics { contentDescription = words }
+            .padding(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        BasicText(words, modifier = Modifier.weight(1f), style = TextStyle(color = Midnight.liveText, fontSize = 15.sp, fontWeight = FontWeight.Medium))
+        if (onMeantIt != null) {
+            BasicText(
+                "I meant it",
+                style = TextStyle(color = Midnight.text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold),
+                modifier = Modifier
+                    .heightIn(min = 44.dp)
+                    .background(Midnight.surface3, RoundedCornerShape(10.dp))
+                    .clickable(role = Role.Button) { onMeantIt() }
+                    .padding(horizontal = 12.dp, vertical = 12.dp),
+            )
+        }
+    }
+}
+
+@Composable
+private fun SoundTile(name: String, height: Int, onPlay: () -> Unit) {
+    Box(
+        Modifier
+            .heightIn(min = height.dp)
+            .fillMaxWidth()
+            .background(Midnight.surface2, RoundedCornerShape(14.dp))
+            .semantics { contentDescription = "Play $name" }
+            .clickable(role = Role.Button, onClick = onPlay)
+            .padding(12.dp),
+        contentAlignment = Alignment.CenterStart,
+    ) {
+        BasicText(name, maxLines = 2, overflow = TextOverflow.Ellipsis, style = TextStyle(color = Midnight.text, fontSize = 16.sp, fontWeight = FontWeight.Medium))
     }
 }
 

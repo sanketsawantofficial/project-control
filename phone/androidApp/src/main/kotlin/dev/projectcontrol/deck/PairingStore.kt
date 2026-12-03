@@ -30,5 +30,14 @@ class PairingStore(context: Context) {
             .apply()
     }
 
-    fun forget() = prefs.edit().clear().apply()
+    fun forget() {
+        val size = keySize
+        prefs.edit().clear().apply()
+        keySize = size // how the keys look isn't part of the pairing
+    }
+
+    /** Look: the key size the person chose on this phone. */
+    var keySize: String
+        get() = prefs.getString("keySize", "Medium").orEmpty()
+        set(value) = prefs.edit().putString("keySize", value).apply()
 }

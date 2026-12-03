@@ -2,6 +2,13 @@
 
 A short log of what we decided and why, newest first. When a decision changes, add a line here and update the matching doc in the same pull request.
 
+## 3 December 2026: version 0.39.0, the phone app grows, and the sound board
+
+- **The phone finds its PC again by fingerprint** (mDNS) when the router changes the PC's address, and pairs without the camera by the six digits.
+- **Mic Guard's warnings buzz the phone**; the PC stays silent, as promised.
+- **The check before going live is on the phone**, with its one-tap fixes; going live anyway stays the person's call.
+- **The sound board keeps the current app's file format**, and the current app's sounds are copied over once, never moved. Phones only ever see a sound's name. Adding a sound uses Windows' own file picker (rfd, MIT).
+
 ## 3 December 2026: version 0.38.0, the new phone app pairs and shows the deck
 
 - **The phone trusts one certificate**, its PC's, by fingerprint (OkHttp with a pinned trust manager); no certificate authority is involved.

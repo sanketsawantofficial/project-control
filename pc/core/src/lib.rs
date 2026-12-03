@@ -11,6 +11,7 @@ pub mod live;
 pub mod micguard;
 pub mod precheck;
 pub mod runner;
+pub mod sounds;
 pub mod store;
 
 /// The product's name. Never written anywhere else in the code.

@@ -1,0 +1,120 @@
+// Sounds: the person's own sound board, played on stream from a phone. Files stay on this
+// PC; phones only see the names.
+import { ScrollView } from "std-widgets.slint";
+import { Theme, Icons } from "theme.slint";
+import { Button, Card } from "parts.slint";
+
+export struct SoundRow {
+    id: string,
+    name: string,
+    volume: int,
+}
+
+export struct SoundsModel {
+    rows: [SoundRow],
+    master: int,
+    // Windows' own file picker; elsewhere there is none
+    can-add: bool,
+    // Where they play: "Into OBS" or "On this PC"
+    where: string,
+}
+
+export component SoundsScreen inherits Rectangle {
+    in property <SoundsModel> model;
+    callback add();
+    callback play(string);
+    callback stop();
+    callback volume(string, int);
+    callback master(int);
+    callback remove(string);
+    accessible-role: main;
+    accessible-label: "Sounds";
+
+    sv := ScrollView {
+        content-width: self.visible-width;
+        content-height: page.preferred-height;
+        page := VerticalLayout {
+            width: sv.visible-width;
+            padding-left: 32px;
+            padding-right: 32px;
+            padding-top: 28px;
+            padding-bottom: 32px;
+            spacing: 18px;
+            alignment: start;
+
+            HorizontalLayout {
+                spacing: 12px;
+                VerticalLayout {
+                    horizontal-stretch: 1;
+                    spacing: 4px;
+                    Text {
+                        text: "Sounds";
+                        font-size: 28px;
+                        font-weight: 600;
+                        color: Theme.text;
+                    }
+                    Text {
+                        text: "Your own sounds, played from your phone. " + root.model.where + ". The files stay on this PC.";
+                        font-size: 14.5px;
+                        color: Theme.text-2;
+                        wrap: word-wrap;
+                    }
+                }
+                Button {
+                    text: root.model.can-add ? "Add a sound" : "Add sounds on Windows";
+                    kind: "primary";
+                    enabled: root.model.can-add;
+                    clicked => { root.add(); }
+                }
+            }
+
+            Card {
+                HorizontalLayout {
+                    spacing: 10px;
+                    Text {
+                        text: "All sounds: " + root.model.master + "%";
+                        font-size: 15px;
+                        font-weight: 600;
+                        color: Theme.text;
+                        vertical-alignment: center;
+                        horizontal-stretch: 1;
+                    }
+                    Button { text: "−"; compact: true; description: "All sounds quieter"; clicked => { root.master(-5); } }
+                    Button { text: "+"; compact: true; description: "All sounds louder"; clicked => { root.master(5); } }
+                    Button { text: "Stop"; compact: true; clicked => { root.stop(); } }
+                }
+            }
+
+            if root.model.rows.length == 0: Text {
+                text: "No sounds yet. Add an MP3 or WAV file of your own (up to 15 MB).";
+                font-size: 14px;
+                color: Theme.text-2;
+                wrap: word-wrap;
+            }
+
+            for row in root.model.rows: Card {
+                HorizontalLayout {
+                    spacing: 10px;
+                    Text {
+                        text: row.name;
+                        font-size: 15px;
+                        color: Theme.text;
+                        vertical-alignment: center;
+                        horizontal-stretch: 1;
+                        overflow: elide;
+                    }
+                    Text {
+                        text: row.volume + "%";
+                        font-size: 14px;
+                        color: Theme.text-2;
+                        vertical-alignment: center;
+                    }
+                    Button { text: "−"; compact: true; description: "Quieter: " + row.name; clicked => { root.volume(row.id, -5); } }
+                    Button { text: "+"; compact: true; description: "Louder: " + row.name; clicked => { root.volume(row.id, 5); } }
+                    Button { text: "Play"; compact: true; clicked => { root.play(row.id); } }
+                    Button { text: "Remove"; compact: true; clicked => { root.remove(row.id); } }
+                }
+            }
+        }
+    }
+}
