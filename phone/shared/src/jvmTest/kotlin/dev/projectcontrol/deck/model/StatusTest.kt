@@ -27,4 +27,14 @@ class StatusTest {
         assertEquals(55, levels[1].volume)
         assertEquals(emptyList(), dev.projectcontrol.deck.ui.levelsOf(null))
     }
+
+    @Test
+    fun theTallyLightsOnlyWhenOBSSaysItsSceneIsLive() {
+        val tally = { scene: String, s: kotlinx.serialization.json.JsonObject? -> dev.projectcontrol.deck.ui.tallyOn(scene, s) }
+        assertEquals(true, tally("Cam", state("""{"obs":"connected","live":true,"scene":"Cam"}""")))
+        assertEquals(false, tally("Cam", state("""{"obs":"connected","live":false,"scene":"Cam"}""")))
+        assertEquals(false, tally("Cam", state("""{"obs":"connected","live":true,"scene":"BRB"}""")))
+        assertEquals(false, tally("Cam", state("""{"obs":"closed","live":true,"scene":"Cam"}""")))
+        assertEquals(false, tally("Cam", null))
+    }
 }

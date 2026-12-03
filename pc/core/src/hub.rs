@@ -641,6 +641,8 @@ fn deck_message(state: &State) -> Value {
         "me": {"name": settings.me_name, "color": settings.me_color},
         "panic": !settings.panic.is_empty(),
         "usesObs": settings.use_obs,
+        // Channel names only: the phone reads public chat itself, never through the PC
+        "chat": {"twitch": settings.chat_twitch, "youtube": settings.chat_youtube, "kick": settings.chat_kick},
         // Any key for the vertical canvas: then the phone shows the vertical stream too
         "vertical": vertical,
     })
