@@ -27,6 +27,9 @@ sealed interface Screen {
     data class Reaching(val pcName: String) : Screen
     data class Problem(val words: String, val canRetry: Boolean) : Screen
     data object Live : Screen
+    data object Looking : Screen
+    data class Choosing(val pcs: List<FoundPc>) : Screen
+    data class Code(val digits: String, val pcName: String) : Screen
 }
 
 class PhoneController(private val store: PairingStore, private val finder: PcFinder? = null) {
@@ -55,6 +58,24 @@ class PhoneController(private val store: PairingStore, private val finder: PcFin
         pendingHosts = invite.hosts to invite.port
         connect(invite.hosts, invite.port, invite.fingerprint, Start.WithTicket(invite.ticket, phoneName()), invite.pcName)
     }
+
+    /** Pairing without the camera: list the PCs on the Wi-Fi. */
+    fun lookForPcs() {
+        val search = finder ?: return
+        stop()
+        screen = Screen.Looking
+        search.list { pcs -> screen = Screen.Choosing(pcs) }
+    }
+
+    /** The person picked their PC: both screens will show the same six digits. */
+    fun pairWith(pc: FoundPc) {
+        val nonce = ByteArray(16).also { java.security.SecureRandom().nextBytes(it) }
+        pendingHosts = listOf(pc.host) to pc.port
+        pairingWith = pc.name
+        connect(listOf(pc.host), pc.port, pc.fingerprint, Start.WithNumbers(phoneName(), nonce), pc.name)
+    }
+
+    private var pairingWith = ""
 
     fun press(key: Key) {
         val current = deck ?: return
@@ -117,7 +138,7 @@ class PhoneController(private val store: PairingStore, private val finder: PcFin
                     store.save(Saved(event.pairing, hosts, port))
                 }
                 is Event.SignedIn -> screen = Screen.Live
-                is Event.Code -> toast = "Check the PC shows ${event.digits}"
+                is Event.Code -> screen = Screen.Code(event.digits, pairingWith)
                 is Event.Refused -> {
                     val refusal = event.refusal
                     if (refusal.pairAgain) store.forget()

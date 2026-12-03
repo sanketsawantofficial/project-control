@@ -8,6 +8,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import com.journeyapps.barcodescanner.ScanContract
 import com.journeyapps.barcodescanner.ScanOptions
+import dev.projectcontrol.deck.ui.ChoiceScreen
 import dev.projectcontrol.deck.ui.DeckScreen
 import dev.projectcontrol.deck.ui.PairScreen
 
@@ -56,6 +57,22 @@ class MainActivity : ComponentActivity() {
                 name, "Pair with your PC",
                 "On your PC, open $name, then Phones, Add a phone. Scan the QR code it shows. Your phone and PC must be on the same Wi-Fi.",
                 "Scan the QR code", ::scan,
+                "Pair without the camera", phone::lookForPcs,
+            )
+            Screen.Looking -> PairScreen(name, "Looking for your PC…", "On the same Wi-Fi, with $name open.", null, {})
+            is Screen.Choosing -> if (screen.pcs.isEmpty()) {
+                PairScreen(
+                    name, "No PC found",
+                    "Check the PC is on, $name is open, and both are on the same Wi-Fi. Some routers hide devices from each other: then scan the QR code.",
+                    "Look again", phone::lookForPcs, "Scan the QR code", ::scan,
+                )
+            } else {
+                ChoiceScreen(name, "Which PC is yours?", screen.pcs.map { it.name }) { index -> phone.pairWith(screen.pcs[index]) }
+            }
+            is Screen.Code -> PairScreen(
+                name, screen.digits.chunked(3).joinToString(" "),
+                "Check ${screen.pcName.ifBlank { "your PC" }} shows the same number, then press Yes on the PC. If the numbers differ, press No there: someone else may be asking.",
+                null, {}, "Cancel", phone::pairAgain,
             )
             is Screen.Reaching -> PairScreen(name, "Reaching ${screen.pcName.ifBlank { "your PC" }}…", "This takes a moment.", null, {})
             is Screen.Problem -> PairScreen(
