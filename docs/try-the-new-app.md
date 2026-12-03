@@ -19,6 +19,14 @@ The new PC app (Rust, step 3 of the rebuild) installs **beside** the current app
 7. **Panel inside OBS:** Settings, OBS, **Copy** the panel's address. In OBS: **Docks, Custom Browser Docks**, paste it, name it. The dock should show Panic and the mic.
 8. **Settings, Mic Guard:** say something. The bar should pass the line.
 
+## The new phone app (0.38.0 and newer)
+
+1. From the same release, download `-new-app-android-<version>.apk` on your phone and install it ("(new)" after the name; your current Android app stays).
+2. On the PC: **Phones, Add a phone**. On the phone: **Scan the QR code**, allow the camera.
+3. The phone shows your deck. Tap a scene key: OBS switches, and the key says **On air** or **Showing**.
+4. Tap **Panic**: the safe scene and the mic muted; **Undo** appears.
+5. Close the phone app and open it again: it reaches the PC by itself, no scan.
+
 ## Tell me
 
-For each step: worked, or what you saw instead (a photo of the screen is best). Also: how much CPU the app uses in Task Manager while streaming. Phones can't pair with the new PC app until the new phone app (step 4) is built.
+For each step: worked, or what you saw instead (a photo of the screen is best). Also: how much CPU the app uses in Task Manager while streaming. The new phone app pairs only with the new PC app; the current Android app stays with the current PC app.

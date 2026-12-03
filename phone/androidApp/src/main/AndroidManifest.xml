@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- No permissions yet: this first app connects to nothing (docs/rebuild.md, R4). -->
+<!-- The PC is on the home network; the camera (asked for by the scanner) reads its QR code -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.INTERNET" />
     <!-- No backup: the pairing secret must never leave the phone -->
     <application
         android:allowBackup="false"
