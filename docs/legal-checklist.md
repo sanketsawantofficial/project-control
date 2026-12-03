@@ -80,6 +80,7 @@ The new apps ([rebuild.md](rebuild.md)); a test fails if one of their packages h
 | org.jetbrains.kotlinx:kotlinx-serialization-json | Phone | Apache-2.0 | The link's messages (R4), and reading the worked examples in tests |
 | astro | Website, build only | MIT | Builds the pages |
 | @astrojs/check | Website, build only | MIT | Checks the TypeScript |
+| marked | Website, build only | MIT | Turns the docs and legal pages from Markdown into HTML |
 | qrcode | Website, build only | MIT | The QR code to the Android app, drawn when the site is built (brings pngjs, yargs, dijkstrajs: MIT or ISC) |
 | typescript | Website, build only | Apache-2.0 | Checks the TypeScript |
 
