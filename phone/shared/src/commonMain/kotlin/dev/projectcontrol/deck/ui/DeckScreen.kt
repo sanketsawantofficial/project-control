@@ -63,6 +63,32 @@ enum class KeySize(val words: String, val columnWidth: Int, val height: Int) {
     List("List", 600, 56),
 }
 
+/** The tally's scene is on air: OBS says it's the program scene and the stream is live. */
+fun tallyOn(scene: String, state: JsonObject?): Boolean =
+    state != null &&
+        (state["obs"] as? JsonPrimitive)?.contentOrNull == "connected" &&
+        (state["live"] as? JsonPrimitive)?.booleanOrNull == true &&
+        (state["scene"] as? JsonPrimitive)?.contentOrNull == scene
+
+@Composable
+private fun TallyLight(scene: String, onOff: () -> Unit) {
+    Column(
+        Modifier.fillMaxSize().background(Midnight.live).safeDrawingPadding().padding(24.dp)
+            .semantics { contentDescription = "On air: $scene" },
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        BasicText("On air", style = TextStyle(color = Color.White, fontSize = 64.sp, fontWeight = FontWeight.SemiBold))
+        BasicText(scene, style = TextStyle(color = Color.White, fontSize = 22.sp))
+        Spacer(Modifier.size(40.dp))
+        BasicText(
+            "Tally off",
+            style = TextStyle(color = Color.White, fontSize = 15.sp),
+            modifier = Modifier.heightIn(min = 44.dp).clickable(role = Role.Button, onClick = onOff).padding(12.dp),
+        )
+    }
+}
+
 /** The top line: what's on air and whether OBS is there, in words. */
 fun statusWords(state: JsonObject?): String {
     if (state == null || (state["obs"] as? JsonPrimitive)?.contentOrNull != "connected") return "OBS is closed"
@@ -99,7 +125,14 @@ fun DeckScreen(
     sounds: kotlin.collections.List<Pair<String, String>> = emptyList(),
     onSound: (String) -> Unit = {},
     onStopSound: () -> Unit = {},
+    /** Tally: the scene this phone watches; while it's on air the whole screen says so. */
+    tallyScene: String? = null,
+    onTallyScene: (String?) -> Unit = {},
 ) {
+    if (tallyScene != null && tallyOn(tallyScene, state)) {
+        TallyLight(tallyScene) { onTallyScene(null) }
+        return
+    }
     var showSounds by remember { mutableStateOf(false) }
     var showLook by remember { mutableStateOf(false) }
     var showLevels by remember { mutableStateOf(false) }
@@ -126,6 +159,14 @@ fun DeckScreen(
         if (showLook) {
             Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 KeySize.entries.forEach { size -> Chip(size.words, size == keySize) { onKeySize(size) } }
+            }
+            val scenes = deck.pages.flatMap { it.keys }.mapNotNull { it.scene }.distinct()
+            if (scenes.isNotEmpty()) {
+                BasicText("Tally light: this phone turns red while this scene is on air", modifier = Modifier.padding(top = 8.dp), style = TextStyle(color = Midnight.text2, fontSize = 13.sp))
+                Row(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Chip("Off", tallyScene == null) { onTallyScene(null) }
+                    scenes.take(4).forEach { scene -> Chip(scene, scene == tallyScene) { onTallyScene(scene) } }
+                }
             }
         }
         if (showLevels) {

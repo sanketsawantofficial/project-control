@@ -30,10 +30,17 @@ class PairingStore(context: Context) {
             .apply()
     }
 
+    /** Look: the scene this phone is the tally light for, or none. */
+    var tallyScene: String?
+        get() = prefs.getString("tally", null)
+        set(value) = prefs.edit().putString("tally", value).apply()
+
     fun forget() {
+        val tally = tallyScene
         val size = keySize
         prefs.edit().clear().apply()
         keySize = size // how the keys look isn't part of the pairing
+        tallyScene = tally
     }
 
     /** Look: the key size the person chose on this phone. */

@@ -59,6 +59,14 @@ class PhoneController(
     )
         private set
 
+    var tallyScene: String? by mutableStateOf(store.tallyScene)
+        private set
+
+    fun chooseTally(scene: String?) {
+        tallyScene = scene
+        store.tallyScene = scene
+    }
+
     fun chooseKeySize(size: dev.projectcontrol.deck.ui.KeySize) {
         keySize = size
         store.keySize = size.name
