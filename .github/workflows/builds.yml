@@ -6,7 +6,7 @@
 # The build jobs hand their files to the publish job through a cache, not an
 # artifact: artifacts count against the account's storage limit, which filled up on
 # 27 November 2026 and stopped every build. Caches have their own space.
-# Product names come from project_control/__init__.py, never from this file.
+# Product names come from product.toml, never from this file.
 name: Builds
 
 on:
@@ -37,9 +37,9 @@ jobs:
         shell: pwsh
         run: |
           choco install innosetup -y --no-progress | Out-Null
-          $name = python -c "from project_control import APP_NAME; print(APP_NAME)"
-          $version = python -c "from project_control import __version__; print(__version__)"
-          $slug = python -c "from scripts.build_windows import slug; print(slug())"
+          $name = python scripts/product.py name
+          $version = python scripts/product.py version
+          $slug = python scripts/product.py slug
           $source = Join-Path $env:RUNNER_TEMP "pc-app"
           New-Item -ItemType Directory -Force $source, dist/out | Out-Null
           Copy-Item pc/target/release/deck-app.exe $source
@@ -71,8 +71,8 @@ jobs:
       - run: gradle -p phone :androidApp:assembleRelease --no-daemon
       - name: Put it aside for the publish job
         run: |
-          slug=$(python3 -c "from scripts.build_windows import slug; print(slug())")
-          version=$(python3 -c "from project_control import __version__; print(__version__)")
+          slug=$(python3 scripts/product.py slug)
+          version=$(python3 scripts/product.py version)
           mkdir -p dist/out
           cp phone/androidApp/build/outputs/apk/release/androidApp-release.apk "dist/out/$slug-android-$version.apk"
           ls -l dist/out

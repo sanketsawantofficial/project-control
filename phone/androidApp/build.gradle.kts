@@ -6,12 +6,12 @@ plugins {
     alias(libs.plugins.kotlin.compose)
 }
 
-// The name and version come from the one place they live until the switch (docs/rebuild.md)
-val home = rootProject.file("../project_control/__init__.py").readText()
+// The name and version come from the one place they live: product.toml
+val home = rootProject.file("../product.toml").readText()
 
 fun value(name: String): String =
     Regex("""(?m)^$name = "([^"]+)"""").find(home)?.groupValues?.get(1)
-        ?: error("$name is missing from project_control/__init__.py")
+        ?: error("$name is missing from product.toml")
 
 val appName = value("APP_NAME")
 
@@ -26,7 +26,7 @@ android {
         targetSdk = 36
         // Each GitHub build gets a higher number, so a new APK installs over the last one
         versionCode = (System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInt()
-        versionName = value("__version__")
+        versionName = value("VERSION")
         resValue("string", "app_name", appName)
         buildConfigField("String", "APP_NAME", "\"$appName\"")
     }
@@ -40,7 +40,7 @@ android {
         // For test builds only, so each new build installs over the last one.
         // A Google Play build uses a secret key kept out of this repository.
         create("testBuilds") {
-            storeFile = rootProject.file("../android/test-signing.p12")
+            storeFile = rootProject.file("test-signing.p12")
             storeType = "pkcs12"
             storePassword = "test-builds-only"
             keyAlias = "test"

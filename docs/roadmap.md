@@ -46,7 +46,7 @@ A plan is a list of guesses. Each stage ends by testing its riskiest one. If the
 
 ## Stage 1 checklist
 
-The three scripts are written and pass their tests against a pretend OBS. What is left needs the real laptop and phone; the steps are in [spikes/README.md](../spikes/README.md).
+The three scripts are written and pass their tests against a pretend OBS. What is left needs the real laptop and phone; the steps are in [spikes/README.md](../spikes/RESULTS.md).
 
 - [ ] Fill in "Your setup" in `spikes/RESULTS.md`: laptop, phone, OBS version, where you stream
 - [ ] Install Python 3.13 on the laptop (3.14 also works; newer versions don't yet); turn on OBS's WebSocket server (Tools menu)

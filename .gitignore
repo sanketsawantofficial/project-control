@@ -27,9 +27,9 @@ CLAUDE.local.md
 *.key
 # The one exception: a throwaway key for owner test builds only, so each new APK
 # installs over the last. Never used for Google Play (docs/decisions.md, 20 November).
-!android/test-signing.p12
+!phone/test-signing.p12
 
-# Android app build output (stage 3)
+# Android build output
 .gradle/
 local.properties
 *.apk
@@ -37,16 +37,12 @@ local.properties
 
 # Logs and test output
 *.log
-spikes/out/
 
 # OS files
 .DS_Store
 Thumbs.db
 desktop.ini
 
-# The download website's build output (website/build.py)
-website/public/
-project_control/build_info.json
 
 # The new apps (docs/rebuild.md): build output and downloaded packages
 /pc/target/

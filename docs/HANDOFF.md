@@ -105,7 +105,7 @@ KreZ Control (said "Crazy Control") turns a spare Android phone into a stream co
    - `project_control/obs/find.py`: reads OBS's own settings so nobody types a password.
    - `project_control/obs/fake.py`: a pretend OBS. All tests run against it; `--fake-obs` uses it by hand.
    - `project_control/core/micguard.py`: decides "talking" from level readings (1.5 s of steady sound within 3 s).
-   - `spikes/obs_link.py`, `spikes/tap_speed.py` (with the phone page in `spikes/phone/`), `spikes/mic_guard.py`: the three tests. Owner's steps: [spikes/README.md](../spikes/README.md).
+   - `spikes/obs_link.py`, `spikes/tap_speed.py` (with the phone page in `spikes/phone/`), `spikes/mic_guard.py`: the three tests. Owner's steps: [spikes/README.md](../spikes/RESULTS.md).
 5. **Name set to "EZ Dock" (16 Nov), then "KreZ Pad", then "KreZ Control" (20 Nov).** It lives only in `project_control/__init__.py` as `APP_NAME`. No name check has been run on "KreZ Pad" yet. See [brand.md](brand.md#name).
 6. **Timeline sheet updated** (claude.ai artifact, link in [README.md](README.md)): tabs "Plan v2" (dates from a start date), "Waits" and "What changed". Stage 1 is marked "In progress".
 7. **Everything merged into `main`** on 17 November. Since then, work happens on a branch and goes into `main` through a pull request.

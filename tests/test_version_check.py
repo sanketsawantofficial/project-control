@@ -1,7 +1,13 @@
 """Every update to main raises the version (scripts/version_check.py)."""
 
-from project_control import __version__
+import tomllib
+from pathlib import Path
+
 from scripts import version_check
+
+__version__ = tomllib.loads(
+    (Path(__file__).resolve().parent.parent / "product.toml").read_text(encoding="utf-8")
+)["VERSION"]
 
 
 def test_a_higher_version_passes_and_the_same_one_fails(capsys):

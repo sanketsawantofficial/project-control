@@ -1,6 +1,5 @@
 // The owner's private Studio: plans, wireframes, screens and branding, encrypted.
-// The same format as the current site's website/vault.py, so website/owner/vault.js opens
-// it: AES-256-GCM with a key made from the passphrase by PBKDF2-SHA256 (400,000 rounds),
+// The browser side is site/studio/vault.js (WebCrypto): AES-256-GCM with a key made from the passphrase by PBKDF2-SHA256 (400,000 rounds),
 // in an unlisted folder named from the passphrase. The footer logo is the only way in.
 import { createCipheriv, createHash, pbkdf2Sync, randomBytes } from "node:crypto";
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -9,7 +8,7 @@ import { marked } from "marked";
 
 const ITERATIONS = 400_000;
 
-// (page id, title, group, source): Markdown from docs/, "fragment" pages from website/owner/
+// (page id, title, group, source): Markdown from docs/, "fragment" pages from site/studio/
 const PAGES = [
   ["dashboard", "Dashboard", "Overview", "generated"],
   ["status", "Where we are", "Plan", "status.md"],
@@ -28,7 +27,7 @@ const PAGES = [
   ["architecture", "Architecture", "Build", "architecture.md"],
   ["code-structure", "Code structure", "Build", "code-structure.md"],
   ["handoff", "Handoff", "Build", "HANDOFF.md"],
-  ["try-the-app", "Try the app", "Build", "try-the-app.md"],
+  ["try-the-new-app", "Try the new apps", "Build", "try-the-new-app.md"],
   ["website", "Website setup", "Build", "website.md"],
   ["business", "Business", "Later", "business.md"],
   ["legal", "Legal checklist", "Later", "legal-checklist.md"],
@@ -53,22 +52,6 @@ const NEW_PC_SHOTS = [
   ["sounds", "New PC app: the sound board"],
   ["about", "New PC app: About"],
   ["first-run", "New PC app: the first run's welcome"],
-];
-
-// The current app's pictures, shared with the public site's img/ folder
-const SHOTS = [
-  ["img/deck.jpg", "Phone: the deck while live"],
-  ["img/panic.jpg", "Phone: after Panic"],
-  ["img/mic-guard.jpg", "Phone: Mic Guard alert"],
-  ["img/app-home.jpg", "Laptop app: Home"],
-  ["img/app-phones.jpg", "Laptop app: Phones"],
-  ["img/app-deck.jpg", "Laptop app: Deck editor"],
-  ["img/app-micguard.jpg", "Laptop app: Mic Guard"],
-  ["img/chat.jpg", "Phone: live chat"],
-  ["img/list.jpg", "Phone: keys as a list"],
-  ["img/app-bar.jpg", "Laptop app: the phone's bottom bar"],
-  ["img/app-settings.jpg", "Laptop app: Settings"],
-  ["img/dock.jpg", "Inside OBS: the panel"],
 ];
 
 const escape = (text) =>
@@ -101,7 +84,6 @@ const figure = (src, caption, extra = "") =>
   `<figure class="shot${extra}"><img src="${src}" alt="" loading="lazy"><figcaption>${escape(caption)}</figcaption></figure>`;
 
 function screensPage(docs) {
-  const now = SHOTS.map(([src, caption]) => figure(`../../${src}`, caption)).join("");
   const design = new URL("design/", docs);
   const old = readdirSync(design)
     .filter((f) => f.endsWith(".png"))
@@ -113,14 +95,9 @@ function screensPage(docs) {
     .map(([file, caption]) => figure(image(file), caption))
     .join("");
   return (
-    "<h1>Screens</h1><p>The app as it is now, taken from the real code by " +
-    "<code>website/screenshots.py</code>.</p>" +
-    `<div class="shots">${now}</div>` +
-    (newPc
-      ? "<h2>The new PC app, as built so far</h2><p>The rebuild in Rust, drawn by the app itself " +
-        "against a stand-in OBS and phone (<code>scripts/pc_shots.py</code>).</p>" +
-        `<div class="shots">${newPc}</div>`
-      : "") +
+    "<h1>Screens</h1><p>The PC app, drawn by the app itself against a stand-in OBS and " +
+    "phone (<code>scripts/pc_shots.py</code>).</p>" +
+    `<div class="shots">${newPc}</div>` +
     (old
       ? "<h2>The first design canvas</h2><p>From before the plan review: kept for reference; " +
         '<a href="#wireframes">Wireframes</a> shows where the screens are going.</p>' +
@@ -140,7 +117,7 @@ function dashboardPage(docs, buildLine) {
     card("status", "Where we are", "Progress and what's left") +
     card("feature-map", "Feature map", "What the app will do, for streaming, work and every day") +
     card("wireframes", "Wireframes", "Where each screen is going") +
-    card("screens", "Screens", "The app as it is now") +
+    card("screens", "Screens", "The PC app as built") +
     card("branding", "Branding", "Logo, colours, type, words") +
     card("decisions", "Decisions", "What we decided and why") +
     card("handoff", "Handoff", "Every request and what was done") +
@@ -180,7 +157,7 @@ export function encrypt(passphrase, payload) {
 // Writes public/s/<slug>/ and returns the footer logo's address
 export function buildStudio({ root, site, passphrase, appName, buildLine }) {
   const docs = new URL("docs/", root);
-  const owner = new URL("website/owner/", root);
+  const owner = new URL("site/studio/", root);
   const areas = new URL("public/s/", site);
   rmSync(areas, { recursive: true, force: true });
   const slug = areaSlug(passphrase);

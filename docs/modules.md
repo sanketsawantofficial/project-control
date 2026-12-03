@@ -85,7 +85,7 @@ The owner's call: the product is rebuilt from scratch in Rust, Kotlin and Astro 
 | R3i | First run (module 13 again): bring the current app's decks over, then a welcome with OBS's state, Pair a phone and Panic's places | Drawn from the real engine after Start over; the offer's words tested | Done | Done | Done | First part done: the offer and the welcome, 1 new test; trying the mic in it waits on Mic Guard's Windows step |
 | R4 | Phone app in Kotlin: pairing, the Deck and every phone screen | Runs on Android 6 and newer; tried on the owner's Asus | Done | Done | Draft | Started: the pairing pieces, the sign-in conversation, the deck with its key words, the Deck screen, the pinned encrypted connection tested against the real PC link, the Android app: scan, pair, the Deck live with Panic and Undo (0.38.0); then finding the PC again, pairing without the camera, Mic Guard warnings with a buzz, switching decks, Levels and folders |
 | R5 | Website in Astro: every page of today's site and the owner's Studio | Netlify builds it | Done | Done | Draft | Built: home, guide, docs, legal, the Studio (`site/scripts/studio.mjs`, same encryption as today) |
-| R6 | The switch: the downloads become the new apps | The owner has streamed with them | Done | n/a | Draft | Downloads switched (0.40.0); old code leaves next |
+| R6 | The switch: the downloads become the new apps | The owner has streamed with them | Done | n/a | Draft | Downloads switched and the old code removed (0.40.0) |
 
 ## The final designs: one module per screen (27 November 2026)
 
