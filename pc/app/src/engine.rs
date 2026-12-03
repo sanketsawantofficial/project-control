@@ -195,7 +195,7 @@ impl Engine {
                 Ok(found) => offer = found,
                 Err(error) => {
                     problem = Some(format!(
-                        "Your decks in the current app couldn't be read, so none were brought over: {error}"
+                        "Your decks in the earlier version of the app couldn't be read, so none were brought over: {error}"
                     ))
                 }
             }

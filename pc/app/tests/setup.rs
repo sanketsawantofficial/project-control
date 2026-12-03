@@ -1,5 +1,5 @@
 //! Settings changes, each on a copy and saved at once: Panic's steps, Mic Guard, the
-//! person's name.
+//! person's name, the chats.
 
 use deck_app::setup::*;
 use deck_core::deck::{self, Action, Settings};
@@ -108,4 +108,21 @@ fn the_name_is_plain_and_short_and_may_be_empty() {
     set_me_color(&mut settings, "teal").unwrap();
     assert!(set_me_color(&mut settings, "red").is_err());
     still_valid(&settings);
+}
+
+#[test]
+fn chats_are_kept_as_typed_and_reach_the_saved_file() {
+    let mut settings = Settings::default();
+    set_chat(&mut settings, "twitch", "  riya ").unwrap();
+    set_chat(&mut settings, "youtube", "https://youtu.be/dQw4w9WgXcQ").unwrap();
+    set_chat(&mut settings, "kick", "riya_k").unwrap();
+    assert_eq!(settings.chat_twitch, "riya");
+    assert!(set_chat(&mut settings, "kick", "two words").is_err());
+    assert!(set_chat(&mut settings, "facebook", "riya").is_err());
+    assert_eq!(settings.chat_kick, "riya_k");
+    let saved = deck::parse(&settings.to_json()).unwrap().settings;
+    assert_eq!(saved.chat_youtube, "https://youtu.be/dQw4w9WgXcQ");
+    assert_eq!(saved.chat_kick, "riya_k");
+    set_chat(&mut settings, "twitch", "").unwrap();
+    assert_eq!(settings.chat_twitch, "");
 }

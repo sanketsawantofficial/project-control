@@ -11,13 +11,13 @@ use serde_json::Value;
 
 use crate::deck::{self, Settings, SettingsError};
 
-/// The folder both apps share, named in project_control/__init__.py until the switch.
+/// The folder both apps share, named in product.toml (DATA_FOLDER).
 pub const DATA_FOLDER: &str = env!("DECK_DATA_FOLDER");
-/// The new PC app's own files go in this folder inside it, apart from the current app's.
+/// The PC app's own files go in this folder inside it, apart from the first Python app's.
 pub const APP_FOLDER: &str = "pc";
 /// The deck file's name.
 pub const DECK_FILE: &str = "deck.json";
-/// The current app's settings file, which the new app reads once and never changes.
+/// The first Python app's settings file, which this app reads once and never changes.
 pub const CURRENT_APP_FILE: &str = "settings.json";
 
 /// The shared folder: `%APPDATA%\<DATA_FOLDER>` on Windows, `~/.config/<DATA_FOLDER>`
@@ -35,7 +35,7 @@ pub fn shared_folder() -> PathBuf {
     base.join(DATA_FOLDER)
 }
 
-/// The new PC app's own folder.
+/// The PC app's own folder.
 pub fn app_folder() -> PathBuf {
     shared_folder().join(APP_FOLDER)
 }

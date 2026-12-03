@@ -96,7 +96,7 @@ def test_every_app_has_the_midnight_colours_of_design_css(app):
 
 
 def _packages() -> set[str]:
-    """Every package the new apps name: Rust crates, phone libraries, website packages."""
+    """Every package the apps name: Rust crates, phone libraries, website packages."""
     names: set[str] = set()
     for cargo in sorted((ROOT / "pc").glob("*/Cargo.toml")):
         crate = tomllib.loads(cargo.read_text(encoding="utf-8"))
@@ -118,7 +118,7 @@ def test_every_package_of_the_new_apps_has_a_licence_row():
     assert {"slint", "astro", "androidx.activity:activity-compose"} <= packages
     for package in sorted(packages):
         assert package in rows, (
-            f"{package} is used by a new app but has no row in docs/legal-checklist.md. "
+            f"{package} is used by an app but has no row in docs/legal-checklist.md. "
             "Check its licence, and what it brings with it, first."
         )
 

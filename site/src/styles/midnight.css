@@ -1,5 +1,5 @@
 /* The Midnight colours (docs/design/build-guide.md, 3), the same values as
-   site/public/design.css. tests/test_new_apps.py checks they agree. */
+   site/public/design.css. tests/test_apps.py checks they agree. */
 :root {
   color-scheme: dark;
   --bg: #0A0912;

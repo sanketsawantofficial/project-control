@@ -30,7 +30,7 @@ A short log of what we decided and why, newest first. When a decision changes, a
 ## 28 November 2026: the new PC app in "Latest test build"
 
 - **Why:** the owner can only try the new PC app if it can be downloaded. Until the switch (R6) the website's own buttons keep pointing at the current app.
-- **How:** builds.yml builds the new app's installer on every release from `main` and adds it to "Latest test build" as `<name>-new-app-setup-<version>.exe`. The website picks its files by exact name, so it never offers this one by mistake. Steps for the owner: `docs/try-the-new-app.md`.
+- **How:** builds.yml builds the new app's installer on every release from `main` and adds it to "Latest test build" as `<name>-new-app-setup-<version>.exe`. The website picks its files by exact name, so it never offers this one by mistake. Steps for the owner: `docs/try-the-app.md`.
 
 ## 28 November 2026: version 0.37.0, the new PC app's Windows parts
 

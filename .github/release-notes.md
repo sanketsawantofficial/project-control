@@ -16,4 +16,4 @@ Test build for the owner. Not signed yet, so Windows and Android will warn befor
 
 In the app: **Settings › OBS › Copy** the panel's address. In OBS: **Docks › Custom Browser Docks…**, paste it, press **Apply**.
 
-Full steps and what to report: `docs/try-the-new-app.md`.
+Full steps and what to report: `docs/try-the-app.md`.

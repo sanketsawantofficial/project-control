@@ -170,7 +170,7 @@ impl Laptop for FakeLaptop {
 pub struct NotYet;
 
 /// What a PC key answers until the Windows parts are in.
-pub const NOT_YET: &str = "Keys that act on the PC itself come in the next update of the new app";
+pub const NOT_YET: &str = "Keys that act on the PC itself come in the next update";
 
 impl Laptop for NotYet {
     fn play_sound(&self, _: &str) -> Result<(), String> {

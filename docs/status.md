@@ -20,9 +20,9 @@ Version on the website: see the footer of the download page. Every update raises
 
 0.39.0: the new phone app finds the PC again when the router changes its address, pairs without the camera (pick your PC, check the six digits), shows Mic Guard's warnings with a buzz and "I meant it", switches decks, sets the mic and desktop volume, opens folder keys, shows the check before going live with one-tap fixes, and lets you choose key sizes (Look). The sound board is in both new apps: your current sounds come over by themselves; add, play, set volumes and remove them on the PC's new Sounds page, and play them from the phone's Sounds page, into OBS so viewers hear them.
 
-0.38.0: the new phone app pairs with the new PC app by its QR code and shows your deck, lit by what OBS confirms. Tap keys, Panic and Undo from the phone. It reconnects by itself. Steps: docs/try-the-new-app.md.
+0.38.0: the new phone app pairs with the new PC app by its QR code and shows your deck, lit by what OBS confirms. Tap keys, Panic and Undo from the phone. It reconnects by itself. Steps: docs/try-the-app.md.
 
-To try the new PC app on your laptop: docs/try-the-new-app.md (the release "Latest test build" has its installer once 0.37.0 is out).
+To try the new PC app on your laptop: docs/try-the-app.md (the release "Latest test build" has its installer once 0.37.0 is out).
 
 0.37.0: the new PC app works with Windows itself. Ctrl+Alt+P runs Panic from any app. Keys that press a shortcut, play music controls, type text, open an app or website, lock the PC, play a sound, bring an app to the front or mute the mic for every app now do it, as in the current app. These need trying on your laptop. On first start it offers to bring your current decks over, then welcomes you with one button to pair your phone. There's also a small panel inside OBS: Settings › OBS gives you its address to paste into OBS (Docks, Custom Browser Docks), and it has Panic and Undo right next to your scenes. The app also sits in the tray by the clock: closing its window keeps it running there, with Open, Panic and Quit. Still to come in this part: Mic Guard hearing your mic when OBS is closed.
 

@@ -148,7 +148,7 @@ fun DeckScreen(
         BasicText(deck.name, style = TextStyle(color = Midnight.text, fontSize = 20.sp, fontWeight = FontWeight.SemiBold))
         Row(verticalAlignment = Alignment.CenterVertically) {
             BasicText(statusWords(state), modifier = Modifier.weight(1f), style = TextStyle(color = Midnight.text2, fontSize = 14.sp))
-            if (deck.twitch != null) Chip("Chat", showChat) { showChat = !showChat }
+            if (deck.twitch != null || deck.youtube != null || deck.kick != null) Chip("Chat", showChat) { showChat = !showChat }
             if (sounds.isNotEmpty()) Chip("Sounds", showSounds) { showSounds = !showSounds }
             Chip("Look", showLook) { showLook = !showLook }
             if (levelsOf(state).isNotEmpty()) {
@@ -352,6 +352,8 @@ private fun ChatList(lines: kotlin.collections.List<dev.projectcontrol.deck.chat
             val line = lines[index]
             val nameColor = line.color.takeIf { it.length == 7 }?.let { Color(("FF" + it.drop(1)).toLong(16)) } ?: Midnight.link
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                val where = when (line.platform) { "youtube" -> "YouTube"; "kick" -> "Kick"; else -> "Twitch" }
+                BasicText(where, style = TextStyle(color = Midnight.text2, fontSize = 12.sp))
                 BasicText(line.name, style = TextStyle(color = nameColor, fontSize = 15.sp, fontWeight = FontWeight.SemiBold))
                 BasicText(line.text, style = TextStyle(color = Midnight.text, fontSize = 15.sp))
             }

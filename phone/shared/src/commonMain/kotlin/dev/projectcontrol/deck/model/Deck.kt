@@ -20,6 +20,10 @@ data class Deck(
     val usesObs: Boolean,
     /** The Twitch channel whose chat the phone shows, if the person set one. */
     val twitch: String? = null,
+    /** The YouTube channel or stream whose chat the phone shows, as the person typed it. */
+    val youtube: String? = null,
+    /** The Kick channel whose chat the phone shows. */
+    val kick: String? = null,
 )
 
 data class Page(val id: String, val name: String, val keys: List<Key>)
@@ -55,6 +59,8 @@ fun readDeck(message: JsonObject): Deck? {
         hasPanic = message.flag("panic"),
         usesObs = message["usesObs"]?.let { (it as? JsonPrimitive)?.booleanOrNull } ?: true,
         twitch = (message["chat"] as? JsonObject)?.text("twitch")?.let { dev.projectcontrol.deck.chat.twitchChannel(it) },
+        youtube = (message["chat"] as? JsonObject)?.text("youtube")?.trim()?.takeIf { dev.projectcontrol.deck.chat.youtubeTarget(it) != null },
+        kick = (message["chat"] as? JsonObject)?.text("kick")?.let { dev.projectcontrol.deck.chat.kickChannel(it) },
     )
 }
 
