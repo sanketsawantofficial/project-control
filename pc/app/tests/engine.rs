@@ -813,3 +813,35 @@ async fn a_shortcut_another_app_holds_is_named_once() {
     assert!(!keys.press(PANIC));
     engine.stop();
 }
+
+// The sound board
+
+#[tokio::test]
+async fn the_pcs_sounds_page_adds_changes_and_removes_sounds() {
+    let fake = FakeObs::start().await.unwrap();
+    let (folder, shared) = folders();
+    let engine = Engine::start(options(&folder, &shared, at(&fake)))
+        .await
+        .unwrap();
+    let file = shared.join("Air horn.mp3");
+    std::fs::write(&file, b"ID3").unwrap();
+    assert_eq!(engine.add_sound(&file).unwrap(), "Air horn");
+    let view = engine.snapshot();
+    let (id, name, volume) = view.sounds[0].clone();
+    assert_eq!(
+        (name.as_str(), volume, view.sounds_master),
+        ("Air horn", 100, 100)
+    );
+    engine.change_sound_volume(&id, -5);
+    engine.change_sounds_master(-10);
+    let view = engine.snapshot();
+    assert_eq!((view.sounds[0].2, view.sounds_master), (95, 90));
+    assert!(
+        folder.join("sounds").join("sounds.json").exists(),
+        "kept in the app's folder"
+    );
+    engine.remove_sound(&id);
+    assert!(engine.snapshot().sounds.is_empty());
+    assert!(engine.add_sound(&shared.join("missing.mp3")).is_err());
+    engine.stop();
+}

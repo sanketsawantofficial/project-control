@@ -112,6 +112,7 @@ NEW_PC_SHOTS = [
     ("phones-two", "New PC app: two paired phones"),
     ("settings", "New PC app: Settings"),
     ("settings-all", "New PC app: every Settings section, the mic's level live"),
+    ("sounds", "New PC app: the sound board"),
     ("about", "New PC app: About"),
     ("first-run", "New PC app: the first run's welcome"),
 ]

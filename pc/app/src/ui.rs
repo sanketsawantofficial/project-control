@@ -503,6 +503,7 @@ pub fn show(window: &AppWindow, view: &View) {
             .into(),
     );
     window.set_settings(settings_model(view));
+    window.set_sounds(sounds_model(view));
     LATEST.with(|latest| *latest.borrow_mut() = view.clone());
     // While editing, the editor's fields are drawn again only when OBS's names change,
     // so a box being typed in keeps its place
@@ -580,10 +581,63 @@ pub fn connect(window: &AppWindow, engine: &Engine) {
         doing.forget_phone(&id);
     });
     connect_deck(window, engine);
+    connect_sounds(window, engine);
     connect_settings(window, engine);
 }
 
 /// The Settings screen's switches and boxes: each change saves at once.
+fn sounds_model(view: &View) -> SoundsModel {
+    let rows: Vec<SoundRow> = view
+        .sounds
+        .iter()
+        .map(|(id, name, volume)| SoundRow {
+            id: id.into(),
+            name: name.into(),
+            volume: *volume as i32,
+        })
+        .collect();
+    SoundsModel {
+        rows: ModelRc::new(VecModel::from(rows)),
+        master: view.sounds_master as i32,
+        can_add: cfg!(windows),
+        r#where: if view.settings.sounds_on_laptop || !view.obs.connected {
+            "They play on this PC's speakers"
+        } else {
+            "They play into OBS, so viewers hear them"
+        }
+        .into(),
+    }
+}
+
+fn connect_sounds(window: &AppWindow, engine: &Engine) {
+    let doing = engine.clone();
+    window.on_sound_add(move || {
+        // Windows' own file picker; the app never looks through folders by itself
+        #[cfg(windows)]
+        if let Some(file) = rfd::FileDialog::new()
+            .add_filter("Sounds", &deck_core::sounds::KINDS)
+            .pick_file()
+        {
+            match doing.add_sound(&file) {
+                Ok(name) => doing.tell(true, format!("Added {name}")),
+                Err(problem) => doing.tell(false, problem),
+            }
+        }
+        #[cfg(not(windows))]
+        let _ = &doing;
+    });
+    let doing = engine.clone();
+    window.on_sound_play(move |id| doing.play_sound(&id));
+    let doing = engine.clone();
+    window.on_sound_stop(move || doing.stop_sound());
+    let doing = engine.clone();
+    window.on_sound_volume(move |id, step| doing.change_sound_volume(&id, step as i64));
+    let doing = engine.clone();
+    window.on_sound_master(move |step| doing.change_sounds_master(step as i64));
+    let doing = engine.clone();
+    window.on_sound_remove(move |id| doing.remove_sound(&id));
+}
+
 fn connect_settings(window: &AppWindow, engine: &Engine) {
     let file = engine.folder().join(deck_core::store::DECK_FILE);
     FILE.with(|shown| *shown.borrow_mut() = file.display().to_string());

@@ -30,6 +30,7 @@ KEEP = {
     "phones-two": "Phones: two paired phones",
     "settings": "Settings: profile, OBS and Panic",
     "settings-all": "Settings: every section, with the mic's level live",
+    "sounds": "Sounds: the person's own sound board",
     "about": "About",
     "first-run": "First run: the welcome",
 }

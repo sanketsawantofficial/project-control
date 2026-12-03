@@ -276,6 +276,16 @@ fn main() {
     camera.shoot("phones-two", &engine.snapshot(), 1280, 800);
     camera.window.set_page("home".into());
 
+    // Sounds: the board with two of the person's own sounds
+    for name in ["Air horn.mp3", "Drum roll.wav"] {
+        let file = data.join(name);
+        std::fs::write(&file, b"RIFF").expect("a sound file");
+        engine.add_sound(&file).expect("added");
+    }
+    camera.window.set_page("sounds".into());
+    camera.shoot("sounds", &engine.snapshot(), 1280, 800);
+    camera.window.set_page("home".into());
+
     // About
     camera.window.set_page("about".into());
     camera.shoot("about", &engine.snapshot(), 1280, 800);
