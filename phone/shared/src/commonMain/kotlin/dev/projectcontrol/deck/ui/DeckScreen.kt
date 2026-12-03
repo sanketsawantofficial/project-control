@@ -52,6 +52,17 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.contentOrNull
 
+/**
+ * How big keys are (Look). Large and Medium keep keys at least 96 dp tall; Small and List
+ * fit more keys, at least 56 dp (CLAUDE.md).
+ */
+enum class KeySize(val words: String, val columnWidth: Int, val height: Int) {
+    Large("Large", 140, 112),
+    Medium("Medium", 104, 96),
+    Small("Small", 80, 56),
+    List("List", 600, 56),
+}
+
 /** The top line: what's on air and whether OBS is there, in words. */
 fun statusWords(state: JsonObject?): String {
     if (state == null || (state["obs"] as? JsonPrimitive)?.contentOrNull != "connected") return "OBS is closed"
@@ -82,7 +93,10 @@ fun DeckScreen(
     /** "mic" or "desktop": a new volume (0 to 100), or mute true/false. */
     onVolume: (String, Int) -> Unit = { _, _ -> },
     onMute: (String, Boolean) -> Unit = { _, _ -> },
+    keySize: KeySize = KeySize.Medium,
+    onKeySize: (KeySize) -> Unit = {},
 ) {
+    var showLook by remember { mutableStateOf(false) }
     var showLevels by remember { mutableStateOf(false) }
     // A folder key opens its own pages here; Back returns to the deck
     var folder by remember(deck.id) { mutableStateOf<Key?>(null) }
@@ -93,6 +107,7 @@ fun DeckScreen(
         BasicText(deck.name, style = TextStyle(color = Midnight.text, fontSize = 20.sp, fontWeight = FontWeight.SemiBold))
         Row(verticalAlignment = Alignment.CenterVertically) {
             BasicText(statusWords(state), modifier = Modifier.weight(1f), style = TextStyle(color = Midnight.text2, fontSize = 14.sp))
+            Chip("Look", showLook) { showLook = !showLook }
             if (levelsOf(state).isNotEmpty()) {
                 Chip(if (showLevels) "Hide levels" else "Levels", showLevels) { showLevels = !showLevels }
             }
@@ -100,6 +115,11 @@ fun DeckScreen(
         if (deck.decks.size > 1) {
             Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 deck.decks.forEach { each -> Chip(each, each == deck.name) { if (each != deck.name) onUseDeck(each) } }
+            }
+        }
+        if (showLook) {
+            Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                KeySize.entries.forEach { size -> Chip(size.words, size == keySize) { onKeySize(size) } }
             }
         }
         if (showLevels) {
@@ -132,12 +152,12 @@ fun DeckScreen(
         }
         for ((kind, words) in alerts) AlertBanner(words, if (kind == "mic_guard") onMeantIt else null)
         LazyVerticalGrid(
-            columns = GridCells.Adaptive(minSize = 104.dp),
+            columns = GridCells.Adaptive(minSize = keySize.columnWidth.dp),
             modifier = Modifier.weight(1f).padding(vertical = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(10.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            items(page?.keys.orEmpty(), key = { it.id }) { key -> KeyTile(key, state, press) }
+            items(page?.keys.orEmpty(), key = { it.id }) { key -> KeyTile(key, state, press, keySize.height) }
         }
         if (!toast.isNullOrBlank()) {
             BasicText(toast, modifier = Modifier.padding(bottom = 8.dp), style = TextStyle(color = Midnight.text2, fontSize = 14.sp))
@@ -195,7 +215,7 @@ private fun LevelRow(level: LevelView, onVolume: (String, Int) -> Unit, onMute: 
 }
 
 @Composable
-private fun KeyTile(key: Key, state: JsonObject?, onPress: (Key) -> Unit) {
+private fun KeyTile(key: Key, state: JsonObject?, onPress: (Key) -> Unit, height: Int = 96) {
     val (words, tone) = keyState(key, state)
     val (line, dot) = when (tone) {
         Tone.Live -> Midnight.liveLine to Midnight.live
@@ -211,7 +231,7 @@ private fun KeyTile(key: Key, state: JsonObject?, onPress: (Key) -> Unit) {
     }
     Column(
         Modifier
-            .heightIn(min = 96.dp)
+            .heightIn(min = height.dp)
             .fillMaxWidth()
             .background(Midnight.surface1, RoundedCornerShape(14.dp))
             .border(1.dp, line, RoundedCornerShape(14.dp))

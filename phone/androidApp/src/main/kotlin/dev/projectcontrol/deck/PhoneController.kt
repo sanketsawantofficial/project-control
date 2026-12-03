@@ -48,6 +48,15 @@ class PhoneController(
         private set
     var alerts: Map<String, String> by mutableStateOf(emptyMap())
         private set
+    var keySize: dev.projectcontrol.deck.ui.KeySize by mutableStateOf(
+        dev.projectcontrol.deck.ui.KeySize.entries.firstOrNull { it.name == store.keySize } ?: dev.projectcontrol.deck.ui.KeySize.Medium,
+    )
+        private set
+
+    fun chooseKeySize(size: dev.projectcontrol.deck.ui.KeySize) {
+        keySize = size
+        store.keySize = size.name
+    }
     /** The check before going live, when a key that starts the stream found problems. */
     var check: List<CheckLine> by mutableStateOf(emptyList())
         private set
