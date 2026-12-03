@@ -234,6 +234,36 @@ impl Library {
     }
 }
 
+/// Bring the current app's board over once: its list and its files are copied into
+/// `to`, never moved or changed. Nothing happens if `to` already has a board. Gives how
+/// many sounds came over.
+pub fn bring_over(from: &Path, to: &Path) -> usize {
+    if to.join("sounds.json").exists() {
+        return 0;
+    }
+    let current = Library::open(from);
+    if current.sounds.is_empty() {
+        return 0;
+    }
+    if std::fs::create_dir_all(to).is_err() {
+        return 0;
+    }
+    let mut copied = Library {
+        folder: to.to_path_buf(),
+        sounds: Vec::new(),
+        master: current.master,
+    };
+    for sound in &current.sounds {
+        if std::fs::copy(current.path(sound), to.join(&sound.file)).is_ok() {
+            copied.sounds.push(sound.clone());
+        }
+    }
+    if copied.save().is_err() {
+        return 0;
+    }
+    copied.sounds.len()
+}
+
 /// Play `path` into OBS at `loudness` (0 to 1), in the scene on air.
 pub async fn play_in_obs(obs: &Client, path: &Path, loudness: f64) -> Result<(), String> {
     let fail = |e: deck_obs::RequestError| format!("OBS didn't play it: {e}");

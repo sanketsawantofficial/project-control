@@ -4,7 +4,7 @@
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, Ordering};
 
-use deck_core::sounds::{clean_volume, play_in_obs, source_name, stop_in_obs, Library};
+use deck_core::sounds::{bring_over, clean_volume, play_in_obs, source_name, stop_in_obs, Library};
 use deck_obs::{Client, Events, FakeObs};
 
 fn folder() -> PathBuf {
@@ -120,4 +120,19 @@ async fn a_sound_plays_into_obs_through_one_source() {
             ("/sounds/clap.mp3".to_string(), "STOP".to_string()),
         ]
     );
+}
+
+#[test]
+fn the_current_apps_sounds_come_over_once_and_stay_where_they_were() {
+    let (old, new) = (folder(), folder());
+    let mut current = Library::open(&old);
+    let clap = current.add("Clap", "clap.wav", b"RIFF").unwrap();
+    assert_eq!(bring_over(&old, &new), 1);
+    assert_eq!(Library::open(&new).get(&clap.id).unwrap().name, "Clap");
+    assert!(
+        old.join(&clap.file).exists(),
+        "the current app's file stays"
+    );
+    current.add("Horn", "horn.wav", b"RIFF").unwrap();
+    assert_eq!(bring_over(&old, &new), 0, "only once");
 }

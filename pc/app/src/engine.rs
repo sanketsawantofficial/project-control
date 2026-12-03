@@ -208,6 +208,12 @@ impl Engine {
         };
         hub.set_practice(stand_in.is_some());
 
+        // The sound board: the person's own sounds, kept in the app's folder; the
+        // current app's come over once, copied
+        let sounds = options.folder.join("sounds");
+        deck_core::sounds::bring_over(&options.shared.join("sounds"), &sounds);
+        hub.set_sounds(deck_core::sounds::Library::open(&sounds));
+
         // The link to the phones
         let identity = Identity::load_or_make(&options.folder)?;
         let phones = Phones::load(&options.folder.join(PHONES_FILE));
