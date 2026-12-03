@@ -110,5 +110,6 @@ const owner = buildStudio({
 });
 
 const build = { name, version, siteUrl, published, files, changes, apkQr, owner };
+mkdirSync(new URL("src/data/", root), { recursive: true });
 writeFileSync(new URL("src/data/build.json", root), JSON.stringify(build, null, 1) + "\n");
 console.log(`Website data for ${name} ${version} written`);
