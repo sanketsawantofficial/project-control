@@ -13,6 +13,8 @@ function value(name) {
 
 export default defineConfig({
   output: "static",
+  // Pages as files (guide.html), so every address of the current site still works
+  build: { format: "file" },
   vite: {
     define: {
       __APP_NAME__: JSON.stringify(value("APP_NAME")),

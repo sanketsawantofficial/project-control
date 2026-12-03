@@ -1,0 +1,103 @@
+// Before Astro builds the pages: find this version's downloads on GitHub's "Latest test
+// build" release, copy them next to the pages, and write what the pages show about them
+// (src/data/build.json). Without a GITHUB_TOKEN the buttons link to GitHub instead.
+// Netlify starts as soon as a change reaches main; GitHub needs a few minutes to make that
+// change's files, so this waits for them, as the current site's builder does.
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import QRCode from "qrcode";
+
+const root = new URL("../", import.meta.url);
+const home = readFileSync(new URL("../project_control/__init__.py", root), "utf8");
+const value = (name) => home.match(new RegExp(`^${name} = "([^"]+)"`, "m"))?.[1] ?? "";
+const name = value("APP_NAME");
+const version = value("__version__");
+const slug = name.replace(/[^A-Za-z0-9]+/g, "-").replace(/^-|-$/g, "");
+const wanted = {
+  setup: `${slug}-new-app-setup-${version}.exe`,
+  apk: `${slug}-new-app-android-${version}.apk`,
+};
+const token = process.env.GITHUB_TOKEN ?? "";
+const repo =
+  process.env.GITHUB_REPOSITORY ||
+  (process.env.REPOSITORY_URL ?? "").replace(/^.*github\.com[/:]/, "").replace(/\.git$/, "") ||
+  "sanketsawantofficial/project-control";
+const commit = process.env.COMMIT_REF ?? "";
+const siteUrl = (process.env.URL ?? "").replace(/\/$/, "");
+const api = "https://api.github.com";
+const headers = { "User-Agent": "website-build", Accept: "application/vnd.github+json", ...(token ? { Authorization: `Bearer ${token}` } : {}) };
+
+const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
+
+async function release() {
+  const answer = await fetch(`${api}/repos/${repo}/releases/tags/test-build`, { headers });
+  if (answer.status === 404) return null;
+  if (!answer.ok) throw new Error(`GitHub said ${answer.status} for the release`);
+  return answer.json();
+}
+
+async function waitForRelease() {
+  const deadline = Date.now() + 600_000;
+  let found = await release();
+  while (!found || (commit && found.target_commitish !== commit)) {
+    if (Date.now() > deadline) {
+      if (!found) throw new Error("GitHub has no published test build");
+      console.log("The release for this change isn't ready; using the newest one there is.");
+      return found;
+    }
+    console.log("Waiting for GitHub to finish this change's downloads…");
+    await sleep(20_000);
+    found = await release();
+  }
+  return found;
+}
+
+async function download(asset) {
+  // The file lives on another server after a redirect: that server never gets our token
+  const first = await fetch(asset.url, { headers: { ...headers, Accept: "application/octet-stream" }, redirect: "manual" });
+  const answer = first.status >= 300 && first.status < 400 ? await fetch(first.headers.get("location"), { headers: { "User-Agent": "website-build" } }) : first;
+  if (!answer.ok) throw new Error(`Couldn't download ${asset.name}: ${answer.status}`);
+  return Buffer.from(await answer.arrayBuffer());
+}
+
+async function recentChanges() {
+  const answer = await fetch(`${api}/repos/${repo}/pulls?state=closed&base=main&sort=updated&direction=desc&per_page=30`, { headers });
+  if (!answer.ok) return [];
+  return (await answer.json())
+    .filter((pr) => pr.merged_at)
+    .sort((a, b) => b.merged_at.localeCompare(a.merged_at))
+    .slice(0, 6)
+    .map((pr) => ({ title: pr.title.replace(/\s*\(module \d+\)\s*$/, "").trim(), date: pr.merged_at.slice(0, 10) }));
+}
+
+const files = {};
+let published = "";
+let changes = [];
+if (token) {
+  const found = await waitForRelease();
+  published = found.published_at ?? "";
+  const assets = Object.fromEntries((found.assets ?? []).map((a) => [a.name, a]));
+  mkdirSync(new URL("public/downloads/", root), { recursive: true });
+  for (const [kind, file] of Object.entries(wanted)) {
+    const asset = assets[file];
+    if (!asset) throw new Error(`The release has no ${file}. Did the last build finish?`);
+    const data = await download(asset);
+    writeFileSync(new URL(`public/downloads/${file}`, root), data);
+    files[kind] = { url: `downloads/${file}`, size: data.length };
+    console.log(`Fetched ${file} (${data.length} bytes)`);
+  }
+  changes = await recentChanges();
+} else {
+  for (const [kind, file] of Object.entries(wanted)) {
+    files[kind] = { url: `https://github.com/${repo}/releases/download/test-build/${file}`, size: 0 };
+  }
+  console.log("No GITHUB_TOKEN: download buttons link to the GitHub release.");
+}
+
+// On a phone already? The QR code takes it straight to the Android app
+const apkQr = siteUrl && files.apk.url.startsWith("downloads/")
+  ? await QRCode.toString(`${siteUrl}/${files.apk.url}`, { type: "svg", errorCorrectionLevel: "M", margin: 2 })
+  : "";
+
+const build = { name, version, siteUrl, published, files, changes, apkQr };
+writeFileSync(new URL("src/data/build.json", root), JSON.stringify(build, null, 1) + "\n");
+console.log(`Website data for ${name} ${version} written`);

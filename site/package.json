@@ -4,9 +4,10 @@
   "type": "module",
   "description": "The new website, in TypeScript with Astro (docs/rebuild.md)",
   "scripts": {
-    "dev": "astro dev",
-    "check": "astro check",
-    "build": "astro build",
+    "prepare-site": "node scripts/prepare.mjs",
+    "dev": "node scripts/prepare.mjs && astro dev",
+    "check": "node scripts/prepare.mjs && astro check",
+    "build": "node scripts/prepare.mjs && astro build",
     "preview": "astro preview"
   },
   "engines": {
@@ -17,6 +18,7 @@
   },
   "devDependencies": {
     "@astrojs/check": "0.9.12",
+    "qrcode": "1.5.4",
     "typescript": "6.0.3"
   }
 }
