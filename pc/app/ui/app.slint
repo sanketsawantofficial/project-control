@@ -1,126 +1,662 @@
-// The PC app's window. Colours are the Midnight tokens (docs/design/build-guide.md, 3);
-// screens arrive one module at a time (docs/rebuild.md, R3). For now: what OBS and the
-// phones say, and Panic and Undo.
-import { AboutSlint, Button, VerticalBox, HorizontalBox } from "std-widgets.slint";
+// The PC app's window: the sidebar, the screens, and the answers to what was done.
+// Everything it shows comes from the engine (pc/app/src/ui.rs); it never guesses.
+import "fonts/IBMPlexSans-Regular.ttf";
+import "fonts/IBMPlexSans-Medium.ttf";
+import "fonts/IBMPlexSans-SemiBold.ttf";
+import "fonts/IBMPlexMono-Medium.ttf";
+import "fonts/IBMPlexMono-SemiBold.ttf";
+import { Palette } from "std-widgets.slint";
+import { Theme, Icons } from "theme.slint";
+import { Icon, Dot, Chip, Button, NavItem, Toast, ModeStrip } from "parts.slint";
+import { HomeScreen, HomeModel, Stat, CheckRow, CheckLine, PhoneRow, DeckRow, LogRow } from "home.slint";
+import { AboutScreen } from "about.slint";
+import { PhonesScreen, PhoneItem } from "phones.slint";
+import { DeckScreen, DeckModel, KeyTile, LibraryItem, FieldItem } from "deck.slint";
+import { SettingsScreen, SettingsModel, StepItem } from "settings.slint";
 
-export global Midnight {
-    out property <color> bg: #0A0912;
-    out property <color> surface-1: #15131F;
-    out property <color> surface-2: #1D1A2A;
-    out property <color> line-2: #332F45;
-    out property <color> text: #F0EEF8;
-    out property <color> text-2: #ACA7C0;
-    out property <color> text-3: #918BA8;
-    out property <color> accent: #6B4EF6;
-    out property <color> link: #B3A4FF;
-    out property <color> ok: #33C08A;
-    out property <color> warn-text: #FFD27A;
+export { HomeModel, Stat, CheckRow, PhoneRow, DeckRow, LogRow, PhoneItem, DeckModel, KeyTile, LibraryItem, FieldItem, SettingsModel, StepItem }
+
+// The status at the top of the sidebar
+export struct Side {
+    // "On air", "Off air", "No OBS"
+    chip: string,
+    // "live" or "neutral"
+    tone: string,
+    obs: string,
+    obs-ok: bool,
+    phones: string,
+    phones-ok: bool,
+}
+
+component StatusCard inherits Rectangle {
+    in property <Side> side;
+    border-radius: 12px;
+    border-width: 1px;
+    border-color: #2E2A40;
+    background: Theme.card-raised;
+    accessible-role: AccessibleRole.text;
+    accessible-label: root.side.chip + ". " + root.side.obs + ". " + root.side.phones + ".";
+    accessible-live-region: polite;
+    VerticalLayout {
+        padding: 12px;
+        spacing: 8px;
+        HorizontalLayout {
+            alignment: start;
+            Chip {
+                small: false;
+                text: root.side.chip;
+                tone: root.side.tone;
+            }
+        }
+        HorizontalLayout {
+            spacing: 8px;
+            Dot {
+                y: (parent.height - self.height) / 2;
+                tint: root.side.obs-ok ? Theme.ok : Theme.text-3;
+            }
+            Text {
+                text: root.side.obs;
+                font-size: 12.5px;
+                color: Theme.text-2;
+                overflow: elide;
+                horizontal-stretch: 1;
+            }
+        }
+        HorizontalLayout {
+            spacing: 8px;
+            Dot {
+                y: (parent.height - self.height) / 2;
+                tint: root.side.phones-ok ? Theme.ok : Theme.text-3;
+            }
+            Text {
+                text: root.side.phones;
+                font-size: 12.5px;
+                color: Theme.text-2;
+                overflow: elide;
+                horizontal-stretch: 1;
+            }
+        }
+    }
+}
+
+// "Go live with 1 thing to check?": the person's call, after seeing the check
+component GoLiveDialog inherits Rectangle {
+    in property <HomeModel> model;
+    callback cancel();
+    callback go();
+    background: #05040ACC;
+    accessible-role: none;
+    // Clicks outside the dialog close it, as Esc does
+    TouchArea {
+        clicked => { root.cancel(); }
+    }
+    FocusScope {
+        key-pressed(event) => {
+            if (event.text == Key.Escape) {
+                root.cancel();
+                return accept;
+            }
+            return reject;
+        }
+    }
+    panel := Rectangle {
+        width: min(460px, root.width - 48px);
+        height: box.preferred-height;
+        border-radius: 16px;
+        border-width: 1px;
+        border-color: Theme.line-2;
+        background: #1A1726;
+        drop-shadow-offset-y: 24px;
+        drop-shadow-blur: 48px;
+        drop-shadow-color: #000000C0;
+        accessible-role: groupbox;
+        accessible-label: "Go live?";
+        TouchArea { }
+        box := VerticalLayout {
+            padding: 22px;
+            spacing: 14px;
+            Text {
+                text: root.model.check-total - root.model.check-done == 1 ? "Go live with 1 thing to check?" : "Go live with " + (root.model.check-total - root.model.check-done) + " things to check?";
+                font-size: 18px;
+                font-weight: 600;
+                color: Theme.text;
+                wrap: word-wrap;
+            }
+            for row in root.model.problems: CheckLine {
+                item: row;
+            }
+            HorizontalLayout {
+                spacing: 10px;
+                alignment: end;
+                Button {
+                    text: "Not now";
+                    clicked => { root.cancel(); }
+                }
+                Button {
+                    kind: "primary";
+                    text: "Go live anyway";
+                    icon: Icons.live;
+                    clicked => { root.go(); }
+                }
+            }
+        }
+    }
+}
+
+// First run: bring the current app's decks over, then a short welcome
+component FirstRun inherits Rectangle {
+    in property <string> import-words;
+    in property <string> obs-words;
+    in property <bool> obs-connected;
+    callback answer-import(bool);
+    callback pair();
+    callback done();
+    background: #05040ACC;
+    TouchArea { }
+    Rectangle {
+        width: min(480px, root.width - 48px);
+        height: box.preferred-height;
+        border-radius: 16px;
+        border-width: 1px;
+        border-color: Theme.accent-line;
+        background: #1A1726;
+        drop-shadow-offset-y: 24px;
+        drop-shadow-blur: 48px;
+        drop-shadow-color: #000000C0;
+        accessible-role: groupbox;
+        accessible-label: root.import-words != "" ? "Bring your decks over?" : "Welcome";
+        box := VerticalLayout {
+            padding: 24px;
+            spacing: 14px;
+            if root.import-words != "": VerticalLayout {
+                spacing: 14px;
+                Text {
+                    text: "Bring your decks over?";
+                    font-size: 18px;
+                    font-weight: 600;
+                    color: Theme.text;
+                }
+                Text {
+                    text: root.import-words;
+                    font-size: 13.5px;
+                    color: Theme.text-2;
+                    wrap: word-wrap;
+                }
+                HorizontalLayout {
+                    spacing: 8px;
+                    alignment: end;
+                    Button {
+                        text: "Start fresh";
+                        clicked => { root.answer-import(false); }
+                    }
+                    Button {
+                        kind: "primary";
+                        text: "Bring them over";
+                        clicked => { root.answer-import(true); }
+                    }
+                }
+            }
+            if root.import-words == "": VerticalLayout {
+                spacing: 14px;
+                Text {
+                    text: "Welcome";
+                    font-size: 18px;
+                    font-weight: 600;
+                    color: Theme.text;
+                }
+                Text {
+                    text: root.obs-connected ? root.obs-words : "OBS Studio isn't open. Start it any time: the app finds it by itself. Keys for your PC work without it.";
+                    font-size: 13.5px;
+                    color: Theme.text-2;
+                    wrap: word-wrap;
+                }
+                Text {
+                    text: "Pair your phone to use it as your deck. Panic is on Home, on your phone, and on Ctrl+Alt+P in any app.";
+                    font-size: 13.5px;
+                    color: Theme.text-2;
+                    wrap: word-wrap;
+                }
+                HorizontalLayout {
+                    spacing: 8px;
+                    alignment: end;
+                    Button {
+                        text: "Later";
+                        clicked => { root.done(); }
+                    }
+                    Button {
+                        kind: "primary";
+                        text: "Pair a phone";
+                        clicked => { root.pair(); }
+                    }
+                }
+            }
+        }
+    }
+}
+
+// "Pair Old tablet?": both screens show the same six digits, and only Yes pairs
+component PairQuestion inherits Rectangle {
+    in property <string> phone;
+    in property <string> code;
+    callback answer(bool);
+    background: #05040ACC;
+    TouchArea { }
+    panel := Rectangle {
+        width: min(440px, root.width - 48px);
+        height: box.preferred-height;
+        border-radius: 16px;
+        border-width: 1px;
+        border-color: Theme.accent-line;
+        background: #1A1726;
+        drop-shadow-offset-y: 24px;
+        drop-shadow-blur: 48px;
+        drop-shadow-color: #000000C0;
+        accessible-role: groupbox;
+        accessible-label: "Pair " + root.phone + "?";
+        box := VerticalLayout {
+            padding: 24px;
+            spacing: 14px;
+            Text {
+                text: "Pair " + root.phone + "?";
+                font-size: 18px;
+                font-weight: 600;
+                color: Theme.text;
+                wrap: word-wrap;
+            }
+            Text {
+                text: "Choose Yes only if your phone shows the same number. Anyone on your Wi-Fi could be asking.";
+                font-size: 13.5px;
+                color: Theme.text-2;
+                wrap: word-wrap;
+            }
+            Text {
+                text: root.code;
+                font-family: Theme.mono;
+                font-size: 40px;
+                font-weight: 600;
+                letter-spacing: 4px;
+                color: Theme.text;
+                horizontal-alignment: center;
+                accessible-role: AccessibleRole.text;
+                accessible-label: "The number: " + root.code;
+            }
+            HorizontalLayout {
+                spacing: 10px;
+                alignment: end;
+                Button {
+                    text: "No";
+                    clicked => { root.answer(false); }
+                }
+                Button {
+                    kind: "primary";
+                    text: "Yes, pair it";
+                    clicked => { root.answer(true); }
+                }
+            }
+        }
+    }
 }
 
 export component AppWindow inherits Window {
     in property <string> app-name;
     in property <string> version;
-    in property <string> obs-words: "Looking for OBS";
-    in property <bool> obs-connected;
-    in property <string> phones-words: "No phone paired yet";
-    in property <bool> can-undo;
-    in property <string> toast;
+    in property <string> website;
+    in-out property <string> page: "home";
+    in property <Side> side: {
+        chip: "Off air",
+        tone: "neutral",
+        obs: "Looking for OBS",
+        obs-ok: false,
+        phones: "No phone online",
+        phones-ok: false,
+    };
+    in property <HomeModel> home;
+    in property <string> clock;
+    // A mode the person should always see: practice on the stand-in OBS
+    in property <string> mode;
+    // Something that went wrong at start, said once
     in property <string> problem;
+    in property <string> toast-text;
+    in property <bool> toast-ok: true;
+    in property <int> toast-serial;
+    // Phones
+    in property <[PhoneItem]> phones;
+    in property <bool> pairing;
+    in property <image> pair-qr;
+    in property <string> pair-where;
+    in property <string> asking-phone;
+    in property <string> asking-code;
+    // The Deck screen and its editor
+    in property <DeckModel> deck;
+    in property <SettingsModel> settings;
+    property <bool> toast-shown;
+    in-out property <bool> asking;
+    property <bool> narrow: root.width < 1100px;
+
     callback panic();
     callback undo();
+    callback go-live();
+    callback fix(string);
+    callback use-deck(string);
+    callback add-phone();
+    // First run: shown until the welcome is answered, and while decks wait to come over
+    in property <bool> first-run;
+    in property <string> import-words;
+    callback answer-import(bool);
+    callback first-run-done();
+    callback close-pairing();
+    callback answer-pairing(bool);
+    callback rename-phone(string, string) -> string;
+    callback forget-phone(string);
+    callback deck-picked(int);
+    callback page-picked(int);
+    callback key-clicked(int);
+    callback use-shown-deck();
+    callback edit-deck();
+    callback cancel-edit();
+    callback save-deck();
+    callback add-key();
+    callback change-action();
+    callback library-search(string);
+    callback library-group(string);
+    callback library-pick(string);
+    callback library-close();
+    callback set-label(string);
+    callback set-color(string);
+    callback set-field(string, string);
+    callback move-key(int);
+    callback remove-key();
+    callback add-page();
+    callback rename-page(string);
+    callback remove-page();
+    callback add-deck();
+    callback rename-deck(string);
+    callback remove-deck();
+    // Settings
+    callback settings-shown(bool);
+    callback set-name(string);
+    callback set-me-color(string);
+    callback use-obs(bool);
+    callback look-for-obs();
+    callback set-password(string);
+    callback set-safe-scene(string);
+    callback set-mute-mic(bool);
+    callback set-mute-desktop(bool);
+    callback remove-step(int);
+    callback guard-on(bool);
+    callback guard-source(string);
+    callback silent(string);
+    callback talk(string);
+    callback threshold(float);
+    callback forget-phones();
+    callback start-over();
 
     title: root.app-name;
-    preferred-width: 960px;
-    preferred-height: 600px;
-    min-width: 640px;
-    min-height: 420px;
-    background: Midnight.bg;
-    default-font-size: 15px;
+    min-width: 960px;
+    min-height: 600px;
+    preferred-width: 1280px;
+    preferred-height: 800px;
+    background: Theme.bg;
+    default-font-family: Theme.sans;
+    default-font-size: 14px;
+    init => {
+        Palette.color-scheme = ColorScheme.dark;
+    }
 
-    VerticalBox {
-        padding: 32px;
-        spacing: 16px;
-        alignment: start;
+    // Leaving Phones puts the QR code away
+    changed page => {
+        if (root.page != "phones" && root.pairing) {
+            root.close-pairing();
+        }
+        // The mic's level is read only while Settings shows it
+        root.settings-shown(root.page == "settings");
+    }
+    changed toast-serial => {
+        root.toast-shown = root.toast-text != "";
+        toast-timer.running = false;
+        toast-timer.running = root.toast-shown;
+    }
+    toast-timer := Timer {
+        interval: root.toast-ok ? 4s : 6s;
+        running: false;
+        triggered => {
+            root.toast-shown = false;
+            self.running = false;
+        }
+    }
 
-        Text {
-            text: root.app-name;
-            color: Midnight.text;
-            font-size: 28px;
-            font-weight: 650;
-        }
-        Text {
-            text: "Version " + root.version + ". The new app is being built; the one on the download page is still the one to use.";
-            color: Midnight.text-2;
-            wrap: word-wrap;
-        }
-        if root.problem != "": Text {
-            text: root.problem;
-            color: Midnight.warn-text;
-            wrap: word-wrap;
-        }
+    // The violet glow at the top: it never moves
+    Rectangle {
+        x: root.width * 0.62 - 700px;
+        y: -420px;
+        width: 1400px;
+        height: 840px;
+        background: @radial-gradient(circle, #1A1530 0%, #0A091200 70%);
+    }
+
+    HorizontalLayout {
+        // Placed, so the window's size never comes from what it holds
+        x: 0;
+        y: 0;
+        width: root.width;
+        height: root.height;
+        // The sidebar
         Rectangle {
-            height: 1px;
-            background: Midnight.line-2;
-        }
-        // Words, not colour: the dot only helps
-        HorizontalBox {
-            padding: 0;
-            spacing: 10px;
-            alignment: start;
+            width: root.narrow ? 76px : 232px;
+            background: Theme.sidebar;
+            accessible-role: navigation;
+            accessible-label: "Main";
+            VerticalLayout {
+                padding-left: 12px;
+                padding-right: 12px;
+                padding-top: 14px;
+                padding-bottom: 14px;
+                spacing: 12px;
+                if !root.narrow: StatusCard {
+                    side: root.side;
+                }
+                if root.narrow: Rectangle {
+                    height: 40px;
+                    accessible-role: AccessibleRole.text;
+                    accessible-label: root.side.chip + ". " + root.side.obs;
+                    Dot {
+                        size: 12px;
+                        tint: root.side.tone == "live" ? Theme.live : root.side.obs-ok ? Theme.ok : Theme.text-3;
+                    }
+                }
+                VerticalLayout {
+                    spacing: 2px;
+                    NavItem {
+                        label: "Home";
+                        icon: Icons.home;
+                        narrow: root.narrow;
+                        selected: root.page == "home";
+                        clicked => { root.page = "home"; }
+                    }
+                    NavItem {
+                        label: "Deck";
+                        icon: Icons.deck;
+                        narrow: root.narrow;
+                        selected: root.page == "deck";
+                        clicked => { root.page = "deck"; }
+                    }
+                    NavItem {
+                        label: "Phones";
+                        icon: Icons.phone;
+                        narrow: root.narrow;
+                        selected: root.page == "phones";
+                        clicked => { root.page = "phones"; }
+                    }
+                    NavItem {
+                        label: "Settings";
+                        icon: Icons.settings;
+                        narrow: root.narrow;
+                        selected: root.page == "settings";
+                        clicked => { root.page = "settings"; }
+                    }
+                }
+                Rectangle { }
+                NavItem {
+                    label: "About";
+                    icon: Icons.info;
+                    narrow: root.narrow;
+                    selected: root.page == "about";
+                    clicked => { root.page = "about"; }
+                }
+            }
+            // Its edge
             Rectangle {
-                width: 10px;
-                height: 10px;
-                y: (parent.height - self.height) / 2;
-                border-radius: 5px;
-                background: root.obs-connected ? Midnight.ok : Midnight.text-3;
-            }
-            Text {
-                text: root.obs-words;
-                color: Midnight.text;
-                wrap: word-wrap;
+                x: parent.width - 1px;
+                width: 1px;
+                background: Theme.line;
             }
         }
-        Text {
-            text: "Phones: " + root.phones-words;
-            color: Midnight.text-2;
-        }
-        HorizontalBox {
-            padding: 0;
-            spacing: 12px;
-            alignment: start;
-            Button {
-                text: "Panic";
-                primary: true;
-                clicked => {
-                    root.panic();
+
+        // The screen
+        VerticalLayout {
+            if root.mode != "" || root.problem != "": VerticalLayout {
+                padding-left: 32px;
+                padding-right: 32px;
+                padding-top: 16px;
+                spacing: 8px;
+                if root.mode != "": ModeStrip {
+                    text: root.mode;
+                }
+                if root.problem != "": ModeStrip {
+                    text: root.problem;
+                    tone: "warn";
                 }
             }
-            Button {
-                text: "Undo";
-                enabled: root.can-undo;
-                clicked => {
-                    root.undo();
+            if root.page == "home": HomeScreen {
+                vertical-stretch: 1;
+                model: root.home;
+                clock: root.clock;
+                panic => { root.panic(); }
+                undo => { root.undo(); }
+                go-live => {
+                    if (root.home.check-done < root.home.check-total) {
+                        root.asking = true;
+                    } else {
+                        root.go-live();
+                    }
+                }
+                fix(what) => { root.fix(what); }
+                use-deck(name) => { root.use-deck(name); }
+                manage-phones => { root.page = "phones"; }
+                add-phone => {
+                    root.page = "phones";
+                    root.add-phone();
                 }
             }
+            if root.page == "deck": DeckScreen {
+                vertical-stretch: 1;
+                model: root.deck;
+                deck-picked(index) => { root.deck-picked(index); }
+                page-picked(index) => { root.page-picked(index); }
+                key-clicked(index) => { root.key-clicked(index); }
+                use-deck => { root.use-shown-deck(); }
+                edit => { root.edit-deck(); }
+                cancel => { root.cancel-edit(); }
+                save => { root.save-deck(); }
+                add-key => { root.add-key(); }
+                change-action => { root.change-action(); }
+                library-search(words) => { root.library-search(words); }
+                library-group(name) => { root.library-group(name); }
+                library-pick(id) => { root.library-pick(id); }
+                library-close => { root.library-close(); }
+                set-label(text) => { root.set-label(text); }
+                set-color(name) => { root.set-color(name); }
+                set-field(name, value) => { root.set-field(name, value); }
+                move-key(by) => { root.move-key(by); }
+                remove-key => { root.remove-key(); }
+                add-page => { root.add-page(); }
+                rename-page(name) => { root.rename-page(name); }
+                remove-page => { root.remove-page(); }
+                add-deck => { root.add-deck(); }
+                rename-deck(name) => { root.rename-deck(name); }
+                remove-deck => { root.remove-deck(); }
+            }
+            if root.page == "phones": PhonesScreen {
+                vertical-stretch: 1;
+                phones: root.phones;
+                pairing: root.pairing;
+                qr: root.pair-qr;
+                app-name: root.app-name;
+                where: root.pair-where;
+                add-phone => { root.add-phone(); }
+                close-pairing => { root.close-pairing(); }
+                rename(id, name) => { return root.rename-phone(id, name); }
+                forget(id) => { root.forget-phone(id); }
+            }
+            if root.page == "settings": SettingsScreen {
+                vertical-stretch: 1;
+                model: root.settings;
+                version: root.version;
+                set-name(name) => { root.set-name(name); }
+                set-me-color(name) => { root.set-me-color(name); }
+                use-obs(on) => { root.use-obs(on); }
+                look-for-obs => { root.look-for-obs(); }
+                set-password(text) => { root.set-password(text); }
+                set-safe-scene(name) => { root.set-safe-scene(name); }
+                set-mute-mic(on) => { root.set-mute-mic(on); }
+                set-mute-desktop(on) => { root.set-mute-desktop(on); }
+                remove-step(index) => { root.remove-step(index); }
+                guard-on(on) => { root.guard-on(on); }
+                guard-source(name) => { root.guard-source(name); }
+                silent(words) => { root.silent(words); }
+                talk(words) => { root.talk(words); }
+                threshold(share) => { root.threshold(share); }
+                forget-phones => { root.forget-phones(); }
+                start-over => { root.start-over(); }
+                open-about => { root.page = "about"; }
+            }
+            if root.page == "about": AboutScreen {
+                vertical-stretch: 1;
+                app-name: root.app-name;
+                version: root.version;
+                website: root.website;
+            }
         }
-        if root.toast != "": Text {
-            text: root.toast;
-            color: Midnight.text-2;
-            wrap: word-wrap;
-            accessible-role: text;
+    }
+
+    if root.toast-shown: Toast {
+        x: (root.width - self.width) / 2 + (root.narrow ? 38px : 116px);
+        y: root.height - self.height - 24px;
+        text: root.toast-text;
+        ok: root.toast-ok;
+    }
+
+    if root.first-run && root.asking-code == "": FirstRun {
+        width: root.width;
+        height: root.height;
+        import-words: root.import-words;
+        obs-words: root.settings.obs-words;
+        obs-connected: root.settings.obs-connected;
+        answer-import(yes) => { root.answer-import(yes); }
+        pair => {
+            root.page = "phones";
+            root.first-run-done();
+            root.add-phone();
         }
-        Rectangle {
-            height: 1px;
-            background: Midnight.line-2;
-        }
-        Text {
-            text: "About";
-            color: Midnight.text-3;
-            font-size: 13px;
-        }
-        // Slint's free licence asks for this notice in the About screen
-        AboutSlint {
-            max-height: 220px;
+        done => { root.first-run-done(); }
+    }
+
+    if root.asking-code != "": PairQuestion {
+        width: root.width;
+        height: root.height;
+        phone: root.asking-phone;
+        code: root.asking-code;
+        answer(yes) => { root.answer-pairing(yes); }
+    }
+
+    if root.asking: GoLiveDialog {
+        width: root.width;
+        height: root.height;
+        model: root.home;
+        cancel => { root.asking = false; }
+        go => {
+            root.asking = false;
+            root.go-live();
         }
     }
 }

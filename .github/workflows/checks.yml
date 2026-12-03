@@ -1,10 +1,11 @@
-# Runs the checks from CLAUDE.md on every push to any branch, so a pull request
-# shows a green tick or a red cross before it is merged. "Run workflow" on the
-# Actions page runs them by hand.
+# Runs the checks from CLAUDE.md on pull requests into main only, to save GitHub's
+# free build minutes (owner, 28 November 2026): work into develop is checked on the
+# computer that made it. "Run workflow" on the Actions page runs them by hand.
 name: Checks
 
 on:
-  push:
+  pull_request:
+    branches: [main]
   workflow_dispatch:
 
 permissions:

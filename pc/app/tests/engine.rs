@@ -48,6 +48,8 @@ fn options(folder: &Path, shared: &Path, obs: ObsChoice) -> Options {
         pc_name: "Streaming PC".into(),
         timing: Timing::default(),
         retry: Duration::from_millis(50),
+        stats_every: Duration::from_millis(60),
+        announce: false,
     }
 }
 
@@ -625,5 +627,189 @@ async fn a_phone_sees_obs_close_and_open_through_the_engine() {
     })
     .await;
     assert_eq!(state["scene"], "Starting soon");
+    engine.stop();
+}
+
+// What happened, and OBS's figures
+
+#[tokio::test]
+async fn what_happened_is_kept_newest_first() {
+    let fake = FakeObs::start().await.unwrap();
+    let (folder, shared) = folders();
+    store::save(&folder.join(store::DECK_FILE), &streaming_deck()).unwrap();
+    let engine = Engine::start(options(&folder, &shared, at(&fake)))
+        .await
+        .unwrap();
+    connected(&engine).await;
+    let _phone = pair(&engine).await;
+    until(&engine, "the pairing logged", |view| {
+        view.log
+            .iter()
+            .any(|entry| entry.what == "Paired: Asus ZenFone")
+    })
+    .await;
+    engine.request(json!({"type": "panic"})).await;
+    until(&engine, "Panic logged", |view| {
+        view.log
+            .first()
+            .is_some_and(|entry| entry.what == "Panic hid the stream")
+    })
+    .await;
+    engine.request(json!({"type": "undo"})).await;
+    let view = until(&engine, "Undo logged", |view| {
+        view.log
+            .first()
+            .is_some_and(|entry| entry.what == "Put back as it was")
+    })
+    .await;
+    let lines: Vec<&str> = view.log.iter().map(|entry| entry.what.as_str()).collect();
+    assert!(lines.ends_with(&["Connected to OBS 32.0.0"]), "{lines:?}");
+    fake.set_output("stream", true);
+    until(&engine, "the stream logged", |view| {
+        view.log
+            .first()
+            .is_some_and(|entry| entry.what == "Stream started")
+    })
+    .await;
+    fake.set_output("stream", false);
+    let view = until(&engine, "its end logged", |view| {
+        view.log
+            .first()
+            .is_some_and(|entry| entry.what == "Stream ended")
+    })
+    .await;
+    assert!(view.log[0].who.starts_with("After "), "{:?}", view.log[0]);
+    engine.stop();
+}
+
+#[tokio::test]
+async fn live_figures_come_from_obs_and_only_while_live() {
+    let fake = FakeObs::start().await.unwrap();
+    let (folder, shared) = folders();
+    let engine = Engine::start(options(&folder, &shared, at(&fake)))
+        .await
+        .unwrap();
+    connected(&engine).await;
+    let asked = || {
+        fake.requests()
+            .iter()
+            .filter(|(name, _)| name == "GetStreamStatus")
+            .count()
+    };
+    let before = asked(); // the first look at OBS asks once, to know if it's live
+    tokio::time::sleep(Duration::from_millis(300)).await;
+    assert!(
+        engine.snapshot().stream.is_none(),
+        "nothing is read off air"
+    );
+    assert_eq!(asked(), before, "OBS isn't asked again while off air");
+    fake.set_output("stream", true);
+    let view = until(&engine, "the figures", |view| view.stream.is_some()).await;
+    let stream = view.stream.unwrap();
+    assert!(stream.kbps > 1000, "{stream:?}");
+    assert_eq!(stream.dropped_percent, 0.0);
+    fake.set_output("stream", false);
+    until(&engine, "the figures gone", |view| view.stream.is_none()).await;
+    engine.stop();
+}
+
+// Settings
+
+#[tokio::test]
+async fn the_mic_level_shows_only_while_settings_watches_it() {
+    let fake = FakeObs::start().await.unwrap();
+    fake.world().levels.insert(MIC.into(), 0.25);
+    fake.start_meters(Duration::from_millis(20));
+    let (folder, shared) = folders();
+    let engine = Engine::start(options(&folder, &shared, at(&fake)))
+        .await
+        .unwrap();
+    connected(&engine).await;
+    assert!(engine.snapshot().mic_level.is_none());
+    engine.watch_level(true);
+    let view = until(&engine, "a level", |view| view.mic_level.is_some()).await;
+    let db = view.mic_level.unwrap();
+    assert!(
+        (-13.0..=-11.0).contains(&db),
+        "0.25 is about -12 dB, got {db}"
+    );
+    engine.watch_level(false);
+    until(&engine, "no level", |view| view.mic_level.is_none()).await;
+    fake.stop_meters();
+    engine.stop();
+}
+
+#[tokio::test]
+async fn starting_over_brings_a_fresh_deck_and_forgets_every_phone() {
+    let fake = FakeObs::start().await.unwrap();
+    let (folder, shared) = folders();
+    store::save(&folder.join(store::DECK_FILE), &streaming_deck()).unwrap();
+    let engine = Engine::start(options(&folder, &shared, at(&fake)))
+        .await
+        .unwrap();
+    let mut phone = pair(&engine).await;
+    until(&engine, "the phone", |view| !view.phones.is_empty()).await;
+    engine.start_over().unwrap();
+    let view = engine.snapshot();
+    assert!(view.phones.is_empty());
+    assert!(!view.settings.welcomed, "the first-run questions come back");
+    assert_eq!(view.settings.profiles.len(), 1);
+    assert!(
+        view.settings.profiles[0].pages[0].keys.is_empty(),
+        "a fresh deck"
+    );
+    assert_eq!(view.log.len(), 1);
+    let saved = store::load(&folder.join(store::DECK_FILE))
+        .unwrap()
+        .settings;
+    assert!(saved.profiles[0].pages[0].keys.is_empty());
+    assert!(!saved.welcomed);
+    let refused = until_phone(&mut phone, |m| m["type"] == "refused").await;
+    assert_eq!(refused["kind"], "unknown_phone");
+    engine.stop();
+}
+
+// Shortcuts
+
+#[tokio::test]
+async fn ctrl_alt_p_runs_panic_and_other_keys_never_reach_the_app() {
+    use deck_app::shortcuts::{self, FakeShortcuts, PANIC};
+    let fake = FakeObs::start().await.unwrap();
+    let (folder, shared) = folders();
+    store::save(&folder.join(store::DECK_FILE), &streaming_deck()).unwrap();
+    let engine = Engine::start(options(&folder, &shared, at(&fake)))
+        .await
+        .unwrap();
+    connected(&engine).await;
+    let keys = FakeShortcuts::default();
+    shortcuts::connect(&engine, &keys);
+    assert!(!keys.press("Ctrl+Alt+Q"), "only the app's own keys");
+    assert!(keys.press(PANIC));
+    until(&engine, "the mic muted", |view| {
+        view.state["mic"] == "muted"
+    })
+    .await;
+    assert!(fake.world().muted[MIC]);
+    engine.stop();
+}
+
+#[tokio::test]
+async fn a_shortcut_another_app_holds_is_named_once() {
+    use deck_app::shortcuts::{self, FakeShortcuts, PANIC};
+    let fake = FakeObs::start().await.unwrap();
+    let (folder, shared) = folders();
+    let engine = Engine::start(options(&folder, &shared, at(&fake)))
+        .await
+        .unwrap();
+    let keys = FakeShortcuts::with_taken(&[PANIC]);
+    shortcuts::connect(&engine, &keys);
+    let toast = engine.snapshot().toast.unwrap();
+    assert!(!toast.ok);
+    assert!(
+        toast.text.starts_with("Ctrl+Alt+P is used by another app"),
+        "{}",
+        toast.text
+    );
+    assert!(!keys.press(PANIC));
     engine.stop();
 }

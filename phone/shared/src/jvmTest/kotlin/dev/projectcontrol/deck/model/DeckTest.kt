@@ -1,0 +1,67 @@
+// The phone reads the PC's deck and says what OBS confirmed, as the PC's own Deck does.
+package dev.projectcontrol.deck.model
+
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonObject
+
+class DeckTest {
+    private fun json(text: String): JsonObject = Json.parseToJsonElement(text).jsonObject
+
+    private val deck = readDeck(
+        json(
+            """{"type":"deck","id":"d1","profile":"Streaming","profiles":["Streaming","Work"],
+            "pages":[{"id":"p1","name":"Main","keys":[
+              {"id":"k1","label":"Gameplay","icon":"scene","kind":"scene","needsObs":true,"hold":false,"scene":"Gameplay"},
+              {"id":"k2","label":"Mic","icon":"mic","kind":"mute.toggle","needsObs":true,"hold":false,"source":"Mic/Aux","color":"red"},
+              {"id":"k3","label":"End","icon":"stop","kind":"stream.stop","needsObs":true,"hold":true},
+              {"id":"k4","label":"Intro","icon":"steps","kind":"steps","needsObs":true,"hold":false,"steps":3},
+              {"id":"k5","label":"Music","icon":"music","kind":"media","needsObs":false,"hold":false},
+              {"id":"k6","label":"More","icon":"folder","kind":"group","needsObs":false,"hold":false,
+               "pages":[{"id":"f1","name":"Inside","keys":[]}]},
+              {"label":"no id, skipped"}
+            ]}],"bar":[],"panic":true,"usesObs":true}""",
+        ),
+    )!!
+
+    private fun key(id: String) = deck.pages[0].keys.first { it.id == id }
+
+    @Test
+    fun theDeckIsRead() {
+        assertEquals("Streaming", deck.name)
+        assertEquals(listOf("Streaming", "Work"), deck.decks)
+        assertEquals(6, deck.pages[0].keys.size, "a key without an id is left out")
+        assertEquals("Mic/Aux", key("k2").source)
+        assertEquals("red", key("k2").color)
+        assertEquals(true, key("k3").hold)
+        assertEquals("Inside", key("k6").pages[0].name)
+        assertNull(readDeck(json("""{"type":"state"}""")))
+    }
+
+    @Test
+    fun keysSayOnlyWhatObsConfirmed() {
+        val offAir = json("""{"obs":"connected","scene":"Gameplay","live":false,"micName":"Mic/Aux","mic":"muted"}""")
+        assertEquals("Showing" to Tone.Ok, keyState(key("k1"), offAir))
+        assertEquals("Muted" to Tone.Live, keyState(key("k2"), offAir))
+        assertEquals("" to Tone.Neutral, keyState(key("k3"), offAir))
+        val live = json("""{"obs":"connected","scene":"Gameplay","live":true,"micName":"Mic/Aux","mic":"on"}""")
+        assertEquals("On air" to Tone.Live, keyState(key("k1"), live))
+        assertEquals("On" to Tone.Ok, keyState(key("k2"), live))
+        assertEquals("Live" to Tone.Live, keyState(key("k3"), live))
+        assertEquals("3 steps" to Tone.Neutral, keyState(key("k4"), live))
+        assertEquals("Folder" to Tone.Neutral, keyState(key("k6"), live))
+    }
+
+    @Test
+    fun obsClosedIsSaidNeverGuessed() {
+        val closed = json("""{"obs":"closed"}""")
+        assertEquals("OBS is closed" to Tone.Off, keyState(key("k1"), closed))
+        assertEquals("OBS is closed" to Tone.Off, keyState(key("k1"), null))
+        assertEquals("" to Tone.Neutral, keyState(key("k5"), closed), "a PC key works without OBS")
+        val levels = json("""{"obs":"connected","levels":[{"name":"Mic/Aux","muted":false}]}""")
+        assertEquals("On" to Tone.Ok, keyState(key("k2"), levels))
+    }
+}

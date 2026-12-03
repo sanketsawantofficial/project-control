@@ -1,0 +1,236 @@
+//! The deck editor's working copy: every change, and the check before saving, without
+//! a window.
+
+use deck_app::editor::{library, readable, Editor};
+use deck_core::deck::{Action, Body, Key, Page, Profile, Settings};
+
+fn deck() -> Settings {
+    let keys = vec![
+        Key::new("Gameplay", Action::new("scene", &[("name", "Gameplay")])),
+        Key::new("Mic", Action::new("mute.toggle", &[("source", "Mic/Aux")])),
+        Key::new("Clip", Action::new("replay.save", &[])),
+    ];
+    Settings {
+        profiles: vec![
+            Profile::new("Streaming", vec![Page::new("Main", keys)]),
+            Profile::new("Meetings", vec![Page::new("Calls", Vec::new())]),
+        ],
+        ..Settings::default()
+    }
+}
+
+fn labels(editor: &Editor) -> Vec<String> {
+    editor.page().keys.iter().map(|k| k.label.clone()).collect()
+}
+
+#[test]
+fn it_opens_on_the_deck_in_use_and_changes_nothing_until_asked() {
+    let mut settings = deck();
+    settings.active = 1;
+    let editor = Editor::new(settings.clone());
+    assert_eq!(editor.profile().name, "Meetings");
+    assert!(!editor.changed());
+    assert_eq!(editor.check().unwrap().to_json(), settings.to_json());
+}
+
+#[test]
+fn a_new_key_does_what_was_picked_and_is_named_after_it() {
+    let mut editor = Editor::new(deck());
+    editor.add_key("record.toggle").unwrap();
+    assert!(editor.changed());
+    let key = editor.selected().unwrap();
+    assert_eq!(key.label, "Recording on/off");
+    assert_eq!(key.steps()[0].id, "record.toggle");
+    assert_eq!(editor.key, Some(3));
+    assert!(editor.add_key("nonsense").is_err());
+    assert!(editor
+        .add_key("wait")
+        .unwrap_err()
+        .contains("only be one of several steps"));
+}
+
+#[test]
+fn a_key_is_named_coloured_moved_and_removed() {
+    let mut editor = Editor::new(deck());
+    editor.select(Some(1));
+    editor.set_label("  Desk   mic ").unwrap();
+    assert_eq!(editor.selected().unwrap().label, "Desk mic");
+    assert!(editor.set_label("   ").unwrap_err().contains("name"));
+    assert!(editor.set_label(&"x".repeat(41)).is_err());
+    editor.set_color("teal").unwrap();
+    assert_eq!(editor.selected().unwrap().color, "teal");
+    assert!(
+        editor.set_color("red").is_err(),
+        "red and green are for states only"
+    );
+    editor.set_color("").unwrap();
+    editor.move_key(-1);
+    assert_eq!(labels(&editor), ["Desk mic", "Gameplay", "Clip"]);
+    assert_eq!(editor.key, Some(0));
+    editor.move_key(-1); // already first: nothing moves
+    assert_eq!(editor.key, Some(0));
+    editor.remove_key().unwrap();
+    assert_eq!(labels(&editor), ["Gameplay", "Clip"]);
+    assert_eq!(editor.key, None);
+    assert!(editor.remove_key().is_err());
+}
+
+#[test]
+fn a_new_action_keeps_the_fields_it_shares_and_drops_the_rest() {
+    let mut editor = Editor::new(deck());
+    editor.select(Some(1)); // Mic: mute.toggle on Mic/Aux
+    editor.set_action("mute").unwrap();
+    assert_eq!(
+        editor.selected().unwrap().steps()[0],
+        Action::new("mute", &[("source", "Mic/Aux")])
+    );
+    editor.set_action("record.toggle").unwrap();
+    assert_eq!(
+        editor.selected().unwrap().steps()[0],
+        Action::new("record.toggle", &[])
+    );
+}
+
+#[test]
+fn fields_are_filled_in_and_cleared() {
+    let mut editor = Editor::new(deck());
+    editor.add_key("scene").unwrap();
+    let problems = editor.check().unwrap_err();
+    assert!(
+        problems
+            .iter()
+            .any(|p| p.starts_with("Streaming › Main › Switch scene:")),
+        "{problems:?}"
+    );
+    editor.set_field("name", " Just Chatting ").unwrap();
+    editor.set_field("transition", "cut").unwrap();
+    assert_eq!(
+        editor.selected().unwrap().steps()[0],
+        Action::new("scene", &[("name", "Just Chatting"), ("transition", "cut")])
+    );
+    editor.set_field("transition", "").unwrap();
+    assert_eq!(
+        editor.selected().unwrap().steps()[0],
+        Action::new("scene", &[("name", "Just Chatting")])
+    );
+    assert!(editor.set_field("colour", "x").is_err());
+    assert!(editor.check().is_ok());
+}
+
+#[test]
+fn a_renamed_scene_drops_obs_old_id_for_it() {
+    let mut settings = deck();
+    settings.profiles[0].pages[0].keys[0].body = Body::Steps(vec![Action::new(
+        "scene",
+        &[("name", "Gameplay"), ("uuid", "abc-123")],
+    )]);
+    let mut editor = Editor::new(settings);
+    editor.select(Some(0));
+    editor.set_field("name", "BRB").unwrap();
+    assert_eq!(
+        editor.selected().unwrap().steps()[0],
+        Action::new("scene", &[("name", "BRB")])
+    );
+}
+
+#[test]
+fn pages_are_added_renamed_and_removed_but_never_the_last() {
+    let mut editor = Editor::new(deck());
+    editor.add_page().unwrap();
+    assert_eq!(editor.page().name, "Page 2");
+    assert_eq!(editor.page, 1);
+    editor.rename_page("Sounds").unwrap();
+    editor.add_page().unwrap();
+    assert_eq!(editor.page().name, "Page 3");
+    editor.remove_page().unwrap();
+    editor.remove_page().unwrap();
+    assert_eq!(editor.page().name, "Main");
+    assert!(editor
+        .remove_page()
+        .unwrap_err()
+        .contains("at least one page"));
+}
+
+#[test]
+fn decks_are_added_renamed_and_removed_with_their_names_used_once() {
+    let mut editor = Editor::new(deck());
+    editor.add_deck().unwrap();
+    assert_eq!(editor.profile().name, "New deck");
+    assert!(editor
+        .rename_deck("streaming")
+        .unwrap_err()
+        .contains("already"));
+    editor.rename_deck("Editing").unwrap();
+    editor.open_deck(0);
+    editor.remove_deck().unwrap();
+    let names: Vec<&str> = editor
+        .settings()
+        .profiles
+        .iter()
+        .map(|p| p.name.as_str())
+        .collect();
+    assert_eq!(names, ["Meetings", "Editing"]);
+    editor.remove_deck().unwrap();
+    assert!(editor
+        .remove_deck()
+        .unwrap_err()
+        .contains("at least one deck"));
+}
+
+#[test]
+fn the_pc_editor_can_make_laptop_keys_a_phone_never_can() {
+    let mut editor = Editor::new(deck());
+    editor.add_key("hotkey").unwrap();
+    editor.set_field("keys", "ctrl+shift+m").unwrap();
+    let saved = editor.check().unwrap();
+    assert!(saved.profiles[0].pages[0].keys[3].steps()[0].laptop_only());
+}
+
+#[test]
+fn the_library_finds_actions_by_words_and_group() {
+    let all = library("", "");
+    assert!(all.len() > 100);
+    assert!(
+        all.iter().all(|kind| !kind.step_only),
+        "Wait is never a whole key"
+    );
+    let scenes: Vec<&str> = library("scene", "obs").iter().map(|k| k.id).collect();
+    assert!(scenes.contains(&"scene"), "{scenes:?}");
+    assert!(library("zoom", "").iter().any(|kind| kind.app == "Zoom"));
+    assert!(library("xyzzy", "").is_empty());
+}
+
+#[test]
+fn problems_read_as_places_not_paths() {
+    let settings = deck();
+    assert_eq!(
+        readable(
+            "profiles[0].pages[0].keys[1].action.source: must be text.",
+            &settings
+        ),
+        "Streaming › Main › Mic: source must be text."
+    );
+    assert_eq!(
+        readable("profiles: there must be at least one profile.", &settings),
+        "there must be at least one profile."
+    );
+}
+
+#[test]
+fn every_action_has_its_icon_in_the_set() {
+    use deck_app::icons::{icon, ICONS};
+    for kind in deck_core::actions::ACTIONS {
+        assert!(
+            ICONS.iter().any(|(name, _)| *name == kind.icon),
+            "{} has no icon {}",
+            kind.id,
+            kind.icon
+        );
+    }
+    assert_eq!(
+        icon("nonsense"),
+        icon("app"),
+        "an unknown icon is the plain one"
+    );
+    assert!(icon("folder").starts_with('M'));
+}

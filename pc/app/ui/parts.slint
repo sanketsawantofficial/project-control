@@ -1,0 +1,452 @@
+// The shared parts of the PC window (docs/design/build-guide.md, 4). Use these; never
+// make a second version of one. Every state has a word; colour only helps.
+import { Theme, Icons } from "theme.slint";
+
+// An outline icon from Icons, drawn on its 24 px grid
+export component Icon {
+    in property <string> path;
+    in property <brush> color: Theme.text-2;
+    in property <length> size: 18px;
+    in property <length> stroke: 1.8px;
+    width: root.size;
+    height: root.size;
+    accessible-role: none;
+    Path {
+        width: 100%;
+        height: 100%;
+        viewbox-width: 24;
+        viewbox-height: 24;
+        commands: root.path;
+        fill: transparent;
+        stroke: root.color;
+        stroke-width: root.stroke;
+        stroke-line-cap: round;
+        stroke-line-join: round;
+    }
+}
+
+export component Dot inherits Rectangle {
+    in property <brush> tint: Theme.text-3;
+    in property <length> size: 7px;
+    width: root.size;
+    height: root.size;
+    border-radius: root.size / 2;
+    background: root.tint;
+}
+
+// A small pill with a dot and words: "On air", "Online", "Muted"
+export component Chip inherits Rectangle {
+    // "neutral", "ok", "live", "warn" or "accent"
+    in property <string> tone: "neutral";
+    in property <string> text;
+    in property <bool> small: true;
+    in property <bool> dot: true;
+    height: root.small ? 22px : 28px;
+    border-radius: self.height / 2;
+    border-width: 1px;
+    background: root.tone == "ok" ? Theme.ok-soft : root.tone == "live" ? Theme.live-soft : root.tone == "warn" ? Theme.warn-soft : root.tone == "accent" ? Theme.accent-soft : (root.small ? Theme.surface-2 : Theme.surface-3);
+    border-color: root.tone == "ok" ? Theme.ok-line : root.tone == "live" ? Theme.live-line : root.tone == "warn" ? Theme.warn-line : root.tone == "accent" ? Theme.accent-line : Theme.line-2;
+    accessible-role: AccessibleRole.text;
+    accessible-label: root.text;
+    // As wide as its words, never stretched
+    min-width: chip-layout.min-width;
+    preferred-width: chip-layout.preferred-width;
+    max-width: chip-layout.preferred-width;
+    horizontal-stretch: 0;
+    chip-layout := HorizontalLayout {
+        padding-left: root.small ? 9px : 10px;
+        padding-right: root.small ? 9px : 11px;
+        spacing: root.small ? 6px : 8px;
+        alignment: start;
+        if root.dot: Dot {
+            y: (parent.height - self.height) / 2;
+            size: root.small ? 6px : 7px;
+            tint: root.tone == "ok" ? Theme.ok : root.tone == "live" ? Theme.live : root.tone == "warn" ? Theme.warn : root.tone == "accent" ? Theme.link : Theme.text-3;
+        }
+        Text {
+            text: root.text;
+            vertical-alignment: center;
+            font-size: root.small ? 11.5px : 12.5px;
+            font-weight: 600;
+            color: root.tone == "ok" ? Theme.ok-text : root.tone == "live" ? Theme.live-text : root.tone == "warn" ? Theme.warn-text : root.tone == "accent" ? Theme.link : #C9C5D8;
+        }
+    }
+}
+
+// A card: the surface every group of facts sits on
+export component Card inherits Rectangle {
+    in property <length> pad: 16px;
+    border-radius: 16px;
+    border-width: 1px;
+    border-color: Theme.line;
+    background: Theme.card;
+    clip: true;
+    VerticalLayout {
+        padding: root.pad;
+        spacing: 12px;
+        alignment: start;
+        @children
+    }
+}
+
+// Keyboard focus shows a ring only when it came from the keyboard
+component FocusRing inherits Rectangle {
+    in property <bool> shown;
+    in property <length> radius: 8px;
+    in property <length> around-width;
+    in property <length> around-height;
+    x: -3px;
+    y: -3px;
+    width: root.around-width + 6px;
+    height: root.around-height + 6px;
+    border-radius: root.radius + 3px;
+    border-width: root.shown ? 2px : 0px;
+    border-color: Theme.focus;
+}
+
+// Words that act like a link: "Manage", "New"
+export component LinkButton {
+    in property <string> text;
+    callback clicked;
+    property <bool> keyboard;
+    min-height: 24px;
+    accessible-role: button;
+    accessible-label: root.text;
+    accessible-action-default => { root.clicked(); }
+    forward-focus: focus;
+    min-width: label.preferred-width;
+    preferred-width: label.preferred-width;
+    horizontal-stretch: 0;
+    label := Text {
+        text: root.text;
+        font-size: 13.5px;
+        font-weight: 600;
+        color: touch.has-hover ? #D0C7FF : Theme.link;
+        vertical-alignment: center;
+    }
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+    focus := FocusScope {
+        focus-on-click: false;
+        focus-gained(reason) => { root.keyboard = reason == FocusReason.tab-navigation; }
+        focus-lost => { root.keyboard = false; }
+        key-pressed(event) => {
+            if (event.text == Key.Return || event.text == " ") {
+                root.clicked();
+                return accept;
+            }
+            return reject;
+        }
+    }
+    FocusRing {
+        shown: focus.has-focus && root.keyboard;
+        radius: 4px;
+        around-width: root.width;
+        around-height: root.height;
+    }
+}
+
+// A card's heading, with an optional link on the right ("Manage")
+export component CardTitle {
+    in property <string> text;
+    in property <string> link;
+    callback link-clicked;
+    min-height: 24px;
+    HorizontalLayout {
+        spacing: 12px;
+        Text {
+            text: root.text;
+            font-size: 15px;
+            font-weight: 600;
+            color: Theme.text;
+            vertical-alignment: center;
+            horizontal-stretch: 1;
+            accessible-role: AccessibleRole.text;
+        }
+        if root.link != "": LinkButton {
+            text: root.link;
+            clicked => { root.link-clicked(); }
+        }
+    }
+}
+
+// A button. "primary" is the one main action on a screen; "danger" is for Panic and
+// ending a stream only; "warn" puts a problem right ("Turn on replay buffer").
+export component Button {
+    in property <string> text;
+    in property <string> icon;
+    in property <string> kind: "secondary";
+    in property <bool> enabled: true;
+    // For screen readers: more than the label says ("Ctrl+Alt+P works without the window")
+    in property <string> description;
+    in property <bool> compact;
+    callback clicked;
+    property <bool> keyboard;
+    property <brush> ink: root.kind == "primary" || root.kind == "danger" ? #FFFFFF : root.kind == "warn" ? Theme.warn-text : Theme.text;
+    min-height: root.compact ? 36px : 40px;
+    accessible-role: button;
+    accessible-label: root.text;
+    accessible-description: root.description;
+    accessible-enabled: root.enabled;
+    accessible-action-default => {
+        if (root.enabled) {
+            root.clicked();
+        }
+    }
+    forward-focus: focus;
+    opacity: root.enabled ? 1.0 : 0.45;
+    // As wide as its words and icon
+    min-width: button-layout.min-width;
+    preferred-width: button-layout.preferred-width;
+    horizontal-stretch: 0;
+
+    body := Rectangle {
+        border-radius: 8px;
+        border-width: root.kind == "primary" || root.kind == "danger" ? 0px : 1px;
+        border-color: root.kind == "warn" ? Theme.warn-line : Theme.line-2;
+        background: root.kind == "primary" ? (touch.has-hover && root.enabled ? Theme.primary-hover : Theme.primary) : root.kind == "danger" ? (touch.has-hover && root.enabled ? Theme.danger-hover : Theme.danger) : root.kind == "warn" ? Theme.warn-button : (touch.has-hover && root.enabled ? Theme.button-hover : Theme.button);
+        drop-shadow-offset-y: root.kind == "primary" ? 8px : 1px;
+        drop-shadow-blur: root.kind == "primary" ? 20px : 2px;
+        drop-shadow-color: root.kind == "primary" ? #6B4EF666 : root.kind == "danger" ? #C42A3340 : #00000060;
+        // The pressed look is a look only: the words wait for the answer
+        y: touch.pressed && root.enabled ? 1px : 0px;
+        button-layout := HorizontalLayout {
+            padding-left: root.compact ? 12px : (root.kind == "primary" ? 16px : 14px);
+            padding-right: self.padding-left;
+            spacing: 8px;
+            alignment: center;
+            if root.icon != "": Icon {
+                y: (parent.height - self.height) / 2;
+                path: root.icon;
+                color: root.ink;
+                size: 18px;
+            }
+            Text {
+                text: root.text;
+                color: root.ink;
+                font-size: root.compact ? 13.5px : 14px;
+                font-weight: 600;
+                vertical-alignment: center;
+            }
+        }
+    }
+    touch := TouchArea {
+        enabled: root.enabled;
+        mouse-cursor: root.enabled ? pointer : default;
+        clicked => { root.clicked(); }
+    }
+    focus := FocusScope {
+        enabled: root.enabled;
+        focus-on-click: false;
+        focus-gained(reason) => { root.keyboard = reason == FocusReason.tab-navigation; }
+        focus-lost => { root.keyboard = false; }
+        key-pressed(event) => {
+            if (event.text == Key.Return || event.text == " ") {
+                root.clicked();
+                return accept;
+            }
+            return reject;
+        }
+    }
+    FocusRing {
+        shown: focus.has-focus && root.keyboard;
+        around-width: root.width;
+        around-height: root.height;
+    }
+}
+
+// One place in the sidebar
+export component NavItem {
+    in property <string> label;
+    in property <string> icon;
+    in property <bool> selected;
+    in property <bool> narrow;
+    callback clicked;
+    property <bool> keyboard;
+    min-height: 40px;
+    accessible-role: tab;
+    accessible-label: root.label;
+    accessible-item-selected: root.selected;
+    accessible-action-default => { root.clicked(); }
+    forward-focus: focus;
+    Rectangle {
+        border-radius: 8px;
+        background: root.selected ? Theme.nav-on : (touch.has-hover ? #1D1A2A : transparent);
+        drop-shadow-offset-y: root.selected ? 1px : 0px;
+        drop-shadow-blur: root.selected ? 2px : 0px;
+        drop-shadow-color: #00000080;
+        HorizontalLayout {
+            padding-left: root.narrow ? 0px : 12px;
+            padding-right: root.narrow ? 0px : 12px;
+            spacing: 12px;
+            alignment: root.narrow ? center : start;
+            Icon {
+                y: (parent.height - self.height) / 2;
+                path: root.icon;
+                size: 20px;
+                stroke: 1.75px;
+                color: root.selected ? Theme.text : Theme.text-2;
+            }
+            if !root.narrow: Text {
+                text: root.label;
+                font-size: 14.5px;
+                font-weight: root.selected ? 600 : 500;
+                color: root.selected ? Theme.text : Theme.text-2;
+                vertical-alignment: center;
+            }
+        }
+    }
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+    focus := FocusScope {
+        focus-on-click: false;
+        focus-gained(reason) => { root.keyboard = reason == FocusReason.tab-navigation; }
+        focus-lost => { root.keyboard = false; }
+        key-pressed(event) => {
+            if (event.text == Key.Return || event.text == " ") {
+                root.clicked();
+                return accept;
+            }
+            return reject;
+        }
+    }
+    FocusRing {
+        shown: focus.has-focus && root.keyboard;
+        around-width: root.width;
+        around-height: root.height;
+    }
+}
+
+// How much of the check is ready, as a ring with "5/6" in it
+export component Ring {
+    in property <int> done;
+    in property <int> total;
+    in property <bool> all-ok: root.total > 0 && root.done >= root.total;
+    width: 56px;
+    height: 56px;
+    accessible-role: progress-indicator;
+    accessible-label: root.done + " of " + root.total + " ready";
+    accessible-value: root.done;
+    accessible-value-minimum: 0;
+    accessible-value-maximum: root.total;
+    Path {
+        width: 56px;
+        height: 56px;
+        viewbox-width: 56;
+        viewbox-height: 56;
+        commands: "M28 4a24 24 0 1 1 0 48a24 24 0 1 1 0-48";
+        fill: transparent;
+        stroke: Theme.surface-3;
+        stroke-width: 5px;
+    }
+    // The part that is ready, as an arc from the top, clockwise
+    property <float> ratio: root.total > 0 ? min(1.0, root.done / root.total) : 0;
+    property <angle> turn: 360deg * root.ratio;
+    if root.ratio >= 1: Path {
+        width: 56px;
+        height: 56px;
+        viewbox-width: 56;
+        viewbox-height: 56;
+        commands: "M28 4a24 24 0 1 1 0 48a24 24 0 1 1 0-48";
+        fill: transparent;
+        stroke: Theme.ok;
+        stroke-width: 5px;
+    }
+    if root.ratio > 0 && root.ratio < 1: Path {
+        width: 56px;
+        height: 56px;
+        viewbox-width: 56;
+        viewbox-height: 56;
+        commands: "M28 4A24 24 0 " + (root.ratio > 0.5 ? "1" : "0") + " 1 " + (28 + 24 * sin(root.turn)) + " " + (28 - 24 * cos(root.turn));
+        fill: transparent;
+        stroke: Theme.warn;
+        stroke-width: 5px;
+        stroke-line-cap: round;
+    }
+    Text {
+        text: root.done + "/" + root.total;
+        font-family: Theme.mono;
+        font-size: 14px;
+        font-weight: 600;
+        color: Theme.text;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+}
+
+// The answer to the last thing done from the window: "Hidden. Tap Undo to bring it back."
+export component Toast inherits Rectangle {
+    in property <string> text;
+    in property <bool> ok: true;
+    height: 44px;
+    width: min(layout.preferred-width, 560px);
+    border-radius: 12px;
+    border-width: 1px;
+    border-color: root.ok ? Theme.line-2 : Theme.live-line;
+    background: root.ok ? #1F1B2C : #2A1219;
+    drop-shadow-offset-y: 12px;
+    drop-shadow-blur: 28px;
+    drop-shadow-color: #000000A0;
+    accessible-role: AccessibleRole.text;
+    accessible-label: root.text;
+    accessible-live-region: root.ok ? polite : assertive;
+    layout := HorizontalLayout {
+        padding-left: 14px;
+        padding-right: 16px;
+        spacing: 10px;
+        Icon {
+            y: (parent.height - self.height) / 2;
+            path: root.ok ? Icons.check : Icons.alert;
+            color: root.ok ? Theme.ok-text : Theme.live-text;
+            size: 18px;
+            stroke: 2px;
+        }
+        Text {
+            text: root.text;
+            color: Theme.text;
+            font-size: 13.5px;
+            font-weight: 600;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+    }
+}
+
+// A line that says the app is in a mode, and why: practice on the stand-in OBS
+export component ModeStrip inherits Rectangle {
+    in property <string> text;
+    in property <string> tone: "accent";
+    min-height: 36px;
+    border-radius: 10px;
+    border-width: 1px;
+    border-color: root.tone == "warn" ? Theme.warn-line : Theme.accent-line;
+    background: root.tone == "warn" ? Theme.warn-soft : Theme.safety-soft;
+    accessible-role: AccessibleRole.text;
+    accessible-label: root.text;
+    accessible-live-region: polite;
+    HorizontalLayout {
+        padding-left: 12px;
+        padding-right: 12px;
+        padding-top: 8px;
+        padding-bottom: 8px;
+        spacing: 10px;
+        Icon {
+            y: (parent.height - self.height) / 2;
+            path: root.tone == "warn" ? Icons.alert : Icons.practice;
+            color: root.tone == "warn" ? Theme.warn-text : Theme.safety;
+            size: 18px;
+        }
+        Text {
+            text: root.text;
+            color: root.tone == "warn" ? Theme.warn-text : Theme.safety;
+            font-size: 13.5px;
+            font-weight: 500;
+            vertical-alignment: center;
+            wrap: word-wrap;
+        }
+    }
+}

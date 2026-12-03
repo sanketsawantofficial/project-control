@@ -20,7 +20,7 @@ use deck_core::laptop::Laptop;
 use deck_core::live::Live;
 use deck_core::runner::Runner;
 use deck_core::store::{self, LoadError};
-use deck_link::{glue, Identity, Link, LinkEvent, Phones, Timing};
+use deck_link::{glue, Announcer, Identity, Link, LinkEvent, Phones, Timing};
 use deck_obs::{find, Client, ConnectError, Events, FakeObs};
 use serde_json::{json, Value};
 use tokio::runtime::Handle;
@@ -29,7 +29,9 @@ use tokio::sync::{mpsc, oneshot, watch, Notify};
 use tokio::task::JoinHandle;
 
 use crate::network;
-use crate::view::{Asking, ImportOffer, LinkView, ObsView, PhoneView, Toast, View};
+use crate::view::{
+    Asking, ImportOffer, LinkView, LogEntry, ObsView, PhoneView, StreamStats, Toast, View,
+};
 
 /// The window's own name on the hub: its answers come back to it, not to a phone. (A
 /// phone's id is random and longer, so it can never be this.)
@@ -40,6 +42,10 @@ pub const OBS_RETRY: Duration = Duration::from_secs(3);
 pub const TICKET_REFRESH: Duration = Duration::from_secs(240);
 /// The OBS password typed on the PC, kept in the app's folder only.
 pub const PASSWORD_FILE: &str = "obs-password.txt";
+/// How many lines "What happened" keeps.
+pub const LOG_LINES: usize = 30;
+/// How often the stream's sending speed and dropped frames are read from OBS, while live.
+pub const STATS_EVERY: Duration = Duration::from_secs(2);
 pub const PHONES_FILE: &str = "phones.json";
 
 /// Which OBS to follow.
@@ -75,6 +81,10 @@ pub struct Options {
     pub timing: Timing,
     /// How long to wait before looking for OBS again.
     pub retry: Duration,
+    /// How often to read the stream's figures while live.
+    pub stats_every: Duration,
+    /// Announce the PC on the home network (mDNS), so phones find it without the camera.
+    pub announce: bool,
 }
 
 impl Options {
@@ -93,6 +103,8 @@ impl Options {
             pc_name: network::pc_name(),
             timing: Timing::default(),
             retry: OBS_RETRY,
+            stats_every: STATS_EVERY,
+            announce: true,
         }
     }
 }
@@ -110,6 +122,7 @@ struct Inner {
     runtime: Handle,
     choice: ObsChoice,
     retry: Duration,
+    stats_every: Duration,
     /// The stand-in OBS, kept running while the app uses it.
     stand_in: Option<FakeObs>,
     /// OBS as connected now.
@@ -126,6 +139,10 @@ struct Inner {
     /// The QR code's ticket shown now, and when it was made.
     pairing: Mutex<Option<(String, Instant)>>,
     tasks: Mutex<Vec<JoinHandle<()>>>,
+    /// The PC on the home network, while announced.
+    announcer: Mutex<Option<Announcer>>,
+    /// Settings shows the mic's level ("Try it"): OBS's meters are asked for meanwhile.
+    watching_level: AtomicBool,
 }
 
 /// The running app. Cheap to clone: every clone is the same engine.
@@ -203,6 +220,13 @@ impl Engine {
         )
         .await?;
         let link = Arc::new(link);
+        // Phones that pair without the camera find the PC this way; without it the QR
+        // code still works, as it holds the PC's addresses
+        let announcer = if options.announce {
+            Announcer::start(&options.pc_name, link.port(), link.fingerprint()).ok()
+        } else {
+            None
+        };
 
         let view = View {
             obs: ObsView {
@@ -238,6 +262,7 @@ impl Engine {
                 runtime: Handle::current(),
                 choice: options.obs,
                 retry: options.retry,
+                stats_every: options.stats_every,
                 stand_in,
                 obs: Mutex::new(None),
                 obs_wake: Notify::new(),
@@ -248,6 +273,8 @@ impl Engine {
                 toasts: AtomicU64::new(0),
                 pairing: Mutex::new(None),
                 tasks: Mutex::new(Vec::new()),
+                announcer: Mutex::new(announcer),
+                watching_level: AtomicBool::new(false),
             }),
         };
         engine.refresh_phones();
@@ -261,6 +288,7 @@ impl Engine {
             tokio::spawn(engine.clone().follow_link(link_news)),
             tokio::spawn(engine.clone().follow_obs()),
             tokio::spawn(engine.clone().keep_ticket_fresh()),
+            tokio::spawn(engine.clone().follow_stream_stats()),
         ];
         lock(&engine.inner.tasks).extend(tasks);
         Ok(engine)
@@ -292,6 +320,7 @@ impl Engine {
     /// Stop: the phones are let go and OBS is left as it is. The stream carries on.
     pub fn stop(&self) {
         let _ = self.inner.stop.send(true);
+        lock(&self.inner.announcer).take(); // goodbye to the home network
         self.inner.link.stop();
         for task in lock(&self.inner.tasks).drain(..) {
             task.abort();
@@ -305,6 +334,11 @@ impl Engine {
         self.inner.view.send_modify(change);
     }
 
+    /// Say something in the window's toast: an answer to what the person just did.
+    pub fn tell(&self, ok: bool, text: impl Into<String>) {
+        self.toast(ok, text);
+    }
+
     fn toast(&self, ok: bool, text: impl Into<String>) {
         let serial = self.inner.toasts.fetch_add(1, Ordering::Relaxed) + 1;
         let toast = Toast {
@@ -313,6 +347,50 @@ impl Engine {
             text: text.into(),
         };
         self.change_view(|view| view.toast = Some(toast));
+    }
+
+    /// One line for "What happened", newest first.
+    fn log(&self, what: impl Into<String>, who: impl Into<String>, tone: &'static str) {
+        let entry = LogEntry {
+            at: now(),
+            what: what.into(),
+            who: who.into(),
+            tone,
+        };
+        self.change_view(|view| {
+            view.log.insert(0, entry);
+            view.log.truncate(LOG_LINES);
+        });
+    }
+
+    /// What changed between two of OBS's confirmed states, worth a line in the log.
+    fn log_state(&self, before: &Value, after: &Value) {
+        let was = |field: &str| before[field] == true;
+        let is = |field: &str| after[field] == true;
+        if !was("live") && is("live") {
+            self.log(
+                "Stream started",
+                after["scene"].as_str().unwrap_or_default(),
+                "live",
+            );
+        } else if was("live") && !is("live") && after["obs"] == "connected" {
+            let since = before["liveSince"].as_i64().unwrap_or_else(now);
+            self.log(
+                "Stream ended",
+                format!("After {}", duration_words(now() - since)),
+                "neutral",
+            );
+        }
+        if !was("recording") && is("recording") {
+            self.log("Recording started", "", "live");
+        } else if was("recording") && !is("recording") && after["obs"] == "connected" {
+            self.log("Recording stopped", "", "neutral");
+        }
+        if !was("canUndo") && is("canUndo") {
+            self.log("Panic hid the stream", "Undo brings it back", "live");
+        } else if was("canUndo") && !is("canUndo") {
+            self.log("Put back as it was", "Undo after Panic", "ok");
+        }
     }
 
     // What the window does, as a phone would
@@ -359,6 +437,34 @@ impl Engine {
     /// One fix from the check: "unmute", "replay" or "micguard".
     pub fn fix(&self, what: &str) {
         self.send(json!({"type": "fix", "what": what}));
+    }
+
+    /// Ask OBS for its scene and source names, for the deck editor (OBS's own list:
+    /// nothing is guessed). The view has them a moment later.
+    pub fn fetch_names(&self) {
+        let engine = self.clone();
+        self.inner.runtime.spawn(async move {
+            let scenes = engine.inner.hub.scenes();
+            let sources = match engine
+                .inner
+                .runner
+                .call_obs("GetInputList", Value::Null)
+                .await
+            {
+                Ok(answer) => answer["inputs"]
+                    .as_array()
+                    .map(|inputs| {
+                        inputs
+                            .iter()
+                            .filter_map(|input| input["inputName"].as_str())
+                            .map(str::to_string)
+                            .collect()
+                    })
+                    .unwrap_or_default(),
+                Err(_) => Vec::new(),
+            };
+            engine.change_view(|view| view.names = crate::view::ObsNames { scenes, sources });
+        });
     }
 
     pub fn use_deck(&self, name: &str) {
@@ -418,10 +524,12 @@ impl Engine {
         match message["type"].as_str() {
             Some("state") => {
                 let check = hub.check(false);
+                let before = self.inner.view.borrow().state.clone();
                 self.change_view(|view| {
                     view.state = message.clone();
                     view.check = check;
                 });
+                self.log_state(&before, message);
             }
             Some("deck") => {
                 let settings = Arc::new(hub.settings());
@@ -430,6 +538,8 @@ impl Engine {
             Some("alert") => {
                 let kind = message["kind"].as_str().unwrap_or_default().to_string();
                 let text = message["text"].as_str().unwrap_or_default().to_string();
+                let tone = if kind == "talking" { "live" } else { "warn" };
+                self.log(format!("Mic Guard: {text}"), "", tone);
                 self.change_view(|view| {
                     view.alerts.insert(kind, text);
                 });
@@ -562,6 +672,29 @@ impl Engine {
         gone
     }
 
+    /// Unpair every phone. Each must pair again.
+    pub fn forget_all_phones(&self) -> usize {
+        let ids: Vec<String> = self.inner.link.paired().into_iter().map(|p| p.id).collect();
+        let gone = ids.iter().filter(|id| self.inner.link.forget(id)).count();
+        self.refresh_phones();
+        gone
+    }
+
+    /// Start over: a fresh deck and no phones on this PC. The first-run questions come
+    /// back. OBS and its settings are never touched.
+    pub fn start_over(&self) -> Result<(), String> {
+        let fresh = Settings {
+            welcomed: false,
+            ..Settings::default()
+        };
+        self.save_settings(fresh)?;
+        self.hide_pairing();
+        self.forget_all_phones();
+        self.change_view(|view| view.log.clear());
+        self.log("Started over", "A fresh deck, and no phones", "neutral");
+        Ok(())
+    }
+
     pub fn rename_phone(&self, phone: &str, name: &str) -> Result<String, String> {
         let named = self
             .inner
@@ -575,8 +708,23 @@ impl Engine {
     async fn follow_link(self, mut news: mpsc::UnboundedReceiver<LinkEvent>) {
         while let Some(event) = news.recv().await {
             match event {
-                LinkEvent::Connected { .. } | LinkEvent::Disconnected { .. } => {
-                    self.refresh_phones()
+                LinkEvent::Connected { name, .. } => {
+                    self.refresh_phones();
+                    self.log(format!("{name} connected"), "", "ok");
+                }
+                LinkEvent::Disconnected { phone } => {
+                    let name = self
+                        .inner
+                        .view
+                        .borrow()
+                        .phones
+                        .iter()
+                        .find(|known| known.id == phone)
+                        .map(|known| known.name.clone());
+                    self.refresh_phones();
+                    if let Some(name) = name {
+                        self.log(format!("{name} left"), "", "neutral");
+                    }
                 }
                 LinkEvent::PairingAsked { name, code } => {
                     self.change_view(|view| view.asking = Some(Asking { name, code }))
@@ -585,6 +733,7 @@ impl Engine {
                 LinkEvent::Paired { name, .. } => {
                     self.refresh_phones();
                     self.toast(true, format!("Paired with {name}"));
+                    self.log(format!("Paired: {name}"), "", "ok");
                     // The ticket on the screen was just used: the next phone gets a new one
                     if lock(&self.inner.pairing).is_some() {
                         self.show_pairing();
@@ -665,7 +814,8 @@ impl Engine {
     }
 
     fn events_wanted(&self) -> Events {
-        if self.inner.hub.settings().mic_guard.on {
+        let watching = self.inner.watching_level.load(Ordering::Relaxed);
+        if self.inner.hub.settings().mic_guard.on || watching {
             Events::ALL | Events::INPUT_VOLUME_METERS // Mic Guard reads the mic's level
         } else {
             Events::ALL
@@ -680,6 +830,30 @@ impl Engine {
         let events = self.events_wanted();
         self.inner.runtime.spawn(async move {
             let _ = obs.reidentify(events).await;
+        });
+    }
+
+    /// Show the mic's level, ten times a second, while Settings is open at Mic Guard;
+    /// stop when it closes. Only a number: nothing is recorded.
+    pub fn watch_level(&self, on: bool) {
+        let was = self.inner.watching_level.swap(on, Ordering::Relaxed);
+        if was == on {
+            return;
+        }
+        self.listen_to_meters();
+        if !on {
+            self.change_view(|view| view.mic_level = None);
+            return;
+        }
+        let engine = self.clone();
+        self.inner.runtime.spawn(async move {
+            while engine.inner.watching_level.load(Ordering::Relaxed) {
+                let level = engine.inner.hub.mic_level();
+                if engine.inner.view.borrow().mic_level != level {
+                    engine.change_view(|view| view.mic_level = level);
+                }
+                tokio::time::sleep(Duration::from_millis(100)).await;
+            }
         });
     }
 
@@ -742,7 +916,14 @@ impl Engine {
 
     fn obs_gone(&self, words: &str) {
         self.inner.runner.set_obs(None);
-        lock(&self.inner.obs).take();
+        let was_connected = lock(&self.inner.obs).take().is_some();
+        if was_connected && !words.is_empty() {
+            self.log(
+                "OBS closed",
+                "The deck comes back when OBS opens",
+                "neutral",
+            );
+        }
         self.inner.hub.detach(words);
         let practice = self.inner.stand_in.is_some();
         self.change_view(|view| {
@@ -831,6 +1012,15 @@ impl Engine {
             self.inner.hub.attach(live);
             let practice = self.inner.stand_in.is_some();
             let version = client.obs_version().to_string();
+            if practice {
+                self.log(
+                    "Practice OBS started",
+                    "The stand-in, not your real OBS",
+                    "neutral",
+                );
+            } else {
+                self.log(format!("Connected to OBS {version}"), "", "ok");
+            }
             self.change_view(|view| {
                 view.obs = ObsView {
                     connected: true,
@@ -877,6 +1067,74 @@ impl Engine {
     }
 }
 
+impl Engine {
+    /// While live, read the stream's sending speed and dropped frames from OBS every
+    /// 2 seconds; never while off air.
+    async fn follow_stream_stats(self) {
+        let mut stop = self.inner.stop.subscribe();
+        let mut last: Option<(u64, Instant)> = None;
+        loop {
+            tokio::select! {
+                _ = tokio::time::sleep(self.inner.stats_every) => {}
+                _ = stop.changed() => return,
+            }
+            let live = self.inner.view.borrow().state["live"] == true;
+            if !live {
+                last = None;
+                if self.inner.view.borrow().stream.is_some() {
+                    self.change_view(|view| view.stream = None);
+                }
+                continue;
+            }
+            let Ok(status) = self
+                .inner
+                .runner
+                .call_obs("GetStreamStatus", Value::Null)
+                .await
+            else {
+                continue;
+            };
+            let bytes = status["outputBytes"].as_u64().unwrap_or(0);
+            let skipped = status["outputSkippedFrames"].as_f64().unwrap_or(0.0);
+            let total = status["outputTotalFrames"].as_f64().unwrap_or(0.0);
+            let now = Instant::now();
+            let kbps = match last {
+                Some((before, then)) if bytes >= before => {
+                    let seconds = now.duration_since(then).as_secs_f64().max(0.001);
+                    ((bytes - before) as f64 * 8.0 / 1000.0 / seconds).round() as u64
+                }
+                _ => 0,
+            };
+            let first = last.is_none();
+            last = Some((bytes, now));
+            if first {
+                continue; // the speed needs two readings
+            }
+            let stats = StreamStats {
+                kbps,
+                dropped_percent: if total > 0.0 {
+                    skipped * 100.0 / total
+                } else {
+                    0.0
+                },
+            };
+            self.change_view(|view| view.stream = Some(stats));
+        }
+    }
+}
+
+/// "2 h 14 min", "5 min", "40 s".
+pub fn duration_words(seconds: i64) -> String {
+    let seconds = seconds.max(0);
+    let (hours, minutes) = (seconds / 3600, seconds % 3600 / 60);
+    match (hours, minutes) {
+        (0, 0) => format!("{seconds} s"),
+        (0, minutes) => format!("{minutes} min"),
+        (hours, 0) => format!("{hours} h"),
+        (hours, minutes) => format!("{hours} h {minutes} min"),
+    }
+}
+
 /// What the first start offers to bring over, in words for the screen.
 fn offer_of(settings: &Settings) -> ImportOffer {
     ImportOffer {
@@ -887,10 +1145,15 @@ fn offer_of(settings: &Settings) -> ImportOffer {
 
 /// When a phone last signed in, in words: "Now", "5 minutes ago", "Yesterday".
 pub fn seen_words(seen: i64, connected: bool) -> String {
+    seen_words_at(seen, connected, now())
+}
+
+/// The same, as of `now` (seconds since 1970).
+pub fn seen_words_at(seen: i64, connected: bool, now: i64) -> String {
     if connected {
         return "Connected now".into();
     }
-    let ago = (now() - seen).max(0);
+    let ago = (now - seen).max(0);
     match ago {
         0..=59 => "Seen just now".into(),
         60..=3599 => {

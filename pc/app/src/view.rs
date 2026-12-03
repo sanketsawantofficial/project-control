@@ -33,6 +33,38 @@ pub struct View {
     pub link: LinkView,
     /// Something that went wrong at start, in plain words, shown once.
     pub problem: Option<String>,
+    /// What happened, newest first: OBS, the stream, Panic, Mic Guard, phones.
+    pub log: Vec<LogEntry>,
+    /// The stream's sending speed and dropped frames, from OBS, while live.
+    pub stream: Option<StreamStats>,
+    /// OBS's scene and source names, for the deck editor to offer.
+    pub names: ObsNames,
+    /// The mic's level in dB, while Settings shows its meter ("Try it"): a number only.
+    pub mic_level: Option<f64>,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct ObsNames {
+    pub scenes: Vec<String>,
+    pub sources: Vec<String>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct LogEntry {
+    /// Seconds since 1970.
+    pub at: i64,
+    pub what: String,
+    pub who: String,
+    /// "ok", "live", "warn" or "neutral".
+    pub tone: &'static str,
+}
+
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct StreamStats {
+    /// Sending speed in kilobits a second, over the last few seconds.
+    pub kbps: u64,
+    /// Frames OBS couldn't send, of all it sent this stream: 0 to 100.
+    pub dropped_percent: f64,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]

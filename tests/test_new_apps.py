@@ -19,6 +19,8 @@ ROOT = Path(__file__).resolve().parent.parent
 VECTORS = json.loads((ROOT / "tests" / "vectors" / "signing.json").read_text(encoding="utf-8"))
 CASES = VECTORS["cases"]
 CSS_COLOUR = re.compile(r"--([\w-]+):\s*(#[0-9A-Fa-f]{6});")
+# A see-through colour: rgba(107, 78, 246, .18) is #6B4EF62E
+CSS_RGBA = re.compile(r"--([\w-]+):\s*rgba\((\d+),\s*(\d+),\s*(\d+),\s*([\d.]+)\);")
 
 
 @pytest.mark.parametrize("case", CASES, ids=[f"case-{i}" for i in range(len(CASES))])
@@ -38,7 +40,11 @@ def _midnight() -> dict[str, str]:
     css = (ROOT / "project_control" / "ui" / "phone" / "design.css").read_text(encoding="utf-8")
     start = css.index(":root")
     block = css[start : css.index("}", start)]
-    return {name: value.upper() for name, value in CSS_COLOUR.findall(block)}
+    colours = {name: value.upper() for name, value in CSS_COLOUR.findall(block)}
+    for name, red, green, blue, alpha in CSS_RGBA.findall(block):
+        parts = (int(red), int(green), int(blue), round(float(alpha) * 255))
+        colours[name] = "#" + "".join(f"{part:02X}" for part in parts)
+    return colours
 
 
 def _kebab(name: str) -> str:
@@ -47,10 +53,12 @@ def _kebab(name: str) -> str:
 
 
 def _slint() -> dict[str, str]:
-    text = (ROOT / "pc" / "app" / "ui" / "app.slint").read_text(encoding="utf-8")
+    text = (ROOT / "pc" / "app" / "ui" / "theme.slint").read_text(encoding="utf-8")
     return {
         name: value.upper()
-        for name, value in re.findall(r"property <color> ([\w-]+): (#[0-9A-Fa-f]{6});", text)
+        for name, value in re.findall(
+            r"property <color> ([\w-]+): (#[0-9A-Fa-f]{6}(?:[0-9A-Fa-f]{2})?);", text
+        )
     }
 
 
@@ -117,6 +125,7 @@ def test_what_the_new_apps_take_from_the_current_app_is_up_to_date():
     hint = "run: python scripts/export_current_app.py"
     assert export.TABLE.read_text(encoding="utf-8") == export.table(), hint
     assert export.DECK.read_text(encoding="utf-8") == export.deck_text(), hint
+    assert export.ICONS.read_text(encoding="utf-8") == export.icons(), hint
 
 
 def test_the_link_examples_are_what_the_spec_says():

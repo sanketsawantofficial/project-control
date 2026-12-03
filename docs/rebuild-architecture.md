@@ -85,7 +85,8 @@ The Kotlin phone app follows this exactly. `pc/link/src/phone.rs` is a stand-in 
 - **Limits:** port 8780 or the next free one up to 8789 (the current app uses 8765 onward); 64 KiB per message; 10 seconds to finish TLS and the first message.
 - **The QR code:** `https://krez-control.netlify.app/pair#v=2&h=<addresses>&p=<port>&f=<fingerprint>&t=<ticket>&n=<PC name>`.
 - **Worked examples** of the code and the proof are in `tests/vectors/pairing.json`, made by Python from this spec (`scripts/link_vectors.py`), so Rust and Kotlin are each checked against an implementation that isn't theirs.
-- **Still to come:** finding the PC on the network (mDNS) comes with the PC app (R3).
+- **The phone's side, so far** (R4, `phone/shared/.../link/Pairing.kt`): reading the QR code's link (`readInvite`, which turns away a newer version, a bad port, a short ticket or no address), the commit and the six digits, and the sign-in proof, each checked against `tests/vectors/pairing.json`. SHA-256 and HMAC come from the system's own library. `Session.kt` is the phone's side of one connection as messages only: on `hello` it sends `auth` (paired), `pair` (QR ticket) or `pair_start` (numbers, committing first); it shows the code on `pair_nonce` and reveals its nonce; `paired` and `welcome` sign it in; a refusal says whether to pair again, update, or carry on (`too_fast`). Tested message by message. `model/Deck.kt` reads the `deck` message (pages, folders, the bar, colours, which keys need OBS or a hold) and says what each key shows from the `state` message by the PC's own rules (`key_state` in `pc/app/src/words.rs`): On air, Showing, Muted, On, Recording, Live, OBS is closed, never a guess. Next: the encrypted connection around it (TLS pinned to the fingerprint, a new library, its licence checked first) and the Deck screen's connection to it. The Deck screen itself is built (`ui/DeckScreen.kt`): the deck's name and a top line in words (On air: scene, Off air, OBS is closed), page tabs, keys at least 96 dp tall with their state in words and a dot, keys that end a stream held rather than tapped, and Panic always at the bottom.
+- **Finding the PC** (`pc/link/src/announce.rs`, R3c): the PC announces `_ctrldeck._tcp` on the home network with TXT `v` (2), `f` (the fingerprint) and `n` (the PC's name), and nothing else. A phone pairing without the camera lists what it finds; a paired phone finds its PC again by `f`.
 
 ### The hub, as built (step R2f, `pc/core/src/hub.rs`)
 
@@ -140,9 +141,94 @@ Everything the PC app does, without its window, so all of it is tested on Linux 
   - `--obs-port` and `--obs-settings` are for an OBS the settings file can't find (a portable one).
   - Until the Windows parts arrive (R3f), keys that act on the PC itself say they come in the next update.
 
+### The window, as built (step R3b, `pc/app/ui`, `ui.rs`, `words.rs`)
+
+The Midnight look of `docs/design/build-guide.md`, in Slint, drawn by its software renderer.
+
+- **`theme.slint`:** the Midnight tokens and the outline icons (the phone's set, 24 px grid).
+- **`parts.slint`:** the shared parts. A button (primary, danger for Panic, warn for a fix), a chip with words and a dot, a card, a sidebar place, the check's ring, a toast, the mode strip. Keyboard focus shows a ring only when it came from Tab.
+- **`home.slint`, Home (module 62):**
+  - the greeting;
+  - a headline that says the state in words;
+  - Panic, Undo and Go live;
+  - while live, OBS's own figures: time on air, dropped frames, sending speed, Mic Guard;
+  - the check before going live, with a ring and its one-tap fix;
+  - the mic and Mic Guard, the phones, "What happened" and the decks.
+- **Go live with something unready** asks first, listing what's in the way: "Go live anyway" or "Not now".
+- **Under 1100 px wide** the sidebar shows icons only.
+- **`about.slint`:** the app's promises, the fonts' licence and Slint's own notice (AboutSlint).
+- **The engine adds** "What happened" (the last 30 lines) and, while live only, OBS's stream figures every 2 seconds.
+- **`words.rs`** turns the view into every word on Home, so the words are tested without a window (`tests/words.rs`). `ui.rs` only copies them to the window and sends its buttons to the engine.
+- **The type** is IBM Plex Sans and Mono, cut down to Latin and embedded (`ui/fonts`, with its licence).
+- **Pictures without a screen:** `examples/shots.rs` runs the real engine against a stand-in OBS and a stand-in phone, and draws every state of the window with Slint's software renderer. `scripts/pc_shots.py` keeps the ones the owner's Studio shows (`docs/design/pc/`).
+
+### Phones, as built (step R3c, `pc/app/ui/phones.slint`)
+
+- **The list:** every paired phone, online first. Each has its status ("Online", "Seen 5 minutes ago") and when it was paired.
+  - Rename: each name is used once.
+  - Remove asks first, then the phone stops at once.
+- **Add a phone:** the QR code, drawn dark on white with a quiet edge (it decodes to the pairing link).
+  - "Don't show this on stream" is in words beside it.
+  - It shows "Waiting for a phone…", how to pair without a camera, and the PC's address and port.
+  - The ticket renews while shown, and leaving the screen puts the code away.
+- **Matching numbers** ask in a window of their own, on any screen: the phone's name, the six digits in two groups, No or "Yes, pair it".
+- **Home's Phones card** links here ("Manage", "Add a phone").
+
+### The Deck and its editor, as built (step R3d, `pc/app/ui/deck.slint`, `editor.rs`)
+
+- **Viewing:** the decks and pages as tabs, and the keys as the phone draws them: icon, name, colour stripe and state in words, from OBS's confirmed state only.
+  - A click runs the key through the hub, as a phone would, on the deck the phones show. Another deck can be put on the phones from here.
+- **Editing** (`editor.rs`, tested without a window) works on a copy, and only Save sends it.
+  - Keys: add (from the action library), name, colour, change what it does, fill in its fields, move earlier or later, remove (asks first).
+  - Pages and decks: add, rename (a deck's name used once), remove (never the last).
+  - Save checks the copy as the deck file is checked (`deck::parse`) and names each problem by deck, page and key; nothing is saved until it passes.
+- **The action library:** every action, searchable by words and group, with "PC only" on keys that open apps, files, websites or shortcuts. Only the PC's editor can make those (CLAUDE.md).
+- **Fields** offer OBS's own scene and source names, fetched when the editor opens. A name OBS doesn't list is kept and offered, so nothing is lost.
+- **Icons:** `pc/app/src/icons.rs` is the phone's `icons.js`, generated by `scripts/export_current_app.py`. A test fails if they differ, or if an action names an icon the set lacks.
+
+### Settings, as built (step R3e, `pc/app/ui/settings.slint`, `setup.rs`)
+
+- **Each change saves by itself:** the window changes a copy of the settings (`setup.rs`, plain functions tested without a window), the engine saves it whole, and a toast says what went wrong if it can't.
+- **Sections:** Profile (your name), OBS Studio (use OBS, look again, OBS's password kept on this PC only), Panic (safe scene, mute the mic, mute desktop sound, other steps), Mic Guard, Before you go live, Security, Privacy (where the settings file is), About, Remove and reset.
+- **Panic:** the safe scene is a scene step with a Cut, always first; the mute switches add or remove a mute step for OBS's own mic and desktop sources.
+- **Mic Guard:** on or off, which mic, how long talking while muted and silence while live wait, and how loud counts as talking (-70 to -10 dB, in half-dB steps).
+  - While Settings is open the engine asks the hub for the mic's last meter level ten times a second (`Engine::watch_level`), and OBS sends meters even with Mic Guard off; when Settings closes, both stop. Only a number, never sound.
+- **Remove and reset:** forget every phone; Start over (default settings, `welcomed` false, no phones, the log cleared). Both ask first, in the page.
+
+### The Windows parts, as built so far (step R3f, `pc/system`)
+
+- **deck-system** is the only crate with Windows calls and `unsafe`, each with a SAFETY note. Its rules (shortcut names, which window wins, mute or unmute) are plain Rust, tested on Linux; the Windows calls are compiled for Windows (`cargo clippy -p deck-system --target x86_64-pc-windows-msvc`).
+- **Ctrl+Alt+P runs Panic** in any app (`RegisterHotKey`): Windows reports only the app's own shortcuts, so the keyboard is never watched. A shortcut another app holds is named once; Panic stays on Home and the phones. `deck-app/src/shortcuts.rs` has the interface and a fake.
+- **Laptop keys** (`deck-app/src/laptop.rs`, `WindowsLaptop`), as the current app does them: shortcuts and media keys with `SendInput` (the current app's key names), typing as Unicode, programs and websites with `ShellExecute`, `LockWorkStation`, sounds (.wav with `PlaySound`, MP3 with MCI; a new sound stops the last), bringing an app to the front (the frontmost window of the first matching target, an Alt tap so Windows allows it), and Windows' own mute on the default microphone, read back after each change.
+- **The tray** (`deck-system/src/tray.rs`): the app's icon by the clock. A click opens the window; its menu has Open, Panic and Quit. Closing the window hides it, so phones and Ctrl+Alt+P keep working; Quit ends the app (OBS and the stream carry on). If Windows won't show the icon, closing the window quits, as on other computers.
+- **The mic's level from Windows** (`deck_system::mic::level`): the default mic's peak, 0 to 1, from Windows' own meter; a number only. Windows' meter moves only while some app has the mic open.
+- **Next (a Mic Guard change, so a Max step):** feed that level to Mic Guard while OBS is closed, with Windows' own mute as the muted state, so a call in Teams or Zoom is guarded too. Open question for that step: which mute counts when OBS is open and the call app has its own.
+
+### The installer (step R3g, `installer/pc-setup.iss`)
+
+- Inno Setup, for this Windows user only (no admin password), Windows 10 and newer, 64-bit.
+- Until the switch it installs **beside** the current app: its own AppId, its own folder and Start menu entry, "(new app)" after the name, so the two never touch each other's files.
+- One file, `deck-app.exe`; shortcuts: Start menu, "try without OBS" (`--practice`), and, if ticked, the desktop and start with Windows.
+- **Checked in GitHub's Windows build** (`new-apps.yml`, pull requests into `main`): build it, install it silently, check the files and the Start menu shortcut, run the installed app's `--version`, uninstall it, check the app is gone.
+- **Not yet:** the app's own icon (the installer and the tray use Windows' default for now), and putting the installer on the download page (R6).
+
+### First run (step R3i, `FirstRun` in `pc/app/ui/app.slint`)
+
+- Shown while the welcome isn't answered (`welcomed` false: a new PC, or after Start over), and while the current app's decks wait to come over.
+- **Bring your decks over?** names the decks and counts the keys, says the current app's file isn't changed and phones pair again; Bring them over or Start fresh (`Engine::answer_import`).
+- **Welcome** says whether OBS is open (and that the app finds it by itself), where Panic is (Home, the phone, Ctrl+Alt+P), and offers Pair a phone (opens Phones with the QR code) or Later. Either answer sets `welcomed`.
+
 ## The OBS panel
 
-OBS docks are web pages, so the PC app serves a small panel page on 127.0.0.1 only (R3). Any web page in the person's browser can try to reach 127.0.0.1. So the panel's address carries a random key that the page must give before anything else, and the PC checks where the page came from.
+OBS docks are web pages, so the PC app serves a small panel page on 127.0.0.1 only (R3h). Any web page in the person's browser can try to reach 127.0.0.1. So the panel's address carries a random key that the page must give before anything else, and the PC checks where the page came from.
+
+Built so far (step R3h, `deck-link/src/panel.rs`, `deck-app/src/panel.rs`):
+
+- **Address:** `http://127.0.0.1:47821/panel?k=<key>`. The port is fixed and the key is made once and kept in `panel.key` in the app's folder, because OBS saves the dock's address. A damaged key file is replaced.
+- **Every request is checked** (`panel::check`, 5 tests): the Host must be 127.0.0.1 or localhost on that port (this stops DNS rebinding); the key must match, compared without leaking how much matched; the live connection must come from the panel's own page (Origin). Anything else gets a bare 403.
+- **The page** shows Panic, Undo when there is something to undo, whether OBS is connected, and the mic, all as plain text. It is sent with a strict Content-Security-Policy (`connect-src 'self'`).
+- **The live connection takes two commands, Panic and Undo**, and nothing else. The panel can never run a key, change a deck or pair a phone. A test checks that a hostile page can't connect, and that Panic from the panel mutes the mic through OBS.
+- **Settings › OBS** shows the address with a Copy button, and how to add it in OBS (Docks, Custom Browser Docks). It says to keep it private, because it can run Panic.
 
 ## Settings and data
 

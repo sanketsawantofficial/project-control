@@ -2,6 +2,59 @@
 
 A short log of what we decided and why, newest first. When a decision changes, add a line here and update the matching doc in the same pull request.
 
+## 28 November 2026: the new PC app in "Latest test build"
+
+- **Why:** the owner can only try the new PC app if it can be downloaded. Until the switch (R6) the website's own buttons keep pointing at the current app.
+- **How:** builds.yml builds the new app's installer on every release from `main` and adds it to "Latest test build" as `<name>-new-app-setup-<version>.exe`. The website picks its files by exact name, so it never offers this one by mistake. Steps for the owner: `docs/try-the-new-app.md`.
+
+## 28 November 2026: version 0.37.0, the new PC app's Windows parts
+
+- **One crate holds every Windows call** (`pc/system`, deck-system), each `unsafe` with its reason; its rules are plain Rust tested on Linux, and its Windows calls are compiled for Windows before each push.
+- **Ctrl+Alt+P is registered with Windows**, so only the app's own shortcut is ever reported; the keyboard is never watched.
+- **Laptop keys copy the current app exactly**: its key names, its window-matching rule, its Alt tap before bringing an app to the front, its sound players.
+- **On Windows the app lives in the tray**: closing the window hides it, so phones and Ctrl+Alt+P keep working. Quit is in the tray's menu.
+- **Mic Guard and Windows' own mic level** are joined in a later Max step, once it's decided which mute counts during a call.
+
+## 28 November 2026: GitHub checks only on the way to main
+
+- **Why:** the repository is private, so GitHub's free plan gives it 2,000 build minutes a month (Windows minutes count double). Checking every push and every pull request used them up, and GitHub stopped running jobs.
+- **Now:** the checks, the new apps' checks and the download builds run only on pull requests into `main`, and by hand ("Run workflow"). A push to `main` still builds the release for the website.
+- **Work into `develop`** is checked on the computer that made it, with the commands in CLAUDE.md, before it is pushed.
+- **Work goes to `main` in batches**, a few modules at a time, not after every module. This replaces "every change goes to main as soon as its checks pass" (20 November 2026) for as long as the repository is private.
+
+## 28 November 2026: version 0.36.0, the new PC app's Settings with Mic Guard
+
+- **Every change saves by itself**, on a copy of the settings checked as the deck file is. A change that fails says why and changes nothing.
+- **What can never change is shown, not hidden:** keys show only what OBS confirms, the stream key stays in OBS, the encrypted link, phones can't add risky keys, no tracking, the keyboard never watched, no alert sounds on the PC. Each says Always or Never with a lock.
+- **Panic's safe scene is cut to first**, before any mute, so the screen is hidden before anything else. Panic's other steps (made in the current app) are listed and can be removed.
+- **Mic Guard's talking level is set with a live meter:** the mic's level shows only while Settings is open, ten times a second, as a number; nothing is recorded. The slider runs from -70 dB (quiet voice) to -10 dB (loud voice).
+- **Start over** gives a fresh deck, forgets every phone and brings the first-run questions back; OBS and its settings are never touched. Remove all phones and Start over each ask first, in the page itself.
+- **First run is its own module (R3i)**, after the Windows parts, so its steps can check the mic and the tray for real.
+
+## 28 November 2026: version 0.35.0, the new PC app's Deck and key editor
+
+- **The editor works on a copy.** Phones get nothing until Save; Save checks the deck exactly as the deck file is checked and names any problem by deck, page and key.
+- **A new key starts from what it does:** Add a key opens the action library, and the key is named after the action. A key that does nothing is never made.
+- **A key's light comes from OBS only:** a scene key says On air or Showing, a mute key Muted or On for the sources OBS reports on. Any other key says nothing rather than guess.
+- **Clicking a key on the PC runs it, as a phone would**, through the hub, and only on the deck the phones show.
+- **Folders, keys with several steps and two-way keys** show what they are; editing inside them comes next.
+- **The key icons are the phone's own set**, generated from `icons.js` by `scripts/export_current_app.py`, so the two never differ.
+
+## 28 November 2026: version 0.34.0, the new PC app's Phones screen
+
+- **The QR code is dark on white**, though the window is dark: cameras read that best.
+- **Matching numbers ask in a window of their own**, on any screen, saying why it matters: "Anyone on your Wi-Fi could be asking".
+- **The PC announces itself on the home network** (mDNS, `_ctrldeck._tcp`) with its name, port and certificate fingerprint only. If the network doesn't allow it, the QR code still works.
+- **Leaving the Phones screen puts the QR code away**, so a code is shown only while someone is pairing.
+
+## 28 November 2026: version 0.33.0, the new PC app's Midnight look and Home
+
+- **Panic stays on the PC's Home**, beside Go live, though the canvas's Home dropped it: Panic is always one tap away, phone or no phone.
+- **No scene picture on the PC's Home.** It would ask OBS for a picture every 2 seconds on an old laptop; the scene's name and OBS's own figures say the same.
+- **"What happened" lists only what the PC saw itself:** OBS coming and going, the stream and recording, Panic and Undo, Mic Guard, phones. A line never says which phone did something until the hub knows.
+- **The window's type is IBM Plex**, cut down to Latin and embedded in the app (about 170 KB), so it looks the same on every PC.
+- **The canvas's matching numbers replace its typed code** on the Phones screen (decided with the link, 0.30.0).
+
 ## 28 November 2026: version 0.32.0, the new PC app's engine
 
 - **The PC window speaks to the hub as a phone does**, under the name "pc": Panic, Undo, a key tried from the PC and the check's fixes take exactly the same path as on a phone, and their answers come back to the window.

@@ -10,6 +10,8 @@ base64 = "0.23"
 deck-core = { path = "../core" }
 futures-util = { version = "0.3", default-features = false, features = ["sink", "std"] }
 getrandom = "0.4"
+# Finding the PC on the home network (_ctrldeck._tcp), for pairing without the camera
+mdns-sd = "0.21.7"
 # The PC's own certificate, made on first start
 rcgen = { version = "0.14", default-features = false, features = ["crypto", "pem", "ring"] }
 # TLS 1.3 and 1.2 (Android 6 speaks 1.2), with ring's crypto

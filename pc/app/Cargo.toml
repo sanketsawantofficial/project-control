@@ -6,13 +6,21 @@ edition.workspace = true
 publish.workspace = true
 
 [dependencies]
+# Local time, for the greeting and "What happened"
+chrono = { version = "0.4.45", default-features = false, features = ["clock", "std"] }
 deck-core = { path = "../core" }
 deck-link = { path = "../link" }
 deck-obs = { path = "../obs" }
+deck-system = { path = "../system" }
+futures-util = { version = "0.3", default-features = false, features = ["sink", "std"] }
 # This PC's addresses on the home network, for the QR code
 if-addrs = "0.15"
+# The QR code a phone pairs with
+qrcodegen = "1.8"
 serde_json = "1"
-tokio = { version = "1.54", features = ["macros", "net", "rt", "rt-multi-thread", "sync", "time"] }
+tokio = { version = "1.54", features = ["io-util", "macros", "net", "rt", "rt-multi-thread", "sync", "time"] }
+# The OBS panel's live connection (also used by deck-link)
+tokio-tungstenite = { version = "0.30", default-features = false, features = ["handshake"] }
 # Slint under its Royalty-free licence 2.0: the About screen shows AboutSlint, and the
 # download page the Slint badge (docs/legal-checklist.md). Software rendering: no
 # graphics driver needed, light on an old laptop.
@@ -20,3 +28,7 @@ slint = { version = "1.19", default-features = false, features = ["std", "compat
 
 [build-dependencies]
 slint-build = "1.19"
+
+[dev-dependencies]
+# Pictures of the window, drawn without a screen (examples/shots.rs)
+png = "0.18"

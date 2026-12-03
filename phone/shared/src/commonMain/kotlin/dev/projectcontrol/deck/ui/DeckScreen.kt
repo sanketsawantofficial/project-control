@@ -1,0 +1,160 @@
+// The phone's Deck: the keys as the PC sends them, each saying what OBS confirmed, and
+// Panic always at the bottom. Keys are at least 96 dp tall, words always say the state
+// (never colour alone), and a key that ends a stream must be held (CLAUDE.md).
+package dev.projectcontrol.deck.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import dev.projectcontrol.deck.model.Deck
+import dev.projectcontrol.deck.model.Key
+import dev.projectcontrol.deck.model.Tone
+import dev.projectcontrol.deck.model.keyState
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
+import kotlinx.serialization.json.contentOrNull
+
+/** The top line: what's on air and whether OBS is there, in words. */
+fun statusWords(state: JsonObject?): String {
+    if (state == null || (state["obs"] as? JsonPrimitive)?.contentOrNull != "connected") return "OBS is closed"
+    val scene = (state["scene"] as? JsonPrimitive)?.contentOrNull.orEmpty()
+    val live = (state["live"] as? JsonPrimitive)?.booleanOrNull == true
+    return when {
+        live && scene.isNotEmpty() -> "On air: $scene"
+        live -> "On air"
+        scene.isNotEmpty() -> "Off air: $scene"
+        else -> "Off air"
+    }
+}
+
+@Composable
+fun DeckScreen(
+    deck: Deck,
+    state: JsonObject?,
+    onPress: (Key) -> Unit,
+    onPanic: () -> Unit,
+) {
+    var pageIndex by remember(deck.id) { mutableIntStateOf(0) }
+    val page = deck.pages.getOrNull(pageIndex) ?: deck.pages.firstOrNull()
+    Column(Modifier.fillMaxSize().background(Midnight.bg).safeDrawingPadding().padding(12.dp)) {
+        BasicText(deck.name, style = TextStyle(color = Midnight.text, fontSize = 20.sp, fontWeight = FontWeight.SemiBold))
+        BasicText(statusWords(state), style = TextStyle(color = Midnight.text2, fontSize = 14.sp))
+        if (deck.pages.size > 1) {
+            Row(Modifier.padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                deck.pages.forEachIndexed { index, each ->
+                    val chosen = index == pageIndex
+                    BasicText(
+                        each.name,
+                        style = TextStyle(color = if (chosen) Midnight.text else Midnight.text2, fontSize = 14.sp),
+                        modifier = Modifier
+                            .heightIn(min = 44.dp)
+                            .background(if (chosen) Midnight.surface3 else Midnight.surface1, RoundedCornerShape(10.dp))
+                            .clickable(role = Role.Tab) { pageIndex = index }
+                            .padding(horizontal = 14.dp, vertical = 12.dp),
+                    )
+                }
+            }
+        }
+        LazyVerticalGrid(
+            columns = GridCells.Adaptive(minSize = 104.dp),
+            modifier = Modifier.weight(1f).padding(vertical = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            items(page?.keys.orEmpty(), key = { it.id }) { key -> KeyTile(key, state, onPress) }
+        }
+        if (deck.hasPanic) PanicButton(onPanic)
+    }
+}
+
+@Composable
+private fun KeyTile(key: Key, state: JsonObject?, onPress: (Key) -> Unit) {
+    val (words, tone) = keyState(key, state)
+    val (line, dot) = when (tone) {
+        Tone.Live -> Midnight.liveLine to Midnight.live
+        Tone.Ok -> Midnight.okLine to Midnight.ok
+        Tone.Off -> Midnight.line2 to Midnight.text3
+        Tone.Neutral -> Midnight.line2 to Color.Transparent
+    }
+    val said = if (key.hold) "$words Hold to use".trim() else words
+    val press = if (key.hold) {
+        Modifier.pointerInput(key.id) { detectTapGestures(onLongPress = { onPress(key) }) }
+    } else {
+        Modifier.clickable(role = Role.Button) { onPress(key) }
+    }
+    Column(
+        Modifier
+            .heightIn(min = 96.dp)
+            .fillMaxWidth()
+            .background(Midnight.surface1, RoundedCornerShape(14.dp))
+            .border(1.dp, line, RoundedCornerShape(14.dp))
+            .semantics { contentDescription = listOf(key.label, said).filter { it.isNotEmpty() }.joinToString(", ") }
+            .then(press)
+            .padding(12.dp),
+        verticalArrangement = Arrangement.SpaceBetween,
+    ) {
+        BasicText(
+            key.label,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            style = TextStyle(color = Midnight.text, fontSize = 16.sp, fontWeight = FontWeight.Medium),
+        )
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            if (dot != Color.Transparent) Box(Modifier.size(8.dp).background(dot, CircleShape))
+            BasicText(said, maxLines = 1, style = TextStyle(color = Midnight.text2, fontSize = 12.sp))
+        }
+    }
+}
+
+@Composable
+private fun PanicButton(onPanic: () -> Unit) {
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = 56.dp)
+            .background(Midnight.live, RoundedCornerShape(14.dp))
+            .semantics { role = Role.Button; contentDescription = "Panic: hide the stream" }
+            .clickable { onPanic() },
+        contentAlignment = Alignment.Center,
+    ) {
+        BasicText("Panic: hide the stream", style = TextStyle(color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.SemiBold))
+    }
+    Spacer(Modifier.size(4.dp))
+}

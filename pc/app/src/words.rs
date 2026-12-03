@@ -1,0 +1,720 @@
+//! The window's words, worked out from the engine's view. Plain data, so every word is
+//! tested without a window (`tests/words.rs`). The voice is `docs/brand.md`'s: short,
+//! plain, and only what OBS and the phones confirmed.
+
+use chrono::{DateTime, Local, TimeZone, Timelike};
+use deck_core::actions::{action_type, FieldKind, MEDIA_KEYS};
+use deck_core::deck::{Action, Key};
+use deck_core::precheck::Check;
+use serde_json::Value;
+
+use crate::engine::seen_words_at;
+use crate::view::View;
+
+/// How many phones, and lines of "What happened", Home shows.
+pub const HOME_PHONES: usize = 3;
+pub const HOME_LOG: usize = 6;
+
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct SideWords {
+    pub chip: String,
+    pub tone: &'static str,
+    pub obs: String,
+    pub obs_ok: bool,
+    pub phones: String,
+    pub phones_ok: bool,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct StatWords {
+    pub label: String,
+    pub value: String,
+    pub sub: String,
+    pub tone: &'static str,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct CheckWords {
+    pub label: String,
+    pub words: String,
+    pub ok: bool,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct PhoneWords {
+    pub id: String,
+    pub name: String,
+    pub connected: bool,
+    pub seen: String,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct DeckWords {
+    pub name: String,
+    pub detail: String,
+    pub in_use: bool,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct LogWords {
+    pub time: String,
+    pub what: String,
+    pub who: String,
+    pub tone: &'static str,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct HomeWords {
+    pub greeting: String,
+    pub headline: String,
+    pub live: bool,
+    pub obs_connected: bool,
+    pub uses_obs: bool,
+    pub can_undo: bool,
+    pub stats: Vec<StatWords>,
+    pub check_title: String,
+    pub check_summary: String,
+    pub check_done: i32,
+    pub check_total: i32,
+    pub checks_left: Vec<CheckWords>,
+    pub checks_right: Vec<CheckWords>,
+    pub problems: Vec<CheckWords>,
+    pub fix: String,
+    pub fix_words: String,
+    pub mic: String,
+    pub mic_name: String,
+    pub mic_guard: bool,
+    pub phones: Vec<PhoneWords>,
+    pub more_phones: String,
+    pub decks: Vec<DeckWords>,
+    pub log: Vec<LogWords>,
+}
+
+/// The status at the top of the sidebar.
+pub fn side(view: &View) -> SideWords {
+    let live = view.state["live"] == true;
+    let uses_obs = view.settings.use_obs;
+    let (chip, tone) = if live {
+        ("On air", "live")
+    } else if view.obs.connected {
+        ("Off air", "neutral")
+    } else if !uses_obs {
+        ("Work", "neutral")
+    } else {
+        ("No OBS", "neutral")
+    };
+    let obs = if view.obs.connected && view.obs.practice {
+        "Practice OBS".to_string()
+    } else if view.obs.connected {
+        "OBS Studio connected".to_string()
+    } else if !uses_obs {
+        "OBS isn't needed".to_string()
+    } else {
+        short_obs_words(&view.obs.words)
+    };
+    let online = view.phones.iter().filter(|phone| phone.connected).count();
+    let phones = match (view.phones.len(), online) {
+        (0, _) => "No phone paired".to_string(),
+        (_, 0) => "No phone online".to_string(),
+        (_, 1) => "1 phone online".to_string(),
+        (_, online) => format!("{online} phones online"),
+    };
+    SideWords {
+        chip: chip.into(),
+        tone,
+        obs,
+        obs_ok: view.obs.connected,
+        phones,
+        phones_ok: online > 0,
+    }
+}
+
+/// OBS's long words, cut to fit the sidebar.
+fn short_obs_words(words: &str) -> String {
+    let short = if words.starts_with("OBS is closed") || words.starts_with("OBS closed") {
+        "OBS is closed"
+    } else if words.starts_with("Remote control is off") {
+        "OBS remote control is off"
+    } else if words.contains("password") {
+        "OBS needs its password"
+    } else if words.contains("too old") {
+        "OBS needs an update"
+    } else {
+        "Looking for OBS"
+    };
+    short.into()
+}
+
+/// "Good evening, Sanket", by the hour on this PC.
+pub fn greeting(name: &str, hour: u32) -> String {
+    let part = match hour {
+        5..=11 => "Good morning",
+        12..=16 => "Good afternoon",
+        _ => "Good evening",
+    };
+    let name = name.trim();
+    if name.is_empty() {
+        part.into()
+    } else {
+        format!("{part}, {name}")
+    }
+}
+
+/// Time on air: "4:05", "1:03:22".
+pub fn clock(seconds: i64) -> String {
+    let seconds = seconds.max(0);
+    let (hours, minutes, rest) = (seconds / 3600, seconds % 3600 / 60, seconds % 60);
+    if hours > 0 {
+        format!("{hours}:{minutes:02}:{rest:02}")
+    } else {
+        format!("{minutes}:{rest:02}")
+    }
+}
+
+/// When something happened, as the person reads a clock: "10:41 PM", "Yesterday",
+/// "26 Nov".
+pub fn when(at: i64, now: DateTime<Local>) -> String {
+    let Some(then) = Local.timestamp_opt(at, 0).single() else {
+        return String::new();
+    };
+    let days = now
+        .date_naive()
+        .signed_duration_since(then.date_naive())
+        .num_days();
+    match days {
+        0 => then.format("%-I:%M %p").to_string(),
+        1 => "Yesterday".into(),
+        _ => then.format("%-d %b").to_string(),
+    }
+}
+
+/// "6,012" for 6012.
+fn thousands(number: u64) -> String {
+    let digits = number.to_string();
+    let mut out = String::new();
+    for (index, digit) in digits.chars().enumerate() {
+        if index > 0 && (digits.len() - index).is_multiple_of(3) {
+            out.push(',');
+        }
+        out.push(digit);
+    }
+    out
+}
+
+/// What each line of the check is about.
+fn check_label(id: &str) -> &'static str {
+    match id {
+        "obs" => "OBS Studio",
+        "live" => "Live",
+        "practice" => "OBS",
+        "mic" => "Mic",
+        "sound" => "Mic sound",
+        "scene" => "Scene",
+        "replay" => "Replay buffer",
+        "micguard" => "Mic Guard",
+        _ => "Check",
+    }
+}
+
+fn check_words(check: &Check) -> CheckWords {
+    CheckWords {
+        label: check_label(check.id).into(),
+        words: check.words.trim_end_matches('.').to_string(),
+        ok: check.ok,
+    }
+}
+
+fn plural(count: usize, one: &str, many: &str) -> String {
+    if count == 1 {
+        format!("1 {one}")
+    } else {
+        format!("{count} {many}")
+    }
+}
+
+/// Everything Home shows.
+pub fn home(view: &View, now: DateTime<Local>) -> HomeWords {
+    let state = &view.state;
+    let live = state["live"] == true;
+    let uses_obs = view.settings.use_obs;
+    let connected = view.obs.connected;
+    let problems: Vec<&Check> = view.check.iter().filter(|check| !check.ok).collect();
+    let done = view.check.iter().filter(|check| check.ok).count();
+    let total = view.check.len();
+
+    let headline = if !uses_obs {
+        "Your deck is ready. It doesn't need OBS.".to_string()
+    } else if !connected {
+        view.obs.words.clone()
+    } else if live {
+        "You're live. Everything here comes from OBS.".to_string()
+    } else if problems.is_empty() {
+        "Off air. Everything is ready when you are.".to_string()
+    } else if problems.len() == 1 {
+        "Off air. Good to go, with one thing to check.".to_string()
+    } else {
+        format!(
+            "Off air. Good to go, with {} things to check.",
+            problems.len()
+        )
+    };
+
+    let (check_title, check_summary) = if !connected {
+        (
+            "Waiting for OBS".to_string(),
+            "The check runs as soon as OBS is open.".to_string(),
+        )
+    } else if live {
+        (
+            "Live now".to_string(),
+            "All fine. Problems show here the moment OBS reports them.".to_string(),
+        )
+    } else if let Some(first) = problems.first() {
+        (
+            "Ready to go live?".to_string(),
+            format!("{done} of {total} ready. {}", first.words),
+        )
+    } else {
+        (
+            "Ready to go live?".to_string(),
+            format!("All {total} ready. Go live when you like."),
+        )
+    };
+    let rows: Vec<CheckWords> = view.check.iter().map(check_words).collect();
+    let (mut checks_left, mut checks_right) = (Vec::new(), Vec::new());
+    for (index, row) in rows.into_iter().enumerate() {
+        if index.is_multiple_of(2) {
+            checks_left.push(row);
+        } else {
+            checks_right.push(row);
+        }
+    }
+    let first_fix = problems.iter().find(|check| !check.fix.is_empty());
+
+    let mut stats = Vec::new();
+    if live {
+        let since = state["liveSince"].as_i64();
+        let scene = state["scene"].as_str().unwrap_or_default();
+        stats.push(StatWords {
+            label: "On air".into(),
+            value: clock(since.map(|since| now.timestamp() - since).unwrap_or(0)),
+            sub: match since {
+                Some(since) => format!("{scene}, since {}", when(since, now)),
+                None => scene.to_string(),
+            },
+            tone: "live",
+        });
+        match &view.stream {
+            Some(stream) => {
+                stats.push(StatWords {
+                    label: "Dropped frames".into(),
+                    value: format!("{:.1}%", stream.dropped_percent),
+                    sub: "From OBS, this stream".into(),
+                    tone: if stream.dropped_percent < 1.0 {
+                        "ok"
+                    } else {
+                        "warn"
+                    },
+                });
+                stats.push(StatWords {
+                    label: "Sending".into(),
+                    value: format!("{} kbps", thousands(stream.kbps)),
+                    sub: "From OBS, every 2 seconds".into(),
+                    tone: if stream.kbps > 0 { "ok" } else { "warn" },
+                });
+            }
+            None => {
+                for label in ["Dropped frames", "Sending"] {
+                    stats.push(StatWords {
+                        label: label.into(),
+                        value: "…".into(),
+                        sub: "Waiting for OBS's figures".into(),
+                        tone: "neutral",
+                    });
+                }
+            }
+        }
+        let guard = view.settings.mic_guard.on;
+        stats.push(StatWords {
+            label: "Mic Guard".into(),
+            value: if guard { "Watching" } else { "Off" }.into(),
+            sub: if guard {
+                "Reads a sound level only"
+            } else {
+                "Turn it on in the check"
+            }
+            .into(),
+            tone: if guard { "ok" } else { "warn" },
+        });
+    }
+
+    let mut phones: Vec<_> = view.phones.iter().collect();
+    phones.sort_by_key(|phone| (!phone.connected, -phone.seen));
+    let more = phones.len().saturating_sub(HOME_PHONES);
+    let phones: Vec<PhoneWords> = phones
+        .into_iter()
+        .take(HOME_PHONES)
+        .map(|phone| PhoneWords {
+            id: phone.id.clone(),
+            name: phone.name.clone(),
+            connected: phone.connected,
+            seen: if phone.connected {
+                "Online".into()
+            } else {
+                seen_words_at(phone.seen, false, now.timestamp())
+            },
+        })
+        .collect();
+
+    let decks = view
+        .settings
+        .profiles
+        .iter()
+        .enumerate()
+        .map(|(index, profile)| DeckWords {
+            name: profile.name.clone(),
+            detail: plural(profile.every_key().len(), "key", "keys"),
+            in_use: index
+                == view
+                    .settings
+                    .active
+                    .min(view.settings.profiles.len().saturating_sub(1)),
+        })
+        .collect();
+
+    let log = view
+        .log
+        .iter()
+        .take(HOME_LOG)
+        .map(|entry| LogWords {
+            time: when(entry.at, now),
+            what: entry.what.clone(),
+            who: entry.who.clone(),
+            tone: entry.tone,
+        })
+        .collect();
+
+    HomeWords {
+        greeting: greeting(&view.settings.me_name, now.hour()),
+        headline,
+        live,
+        obs_connected: connected,
+        uses_obs,
+        can_undo: state["canUndo"] == true,
+        stats,
+        check_title,
+        check_summary,
+        check_done: done as i32,
+        check_total: total as i32,
+        checks_left,
+        checks_right,
+        problems: problems.iter().map(|check| check_words(check)).collect(),
+        fix: first_fix
+            .map(|check| check.fix.to_string())
+            .unwrap_or_default(),
+        fix_words: first_fix
+            .map(|check| check.fix_words.to_string())
+            .unwrap_or_default(),
+        mic: match state["mic"].as_str() {
+            Some("on") => "on",
+            Some("muted") => "muted",
+            _ => "none",
+        }
+        .into(),
+        mic_name: text(&state["micName"]),
+        mic_guard: view.settings.mic_guard.on,
+        phones,
+        more_phones: if more > 0 {
+            format!("And {more} more on the Phones page")
+        } else {
+            String::new()
+        },
+        decks,
+        log,
+    }
+}
+
+/// One paired phone on the Phones screen.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct PhoneItemWords {
+    pub id: String,
+    pub name: String,
+    pub connected: bool,
+    /// "Online", or "Seen 5 minutes ago".
+    pub status: String,
+    /// "Paired today", "Paired 3 Nov".
+    pub detail: String,
+}
+
+/// Every paired phone, online ones first, then the most recently seen.
+pub fn phones(view: &View, now: DateTime<Local>) -> Vec<PhoneItemWords> {
+    let mut phones: Vec<_> = view.phones.iter().collect();
+    phones.sort_by_key(|phone| (!phone.connected, -phone.seen));
+    phones
+        .into_iter()
+        .map(|phone| PhoneItemWords {
+            id: phone.id.clone(),
+            name: phone.name.clone(),
+            connected: phone.connected,
+            status: if phone.connected {
+                "Online".into()
+            } else {
+                seen_words_at(phone.seen, false, now.timestamp())
+            },
+            detail: match when(phone.paired, now).as_str() {
+                time if time.contains(':') => "Paired today".into(),
+                "Yesterday" => "Paired yesterday".into(),
+                "" => String::new(),
+                day => format!("Paired {day}"),
+            },
+        })
+        .collect()
+}
+
+/// Where phones reach this PC, for when the camera can't: "This PC: 192.168.1.23, port
+/// 8780".
+pub fn pair_where(view: &View) -> String {
+    match view.link.addresses.as_slice() {
+        [] => {
+            "This PC isn't on a home network right now. Connect it to your Wi-Fi or router.".into()
+        }
+        [one] => format!("This PC: {one}, port {}", view.link.port),
+        many => format!("This PC: {}, port {}", many.join(" or "), view.link.port),
+    }
+}
+
+/// The six digits both screens show, in two groups: "482 913".
+pub fn code_words(code: &str) -> String {
+    if code.len() == 6 && code.is_ascii() {
+        format!("{} {}", &code[..3], &code[3..])
+    } else {
+        code.to_string()
+    }
+}
+
+/// A key as the Deck screen draws it, like the phone: its name, icon, colour, and its
+/// state in words.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct KeyTileWords {
+    pub id: String,
+    pub label: String,
+    /// The icon's path on the 24-unit grid.
+    pub icon: &'static str,
+    /// "On air", "Showing", "Muted"…; empty when the key has no state to show.
+    pub state: String,
+    /// "live", "ok", "off" or "neutral".
+    pub tone: &'static str,
+    /// The key's own colour, if it has one.
+    pub color: Option<(u8, u8, u8)>,
+    pub folder: bool,
+}
+
+/// A key colour's look (brand.md: lilac, sky, mint, tangerine, bubblegum, sand). Never
+/// red or green, which mean live and on.
+pub fn key_colour(name: &str) -> Option<(u8, u8, u8)> {
+    Some(match name {
+        "purple" => (0xB4, 0x9C, 0xFF),
+        "indigo" => (0x7F, 0xAE, 0xFF),
+        "teal" => (0x4F, 0xD8, 0xC8),
+        "orange" => (0xFF, 0xA2, 0x66),
+        "pink" => (0xFF, 0x8F, 0xCF),
+        "sand" => (0xE0, 0xC4, 0x8F),
+        _ => return None,
+    })
+}
+
+/// What a key's light says, from OBS's confirmed state only. A key never lights up from
+/// its own press.
+pub fn key_state(key: &Key, view: &View) -> (String, &'static str) {
+    if key.is_folder() {
+        return ("Folder".into(), "neutral");
+    }
+    let steps = key.steps();
+    if steps.len() > 1 {
+        return (format!("{} steps", steps.len()), "neutral");
+    }
+    let Some(action) = steps.first() else {
+        return (String::new(), "neutral");
+    };
+    let state = &view.state;
+    let connected = state["obs"] == "connected";
+    if action_type(&action.id).is_some_and(|kind| kind.needs_obs) && !connected {
+        return ("OBS is closed".into(), "off");
+    }
+    let live = state["live"] == true;
+    let said = |words: &str, tone| (words.to_string(), tone);
+    match action.id.as_str() {
+        "scene" if action.field("name") == state["scene"].as_str() => {
+            if live {
+                said("On air", "live")
+            } else {
+                said("Showing", "ok")
+            }
+        }
+        "mute" | "unmute" | "mute.toggle" => match source_muted(action, state) {
+            Some(true) => said("Muted", "live"),
+            Some(false) => said("On", "ok"),
+            None => said("", "neutral"),
+        },
+        "record.start" | "record.stop" | "record.toggle" if state["recording"] == true => {
+            said("Recording", "live")
+        }
+        "stream.start" | "stream.stop" if live => said("Live", "live"),
+        _ => said("", "neutral"),
+    }
+}
+
+/// Whether OBS says this key's sound source is muted: the mic and desktop audio are the
+/// two OBS reports on.
+fn source_muted(action: &Action, state: &Value) -> Option<bool> {
+    let source = action.field("source")?;
+    if state["micName"].as_str() == Some(source) {
+        return Some(state["mic"] == "muted");
+    }
+    state["levels"]
+        .as_array()?
+        .iter()
+        .find(|level| level["name"].as_str() == Some(source))
+        .and_then(|level| level["muted"].as_bool())
+}
+
+/// The keys of a page as tiles.
+pub fn tiles(keys: &[Key], view: &View) -> Vec<KeyTileWords> {
+    keys.iter()
+        .map(|key| {
+            let icon_name = if !key.icon.is_empty() {
+                key.icon.as_str()
+            } else if key.is_folder() {
+                "folder"
+            } else if key.steps().len() > 1 {
+                "steps"
+            } else {
+                key.steps()
+                    .first()
+                    .and_then(|action| action_type(&action.id))
+                    .map(|kind| kind.icon)
+                    .unwrap_or("app")
+            };
+            let (state, tone) = key_state(key, view);
+            KeyTileWords {
+                id: key.id.clone(),
+                label: key.label.clone(),
+                icon: crate::icons::icon(icon_name),
+                state,
+                tone,
+                color: key_colour(&key.color),
+                folder: key.is_folder(),
+            }
+        })
+        .collect()
+}
+
+/// One field of an action in the editor: what it asks for and how.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct FieldWords {
+    pub name: String,
+    pub label: String,
+    /// "text", "choice" or "switch".
+    pub kind: &'static str,
+    pub value: String,
+    /// What a "choice" offers: OBS's own names, or the media keys.
+    pub choices: Vec<String>,
+    pub required: bool,
+    pub hint: String,
+}
+
+/// The fields of an action for the editor, with OBS's names where it has them. A name
+/// OBS doesn't list (renamed, or OBS closed) stays offered, so nothing is lost.
+pub fn fields(action: &Action, view: &View) -> Vec<FieldWords> {
+    let Some(kind) = action_type(&action.id) else {
+        return Vec::new();
+    };
+    crate::editor::visible_fields(kind)
+        .map(|field| {
+            let value = action.field(field.name).unwrap_or_default().to_string();
+            let with_value = |mut list: Vec<String>| {
+                if !value.is_empty() && !list.contains(&value) {
+                    list.insert(0, value.clone());
+                }
+                list
+            };
+            let (kind_word, choices, hint) = match field.kind {
+                FieldKind::Scene | FieldKind::VerticalScene => (
+                    "choice",
+                    with_value(view.names.scenes.clone()),
+                    if view.names.scenes.is_empty() {
+                        "Open OBS to pick from its scenes"
+                    } else {
+                        ""
+                    },
+                ),
+                FieldKind::Source | FieldKind::Filter => (
+                    "choice",
+                    with_value(view.names.sources.clone()),
+                    if view.names.sources.is_empty() {
+                        "Open OBS to pick from its sources"
+                    } else {
+                        ""
+                    },
+                ),
+                FieldKind::Media => (
+                    "choice",
+                    MEDIA_KEYS.iter().map(|key| key.to_string()).collect(),
+                    "",
+                ),
+                FieldKind::Cut => (
+                    "switch",
+                    Vec::new(),
+                    "Cut straight away, not the usual transition",
+                ),
+                FieldKind::Seconds => ("text", Vec::new(), "Seconds, up to 30"),
+                FieldKind::Keys => ("text", Vec::new(), "Like ctrl+shift+m"),
+                FieldKind::Url => ("text", Vec::new(), "A web address"),
+                FieldKind::Path => ("text", Vec::new(), "A program, file or folder on this PC"),
+                FieldKind::File => ("text", Vec::new(), "A sound file on this PC"),
+                FieldKind::Text => ("text", Vec::new(), "The words to type"),
+                FieldKind::Hidden => ("text", Vec::new(), ""),
+            };
+            FieldWords {
+                name: field.name.to_string(),
+                label: field.label.to_string(),
+                kind: kind_word,
+                value,
+                choices,
+                required: field.required,
+                hint: hint.to_string(),
+            }
+        })
+        .collect()
+}
+
+/// The strip every screen shows while the app is in a mode: practice on the stand-in.
+pub fn mode(view: &View) -> String {
+    if view.obs.practice {
+        "Practice: this is the stand-in OBS, not your real one. Nothing here reaches your stream."
+            .into()
+    } else {
+        String::new()
+    }
+}
+
+fn text(value: &Value) -> String {
+    value.as_str().unwrap_or_default().to_string()
+}
+
+/// The first run's offer to bring the current app's decks over, in words.
+pub fn import_offer(offer: &crate::view::ImportOffer) -> String {
+    let decks = match offer.decks.len() {
+        0 => "no decks".to_string(),
+        1 => format!("1 deck ({})", offer.decks[0]),
+        n => format!("{n} decks ({})", offer.decks.join(", ")),
+    };
+    let keys = if offer.keys == 1 {
+        "1 key".to_string()
+    } else {
+        format!("{} keys", offer.keys)
+    };
+    format!(
+        "The current app has {decks}, with {keys}. They come over as they are, and the current app's own file isn't changed. Your phones pair again, because the link is new."
+    )
+}
