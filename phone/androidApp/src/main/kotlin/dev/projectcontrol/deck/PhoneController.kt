@@ -27,9 +27,17 @@ sealed interface Screen {
     data class Reaching(val pcName: String) : Screen
     data class Problem(val words: String, val canRetry: Boolean) : Screen
     data object Live : Screen
+    data object Looking : Screen
+    data class Choosing(val pcs: List<FoundPc>) : Screen
+    data class Code(val digits: String, val pcName: String) : Screen
 }
 
-class PhoneController(private val store: PairingStore) {
+class PhoneController(
+    private val store: PairingStore,
+    private val finder: PcFinder? = null,
+    /** A short buzz when Mic Guard warns: the PC never makes a sound (CLAUDE.md). */
+    private val buzz: () -> Unit = {},
+) {
     var screen: Screen by mutableStateOf(Screen.Unpaired)
         private set
     var deck: Deck? by mutableStateOf(null)
@@ -37,6 +45,8 @@ class PhoneController(private val store: PairingStore) {
     var state: JsonObject? by mutableStateOf(null)
         private set
     var toast: String? by mutableStateOf(null)
+        private set
+    var alerts: Map<String, String> by mutableStateOf(emptyMap())
         private set
 
     private val main = Handler(Looper.getMainLooper())
@@ -56,10 +66,38 @@ class PhoneController(private val store: PairingStore) {
         connect(invite.hosts, invite.port, invite.fingerprint, Start.WithTicket(invite.ticket, phoneName()), invite.pcName)
     }
 
+    /** Pairing without the camera: list the PCs on the Wi-Fi. */
+    fun lookForPcs() {
+        val search = finder ?: return
+        stop()
+        screen = Screen.Looking
+        search.list { pcs -> screen = Screen.Choosing(pcs) }
+    }
+
+    /** The person picked their PC: both screens will show the same six digits. */
+    fun pairWith(pc: FoundPc) {
+        val nonce = ByteArray(16).also { java.security.SecureRandom().nextBytes(it) }
+        pendingHosts = listOf(pc.host) to pc.port
+        pairingWith = pc.name
+        connect(listOf(pc.host), pc.port, pc.fingerprint, Start.WithNumbers(phoneName(), nonce), pc.name)
+    }
+
+    private var pairingWith = ""
+
     fun press(key: Key) {
         val current = deck ?: return
         send(buildJsonObject { put("type", "press"); put("deck", current.id); put("key", key.id) })
     }
+
+    fun useDeck(name: String) = send(buildJsonObject { put("type", "profile"); put("name", name) })
+
+    fun volume(which: String, volume: Int) =
+        send(buildJsonObject { put("type", "level"); put("which", which); put("volume", volume) })
+
+    fun mute(which: String, mute: Boolean) =
+        send(buildJsonObject { put("type", "level"); put("which", which); put("mute", mute) })
+
+    fun meantIt() = send(buildJsonObject { put("type", "mic_guard"); put("answer", "meant_it") })
 
     fun panic() = send(buildJsonObject { put("type", "panic") })
 
@@ -68,6 +106,7 @@ class PhoneController(private val store: PairingStore) {
     fun pairAgain() {
         stop()
         store.forget()
+        alerts = emptyMap()
         deck = null
         state = null
         screen = Screen.Unpaired
@@ -98,8 +137,18 @@ class PhoneController(private val store: PairingStore) {
                 val saved = store.load()
                 val pairAgain = update.reason.startsWith("This isn't your PC")
                 screen = Screen.Problem(update.reason, canRetry = saved != null && !pairAgain)
-                // A paired phone keeps trying, quietly, every 3 seconds
-                if (saved != null && !pairAgain) main.postDelayed({ start() }, 3000)
+                if (saved == null || pairAgain) return
+                // The router may have given the PC a new address: look it up by its
+                // fingerprint, keep the new address, and try again; otherwise every 3 s
+                val search = finder ?: return run { main.postDelayed({ start() }, 3000) }
+                search.find(saved.pairing.fingerprint) { found ->
+                    if (found != null && (found.first !in saved.hosts || found.second != saved.port)) {
+                        store.save(saved.copy(hosts = listOf(found.first) + saved.hosts, port = found.second))
+                        start()
+                    } else {
+                        main.postDelayed({ start() }, 3000)
+                    }
+                }
             }
             is LinkUpdate.Heard -> when (val event = update.event) {
                 is Event.Paired -> {
@@ -107,7 +156,7 @@ class PhoneController(private val store: PairingStore) {
                     store.save(Saved(event.pairing, hosts, port))
                 }
                 is Event.SignedIn -> screen = Screen.Live
-                is Event.Code -> toast = "Check the PC shows ${event.digits}"
+                is Event.Code -> screen = Screen.Code(event.digits, pairingWith)
                 is Event.Refused -> {
                     val refusal = event.refusal
                     if (refusal.pairAgain) store.forget()
@@ -123,6 +172,16 @@ class PhoneController(private val store: PairingStore) {
         when ((message["type"] as? JsonPrimitive)?.contentOrNull) {
             "deck" -> deck = readDeck(message)
             "state" -> state = message
+            "alert" -> {
+                val kind = (message["kind"] as? JsonPrimitive)?.contentOrNull ?: return
+                val words = (message["text"] as? JsonPrimitive)?.contentOrNull.orEmpty()
+                if (kind !in alerts) buzz()
+                alerts = alerts + (kind to words)
+            }
+            "alert_clear" -> {
+                val kind = (message["kind"] as? JsonPrimitive)?.contentOrNull ?: return
+                alerts = alerts - kind
+            }
             "ack" -> toast = (message["toast"] as? JsonPrimitive)?.contentOrNull
                 ?: (message["text"] as? JsonPrimitive)?.contentOrNull
         }

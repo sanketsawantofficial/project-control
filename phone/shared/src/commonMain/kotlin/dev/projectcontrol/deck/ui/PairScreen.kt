@@ -62,3 +62,16 @@ private fun Button(words: String, back: Color, front: Color, onClick: () -> Unit
         BasicText(words, style = TextStyle(color = front, fontSize = 17.sp, fontWeight = FontWeight.SemiBold))
     }
 }
+
+/** A short list to pick one from (which PC is yours), each a full-width button. */
+@Composable
+fun ChoiceScreen(name: String, title: String, options: List<String>, onPick: (Int) -> Unit) {
+    Column(
+        Modifier.fillMaxSize().background(Midnight.bg).safeDrawingPadding().padding(24.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        BasicText(name, style = TextStyle(color = Midnight.text2, fontSize = 15.sp))
+        BasicText(title, style = TextStyle(color = Midnight.text, fontSize = 26.sp, fontWeight = FontWeight.SemiBold))
+        options.forEachIndexed { index, option -> Button(option, Midnight.surface2, Midnight.text) { onPick(index) } }
+    }
+}

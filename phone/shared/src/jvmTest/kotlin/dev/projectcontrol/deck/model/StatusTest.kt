@@ -16,4 +16,15 @@ class StatusTest {
         assertEquals("On air: Gameplay", statusWords(state("""{"obs":"connected","live":true,"scene":"Gameplay"}""")))
         assertEquals("Off air: BRB", statusWords(state("""{"obs":"connected","live":false,"scene":"BRB"}""")))
     }
+
+    @Test
+    fun levelsAreReadAsOBSConfirmedThem() {
+        val levels = dev.projectcontrol.deck.ui.levelsOf(
+            state("""{"levels":[{"which":"mic","name":"Mic/Aux","muted":true,"volume":80},{"which":"desktop","name":"Desktop Audio","muted":false,"volume":55}]}"""),
+        )
+        assertEquals(2, levels.size)
+        assertEquals(dev.projectcontrol.deck.ui.LevelView("mic", "Mic/Aux", true, 80), levels[0])
+        assertEquals(55, levels[1].volume)
+        assertEquals(emptyList(), dev.projectcontrol.deck.ui.levelsOf(null))
+    }
 }
