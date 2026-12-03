@@ -48,6 +48,12 @@ class PhoneController(
         private set
     var alerts: Map<String, String> by mutableStateOf(emptyMap())
         private set
+    var sounds: List<Pair<String, String>> by mutableStateOf(emptyList())
+        private set
+
+    fun playSound(id: String) = send(buildJsonObject { put("type", "sound"); put("sound", id) })
+
+    fun stopSound() = send(buildJsonObject { put("type", "sound_stop") })
     var keySize: dev.projectcontrol.deck.ui.KeySize by mutableStateOf(
         dev.projectcontrol.deck.ui.KeySize.entries.firstOrNull { it.name == store.keySize } ?: dev.projectcontrol.deck.ui.KeySize.Medium,
     )
@@ -198,6 +204,11 @@ class PhoneController(
         when ((message["type"] as? JsonPrimitive)?.contentOrNull) {
             "deck" -> deck = readDeck(message)
             "state" -> state = message
+            "sounds" -> sounds = (message["sounds"] as? kotlinx.serialization.json.JsonArray).orEmpty().mapNotNull { item ->
+                val sound = item as? JsonObject ?: return@mapNotNull null
+                val id = (sound["id"] as? JsonPrimitive)?.contentOrNull ?: return@mapNotNull null
+                id to (sound["name"] as? JsonPrimitive)?.contentOrNull.orEmpty()
+            }
             "alert" -> {
                 val kind = (message["kind"] as? JsonPrimitive)?.contentOrNull ?: return
                 val words = (message["text"] as? JsonPrimitive)?.contentOrNull.orEmpty()

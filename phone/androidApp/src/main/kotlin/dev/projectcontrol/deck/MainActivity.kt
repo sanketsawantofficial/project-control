@@ -104,6 +104,7 @@ class MainActivity : ComponentActivity() {
                     alerts = phone.alerts, onMeantIt = phone::meantIt,
                     onUseDeck = phone::useDeck, onVolume = phone::volume, onMute = phone::mute,
                     keySize = phone.keySize, onKeySize = phone::chooseKeySize,
+                    sounds = phone.sounds, onSound = phone::playSound, onStopSound = phone::stopSound,
                 )
             }
         }

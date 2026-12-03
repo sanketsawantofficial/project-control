@@ -95,7 +95,12 @@ fun DeckScreen(
     onMute: (String, Boolean) -> Unit = { _, _ -> },
     keySize: KeySize = KeySize.Medium,
     onKeySize: (KeySize) -> Unit = {},
+    /** The PC's sound board: (id, name), in order. */
+    sounds: kotlin.collections.List<Pair<String, String>> = emptyList(),
+    onSound: (String) -> Unit = {},
+    onStopSound: () -> Unit = {},
 ) {
+    var showSounds by remember { mutableStateOf(false) }
     var showLook by remember { mutableStateOf(false) }
     var showLevels by remember { mutableStateOf(false) }
     // A folder key opens its own pages here; Back returns to the deck
@@ -107,6 +112,7 @@ fun DeckScreen(
         BasicText(deck.name, style = TextStyle(color = Midnight.text, fontSize = 20.sp, fontWeight = FontWeight.SemiBold))
         Row(verticalAlignment = Alignment.CenterVertically) {
             BasicText(statusWords(state), modifier = Modifier.weight(1f), style = TextStyle(color = Midnight.text2, fontSize = 14.sp))
+            if (sounds.isNotEmpty()) Chip("Sounds", showSounds) { showSounds = !showSounds }
             Chip("Look", showLook) { showLook = !showLook }
             if (levelsOf(state).isNotEmpty()) {
                 Chip(if (showLevels) "Hide levels" else "Levels", showLevels) { showLevels = !showLevels }
@@ -157,8 +163,13 @@ fun DeckScreen(
             horizontalArrangement = Arrangement.spacedBy(10.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            items(page?.keys.orEmpty(), key = { it.id }) { key -> KeyTile(key, state, press, keySize.height) }
+            if (showSounds) {
+                items(sounds, key = { it.first }) { (id, name) -> SoundTile(name, keySize.height) { onSound(id) } }
+            } else {
+                items(page?.keys.orEmpty(), key = { it.id }) { key -> KeyTile(key, state, press, keySize.height) }
+            }
         }
+        if (showSounds) Chip("Stop the sound", false, onStopSound)
         if (!toast.isNullOrBlank()) {
             BasicText(toast, modifier = Modifier.padding(bottom = 8.dp), style = TextStyle(color = Midnight.text2, fontSize = 14.sp))
         }
@@ -278,6 +289,22 @@ private fun AlertBanner(words: String, onMeantIt: (() -> Unit)?) {
                     .padding(horizontal = 12.dp, vertical = 12.dp),
             )
         }
+    }
+}
+
+@Composable
+private fun SoundTile(name: String, height: Int, onPlay: () -> Unit) {
+    Box(
+        Modifier
+            .heightIn(min = height.dp)
+            .fillMaxWidth()
+            .background(Midnight.surface2, RoundedCornerShape(14.dp))
+            .semantics { contentDescription = "Play $name" }
+            .clickable(role = Role.Button, onClick = onPlay)
+            .padding(12.dp),
+        contentAlignment = Alignment.CenterStart,
+    ) {
+        BasicText(name, maxLines = 2, overflow = TextOverflow.Ellipsis, style = TextStyle(color = Midnight.text, fontSize = 16.sp, fontWeight = FontWeight.Medium))
     }
 }
 

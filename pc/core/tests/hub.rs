@@ -222,7 +222,11 @@ async fn a_new_phone_gets_the_deck_and_the_state() {
             Outgoing::All(_) | Outgoing::Settings(_) => panic!("a welcome is for one phone"),
         })
         .collect();
-    assert_eq!(kinds, ["deck", "state"]);
+    assert_eq!(
+        kinds,
+        ["deck", "state"],
+        "no board opened: no sounds message"
+    );
 }
 
 // Presses
@@ -618,4 +622,42 @@ async fn while_live_the_check_holds_nothing_back() {
     let checks = r.hub.check(false);
     assert_eq!(checks.len(), 1);
     assert_eq!((checks[0].id, checks[0].ok), ("live", true));
+}
+
+// The sound board
+
+#[tokio::test]
+async fn a_phone_sees_the_board_and_plays_a_sound_into_obs() {
+    let mut r = rig().await;
+    let dir = std::env::temp_dir().join(format!("deck-hub-sounds-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    let mut library = deck_core::sounds::Library::open(&dir);
+    let horn = library.add("Horn", "horn.mp3", b"ID3").unwrap();
+    r.hub.set_sounds(library);
+    let board = broadcasts(&r.drain(), "sounds");
+    assert_eq!(
+        board.last().unwrap()["sounds"],
+        json!([{"id": horn.id, "name": "Horn"}])
+    );
+
+    r.hub.welcome(PHONE);
+    let kinds: Vec<String> = r
+        .drain()
+        .iter()
+        .filter_map(|m| match m {
+            Outgoing::To(_, v) => v["type"].as_str().map(str::to_string),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(kinds, ["deck", "state", "sounds"]);
+
+    let (ack, _) = r.ask(json!({"type": "sound", "sound": horn.id})).await;
+    assert_eq!(
+        (ack["ok"].clone(), ack["toast"].clone()),
+        (json!(true), json!("Playing Horn"))
+    );
+    let played = r.fake.world().media_actions.last().cloned().unwrap();
+    assert!(played.1.ends_with(&horn.file), "{played:?}");
+    let (gone, _) = r.ask(json!({"type": "sound", "sound": "nope"})).await;
+    assert_eq!(gone["ok"], json!(false));
 }
