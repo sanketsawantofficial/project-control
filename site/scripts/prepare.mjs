@@ -14,8 +14,8 @@ const name = value("APP_NAME");
 const version = value("__version__");
 const slug = name.replace(/[^A-Za-z0-9]+/g, "-").replace(/^-|-$/g, "");
 const wanted = {
-  setup: `${slug}-new-app-setup-${version}.exe`,
-  apk: `${slug}-new-app-android-${version}.apk`,
+  setup: `${slug}-setup-${version}.exe`,
+  apk: `${slug}-android-${version}.apk`,
 };
 const token = process.env.GITHUB_TOKEN ?? "";
 const repo =

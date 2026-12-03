@@ -16,10 +16,10 @@ import { build, buildLine, niceDate, size } from "../lib/build";
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta property="og:type" content="website">
-<meta property="og:title" content="{build.name}: your phone as a control deck">
+<meta property="og:title" content={`${build.name}: your phone as a control deck`}>
 <meta property="og:description" content="Big keys on any Android phone for your stream, your calls and your shortcuts. Free, no account.">
-<meta property="og:url" content="{build.siteUrl}/">
-<meta property="og:image" content="{build.siteUrl}/img/deck.jpg">
+<meta property="og:url" content={`${build.siteUrl}/`}>
+<meta property="og:image" content={`${build.siteUrl}/img/deck.jpg`}>
 <meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="design.css">
 <link rel="stylesheet" href="site.css">
@@ -48,16 +48,16 @@ import { build, buildLine, niceDate, size } from "../lib/build";
       <p class="lead">Turn a spare Android phone into big, clear keys for your stream, your calls and your shortcuts. One tap switches a scene or mutes a call, and a safety net catches mistakes before your viewers do.</p>
 
       <div class="downloads">
-        <a class="dl primary" id="dl-windows" href="{build.files.setup.url}" download>
+        <a class="dl primary" id="dl-windows" href={build.files.setup.url} download>
           <svg class="dl-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11 M7 10l5 5 5-5 M5 20h14"/></svg>
           <span class="dl-text"><b>Download for Windows</b><small>Windows 10 or 11 · {size(build.files.setup)}</small></span>
         </a>
-        <a class="dl" id="dl-android" href="{build.files.apk.url}" download>
+        <a class="dl" id="dl-android" href={build.files.apk.url} download>
           <svg class="dl-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/></svg>
           <span class="dl-text"><b>Android app</b><small>Optional · Android 6+ · {size(build.files.apk)}</small></span>
         </a>
       </div>
-      <p class="build" id="build" data-stamp="{build.published}"><span class="live-dot" aria-hidden="true"></span><span>{buildLine}</span><span id="ago"></span> · <a href="#new">What's new</a></p>
+      <p class="build" id="build" data-stamp={build.published}><span class="live-dot" aria-hidden="true"></span><span>{buildLine}</span><span id="ago"></span> · <a href="#new">What's new</a></p>
     </div>
 
     <div class="devices" aria-hidden="true">
@@ -505,7 +505,7 @@ import { build, buildLine, niceDate, size } from "../lib/build";
         <h2>Ready when you are.</h2>
         <p class="muted">Free. No account. Works on the phone you already have.</p>
       </div>
-      <a class="dl primary" href="{build.files.setup.url}" download>
+      <a class="dl primary" href={build.files.setup.url} download>
         <svg class="dl-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11 M7 10l5 5 5-5 M5 20h14"/></svg>
         <span class="dl-text"><b>Download for Windows</b><small>Free · {size(build.files.setup)}</small></span>
       </a>

@@ -20,15 +20,14 @@ android {
     compileSdk = 37
 
     defaultConfig {
-        // Next to the current app on the same phone until the switch, then it takes
-        // the current app's id (dev.projectcontrol.deck) and installs over it.
-        applicationId = "dev.projectcontrol.deck.next"
+        // The current app's id and signing key, so it installs over the old app
+        applicationId = "dev.projectcontrol.deck"
         minSdk = 23 // Android 6
         targetSdk = 36
         // Each GitHub build gets a higher number, so a new APK installs over the last one
         versionCode = (System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInt()
         versionName = value("__version__")
-        resValue("string", "app_name", "$appName (new)")
+        resValue("string", "app_name", appName)
         buildConfigField("String", "APP_NAME", "\"$appName\"")
     }
 
