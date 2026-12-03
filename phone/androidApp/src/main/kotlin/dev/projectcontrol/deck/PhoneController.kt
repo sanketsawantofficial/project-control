@@ -1,0 +1,133 @@
+// What the phone app is doing: pairing, reaching its PC, or showing the deck. It owns
+// the one connection, keeps the pairing, and comes back by itself when the PC does.
+package dev.projectcontrol.deck
+
+import android.os.Build
+import android.os.Handler
+import android.os.Looper
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import dev.projectcontrol.deck.link.Connection
+import dev.projectcontrol.deck.link.Event
+import dev.projectcontrol.deck.link.LinkUpdate
+import dev.projectcontrol.deck.link.Start
+import dev.projectcontrol.deck.link.readInvite
+import dev.projectcontrol.deck.model.Deck
+import dev.projectcontrol.deck.model.Key
+import dev.projectcontrol.deck.model.readDeck
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.put
+
+sealed interface Screen {
+    data object Unpaired : Screen
+    data class Reaching(val pcName: String) : Screen
+    data class Problem(val words: String, val canRetry: Boolean) : Screen
+    data object Live : Screen
+}
+
+class PhoneController(private val store: PairingStore) {
+    var screen: Screen by mutableStateOf(Screen.Unpaired)
+        private set
+    var deck: Deck? by mutableStateOf(null)
+        private set
+    var state: JsonObject? by mutableStateOf(null)
+        private set
+    var toast: String? by mutableStateOf(null)
+        private set
+
+    private val main = Handler(Looper.getMainLooper())
+    private var connection: Connection? = null
+    private var nextId = 1
+
+    fun start() {
+        val saved = store.load() ?: return run { screen = Screen.Unpaired }
+        connect(saved.hosts, saved.port, saved.pairing.fingerprint, Start.SignIn(saved.pairing), saved.pairing.pcName)
+    }
+
+    /** The QR code's text, from the scanner. */
+    fun scanned(text: String) {
+        val invite = readInvite(text)
+            ?: return run { screen = Screen.Problem("That QR code isn't from your PC app. Open Phones, Add a phone on the PC and scan that.", false) }
+        pendingHosts = invite.hosts to invite.port
+        connect(invite.hosts, invite.port, invite.fingerprint, Start.WithTicket(invite.ticket, phoneName()), invite.pcName)
+    }
+
+    fun press(key: Key) {
+        val current = deck ?: return
+        send(buildJsonObject { put("type", "press"); put("deck", current.id); put("key", key.id) })
+    }
+
+    fun panic() = send(buildJsonObject { put("type", "panic") })
+
+    fun undo() = send(buildJsonObject { put("type", "undo") })
+
+    fun pairAgain() {
+        stop()
+        store.forget()
+        deck = null
+        state = null
+        screen = Screen.Unpaired
+    }
+
+    fun stop() {
+        main.removeCallbacksAndMessages(null)
+        connection?.close()
+        connection = null
+    }
+
+    private var pendingHosts: Pair<List<String>, Int>? = null
+
+    private fun send(message: JsonObject) {
+        val withId = JsonObject(message + ("id" to JsonPrimitive((nextId++).toString())))
+        if (connection?.send(withId) != true) toast = "Waiting for PC"
+    }
+
+    private fun connect(hosts: List<String>, port: Int, fingerprint: String, start: Start, pcName: String) {
+        stop()
+        screen = Screen.Reaching(pcName)
+        connection = Connection(hosts, port, fingerprint, start) { update -> main.post { heard(update, start) } }.also { it.open() }
+    }
+
+    private fun heard(update: LinkUpdate, start: Start) {
+        when (update) {
+            is LinkUpdate.Down -> {
+                val saved = store.load()
+                val pairAgain = update.reason.startsWith("This isn't your PC")
+                screen = Screen.Problem(update.reason, canRetry = saved != null && !pairAgain)
+                // A paired phone keeps trying, quietly, every 3 seconds
+                if (saved != null && !pairAgain) main.postDelayed({ start() }, 3000)
+            }
+            is LinkUpdate.Heard -> when (val event = update.event) {
+                is Event.Paired -> {
+                    val (hosts, port) = pendingHosts ?: return
+                    store.save(Saved(event.pairing, hosts, port))
+                }
+                is Event.SignedIn -> screen = Screen.Live
+                is Event.Code -> toast = "Check the PC shows ${event.digits}"
+                is Event.Refused -> {
+                    val refusal = event.refusal
+                    if (refusal.pairAgain) store.forget()
+                    if (!refusal.keepsLink) screen = Screen.Problem(refusal.text, canRetry = !refusal.pairAgain && !refusal.update)
+                }
+                is Event.FromPc -> fromPc(event.message)
+                is Event.Send -> Unit
+            }
+        }
+    }
+
+    private fun fromPc(message: JsonObject) {
+        when ((message["type"] as? JsonPrimitive)?.contentOrNull) {
+            "deck" -> deck = readDeck(message)
+            "state" -> state = message
+            "ack" -> toast = (message["toast"] as? JsonPrimitive)?.contentOrNull
+                ?: (message["text"] as? JsonPrimitive)?.contentOrNull
+        }
+    }
+
+    private fun phoneName(): String =
+        listOf(Build.MANUFACTURER, Build.MODEL).filter { it.isNotBlank() }.distinct().joinToString(" ").ifBlank { "Phone" }
+}

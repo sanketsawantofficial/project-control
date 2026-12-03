@@ -27,7 +27,7 @@ class SessionTest {
         assertEquals("auth", auth.text("type"))
         assertEquals("phone-1", auth.text("phone"))
         assertEquals(signInProof(pairing.secret, challenge, fingerprint), auth.text("proof"))
-        val welcome = session.hear(pc("welcome") { put("v", 2); put("phone", "phone-1"); put("name", "Streaming PC") })
+        val welcome = session.hear(pc("welcome") { put("v", 2); put("phone", "phone-1"); put("name", "Asus ZenFone") })
         assertEquals(listOf<Event>(Event.SignedIn("Streaming PC")), welcome)
         assertTrue(session.signedIn)
         val state = pc("state") { put("obs", "connected") }
@@ -41,7 +41,7 @@ class SessionTest {
         assertEquals("pair", pair.text("type"))
         assertEquals("X2p1gIuWoay3ws3Y4-75BA", pair.text("ticket"))
         assertEquals("Asus ZenFone", pair.text("name"))
-        val events = session.hear(pc("paired") { put("phone", "p7"); put("secret", "s3cr3t"); put("name", "Streaming PC") })
+        val events = session.hear(pc("paired") { put("phone", "p7"); put("secret", "s3cr3t"); put("name", "Asus ZenFone") })
         assertEquals(Event.Paired(Pairing("p7", "s3cr3t", "Streaming PC", fingerprint)), events[0])
         assertTrue(session.signedIn)
     }

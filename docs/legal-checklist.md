@@ -72,6 +72,10 @@ The new apps ([rebuild.md](rebuild.md)); a test fails if one of their packages h
 | org.jetbrains.compose.foundation:foundation | Phone | Apache-2.0 | Layout and text |
 | org.jetbrains.compose.ui:ui | Phone | Apache-2.0 | Drawing and touch |
 | androidx.activity:activity-compose | Phone | Apache-2.0 | Shows Compose in the Android app |
+| com.journeyapps:zxing-android-embedded | Phone | Apache-2.0 | Scanning the PC's QR code (4.3.0, without its newer zxing core) |
+| com.google.zxing:core | Phone | Apache-2.0 | Reading the QR code (3.3.0, the last that runs on Android 6) |
+| com.squareup.okhttp3:okhttp | Phone | Apache-2.0 | The encrypted WebSocket to the PC, its certificate pinned (4.12.0) |
+| com.squareup.okio:okio (through OkHttp) | Phone | Apache-2.0 | OkHttp's input and output |
 | org.jetbrains.kotlinx:kotlinx-serialization-json | Phone | Apache-2.0 | The link's messages (R4), and reading the worked examples in tests |
 | astro | Website, build only | MIT | Builds the pages |
 | @astrojs/check | Website, build only | MIT | Checks the TypeScript |

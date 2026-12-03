@@ -2,6 +2,14 @@
 
 A short log of what we decided and why, newest first. When a decision changes, add a line here and update the matching doc in the same pull request.
 
+## 3 December 2026: version 0.38.0, the new phone app pairs and shows the deck
+
+- **The phone trusts one certificate**, its PC's, by fingerprint (OkHttp with a pinned trust manager); no certificate authority is involved.
+- **Tested against the real PC link**, not a copy: a stand-in PC runs the Rust link and the phone's tests talk to it over real TLS. It found two real mismatches (which message names the PC; a second welcome), now fixed.
+- **The pairing stays on the phone**, in the app's private storage with backup off.
+- **The QR scanner is the current Android app's** (zxing), so it is known to work on Android 6.
+- **The new phone app installs next to the current one** and comes in "Latest test build" as `<name>-new-app-android-<version>.apk`.
+
 ## 28 November 2026: the new PC app in "Latest test build"
 
 - **Why:** the owner can only try the new PC app if it can be downloaded. Until the switch (R6) the website's own buttons keep pointing at the current app.
