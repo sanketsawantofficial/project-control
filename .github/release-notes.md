@@ -3,7 +3,7 @@ Test build for the owner. Not signed yet, so Windows and Android will warn befor
 ## Windows PC (Windows 10 or 11, 64-bit)
 
 1. Download the `-setup-` file and open it. If Windows says it protected your PC: **More info › Run anyway**.
-2. Click through the installer. The app starts and offers to bring the old app's decks over.
+2. Click through the installer. It removes the first Python app if it's there, then the app starts and offers to bring its decks over.
 3. In OBS: Tools › WebSocket Server Settings › tick **Enable WebSocket server**.
 4. In the app: **Phones › Add a phone** shows a QR code.
 

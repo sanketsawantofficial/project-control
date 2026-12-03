@@ -72,17 +72,18 @@ fun tallyOn(scene: String, state: JsonObject?): Boolean =
 
 @Composable
 private fun TallyLight(scene: String, onOff: () -> Unit) {
+    val onAir = t("On air")
     Column(
         Modifier.fillMaxSize().background(Midnight.live).safeDrawingPadding().padding(24.dp)
-            .semantics { contentDescription = "On air: $scene" },
+            .semantics { contentDescription = "$onAir: $scene" },
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        BasicText("On air", style = TextStyle(color = Color.White, fontSize = 64.sp, fontWeight = FontWeight.SemiBold))
+        BasicText(onAir, style = TextStyle(color = Color.White, fontSize = 64.sp, fontWeight = FontWeight.SemiBold))
         BasicText(scene, style = TextStyle(color = Color.White, fontSize = 22.sp))
         Spacer(Modifier.size(40.dp))
         BasicText(
-            "Tally off",
+            t("Tally off"),
             style = TextStyle(color = Color.White, fontSize = 15.sp),
             modifier = Modifier.heightIn(min = 44.dp).clickable(role = Role.Button, onClick = onOff).padding(12.dp),
         )
@@ -130,6 +131,8 @@ fun DeckScreen(
     onTallyScene: (String?) -> Unit = {},
     /** Chat, newest last, read by the phone itself. */
     chat: kotlin.collections.List<dev.projectcontrol.deck.chat.ChatLine> = emptyList(),
+    language: Language = Language.English,
+    onLanguage: (Language) -> Unit = {},
 ) {
     var showChat by remember { mutableStateOf(false) }
     if (tallyScene != null && tallyOn(tallyScene, state)) {
@@ -147,7 +150,7 @@ fun DeckScreen(
     Column(Modifier.fillMaxSize().background(Midnight.bg).safeDrawingPadding().padding(12.dp)) {
         BasicText(deck.name, style = TextStyle(color = Midnight.text, fontSize = 20.sp, fontWeight = FontWeight.SemiBold))
         Row(verticalAlignment = Alignment.CenterVertically) {
-            BasicText(statusWords(state), modifier = Modifier.weight(1f), style = TextStyle(color = Midnight.text2, fontSize = 14.sp))
+            BasicText(t(statusWords(state)), modifier = Modifier.weight(1f), style = TextStyle(color = Midnight.text2, fontSize = 14.sp))
             if (deck.twitch != null || deck.youtube != null || deck.kick != null) Chip("Chat", showChat) { showChat = !showChat }
             if (sounds.isNotEmpty()) Chip("Sounds", showSounds) { showSounds = !showSounds }
             Chip("Look", showLook) { showLook = !showLook }
@@ -157,19 +160,22 @@ fun DeckScreen(
         }
         if (deck.decks.size > 1) {
             Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                deck.decks.forEach { each -> Chip(each, each == deck.name) { if (each != deck.name) onUseDeck(each) } }
+                deck.decks.forEach { each -> Chip(each, each == deck.name, own = true) { if (each != deck.name) onUseDeck(each) } }
             }
         }
         if (showLook) {
             Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 KeySize.entries.forEach { size -> Chip(size.words, size == keySize) { onKeySize(size) } }
             }
+            Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Language.entries.forEach { each -> Chip(each.words, each == language, own = true) { onLanguage(each) } }
+            }
             val scenes = deck.pages.flatMap { it.keys }.mapNotNull { it.scene }.distinct()
             if (scenes.isNotEmpty()) {
-                BasicText("Tally light: this phone turns red while this scene is on air", modifier = Modifier.padding(top = 8.dp), style = TextStyle(color = Midnight.text2, fontSize = 13.sp))
+                BasicText(t("Tally light: this phone turns red while this scene is on air"), modifier = Modifier.padding(top = 8.dp), style = TextStyle(color = Midnight.text2, fontSize = 13.sp))
                 Row(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Chip("Off", tallyScene == null) { onTallyScene(null) }
-                    scenes.take(4).forEach { scene -> Chip(scene, scene == tallyScene) { onTallyScene(scene) } }
+                    scenes.take(4).forEach { scene -> Chip(scene, scene == tallyScene, own = true) { onTallyScene(scene) } }
                 }
             }
         }
@@ -216,9 +222,9 @@ fun DeckScreen(
                 items(page?.keys.orEmpty(), key = { it.id }) { key -> KeyTile(key, state, press, keySize.height) }
             }
         }
-        if (showSounds) Chip("Stop the sound", false, onStopSound)
+        if (showSounds) Chip("Stop the sound", false, onClick = onStopSound)
         if (!toast.isNullOrBlank()) {
-            BasicText(toast, modifier = Modifier.padding(bottom = 8.dp), style = TextStyle(color = Midnight.text2, fontSize = 14.sp))
+            BasicText(t(toast), modifier = Modifier.padding(bottom = 8.dp), style = TextStyle(color = Midnight.text2, fontSize = 14.sp))
         }
         if (canUndo) UndoButton(onUndo)
         if (deck.hasPanic) PanicButton(onPanic)
@@ -241,9 +247,9 @@ fun levelsOf(state: JsonObject?): List<LevelView> =
     }
 
 @Composable
-private fun Chip(words: String, chosen: Boolean, onClick: () -> Unit) {
+private fun Chip(words: String, chosen: Boolean, own: Boolean = false, onClick: () -> Unit) {
     BasicText(
-        words,
+        if (own) words else t(words),
         style = TextStyle(color = if (chosen) Midnight.text else Midnight.text2, fontSize = 14.sp),
         modifier = Modifier
             .heightIn(min = 44.dp)
@@ -262,7 +268,7 @@ private fun LevelRow(level: LevelView, onVolume: (String, Int) -> Unit, onMute: 
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         BasicText(
-            "${level.name}: ${if (level.muted) "Muted" else "${level.volume}%"}",
+            "${level.name}: ${if (level.muted) t("Muted") else "${level.volume}%"}",
             modifier = Modifier.weight(1f),
             style = TextStyle(color = Midnight.text, fontSize = 15.sp),
         )
@@ -281,7 +287,7 @@ private fun KeyTile(key: Key, state: JsonObject?, onPress: (Key) -> Unit, height
         Tone.Off -> Midnight.line2 to Midnight.text3
         Tone.Neutral -> Midnight.line2 to Color.Transparent
     }
-    val said = if (key.hold) "$words Hold to use".trim() else words
+    val said = t(if (key.hold) "$words Hold to use".trim() else words)
     val press = if (key.hold) {
         Modifier.pointerInput(key.id) { detectTapGestures(onLongPress = { onPress(key) }) }
     } else {
@@ -314,20 +320,21 @@ private fun KeyTile(key: Key, state: JsonObject?, onPress: (Key) -> Unit, height
 /** A warning in words, on Panic's red so it can't be missed; "I meant it" when it fits. */
 @Composable
 private fun AlertBanner(words: String, onMeantIt: (() -> Unit)?) {
+    val shown = t(words)
     Row(
         Modifier
             .fillMaxWidth()
             .padding(top = 8.dp)
             .background(Midnight.liveLine, RoundedCornerShape(12.dp))
-            .semantics { contentDescription = words }
+            .semantics { contentDescription = shown }
             .padding(12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        BasicText(words, modifier = Modifier.weight(1f), style = TextStyle(color = Midnight.liveText, fontSize = 15.sp, fontWeight = FontWeight.Medium))
+        BasicText(shown, modifier = Modifier.weight(1f), style = TextStyle(color = Midnight.liveText, fontSize = 15.sp, fontWeight = FontWeight.Medium))
         if (onMeantIt != null) {
             BasicText(
-                "I meant it",
+                t("I meant it"),
                 style = TextStyle(color = Midnight.text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold),
                 modifier = Modifier
                     .heightIn(min = 44.dp)
@@ -346,7 +353,7 @@ private fun ChatList(lines: kotlin.collections.List<dev.projectcontrol.deck.chat
     androidx.compose.runtime.LaunchedEffect(lines.size) { if (lines.isNotEmpty()) list.scrollToItem(lines.size - 1) }
     androidx.compose.foundation.lazy.LazyColumn(modifier, state = list, verticalArrangement = Arrangement.spacedBy(6.dp)) {
         if (lines.isEmpty()) {
-            item { BasicText("Waiting for chat…", style = TextStyle(color = Midnight.text2, fontSize = 14.sp)) }
+            item { BasicText(t("Waiting for chat…"), style = TextStyle(color = Midnight.text2, fontSize = 14.sp)) }
         }
         items(lines.size) { index ->
             val line = lines[index]
@@ -379,32 +386,34 @@ private fun SoundTile(name: String, height: Int, onPlay: () -> Unit) {
 
 @Composable
 private fun UndoButton(onUndo: () -> Unit) {
+    val said = t("Undo Panic")
     Box(
         Modifier
             .fillMaxWidth()
             .heightIn(min = 48.dp)
             .padding(bottom = 8.dp)
             .background(Midnight.surface3, RoundedCornerShape(14.dp))
-            .semantics { role = Role.Button; contentDescription = "Undo Panic" }
+            .semantics { role = Role.Button; contentDescription = said }
             .clickable { onUndo() },
         contentAlignment = Alignment.Center,
     ) {
-        BasicText("Undo", style = TextStyle(color = Midnight.text, fontSize = 16.sp, fontWeight = FontWeight.SemiBold))
+        BasicText(t("Undo"), style = TextStyle(color = Midnight.text, fontSize = 16.sp, fontWeight = FontWeight.SemiBold))
     }
 }
 
 @Composable
 private fun PanicButton(onPanic: () -> Unit) {
+    val said = t("Panic: hide the stream")
     Box(
         Modifier
             .fillMaxWidth()
             .heightIn(min = 56.dp)
             .background(Midnight.live, RoundedCornerShape(14.dp))
-            .semantics { role = Role.Button; contentDescription = "Panic: hide the stream" }
+            .semantics { role = Role.Button; contentDescription = said }
             .clickable { onPanic() },
         contentAlignment = Alignment.Center,
     ) {
-        BasicText("Panic: hide the stream", style = TextStyle(color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.SemiBold))
+        BasicText(said, style = TextStyle(color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.SemiBold))
     }
     Spacer(Modifier.size(4.dp))
 }

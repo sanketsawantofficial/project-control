@@ -97,6 +97,17 @@ class PhoneController(
         store.tallyScene = scene
     }
 
+    /** Look › Language: the words this phone shows. */
+    var language: dev.projectcontrol.deck.ui.Language by mutableStateOf(
+        dev.projectcontrol.deck.ui.Language.entries.firstOrNull { it.name == store.language } ?: dev.projectcontrol.deck.ui.Language.English,
+    )
+        private set
+
+    fun chooseLanguage(choice: dev.projectcontrol.deck.ui.Language) {
+        language = choice
+        store.language = choice.name
+    }
+
     fun chooseKeySize(size: dev.projectcontrol.deck.ui.KeySize) {
         keySize = size
         store.keySize = size.name

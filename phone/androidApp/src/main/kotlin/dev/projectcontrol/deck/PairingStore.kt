@@ -38,10 +38,17 @@ class PairingStore(context: Context) {
     fun forget() {
         val tally = tallyScene
         val size = keySize
+        val words = language
         prefs.edit().clear().apply()
         keySize = size // how the keys look isn't part of the pairing
         tallyScene = tally
+        language = words
     }
+
+    /** Look › Language: "English" or "Hindi". */
+    var language: String
+        get() = prefs.getString("language", "English").orEmpty()
+        set(value) = prefs.edit().putString("language", value).apply()
 
     /** Look: the key size the person chose on this phone. */
     var keySize: String

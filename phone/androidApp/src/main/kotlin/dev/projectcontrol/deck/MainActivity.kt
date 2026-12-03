@@ -5,6 +5,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
+import dev.projectcontrol.deck.ui.t
 import androidx.activity.enableEdgeToEdge
 import com.journeyapps.barcodescanner.ScanContract
 import com.journeyapps.barcodescanner.ScanOptions
@@ -53,7 +54,7 @@ class MainActivity : ComponentActivity() {
         scanner.launch(
             ScanOptions()
                 .setDesiredBarcodeFormats(ScanOptions.QR_CODE)
-                .setPrompt("Scan the QR code on your PC: Phones, Add a phone")
+                .setPrompt(dev.projectcontrol.deck.ui.translate("Scan the QR code on your PC: Phones, Add a phone", phone.language))
                 .setBeepEnabled(false)
                 .setOrientationLocked(false),
         )
@@ -61,20 +62,31 @@ class MainActivity : ComponentActivity() {
 
     @androidx.compose.runtime.Composable
     private fun PhoneApp() {
+        androidx.compose.runtime.CompositionLocalProvider(dev.projectcontrol.deck.ui.LocalLanguage provides phone.language) {
+            Screens()
+        }
+    }
+
+    @androidx.compose.runtime.Composable
+    private fun Screens() {
         val name = BuildConfig.APP_NAME
         val deck = phone.deck
+        val app: @androidx.compose.runtime.Composable (String) -> String = { words -> t(words).replace("{app}", name) }
+        val pc: @androidx.compose.runtime.Composable (String, String) -> String = { words, pcName ->
+            t(words).replace("{pc}", pcName.ifBlank { t("your PC") })
+        }
         when (val screen = phone.screen) {
             Screen.Unpaired -> PairScreen(
                 name, "Pair with your PC",
-                "On your PC, open $name, then Phones, Add a phone. Scan the QR code it shows. Your phone and PC must be on the same Wi-Fi.",
+                app("On your PC, open {app}, then Phones, Add a phone. Scan the QR code it shows. Your phone and PC must be on the same Wi-Fi."),
                 "Scan the QR code", ::scan,
                 "Pair without the camera", phone::lookForPcs,
             )
-            Screen.Looking -> PairScreen(name, "Looking for your PC…", "On the same Wi-Fi, with $name open.", null, {})
+            Screen.Looking -> PairScreen(name, "Looking for your PC…", app("On the same Wi-Fi, with {app} open."), null, {})
             is Screen.Choosing -> if (screen.pcs.isEmpty()) {
                 PairScreen(
                     name, "No PC found",
-                    "Check the PC is on, $name is open, and both are on the same Wi-Fi. Some routers hide devices from each other: then scan the QR code.",
+                    app("Check the PC is on, {app} is open, and both are on the same Wi-Fi. Some routers hide devices from each other: then scan the QR code."),
                     "Look again", phone::lookForPcs, "Scan the QR code", ::scan,
                 )
             } else {
@@ -82,10 +94,10 @@ class MainActivity : ComponentActivity() {
             }
             is Screen.Code -> PairScreen(
                 name, screen.digits.chunked(3).joinToString(" "),
-                "Check ${screen.pcName.ifBlank { "your PC" }} shows the same number, then press Yes on the PC. If the numbers differ, press No there: someone else may be asking.",
+                pc("Check {pc} shows the same number, then press Yes on the PC. If the numbers differ, press No there: someone else may be asking.", screen.pcName),
                 null, {}, "Cancel", phone::pairAgain,
             )
-            is Screen.Reaching -> PairScreen(name, "Reaching ${screen.pcName.ifBlank { "your PC" }}…", "This takes a moment.", null, {})
+            is Screen.Reaching -> PairScreen(name, pc("Reaching {pc}…", screen.pcName), "This takes a moment.", null, {})
             is Screen.Problem -> PairScreen(
                 name, "Not connected", screen.words,
                 if (screen.canRetry) "Try again" else "Scan the QR code", if (screen.canRetry) phone::start else ::scan,
@@ -107,6 +119,7 @@ class MainActivity : ComponentActivity() {
                     sounds = phone.sounds, onSound = phone::playSound, onStopSound = phone::stopSound,
                     tallyScene = phone.tallyScene, onTallyScene = phone::chooseTally,
                     chat = phone.chat,
+                    language = phone.language, onLanguage = phone::chooseLanguage,
                 )
             }
         }

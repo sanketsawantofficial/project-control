@@ -67,7 +67,7 @@ Each pack is a set of actions defined once (name, fields, icon, rules) and used 
 | --- | --- | --- |
 | OBS | Scene · mute · show/hide · stream and recording · save replay | Done |
 | OBS, more | Volume up/down (3 dB, never above 0) · filter on/off (picked from the source's filters) · Studio Mode on/off and transition · virtual camera · pause recording · Mark this moment (chapter) | Done |
-| Languages | The phone page in English or Hindi (Look › Language); the laptop window and website next | Done for the phone (0.14.0) |
+| Languages | The phone app in English or Hindi (Look › Language); the PC app and website next | Done for the phone (0.41.0) |
 | Two phones, two jobs | Each phone shows everything, or only keys, chat or sounds; the bottom bar stays on all | Done (0.13.0) |
 | Scene pictures | A small picture of each scene on its key, from OBS, off unless turned on in Look | Done (0.12.0) |
 | OBS, more still | Screenshot · picking a transition | Planned |

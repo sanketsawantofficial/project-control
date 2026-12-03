@@ -2,6 +2,14 @@
 
 A short log of what we decided and why, newest first. When a decision changes, add a line here and update the matching doc in the same pull request.
 
+## 3 December 2026: version 0.41.0, one app
+
+- **Owner, 3 December 2026: "this is our main app".** Nothing says "new app" any more: not the installer, the Start menu, the app's words, the website or the docs. `docs/try-the-new-app.md` is now `docs/try-the-app.md`, `tests/test_new_apps.py` is `tests/test_apps.py`, the `new-apps.yml` checks are `apps.yml`.
+- **The installer removes the first Python app** if this Windows user still has it, before it puts its own files in. Both made Start menu shortcuts with the same names, so the old uninstaller could otherwise take the PC app's shortcuts with it. The old deck file stays, so the decks can still come over. Earlier "(new app)" shortcuts are removed; an existing install keeps its folder.
+- **Mic Guard with OBS closed works through Windows.** The PC app reads Windows' own mic level and mute, five times a second, only while OBS is closed and Mic Guard is on. Talking while Windows has the mic muted raises the same warning as in OBS. Opening OBS hands Mic Guard back to OBS. A number only; nothing is recorded.
+- **Chat on the phone: YouTube and Kick join Twitch**, read from their public pages, no account. The channels are set in the PC app: Settings › Chat on your phone. Each line names its site. Chat goes from the site to the phone only.
+- **Hindi on the phone:** Look › Language. Key, scene and deck names and chat stay the person's own words.
+
 ## 3 December 2026: version 0.40.0, the switch: the downloads are the new apps
 
 - **Owner, 3 December 2026: "Go with full Rebuild".** The download website is now the Astro site (`site/`), and its buttons give the new PC app and the new phone app. The current Python app, the WebView Android app and the Python website are no longer built; their code leaves the repo in the next step (Git history keeps it).
@@ -10,7 +18,7 @@ A short log of what we decided and why, newest first. When a decision changes, a
 - **The files in "Latest test build"** are `<name>-setup-<version>.exe` and `<name>-android-<version>.apk`.
 - **The owner's Studio** is built by the new site in the same encrypted format, at the same address, with the same passphrase.
 - **The old code leaves the repo** (same day): the Python app, the WebView Android app, the Python website and the stage 1 scripts. The name and version move to `product.toml`, which every build reads; the Studio's page files move to `site/studio/`, the test signing key to `phone/`. `spikes/RESULTS.md` stays: it is the proof behind every number we quote. The Python tests that stay check the docs and what the apps share.
-- **Mic Guard with OBS closed:** while OBS is open, OBS's mute counts; when OBS is closed, Windows' own mute counts. Hearing the mic through Windows is still to be wired in.
+- **Mic Guard with OBS closed:** while OBS is open, OBS's mute counts; when OBS is closed, Windows' own mute counts. Wired in with 0.41.0.
 
 ## 3 December 2026: version 0.39.0, the phone app grows, and the sound board
 

@@ -1,4 +1,4 @@
-# The new apps: how they're built
+# The apps: how they're built
 
 The architecture for steps R2 to R5 of [rebuild.md](rebuild.md). The owner gave a free hand on 27 November 2026 ("full scratch"): the data, the messages and the parts are designed afresh, for the best app we can make. Everything under "Rules that don't bend" in CLAUDE.md still holds.
 
@@ -202,14 +202,14 @@ The Midnight look of `docs/design/build-guide.md`, in Slint, drawn by its softwa
 - **Laptop keys** (`deck-app/src/laptop.rs`, `WindowsLaptop`), as the current app does them: shortcuts and media keys with `SendInput` (the current app's key names), typing as Unicode, programs and websites with `ShellExecute`, `LockWorkStation`, sounds (.wav with `PlaySound`, MP3 with MCI; a new sound stops the last), bringing an app to the front (the frontmost window of the first matching target, an Alt tap so Windows allows it), and Windows' own mute on the default microphone, read back after each change.
 - **The tray** (`deck-system/src/tray.rs`): the app's icon by the clock. A click opens the window; its menu has Open, Panic and Quit. Closing the window hides it, so phones and Ctrl+Alt+P keep working; Quit ends the app (OBS and the stream carry on). If Windows won't show the icon, closing the window quits, as on other computers.
 - **The mic's level from Windows** (`deck_system::mic::level`): the default mic's peak, 0 to 1, from Windows' own meter; a number only. Windows' meter moves only while some app has the mic open.
-- **Next (a Mic Guard change, so a Max step):** feed that level to Mic Guard while OBS is closed, with Windows' own mute as the muted state, so a call in Teams or Zoom is guarded too. Open question for that step: which mute counts when OBS is open and the call app has its own.
+- **Done (0.41.0):** while OBS is closed and Mic Guard is on, the engine reads Windows' level and mute every 200 ms (`follow_windows_mic`) and the hub's `windows_mic` raises or clears the same "talking while muted" warning. While OBS is open, OBS's mute counts; opening OBS clears the Windows warning and hands back. A call app's own mute isn't read.
 
 ### The installer (step R3g, `installer/pc-setup.iss`)
 
 - Inno Setup, for this Windows user only (no admin password), Windows 10 and newer, 64-bit.
-- Until the switch it installs **beside** the current app: its own AppId, its own folder and Start menu entry, "(new app)" after the name, so the two never touch each other's files.
+- Its own AppId and folder. If the first Python app is still installed for this Windows user, Setup removes it first (its shortcuts had the same names; its deck file stays, so the decks can come over). Shortcuts that builds before 0.41.0 made with "(new app)" after the name are removed.
 - One file, `deck-app.exe`; shortcuts: Start menu, "try without OBS" (`--practice`), and, if ticked, the desktop and start with Windows.
-- **Checked in GitHub's Windows build** (`new-apps.yml`, pull requests into `main`): build it, install it silently, check the files and the Start menu shortcut, run the installed app's `--version`, uninstall it, check the app is gone.
+- **Checked in GitHub's Windows build** (`apps.yml`, pull requests into `main`): build it, install it silently, check the files and the Start menu shortcut, run the installed app's `--version`, uninstall it, check the app is gone.
 - **Not yet:** the app's own icon (the installer and the tray use Windows' default for now), and putting the installer on the download page (R6).
 
 ### First run (step R3i, `FirstRun` in `pc/app/ui/app.slint`)
@@ -271,7 +271,7 @@ The installer is Inno Setup. It adds a firewall rule for private networks only, 
 
 ## Speed and size
 
-The targets are CLAUDE.md's: under 2% CPU and 100 MB of memory on the laptop while streaming, the tap and Panic times, and the phone app open in under 2 seconds. How the new apps aim for them:
+The targets are CLAUDE.md's: under 2% CPU and 100 MB of memory on the laptop while streaming, the tap and Panic times, and the phone app open in under 2 seconds. How the apps aim for them:
 
 - **The PC app:** no web engine; Slint's software renderer, so no graphics driver is needed; work only when something happens, never a busy loop.
 - **The phone app:** Compose, shrunk by R8 in release builds.
@@ -283,4 +283,4 @@ Nothing is claimed until it is measured on the owner's laptop and phone and reco
 - **Rust:** the stand-in OBS and a stand-in phone drive the PC app end to end on Linux.
 - **Kotlin:** the shared code is tested on Java; screens with Compose's test tools.
 - **Across the languages:** `tests/vectors/` holds worked examples that Python, Rust and Kotlin all check. Signing is there now; the pairing number and the messages follow in R2.
-- **GitHub Actions:** `new-apps.yml` runs the Rust checks on Linux, builds the PC app on Windows, builds the Android app and builds the website, on every pull request that touches them.
+- **GitHub Actions:** `apps.yml` runs the Rust checks on Linux, builds the PC app on Windows, builds the Android app and builds the website, on every pull request that touches them.

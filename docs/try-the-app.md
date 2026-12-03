@@ -6,7 +6,7 @@ What to try on your laptop and phone, and what to tell me. About 30 minutes.
 
 1. On the download website, press **Download for Windows**, or download the `-setup-<version>.exe` file from the GitHub release "Latest test build".
 2. Run it. Windows may warn that the app isn't known yet (no paid signature in the free beta): **More info, Run anyway**.
-3. Still have the first Python app installed? Uninstall it in Windows Settings › Apps once your decks have come over.
+3. Still have the first Python app installed? Setup removes it for you; its decks stay and come over on first start.
 
 ## The PC app
 
@@ -27,7 +27,7 @@ What to try on your laptop and phone, and what to tell me. About 30 minutes.
 3. The phone shows your deck. Tap keys, **Panic** and **Undo**.
 4. Close the phone app and open it again: it reaches the PC by itself.
 5. **Sounds:** play one from the phone.
-6. **Chat:** while you're live, your Twitch, YouTube or Kick chat shows on the phone (channels are set on the PC).
+6. **Chat:** on the PC, Settings › Chat on your phone: type your Twitch name, YouTube @handle and Kick name, then **Save chats**. On the phone, **Chat** shows them while you're live; each line names its site.
 7. **Look › Language:** switch to Hindi and back.
 
 ## Tell me

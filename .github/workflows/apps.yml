@@ -1,8 +1,8 @@
-# Checks the new apps (docs/rebuild.md) on pull requests into main that touch them:
+# Checks the apps (docs/rebuild.md) on pull requests into main that touch them:
 # the PC app in Rust (pc/), the phone app in Kotlin (phone/) and the website in Astro
 # (site/). Only into main, to save GitHub's free build minutes (owner, 28 November
 # 2026). Nothing is kept: builds.yml makes the downloads from main.
-name: New apps
+name: Apps
 
 on:
   pull_request:
@@ -14,14 +14,14 @@ on:
       - "tests/vectors/**"
       - "product.toml"
       - "scripts/product.py"
-      - ".github/workflows/new-apps.yml"
+      - ".github/workflows/apps.yml"
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: new-apps-${{ github.ref }}
+  group: apps-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -80,8 +80,8 @@ jobs:
           $setup = (Get-Item "$out/*-setup-*.exe").FullName
           Write-Output ("Setup: {0:N1} MB" -f ((Get-Item $setup).Length / 1MB))
           Start-Process -FilePath $setup -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART","/CURRENTUSER" -Wait
-          $shown = "$name (new app)"
-          $dir = Join-Path $env:LOCALAPPDATA "Programs\$shown"
+          $shown = $name
+          $dir = Join-Path $env:LOCALAPPDATA "Programs\$name\PC app"
           foreach ($file in "deck-app.exe", "unins000.exe") {
             if (-not (Test-Path (Join-Path $dir $file))) { Write-Host "Missing after install: $file"; exit 1 }
           }
