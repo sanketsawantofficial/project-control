@@ -5,6 +5,8 @@
     <!-- Finding the PC again on the home network (mDNS) when its address changes -->
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />
+    <!-- Mic Guard buzzes the phone instead of making a sound on the PC -->
+    <uses-permission android:name="android.permission.VIBRATE" />
     <!-- No backup: the pairing secret must never leave the phone -->
     <application
         android:allowBackup="false"

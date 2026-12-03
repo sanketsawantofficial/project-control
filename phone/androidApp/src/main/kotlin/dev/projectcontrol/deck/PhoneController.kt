@@ -32,7 +32,12 @@ sealed interface Screen {
     data class Code(val digits: String, val pcName: String) : Screen
 }
 
-class PhoneController(private val store: PairingStore, private val finder: PcFinder? = null) {
+class PhoneController(
+    private val store: PairingStore,
+    private val finder: PcFinder? = null,
+    /** A short buzz when Mic Guard warns: the PC never makes a sound (CLAUDE.md). */
+    private val buzz: () -> Unit = {},
+) {
     var screen: Screen by mutableStateOf(Screen.Unpaired)
         private set
     var deck: Deck? by mutableStateOf(null)
@@ -40,6 +45,8 @@ class PhoneController(private val store: PairingStore, private val finder: PcFin
     var state: JsonObject? by mutableStateOf(null)
         private set
     var toast: String? by mutableStateOf(null)
+        private set
+    var alerts: Map<String, String> by mutableStateOf(emptyMap())
         private set
 
     private val main = Handler(Looper.getMainLooper())
@@ -82,6 +89,8 @@ class PhoneController(private val store: PairingStore, private val finder: PcFin
         send(buildJsonObject { put("type", "press"); put("deck", current.id); put("key", key.id) })
     }
 
+    fun meantIt() = send(buildJsonObject { put("type", "mic_guard"); put("answer", "meant_it") })
+
     fun panic() = send(buildJsonObject { put("type", "panic") })
 
     fun undo() = send(buildJsonObject { put("type", "undo") })
@@ -89,6 +98,7 @@ class PhoneController(private val store: PairingStore, private val finder: PcFin
     fun pairAgain() {
         stop()
         store.forget()
+        alerts = emptyMap()
         deck = null
         state = null
         screen = Screen.Unpaired
@@ -154,6 +164,16 @@ class PhoneController(private val store: PairingStore, private val finder: PcFin
         when ((message["type"] as? JsonPrimitive)?.contentOrNull) {
             "deck" -> deck = readDeck(message)
             "state" -> state = message
+            "alert" -> {
+                val kind = (message["kind"] as? JsonPrimitive)?.contentOrNull ?: return
+                val words = (message["text"] as? JsonPrimitive)?.contentOrNull.orEmpty()
+                if (kind !in alerts) buzz()
+                alerts = alerts + (kind to words)
+            }
+            "alert_clear" -> {
+                val kind = (message["kind"] as? JsonPrimitive)?.contentOrNull ?: return
+                alerts = alerts - kind
+            }
             "ack" -> toast = (message["toast"] as? JsonPrimitive)?.contentOrNull
                 ?: (message["text"] as? JsonPrimitive)?.contentOrNull
         }

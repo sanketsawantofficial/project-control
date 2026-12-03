@@ -24,7 +24,7 @@ class MainActivity : ComponentActivity() {
         val bars = SystemBarStyle.dark(Color.TRANSPARENT)
         enableEdgeToEdge(statusBarStyle = bars, navigationBarStyle = bars)
         super.onCreate(savedInstanceState)
-        phone = PhoneController(PairingStore(this), PcFinder(this))
+        phone = PhoneController(PairingStore(this), PcFinder(this), ::buzz)
         setContent { PhoneApp() }
     }
 
@@ -36,6 +36,16 @@ class MainActivity : ComponentActivity() {
     override fun onStop() {
         phone.stop()
         super.onStop()
+    }
+
+    @Suppress("DEPRECATION")
+    private fun buzz() {
+        val vibrator = getSystemService(VIBRATOR_SERVICE) as? android.os.Vibrator ?: return
+        if (android.os.Build.VERSION.SDK_INT >= 26) {
+            vibrator.vibrate(android.os.VibrationEffect.createWaveform(longArrayOf(0, 300, 150, 300), -1))
+        } else {
+            vibrator.vibrate(longArrayOf(0, 300, 150, 300), -1)
+        }
     }
 
     private fun scan() {
@@ -83,7 +93,10 @@ class MainActivity : ComponentActivity() {
             Screen.Live -> if (deck == null) {
                 PairScreen(name, "Connected", "Waiting for your deck…", null, {})
             } else {
-                DeckScreen(deck, phone.state, onPress = phone::press, onPanic = phone::panic, onUndo = phone::undo, toast = phone.toast)
+                DeckScreen(
+                    deck, phone.state, onPress = phone::press, onPanic = phone::panic, onUndo = phone::undo, toast = phone.toast,
+                    alerts = phone.alerts, onMeantIt = phone::meantIt,
+                )
             }
         }
     }

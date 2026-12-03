@@ -73,6 +73,9 @@ fun DeckScreen(
     onUndo: () -> Unit = {},
     /** The PC's last answer ("Hidden. Tap Undo to bring it back."), shown until the next. */
     toast: String? = null,
+    /** Mic Guard's warnings now, by kind ("mic_guard", "silent_mic"), in the PC's words. */
+    alerts: Map<String, String> = emptyMap(),
+    onMeantIt: () -> Unit = {},
 ) {
     val canUndo = (state?.get("canUndo") as? JsonPrimitive)?.booleanOrNull == true
     var pageIndex by remember(deck.id) { mutableIntStateOf(0) }
@@ -96,6 +99,7 @@ fun DeckScreen(
                 }
             }
         }
+        for ((kind, words) in alerts) AlertBanner(words, if (kind == "mic_guard") onMeantIt else null)
         LazyVerticalGrid(
             columns = GridCells.Adaptive(minSize = 104.dp),
             modifier = Modifier.weight(1f).padding(vertical = 8.dp),
@@ -147,6 +151,34 @@ private fun KeyTile(key: Key, state: JsonObject?, onPress: (Key) -> Unit) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             if (dot != Color.Transparent) Box(Modifier.size(8.dp).background(dot, CircleShape))
             BasicText(said, maxLines = 1, style = TextStyle(color = Midnight.text2, fontSize = 12.sp))
+        }
+    }
+}
+
+/** A warning in words, on Panic's red so it can't be missed; "I meant it" when it fits. */
+@Composable
+private fun AlertBanner(words: String, onMeantIt: (() -> Unit)?) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .padding(top = 8.dp)
+            .background(Midnight.liveLine, RoundedCornerShape(12.dp))
+            .semantics { contentDescription = words }
+            .padding(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        BasicText(words, modifier = Modifier.weight(1f), style = TextStyle(color = Midnight.liveText, fontSize = 15.sp, fontWeight = FontWeight.Medium))
+        if (onMeantIt != null) {
+            BasicText(
+                "I meant it",
+                style = TextStyle(color = Midnight.text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold),
+                modifier = Modifier
+                    .heightIn(min = 44.dp)
+                    .background(Midnight.surface3, RoundedCornerShape(10.dp))
+                    .clickable(role = Role.Button) { onMeantIt() }
+                    .padding(horizontal = 12.dp, vertical = 12.dp),
+            )
         }
     }
 }
