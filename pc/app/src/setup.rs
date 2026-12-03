@@ -28,6 +28,23 @@ pub fn set_name(settings: &mut Settings, name: &str) -> Result<(), String> {
     Ok(())
 }
 
+/// A chat the phones show: `site` is "twitch", "youtube" or "kick"; empty for none.
+/// Kept as typed (trimmed); each phone reads it as a name, a handle or a link.
+pub fn set_chat(settings: &mut Settings, site: &str, text: &str) -> Result<(), String> {
+    let text = text.trim();
+    if text.chars().count() > 200 || text.chars().any(|c| c.is_control() || c.is_whitespace()) {
+        return Err("That isn't a channel name or a link".into());
+    }
+    let slot = match site {
+        "twitch" => &mut settings.chat_twitch,
+        "youtube" => &mut settings.chat_youtube,
+        "kick" => &mut settings.chat_kick,
+        _ => return Err("That isn't a chat site".into()),
+    };
+    *slot = text.to_string();
+    Ok(())
+}
+
 /// The person's colour on their phones: one of the key colours, or none.
 pub fn set_me_color(settings: &mut Settings, color: &str) -> Result<(), String> {
     if !color.is_empty() && !KEY_COLORS.contains(&color) {

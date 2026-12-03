@@ -61,20 +61,32 @@ class PhoneController(
 
     var chat: List<dev.projectcontrol.deck.chat.ChatLine> by mutableStateOf(emptyList())
         private set
-    private var twitch: dev.projectcontrol.deck.chat.TwitchChat? = null
-    private var twitchChannel: String? = null
+    private var readers: List<() -> Unit> = emptyList()
+    private var following: Triple<String?, String?, String?>? = null
 
-    /** Follow the deck's Twitch channel: read its chat on this phone, the last 100 lines. */
-    private fun followChat(channel: String?) {
-        if (channel == twitchChannel) return
-        twitch?.stop()
-        twitch = null
-        twitchChannel = channel
+    /** Follow the deck's Twitch, YouTube and Kick chats: read them on this phone, the last
+     *  100 lines together. Chat goes from those sites to this phone only. */
+    private fun followChat(twitch: String?, youtube: String?, kick: String?) {
+        val wanted = Triple(twitch, youtube, kick)
+        if (wanted == following) return
+        readers.forEach { it() }
+        following = wanted
         chat = emptyList()
-        if (channel == null) return
-        twitch = dev.projectcontrol.deck.chat.TwitchChat(channel) { line ->
-            main.post { chat = (chat + line).takeLast(100) }
-        }.also { it.start() }
+        val add: (dev.projectcontrol.deck.chat.ChatLine) -> Unit = { line -> main.post { chat = (chat + line).takeLast(100) } }
+        val started = mutableListOf<() -> Unit>()
+        twitch?.let { channel ->
+            val reader = dev.projectcontrol.deck.chat.TwitchChat(channel, add).also { it.start() }
+            started += reader::stop
+        }
+        youtube?.let { dev.projectcontrol.deck.chat.youtubeTarget(it) }?.let { target ->
+            val reader = dev.projectcontrol.deck.chat.YouTubeChat(target, add).also { it.start() }
+            started += reader::stop
+        }
+        kick?.let { channel ->
+            val reader = dev.projectcontrol.deck.chat.KickChat(channel, add).also { it.start() }
+            started += reader::stop
+        }
+        readers = started
     }
 
     var tallyScene: String? by mutableStateOf(store.tallyScene)
@@ -83,6 +95,17 @@ class PhoneController(
     fun chooseTally(scene: String?) {
         tallyScene = scene
         store.tallyScene = scene
+    }
+
+    /** Look › Language: the words this phone shows. */
+    var language: dev.projectcontrol.deck.ui.Language by mutableStateOf(
+        dev.projectcontrol.deck.ui.Language.entries.firstOrNull { it.name == store.language } ?: dev.projectcontrol.deck.ui.Language.English,
+    )
+        private set
+
+    fun chooseLanguage(choice: dev.projectcontrol.deck.ui.Language) {
+        language = choice
+        store.language = choice.name
     }
 
     fun chooseKeySize(size: dev.projectcontrol.deck.ui.KeySize) {
@@ -171,7 +194,7 @@ class PhoneController(
     }
 
     fun stop() {
-        followChat(null)
+        followChat(null, null, null)
         main.removeCallbacksAndMessages(null)
         connection?.close()
         connection = null
@@ -231,7 +254,7 @@ class PhoneController(
         when ((message["type"] as? JsonPrimitive)?.contentOrNull) {
             "deck" -> {
                 deck = readDeck(message)
-                followChat(deck?.twitch)
+                followChat(deck?.twitch, deck?.youtube, deck?.kick)
             }
             "state" -> state = message
             "sounds" -> sounds = (message["sounds"] as? kotlinx.serialization.json.JsonArray).orEmpty().mapNotNull { item ->

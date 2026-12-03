@@ -42,8 +42,8 @@ fun PairScreen(
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         BasicText(name, style = TextStyle(color = Midnight.text2, fontSize = 15.sp))
-        BasicText(title, style = TextStyle(color = Midnight.text, fontSize = 26.sp, fontWeight = FontWeight.SemiBold))
-        BasicText(words, style = TextStyle(color = Midnight.text2, fontSize = 16.sp, lineHeight = 24.sp))
+        BasicText(t(title), style = TextStyle(color = Midnight.text, fontSize = 26.sp, fontWeight = FontWeight.SemiBold))
+        BasicText(t(words), style = TextStyle(color = Midnight.text2, fontSize = 16.sp, lineHeight = 24.sp))
         if (action != null) Button(action, Midnight.accent, Color.White, onAction)
         if (second != null) Button(second, Midnight.surface2, Midnight.text, onSecond)
     }
@@ -59,7 +59,7 @@ private fun Button(words: String, back: Color, front: Color, onClick: () -> Unit
             .clickable(role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        BasicText(words, style = TextStyle(color = front, fontSize = 17.sp, fontWeight = FontWeight.SemiBold))
+        BasicText(t(words), style = TextStyle(color = front, fontSize = 17.sp, fontWeight = FontWeight.SemiBold))
     }
 }
 
@@ -71,7 +71,7 @@ fun ChoiceScreen(name: String, title: String, options: List<String>, onPick: (In
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         BasicText(name, style = TextStyle(color = Midnight.text2, fontSize = 15.sp))
-        BasicText(title, style = TextStyle(color = Midnight.text, fontSize = 26.sp, fontWeight = FontWeight.SemiBold))
+        BasicText(t(title), style = TextStyle(color = Midnight.text, fontSize = 26.sp, fontWeight = FontWeight.SemiBold))
         options.forEachIndexed { index, option -> Button(option, Midnight.surface2, Midnight.text) { onPick(index) } }
     }
 }
@@ -93,9 +93,9 @@ fun CheckScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         BasicText(name, style = TextStyle(color = Midnight.text2, fontSize = 15.sp))
-        BasicText("Before you go live", style = TextStyle(color = Midnight.text, fontSize = 26.sp, fontWeight = FontWeight.SemiBold))
+        BasicText(t("Before you go live"), style = TextStyle(color = Midnight.text, fontSize = 26.sp, fontWeight = FontWeight.SemiBold))
         problems.forEachIndexed { index, (words, fixWords) ->
-            BasicText(words, style = TextStyle(color = Midnight.liveText, fontSize = 16.sp, lineHeight = 22.sp))
+            BasicText(t(words), style = TextStyle(color = Midnight.liveText, fontSize = 16.sp, lineHeight = 22.sp))
             if (fixWords != null) Button(fixWords, Midnight.surface2, Midnight.text) { onFix(index) }
         }
         Button("Go live anyway", Midnight.live, Color.White, onGoAnyway)

@@ -44,7 +44,7 @@ Test-only tools in `requirements-dev.txt` never ship with the app: pytest (MIT),
 
 Fonts and icons: IBM Plex (SIL Open Font License), Lucide (ISC). Keep their notices.
 
-The new apps ([rebuild.md](rebuild.md)); a test fails if one of their packages has no row here:
+The apps ([rebuild.md](rebuild.md)); a test fails if one of their packages has no row here:
 
 | Package | App | Licence | Used for |
 | --- | --- | --- | --- |

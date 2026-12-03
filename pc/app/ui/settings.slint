@@ -39,6 +39,10 @@ export struct SettingsModel {
     phones: int,
     // The panel inside OBS: its address, with its key
     panel: string,
+    // The chats the phones show
+    chat-twitch: string,
+    chat-youtube: string,
+    chat-kick: string,
 }
 
 // An on/off switch, with its word beside it: never colour alone
@@ -237,6 +241,8 @@ export component SettingsScreen inherits Rectangle {
     in property <string> version;
     callback set-name(string);
     callback set-me-color(string);
+    // "twitch", "youtube" or "kick", and what was typed
+    callback set-chat(string, string);
     callback use-obs(bool);
     callback look-for-obs();
     callback set-password(string);
@@ -306,6 +312,62 @@ export component SettingsScreen inherits Rectangle {
                         text: "Save name";
                         clicked => { root.set-name(name-field.text); }
                     }
+                }
+            }
+
+            Section {
+                title: "Chat on your phone";
+                note: "Read only, no account";
+                icon: "M4 5h16v11H9l-5 4z";
+                Row {
+                    label: "Twitch";
+                    hint: "Your channel's name";
+                    twitch-field := LineEdit {
+                        width: 260px;
+                        text: root.model.chat-twitch;
+                        placeholder-text: "channel name";
+                        accessible-label: "Twitch channel";
+                        accepted(text) => { root.set-chat("twitch", text); }
+                    }
+                }
+                Line { }
+                Row {
+                    label: "YouTube";
+                    hint: "Your @handle, or the stream's link";
+                    youtube-field := LineEdit {
+                        width: 260px;
+                        text: root.model.chat-youtube;
+                        placeholder-text: "@handle";
+                        accessible-label: "YouTube channel or stream link";
+                        accepted(text) => { root.set-chat("youtube", text); }
+                    }
+                }
+                Line { }
+                Row {
+                    label: "Kick";
+                    hint: "Your channel's name";
+                    kick-field := LineEdit {
+                        width: 260px;
+                        text: root.model.chat-kick;
+                        placeholder-text: "channel name";
+                        accessible-label: "Kick channel";
+                        accepted(text) => { root.set-chat("kick", text); }
+                    }
+                }
+                HorizontalLayout {
+                    alignment: end;
+                    Button {
+                        compact: true;
+                        text: "Save chats";
+                        clicked => {
+                            root.set-chat("twitch", twitch-field.text);
+                            root.set-chat("youtube", youtube-field.text);
+                            root.set-chat("kick", kick-field.text);
+                        }
+                    }
+                }
+                Note {
+                    text: "Chat goes from these sites straight to your phone. Leave a box empty for none.";
                 }
             }
 

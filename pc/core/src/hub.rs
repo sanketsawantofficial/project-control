@@ -30,7 +30,8 @@ use tokio::sync::mpsc;
 use crate::actions::action_type;
 use crate::deck::{new_id, Action, Body, Key, Settings};
 use crate::levels::fader_db;
-use crate::live::{Alert, Live};
+use crate::live::{Alert, Live, TALKING_WHILE_MUTED};
+use crate::micguard::{to_db, MicGuard, TalkDetector};
 use crate::precheck::{self, Check};
 use crate::runner::{Outcome, Runner};
 
@@ -55,6 +56,17 @@ struct State {
     second: BTreeSet<String>,
     /// On the stand-in OBS, not the real one: the check says so.
     practice: bool,
+    /// Mic Guard while OBS is closed: Windows' own mute and meter count then
+    /// (decisions, 3 December 2026).
+    windows: WindowsGuard,
+}
+
+/// Mic Guard on Windows' own mic, for when OBS is closed.
+struct WindowsGuard {
+    guard: MicGuard,
+    alert: bool,
+    /// The latest level in dB, for the Mic Guard bar in Settings.
+    level: Option<f64>,
 }
 
 struct Inner {
@@ -85,6 +97,11 @@ impl Hub {
             obs_problem: "Looking for OBS".into(),
             second: BTreeSet::new(),
             practice: false,
+            windows: WindowsGuard {
+                guard: MicGuard::new(TalkDetector::new(-40.0), false),
+                alert: false,
+                level: None,
+            },
         };
         let inner = Arc::new(Inner {
             state: Mutex::new(state),
@@ -189,9 +206,63 @@ impl Hub {
         )
     }
 
-    /// The mic's latest level in dB, while OBS sends its meters.
+    /// The mic's latest level in dB: OBS's meter while OBS is open, Windows' otherwise.
     pub fn mic_level(&self) -> Option<f64> {
-        self.state().live.as_ref().and_then(Live::mic_level)
+        let state = self.state();
+        match &state.live {
+            Some(live) => live.mic_level(),
+            None => state.windows.level,
+        }
+    }
+
+    /// Whether Windows' mic should be read now: OBS is closed and Mic Guard is on.
+    pub fn wants_windows_mic(&self) -> bool {
+        let state = self.state();
+        state.live.is_none() && state.settings.mic_guard.on
+    }
+
+    /// One reading of Windows' own mic while OBS is closed: its level (0 to 1) and
+    /// whether Windows has it muted, or `None` when there is no mic. Only a number:
+    /// nothing is recorded. Talking while Windows has the mic muted raises Mic Guard's
+    /// alert; unmuting clears it. While OBS is open, OBS's mute counts instead.
+    pub fn windows_mic(&self, now: f64, reading: Option<(f64, bool)>) {
+        let alert = {
+            let mut state = self.state();
+            let on = state.live.is_none() && state.settings.mic_guard.on;
+            let threshold = state.settings.mic_guard.threshold_db;
+            let windows = &mut state.windows;
+            windows.guard.detector.threshold_db = threshold;
+            windows.level = reading.map(|(level, _)| to_db(level));
+            match reading {
+                Some((level, muted)) if on => {
+                    windows.guard.set_muted(muted);
+                    let heard = windows.guard.feed(now, to_db(level)).is_some();
+                    if heard && !windows.alert {
+                        windows.alert = true;
+                        Some(Alert::Raised {
+                            kind: "mic_guard",
+                            text: TALKING_WHILE_MUTED.to_string(),
+                        })
+                    } else if !muted && windows.alert {
+                        windows.alert = false;
+                        Some(Alert::Cleared { kind: "mic_guard" })
+                    } else {
+                        None
+                    }
+                }
+                _ => {
+                    windows.guard.reset();
+                    if std::mem::take(&mut windows.alert) {
+                        Some(Alert::Cleared { kind: "mic_guard" })
+                    } else {
+                        None
+                    }
+                }
+            }
+        };
+        if let Some(alert) = alert {
+            self.send(Outgoing::All(alert_message(&alert)));
+        }
     }
 
     /// OBS's scenes, top to bottom as OBS lists them (none while OBS is closed).
@@ -229,7 +300,18 @@ impl Hub {
         self.inner
             .runner
             .set_vertical(live.state().vertical.clone());
-        self.state().live = Some(live);
+        let was_windows = {
+            let mut state = self.state();
+            state.live = Some(live);
+            state.windows.guard.reset();
+            std::mem::take(&mut state.windows.alert)
+        };
+        if was_windows {
+            // OBS is open again: its mute counts now, and its own alert takes over
+            self.send(Outgoing::All(alert_message(&Alert::Cleared {
+                kind: "mic_guard",
+            })));
+        }
         self.send_state();
     }
 
@@ -274,12 +356,17 @@ impl Hub {
     pub fn welcome(&self, phone: &str) {
         let (deck, state, alerts) = {
             let state = self.state();
-            let alerts: Vec<Value> = state
+            let mut alerts: Vec<Value> = state
                 .live
                 .iter()
                 .flat_map(|live| live.alerts().iter())
                 .map(|(kind, text)| json!({"type": "alert", "kind": kind, "text": text}))
                 .collect();
+            if state.windows.alert {
+                alerts.push(
+                    json!({"type": "alert", "kind": "mic_guard", "text": TALKING_WHILE_MUTED}),
+                );
+            }
             (
                 deck_message(&state),
                 state_message(&state, &self.inner.runner),
@@ -443,9 +530,21 @@ impl Hub {
         if message["answer"].as_str() != Some("meant_it") {
             return Outcome::failed("The PC app doesn't know that answer yet. Update it.");
         }
-        let cleared = match self.state().live.as_mut() {
-            Some(live) => live.meant_it(),
-            None => return Outcome::failed("OBS is closed"),
+        let cleared = {
+            let mut state = self.state();
+            match state.live.as_mut() {
+                Some(live) => live.meant_it(),
+                None => {
+                    // OBS is closed: the alert came from Windows' mic
+                    let windows = &mut state.windows;
+                    windows.guard.meant_it();
+                    if std::mem::take(&mut windows.alert) {
+                        vec![Alert::Cleared { kind: "mic_guard" }]
+                    } else {
+                        Vec::new()
+                    }
+                }
+            }
         };
         for alert in cleared {
             self.send(Outgoing::All(alert_message(&alert)));

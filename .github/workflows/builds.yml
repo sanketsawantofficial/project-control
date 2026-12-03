@@ -1,5 +1,5 @@
 # Builds the downloads: the PC app's installer (Setup.exe) and the Android app (an APK).
-# Pull requests into main check both in new-apps.yml.
+# Pull requests into main check both in apps.yml.
 # - Every push to main: the "Latest test build" release is replaced with fresh builds,
 #   so the newest one is always at the same link.
 # - A tag like v0.1.0: a release with that name.
@@ -23,14 +23,14 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # The PC app (Rust). Pull requests check it in new-apps.yml, so this runs on main only.
-  new-pc-app:
+  # The PC app (Rust). Pull requests check it in apps.yml, so this runs on main only.
+  pc-app:
     if: github.event_name != 'pull_request'
     runs-on: windows-latest
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v5
-      - name: Build the new PC app
+      - name: Build the PC app
         working-directory: pc
         run: cargo build --release --locked -p deck-app
       - name: Build its installer
@@ -50,11 +50,11 @@ jobs:
       - uses: actions/cache/save@v5
         with:
           path: dist/out
-          key: downloads-new-pc-app-${{ github.run_id }}
+          key: downloads-pc-app-${{ github.run_id }}
           enableCrossOsArchive: true
 
   # The phone app (Kotlin)
-  new-phone-app:
+  phone-app:
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -79,11 +79,11 @@ jobs:
       - uses: actions/cache/save@v5
         with:
           path: dist/out
-          key: downloads-new-phone-app-${{ github.run_id }}
+          key: downloads-phone-app-${{ github.run_id }}
           enableCrossOsArchive: true
 
   publish:
-    needs: [new-pc-app, new-phone-app]
+    needs: [pc-app, phone-app]
     if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
     runs-on: ubuntu-latest
     permissions:
@@ -93,13 +93,13 @@ jobs:
       - uses: actions/cache/restore@v5
         with:
           path: dist/out
-          key: downloads-new-pc-app-${{ github.run_id }}
+          key: downloads-pc-app-${{ github.run_id }}
           enableCrossOsArchive: true
           fail-on-cache-miss: true
       - uses: actions/cache/restore@v5
         with:
           path: dist/out
-          key: downloads-new-phone-app-${{ github.run_id }}
+          key: downloads-phone-app-${{ github.run_id }}
           enableCrossOsArchive: true
           fail-on-cache-miss: true
       - name: Every download is there

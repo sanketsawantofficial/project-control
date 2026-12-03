@@ -24,6 +24,12 @@ pub trait Laptop: Send + Sync {
     /// The program in front, like "obs64.exe".
     fn front_app(&self) -> String;
     fn running_apps(&self) -> Vec<String>;
+    /// Windows' own mic right now: its loudness (0 to 1) and whether Windows has it
+    /// muted, for Mic Guard while OBS is closed. A number only; nothing is recorded.
+    /// `None` when there is no mic (and everywhere but Windows).
+    fn mic_meter(&self) -> Option<(f64, bool)> {
+        None
+    }
 }
 
 /// Remembers what it was asked to do. Tests make a call fail with [`FakeLaptop::fail`].
@@ -164,7 +170,7 @@ impl Laptop for FakeLaptop {
 pub struct NotYet;
 
 /// What a PC key answers until the Windows parts are in.
-pub const NOT_YET: &str = "Keys that act on the PC itself come in the next update of the new app";
+pub const NOT_YET: &str = "Keys that act on the PC itself come in the next update";
 
 impl Laptop for NotYet {
     fn play_sound(&self, _: &str) -> Result<(), String> {
