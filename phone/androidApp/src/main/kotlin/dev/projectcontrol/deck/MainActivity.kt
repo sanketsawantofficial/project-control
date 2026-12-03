@@ -103,6 +103,7 @@ class MainActivity : ComponentActivity() {
                     deck, phone.state, onPress = phone::press, onPanic = phone::panic, onUndo = phone::undo, toast = phone.toast,
                     alerts = phone.alerts, onMeantIt = phone::meantIt,
                     onUseDeck = phone::useDeck, onVolume = phone::volume, onMute = phone::mute,
+                    keySize = phone.keySize, onKeySize = phone::chooseKeySize,
                 )
             }
         }
