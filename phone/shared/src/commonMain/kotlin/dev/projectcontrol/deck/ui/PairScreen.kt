@@ -75,3 +75,30 @@ fun ChoiceScreen(name: String, title: String, options: List<String>, onPick: (In
         options.forEachIndexed { index, option -> Button(option, Midnight.surface2, Midnight.text) { onPick(index) } }
     }
 }
+
+/**
+ * The check before going live: each problem in words with its one-tap fix, then Go live
+ * anyway or Not now. Going live with a problem is the person's call, never blocked.
+ */
+@Composable
+fun CheckScreen(
+    name: String,
+    problems: List<Pair<String, String?>>,
+    onFix: (Int) -> Unit,
+    onGoAnyway: () -> Unit,
+    onCancel: () -> Unit,
+) {
+    Column(
+        Modifier.fillMaxSize().background(Midnight.bg).safeDrawingPadding().padding(24.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        BasicText(name, style = TextStyle(color = Midnight.text2, fontSize = 15.sp))
+        BasicText("Before you go live", style = TextStyle(color = Midnight.text, fontSize = 26.sp, fontWeight = FontWeight.SemiBold))
+        problems.forEachIndexed { index, (words, fixWords) ->
+            BasicText(words, style = TextStyle(color = Midnight.liveText, fontSize = 16.sp, lineHeight = 22.sp))
+            if (fixWords != null) Button(fixWords, Midnight.surface2, Midnight.text) { onFix(index) }
+        }
+        Button("Go live anyway", Midnight.live, Color.White, onGoAnyway)
+        Button("Not now", Midnight.surface2, Midnight.text, onCancel)
+    }
+}
