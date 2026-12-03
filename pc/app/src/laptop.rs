@@ -55,5 +55,9 @@ mod windows_laptop {
         fn running_apps(&self) -> Vec<String> {
             deck_system::apps::open_programs()
         }
+
+        fn mic_meter(&self) -> Option<(f64, bool)> {
+            Some((deck_system::mic::level()?, deck_system::mic::muted()?))
+        }
     }
 }
