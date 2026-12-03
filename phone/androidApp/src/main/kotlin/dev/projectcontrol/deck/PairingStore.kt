@@ -1,0 +1,34 @@
+// Where this phone keeps its pairing: the app's private storage, never backed up
+// (allowBackup is off), so the secret never leaves the phone.
+package dev.projectcontrol.deck
+
+import android.content.Context
+import dev.projectcontrol.deck.link.Pairing
+
+data class Saved(val pairing: Pairing, val hosts: List<String>, val port: Int)
+
+class PairingStore(context: Context) {
+    private val prefs = context.getSharedPreferences("pairing", Context.MODE_PRIVATE)
+
+    fun load(): Saved? {
+        val id = prefs.getString("phone", null) ?: return null
+        val secret = prefs.getString("secret", null) ?: return null
+        val fingerprint = prefs.getString("fingerprint", null) ?: return null
+        val hosts = prefs.getString("hosts", "").orEmpty().split(',').filter { it.isNotBlank() }
+        val port = prefs.getInt("port", 0).takeIf { it > 0 } ?: return null
+        return Saved(Pairing(id, secret, prefs.getString("pc", "").orEmpty(), fingerprint), hosts, port)
+    }
+
+    fun save(saved: Saved) {
+        prefs.edit()
+            .putString("phone", saved.pairing.phoneId)
+            .putString("secret", saved.pairing.secret)
+            .putString("pc", saved.pairing.pcName)
+            .putString("fingerprint", saved.pairing.fingerprint)
+            .putString("hosts", saved.hosts.joinToString(","))
+            .putInt("port", saved.port)
+            .apply()
+    }
+
+    fun forget() = prefs.edit().clear().apply()
+}

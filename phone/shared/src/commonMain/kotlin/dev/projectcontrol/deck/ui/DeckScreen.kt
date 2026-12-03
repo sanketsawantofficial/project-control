@@ -70,7 +70,11 @@ fun DeckScreen(
     state: JsonObject?,
     onPress: (Key) -> Unit,
     onPanic: () -> Unit,
+    onUndo: () -> Unit = {},
+    /** The PC's last answer ("Hidden. Tap Undo to bring it back."), shown until the next. */
+    toast: String? = null,
 ) {
+    val canUndo = (state?.get("canUndo") as? JsonPrimitive)?.booleanOrNull == true
     var pageIndex by remember(deck.id) { mutableIntStateOf(0) }
     val page = deck.pages.getOrNull(pageIndex) ?: deck.pages.firstOrNull()
     Column(Modifier.fillMaxSize().background(Midnight.bg).safeDrawingPadding().padding(12.dp)) {
@@ -100,6 +104,10 @@ fun DeckScreen(
         ) {
             items(page?.keys.orEmpty(), key = { it.id }) { key -> KeyTile(key, state, onPress) }
         }
+        if (!toast.isNullOrBlank()) {
+            BasicText(toast, modifier = Modifier.padding(bottom = 8.dp), style = TextStyle(color = Midnight.text2, fontSize = 14.sp))
+        }
+        if (canUndo) UndoButton(onUndo)
         if (deck.hasPanic) PanicButton(onPanic)
     }
 }
@@ -140,6 +148,22 @@ private fun KeyTile(key: Key, state: JsonObject?, onPress: (Key) -> Unit) {
             if (dot != Color.Transparent) Box(Modifier.size(8.dp).background(dot, CircleShape))
             BasicText(said, maxLines = 1, style = TextStyle(color = Midnight.text2, fontSize = 12.sp))
         }
+    }
+}
+
+@Composable
+private fun UndoButton(onUndo: () -> Unit) {
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .padding(bottom = 8.dp)
+            .background(Midnight.surface3, RoundedCornerShape(14.dp))
+            .semantics { role = Role.Button; contentDescription = "Undo Panic" }
+            .clickable { onUndo() },
+        contentAlignment = Alignment.Center,
+    ) {
+        BasicText("Undo", style = TextStyle(color = Midnight.text, fontSize = 16.sp, fontWeight = FontWeight.SemiBold))
     }
 }
 
