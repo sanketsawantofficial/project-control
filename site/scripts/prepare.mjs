@@ -8,10 +8,10 @@ import QRCode from "qrcode";
 import { buildStudio } from "./studio.mjs";
 
 const root = new URL("../", import.meta.url);
-const home = readFileSync(new URL("../project_control/__init__.py", root), "utf8");
+const home = readFileSync(new URL("../product.toml", root), "utf8");
 const value = (name) => home.match(new RegExp(`^${name} = "([^"]+)"`, "m"))?.[1] ?? "";
 const name = value("APP_NAME");
-const version = value("__version__");
+const version = value("VERSION");
 const slug = name.replace(/[^A-Za-z0-9]+/g, "-").replace(/^-|-$/g, "");
 const wanted = {
   setup: `${slug}-setup-${version}.exe`,

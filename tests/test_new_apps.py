@@ -1,10 +1,13 @@
-"""The new apps (docs/rebuild.md) agree with each other and with the current app.
+"""The apps (docs/rebuild.md) agree with each other.
 
 The PC app (Rust, pc/), the phone app (Kotlin, phone/) and the website (Astro, site/)
 can't import Python, so the facts they share are checked here: the signing examples
 they test against, the Midnight colours, and a licence row for every package.
 """
 
+import base64
+import hashlib
+import hmac
 import importlib.util
 import json
 import re
@@ -13,7 +16,13 @@ from pathlib import Path
 
 import pytest
 
-from project_control.link.protocol import sign
+
+def sign(secret: str, text: str) -> str:
+    """The signature the phone puts on a message's text: HMAC-SHA256, base64url unpadded."""
+    key = base64.urlsafe_b64decode(secret + "=" * (-len(secret) % 4))
+    digest = hmac.new(key, text.encode("utf-8"), hashlib.sha256).digest()
+    return base64.urlsafe_b64encode(digest).rstrip(b"=").decode("ascii")
+
 
 ROOT = Path(__file__).resolve().parent.parent
 VECTORS = json.loads((ROOT / "tests" / "vectors" / "signing.json").read_text(encoding="utf-8"))
@@ -37,7 +46,7 @@ def test_the_examples_cover_the_hard_cases():
 
 def _midnight() -> dict[str, str]:
     """The Midnight colours as design.css has them: the first :root block."""
-    css = (ROOT / "project_control" / "ui" / "phone" / "design.css").read_text(encoding="utf-8")
+    css = (ROOT / "site" / "public" / "design.css").read_text(encoding="utf-8")
     start = css.index(":root")
     block = css[start : css.index("}", start)]
     colours = {name: value.upper() for name, value in CSS_COLOUR.findall(block)}
@@ -112,20 +121,6 @@ def test_every_package_of_the_new_apps_has_a_licence_row():
             f"{package} is used by a new app but has no row in docs/legal-checklist.md. "
             "Check its licence, and what it brings with it, first."
         )
-
-
-def test_what_the_new_apps_take_from_the_current_app_is_up_to_date():
-    """The action list and the sample deck file the Rust tests import are written by
-    scripts/export_current_app.py from the current app; a change there must be exported."""
-    spec = importlib.util.spec_from_file_location(
-        "export_current_app", ROOT / "scripts" / "export_current_app.py"
-    )
-    export = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(export)
-    hint = "run: python scripts/export_current_app.py"
-    assert export.TABLE.read_text(encoding="utf-8") == export.table(), hint
-    assert export.DECK.read_text(encoding="utf-8") == export.deck_text(), hint
-    assert export.ICONS.read_text(encoding="utf-8") == export.icons(), hint
 
 
 def test_the_link_examples_are_what_the_spec_says():

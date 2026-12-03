@@ -1,6 +1,6 @@
 # Stage 1 results
 
-Fill in the blanks as you run each test on the Windows laptop ([README.md](README.md) has the steps). Each test prints a RESULTS block: paste it to Claude, or copy its numbers here. Write the real numbers, even the bad ones: this file decides what we build next, and it is the proof behind every number we later quote in public.
+The measurements behind every number we quote. The stage 1 test scripts left with the Python app (3 December 2026); Git history keeps them. Each test prints a RESULTS block: paste it to Claude, or copy its numbers here. Write the real numbers, even the bad ones: this file decides what we build next, and it is the proof behind every number we later quote in public.
 
 ## Your setup
 
