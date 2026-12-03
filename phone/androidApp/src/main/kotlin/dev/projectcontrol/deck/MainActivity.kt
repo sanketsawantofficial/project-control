@@ -8,6 +8,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import com.journeyapps.barcodescanner.ScanContract
 import com.journeyapps.barcodescanner.ScanOptions
+import dev.projectcontrol.deck.ui.CheckScreen
 import dev.projectcontrol.deck.ui.ChoiceScreen
 import dev.projectcontrol.deck.ui.DeckScreen
 import dev.projectcontrol.deck.ui.PairScreen
@@ -90,7 +91,12 @@ class MainActivity : ComponentActivity() {
                 if (screen.canRetry) "Try again" else "Scan the QR code", if (screen.canRetry) phone::start else ::scan,
                 "Pair again", phone::pairAgain,
             )
-            Screen.Live -> if (deck == null) {
+            Screen.Live -> if (phone.check.isNotEmpty()) {
+                CheckScreen(
+                    name, phone.check.map { it.words to it.fixWords }, { index -> phone.check[index].fix?.let(phone::fix) },
+                    phone::goLiveAnyway, phone::closeCheck,
+                )
+            } else if (deck == null) {
                 PairScreen(name, "Connected", "Waiting for your deck…", null, {})
             } else {
                 DeckScreen(

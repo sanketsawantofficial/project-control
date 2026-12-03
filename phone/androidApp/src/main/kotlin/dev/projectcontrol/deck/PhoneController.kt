@@ -48,6 +48,10 @@ class PhoneController(
         private set
     var alerts: Map<String, String> by mutableStateOf(emptyMap())
         private set
+    /** The check before going live, when a key that starts the stream found problems. */
+    var check: List<CheckLine> by mutableStateOf(emptyList())
+        private set
+    private var checkVertical = false
 
     private val main = Handler(Looper.getMainLooper())
     private var connection: Connection? = null
@@ -86,6 +90,7 @@ class PhoneController(
 
     fun press(key: Key) {
         val current = deck ?: return
+        checkVertical = key.kind.startsWith("vertical.")
         send(buildJsonObject { put("type", "press"); put("deck", current.id); put("key", key.id) })
     }
 
@@ -96,6 +101,18 @@ class PhoneController(
 
     fun mute(which: String, mute: Boolean) =
         send(buildJsonObject { put("type", "level"); put("which", which); put("mute", mute) })
+
+    fun fix(what: String) = send(buildJsonObject { put("type", "fix"); put("what", what) })
+
+    /** The person saw the check and goes live anyway. */
+    fun goLiveAnyway() {
+        check = emptyList()
+        send(buildJsonObject { put("type", "go_live"); put("vertical", checkVertical) })
+    }
+
+    fun closeCheck() {
+        check = emptyList()
+    }
 
     fun meantIt() = send(buildJsonObject { put("type", "mic_guard"); put("answer", "meant_it") })
 
@@ -182,11 +199,30 @@ class PhoneController(
                 val kind = (message["kind"] as? JsonPrimitive)?.contentOrNull ?: return
                 alerts = alerts - kind
             }
-            "ack" -> toast = (message["toast"] as? JsonPrimitive)?.contentOrNull
-                ?: (message["text"] as? JsonPrimitive)?.contentOrNull
+            "ack" -> {
+                val lines = (message["check"] as? kotlinx.serialization.json.JsonArray)?.mapNotNull { readCheck(it) }
+                if (lines != null) check = lines.filter { !it.ok }
+                toast = (message["toast"] as? JsonPrimitive)?.contentOrNull
+                    ?: (message["text"] as? JsonPrimitive)?.contentOrNull
+            }
         }
     }
 
     private fun phoneName(): String =
         listOf(Build.MANUFACTURER, Build.MODEL).filter { it.isNotBlank() }.distinct().joinToString(" ").ifBlank { "Phone" }
+}
+
+/** One line of the check before going live, as the PC sends it (pc/core/src/precheck.rs). */
+data class CheckLine(val id: String, val ok: Boolean, val words: String, val fix: String?, val fixWords: String?)
+
+private fun readCheck(item: kotlinx.serialization.json.JsonElement): CheckLine? {
+    val line = item as? JsonObject ?: return null
+    fun text(name: String) = (line[name] as? JsonPrimitive)?.contentOrNull
+    return CheckLine(
+        id = text("id") ?: return null,
+        ok = text("ok") == "true",
+        words = text("words").orEmpty(),
+        fix = text("fix"),
+        fixWords = text("fixWords"),
+    )
 }
