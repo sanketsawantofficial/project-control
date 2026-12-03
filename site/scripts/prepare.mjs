@@ -5,6 +5,7 @@
 // change's files, so this waits for them, as the current site's builder does.
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import QRCode from "qrcode";
+import { buildStudio } from "./studio.mjs";
 
 const root = new URL("../", import.meta.url);
 const home = readFileSync(new URL("../project_control/__init__.py", root), "utf8");
@@ -98,6 +99,16 @@ const apkQr = siteUrl && files.apk.url.startsWith("downloads/")
   ? await QRCode.toString(`${siteUrl}/${files.apk.url}`, { type: "svg", errorCorrectionLevel: "M", margin: 2 })
   : "";
 
-const build = { name, version, siteUrl, published, files, changes, apkQr };
+// The owner's Studio: Netlify's OWNER_PASSPHRASE, or "mango" until one is set (owner, 21 November 2026)
+const buildLine = `Version ${version}` + (published ? ` · ${published.slice(0, 10)}` : "");
+const owner = buildStudio({
+  root: new URL("../", root),
+  site: root,
+  passphrase: (process.env.OWNER_PASSPHRASE ?? "").trim() || "mango",
+  appName: name,
+  buildLine,
+});
+
+const build = { name, version, siteUrl, published, files, changes, apkQr, owner };
 writeFileSync(new URL("src/data/build.json", root), JSON.stringify(build, null, 1) + "\n");
 console.log(`Website data for ${name} ${version} written`);
