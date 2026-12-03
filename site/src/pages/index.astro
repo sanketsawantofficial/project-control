@@ -1,22 +1,532 @@
 ---
-// The new website's first page. Home, Download, Docs and the rest arrive in step R5
-// (docs/rebuild.md); until then the current site in website/ is the one on the web.
-import "../styles/midnight.css";
-import { APP_NAME, VERSION } from "../lib/product";
+// The home and download page. The name, version and downloads come from the build data. Prices and numbers on it follow CLAUDE.md: only what was measured.
+import { build, buildLine, niceDate, size } from "../lib/build";
 ---
-
 <!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="robots" content="noindex" />
-    <title>{APP_NAME}</title>
-  </head>
-  <body>
-    <main>
-      <h1>{APP_NAME}</h1>
-      <p>Version {VERSION}. The new website is being built; the current one is still the one to use.</p>
-    </main>
-  </body>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0A0912">
+<title>{build.name}: your phone as a control deck for streaming and work</title>
+<meta name="description" content="Free control deck for streaming and work. Works with OBS Studio. Use a spare Android phone as your deck, with Panic, Undo and Mic Guard. No account, no tracking.">
+<link rel="icon" href="logo.svg" type="image/svg+xml">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta property="og:type" content="website">
+<meta property="og:title" content={`${build.name}: your phone as a control deck`}>
+<meta property="og:description" content="Big keys on any Android phone for your stream, your calls and your shortcuts. Free, no account.">
+<meta property="og:url" content={`${build.siteUrl}/`}>
+<meta property="og:image" content={`${build.siteUrl}/img/deck.jpg`}>
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="design.css">
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+
+<nav class="top">
+  <div class="wrap top-row">
+    <a class="brand" href="#"><img src="logo.svg" alt="" width="32" height="32"><span>{build.name}</span></a>
+    <div class="top-links">
+      <a href="#features">Features</a>
+      <a href="#who">Who it's for</a>
+      <a href="#trust">Why trust it</a>
+      <a class="keep" href="docs/index.html">Docs</a>
+      <a class="top-cta" href="#download">Download</a>
+    </div>
+  </div>
+</nav>
+
+<header class="hero" id="download">
+  <div class="glow" aria-hidden="true"></div>
+  <div class="wrap hero-grid">
+    <div class="hero-copy">
+      <p class="pill"><span class="dot" aria-hidden="true"></span>Free · Windows · Works with OBS Studio, or without</p>
+      <h1>Your phone, as a <span class="accent scribble">control deck</span>.</h1>
+      <p class="lead">Turn a spare Android phone into big, clear keys for your stream, your calls and your shortcuts. One tap switches a scene or mutes a call, and a safety net catches mistakes before your viewers do.</p>
+
+      <div class="downloads">
+        <a class="dl primary" id="dl-windows" href={build.files.setup.url} download>
+          <svg class="dl-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11 M7 10l5 5 5-5 M5 20h14"/></svg>
+          <span class="dl-text"><b>Download for Windows</b><small>Windows 10 or 11 · {size(build.files.setup)}</small></span>
+        </a>
+        <a class="dl" id="dl-android" href={build.files.apk.url} download>
+          <svg class="dl-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/></svg>
+          <span class="dl-text"><b>Android app</b><small>Optional · Android 6+ · {size(build.files.apk)}</small></span>
+        </a>
+      </div>
+      <p class="build" id="build" data-stamp={build.published}><span class="live-dot" aria-hidden="true"></span><span>{buildLine}</span><span id="ago"></span> · <a href="#new">What's new</a></p>
+    </div>
+
+    <div class="devices" aria-hidden="true">
+      <div class="window">
+        <div class="window-bar"><span></span><span></span><span></span></div>
+        <img src="img/pc/home-live.jpg" alt="" width="1280" height="800">
+      </div>
+      <div class="device floating">
+        <div class="device-screen">
+          <div class="device-status"><span>9:41</span><span class="device-icons"><i class="sig"></i><i class="wifi"></i><i class="bat"></i></span></div>
+          <img src="img/deck.jpg" alt="" width="720" height="1480">
+          <div class="device-home"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="wrap below-hero">
+    <ul class="trust-strip">
+      <li><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9c-4.5-1-8-4-8-9V6z"/></svg>Safety free, forever</li>
+      <li><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 10V7a6 6 0 0 1 12 0v3 M12 14v3"/><rect x="4" y="10" width="16" height="11" rx="2"/></svg>No account, no tracking</li>
+      <li><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 9a15 15 0 0 1 20 0 M5 12.5a10 10 0 0 1 14 0 M8.5 16a5 5 0 0 1 7 0 M12 19.5h.01"/></svg>Stays on your Wi-Fi</li>
+      <li><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/></svg>The phone you already have</li>
+    </ul>
+    {build.apkQr && (
+      <div class="qr-card"><div class="qr" set:html={build.apkQr} /><p><b>On your phone?</b> Scan this with the camera to get the Android app.</p></div>
+    )}
+  </div>
+</header>
+
+<main>
+  <!-- What it is: three things it does for you -->
+  <section class="wrap reveal center" id="what">
+    <p class="eyebrow">What it is</p>
+    <h2>Control, safety and your audience, on one screen.</h2>
+    <p class="section-lead">A free Windows app and a phone page. The app talks to OBS Studio and your laptop; the phone is the deck in your hand.</p>
+    <div class="values">
+      <article class="card value">
+        <span class="value-icon blue"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/></svg></span>
+        <h3>Control without the keyboard</h3>
+        <p>Scenes, sources, recording, clips, meetings, apps and shortcuts on big keys. Keys can run several steps, switch two ways, or sit in folders.</p>
+      </article>
+      <article class="card value">
+        <span class="value-icon red"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9c-4.5-1-8-4-8-9V6z"/></svg></span>
+        <h3>A safety net that's always there</h3>
+        <p><b>Panic</b> hides everything at once; <b>Undo</b> brings it back. <b>Mic Guard</b> turns your phone red when you talk while muted. A check before you go live.</p>
+      </article>
+      <article class="card value">
+        <span class="value-icon green"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h12a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H9l-5 4V7a2 2 0 0 1 2-2z"/></svg></span>
+        <h3>Your audience, close by</h3>
+        <p>Twitch, YouTube and Kick chat on the phone in one list, with no account. Your own sounds on a sound board, played straight into OBS.</p>
+      </article>
+    </div>
+  </section>
+
+  <!-- How it works -->
+  <section class="wrap reveal center" id="how">
+    <p class="eyebrow">How it works</p>
+    <h2>Three steps. Then just tap.</h2>
+    <p class="section-lead">No account, no cables, nothing to learn first.</p>
+    <ol class="how-steps">
+      <li class="how-step">
+        <div class="how-art">
+          <svg class="doodle" viewBox="0 0 240 150" aria-hidden="true">
+<rect class="d-fill" x="52" y="22" width="136" height="86" rx="12"/><rect x="52" y="22" width="136" height="86" rx="12"/>
+<rect x="36" y="112" width="168" height="12" rx="6"/>
+<path class="d-accent" d="M120 44v32 M107 63l13 13 13-13 M104 92h32"/>
+          </svg>
+        </div>
+        <span class="how-num">1</span>
+        <h3>Install it on your laptop</h3>
+        <p>The free Windows app. It finds OBS Studio by itself, or works without it.</p>
+        <span class="how-tag">Windows 10 or 11</span>
+      </li>
+      <li class="how-step">
+        <div class="how-art">
+          <svg class="doodle" viewBox="0 0 240 150" aria-hidden="true">
+<rect class="d-fill" x="18" y="32" width="96" height="62" rx="10"/><rect x="18" y="32" width="96" height="62" rx="10"/>
+<rect x="10" y="100" width="112" height="10" rx="5"/>
+<rect class="d-thin" x="44" y="46" width="14" height="14" rx="3"/>
+<rect class="d-thin" x="70" y="46" width="14" height="14" rx="3"/>
+<rect class="d-thin" x="44" y="68" width="14" height="14" rx="3"/>
+<rect class="d-thin" x="72" y="70" width="9" height="9" rx="2"/>
+<rect class="d-fill" x="150" y="14" width="62" height="120" rx="16"/><rect x="150" y="14" width="62" height="120" rx="16"/>
+<path d="M172 122h18"/>
+<path class="d-thin" d="M162 50v-6a4 4 0 0 1 4-4h6 M190 40h6a4 4 0 0 1 4 4v6 M200 84v6a4 4 0 0 1-4 4h-6 M172 94h-6a4 4 0 0 1-4-4v-6"/>
+<path class="d-accent" d="M162 67h38"/>
+<path class="d-soft" d="M120 62c9-7 19-7 26 0"/>
+          </svg>
+        </div>
+        <span class="how-num">2</span>
+        <h3>Scan the QR code</h3>
+        <p>With your phone's camera. The deck opens in the browser: nothing to install.</p>
+        <span class="how-tag">Any Android phone</span>
+      </li>
+      <li class="how-step">
+        <div class="how-art">
+          <svg class="doodle" viewBox="0 0 240 150" aria-hidden="true">
+<rect class="d-fill" x="28" y="14" width="74" height="122" rx="16"/><rect x="28" y="14" width="74" height="122" rx="16"/>
+<rect x="40" y="28" width="22" height="22" rx="6"/>
+<rect x="68" y="28" width="22" height="22" rx="6"/>
+<rect x="40" y="56" width="22" height="22" rx="6"/>
+<rect class="d-greenfill" x="68" y="56" width="22" height="22" rx="6"/>
+<rect class="d-accent" x="68" y="56" width="22" height="22" rx="6"/>
+<circle class="d-accent d-thin" cx="79" cy="67" r="20" opacity=".5"/>
+<path class="d-soft" d="M112 78c14-12 28-14 40-8"/>
+<rect class="d-fill" x="156" y="46" width="74" height="50" rx="10"/><rect x="156" y="46" width="74" height="50" rx="10"/>
+<path d="M193 96v10 M181 108h24"/>
+<path class="d-thin" d="M166 86l13-11 9 7 8-6 14 10"/>
+<circle class="d-greenfill" cx="226" cy="42" r="12"/>
+<path class="d-accent" d="M220 42l4 4 8-8"/>
+          </svg>
+        </div>
+        <span class="how-num">3</span>
+        <h3>Tap a key</h3>
+        <p>The laptop does it in OBS, and the key lights up only once OBS confirms.</p>
+        <span class="how-tag">Confirmed, never guessed</span>
+      </li>
+    </ol>
+  </section>
+
+  <!-- On your phone: a carousel of real screens -->
+  <section class="reveal" id="look">
+    <div class="wrap">
+      <p class="eyebrow">On your phone</p>
+      <div class="section-head">
+        <h2>Clear keys. Plain words.</h2>
+        <div class="carousel-buttons">
+          <button class="btn btn-secondary round-btn" type="button" data-carousel="prev" aria-label="Previous screens"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+          <button class="btn btn-secondary round-btn" type="button" data-carousel="next" aria-label="More screens"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+        </div>
+      </div>
+    </div>
+    <div class="carousel" id="phoneCarousel" tabindex="0" aria-label="Screens from the phone">
+      <figure class="slide">
+        <div class="device"><div class="device-screen"><div class="device-status"><span>9:41</span><span class="device-icons"><i class="sig"></i><i class="wifi"></i><i class="bat"></i></span></div><img src="img/deck.jpg" alt="The deck while live: Gameplay is on air" width="720" height="1480" loading="lazy"><div class="device-home"></div></div></div>
+        <figcaption><b>Live</b>The scene on air lights up, only once OBS confirms it.</figcaption>
+      </figure>
+      <figure class="slide">
+        <div class="device"><div class="device-screen"><div class="device-status"><span>9:41</span><span class="device-icons"><i class="sig"></i><i class="wifi"></i><i class="bat"></i></span></div><img src="img/panic.jpg" alt="After Panic: mic muted, BRB on air, Undo ready" width="720" height="1480" loading="lazy"><div class="device-home"></div></div></div>
+        <figcaption><b>After Panic</b>Mic muted, the safe scene on air, Undo ready.</figcaption>
+      </figure>
+      <figure class="slide">
+        <div class="device"><div class="device-screen"><div class="device-status"><span>9:41</span><span class="device-icons"><i class="sig"></i><i class="wifi"></i><i class="bat"></i></span></div><img src="img/mic-guard.jpg" alt="Mic Guard: the whole screen turns red" width="720" height="1480" loading="lazy"><div class="device-home"></div></div></div>
+        <figcaption><b>Mic Guard</b>Talking while muted? The whole screen tells you.</figcaption>
+      </figure>
+      <figure class="slide">
+        <div class="device"><div class="device-screen"><div class="device-status"><span>9:41</span><span class="device-icons"><i class="sig"></i><i class="wifi"></i><i class="bat"></i></span></div><img src="img/chat.jpg" alt="Live chat: YouTube and Twitch in one list" width="720" height="1480" loading="lazy"><div class="device-home"></div></div></div>
+        <figcaption><b>Live chat</b>YouTube, Twitch and Kick in one list. No account.</figcaption>
+      </figure>
+      <figure class="slide">
+        <div class="device"><div class="device-screen"><div class="device-status"><span>9:41</span><span class="device-icons"><i class="sig"></i><i class="wifi"></i><i class="bat"></i></span></div><img src="img/sounds.jpg" alt="The Sounds page: your own sound effects" width="720" height="1480" loading="lazy"><div class="device-home"></div></div></div>
+        <figcaption><b>Sound board</b>Your own sounds, heard on stream.</figcaption>
+      </figure>
+      <figure class="slide">
+        <div class="device"><div class="device-screen"><div class="device-status"><span>9:41</span><span class="device-icons"><i class="sig"></i><i class="wifi"></i><i class="bat"></i></span></div><img src="img/look.jpg" alt="Look on this phone: key size, theme, this phone's job" width="720" height="1480" loading="lazy"><div class="device-home"></div></div></div>
+        <figcaption><b>Make it yours</b>Key sizes, five themes, one job per phone.</figcaption>
+      </figure>
+      <figure class="slide">
+        <div class="device"><div class="device-screen"><div class="device-status"><span>9:41</span><span class="device-icons"><i class="sig"></i><i class="wifi"></i><i class="bat"></i></span></div><img src="img/pictures.jpg" alt="Scene pictures on scene keys" width="720" height="1480" loading="lazy"><div class="device-home"></div></div></div>
+        <figcaption><b>Scene pictures</b>See each scene on its key. Off on old laptops.</figcaption>
+      </figure>
+      <figure class="slide">
+        <div class="device"><div class="device-screen"><div class="device-status"><span>9:41</span><span class="device-icons"><i class="sig"></i><i class="wifi"></i><i class="bat"></i></span></div><img src="img/vertical.jpg" alt="The Vertical page: vertical scenes and live" width="720" height="1480" loading="lazy"><div class="device-home"></div></div></div>
+        <figcaption><b>Vertical</b>Shorts, Reels and TikTok, side by side.</figcaption>
+      </figure>
+      <figure class="slide">
+        <div class="device"><div class="device-screen"><div class="device-status"><span>9:41</span><span class="device-icons"><i class="sig"></i><i class="wifi"></i><i class="bat"></i></span></div><img src="img/meetings.jpg" alt="The Meetings deck: Mute, Camera, Raise hand, Share, Leave" width="720" height="1480" loading="lazy"><div class="device-home"></div></div></div>
+        <figcaption><b>Meetings</b>Teams, Zoom, Meet: mute, camera, leave.</figcaption>
+      </figure>
+      <figure class="slide">
+        <div class="device"><div class="device-screen"><div class="device-status"><span>9:41</span><span class="device-icons"><i class="sig"></i><i class="wifi"></i><i class="bat"></i></span></div><img src="img/list.jpg" alt="The deck as a list: one key a row" width="720" height="1480" loading="lazy"><div class="device-home"></div></div></div>
+        <figcaption><b>List keys</b>Everything in one tidy list.</figcaption>
+      </figure>
+    </div>
+    <div class="carousel-dots wrap" id="phoneDots" aria-hidden="true"></div>
+  </section>
+
+  <!-- Features, by the job they do -->
+  <section class="wrap reveal" id="features">
+    <p class="eyebrow">Features</p>
+    <h2>What you get, and why it helps.</h2>
+    <p class="section-lead left">Everything below is in the free app today.</p>
+    <div class="bento">
+      <article class="bento-tile wide red">
+        <svg class="doodle" viewBox="0 0 540 180" aria-hidden="true">
+<rect class="d-fill" x="40" y="12" width="86" height="150" rx="18"/><rect x="40" y="12" width="86" height="150" rx="18"/>
+<rect x="54" y="28" width="26" height="22" rx="6"/>
+<rect x="88" y="28" width="26" height="22" rx="6"/>
+<rect x="54" y="58" width="26" height="22" rx="6"/>
+<rect x="88" y="58" width="26" height="22" rx="6"/>
+<rect class="d-redfill" x="54" y="112" width="60" height="34" rx="10"/>
+<rect class="d-red" x="54" y="112" width="60" height="34" rx="10"/>
+<path class="d-red" d="M84 120l7 3v5c0 4-3 6-7 8-4-2-7-4-7-8v-5z"/>
+<path class="d-soft" d="M150 86c40-30 96-30 132-4"/>
+<path d="M272 73l12 9-14 5"/>
+<rect class="d-fill" x="300" y="28" width="200" height="120" rx="14"/><rect x="300" y="28" width="200" height="120" rx="14"/>
+<path class="d-dot" d="M314 42h.01 M322 42h.01 M330 42h.01"/>
+<path d="M368 84h48v22a16 16 0 0 1-16 16h-16a16 16 0 0 1-16-16z M416 90a8 8 0 0 1 0 16"/>
+<path class="d-soft" d="M382 66c-4 5 4 8 0 12 M400 64c-4 5 4 8 0 12"/>
+<path d="M456 98a4 4 0 0 1 8 0v10a4 4 0 0 1-8 0z M450 106a10 10 0 0 0 20 0 M460 116v6"/>
+<path class="d-red" d="M448 96l24 28"/>
+<path class="d-blue" d="M470 168c-90 9-230 9-320 0 M162 161l-12 7 12 7"/>
+          </svg>
+        <span class="tag">Safety · free forever</span>
+        <h3>Panic, and Undo</h3>
+        <p>One tap mutes your mic and cuts to a safe scene. Undo puts everything back the way it was.</p>
+      </article>
+      <article class="bento-tile red">
+        <svg class="doodle" viewBox="0 0 320 150" aria-hidden="true">
+<rect x="14" y="40" width="62" height="32" rx="12"/>
+<path d="M30 72l-4 10 12-10"/>
+<path class="d-dot" d="M32 56h.01 M45 56h.01 M58 56h.01"/>
+<path class="d-soft" d="M88 62c6 6 6 18 0 24 M100 54c10 10 10 30 0 40"/>
+<rect class="d-redfill" x="124" y="12" width="84" height="126" rx="18"/>
+<rect x="124" y="12" width="84" height="126" rx="18"/>
+<path d="M158 52a8 8 0 0 1 16 0v16a8 8 0 0 1-16 0z M150 66a16 16 0 0 0 32 0 M166 82v8 M156 126h20"/>
+<path class="d-red" d="M150 44l32 48 M112 52l-5 5 5 5-5 5 M220 52l5 5-5 5 5 5"/>
+          </svg>
+        <span class="tag">Safety · free forever</span>
+        <h3>Mic Guard</h3>
+        <p>Talking while muted, or a silent mic: your phone turns red and buzzes.</p>
+      </article>
+      <article class="bento-tile green">
+        <svg class="doodle" viewBox="0 0 320 150" aria-hidden="true">
+<rect class="d-fill" x="24" y="14" width="172" height="34" rx="12"/><rect x="24" y="14" width="172" height="34" rx="12"/>
+<path d="M40 48l-4 9 13-9"/>
+<path class="d-purple d-dot" d="M42 31h.01"/>
+<path class="d-thin" d="M56 27h100 M56 37h60"/>
+<rect class="d-fill" x="96" y="58" width="196" height="34" rx="12"/><rect x="96" y="58" width="196" height="34" rx="12"/>
+<path d="M274 92l4 9-13-9"/>
+<path class="d-red d-dot" d="M114 75h.01"/>
+<path class="d-thin" d="M128 71h126 M128 81h76"/>
+<rect class="d-fill" x="44" y="102" width="172" height="34" rx="12"/><rect x="44" y="102" width="172" height="34" rx="12"/>
+<path d="M60 136l-4 9 13-9"/>
+<path class="d-accent d-dot" d="M62 119h.01"/>
+<path class="d-thin" d="M76 115h106 M76 125h58"/>
+          </svg>
+        <span class="tag">Your audience</span>
+        <h3>Live chat, one list</h3>
+        <p>Twitch, YouTube and Kick together. No account, no key, and calm during a raid.</p>
+      </article>
+      <article class="bento-tile green">
+        <svg class="doodle" viewBox="0 0 320 150" aria-hidden="true">
+<rect x="62" y="20" width="54" height="46" rx="12"/>
+<rect x="124" y="20" width="54" height="46" rx="12"/>
+<rect x="186" y="20" width="54" height="46" rx="12"/>
+<rect x="62" y="76" width="54" height="46" rx="12"/>
+<rect x="186" y="76" width="54" height="46" rx="12"/>
+<rect class="d-greenfill" x="124" y="76" width="54" height="46" rx="12"/>
+<rect class="d-accent" x="124" y="76" width="54" height="46" rx="12"/>
+<path class="d-accent" d="M147 110V88l13-4v20"/>
+<path class="d-accent d-dot" d="M144 110h.01 M157 106h.01"/>
+<path class="d-accent" d="M256 74c8 8 8 20 0 28 M270 66c14 14 14 34 0 48"/>
+          </svg>
+        <span class="tag">Your audience</span>
+        <h3>Your own sound board</h3>
+        <p>Drop in your sounds on the laptop, tap them on the phone, and viewers hear them in OBS.</p>
+      </article>
+      <article class="bento-tile">
+        <svg class="doodle" viewBox="0 0 320 150" aria-hidden="true">
+<rect class="d-fill" x="98" y="16" width="124" height="126" rx="16"/><rect x="98" y="16" width="124" height="126" rx="16"/>
+<rect class="d-fill" x="136" y="8" width="48" height="16" rx="6"/>
+<rect x="136" y="8" width="48" height="16" rx="6"/>
+<path class="d-accent" d="M116 46l6 6 10-10 M116 74l6 6 10-10 M116 126l6 6 10-10"/>
+<path class="d-thin" d="M144 48h60 M144 76h52 M144 128h56"/>
+<path class="d-amber" d="M124 92v9 M124 108h.01 M144 102h46"/>
+          </svg>
+        <span class="tag">Safety · free forever</span>
+        <h3>A check before you go live</h3>
+        <p>Mic muted? Replay buffer off? You're told before going live, with a Fix button.</p>
+      </article>
+      <article class="bento-tile half blue">
+        <svg class="doodle" viewBox="0 0 420 150" aria-hidden="true">
+<rect class="d-fill" x="18" y="44" width="72" height="60" rx="14"/><rect x="18" y="44" width="72" height="60" rx="14"/>
+<rect class="d-fill" x="118" y="44" width="72" height="60" rx="14"/><rect x="118" y="44" width="72" height="60" rx="14"/>
+<rect class="d-fill" x="218" y="44" width="72" height="60" rx="14"/><rect x="218" y="44" width="72" height="60" rx="14"/>
+<rect class="d-fill" x="318" y="44" width="72" height="60" rx="14"/><rect x="318" y="44" width="72" height="60" rx="14"/>
+<rect x="38" y="62" width="32" height="22" rx="4"/>
+<path d="M54 84v6 M46 90h16"/>
+<circle cx="154" cy="74" r="15"/>
+<path d="M154 66v8l6 4"/>
+<path d="M248 60a6 6 0 0 1 12 0v14a6 6 0 0 1-12 0z M242 72a12 12 0 0 0 24 0 M254 84v6"/>
+<path class="d-red" d="M340 62c-8 8-8 16 0 24 M368 62c8 8 8 16 0 24"/>
+<path class="d-red d-dot big" d="M354 74h.01"/>
+<path class="d-soft" d="M94 74h18 M194 74h18 M294 74h18"/>
+          </svg>
+        <span class="tag">Control</span>
+        <h3>Keys with steps</h3>
+        <p>Scene, wait, mic on, go live: one tap runs them in order, and says which step it's on.</p>
+      </article>
+      <article class="bento-tile half purple">
+        <svg class="doodle" viewBox="0 0 420 150" aria-hidden="true">
+<rect class="d-fill" x="30" y="22" width="140" height="86" rx="12"/><rect x="30" y="22" width="140" height="86" rx="12"/>
+<rect x="16" y="112" width="168" height="10" rx="5"/>
+<rect class="d-thin" x="44" y="36" width="52" height="30" rx="6"/>
+<rect class="d-thin" x="104" y="36" width="52" height="30" rx="6"/>
+<rect class="d-thin" x="44" y="72" width="52" height="26" rx="6"/>
+<rect class="d-thin" x="104" y="72" width="52" height="26" rx="6"/>
+<circle cx="70" cy="47" r="6"/>
+<path d="M60 62a10 6 0 0 1 20 0"/>
+<path class="d-soft" d="M196 70c20-16 44-16 62 0"/>
+<path d="M248 62l11 9-13 4"/>
+<rect class="d-fill" x="282" y="14" width="76" height="126" rx="18"/><rect x="282" y="14" width="76" height="126" rx="18"/>
+<rect x="292" y="30" width="26" height="26" rx="7"/>
+<rect x="324" y="30" width="26" height="26" rx="7"/>
+<rect x="292" y="62" width="26" height="26" rx="7"/>
+<rect x="324" y="62" width="26" height="26" rx="7"/>
+<path class="d-thin" d="M302 38a3 3 0 0 1 6 0v7a3 3 0 0 1-6 0z M330 40h9v8h-9z M339 42l5-3v10l-5-3"/>
+<path class="d-purple" d="M300 80v-8 M305 80v-10 M310 80v-8"/>
+<path class="d-red" d="M330 78a7 5 0 0 1 14 0"/>
+          </svg>
+        <span class="tag">Work, and every day</span>
+        <h3>Decks that switch by themselves</h3>
+        <p>When Zoom opens, during working hours, or when you go live, the right deck is already up.</p>
+      </article>
+    </div>
+    <ul class="mini-features">
+      <li><span class="value-icon blue small"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8a1 1 0 0 1 1-1h6l2 2h8a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/></svg></span><div><b>Two-way keys and folders</b><span>One key for on and off; folders keep big decks tidy.</span></div></li>
+      <li><span class="value-icon blue small"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="11" height="12" rx="2"/><rect x="17" y="4" width="4" height="16" rx="1.5"/></svg></span><div><b>Vertical streams</b><span>A vertical stream next to your main one, with its own keys.</span></div></li>
+      <li><span class="value-icon green small"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="7" height="16" rx="2"/><rect x="14" y="4" width="7" height="16" rx="2"/></svg></span><div><b>Two phones, two jobs</b><span>An old phone reads chat; the other holds your keys.</span></div></li>
+      <li><span class="value-icon purple small"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="8" width="16" height="12" rx="2"/><path d="M9 8V6a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2 M4 13h16"/></svg></span><div><b>No OBS needed</b><span>Shortcuts, apps, websites and media keys work on their own.</span></div></li>
+      <li><span class="value-icon purple small"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 4v6h8V4 M8 14h8"/></svg></span><div><b>Backups and Find a key</b><span>Copies of your decks are kept; search finds any key.</span></div></li>
+      <li><span class="value-icon red small"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8 M12 17v4"/></svg></span><div><b>Never in your stream's path</b><span>It only sends commands. If it stops, your stream carries on.</span></div></li>
+    </ul>
+    <p class="note-line"><a href="docs/index.html">See how each one works →</a></p>
+  </section>
+
+  <!-- Who it's for -->
+  <section class="wrap reveal center" id="who">
+    <p class="eyebrow">Who it's for</p>
+    <h2>Made for people starting out, on the gear they have.</h2>
+    <div class="who-grid">
+      <article class="card who">
+        <h3>New streamers</h3>
+        <p>One screen, no stream deck to buy. Panic, Mic Guard and the pre-live check catch the mistakes everyone makes at the start.</p>
+      </article>
+      <article class="card who">
+        <h3>Older laptops</h3>
+        <p>Made to stay light: no extra video in OBS, nothing in the stream's path, and the heavier extras (scene pictures) are off until you want them.</p>
+      </article>
+      <article class="card who">
+        <h3>Calls and work</h3>
+        <p>Mute, camera, raise hand, leave: the right buttons for Teams, Zoom and Meet, without hunting for the window.</p>
+      </article>
+      <article class="card who">
+        <h3>Editors and creators</h3>
+        <p>Your editing shortcuts on big keys for Resolve, Premiere, CapCut and Photoshop. Folders and two-way keys keep it simple.</p>
+      </article>
+    </div>
+  </section>
+
+  <!-- The laptop app -->
+  <section class="wrap reveal" id="app">
+    <p class="eyebrow">The laptop app</p>
+    <h2>Its own calm window.</h2>
+    <div class="showcase">
+      <div class="seg tabs" role="tablist" aria-label="Laptop app screens">
+        <button role="tab" aria-selected="true" aria-pressed="true" data-shot="0" type="button">Home</button>
+        <button role="tab" aria-selected="false" aria-pressed="false" data-shot="1" type="button">Deck</button>
+        <button role="tab" aria-selected="false" aria-pressed="false" data-shot="2" type="button">Actions</button>
+        <button role="tab" aria-selected="false" aria-pressed="false" data-shot="3" type="button">Phones</button>
+        <button role="tab" aria-selected="false" aria-pressed="false" data-shot="4" type="button">Settings</button>
+      </div>
+      <div class="window big">
+        <div class="window-bar"><span></span><span></span><span></span></div>
+        <img class="shot on" src="img/pc/home-live.jpg" alt="Home while live: figures from OBS, Panic and Go live" width="1280" height="800">
+        <img class="shot" src="img/pc/deck-edit.jpg" alt="Editing a key: name, colour and what it does" width="1280" height="800" loading="lazy">
+        <img class="shot" src="img/pc/deck-library.jpg" alt="Picking what a key does, from a list you can search" width="1280" height="800" loading="lazy">
+        <img class="shot" src="img/pc/phones-pair.jpg" alt="Phones: a QR code to scan" width="1280" height="800" loading="lazy">
+        <img class="shot" src="img/pc/settings.jpg" alt="Settings: every change saves by itself" width="1280" height="800" loading="lazy">
+      </div>
+    </div>
+  </section>
+
+  <!-- Why trust a new name -->
+  <section class="wrap reveal" id="trust">
+    <p class="eyebrow">Why trust it</p>
+    <h2>A new name, so here is exactly what it does and doesn't do.</h2>
+    <div class="trust-grid">
+      <div class="trust-item"><span class="value-icon green small"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 10V7a6 6 0 0 1 12 0v3 M12 14v3"/><rect x="4" y="10" width="16" height="11" rx="2"/></svg></span><div><b>No account, no tracking</b><p>Nothing to sign up for. No trackers or ads, in the app or on this site.</p></div></div>
+      <div class="trust-item"><span class="value-icon green small"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 9a15 15 0 0 1 20 0 M5 12.5a10 10 0 0 1 14 0 M8.5 16a5 5 0 0 1 7 0 M12 19.5h.01"/></svg></span><div><b>Your things stay home</b><p>Audio, video, chat, sounds and decks stay on your laptop and phone. Mic Guard reads a sound level only; nothing is recorded.</p></div></div>
+      <div class="trust-item"><span class="value-icon green small"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8 M12 17v4"/></svg></span><div><b>Never in your stream's path</b><p>The app only sends commands to OBS. Close it, and your stream carries on.</p></div></div>
+      <div class="trust-item"><span class="value-icon green small"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg></span><div><b>It never guesses</b><p>A key lights up only after OBS confirms it. If OBS didn't do it, the key doesn't pretend.</p></div></div>
+      <div class="trust-item"><span class="value-icon green small"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9c-4.5-1-8-4-8-9V6z"/></svg></span><div><b>Locked to your phones</b><p>Every tap is signed, so nothing else on your Wi-Fi can press your keys. A phone can't add keys that run programs.</p></div></div>
+      <div class="trust-item"><span class="value-icon green small"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h12a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H9l-5 4V7a2 2 0 0 1 2-2z M8 9h8 M8 12h5"/></svg></span><div><b>Honest about what's measured</b><p>No speed or CPU numbers until we've measured them on real hardware. Every change is listed in What's new below.</p></div></div>
+    </div>
+    <p class="note-line">This is an early, free test build. Windows may warn about it because it isn't signed yet: see <a href="#help">Quick answers</a>. <a href="docs/privacy.html">Read the privacy page →</a></p>
+  </section>
+
+  <!-- What's new and help -->
+  <section class="wrap reveal two-col" id="new">
+    <div>
+      <p class="eyebrow">What's new</p>
+      <h2>Fresh updates.</h2>
+      {build.changes.length ? (
+        <ul class="changes">{build.changes.map((c) => <li><time datetime={c.date}>{niceDate(c.date)}</time><span>{c.title}</span></li>)}</ul>
+      ) : (
+        <p class="muted">The list of changes appears once the site can read GitHub.</p>
+      )}
+    </div>
+    <div>
+      <p class="eyebrow">Help</p>
+      <h2>Quick answers.</h2>
+      <div class="faq" id="help">
+        <details>
+          <summary>Is it really free?</summary>
+          <ul><li>Yes. Everything on this page is free to use now, and safety (Panic, Mic Guard, the check before live) stays free forever.</li></ul>
+        </details>
+        <details>
+          <summary>Do I need OBS Studio?</summary>
+          <ul><li>No. Without OBS it's a control deck for work: meetings, shortcuts, apps, websites and media. <a href="docs/work.html">How</a></li></ul>
+        </details>
+        <details>
+          <summary>Which phones work?</summary>
+          <ul><li>Android phones with Chrome, on the same Wi-Fi as the laptop: an old one is fine. The optional Android app adds full screen and a stronger buzz. iPhone hasn't been tested yet.</li></ul>
+        </details>
+        <details>
+          <summary>The phone can't connect</summary>
+          <ul>
+            <li>Same Wi-Fi on both, mobile data off.</li>
+            <li>Windows: make your Wi-Fi network <b>Private</b> (Settings › Network &amp; internet › Wi-Fi).</li>
+            <li>Firewall asked? Start the app again and press <b>Allow</b>.</li>
+          </ul>
+        </details>
+        <details>
+          <summary>It says OBS is closed</summary>
+          <ul>
+            <li>Open OBS: it connects by itself.</li>
+            <li>OBS › Tools › WebSocket Server Settings › tick <b>Enable</b>.</li>
+          </ul>
+        </details>
+        <details>
+          <summary>Windows warns about the download</summary>
+          <ul><li>Early builds aren't signed yet: <b>More info › Run anyway</b>.</li></ul>
+        </details>
+      </div>
+      <p class="note-line">More: <a href="docs/index.html">Docs</a> · <a href="guide.html">Install guide</a></p>
+    </div>
+  </section>
+
+  <section class="wrap reveal">
+    <div class="cta">
+      <div>
+        <h2>Ready when you are.</h2>
+        <p class="muted">Free. No account. Works on the phone you already have.</p>
+      </div>
+      <a class="dl primary" href={build.files.setup.url} download>
+        <svg class="dl-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11 M7 10l5 5 5-5 M5 20h14"/></svg>
+        <span class="dl-text"><b>Download for Windows</b><small>Free · {size(build.files.setup)}</small></span>
+      </a>
+    </div>
+  </section>
+</main>
+
+<footer class="foot-band">
+  <div class="wrap foot-grid">
+    <div class="foot-about">
+      <div class="brand"><a class="quiet-link" href={build.owner} rel="nofollow" tabindex="-1" aria-hidden="true"><img src="logo.svg" alt="" width="24" height="24"></a><span>{build.name} {build.version}</span></div>
+      <p>Your phone, as a control deck for streaming and work. Free, no account, private by design.</p>
+    </div>
+    <nav class="foot-col" aria-label="Get it"><b>Get it</b><a href="#download">Download</a><a href="guide.html">Install guide</a><a href="#new">What's new</a></nav>
+    <nav class="foot-col" aria-label="Learn"><b>Learn</b><a href="docs/index.html">Docs</a><a href="docs/live-chat.html">Live chat</a><a href="docs/work.html">Use it for work</a></nav>
+    <nav class="foot-col" aria-label="Help"><b>Help</b><a href="#help">Common questions</a><a href="docs/check-connection.html">When something doesn't work</a><a href="docs/privacy.html">Privacy</a></nav>
+    <nav class="foot-col" aria-label="Legal"><b>Legal</b><a href="privacy.html">Privacy policy</a><a href="terms.html">Terms of use</a><a href="licenses.html">Open-source licences</a></nav>
+  </div>
+  <div class="wrap foot foot-small">
+    <p>Early test build. Works with OBS Studio. Not made by or affiliated with the OBS Project.</p>
+  </div>
+</footer>
+
+<script is:inline src="site.js"></script>
+</body>
 </html>

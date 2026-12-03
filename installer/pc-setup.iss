@@ -1,5 +1,5 @@
 ; The new PC app's installer (docs/rebuild.md, R3g), built by Inno Setup in GitHub
-; Actions (new-apps.yml). The name and version come in from project_control/__init__.py:
+; Actions (new-apps.yml). The name and version come in from product.toml:
 ;   iscc /DAppName=... /DAppVersion=... /DSourceDir=... /DOutputDir=... /DOutputName=... pc-setup.iss
 ; SourceDir holds deck-app.exe. Until the switch (R6) it installs beside the current app,
 ; under its own name and folder, so the two never touch each other.

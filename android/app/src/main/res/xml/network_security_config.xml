@@ -1,6 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!-- The laptop app speaks plain http on the home network (no certificates on a home
-     router). The encrypted link for shared Wi-Fi comes later (docs/architecture.md). -->
-<network-security-config>
-    <base-config cleartextTrafficPermitted="true" />
-</network-security-config>

@@ -40,7 +40,7 @@ One module each, one pull request at a time, each merged to `main` when its chec
 | R3a to R3i | R3 in nine modules: **R3a** the engine, everything the app does without its window (built); **R3b** the Midnight look, Home and About (built); **R3c** Phones: the QR code, matching numbers, finding the PC on the network (built); **R3d** the Deck and the key editor (built); **R3e** Settings with Mic Guard (built); **R3f** the Windows parts (started: Ctrl+Alt+P and every laptop key); **R3g** the installer (written, checked in Actions); **R3h** the panel inside OBS (started: the server, the page and its checks); **R3i** first run (first part built) | Each with its tests |
 | R4 Phone app (Kotlin) | Pairing (camera and matching numbers); the Deck; key states; Mic Guard; Panic with Undo; Look; Hindi; Sounds; Chat; Preview; tally; the rest of the phone modules | Every phone module of the final designs; runs on Android 6 and newer; tried on the owner's Asus |
 | R5 Website (Astro) | Home, Download, Docs, Privacy, Terms, Licences, the owner's Studio | Netlify builds it; every page and link of today's site is there |
-| R6 Switch | The downloads become the new apps; the new phone app takes the current app's id, so it installs over it; the Python app, the WebView app and the Python site leave | The owner has streamed with the new apps |
+| R6 Switch | The downloads become the new apps; the new phone app takes the current app's id, so it installs over it; the Python app, the WebView app and the Python site leave | The owner has streamed with the new apps. Done in 0.40.0: downloads switched, old code removed |
 
 ## What changes for people
 

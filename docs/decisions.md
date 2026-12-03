@@ -2,6 +2,16 @@
 
 A short log of what we decided and why, newest first. When a decision changes, add a line here and update the matching doc in the same pull request.
 
+## 3 December 2026: version 0.40.0, the switch: the downloads are the new apps
+
+- **Owner, 3 December 2026: "Go with full Rebuild".** The download website is now the Astro site (`site/`), and its buttons give the new PC app and the new phone app. The current Python app, the WebView Android app and the Python website are no longer built; their code leaves the repo in the next step (Git history keeps it).
+- **The new phone app takes the current app's id** (`dev.projectcontrol.deck`) with the same test signing key, so it installs over the old Android app. It pairs again with the new PC app; the old pairing doesn't carry over.
+- **The new PC app installs beside the old one** (its own folder and Start menu entry); uninstall the old one from Windows' Settings when done with it. Its decks were brought over on first start.
+- **The files in "Latest test build"** are `<name>-setup-<version>.exe` and `<name>-android-<version>.apk`.
+- **The owner's Studio** is built by the new site in the same encrypted format, at the same address, with the same passphrase.
+- **The old code leaves the repo** (same day): the Python app, the WebView Android app, the Python website and the stage 1 scripts. The name and version move to `product.toml`, which every build reads; the Studio's page files move to `site/studio/`, the test signing key to `phone/`. `spikes/RESULTS.md` stays: it is the proof behind every number we quote. The Python tests that stay check the docs and what the apps share.
+- **Mic Guard with OBS closed:** while OBS is open, OBS's mute counts; when OBS is closed, Windows' own mute counts. Hearing the mic through Windows is still to be wired in.
+
 ## 3 December 2026: version 0.39.0, the phone app grows, and the sound board
 
 - **The phone finds its PC again by fingerprint** (mDNS) when the router changes the PC's address, and pairs without the camera by the six digits.

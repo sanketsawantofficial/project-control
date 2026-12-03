@@ -2,21 +2,23 @@
 import { readFileSync } from "node:fs";
 import { defineConfig } from "astro/config";
 
-// The name and version live in one place until the switch (docs/rebuild.md)
-const home = readFileSync(new URL("../project_control/__init__.py", import.meta.url), "utf8");
+// The name and version live in one place: product.toml
+const home = readFileSync(new URL("../product.toml", import.meta.url), "utf8");
 
 function value(name) {
   const found = home.match(new RegExp(`^${name} = "([^"]+)"`, "m"));
-  if (!found) throw new Error(`${name} is missing from project_control/__init__.py`);
+  if (!found) throw new Error(`${name} is missing from product.toml`);
   return found[1];
 }
 
 export default defineConfig({
   output: "static",
+  // Pages as files (guide.html), so every address of the current site still works
+  build: { format: "file" },
   vite: {
     define: {
       __APP_NAME__: JSON.stringify(value("APP_NAME")),
-      __APP_VERSION__: JSON.stringify(value("__version__")),
+      __APP_VERSION__: JSON.stringify(value("VERSION")),
     },
   },
 });

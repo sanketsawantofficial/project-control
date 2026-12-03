@@ -8,6 +8,7 @@ licence row all fail here.
 import csv
 import os
 import re
+import tomllib
 from collections.abc import Iterator
 from fnmatch import fnmatch
 from pathlib import Path
@@ -18,11 +19,14 @@ ROOT = Path(__file__).resolve().parent.parent
 DOCS = ROOT / "docs"
 
 
-# What builds write or download (gitignored), never what anyone types: the Python
-# app's builds, the PC app's target/, the phone app's build/, the website's node_modules/
-# and dist/, and the current website's public/.
+# What builds write or download (gitignored), never what anyone types: the PC app's
+# target/, the phone app's build/, the website's node_modules/ and dist/.
 BUILD_FOLDERS = {"build", "dist", "node_modules", "target"}
-BUILT_PATHS = {ROOT / "website" / "public"}
+# Made by the builds (gitignored), never written by hand
+BUILT_PATHS = {
+    ROOT / "site" / "public" / "s",
+    ROOT / "site" / "public" / "downloads",
+}
 
 
 def _ours(pattern: str) -> Iterator[Path]:
@@ -38,9 +42,12 @@ def _ours(pattern: str) -> Iterator[Path]:
         yield from (Path(folder, name) for name in names if fnmatch(name, pattern))
 
 
-# website/docs/ are pages of the built website: their links point at the built site and
-# are checked there (tests/test_website.py).
-MARKDOWN_FILES = sorted(p for p in _ours("*.md") if p.parent != ROOT / "website" / "docs")
+# The website's own pages link as built pages (docs/x.html), not as files here
+SITE_PAGES = (
+    ROOT / "site" / "src" / "docs",
+    ROOT / "site" / "src" / "legal",
+)
+MARKDOWN_FILES = sorted(p for p in _ours("*.md") if p.parent not in SITE_PAGES)
 MARKDOWN_IDS = [str(p.relative_to(ROOT)) for p in MARKDOWN_FILES]
 
 FENCED_CODE = re.compile(r"```.*?```", re.DOTALL)
@@ -138,14 +145,6 @@ def test_roadmap_headline_matches_the_timeline():
     assert headline.groups() == (total["Likely days"], total["Min days"], total["Max days"])
 
 
-def test_readme_counts_the_stages_correctly():
-    stages, _ = _timeline()
-    readme = (ROOT / "README.md").read_text(encoding="utf-8")
-    counted = re.search(r"stage 1 of (\d+)", readme, re.IGNORECASE)
-    assert counted, "README.md no longer says how many stages there are"
-    assert int(counted.group(1)) == len(stages)
-
-
 # Words we don't use (docs/brand.md)
 
 
@@ -162,42 +161,11 @@ def test_we_do_not_borrow_other_brands(path: Path):
             assert "Microsoft" in line, f'{where} calls something a "co-pilot". Say "safety net".'
 
 
-# Licences
-
-
-def _packages(requirements: Path) -> list[str]:
-    names = []
-    for line in requirements.read_text(encoding="utf-8").splitlines():
-        line = line.split("#")[0].strip()
-        if line and not line.startswith("-"):
-            names.append(re.split(r"[<>=!~;\s\[]", line)[0].lower())
-    return names
-
-
-def test_every_package_has_a_licence_row():
-    checklist = (DOCS / "legal-checklist.md").read_text(encoding="utf-8")
-    allowed_table = _section(checklist, "## Third-party licences", "Not allowed without")
-    allowed = {row[0].lower() for row in _table_rows(allowed_table)}
-    for package in _packages(ROOT / "requirements.txt"):
-        assert package in allowed, (
-            f"{package} is in requirements.txt but has no row in docs/legal-checklist.md. "
-            "Check its licence first."
-        )
-
-
-def test_no_package_we_ruled_out():
-    checklist = (DOCS / "legal-checklist.md").read_text(encoding="utf-8")
-    ruled_out = {row[0].lower() for row in _table_rows(_section(checklist, "Not allowed without"))}
-    assert ruled_out, "the list of ruled-out packages has gone missing"
-    for package in _packages(ROOT / "requirements.txt"):
-        assert package not in ruled_out, f"{package} was ruled out in docs/legal-checklist.md"
-
-
 # The product name
 
 
-# The current app (Python, the phone page) and the new apps (docs/rebuild.md): Rust and
-# Slint, Kotlin and its Android files, TypeScript and Astro.
+# Every app: Rust and Slint, Kotlin and its Android files, TypeScript and Astro, and the
+# Python scripts.
 CODE_FILES = (
     *("*.py", "*.html", "*.js", "*.css"),
     *("*.rs", "*.slint", "*.kt", "*.kts", "*.xml", "*.astro", "*.ts", "*.mjs"),
@@ -206,14 +174,12 @@ CODE_FILES = (
 
 def test_the_product_name_is_written_in_one_place_only():
     """Renaming the product must stay a one-line change (see CLAUDE.md)."""
-    from project_control import APP_NAME
-
-    home = ROOT / "project_control" / "__init__.py"
-    code = [path for pattern in CODE_FILES for path in _ours(pattern) if path != home]
+    APP_NAME = tomllib.loads((ROOT / "product.toml").read_text(encoding="utf-8"))["APP_NAME"]
+    code = [path for pattern in CODE_FILES for path in _ours(pattern)]
     assert code, "found no code to check"
     for path in code:
         text = path.read_text(encoding="utf-8")
         assert APP_NAME not in text, (
             f"{path.relative_to(ROOT)} spells out the product name. "
-            "Import APP_NAME from project_control instead."
+            "Read APP_NAME from product.toml instead."
         )

@@ -1,9 +1,12 @@
-# The download website (docs/modules.md, module 11). Netlify reads this file.
+# The download website, in Astro (site/). Netlify reads this file.
 # Owner's setup steps: docs/website.md
 
 [build]
-  command = "python3 -m pip install --quiet --user qrcode==8.2 markdown==3.7 cryptography==44.0.0 || true; python3 website/build.py"
-  publish = "website/public"
+  command = "cd site && npm ci && npm run build"
+  publish = "site/dist"
+
+[build.environment]
+  NODE_VERSION = "22.23.5"
 
 
 [[headers]]

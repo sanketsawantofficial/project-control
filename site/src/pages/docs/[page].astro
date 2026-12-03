@@ -1,0 +1,78 @@
+---
+// One docs page, with the sidebar (search, every page by group) and Before/Next.
+import { build } from "../../lib/build";
+import { PAGES, docHtml, plain, summary } from "../../lib/docs";
+
+export function getStaticPaths() {
+  return PAGES.map(([stem, title], position) => ({ params: { page: stem }, props: { stem, title, position } }));
+}
+
+const { stem, title, position } = Astro.props;
+const body = docHtml(stem);
+const before = position > 0 ? PAGES[position - 1] : undefined;
+const after = position + 1 < PAGES.length ? PAGES[position + 1] : undefined;
+const groups = [...new Set(PAGES.map(([, , group]) => group))];
+---
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0A0912">
+<title>{title} · {build.name} Docs</title>
+<link rel="icon" href="../logo.svg" type="image/svg+xml">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="stylesheet" href="../design.css">
+<link rel="stylesheet" href="../site.css">
+</head>
+<body class="docs-page">
+<nav class="top">
+  <div class="wrap top-row">
+    <a class="brand" href="../index.html"><img src="../logo.svg" alt="" width="32" height="32"><span>{build.name}</span></a>
+    <div class="top-links">
+      <a class="keep" href="index.html">Docs</a>
+      <a href="../guide.html">Install guide</a>
+      <a class="top-cta" href="../index.html#download">Download</a>
+    </div>
+  </div>
+</nav>
+<div class="wrap docs-layout">
+  <aside class="docs-nav">
+    <input class="docs-search" id="docsSearch" type="search" placeholder="Search the docs…" aria-label="Search the docs">
+    <details class="docs-menu" id="docsMenu" open>
+      <summary>All docs pages</summary>
+      <nav id="docsNav" aria-label="Docs pages">
+        {groups.map((group) => (
+          <Fragment>
+            <p class="docs-group">{group}</p>
+            {PAGES.filter(([, , g]) => g === group).map(([s, t]) => (
+              <a href={`${s}.html`} data-page={s} data-text={plain(docHtml(s)).slice(0, 2000)}>{t}</a>
+            ))}
+          </Fragment>
+        ))}
+      </nav>
+    </details>
+  </aside>
+  <main class="docs-body" data-current={stem}>
+    <Fragment set:html={body} />
+    {stem === "index" && (
+      <div class="doc-cards">
+        {PAGES.slice(1).map(([s, t, g]) => (
+          <a class="doc-card" href={`${s}.html`}><small>{g}</small><b>{t}</b><span>{summary(docHtml(s))}</span></a>
+        ))}
+      </div>
+    )}
+    <nav class="pager">
+      {before && <a href={`${before[0]}.html`}>← {before[1]}</a>}
+      {after && <a class="next" href={`${after[0]}.html`}>{after[1]} →</a>}
+    </nav>
+  </main>
+</div>
+<footer class="wrap foot">
+  <div class="brand"><img src="../logo.svg" alt="" width="24" height="24"><span>{build.name} {build.version}</span></div>
+  <p>Works with OBS Studio. Not made by or affiliated with the OBS Project.</p>
+  <nav class="foot-links"><a href="../privacy.html">Privacy policy</a><a href="../terms.html">Terms</a><a href="../licenses.html">Licences</a></nav>
+</footer>
+<script is:inline src="../site.js"></script>
+</body>
+</html>

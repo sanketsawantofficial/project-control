@@ -1,0 +1,37 @@
+// What the pages show about this version and its downloads, from scripts/prepare.mjs.
+import data from "../data/build.json";
+
+export interface Download {
+  url: string;
+  size: number;
+}
+
+export const build = data as {
+  name: string;
+  version: string;
+  siteUrl: string;
+  published: string;
+  files: { setup: Download; apk: Download };
+  changes: { title: string; date: string }[];
+  apkQr: string;
+  /** The owner's Studio, behind the footer logo */
+  owner: string;
+};
+
+/** "14.2 MB", or "download" when the size isn't known (the buttons link to GitHub). */
+export function size(file: Download): string {
+  if (!file.size) return "download";
+  if (file.size >= 1_000_000) return `${(file.size / 1_000_000).toFixed(1)} MB`;
+  return `${Math.max(1, Math.round(file.size / 1000))} KB`;
+}
+
+const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+
+/** "3 December 2026". */
+export function niceDate(stamp: string): string {
+  const [year, month, day] = stamp.slice(0, 10).split("-").map(Number);
+  return `${day} ${MONTHS[month - 1]} ${year}`;
+}
+
+/** "Version 0.39.0 · 3 December 2026". */
+export const buildLine = `Version ${build.version}` + (build.published ? ` · ${niceDate(build.published)}` : "");

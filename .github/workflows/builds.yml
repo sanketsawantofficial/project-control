@@ -1,29 +1,18 @@
-# Builds the downloads: the Windows installer (Setup.exe), the same app as a zip,
-# and the Android app (an APK).
-# - Pull requests into main that touch the app: both are built and the Windows one is started
-#   once, so a broken build shows before merging. Nothing is kept.
+# Builds the downloads: the PC app's installer (Setup.exe) and the Android app (an APK).
+# Pull requests into main check both in new-apps.yml.
 # - Every push to main: the "Latest test build" release is replaced with fresh builds,
 #   so the newest one is always at the same link.
 # - A tag like v0.1.0: a release with that name.
 # The build jobs hand their files to the publish job through a cache, not an
 # artifact: artifacts count against the account's storage limit, which filled up on
 # 27 November 2026 and stopped every build. Caches have their own space.
-# Product names come from project_control/__init__.py, never from this file.
+# Product names come from product.toml, never from this file.
 name: Builds
 
 on:
   push:
     branches: [main]
     tags: ["v*"]
-  pull_request:
-    branches: [main]
-    paths:
-      - "project_control/**"
-      - "android/**"
-      - "scripts/build_windows.py"
-      - "installer/**"
-      - "requirements.txt"
-      - ".github/workflows/builds.yml"
   workflow_dispatch:
 
 permissions:
@@ -34,138 +23,7 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  windows:
-    runs-on: windows-latest
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-python@v6
-        with:
-          python-version: "3.13"
-      - name: Stamp the build number
-        shell: bash
-        run: |
-          python3 -c "import json, datetime, os; json.dump({'build': os.environ['GITHUB_RUN_NUMBER'], 'commit': os.environ['GITHUB_SHA'][:7], 'date': datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%MZ')}, open('project_control/build_info.json', 'w'))"
-      - name: Get rcedit (puts the app's name and icon on its program file; build tool only)
-        shell: pwsh
-        run: |
-          Invoke-WebRequest -Uri https://github.com/electron/rcedit/releases/download/v2.0.0/rcedit-x64.exe -OutFile "$env:RUNNER_TEMP\rcedit.exe"
-          "RCEDIT=$env:RUNNER_TEMP\rcedit.exe" | Out-File -FilePath $env:GITHUB_ENV -Append
-      - name: Build the zip
-        run: python scripts/build_windows.py
-      - name: The app's program file carries its name
-        shell: pwsh
-        run: |
-          $name = python -c "from project_control import APP_NAME; print(APP_NAME)"
-          $exe = Join-Path "dist\build\$name\python" "$name.exe"
-          $info = (Get-Item $exe).VersionInfo
-          Write-Host "FileDescription: $($info.FileDescription)"
-          if ($info.FileDescription -ne $name) { Write-Host "The program file isn't named $name"; exit 1 }
-          $run = Start-Process -FilePath $exe -ArgumentList '-c "import project_control.app, webview"' -WorkingDirectory "dist\build\$name" -PassThru -Wait
-          if ($run.ExitCode -ne 0) { Write-Host "$name.exe couldn't start Python"; exit 1 }
-      - name: Start the built app once, with the stand-in OBS
-        shell: pwsh
-        run: |
-          Expand-Archive -Path (Get-Item dist/*.zip).FullName -DestinationPath smoke
-          $folder = (Get-ChildItem smoke -Directory | Select-Object -First 1).FullName
-          $python = Join-Path $folder "python\python.exe"
-          & $python -c "import project_control.app, project_control.system.win.laptop, project_control.system.win.tray, project_control.system.appwindow, webview, clr; print('Windows parts load, the app window too')"
-          if ($LASTEXITCODE -ne 0) { exit 1 }
-          $app = Start-Process -FilePath $python -ArgumentList "-m","project_control","--fake-obs","--no-browser","--data","$env:RUNNER_TEMP\data" -WorkingDirectory $folder -PassThru -RedirectStandardOutput out.txt -RedirectStandardError err.txt
-          Start-Sleep -Seconds 12
-          $ok = $false
-          try { $ok = (Invoke-WebRequest -Uri http://127.0.0.1:8765/ -UseBasicParsing).StatusCode -eq 200 } catch { Write-Host $_ }
-          Stop-Process -Id $app.Id -Force
-          Get-Content out.txt, err.txt
-          if (-not $ok) { Write-Host "The phone page didn't answer"; exit 1 }
-      - name: Build the installer (Setup.exe)
-        shell: pwsh
-        run: |
-          choco install innosetup -y --no-progress | Out-Null
-          $name = python -c "from project_control import APP_NAME; print(APP_NAME)"
-          $version = python -c "from project_control import __version__; print(__version__)"
-          $slug = python -c "from scripts.build_windows import slug; print(slug())"
-          $iscc = Join-Path ${env:ProgramFiles(x86)} "Inno Setup 6\ISCC.exe"
-          & $iscc "/DAppName=$name" "/DAppVersion=$version" "/DSourceDir=$PWD\dist\build\$name" "/DOutputDir=$PWD\dist" "/DOutputName=$slug-setup-$version" installer\setup.iss
-          if ($LASTEXITCODE -ne 0) { exit 1 }
-      - name: Install it, start it once, uninstall it
-        shell: pwsh
-        run: |
-          $name = python -c "from project_control import APP_NAME; print(APP_NAME)"
-          $setup = (Get-Item dist/*-setup-*.exe).FullName
-          Start-Process -FilePath $setup -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART","/CURRENTUSER" -Wait
-          $dir = Join-Path $env:LOCALAPPDATA "Programs\$name"
-          foreach ($file in "python\pythonw.exe", "python\$name.exe", "app\project_control\__main__.py", "icon.ico", "unins000.exe") {
-            if (-not (Test-Path (Join-Path $dir $file))) { Write-Host "Missing after install: $file"; exit 1 }
-          }
-          $menu = Join-Path $env:APPDATA "Microsoft\Windows\Start Menu\Programs\$name.lnk"
-          if (-not (Test-Path $menu)) { Write-Host "No Start menu shortcut"; exit 1 }
-          $app = Start-Process -FilePath (Join-Path $dir "python\python.exe") -ArgumentList "-m","project_control","--fake-obs","--no-browser","--port","8790","--data","$env:RUNNER_TEMP\installed" -WorkingDirectory $dir -PassThru
-          Start-Sleep -Seconds 12
-          $ok = $false
-          try { $ok = (Invoke-WebRequest -Uri http://127.0.0.1:8790/ -UseBasicParsing).StatusCode -eq 200 } catch { Write-Host $_ }
-          Stop-Process -Id $app.Id -Force
-          Start-Sleep -Seconds 2
-          if (-not $ok) { Write-Host "The installed app didn't answer"; exit 1 }
-          Start-Process -FilePath (Join-Path $dir "unins000.exe") -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES" -Wait
-          Start-Sleep -Seconds 3
-          if (Test-Path (Join-Path $dir "python")) { Write-Host "Uninstall left files behind"; exit 1 }
-          Write-Host "Installed, started and uninstalled cleanly"
-      - name: Put the downloads aside for the publish job
-        if: github.event_name != 'pull_request'
-        shell: pwsh
-        run: |
-          New-Item -ItemType Directory -Force dist/out | Out-Null
-          Copy-Item dist/*.zip, dist/*-setup-*.exe dist/out/
-          Get-ChildItem dist/out
-      - if: github.event_name != 'pull_request'
-        uses: actions/cache/save@v5
-        with:
-          path: dist/out
-          key: downloads-windows-${{ github.run_id }}
-          enableCrossOsArchive: true
-
-  android:
-    runs-on: ubuntu-latest
-    timeout-minutes: 25
-    steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-java@v5
-        with:
-          distribution: temurin
-          java-version: "17"
-      - uses: gradle/actions/setup-gradle@v5
-        with:
-          gradle-version: "8.11.1"
-      - name: Stamp the build number
-        shell: bash
-        run: |
-          python3 -c "import json, datetime, os; json.dump({'build': os.environ['GITHUB_RUN_NUMBER'], 'commit': os.environ['GITHUB_SHA'][:7], 'date': datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%MZ')}, open('project_control/build_info.json', 'w'))"
-      - name: Build the APK
-        run: gradle -p android assembleRelease --no-daemon --stacktrace
-      - name: Check the scanner has what it needs inside the APK
-        run: |
-          # The scanner's camera screen asks for the camera through androidx.core; a build
-          # without it crashes the moment Scan QR code is pressed.
-          unzip -p android/app/build/outputs/apk/release/app-release.apk 'classes*.dex' > all.dex
-          for class in androidx/core/content/ContextCompat androidx/core/app/ActivityCompat \
-              com/journeyapps/barcodescanner/CaptureActivity com/google/zxing/qrcode/QRCodeReader; do
-            grep -qa "L$class;" all.dex || { echo "Missing from the APK: $class"; exit 1; }
-          done
-      - name: Name it
-        run: |
-          name=$(python3 -c "import re, project_control as p; print(re.sub(r'[^A-Za-z0-9]+', '-', p.APP_NAME).strip('-') + '-android-' + p.__version__ + '.apk')")
-          mkdir -p dist/out
-          cp android/app/build/outputs/apk/release/app-release.apk "dist/out/$name"
-      - if: github.event_name != 'pull_request'
-        uses: actions/cache/save@v5
-        with:
-          path: dist/out
-          key: downloads-android-${{ github.run_id }}
-          enableCrossOsArchive: true
-
-  # The new PC app (docs/rebuild.md), so the owner can try it from "Latest test build"
-  # before the switch. Pull requests check it in new-apps.yml, so this runs on main only.
+  # The PC app (Rust). Pull requests check it in new-apps.yml, so this runs on main only.
   new-pc-app:
     if: github.event_name != 'pull_request'
     runs-on: windows-latest
@@ -179,14 +37,14 @@ jobs:
         shell: pwsh
         run: |
           choco install innosetup -y --no-progress | Out-Null
-          $name = python -c "from project_control import APP_NAME; print(APP_NAME)"
-          $version = python -c "from project_control import __version__; print(__version__)"
-          $slug = python -c "from scripts.build_windows import slug; print(slug())"
+          $name = python scripts/product.py name
+          $version = python scripts/product.py version
+          $slug = python scripts/product.py slug
           $source = Join-Path $env:RUNNER_TEMP "pc-app"
           New-Item -ItemType Directory -Force $source, dist/out | Out-Null
           Copy-Item pc/target/release/deck-app.exe $source
           $iscc = Join-Path ${env:ProgramFiles(x86)} "Inno Setup 6\ISCC.exe"
-          & $iscc "/DAppName=$name" "/DAppVersion=$version" "/DSourceDir=$source" "/DOutputDir=$PWD\dist\out" "/DOutputName=$slug-new-app-setup-$version" installer\pc-setup.iss
+          & $iscc "/DAppName=$name" "/DAppVersion=$version" "/DSourceDir=$source" "/DOutputDir=$PWD\dist\out" "/DOutputName=$slug-setup-$version" installer\pc-setup.iss
           if ($LASTEXITCODE -ne 0) { exit 1 }
           Get-ChildItem dist/out
       - uses: actions/cache/save@v5
@@ -195,7 +53,7 @@ jobs:
           key: downloads-new-pc-app-${{ github.run_id }}
           enableCrossOsArchive: true
 
-  # The new phone app (Kotlin), next to the current one on the same phone until the switch
+  # The phone app (Kotlin)
   new-phone-app:
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
@@ -213,10 +71,10 @@ jobs:
       - run: gradle -p phone :androidApp:assembleRelease --no-daemon
       - name: Put it aside for the publish job
         run: |
-          slug=$(python3 -c "from scripts.build_windows import slug; print(slug())")
-          version=$(python3 -c "from project_control import __version__; print(__version__)")
+          slug=$(python3 scripts/product.py slug)
+          version=$(python3 scripts/product.py version)
           mkdir -p dist/out
-          cp phone/androidApp/build/outputs/apk/release/androidApp-release.apk "dist/out/$slug-new-app-android-$version.apk"
+          cp phone/androidApp/build/outputs/apk/release/androidApp-release.apk "dist/out/$slug-android-$version.apk"
           ls -l dist/out
       - uses: actions/cache/save@v5
         with:
@@ -225,25 +83,13 @@ jobs:
           enableCrossOsArchive: true
 
   publish:
-    needs: [windows, android, new-pc-app, new-phone-app]
+    needs: [new-pc-app, new-phone-app]
     if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
       - uses: actions/checkout@v5
-      - uses: actions/cache/restore@v5
-        with:
-          path: dist/out
-          key: downloads-windows-${{ github.run_id }}
-          enableCrossOsArchive: true
-          fail-on-cache-miss: true
-      - uses: actions/cache/restore@v5
-        with:
-          path: dist/out
-          key: downloads-android-${{ github.run_id }}
-          enableCrossOsArchive: true
-          fail-on-cache-miss: true
       - uses: actions/cache/restore@v5
         with:
           path: dist/out
@@ -259,7 +105,7 @@ jobs:
       - name: Every download is there
         run: |
           ls -l dist/out
-          ls dist/out/*.zip dist/out/*-setup-*.exe dist/out/*.apk > /dev/null
+          ls dist/out/*-setup-*.exe dist/out/*-android-*.apk > /dev/null
       - name: Publish the release
         env:
           GH_TOKEN: ${{ github.token }}
