@@ -1,0 +1,85 @@
+// The Docs section and the legal pages: Markdown in src/docs and src/legal, rendered at
+// build time (marked, MIT). One short page per task, about what works today.
+import { marked } from "marked";
+import { build } from "./build";
+
+/** (file stem, title in the sidebar, group), in reading order. */
+export const PAGES: [string, string, string][] = [
+  ["index", "Docs home", "Start"],
+  ["getting-started", "Getting started", "Start"],
+  ["connect-phone", "Connect your phone", "Start"],
+  ["the-deck", "Using the deck", "Use it"],
+  ["decks", "Decks for every job", "Use it"],
+  ["work", "Use it for work", "Use it"],
+  ["edit-deck", "Change your deck", "Use it"],
+  ["share-decks", "Share your decks", "Use it"],
+  ["make-it-yours", "Make it yours", "Use it"],
+  ["panic-undo", "Panic and Undo", "Use it"],
+  ["before-live", "Before you go live", "Use it"],
+  ["vertical", "Vertical streams", "Use it"],
+  ["mic-guard", "Mic Guard", "Use it"],
+  ["live-chat", "Live chat on your phone", "Use it"],
+  ["sounds", "Sound board", "Use it"],
+  ["obs-panel", "The panel inside OBS", "Use it"],
+  ["android-app", "The Android app", "Use it"],
+  ["settings", "Settings and quitting", "Use it"],
+  ["check-connection", "When something doesn't work", "Help"],
+  ["privacy", "Privacy", "Help"],
+  ["coming-soon", "Coming soon", "Help"],
+];
+
+const docs = import.meta.glob<string>("../docs/*.md", { query: "?raw", import: "default", eager: true });
+const legal = import.meta.glob<string>("../legal/*.md", { query: "?raw", import: "default", eager: true });
+
+function fill(text: string, extra: Record<string, string> = {}): string {
+  let out = text.replaceAll("{{APP_NAME}}", build.name).replaceAll("{{VERSION}}", build.version);
+  for (const [key, value] of Object.entries(extra)) out = out.replaceAll(`{{${key}}}`, value);
+  return out;
+}
+
+/** A docs page as HTML. The Markdown is ours, written in this repository. */
+export function docHtml(stem: string): string {
+  const text = docs[`../docs/${stem}.md`];
+  if (text === undefined) throw new Error(`No docs page ${stem}.md`);
+  return marked.parse(fill(text), { async: false });
+}
+
+/** HTML's character codes back into characters (the page escapes them again). */
+function unescape(text: string): string {
+  return text
+    .replace(/&#(\d+);/g, (_, code) => String.fromCharCode(Number(code)))
+    .replace(/&#x([0-9a-f]+);/gi, (_, code) => String.fromCharCode(parseInt(code, 16)))
+    .replace(/&quot;/g, '"')
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&amp;/g, "&");
+}
+
+/** Words only, for the search box. */
+export function plain(markup: string): string {
+  return unescape(markup.replace(/<[^>]+>/g, " ")).replace(/\s+/g, " ").trim().toLowerCase();
+}
+
+/** The page's first sentence: what a docs card says the page is about. */
+export function summary(markup: string, limit = 96): string {
+  const words = [...markup.matchAll(/<p>([\s\S]*?)<\/p>/g)]
+    .map((m) => unescape(m[1].replace(/<[^>]+>/g, "")).replace(/\s+/g, " ").trim())
+    .find((w) => w) ?? "";
+  const sentence = words.split(/(?<=[.!?:])\s/)[0].replace(/:$/, "");
+  return sentence.length <= limit ? sentence : sentence.slice(0, limit - 1).replace(/\s+\S*$/, "") + "…";
+}
+
+/** The legal pages. */
+export const LEGAL: [string, string][] = [
+  ["privacy", "Privacy policy"],
+  ["terms", "Terms of use"],
+  ["licenses", "Open-source licences"],
+];
+/** Change with the words, never with each build. */
+export const UPDATED = "22 November 2026";
+
+export function legalHtml(stem: string, contact: string): string {
+  const text = legal[`../legal/${stem}.md`];
+  if (text === undefined) throw new Error(`No legal page ${stem}.md`);
+  return marked.parse(fill(text, { UPDATED }), { async: false }).replace("{{CONTACT}}", contact);
+}

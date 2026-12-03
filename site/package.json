@@ -14,7 +14,8 @@
     "node": ">=22.23.4"
   },
   "dependencies": {
-    "astro": "7.4.11"
+    "astro": "7.4.11",
+    "marked": "15.0.12"
   },
   "devDependencies": {
     "@astrojs/check": "0.9.12",
