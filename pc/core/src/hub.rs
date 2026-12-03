@@ -147,7 +147,8 @@ impl Hub {
         }
     }
 
-    async fn play_sound(&self, id: &str) -> Outcome {
+    /// Play a board sound, for a phone or the PC's own Sounds page.
+    pub async fn play_sound(&self, id: &str) -> Outcome {
         let found = self.with_sounds(|library| {
             library.get(id).map(|sound| {
                 (
@@ -165,6 +166,11 @@ impl Hub {
             .runner
             .play_board_sound(&path, &name, loudness, on_laptop)
             .await
+    }
+
+    /// Stop the board's sound.
+    pub async fn stop_sound(&self) -> Outcome {
+        self.inner.runner.stop_board_sound().await
     }
 
     /// The app runs on the stand-in OBS ("practice"), or the real one.

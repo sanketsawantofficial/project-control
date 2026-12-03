@@ -297,6 +297,7 @@ impl Engine {
             tokio::spawn(engine.clone().follow_stream_stats()),
         ];
         lock(&engine.inner.tasks).extend(tasks);
+        engine.refresh_sounds();
         Ok(engine)
     }
 
@@ -308,6 +309,80 @@ impl Engine {
     /// The view as it is now.
     pub fn snapshot(&self) -> View {
         self.inner.view.borrow().clone()
+    }
+
+    // The sound board, from the PC's Sounds page
+
+    /// Show the board as it is now.
+    pub fn refresh_sounds(&self) {
+        let board = self.inner.hub.with_sounds(|library| {
+            let rows = library
+                .sounds
+                .iter()
+                .map(|s| (s.id.clone(), s.name.clone(), s.volume))
+                .collect();
+            (rows, library.master)
+        });
+        if let Some((rows, master)) = board {
+            self.change_view(|view| {
+                view.sounds = rows;
+                view.sounds_master = master;
+            });
+        }
+    }
+
+    /// Add the person's own sound file.
+    pub fn add_sound(&self, file: &std::path::Path) -> Result<String, String> {
+        let data = std::fs::read(file).map_err(|_| "Couldn't read that file".to_string())?;
+        let original = file
+            .file_name()
+            .map(|n| n.to_string_lossy().into_owned())
+            .unwrap_or_default();
+        let added = self
+            .inner
+            .hub
+            .change_sounds(|library| library.add("", &original, &data))
+            .ok_or("The sound board isn't open")??;
+        self.refresh_sounds();
+        Ok(added.name)
+    }
+
+    pub fn change_sound_volume(&self, id: &str, step: i64) {
+        let _ = self.inner.hub.change_sounds(|library| {
+            let now = library.get(id).map(|s| s.volume).unwrap_or(100);
+            library.set_volume(id, (now + step) as f64)
+        });
+        self.refresh_sounds();
+    }
+
+    pub fn change_sounds_master(&self, step: i64) {
+        let _ = self
+            .inner
+            .hub
+            .change_sounds(|library| library.set_master((library.master + step) as f64));
+        self.refresh_sounds();
+    }
+
+    pub fn remove_sound(&self, id: &str) {
+        let _ = self.inner.hub.change_sounds(|library| library.remove(id));
+        self.refresh_sounds();
+    }
+
+    pub fn play_sound(&self, id: &str) {
+        let engine = self.clone();
+        let id = id.to_string();
+        self.inner.runtime.spawn(async move {
+            let outcome = engine.inner.hub.play_sound(&id).await;
+            engine.tell(outcome.ok, outcome.text);
+        });
+    }
+
+    pub fn stop_sound(&self) {
+        let engine = self.clone();
+        self.inner.runtime.spawn(async move {
+            let outcome = engine.inner.hub.stop_sound().await;
+            engine.tell(outcome.ok, outcome.text);
+        });
     }
 
     pub fn hub(&self) -> &Hub {
