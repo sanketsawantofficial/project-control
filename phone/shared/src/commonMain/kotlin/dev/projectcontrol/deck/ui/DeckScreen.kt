@@ -128,7 +128,10 @@ fun DeckScreen(
     /** Tally: the scene this phone watches; while it's on air the whole screen says so. */
     tallyScene: String? = null,
     onTallyScene: (String?) -> Unit = {},
+    /** Chat, newest last, read by the phone itself. */
+    chat: kotlin.collections.List<dev.projectcontrol.deck.chat.ChatLine> = emptyList(),
 ) {
+    var showChat by remember { mutableStateOf(false) }
     if (tallyScene != null && tallyOn(tallyScene, state)) {
         TallyLight(tallyScene) { onTallyScene(null) }
         return
@@ -145,6 +148,7 @@ fun DeckScreen(
         BasicText(deck.name, style = TextStyle(color = Midnight.text, fontSize = 20.sp, fontWeight = FontWeight.SemiBold))
         Row(verticalAlignment = Alignment.CenterVertically) {
             BasicText(statusWords(state), modifier = Modifier.weight(1f), style = TextStyle(color = Midnight.text2, fontSize = 14.sp))
+            if (deck.twitch != null) Chip("Chat", showChat) { showChat = !showChat }
             if (sounds.isNotEmpty()) Chip("Sounds", showSounds) { showSounds = !showSounds }
             Chip("Look", showLook) { showLook = !showLook }
             if (levelsOf(state).isNotEmpty()) {
@@ -198,7 +202,9 @@ fun DeckScreen(
             }
         }
         for ((kind, words) in alerts) AlertBanner(words, if (kind == "mic_guard") onMeantIt else null)
-        LazyVerticalGrid(
+        if (showChat) {
+            ChatList(chat, Modifier.weight(1f).padding(vertical = 8.dp))
+        } else LazyVerticalGrid(
             columns = GridCells.Adaptive(minSize = keySize.columnWidth.dp),
             modifier = Modifier.weight(1f).padding(vertical = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -329,6 +335,26 @@ private fun AlertBanner(words: String, onMeantIt: (() -> Unit)?) {
                     .clickable(role = Role.Button) { onMeantIt() }
                     .padding(horizontal = 12.dp, vertical = 12.dp),
             )
+        }
+    }
+}
+
+/** Chat as plain text, never as HTML; the newest at the bottom. */
+@Composable
+private fun ChatList(lines: kotlin.collections.List<dev.projectcontrol.deck.chat.ChatLine>, modifier: Modifier) {
+    val list = androidx.compose.foundation.lazy.rememberLazyListState()
+    androidx.compose.runtime.LaunchedEffect(lines.size) { if (lines.isNotEmpty()) list.scrollToItem(lines.size - 1) }
+    androidx.compose.foundation.lazy.LazyColumn(modifier, state = list, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        if (lines.isEmpty()) {
+            item { BasicText("Waiting for chat…", style = TextStyle(color = Midnight.text2, fontSize = 14.sp)) }
+        }
+        items(lines.size) { index ->
+            val line = lines[index]
+            val nameColor = line.color.takeIf { it.length == 7 }?.let { Color(("FF" + it.drop(1)).toLong(16)) } ?: Midnight.link
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                BasicText(line.name, style = TextStyle(color = nameColor, fontSize = 15.sp, fontWeight = FontWeight.SemiBold))
+                BasicText(line.text, style = TextStyle(color = Midnight.text, fontSize = 15.sp))
+            }
         }
     }
 }

@@ -106,6 +106,7 @@ class MainActivity : ComponentActivity() {
                     keySize = phone.keySize, onKeySize = phone::chooseKeySize,
                     sounds = phone.sounds, onSound = phone::playSound, onStopSound = phone::stopSound,
                     tallyScene = phone.tallyScene, onTallyScene = phone::chooseTally,
+                    chat = phone.chat,
                 )
             }
         }

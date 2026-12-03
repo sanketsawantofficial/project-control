@@ -59,6 +59,24 @@ class PhoneController(
     )
         private set
 
+    var chat: List<dev.projectcontrol.deck.chat.ChatLine> by mutableStateOf(emptyList())
+        private set
+    private var twitch: dev.projectcontrol.deck.chat.TwitchChat? = null
+    private var twitchChannel: String? = null
+
+    /** Follow the deck's Twitch channel: read its chat on this phone, the last 100 lines. */
+    private fun followChat(channel: String?) {
+        if (channel == twitchChannel) return
+        twitch?.stop()
+        twitch = null
+        twitchChannel = channel
+        chat = emptyList()
+        if (channel == null) return
+        twitch = dev.projectcontrol.deck.chat.TwitchChat(channel) { line ->
+            main.post { chat = (chat + line).takeLast(100) }
+        }.also { it.start() }
+    }
+
     var tallyScene: String? by mutableStateOf(store.tallyScene)
         private set
 
@@ -153,6 +171,7 @@ class PhoneController(
     }
 
     fun stop() {
+        followChat(null)
         main.removeCallbacksAndMessages(null)
         connection?.close()
         connection = null
@@ -210,7 +229,10 @@ class PhoneController(
 
     private fun fromPc(message: JsonObject) {
         when ((message["type"] as? JsonPrimitive)?.contentOrNull) {
-            "deck" -> deck = readDeck(message)
+            "deck" -> {
+                deck = readDeck(message)
+                followChat(deck?.twitch)
+            }
             "state" -> state = message
             "sounds" -> sounds = (message["sounds"] as? kotlinx.serialization.json.JsonArray).orEmpty().mapNotNull { item ->
                 val sound = item as? JsonObject ?: return@mapNotNull null
