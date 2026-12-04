@@ -328,6 +328,41 @@ async fn panic_and_undo_from_the_phone() {
 }
 
 #[tokio::test]
+async fn panic_lists_each_step_and_brings_back_one() {
+    let mut r = rig().await;
+    r.fake.set_scene("Gameplay");
+    r.settle().await;
+    let (ack, _) = r.ask(json!({"type": "panic"})).await;
+    let items = ack["items"].as_array().expect("Panic's sheet");
+    assert!(
+        !items.is_empty() && items.iter().all(|line| line["ok"] == true),
+        "{ack}"
+    );
+    let mic_line = items
+        .iter()
+        .find(|line| line["words"] == json!(format!("Muted {MIC}")))
+        .expect("the mic's line");
+    let (ack, sent) = r
+        .ask(json!({"type": "bring_back", "item": mic_line["item"]}))
+        .await;
+    assert_eq!(ack["toast"], json!(format!("Back: {MIC}")));
+    assert!(!r.fake.world().muted[MIC]);
+    assert_eq!(broadcasts(&sent, "state").last().unwrap()["canUndo"], true);
+    assert_eq!(r.fake.world().current_scene, "BRB");
+}
+
+#[tokio::test]
+async fn ask_first_reaches_the_phone_with_the_deck() {
+    let mut r = rig().await;
+    assert_eq!(r.hub.deck_message()["panicAskFirst"], false);
+    let mut settings = r.hub.settings();
+    settings.panic_ask_first = true;
+    r.hub.change_settings(settings);
+    r.drain();
+    assert_eq!(r.hub.deck_message()["panicAskFirst"], true);
+}
+
+#[tokio::test]
 async fn panic_cuts_into_a_key_running_its_steps() {
     let mut r = rig().await;
     let mut settings = r.hub.settings();
@@ -522,6 +557,41 @@ async fn a_key_that_starts_the_stream_asks_the_check_first() {
     let (ack, _) = r.ask(json!({"type": "go_live"})).await;
     assert_eq!(ack["ok"], true, "{ack}");
     assert!(r.fake.world().going_live || r.fake.world().streaming);
+}
+
+#[tokio::test]
+async fn fix_the_safe_ones_puts_them_all_right_and_leaves_the_rest() {
+    let mut r = rig().await;
+    r.hub.change_settings(with_go_live_and_clip(&r, false));
+    r.hub.set_practice(true); // not a safe fix: only the person can choose
+    r.fake.set_muted(MIC, true);
+    r.fake.set_replay_buffer(false);
+    r.settle().await;
+    r.feed_live();
+
+    let (ack, _) = r.ask(json!({"type": "fix", "what": "safe"})).await;
+    assert_eq!(
+        (ack["ok"].clone(), ack["toast"].clone()),
+        (json!(true), json!("Fixed 3 of 3")),
+        "{ack}"
+    );
+    assert!(!r.fake.world().muted[MIC] && r.fake.world().replay_buffer);
+    assert!(r.hub.settings().mic_guard.on);
+    let left: Vec<&str> = ack["check"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|c| c["id"].as_str().unwrap())
+        .collect();
+    assert_eq!(left, ["practice"]);
+    let passed = ack["passed"].as_array().unwrap();
+    assert!(passed.contains(&json!("Your mic is on.")), "{ack}");
+    assert!(passed.contains(&json!("Mic Guard is on.")), "{ack}");
+
+    // Nothing safe left to fix
+    let (ack, _) = r.ask(json!({"type": "fix", "what": "safe"})).await;
+    assert_eq!(ack["ok"], false);
+    assert_eq!(ack["check"][0]["id"], "practice");
 }
 
 #[tokio::test]

@@ -112,10 +112,22 @@ class PhoneController(
         keySize = size
         store.keySize = size.name
     }
-    /** The check before going live, when a key that starts the stream found problems. */
+    /** The check before going live, open when a key that starts the stream found problems. */
+    var checkOpen by mutableStateOf(false)
+        private set
+    /** What still stands between the person and going live. */
     var check: List<CheckLine> by mutableStateOf(emptyList())
         private set
+    /** What passed, folded away under the problems. */
+    var passed: List<String> by mutableStateOf(emptyList())
+        private set
+    var goLive: dev.projectcontrol.deck.ui.GoLive by mutableStateOf(dev.projectcontrol.deck.ui.GoLive.Checking)
+        private set
+    /** The countdown before going live, in seconds (0 is Off), kept on this phone. */
+    var countdown: Int by mutableStateOf(store.countdown)
+        private set
     private var checkVertical = false
+    private val tick = Runnable { countDown() }
 
     private val main = Handler(Looper.getMainLooper())
     private var connection: Connection? = null
@@ -171,14 +183,53 @@ class PhoneController(
 
     fun fix(what: String) = send(buildJsonObject { put("type", "fix"); put("what", what) })
 
-    /** The person saw the check and goes live anyway. */
-    fun goLiveAnyway() {
-        check = emptyList()
-        send(buildJsonObject { put("type", "go_live"); put("vertical", checkVertical) })
+    fun fixSafe() = fix("safe")
+
+    fun chooseCountdown(seconds: Int) {
+        countdown = seconds
+        store.countdown = seconds
     }
 
+    /**
+     * The person saw the check and goes live: after the countdown, if there is one. Only at
+     * zero is OBS asked, so Cancel never has anything to take back.
+     */
+    fun goLiveAnyway() {
+        if (countdown <= 0) return startStream()
+        goLive = dev.projectcontrol.deck.ui.GoLive.Counting(countdown)
+        main.postDelayed(tick, 1000)
+    }
+
+    private fun countDown() {
+        val counting = goLive as? dev.projectcontrol.deck.ui.GoLive.Counting ?: return
+        if (counting.left <= 1) return startStream()
+        goLive = dev.projectcontrol.deck.ui.GoLive.Counting(counting.left - 1)
+        main.postDelayed(tick, 1000)
+    }
+
+    fun cancelCountdown() {
+        main.removeCallbacks(tick)
+        goLive = dev.projectcontrol.deck.ui.GoLive.Checking
+    }
+
+    private fun startStream() {
+        goLive = dev.projectcontrol.deck.ui.GoLive.Starting
+        if (!sendGoLive()) goLive = dev.projectcontrol.deck.ui.GoLive.Checking
+    }
+
+    private fun sendGoLive(): Boolean =
+        send(buildJsonObject { put("type", "go_live"); put("vertical", checkVertical) }) { ack ->
+            // OBS said no: back to the check, with the reason as a toast
+            val failed = (ack["ok"] as? JsonPrimitive)?.contentOrNull == "false"
+            if (failed && goLive == dev.projectcontrol.deck.ui.GoLive.Starting) goLive = dev.projectcontrol.deck.ui.GoLive.Checking
+        }
+
     fun closeCheck() {
+        main.removeCallbacks(tick)
+        checkOpen = false
         check = emptyList()
+        passed = emptyList()
+        goLive = dev.projectcontrol.deck.ui.GoLive.Checking
     }
 
     fun meantIt() = send(buildJsonObject { put("type", "mic_guard"); put("answer", "meant_it") })
@@ -186,7 +237,67 @@ class PhoneController(
     fun guardPause() = send(buildJsonObject { put("type", "mic_guard"); put("answer", "pause") })
     fun guardResume() = send(buildJsonObject { put("type", "mic_guard"); put("answer", "resume") })
 
-    fun panic() = send(buildJsonObject { put("type", "panic") })
+    /** Panic's sheet: open from the tap; `panicItems` is null until the PC answers. */
+    var panicOpen by mutableStateOf(false)
+        private set
+    var panicItems: List<dev.projectcontrol.deck.ui.PanicItem>? by mutableStateOf(null)
+        private set
+    /** The PC's Settings say to ask "Hide the stream now?" first. */
+    var panicAskFirst by mutableStateOf(false)
+        private set
+    var askingPanic by mutableStateOf(false)
+        private set
+
+    /** The Panic button: asks first only if the person turned that on. */
+    fun panicTapped() {
+        if (panicAskFirst) askingPanic = true else panic()
+    }
+
+    fun cancelPanic() {
+        askingPanic = false
+    }
+
+    fun panic() {
+        askingPanic = false
+        panicOpen = true
+        panicItems = null
+        val sent = send(buildJsonObject { put("type", "panic") }) { ack ->
+            val items = dev.projectcontrol.deck.ui.readPanicItems(ack)
+            if (items == null || items.isEmpty()) panicOpen = false else panicItems = items // an older PC: the toast says it
+        }
+        if (!sent) closePanic() // nothing was hidden: the toast says the PC isn't there
+    }
+
+    fun bringBack(item: Int) {
+        send(buildJsonObject { put("type", "bring_back"); put("item", item) }) { ack ->
+            if ((ack["ok"] as? JsonPrimitive)?.contentOrNull == "true") {
+                panicItems = panicItems?.map { if (it.item == item) it.copy(back = true) else it }
+            }
+        }
+    }
+
+    fun panicAgain() {
+        val failed = dev.projectcontrol.deck.ui.failedItems(panicItems.orEmpty())
+        if (failed.isEmpty()) return
+        send(buildJsonObject {
+            put("type", "panic_again")
+            put("items", kotlinx.serialization.json.JsonArray(failed.map { JsonPrimitive(it) }))
+        }) { ack ->
+            val again = dev.projectcontrol.deck.ui.readPanicItems(ack) ?: return@send
+            panicItems = panicItems?.let { dev.projectcontrol.deck.ui.mergePanicItems(it, again) }
+        }
+    }
+
+    fun undoAll() {
+        send(buildJsonObject { put("type", "undo") }) { ack ->
+            if ((ack["ok"] as? JsonPrimitive)?.contentOrNull == "true") closePanic()
+        }
+    }
+
+    fun closePanic() {
+        panicOpen = false
+        panicItems = null
+    }
 
     fun undo() = send(buildJsonObject { put("type", "undo") })
 
@@ -202,15 +313,31 @@ class PhoneController(
     fun stop() {
         followChat(null, null, null)
         main.removeCallbacksAndMessages(null)
+        answers.clear() // a new link never answers the old one's messages
+        // Nothing is counting or waiting any more: back to the check, never a guess
+        if (goLive != dev.projectcontrol.deck.ui.GoLive.Checking) goLive = dev.projectcontrol.deck.ui.GoLive.Checking
+        // Panic's answer can't come on a new link: the sheet would wait for ever. The bar's
+        // Undo still follows the PC's own state when the link is back.
+        closePanic()
         connection?.close()
         connection = null
     }
 
     private var pendingHosts: Pair<List<String>, Int>? = null
 
-    private fun send(message: JsonObject) {
-        val withId = JsonObject(message + ("id" to JsonPrimitive((nextId++).toString())))
-        if (connection?.send(withId) != true) toast = "Waiting for PC"
+    /** What to do with the answer to a message, by its id. */
+    private val answers = mutableMapOf<String, (JsonObject) -> Unit>()
+
+    /** `false` when the PC can't be reached: then nothing was sent. */
+    private fun send(message: JsonObject, answer: ((JsonObject) -> Unit)? = null): Boolean {
+        val id = (nextId++).toString()
+        val withId = JsonObject(message + ("id" to JsonPrimitive(id)))
+        if (connection?.send(withId) != true) {
+            toast = "Waiting for PC"
+            return false
+        }
+        if (answer != null) answers[id] = answer
+        return true
     }
 
     private fun connect(hosts: List<String>, port: Int, fingerprint: String, start: Start, pcName: String) {
@@ -260,9 +387,17 @@ class PhoneController(
         when ((message["type"] as? JsonPrimitive)?.contentOrNull) {
             "deck" -> {
                 deck = readDeck(message)
+                panicAskFirst = (message["panicAskFirst"] as? JsonPrimitive)?.contentOrNull == "true"
                 followChat(deck?.twitch, deck?.youtube, deck?.kick)
             }
-            "state" -> state = message
+            "state" -> {
+                state = message
+                // On air only once OBS says the stream started
+                if (goLive == dev.projectcontrol.deck.ui.GoLive.Starting && dev.projectcontrol.deck.ui.onAir(message, checkVertical)) {
+                    closeCheck()
+                    toast = "On air"
+                }
+            }
             "sounds" -> sounds = (message["sounds"] as? kotlinx.serialization.json.JsonArray).orEmpty().mapNotNull { item ->
                 val sound = item as? JsonObject ?: return@mapNotNull null
                 val id = (sound["id"] as? JsonPrimitive)?.contentOrNull ?: return@mapNotNull null
@@ -279,8 +414,14 @@ class PhoneController(
                 alerts = alerts - kind
             }
             "ack" -> {
+                (message["id"] as? JsonPrimitive)?.contentOrNull?.let { answers.remove(it) }?.invoke(message)
                 val lines = (message["check"] as? kotlinx.serialization.json.JsonArray)?.mapNotNull { readCheck(it) }
-                if (lines != null) check = lines.filter { !it.ok }
+                if (lines != null) {
+                    check = lines.filter { !it.ok }
+                    passed = (message["passed"] as? kotlinx.serialization.json.JsonArray).orEmpty()
+                        .mapNotNull { (it as? JsonPrimitive)?.contentOrNull }
+                    checkOpen = true
+                }
                 toast = (message["toast"] as? JsonPrimitive)?.contentOrNull
                     ?: (message["text"] as? JsonPrimitive)?.contentOrNull
             }

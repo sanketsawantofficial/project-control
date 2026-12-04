@@ -103,7 +103,7 @@ Once a phone is signed in, the hub turns its messages into OBS work and answers,
 | Phone | `level` (`which`: `mic` or `desktop`; `volume` 0 to 100, or `mute`) | `ack` with no words; the slider moves when OBS confirms |
 | Phone | `mic` | `ack`: the bar's Mic mutes or unmutes the mic Mic Guard watches |
 | Phone | `go_live` (`vertical`) | `ack`: the stream starts after the person saw the check |
-| Phone | `fix` (`what`: `unmute`, `replay` or `micguard`) | `ack` with `check`: what still stands between the person and going live |
+| Phone | `fix` (`what`: `unmute`, `replay`, `micguard`, or `safe` for every one of those the check asks for, at once) | `ack` with `check`: what still stands between the person and going live, and `passed`: the words of every check that passed |
 | PC | `deck` | The deck in use: pages and keys with `id`, `label`, `icon`, `kind`, `needsObs`, `hold`, and what a key's light follows (`scene`, `source`). Never what a key runs |
 | PC | `state` | OBS's confirmed state (as the live state gives it), `canUndo`, `second` (two-way keys on their second job), `profile`, `now`, and `guardPausedUntil` (seconds since 1970) while Mic Guard is paused |
 | PC | `alert`, `alert_clear` | Mic Guard's alerts, with `kind` and `text` |
@@ -117,6 +117,9 @@ The twin of `project_control/core/precheck.py`, part of the safety net (free for
 
 - A key that starts the stream asks it first. If something is wrong, its `ack` says "Not live yet:" with the first problem and carries every problem in `check`.
 - `go_live` then starts the stream anyway: the person's call. `fix` puts one problem right, waits for OBS to confirm, and answers with what's left.
+- Panic's sheet (module 46): Panic's `ack` carries `items`, one per Panic step, `{item, words, ok, problem?}`. `ok` comes from OBS's own answer to that step's request in the batch, never from the tap. The runner keeps each step's undo request with its `item`, so `bring_back` (`item`) puts back that one thing and leaves the rest of Undo; `panic_again` (`items`) retries only the steps that failed and adds their undo to the last Panic's. Settings' `panicAskFirst` (off by default) reaches the phone in the `deck` message; Ctrl+Alt+P, the tray and the panel inside OBS never ask.
+- `fix` `safe` (module 48) runs the safe fixes (`SAFE_FIXES` in `hub.rs`: unmute, replay, micguard; none can put anything on air) together with `tokio::join!`, each waiting for its own confirmation, and says "Fixed 2 of 2" or "Fixed 1 of 2." with the first failure. Every `ack` that carries `check` also carries `passed`, for the phone to fold away. Older phones ignore it.
+- The phone's countdown (Off, 3, 5 or 10 s, kept on each phone) runs on the phone alone: `go_live` is sent only at zero, so Cancel never has to undo anything. The phone says Going live… until a `state` message says that canvas is `live`.
 - The PC's Home shows the same list, every line, passed ones ticked.
 
 ### The engine, as built (step R3a, `pc/app/src/engine.rs`)

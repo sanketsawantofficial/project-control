@@ -2,6 +2,14 @@
 
 A short log of what we decided and why, newest first. When a decision changes, add a line here and update the matching doc in the same pull request.
 
+## 4 December 2026: version 0.43.0, the safety screens
+
+- **Panic's sheet on the phone (module 46).** Each line ticks only from OBS's own answer to that step, never from the tap. Bring back puts back one thing and leaves the rest of Undo; Try again retries only what failed, in the scene that was on air before Panic, and keeps what already hid. A Panic that can't reach the PC closes the sheet at once: nothing was hidden.
+- **Ask first is off by default** (build guide: "stays as a setting"). In a hurry one tap is safest. It's a switch in Settings › Panic and asks on phones only; Ctrl+Alt+P, the tray and the panel inside OBS never ask.
+- **The check (module 48): Fix the safe ones** runs only fixes that can't put anything on air (unmute, start the replay buffer, turn on Mic Guard), together, and shows only when two or more apply: with one, its own button does the same.
+- **The countdown has Off as well as 3, 5 and 10 s, and starts at 3 s.** The build guide names 3, 5 or 10; Off is for people who already counted down in their head. It runs on the phone alone and asks OBS only at zero, so Cancel never has to undo anything. On air shows only once OBS's state says the stream is live.
+- **0.42.0 also carried Mic Guard's Unmute and Pause 10 minutes (module 47)**, merged while its release was being checked.
+
 ## 4 December 2026: version 0.42.0, the first app's features come back
 
 - **Owner, 4 December 2026: "go ahead with all things … we want all in".** Everything in [remaining.md](remaining.md) is built in batches, each released to `main` when it is checked. This one brings back the first Python app's features that the decks still stored but never used.
