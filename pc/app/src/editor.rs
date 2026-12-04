@@ -5,8 +5,8 @@
 
 use deck_core::actions::{action_type, ActionType, FieldKind, ACTIONS, PACKS};
 use deck_core::deck::{
-    self, Action, Body, Key, Page, Profile, Settings, KEY_COLORS, MAX_KEYS_PER_PAGE, MAX_LABEL,
-    MAX_PAGES, MAX_PROFILES,
+    self, Action, Body, Key, Page, Profile, Settings, KEY_COLORS, MAX_FOLDER_PAGES,
+    MAX_KEYS_PER_PAGE, MAX_LABEL, MAX_PAGES, MAX_PROFILES, MAX_STEPS,
 };
 
 /// The editor's working copy, and where the person is in it.
@@ -17,7 +17,79 @@ pub struct Editor {
     pub deck: usize,
     pub page: usize,
     pub key: Option<usize>,
+    /// The step of the key being edited whose fields are shown.
+    pub step: usize,
+    /// Inside a folder: the deck page that holds it and its place there. `page` and
+    /// `key` are then the folder's own.
+    pub folder: Option<(usize, usize)>,
     changed: bool,
+}
+
+/// One key found by Find a key: where it is, and how to say so.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Spot {
+    pub deck: usize,
+    pub page: usize,
+    pub key: usize,
+    /// Inside a folder key: its page and place there.
+    pub inner: Option<(usize, usize)>,
+    /// "Streaming › Main › Gameplay"
+    pub words: String,
+}
+
+/// Keys whose name or action matches the words, in every deck, page and folder.
+pub fn find(settings: &Settings, words: &str) -> Vec<Spot> {
+    let words = words.trim().to_lowercase();
+    if words.is_empty() {
+        return Vec::new();
+    }
+    let matches = |key: &Key| {
+        key.label.to_lowercase().contains(&words)
+            || key.steps().iter().any(|action| {
+                action_type(&action.id)
+                    .is_some_and(|kind| kind.label.to_lowercase().contains(&words))
+                    || action
+                        .fields
+                        .iter()
+                        .any(|(_, value)| value.to_lowercase().contains(&words))
+            })
+    };
+    let mut found = Vec::new();
+    for (d, profile) in settings.profiles.iter().enumerate() {
+        for (p, page) in profile.pages.iter().enumerate() {
+            for (k, key) in page.keys.iter().enumerate() {
+                if matches(key) {
+                    found.push(Spot {
+                        deck: d,
+                        page: p,
+                        key: k,
+                        inner: None,
+                        words: format!("{} › {} › {}", profile.name, page.name, key.label),
+                    });
+                }
+                if let Body::Folder(pages) = &key.body {
+                    for (ip, inner) in pages.iter().enumerate() {
+                        for (ik, inner_key) in inner.keys.iter().enumerate() {
+                            if matches(inner_key) {
+                                found.push(Spot {
+                                    deck: d,
+                                    page: p,
+                                    key: k,
+                                    inner: Some((ip, ik)),
+                                    words: format!(
+                                        "{} › {} › {} › {}",
+                                        profile.name, page.name, key.label, inner_key.label
+                                    ),
+                                });
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    found.truncate(50);
+    found
 }
 
 /// A name as the person typed it: plain, one line, not too long.
@@ -61,6 +133,8 @@ impl Editor {
             deck,
             page: 0,
             key: None,
+            step: 0,
+            folder: None,
             changed: false,
         }
     }
@@ -83,13 +157,43 @@ impl Editor {
         &mut self.settings.profiles[self.deck]
     }
 
+    /// The pages being edited: the deck's, or the open folder's.
+    pub fn pages(&self) -> &[Page] {
+        match self.folder {
+            Some((page, key)) => match &self.profile().pages[page].keys[key].body {
+                Body::Folder(pages) => pages,
+                Body::Steps(_) => &[],
+            },
+            None => &self.profile().pages,
+        }
+    }
+
+    fn pages_mut(&mut self) -> &mut Vec<Page> {
+        match self.folder {
+            Some((page, key)) => {
+                let body = &mut self.profile_mut().pages[page].keys[key].body;
+                match body {
+                    Body::Folder(pages) => pages,
+                    Body::Steps(_) => unreachable!("an open folder is always a folder"),
+                }
+            }
+            None => &mut self.profile_mut().pages,
+        }
+    }
+
     pub fn page(&self) -> &Page {
-        &self.profile().pages[self.page]
+        &self.pages()[self.page]
     }
 
     fn page_mut(&mut self) -> &mut Page {
         let page = self.page;
-        &mut self.profile_mut().pages[page]
+        &mut self.pages_mut()[page]
+    }
+
+    /// The open folder's name, if one is open.
+    pub fn folder_name(&self) -> Option<&str> {
+        self.folder
+            .map(|(page, key)| self.profile().pages[page].keys[key].label.as_str())
     }
 
     /// The key being edited.
@@ -112,18 +216,131 @@ impl Editor {
             self.deck = index;
             self.page = 0;
             self.key = None;
+            self.step = 0;
+            self.folder = None;
         }
     }
 
     pub fn open_page(&mut self, index: usize) {
-        if index < self.profile().pages.len() {
+        if index < self.pages().len() {
             self.page = index;
             self.key = None;
+            self.step = 0;
         }
     }
 
     pub fn select(&mut self, index: Option<usize>) {
         self.key = index.filter(|index| *index < self.page().keys.len());
+        self.step = 0;
+    }
+
+    /// Go to a key Find a key found.
+    pub fn go_to(&mut self, spot: &Spot) {
+        self.open_deck(spot.deck);
+        self.open_page(spot.page);
+        self.select(Some(spot.key));
+        if let Some((page, key)) = spot.inner {
+            if self.open_folder().is_ok() {
+                self.open_page(page);
+                self.select(Some(key));
+            }
+        }
+    }
+
+    // Folders
+
+    /// Edit the picked folder key's own pages.
+    pub fn open_folder(&mut self) -> Result<(), String> {
+        if self.folder.is_some() {
+            return Err("A folder can't hold another folder".into());
+        }
+        let key = self.key.ok_or("Pick a key first")?;
+        if !self.selected().is_some_and(Key::is_folder) {
+            return Err("This key isn't a folder".into());
+        }
+        self.folder = Some((self.page, key));
+        self.page = 0;
+        self.key = None;
+        self.step = 0;
+        Ok(())
+    }
+
+    /// Back to the deck's pages, with the folder key picked.
+    pub fn close_folder(&mut self) {
+        if let Some((page, key)) = self.folder.take() {
+            self.page = page;
+            self.key = Some(key);
+            self.step = 0;
+        }
+    }
+
+    /// The picked key becomes a folder with one empty page; what it did goes.
+    pub fn make_folder(&mut self) -> Result<(), String> {
+        if self.folder.is_some() {
+            return Err("A folder can't hold another folder".into());
+        }
+        let key = self.selected_mut()?;
+        if key.is_folder() {
+            return Ok(());
+        }
+        key.body = Body::Folder(vec![Page::new("Page 1", Vec::new())]);
+        key.second = None;
+        key.icon = "folder".into();
+        Ok(())
+    }
+
+    // Steps
+
+    pub fn select_step(&mut self, index: usize) {
+        if index < self.selected().map(|key| key.steps().len()).unwrap_or(0) {
+            self.step = index;
+        }
+    }
+
+    fn steps_mut(&mut self) -> Result<&mut Vec<Action>, String> {
+        match &mut self.selected_mut()?.body {
+            Body::Steps(steps) => Ok(steps),
+            Body::Folder(_) => Err("A folder opens its own keys; it has no steps".into()),
+        }
+    }
+
+    /// Another step after the last: any action, Wait included.
+    pub fn add_step(&mut self, action: &str) -> Result<(), String> {
+        let kind = action_type(action).ok_or("That action isn't in the list")?;
+        let steps = self.steps_mut()?;
+        if steps.len() >= MAX_STEPS {
+            return Err(format!("A key runs {MAX_STEPS} steps at most"));
+        }
+        steps.push(Action::new(kind.id, &[]));
+        let last = steps.len() - 1;
+        self.selected_mut()?.second = None;
+        self.step = last;
+        Ok(())
+    }
+
+    /// Remove the step shown. A key keeps at least one.
+    pub fn remove_step(&mut self) -> Result<(), String> {
+        let step = self.step;
+        let steps = self.steps_mut()?;
+        if steps.len() <= 1 {
+            return Err("A key needs one step. Remove the key instead.".into());
+        }
+        steps.remove(step.min(steps.len() - 1));
+        self.step = step.saturating_sub(1);
+        Ok(())
+    }
+
+    /// Move the step shown earlier (-1) or later (+1).
+    pub fn move_step(&mut self, by: isize) -> Result<(), String> {
+        let step = self.step;
+        let steps = self.steps_mut()?;
+        let to = step as isize + by;
+        if to < 0 || to as usize >= steps.len() {
+            return Ok(());
+        }
+        steps.swap(step, to as usize);
+        self.step = to as usize;
+        Ok(())
     }
 
     // Keys
@@ -146,6 +363,7 @@ impl Editor {
         let page = self.page_mut();
         page.keys.push(key);
         self.key = Some(self.page().keys.len() - 1);
+        self.step = 0;
         Ok(())
     }
 
@@ -193,7 +411,9 @@ impl Editor {
     /// scene key changed to another scene action keeps its scene).
     pub fn set_action(&mut self, action: &str) -> Result<(), String> {
         let kind = action_type(action).ok_or("That action isn't in the list")?;
-        if kind.step_only {
+        let step = self.step;
+        let several = self.selected().is_some_and(|key| key.steps().len() > 1);
+        if kind.step_only && !several {
             return Err(format!(
                 "\"{}\" can only be one of several steps",
                 kind.label
@@ -205,7 +425,7 @@ impl Editor {
         }
         let before: Vec<(String, String)> = key
             .steps()
-            .first()
+            .get(step)
             .map(|action| action.fields.clone())
             .unwrap_or_default();
         let fields = kind
@@ -218,21 +438,29 @@ impl Editor {
                     .map(|(name, value)| (name.clone(), value.clone()))
             })
             .collect();
-        key.body = Body::Steps(vec![Action {
+        let action = Action {
             id: kind.id.to_string(),
             fields,
-        }]);
-        key.second = None;
+        };
+        match &mut key.body {
+            Body::Steps(steps) if steps.len() > 1 => steps[step] = action,
+            body => {
+                *body = Body::Steps(vec![action]);
+                key.second = None;
+            }
+        }
         Ok(())
     }
 
     /// One field of the key's action. Empty takes the field away.
     pub fn set_field(&mut self, name: &str, value: &str) -> Result<(), String> {
+        let step = self.step;
         let key = self.selected_mut()?;
         let Body::Steps(steps) = &mut key.body else {
             return Err("A folder has no fields".into());
         };
-        let action = steps.first_mut().ok_or("This key does nothing yet")?;
+        let at = step.min(steps.len().saturating_sub(1));
+        let action = steps.get_mut(at).ok_or("This key does nothing yet")?;
         let kind = action_type(&action.id).ok_or("That action isn't in the list")?;
         if !kind.fields.iter().any(|field| field.name == name) {
             return Err(format!("\"{}\" has no {name}", kind.label));
@@ -267,21 +495,19 @@ impl Editor {
     // Pages
 
     pub fn add_page(&mut self) -> Result<(), String> {
-        if self.profile().pages.len() >= MAX_PAGES {
+        if self.folder.is_some() && self.pages().len() >= MAX_FOLDER_PAGES {
+            return Err(format!("A folder holds {MAX_FOLDER_PAGES} pages at most"));
+        }
+        if self.pages().len() >= MAX_PAGES {
             return Err(format!("A deck holds {MAX_PAGES} pages at most"));
         }
-        let taken: Vec<&str> = self
-            .profile()
-            .pages
-            .iter()
-            .map(|p| p.name.as_str())
-            .collect();
+        let taken: Vec<&str> = self.pages().iter().map(|p| p.name.as_str()).collect();
         let name = (taken.len() + 1..)
             .map(|n| format!("Page {n}"))
             .find(|name| !taken.contains(&name.as_str()))
             .unwrap_or_else(|| "Page".into());
-        self.profile_mut().pages.push(Page::new(&name, Vec::new()));
-        self.page = self.profile().pages.len() - 1;
+        self.pages_mut().push(Page::new(&name, Vec::new()));
+        self.page = self.pages().len() - 1;
         self.key = None;
         Ok(())
     }
@@ -294,11 +520,15 @@ impl Editor {
 
     /// Remove the page being edited, with its keys. A deck keeps at least one page.
     pub fn remove_page(&mut self) -> Result<(), String> {
-        if self.profile().pages.len() <= 1 {
-            return Err("A deck needs at least one page".into());
+        if self.pages().len() <= 1 {
+            return Err(if self.folder.is_some() {
+                "A folder needs at least one page".into()
+            } else {
+                "A deck needs at least one page".into()
+            });
         }
         let page = self.page;
-        self.profile_mut().pages.remove(page);
+        self.pages_mut().remove(page);
         self.page = page.saturating_sub(1);
         self.key = None;
         Ok(())
@@ -452,10 +682,19 @@ impl Editor {
 
 /// Every action matching the words (in its name or group), in one group or all ("").
 pub fn library(words: &str, pack: &str) -> Vec<&'static ActionType> {
+    actions_matching(words, pack, false)
+}
+
+/// The same, for one step of several: Wait is one too.
+pub fn step_library(words: &str, pack: &str) -> Vec<&'static ActionType> {
+    actions_matching(words, pack, true)
+}
+
+fn actions_matching(words: &str, pack: &str, steps: bool) -> Vec<&'static ActionType> {
     let words = words.trim().to_lowercase();
     ACTIONS
         .iter()
-        .filter(|kind| !kind.step_only)
+        .filter(|kind| steps || !kind.step_only)
         .filter(|kind| pack.is_empty() || kind.pack == pack)
         .filter(|kind| {
             words.is_empty()

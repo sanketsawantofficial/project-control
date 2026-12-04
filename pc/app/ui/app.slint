@@ -382,6 +382,16 @@ export component AppWindow inherits Window {
     callback set-auto-live(bool);
     callback set-auto-apps(string);
     callback set-auto-hours(string, string, string);
+    callback key-step-pick(int);
+    callback key-step-add();
+    callback key-step-drop();
+    callback key-step-shift(int);
+    callback key-folder-make();
+    callback key-folder-open();
+    callback key-folder-close();
+    callback try-key();
+    callback find-key(string);
+    callback find-pick(int);
     callback remove-deck();
     // Settings
     callback settings-shown(bool);
@@ -603,6 +613,16 @@ export component AppWindow inherits Window {
                 set-auto-apps(text) => { root.set-auto-apps(text); }
                 set-auto-hours(days, start, end) => { root.set-auto-hours(days, start, end); }
                 remove-deck => { root.remove-deck(); }
+                pick-step(index) => { root.key-step-pick(index); }
+                add-step => { root.key-step-add(); }
+                drop-step => { root.key-step-drop(); }
+                shift-step(by) => { root.key-step-shift(by); }
+                make-folder => { root.key-folder-make(); }
+                open-folder => { root.key-folder-open(); }
+                close-folder => { root.key-folder-close(); }
+                try-key => { root.try-key(); }
+                find(words) => { root.find-key(words); }
+                find-pick(index) => { root.find-pick(index); }
             }
             if root.page == "phones": PhonesScreen {
                 vertical-stretch: 1;

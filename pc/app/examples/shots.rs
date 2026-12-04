@@ -247,7 +247,23 @@ fn main() {
     camera.window.invoke_change_action();
     camera.shoot("deck-library", &engine.snapshot(), 1280, 800);
     camera.window.invoke_library_close();
+    // Steps: a second step added from the library
+    camera.window.invoke_key_step_add();
+    camera.window.invoke_library_pick("wait".into());
+    camera.shoot("deck-steps", &engine.snapshot(), 1280, 1200);
+    // A folder, opened to edit its own keys
+    camera.window.invoke_key_clicked(2);
+    camera.window.invoke_key_folder_make();
+    camera.window.invoke_key_folder_open();
+    camera.window.invoke_add_key();
+    camera.window.invoke_library_pick("record.toggle".into());
+    camera.shoot("deck-folder", &engine.snapshot(), 1280, 800);
+    camera.window.invoke_key_folder_close();
+    // Find a key
+    camera.window.invoke_find_key("rec".into());
+    camera.shoot("deck-find", &engine.snapshot(), 1280, 800);
     camera.window.invoke_cancel_edit();
+    camera.window.invoke_find_key("".into());
     camera.window.set_page("home".into());
 
     // Phones: the list, the QR code, and a phone asking by matching numbers
@@ -301,7 +317,7 @@ fn main() {
     slint::platform::update_timers_and_animations(); // runs the window's "changed page"
     wait(&engine, "the mic's level", |view| view.mic_level.is_some());
     camera.shoot("settings", &engine.snapshot(), 1280, 800);
-    camera.shoot("settings-all", &engine.snapshot(), 1280, 2480);
+    camera.shoot("settings-all", &engine.snapshot(), 1280, 2900);
     camera.window.set_page("home".into());
     slint::platform::update_timers_and_animations();
     fake.stop_meters();

@@ -257,3 +257,89 @@ fn a_deck_can_come_up_by_itself() {
     assert!(editor.profile().hours.is_none());
     editor.check().expect("a deck the app reads");
 }
+
+#[test]
+fn a_key_runs_steps_in_order_and_each_step_has_its_own_fields() {
+    let mut editor = Editor::new(deck());
+    editor.select(Some(0));
+    editor.add_step("wait").unwrap();
+    editor.set_field("seconds", "1").unwrap();
+    editor.add_step("record.toggle").unwrap();
+    let ids: Vec<&str> = editor
+        .selected()
+        .unwrap()
+        .steps()
+        .iter()
+        .map(|a| a.id.as_str())
+        .collect();
+    assert_eq!(ids, ["scene", "wait", "record.toggle"]);
+    assert_eq!(editor.step, 2);
+
+    // The step shown moves, is changed or goes; the others stay
+    editor.move_step(-1).unwrap();
+    assert_eq!(editor.step, 1);
+    editor.select_step(0);
+    editor.set_field("name", "Chatting").unwrap();
+    editor.select_step(2);
+    editor.set_action("stream.start").unwrap();
+    let key = editor.selected().unwrap();
+    assert_eq!(
+        key.steps()[0].fields,
+        [("name".to_string(), "Chatting".to_string())]
+    );
+    assert_eq!(key.steps()[2].id, "stream.start");
+    editor.remove_step().unwrap();
+    editor.remove_step().unwrap();
+    assert!(editor.remove_step().unwrap_err().contains("needs one step"));
+    assert!(editor.check().is_ok());
+}
+
+#[test]
+fn a_key_becomes_a_folder_whose_own_pages_and_keys_are_edited_inside() {
+    let mut editor = Editor::new(deck());
+    editor.select(Some(2));
+    editor.make_folder().unwrap();
+    assert!(editor.selected().unwrap().is_folder());
+    assert!(editor.add_step("wait").is_err());
+    editor.open_folder().unwrap();
+    assert_eq!(editor.folder_name(), Some("Clip"));
+    assert_eq!(editor.pages().len(), 1);
+    editor.add_key("replay.save").unwrap();
+    editor.add_page().unwrap();
+    editor.add_key("record.toggle").unwrap();
+    assert!(editor
+        .make_folder()
+        .unwrap_err()
+        .contains("can't hold another folder"));
+    editor.close_folder();
+    assert_eq!(editor.key, Some(2));
+    assert_eq!(labels(&editor), ["Gameplay", "Mic", "Clip"]);
+    let Body::Folder(pages) = &editor.selected().unwrap().body else {
+        panic!("still a folder");
+    };
+    assert_eq!(pages.len(), 2);
+    assert!(editor.check().is_ok());
+}
+
+#[test]
+fn find_a_key_looks_in_every_deck_page_and_folder() {
+    let mut editor = Editor::new(deck());
+    editor.select(Some(2));
+    editor.make_folder().unwrap();
+    editor.open_folder().unwrap();
+    editor.add_key("record.toggle").unwrap();
+    editor.close_folder();
+    let found = deck_app::editor::find(editor.settings(), "record");
+    assert_eq!(found.len(), 1);
+    assert_eq!(found[0].words, "Streaming › Main › Clip › Recording on/off");
+    let found = deck_app::editor::find(editor.settings(), "gameplay");
+    assert_eq!(found[0].words, "Streaming › Main › Gameplay");
+    assert!(deck_app::editor::find(editor.settings(), " ").is_empty());
+
+    let mut other = Editor::new(editor.settings().clone());
+    other.open_deck(1);
+    let spot = deck_app::editor::find(editor.settings(), "record")[0].clone();
+    other.go_to(&spot);
+    assert_eq!(other.folder_name(), Some("Clip"));
+    assert_eq!(other.selected().unwrap().label, "Recording on/off");
+}

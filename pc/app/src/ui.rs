@@ -159,6 +159,10 @@ struct Desk {
     editor: Option<Editor>,
     library_open: bool,
     adding: bool,
+    /// The library picks a step to add, not a key.
+    adding_step: bool,
+    /// Find a key's results.
+    found: Vec<editor::Spot>,
     query: String,
     group: String,
     problems: Vec<String>,
@@ -219,7 +223,15 @@ fn deck_model(view: &View, desk: &mut Desk) -> DeckModel {
         }
     };
     let profile = &settings.profiles[deck];
-    let keys = &profile.pages[page].keys;
+    let (pages, folder_name) = match &desk.editor {
+        Some(editor) => (
+            editor.pages().to_vec(),
+            editor.folder_name().map(str::to_string),
+        ),
+        None => (profile.pages.clone(), None),
+    };
+    let step = desk.editor.as_ref().map(|e| e.step).unwrap_or(0);
+    let keys = &pages[page].keys;
     let tiles: Vec<KeyTile> = words::tiles(keys, view)
         .into_iter()
         .map(|tile| KeyTile {
@@ -234,10 +246,10 @@ fn deck_model(view: &View, desk: &mut Desk) -> DeckModel {
         })
         .collect();
     let key = selected.and_then(|index| keys.get(index));
-    let action = key.and_then(|key| key.steps().first());
+    let action = key.and_then(|key| key.steps().get(step));
     let kind = action.and_then(|action| action_type(&action.id));
-    let fields: Vec<FieldItem> = match (key, action) {
-        (Some(key), Some(action)) if key.steps().len() == 1 => words::fields(action, view)
+    let fields: Vec<FieldItem> = match action {
+        Some(action) => words::fields(action, view)
             .into_iter()
             .map(|field| FieldItem {
                 name: field.name.as_str().into(),
@@ -252,8 +264,12 @@ fn deck_model(view: &View, desk: &mut Desk) -> DeckModel {
         _ => Vec::new(),
     };
     let library: Vec<LibraryItem> = if desk.library_open {
-        editor::library(&desk.query, &desk.group)
-            .into_iter()
+        let list = if desk.adding_step {
+            editor::step_library(&desk.query, &desk.group)
+        } else {
+            editor::library(&desk.query, &desk.group)
+        };
+        list.into_iter()
             .map(|kind| LibraryItem {
                 id: kind.id.into(),
                 label: kind.label.into(),
@@ -276,13 +292,7 @@ fn deck_model(view: &View, desk: &mut Desk) -> DeckModel {
         ),
         deck: deck as i32,
         in_use: deck == settings.active,
-        pages: model(
-            profile
-                .pages
-                .iter()
-                .map(|p| p.name.as_str().into())
-                .collect(),
-        ),
+        pages: model(pages.iter().map(|p| p.name.as_str().into()).collect()),
         page: page as i32,
         keys: model(tiles),
         editing: desk.editor.is_some(),
@@ -298,9 +308,31 @@ fn deck_model(view: &View, desk: &mut Desk) -> DeckModel {
         key_folder: key.is_some_and(|k| k.is_folder()),
         key_steps: key.map(|k| k.steps().len() as i32).unwrap_or(0),
         key_pc_only: kind.is_some_and(|k| k.laptop_only),
+        steps: model(
+            key.map(|k| {
+                k.steps()
+                    .iter()
+                    .map(|a| {
+                        action_type(&a.id)
+                            .map(|kind| kind.label)
+                            .unwrap_or("?")
+                            .into()
+                    })
+                    .collect()
+            })
+            .unwrap_or_default(),
+        ),
+        step: step as i32,
+        in_folder: folder_name.is_some(),
+        folder_name: folder_name.unwrap_or_default().into(),
+        can_try: desk.editor.as_ref().is_some_and(|e| !e.changed())
+            && deck == settings.active
+            && key.is_some_and(|k| !k.is_folder()),
+        found: model(desk.found.iter().map(|s| s.words.as_str().into()).collect()),
         fields: model(fields),
         library_open: desk.library_open,
         adding: desk.adding,
+        adding_step: desk.adding_step,
         library: model(library),
         groups: model(groups),
         group: if desk.group.is_empty() {
@@ -309,7 +341,7 @@ fn deck_model(view: &View, desk: &mut Desk) -> DeckModel {
             editor::pack_name(&desk.group).into()
         },
         deck_name: profile.name.as_str().into(),
-        page_name: profile.pages[page].name.as_str().into(),
+        page_name: pages[page].name.as_str().into(),
         auto_live: profile.on_live,
         auto_apps: profile.apps.join(", ").into(),
         auto_days: profile
@@ -1144,6 +1176,7 @@ fn connect_deck(window: &AppWindow, engine: &Engine) {
             let mut desk = desk.borrow_mut();
             desk.library_open = true;
             desk.adding = true;
+            desk.adding_step = false;
             desk.query.clear();
             desk.group.clear();
         });
@@ -1154,6 +1187,7 @@ fn connect_deck(window: &AppWindow, engine: &Engine) {
             let mut desk = desk.borrow_mut();
             desk.library_open = true;
             desk.adding = false;
+            desk.adding_step = false;
             desk.query.clear();
             desk.group.clear();
         });
@@ -1192,15 +1226,17 @@ fn connect_deck(window: &AppWindow, engine: &Engine) {
     });
     let weak = window.as_weak();
     window.on_library_pick(move |id| {
-        let adding = DESK.with(|desk| {
+        let (adding, adding_step) = DESK.with(|desk| {
             let mut desk = desk.borrow_mut();
             desk.library_open = false;
-            desk.adding
+            (desk.adding, desk.adding_step)
         });
         if let Some(window) = weak.upgrade() {
             edit(&window, true, |editor| {
                 if adding {
                     editor.add_key(&id)
+                } else if adding_step {
+                    editor.add_step(&id)
                 } else {
                     editor.set_action(&id)
                 }
@@ -1211,6 +1247,91 @@ fn connect_deck(window: &AppWindow, engine: &Engine) {
         DESK.with(|desk| desk.borrow_mut().library_open = false);
         redraw_deck(window, true);
     }));
+    let weak = window.as_weak();
+    window.on_key_step_pick(move |index| {
+        if let Some(window) = weak.upgrade() {
+            edit(&window, true, |editor| {
+                editor.select_step(index as usize);
+                Ok(())
+            });
+        }
+    });
+    window.on_key_step_add(on(|window| {
+        DESK.with(|desk| {
+            let mut desk = desk.borrow_mut();
+            desk.library_open = true;
+            desk.adding = false;
+            desk.adding_step = true;
+            desk.query.clear();
+            desk.group.clear();
+        });
+        redraw_deck(window, true);
+    }));
+    window.on_key_step_drop(on(|window| edit(window, true, Editor::remove_step)));
+    let weak = window.as_weak();
+    window.on_key_step_shift(move |by| {
+        if let Some(window) = weak.upgrade() {
+            edit(&window, true, |editor| editor.move_step(by as isize));
+        }
+    });
+    window.on_key_folder_make(on(|window| edit(window, true, Editor::make_folder)));
+    window.on_key_folder_open(on(|window| edit(window, true, Editor::open_folder)));
+    window.on_key_folder_close(on(|window| {
+        edit(window, true, |editor| {
+            editor.close_folder();
+            Ok(())
+        })
+    }));
+    let weak = window.as_weak();
+    let doing = engine.clone();
+    window.on_try_key(move || {
+        let Some(window) = weak.upgrade() else {
+            return;
+        };
+        let model = window.get_deck();
+        if !model.can_try || model.selected < 0 {
+            return;
+        }
+        if let Some(key) = model.keys.row_data(model.selected as usize) {
+            doing.press(&key.id);
+        }
+    });
+    let weak = window.as_weak();
+    window.on_find_key(move |words| {
+        DESK.with(|desk| {
+            let mut desk = desk.borrow_mut();
+            let found = match &desk.editor {
+                Some(editor) => editor::find(editor.settings(), &words),
+                None => LATEST.with(|latest| editor::find(&latest.borrow().settings, &words)),
+            };
+            desk.found = found;
+        });
+        if let Some(window) = weak.upgrade() {
+            redraw_deck(&window, true);
+        }
+    });
+    let weak = window.as_weak();
+    window.on_find_pick(move |index| {
+        DESK.with(|desk| {
+            let mut desk = desk.borrow_mut();
+            let Some(spot) = desk.found.get(index as usize).cloned() else {
+                return;
+            };
+            desk.found.clear();
+            desk.library_open = false;
+            match desk.editor.as_mut() {
+                Some(editor) => editor.go_to(&spot),
+                None => {
+                    desk.deck = spot.deck;
+                    desk.page = spot.page;
+                    desk.picked = true;
+                }
+            }
+        });
+        if let Some(window) = weak.upgrade() {
+            redraw_deck(&window, true);
+        }
+    });
     let weak = window.as_weak();
     window.on_set_label(move |text| {
         if let Some(window) = weak.upgrade() {
