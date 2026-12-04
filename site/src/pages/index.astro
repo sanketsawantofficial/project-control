@@ -55,6 +55,17 @@ import { build, buildLine, niceDate, size } from "../lib/build";
           <span class="dl-text"><b>Android app</b><small>Optional · Android 6+ · {size(build.files.apk)}</small></span>
         </a>
       </div>
+      <p class="smartscreen">Windows may say it protected your PC: this free early build isn't signed yet. Choose <b>More info</b>, then <b>Run anyway</b>.</p>
+      {build.files.setup.sha256 && (
+        <details class="sums">
+          <summary>Check your download (SHA-256)</summary>
+          <p>In PowerShell: <code>Get-FileHash</code> and the file's name. The numbers must match.</p>
+          <dl>
+            <dt>Windows</dt><dd><code>{build.files.setup.sha256}</code></dd>
+            {build.files.apk.sha256 && (<><dt>Android</dt><dd><code>{build.files.apk.sha256}</code></dd></>)}
+          </dl>
+        </details>
+      )}
       <p class="build" id="build" data-stamp={build.published}><span class="live-dot" aria-hidden="true"></span><span>{buildLine}</span><span id="ago"></span> · <a href="#new">What's new</a></p>
     </div>
 

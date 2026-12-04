@@ -3,6 +3,7 @@
 // (src/data/build.json). Without a GITHUB_TOKEN the buttons link to GitHub instead.
 // Netlify starts as soon as a change reaches main; GitHub needs a few minutes to make that
 // change's files, so this waits for them, as the current site's builder does.
+import { createHash } from "node:crypto";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import QRCode from "qrcode";
 import { buildStudio } from "./studio.mjs";
@@ -83,7 +84,9 @@ if (token) {
     if (!asset) throw new Error(`The release has no ${file}. Did the last build finish?`);
     const data = await download(asset);
     writeFileSync(new URL(`public/downloads/${file}`, root), data);
-    files[kind] = { url: `downloads/${file}`, size: data.length };
+    // The SHA-256 of the very file served, so anyone can check their download
+    const sha256 = createHash("sha256").update(data).digest("hex");
+    files[kind] = { url: `downloads/${file}`, size: data.length, sha256 };
     console.log(`Fetched ${file} (${data.length} bytes)`);
   }
   changes = await recentChanges();
