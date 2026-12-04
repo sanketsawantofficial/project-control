@@ -42,6 +42,8 @@ export struct SettingsModel {
     // While live, a tray pop-up when OBS stops answering
     alert-obs: bool,
     alert-clips: bool,
+    mic-light: string,
+    mic-light-at: string,
     desktop: string,
     mute-desktop: bool,
     other-steps: [StepItem],
@@ -280,6 +282,8 @@ export component SettingsScreen inherits Rectangle {
     callback set-ask-first(bool);
     callback set-alert-obs(bool);
     callback set-alert-clips(bool);
+    callback set-mic-light(string);
+    callback set-mic-light-at(string);
     callback set-countdown(string);
     callback set-effects(string);
     callback set-on-close(string);
@@ -919,6 +923,33 @@ export component SettingsScreen inherits Rectangle {
                         label: "Alert when OBS saves a clip";
                         on: root.model.alert-clips;
                         toggled(on) => { root.set-alert-clips(on); }
+                    }
+                }
+            }
+
+            Section {
+                title: "Mic light";
+                note: "Never takes the focus from a game";
+                icon: "M12 3a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3z M5 11a7 7 0 0 0 14 0 M12 18v3";
+                Row {
+                    label: "Show the mic light";
+                    hint: "A small light on top of everything: Muted in red when OBS says so. Clicks go through it";
+                    ComboBox {
+                        width: 180px;
+                        model: ["Off", "Always", "Only while muted"];
+                        current-value: root.model.mic-light;
+                        selected(value) => { root.set-mic-light(value); }
+                    }
+                }
+                Line { }
+                Row {
+                    label: "Corner";
+                    hint: "Of your main screen. A game in exclusive full screen hides it: use borderless or windowed";
+                    ComboBox {
+                        width: 180px;
+                        model: ["Top right", "Top left", "Bottom right", "Bottom left"];
+                        current-value: root.model.mic-light-at;
+                        selected(value) => { root.set-mic-light-at(value); }
                     }
                 }
             }

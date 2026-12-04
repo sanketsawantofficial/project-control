@@ -24,7 +24,7 @@ tokio-tungstenite = { version = "0.30", default-features = false, features = ["h
 # Slint under its Royalty-free licence 2.0: the About screen shows AboutSlint, and the
 # download page the Slint badge (docs/legal-checklist.md). Software rendering: no
 # graphics driver needed, light on an old laptop.
-slint = { version = "1.19", default-features = false, features = ["std", "compat-1-2", "backend-winit", "renderer-software", "accessibility"] }
+slint = { version = "1.19", default-features = false, features = ["std", "compat-1-2", "backend-winit", "renderer-software", "accessibility", "unstable-winit-030"] }
 
 [target.'cfg(windows)'.dependencies]
 # Windows' own file picker, for adding a sound (MIT)

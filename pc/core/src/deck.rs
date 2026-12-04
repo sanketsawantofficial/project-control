@@ -436,6 +436,11 @@ pub struct Settings {
     pub alert_clips: bool,
     /// Closing the window: "ask" (Keep running or Quit), "tray" (keeps running) or "quit".
     pub on_close: String,
+    /// The mic light (module 77): "off", "always" or "muted" (only while OBS says the mic
+    /// is muted); and its corner of the main screen: "top-right", "top-left",
+    /// "bottom-right" or "bottom-left".
+    pub mic_light: String,
+    pub mic_light_at: String,
     /// When this happens, run these steps (module 76). Made on this PC only.
     pub routines: Vec<crate::routines::Routine>,
     /// What each paired phone opens on, by phone id. A phone not listed shows the deck.
@@ -517,6 +522,8 @@ impl Default for Settings {
             alert_obs: true,
             alert_clips: true,
             on_close: "ask".into(),
+            mic_light: "off".into(),
+            mic_light_at: "top-right".into(),
             routines: Vec::new(),
             phone_jobs: BTreeMap::new(),
         }
@@ -578,6 +585,12 @@ impl Settings {
         if !self.routines.is_empty() {
             let list: Vec<Value> = self.routines.iter().map(|r| r.to_json()).collect();
             data.insert("routines".into(), Value::Array(list));
+        }
+        if self.mic_light != "off" {
+            data.insert("micLight".into(), json!(self.mic_light));
+        }
+        if self.mic_light_at != "top-right" {
+            data.insert("micLightAt".into(), json!(self.mic_light_at));
         }
         if self.on_close != "ask" {
             data.insert("onClose".into(), json!(self.on_close));
@@ -879,6 +892,14 @@ pub fn parse(data: &Value) -> Result<Parsed, SettingsError> {
         on_close: match data.get("onClose").and_then(Value::as_str) {
             Some(choice @ ("tray" | "quit")) => choice.to_string(),
             _ => "ask".to_string(),
+        },
+        mic_light: match data.get("micLight").and_then(Value::as_str) {
+            Some(choice @ ("always" | "muted")) => choice.to_string(),
+            _ => "off".to_string(),
+        },
+        mic_light_at: match data.get("micLightAt").and_then(Value::as_str) {
+            Some(corner @ ("top-left" | "bottom-right" | "bottom-left")) => corner.to_string(),
+            _ => "top-right".to_string(),
         },
         phone_jobs: data
             .get("phoneJobs")

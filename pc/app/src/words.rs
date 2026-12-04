@@ -459,12 +459,7 @@ pub fn home(view: &View, now: DateTime<Local>) -> HomeWords {
         problems: problems.iter().map(|check| check_words(check)).collect(),
         fix,
         fix_words,
-        mic: match state["mic"].as_str() {
-            Some("on") => "on",
-            Some("muted") => "muted",
-            _ => "none",
-        }
-        .into(),
+        mic: mic_state(state).into(),
         mic_name: text(&state["micName"]),
         mic_guard: view.settings.mic_guard.on,
         phones,
@@ -1110,5 +1105,15 @@ pub fn after(view: &View, chosen: usize, now: DateTime<Local>) -> AfterWords {
             .map(|kept| day_and_time(kept.started, now))
             .collect(),
         chosen,
+    }
+}
+
+/// The mic as OBS last confirmed it: "on", "muted", or "none" when OBS hasn't said. Home's
+/// Mic card and the mic light both read it here, so they can't disagree.
+pub fn mic_state(state: &serde_json::Value) -> &'static str {
+    match state["mic"].as_str() {
+        Some("on") => "on",
+        Some("muted") => "muted",
+        _ => "none",
     }
 }
