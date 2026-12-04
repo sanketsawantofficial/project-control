@@ -214,7 +214,15 @@ class PhoneController(
 
     private fun startStream() {
         goLive = dev.projectcontrol.deck.ui.GoLive.Starting
-        send(buildJsonObject { put("type", "go_live"); put("vertical", checkVertical) })
+        if (!sendGoLive()) goLive = dev.projectcontrol.deck.ui.GoLive.Checking
+    }
+
+    private fun sendGoLive(): Boolean =
+        send(buildJsonObject { put("type", "go_live"); put("vertical", checkVertical) }) { ack ->
+            // OBS said no: back to the check, with the reason as a toast
+            val failed = (ack["ok"] as? JsonPrimitive)?.contentOrNull == "false"
+            if (failed && goLive == dev.projectcontrol.deck.ui.GoLive.Starting) goLive = dev.projectcontrol.deck.ui.GoLive.Checking
+        }
     }
 
     fun closeCheck() {
@@ -246,15 +254,28 @@ class PhoneController(
     fun stop() {
         followChat(null, null, null)
         main.removeCallbacksAndMessages(null)
+        answers.clear() // a new link never answers the old one's messages
+        // Nothing is counting or waiting any more: back to the check, never a guess
+        if (goLive != dev.projectcontrol.deck.ui.GoLive.Checking) goLive = dev.projectcontrol.deck.ui.GoLive.Checking
         connection?.close()
         connection = null
     }
 
     private var pendingHosts: Pair<List<String>, Int>? = null
 
-    private fun send(message: JsonObject) {
-        val withId = JsonObject(message + ("id" to JsonPrimitive((nextId++).toString())))
-        if (connection?.send(withId) != true) toast = "Waiting for PC"
+    /** What to do with the answer to a message, by its id. */
+    private val answers = mutableMapOf<String, (JsonObject) -> Unit>()
+
+    /** `false` when the PC can't be reached: then nothing was sent. */
+    private fun send(message: JsonObject, answer: ((JsonObject) -> Unit)? = null): Boolean {
+        val id = (nextId++).toString()
+        val withId = JsonObject(message + ("id" to JsonPrimitive(id)))
+        if (connection?.send(withId) != true) {
+            toast = "Waiting for PC"
+            return false
+        }
+        if (answer != null) answers[id] = answer
+        return true
     }
 
     private fun connect(hosts: List<String>, port: Int, fingerprint: String, start: Start, pcName: String) {
@@ -330,6 +351,7 @@ class PhoneController(
                 alerts = alerts - kind
             }
             "ack" -> {
+                (message["id"] as? JsonPrimitive)?.contentOrNull?.let { answers.remove(it) }?.invoke(message)
                 val lines = (message["check"] as? kotlinx.serialization.json.JsonArray)?.mapNotNull { readCheck(it) }
                 if (lines != null) {
                     check = lines.filter { !it.ok }
@@ -337,9 +359,6 @@ class PhoneController(
                         .mapNotNull { (it as? JsonPrimitive)?.contentOrNull }
                     checkOpen = true
                 }
-                // OBS said no to going live: back to the check, with the reason as a toast
-                val failed = (message["ok"] as? JsonPrimitive)?.contentOrNull == "false"
-                if (failed && goLive == dev.projectcontrol.deck.ui.GoLive.Starting) goLive = dev.projectcontrol.deck.ui.GoLive.Checking
                 toast = (message["toast"] as? JsonPrimitive)?.contentOrNull
                     ?: (message["text"] as? JsonPrimitive)?.contentOrNull
             }
