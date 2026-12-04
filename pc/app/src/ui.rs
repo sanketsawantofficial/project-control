@@ -301,6 +301,18 @@ fn deck_model(view: &View, desk: &mut Desk) -> DeckModel {
         key_id: key.map(|k| k.id.as_str()).unwrap_or_default().into(),
         key_label: key.map(|k| k.label.as_str()).unwrap_or_default().into(),
         key_color: key.map(|k| k.color.as_str()).unwrap_or_default().into(),
+        key_icon: key.map(|k| k.icon.as_str()).unwrap_or_default().into(),
+        icons: model(if key.is_some() && desk.editor.is_some() {
+            crate::icons::ICONS
+                .iter()
+                .map(|(name, path)| IconChoice {
+                    name: (*name).into(),
+                    path: (*path).into(),
+                })
+                .collect()
+        } else {
+            Vec::new()
+        }),
         key_action: kind.map(|k| k.label).unwrap_or_default().into(),
         key_group: kind
             .map(|k| editor::pack_name(k.pack))
@@ -482,6 +494,16 @@ fn settings_model(view: &View) -> SettingsModel {
         countdown: words::countdown_words(settings.countdown).into(),
         effects: words::effects_words(&settings.effects).into(),
         effects_note: words::effects_note(&settings.effects, pc_asks_light()).into(),
+        hotkeys: model(
+            crate::shortcuts::ALL
+                .iter()
+                .map(|(keys, what, place)| HotkeyRow {
+                    keys: (*keys).into(),
+                    what: (*what).into(),
+                    place: (*place).into(),
+                })
+                .collect(),
+        ),
         mic: mic.as_str().into(),
         mute_desktop: !desktop.is_empty() && setup::panic_mutes(settings, &desktop),
         desktop: desktop.as_str().into(),
@@ -1431,6 +1453,12 @@ fn connect_deck(window: &AppWindow, engine: &Engine) {
     window.on_set_color(move |name| {
         if let Some(window) = weak.upgrade() {
             edit(&window, true, |editor| editor.set_color(&name));
+        }
+    });
+    let weak = window.as_weak();
+    window.on_set_icon(move |name| {
+        if let Some(window) = weak.upgrade() {
+            edit(&window, true, |editor| editor.set_icon(&name));
         }
     });
     let weak = window.as_weak();

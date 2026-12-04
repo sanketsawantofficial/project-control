@@ -9,6 +9,12 @@ export struct StepItem {
     words: string,
 }
 
+export struct HotkeyRow {
+    keys: string,
+    what: string,
+    place: string,
+}
+
 export struct SettingsModel {
     name: string,
     me-color: string,
@@ -25,6 +31,8 @@ export struct SettingsModel {
     // "Auto", "Full" or "Light", and what Auto picked on this PC
     effects: string,
     effects-note: string,
+    // Every shortcut: the keys, what they do, where they work
+    hotkeys: [HotkeyRow],
     desktop: string,
     mute-desktop: bool,
     other-steps: [StepItem],
@@ -859,6 +867,36 @@ export component SettingsScreen inherits Rectangle {
                                     root.asking-restore = -1;
                                     root.restore(index);
                                 }
+                            }
+                        }
+                    }
+                }
+            }
+
+            Section {
+                title: "Shortcuts";
+                note: "Only these keys: the app never watches your keyboard";
+                icon: "M3 6h18v12H3z M7 10h.01 M11 10h.01 M15 10h.01 M7 14h10";
+                for hotkey in root.model.hotkeys: Row {
+                    label: hotkey.what;
+                    hint: hotkey.place;
+                    Rectangle {
+                        border-radius: 8px;
+                        border-width: 1px;
+                        border-color: Theme.line-2;
+                        background: Theme.surface-2;
+                        min-width: 120px;
+                        HorizontalLayout {
+                            padding-left: 10px;
+                            padding-right: 10px;
+                            padding-top: 6px;
+                            padding-bottom: 6px;
+                            Text {
+                                text: hotkey.keys;
+                                font-size: 13px;
+                                font-weight: 600;
+                                color: Theme.text;
+                                horizontal-alignment: center;
                             }
                         }
                     }

@@ -76,6 +76,24 @@ fn a_key_is_named_coloured_moved_and_removed() {
 }
 
 #[test]
+fn a_key_takes_a_built_in_icon_or_its_actions_own() {
+    let mut editor = Editor::new(deck());
+    editor.select(Some(1));
+    editor.set_icon("headphones").unwrap();
+    assert_eq!(editor.selected().unwrap().icon, "headphones");
+    assert!(editor.changed());
+    assert!(
+        editor.set_icon("<svg>").is_err(),
+        "only the built-in icons, never a drawing of the user's"
+    );
+    assert_eq!(editor.selected().unwrap().icon, "headphones");
+    editor.set_icon("").unwrap();
+    assert_eq!(editor.selected().unwrap().icon, "");
+    editor.select(None);
+    assert!(editor.set_icon("mic").is_err(), "no key picked");
+}
+
+#[test]
 fn a_new_action_keeps_the_fields_it_shares_and_drops_the_rest() {
     let mut editor = Editor::new(deck());
     editor.select(Some(1)); // Mic: mute.toggle on Mic/Aux

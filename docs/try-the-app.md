@@ -22,6 +22,8 @@ What to try on your laptop and phone, and what to tell me. About 30 minutes.
 10. **Ctrl+K:** with the window in front, press Ctrl+K and type part of a scene's name. Enter puts it on air.
 11. **Countdown:** Settings › Before you go live › Count down first: 3 seconds. Home › **Go live**: it counts 3, 2, 1 (try **Cancel** once), then the stream starts. Stop the stream in OBS afterwards.
 12. **Effects:** Settings › Effects. Note what Auto picked on your laptop (the line under it says), then try Light.
+13. **Undo from anywhere:** in another app, press Ctrl+Alt+P, then Ctrl+Alt+U. Everything Panic hid should come back. If Settings says a shortcut is used by another app, tell me which.
+14. **Icons and the bar:** Deck › Edit deck, pick a key, **Choose an icon**, pick one, then **Pin to the phone's bar** and **Save deck**. The phone's bar should show it with that icon.
 
 ## The phone app
 

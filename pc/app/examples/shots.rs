@@ -334,7 +334,7 @@ fn main() {
     slint::platform::update_timers_and_animations(); // runs the window's "changed page"
     wait(&engine, "the mic's level", |view| view.mic_level.is_some());
     camera.shoot("settings", &engine.snapshot(), 1280, 800);
-    camera.shoot("settings-all", &engine.snapshot(), 1280, 2900);
+    camera.shoot("settings-all", &engine.snapshot(), 1280, 3300);
     camera.window.set_page("home".into());
     slint::platform::update_timers_and_animations();
     fake.stop_meters();

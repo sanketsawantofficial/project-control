@@ -452,6 +452,15 @@ impl Editor {
         Ok(())
     }
 
+    /// One of the built-in icons, or "" for the action's own icon.
+    pub fn set_icon(&mut self, icon: &str) -> Result<(), String> {
+        if !icon.is_empty() && !crate::icons::ICONS.iter().any(|(name, _)| *name == icon) {
+            return Err("That isn't one of the icons".into());
+        }
+        self.selected_mut()?.icon = icon.to_string();
+        Ok(())
+    }
+
     /// What the key does: one action. Fields with the same name keep their values (a
     /// scene key changed to another scene action keeps its scene).
     pub fn set_action(&mut self, action: &str) -> Result<(), String> {
