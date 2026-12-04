@@ -8,6 +8,7 @@ On the laptop app's **Deck** page, your decks are at the top.
 
 - Click a deck's name to see it; **Use this deck** puts it on your phones.
 - **Click a key** to run it, just like tapping it on the phone (on the deck in use).
+- On top, **Live now** shows what OBS says while you stream: time on air, dropped frames, sending speed and Mic Guard. Off air, **Work now** shows your mic as OBS says, the deck on your phones, and how many phones are connected.
 - **Edit deck** opens the editor.
 
 ## Keys and pages
@@ -15,7 +16,7 @@ On the laptop app's **Deck** page, your decks are at the top.
 1. Press **Edit deck**.
 2. Click a key to change it: its **name**, its **colour**, and **what it does**. Scenes and sources come straight from OBS. **Change** picks another action.
 3. **Add a key** (the last tile) adds one. **Earlier** and **Later** move the key you picked; **Remove** asks, then removes it.
-4. **New page**, **Rename page** and **Remove page** look after pages; **New deck**, **Rename deck** and **Remove deck** look after decks.
+4. **New page**, **Rename page** and **Remove page** look after pages; **New deck** (from a ready-made deck or blank), **Rename deck** and **Remove deck** look after decks.
 5. **Try this key** runs the key you picked, as a phone would. It works on a saved key of the deck in use: save first.
 6. Press **Save deck** at the top. Your phones show the new deck at once. **Cancel** throws the changes away.
 
@@ -59,7 +60,7 @@ Folders hold up to 10 pages and can't hold other folders, so you're never more t
 ## What a key can do
 
 - **OBS**: switch scene, mute, show or hide a source, save a clip, start and stop recording, go live, end the stream; volume; filters; Studio Mode; the virtual camera.
-- **This laptop**: play a sound, music and volume keys, press a shortcut, type a text, open an app, a file, a folder or a website, lock the laptop.
+- **This laptop**: play a sound, music and volume keys, press a shortcut, type a text, open an app, a file, a folder or a website, lock the laptop. For an app, a file, a folder or a sound, press **Browse…** to pick it instead of typing its path; a new key takes the program's name.
 - **Work**, **Meetings** (Teams, Zoom, Google Meet), **Presenting**, **Gaming** (Discord) and **Editing** keys.
 - **Vertical stream** (with the Aitum Vertical plugin). See [Vertical streams](vertical.html).
 - **Wait**, between the steps of a key.

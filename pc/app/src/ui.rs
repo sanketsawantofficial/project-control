@@ -66,6 +66,17 @@ fn home_model(home: &HomeWords) -> HomeModel {
                 })
                 .collect(),
         ),
+        work: model(
+            home.work
+                .iter()
+                .map(|stat| Stat {
+                    label: stat.label.as_str().into(),
+                    value: stat.value.as_str().into(),
+                    sub: stat.sub.as_str().into(),
+                    tone: stat.tone.into(),
+                })
+                .collect(),
+        ),
         check_title: home.check_title.as_str().into(),
         check_summary: home.check_summary.as_str().into(),
         check_done: home.check_done,
@@ -308,6 +319,20 @@ fn deck_model(view: &View, desk: &mut Desk) -> DeckModel {
         key_label: key.map(|k| k.label.as_str()).unwrap_or_default().into(),
         key_color: key.map(|k| k.color.as_str()).unwrap_or_default().into(),
         key_icon: key.map(|k| k.icon.as_str()).unwrap_or_default().into(),
+        templates: model(if desk.editor.is_some() {
+            let found = found(view);
+            crate::templates::TEMPLATES
+                .iter()
+                .map(|template| TemplateCard {
+                    id: template.id.into(),
+                    name: template.name.into(),
+                    line: template.line.into(),
+                    preview: template.preview(&found).join(" · ").into(),
+                })
+                .collect()
+        } else {
+            Vec::new()
+        }),
         icons: model(if key.is_some() && desk.editor.is_some() {
             crate::icons::ICONS
                 .iter()
@@ -441,6 +466,19 @@ const OBS_OWN_MIC: &str = "OBS's own mic";
 const NO_SCENE: &str = "No scene";
 
 /// The mic and desktop audio as OBS names them now (or as Mic Guard last knew the mic).
+/// What OBS has, for a template's keys: its scenes and the mic it names.
+fn found(view: &View) -> crate::templates::Found {
+    let mic = sound_sources(view).0;
+    crate::templates::Found {
+        scenes: if view.obs.connected {
+            view.names.scenes.clone()
+        } else {
+            Vec::new()
+        },
+        mic: (!mic.is_empty()).then_some(mic),
+    }
+}
+
 fn sound_sources(view: &View) -> (String, String) {
     let mic = view.state["micName"]
         .as_str()
@@ -502,6 +540,7 @@ fn settings_model(view: &View) -> SettingsModel {
         scenes: model(scenes),
         mute_mic: !mic.is_empty() && setup::panic_mutes(settings, &mic),
         ask_first: settings.panic_ask_first,
+        alert_obs: settings.alert_obs,
         countdown: words::countdown_words(settings.countdown).into(),
         effects: words::effects_words(&settings.effects).into(),
         effects_note: words::effects_note(&settings.effects, pc_asks_light()).into(),
@@ -908,6 +947,13 @@ fn connect_settings(window: &AppWindow, engine: &Engine) {
     window.on_set_countdown(move |words| {
         change_setting(&doing, |s| {
             s.countdown = words::countdown_seconds(&words);
+            Ok(())
+        })
+    });
+    let doing = engine.clone();
+    window.on_set_alert_obs(move |on| {
+        change_setting(&doing, |s| {
+            s.alert_obs = on;
             Ok(())
         })
     });
@@ -1482,6 +1528,36 @@ fn connect_deck(window: &AppWindow, engine: &Engine) {
         }
     });
     let weak = window.as_weak();
+    window.on_browse_field(move |name| {
+        let Some(window) = weak.upgrade() else {
+            return;
+        };
+        let action = DESK.with(|desk| {
+            desk.borrow()
+                .editor
+                .as_ref()
+                .and_then(|editor| editor.shown_action().map(str::to_string))
+        });
+        #[cfg(windows)]
+        {
+            let dialog = rfd::FileDialog::new();
+            let picked = match action.as_deref() {
+                Some("folder") => dialog.pick_folder(),
+                Some("app") => dialog.add_filter("Programs", &["exe", "lnk"]).pick_file(),
+                Some("sound") => dialog
+                    .add_filter("Sounds", &["mp3", "wav", "ogg"])
+                    .pick_file(),
+                _ => dialog.pick_file(),
+            };
+            if let Some(path) = picked {
+                let path = path.display().to_string();
+                edit(&window, true, |editor| editor.set_path(&name, &path));
+            }
+        }
+        #[cfg(not(windows))]
+        let _ = (&window, action, name);
+    });
+    let weak = window.as_weak();
     window.on_set_icon(move |name| {
         if let Some(window) = weak.upgrade() {
             edit(&window, true, |editor| editor.set_icon(&name));
@@ -1512,6 +1588,13 @@ fn connect_deck(window: &AppWindow, engine: &Engine) {
     });
     window.on_remove_page(on(|window| edit(window, true, Editor::remove_page)));
     window.on_add_deck(on(|window| edit(window, true, Editor::add_deck)));
+    let weak = window.as_weak();
+    window.on_add_deck_from(move |id| {
+        if let Some(window) = weak.upgrade() {
+            let found = LATEST.with(|latest| found(&latest.borrow()));
+            edit(&window, true, |editor| editor.add_deck_from(&id, &found));
+        }
+    });
     let weak = window.as_weak();
     window.on_rename_deck(move |name| {
         if let Some(window) = weak.upgrade() {

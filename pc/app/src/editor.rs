@@ -637,6 +637,45 @@ impl Editor {
         })
     }
 
+    /// A program, file or folder picked on this PC. A key still named after its action
+    /// ("Open an app") takes the program's name instead ("Spotify").
+    pub fn set_path(&mut self, name: &str, path: &str) -> Result<(), String> {
+        self.set_field(name, path)?;
+        // Windows' separators, read the same on any PC (tests run on Linux)
+        let file = path.trim().rsplit(['\\', '/']).next().unwrap_or_default();
+        let stem = file
+            .rsplit_once('.')
+            .map_or(file, |(stem, _)| stem)
+            .chars()
+            .take(MAX_LABEL)
+            .collect::<String>();
+        let stem = Some(stem).filter(|stem| !stem.trim().is_empty());
+        let Some(stem) = stem else {
+            return Ok(());
+        };
+        if self.slot.is_some() {
+            return Ok(());
+        }
+        let key = self.selected_mut()?;
+        let named_after_action = key
+            .steps()
+            .first()
+            .and_then(|step| action_type(&step.id))
+            .is_some_and(|kind| kind.label == key.label);
+        if named_after_action && key.steps().len() == 1 {
+            key.label = stem;
+        }
+        Ok(())
+    }
+
+    /// The action shown in the editor now (its step, in its job), by id.
+    pub fn shown_action(&self) -> Option<&str> {
+        self.doing()?
+            .steps()
+            .get(self.step)
+            .map(|step| step.id.as_str())
+    }
+
     /// One field of the key's action. Empty takes the field away.
     pub fn set_field(&mut self, name: &str, value: &str) -> Result<(), String> {
         let step = self.step;
@@ -743,6 +782,31 @@ impl Editor {
         self.settings
             .profiles
             .push(Profile::new(&name, vec![Page::new("Main", Vec::new())]));
+        self.changed = true;
+        self.open_deck(self.settings.profiles.len() - 1);
+        Ok(())
+    }
+
+    /// A new deck from a template, named after it, opened to change.
+    pub fn add_deck_from(
+        &mut self,
+        id: &str,
+        found: &crate::templates::Found,
+    ) -> Result<(), String> {
+        let template = crate::templates::template(id).ok_or("That template isn't in the list")?;
+        if self.settings.profiles.len() >= MAX_PROFILES {
+            return Err(format!("{MAX_PROFILES} decks at most"));
+        }
+        let taken: Vec<&str> = self
+            .settings
+            .profiles
+            .iter()
+            .map(|p| p.name.as_str())
+            .collect();
+        let name = fresh_name(template.name, &taken);
+        self.settings
+            .profiles
+            .push(Profile::new(&name, template.pages(found)));
         self.changed = true;
         self.open_deck(self.settings.profiles.len() - 1);
         Ok(())

@@ -45,6 +45,10 @@ What to try on your laptop and phone, and what to tell me. About 30 minutes.
 15. **Preview:** turn on Preview first, tap a scene, then **Next** and a transition, then **On air**.
 16. **Skip for now:** on a phone that isn't paired yet, tap Skip for now: an example deck shows, and its keys say they're examples.
 17. **Long press and two taps:** on the PC, Edit deck, pick a scene key, **When it's › Long pressed**, **Pick** BRB, **Save deck**. On the phone, a long press on that key should put BRB on air, and a tap its own scene. Note whether the tap still feels instant.
+18. **Tray alerts:** close the PC window (it stays by the clock). Mute the mic in OBS and talk: a silent pop-up by the clock should say so. Note how fast it shows.
+19. **Templates:** Edit deck › **New deck** › Streaming › **Use**. Its scene keys should be your OBS scenes. Cancel to throw it away.
+20. **Browse…:** Edit deck, add a key, **Open an app**, **Browse…**, pick a program. The key should take the program's name; **Try this key** should open it.
+21. **Live now:** start a test stream; the Deck page should show time on air, dropped frames, sending speed and Mic Guard, matching Home.
 
 ## Tell me
 

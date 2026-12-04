@@ -2,6 +2,17 @@
 
 A short log of what we decided and why, newest first. When a decision changes, add a line here and update the matching doc in the same pull request.
 
+## 4 December 2026: templates (module 65)
+
+- **Six templates:** Streaming, Meetings, Work, Presenting, Editing, Blank. Built-in actions only: none runs a program, opens a website or types text.
+- **No broken keys:** a scene key only for a scene OBS has (up to four), a mic key only for the mic OBS names; otherwise the key is left out. A test reads every template back as the app reads files.
+
+## 4 December 2026: tray alerts (module 69)
+
+- **Pop-ups by the clock are silent** (Windows' no-sound flag): a sound on this PC could go out on the stream, as Mic Guard's rule already says.
+- **They show only while the window is closed.** Mic Guard always; a phone losing its link while live always (the design keeps both on while live); OBS stopping while live can be turned off in Settings.
+- **The tray menu gains Undo**, beside Panic.
+
 ## 4 December 2026: version 0.48.0, keys with a long press and two taps (module 64)
 
 - **A key can do something else on a long press or two taps.** Its own jobs, kept as `long_press` and `double_tap` in the deck file; the phone sends `slot` with the press and learns only their names. A slot the key doesn't have fails rather than running the tap.

@@ -143,6 +143,27 @@ fn a_key_does_something_else_on_a_long_press_or_two_taps() {
 }
 
 #[test]
+fn a_program_picked_names_a_key_still_named_after_its_action() {
+    let mut editor = Editor::new(deck());
+    editor.add_key("app").unwrap();
+    assert_eq!(editor.selected().unwrap().label, "Open an app");
+    assert_eq!(editor.shown_action(), Some("app"));
+    editor
+        .set_path("path", r"C:\Program Files\Spotify\Spotify.exe")
+        .unwrap();
+    let key = editor.selected().unwrap();
+    assert_eq!(key.label, "Spotify");
+    assert_eq!(
+        key.steps()[0].field("path"),
+        Some(r"C:\Program Files\Spotify\Spotify.exe")
+    );
+    // A name the person chose stays
+    editor.set_label("Music").unwrap();
+    editor.set_path("path", r"C:\Apps\Other.exe").unwrap();
+    assert_eq!(editor.selected().unwrap().label, "Music");
+}
+
+#[test]
 fn a_new_action_keeps_the_fields_it_shares_and_drops_the_rest() {
     let mut editor = Editor::new(deck());
     editor.select(Some(1)); // Mic: mute.toggle on Mic/Aux
