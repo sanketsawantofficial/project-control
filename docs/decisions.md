@@ -2,6 +2,11 @@
 
 A short log of what we decided and why, newest first. When a decision changes, add a line here and update the matching doc in the same pull request.
 
+## 4 December 2026: closing the window asks first (module 69)
+
+- Closing the PC window asks **Keep running** (the tray keeps phones, Panic and Mic Guard working) or **Quit**, with **Remember my choice**. **Settings › Closing the window** changes the answer: Ask me, Keep running or Quit. The tray's own **Quit** never asks: it was chosen on purpose. OBS and the stream carry on either way.
+- Saved as `onClose` ("tray" or "quit"; missing means ask) in the settings file.
+
 ## 4 December 2026: After the stream (module 70)
 
 - **A mark while live is kept even when OBS can't add a chapter** (streaming without recording, or recording in a kind without chapters): the mark is the app's own, timed from OBS's live time, so stream-only users get YouTube chapters too. When OBS does record as Hybrid MP4, the mark also goes into the recording.

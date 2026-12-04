@@ -229,6 +229,10 @@ fn main() {
     camera.window.set_asking(true);
     camera.shoot("home-go-live", &engine.snapshot(), 1280, 800);
     camera.window.set_asking(false);
+    // Closing the window asks first (module 69)
+    camera.window.set_closing(true);
+    camera.shoot("close-ask", &engine.snapshot(), 1280, 800);
+    camera.window.set_closing(false);
 
     // Ctrl+K: the command palette, with nothing typed yet
     let rows: Vec<ui::PaletteItem> = deck_app::palette::find(&engine.snapshot(), "")

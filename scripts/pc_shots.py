@@ -19,6 +19,7 @@ OUT = ROOT / "docs" / "design" / "pc"
 KEEP = {
     "home-check": "Home, off air: the check finds two things",
     "home-go-live": "Home: Go live with things to check",
+    "close-ask": "Closing the window: Keep running or Quit",
     "home-live": "Home, live: the figures come from OBS",
     "home-no-obs": "Home: OBS is closed",
     "home-small": "Home in a small window",

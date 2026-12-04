@@ -426,6 +426,8 @@ pub struct Settings {
     pub accent: String,
     /// While live, a tray pop-up when OBS stops answering (on unless turned off).
     pub alert_obs: bool,
+    /// Closing the window: "ask" (Keep running or Quit), "tray" (keeps running) or "quit".
+    pub on_close: String,
     /// What each paired phone opens on, by phone id. A phone not listed shows the deck.
     pub phone_jobs: BTreeMap<String, PhoneJob>,
 }
@@ -503,6 +505,7 @@ impl Default for Settings {
             look: "midnight".into(),
             accent: "violet".into(),
             alert_obs: true,
+            on_close: "ask".into(),
             phone_jobs: BTreeMap::new(),
         }
     }
@@ -556,6 +559,9 @@ impl Settings {
         }
         if !self.alert_obs {
             data.insert("alertObs".into(), json!(false));
+        }
+        if self.on_close != "ask" {
+            data.insert("onClose".into(), json!(self.on_close));
         }
         if !self.phone_jobs.is_empty() {
             let jobs: Map<String, Value> = self
@@ -849,6 +855,10 @@ pub fn parse(data: &Value) -> Result<Parsed, SettingsError> {
             _ => "auto".to_string(),
         },
         alert_obs: data.get("alertObs") != Some(&json!(false)),
+        on_close: match data.get("onClose").and_then(Value::as_str) {
+            Some(choice @ ("tray" | "quit")) => choice.to_string(),
+            _ => "ask".to_string(),
+        },
         phone_jobs: data
             .get("phoneJobs")
             .and_then(Value::as_object)

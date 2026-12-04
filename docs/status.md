@@ -8,7 +8,7 @@ The short version, for the owner. Updated with every release.
 | --- | --- |
 | 🧱 Building the free app (36 modules, 4 steps each; module 33 removed) | **100%** |
 | 🦀 The rebuild: PC app in Rust, phone app in Kotlin, website in Astro (6 steps) | **100%**: all 6 steps done. The PC app (Home, Deck and its editor, Phones, Settings, Sounds, Windows keys, tray, installer, the panel inside OBS, first run), Mic Guard through OBS and through Windows, the phone app (pairing, deck, Panic and Undo, Mic Guard, the check, Levels, Look, Sounds, tally light, Twitch, YouTube and Kick chat, Hindi), the website with your Studio |
-| 🎨 The final designs, built screen by screen (45 modules, 38 to 82) | **26 of 45 done**, 14 more partly, 5 not started (about 73%): the base, the safety screens, Preview, Chat, pairing, the phone's look and sizes, the bar's pins, keys with numbers, dials and Shift, the key editor, Home, the Deck page, templates, first run, PC Settings and the download page are done; the rest follow, screen by screen |
+| 🎨 The final designs, built screen by screen (45 modules, 38 to 82) | **18 of 45 done**, 24 more partly, 3 not started (about 67%). Every design board was checked again word by word on 4 December: it found more to build on eight screens, so the count went down, not the app. The plan, in 10 batches: [remaining.md](remaining.md). Batch 1 (Look, After the stream, Quit asks first) is done |
 | 🧪 Tried on the owner's laptop and phone | **Early**: the app ran, the phone connected |
 | 💳 Accounts and payments | On hold by choice, after a free beta |
 
@@ -17,7 +17,9 @@ Version on the website: see the footer of the download page. Every update raises
 ## What's left
 
 - **Try it on your laptop and phone:** `docs/try-the-app.md`, about 30 minutes. Tell me what worked and what didn't.
-- **Then:** the final designs' remaining screens, one at a time. The full list, screen by screen: [remaining.md](remaining.md) (also in the Studio, What's left). Next on it: the Mic light and mini deck, your own images and programs' icons, the Clock job and Identify on Phones, then the five not started (Android extras, After the stream, your own theme, routines, the mini deck).
+- **Then:** the final designs' remaining screens, one at a time. The full list, screen by screen: [remaining.md](remaining.md) (also in the Studio, What's left). Next on it: batch 2, Routines (when this happens, do these steps), then batch 3, the mini deck and the Mic light, then batch 4, the Android extras.
+
+0.51.0: **Settings › Look**: Midnight, Graphite or Deep sea, with Violet, Blue or Orchid buttons. **After the stream** (Home › What happened): your marks as YouTube chapters (rename, **Copy chapters**), the clips OBS saved, what Mic Guard caught; kept 7 days on this PC. Closing the window asks **Keep running** or **Quit**, and can remember.
 
 0.50.0: **Shift**: give a key a Shift job in Edit deck (**When it's › On Shift**); on the phone, tap **Shift** above the keys, then the key, and Shift turns off by itself. **Phones › Opens on** gives each phone a job: Deck, Chat, Tally light (pick the scene) or Desk sign. The icon picker has groups: Stream, Sound, Apps, Layout, Work.
 

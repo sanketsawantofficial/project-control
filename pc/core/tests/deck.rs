@@ -817,3 +817,18 @@ fn the_look_and_accent_are_kept_and_unknown_ones_dropped() {
     );
     assert!(settings.to_json().get("look").is_none());
 }
+
+#[test]
+fn closing_the_window_asks_unless_remembered() {
+    let settings = read(&with_key(json!({"do": "replay.save"})));
+    assert_eq!(settings.on_close, "ask");
+    assert!(settings.to_json().get("onClose").is_none());
+    let mut kept = settings.clone();
+    kept.on_close = "tray".into();
+    let data = kept.to_json();
+    assert_eq!(data["onClose"], "tray");
+    assert_eq!(read(&data).on_close, "tray");
+    let mut odd = data.clone();
+    odd["onClose"] = json!("explode");
+    assert_eq!(read(&odd).on_close, "ask");
+}
