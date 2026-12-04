@@ -158,6 +158,8 @@ class MainActivity : ComponentActivity() {
                     plan = phone.plan, planRun = phone.planRun, clock = phone.clock, reminder = phone.reminder,
                     onPlan = phone::changePlan, onStartPlan = phone::startPlan, onNextPart = phone::nextPart,
                     onStopPlan = phone::stopPlan, onReminder = phone::chooseReminder,
+                    focus = phone.focus, focusAsk = phone.focusAsk, onFocus = phone::startFocus,
+                    onFocusBreak = phone::takeBreak, onFocusStop = phone::stopFocus,
                     language = phone.language, onLanguage = phone::chooseLanguage, onMic = phone::mic,
                 )
             }
