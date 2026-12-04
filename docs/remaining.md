@@ -42,7 +42,7 @@ Done in 0.42.0: `share-decks.md`, `make-it-yours.md`, `settings.md`, `decks.md`,
 | 44 Sounds | Play from the phone; Now playing with Stop all; Starting… then Playing once OBS confirms; empty state | Groups; play two at once or stop the first; quieter music while a sound plays; short wait; Test mode banner |
 | 45 Preview | Studio Mode keys on the deck; the Preview page: a picture about every 2 s while open; Preview first, a scene into Preview, On air | Next (the following scene); transition choice; Hiding… and Showing… for sources |
 | 49 Look | Key sizes; tally light; Language; the bottom bar; key colours and icons; pages in your order, shown or hidden; text size 100 to 200% | The bar editor (up to 5) with Panic side |
-| 50 Tablet | Keys fill wider screens | 6 columns with chat beside; the Work layout |
+| 50 Tablet | Keys fill wider screens; 5 columns from 600 wide, 6 from 900 with Chat or Work (focus ring, desk sign) beside | Call keys and snippets in Work |
 | 51 Tally and desk sign | On air, REC, Ready (Studio Mode's preview), Off air, OBS closed and NO LINK, full screen, for one scene; the desk sign (In a meeting, Focus, Free, Back soon), chosen on the phone | A key or the focus timer setting the desk sign (with 57); buttons that hide after 3 s |
 | 52 Show plan and timers | Parts with names, minutes and a scene, kept on the phone; a countdown with a buzz at 1 minute and at zero, then Over by … in red; Next puts the next part's scene on air; a reminder every 15, 30 or 60 minutes | Break to BRB and back; plans made on the PC |
 | 53 Android extras | — | Quick Settings tiles, home screen widget, lock screen (Mute everywhere, Focus, Desk sign) |

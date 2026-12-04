@@ -6,7 +6,7 @@ How the deck looks is up to you: on each phone, and for each key.
 
 Tap **Look** at the top of the deck.
 
-- **Key size**: **Large** fits two keys across, **Medium** three (the start), **Small** four, and **List** shows one key a row with its name and state side by side. On a tablet or a phone on its side, more fit.
+- **Key size**: **Large** fits two keys across, **Medium** three (the start), **Small** four, and **List** shows one key a row with its name and state side by side. On a phone on its side, five fit across. A tablet shows five across, or six on a big one, with a panel beside the keys: **Chat**, or **Work** (the focus ring and the desk sign).
 - **Effects**: **Full** makes a key dip a little while you press it; **Light** keeps everything still, which is kinder to an old phone's battery; **Auto** (the start) picks Light on a slow phone. If you turned off animations in your phone's settings, nothing moves, whatever you pick here.
 - **Text size**: 100% to 200%, on top of your phone's own text size.
 - **Pages on this phone**: put a deck's pages in the order you want with **↑** and **↓**, and **Hide** the ones you don't use here. One page always stays. This phone keeps the choice; your PC and other phones aren't changed.
