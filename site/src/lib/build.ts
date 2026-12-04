@@ -4,6 +4,8 @@ import data from "../data/build.json";
 export interface Download {
   url: string;
   size: number;
+  /** The served file's SHA-256, when the site holds the file itself. */
+  sha256?: string;
 }
 
 export const build = data as {

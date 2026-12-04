@@ -137,7 +137,7 @@ How to start a module: read CLAUDE.md, docs/HANDOFF.md and this file; read the b
 | 77 | Mini deck and mic light | PC-Mini | Always on top, clicks pass to the game except on keys; See-through; Mic light that never takes focus; exclusive full screen note | Done | Done | — | — |
 | 78 | Panel inside OBS (module 7, redesign) | PC-Dock | Tally, scene, mic, Mic Guard alert, Panic and Undo with their hotkeys; App closed state; works from 220 px wide | Done | Done | Done | Most (0.46.0): `pc/app/src/panel.rs` adds the scene with On air on red while live (`scene`, `live`), Mic Guard's or the silent mic's warning (`guard`, role alert), and the Panic hotkey from `shortcuts::PANIC`; the app closed state says it tries again. Still to check at 220 px wide in OBS |
 | 79 | Website home | Web-Home | For work section; Midnight; the deep brand gradient on big buttons only | Done | Done | — | — |
-| 80 | Download page | Web-Download | Windows and Android cards, checksums, what's new, SmartScreen help | Done | Done | — | — |
+| 80 | Download page | Web-Download | Windows and Android cards, checksums, what's new, SmartScreen help | Done | Done | Done | Done (0.46.0): `site/scripts/prepare.mjs` takes each served file's SHA-256; the home page shows it under Check your download with `Get-FileHash`, and the SmartScreen steps under the buttons |
 | 81 | Help pages | Web-Docs | A topic list, search, numbered steps, Did this help (sends nothing unless pressed) | Done | Done | — | — |
 | 82 | Privacy page | Web-Privacy | What goes where, in a table; only with a yes: crash reports, update check | Done | Done | — | — |
 
