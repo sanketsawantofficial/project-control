@@ -22,6 +22,10 @@ class DeckTest {
               {"id":"k5","label":"Music","icon":"music","kind":"media","needsObs":false,"hold":false},
               {"id":"k6","label":"More","icon":"folder","kind":"group","needsObs":false,"hold":false,
                "pages":[{"id":"f1","name":"Inside","keys":[]}]},
+              {"id":"k7","label":"Chat","icon":"scene","kind":"scene","needsObs":true,"hold":false,"scene":"Just Chatting",
+               "slots":{"long_press":{"label":"Break","icon":"scene"},"double_tap":{"label":"Clip","icon":"save"}}},
+              {"id":"k8","label":"End","icon":"stop","kind":"stream.stop","needsObs":true,"hold":true,
+               "slots":{"long_press":{"label":"Break","icon":"scene"}}},
               {"label":"no id, skipped"}
             ]}],"bar":[],"panic":true,"usesObs":true}""",
         ),
@@ -30,10 +34,19 @@ class DeckTest {
     private fun key(id: String) = deck.pages[0].keys.first { it.id == id }
 
     @Test
+    fun aKeysOtherJobsAreReadByName() {
+        assertEquals("Break", key("k7").longPress)
+        assertEquals("Clip", key("k7").doubleTap)
+        assertNull(key("k1").longPress)
+        assertNull(key("k1").doubleTap)
+        assertNull(key("k8").longPress, "a key held to use keeps its long press for that")
+    }
+
+    @Test
     fun theDeckIsRead() {
         assertEquals("Streaming", deck.name)
         assertEquals(listOf("Streaming", "Work"), deck.decks)
-        assertEquals(6, deck.pages[0].keys.size, "a key without an id is left out")
+        assertEquals(8, deck.pages[0].keys.size, "a key without an id is left out")
         assertEquals("Mic/Aux", key("k2").source)
         assertEquals("red", key("k2").color)
         assertEquals(true, key("k3").hold)

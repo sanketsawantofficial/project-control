@@ -17,7 +17,9 @@ Version on the website: see the footer of the download page. Every update raises
 ## What's left
 
 - **Try it on your laptop and phone:** `docs/try-the-app.md`, about 30 minutes. Tell me what worked and what didn't.
-- **Then:** the final designs' remaining screens, one at a time. The full list, screen by screen: [remaining.md](remaining.md) (also in the Studio, What's left). Next on it: the PC screens (Deck's Live now panel, the key editor's Hold and Shift slots, templates, phone jobs, the tray's alerts), then the five not started (Android extras, After the stream, your own theme, routines, the mini deck).
+- **Then:** the final designs' remaining screens, one at a time. The full list, screen by screen: [remaining.md](remaining.md) (also in the Studio, What's left). Next on it: the PC screens (Deck's Live now panel, the Shift layer, templates, phone jobs, the tray's alerts), then the five not started (Android extras, After the stream, your own theme, routines, the mini deck).
+
+0.48.0: a key can do **something else on a long press or two taps**. In Edit deck, pick a key, then **When it's › Long pressed** or **Tapped twice**, and pick what it does. Stop stream and other keys you hold never become two taps.
 
 0.47.0: **pin keys to the phone's bar** from the PC editor (two at most; folders and keys you hold stay on the deck), and each phone can pick its own in Look. **First run** is four steps: your decks, OBS (or I don't use OBS), Panic and its scene, your phone. **Skip for now** on the phone shows an example deck. The key editor has **Icon**: Auto, or any built-in icon. **Ctrl+Alt+U** runs Undo from any app, and **Settings › Shortcuts** lists every shortcut.
 

@@ -451,6 +451,56 @@ fn a_two_way_key_has_two_jobs_and_no_more() {
 }
 
 #[test]
+fn a_key_can_do_something_else_on_a_long_press_or_two_taps() {
+    let data = json!({"version": 1, "pages": [{"name": "M", "keys": [{
+        "label": "Scenes",
+        "action": {"do": "scene", "name": "Gameplay"},
+        "long_press": {"label": "Break", "action": {"do": "scene", "name": "BRB"}},
+        "double_tap": {"label": "Clip", "action": {"do": "replay.save"}},
+    }]}]});
+    let settings = read(&data);
+    let key = first_key(&settings);
+    assert_eq!(
+        key.slot("long_press").unwrap().steps()[0].field("name"),
+        Some("BRB")
+    );
+    assert_eq!(key.slot("double_tap").unwrap().steps()[0].id, "replay.save");
+    assert!(key.slot("shift").is_none());
+    let again = read(&settings.to_json());
+    assert_eq!(first_key(&again), key, "saved and read back the same");
+
+    // Something you hold to use never becomes two quick taps
+    let mut two_taps = data.clone();
+    two_taps["pages"][0]["keys"][0]["double_tap"] =
+        json!({"label": "End", "action": {"do": "stream.stop"}});
+    assert!(
+        problems(&two_taps)[0].contains("can't be two taps"),
+        "{:?}",
+        problems(&two_taps)
+    );
+
+    // A key held to use has its long press taken already
+    let held = json!({"version": 1, "pages": [{"name": "M", "keys": [{
+        "label": "End",
+        "action": {"do": "stream.stop"},
+        "long_press": {"label": "Break", "action": {"do": "scene", "name": "BRB"}},
+    }]}]});
+    assert!(problems(&held)[0].contains("held to use already"));
+
+    // A job is an action or steps, nothing more; a folder has none
+    let mut nested = data.clone();
+    nested["pages"][0]["keys"][0]["long_press"]["double_tap"] =
+        json!({"label": "x", "action": {"do": "replay.save"}});
+    assert!(problems(&nested)[0].contains("nothing more"));
+    let folder = json!({"version": 1, "pages": [{"name": "M", "keys": [{
+        "label": "More",
+        "folder": [{"name": "P", "keys": []}],
+        "double_tap": {"label": "Clip", "action": {"do": "replay.save"}},
+    }]}]});
+    assert!(problems(&folder)[0].contains("a folder opens on a tap"));
+}
+
+#[test]
 fn steps_wait_but_never_too_long_and_never_only_wait() {
     let steps = |list: Value| json!({"version": 1, "pages": [{"name": "M", "keys": [{"label": "S", "steps": list}]}]});
     let good = read(&steps(

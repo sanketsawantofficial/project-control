@@ -64,6 +64,13 @@ export struct DeckModel {
     key-group: string,
     key-folder: bool,
     key-steps: int,
+    // The job shown: "" (a tap), "long_press" or "double_tap"; empty while it does nothing
+    slot: string,
+    slot-empty: bool,
+    // Not held to use, and not a folder
+    can-long-press: bool,
+    // "Long press: Scene. Two taps: Record", or "" when it does only one thing
+    slots-said: string,
     key-pc-only: bool,
     // What each step does, in order: "Scene", "Wait"…
     steps: [string],
@@ -408,6 +415,8 @@ component KeyEditor inherits Card {
     callback set-label(string);
     callback set-color(string);
     callback set-icon(string);
+    callback pick-slot(string);
+    callback clear-slot();
     callback set-field(string, string);
     callback change-action();
     callback move-key(int);
@@ -553,6 +562,43 @@ component KeyEditor inherits Card {
     }
     if !root.model.key-folder: VerticalLayout {
         spacing: 6px;
+        Text {
+            text: "When it's";
+            font-size: 12.5px;
+            font-weight: 600;
+            color: Theme.text-2;
+        }
+        HorizontalLayout {
+            spacing: 6px;
+            alignment: start;
+            Button {
+                compact: true;
+                kind: root.model.slot == "" ? "primary" : "secondary";
+                text: "Tapped";
+                clicked => { root.pick-slot(""); }
+            }
+            if root.model.can-long-press: Button {
+                compact: true;
+                kind: root.model.slot == "long_press" ? "primary" : "secondary";
+                text: "Long pressed";
+                clicked => { root.pick-slot("long_press"); }
+            }
+            Button {
+                compact: true;
+                kind: root.model.slot == "double_tap" ? "primary" : "secondary";
+                text: "Tapped twice";
+                clicked => { root.pick-slot("double_tap"); }
+            }
+        }
+        Text {
+            text: root.model.slots-said != "" ? root.model.slots-said : root.model.can-long-press ? "A long press and two taps can do something else. Two taps make this key wait a moment after a tap." : "This key is held to use, so it has no long press. Two taps can do something else.";
+            font-size: 12px;
+            color: Theme.text-3;
+            wrap: word-wrap;
+        }
+    }
+    if !root.model.key-folder: VerticalLayout {
+        spacing: 6px;
         HorizontalLayout {
             spacing: 8px;
             Text {
@@ -563,7 +609,11 @@ component KeyEditor inherits Card {
                 vertical-alignment: center;
                 horizontal-stretch: 1;
             }
-            LinkButton {
+            if root.model.slot != "" && !root.model.slot-empty: LinkButton {
+                text: root.model.slot == "long_press" ? "No long press" : "No second tap";
+                clicked => { root.clear-slot(); }
+            }
+            if !root.model.slot-empty: LinkButton {
                 text: "Add a step";
                 clicked => { root.add-step(); }
             }
@@ -591,7 +641,7 @@ component KeyEditor inherits Card {
                 color: Theme.text-2;
             }
             Text {
-                text: root.model.key-folder ? "Opens its own keys on the phone" : root.model.key-action;
+                text: root.model.key-folder ? "Opens its own keys on the phone" : root.model.slot-empty ? "Nothing yet" : root.model.key-action;
                 font-size: 15px;
                 font-weight: 600;
                 color: Theme.text;
@@ -607,7 +657,7 @@ component KeyEditor inherits Card {
             alignment: center;
             Button {
                 compact: true;
-                text: "Change";
+                text: root.model.slot-empty ? "Pick" : "Change";
                 clicked => { root.change-action(); }
             }
         }
@@ -860,6 +910,8 @@ export component DeckScreen inherits Rectangle {
     callback set-label(string);
     callback set-color(string);
     callback set-icon(string);
+    callback pick-slot(string);
+    callback clear-slot();
     callback set-field(string, string);
     callback move-key(int);
     callback remove-key();
@@ -1280,6 +1332,8 @@ export component DeckScreen inherits Rectangle {
                         set-label(text) => { root.set-label(text); }
                         set-color(name) => { root.set-color(name); }
                         set-icon(name) => { root.set-icon(name); }
+                        pick-slot(name) => { root.pick-slot(name); }
+                        clear-slot => { root.clear-slot(); }
                         set-field(name, value) => { root.set-field(name, value); }
                         change-action => { root.change-action(); }
                         move-key(by) => { root.move-key(by); }

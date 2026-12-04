@@ -125,6 +125,10 @@ pub struct Key {
     pub body: Body,
     /// A two-way key: the next tap runs this instead, then the first again, and so on.
     pub second: Option<Box<Key>>,
+    /// What a long press runs instead of the tap. Never on a key you hold to use.
+    pub long_press: Option<Box<Key>>,
+    /// What two quick taps run. Never anything you hold to use, like Stop stream.
+    pub double_tap: Option<Box<Key>>,
 }
 
 impl Key {
@@ -137,6 +141,24 @@ impl Key {
             color: String::new(),
             body: Body::Steps(vec![action]),
             second: None,
+            long_press: None,
+            double_tap: None,
+        }
+    }
+
+    /// Any of its steps must be held to use (Stop stream, Leave call).
+    pub fn holds(&self) -> bool {
+        self.steps()
+            .iter()
+            .any(|step| action_type(&step.id).is_some_and(|kind| kind.hold))
+    }
+
+    /// The job in a slot: "long_press" or "double_tap". Anything else is none.
+    pub fn slot(&self, slot: &str) -> Option<&Key> {
+        match slot {
+            LONG_PRESS => self.long_press.as_deref(),
+            DOUBLE_TAP => self.double_tap.as_deref(),
+            _ => None,
         }
     }
 
@@ -177,9 +199,20 @@ impl Key {
         if let Some(second) = &self.second {
             data.insert("second".into(), second.to_json());
         }
+        if let Some(job) = &self.long_press {
+            data.insert(LONG_PRESS.into(), job.to_json());
+        }
+        if let Some(job) = &self.double_tap {
+            data.insert(DOUBLE_TAP.into(), job.to_json());
+        }
         Value::Object(data)
     }
 }
+
+/// The slot for a long press, in the deck file and in a phone's press.
+pub const LONG_PRESS: &str = "long_press";
+/// The slot for two quick taps.
+pub const DOUBLE_TAP: &str = "double_tap";
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct Page {
@@ -1088,6 +1121,8 @@ fn read_key(raw: &Value, at: &str, in_folder: bool, reader: &mut Reader) -> Opti
         color,
         body,
         second: None,
+        long_press: None,
+        double_tap: None,
     };
     if let Some(second) = raw.get("second") {
         let here = format!("{at}.second");
@@ -1105,6 +1140,42 @@ fn read_key(raw: &Value, at: &str, in_folder: bool, reader: &mut Reader) -> Opti
             return None;
         }
         key.second = Some(Box::new(read_key(second, &here, true, reader)?));
+    }
+    for slot in [LONG_PRESS, DOUBLE_TAP] {
+        let Some(raw_job) = raw.get(slot) else {
+            continue;
+        };
+        let here = format!("{at}.{slot}");
+        if key.is_folder() {
+            reader.problem(format!("{here}: a folder opens on a tap, nothing more."));
+            return None;
+        }
+        if raw_job.as_object().is_some_and(|job| {
+            ["folder", "second", LONG_PRESS, DOUBLE_TAP]
+                .iter()
+                .any(|inner| job.contains_key(*inner))
+        }) {
+            reader.problem(format!("{here}: an action or steps, nothing more."));
+            return None;
+        }
+        let job = read_key(raw_job, &here, true, reader)?;
+        if slot == LONG_PRESS && key.holds() {
+            reader.problem(format!(
+                "{here}: this key is held to use already, so a long press can't do something else."
+            ));
+            return None;
+        }
+        if slot == DOUBLE_TAP && job.holds() {
+            reader.problem(format!(
+                "{here}: something you hold to use, like Stop stream, can't be two taps."
+            ));
+            return None;
+        }
+        if slot == LONG_PRESS {
+            key.long_press = Some(Box::new(job));
+        } else {
+            key.double_tap = Some(Box::new(job));
+        }
     }
     Some(key)
 }

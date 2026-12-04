@@ -51,6 +51,8 @@ private val HINDI = mapOf(
     "Recording" to "रिकॉर्डिंग",
     "Folder" to "फ़ोल्डर",
     "Hold to use" to "दबाए रखें",
+    "Long press" to "देर तक दबाएँ",
+    "Two taps" to "दो बार टैप",
     "OBS is closed" to "OBS बंद है",
     "Waiting for PC" to "PC का इंतज़ार",
     "Back" to "वापस",

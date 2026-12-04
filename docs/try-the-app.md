@@ -44,6 +44,7 @@ What to try on your laptop and phone, and what to tell me. About 30 minutes.
 14. **Test mode:** Sounds › Test mode, play a sound. You should hear it in your headphones; a test recording in OBS shouldn't have it.
 15. **Preview:** turn on Preview first, tap a scene, then **Next** and a transition, then **On air**.
 16. **Skip for now:** on a phone that isn't paired yet, tap Skip for now: an example deck shows, and its keys say they're examples.
+17. **Long press and two taps:** on the PC, Edit deck, pick a scene key, **When it's › Long pressed**, **Pick** BRB, **Save deck**. On the phone, a long press on that key should put BRB on air, and a tap its own scene. Note whether the tap still feels instant.
 
 ## Tell me
 

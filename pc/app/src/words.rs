@@ -808,3 +808,27 @@ pub fn effects_note(choice: &str, pc_asks: bool) -> String {
         _ => format!("{light} Auto picked Full on this PC."),
     }
 }
+
+/// What a job does, in a few words: its action, or "3 steps".
+fn job_said(job: &Key) -> String {
+    match job.steps() {
+        [] => "nothing".into(),
+        [one] => action_type(&one.id)
+            .map(|kind| kind.label.to_string())
+            .unwrap_or_else(|| "something".into()),
+        several => format!("{} steps", several.len()),
+    }
+}
+
+/// The key editor's line under Tap, Long press, Two taps: what the other jobs do.
+/// Empty when the key does only one thing.
+pub fn slots_said(key: &Key) -> String {
+    let mut said = Vec::new();
+    if let Some(job) = &key.long_press {
+        said.push(format!("Long press: {}", job_said(job)));
+    }
+    if let Some(job) = &key.double_tap {
+        said.push(format!("Two taps: {}", job_said(job)));
+    }
+    said.join(". ")
+}
