@@ -17,7 +17,7 @@ Version on the website: see the footer of the download page. Every update raises
 ## What's left
 
 - **Try it on your laptop and phone:** `docs/try-the-app.md`, about 30 minutes. Tell me what worked and what didn't.
-- **Then:** the final designs' remaining screens, one at a time.
+- **Then:** the final designs' remaining screens, one at a time. The full list, screen by screen: [remaining.md](remaining.md) (also in the Studio, What's left). First on it: the help pages that describe features the apps don't have yet.
 
 0.41.0: one app. Nothing calls it "new" any more. Mic Guard now works with OBS closed: it listens to Windows' own mic level and mute, so talking while muted in a call is caught too (a level only, nothing recorded); open OBS and Mic Guard goes back to OBS. The phone shows YouTube and Kick chat beside Twitch; set your channels on the PC in Settings › Chat on your phone. The phone speaks Hindi: Look › Language. The installer removes the first Python app for you; your decks stay and come over.
 
