@@ -117,7 +117,7 @@ How to start a module: read CLAUDE.md, docs/HANDOFF.md and this file; read the b
 | 57 | Work deck | Phone-Work | Mute everywhere, call keys, focus ring; the Done? prompt once per block, no sound | Done | Done | — | — |
 | 58 | Editing with dials | Phone-Editing | Dials with Fine, Normal, Fast steps and a buzz per step; Shift layer | Done | Done | — | — |
 | 59 | Small phones | Phone-Small | 360 × 640: 3 columns, keys never under 96 px, levels in a sheet | Done | Done | Done | — |
-| 60 | Keys that show live numbers | Phone-Data | Numbers only after their source sends them; dashes until then | Done | Done | — | — |
+| 60 | Keys that show live numbers | Phone-Data | Numbers only after their source sends them; dashes until then | Done | Done | Done | Done (0.45.0): three keys (Number: time live, dropped frames, sending speed) from `GetStreamStatus` (`Runner::numbers`); the phone asks about every 2 s only while one is on screen, shows dashes until OBS answers, and drops the numbers when it stops asking. Pressed, the key says its number |
 | 61 | First run on the PC (redesign) | PC-Setup | Four steps, each says what it checks; code boxes; OBS optional | Done | Done | Draft | — |
 | 62 | PC Home | PC-Home | Off air check card; Live tiles from OBS (time, dropped frames, sending speed, Mic Guard); Work state | Done | Done | Done | Done in the app (0.33.0): no scene picture, Panic kept on Home |
 | 63 | PC Deck page | PC-Deck | Keys as the phone shows them; Find a key (Ctrl+F); Live now and Work now panels | Done | Done | Done | Done in the app (0.35.0): keys lit by OBS, a click runs one. Find a key with Ctrl+F (0.42.0). The Live now and Work now panels come next |

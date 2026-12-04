@@ -18,6 +18,7 @@
 //! | Phone | `fix` (`what`: unmute, replay, micguard, or safe for all of those at once) | `ack` with `check`: what's still in the way, and `passed` |
 //! | Phone | `picture` (`which`: program or preview) | `ack` with `scene` and `image`, a 320-wide JPEG, to that phone only |
 //! | Phone | `preview_first` (`on`), `preview_scene` (`scene`), `on_air` | `ack` and `state`: Studio Mode on or off, a scene into Preview, Preview out on air |
+//! | Phone | `numbers` | `ack` with `numbers`: `liveFor`, `dropped`, `frames` and `kbps`, as OBS's stream status gives them; empty while off |
 //! | PC | `deck`, `state`, `alert`, `alert_clear`, `toast` | To every phone, as things change |
 //!
 //! A phone sees labels, icons and kinds only: what a key runs stays on the PC.
@@ -561,6 +562,23 @@ impl Hub {
                 outcome
             }
             "preview_scene" => self.preview_scene(message).await,
+            "numbers" => {
+                let obs_open = self.state().live.is_some();
+                let ack = if !obs_open {
+                    json!({"type": "ack", "id": id, "ok": false, "toast": "OBS is closed"})
+                } else {
+                    match self.inner.runner.numbers().await {
+                        Ok(numbers) => {
+                            json!({"type": "ack", "id": id, "ok": true, "toast": "", "numbers": numbers})
+                        }
+                        Err(error) => {
+                            json!({"type": "ack", "id": id, "ok": false, "toast": error.to_string()})
+                        }
+                    }
+                };
+                self.send(Outgoing::To(phone.to_string(), ack));
+                return;
+            }
             "on_air" => {
                 let outcome = self
                     .inner

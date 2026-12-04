@@ -153,6 +153,7 @@ class MainActivity : ComponentActivity() {
                     previewOpen = phone.previewOpen, onPreview = phone::openPreview,
                     programPicture = phone.programPicture, previewPicture = phone.previewPicture,
                     onPreviewFirst = phone::previewFirst, onPutInPreview = phone::putInPreview, onAir = phone::putOnAir,
+                    numbers = phone.numbers, onWantNumbers = phone::wantNumbers,
                     language = phone.language, onLanguage = phone::chooseLanguage, onMic = phone::mic,
                 )
             }

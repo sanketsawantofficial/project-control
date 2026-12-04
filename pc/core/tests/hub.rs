@@ -981,3 +981,47 @@ async fn with_obs_closed_there_is_no_picture() {
     let (ack, _) = r.ask(json!({"type": "picture"})).await;
     assert_eq!(ack["toast"], "OBS is closed");
 }
+
+// Keys with live numbers (module 60)
+
+#[tokio::test]
+async fn numbers_come_only_from_obs_and_only_while_live() {
+    let mut r = rig().await;
+    let (ack, _) = r.ask(json!({"type": "numbers"})).await;
+    assert_eq!(ack["numbers"], json!({})); // off: the phone shows dashes
+    r.fake.set_output("stream", true);
+    r.fake.world().dropped_frames = 12;
+    r.fake.world().stream_started = Some(tokio::time::Instant::now() - Duration::from_secs(10));
+    r.settle().await; // the stream starting is news for every phone; numbers aren't
+    r.drain();
+    let (ack, sent) = r.ask(json!({"type": "numbers"})).await;
+    assert!(sent
+        .iter()
+        .all(|m| matches!(m, Outgoing::To(phone, _) if phone == PHONE)));
+    let numbers = &ack["numbers"];
+    assert!(numbers["liveFor"].as_u64().unwrap() >= 10);
+    assert_eq!(numbers["dropped"], 12);
+    assert!(numbers.get("kbps").is_none()); // one look can't tell a speed
+    r.fake.world().stream_started = Some(tokio::time::Instant::now() - Duration::from_secs(13));
+    let (ack, _) = r.ask(json!({"type": "numbers"})).await;
+    let kbps = ack["numbers"]["kbps"].as_u64().unwrap();
+    assert!(
+        (5990..=6000).contains(&kbps),
+        "750 kB a second is 6000 kbps, got {kbps}"
+    );
+}
+
+#[tokio::test]
+async fn a_number_key_says_its_number_when_pressed() {
+    let mut r = rig().await;
+    let mut settings = r.hub.settings();
+    settings.profiles[0].pages[0]
+        .keys
+        .push(key("Live for", Action::new("number.live", &[])));
+    r.hub.change_settings(settings);
+    r.drain();
+    assert_eq!(r.press("Live for").await.0["toast"], "Not live");
+    r.fake.set_output("stream", true);
+    r.fake.world().stream_started = Some(tokio::time::Instant::now() - Duration::from_secs(3725));
+    assert_eq!(r.press("Live for").await.0["toast"], "Live for 1:02:05");
+}

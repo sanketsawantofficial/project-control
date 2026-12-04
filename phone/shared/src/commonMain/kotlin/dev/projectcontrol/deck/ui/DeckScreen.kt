@@ -136,6 +136,9 @@ fun DeckScreen(
     onPreviewFirst: (Boolean) -> Unit = {},
     onPutInPreview: (String) -> Unit = {},
     onAir: () -> Unit = {},
+    /** Live numbers from OBS's stream status, and whether this page wants them. */
+    numbers: JsonObject? = null,
+    onWantNumbers: (Boolean) -> Unit = {},
     language: Language = Language.English,
     onLanguage: (Language) -> Unit = {},
     /** The bar's Mic: OBS's mic, muted or on, as OBS confirms. */
@@ -221,6 +224,12 @@ fun DeckScreen(
         val open = folder
         val pages = open?.pages ?: arrangePages(deck.pages, pageLayout)
         val page = pages.getOrNull(pageIndex) ?: pages.firstOrNull()
+        // Numbers are asked for only while a key showing one is on screen
+        val wantNumbers = !showChat && !previewOpen && wantsNumbers(page?.keys.orEmpty())
+        androidx.compose.runtime.DisposableEffect(wantNumbers) {
+            onWantNumbers(wantNumbers)
+            onDispose { onWantNumbers(false) }
+        }
         if (open != null) {
             Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Chip("Back", false) { folder = null; pageIndex = 0 }
@@ -289,7 +298,7 @@ fun DeckScreen(
                     }
                 }
             } else {
-                items(page?.keys.orEmpty(), key = { it.id }) { key -> KeyTile(key, state, press, keySize.height) }
+                items(page?.keys.orEmpty(), key = { it.id }) { key -> KeyTile(key, state, press, keySize.height, numbers) }
             }
         }
         if (showSounds && sounds.isEmpty()) {
@@ -424,8 +433,12 @@ private fun LevelRow(level: LevelView, onVolume: (String, Int) -> Unit, onMute: 
 }
 
 @Composable
-private fun KeyTile(key: Key, state: JsonObject?, onPress: (Key) -> Unit, height: Int = 96) {
-    val (words, tone) = keyState(key, state)
+private fun KeyTile(key: Key, state: JsonObject?, onPress: (Key) -> Unit, height: Int = 96, numbers: JsonObject? = null) {
+    val (words, tone) = if (isNumberKey(key.kind) && (state?.get("obs") as? JsonPrimitive)?.contentOrNull == "connected") {
+        numberWords(key.kind, numbers) to Tone.Neutral
+    } else {
+        keyState(key, state)
+    }
     val (line, dot) = when (tone) {
         Tone.Live -> Midnight.liveLine to Midnight.live
         Tone.Ok -> Midnight.okLine to Midnight.ok
@@ -460,7 +473,11 @@ private fun KeyTile(key: Key, state: JsonObject?, onPress: (Key) -> Unit, height
         )
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             if (dot != Color.Transparent) Box(Modifier.size(8.dp).background(dot, CircleShape))
-            BasicText(said, maxLines = 1, style = TextStyle(color = Midnight.text2, fontSize = 12.sp))
+            val big = isNumberKey(key.kind) && words != "OBS is closed"
+            BasicText(
+                said, maxLines = 1,
+                style = if (big) TextStyle(color = Midnight.text, fontSize = 20.sp, fontWeight = FontWeight.SemiBold) else TextStyle(color = Midnight.text2, fontSize = 12.sp),
+            )
         }
     }
 }

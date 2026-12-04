@@ -99,6 +99,9 @@ pub struct Runner {
     before_live: Mutex<Option<BeforeLive>>,
     vertical: Mutex<Option<Vertical>>,
     clip_saved: Arc<Notify>,
+    /// The stream's bytes sent and duration (ms) at the last look, by OBS's own count:
+    /// sending speed is the change between two looks.
+    sent: Mutex<Option<(u64, u64)>>,
 }
 
 impl Runner {
@@ -122,6 +125,7 @@ impl Runner {
             before_live: Mutex::new(None),
             vertical: Mutex::new(None),
             clip_saved: Arc::new(Notify::new()),
+            sent: Mutex::new(None),
         }
     }
 
@@ -391,6 +395,10 @@ impl Runner {
         let field = |name: &str| action.field(name).unwrap_or_default().to_string();
         let refused_as = |error: &RequestError, code: u64| error.code() == Some(code);
         match action.id.as_str() {
+            "number.live" | "number.dropped" | "number.speed" => {
+                let numbers = self.numbers().await?;
+                Ok(Outcome::done(number_words(&action.id, &numbers)))
+            }
             "volume.up" | "volume.down" => {
                 let now = self.call("GetInputVolume", input(action)).await?;
                 let now = now["inputVolumeDb"].as_f64().unwrap_or(0.0);
@@ -957,6 +965,35 @@ impl Runner {
             .ok_or(Fail::Obs(RequestError::Closed(Default::default())))
     }
 
+    /// The numbers keys show, from OBS's own stream status: `liveFor` (seconds),
+    /// `dropped` and `frames`, and `kbps` once two looks are 2 s or more apart. Empty
+    /// while the stream is off: the phone shows dashes, never a guess.
+    pub async fn numbers(&self) -> Result<Value, RequestError> {
+        let status = self.call("GetStreamStatus", Value::Null).await?;
+        if status["outputActive"].as_bool() != Some(true) {
+            *lock(&self.sent) = None;
+            return Ok(json!({}));
+        }
+        let duration = status["outputDuration"].as_u64().unwrap_or(0);
+        let bytes = status["outputBytes"].as_u64().unwrap_or(0);
+        let mut numbers = json!({
+            "liveFor": duration / 1000,
+            "dropped": status["outputSkippedFrames"].as_u64().unwrap_or(0),
+            "frames": status["outputTotalFrames"].as_u64().unwrap_or(0),
+        });
+        let mut last = lock(&self.sent);
+        match *last {
+            // bytes × 8 per millisecond is kilobits per second
+            Some((was, at)) if duration >= at + 2000 && bytes >= was => {
+                numbers["kbps"] = json!((bytes - was) * 8 / (duration - at));
+                *last = Some((bytes, duration));
+            }
+            Some((_, at)) if duration >= at => {} // too soon: keep the older look
+            _ => *last = Some((bytes, duration)),
+        }
+        Ok(numbers)
+    }
+
     /// Ask OBS something directly, within this runner's timeout (the phone's Levels).
     pub async fn call_obs(&self, request: &str, data: Value) -> Result<Value, RequestError> {
         self.call(request, data).await
@@ -973,6 +1010,29 @@ impl Runner {
         Ok(scene_name(
             &self.call("GetCurrentProgramScene", Value::Null).await?,
         ))
+    }
+}
+
+/// A number key's answer when pressed, in words.
+fn number_words(id: &str, numbers: &Value) -> String {
+    let Some(seconds) = numbers["liveFor"].as_u64() else {
+        return "Not live".into();
+    };
+    match id {
+        "number.live" => format!(
+            "Live for {}:{:02}:{:02}",
+            seconds / 3600,
+            seconds / 60 % 60,
+            seconds % 60
+        ),
+        "number.dropped" => format!(
+            "{} dropped of {} frames",
+            numbers["dropped"], numbers["frames"]
+        ),
+        _ => match numbers["kbps"].as_u64() {
+            Some(kbps) => format!("Sending {kbps} kbps"),
+            None => "Sending speed shows after 2 seconds".into(),
+        },
     }
 }
 
