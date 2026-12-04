@@ -758,6 +758,12 @@ fn the_obs_tray_alert_is_on_unless_turned_off() {
     let data = quiet.to_json();
     assert_eq!(data["alertObs"], false);
     assert!(!read(&data).alert_obs);
+    assert!(settings.alert_clips);
+    let mut no_clips = settings.clone();
+    no_clips.alert_clips = false;
+    let data = no_clips.to_json();
+    assert_eq!(data["alertClips"], false);
+    assert!(!read(&data).alert_clips);
     assert!(
         settings.to_json().get("alertObs").is_none(),
         "only what's off is written"

@@ -431,6 +431,9 @@ pub struct Settings {
     pub accent: String,
     /// While live, a tray pop-up when OBS stops answering (on unless turned off).
     pub alert_obs: bool,
+    /// While live and the window is closed, a tray pop-up when OBS saves a clip; clicking
+    /// it shows the file in its folder (on unless turned off).
+    pub alert_clips: bool,
     /// Closing the window: "ask" (Keep running or Quit), "tray" (keeps running) or "quit".
     pub on_close: String,
     /// When this happens, run these steps (module 76). Made on this PC only.
@@ -512,6 +515,7 @@ impl Default for Settings {
             look: "midnight".into(),
             accent: "violet".into(),
             alert_obs: true,
+            alert_clips: true,
             on_close: "ask".into(),
             routines: Vec::new(),
             phone_jobs: BTreeMap::new(),
@@ -567,6 +571,9 @@ impl Settings {
         }
         if !self.alert_obs {
             data.insert("alertObs".into(), json!(false));
+        }
+        if !self.alert_clips {
+            data.insert("alertClips".into(), json!(false));
         }
         if !self.routines.is_empty() {
             let list: Vec<Value> = self.routines.iter().map(|r| r.to_json()).collect();
@@ -867,6 +874,7 @@ pub fn parse(data: &Value) -> Result<Parsed, SettingsError> {
             _ => "auto".to_string(),
         },
         alert_obs: data.get("alertObs") != Some(&json!(false)),
+        alert_clips: data.get("alertClips") != Some(&json!(false)),
         routines: routines(data.get("routines"), &mut reader),
         on_close: match data.get("onClose").and_then(Value::as_str) {
             Some(choice @ ("tray" | "quit")) => choice.to_string(),

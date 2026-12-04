@@ -11,7 +11,7 @@ Open **Settings** in the sidebar. Each change saves by itself.
 | **Mic Guard** | On or off, the mic to watch, how long before it warns, and how loud counts as talking |
 | **Before you go live** | The check that runs every time you go live, and **Count down first** (Off, 3, 5 or 10 seconds). Free, always |
 | **Decks in files and backups** | Save decks to a file, add decks from a file, backups with **Restore**. See [Share your decks](share-decks.html) |
-| **Alerts by the clock** | While the window is closed, a silent pop-up by the clock when Mic Guard warns, and, while live, when a phone loses its link. **OBS stops answering** can be turned off. They never make a sound: OBS could broadcast it |
+| **Alerts by the clock** | While the window is closed, a silent pop-up by the clock when Mic Guard warns, and, while live, when a phone loses its link. **OBS stops answering** can be turned off. **OBS saves a clip** (on to start with) says the clip's name while live; click the pop-up to see the file in File Explorer. They never make a sound: OBS could broadcast it |
 | **Shortcuts** | Every keyboard shortcut: **Ctrl+Alt+P** Panic and **Ctrl+Alt+U** Undo from any app; **Ctrl+K** finds anything and **Ctrl+F** finds a key, inside the window |
 | **Effects** | **Auto**, **Full** or **Light**. Light turns off the glow, big shadows and movement in this window. Auto picks Light when Windows' animations are off or the PC has 4 GB of memory or less |
 | **Privacy** | What stays on this laptop, and where your settings file is |

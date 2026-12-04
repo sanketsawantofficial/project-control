@@ -71,3 +71,31 @@ fn settings_turn_off_only_the_obs_pop_up() {
     assert_eq!(said.len(), 1, "a lost phone always says so while live");
     assert_eq!(said[0].0, "Asus lost its link");
 }
+
+#[test]
+fn a_clip_saved_while_live_pops_up_once_with_its_file() {
+    use deck_app::tray_alerts::new_clip;
+    use deck_core::recap::Recap;
+    let mut now = view(true, true, true);
+    now.recaps = vec![Recap::new(1_000)];
+    let before = Seen::of(&now);
+    assert_eq!(new_clip(&before, &now), None);
+    now.recaps[0].clip(1_060, r"C:\Videos\Replay 2026-12-04 21-30-05.mkv");
+    assert_eq!(
+        new_clip(&before, &now),
+        Some((
+            "Clip saved".to_string(),
+            "Replay 2026-12-04 21-30-05. Click to show it in its folder.".to_string(),
+            r"C:\Videos\Replay 2026-12-04 21-30-05.mkv".to_string()
+        ))
+    );
+    assert_eq!(new_clip(&Seen::of(&now), &now), None, "said once");
+    let mut quiet = (*now.settings).clone();
+    quiet.alert_clips = false;
+    now.settings = Arc::new(quiet);
+    assert_eq!(new_clip(&before, &now), None, "turned off in Settings");
+    let mut off_air = view(false, true, true);
+    off_air.recaps = vec![Recap::new(1_000)];
+    off_air.recaps[0].clip(1_060, "a.mkv");
+    assert_eq!(new_clip(&before, &off_air), None, "only while live");
+}
