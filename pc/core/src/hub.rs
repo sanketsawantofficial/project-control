@@ -234,6 +234,30 @@ impl Hub {
         self.inner.runner.stop_board_sound().await
     }
 
+    /// Pick OBS's transition to on air: only one OBS has. The state shows it once OBS
+    /// says it changed.
+    async fn transition(&self, name: &str) -> Outcome {
+        let known = self.state().live.as_ref().map(|live| {
+            live.state()
+                .transitions
+                .iter()
+                .any(|transition| transition == name)
+        });
+        match known {
+            None => Outcome::failed("OBS is closed"),
+            Some(false) => Outcome::failed("That transition isn't in OBS any more"),
+            Some(true) => match self
+                .inner
+                .runner
+                .call_obs("SetCurrentSceneTransition", json!({"transitionName": name}))
+                .await
+            {
+                Ok(_) => Outcome::done(format!("Transition: {name}")),
+                Err(error) => Outcome::failed(error.to_string()),
+            },
+        }
+    }
+
     /// The app runs on the stand-in OBS ("practice"), or the real one.
     pub fn set_practice(&self, practice: bool) {
         self.state().practice = practice;
@@ -547,6 +571,10 @@ impl Hub {
                     .await
             }
             "sound_stop" => self.inner.runner.stop_board_sound().await,
+            "transition" => {
+                self.transition(message["name"].as_str().unwrap_or_default())
+                    .await
+            }
             "sound_test" => {
                 let on = message["on"].as_bool() == Some(true);
                 self.state().sound_test = on;

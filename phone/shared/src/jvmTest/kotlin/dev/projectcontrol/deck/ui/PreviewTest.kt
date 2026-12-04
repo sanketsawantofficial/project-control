@@ -27,4 +27,21 @@ class PreviewTest {
         assertEquals(listOf("Starting", "Game", "BRB"), obsScenes(state("""{"scenes":["Starting","Game","BRB"]}""")))
         assertEquals(emptyList(), obsScenes(null))
     }
+
+    @Test
+    fun nextSkipsTheSceneOnAirAndGoesRound() {
+        val scenes = listOf("Starting", "Game", "BRB")
+        kotlin.test.assertEquals("BRB", nextScene(scenes, inPreview = "Starting", onAir = "Game"))
+        kotlin.test.assertEquals("Game", nextScene(scenes, inPreview = "BRB", onAir = "Starting"))
+        kotlin.test.assertEquals("Starting", nextScene(scenes, inPreview = null, onAir = "Game"))
+        kotlin.test.assertNull(nextScene(listOf("Game"), inPreview = "Game", onAir = "Game"))
+    }
+
+    @Test
+    fun theTransitionIsOnlyWhatObsSays() {
+        val state = kotlinx.serialization.json.Json.parseToJsonElement("""{"transition":"Fade","transitions":["Fade","Cut"]}""").jsonObject
+        kotlin.test.assertEquals("Fade", obsTransition(state))
+        kotlin.test.assertEquals(listOf("Fade", "Cut"), obsTransitions(state))
+        kotlin.test.assertNull(obsTransition(null))
+    }
 }

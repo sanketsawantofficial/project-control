@@ -30,7 +30,7 @@ Tap **Plan** at the top. **Add a part** for each part of your show, with its nam
 
 Tap **Preview** at the top (while OBS is open) to see what viewers see: a small picture of the scene on air, new about every 2 seconds, only while the page is open. Tap **Preview** again for your keys.
 
-**Preview first** (OBS's Studio Mode) lets you get a scene ready before viewers see it. Turn it **On**, tap a scene to put it in Preview, check its picture, then tap **On air →** to send it out with OBS's own transition. Turn it **Off** to go back to switching straight away. The names always come from OBS: the page never shows a scene as ready or on air before OBS says so.
+**Preview first** (OBS's Studio Mode) lets you get a scene ready before viewers see it. Turn it **On**, tap a scene to put it in Preview, check its picture, then tap **On air →** to send it out with OBS's own transition. **Next →** puts the following scene in Preview. With more than one transition in OBS, pick the one **On air** uses (Fade, Cut and so on); it shows as chosen once OBS says so. Turn it **Off** to go back to switching straight away. The names always come from OBS: the page never shows a scene as ready or on air before OBS says so.
 
 Key size, bigger text, Panic on the left and high contrast are under the round **sliders** button at the top: see [Make it yours](make-it-yours.html).
 

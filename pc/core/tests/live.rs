@@ -131,6 +131,8 @@ async fn the_first_state_is_what_obs_says() {
             "preview": null,  // Studio Mode is off
             "studio": false,
             "scenes": ["Starting soon", "Gameplay", "Just Chatting", "BRB", "Ending"],
+            "transition": "Fade", // OBS's own, and the ones to pick from
+            "transitions": ["Fade", "Cut"],
         })
     );
     let scenes = &w.live.state().scenes;

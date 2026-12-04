@@ -176,7 +176,7 @@ class MainActivity : ComponentActivity() {
                     onChatPin = phone::pinChat, onChatHide = phone::hideChat, onChatUndoHide = phone::undoHideChat,
                     previewOpen = phone.previewOpen, onPreview = phone::openPreview,
                     programPicture = phone.programPicture, previewPicture = phone.previewPicture,
-                    onPreviewFirst = phone::previewFirst, onPutInPreview = phone::putInPreview, onAir = phone::putOnAir,
+                    onPreviewFirst = phone::previewFirst, onPutInPreview = phone::putInPreview, onAir = phone::putOnAir, onTransition = phone::chooseTransition,
                     numbers = phone.numbers, onWantNumbers = phone::wantNumbers,
                     tourStep = phone.tourStep, onTourNext = phone::tourNext, onTourSkip = phone::tourSkip,
                     plan = phone.plan, planRun = phone.planRun, clock = phone.clock, reminder = phone.reminder,

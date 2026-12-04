@@ -154,6 +154,7 @@ fun DeckScreen(
     onPreviewFirst: (Boolean) -> Unit = {},
     onPutInPreview: (String) -> Unit = {},
     onAir: () -> Unit = {},
+    onTransition: (String) -> Unit = {},
     /** Live numbers from OBS's stream status, and whether this page wants them. */
     numbers: JsonObject? = null,
     onWantNumbers: (Boolean) -> Unit = {},
@@ -366,7 +367,7 @@ fun DeckScreen(
         } else if (previewOpen) {
             PreviewPage(
                 state, programPicture, previewPicture, onPreviewFirst, onPutInPreview, onAir,
-                Modifier.weight(1f).padding(vertical = 8.dp),
+                Modifier.weight(1f).padding(vertical = 8.dp), onTransition,
             )
         } else if (showChat && !beside) {
             ChatPage(
