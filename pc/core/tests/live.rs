@@ -26,8 +26,12 @@ struct Watch {
 }
 
 async fn watch_with(fake: FakeObs, settings: MicGuard) -> Watch {
-    let events =
-        Events::GENERAL | Events::SCENES | Events::INPUTS | Events::OUTPUTS | Events::VENDORS;
+    let events = Events::GENERAL
+        | Events::SCENES
+        | Events::INPUTS
+        | Events::OUTPUTS
+        | Events::VENDORS
+        | Events::UI;
     let obs = Client::connect(&fake.url(), None, events | Events::INPUT_VOLUME_METERS)
         .await
         .unwrap();
@@ -124,6 +128,7 @@ async fn the_first_state_is_what_obs_says() {
                 {"which": "desktop", "name": "Desktop Audio", "muted": false, "volume": 100},
             ],
             "vertical": null, // no vertical canvas plugin in this OBS
+            "preview": null,  // Studio Mode is off
         })
     );
     let scenes = &w.live.state().scenes;
@@ -196,6 +201,34 @@ async fn renames_are_followed() {
     assert_eq!(w.last()["micName"], "Blue Yeti");
     assert_eq!(w.last()["scene"], "Soon");
     assert_eq!(w.last()["levels"][0]["name"], "Blue Yeti");
+}
+
+#[tokio::test]
+async fn studio_modes_preview_is_followed_only_while_it_is_on() {
+    let mut w = watch(settings()).await;
+    assert_eq!(w.last()["preview"], Value::Null);
+    w.fake.set_studio_mode(true);
+    w.settle().await;
+    assert_eq!(
+        w.last()["preview"],
+        "Starting soon",
+        "OBS puts the program in the preview"
+    );
+    w.fake.set_preview("BRB");
+    w.settle().await;
+    assert_eq!(w.last()["preview"], "BRB");
+    w.fake.set_studio_mode(false);
+    w.settle().await;
+    assert_eq!(w.last()["preview"], Value::Null);
+}
+
+#[tokio::test]
+async fn studio_mode_already_on_is_read_at_the_start() {
+    let fake = FakeObs::start().await.unwrap();
+    fake.set_studio_mode(true);
+    fake.set_preview("BRB");
+    let w = watch_with(fake, settings()).await;
+    assert_eq!(w.live.state().to_json()["preview"], "BRB");
 }
 
 #[tokio::test]

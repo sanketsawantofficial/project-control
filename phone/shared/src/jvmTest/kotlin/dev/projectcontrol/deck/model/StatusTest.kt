@@ -1,6 +1,7 @@
 package dev.projectcontrol.deck.model
 
 import dev.projectcontrol.deck.ui.statusWords
+import dev.projectcontrol.deck.ui.Tally
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlinx.serialization.json.Json
@@ -29,12 +30,25 @@ class StatusTest {
     }
 
     @Test
-    fun theTallyLightsOnlyWhenOBSSaysItsSceneIsLive() {
-        val tally = { scene: String, s: kotlinx.serialization.json.JsonObject? -> dev.projectcontrol.deck.ui.tallyOn(scene, s) }
-        assertEquals(true, tally("Cam", state("""{"obs":"connected","live":true,"scene":"Cam"}""")))
-        assertEquals(false, tally("Cam", state("""{"obs":"connected","live":false,"scene":"Cam"}""")))
-        assertEquals(false, tally("Cam", state("""{"obs":"connected","live":true,"scene":"BRB"}""")))
-        assertEquals(false, tally("Cam", state("""{"obs":"closed","live":true,"scene":"Cam"}""")))
-        assertEquals(false, tally("Cam", null))
+    fun theTallySaysOnlyWhatObsConfirmed() {
+        val tally = { s: String? -> dev.projectcontrol.deck.ui.tallyState("Cam", s?.let { state(it) }, linked = true) }
+        assertEquals(Tally.OnAir, tally("""{"obs":"connected","live":true,"scene":"Cam"}"""))
+        assertEquals(Tally.Recording, tally("""{"obs":"connected","live":false,"recording":true,"scene":"Cam"}"""))
+        assertEquals(Tally.Ready, tally("""{"obs":"connected","live":true,"scene":"BRB","preview":"Cam"}"""))
+        assertEquals(Tally.OffAir, tally("""{"obs":"connected","live":true,"scene":"BRB"}"""))
+        assertEquals(Tally.OffAir, tally("""{"obs":"connected","live":false,"scene":"Cam"}"""))
+        assertEquals(Tally.ObsClosed, tally("""{"obs":"closed","live":true,"scene":"Cam"}"""))
+        assertEquals(Tally.NoLink, tally(null))
+        // No link is never Off air, whatever the last state said
+        val last = state("""{"obs":"connected","live":true,"scene":"Cam"}""")
+        assertEquals(Tally.NoLink, dev.projectcontrol.deck.ui.tallyState("Cam", last, linked = false))
+    }
+
+    @Test
+    fun theTallyAndDeskSignWordsAreInHindi() {
+        val words = Tally.entries.map { it.words } + dev.projectcontrol.deck.ui.DESK_SIGNS
+        for (each in words) {
+            kotlin.test.assertNotEquals(each, dev.projectcontrol.deck.ui.translate(each, dev.projectcontrol.deck.ui.Language.Hindi), each)
+        }
     }
 }
