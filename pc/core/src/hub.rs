@@ -8,7 +8,8 @@
 //! | From | Message | Answer |
 //! | --- | --- | --- |
 //! | Phone | `press` (`id`, `deck`, `key`, `checked`) | `progress` for keys with steps, then `ack` |
-//! | Phone | `panic`, `undo` | `ack`, and `state` with `canUndo` |
+//! | Phone | `panic`, `undo` | `ack`, and `state` with `canUndo`; Panic's `ack` has `items`, one per step, `{item, words, ok, problem?}` |
+//! | Phone | `bring_back` (`item`), `panic_again` (`items`) | `ack` (with `items` for `panic_again`) and `state` |
 //! | Phone | `mic_guard` (`answer`: "meant_it") | `ack`, and `alert_clear` |
 //! | Phone | `profile` (`name`) | `ack`, `deck` and `state` |
 //! | Phone | `level` (`which`: mic or desktop, `volume` 0 to 100 or `mute`) | `ack`; the slider moves when OBS confirms |
@@ -481,6 +482,27 @@ impl Hub {
                 self.send_state();
                 outcome
             }
+            "bring_back" => {
+                let item = message["item"].as_u64().unwrap_or(u64::MAX) as usize;
+                let outcome = self.inner.runner.bring_back(item).await;
+                self.send_state();
+                outcome
+            }
+            "panic_again" => {
+                let items: Vec<usize> = message["items"]
+                    .as_array()
+                    .map(|items| {
+                        items
+                            .iter()
+                            .filter_map(Value::as_u64)
+                            .map(|n| n as usize)
+                            .collect()
+                    })
+                    .unwrap_or_default();
+                let outcome = self.inner.runner.panic_again(&items).await;
+                self.send_state();
+                outcome
+            }
             "mic_guard" => self.mic_guard(message).await,
             "profile" => self.use_profile(message["name"].as_str().unwrap_or_default()),
             "level" => self.level(message).await,
@@ -518,6 +540,9 @@ impl Hub {
                 .map(|check| check.words)
                 .collect();
             ack["passed"] = json!(passed);
+        }
+        if let Some(items) = outcome.items {
+            ack["items"] = json!(items); // Panic's sheet: each step, as OBS answered it
         }
         self.send(Outgoing::To(phone.to_string(), ack));
     }
@@ -941,6 +966,7 @@ fn deck_message(state: &State) -> Value {
         "tabs": {"order": profile.tab_order, "hide": profile.hide_tabs},
         "me": {"name": settings.me_name, "color": settings.me_color},
         "panic": !settings.panic.is_empty(),
+        "panicAskFirst": settings.panic_ask_first,
         "usesObs": settings.use_obs,
         // Channel names only: the phone reads public chat itself, never through the PC
         "chat": {"twitch": settings.chat_twitch, "youtube": settings.chat_youtube, "kick": settings.chat_kick},

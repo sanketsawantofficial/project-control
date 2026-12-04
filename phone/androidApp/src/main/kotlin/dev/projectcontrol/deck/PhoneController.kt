@@ -237,7 +237,67 @@ class PhoneController(
     fun guardPause() = send(buildJsonObject { put("type", "mic_guard"); put("answer", "pause") })
     fun guardResume() = send(buildJsonObject { put("type", "mic_guard"); put("answer", "resume") })
 
-    fun panic() = send(buildJsonObject { put("type", "panic") })
+    /** Panic's sheet: open from the tap; `panicItems` is null until the PC answers. */
+    var panicOpen by mutableStateOf(false)
+        private set
+    var panicItems: List<dev.projectcontrol.deck.ui.PanicItem>? by mutableStateOf(null)
+        private set
+    /** The PC's Settings say to ask "Hide the stream now?" first. */
+    var panicAskFirst by mutableStateOf(false)
+        private set
+    var askingPanic by mutableStateOf(false)
+        private set
+
+    /** The Panic button: asks first only if the person turned that on. */
+    fun panicTapped() {
+        if (panicAskFirst) askingPanic = true else panic()
+    }
+
+    fun cancelPanic() {
+        askingPanic = false
+    }
+
+    fun panic() {
+        askingPanic = false
+        panicOpen = true
+        panicItems = null
+        val sent = send(buildJsonObject { put("type", "panic") }) { ack ->
+            val items = dev.projectcontrol.deck.ui.readPanicItems(ack)
+            if (items == null || items.isEmpty()) panicOpen = false else panicItems = items // an older PC: the toast says it
+        }
+        if (!sent) closePanic() // nothing was hidden: the toast says the PC isn't there
+    }
+
+    fun bringBack(item: Int) {
+        send(buildJsonObject { put("type", "bring_back"); put("item", item) }) { ack ->
+            if ((ack["ok"] as? JsonPrimitive)?.contentOrNull == "true") {
+                panicItems = panicItems?.map { if (it.item == item) it.copy(back = true) else it }
+            }
+        }
+    }
+
+    fun panicAgain() {
+        val failed = dev.projectcontrol.deck.ui.failedItems(panicItems.orEmpty())
+        if (failed.isEmpty()) return
+        send(buildJsonObject {
+            put("type", "panic_again")
+            put("items", kotlinx.serialization.json.JsonArray(failed.map { JsonPrimitive(it) }))
+        }) { ack ->
+            val again = dev.projectcontrol.deck.ui.readPanicItems(ack) ?: return@send
+            panicItems = panicItems?.let { dev.projectcontrol.deck.ui.mergePanicItems(it, again) }
+        }
+    }
+
+    fun undoAll() {
+        send(buildJsonObject { put("type", "undo") }) { ack ->
+            if ((ack["ok"] as? JsonPrimitive)?.contentOrNull == "true") closePanic()
+        }
+    }
+
+    fun closePanic() {
+        panicOpen = false
+        panicItems = null
+    }
 
     fun undo() = send(buildJsonObject { put("type", "undo") })
 
@@ -256,6 +316,9 @@ class PhoneController(
         answers.clear() // a new link never answers the old one's messages
         // Nothing is counting or waiting any more: back to the check, never a guess
         if (goLive != dev.projectcontrol.deck.ui.GoLive.Checking) goLive = dev.projectcontrol.deck.ui.GoLive.Checking
+        // Panic's answer can't come on a new link: the sheet would wait for ever. The bar's
+        // Undo still follows the PC's own state when the link is back.
+        closePanic()
         connection?.close()
         connection = null
     }
@@ -324,6 +387,7 @@ class PhoneController(
         when ((message["type"] as? JsonPrimitive)?.contentOrNull) {
             "deck" -> {
                 deck = readDeck(message)
+                panicAskFirst = (message["panicAskFirst"] as? JsonPrimitive)?.contentOrNull == "true"
                 followChat(deck?.twitch, deck?.youtube, deck?.kick)
             }
             "state" -> {

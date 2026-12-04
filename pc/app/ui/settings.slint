@@ -19,6 +19,7 @@ export struct SettingsModel {
     scenes: [string],
     mic: string,
     mute-mic: bool,
+    ask-first: bool,
     desktop: string,
     mute-desktop: bool,
     other-steps: [StepItem],
@@ -254,6 +255,7 @@ export component SettingsScreen inherits Rectangle {
     callback set-password(string);
     callback set-safe-scene(string);
     callback set-mute-mic(bool);
+    callback set-ask-first(bool);
     callback set-mute-desktop(bool);
     callback remove-step(int);
     callback guard-on(bool);
@@ -513,6 +515,16 @@ export component SettingsScreen inherits Rectangle {
                             text: "Remove";
                             clicked => { root.remove-step(step.index); }
                         }
+                    }
+                }
+                Line { }
+                Row {
+                    label: "Ask first on phones";
+                    hint: "Off: one tap hides. On: the phone asks \"Hide the stream now?\" first";
+                    Switch {
+                        label: "Ask first on phones";
+                        on: root.model.ask-first;
+                        toggled(on) => { root.set-ask-first(on); }
                     }
                 }
                 Line { }

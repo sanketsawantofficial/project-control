@@ -372,6 +372,8 @@ pub struct Settings {
     pub sounds_on_laptop: bool,
     /// Ask the website for a newer version (off unless turned on).
     pub check_updates: bool,
+    /// The phone asks "Hide the stream now?" before Panic (off: one tap hides).
+    pub panic_ask_first: bool,
 }
 
 impl Default for Settings {
@@ -393,6 +395,7 @@ impl Default for Settings {
             me_color: String::new(),
             sounds_on_laptop: false,
             check_updates: false,
+            panic_ask_first: false,
         }
     }
 }
@@ -436,6 +439,9 @@ impl Settings {
         }
         if self.check_updates {
             data.insert("checkUpdates".into(), json!(true));
+        }
+        if self.panic_ask_first {
+            data.insert("panicAskFirst".into(), json!(true));
         }
         if !(self.chat_twitch.is_empty()
             && self.chat_youtube.is_empty()
@@ -693,6 +699,7 @@ pub fn parse(data: &Value) -> Result<Parsed, SettingsError> {
         me_color: text(me, "color"),
         sounds_on_laptop: data.get("soundsOnLaptop") == Some(&json!(true)),
         check_updates: data.get("checkUpdates") == Some(&json!(true)),
+        panic_ask_first: data.get("panicAskFirst") == Some(&json!(true)),
     };
     Ok(Parsed {
         settings,
