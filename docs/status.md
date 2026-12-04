@@ -17,7 +17,9 @@ Version on the website: see the footer of the download page. Every update raises
 ## What's left
 
 - **Try it on your laptop and phone:** `docs/try-the-app.md`, about 30 minutes. Tell me what worked and what didn't.
-- **Then:** the final designs' remaining screens, one at a time. The full list, screen by screen: [remaining.md](remaining.md) (also in the Studio, What's left). Next on it: the phone screens (Chat's Questions and Mentions, Sounds' Now playing, Look's page order).
+- **Then:** the final designs' remaining screens, one at a time. The full list, screen by screen: [remaining.md](remaining.md) (also in the Studio, What's left). Next on it: the phone's show plan and timers, keys with live numbers, the work deck, phone on its side and small phones; then the PC screens.
+
+0.44.0: the phone's pages grow. **Preview** shows a small picture of what's on air (about every 2 s, only while open); **Preview first** (OBS's Studio Mode) lets you put a scene in Preview, check it, then tap On air. **Chat** has Questions, Paid and Mentions with counts, YT/TW/KK tags, hold a line to pin or hide it (with Undo), and Quiet to stop it jumping while you read; pins clear when the stream ends. **Sounds** shows Now playing with Stop all, and Starting… until OBS says it plays. **Look** puts your pages in your order, hides the ones you don't use on that phone, and makes text bigger (up to 200%). The tally light fills the whole screen, says NO LINK when the PC is out of reach, and a phone can be a **desk sign** (In a meeting, Focus, Free, Back soon).
 
 0.43.0: the safety screens. After Panic, your phone lists each thing it hid and ticks it once OBS confirms; Bring back returns one thing, Try again retries what didn't hide, Undo all puts everything back. Settings › Panic › Ask first on phones makes the phone ask before hiding (off to start with). Before you go live: Fix the safe ones does the safe fixes at once, passed checks fold away, and Go live counts down (Off, 3, 5 or 10 s) with Cancel, showing On air only once OBS says so.
 
