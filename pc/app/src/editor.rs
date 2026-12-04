@@ -696,7 +696,12 @@ impl Editor {
 }
 
 /// One field of a key's step: the work of [`Editor::set_field`].
-fn set_field_of(key: &mut Key, step: usize, name: &str, value: &str) -> Result<(), String> {
+pub(crate) fn set_field_of(
+    key: &mut Key,
+    step: usize,
+    name: &str,
+    value: &str,
+) -> Result<(), String> {
     {
         let Body::Steps(steps) = &mut key.body else {
             return Err("A folder has no fields".into());

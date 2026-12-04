@@ -83,3 +83,23 @@ fn typing_narrows_by_every_word_in_any_order() {
     assert!(palette::find(&v, "zzz").is_empty());
     assert_eq!(palette::find(&v, "").len(), SHOWN);
 }
+
+#[test]
+fn routines_can_be_run_from_the_palette() {
+    use deck_core::routines::{Routine, When};
+    let mut shown = view(true, false);
+    let mut settings = (*shown.settings).clone();
+    settings.routines = vec![Routine {
+        id: "r1".into(),
+        name: "Start the show".into(),
+        on: true,
+        when: When::KeyOnly,
+        steps: vec![Action::new("replay.save", &[])],
+        waits_while_live: false,
+    }];
+    shown.settings = Arc::new(settings);
+    let found = palette::find(&shown, "routine start");
+    assert_eq!(found[0].label, "Run routine: Start the show");
+    assert_eq!(found[0].id, "routine:r1");
+    assert!(labels(&palette::everything(&shown)).contains(&"Go to Routines"));
+}

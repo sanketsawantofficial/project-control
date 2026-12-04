@@ -2,6 +2,7 @@
 // Everything it shows comes from the engine (pc/app/src/ui.rs); it never guesses.
 import { SoundsScreen, SoundsModel, SoundRow } from "sounds.slint";
 import { AfterScreen, AfterModel, MarkRow, MomentRow } from "after.slint";
+import { RoutinesScreen, RoutinesModel, RoutineRow, RunRow, RoutineDraft } from "routines.slint";
 import "fonts/IBMPlexSans-Regular.ttf";
 import "fonts/IBMPlexSans-Medium.ttf";
 import "fonts/IBMPlexSans-SemiBold.ttf";
@@ -725,6 +726,28 @@ export component AppWindow inherits Window {
     // After the stream: the page's words, and which kept stream it shows
     in property <AfterModel> after;
     in-out property <int> after-chosen: 0;
+    // Routines (module 76)
+    in property <RoutinesModel> routines;
+    in property <[string]> routine-steps;
+    callback routine-new();
+    callback routine-edit(string);
+    callback routine-try(string);
+    callback routine-turn(string, bool);
+    callback routine-name(string);
+    callback routine-when(string);
+    callback routine-time(string);
+    callback routine-days(string);
+    callback routine-app(string);
+    callback routine-waits(bool);
+    callback routine-add-step(string);
+    callback routine-pick-step(int);
+    callback routine-move-step(int);
+    callback routine-remove-step();
+    callback routine-field(string, string);
+    callback routine-browse(string);
+    callback routine-save();
+    callback routine-cancel();
+    callback routine-delete();
     callback after-rename(int, string);
     callback after-copy();
     callback after-choose(int);
@@ -941,6 +964,13 @@ export component AppWindow inherits Window {
                         clicked => { root.page = "phones"; }
                     }
                     NavItem {
+                        label: "Routines";
+                        icon: "M4 6h11 M4 12h7 M4 18h11 M17 9l3 3-3 3 M15 12h5";
+                        narrow: root.narrow;
+                        selected: root.page == "routines";
+                        clicked => { root.page = "routines"; }
+                    }
+                    NavItem {
                         label: "Sounds";
                         icon: Icons.sound;
                         narrow: root.narrow;
@@ -1022,6 +1052,30 @@ export component AppWindow inherits Window {
                 }
                 rename(index, name) => { root.after-rename(index, name); }
                 copy => { root.after-copy(); }
+            }
+            if root.page == "routines": RoutinesScreen {
+                vertical-stretch: 1;
+                model: root.routines;
+                library-words: root.routine-steps;
+                new-routine => { root.routine-new(); }
+                edit(id) => { root.routine-edit(id); }
+                try-it(id) => { root.routine-try(id); }
+                turn(id, on) => { root.routine-turn(id, on); }
+                name(text) => { root.routine-name(text); }
+                when(value) => { root.routine-when(value); }
+                time(text) => { root.routine-time(text); }
+                days-picked(value) => { root.routine-days(value); }
+                app(text) => { root.routine-app(text); }
+                waits(on) => { root.routine-waits(on); }
+                add-step(value) => { root.routine-add-step(value); }
+                pick-step(index) => { root.routine-pick-step(index); }
+                move-step(by) => { root.routine-move-step(by); }
+                remove-step => { root.routine-remove-step(); }
+                field(name, value) => { root.routine-field(name, value); }
+                browse(name) => { root.routine-browse(name); }
+                save => { root.routine-save(); }
+                cancel => { root.routine-cancel(); }
+                delete => { root.routine-delete(); }
             }
             if root.page == "deck": DeckScreen {
                 vertical-stretch: 1;

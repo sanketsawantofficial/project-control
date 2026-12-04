@@ -46,6 +46,10 @@ pub struct View {
     pub mic_level: Option<f64>,
     /// After the stream: the streams of the last 7 days, newest first (this PC only).
     pub recaps: Vec<deck_core::recap::Recap>,
+    /// Routines' Recent runs, newest first (memory only, until the app quits).
+    pub runs: Vec<deck_core::routines::Run>,
+    /// Routines due while live that wait for the stream to end, by id.
+    pub waiting: Vec<String>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]

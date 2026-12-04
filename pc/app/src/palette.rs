@@ -1,5 +1,5 @@
 //! The command palette (module 72): Ctrl+K inside the window, never system-wide. One
-//! box finds pages, Panic, Undo, Go live, decks, keys, scenes and sounds; Enter runs the
+//! box finds pages, Panic, Undo, Go live, decks, keys, scenes, routines and sounds; Enter runs the
 //! first. Only what the app already offers elsewhere: the palette is a shortcut, not a
 //! new way in.
 
@@ -15,7 +15,7 @@ pub struct Item {
     /// Where it comes from ("Page", "Key", "Scene"…).
     pub kind: &'static str,
     /// What to run: "page:home", "panic", "undo", "golive", "deck:<name>", "key:<id>",
-    /// "scene:<name>" or "sound:<id>".
+    /// "scene:<name>", "sound:<id>" or "routine:<id>".
     pub id: String,
 }
 
@@ -40,6 +40,7 @@ pub fn everything(view: &View) -> Vec<Item> {
         ("home", "Home"),
         ("deck", "Deck"),
         ("phones", "Phones"),
+        ("routines", "Routines"),
         ("sounds", "Sounds"),
         ("settings", "Settings"),
         ("about", "About"),
@@ -84,6 +85,13 @@ pub fn everything(view: &View) -> Vec<Item> {
                 format!("scene:{scene}"),
             ));
         }
+    }
+    for routine in &view.settings.routines {
+        items.push(item(
+            format!("Run routine: {}", routine.name),
+            "Routine",
+            format!("routine:{}", routine.id),
+        ));
     }
     for (id, name, _) in &view.sounds {
         items.push(item(
