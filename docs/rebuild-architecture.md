@@ -94,10 +94,12 @@ Once a phone is signed in, the hub turns its messages into OBS work and answers,
 
 | From | Message | Answer |
 | --- | --- | --- |
-| Phone | `press` (`id`, `deck`, `key`, `checked`, and `slot`: `long_press`, `double_tap` or `shift` for a key's other jobs; none for a tap. A slot the key doesn't have fails, never runs the tap instead) | `progress` (`step`, `of`, `wait`) for keys with steps, then `ack` (`id`, `ok`, `toast`, `check`, `pressed`: the key's label, for first run's Try it on the PC) |
+| Phone | `press` (`id`, `deck`, `key`, `checked`, and `slot`: `long_press`, `double_tap` or `shift` for a key's other jobs; none for a tap. A slot the key doesn't have fails, never runs the tap instead. A push to talk key sends `ptt`: `down` when held, `up` when let go; a plain tap fails, and a phone whose link drops while holding is muted) | `progress` (`step`, `of`, `wait`) for keys with steps, then `ack` (`id`, `ok`, `toast`, `check`, `pressed`: the key's label, for first run's Try it on the PC) |
 | Phone | `panic`, `undo` | `ack`, then `state` with `canUndo` |
 | Phone | `mic_guard` (`answer`: `meant_it`) | `ack`, then `alert_clear` to every phone |
 | Phone | `mic_guard` (`answer`: `unmute`) | Unmutes the mic Mic Guard watches (Windows' mic with OBS closed). The `ack` is ok only once OBS says the mic is on; otherwise "Didn't work". OBS's change clears the alert |
+| Phone | `mic_guard` (`answer`: `quiet`) | A silent mic: "I'm quiet on purpose", no silent-mic alert for 5 minutes, its alert cleared; talking while muted still warns |
+| Phone | `desk_sign` (`sign`: one of the four desk signs) | `ack`: every phone whose job is Desk sign shows it (a `job` to each) and the PC saves it; refused when no phone is a desk sign. Sent by the focus timer (with Desk sign follows focus on) and the tablet's Work panel. A `sign.set` key does the same |
 | Phone | `mic_guard` (`answer`: `mic_settings`) | A silent mic: opens the mic's own settings window in OBS on the PC (`OpenInputPropertiesDialog`); nothing on the stream changes |
 | Phone | `mic_guard` (`answer`: `pause`, `resume`) | `pause`: no Mic Guard alert for 10 minutes (talking while muted and a silent mic), its alerts cleared, then on again by itself; `state` carries `guardPausedUntil`. `resume`: on now. The check names a paused Mic Guard, and its fix turns it back on |
 | Phone | `profile` (`name`) | `ack`, then `deck` and `state` to every phone |
@@ -121,7 +123,8 @@ Once a phone is signed in, the hub turns its messages into OBS work and answers,
 | PC | `job` | What this phone opens on, picked on the PC's Phones page: `job` is `deck`, `chat`, `tally` (with `scene`), `sign` (with `sign`, one of the four desk signs), `clock` or `helper`. Sent when that phone signs in (only if a job was ever picked for it on the PC, Deck included, so a phone that was away still follows) and when its job changes; no phone learns another's. The phone shows it as if picked there; anything it doesn't know is ignored |
 | PC | `state` | OBS's confirmed state (as the live state gives it), `canUndo`, `second` (two-way keys on their second job), `profile`, `now`, `guardPausedUntil` (seconds since 1970) while Mic Guard is paused, `nowPlaying` (`{id, name}`) while OBS says the board's own source is playing (from `MediaInputPlaybackStarted`, until `MediaInputPlaybackEnded` or a stop), `preview`: Studio Mode's preview scene, only while Studio Mode is on and OBS has named it (the tally's Ready), `studio` (Studio Mode on or off) and `scenes` (every scene, in OBS's order) |
 | PC | `you` (`name`) | This phone's name as the PC keeps it: on sign-in, and when it's renamed on the PC's Phones page. Look › This phone shows it |
-| PC | `alert`, `alert_clear` | Mic Guard's alerts, with `kind` and `text` |
+| PC | `alert`, `alert_clear` | Mic Guard's alerts, with `kind` and `text`; with OBS closed and Teams or Zoom open, talking while muted also has `app` (the call program's name, from the running programs' file names, read every 5 s only while Windows' mic is watched) |
+| PC | `voice` (`db`) | "Your voice right now": the mic's level in dB, about five times a second, only while Mic Guard's talking alert shows. A number only |
 
 - **The deck has an id that changes with every change**, and a press for an old deck is refused ("The deck changed. Try again."), so a phone can never press the wrong key.
 - **End to end:** a test pairs a stand-in phone over TLS 1.2, presses a key, and checks OBS changed, the phone heard it from OBS, and Panic and Undo work, all through the real link and hub.

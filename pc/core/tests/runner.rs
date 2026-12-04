@@ -795,3 +795,15 @@ async fn vertical_keys_say_what_the_plugin_confirmed() {
     assert_eq!(outcome, done("Vertical clip saved"));
     assert_eq!(r.fake.world().vertical_clips, 1);
 }
+
+#[test]
+fn a_snippets_fill_ins_become_the_date_time_and_day() {
+    use chrono::TimeZone;
+    let now = chrono::Local
+        .with_ymd_and_hms(2026, 12, 4, 15, 5, 0)
+        .unwrap();
+    assert_eq!(
+        deck_core::runner::fill_in("Sent {date} at {time}, {day}. {name} stays.", now),
+        "Sent 4 December 2026 at 3:05 PM, Friday. {name} stays."
+    );
+}

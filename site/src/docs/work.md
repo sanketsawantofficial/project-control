@@ -12,14 +12,17 @@
 | Kind | For example |
 | --- | --- |
 | A keyboard shortcut | `ctrl+shift+m` to mute in Discord, `win+shift+s` for a screenshot |
-| Type text | Your email signature, a meeting link, a code snippet |
+| Type text | Your email signature, a meeting link, a code snippet. `{date}`, `{time}` and `{day}` become today's date, the time and the weekday as it types |
 | Open an app | Slack, Spotify, your editor |
 | Open a website | Your calendar, a dashboard |
 | Open a folder or a file | Today's project folder, a price list |
 | Media | Play/pause, next track, volume |
 | Your mic, everywhere | **Mic everywhere on/off**: Windows' own mute, so calls, games and OBS all stop hearing you at once |
 | Ready-made work keys | Copy, paste, undo, switch app, show desktop, lock |
-| Meetings | Mute, camera, raise hand and leave, for Teams, Zoom and Google Meet |
+| Windows | Snap a window left or right, make it full size, move it to your other screen, the next or the previous desktop |
+| Meetings | Mute, camera, raise hand and leave, for Teams, Zoom and Google Meet. Leave is pressed and held, never a tap |
+| Push to talk | Your mic is on only while you hold the key on the phone, and mutes when you let go, or if the phone loses the PC |
+| Set the desk sign | Puts In a meeting, Focus, Free or Back soon on every phone whose job is Desk sign |
 
 Keys that open apps, websites or files, or type text, are made on the laptop only. A phone can press them but never create them.
 
@@ -34,3 +37,9 @@ Let the Meetings deck come up when Teams or Zoom comes to the front, and go back
 ## Focus ring
 
 Tap **Focus** at the top of the phone's deck, then **Focus · 25 min** or **Focus · 50 min**. A ring counts down your block, and the Focus button shows the time left. When the block ends the phone asks **Done?**, quietly (no sound, no buzz): **Take a 5-minute break**, **Another block**, or **Finish**. A break just ends by itself. It all runs on the phone.
+
+**Desk sign follows focus**, under the Focus buttons, is off at first. Turn it on and a phone whose job is Desk sign shows **Focus** while a block runs and **Free** when it ends or you stop it.
+
+## On a tablet
+
+A tablet 900 wide or more keeps **Work** beside the keys: the focus ring; the desk sign (the sign on your desk sign phone, through the PC); your **call keys** (Teams, Zoom, Meet); and **Snippets**, your Type text keys, one tap to type them on the PC.

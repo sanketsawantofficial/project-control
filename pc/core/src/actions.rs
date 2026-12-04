@@ -63,6 +63,8 @@ pub enum FieldKind {
     Seconds,
     /// One of this PC's routines, by its name.
     Routine,
+    /// One of the desk signs, [`crate::deck::DESK_SIGNS`].
+    Sign,
 }
 
 /// One field of an action.

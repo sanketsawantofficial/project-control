@@ -11,8 +11,19 @@ On the warning:
 - **Unmute** unmutes the mic. It says **Unmuting…** until OBS confirms the mic is on; if OBS doesn't, the phone says it didn't work.
 - **I meant it** keeps it quiet until you next unmute.
 - **Pause 10 min** keeps Mic Guard quiet for 10 minutes, then it turns back on by itself. The phone says until when, with **Turn on now**; the laptop's Home says it too, and the check before you go live names it.
+- **Your voice right now:** while the warning shows, a bar and a word (No sound, Quiet, Talking) move as you speak. A sound level only; nothing is recorded.
 
-While you're live, a mic that has been **silent for 2 minutes** gets a calm warning: is it plugged in? **Open mic settings** opens your mic's settings window in OBS, on the PC, so you can pick the right device. Nothing on the stream changes.
+## In a call
+
+With OBS closed, Mic Guard follows Windows' own mute. If Teams or Zoom is open on the PC, the warning says **You're talking while muted in your call**, names the app, and the button reads **Unmute in Teams** (or Zoom). It unmutes Windows' mic, the same as **Mic everywhere**. It can't see a call app's own mute button yet: it works when you mute with Mic everywhere.
+
+## A silent mic
+
+While you're live, a mic that has been **silent for 2 minutes** gets a calm warning with two checks: **Is the mic cable in?** and **Is the right mic picked in OBS?**
+
+- **Check again** says **Listening…**: say something. The warning goes as soon as OBS hears your mic; after 10 seconds without a sound it says **Didn't work**, with **Try again**.
+- **Open mic settings** opens your mic's settings window in OBS, on the PC, so you can pick the right device. Nothing on the stream changes.
+- **I'm quiet on purpose** keeps this warning away for 5 minutes. Talking while muted still warns.
 
 ## Set it for your mic
 

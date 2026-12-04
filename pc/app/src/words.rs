@@ -951,6 +951,11 @@ pub fn fields(action: &Action, view: &View) -> Vec<FieldWords> {
                     MEDIA_KEYS.iter().map(|key| key.to_string()).collect(),
                     "",
                 ),
+                FieldKind::Sign => (
+                    "choice",
+                    DESK_SIGNS.iter().map(|sign| sign.to_string()).collect(),
+                    "",
+                ),
                 FieldKind::Cut => (
                     "switch",
                     Vec::new(),

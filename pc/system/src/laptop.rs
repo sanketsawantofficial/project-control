@@ -8,8 +8,8 @@ use windows::Win32::Media::Audio::{PlaySoundW, SND_ASYNC, SND_FILENAME, SND_NODE
 use windows::Win32::Media::Multimedia::mciSendStringW;
 use windows::Win32::System::Shutdown::LockWorkStation;
 use windows::Win32::UI::Input::KeyboardAndMouse::{
-    SendInput, INPUT, INPUT_0, INPUT_KEYBOARD, KEYBDINPUT, KEYBD_EVENT_FLAGS, KEYEVENTF_KEYUP,
-    KEYEVENTF_UNICODE, VIRTUAL_KEY,
+    SendInput, INPUT, INPUT_0, INPUT_KEYBOARD, KEYBDINPUT, KEYBD_EVENT_FLAGS,
+    KEYEVENTF_EXTENDEDKEY, KEYEVENTF_KEYUP, KEYEVENTF_UNICODE, VIRTUAL_KEY,
 };
 use windows::Win32::UI::Shell::ShellExecuteW;
 use windows::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL;
@@ -41,17 +41,27 @@ fn send(inputs: &[INPUT]) -> Result<(), String> {
     }
 }
 
+/// The arrows, Home, End, Page Up and Down, Insert, Delete and Win are "extended" keys:
+/// without the flag Windows may read an arrow as the number pad's.
+fn extended(code: u32) -> KEYBD_EVENT_FLAGS {
+    if matches!(code, 0x21..=0x28 | 0x2D | 0x2E | 0x5B) {
+        KEYEVENTF_EXTENDEDKEY
+    } else {
+        KEYBD_EVENT_FLAGS(0)
+    }
+}
+
 /// Press these keys down in order, then let them go in reverse.
 pub(crate) fn press_codes(codes: &[u32]) -> Result<(), String> {
     let mut inputs: Vec<INPUT> = codes
         .iter()
-        .map(|c| key(*c as u16, 0, KEYBD_EVENT_FLAGS(0)))
+        .map(|c| key(*c as u16, 0, extended(*c)))
         .collect();
     inputs.extend(
         codes
             .iter()
             .rev()
-            .map(|c| key(*c as u16, 0, KEYEVENTF_KEYUP)),
+            .map(|c| key(*c as u16, 0, KEYEVENTF_KEYUP | extended(*c))),
     );
     send(&inputs)
 }

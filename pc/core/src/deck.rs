@@ -1681,6 +1681,9 @@ fn field_problem(kind: FieldKind, value: &Value) -> Option<String> {
     }
     match kind {
         FieldKind::Cut if text != "cut" => Some("the only transition here is \"cut\".".into()),
+        FieldKind::Sign if !DESK_SIGNS.contains(&text) => {
+            Some(format!("must be one of {}.", DESK_SIGNS.join(", ")))
+        }
         FieldKind::Media if !MEDIA_KEYS.contains(&text) => {
             Some(format!("must be one of {}.", MEDIA_KEYS.join(", ")))
         }
