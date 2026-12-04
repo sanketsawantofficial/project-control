@@ -165,6 +165,98 @@ pub fn import_current_app(shared: &Path) -> Result<Option<Settings>, SettingsErr
     Ok(Some(parsed.settings))
 }
 
+/// How many automatic backups are kept (one a day, the newest).
+pub const AUTO_BACKUPS: usize = 7;
+
+/// The backups folder beside the deck file.
+pub fn backup_folder(deck_path: &Path) -> PathBuf {
+    deck_path.with_file_name("backups")
+}
+
+/// A copy of the decks and settings, as they are now. `auto`: the day's automatic one;
+/// only the newest [`AUTO_BACKUPS`] of those are kept. Made by hand: kept until removed.
+pub fn back_up(deck_path: &Path, settings: &Settings, auto: bool) -> io::Result<PathBuf> {
+    let folder = backup_folder(deck_path);
+    let kind = if auto { "auto" } else { "kept" };
+    let path = free_name(
+        &folder.join("deck.json"),
+        &format!("{}-{kind}", timestamp()),
+    );
+    save(&path, settings)?;
+    if auto {
+        let mut autos: Vec<PathBuf> = backups(deck_path)
+            .into_iter()
+            .filter(|b| b.auto)
+            .map(|b| b.path)
+            .collect();
+        for old in autos.drain(AUTO_BACKUPS.min(autos.len())..) {
+            let _ = fs::remove_file(old);
+        }
+    }
+    Ok(path)
+}
+
+/// One backup file.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Backup {
+    pub path: PathBuf,
+    /// "2026-12-04 21:30 UTC"
+    pub when: String,
+    pub auto: bool,
+}
+
+/// Every backup, newest first.
+pub fn backups(deck_path: &Path) -> Vec<Backup> {
+    let Ok(entries) = fs::read_dir(backup_folder(deck_path)) else {
+        return Vec::new();
+    };
+    let mut found: Vec<Backup> = entries
+        .flatten()
+        .filter_map(|entry| {
+            let name = entry.file_name().to_string_lossy().to_string();
+            let stamp = name.strip_prefix("deck.")?.strip_suffix(".json")?;
+            let (date, rest) = stamp.split_once('-')?;
+            let (time, kind) = rest.split_once('-')?;
+            if date.len() != 8
+                || time.len() != 6
+                || !(kind.starts_with("auto") || kind.starts_with("kept"))
+            {
+                return None;
+            }
+            Some(Backup {
+                when: format!(
+                    "{}-{}-{} {}:{} UTC",
+                    &date[..4],
+                    &date[4..6],
+                    &date[6..],
+                    &time[..2],
+                    &time[2..4]
+                ),
+                auto: kind.starts_with("auto"),
+                path: entry.path(),
+            })
+        })
+        .collect();
+    found.sort_by(|a, b| b.path.cmp(&a.path));
+    found
+}
+
+/// Whether today (UTC) has no automatic backup yet.
+pub fn wants_daily_backup(deck_path: &Path) -> bool {
+    let today = &timestamp()[..8];
+    !backups(deck_path)
+        .iter()
+        .any(|b| b.auto && b.path.to_string_lossy().contains(&format!("deck.{today}-")))
+}
+
+/// The decks and settings in a backup.
+pub fn read_backup(path: &Path) -> Result<Settings, String> {
+    let bytes = fs::read(path).map_err(|error| format!("Couldn't read that backup: {error}"))?;
+    let (parsed, _) = read(&bytes)
+        .map_err(|error| format!("That backup can't be read: {}", error.problems.join(" ")))?;
+    Ok(parsed.settings)
+}
+
 /// `deck.json` becomes `deck.<tag>.json`, or `deck.<tag>-2.json` if that is taken.
 fn free_name(path: &Path, tag: &str) -> PathBuf {
     let stem = path.file_stem().unwrap_or_default().to_string_lossy();

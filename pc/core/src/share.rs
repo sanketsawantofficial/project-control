@@ -1,0 +1,133 @@
+//! Decks in files (module 20): save the deck in use or every deck to a file, and add
+//! decks from a file. A file holds decks' pages and keys only, never Panic, Mic Guard or
+//! paired phones, which belong to each PC. Adding a deck never runs anything.
+
+use serde_json::{json, Value};
+
+use crate::actions::action_type;
+use crate::deck::{self, Body, Key, Profile, Settings};
+
+/// The file's contents for `only` one deck (its index), or every deck.
+pub fn export(settings: &Settings, only: Option<usize>) -> Value {
+    let profiles: Vec<Profile> = match only {
+        Some(index) => settings.profiles.get(index).cloned().into_iter().collect(),
+        None => settings.profiles.clone(),
+    };
+    let mut data = Settings {
+        profiles,
+        active: 0,
+        ..Settings::default()
+    }
+    .to_json();
+    data["kind"] = json!("decks");
+    // Each PC keeps its own safety settings and phones: they never travel in a deck file
+    if let Value::Object(map) = &mut data {
+        map.retain(|name, _| matches!(name.as_str(), "version" | "kind" | "profiles" | "active"));
+    }
+    data
+}
+
+/// Decks read from a file, checked and named so they don't clash, not added yet.
+#[derive(Debug, Clone)]
+pub struct Incoming {
+    pub decks: Vec<Profile>,
+    /// One line per deck: "Meetings: 2 pages, 14 keys (was Meetings)".
+    pub summary: Vec<String>,
+    /// Keys to look at before adding: they open programs or websites, type or press keys.
+    pub to_check: Vec<String>,
+}
+
+/// Read a deck file (or a whole deck.json or settings.json from another PC).
+pub fn read(bytes: &[u8], existing: &Settings) -> Result<Incoming, String> {
+    let bytes = bytes.strip_prefix(b"\xEF\xBB\xBF").unwrap_or(bytes);
+    let mut data: Value =
+        serde_json::from_slice(bytes).map_err(|_| "That file isn't a deck file.".to_string())?;
+    strip_ids(&mut data); // fresh ids: never the same as a deck already here
+    let parsed = deck::parse(&data)
+        .map_err(|error| format!("That file can't be read: {}", error.problems.join(" ")))?;
+    let mut taken: Vec<String> = existing
+        .profiles
+        .iter()
+        .map(|p| p.name.to_lowercase())
+        .collect();
+    let mut incoming = Incoming {
+        decks: Vec::new(),
+        summary: Vec::new(),
+        to_check: Vec::new(),
+    };
+    for mut profile in parsed.settings.profiles {
+        let was = profile.name.clone();
+        let mut name = was.clone();
+        let mut number = 2;
+        while taken.contains(&name.to_lowercase()) {
+            name = format!("{was} {number}");
+            number += 1;
+        }
+        taken.push(name.to_lowercase());
+        profile.name = name.clone();
+        profile.on_live = false; // the live deck stays the one this PC already has
+        let keys = all_keys(&profile);
+        let renamed = if name == was {
+            String::new()
+        } else {
+            format!(" (was {was})")
+        };
+        incoming.summary.push(format!(
+            "{name}: {} {}, {} {}{renamed}",
+            profile.pages.len(),
+            if profile.pages.len() == 1 {
+                "page"
+            } else {
+                "pages"
+            },
+            keys.len(),
+            if keys.len() == 1 { "key" } else { "keys" },
+        ));
+        for key in keys {
+            if key
+                .steps()
+                .iter()
+                .any(|step| action_type(&step.id).is_some_and(|kind| kind.laptop_only))
+            {
+                incoming.to_check.push(format!("{name} › {}", key.label));
+            }
+        }
+        incoming.decks.push(profile);
+    }
+    if incoming.decks.is_empty() {
+        return Err("That file has no decks.".into());
+    }
+    Ok(incoming)
+}
+
+/// Add the decks. They come after the ones already here.
+pub fn add(settings: &mut Settings, incoming: Incoming) {
+    settings.profiles.extend(incoming.decks);
+}
+
+fn all_keys(profile: &Profile) -> Vec<&Key> {
+    let mut keys = Vec::new();
+    for key in profile
+        .pages
+        .iter()
+        .flat_map(|p| &p.keys)
+        .chain(&profile.bar)
+    {
+        keys.push(key);
+        if let Body::Folder(pages) = &key.body {
+            keys.extend(pages.iter().flat_map(|p| &p.keys));
+        }
+    }
+    keys
+}
+
+fn strip_ids(value: &mut Value) {
+    match value {
+        Value::Object(map) => {
+            map.remove("id");
+            map.values_mut().for_each(strip_ids);
+        }
+        Value::Array(items) => items.iter_mut().for_each(strip_ids),
+        _ => {}
+    }
+}

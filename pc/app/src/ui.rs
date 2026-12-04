@@ -176,6 +176,21 @@ thread_local! {
     static DESK: RefCell<Desk> = RefCell::new(Desk::default());
     /// The view the window last drew, for the Deck screen's own changes.
     static LATEST: RefCell<View> = RefCell::new(View::default());
+    /// Decks read from a file, shown in Settings until Add decks or Cancel.
+    static INCOMING: RefCell<Option<deck_core::share::Incoming>> = const { RefCell::new(None) };
+    /// The deck file's copies, newest first, as Settings lists them.
+    static BACKUPS: RefCell<Vec<deck_core::store::Backup>> = const { RefCell::new(Vec::new()) };
+}
+
+/// Settings drawn again from the last view, after a change to files or backups.
+fn redraw_settings(window: &AppWindow) {
+    let model = LATEST.with(|latest| settings_model(&latest.borrow()));
+    window.set_settings(model);
+}
+
+fn read_backups(engine: &Engine) {
+    let list = engine.backups();
+    BACKUPS.with(|backups| *backups.borrow_mut() = list);
 }
 
 fn colour(rgb: Option<(u8, u8, u8)>) -> slint::Color {
@@ -462,6 +477,34 @@ fn settings_model(view: &View) -> SettingsModel {
         file: FILE.with(|file| file.borrow().clone()).into(),
         panel: PANEL.with(|panel| panel.borrow().clone()).into(),
         phones: view.phones.len() as i32,
+        incoming: model(INCOMING.with(|incoming| {
+            incoming
+                .borrow()
+                .as_ref()
+                .map(|incoming| incoming.summary.iter().map(|line| line.into()).collect())
+                .unwrap_or_default()
+        })),
+        incoming_check: model(INCOMING.with(|incoming| {
+            incoming
+                .borrow()
+                .as_ref()
+                .map(|incoming| incoming.to_check.iter().map(|line| line.into()).collect())
+                .unwrap_or_default()
+        })),
+        backups: model(BACKUPS.with(|backups| {
+            backups
+                .borrow()
+                .iter()
+                .map(|backup| {
+                    let kind = if backup.auto {
+                        "by itself"
+                    } else {
+                        "made by you"
+                    };
+                    format!("{} · {kind}", backup.when).into()
+                })
+                .collect()
+        })),
     }
 }
 
@@ -677,10 +720,16 @@ fn connect_settings(window: &AppWindow, engine: &Engine) {
         .map(|key| key.address(crate::panel::PORT))
         .unwrap_or_default();
     PANEL.with(|shown| *shown.borrow_mut() = panel);
+    connect_deck_files(window, engine);
     let doing = engine.clone();
+    let weak = window.as_weak();
     window.on_settings_shown(move |shown| {
         if shown {
             doing.fetch_names(); // OBS's scenes and sources, for the choices
+            read_backups(&doing);
+            if let Some(window) = weak.upgrade() {
+                redraw_settings(&window);
+            }
         }
         doing.watch_level(shown);
     });
@@ -813,6 +862,132 @@ fn connect_settings(window: &AppWindow, engine: &Engine) {
         Ok(()) => doing.tell(true, "Started over: a fresh deck, and no phones"),
         Err(problem) => doing.tell(false, problem),
     });
+}
+
+/// Settings' decks in files and backups. Windows' own file pickers choose every file;
+/// the app never looks through folders by itself.
+fn connect_deck_files(window: &AppWindow, engine: &Engine) {
+    read_backups(engine);
+    let doing = engine.clone();
+    window.on_save_decks(move |every| {
+        let name = if every {
+            "All decks.json".to_string()
+        } else {
+            let settings = LATEST.with(|latest| latest.borrow().settings.clone());
+            let deck = settings
+                .profiles
+                .get(settings.active)
+                .map(|deck| deck.name.clone())
+                .unwrap_or_default();
+            format!("{} deck.json", safe_file_name(&deck))
+        };
+        #[cfg(windows)]
+        if let Some(file) = rfd::FileDialog::new()
+            .add_filter("Decks", &["json"])
+            .set_file_name(&name)
+            .save_file()
+        {
+            match doing.export_decks(every, &file) {
+                Ok(words) => doing.tell(true, words),
+                Err(problem) => doing.tell(false, problem),
+            }
+        }
+        #[cfg(not(windows))]
+        let _ = (&doing, name);
+    });
+    let doing = engine.clone();
+    let weak = window.as_weak();
+    window.on_open_decks(move || {
+        #[cfg(windows)]
+        if let Some(file) = rfd::FileDialog::new()
+            .add_filter("Decks", &["json"])
+            .pick_file()
+        {
+            match doing.read_deck_file(&file) {
+                Ok(incoming) => {
+                    INCOMING.with(|shown| *shown.borrow_mut() = Some(incoming));
+                    if let Some(window) = weak.upgrade() {
+                        redraw_settings(&window);
+                    }
+                }
+                Err(problem) => doing.tell(false, problem),
+            }
+        }
+        #[cfg(not(windows))]
+        let _ = (&doing, &weak);
+    });
+    let doing = engine.clone();
+    let weak = window.as_weak();
+    window.on_add_incoming(move || {
+        if let Some(incoming) = INCOMING.with(|shown| shown.borrow_mut().take()) {
+            match doing.add_decks(incoming) {
+                Ok(words) => doing.tell(true, words),
+                Err(problem) => doing.tell(false, problem),
+            }
+        }
+        if let Some(window) = weak.upgrade() {
+            redraw_settings(&window);
+        }
+    });
+    let weak = window.as_weak();
+    window.on_drop_incoming(move || {
+        INCOMING.with(|shown| *shown.borrow_mut() = None);
+        if let Some(window) = weak.upgrade() {
+            redraw_settings(&window);
+        }
+    });
+    let doing = engine.clone();
+    let weak = window.as_weak();
+    window.on_back_up_now(move || {
+        match doing.back_up_now() {
+            Ok(()) => doing.tell(true, "Backed up"),
+            Err(problem) => doing.tell(false, problem),
+        }
+        read_backups(&doing);
+        if let Some(window) = weak.upgrade() {
+            redraw_settings(&window);
+        }
+    });
+    let doing = engine.clone();
+    let weak = window.as_weak();
+    window.on_restore(move |index| {
+        let path = BACKUPS.with(|backups| {
+            backups
+                .borrow()
+                .get(index as usize)
+                .map(|backup| backup.path.clone())
+        });
+        if let Some(path) = path {
+            match doing.restore(&path) {
+                Ok(()) => doing.tell(true, "Restored. Your decks before it are in Backups."),
+                Err(problem) => doing.tell(false, problem),
+            }
+        }
+        read_backups(&doing);
+        if let Some(window) = weak.upgrade() {
+            redraw_settings(&window);
+        }
+    });
+}
+
+/// A deck's name as a file name: characters Windows refuses become spaces.
+fn safe_file_name(name: &str) -> String {
+    let clean: String = name
+        .chars()
+        .map(|c| {
+            if "<>:\"/\\|?*".contains(c) || c.is_control() {
+                ' '
+            } else {
+                c
+            }
+        })
+        .collect();
+    let clean = clean.trim();
+    if clean.is_empty() {
+        "My".to_string()
+    } else {
+        clean.to_string()
+    }
 }
 
 /// The Deck screen's buttons: viewing, then the editor.

@@ -402,6 +402,12 @@ export component AppWindow inherits Window {
     callback threshold(float);
     callback forget-phones();
     callback start-over();
+    callback save-decks(bool);
+    callback open-decks();
+    callback add-incoming();
+    callback drop-incoming();
+    callback back-up-now();
+    callback restore(int);
 
     title: root.app-name;
     min-width: 960px;
@@ -631,6 +637,12 @@ export component AppWindow inherits Window {
                 threshold(share) => { root.threshold(share); }
                 forget-phones => { root.forget-phones(); }
                 start-over => { root.start-over(); }
+                save-decks(every) => { root.save-decks(every); }
+                open-decks => { root.open-decks(); }
+                add-incoming => { root.add-incoming(); }
+                drop-incoming => { root.drop-incoming(); }
+                back-up-now => { root.back-up-now(); }
+                restore(index) => { root.restore(index); }
                 open-about => { root.page = "about"; }
             }
             if root.page == "sounds": SoundsScreen {

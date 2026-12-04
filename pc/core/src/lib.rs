@@ -12,6 +12,7 @@ pub mod live;
 pub mod micguard;
 pub mod precheck;
 pub mod runner;
+pub mod share;
 pub mod sounds;
 pub mod store;
 
