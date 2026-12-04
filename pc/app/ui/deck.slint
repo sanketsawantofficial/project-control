@@ -3,6 +3,7 @@
 import { ScrollView, LineEdit, ComboBox, CheckBox } from "std-widgets.slint";
 import { Theme, Icons } from "theme.slint";
 import { Icon, Dot, Chip, Card, Button, LinkButton } from "parts.slint";
+import { Stat, StatTile } from "home.slint";
 
 export struct KeyTile {
     id: string,
@@ -922,6 +923,11 @@ component Library inherits Card {
 
 export component DeckScreen inherits Rectangle {
     in property <DeckModel> model;
+    // Live now (from OBS, while live) or Work now (the mic, the deck, the phones)
+    in property <[Stat]> now;
+    in property <bool> live;
+    // Time on air, ticking while live
+    in property <string> clock;
     // New deck: the templates are shown
     property <bool> picking-template;
     callback add-deck-from(string);
@@ -1084,6 +1090,25 @@ export component DeckScreen inherits Rectangle {
                     font-size: 13px;
                     color: Theme.warn-text;
                     wrap: word-wrap;
+                }
+            }
+
+            if !root.model.editing && root.now.length > 0: VerticalLayout {
+                spacing: 8px;
+                Text {
+                    text: root.live ? "Live now" : "Work now";
+                    font-size: 13px;
+                    font-weight: 600;
+                    color: Theme.text-2;
+                    accessible-role: AccessibleRole.text;
+                }
+                HorizontalLayout {
+                    spacing: 12px;
+                    for stat[index] in root.now: StatTile {
+                        horizontal-stretch: 1;
+                        stat: stat;
+                        value-override: root.live && index == 0 ? root.clock : "";
+                    }
                 }
             }
 

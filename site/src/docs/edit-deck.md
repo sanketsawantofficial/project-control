@@ -8,6 +8,7 @@ On the laptop app's **Deck** page, your decks are at the top.
 
 - Click a deck's name to see it; **Use this deck** puts it on your phones.
 - **Click a key** to run it, just like tapping it on the phone (on the deck in use).
+- On top, **Live now** shows what OBS says while you stream: time on air, dropped frames, sending speed and Mic Guard. Off air, **Work now** shows your mic as OBS says, the deck on your phones, and how many phones are connected.
 - **Edit deck** opens the editor.
 
 ## Keys and pages
