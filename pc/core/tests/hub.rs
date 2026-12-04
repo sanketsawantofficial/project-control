@@ -1053,3 +1053,22 @@ async fn test_mode_is_said_in_the_state_and_starts_off() {
     assert_eq!(ack["toast"], "Test mode off: viewers hear sounds");
     assert_eq!(r.hub.state_message()["soundTest"], false);
 }
+
+// Preview's transition (module 45)
+
+#[tokio::test]
+async fn a_phone_picks_a_transition_obs_has() {
+    let mut r = rig().await;
+    r.feed_live();
+    assert_eq!(r.hub.state_message()["transition"], "Fade");
+    let (ack, _) = r.ask(json!({"type": "transition", "name": "Swirl"})).await;
+    assert_eq!(ack["toast"], "That transition isn't in OBS any more");
+    let (ack, _) = r.ask(json!({"type": "transition", "name": "Cut"})).await;
+    assert_eq!(ack["toast"], "Transition: Cut");
+    tokio::time::sleep(Duration::from_millis(50)).await;
+    assert_eq!(
+        r.hub.state_message()["transition"],
+        "Cut",
+        "shown once OBS says so"
+    );
+}

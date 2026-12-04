@@ -44,6 +44,23 @@ fun previewScene(state: JsonObject?): String? {
 /** Preview first is on once OBS says Studio Mode is. */
 fun previewFirstOn(state: JsonObject?): Boolean = (state?.get("studio") as? JsonPrimitive)?.contentOrNull == "true"
 
+/** OBS's transition to on air, and the ones it has, as OBS says. */
+fun obsTransition(state: JsonObject?): String? = (state?.get("transition") as? JsonPrimitive)?.contentOrNull?.takeIf { it.isNotEmpty() }
+
+fun obsTransitions(state: JsonObject?): List<String> =
+    (state?.get("transitions") as? JsonArray).orEmpty().mapNotNull { (it as? JsonPrimitive)?.contentOrNull }
+
+/** Next: the scene after the one in Preview, in OBS's order, skipping the one on air. */
+fun nextScene(scenes: List<String>, inPreview: String?, onAir: String): String? {
+    if (scenes.isEmpty()) return null
+    val from = scenes.indexOf(inPreview)
+    for (step in 1..scenes.size) {
+        val scene = scenes[(from + step).mod(scenes.size)]
+        if (scene != onAir && scene != inPreview) return scene
+    }
+    return null
+}
+
 /** Every scene OBS has, in its order. */
 fun obsScenes(state: JsonObject?): List<String> =
     (state?.get("scenes") as? JsonArray).orEmpty().mapNotNull { (it as? JsonPrimitive)?.contentOrNull }
@@ -57,6 +74,7 @@ fun PreviewPage(
     onPutInPreview: (String) -> Unit,
     onAir: () -> Unit,
     modifier: Modifier,
+    onTransition: (String) -> Unit = {},
 ) {
     val studio = previewFirstOn(state)
     val inPreview = previewScene(state)
@@ -69,8 +87,11 @@ fun PreviewPage(
         }
         if (studio) {
             Picture(t("Preview") + ": " + (inPreview ?: "…"), preview?.takeIf { it.first == inPreview }?.second, live = false)
+            val scenes = obsScenes(state)
             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                val scenes = obsScenes(state)
+                nextScene(scenes, inPreview, onAirScene)?.let { next ->
+                    item { Pill(t("Next") + " →", false) { onPutInPreview(next) } }
+                }
                 items(scenes.size) { index ->
                     val scene = scenes[index]
                     Pill(scene, scene == inPreview) { onPutInPreview(scene) }
@@ -86,6 +107,17 @@ fun PreviewPage(
                     .clickable(role = Role.Button, onClick = onAir)
                     .padding(16.dp),
             )
+            val transitions = obsTransitions(state)
+            if (transitions.size > 1) {
+                val current = obsTransition(state)
+                BasicText(t("Transition"), style = TextStyle(color = Midnight.text2, fontSize = 13.sp))
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    items(transitions.size) { index ->
+                        val each = transitions[index]
+                        Pill(each, each == current) { if (each != current) onTransition(each) }
+                    }
+                }
+            }
         }
         Picture(t("On air") + ": " + onAirScene, program?.takeIf { it.first == onAirScene }?.second, live = true)
         BasicText(

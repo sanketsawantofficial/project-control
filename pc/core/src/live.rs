@@ -93,6 +93,9 @@ pub struct LiveState {
     /// Studio Mode's preview scene: `None` while Studio Mode is off, `Some("")` while
     /// it's on but OBS hasn't named the preview yet (never guessed).
     pub preview: Option<String>,
+    /// The transition OBS uses to put a scene on air, and every one OBS has.
+    pub transition: String,
+    pub transitions: Vec<String>,
 }
 
 impl LiveState {
@@ -161,6 +164,9 @@ impl LiveState {
             "studio": self.preview.is_some(),
             // Every scene, in OBS's order: the Preview page puts one in Preview
             "scenes": self.scenes,
+            // OBS's transition to on air, and the ones to pick from
+            "transition": self.transition,
+            "transitions": self.transitions,
         })
     }
 }
@@ -271,6 +277,18 @@ impl Live {
             }
             _ => None,
         };
+        // An OBS that can't list transitions leaves the choice out, never guessed
+        if let Ok(listed) = obs.call("GetSceneTransitionList", Value::Null).await {
+            self.state.transition = text(&listed, "currentSceneTransitionName").unwrap_or_default();
+            self.state.transitions = listed["transitions"]
+                .as_array()
+                .map(|all| {
+                    all.iter()
+                        .filter_map(|t| text(t, "transitionName"))
+                        .collect()
+                })
+                .unwrap_or_default();
+        }
         Ok(())
     }
 
@@ -420,6 +438,11 @@ impl Live {
                     Some(true) => Some(self.state.preview.take().unwrap_or_default()),
                     _ => None,
                 };
+            }
+            "CurrentSceneTransitionChanged" => {
+                if let Some(name) = text(data, "transitionName") {
+                    self.state.transition = name;
+                }
             }
             "CurrentPreviewSceneChanged" => {
                 if let (Some(preview), Some(scene)) =

@@ -573,6 +573,9 @@ class PhoneController(
         keepTicking()
     }
 
+    /** Preview's transition: OBS's own list; shown chosen once OBS says it changed. */
+    fun chooseTransition(name: String) = send(buildJsonObject { put("type", "transition"); put("name", name) })
+
     /** Break: the scene on air before it, so I'm back can put it back. */
     var breakFrom: String? by mutableStateOf(null)
         private set
