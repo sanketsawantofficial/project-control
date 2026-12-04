@@ -167,6 +167,7 @@ class MainActivity : ComponentActivity() {
                     pageLayout = phone.pageLayouts[deck.id] ?: dev.projectcontrol.deck.ui.PageLayout(),
                     onPageLayout = { layout -> phone.choosePageLayout(deck.id, layout) },
                     textSize = phone.textSize, onTextSize = phone::chooseTextSize,
+                    panicLeft = phone.panicLeft, onPanicLeft = phone::choosePanicLeft,
                     effects = phone.effects, onEffects = phone::chooseEffects,
                     sounds = phone.sounds, onSound = phone::playSound, onStopSound = phone::stopSound, onSoundTest = phone::soundTest,
                     tallyScene = phone.tallyScene, onTallyScene = phone::chooseTally,

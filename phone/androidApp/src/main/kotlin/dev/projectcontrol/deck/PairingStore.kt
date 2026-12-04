@@ -46,6 +46,7 @@ class PairingStore(context: Context) {
         val words = language
         val count = countdown
         val text = textSize
+        val panicSide = panicLeft
         val moves = effects
         val toured = tourDone
         val show = plan
@@ -54,6 +55,7 @@ class PairingStore(context: Context) {
         plan = show
         reminder = every
         textSize = text
+        panicLeft = panicSide
         effects = moves
         tourDone = toured
         countdown = count
@@ -81,6 +83,11 @@ class PairingStore(context: Context) {
     var textSize: Int
         get() = prefs.getInt("textSize", 100)
         set(value) = prefs.edit().putInt("textSize", value).apply()
+
+    /** Look › Panic on the left, for people who hold the phone in their left hand. */
+    var panicLeft: Boolean
+        get() = prefs.getBoolean("panicLeft", false)
+        set(value) = prefs.edit().putBoolean("panicLeft", value).apply()
 
     /** Look › Pages on this phone: every deck's page order and hidden pages, as JSON. */
     var pageLayouts: String?
