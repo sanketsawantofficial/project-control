@@ -83,7 +83,7 @@ Done in 0.42.0: `share-decks.md`, `make-it-yours.md`, `settings.md`, `decks.md`,
 | --- | --- | --- |
 | 79 Home | Midnight, features, For work, downloads | Phone pictures still show the first Android app; fix the claims in part 1 |
 | 80 Download | Windows and Android buttons, what's new, QR code; SmartScreen help under the buttons; each file's SHA-256 with how to check it (0.46.0) | — |
-| 81 Help pages | A topic list, numbered steps | Search; "Did this help" (sends nothing unless pressed); pages true to the apps (part 1) |
+| 81 Help pages | A topic list, numbered steps; search across every page (the box above the list) | "Did this help" (sends nothing unless pressed); pages true to the apps (part 1) |
 | 82 Privacy | What goes where | Matches; crash reports and update check stay "only with a yes" when they come |
 
 ## 7. Checks the design asks for, not done yet
