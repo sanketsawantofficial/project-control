@@ -381,10 +381,10 @@ class PhoneController(
         }
     }
 
-    private val pictureIds = mutableSetOf<String>()
+    private val quietIds = mutableSetOf<String>()
 
     private fun askPicture(which: String, then: () -> Unit) {
-        pictureIds += nextId.toString() // the id send() gives it
+        quietIds += nextId.toString() // the id send() gives it
         val sent = send(buildJsonObject { put("type", "picture"); put("which", which) }) { ack ->
             val scene = (ack["scene"] as? JsonPrimitive)?.contentOrNull
             val image = (ack["image"] as? JsonPrimitive)?.contentOrNull?.let(::decodePicture)
@@ -407,6 +407,48 @@ class PhoneController(
         }
     }
 
+    /** Live numbers for number keys, from OBS's stream status; asked about every 2 s
+     *  only while a key showing one is on screen. Null until the PC answers. */
+    var numbers: JsonObject? by mutableStateOf(null)
+        private set
+    private var wantNumbers = false
+    private var numbersAskedAt = 0L
+    private var numbersRunning = false
+
+    private val numbersTick = object : Runnable {
+        override fun run() {
+            if (!wantNumbers || connection == null) {
+                numbersRunning = false
+                return
+            }
+            val now = android.os.SystemClock.elapsedRealtime()
+            if (now - numbersAskedAt > 5000) {
+                numbersAskedAt = now
+                quietIds += nextId.toString() // answers never toast
+                val sent = send(buildJsonObject { put("type", "numbers") }) { ack ->
+                    numbers = ack["numbers"] as? JsonObject
+                    numbersAskedAt = 0
+                }
+                if (!sent) numbersAskedAt = 0
+            }
+            main.postDelayed(this, 2000)
+        }
+    }
+
+    fun wantNumbers(want: Boolean) {
+        if (want == wantNumbers) return
+        wantNumbers = want
+        if (!want) numbers = null // a number is never shown stale
+        keepNumbersComing()
+    }
+
+    private fun keepNumbersComing() {
+        if (!wantNumbers || numbersRunning || connection == null) return
+        numbersRunning = true
+        numbersAskedAt = 0
+        main.post(numbersTick)
+    }
+
     fun previewFirst(on: Boolean) {
         send(buildJsonObject { put("type", "preview_first"); put("on", on) })
     }
@@ -421,8 +463,10 @@ class PhoneController(
 
     fun stop() {
         openPreview(false)
+        numbersRunning = false // the screen still wants them: they start again with the next state
+        numbers = null
         followChat(null, null, null)
-        pictureIds.clear()
+        quietIds.clear()
         main.removeCallbacksAndMessages(null)
         answers.clear() // a new link never answers the old one's messages
         // Nothing is counting or waiting any more: back to the check, never a guess
@@ -503,6 +547,7 @@ class PhoneController(
             }
             "state" -> {
                 state = message
+                keepNumbersComing()
                 val live = dev.projectcontrol.deck.ui.onAir(message, false) || dev.projectcontrol.deck.ui.onAir(message, true)
                 if (wasLive && !live) {
                     chatPinned = null
@@ -533,7 +578,7 @@ class PhoneController(
             "ack" -> {
                 (message["id"] as? JsonPrimitive)?.contentOrNull?.let { answers.remove(it) }?.invoke(message)
                 // A picture's answer never toasts: the page shows it, about every 2 s
-                if ((message["id"] as? JsonPrimitive)?.contentOrNull?.let { pictureIds.remove(it) } == true) return
+                if ((message["id"] as? JsonPrimitive)?.contentOrNull?.let { quietIds.remove(it) } == true) return
                 val lines = (message["check"] as? kotlinx.serialization.json.JsonArray)?.mapNotNull { readCheck(it) }
                 if (lines != null) {
                     check = lines.filter { !it.ok }
