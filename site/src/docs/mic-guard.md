@@ -12,7 +12,7 @@ On the warning:
 - **I meant it** keeps it quiet until you next unmute.
 - **Pause 10 min** keeps Mic Guard quiet for 10 minutes, then it turns back on by itself. The phone says until when, with **Turn on now**; the laptop's Home says it too, and the check before you go live names it.
 
-While you're live, a mic that has been **silent for 2 minutes** gets a calm warning: is it plugged in?
+While you're live, a mic that has been **silent for 2 minutes** gets a calm warning: is it plugged in? **Open mic settings** opens your mic's settings window in OBS, on the PC, so you can pick the right device. Nothing on the stream changes.
 
 ## Set it for your mic
 

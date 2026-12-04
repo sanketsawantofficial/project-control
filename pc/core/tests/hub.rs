@@ -1072,3 +1072,18 @@ async fn a_phone_picks_a_transition_obs_has() {
         "shown once OBS says so"
     );
 }
+
+// A silent mic's warning opens OBS's mic settings (module 47)
+
+#[tokio::test]
+async fn a_silent_mic_opens_its_settings_in_obs() {
+    let mut r = rig().await;
+    r.feed_live();
+    let (ack, _) = r
+        .ask(json!({"type": "mic_guard", "answer": "mic_settings"}))
+        .await;
+    assert_eq!(
+        ack["toast"],
+        "The mic's settings are open in OBS, on your PC"
+    );
+}

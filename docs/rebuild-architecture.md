@@ -98,6 +98,7 @@ Once a phone is signed in, the hub turns its messages into OBS work and answers,
 | Phone | `panic`, `undo` | `ack`, then `state` with `canUndo` |
 | Phone | `mic_guard` (`answer`: `meant_it`) | `ack`, then `alert_clear` to every phone |
 | Phone | `mic_guard` (`answer`: `unmute`) | Unmutes the mic Mic Guard watches (Windows' mic with OBS closed). The `ack` is ok only once OBS says the mic is on; otherwise "Didn't work". OBS's change clears the alert |
+| Phone | `mic_guard` (`answer`: `mic_settings`) | A silent mic: opens the mic's own settings window in OBS on the PC (`OpenInputPropertiesDialog`); nothing on the stream changes |
 | Phone | `mic_guard` (`answer`: `pause`, `resume`) | `pause`: no Mic Guard alert for 10 minutes (talking while muted and a silent mic), its alerts cleared, then on again by itself; `state` carries `guardPausedUntil`. `resume`: on now. The check names a paused Mic Guard, and its fix turns it back on |
 | Phone | `profile` (`name`) | `ack`, then `deck` and `state` to every phone |
 | Phone | `level` (`which`: `mic` or `desktop`; `volume` 0 to 100, or `mute`) | `ack` with no words; the slider moves when OBS confirms |

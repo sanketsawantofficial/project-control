@@ -346,6 +346,8 @@ class PhoneController(
     fun meantIt() = send(buildJsonObject { put("type", "mic_guard"); put("answer", "meant_it") })
     fun guardUnmute() = send(buildJsonObject { put("type", "mic_guard"); put("answer", "unmute") })
     fun guardPause() = send(buildJsonObject { put("type", "mic_guard"); put("answer", "pause") })
+
+    fun micSettings() = send(buildJsonObject { put("type", "mic_guard"); put("answer", "mic_settings") })
     fun guardResume() = send(buildJsonObject { put("type", "mic_guard"); put("answer", "resume") })
 
     /** Panic's sheet: open from the tap; `panicItems` is null until the PC answers. */
