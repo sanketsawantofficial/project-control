@@ -267,6 +267,29 @@ class PhoneController(
     private var connection: Connection? = null
     private var nextId = 1
 
+    /** Reach the PC unless the link is already up or on its way (it outlives the window
+     *  while live, for the notification and the tiles). */
+    fun startIfNeeded() {
+        if (connection == null) start()
+    }
+
+    /** Connected to the PC now: signed in, the link up. */
+    val connected: Boolean get() = connection != null && screen == Screen.Live
+
+    /** A tile or the notification: `clip` or `mute_everywhere`, nothing else (the PC
+     *  refuses any other). The PC's answer goes to `answered`. */
+    fun quick(what: String, answered: (String) -> Unit = {}) {
+        val sent = send(buildJsonObject { put("type", "quick"); put("what", what) }) { answer ->
+            answered((answer["toast"] as? JsonPrimitive)?.contentOrNull.orEmpty())
+        }
+        if (!sent) answered("Not connected")
+    }
+
+    /** The Panic tile: the app opens on the question, never straight to Panic. */
+    fun askPanic() {
+        if (connected) askingPanic = true
+    }
+
     fun start() {
         val saved = store.load() ?: return run { screen = Screen.Unpaired }
         connect(saved.hosts, saved.port, saved.pairing.fingerprint, Start.SignIn(saved.pairing), saved.pairing.pcName)

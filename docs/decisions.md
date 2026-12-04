@@ -2,6 +2,16 @@
 
 A short log of what we decided and why, newest first. When a decision changes, add a line here and update the matching doc in the same pull request.
 
+## 4 December 2026: tiles and the notification while live (module 53)
+
+- One controller for the whole Android app (`DeckApp`), so the window, the notification and the tiles share one link to the PC.
+- **The link outlives the window only while live**: the notification starts once OBS says live (from the window, as Android 12 requires), keeps the link with the app closed, and ends when the PC says the stream is over, or on **Stop**. Off air, closing the app closes the link, as before. It's a foreground service of Android's connected device type (the PC on the home network).
+- The notification says only what the PC confirmed: On air or Off air and the mic, Mic Guard's own words, or **Not connected** while the link is lost (it keeps trying). No sound. Its buttons: Mute or Unmute (OBS's mic), Save clip, Stop. **No Panic button**: Panic can't be a single tap there.
+- Tiles: Panic (opens the app on its question; never hides the stream from the shade), Save clip, Mute everywhere (Windows' own mute), Focus (25 minutes) and Desk sign (In a meeting). The first three say **Not connected** without the PC and can't be tapped.
+- A new phone message, `quick`, with two fixed names (`clip`, `mute_everywhere`) that the PC maps to built-in actions. The phone never names an action, so it still can't make a key that runs a program.
+- Android 13 asks for notifications the first time you go live in the app, not at the first start.
+- The home screen widget waits.
+
 ## 4 December 2026: this phone's own choices (modules 49 and 55)
 
 - **Look › This phone** on the phone: Buzz when I tap, Lock to upright, Hide the phone's bars, Keep the screen on (While connected, the first choice and what the app always did; While live; Phone's setting) and Dim after a minute without a tap. Kept on the phone only, and kept when it unpairs.
