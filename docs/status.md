@@ -8,7 +8,7 @@ The short version, for the owner. Updated with every release.
 | --- | --- |
 | 🧱 Building the free app (36 modules, 4 steps each; module 33 removed) | **100%** |
 | 🦀 The rebuild: PC app in Rust, phone app in Kotlin, website in Astro (6 steps) | **100%**: all 6 steps done. The PC app (Home, Deck and its editor, Phones, Settings, Sounds, Windows keys, tray, installer, the panel inside OBS, first run), Mic Guard through OBS and through Windows, the phone app (pairing, deck, Panic and Undo, Mic Guard, the check, Levels, Look, Sounds, tally light, Twitch, YouTube and Kick chat, Hindi), the website with your Studio |
-| 🎨 The final designs, built screen by screen (45 modules, 38 to 82) | **Started**: the base and the main screens are built in the apps (Deck, Home, Phones, the key editor, Settings, first run); the rest follow, screen by screen |
+| 🎨 The final designs, built screen by screen (45 modules, 38 to 82) | **Started**: the base and the main screens are built in the apps (Deck with Find a key, Home, Phones, the key editor with steps and folders, Settings with files and backups, first run, the phone's bottom bar); the rest follow, screen by screen |
 | 🧪 Tried on the owner's laptop and phone | **Early**: the app ran, the phone connected |
 | 💳 Accounts and payments | On hold by choice, after a free beta |
 
@@ -17,7 +17,9 @@ Version on the website: see the footer of the download page. Every update raises
 ## What's left
 
 - **Try it on your laptop and phone:** `docs/try-the-app.md`, about 30 minutes. Tell me what worked and what didn't.
-- **Then:** the final designs' remaining screens, one at a time.
+- **Then:** the final designs' remaining screens, one at a time. The full list, screen by screen: [remaining.md](remaining.md) (also in the Studio, What's left). Next on it: the safety screens (Panic sheet, Mic Guard's Unmute and Pause, the check's countdown).
+
+0.42.0: the first app's features are back. The phone shows each key's colour and icon, and a bottom bar with Mic, your pinned keys, Undo and Panic. Decks come up by themselves again (a program in front, going live, working hours): Edit deck › Comes up by itself. Settings › Decks in files and backups saves your decks to a file and adds them back (showing what's in the file first), makes a backup each day, and Restore puts one back after asking. The PC editor makes keys with steps and folders, finds any key (Ctrl+F), and Try this key runs one. The help pages now say only what the apps do.
 
 0.41.0: one app. Nothing calls it "new" any more. Mic Guard now works with OBS closed: it listens to Windows' own mic level and mute, so talking while muted in a call is caught too (a level only, nothing recorded); open OBS and Mic Guard goes back to OBS. The phone shows YouTube and Kick chat beside Twitch; set your channels on the PC in Settings › Chat on your phone. The phone speaks Hindi: Look › Language. The installer removes the first Python app for you; your decks stay and come over.
 

@@ -43,6 +43,12 @@ export struct SettingsModel {
     chat-twitch: string,
     chat-youtube: string,
     chat-kick: string,
+    // Decks read from a file, waiting for Add decks: one line per deck
+    incoming: [string],
+    // Keys in those decks to look at first: they run programs, type or press keys
+    incoming-check: [string],
+    // Copies of the deck file, newest first: "4 Dec 2026, 21:30 · automatic"
+    backups: [string],
 }
 
 // An on/off switch, with its word beside it: never colour alone
@@ -258,6 +264,14 @@ export component SettingsScreen inherits Rectangle {
     callback forget-phones();
     callback start-over();
     callback open-about();
+    // true: every deck; false: the deck in use
+    callback save-decks(bool);
+    callback open-decks();
+    callback add-incoming();
+    callback drop-incoming();
+    callback back-up-now();
+    callback restore(int);
+    property <int> asking-restore: -1;
     property <bool> asking-phones;
     property <bool> asking-start;
     accessible-role: main;
@@ -677,6 +691,147 @@ export component SettingsScreen inherits Rectangle {
                 Lock {
                     label: "Phones can't add risky keys";
                     hint: "No key made on a phone can open a program, shortcut or website";
+                }
+            }
+
+            Section {
+                title: "Decks in files and backups";
+                note: "Files stay on this PC";
+                icon: "M4 4h11l5 5v11H4z M8 4v5h7 M8 20v-6h8v6";
+                Row {
+                    label: "Save decks to a file";
+                    hint: "To keep, or to give to a friend. Pages, keys and looks go; phones and passwords don't.";
+                    HorizontalLayout {
+                        spacing: 8px;
+                        Button {
+                            compact: true;
+                            text: "The deck in use";
+                            clicked => { root.save-decks(false); }
+                        }
+                        Button {
+                            compact: true;
+                            text: "Every deck";
+                            clicked => { root.save-decks(true); }
+                        }
+                    }
+                }
+                Line { }
+                if root.model.incoming.length == 0: Row {
+                    label: "Add decks from a file";
+                    hint: "You see what's in it before anything is added. Your decks stay as they are.";
+                    Button {
+                        compact: true;
+                        text: "Choose a file…";
+                        clicked => { root.open-decks(); }
+                    }
+                }
+                if root.model.incoming.length > 0: Rectangle {
+                    border-radius: 10px;
+                    border-width: 1px;
+                    border-color: Theme.line-strong;
+                    background: Theme.surface-2;
+                    VerticalLayout {
+                        padding: 12px;
+                        spacing: 6px;
+                        Text {
+                            text: "In this file";
+                            font-size: 13.5px;
+                            font-weight: 600;
+                            color: Theme.text;
+                        }
+                        for line in root.model.incoming: Text {
+                            text: line;
+                            font-size: 13px;
+                            color: Theme.text-2;
+                            wrap: word-wrap;
+                        }
+                        if root.model.incoming-check.length > 0: Text {
+                            text: "Look at these keys first. They open programs or websites, or type and press keys on this PC:";
+                            font-size: 13px;
+                            font-weight: 600;
+                            color: Theme.warn-text;
+                            wrap: word-wrap;
+                        }
+                        for line in root.model.incoming-check: Text {
+                            text: "• " + line;
+                            font-size: 13px;
+                            color: Theme.text-2;
+                            wrap: word-wrap;
+                        }
+                        HorizontalLayout {
+                            alignment: end;
+                            spacing: 8px;
+                            Button {
+                                compact: true;
+                                text: "Cancel";
+                                clicked => { root.drop-incoming(); }
+                            }
+                            Button {
+                                compact: true;
+                                kind: "primary";
+                                text: "Add decks";
+                                clicked => { root.add-incoming(); }
+                            }
+                        }
+                    }
+                }
+                Line { }
+                Row {
+                    label: "Backups";
+                    hint: "A copy is made once a day by itself (the last 7 are kept), and before every Restore.";
+                    Button {
+                        compact: true;
+                        text: "Back up now";
+                        clicked => { root.back-up-now(); }
+                    }
+                }
+                if root.model.backups.length == 0: Text {
+                    text: "No backups yet";
+                    font-size: 12.5px;
+                    color: Theme.text-3;
+                }
+                for label[index] in root.model.backups: VerticalLayout {
+                    if root.asking-restore != index: Row {
+                        label: label;
+                        Button {
+                            compact: true;
+                            text: "Restore…";
+                            clicked => { root.asking-restore = index; }
+                        }
+                    }
+                    if root.asking-restore == index: Rectangle {
+                        border-radius: 10px;
+                        border-width: 1px;
+                        border-color: Theme.live-line;
+                        background: Theme.live-soft;
+                        HorizontalLayout {
+                            padding: 10px;
+                            spacing: 8px;
+                            Text {
+                                text: "Go back to " + label + "? Your decks now are backed up first.";
+                                font-size: 13.5px;
+                                font-weight: 600;
+                                color: Theme.live-text;
+                                vertical-alignment: center;
+                                horizontal-stretch: 1;
+                                wrap: word-wrap;
+                            }
+                            Button {
+                                compact: true;
+                                text: "Keep decks";
+                                clicked => { root.asking-restore = -1; }
+                            }
+                            Button {
+                                compact: true;
+                                kind: "danger";
+                                text: "Restore";
+                                clicked => {
+                                    root.asking-restore = -1;
+                                    root.restore(index);
+                                }
+                            }
+                        }
+                    }
                 }
             }
 

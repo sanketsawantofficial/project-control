@@ -114,14 +114,23 @@ class MainActivity : ComponentActivity() {
                 DeckScreen(
                     deck, phone.state, onPress = phone::press, onPanic = phone::panic, onUndo = phone::undo, toast = phone.toast,
                     alerts = phone.alerts, onMeantIt = phone::meantIt,
+                    onGuardUnmute = phone::guardUnmute, onGuardPause = phone::guardPause, onGuardResume = phone::guardResume,
+                    clockAt = ::clockAt,
                     onUseDeck = phone::useDeck, onVolume = phone::volume, onMute = phone::mute,
                     keySize = phone.keySize, onKeySize = phone::chooseKeySize,
                     sounds = phone.sounds, onSound = phone::playSound, onStopSound = phone::stopSound,
                     tallyScene = phone.tallyScene, onTallyScene = phone::chooseTally,
                     chat = phone.chat,
-                    language = phone.language, onLanguage = phone::chooseLanguage,
+                    language = phone.language, onLanguage = phone::chooseLanguage, onMic = phone::mic,
                 )
             }
         }
     }
+}
+
+/** "21:40" on this phone's clock for the PC's seconds since 1970, or null once passed. */
+private fun clockAt(seconds: Long): String? {
+    val millis = seconds * 1000
+    if (millis <= System.currentTimeMillis()) return null
+    return java.text.SimpleDateFormat("HH:mm", java.util.Locale.getDefault()).format(java.util.Date(millis))
 }

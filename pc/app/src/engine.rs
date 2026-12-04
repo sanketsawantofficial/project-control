@@ -299,6 +299,7 @@ impl Engine {
             tokio::spawn(engine.clone().keep_ticket_fresh()),
             tokio::spawn(engine.clone().follow_stream_stats()),
             tokio::spawn(engine.clone().follow_windows_mic()),
+            tokio::spawn(engine.clone().switch_decks_by_themselves()),
         ];
         lock(&engine.inner.tasks).extend(tasks);
         engine.refresh_sounds();
@@ -662,8 +663,70 @@ impl Engine {
         if !self.inner.writable.load(Ordering::Relaxed) {
             return Err("Your deck file is from a newer version of the app, so nothing is saved over it. Update the app.".into());
         }
+        // One automatic copy a day, of the decks as they were before today's first change
+        let path = &self.inner.deck_path;
+        if path.exists() && store::wants_daily_backup(path) {
+            let _ = store::back_up(path, &self.inner.hub.settings(), true);
+        }
         store::save(&self.inner.deck_path, settings)
             .map_err(|error| format!("Couldn't save your deck: {error}"))
+    }
+
+    /// Save the deck in use (or every deck) to a deck file. Gives the words to show.
+    pub fn export_decks(&self, every: bool, to: &std::path::Path) -> Result<String, String> {
+        let settings = self.inner.hub.settings();
+        let only = (!every).then_some(settings.active);
+        let mut text = serde_json::to_string_pretty(&deck_core::share::export(&settings, only))
+            .map_err(|error| error.to_string())?;
+        text.push('\n');
+        store::write_whole_file(to, text.as_bytes())
+            .map_err(|error| format!("Couldn't save the file: {error}"))?;
+        Ok(format!(
+            "Saved {}",
+            to.file_name().unwrap_or_default().to_string_lossy()
+        ))
+    }
+
+    /// Read a deck file, to show what's in it before anything is added.
+    pub fn read_deck_file(
+        &self,
+        from: &std::path::Path,
+    ) -> Result<deck_core::share::Incoming, String> {
+        let bytes =
+            std::fs::read(from).map_err(|error| format!("Couldn't read the file: {error}"))?;
+        deck_core::share::read(&bytes, &self.inner.hub.settings())
+    }
+
+    /// Add the decks read from a file, after the person said yes.
+    pub fn add_decks(&self, incoming: deck_core::share::Incoming) -> Result<String, String> {
+        let mut settings = self.inner.hub.settings();
+        let count = incoming.decks.len();
+        deck_core::share::add(&mut settings, incoming);
+        self.save_settings(settings)?;
+        Ok(if count == 1 {
+            "Added 1 deck".into()
+        } else {
+            format!("Added {count} decks")
+        })
+    }
+
+    /// Every backup, newest first.
+    pub fn backups(&self) -> Vec<store::Backup> {
+        store::backups(&self.inner.deck_path)
+    }
+
+    /// A copy kept until removed.
+    pub fn back_up_now(&self) -> Result<(), String> {
+        store::back_up(&self.inner.deck_path, &self.inner.hub.settings(), false)
+            .map(|_| ())
+            .map_err(|error| format!("Couldn't make a backup: {error}"))
+    }
+
+    /// Put a backup's decks and settings back. What's here now is kept as a backup first.
+    pub fn restore(&self, backup: &std::path::Path) -> Result<(), String> {
+        let settings = store::read_backup(backup)?;
+        self.back_up_now()?;
+        self.save_settings(settings)
     }
 
     /// A phone changed the settings (switched decks, turned Mic Guard on): save them.
@@ -852,6 +915,41 @@ impl Engine {
                 .ok()
                 .flatten();
             hub.windows_mic(started.elapsed().as_secs_f64(), reading);
+        }
+    }
+
+    /// Decks that come up by themselves: the program in front (its file name only), the
+    /// stream going live, working hours. Once a second; nothing leaves the PC.
+    async fn switch_decks_by_themselves(self) {
+        use chrono::{Datelike, Timelike};
+        let mut stop = self.inner.stop.subscribe();
+        let mut auto = deck_core::autoswitch::AutoSwitch::new();
+        loop {
+            tokio::select! {
+                _ = tokio::time::sleep(Duration::from_secs(1)) => {}
+                _ = stop.changed() => return,
+            }
+            let hub = &self.inner.hub;
+            let settings = hub.settings();
+            let now = chrono::Local::now();
+            let weekday = now.weekday().num_days_from_monday() as u8;
+            let minute = now.hour() * 60 + now.minute();
+            let mut switch = auto.live_changed(&settings, hub.streaming());
+            if switch.is_none() {
+                switch = auto.hours_tick(&settings, weekday, minute);
+            }
+            if switch.is_none() && deck_core::autoswitch::AutoSwitch::watches_apps(&settings) {
+                let laptop = self.inner.laptop.clone();
+                let front = tokio::task::spawn_blocking(move || laptop.front_app())
+                    .await
+                    .unwrap_or_default();
+                switch = auto.front_changed(&settings, &front);
+            }
+            if let Some(switch) = switch {
+                if hub.use_deck(&switch.deck).ok {
+                    self.tell(true, switch.words);
+                }
+            }
         }
     }
 

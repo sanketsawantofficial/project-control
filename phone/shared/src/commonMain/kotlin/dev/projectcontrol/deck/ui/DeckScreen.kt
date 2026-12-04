@@ -25,6 +25,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -50,6 +51,7 @@ import dev.projectcontrol.deck.model.keyState
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
+import kotlinx.serialization.json.longOrNull
 import kotlinx.serialization.json.contentOrNull
 
 /**
@@ -115,6 +117,13 @@ fun DeckScreen(
     /** Mic Guard's warnings now, by kind ("mic_guard", "silent_mic"), in the PC's words. */
     alerts: Map<String, String> = emptyMap(),
     onMeantIt: () -> Unit = {},
+    /** Mic Guard's warning: unmute the mic it watches (done when OBS says so). */
+    onGuardUnmute: () -> Unit = {},
+    /** Mic Guard quiet for 10 minutes; it turns back on by itself. */
+    onGuardPause: () -> Unit = {},
+    onGuardResume: () -> Unit = {},
+    /** The local time ("21:40") for the PC's seconds since 1970, or null once it has passed. */
+    clockAt: (Long) -> String? = { null },
     /** Put another deck on this phone (and the PC's other phones). */
     onUseDeck: (String) -> Unit = {},
     /** "mic" or "desktop": a new volume (0 to 100), or mute true/false. */
@@ -133,6 +142,8 @@ fun DeckScreen(
     chat: kotlin.collections.List<dev.projectcontrol.deck.chat.ChatLine> = emptyList(),
     language: Language = Language.English,
     onLanguage: (Language) -> Unit = {},
+    /** The bar's Mic: OBS's mic, muted or on, as OBS confirms. */
+    onMic: () -> Unit = {},
 ) {
     var showChat by remember { mutableStateOf(false) }
     if (tallyScene != null && tallyOn(tallyScene, state)) {
@@ -207,7 +218,28 @@ fun DeckScreen(
                 }
             }
         }
-        for ((kind, words) in alerts) AlertBanner(words, if (kind == "mic_guard") onMeantIt else null)
+        for ((kind, words) in alerts) {
+            AlertBanner(
+                words,
+                onMeantIt = if (kind == "mic_guard") onMeantIt else null,
+                onUnmute = if (kind == "mic_guard") onGuardUnmute else null,
+                onPause = onGuardPause,
+            )
+        }
+        val pausedUntil = (state?.get("guardPausedUntil") as? JsonPrimitive)?.longOrNull?.let(clockAt)
+        if (pausedUntil != null) {
+            val words = "${t("Mic Guard paused until")} $pausedUntil"
+            Row(
+                Modifier.fillMaxWidth().padding(top = 8.dp)
+                    .background(Midnight.surface2, RoundedCornerShape(12.dp))
+                    .semantics { contentDescription = words }
+                    .padding(horizontal = 12.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                BasicText(words, modifier = Modifier.weight(1f), style = TextStyle(color = Midnight.text2, fontSize = 14.sp))
+                AlertButton(t("Turn on now"), Midnight.surface3, onGuardResume)
+            }
+        }
         if (showChat) {
             ChatList(chat, Modifier.weight(1f).padding(vertical = 8.dp))
         } else LazyVerticalGrid(
@@ -226,8 +258,71 @@ fun DeckScreen(
         if (!toast.isNullOrBlank()) {
             BasicText(t(toast), modifier = Modifier.padding(bottom = 8.dp), style = TextStyle(color = Midnight.text2, fontSize = 14.sp))
         }
-        if (canUndo) UndoButton(onUndo)
-        if (deck.hasPanic) PanicButton(onPanic)
+        BottomBar(deck, state, canUndo, press, onMic, onUndo, onPanic)
+    }
+}
+
+/** The bar: the mic, up to two pinned keys, Undo after Panic, and Panic always at the end. */
+@Composable
+private fun BottomBar(
+    deck: Deck,
+    state: JsonObject?,
+    canUndo: Boolean,
+    onPress: (Key) -> Unit,
+    onMic: () -> Unit,
+    onUndo: () -> Unit,
+    onPanic: () -> Unit,
+) {
+    val connected = (state?.get("obs") as? JsonPrimitive)?.contentOrNull == "connected"
+    val micName = (state?.get("micName") as? JsonPrimitive)?.contentOrNull
+    val micMuted = (state?.get("mic") as? JsonPrimitive)?.contentOrNull == "muted"
+    Row(
+        Modifier.fillMaxWidth().padding(top = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (connected && micName != null) {
+            val words = t(if (micMuted) "Mic muted" else "Mic on")
+            BarButton(words, if (micMuted) "soundOff" else "mic", if (micMuted) Midnight.liveLine else Midnight.surface2, Midnight.text, Modifier.weight(1f), onMic)
+        }
+        deck.bar.take(2).forEach { key ->
+            val (words, _) = keyState(key, state)
+            val said = listOf(key.label, t(words)).filter { it.isNotEmpty() }.joinToString(", ")
+            BarButton(
+                key.label, key.icon.ifEmpty { "app" }, Midnight.surface2, keyColour(key.color) ?: Midnight.text,
+                Modifier.weight(1f), { onPress(key) }, said,
+            )
+        }
+        if (canUndo) BarButton(t("Undo"), "undo", Midnight.surface3, Midnight.text, Modifier.weight(1f), onUndo, t("Undo Panic"))
+        if (deck.hasPanic) {
+            BarButton(t("Panic"), "eyeOff", Midnight.live, Color.White, Modifier.weight(1.4f), onPanic, t("Panic: hide the stream"))
+        }
+    }
+    Spacer(Modifier.size(4.dp))
+}
+
+@Composable
+private fun BarButton(
+    words: String,
+    icon: String,
+    back: Color,
+    front: Color,
+    modifier: Modifier,
+    onClick: () -> Unit,
+    said: String = words,
+) {
+    Column(
+        modifier
+            .heightIn(min = 56.dp)
+            .background(back, RoundedCornerShape(14.dp))
+            .semantics { role = Role.Button; contentDescription = said }
+            .clickable { onClick() }
+            .padding(horizontal = 6.dp, vertical = 8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        Icon(icon, front, 20.dp)
+        BasicText(words, maxLines = 1, overflow = TextOverflow.Ellipsis, style = TextStyle(color = front, fontSize = 13.sp, fontWeight = FontWeight.SemiBold))
     }
 }
 
@@ -304,6 +399,9 @@ private fun KeyTile(key: Key, state: JsonObject?, onPress: (Key) -> Unit, height
             .padding(12.dp),
         verticalArrangement = Arrangement.SpaceBetween,
     ) {
+        if (key.icon.isNotEmpty() || key.color.isNotEmpty()) {
+            Icon(key.icon.ifEmpty { "app" }, keyColour(key.color) ?: Midnight.text2, if (height >= 96) 22.dp else 18.dp)
+        }
         BasicText(
             key.label,
             maxLines = 2,
@@ -317,33 +415,54 @@ private fun KeyTile(key: Key, state: JsonObject?, onPress: (Key) -> Unit, height
     }
 }
 
-/** A warning in words, on Panic's red so it can't be missed; "I meant it" when it fits. */
+/** A warning in words, on Panic's red so it can't be missed, with what can be done now. */
 @Composable
-private fun AlertBanner(words: String, onMeantIt: (() -> Unit)?) {
+private fun AlertBanner(words: String, onMeantIt: (() -> Unit)?, onUnmute: (() -> Unit)?, onPause: () -> Unit) {
     val shown = t(words)
-    Row(
+    // Unmuting… until the PC clears the warning (OBS said the mic is on), or 2 s pass
+    var unmuting by remember(words) { mutableStateOf(false) }
+    LaunchedEffect(unmuting) {
+        if (unmuting) {
+            kotlinx.coroutines.delay(2000)
+            unmuting = false
+        }
+    }
+    Column(
         Modifier
             .fillMaxWidth()
             .padding(top = 8.dp)
             .background(Midnight.liveLine, RoundedCornerShape(12.dp))
             .semantics { contentDescription = shown }
             .padding(12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        BasicText(shown, modifier = Modifier.weight(1f), style = TextStyle(color = Midnight.liveText, fontSize = 15.sp, fontWeight = FontWeight.Medium))
-        if (onMeantIt != null) {
-            BasicText(
-                t("I meant it"),
-                style = TextStyle(color = Midnight.text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold),
-                modifier = Modifier
-                    .heightIn(min = 44.dp)
-                    .background(Midnight.surface3, RoundedCornerShape(10.dp))
-                    .clickable(role = Role.Button) { onMeantIt() }
-                    .padding(horizontal = 12.dp, vertical = 12.dp),
-            )
+        BasicText(shown, style = TextStyle(color = Midnight.liveText, fontSize = 15.sp, fontWeight = FontWeight.Medium))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (onUnmute != null) {
+                AlertButton(t(if (unmuting) "Unmuting…" else "Unmute"), Midnight.accent) {
+                    if (!unmuting) {
+                        unmuting = true
+                        onUnmute()
+                    }
+                }
+            }
+            if (onMeantIt != null) AlertButton(t("I meant it"), Midnight.surface3, onMeantIt)
+            AlertButton(t("Pause 10 min"), Midnight.surface3, onPause)
         }
     }
+}
+
+@Composable
+private fun AlertButton(words: String, background: Color, onClick: () -> Unit) {
+    BasicText(
+        words,
+        style = TextStyle(color = Midnight.text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold),
+        modifier = Modifier
+            .heightIn(min = 44.dp)
+            .background(background, RoundedCornerShape(10.dp))
+            .clickable(role = Role.Button) { onClick() }
+            .padding(horizontal = 12.dp, vertical = 12.dp),
+    )
 }
 
 /** Chat as plain text, never as HTML; the newest at the bottom. */
@@ -384,36 +503,3 @@ private fun SoundTile(name: String, height: Int, onPlay: () -> Unit) {
     }
 }
 
-@Composable
-private fun UndoButton(onUndo: () -> Unit) {
-    val said = t("Undo Panic")
-    Box(
-        Modifier
-            .fillMaxWidth()
-            .heightIn(min = 48.dp)
-            .padding(bottom = 8.dp)
-            .background(Midnight.surface3, RoundedCornerShape(14.dp))
-            .semantics { role = Role.Button; contentDescription = said }
-            .clickable { onUndo() },
-        contentAlignment = Alignment.Center,
-    ) {
-        BasicText(t("Undo"), style = TextStyle(color = Midnight.text, fontSize = 16.sp, fontWeight = FontWeight.SemiBold))
-    }
-}
-
-@Composable
-private fun PanicButton(onPanic: () -> Unit) {
-    val said = t("Panic: hide the stream")
-    Box(
-        Modifier
-            .fillMaxWidth()
-            .heightIn(min = 56.dp)
-            .background(Midnight.live, RoundedCornerShape(14.dp))
-            .semantics { role = Role.Button; contentDescription = said }
-            .clickable { onPanic() },
-        contentAlignment = Alignment.Center,
-    ) {
-        BasicText(said, style = TextStyle(color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.SemiBold))
-    }
-    Spacer(Modifier.size(4.dp))
-}

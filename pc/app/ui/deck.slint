@@ -47,6 +47,8 @@ export struct DeckModel {
     changed: bool,
     // -1: no key picked
     selected: int,
+    // The picked key's id and its step shown: the editor's boxes refresh when these change
+    key-id: string,
     key-label: string,
     key-color: string,
     key-action: string,
@@ -54,15 +56,33 @@ export struct DeckModel {
     key-folder: bool,
     key-steps: int,
     key-pc-only: bool,
+    // What each step does, in order: "Scene", "Wait"…
+    steps: [string],
+    // The step whose fields are shown
+    step: int,
+    // Editing a folder key's own pages
+    in-folder: bool,
+    folder-name: string,
+    // Try this key: the key is saved and its deck is on the phones
+    can-try: bool,
+    // Find a key: "Streaming › Main › Gameplay"
+    found: [string],
     fields: [FieldItem],
     // The library: while adding a key, or changing what one does
     library-open: bool,
     adding: bool,
+    adding-step: bool,
     library: [LibraryItem],
     groups: [string],
     group: string,
     deck-name: string,
     page-name: string,
+    // Comes up by itself
+    auto-live: bool,
+    auto-apps: string,
+    auto-days: string,
+    auto-start: string,
+    auto-end: string,
     problems: [string],
 }
 
@@ -255,6 +275,11 @@ component Tabs {
 component FieldRow {
     in property <FieldItem> field;
     callback changed(string, string);
+    // What the box shows: the field's value whenever another key or step is drawn,
+    // and otherwise what the person is typing
+    property <string> shown;
+    init => { root.shown = root.field.value; }
+    changed field => { root.shown = root.field.value; }
     VerticalLayout {
         spacing: 6px;
         Text {
@@ -264,25 +289,25 @@ component FieldRow {
             color: Theme.text-2;
         }
         if root.field.kind == "text": LineEdit {
-            text: root.field.value;
+            text <=> root.shown;
             placeholder-text: root.field.hint;
             accessible-label: root.field.label;
             edited(text) => { root.changed(root.field.name, text); }
         }
         if root.field.kind == "choice" && root.field.choices.length > 0: ComboBox {
             model: root.field.choices;
-            current-value: root.field.value;
+            current-value <=> root.shown;
             selected(value) => { root.changed(root.field.name, value); }
         }
         if root.field.kind == "choice" && root.field.choices.length == 0: LineEdit {
-            text: root.field.value;
+            text <=> root.shown;
             placeholder-text: "Type its name";
             accessible-label: root.field.label;
             edited(text) => { root.changed(root.field.name, text); }
         }
         if root.field.kind == "switch": CheckBox {
             text: root.field.hint;
-            checked: root.field.value != "";
+            checked: root.shown != "";
             toggled => { root.changed(root.field.name, self.checked ? "cut" : ""); }
         }
         if root.field.hint != "" && root.field.kind != "switch": Text {
@@ -331,13 +356,20 @@ component KeyEditor inherits Card {
     callback change-action();
     callback move-key(int);
     callback remove-key();
+    callback pick-step(int);
+    callback add-step();
+    callback drop-step();
+    callback shift-step(int);
+    callback make-folder();
+    callback open-folder();
+    callback try-key();
     property <bool> asking;
     // The name box shows the key's name when another key is picked, and otherwise keeps
     // what the person is typing
-    property <int> shown-key: -1;
+    property <string> shown-key;
     changed model => {
-        if (root.model.selected != root.shown-key) {
-            root.shown-key = root.model.selected;
+        if (root.model.key-id != root.shown-key) {
+            root.shown-key = root.model.key-id;
             label-field.text = root.model.key-label;
             root.asking = false;
         }
@@ -420,13 +452,41 @@ component KeyEditor inherits Card {
         height: 1px;
         background: Theme.line;
     }
+    if !root.model.key-folder: VerticalLayout {
+        spacing: 6px;
+        HorizontalLayout {
+            spacing: 8px;
+            Text {
+                text: root.model.steps.length > 1 ? "Steps, run in order" : "What it does";
+                font-size: 12.5px;
+                font-weight: 600;
+                color: Theme.text-2;
+                vertical-alignment: center;
+                horizontal-stretch: 1;
+            }
+            LinkButton {
+                text: "Add a step";
+                clicked => { root.add-step(); }
+            }
+        }
+        if root.model.steps.length > 1: HorizontalLayout {
+            spacing: 6px;
+            alignment: start;
+            for name[index] in root.model.steps: Button {
+                compact: true;
+                kind: index == root.model.step ? "primary" : "secondary";
+                text: (index + 1) + ". " + name;
+                clicked => { root.pick-step(index); }
+            }
+        }
+    }
     HorizontalLayout {
         spacing: 10px;
         VerticalLayout {
             spacing: 2px;
             horizontal-stretch: 1;
             Text {
-                text: "What it does";
+                text: root.model.key-folder ? "What it does" : root.model.steps.length > 1 ? "Step " + (root.model.step + 1) : "Action";
                 font-size: 12.5px;
                 font-weight: 600;
                 color: Theme.text-2;
@@ -452,18 +512,36 @@ component KeyEditor inherits Card {
                 clicked => { root.change-action(); }
             }
         }
+        if root.model.key-folder: VerticalLayout {
+            alignment: center;
+            Button {
+                compact: true;
+                kind: "primary";
+                text: "Open the folder";
+                clicked => { root.open-folder(); }
+            }
+        }
     }
-    if root.model.key-folder: Text {
-        text: "A folder. Changing what's inside comes in the next update.";
-        font-size: 12.5px;
-        color: Theme.text-3;
-        wrap: word-wrap;
-    }
-    if root.model.key-steps > 1: Text {
-        text: "This key runs " + root.model.key-steps + " steps. Changing steps one by one comes in the next update; Change replaces them with one action.";
-        font-size: 12.5px;
-        color: Theme.text-3;
-        wrap: word-wrap;
+    if root.model.steps.length > 1: HorizontalLayout {
+        spacing: 8px;
+        Button {
+            compact: true;
+            text: "Step earlier";
+            icon: "M15 6l-6 6 6 6";
+            clicked => { root.shift-step(-1); }
+        }
+        Button {
+            compact: true;
+            text: "Step later";
+            icon: "M9 6l6 6-6 6";
+            clicked => { root.shift-step(1); }
+        }
+        Rectangle { }
+        Button {
+            compact: true;
+            text: "Remove step";
+            clicked => { root.drop-step(); }
+        }
     }
     for field in root.model.fields: FieldRow {
         field: field;
@@ -512,6 +590,30 @@ component KeyEditor inherits Card {
             clicked => { root.asking = true; }
         }
     }
+    if !root.asking && !root.model.key-folder: HorizontalLayout {
+        spacing: 8px;
+        Button {
+            compact: true;
+            text: "Try this key";
+            icon: "M8 5v14l11-7z";
+            enabled: root.model.can-try;
+            description: "Runs it now, as a phone would";
+            clicked => { root.try-key(); }
+        }
+        if !root.model.can-try: Text {
+            text: "Save, and use this deck, to try it";
+            font-size: 12px;
+            color: Theme.text-3;
+            vertical-alignment: center;
+            wrap: word-wrap;
+            horizontal-stretch: 1;
+        }
+        if root.model.can-try: Rectangle { }
+        if !root.model.in-folder: LinkButton {
+            text: "Make it a folder";
+            clicked => { root.make-folder(); }
+        }
+    }
     if root.asking: Rectangle {
         border-radius: 10px;
         border-width: 1px;
@@ -554,7 +656,7 @@ component Library inherits Card {
     callback close();
     HorizontalLayout {
         Text {
-            text: root.model.adding ? "Add a key: what should it do?" : "What should this key do?";
+            text: root.model.adding ? "Add a key: what should it do?" : root.model.adding-step ? "Add a step: what should it do?" : "What should this key do?";
             font-size: 16px;
             font-weight: 600;
             color: Theme.text;
@@ -663,11 +765,37 @@ export component DeckScreen inherits Rectangle {
     callback add-deck();
     callback rename-deck(string);
     callback remove-deck();
+    callback set-auto-live(bool);
+    callback set-auto-apps(string);
+    callback set-auto-hours(string, string, string);
+    callback pick-step(int);
+    callback add-step();
+    callback drop-step();
+    callback shift-step(int);
+    callback make-folder();
+    callback open-folder();
+    callback close-folder();
+    callback try-key();
+    callback find(string);
+    callback find-pick(int);
     property <bool> asking-deck;
     accessible-role: main;
     accessible-label: root.model.editing ? "Edit deck" : "Deck";
 
+    // Ctrl+F: Find a key
+    FocusScope {
+        width: parent.width;
+        height: parent.height;
+        key-pressed(event) => {
+            if (event.modifiers.control && (event.text == "f" || event.text == "F")) {
+                find-field.focus();
+                return accept;
+            }
+            return reject;
+        }
     sv := ScrollView {
+        width: parent.width;
+        height: parent.height;
         content-width: self.visible-width;
         content-height: page.preferred-height;
         page := VerticalLayout {
@@ -691,6 +819,15 @@ export component DeckScreen inherits Rectangle {
                     vertical-alignment: center;
                 }
                 Rectangle { }
+                VerticalLayout {
+                    alignment: center;
+                    find-field := LineEdit {
+                        width: 240px;
+                        placeholder-text: "Find a key (Ctrl+F)";
+                        accessible-label: "Find a key";
+                        edited(text) => { root.find(text); }
+                    }
+                }
                 if !root.model.editing: VerticalLayout {
                     alignment: center;
                     Button {
@@ -716,6 +853,25 @@ export component DeckScreen inherits Rectangle {
                         enabled: root.model.changed;
                         description: "Saves the deck and sends it to every phone";
                         clicked => { root.save(); }
+                    }
+                }
+            }
+
+            if root.model.found.length > 0: Card {
+                Text {
+                    text: root.model.found.length == 1 ? "1 key found" : root.model.found.length + " keys found";
+                    font-size: 13px;
+                    font-weight: 600;
+                    color: Theme.text-2;
+                }
+                for spot[index] in root.model.found: HorizontalLayout {
+                    alignment: start;
+                    LinkButton {
+                        text: spot;
+                        clicked => {
+                            find-field.text = "";
+                            root.find-pick(index);
+                        }
                     }
                 }
             }
@@ -832,6 +988,110 @@ export component DeckScreen inherits Rectangle {
                 }
             }
 
+            if root.model.editing && !root.asking-deck: Card {
+                VerticalLayout {
+                    padding: 14px;
+                    spacing: 10px;
+                    Text {
+                        text: "Comes up by itself";
+                        font-size: 15px;
+                        font-weight: 600;
+                        color: Theme.text;
+                    }
+                    Text {
+                        text: "Only the program's file name is read, never what's on screen. A deck you pick by hand stays until something new happens.";
+                        font-size: 12.5px;
+                        color: Theme.text-2;
+                        wrap: word-wrap;
+                    }
+                    CheckBox {
+                        text: "When you go live (the deck from before comes back after)";
+                        checked: root.model.auto-live;
+                        toggled => { root.set-auto-live(self.checked); }
+                    }
+                    HorizontalLayout {
+                        spacing: 8px;
+                        Text {
+                            text: "When these programs are in front";
+                            font-size: 13px;
+                            color: Theme.text-2;
+                            vertical-alignment: center;
+                            min-width: 220px;
+                        }
+                        apps-field := LineEdit {
+                            horizontal-stretch: 1;
+                            text: root.model.auto-apps;
+                            placeholder-text: "zoom.exe, ms-teams.exe";
+                            accessible-label: "Programs that bring this deck up";
+                            accepted(text) => { root.set-auto-apps(text); }
+                        }
+                        Button {
+                            compact: true;
+                            text: "Set";
+                            clicked => { root.set-auto-apps(apps-field.text); }
+                        }
+                    }
+                    HorizontalLayout {
+                        spacing: 8px;
+                        Text {
+                            text: "Working hours";
+                            font-size: 13px;
+                            color: Theme.text-2;
+                            vertical-alignment: center;
+                            min-width: 220px;
+                        }
+                        days-field := LineEdit {
+                            horizontal-stretch: 1;
+                            text: root.model.auto-days;
+                            placeholder-text: "Mon Tue Wed Thu Fri";
+                            accessible-label: "Working days";
+                        }
+                        start-field := LineEdit {
+                            width: 80px;
+                            text: root.model.auto-start;
+                            placeholder-text: "09:00";
+                            accessible-label: "Start";
+                        }
+                        end-field := LineEdit {
+                            width: 80px;
+                            text: root.model.auto-end;
+                            placeholder-text: "17:30";
+                            accessible-label: "End";
+                        }
+                        Button {
+                            compact: true;
+                            text: "Set";
+                            clicked => { root.set-auto-hours(days-field.text, start-field.text, end-field.text); }
+                        }
+                    }
+                }
+            }
+
+            if root.model.in-folder: Rectangle {
+                border-radius: 10px;
+                border-width: 1px;
+                border-color: Theme.accent-line;
+                background: Theme.safety-soft;
+                HorizontalLayout {
+                    padding: 10px;
+                    spacing: 8px;
+                    Text {
+                        text: "Inside the folder " + root.model.folder-name + ". These keys open on the phone when it's tapped.";
+                        font-size: 13.5px;
+                        color: Theme.text;
+                        vertical-alignment: center;
+                        horizontal-stretch: 1;
+                        wrap: word-wrap;
+                    }
+                    Button {
+                        compact: true;
+                        text: "Back to the deck";
+                        icon: "M15 6l-6 6 6 6";
+                        clicked => { root.close-folder(); }
+                    }
+                }
+            }
+
             // Pages
             if root.model.pages.length > 1 || root.model.editing: HorizontalLayout {
                 spacing: 12px;
@@ -917,6 +1177,13 @@ export component DeckScreen inherits Rectangle {
                         change-action => { root.change-action(); }
                         move-key(by) => { root.move-key(by); }
                         remove-key => { root.remove-key(); }
+                        pick-step(index) => { root.pick-step(index); }
+                        add-step => { root.add-step(); }
+                        drop-step => { root.drop-step(); }
+                        shift-step(by) => { root.shift-step(by); }
+                        make-folder => { root.make-folder(); }
+                        open-folder => { root.open-folder(); }
+                        try-key => { root.try-key(); }
                     }
                     if !root.model.library-open && root.model.selected < 0: Card {
                         Text {
@@ -936,5 +1203,6 @@ export component DeckScreen inherits Rectangle {
                 }
             }
         }
+    }
     }
 }

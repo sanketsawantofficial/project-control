@@ -12,6 +12,7 @@ const ITERATIONS = 400_000;
 const PAGES = [
   ["dashboard", "Dashboard", "Overview", "generated"],
   ["status", "Where we are", "Plan", "status.md"],
+  ["remaining", "What's left", "Plan", "remaining.md"],
   ["feature-map", "Feature map", "Plan", "feature-map.md"],
   ["modules", "Modules", "Plan", "modules.md"],
   ["product", "Product", "Plan", "product.md"],
