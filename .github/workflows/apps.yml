@@ -34,6 +34,9 @@ jobs:
         working-directory: pc
     steps:
       - uses: actions/checkout@v5
+      # Room for the build: the runner's disk is nearly full of tools we don't use
+      - run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+        working-directory: .
       # Slint finds fonts through fontconfig on Linux (Windows needs nothing extra)
       - run: sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends libfontconfig-dev
       # rust-toolchain.toml names the Rust version; rustup installs it on first use
