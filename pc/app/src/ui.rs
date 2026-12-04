@@ -192,6 +192,8 @@ thread_local! {
     /// The panel inside OBS's address, with its key, for Settings to show.
     static PANEL: RefCell<String> = const { RefCell::new(String::new()) };
     static DESK: RefCell<Desk> = RefCell::new(Desk::default());
+    /// The palette's last picks, for its Recent group.
+    static PICKED: RefCell<Vec<String>> = const { RefCell::new(Vec::new()) };
     /// The view the window last drew, for the Deck screen's own changes.
     static LATEST: RefCell<View> = RefCell::new(View::default());
     /// Decks read from a file, shown in Settings until Add decks or Cancel.
@@ -765,6 +767,7 @@ pub fn show(window: &AppWindow, view: &View) {
     paint(window, &view.settings.look, &view.settings.accent);
     window.set_sounds(sounds_model(view));
     show_after(window, view);
+    show_routines(window, view);
     LATEST.with(|latest| *latest.borrow_mut() = view.clone());
     // While editing, the editor's fields are drawn again only when OBS's names change,
     // so a box being typed in keeps its place
@@ -857,6 +860,7 @@ pub fn connect(window: &AppWindow, engine: &Engine) {
     connect_deck(window, engine);
     connect_sounds(window, engine);
     connect_after(window, engine);
+    connect_routines(window, engine);
     connect_settings(window, engine);
 }
 
@@ -1050,7 +1054,9 @@ fn connect_settings(window: &AppWindow, engine: &Engine) {
         let Some(window) = weak.upgrade() else {
             return;
         };
-        let found = LATEST.with(|latest| crate::palette::find(&latest.borrow(), &typed));
+        let found = LATEST.with(|latest| {
+            PICKED.with(|picked| crate::palette::find(&latest.borrow(), &typed, &picked.borrow()))
+        });
         window.set_palette_items(model(
             found
                 .into_iter()
@@ -1065,6 +1071,7 @@ fn connect_settings(window: &AppWindow, engine: &Engine) {
     let doing = engine.clone();
     window.on_palette_run(move |id| {
         let id = id.as_str();
+        PICKED.with(|picked| crate::palette::remember(&mut picked.borrow_mut(), id));
         if id == "panic" {
             doing.panic();
         } else if id == "undo" {
@@ -1077,6 +1084,8 @@ fn connect_settings(window: &AppWindow, engine: &Engine) {
             doing.show_scene(scene);
         } else if let Some(sound) = id.strip_prefix("sound:") {
             doing.play_sound(sound);
+        } else if let Some(routine) = id.strip_prefix("routine:") {
+            doing.run_routine(routine, crate::engine::routines_words::TRIED);
         }
     });
     let doing = engine.clone();
@@ -1846,4 +1855,378 @@ fn paint(window: &AppWindow, look: &str, accent: &str) {
     theme.set_primary_bottom(rgb(accent.lo));
     theme.set_primary_hover_top(rgb(accent.primary_hover.0));
     theme.set_primary_hover_bottom(rgb(accent.primary_hover.1));
+}
+
+// Routines (module 76)
+
+thread_local! {
+    /// The routine being made or changed on the Routines page, and what's wrong with it.
+    static ROUTINE: RefCell<Option<(crate::routine_editor::RoutineEditor, Vec<String>)>> =
+        const { RefCell::new(None) };
+}
+
+/// The step list's words, "OBS · Change scene", and the action each one adds.
+fn step_choices() -> Vec<(String, &'static str)> {
+    editor::step_library("", "")
+        .into_iter()
+        .map(|kind| {
+            (
+                format!("{} · {}", editor::pack_name(kind.pack), kind.label),
+                kind.id,
+            )
+        })
+        .collect()
+}
+
+fn routines_model(view: &View) -> RoutinesModel {
+    use crate::routine_editor::{days_words, when_words, DAYS_WORDS, WHEN_WORDS};
+    use deck_core::routines::When;
+    let rows: Vec<RoutineRow> = view
+        .settings
+        .routines
+        .iter()
+        .map(|routine| RoutineRow {
+            id: routine.id.as_str().into(),
+            name: routine.name.as_str().into(),
+            when: routine.when.words().into(),
+            steps: match routine.steps.len() {
+                1 => "1 step".into(),
+                n => format!("{n} steps").into(),
+            },
+            on: routine.on,
+            waiting: view.waiting.contains(&routine.id),
+            pc_only: routine.runs_laptop_things(),
+        })
+        .collect();
+    let runs: Vec<RunRow> = view
+        .runs
+        .iter()
+        .map(|run| RunRow {
+            time: chrono::DateTime::from_timestamp(run.at, 0)
+                .map(|at| at.with_timezone(&Local).format("%H:%M").to_string())
+                .unwrap_or_default()
+                .into(),
+            name: run.name.as_str().into(),
+            why: run.why.as_str().into(),
+            text: run.text.as_str().into(),
+            ok: run.ok,
+        })
+        .collect();
+    let draft = ROUTINE.with(|routine| match routine.borrow().as_ref() {
+        None => RoutineDraft::default(),
+        Some((editor, problems)) => {
+            let draft = &editor.draft;
+            let step = draft.steps.get(editor.step);
+            let fields: Vec<FieldItem> = step
+                .map(|action| {
+                    words::fields(action, view)
+                        .into_iter()
+                        .map(|field| FieldItem {
+                            name: field.name.as_str().into(),
+                            label: field.label.as_str().into(),
+                            kind: field.kind.into(),
+                            value: field.value.as_str().into(),
+                            choices: model(
+                                field.choices.iter().map(|c| c.as_str().into()).collect(),
+                            ),
+                            required: field.required,
+                            hint: field.hint.as_str().into(),
+                        })
+                        .collect()
+                })
+                .unwrap_or_default();
+            RoutineDraft {
+                open: true,
+                new: editor.new,
+                name: draft.name.as_str().into(),
+                when: when_words(&draft.when).into(),
+                time: editor.time.as_str().into(),
+                days: match &draft.when {
+                    When::Time { days, .. } => days_words(days),
+                    _ => DAYS_WORDS[0],
+                }
+                .into(),
+                app: editor.app.as_str().into(),
+                waits: draft.waits_while_live,
+                steps: model(
+                    draft
+                        .steps
+                        .iter()
+                        .map(|step| {
+                            // "Change scene: Gameplay": the action, and what it's set to
+                            let label = action_type(&step.id).map(|k| k.label).unwrap_or("?");
+                            match step.fields.iter().find(|(name, _)| name != "uuid") {
+                                Some((_, value)) => format!("{label}: {value}").into(),
+                                None => label.into(),
+                            }
+                        })
+                        .collect(),
+                ),
+                step: editor.step as i32,
+                fields: model(fields),
+                problems: model(problems.iter().map(|p| p.as_str().into()).collect()),
+            }
+        }
+    });
+    RoutinesModel {
+        routines: model(rows),
+        runs: model(runs),
+        draft,
+        whens: model(WHEN_WORDS.iter().map(|w| (*w).into()).collect()),
+        days: model(DAYS_WORDS.iter().map(|w| (*w).into()).collect()),
+    }
+}
+
+fn show_routines(window: &AppWindow, view: &View) {
+    let next = routines_model(view);
+    window.set_routines(next);
+}
+
+fn redraw_routines(window: &AppWindow) {
+    LATEST.with(|latest| show_routines(window, &latest.borrow()));
+}
+
+/// Change the routine being edited, then draw the page again.
+fn edit_routine(
+    window: &AppWindow,
+    change: impl FnOnce(&mut crate::routine_editor::RoutineEditor) -> Result<(), String>,
+) {
+    ROUTINE.with(|routine| {
+        if let Some((editor, problems)) = routine.borrow_mut().as_mut() {
+            *problems = match change(editor) {
+                Ok(()) => Vec::new(),
+                Err(problem) => vec![problem],
+            };
+        }
+    });
+    redraw_routines(window);
+}
+
+/// Open the editor on a routine: closed first for a moment, so its boxes start fresh.
+fn open_routine(window: &AppWindow, engine: &Engine, editor: crate::routine_editor::RoutineEditor) {
+    engine.fetch_names(); // OBS's scenes and sources, for the steps' lists
+    ROUTINE.with(|routine| *routine.borrow_mut() = None);
+    redraw_routines(window);
+    let weak = window.as_weak();
+    slint::Timer::single_shot(std::time::Duration::from_millis(0), move || {
+        ROUTINE.with(|routine| *routine.borrow_mut() = Some((editor, Vec::new())));
+        if let Some(window) = weak.upgrade() {
+            redraw_routines(&window);
+        }
+    });
+}
+
+fn connect_routines(window: &AppWindow, engine: &Engine) {
+    use crate::routine_editor::RoutineEditor;
+    window.set_routine_steps(model(
+        step_choices()
+            .into_iter()
+            .map(|(words, _)| words.into())
+            .collect(),
+    ));
+    let weak = window.as_weak();
+    let doing = engine.clone();
+    window.on_routine_new(move || {
+        if let Some(window) = weak.upgrade() {
+            open_routine(&window, &doing, RoutineEditor::new_routine());
+        }
+    });
+    let weak = window.as_weak();
+    let doing = engine.clone();
+    window.on_routine_edit(move |id| {
+        let Some(window) = weak.upgrade() else {
+            return;
+        };
+        let found = LATEST.with(|latest| {
+            latest
+                .borrow()
+                .settings
+                .routines
+                .iter()
+                .find(|r| r.id == id.as_str())
+                .cloned()
+        });
+        if let Some(routine) = found {
+            open_routine(&window, &doing, RoutineEditor::edit(&routine));
+        }
+    });
+    let doing = engine.clone();
+    window.on_routine_try(move |id| {
+        doing.run_routine(&id, crate::engine::routines_words::TRIED);
+    });
+    let doing = engine.clone();
+    window.on_routine_turn(move |id, on| {
+        change_setting(&doing, |s| {
+            if let Some(routine) = s.routines.iter_mut().find(|r| r.id == id.as_str()) {
+                routine.on = on;
+            }
+            Ok(())
+        })
+    });
+    macro_rules! on_edit {
+        ($setter:ident, |$editor:ident $(, $arg:ident)*| $body:expr) => {{
+            let weak = window.as_weak();
+            window.$setter(move |$($arg),*| {
+                if let Some(window) = weak.upgrade() {
+                    edit_routine(&window, |$editor| $body);
+                }
+            });
+        }};
+    }
+    on_edit!(on_routine_name, |e, text| {
+        e.set_name(&text);
+        Ok(())
+    });
+    on_edit!(on_routine_when, |e, value| {
+        e.set_when(&value);
+        Ok(())
+    });
+    on_edit!(on_routine_time, |e, text| {
+        e.set_time(&text);
+        Ok(())
+    });
+    on_edit!(on_routine_days, |e, value| {
+        e.set_days(&value);
+        Ok(())
+    });
+    on_edit!(on_routine_app, |e, text| {
+        e.set_app(&text);
+        Ok(())
+    });
+    on_edit!(on_routine_waits, |e, on| {
+        e.set_waits(on);
+        Ok(())
+    });
+    on_edit!(on_routine_add_step, |e, words| {
+        let id = step_choices()
+            .into_iter()
+            .find(|(choice, _)| choice.as_str() == words.as_str())
+            .map(|(_, id)| id);
+        match id {
+            Some(id) => e.add_step(id),
+            None => Ok(()),
+        }
+    });
+    on_edit!(on_routine_pick_step, |e, index| {
+        e.select_step(index.max(0) as usize);
+        Ok(())
+    });
+    on_edit!(on_routine_move_step, |e, by| {
+        e.move_step(by as isize);
+        Ok(())
+    });
+    on_edit!(on_routine_remove_step, |e| {
+        e.remove_step();
+        Ok(())
+    });
+    on_edit!(on_routine_field, |e, name, value| e
+        .set_field(&name, &value));
+    let weak = window.as_weak();
+    window.on_routine_browse(move |name| {
+        let Some(window) = weak.upgrade() else {
+            return;
+        };
+        #[cfg(windows)]
+        {
+            let action = ROUTINE.with(|routine| {
+                routine.borrow().as_ref().and_then(|(editor, _)| {
+                    editor
+                        .draft
+                        .steps
+                        .get(editor.step)
+                        .map(|step| step.id.clone())
+                })
+            });
+            let dialog = rfd::FileDialog::new();
+            let picked = match action.as_deref() {
+                Some("folder") => dialog.pick_folder(),
+                Some("app") => dialog.add_filter("Programs", &["exe", "lnk"]).pick_file(),
+                Some("sound") => dialog
+                    .add_filter("Sounds", &["mp3", "wav", "ogg"])
+                    .pick_file(),
+                _ => dialog.pick_file(),
+            };
+            if let Some(path) = picked {
+                let path = path.display().to_string();
+                edit_routine(&window, |editor| editor.set_field(&name, &path));
+            }
+        }
+        #[cfg(not(windows))]
+        let _ = (&window, name);
+    });
+    let weak = window.as_weak();
+    let doing = engine.clone();
+    window.on_routine_save(move || {
+        let Some(window) = weak.upgrade() else {
+            return;
+        };
+        let checked =
+            ROUTINE.with(|routine| routine.borrow().as_ref().map(|(editor, _)| editor.check()));
+        match checked {
+            None => {}
+            Some(Err(problems)) => {
+                ROUTINE.with(|routine| {
+                    if let Some((_, shown)) = routine.borrow_mut().as_mut() {
+                        *shown = problems;
+                    }
+                });
+                redraw_routines(&window);
+            }
+            Some(Ok(saved)) => {
+                let full = LATEST.with(|latest| {
+                    let routines = &latest.borrow().settings.routines;
+                    routines.len() >= deck_core::routines::MAX_ROUTINES
+                        && !routines.iter().any(|r| r.id == saved.id)
+                });
+                if full {
+                    doing.tell(
+                        false,
+                        format!(
+                            "This PC keeps {} routines at most. Delete one first.",
+                            deck_core::routines::MAX_ROUTINES
+                        ),
+                    );
+                    return;
+                }
+                let name = saved.name.clone();
+                change_setting(&doing, |s| {
+                    match s.routines.iter_mut().find(|r| r.id == saved.id) {
+                        Some(kept) => *kept = saved,
+                        None => s.routines.push(saved),
+                    }
+                    Ok(())
+                });
+                ROUTINE.with(|routine| *routine.borrow_mut() = None);
+                doing.tell(true, format!("{name} saved"));
+                redraw_routines(&window);
+            }
+        }
+    });
+    let weak = window.as_weak();
+    window.on_routine_cancel(move || {
+        ROUTINE.with(|routine| *routine.borrow_mut() = None);
+        if let Some(window) = weak.upgrade() {
+            redraw_routines(&window);
+        }
+    });
+    let weak = window.as_weak();
+    let doing = engine.clone();
+    window.on_routine_delete(move || {
+        let id = ROUTINE.with(|routine| {
+            routine
+                .borrow_mut()
+                .take()
+                .filter(|(editor, _)| !editor.new)
+                .map(|(editor, _)| editor.draft.id)
+        });
+        if let Some(id) = id {
+            change_setting(&doing, |s| {
+                s.routines.retain(|r| r.id != id);
+                Ok(())
+            });
+        }
+        if let Some(window) = weak.upgrade() {
+            redraw_routines(&window);
+        }
+    });
 }

@@ -160,6 +160,13 @@ fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
         .unwrap_or_else(|poisoned| poisoned.into_inner())
 }
 
+/// Words for Recent runs.
+pub mod routines_words {
+    /// Why a routine ran when the person pressed Try it now or picked it in the palette.
+    pub const TRIED: &str = "You ran it";
+    pub const WAITING: &str = "Waiting: you're live. It runs when the stream ends.";
+}
+
 fn now() -> i64 {
     SystemTime::now()
         .duration_since(UNIX_EPOCH)
@@ -501,6 +508,50 @@ impl Engine {
         self.inner.runtime.spawn(async move {
             engine.request(message).await;
         });
+    }
+
+    /// Run a routine now (Try it now, the palette, or its When). Recent runs say how it
+    /// went; a routine that stops or can't start says so in the window too.
+    pub fn run_routine(&self, id: &str, why: &str) {
+        let engine = self.clone();
+        let (id, why) = (id.to_string(), why.to_string());
+        self.inner.runtime.spawn(async move {
+            engine.run_routine_now(&id, &why).await;
+        });
+    }
+
+    async fn run_routine_now(&self, id: &str, why: &str) {
+        let name = self
+            .inner
+            .hub
+            .settings()
+            .routines
+            .iter()
+            .find(|r| r.id == id)
+            .map(|r| r.name.clone())
+            .unwrap_or_default();
+        let outcome = self.inner.hub.run_routine(id).await;
+        let text = match outcome.text.strip_suffix(" is still running its steps") {
+            Some(other) => format!("Didn't start: {other} was running its steps"),
+            None => outcome.text.clone(),
+        };
+        if !outcome.ok {
+            self.tell(false, format!("{name}: {text}"));
+        } else if why == routines_words::TRIED {
+            self.tell(true, format!("{name}: done"));
+        }
+        self.note_run(&name, why, outcome.ok, &text);
+    }
+
+    fn note_run(&self, name: &str, why: &str, ok: bool, text: &str) {
+        let run = deck_core::routines::Run {
+            name: name.to_string(),
+            why: why.to_string(),
+            at: now(),
+            ok,
+            text: text.to_string(),
+        };
+        self.change_view(|view| deck_core::routines::remember(&mut view.runs, run));
     }
 
     pub fn panic(&self) {
@@ -1011,6 +1062,8 @@ impl Engine {
         use chrono::{Datelike, Timelike};
         let mut stop = self.inner.stop.subscribe();
         let mut auto = deck_core::autoswitch::AutoSwitch::new();
+        let mut watcher = deck_core::routines::Watcher::new();
+        let mut ticks: u64 = 0;
         loop {
             tokio::select! {
                 _ = tokio::time::sleep(Duration::from_secs(1)) => {}
@@ -1021,16 +1074,83 @@ impl Engine {
             let now = chrono::Local::now();
             let weekday = now.weekday().num_days_from_monday() as u8;
             let minute = now.hour() * 60 + now.minute();
-            let mut switch = auto.live_changed(&settings, hub.streaming());
+            let live = hub.streaming();
+            let mut switch = auto.live_changed(&settings, live);
             if switch.is_none() {
                 switch = auto.hours_tick(&settings, weekday, minute);
             }
-            if switch.is_none() && deck_core::autoswitch::AutoSwitch::watches_apps(&settings) {
+            // The program in front, read once for decks and routines alike
+            use deck_core::routines::Watcher;
+            let wants_front = deck_core::autoswitch::AutoSwitch::watches_apps(&settings)
+                || Watcher::wants_front(&settings.routines);
+            let front = if wants_front {
                 let laptop = self.inner.laptop.clone();
-                let front = tokio::task::spawn_blocking(move || laptop.front_app())
+                tokio::task::spawn_blocking(move || laptop.front_app())
                     .await
-                    .unwrap_or_default();
+                    .unwrap_or_default()
+            } else {
+                String::new()
+            };
+            if switch.is_none() && deck_core::autoswitch::AutoSwitch::watches_apps(&settings) {
                 switch = auto.front_changed(&settings, &front);
+            }
+            // Routines (module 76). The running programs are read every 2 s, and only
+            // when a routine waits for one to open: it costs more than the front one.
+            ticks += 1;
+            if !settings.routines.is_empty() {
+                let running =
+                    if Watcher::wants_running(&settings.routines) && ticks.is_multiple_of(2) {
+                        let laptop = self.inner.laptop.clone();
+                        tokio::task::spawn_blocking(move || laptop.running_apps())
+                            .await
+                            .ok()
+                    } else {
+                        None
+                    };
+                let phones = self
+                    .snapshot()
+                    .phones
+                    .iter()
+                    .filter(|phone| phone.connected)
+                    .map(|phone| phone.id.clone())
+                    .collect();
+                let seen = deck_core::routines::Seen {
+                    day: now.date_naive().num_days_from_ce() as i64,
+                    minute,
+                    weekday,
+                    front: front.clone(),
+                    running,
+                    live,
+                    phones,
+                };
+                let due = watcher.tick(&settings.routines, &seen);
+                let waiting = watcher.waiting();
+                if self.inner.view.borrow().waiting != waiting {
+                    self.change_view(|view| view.waiting = waiting);
+                }
+                let mut run_now = Vec::new();
+                for due in due {
+                    if due.held {
+                        let name = settings
+                            .routines
+                            .iter()
+                            .find(|r| r.id == due.id)
+                            .map(|r| r.name.clone())
+                            .unwrap_or_default();
+                        self.note_run(&name, &due.why, true, routines_words::WAITING);
+                    } else {
+                        run_now.push(due);
+                    }
+                }
+                if !run_now.is_empty() {
+                    // One after another: a second routine waits for the first to finish
+                    let engine = self.clone();
+                    self.inner.runtime.spawn(async move {
+                        for due in run_now {
+                            engine.run_routine_now(&due.id, &due.why).await;
+                        }
+                    });
+                }
             }
             if let Some(switch) = switch {
                 if hub.use_deck(&switch.deck).ok {

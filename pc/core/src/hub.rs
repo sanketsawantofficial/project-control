@@ -19,7 +19,7 @@
 //! | Phone | `picture` (`which`: program or preview) | `ack` with `scene` and `image`, a 320-wide JPEG, to that phone only |
 //! | Phone | `preview_first` (`on`), `preview_scene` (`scene`), `on_air` | `ack` and `state`: Studio Mode on or off, a scene into Preview, Preview out on air |
 //! | Phone | `scene` (`scene`) | `ack` and `state`: the show plan's Next puts a scene OBS has on air |
-//! | Phone | `numbers` | `ack` with `numbers`: `liveFor`, `dropped`, `frames` and `kbps`, as OBS's stream status gives them; empty while off |
+//! | Phone | `numbers` | `ack` with `numbers`: `liveFor`, `dropped`, `frames` and `kbps`, as OBS's stream status gives them, `cpu` from OBS's stats, and `clips` saved this stream; empty while off |
 //! | PC | `deck`, `state`, `alert`, `alert_clear`, `toast` | To every phone, as things change |
 //!
 //! A phone sees labels, icons and kinds only: what a key runs stays on the PC.
@@ -746,7 +746,8 @@ impl Hub {
                     json!({"type": "ack", "id": id, "ok": false, "toast": "OBS is closed"})
                 } else {
                     match self.inner.runner.numbers().await {
-                        Ok(numbers) => {
+                        Ok(mut numbers) => {
+                            self.add_clips(&mut numbers);
                             json!({"type": "ack", "id": id, "ok": true, "toast": "", "numbers": numbers})
                         }
                         Err(error) => {
@@ -892,7 +893,22 @@ impl Hub {
         };
         let steps = doing.steps().to_vec();
         let checked = message["checked"].as_bool() == Some(true);
-        let outcome = if steps.len() > 1 {
+        let outcome = if steps.len() == 1 && steps[0].id == "number.clips" {
+            // The app's own count, from the stream's recap: only while OBS says it's live
+            match (self.streaming(), self.state().recap.as_ref()) {
+                (true, Some(recap)) => Outcome::done(match recap.clips.len() {
+                    1 => "1 clip saved this stream".to_string(),
+                    clips => format!("{clips} clips saved this stream"),
+                }),
+                _ => Outcome::done("Not live"),
+            }
+        } else if steps.len() == 1 && steps[0].runs_routine() {
+            let name = steps[0].field("name").unwrap_or_default();
+            match self.settings().routines.iter().find(|r| r.name == name) {
+                Some(routine) => self.run_routine(&routine.id).await,
+                None => Outcome::failed("That routine isn't there any more."),
+            }
+        } else if steps.len() > 1 {
             let out = self.inner.out.clone();
             let (phone, id) = (phone.to_string(), id.clone());
             self.inner
@@ -1082,6 +1098,36 @@ impl Hub {
     /// Seconds Mic Guard stays paused, if it is.
     pub fn guard_paused_left(&self) -> Option<u64> {
         paused_left(&self.state())
+    }
+
+    /// Run a routine's steps (module 76), one after another like a key's: each waits for
+    /// OBS, Panic stops it before its next step, and it doesn't start while other steps
+    /// run. The outcome says where it stopped and why.
+    pub async fn run_routine(&self, id: &str) -> Outcome {
+        let Some(routine) = self.settings().routines.into_iter().find(|r| r.id == id) else {
+            return Outcome::failed("That routine isn't there any more.");
+        };
+        let outcome = self
+            .inner
+            .runner
+            .run_steps(&routine.name, &routine.steps, |_, _, _| {})
+            .await;
+        let outcome = self.mark_moments(&routine.steps, outcome);
+        if outcome.ok {
+            Outcome::done("Done")
+        } else {
+            outcome
+        }
+    }
+
+    /// Clips saved this stream, from the stream's recap: only while OBS says it's live.
+    fn add_clips(&self, numbers: &mut Value) {
+        if numbers.get("liveFor").is_none() {
+            return;
+        }
+        if let Some(recap) = self.state().recap.as_ref() {
+            numbers["clips"] = json!(recap.clips.len());
+        }
     }
 
     /// Put this deck on the phones (and keep it on the PC), as if a phone chose it.

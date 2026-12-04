@@ -234,8 +234,9 @@ fn main() {
     camera.shoot("close-ask", &engine.snapshot(), 1280, 800);
     camera.window.set_closing(false);
 
-    // Ctrl+K: the command palette, with nothing typed yet
-    let rows: Vec<ui::PaletteItem> = deck_app::palette::find(&engine.snapshot(), "")
+    // Ctrl+K: the command palette, with nothing typed yet: Panic, then the last picks
+    let picked = ["page:sounds".to_string(), "page:phones".to_string()];
+    let rows: Vec<ui::PaletteItem> = deck_app::palette::find(&engine.snapshot(), "", &picked)
         .into_iter()
         .map(|item| ui::PaletteItem {
             label: item.label.into(),
@@ -281,6 +282,46 @@ fn main() {
     camera.window.set_page("after".into());
     camera.shoot("after", &engine.snapshot(), 1280, 800);
     camera.window.set_page("home".into());
+
+    // Routines: two of them, one run, one open in the editor
+    {
+        use deck_core::deck::Action;
+        use deck_core::routines::{Routine, When};
+        let mut settings = (*engine.snapshot().settings).clone();
+        settings.routines = vec![
+            Routine {
+                id: "show".into(),
+                name: "Start the show".into(),
+                on: true,
+                when: When::GoLive,
+                steps: vec![
+                    Action::new("scene", &[("name", "Starting soon")]),
+                    Action::new("wait", &[("seconds", "30")]),
+                    Action::new("scene", &[("name", "Gameplay")]),
+                ],
+                waits_while_live: false,
+            },
+            Routine {
+                id: "calls".into(),
+                name: "Call ready".into(),
+                on: true,
+                when: When::AppOpens("zoom.exe".into()),
+                steps: vec![Action::new("replay.save", &[])],
+                waits_while_live: true,
+            },
+        ];
+        engine.save_settings(settings).unwrap();
+        engine.run_routine("calls", deck_app::engine::routines_words::TRIED);
+        wait(&engine, "the run", |view| !view.runs.is_empty());
+        camera.window.set_page("routines".into());
+        ui::show(&camera.window, &engine.snapshot()); // the window knows the routines
+        camera.window.invoke_routine_edit("show".into());
+        slint::platform::update_timers_and_animations(); // the editor opens a moment later
+        wait(&engine, "OBS's names", |view| !view.names.scenes.is_empty());
+        camera.shoot("routines", &engine.snapshot(), 1280, 1000);
+        camera.window.invoke_routine_cancel();
+        camera.window.set_page("home".into());
+    }
 
     // The Deck: the keys as the phones show them, then the editor
     camera.window.set_page("deck".into());

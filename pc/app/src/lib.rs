@@ -11,6 +11,7 @@ pub mod looks;
 pub mod network;
 pub mod palette;
 pub mod panel;
+pub mod routine_editor;
 pub mod setup;
 pub mod shortcuts;
 pub mod templates;

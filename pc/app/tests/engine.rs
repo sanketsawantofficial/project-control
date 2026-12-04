@@ -992,3 +992,74 @@ async fn a_stream_is_kept_on_this_pc_with_its_marks_and_chapters_copy() {
     assert_eq!(engine.snapshot().recaps[0].marks[0].name, "Final boss");
     engine.stop();
 }
+
+#[tokio::test]
+async fn a_routine_runs_its_steps_and_recent_runs_say_how_it_went() {
+    use deck_core::routines::{Routine, When};
+    let fake = FakeObs::start().await.unwrap();
+    let (folder, shared) = folders();
+    std::fs::create_dir_all(&folder).unwrap();
+    let mut deck = streaming_deck();
+    deck.routines = vec![
+        Routine {
+            id: "r1".into(),
+            name: "Into the game".into(),
+            on: true,
+            when: When::KeyOnly,
+            steps: vec![
+                Action::new("mute", &[("source", MIC)]),
+                Action::new("scene", &[("name", "Gameplay")]),
+            ],
+            waits_while_live: false,
+        },
+        Routine {
+            id: "r2".into(),
+            name: "Broken".into(),
+            on: true,
+            when: When::KeyOnly,
+            steps: vec![
+                Action::new("mute", &[("source", MIC)]),
+                Action::new("scene", &[("name", "No such scene")]),
+            ],
+            waits_while_live: false,
+        },
+        Routine {
+            id: "r3".into(),
+            name: "On live".into(),
+            on: true,
+            when: When::GoLive,
+            steps: vec![Action::new("unmute", &[("source", MIC)])],
+            waits_while_live: false,
+        },
+    ];
+    store::save(&folder.join(store::DECK_FILE), &deck).unwrap();
+    let engine = Engine::start(options(&folder, &shared, at(&fake)))
+        .await
+        .unwrap();
+    connected(&engine).await;
+
+    engine.run_routine("r1", deck_app::engine::routines_words::TRIED);
+    let view = until(&engine, "the first run", |view| !view.runs.is_empty()).await;
+    assert!(view.runs[0].ok, "{:?}", view.runs[0]);
+    assert_eq!(view.runs[0].name, "Into the game");
+    assert_eq!(fake.world().current_scene, "Gameplay");
+
+    engine.run_routine("r2", deck_app::engine::routines_words::TRIED);
+    let view = until(&engine, "the second run", |view| view.runs.len() == 2).await;
+    assert!(!view.runs[0].ok);
+    assert!(
+        view.runs[0].text.starts_with("Step 2 of 2"),
+        "{}",
+        view.runs[0].text
+    );
+
+    // Going live runs the routine that waits for it, by itself. The watcher's first look,
+    // a second after the start, only records: being live already would run nothing.
+    tokio::time::sleep(Duration::from_millis(1500)).await;
+    fake.set_muted(MIC, true);
+    fake.set_output("stream", true);
+    let view = until(&engine, "the live run", |view| view.runs.len() == 3).await;
+    assert_eq!(view.runs[0].why, "You went live");
+    assert!(view.runs[0].ok, "{:?}", view.runs[0]);
+    engine.stop();
+}

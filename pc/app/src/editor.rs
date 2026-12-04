@@ -398,6 +398,9 @@ impl Editor {
             if steps.len() >= MAX_STEPS {
                 return Err(format!("A key runs {MAX_STEPS} steps at most"));
             }
+            if kind.id == "routine.run" || steps.iter().any(Action::runs_routine) {
+                return Err("Run a routine works on a key of its own".into());
+            }
             steps.push(Action::new(kind.id, &[]));
             last = steps.len() - 1;
             key.second = None;
@@ -696,7 +699,12 @@ impl Editor {
 }
 
 /// One field of a key's step: the work of [`Editor::set_field`].
-fn set_field_of(key: &mut Key, step: usize, name: &str, value: &str) -> Result<(), String> {
+pub(crate) fn set_field_of(
+    key: &mut Key,
+    step: usize,
+    name: &str,
+    value: &str,
+) -> Result<(), String> {
     {
         let Body::Steps(steps) = &mut key.body else {
             return Err("A folder has no fields".into());
@@ -964,6 +972,7 @@ fn actions_matching(words: &str, pack: &str, steps: bool) -> Vec<&'static Action
     ACTIONS
         .iter()
         .filter(|kind| steps || !kind.step_only)
+        .filter(|kind| !steps || kind.id != "routine.run") // a key of its own only
         .filter(|kind| pack.is_empty() || kind.pack == pack)
         .filter(|kind| {
             words.is_empty()

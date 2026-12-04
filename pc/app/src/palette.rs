@@ -1,5 +1,5 @@
 //! The command palette (module 72): Ctrl+K inside the window, never system-wide. One
-//! box finds pages, Panic, Undo, Go live, decks, keys, scenes and sounds; Enter runs the
+//! box finds pages, Panic, Undo, Go live, decks, keys, scenes, routines and sounds; Enter runs the
 //! first. Only what the app already offers elsewhere: the palette is a shortcut, not a
 //! new way in.
 
@@ -7,6 +7,8 @@ use crate::view::View;
 
 /// The most lines the palette shows at once.
 pub const SHOWN: usize = 8;
+/// How many recent picks open the list, after Panic.
+pub const RECENT: usize = 3;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Item {
@@ -15,7 +17,7 @@ pub struct Item {
     /// Where it comes from ("Page", "Key", "Scene"…).
     pub kind: &'static str,
     /// What to run: "page:home", "panic", "undo", "golive", "deck:<name>", "key:<id>",
-    /// "scene:<name>" or "sound:<id>".
+    /// "scene:<name>", "sound:<id>" or "routine:<id>".
     pub id: String,
 }
 
@@ -40,6 +42,7 @@ pub fn everything(view: &View) -> Vec<Item> {
         ("home", "Home"),
         ("deck", "Deck"),
         ("phones", "Phones"),
+        ("routines", "Routines"),
         ("sounds", "Sounds"),
         ("settings", "Settings"),
         ("about", "About"),
@@ -85,6 +88,13 @@ pub fn everything(view: &View) -> Vec<Item> {
             ));
         }
     }
+    for routine in &view.settings.routines {
+        items.push(item(
+            format!("Run routine: {}", routine.name),
+            "Routine",
+            format!("routine:{}", routine.id),
+        ));
+    }
     for (id, name, _) in &view.sounds {
         items.push(item(
             format!("Play sound: {name}"),
@@ -96,18 +106,44 @@ pub fn everything(view: &View) -> Vec<Item> {
 }
 
 /// The lines matching what was typed: every word, in any order, ignoring case. Nothing
-/// typed shows the first few.
-pub fn find(view: &View, typed: &str) -> Vec<Item> {
+/// typed shows Panic, then the last few picks (marked Recent), then the rest.
+pub fn find(view: &View, typed: &str, recent: &[String]) -> Vec<Item> {
     let words: Vec<String> = typed
         .split_whitespace()
         .map(|word| word.to_lowercase())
         .collect();
-    everything(view)
-        .into_iter()
+    let all = everything(view);
+    if words.is_empty() {
+        let mut shown: Vec<Item> = all.iter().filter(|i| i.id == "panic").cloned().collect();
+        for id in recent.iter().filter(|id| *id != "panic").take(RECENT) {
+            // Only what can still be done: a deleted key or a closed OBS drops out
+            if let Some(found) = all.iter().find(|item| item.id == *id) {
+                shown.push(Item {
+                    kind: "Recent",
+                    ..found.clone()
+                });
+            }
+        }
+        let rest: Vec<Item> = all
+            .into_iter()
+            .filter(|item| !shown.iter().any(|s| s.id == item.id))
+            .collect();
+        shown.extend(rest);
+        shown.truncate(SHOWN);
+        return shown;
+    }
+    all.into_iter()
         .filter(|item| {
             let said = format!("{} {}", item.label, item.kind).to_lowercase();
             words.iter().all(|word| said.contains(word.as_str()))
         })
         .take(SHOWN)
         .collect()
+}
+
+/// Remember a pick for Recent: newest first, each once. Kept until the app quits.
+pub fn remember(recent: &mut Vec<String>, id: &str) {
+    recent.retain(|seen| seen != id);
+    recent.insert(0, id.to_string());
+    recent.truncate(RECENT + 1); // one spare: Panic is never shown as recent
 }

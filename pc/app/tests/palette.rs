@@ -77,9 +77,69 @@ fn nothing_obs_is_offered_while_obs_is_closed_or_live() {
 #[test]
 fn typing_narrows_by_every_word_in_any_order() {
     let v = view(true, false);
-    assert_eq!(labels(&palette::find(&v, "brb scene")), ["Show scene: BRB"]);
-    assert_eq!(labels(&palette::find(&v, "AIR")), ["Play sound: Airhorn"]);
-    assert_eq!(palette::find(&v, "airhorn")[0].id, "sound:s1");
-    assert!(palette::find(&v, "zzz").is_empty());
-    assert_eq!(palette::find(&v, "").len(), SHOWN);
+    assert_eq!(
+        labels(&palette::find(&v, "brb scene", &[])),
+        ["Show scene: BRB"]
+    );
+    assert_eq!(
+        labels(&palette::find(&v, "AIR", &[])),
+        ["Play sound: Airhorn"]
+    );
+    assert_eq!(palette::find(&v, "airhorn", &[])[0].id, "sound:s1");
+    assert!(palette::find(&v, "zzz", &[]).is_empty());
+    assert_eq!(palette::find(&v, "", &[]).len(), SHOWN);
+}
+
+#[test]
+fn routines_can_be_run_from_the_palette() {
+    use deck_core::routines::{Routine, When};
+    let mut shown = view(true, false);
+    let mut settings = (*shown.settings).clone();
+    settings.routines = vec![Routine {
+        id: "r1".into(),
+        name: "Start the show".into(),
+        on: true,
+        when: When::KeyOnly,
+        steps: vec![Action::new("replay.save", &[])],
+        waits_while_live: false,
+    }];
+    shown.settings = Arc::new(settings);
+    let found = palette::find(&shown, "routine start", &[]);
+    assert_eq!(found[0].label, "Run routine: Start the show");
+    assert_eq!(found[0].id, "routine:r1");
+    assert!(labels(&palette::everything(&shown)).contains(&"Go to Routines"));
+}
+
+#[test]
+fn nothing_typed_shows_panic_then_the_last_picks() {
+    let v = view(true, false);
+    let mut recent = Vec::new();
+    for id in ["sound:s1", "panic", "scene:BRB", "sound:s1", "key:gone"] {
+        palette::remember(&mut recent, id);
+    }
+    assert_eq!(recent, ["key:gone", "sound:s1", "scene:BRB", "panic"]);
+    let shown = palette::find(&v, "", &recent);
+    assert_eq!(shown[0].id, "panic", "Panic always opens the list");
+    let recents: Vec<&str> = shown
+        .iter()
+        .filter(|item| item.kind == "Recent")
+        .map(|item| item.id.as_str())
+        .collect();
+    assert_eq!(
+        recents,
+        ["sound:s1", "scene:BRB"],
+        "a deleted key drops out"
+    );
+    assert_eq!(shown.len(), SHOWN);
+    assert_eq!(
+        shown.iter().filter(|item| item.id == "sound:s1").count(),
+        1,
+        "listed once"
+    );
+    assert!(
+        palette::find(&v, "airhorn", &recent)
+            .iter()
+            .all(|item| item.kind != "Recent"),
+        "typing searches everything as usual"
+    );
 }

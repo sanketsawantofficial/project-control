@@ -90,6 +90,11 @@ impl Action {
         action_type(&self.id).is_some_and(|kind| kind.laptop_only)
     }
 
+    /// Run a routine: a key of its own, never a step of a routine.
+    pub fn runs_routine(&self) -> bool {
+        self.id == "routine.run"
+    }
+
     fn step_only(&self) -> bool {
         action_type(&self.id).is_some_and(|kind| kind.step_only)
     }
@@ -428,6 +433,8 @@ pub struct Settings {
     pub alert_obs: bool,
     /// Closing the window: "ask" (Keep running or Quit), "tray" (keeps running) or "quit".
     pub on_close: String,
+    /// When this happens, run these steps (module 76). Made on this PC only.
+    pub routines: Vec<crate::routines::Routine>,
     /// What each paired phone opens on, by phone id. A phone not listed shows the deck.
     pub phone_jobs: BTreeMap<String, PhoneJob>,
 }
@@ -506,6 +513,7 @@ impl Default for Settings {
             accent: "violet".into(),
             alert_obs: true,
             on_close: "ask".into(),
+            routines: Vec::new(),
             phone_jobs: BTreeMap::new(),
         }
     }
@@ -559,6 +567,10 @@ impl Settings {
         }
         if !self.alert_obs {
             data.insert("alertObs".into(), json!(false));
+        }
+        if !self.routines.is_empty() {
+            let list: Vec<Value> = self.routines.iter().map(|r| r.to_json()).collect();
+            data.insert("routines".into(), Value::Array(list));
         }
         if self.on_close != "ask" {
             data.insert("onClose".into(), json!(self.on_close));
@@ -855,6 +867,7 @@ pub fn parse(data: &Value) -> Result<Parsed, SettingsError> {
             _ => "auto".to_string(),
         },
         alert_obs: data.get("alertObs") != Some(&json!(false)),
+        routines: routines(data.get("routines"), &mut reader),
         on_close: match data.get("onClose").and_then(Value::as_str) {
             Some(choice @ ("tray" | "quit")) => choice.to_string(),
             _ => "ask".to_string(),
@@ -1359,6 +1372,12 @@ fn read_steps(raw: &Value, at: &str, reader: &mut Reader) -> Vec<Action> {
         return Vec::new();
     }
     let steps: Vec<Action> = steps.into_iter().flatten().collect();
+    if steps.iter().any(Action::runs_routine) {
+        reader.problem(format!(
+            "{at}: Run a routine works on a key of its own, not as one of several steps."
+        ));
+        return Vec::new();
+    }
     if steps.iter().all(Action::step_only) {
         reader.problem(format!(
             "{at}: needs at least one step that does something."
@@ -1402,6 +1421,79 @@ fn panic(raw: &Value, reader: &mut Reader) -> Vec<Action> {
         steps.push(action);
     }
     steps
+}
+
+/// Routines, checked one by one. One that can't be used is left out (and the file saved
+/// again without it), so a bad routine never stops the decks from loading.
+fn routines(raw: Option<&Value>, reader: &mut Reader) -> Vec<crate::routines::Routine> {
+    use crate::routines::{Routine, When, MAX_ROUTINES, MAX_STEPS};
+    let Some(raw) = raw else {
+        return Vec::new();
+    };
+    let Value::Array(list) = raw else {
+        reader.made += 1;
+        return Vec::new();
+    };
+    let mut ids = HashSet::new();
+    let mut kept = Vec::new();
+    for (index, item) in list.iter().enumerate() {
+        let mut inner = Reader {
+            problems: Vec::new(),
+            ids: HashSet::new(),
+            made: 0,
+        };
+        let routine = (|| {
+            let name = item.get("name")?.as_str()?.trim();
+            if name.is_empty() || name.chars().count() > 100 {
+                return None;
+            }
+            let when = When::from_json(item.get("when")?)?;
+            let steps: Vec<Action> = item
+                .get("steps")?
+                .as_array()?
+                .iter()
+                .enumerate()
+                .map(|(at, step)| {
+                    action_from(
+                        Some(step),
+                        &format!("routines[{index}].steps[{at}]"),
+                        &mut inner,
+                    )
+                })
+                .collect::<Option<_>>()?;
+            // A routine never starts another: no loops, and one set of steps at a time
+            if steps.is_empty() || steps.len() > MAX_STEPS || steps.iter().any(Action::runs_routine)
+            {
+                return None;
+            }
+            let id = item
+                .get("id")
+                .and_then(Value::as_str)
+                .filter(|id| !id.is_empty() && id.len() <= 40 && !ids.contains(*id))
+                .map(str::to_string)
+                .unwrap_or_else(|| {
+                    inner.made += 1;
+                    new_id()
+                });
+            Some(Routine {
+                id,
+                name: name.to_string(),
+                on: item.get("on") != Some(&json!(false)),
+                when,
+                steps,
+                waits_while_live: item.get("waitWhileLive") == Some(&json!(true)),
+            })
+        })();
+        match routine {
+            Some(routine) if inner.problems.is_empty() && kept.len() < MAX_ROUTINES => {
+                reader.made += inner.made;
+                ids.insert(routine.id.clone());
+                kept.push(routine);
+            }
+            _ => reader.made += 1,
+        }
+    }
+    kept
 }
 
 fn mic_guard(raw: &Value, reader: &mut Reader) -> MicGuard {

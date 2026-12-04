@@ -395,7 +395,7 @@ impl Runner {
         let field = |name: &str| action.field(name).unwrap_or_default().to_string();
         let refused_as = |error: &RequestError, code: u64| error.code() == Some(code);
         match action.id.as_str() {
-            "number.live" | "number.dropped" | "number.speed" => {
+            "number.live" | "number.dropped" | "number.speed" | "number.cpu" => {
                 let numbers = self.numbers().await?;
                 Ok(Outcome::done(number_words(&action.id, &numbers)))
             }
@@ -587,6 +587,7 @@ impl Runner {
             "website" => done(laptop.open_website(&field("url")), "Website opened".into()),
             "text" => done(laptop.type_text(&field("text")), "Typed".into()),
             "lock" => done(laptop.lock(), "Locked".into()),
+            "routine.run" => Ok(Outcome::failed("A routine runs from a key of its own")),
             "mic.all.toggle" | "mic.all.mute" | "mic.all.unmute" => {
                 let change = action.id.trim_start_matches("mic.all.");
                 match laptop.mic_everywhere(change).map_err(Fail::Laptop)? {
@@ -971,7 +972,8 @@ impl Runner {
     }
 
     /// The numbers keys show, from OBS's own stream status: `liveFor` (seconds),
-    /// `dropped` and `frames`, and `kbps` once two looks are 2 s or more apart. Empty
+    /// `dropped` and `frames`, and `kbps` once two looks are 2 s or more apart; `cpu`,
+    /// OBS's processor use in percent, from its stats. Empty
     /// while the stream is off: the phone shows dashes, never a guess.
     pub async fn numbers(&self) -> Result<Value, RequestError> {
         let status = self.call("GetStreamStatus", Value::Null).await?;
@@ -986,15 +988,23 @@ impl Runner {
             "dropped": status["outputSkippedFrames"].as_u64().unwrap_or(0),
             "frames": status["outputTotalFrames"].as_u64().unwrap_or(0),
         });
-        let mut last = lock(&self.sent);
-        match *last {
-            // bytes × 8 per millisecond is kilobits per second
-            Some((was, at)) if duration >= at + 2000 && bytes >= was => {
-                numbers["kbps"] = json!((bytes - was) * 8 / (duration - at));
-                *last = Some((bytes, duration));
+        {
+            let mut last = lock(&self.sent);
+            match *last {
+                // bytes × 8 per millisecond is kilobits per second
+                Some((was, at)) if duration >= at + 2000 && bytes >= was => {
+                    numbers["kbps"] = json!((bytes - was) * 8 / (duration - at));
+                    *last = Some((bytes, duration));
+                }
+                Some((_, at)) if duration >= at => {} // too soon: keep the older look
+                _ => *last = Some((bytes, duration)),
             }
-            Some((_, at)) if duration >= at => {} // too soon: keep the older look
-            _ => *last = Some((bytes, duration)),
+        }
+        // OBS's own processor use; left out (dashes) if OBS doesn't say
+        if let Ok(stats) = self.call("GetStats", Value::Null).await {
+            if let Some(cpu) = stats["cpuUsage"].as_f64().filter(|cpu| cpu.is_finite()) {
+                numbers["cpu"] = json!(cpu.max(0.0).round() as u64);
+            }
         }
         Ok(numbers)
     }
@@ -1034,6 +1044,11 @@ fn number_words(id: &str, numbers: &Value) -> String {
             "{} dropped of {} frames",
             numbers["dropped"], numbers["frames"]
         ),
+        "number.cpu" => match numbers["cpu"].as_u64() {
+            Some(cpu) => format!("OBS uses {cpu}% of the processor"),
+            None => "OBS didn't say its processor use".into(),
+        },
+
         _ => match numbers["kbps"].as_u64() {
             Some(kbps) => format!("Sending {kbps} kbps"),
             None => "Sending speed shows after 2 seconds".into(),

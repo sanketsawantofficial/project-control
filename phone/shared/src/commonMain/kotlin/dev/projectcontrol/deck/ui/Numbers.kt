@@ -1,4 +1,5 @@
-// Keys with live numbers (module 60): time live, dropped frames, sending speed. Each shows
+// Keys with live numbers (module 60): time live, dropped frames, sending speed, OBS's
+// processor use, clips saved this stream. Each shows
 // dashes until OBS's own stream status sends it: never a guess, never a stale number.
 package dev.projectcontrol.deck.ui
 
@@ -32,6 +33,8 @@ fun numberWords(kind: String, numbers: JsonObject?): String {
             }
         }
         "number.speed" -> number("kbps")?.let { "$it kbps" }
+        "number.cpu" -> number("cpu")?.let { "$it%" }
+        "number.clips" -> number("clips")?.let { if (it == 1L) "1 clip" else "$it clips" }
         else -> null
     } ?: NO_NUMBER
 }
