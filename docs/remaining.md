@@ -87,7 +87,7 @@ Done in 0.42.0: `share-decks.md`, `make-it-yours.md`, `settings.md`, `decks.md`,
 | 66 Sounds | Add, rename, volume, who hears (On stream, Only you) | Trim; fade in and out; Pads or List; shown or hidden on phones |
 | 67 Phones | List, rename, remove asks first, QR code, six digits; a job per phone: Deck, Chat, Tally light, Desk sign (0.50.0) | Clock and Helper jobs; Identify; effects per phone |
 | 68 Settings | Profile, Chat, OBS, Panic, Mic Guard, the check, Security, Decks in files and backups, Effects, Shortcuts (0.47.0), Privacy, remove and reset | Start with Windows; the update check (off until you turn it on); check recording space; how long What happened keeps |
-| 69 Tray and alerts | Open, Panic, Undo, Quit; Ctrl+Alt+P and Ctrl+Alt+U; silent pop-ups for Mic Guard, a lost phone and OBS while the window is closed, with Settings › Alerts by the clock (0.49.0); closing the window asks Keep running or Quit, with Remember my choice and Settings › Closing the window (0.51.0) | Mini deck and Mic light; Clip saved alert with Show |
+| 69 Tray and alerts | Open, Panic, Undo, Quit; Ctrl+Alt+P and Ctrl+Alt+U; silent pop-ups for Mic Guard, a lost phone and OBS while the window is closed, with Settings › Alerts by the clock (0.49.0); closing the window asks Keep running or Quit, with Remember my choice and Settings › Closing the window (0.51.0); Clip saved alert, a click shows the file (0.53.0) | Mini deck and Mic light |
 | 70 After the stream | Marks while live as YouTube chapters (rename, Copy chapters, the rules said on screen); clips once OBS saved them; what Mic Guard caught; 7 days on this PC; Home's link (0.51.0) | Make it a key; Next time; Show for a clip |
 | 71 Icons and images | Built-in icons, picked in the PC editor (0.47.0), in groups (0.50.0) | Your own images; app keys with the program's own icon |
 | 72 Command palette | Ctrl+K inside the window: pages, Panic, Undo, Go live, decks, keys, scenes, sounds (0.46.0); routines and a Recent group (0.52.0) | Snippets and work actions, when those exist |
@@ -95,7 +95,7 @@ Done in 0.42.0: `share-decks.md`, `make-it-yours.md`, `settings.md`, `decks.md`,
 | 74 Performance and effects | Settings › Effects: Auto, Full, Light; Auto follows Windows' animations and the PC's memory (0.46.0) | Hardware acceleration (needs a restart); reduce motion; scene pictures on keys; effects per phone |
 | 75 Add an app or game | App keys in the library; **Browse…** picks a program, file, folder or sound, and a new key takes the program's name (0.49.0) | The list of apps and games on this PC; Open then switch scene; Bring to front; its icon; put it on the bar; Try it now |
 | 76 Routines | When (a time, a program opens or comes to the front, going live, the stream ends, a phone connects, only by hand) and Then (a key's steps, each waiting for OBS); Try it now; Recent runs say where a run stopped and why; Panic stops a routine; not for streaming waits while live; the palette runs one; a key runs one (PC only) (0.52.0) | A key showing a routine's step; Recent runs kept after the app quits |
-| 77 Mini deck and mic light | — | Always-on-top mini deck; the mic light |
+| 77 Mini deck and mic light | The mic light: Muted, Mic on or No OBS, always or only while muted, in a corner of the main screen, never takes the focus, clicks go through (0.53.0) | Always-on-top mini deck |
 | 78 Panel inside OBS | Panic, Undo, OBS and the mic; the scene with On air while live; Mic Guard's warning; the Panic hotkey | Check it at 220 px wide in OBS |
 
 ## 6. Website
@@ -116,5 +116,5 @@ Done in 0.42.0: `share-decks.md`, `make-it-yours.md`, `settings.md`, `decks.md`,
 
 ## The count
 
-- 45 design screens (38 to 82): 18 done, 25 part built, 2 not started (53, 77). About 68%.
+- 45 design screens (38 to 82): 18 done, 26 part built, 1 not started (53). About 69%.
 - 12 features from the first Python app: 8 back, 4 to go (favourites, update check, scene pictures on keys, themes on the phone).

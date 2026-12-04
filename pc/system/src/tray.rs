@@ -75,15 +75,15 @@ pub use on_windows::Tray;
 #[cfg(windows)]
 mod on_windows {
     use std::sync::mpsc;
-    use std::sync::{Arc, OnceLock};
+    use std::sync::{Arc, Mutex, OnceLock};
     use std::thread;
 
     use windows::core::{w, HSTRING};
     use windows::Win32::Foundation::{HWND, LPARAM, LRESULT, POINT, WPARAM};
     use windows::Win32::System::LibraryLoader::GetModuleHandleW;
     use windows::Win32::UI::Shell::{
-        Shell_NotifyIconW, NIF_ICON, NIF_INFO, NIF_MESSAGE, NIF_TIP, NIIF_NOSOUND, NIIF_WARNING,
-        NIM_ADD, NIM_DELETE, NIM_MODIFY, NOTIFYICONDATAW,
+        Shell_NotifyIconW, NIF_ICON, NIF_INFO, NIF_MESSAGE, NIF_TIP, NIIF_INFO, NIIF_NOSOUND,
+        NIIF_WARNING, NIM_ADD, NIM_DELETE, NIM_MODIFY, NOTIFYICONDATAW,
     };
     use windows::Win32::UI::WindowsAndMessaging::{
         AppendMenuW, CreatePopupMenu, CreateWindowExW, DefWindowProcW, DestroyMenu, DestroyWindow,
@@ -97,6 +97,11 @@ mod on_windows {
 
     /// Windows calls this message when something happens to the icon.
     const ICON_MESSAGE: u32 = WM_APP + 1;
+    /// The pop-up by the clock was clicked (NIN_BALLOONUSERCLICK).
+    const POPUP_CLICKED: u32 = 0x0405;
+
+    /// The file the last pop-up offers to show, if it offers one.
+    static SHOWING: Mutex<Option<String>> = Mutex::new(None);
 
     type OnChoice = Arc<dyn Fn(Choice) + Send + Sync>;
 
@@ -142,11 +147,28 @@ mod on_windows {
 
         /// Pop up a warning by the clock, without a sound: OBS could broadcast one.
         pub fn alert(&self, title: &str, words: &str) {
+            self.pop_up(title, words, None);
+        }
+
+        /// Pop up news by the clock, without a sound; a click shows `file` in its folder.
+        pub fn alert_file(&self, title: &str, words: &str, file: &str) {
+            self.pop_up(title, words, Some(file));
+        }
+
+        fn pop_up(&self, title: &str, words: &str, file: Option<&str>) {
+            if let Ok(mut showing) = SHOWING.lock() {
+                *showing = file.filter(|file| !file.is_empty()).map(str::to_string);
+            }
             let mut data = icon_data(HWND(self.window as *mut _));
             data.uFlags = NIF_INFO;
             data.szInfoTitle = wide(title);
             data.szInfo = wide(words);
-            data.dwInfoFlags = NIIF_WARNING | NIIF_NOSOUND;
+            let kind = if file.is_some() {
+                NIIF_INFO
+            } else {
+                NIIF_WARNING
+            };
+            data.dwInfoFlags = kind | NIIF_NOSOUND;
             // SAFETY: our own icon's window and id; Windows copies the words.
             let _ = unsafe { Shell_NotifyIconW(NIM_MODIFY, &data) };
         }
@@ -238,7 +260,13 @@ mod on_windows {
         match message {
             ICON_MESSAGE => {
                 let what = (lparam.0 & 0xFFFF) as u32;
-                if what == WM_LBUTTONUP {
+                if what == POPUP_CLICKED {
+                    let file = SHOWING.lock().ok().and_then(|mut showing| showing.take());
+                    match file {
+                        Some(file) => show_in_folder(&file),
+                        None => (shared.on_choice)(Choice::Open),
+                    }
+                } else if what == WM_LBUTTONUP {
                     (shared.on_choice)(Choice::Open);
                 } else if what == WM_RBUTTONUP || what == WM_CONTEXTMENU {
                     if let Some(choice) = show_menu(window, shared) {
@@ -258,6 +286,18 @@ mod on_windows {
             }
             _ => DefWindowProcW(window, message, wparam, lparam),
         }
+    }
+
+    /// File Explorer, with the file picked. The path is OBS's own, passed as one argument
+    /// without a shell; Windows paths can't hold a quote.
+    fn show_in_folder(file: &str) {
+        use std::os::windows::process::CommandExt;
+        if file.contains('"') {
+            return;
+        }
+        let _ = std::process::Command::new("explorer.exe")
+            .raw_arg(format!("/select,\"{file}\""))
+            .spawn();
     }
 
     /// The right-click menu, where the pointer is. The chosen item, if any.

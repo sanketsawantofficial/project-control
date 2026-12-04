@@ -758,6 +758,12 @@ fn the_obs_tray_alert_is_on_unless_turned_off() {
     let data = quiet.to_json();
     assert_eq!(data["alertObs"], false);
     assert!(!read(&data).alert_obs);
+    assert!(settings.alert_clips);
+    let mut no_clips = settings.clone();
+    no_clips.alert_clips = false;
+    let data = no_clips.to_json();
+    assert_eq!(data["alertClips"], false);
+    assert!(!read(&data).alert_clips);
     assert!(
         settings.to_json().get("alertObs").is_none(),
         "only what's off is written"
@@ -831,4 +837,33 @@ fn closing_the_window_asks_unless_remembered() {
     let mut odd = data.clone();
     odd["onClose"] = json!("explode");
     assert_eq!(read(&odd).on_close, "ask");
+}
+
+#[test]
+fn the_mic_light_is_off_in_the_top_right_unless_set() {
+    let settings = read(&with_key(json!({"do": "replay.save"})));
+    assert_eq!(
+        (settings.mic_light.as_str(), settings.mic_light_at.as_str()),
+        ("off", "top-right")
+    );
+    let mut lit = settings.clone();
+    lit.mic_light = "muted".into();
+    lit.mic_light_at = "bottom-left".into();
+    let data = lit.to_json();
+    assert_eq!(data["micLight"], "muted");
+    assert_eq!(data["micLightAt"], "bottom-left");
+    let back = read(&data);
+    assert_eq!(
+        (back.mic_light.as_str(), back.mic_light_at.as_str()),
+        ("muted", "bottom-left")
+    );
+    assert!(settings.to_json().get("micLight").is_none());
+    let mut odd = data.clone();
+    odd["micLight"] = json!("blink");
+    odd["micLightAt"] = json!("middle");
+    let odd = read(&odd);
+    assert_eq!(
+        (odd.mic_light.as_str(), odd.mic_light_at.as_str()),
+        ("off", "top-right")
+    );
 }

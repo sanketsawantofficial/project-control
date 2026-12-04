@@ -57,6 +57,8 @@ What to try on your laptop and phone, and what to tell me. About 30 minutes.
 27. **Closing the window:** close the PC window. It should ask **Keep running** or **Quit**. Pick Keep running: the tray icon stays and Ctrl+Alt+P still works. Close again, tick **Remember my choice**, Keep running: the next close shouldn't ask. Settings › Closing the window › Ask me puts the question back.
 28. **Routines:** Routines › **New routine**. When: **I go live**. Then: add **Switch scene** (pick one), **Wait** 5 seconds, **Switch scene** (another). Save. Start a test stream: the scenes should change by themselves, and Recent runs should say Done. Press **Try it now** and then Panic at once: Recent runs should say it was stopped by Panic. Then Edit deck, add **Run a routine**, pick that routine, and press the key on the phone: the scenes should change the same way.
 29. **More numbers:** Edit deck, add **Number: OBS's processor use** and **Number: clips saved**. Go live: the first should match OBS's own Stats window (View › Stats, CPU), the second should go up by one each time you save a clip.
+30. **Clip saved:** turn on OBS's replay buffer, go live, close the PC window (Keep running), and save a clip from the phone. A silent pop-up by the clock should say **Clip saved** with the file's name; click it: File Explorer opens with the clip picked.
+31. **Mic light:** Settings › Mic light › **Always**. A small light should appear top right: mute the mic in OBS, it should say **Muted** in red; unmute, **Mic on**. Open a game (borderless or windowed) and click where the light is: the click should reach the game, and the game should keep the focus. Tell me if the light ever took the focus, or showed up in the taskbar or Alt+Tab.
 
 ## Tell me
 

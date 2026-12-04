@@ -1,0 +1,42 @@
+// Windows that float on top (module 77). They never take the focus: see
+// pc/app/src/floats.rs and pc/system/src/float.rs.
+import { Theme } from "theme.slint";
+
+// The mic light: a dot and a word, red only with the word Muted, never colour alone.
+export component MicLight inherits Window {
+    in property <string> state: "none"; // "muted", "on" or "none"
+    in property <string> words: "No OBS";
+    title: "Mic light";
+    no-frame: true;
+    always-on-top: true;
+    width: 132px;
+    height: 36px;
+    background: Theme.surface-1;
+    Rectangle {
+        border-width: 1px;
+        border-color: root.state == "muted" ? Theme.live : Theme.line-2;
+        background: root.state == "muted" ? #2A1018 : Theme.surface-1;
+        HorizontalLayout {
+            padding-left: 12px;
+            padding-right: 12px;
+            spacing: 8px;
+            alignment: center;
+            VerticalLayout {
+                alignment: center;
+                Rectangle {
+                    width: 10px;
+                    height: 10px;
+                    border-radius: 5px;
+                    background: root.state == "muted" ? Theme.live : root.state == "on" ? Theme.ok : Theme.text-3;
+                }
+            }
+            Text {
+                text: root.words;
+                color: root.state == "muted" ? Theme.live-text : Theme.text;
+                font-size: 13px;
+                font-weight: 600;
+                vertical-alignment: center;
+            }
+        }
+    }
+}

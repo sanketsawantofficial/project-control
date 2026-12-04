@@ -558,6 +558,14 @@ fn settings_model(view: &View) -> SettingsModel {
         mute_mic: !mic.is_empty() && setup::panic_mutes(settings, &mic),
         ask_first: settings.panic_ask_first,
         alert_obs: settings.alert_obs,
+        alert_clips: settings.alert_clips,
+        mic_light: crate::mic_light::words_for(&crate::mic_light::SHOW_WORDS, &settings.mic_light)
+            .into(),
+        mic_light_at: crate::mic_light::words_for(
+            &crate::mic_light::CORNER_WORDS,
+            &settings.mic_light_at,
+        )
+        .into(),
         countdown: words::countdown_words(settings.countdown).into(),
         effects: words::effects_words(&settings.effects).into(),
         on_close: words::close_words(&settings.on_close).into(),
@@ -1127,6 +1135,28 @@ fn connect_settings(window: &AppWindow, engine: &Engine) {
     window.on_set_alert_obs(move |on| {
         change_setting(&doing, |s| {
             s.alert_obs = on;
+            Ok(())
+        })
+    });
+    let doing = engine.clone();
+    window.on_set_alert_clips(move |on| {
+        change_setting(&doing, |s| {
+            s.alert_clips = on;
+            Ok(())
+        })
+    });
+    let doing = engine.clone();
+    window.on_set_mic_light(move |words| {
+        change_setting(&doing, |s| {
+            s.mic_light = crate::mic_light::id_for(&crate::mic_light::SHOW_WORDS, &words).into();
+            Ok(())
+        })
+    });
+    let doing = engine.clone();
+    window.on_set_mic_light_at(move |words| {
+        change_setting(&doing, |s| {
+            s.mic_light_at =
+                crate::mic_light::id_for(&crate::mic_light::CORNER_WORDS, &words).into();
             Ok(())
         })
     });

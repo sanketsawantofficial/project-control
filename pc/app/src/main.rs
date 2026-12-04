@@ -49,6 +49,18 @@ fn main() -> Result<(), slint::PlatformError> {
         println!("{} {}", deck_core::APP_NAME, deck_core::VERSION);
         return Ok(());
     }
+    // Windows that float on top open without taking the focus (module 77)
+    slint::BackendSelector::new()
+        .backend_name("winit".into())
+        .renderer_name("software".into())
+        .with_winit_window_attributes_hook(|attributes| {
+            if deck_app::floats::making_quiet() {
+                attributes.with_active(false)
+            } else {
+                attributes
+            }
+        })
+        .select()?;
     let window = ui::window()?;
 
     // The engine runs on two small threads; the window keeps the main one
@@ -102,6 +114,8 @@ fn main() -> Result<(), slint::PlatformError> {
     // What the engine says, drawn as it changes
     let latest: Rc<RefCell<View>> = Rc::new(RefCell::new(engine.snapshot()));
     ui::show(&window, &latest.borrow());
+    let floats = Rc::new(deck_app::floats::Floats::new());
+    floats.show(&latest.borrow());
     let weak = window.as_weak();
     let mut view = engine.view();
     let (to_window, mut changes) = tokio::sync::mpsc::unbounded_channel::<View>();
@@ -115,6 +129,7 @@ fn main() -> Result<(), slint::PlatformError> {
         }
     });
     let drawing = latest.clone();
+    let floating = floats.clone();
     let shown = window.as_weak();
     let redraw = slint::Timer::default();
     redraw.start(
@@ -127,6 +142,7 @@ fn main() -> Result<(), slint::PlatformError> {
             }
             if let (Some(view), Some(window)) = (newest, shown.upgrade()) {
                 ui::show(&window, &view);
+                floating.show(&view);
                 *drawing.borrow_mut() = view;
             }
         },
@@ -209,7 +225,7 @@ fn main() -> Result<(), slint::PlatformError> {
                     }
                 });
                 // While the window is closed, the tray says what needs you (module 69)
-                use deck_app::tray_alerts::{news, Seen};
+                use deck_app::tray_alerts::{new_clip, news, Seen};
                 let watching = latest.clone();
                 let seen = RefCell::new(Seen::of(&latest.borrow()));
                 let hidden = window.as_weak();
@@ -220,9 +236,14 @@ fn main() -> Result<(), slint::PlatformError> {
                     move || {
                         let view = watching.borrow();
                         let said = news(&seen.borrow(), &view);
+                        let clip = new_clip(&seen.borrow(), &view);
                         *seen.borrow_mut() = Seen::of(&view);
                         let open = hidden.upgrade().is_some_and(|w| w.window().is_visible());
                         if !open {
+                            // A clip first: a warning after it stays the one on screen
+                            if let Some((title, words, file)) = clip {
+                                tray.alert_file(&title, &words, &file);
+                            }
                             for (title, words) in said {
                                 tray.alert(&title, &words);
                             }
