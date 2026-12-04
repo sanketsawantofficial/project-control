@@ -1,0 +1,198 @@
+// Two jobs the PC can give a phone (module 67): Clock, the stream's time and the show
+// plan's timer in big numbers; and Helper, only Mic Guard's warnings and Panic, so there is
+// nothing else to press by mistake. Both show only what OBS confirmed.
+package dev.projectcontrol.deck.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.longOrNull
+import kotlin.time.TimeSource
+
+/** "1:02:05" or "12:05": how long the stream has been live. */
+fun streamTimeWords(seconds: Long): String {
+    val s = seconds.coerceAtLeast(0)
+    val (h, m, sec) = Triple(s / 3600, s % 3600 / 60, s % 60)
+    val tail = "${sec.toString().padStart(2, '0')}"
+    return if (h > 0) "$h:${m.toString().padStart(2, '0')}:$tail" else "$m:$tail"
+}
+
+/** OBS's live time from its stream status, moved on by the time since it arrived; null
+ *  off air or before OBS said. */
+fun liveSeconds(numbers: JsonObject?, live: Boolean, sinceArrivedMs: Long): Long? {
+    if (!live) return null
+    val liveFor = (numbers?.get("liveFor") as? JsonPrimitive)?.longOrNull ?: return null
+    return liveFor + sinceArrivedMs / 1000
+}
+
+/** The jobs that take the whole screen: "clock" or "helper". */
+val JOB_SCREENS = listOf("clock", "helper")
+
+@Composable
+fun ClockScreen(
+    state: JsonObject?,
+    numbers: JsonObject?,
+    onWantNumbers: (Boolean) -> Unit,
+    planPart: String?,
+    planLeft: String?,
+    onBreak: Boolean,
+    onDeck: () -> Unit,
+) {
+    LaunchedEffect(Unit) { onWantNumbers(true) }
+    val live = state != null && (onAir(state, false) || onAir(state, true))
+    // A tick a second; the time since OBS's last figure arrived
+    var arrived by remember { mutableStateOf(TimeSource.Monotonic.markNow()) }
+    var tick by remember { mutableLongStateOf(0L) }
+    LaunchedEffect(numbers) { arrived = TimeSource.Monotonic.markNow() }
+    LaunchedEffect(Unit) {
+        while (true) {
+            kotlinx.coroutines.delay(1000)
+            tick++
+        }
+    }
+    @Suppress("UNUSED_EXPRESSION") tick
+    val seconds = liveSeconds(numbers, live, arrived.elapsedNow().inWholeMilliseconds)
+    Column(
+        Modifier.fillMaxSize().background(Midnight.bg).safeDrawingPadding().padding(24.dp),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        val obs = (state?.get("obs") as? JsonPrimitive)?.contentOrNull == "connected"
+        val title = when {
+            state == null -> "NO LINK"
+            !obs -> "OBS is closed"
+            onBreak -> "On a break"
+            live -> "On air"
+            else -> "Off air"
+        }
+        BasicText(
+            t(title),
+            style = TextStyle(color = if (live && !onBreak) Midnight.liveText else Midnight.text2, fontSize = 22.sp, fontWeight = FontWeight.SemiBold),
+        )
+        Spacer(Modifier.size(8.dp))
+        BasicText(
+            seconds?.let(::streamTimeWords) ?: "–:––",
+            style = TextStyle(color = Midnight.text, fontSize = 88.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center),
+        )
+        if (planPart != null && planLeft != null) {
+            Spacer(Modifier.size(24.dp))
+            BasicText(planPart, style = TextStyle(color = Midnight.text2, fontSize = 20.sp))
+            BasicText(
+                if (planLeft.startsWith("Over by")) t("Over by") + planLeft.removePrefix("Over by") else planLeft,
+                style = TextStyle(
+                    color = if (planLeft.startsWith("Over by")) Midnight.liveText else Midnight.text,
+                    fontSize = 48.sp, fontWeight = FontWeight.SemiBold,
+                ),
+            )
+        }
+        Spacer(Modifier.size(32.dp))
+        JobButton(t("Deck"), Midnight.surface2, Midnight.text, onDeck)
+    }
+}
+
+@Composable
+fun HelperScreen(
+    state: JsonObject?,
+    alerts: Map<String, String>,
+    canUndo: Boolean,
+    onMeantIt: () -> Unit,
+    onUnmute: () -> Unit,
+    onPause: () -> Unit,
+    onMicSettings: () -> Unit,
+    onPanic: () -> Unit,
+    onUndo: () -> Unit,
+    onDeck: () -> Unit,
+) {
+    Column(
+        Modifier.fillMaxSize().background(Midnight.bg).safeDrawingPadding().padding(20.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        BasicText(t("Helper"), style = TextStyle(color = Midnight.text, fontSize = 22.sp, fontWeight = FontWeight.SemiBold))
+        val obs = (state?.get("obs") as? JsonPrimitive)?.contentOrNull == "connected"
+        val micName = (state?.get("micName") as? JsonPrimitive)?.contentOrNull
+        val muted = (state?.get("mic") as? JsonPrimitive)?.contentOrNull == "muted"
+        if (alerts.isEmpty()) {
+            val words = when {
+                state == null -> "Not connected"
+                !obs -> "OBS is closed"
+                micName.isNullOrEmpty() -> "No mic found in OBS"
+                muted -> "Mic muted"
+                else -> "Mic on. Mic Guard is watching."
+            }
+            BasicText(t(words), style = TextStyle(color = Midnight.text2, fontSize = 20.sp))
+        }
+        for ((kind, words) in alerts) {
+            AlertBanner(
+                words,
+                onMeantIt = if (kind == "mic_guard") onMeantIt else null,
+                onUnmute = if (kind == "mic_guard") onUnmute else null,
+                onPause = onPause,
+                onMicSettings = if (kind == "silent_mic") onMicSettings else null,
+            )
+        }
+        Spacer(Modifier.weight(1f))
+        if (canUndo) JobButton(t("Undo Panic"), Midnight.surface3, Midnight.text, onUndo)
+        JobButton(t("Panic"), Midnight.live, Color.White, onPanic, big = true)
+        JobButton(t("Deck"), Midnight.surface2, Midnight.text, onDeck)
+    }
+}
+
+@Composable
+private fun JobButton(words: String, back: Color, front: Color, onClick: () -> Unit, big: Boolean = false) {
+    BasicText(
+        words,
+        style = TextStyle(color = front, fontSize = if (big) 24.sp else 16.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center),
+        modifier = Modifier.fillMaxWidth().heightIn(min = if (big) 96.dp else 48.dp)
+            .background(back, RoundedCornerShape(14.dp))
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(vertical = if (big) 32.dp else 14.dp),
+    )
+}
+
+/** Identify: the phone's name, big, for 3 s, so you know which phone the PC means. */
+@Composable
+fun IdentifyScreen(name: String, onDone: () -> Unit) {
+    LaunchedEffect(name) {
+        kotlinx.coroutines.delay(IDENTIFY_MS)
+        onDone()
+    }
+    Column(
+        Modifier.fillMaxSize().background(Midnight.accent).clickable(onClick = onDone).safeDrawingPadding().padding(24.dp),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        BasicText(t("This is"), style = TextStyle(color = Color.White, fontSize = 22.sp))
+        BasicText(name, style = TextStyle(color = Color.White, fontSize = 48.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center))
+    }
+}
+
+const val IDENTIFY_MS = 3000L

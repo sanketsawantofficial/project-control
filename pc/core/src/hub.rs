@@ -635,14 +635,20 @@ impl Hub {
                 return;
             };
             let since = live.state().live_since;
+            let scene = live.state().scene.clone();
+            let now = unix_now() as i64;
             match (since, state.recap.as_mut()) {
-                (Some(since), Some(recap)) if recap.started == since => None,
+                (Some(since), Some(recap)) if recap.started == since => {
+                    recap.scene(now, &scene).then(|| recap.clone())
+                }
                 (Some(since), _) => {
-                    state.recap = Some(Recap::new(since));
+                    let mut recap = Recap::new(since);
+                    recap.scene(now, &scene);
+                    state.recap = Some(recap);
                     state.recap.clone()
                 }
                 (None, Some(recap)) => {
-                    recap.ended = Some(unix_now() as i64);
+                    recap.ended = Some(now);
                     state.recap.take()
                 }
                 (None, None) => None,
@@ -802,6 +808,13 @@ impl Hub {
     /// with steps sends its progress first.
     pub async fn handle(&self, phone: &str, message: &Value) {
         let id = message.get("id").cloned().unwrap_or(Value::Null);
+        // The key a phone tapped, by its label, so the PC's first run can say it worked
+        let pressed = (message["type"] == "press")
+            .then(|| {
+                let key_id = message["key"].as_str().unwrap_or_default();
+                find_key(self.settings().profile(), key_id).map(|key| key.label.clone())
+            })
+            .flatten();
         let outcome = match message["type"].as_str().unwrap_or_default() {
             "press" => self.press(phone, message, &id).await,
             "panic" => {
@@ -951,6 +964,9 @@ impl Hub {
             _ => Outcome::failed("The PC app doesn't know that yet. Update it."),
         };
         let mut ack = json!({"type": "ack", "id": id, "ok": outcome.ok, "toast": outcome.text});
+        if let Some(label) = pressed {
+            ack["pressed"] = json!(label);
+        }
         if let Some(check) = outcome.check {
             // What still stands between you and going live,
             ack["check"] = json!(check);

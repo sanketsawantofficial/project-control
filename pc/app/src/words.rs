@@ -93,6 +93,28 @@ pub struct HomeWords {
     /// The last stream, for After the stream: "Yesterday · 2:14:08 · 3 clips, 5 marks".
     /// Empty when none is kept.
     pub last_stream: String,
+    /// Home's Last stream card: "Yesterday · 2 h 14 min", the scenes in order with
+    /// their share of the stream, where the marks, clips and catches fell, and counts.
+    pub last_when: String,
+    pub stretches: Vec<StretchWords>,
+    pub ticks: Vec<TickWords>,
+    pub last_counts: Vec<String>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct StretchWords {
+    pub scene: String,
+    /// Its part of the whole stream, in thousandths.
+    pub share: u32,
+    pub length: String,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct TickWords {
+    /// Where it fell, in thousandths: 0 the start, 1000 the end.
+    pub at: u32,
+    /// "mark", "clip" or "catch".
+    pub kind: String,
 }
 
 /// The status at the top of the sidebar.
@@ -391,7 +413,22 @@ pub fn home(view: &View, now: DateTime<Local>) -> HomeWords {
             name: phone.name.clone(),
             connected: phone.connected,
             seen: if phone.connected {
-                "Online".into()
+                // Online, with its battery and how fast it answers, once it said
+                let health = phone.health.as_ref();
+                let battery = health.and_then(|h| match (h.battery, h.charging) {
+                    (Some(level), true) => Some(format!("charging {level}%")),
+                    (Some(level), false) => Some(format!("battery {level}%")),
+                    (None, true) => Some("charging".into()),
+                    (None, false) => None,
+                });
+                let answers = health
+                    .and_then(|h| h.answers_ms)
+                    .map(|ms| format!("{ms} ms"));
+                std::iter::once("Online".to_string())
+                    .chain(battery)
+                    .chain(answers)
+                    .collect::<Vec<_>>()
+                    .join(" · ")
             } else {
                 seen_words_at(phone.seen, false, now.timestamp())
             },
@@ -440,7 +477,70 @@ pub fn home(view: &View, now: DateTime<Local>) -> HomeWords {
         })
         .unwrap_or_default();
 
+    let recap = view.recaps.first();
+    let length = recap
+        .map(|recap| {
+            recap
+                .length()
+                .unwrap_or_else(|| recap.offset(now.timestamp()))
+        })
+        .unwrap_or_default()
+        .max(1);
+    let last_when = recap
+        .map(|recap| match recap.length() {
+            Some(seconds) => format!(
+                "{} · {}",
+                when(recap.started, now),
+                crate::engine::duration_words(seconds)
+            ),
+            None => "Live now".to_string(),
+        })
+        .unwrap_or_default();
+    let stretches = recap
+        .map(|recap| {
+            recap
+                .stretches(now.timestamp())
+                .into_iter()
+                .map(|stretch| StretchWords {
+                    share: (stretch.seconds * 1000 / length).clamp(0, 1000) as u32,
+                    length: crate::engine::duration_words(stretch.seconds),
+                    scene: stretch.scene,
+                })
+                .collect()
+        })
+        .unwrap_or_default();
+    let ticks = recap
+        .map(|recap| {
+            [
+                ("mark", &recap.marks),
+                ("clip", &recap.clips),
+                ("catch", &recap.catches),
+            ]
+            .into_iter()
+            .flat_map(|(kind, moments)| {
+                moments.iter().map(move |moment| TickWords {
+                    at: (moment.at * 1000 / length).clamp(0, 1000) as u32,
+                    kind: kind.to_string(),
+                })
+            })
+            .collect()
+        })
+        .unwrap_or_default();
+    let last_counts = recap
+        .map(|recap| {
+            vec![
+                plural(recap.clips.len(), "clip", "clips"),
+                plural(recap.marks.len(), "mark", "marks"),
+                plural(recap.catches.len(), "Mic Guard catch", "Mic Guard catches"),
+            ]
+        })
+        .unwrap_or_default();
+
     HomeWords {
+        last_when,
+        stretches,
+        ticks,
+        last_counts,
         last_stream,
         greeting: greeting(&view.settings.me_name, now.hour()),
         headline,
@@ -487,6 +587,77 @@ pub struct PhoneItemWords {
     /// sign's words.
     pub job: String,
     pub job_part: String,
+    /// "Android 14 · app 0.56.0", once the phone said.
+    pub meta: String,
+    /// Its own news while connected, each a short chip: "Wi-Fi, same network",
+    /// "Battery 18%" or "Charging", "Answers in 28 ms right now". Empty: not known.
+    pub network: String,
+    pub battery: String,
+    pub battery_low: bool,
+    pub answers: String,
+    /// "Battery is low. Plug the phone in before you go live."
+    pub warn: String,
+    /// Look › Effects on the phone, and what Auto picked.
+    pub effects: String,
+    pub effects_note: String,
+}
+
+/// Below this, a phone that isn't charging is warned about on the Phones page.
+pub const LOW_PHONE_BATTERY: u8 = 20;
+
+/// A phone's own news, in words: (network, battery, low, answers, warn, meta, effects,
+/// effects note). All empty while it's away or hasn't said.
+fn health_words(
+    health: Option<&crate::view::PhoneHealth>,
+) -> (String, String, bool, String, String, String, String, String) {
+    let Some(h) = health else {
+        return Default::default();
+    };
+    let network = match h.network.as_str() {
+        "wifi" => "Wi-Fi, same network",
+        "cable" => "Cable",
+        _ => "Connected",
+    }
+    .to_string();
+    let battery = match (h.battery, h.charging) {
+        (Some(level), true) => format!("Charging, {level}%"),
+        (None, true) => "Charging".to_string(),
+        (Some(level), false) => format!("Battery {level}%"),
+        (None, false) => String::new(),
+    };
+    let low = !h.charging && h.battery.is_some_and(|b| b < LOW_PHONE_BATTERY);
+    let answers = h
+        .answers_ms
+        .map(|ms| format!("Answers in {ms} ms right now"))
+        .unwrap_or_default();
+    let warn = if low {
+        "Battery is low. Plug the phone in before you go live.".to_string()
+    } else {
+        String::new()
+    };
+    let meta = [
+        (!h.android.is_empty()).then(|| format!("Android {}", h.android)),
+        (!h.app.is_empty()).then(|| format!("app {}", h.app)),
+    ]
+    .into_iter()
+    .flatten()
+    .collect::<Vec<_>>()
+    .join(" · ");
+    let note = if h.effects == "Auto" && h.light {
+        "Auto picked Light for this phone.".to_string()
+    } else {
+        String::new()
+    };
+    (
+        network,
+        battery,
+        low,
+        answers,
+        warn,
+        meta,
+        h.effects.clone(),
+        note,
+    )
 }
 
 /// Every paired phone, online ones first, then the most recently seen.
@@ -495,32 +666,46 @@ pub fn phones(view: &View, now: DateTime<Local>) -> Vec<PhoneItemWords> {
     phones.sort_by_key(|phone| (!phone.connected, -phone.seen));
     phones
         .into_iter()
-        .map(|phone| PhoneItemWords {
-            id: phone.id.clone(),
-            name: phone.name.clone(),
-            connected: phone.connected,
-            status: if phone.connected {
-                "Online".into()
-            } else {
-                seen_words_at(phone.seen, false, now.timestamp())
-            },
-            detail: match when(phone.paired, now).as_str() {
-                time if time.contains(':') => "Paired today".into(),
-                "Yesterday" => "Paired yesterday".into(),
-                "" => String::new(),
-                day => format!("Paired {day}"),
-            },
-            job: match view.settings.phone_jobs.get(&phone.id) {
-                None | Some(PhoneJob::Deck) => "deck",
-                Some(PhoneJob::Chat) => "chat",
-                Some(PhoneJob::Tally(_)) => "tally",
-                Some(PhoneJob::Sign(_)) => "sign",
+        .map(|phone| {
+            let (network, battery, battery_low, answers, warn, meta, effects, effects_note) =
+                health_words(phone.health.as_ref());
+            PhoneItemWords {
+                network,
+                battery,
+                battery_low,
+                answers,
+                warn,
+                meta,
+                effects,
+                effects_note,
+                id: phone.id.clone(),
+                name: phone.name.clone(),
+                connected: phone.connected,
+                status: if phone.connected {
+                    "Online".into()
+                } else {
+                    seen_words_at(phone.seen, false, now.timestamp())
+                },
+                detail: match when(phone.paired, now).as_str() {
+                    time if time.contains(':') => "Paired today".into(),
+                    "Yesterday" => "Paired yesterday".into(),
+                    "" => String::new(),
+                    day => format!("Paired {day}"),
+                },
+                job: match view.settings.phone_jobs.get(&phone.id) {
+                    None | Some(PhoneJob::Deck) => "deck",
+                    Some(PhoneJob::Chat) => "chat",
+                    Some(PhoneJob::Tally(_)) => "tally",
+                    Some(PhoneJob::Sign(_)) => "sign",
+                    Some(PhoneJob::Clock) => "clock",
+                    Some(PhoneJob::Helper) => "helper",
+                }
+                .into(),
+                job_part: match view.settings.phone_jobs.get(&phone.id) {
+                    Some(PhoneJob::Tally(part) | PhoneJob::Sign(part)) => part.clone(),
+                    _ => String::new(),
+                },
             }
-            .into(),
-            job_part: match view.settings.phone_jobs.get(&phone.id) {
-                Some(PhoneJob::Tally(part) | PhoneJob::Sign(part)) => part.clone(),
-                _ => String::new(),
-            },
         })
         .collect()
 }
@@ -547,6 +732,8 @@ pub fn phone_job(view: &View, job: &str, part: &str) -> Result<Option<PhoneJob>,
             )
         }
         "chat" => Ok(Some(PhoneJob::Chat)),
+        "clock" => Ok(Some(PhoneJob::Clock)),
+        "helper" => Ok(Some(PhoneJob::Helper)),
         "tally" => {
             let scenes = &view.names.scenes;
             let scene = if part.is_empty() {
@@ -1115,5 +1302,52 @@ pub fn mic_state(state: &serde_json::Value) -> &'static str {
         Some("on") => "on",
         Some("muted") => "muted",
         _ => "none",
+    }
+}
+
+/// First run's Try it step: what to tap, and how the tap went (title, words), only as
+/// this PC answered it.
+pub fn first_tap_words(view: &View) -> (String, String) {
+    match &view.first_tap {
+        None => {
+            let key = view
+                .settings
+                .profile()
+                .pages
+                .iter()
+                .flat_map(|page| page.keys.iter())
+                .find(|key| !key.is_folder())
+                .map(|key| key.label.clone());
+            (
+                "Waiting for your tap".into(),
+                match key {
+                    Some(label) => format!("Tap {label} on your phone and watch it happen."),
+                    None => "Tap any key on your phone and watch it happen.".into(),
+                },
+            )
+        }
+        Some(tap) => {
+            let answers = tap
+                .answers_ms
+                .map(|ms| format!(" The phone answers in {ms} ms."))
+                .unwrap_or_default();
+            if tap.ok {
+                let did = if tap.words.is_empty() {
+                    format!("{} ran.", tap.key)
+                } else {
+                    format!("{}: {}.", tap.key, tap.words.trim_end_matches('.'))
+                };
+                ("It worked".into(), format!("{did}{answers}"))
+            } else {
+                (
+                    "Your tap reached this PC".into(),
+                    format!(
+                        "{} didn't run: {}. Fix that and tap again, or finish now.",
+                        tap.key,
+                        tap.words.trim_end_matches('.')
+                    ),
+                )
+            }
+        }
     }
 }

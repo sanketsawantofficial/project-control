@@ -279,4 +279,8 @@ private val HINDI = mapOf(
     "Unpair? You'll scan the QR code again to use it." to "अलग करें? फिर से इस्तेमाल करने के लिए QR कोड दोबारा स्कैन करें।",
     "Unpair" to "अलग करें",
     "Unpaired" to "अलग किया गया",
+    "Helper" to "हेल्पर",
+    "Deck" to "डेक",
+    "Mic on. Mic Guard is watching." to "माइक चालू। माइक गार्ड देख रहा है।",
+    "This is" to "यह है",
 )

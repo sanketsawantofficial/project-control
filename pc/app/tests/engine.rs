@@ -627,6 +627,12 @@ async fn a_phone_renames_and_unpairs_itself() {
         "on sign-in the phone hears its name: {you}"
     );
     until_phone(&mut phone, |m| m["type"] == "state").await;
+    // Identify: the phone hears its own name, to show it big
+    let id = engine.snapshot().phones[0].id.clone();
+    engine.identify_phone(&id).unwrap();
+    let shown = until_phone(&mut phone, |m| m["type"] == "identify").await;
+    assert_eq!(shown["name"], you["name"]);
+    assert!(engine.identify_phone("nobody").is_err());
     phone
         .send(&json!({"type": "rename_me", "id": "7", "name": "  Desk phone "}))
         .await;
@@ -647,6 +653,49 @@ async fn a_phone_renames_and_unpairs_itself() {
     let refused = until_phone(&mut phone, |m| m["type"] == "refused").await;
     assert_eq!(refused["kind"], "unknown_phone");
     until(&engine, "no phones", |view| view.phones.is_empty()).await;
+    engine.stop();
+}
+
+#[tokio::test]
+async fn a_phone_says_how_it_is_and_how_fast_it_answers() {
+    let fake = FakeObs::start().await.unwrap();
+    let (folder, shared) = folders();
+    let engine = Engine::start(options(&folder, &shared, at(&fake)))
+        .await
+        .unwrap();
+    let mut phone = pair(&engine).await;
+    until_phone(&mut phone, |m| m["type"] == "state").await;
+    phone
+        .send(
+            &json!({"type": "health", "battery": 18, "charging": false, "network": "wifi",
+                      "android": "14", "app": "0.57.0", "effects": "Auto", "light": true}),
+        )
+        .await;
+    let view = until(&engine, "the phone's news", |view| {
+        view.phones.iter().any(|p| p.health.is_some())
+    })
+    .await;
+    let health = view.phones[0].health.clone().unwrap();
+    assert_eq!(
+        (health.battery, health.network.as_str()),
+        (Some(18), "wifi")
+    );
+    // The PC asks it to answer at once, and times it
+    let ping = until_phone(&mut phone, |m| m["type"] == "ping").await;
+    phone.send(&json!({"type": "pong", "t": ping["t"]})).await;
+    until(&engine, "how fast it answers", |view| {
+        view.phones[0]
+            .health
+            .as_ref()
+            .is_some_and(|h| h.answers_ms.is_some())
+    })
+    .await;
+    // Effects from the PC: the phone hears the choice
+    let id = view.phones[0].id.clone();
+    engine.set_phone_effects(&id, "Light").unwrap();
+    let told = until_phone(&mut phone, |m| m["type"] == "effects").await;
+    assert_eq!(told["effects"], "Light");
+    assert!(engine.set_phone_effects(&id, "Sparkles").is_err());
     engine.stop();
 }
 
@@ -1200,5 +1249,50 @@ async fn show_opens_a_saved_clips_folder() {
         engine.snapshot().toast.unwrap().text,
         "That clip isn't kept any more"
     );
+    engine.stop();
+}
+
+#[tokio::test]
+async fn first_run_picks_a_starting_deck_and_says_how_the_first_tap_went() {
+    let fake = FakeObs::start().await.unwrap();
+    let (folder, shared) = folders();
+    let engine = Engine::start(options(&folder, &shared, at(&fake)))
+        .await
+        .unwrap();
+    let view = connected(&engine).await;
+    assert!(!view.settings.welcomed);
+    let found = deck_app::templates::Found {
+        scenes: vec!["Gameplay".into(), "Starting soon".into()],
+        mic: Some(MIC.into()),
+    };
+    // The empty deck becomes the starting deck
+    assert_eq!(
+        engine.pick_starting_deck("streaming", &found).unwrap(),
+        "Streaming"
+    );
+    let settings = engine.hub().settings();
+    assert_eq!(settings.profiles.len(), 1);
+    assert_eq!(settings.profile().pages[0].keys[0].label, "Gameplay");
+    // Another one comes in next to it; picking the first again keeps its keys
+    engine.pick_starting_deck("meetings", &found).unwrap();
+    assert_eq!(engine.hub().settings().profile().name, "Meetings");
+    engine.pick_starting_deck("streaming", &found).unwrap();
+    let settings = engine.hub().settings();
+    assert_eq!((settings.profiles.len(), settings.active), (2, 0));
+    assert!(engine.pick_starting_deck("sparkles", &found).is_err());
+    // A tap on the phone: the PC says it worked, only once OBS did it
+    let mut phone = pair(&engine).await;
+    let deck = until_phone(&mut phone, |m| m["type"] == "deck").await;
+    let key = settings.profile().pages[0].keys[0].id.clone();
+    phone
+        .send(&json!({"type": "press", "deck": deck["id"], "key": key, "id": "1"}))
+        .await;
+    let ack = until_phone(&mut phone, |m| m["type"] == "ack").await;
+    assert_eq!(ack["pressed"], "Gameplay");
+    let view = until(&engine, "the first tap", |view| view.first_tap.is_some()).await;
+    let tap = view.first_tap.clone().unwrap();
+    assert_eq!((tap.key.as_str(), tap.ok), ("Gameplay", true));
+    assert_eq!(fake.world().current_scene, "Gameplay");
+    assert_eq!(deck_app::words::first_tap_words(&view).0, "It worked");
     engine.stop();
 }

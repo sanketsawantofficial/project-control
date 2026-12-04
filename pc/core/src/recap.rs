@@ -42,6 +42,15 @@ pub struct Recap {
     pub marks: Vec<Moment>,
     pub clips: Vec<Moment>,
     pub catches: Vec<Moment>,
+    /// The scene on air, each time OBS said it changed: when, and its name.
+    pub scenes: Vec<Moment>,
+}
+
+/// One stretch of a stream on one scene: its name and how many seconds it lasted.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Stretch {
+    pub scene: String,
+    pub seconds: i64,
 }
 
 fn moments(value: &Value) -> Vec<Moment> {
@@ -106,6 +115,36 @@ impl Recap {
         }
     }
 
+    /// OBS put this scene on air `now`: noted only when it changed.
+    pub fn scene(&mut self, now: i64, name: &str) -> bool {
+        if name.is_empty() || self.scenes.last().is_some_and(|last| last.name == name) {
+            return false;
+        }
+        self.scenes.push(Moment {
+            at: self.offset(now),
+            name: name.to_string(),
+            from: String::new(),
+        });
+        true
+    }
+
+    /// The stream scene by scene, in order, up to its end (or `now` while live).
+    pub fn stretches(&self, now: i64) -> Vec<Stretch> {
+        let end = self.length().unwrap_or_else(|| self.offset(now));
+        self.scenes
+            .iter()
+            .enumerate()
+            .map(|(index, scene)| {
+                let until = self.scenes.get(index + 1).map_or(end, |next| next.at);
+                Stretch {
+                    scene: scene.name.clone(),
+                    seconds: (until.min(end) - scene.at).max(0),
+                }
+            })
+            .filter(|stretch| stretch.seconds > 0)
+            .collect()
+    }
+
     /// How long it was live, once it ended.
     pub fn length(&self) -> Option<i64> {
         self.ended.map(|ended| (ended - self.started).max(0))
@@ -119,6 +158,7 @@ impl Recap {
             "marks": list(&self.marks),
             "clips": list(&self.clips),
             "catches": list(&self.catches),
+            "scenes": list(&self.scenes),
         })
     }
 
@@ -129,6 +169,7 @@ impl Recap {
             marks: moments(&value["marks"]),
             clips: moments(&value["clips"]),
             catches: moments(&value["catches"]),
+            scenes: moments(&value["scenes"]),
         })
     }
 }

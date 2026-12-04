@@ -41,7 +41,29 @@ class PhoneController(
     private val finder: PcFinder? = null,
     /** A short buzz when Mic Guard warns: the PC never makes a sound (CLAUDE.md). */
     private val buzz: () -> Unit = {},
+    /** This phone's own news for its PC: battery, network, versions, a slow phone. */
+    private val about: () -> JsonObject = { JsonObject(emptyMap()) },
 ) {
+    private var healthSentAt = 0L
+
+    /** Tell the PC how this phone is (Phones and Home there). Quiet: never a toast. */
+    private fun sendHealth() {
+        val link = connection ?: return
+        val mine = about()
+        val weak = (mine["weak"] as? JsonPrimitive)?.contentOrNull == "true"
+        val reduced = (mine["reduced"] as? JsonPrimitive)?.contentOrNull == "true"
+        val light = effects == dev.projectcontrol.deck.ui.Effects.Auto && !dev.projectcontrol.deck.ui.effectsOn(effects, weak, reduced)
+        val message = JsonObject(
+            mine - "weak" - "reduced" + mapOf(
+                "type" to JsonPrimitive("health"),
+                "effects" to JsonPrimitive(effects.words),
+                "light" to JsonPrimitive(light),
+                "id" to JsonPrimitive((nextId++).toString()),
+            ),
+        )
+        if (link.send(message)) healthSentAt = android.os.SystemClock.elapsedRealtime()
+    }
+
     var screen: Screen by mutableStateOf(Screen.Unpaired)
         private set
     var deck: Deck? by mutableStateOf(null)
@@ -140,8 +162,32 @@ class PhoneController(
         jobChat = null
     }
 
+    /** Clock or Helper: the whole screen, until Deck is tapped. */
+    var jobScreen: String? by mutableStateOf(store.jobScreen?.takeIf { it in dev.projectcontrol.deck.ui.JOB_SCREENS })
+        private set
+
+    fun chooseJobScreen(job: String?) {
+        jobScreen = job?.takeIf { it in dev.projectcontrol.deck.ui.JOB_SCREENS }
+        store.jobScreen = jobScreen
+    }
+
+    /** Identify: the name to show big for a moment, or none. */
+    var identifying: String? by mutableStateOf(null)
+        private set
+
+    fun identified() {
+        identifying = null
+    }
+
     /** The PC picked this phone's job: it shows that, as if picked here. */
     private fun takeJob(job: dev.projectcontrol.deck.model.PhoneJob) {
+        chooseJobScreen(
+            when (job) {
+                dev.projectcontrol.deck.model.PhoneJob.Clock -> "clock"
+                dev.projectcontrol.deck.model.PhoneJob.Helper -> "helper"
+                else -> null
+            },
+        )
         chooseTally((job as? dev.projectcontrol.deck.model.PhoneJob.Tally)?.scene)
         chooseDeskSign((job as? dev.projectcontrol.deck.model.PhoneJob.Sign)?.words)
         jobChat = job == dev.projectcontrol.deck.model.PhoneJob.Chat
@@ -172,6 +218,7 @@ class PhoneController(
     fun chooseEffects(choice: dev.projectcontrol.deck.ui.Effects) {
         effects = choice
         store.effects = choice.name
+        sendHealth()
     }
 
     /** Look: text size in percent, 100 to 200. */
@@ -866,7 +913,10 @@ class PhoneController(
                     val (hosts, port) = pendingHosts ?: return
                     store.save(Saved(event.pairing, hosts, port))
                 }
-                is Event.SignedIn -> screen = Screen.Live
+                is Event.SignedIn -> {
+                    screen = Screen.Live
+                    sendHealth()
+                }
                 is Event.Code -> screen = Screen.Code(event.digits, pairingWith)
                 is Event.Refused -> {
                     if (leaving) return left()
@@ -920,6 +970,20 @@ class PhoneController(
             }
             "job" -> dev.projectcontrol.deck.model.phoneJobOf(message)?.let(::takeJob)
             // This phone's name as the PC keeps it, on sign-in and when renamed on the PC
+            // The PC times how fast this phone answers; about once a minute it hears how
+            // the phone is (battery, network) too
+            "ping" -> {
+                val t = message["t"] ?: return
+                connection?.send(JsonObject(mapOf("type" to JsonPrimitive("pong"), "t" to t, "id" to JsonPrimitive((nextId++).toString()))))
+                if (android.os.SystemClock.elapsedRealtime() - healthSentAt > 60_000) sendHealth()
+            }
+            "effects" -> (message["effects"] as? JsonPrimitive)?.contentOrNull?.let { picked ->
+                dev.projectcontrol.deck.ui.Effects.entries.firstOrNull { it.words == picked }?.let(::chooseEffects)
+            }
+            "identify" -> (message["name"] as? JsonPrimitive)?.contentOrNull?.ifBlank { null }?.let { name ->
+                identifying = name.take(60)
+                buzz()
+            }
             "you" -> (message["name"] as? JsonPrimitive)?.contentOrNull?.ifBlank { null }?.let { name ->
                 phoneLabel = name
                 store.phoneLabel = name

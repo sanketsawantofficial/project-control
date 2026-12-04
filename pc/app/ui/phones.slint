@@ -12,9 +12,20 @@ export struct PhoneItem {
     status: string,
     // "Paired 3 Nov"
     detail: string,
-    // "deck", "chat", "tally" or "sign", and the tally's scene or the sign's words
+    // "deck", "chat", "tally", "sign", "clock" or "helper", and the tally's scene or the
+    // sign's words
     job: string,
     job-part: string,
+    // "Android 14 · app 0.56.0"; the phone's own news, each empty when not known
+    meta: string,
+    network: string,
+    battery: string,
+    battery-low: bool,
+    answers: string,
+    warn: string,
+    // Look › Effects on the phone ("Auto", "Full", "Light"), and what Auto picked
+    effects: string,
+    effects-note: string,
 }
 
 component PhoneCard inherits Card {
@@ -24,6 +35,8 @@ component PhoneCard inherits Card {
     callback set-job(string, string, string);
     callback rename(string, string) -> string;
     callback forget(string);
+    callback identify(string);
+    callback set-effects(string, string);
     property <bool> editing;
     property <bool> asking;
     property <string> problem;
@@ -55,7 +68,7 @@ component PhoneCard inherits Card {
                 overflow: elide;
             }
             Text {
-                text: root.phone.detail;
+                text: root.phone.meta != "" ? root.phone.meta + " · " + root.phone.detail : root.phone.detail;
                 font-size: 12px;
                 color: Theme.text-3;
             }
@@ -70,6 +83,20 @@ component PhoneCard inherits Card {
         }
     }
 
+    // Its own news while connected: never a guess, only what it said
+    if root.phone.connected && (root.phone.network != "" || root.phone.battery != "" || root.phone.answers != ""): HorizontalLayout {
+        spacing: 6px;
+        alignment: start;
+        if root.phone.network != "": Chip { text: root.phone.network; tone: "ok"; }
+        if root.phone.battery != "": Chip { text: root.phone.battery; tone: root.phone.battery-low ? "warn" : "ok"; }
+        if root.phone.answers != "": Chip { text: root.phone.answers; tone: "neutral"; }
+    }
+    if root.phone.connected && root.phone.warn != "": Text {
+        text: root.phone.warn;
+        font-size: 12.5px;
+        color: Theme.warn-text;
+        wrap: word-wrap;
+    }
     // Its job: what it opens on. Its keys stay one tap away on the phone.
     if !root.editing && !root.asking: HorizontalLayout {
         spacing: 6px;
@@ -105,6 +132,29 @@ component PhoneCard inherits Card {
             text: "Desk sign";
             clicked => { root.set-job(root.phone.id, "sign", root.phone.job == "sign" ? root.phone.job-part : ""); }
         }
+        Button {
+            compact: true;
+            kind: root.phone.job == "clock" ? "primary" : "secondary";
+            text: "Clock";
+            clicked => { root.set-job(root.phone.id, "clock", ""); }
+        }
+        Button {
+            compact: true;
+            kind: root.phone.job == "helper" ? "primary" : "secondary";
+            text: "Helper";
+            clicked => { root.set-job(root.phone.id, "helper", ""); }
+        }
+    }
+    if !root.editing && !root.asking: Text {
+        text: root.phone.job == "chat" ? "Chat only, with big text. Good for a tablet."
+            : root.phone.job == "tally" ? "Red when the scene is on air, green when it's next in Studio Mode."
+            : root.phone.job == "sign" ? "In a meeting, Focus, Free or Back soon, big enough to read across the room."
+            : root.phone.job == "clock" ? "Stream time, show plan timers and breaks, in big numbers."
+            : root.phone.job == "helper" ? "Only Mic Guard's warnings and Panic. Nothing else to press by mistake."
+            : "Keys, pages and the bar.";
+        font-size: 12.5px;
+        color: Theme.text-2;
+        wrap: word-wrap;
     }
     if !root.editing && !root.asking && root.phone.job == "tally": HorizontalLayout {
         spacing: 6px;
@@ -134,9 +184,40 @@ component PhoneCard inherits Card {
         }
     }
 
+    if !root.editing && !root.asking && root.phone.connected && root.phone.effects != "": HorizontalLayout {
+        spacing: 6px;
+        alignment: start;
+        Text {
+            text: "Effects";
+            font-size: 12.5px;
+            font-weight: 600;
+            color: Theme.text-2;
+            vertical-alignment: center;
+        }
+        for e in ["Auto", "Full", "Light"]: Button {
+            compact: true;
+            kind: root.phone.effects == e ? "primary" : "secondary";
+            text: e;
+            description: "Effects on " + root.phone.name + ": " + e;
+            clicked => { root.set-effects(root.phone.id, e); }
+        }
+        if root.phone.effects-note != "": Text {
+            text: root.phone.effects-note;
+            font-size: 12.5px;
+            color: Theme.text-2;
+            vertical-alignment: center;
+        }
+    }
     if !root.editing && !root.asking: HorizontalLayout {
         spacing: 8px;
         alignment: end;
+        Button {
+            compact: true;
+            text: "Identify";
+            enabled: root.phone.connected;
+            description: "Make " + root.phone.name + " light up and buzz";
+            clicked => { root.identify(root.phone.id); }
+        }
         Button {
             compact: true;
             text: "Rename";
@@ -368,6 +449,8 @@ export component PhonesScreen inherits Rectangle {
     callback set-job(string, string, string);
     callback rename(string, string) -> string;
     callback forget(string);
+    callback identify(string);
+    callback set-effects(string, string);
     property <bool> wide: root.width >= 900px;
 
     accessible-role: main;
@@ -451,6 +534,8 @@ export component PhonesScreen inherits Rectangle {
                         set-job(id, job, part) => { root.set-job(id, job, part); }
                         rename(id, name) => { return root.rename(id, name); }
                         forget(id) => { root.forget(id); }
+                        identify(id) => { root.identify(id); }
+                        set-effects(id, e) => { root.set-effects(id, e); }
                     }
                 }
                 if root.pairing && root.wide: PairPanel {

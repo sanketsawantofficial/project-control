@@ -1,6 +1,6 @@
 # After the stream
 
-When a stream ends, the PC app keeps a short record of it: your marks, the clips OBS saved, and what Mic Guard warned you about. Open it from **Home › What happened › After the stream**.
+When a stream ends, the PC app keeps a short record of it: your marks, the clips OBS saved, and what Mic Guard warned you about. Open it from **Home › Last stream › After the stream**. Home's **Last stream** card shows when it was and how long, each scene in order as a bar (named below with its time on air), where the marks, clips and Mic Guard's catches fell, and their counts.
 
 ![After the stream on the PC: chapters from your marks, clips and Mic Guard's catches](../img/pc/after.jpg)
 
