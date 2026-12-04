@@ -1,0 +1,85 @@
+//! The command palette (Ctrl+K): what it offers and how typing narrows it.
+
+use std::sync::Arc;
+
+use deck_app::palette::{self, SHOWN};
+use deck_app::view::{ObsView, View};
+use deck_core::deck::{Action, Key, Page, Profile, Settings};
+use serde_json::json;
+
+fn view(connected: bool, live: bool) -> View {
+    let mut mute = Key::new("Mute", Action::new("mute.toggle", &[]));
+    mute.second = Some(Box::new(Key::new(
+        "Unmute",
+        Action::new("mute.toggle", &[]),
+    )));
+    let keys = vec![Key::new("Clip", Action::new("replay.save", &[])), mute];
+    View {
+        obs: ObsView {
+            connected,
+            ..ObsView::default()
+        },
+        state: json!({"live": live, "scene": "Gaming", "scenes": ["Starting soon", "Gaming", "BRB"]}),
+        sounds: vec![("s1".into(), "Airhorn".into(), 80)],
+        settings: Arc::new(Settings {
+            profiles: vec![
+                Profile::new("Streaming", vec![Page::new("Main", keys)]),
+                Profile::new("Meetings", vec![Page::new("Calls", Vec::new())]),
+            ],
+            ..Settings::default()
+        }),
+        ..View::default()
+    }
+}
+
+fn labels(items: &[palette::Item]) -> Vec<&str> {
+    items.iter().map(|item| item.label.as_str()).collect()
+}
+
+#[test]
+fn it_offers_safety_pages_decks_keys_scenes_and_sounds() {
+    let all = palette::everything(&view(true, false));
+    let said = labels(&all);
+    assert_eq!(said[0], "Panic: hide the stream", "Panic first, always");
+    for words in [
+        "Undo",
+        "Go live",
+        "Go to Settings",
+        "Use deck: Meetings",
+        "Clip",
+        "Mute",
+        "Show scene: BRB",
+        "Play sound: Airhorn",
+    ] {
+        assert!(said.contains(&words), "{words} missing from {said:?}");
+    }
+    assert!(
+        !said.contains(&"Use deck: Streaming"),
+        "not the deck in use"
+    );
+    assert!(
+        !said.contains(&"Show scene: Gaming"),
+        "not the scene on air"
+    );
+    assert!(!said.contains(&"Unmute"), "a two-way key shows once");
+}
+
+#[test]
+fn nothing_obs_is_offered_while_obs_is_closed_or_live() {
+    let closed = palette::everything(&view(false, false));
+    assert!(!labels(&closed)
+        .iter()
+        .any(|l| *l == "Go live" || l.starts_with("Show scene")));
+    let live = palette::everything(&view(true, true));
+    assert!(!labels(&live).contains(&"Go live"));
+}
+
+#[test]
+fn typing_narrows_by_every_word_in_any_order() {
+    let v = view(true, false);
+    assert_eq!(labels(&palette::find(&v, "brb scene")), ["Show scene: BRB"]);
+    assert_eq!(labels(&palette::find(&v, "AIR")), ["Play sound: Airhorn"]);
+    assert_eq!(palette::find(&v, "airhorn")[0].id, "sound:s1");
+    assert!(palette::find(&v, "zzz").is_empty());
+    assert_eq!(palette::find(&v, "").len(), SHOWN);
+}

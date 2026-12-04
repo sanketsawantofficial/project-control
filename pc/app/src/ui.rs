@@ -807,6 +807,40 @@ fn connect_settings(window: &AppWindow, engine: &Engine) {
             Ok(())
         })
     });
+    let weak = window.as_weak();
+    window.on_palette_find(move |typed| {
+        let Some(window) = weak.upgrade() else {
+            return;
+        };
+        let found = LATEST.with(|latest| crate::palette::find(&latest.borrow(), &typed));
+        window.set_palette_items(model(
+            found
+                .into_iter()
+                .map(|item| PaletteItem {
+                    label: item.label.into(),
+                    kind: item.kind.into(),
+                    id: item.id.into(),
+                })
+                .collect(),
+        ));
+    });
+    let doing = engine.clone();
+    window.on_palette_run(move |id| {
+        let id = id.as_str();
+        if id == "panic" {
+            doing.panic();
+        } else if id == "undo" {
+            doing.undo();
+        } else if let Some(name) = id.strip_prefix("deck:") {
+            doing.use_deck(name);
+        } else if let Some(key) = id.strip_prefix("key:") {
+            doing.press(key);
+        } else if let Some(scene) = id.strip_prefix("scene:") {
+            doing.show_scene(scene);
+        } else if let Some(sound) = id.strip_prefix("sound:") {
+            doing.play_sound(sound);
+        }
+    });
     let doing = engine.clone();
     window.on_set_countdown(move |words| {
         change_setting(&doing, |s| {

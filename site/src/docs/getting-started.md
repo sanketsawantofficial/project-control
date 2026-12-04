@@ -27,6 +27,12 @@ The app opens in a window of its own, with its own icon on the taskbar. Close it
 
 To stop everything, press **Quit** at the foot of the sidebar, or **Settings › Quit now**. Your stream carries on: OBS doesn't need this app.
 
+## Find anything: Ctrl+K
+
+With the window in front, press **Ctrl+K** and type a few letters: a key, a scene, a sound, a deck or a page. **Enter** runs the highlighted line; the arrow keys move it; **Esc** closes. Panic and Undo are there too. With nothing typed, Enter does nothing, so a stray key press can't hide your stream.
+
+Ctrl+K works only inside the window: the app still doesn't watch your keyboard anywhere else.
+
 > Use **{{APP_NAME}}**, not **{{APP_NAME}} - try without OBS**. The second one is practice mode with a pretend OBS: keys light up, but your real OBS hears nothing. Practice mode always shows a yellow banner.
 
 Next: [Connect your phone](connect-phone.html).

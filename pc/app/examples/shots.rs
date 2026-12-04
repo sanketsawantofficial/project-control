@@ -229,6 +229,23 @@ fn main() {
     camera.shoot("home-go-live", &engine.snapshot(), 1280, 800);
     camera.window.set_asking(false);
 
+    // Ctrl+K: the command palette, with nothing typed yet
+    let rows: Vec<ui::PaletteItem> = deck_app::palette::find(&engine.snapshot(), "")
+        .into_iter()
+        .map(|item| ui::PaletteItem {
+            label: item.label.into(),
+            kind: item.kind.into(),
+            id: item.id.into(),
+        })
+        .collect();
+    camera
+        .window
+        .set_palette_items(std::rc::Rc::new(slint::VecModel::from(rows)).into());
+    camera.window.set_palette_picked(-1);
+    camera.window.set_palette_open(true);
+    camera.shoot("palette", &engine.snapshot(), 1280, 800);
+    camera.window.set_palette_open(false);
+
     // Live, with OBS's figures
     fake.set_muted("Mic/Aux", false);
     fake.set_replay_buffer(true);

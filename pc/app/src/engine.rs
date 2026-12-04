@@ -515,6 +515,11 @@ impl Engine {
         self.send(json!({"type": "press", "deck": deck, "key": key}));
     }
 
+    /// Put a scene on air, as a scene key would (OBS's own list only: the hub checks).
+    pub fn show_scene(&self, scene: &str) {
+        self.send(json!({"type": "scene", "scene": scene}));
+    }
+
     /// Start the stream after the person saw the check.
     pub fn go_live(&self, vertical: bool) {
         self.send(json!({"type": "go_live", "vertical": vertical}));
