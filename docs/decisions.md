@@ -2,6 +2,16 @@
 
 A short log of what we decided and why, newest first. When a decision changes, add a line here and update the matching doc in the same pull request.
 
+## 4 December 2026: Routines (module 76)
+
+- A routine is **When** plus **Then**. When: a time of day (every day, weekdays or weekends), a program opens, a program comes to the front, going live, the stream ending, a phone connecting, or only by hand. Then: the same steps a key can have.
+- Steps run through the same runner as a key's steps: each waits for OBS, **Panic** stops a routine before its next step, and only one set of steps runs at a time. A routine due while another set runs doesn't start; Recent runs says so, rather than queueing it out of sight.
+- The watcher is edge-triggered: its first look only records, so opening the app while live or with Zoom open runs nothing. A time fires once in its minute.
+- **Not for streaming** routines wait while live and run once when the stream ends.
+- Only program file names are read, never window titles. The list of open programs is read only when a routine needs it, every 2 seconds, to stay light on an old laptop.
+- Routines are made on the PC only (they can open programs), kept in the settings file as `routines`, and never travel in a deck file. A routine that can't be read is left out, so it never stops the decks from loading.
+- Recent runs keeps the last 20, in memory only, until the app quits.
+
 ## 4 December 2026: closing the window asks first (module 69)
 
 - Closing the PC window asks **Keep running** (the tray keeps phones, Panic and Mic Guard working) or **Quit**, with **Remember my choice**. **Settings › Closing the window** changes the answer: Ask me, Keep running or Quit. The tray's own **Quit** never asks: it was chosen on purpose. OBS and the stream carry on either way.

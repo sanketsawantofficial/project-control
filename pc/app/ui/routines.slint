@@ -1,0 +1,479 @@
+// Routines (module 76): When this happens, Then run these steps. Each step waits for OBS;
+// Panic stops a routine before its next step. Recent runs say where one stopped and why.
+import { ScrollView, LineEdit, ComboBox, CheckBox } from "std-widgets.slint";
+import { Theme, Icons } from "theme.slint";
+import { Button, Card, CardTitle, Chip, Icon } from "parts.slint";
+import { FieldItem, FieldRow } from "deck.slint";
+import { Switch } from "settings.slint";
+
+export struct RoutineRow {
+    id: string,
+    name: string,
+    when: string,
+    steps: string,
+    on: bool,
+    waiting: bool,
+    pc-only: bool,
+}
+
+export struct RunRow {
+    time: string,
+    name: string,
+    why: string,
+    text: string,
+    ok: bool,
+}
+
+export struct RoutineDraft {
+    open: bool,
+    new: bool,
+    name: string,
+    when: string,
+    time: string,
+    days: string,
+    app: string,
+    waits: bool,
+    steps: [string],
+    step: int,
+    fields: [FieldItem],
+    problems: [string],
+}
+
+export struct RoutinesModel {
+    routines: [RoutineRow],
+    runs: [RunRow],
+    draft: RoutineDraft,
+    whens: [string],
+    days: [string],
+}
+
+component RoutineLine inherits Rectangle {
+    in property <RoutineRow> item;
+    callback edit();
+    callback try-it();
+    callback turn(bool);
+    min-height: 64px;
+    border-radius: 10px;
+    background: touch.has-hover ? Theme.surface-2 : transparent;
+    touch := TouchArea {
+        clicked => { root.edit(); }
+    }
+    HorizontalLayout {
+        padding: 10px;
+        spacing: 12px;
+        VerticalLayout {
+            horizontal-stretch: 1;
+            spacing: 3px;
+            alignment: center;
+            HorizontalLayout {
+                spacing: 8px;
+                alignment: start;
+                Text {
+                    text: root.item.name;
+                    font-size: 14.5px;
+                    font-weight: 600;
+                    color: Theme.text;
+                    overflow: elide;
+                }
+                if root.item.waiting: Chip {
+                    text: "Waiting for the stream to end";
+                    tone: "warn";
+                }
+                if root.item.pc-only: Chip {
+                    text: "Runs things on this PC";
+                    dot: false;
+                }
+            }
+            Text {
+                text: root.item.when + " · " + root.item.steps;
+                font-size: 12.5px;
+                color: Theme.text-2;
+                overflow: elide;
+            }
+        }
+        Button {
+            compact: true;
+            text: "Try it now";
+            description: "Run " + root.item.name + " now";
+            clicked => { root.try-it(); }
+        }
+        Switch {
+            label: "Turn " + root.item.name + " on or off";
+            on: root.item.on;
+            toggled(on) => { root.turn(on); }
+        }
+    }
+}
+
+component RunLine {
+    in property <RunRow> run;
+    min-height: 44px;
+    HorizontalLayout {
+        spacing: 10px;
+        Icon {
+            path: root.run.ok ? Icons.check : Icons.alert;
+            color: root.run.ok ? Theme.ok : Theme.warn;
+            size: 16px;
+            y: (parent.height - self.height) / 2;
+        }
+        Text {
+            text: root.run.time;
+            min-width: 64px;
+            vertical-alignment: center;
+            font-family: "IBM Plex Mono";
+            font-size: 12.5px;
+            color: Theme.text-2;
+        }
+        VerticalLayout {
+            horizontal-stretch: 1;
+            alignment: center;
+            Text {
+                text: root.run.name + ": " + root.run.text;
+                font-size: 13.5px;
+                color: Theme.text;
+                wrap: word-wrap;
+            }
+            Text {
+                text: root.run.why;
+                font-size: 12px;
+                color: Theme.text-3;
+                wrap: word-wrap;
+            }
+        }
+    }
+}
+
+component RoutineEditorCard inherits Card {
+    in property <RoutineDraft> draft;
+    in property <[string]> whens;
+    in property <[string]> days;
+    // The step list's words: "OBS · Change scene"
+    in property <[string]> library-words;
+    callback name(string);
+    callback when(string);
+    callback time(string);
+    callback days-picked(string);
+    callback app(string);
+    callback waits(bool);
+    callback add-step(string);
+    callback pick-step(int);
+    callback move-step(int);
+    callback remove-step();
+    callback field(string, string);
+    callback browse(string);
+    callback save();
+    callback cancel();
+    callback delete();
+    property <string> adding: "Add a step…";
+    VerticalLayout {
+        spacing: 12px;
+        CardTitle {
+            text: root.draft.new ? "New routine" : "Edit routine";
+        }
+        Text {
+            text: "Name";
+            font-size: 12.5px;
+            font-weight: 600;
+            color: Theme.text-2;
+        }
+        LineEdit {
+            text: root.draft.name;
+            accessible-label: "Routine name";
+            edited(text) => { root.name(text); }
+        }
+        Text {
+            text: "When";
+            font-size: 12.5px;
+            font-weight: 600;
+            color: Theme.text-2;
+        }
+        ComboBox {
+            model: root.whens;
+            current-value: root.draft.when;
+            selected(value) => { root.when(value); }
+        }
+        if root.draft.when == "At a time of day": HorizontalLayout {
+            spacing: 10px;
+            LineEdit {
+                width: 120px;
+                text: root.draft.time;
+                placeholder-text: "09:00";
+                accessible-label: "Time, hours and minutes";
+                edited(text) => { root.time(text); }
+            }
+            ComboBox {
+                horizontal-stretch: 1;
+                model: root.days;
+                current-value: root.draft.days;
+                selected(value) => { root.days-picked(value); }
+            }
+        }
+        if root.draft.when == "A program opens" || root.draft.when == "A program comes to the front": VerticalLayout {
+            spacing: 4px;
+            LineEdit {
+                text: root.draft.app;
+                placeholder-text: "zoom.exe";
+                accessible-label: "The program's file name";
+                edited(text) => { root.app(text); }
+            }
+            Text {
+                text: "Its file name, as Task Manager shows it. Only the name is read, never a window.";
+                font-size: 12px;
+                color: Theme.text-3;
+                wrap: word-wrap;
+            }
+        }
+        CheckBox {
+            text: "Not for streaming: wait while I'm live, then run";
+            checked: root.draft.waits;
+            toggled => { root.waits(self.checked); }
+        }
+        Rectangle {
+            height: 1px;
+            background: Theme.line;
+        }
+        Text {
+            text: "Then";
+            font-size: 12.5px;
+            font-weight: 600;
+            color: Theme.text-2;
+        }
+        if root.draft.steps.length == 0: Text {
+            text: "No steps yet. Each step waits for OBS to say it's done before the next.";
+            font-size: 13px;
+            color: Theme.text-3;
+            wrap: word-wrap;
+        }
+        for step[i] in root.draft.steps: Rectangle {
+            min-height: 40px;
+            border-radius: 8px;
+            border-width: 1px;
+            border-color: i == root.draft.step ? Theme.accent : Theme.line;
+            background: i == root.draft.step ? Theme.surface-2 : transparent;
+            TouchArea {
+                clicked => { root.pick-step(i); }
+            }
+            HorizontalLayout {
+                padding-left: 12px;
+                padding-right: 6px;
+                spacing: 6px;
+                Text {
+                    text: (i + 1) + ". " + step;
+                    vertical-alignment: center;
+                    font-size: 13.5px;
+                    color: Theme.text;
+                    horizontal-stretch: 1;
+                    overflow: elide;
+                }
+                if i == root.draft.step: Button {
+                    compact: true;
+                    icon: "M12 19V5 M6 11l6-6 6 6";
+                    description: "Move this step earlier";
+                    enabled: i > 0;
+                    clicked => { root.move-step(-1); }
+                }
+                if i == root.draft.step: Button {
+                    compact: true;
+                    icon: "M12 5v14 M6 13l6 6 6-6";
+                    description: "Move this step later";
+                    enabled: i < root.draft.steps.length - 1;
+                    clicked => { root.move-step(1); }
+                }
+                if i == root.draft.step: Button {
+                    compact: true;
+                    icon: "M4 7h16 M10 11v6 M14 11v6 M6 7l1 13h10l1-13 M9 7V4h6v3";
+                    description: "Remove this step";
+                    clicked => { root.remove-step(); }
+                }
+            }
+        }
+        for field in root.draft.fields: FieldRow {
+            field: field;
+            changed(name, value) => { root.field(name, value); }
+            browse(name) => { root.browse(name); }
+        }
+        ComboBox {
+            model: root.library-words;
+            current-value: root.adding;
+            selected(value) => {
+                root.add-step(value);
+                root.adding = "Add a step…";
+                self.current-value = root.adding;
+            }
+        }
+        for problem in root.draft.problems: HorizontalLayout {
+            spacing: 8px;
+            Icon {
+                path: Icons.alert;
+                color: Theme.warn;
+                size: 16px;
+            }
+            Text {
+                text: problem;
+                font-size: 12.5px;
+                color: Theme.text-2;
+                wrap: word-wrap;
+                horizontal-stretch: 1;
+            }
+        }
+        HorizontalLayout {
+            spacing: 10px;
+            alignment: end;
+            Button {
+                text: "Delete";
+                kind: "danger";
+                clicked => { root.delete(); }
+            }
+            Button {
+                text: "Cancel";
+                clicked => { root.cancel(); }
+            }
+            Button {
+                text: "Save";
+                kind: "primary";
+                clicked => { root.save(); }
+            }
+        }
+    }
+}
+
+export component RoutinesScreen inherits Rectangle {
+    in property <RoutinesModel> model;
+    in property <[string]> library-words;
+    callback new-routine();
+    callback edit(string);
+    callback try-it(string);
+    callback turn(string, bool);
+    callback name(string);
+    callback when(string);
+    callback time(string);
+    callback days-picked(string);
+    callback app(string);
+    callback waits(bool);
+    callback add-step(string);
+    callback pick-step(int);
+    callback move-step(int);
+    callback remove-step();
+    callback field(string, string);
+    callback browse(string);
+    callback save();
+    callback cancel();
+    callback delete();
+    accessible-role: main;
+    accessible-label: "Routines";
+
+    sv := ScrollView {
+        content-width: self.visible-width;
+        content-height: page.preferred-height;
+        page := VerticalLayout {
+            width: sv.visible-width;
+            padding-left: 32px;
+            padding-right: 32px;
+            padding-top: 28px;
+            padding-bottom: 32px;
+            spacing: 16px;
+            alignment: start;
+
+            HorizontalLayout {
+                spacing: 12px;
+                VerticalLayout {
+                    horizontal-stretch: 1;
+                    spacing: 2px;
+                    Text {
+                        text: "Routines";
+                        font-size: 24px;
+                        font-weight: 600;
+                        color: Theme.text;
+                    }
+                    Text {
+                        text: "When this happens, do these steps. Each step waits for OBS; Panic stops a routine.";
+                        font-size: 13.5px;
+                        color: Theme.text-2;
+                        wrap: word-wrap;
+                    }
+                }
+                Button {
+                    text: "New routine";
+                    kind: "primary";
+                    icon: "M12 5v14 M5 12h14";
+                    clicked => { root.new-routine(); }
+                }
+            }
+
+            HorizontalLayout {
+                spacing: 16px;
+                alignment: stretch;
+                VerticalLayout {
+                    horizontal-stretch: 3;
+                    spacing: 16px;
+                    alignment: start;
+                    Card {
+                        VerticalLayout {
+                            spacing: 4px;
+                            CardTitle {
+                                text: "Your routines";
+                            }
+                            if root.model.routines.length == 0: Text {
+                                text: "None yet. New routine makes one: say When, then add its steps.";
+                                font-size: 13px;
+                                color: Theme.text-3;
+                                wrap: word-wrap;
+                            }
+                            for row in root.model.routines: RoutineLine {
+                                item: row;
+                                edit => { root.edit(row.id); }
+                                try-it => { root.try-it(row.id); }
+                                turn(on) => { root.turn(row.id, on); }
+                            }
+                        }
+                    }
+                    if root.model.draft.open: RoutineEditorCard {
+                        draft: root.model.draft;
+                        whens: root.model.whens;
+                        days: root.model.days;
+                        library-words: root.library-words;
+                        name(text) => { root.name(text); }
+                        when(value) => { root.when(value); }
+                        time(text) => { root.time(text); }
+                        days-picked(value) => { root.days-picked(value); }
+                        app(text) => { root.app(text); }
+                        waits(on) => { root.waits(on); }
+                        add-step(value) => { root.add-step(value); }
+                        pick-step(index) => { root.pick-step(index); }
+                        move-step(by) => { root.move-step(by); }
+                        remove-step => { root.remove-step(); }
+                        field(name, value) => { root.field(name, value); }
+                        browse(name) => { root.browse(name); }
+                        save => { root.save(); }
+                        cancel => { root.cancel(); }
+                        delete => { root.delete(); }
+                    }
+                }
+                Card {
+                    horizontal-stretch: 2;
+                    VerticalLayout {
+                        spacing: 6px;
+                        alignment: start;
+                        CardTitle {
+                            text: "Recent runs";
+                        }
+                        if root.model.runs.length == 0: Text {
+                            text: "Nothing ran yet. Each run shows here: what started it and how it went.";
+                            font-size: 13px;
+                            color: Theme.text-3;
+                            wrap: word-wrap;
+                        }
+                        for run in root.model.runs: RunLine {
+                            run: run;
+                        }
+                        Text {
+                            text: "Kept until the app quits.";
+                            font-size: 12px;
+                            color: Theme.text-3;
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

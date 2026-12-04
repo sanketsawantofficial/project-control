@@ -20,6 +20,7 @@ KEEP = {
     "home-check": "Home, off air: the check finds two things",
     "home-go-live": "Home: Go live with things to check",
     "close-ask": "Closing the window: Keep running or Quit",
+    "routines": "Routines: When this happens, do these steps",
     "home-live": "Home, live: the figures come from OBS",
     "home-no-obs": "Home: OBS is closed",
     "home-small": "Home in a small window",

@@ -94,7 +94,7 @@ Done in 0.42.0: `share-decks.md`, `make-it-yours.md`, `settings.md`, `decks.md`,
 | 73 Your own theme | Settings › Look: Midnight, Graphite, Deep sea; Violet, Blue, Orchid; the contrast guard (0.51.0); key colours (0.47.0) | Contrast (High, Normal, Soft); use on the phones too; the guard darkens a too-light accent |
 | 74 Performance and effects | Settings › Effects: Auto, Full, Light; Auto follows Windows' animations and the PC's memory (0.46.0) | Hardware acceleration (needs a restart); reduce motion; scene pictures on keys; effects per phone |
 | 75 Add an app or game | App keys in the library; **Browse…** picks a program, file, folder or sound, and a new key takes the program's name (0.49.0) | The list of apps and games on this PC; Open then switch scene; Bring to front; its icon; put it on the bar; Try it now |
-| 76 Routines | — | When and Then; Recent runs; Panic stops a routine |
+| 76 Routines | When (a time, a program opens or comes to the front, going live, the stream ends, a phone connects, only by hand) and Then (a key's steps, each waiting for OBS); Try it now; Recent runs say where a run stopped and why; Panic stops a routine; not for streaming waits while live; the palette runs one (0.52.0) | A key that runs a routine (PC only); a key showing a routine's step; Recent runs kept after the app quits |
 | 77 Mini deck and mic light | — | Always-on-top mini deck; the mic light |
 | 78 Panel inside OBS | Panic, Undo, OBS and the mic; the scene with On air while live; Mic Guard's warning; the Panic hotkey | Check it at 220 px wide in OBS |
 
@@ -116,5 +116,5 @@ Done in 0.42.0: `share-decks.md`, `make-it-yours.md`, `settings.md`, `decks.md`,
 
 ## The count
 
-- 45 design screens (38 to 82): 18 done, 24 part built, 3 not started (53, 76, 77). About 67%.
+- 45 design screens (38 to 82): 18 done, 25 part built, 2 not started (53, 77). About 68%.
 - 12 features from the first Python app: 8 back, 4 to go (favourites, update check, scene pictures on keys, themes on the phone).
