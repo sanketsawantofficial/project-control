@@ -23,6 +23,8 @@ pub async fn run(
             event = events.recv() => {
                 let Some(event) = event else { break };
                 match &event {
+                    // A phone renaming or unpairing itself: the app keeps the phone list
+                    LinkEvent::Message { message, .. } if is_about_the_phone(message) => {}
                     LinkEvent::Message { phone, message } => {
                         // Each message on its own, so a key running its steps never holds up Panic
                         let (hub, phone, message) = (hub.clone(), phone.clone(), message.clone());
@@ -44,4 +46,10 @@ pub async fn run(
             }
         }
     }
+}
+
+/// `rename_me` and `forget_me`: a phone changing its own name, or unpairing itself
+/// (module 49). These go to the app, which keeps the list of phones, not to the hub.
+pub fn is_about_the_phone(message: &serde_json::Value) -> bool {
+    matches!(message["type"].as_str(), Some("rename_me" | "forget_me"))
 }

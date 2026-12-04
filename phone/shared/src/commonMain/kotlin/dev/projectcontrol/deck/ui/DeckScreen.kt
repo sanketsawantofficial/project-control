@@ -205,6 +205,15 @@ fun DeckScreen(
     onLanguage: (Language) -> Unit = {},
     /** The bar's Mic: OBS's mic, muted or on, as OBS confirms. */
     onMic: () -> Unit = {},
+    /** This phone's own choices in Look: buzz, upright, bars, screen on, dim. */
+    options: PhoneOptions = PhoneOptions(),
+    onOptions: (PhoneOptions) -> Unit = {},
+    /** This phone's name on the PC, as last set here, and Rename and Unpair. */
+    phoneName: String = "",
+    onRename: (String) -> Unit = {},
+    onUnpair: () -> Unit = {},
+    /** "Phone battery 15%: plug it in", while live and low. */
+    battery: String? = null,
 ) {
     var showChat by remember { mutableStateOf(false) }
     // The PC gave this phone a job: chat opens for Chat and closes for the others, once
@@ -323,6 +332,7 @@ fun DeckScreen(
             Row(Modifier.padding(top = 4.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 DESK_SIGNS.forEach { sign -> Chip(sign, false) { onDeskSign(sign) } }
             }
+            ThisPhone(options, onOptions, phoneName, onRename, onUnpair)
         }
         if (showLevels) Column(Modifier.heightIn(max = 300.dp).verticalScroll(rememberScrollState())) {
             Row(Modifier.padding(top = 8.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -462,6 +472,9 @@ fun DeckScreen(
                 BasicText(t("Now playing") + ": " + playing.second, modifier = Modifier.weight(1f), style = TextStyle(color = Midnight.okText, fontSize = 15.sp))
                 Chip("Stop all", false, onClick = onStopSound)
             }
+        }
+        if (battery != null) {
+            BasicText(t(battery), modifier = Modifier.padding(bottom = 4.dp), style = TextStyle(color = Midnight.liveText, fontSize = 14.sp))
         }
         if (!toast.isNullOrBlank()) {
             BasicText(t(toast), modifier = Modifier.padding(bottom = 8.dp), style = TextStyle(color = Midnight.text2, fontSize = 14.sp))
@@ -612,6 +625,57 @@ fun levelsOf(state: JsonObject?): List<LevelView> =
             (level["volume"] as? JsonPrimitive)?.contentOrNull?.toIntOrNull() ?: 0,
         )
     }
+
+/** Look's last part: how this phone behaves, and its name and pairing (modules 49 and 55). */
+@Composable
+private fun ThisPhone(
+    options: PhoneOptions,
+    onOptions: (PhoneOptions) -> Unit,
+    phoneName: String,
+    onRename: (String) -> Unit,
+    onUnpair: () -> Unit,
+) {
+    @Composable
+    fun Switch(words: String, on: Boolean, change: (Boolean) -> Unit) {
+        BasicText(t(words), modifier = Modifier.padding(top = 8.dp), style = TextStyle(color = Midnight.text2, fontSize = 13.sp))
+        Row(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Chip("On", on) { change(true) }
+            Chip("Off", !on) { change(false) }
+        }
+    }
+    Switch("Buzz when I tap", options.buzz) { onOptions(options.copy(buzz = it)) }
+    Switch("Lock to upright", options.upright) { onOptions(options.copy(upright = it)) }
+    Switch("Hide the phone's bars (swipe from the edge to see them)", options.hideBars) { onOptions(options.copy(hideBars = it)) }
+    BasicText(t("Keep the screen on"), modifier = Modifier.padding(top = 8.dp), style = TextStyle(color = Midnight.text2, fontSize = 13.sp))
+    Row(Modifier.padding(top = 4.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        ScreenOn.entries.forEach { each -> Chip(each.words, each == options.screenOn) { onOptions(options.copy(screenOn = each)) } }
+    }
+    Switch("Dim after a minute without a tap", options.dim) { onOptions(options.copy(dim = it)) }
+    BasicText(t("This phone's name on the PC"), modifier = Modifier.padding(top = 8.dp), style = TextStyle(color = Midnight.text2, fontSize = 13.sp))
+    var name by remember(phoneName) { mutableStateOf(phoneName) }
+    Row(Modifier.padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        androidx.compose.foundation.text.BasicTextField(
+            name,
+            { name = it.take(40) },
+            modifier = Modifier.weight(1f).background(Midnight.surface2, RoundedCornerShape(8.dp)).padding(10.dp),
+            singleLine = true,
+            textStyle = TextStyle(color = Midnight.text, fontSize = 15.sp),
+            cursorBrush = androidx.compose.ui.graphics.SolidColor(Midnight.accent),
+        )
+        val typed = phoneNameToSend(name)
+        if (typed != null && typed != phoneName) Chip("Rename", true) { onRename(typed) }
+    }
+    var asking by remember { mutableStateOf(false) }
+    Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (!asking) {
+            Chip("Unpair this phone", false) { asking = true }
+        } else {
+            BasicText(t("Unpair? You'll scan the QR code again to use it."), modifier = Modifier.weight(1f), style = TextStyle(color = Midnight.liveText, fontSize = 13.sp))
+            Chip("Unpair", true) { asking = false; onUnpair() }
+            Chip("Cancel", false) { asking = false }
+        }
+    }
+}
 
 @Composable
 private fun Chip(words: String, chosen: Boolean, own: Boolean = false, onClick: () -> Unit) {

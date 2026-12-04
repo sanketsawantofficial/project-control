@@ -2,6 +2,13 @@
 
 A short log of what we decided and why, newest first. When a decision changes, add a line here and update the matching doc in the same pull request.
 
+## 4 December 2026: this phone's own choices (modules 49 and 55)
+
+- **Look › This phone** on the phone: Buzz when I tap, Lock to upright, Hide the phone's bars, Keep the screen on (While connected, the first choice and what the app always did; While live; Phone's setting) and Dim after a minute without a tap. Kept on the phone only, and kept when it unpairs.
+- Dimming never happens over Mic Guard, Panic or the check, nor on a tally light or desk sign. The tap that wakes a dimmed screen never presses a key.
+- The low battery line ("Phone battery 15%: plug it in") shows only while live, at 20% or less and not charging. It's the phone's own reading from Android; nothing goes to the PC.
+- **Rename and Unpair from the phone**: two new phone messages, `rename_me` and `forget_me`, handled by the PC app's engine exactly as its Phones page would (each name used once; unpairing closes the link at once). The hub never sees them. The phone changes its shown name only once the PC says so.
+
 ## 4 December 2026: Routines (module 76)
 
 - A routine is **When** plus **Then**. When: a time of day (every day, weekdays or weekends), a program opens, a program comes to the front, going live, the stream ending, a phone connecting, or only by hand. Then: the same steps a key can have.

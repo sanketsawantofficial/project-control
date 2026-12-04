@@ -22,6 +22,7 @@ fun translate(english: String, language: Language): String {
         return "${translate(english.removeSuffix(" Hold to use"), language)} ${HINDI.getValue("Hold to use")}".trim()
     }
     STEPS.matchEntire(english)?.let { return "${it.groupValues[1]} चरण" }
+    BATTERY.matchEntire(english)?.let { return "फ़ोन की बैटरी ${it.groupValues[1]}%: चार्जर लगाएँ" }
     SILENT.matchEntire(english)?.let {
         val unit = if (it.groupValues[2].startsWith("minute")) "मिनट" else "सेकंड"
         return "आपका माइक ${it.groupValues[1]} $unit से शांत है। क्या वह लगा और चालू है?"
@@ -37,6 +38,7 @@ fun translate(english: String, language: Language): String {
 fun t(english: String): String = translate(english, LocalLanguage.current)
 
 private val STEPS = Regex("(\\d+) steps")
+private val BATTERY = Regex("Phone battery (\\d+)%: plug it in")
 private val SILENT = Regex("Your mic has been silent for (\\d+) (minutes?|seconds?)\\. Is it plugged in and on\\?")
 
 private val HINDI = mapOf(
@@ -251,4 +253,19 @@ private val HINDI = mapOf(
     "This isn't your PC" to "यह आपका PC नहीं है",
     "That QR code isn't from your PC app. Open Phones, Add a phone on the PC and scan that." to
         "यह QR कोड आपके PC ऐप का नहीं है। PC पर Phones, Add a phone खोलें और वह स्कैन करें।",
+    // Look › This phone (modules 49 and 55)
+    "Buzz when I tap" to "टैप पर कंपन",
+    "Lock to upright" to "सीधा ही रखें",
+    "Hide the phone's bars (swipe from the edge to see them)" to "फ़ोन की पट्टियाँ छिपाएँ (देखने के लिए किनारे से स्वाइप करें)",
+    "Keep the screen on" to "स्क्रीन चालू रखें",
+    "While connected" to "जुड़े रहने तक",
+    "While live" to "लाइव रहने तक",
+    "Phone's setting" to "फ़ोन की सेटिंग",
+    "Dim after a minute without a tap" to "एक मिनट बिना टैप के बाद धीमी करें",
+    "This phone's name on the PC" to "PC पर इस फ़ोन का नाम",
+    "Rename" to "नाम बदलें",
+    "Unpair this phone" to "इस फ़ोन को अलग करें",
+    "Unpair? You'll scan the QR code again to use it." to "अलग करें? फिर से इस्तेमाल करने के लिए QR कोड दोबारा स्कैन करें।",
+    "Unpair" to "अलग करें",
+    "Unpaired" to "अलग किया गया",
 )

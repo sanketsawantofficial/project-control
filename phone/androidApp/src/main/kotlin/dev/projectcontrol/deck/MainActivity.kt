@@ -1,6 +1,8 @@
 package dev.projectcontrol.deck
 
 import android.graphics.Color
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
@@ -39,9 +41,12 @@ class MainActivity : ComponentActivity() {
     override fun onStart() {
         super.onStart()
         phone.start()
+        val filter = android.content.IntentFilter(android.content.Intent.ACTION_BATTERY_CHANGED)
+        registerReceiver(batteryNews, filter)?.let { batteryNews.onReceive(this, it) }
     }
 
     override fun onStop() {
+        unregisterReceiver(batteryNews)
         phone.stop()
         super.onStop()
     }
@@ -55,6 +60,86 @@ class MainActivity : ComponentActivity() {
     /** The phone's own "remove animations" setting (Accessibility or Developer options). */
     private fun reducedMotion(): Boolean =
         android.provider.Settings.Global.getFloat(contentResolver, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
+
+    /** Look › Buzz when I tap: the dial's light tick on every key and bar tap. */
+    private fun tapped() {
+        if (phone.options.buzz) tick()
+    }
+
+    /** The phone's battery: percent (or null if Android won't say) and charging. */
+    private var battery by androidx.compose.runtime.mutableStateOf<Pair<Int?, Boolean>>(null to false)
+    private val batteryNews = object : android.content.BroadcastReceiver() {
+        override fun onReceive(context: android.content.Context, intent: android.content.Intent) {
+            val level = intent.getIntExtra(android.os.BatteryManager.EXTRA_LEVEL, -1)
+            val scale = intent.getIntExtra(android.os.BatteryManager.EXTRA_SCALE, -1)
+            val percent = if (level >= 0 && scale > 0) level * 100 / scale else null
+            val plugged = intent.getIntExtra(android.os.BatteryManager.EXTRA_PLUGGED, 0) != 0
+            battery = percent to plugged
+        }
+    }
+
+    /** The last touch anywhere on the screen, for Dim when idle (a plain number: touches
+     *  never redraw anything). */
+    private var lastTouch = android.os.SystemClock.uptimeMillis()
+    /** Dimmed now; a touch then only wakes the screen and never presses a key. */
+    private var dimmed by androidx.compose.runtime.mutableStateOf(false)
+    private var waking = false
+
+    override fun dispatchTouchEvent(event: android.view.MotionEvent): Boolean {
+        lastTouch = android.os.SystemClock.uptimeMillis()
+        if (event.actionMasked == android.view.MotionEvent.ACTION_DOWN && dimmed) {
+            dimmed = false
+            waking = true
+        }
+        if (waking) {
+            val over = event.actionMasked == android.view.MotionEvent.ACTION_UP || event.actionMasked == android.view.MotionEvent.ACTION_CANCEL
+            if (over) waking = false
+            return true
+        }
+        return super.dispatchTouchEvent(event)
+    }
+
+    /** Upright only, the phone's bars, and dimming: each follows Look at once. */
+    @androidx.compose.runtime.Composable
+    private fun ThisPhone(options: dev.projectcontrol.deck.ui.PhoneOptions, connected: Boolean, live: Boolean) {
+        androidx.compose.runtime.LaunchedEffect(options.upright) {
+            requestedOrientation = if (options.upright) {
+                android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+            } else {
+                android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+            }
+        }
+        androidx.compose.runtime.LaunchedEffect(options.hideBars) {
+            val bars = androidx.core.view.WindowCompat.getInsetsController(window, window.decorView)
+            if (options.hideBars) {
+                bars.systemBarsBehavior = androidx.core.view.WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+                bars.hide(androidx.core.view.WindowInsetsCompat.Type.systemBars())
+            } else {
+                bars.show(androidx.core.view.WindowInsetsCompat.Type.systemBars())
+            }
+        }
+        // Dim on the deck only: a tally light or desk sign is there to be seen, and a warning
+        // from Mic Guard is never dimmed
+        val onTheDeck = connected && phone.tallyScene == null && phone.deskSign == null
+        val warning = phone.alerts.isNotEmpty() || phone.askingPanic || phone.panicOpen || phone.checkOpen
+        // Waits out the minute, looks again after any touch, and starts over after a wake
+        androidx.compose.runtime.LaunchedEffect(options.dim, onTheDeck, warning, dimmed) {
+            if (dimmed && !dev.projectcontrol.deck.ui.dimNow(options.dim, Long.MAX_VALUE, onTheDeck, warning)) dimmed = false
+            while (!dimmed && options.dim) {
+                val idle = android.os.SystemClock.uptimeMillis() - lastTouch
+                if (dev.projectcontrol.deck.ui.dimNow(options.dim, idle, onTheDeck, warning)) {
+                    dimmed = true
+                } else {
+                    kotlinx.coroutines.delay((dev.projectcontrol.deck.ui.DIM_AFTER_MS - idle).coerceAtLeast(1000))
+                }
+            }
+        }
+        androidx.compose.runtime.LaunchedEffect(dimmed) {
+            window.attributes = window.attributes.apply {
+                screenBrightness = if (dimmed) 0.05f else android.view.WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE
+            }
+        }
+    }
 
     /** One dial step: the lightest tap the phone can give. */
     @Suppress("DEPRECATION")
@@ -116,14 +201,18 @@ class MainActivity : ComponentActivity() {
             TallyScreen(tally, tallyState(tally, null, linked = false)) { phone.chooseTally(null) }
             return
         }
-        // The deck stays lit while it's connected, like a real control deck; the phone's own
-        // timeout comes back the moment it isn't
-        val awake = phone.screen == Screen.Live
+        // Look › Keep the screen on: while connected (like a real control deck), only while
+        // live, or as the phone says. The phone's own timeout comes back the moment it isn't.
+        val options = phone.options
+        val connected = phone.screen == Screen.Live
+        val live = phone.state?.let { dev.projectcontrol.deck.ui.onAir(it, false) || dev.projectcontrol.deck.ui.onAir(it, true) } == true
+        val awake = dev.projectcontrol.deck.ui.keepAwake(options.screenOn, connected, live)
         androidx.compose.runtime.DisposableEffect(awake) {
             val flag = android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
             if (awake) window.addFlags(flag) else window.clearFlags(flag)
             onDispose { window.clearFlags(flag) }
         }
+        ThisPhone(options, connected, live)
         when (val screen = phone.screen) {
             Screen.Unpaired -> PairScreen(
                 name, "Pair with your PC",
@@ -169,7 +258,9 @@ class MainActivity : ComponentActivity() {
                 PairScreen(name, "Connected", "Waiting for your deck…", null, {})
             } else {
                 DeckScreen(
-                    deck, phone.state, onPress = { phone.press(it) }, onSlot = { key, slot -> phone.press(key, slot) }, onPanic = phone::panicTapped, onUndo = phone::undo, toast = phone.toast,
+                    deck, phone.state,
+                    onPress = { tapped(); phone.press(it) }, onSlot = { key, slot -> tapped(); phone.press(key, slot) },
+                    onPanic = { tapped(); phone.panicTapped() }, onUndo = { tapped(); phone.undo() }, toast = phone.toast,
                     alerts = phone.alerts, onMeantIt = phone::meantIt,
                     onGuardUnmute = phone::guardUnmute, onGuardPause = phone::guardPause, onMicSettings = phone::micSettings, onGuardResume = phone::guardResume,
                     clockAt = ::clockAt,
@@ -199,7 +290,10 @@ class MainActivity : ComponentActivity() {
                     focus = phone.focus, focusAsk = phone.focusAsk, onFocus = phone::startFocus,
                     onFocusBreak = phone::takeBreak, onFocusStop = phone::stopFocus,
                     onTick = ::tick,
-                    language = phone.language, onLanguage = phone::chooseLanguage, onMic = phone::mic,
+                    language = phone.language, onLanguage = phone::chooseLanguage, onMic = { tapped(); phone.mic() },
+                    options = phone.options, onOptions = phone::chooseOptions,
+                    phoneName = phone.phoneLabel, onRename = phone::rename, onUnpair = phone::unpair,
+                    battery = dev.projectcontrol.deck.ui.batteryWords(battery.first, battery.second, live),
                 )
             }
         }

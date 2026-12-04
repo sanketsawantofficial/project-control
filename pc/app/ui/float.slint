@@ -1,6 +1,7 @@
 // Windows that float on top (module 77). They never take the focus: see
 // pc/app/src/floats.rs and pc/system/src/float.rs.
 import { Theme } from "theme.slint";
+import { KeyTile } from "deck.slint";
 
 // The mic light: a dot and a word, red only with the word Muted, never colour alone.
 export component MicLight inherits Window {
@@ -36,6 +37,146 @@ export component MicLight inherits Window {
                 font-size: 13px;
                 font-weight: 600;
                 vertical-alignment: center;
+            }
+        }
+    }
+}
+
+// One key of the mini deck: its name and its state, both in words; a line on top when lit
+component MiniKey {
+    in property <KeyTile> key;
+    callback clicked;
+    property <bool> lit: root.key.tone == "live" || root.key.tone == "ok";
+    accessible-role: button;
+    accessible-label: root.key.label + (root.key.state != "" ? ", " + root.key.state : "");
+    accessible-action-default => { root.clicked(); }
+    Rectangle {
+        border-radius: 10px;
+        border-width: 1px;
+        border-color: root.key.tone == "live" ? Theme.live-line : Theme.line-2;
+        background: touch.pressed ? Theme.surface-3 : touch.has-hover ? #2C2740 : Theme.surface-2;
+        opacity: root.key.tone == "off" ? 0.6 : 1.0;
+        clip: true;
+        if root.lit || root.key.has-color: Rectangle {
+            y: 0;
+            height: 3px;
+            background: root.key.tone == "live" ? Theme.live : root.key.tone == "ok" ? Theme.ok : root.key.color;
+        }
+        VerticalLayout {
+            padding: 8px;
+            padding-top: 10px;
+            spacing: 2px;
+            alignment: center;
+            Text {
+                text: root.key.label;
+                font-size: 13px;
+                font-weight: 600;
+                color: Theme.text;
+                overflow: elide;
+                horizontal-alignment: center;
+            }
+            if root.key.state != "": Text {
+                text: root.key.state;
+                font-size: 11px;
+                font-weight: 500;
+                color: root.key.tone == "live" ? Theme.live-text : root.key.tone == "ok" ? Theme.ok-text : Theme.text-3;
+                overflow: elide;
+                horizontal-alignment: center;
+            }
+        }
+    }
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}
+
+// The mini deck: a handle to move it, then six keys. Clicking a key runs it; the game
+// keeps the focus.
+export component MiniDeck inherits Window {
+    in property <[KeyTile]> keys;
+    in property <string> deck-name;
+    callback clicked(string);
+    // Dragging the handle: how far, in logical pixels; and when it's let go
+    callback drag(length, length);
+    callback dropped();
+    callback close();
+    title: "Mini deck";
+    no-frame: true;
+    always-on-top: true;
+    width: 348px;
+    height: 196px;
+    background: Theme.surface-1;
+    Rectangle {
+        border-width: 1px;
+        border-color: Theme.line-2;
+    }
+    VerticalLayout {
+        padding: 8px;
+        spacing: 6px;
+        HorizontalLayout {
+            height: 28px;
+            spacing: 6px;
+            Rectangle {
+                handle := TouchArea {
+                    mouse-cursor: move;
+                    moved => { root.drag(self.mouse-x - self.pressed-x, self.mouse-y - self.pressed-y); }
+                    pointer-event(event) => {
+                        if (event.kind == PointerEventKind.up) { root.dropped(); }
+                    }
+                }
+                HorizontalLayout {
+                    padding-left: 4px;
+                    spacing: 6px;
+                    Text {
+                        text: "⠿";
+                        color: Theme.text-3;
+                        font-size: 14px;
+                        vertical-alignment: center;
+                    }
+                    Text {
+                        text: root.deck-name;
+                        color: Theme.text-2;
+                        font-size: 12px;
+                        font-weight: 600;
+                        overflow: elide;
+                        vertical-alignment: center;
+                    }
+                }
+            }
+            Rectangle {
+                width: 28px;
+                border-radius: 6px;
+                background: close-touch.has-hover ? Theme.surface-3 : transparent;
+                accessible-role: button;
+                accessible-label: "Hide the mini deck";
+                Text {
+                    text: "×";
+                    color: Theme.text-2;
+                    font-size: 16px;
+                    horizontal-alignment: center;
+                    vertical-alignment: center;
+                }
+                close-touch := TouchArea {
+                    clicked => { root.close(); }
+                }
+            }
+        }
+        if root.keys.length == 0: Text {
+            text: "No keys yet. Add some on the Deck page.";
+            color: Theme.text-2;
+            font-size: 12px;
+            wrap: word-wrap;
+            vertical-alignment: center;
+            horizontal-alignment: center;
+        }
+        if root.keys.length > 0: GridLayout {
+            spacing: 6px;
+            for key[index] in root.keys: MiniKey {
+                col: mod(index, 3);
+                row: floor(index / 3);
+                key: key;
+                clicked => { root.clicked(key.id); }
             }
         }
     }

@@ -1,0 +1,53 @@
+package dev.projectcontrol.deck.ui
+
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+class PhoneOptionsTest {
+    @Test
+    fun theScreenStaysOnAsChosen() {
+        assertTrue(keepAwake(ScreenOn.Connected, connected = true, live = false))
+        assertFalse(keepAwake(ScreenOn.Connected, connected = false, live = false))
+        assertFalse(keepAwake(ScreenOn.Live, connected = true, live = false))
+        assertTrue(keepAwake(ScreenOn.Live, connected = true, live = true))
+        assertFalse(keepAwake(ScreenOn.Live, connected = false, live = true), "no link: the phone can't know it's live")
+        assertFalse(keepAwake(ScreenOn.Phone, connected = true, live = true))
+    }
+
+    @Test
+    fun dimOnlyAfterAMinuteOnTheDeckWithNoWarning() {
+        assertFalse(dimNow(on = false, idleMs = 120_000, onTheDeck = true, warning = false))
+        assertFalse(dimNow(on = true, idleMs = 59_000, onTheDeck = true, warning = false))
+        assertTrue(dimNow(on = true, idleMs = 60_000, onTheDeck = true, warning = false))
+        assertFalse(dimNow(on = true, idleMs = 120_000, onTheDeck = true, warning = true), "Mic Guard's warning is never dimmed")
+        assertFalse(dimNow(on = true, idleMs = 120_000, onTheDeck = false, warning = false), "a tally light stays bright")
+    }
+
+    @Test
+    fun theBatteryWarnsOnlyWhileLiveLowAndNotCharging() {
+        assertEquals("Phone battery 15%: plug it in", batteryWords(15, charging = false, live = true))
+        assertEquals("Phone battery 20%: plug it in", batteryWords(20, charging = false, live = true))
+        assertNull(batteryWords(21, charging = false, live = true))
+        assertNull(batteryWords(15, charging = true, live = true))
+        assertNull(batteryWords(15, charging = false, live = false))
+        assertNull(batteryWords(null, charging = false, live = true))
+    }
+
+    @Test
+    fun optionsComeBackAsSaved() {
+        val all = PhoneOptions(buzz = true, upright = true, hideBars = true, screenOn = ScreenOn.Live, dim = true)
+        assertEquals(all, decodeOptions(encodeOptions(all)))
+        assertEquals(PhoneOptions(), decodeOptions(encodeOptions(PhoneOptions())))
+        assertEquals(PhoneOptions(), decodeOptions(null), "nothing saved: the first choices")
+        assertEquals(PhoneOptions(), decodeOptions("screen=Sometimes,unknown"), "anything unknown is ignored")
+    }
+
+    @Test
+    fun aNameIsTrimmedAndNeverEmpty() {
+        assertEquals("Desk phone", phoneNameToSend("  Desk phone "))
+        assertNull(phoneNameToSend("   "))
+    }
+}

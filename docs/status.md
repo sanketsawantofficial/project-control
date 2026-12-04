@@ -8,7 +8,7 @@ The short version, for the owner. Updated with every release.
 | --- | --- |
 | 🧱 Building the free app (36 modules, 4 steps each; module 33 removed) | **100%** |
 | 🦀 The rebuild: PC app in Rust, phone app in Kotlin, website in Astro (6 steps) | **100%**: all 6 steps done. The PC app (Home, Deck and its editor, Phones, Settings, Sounds, Windows keys, tray, installer, the panel inside OBS, first run), Mic Guard through OBS and through Windows, the phone app (pairing, deck, Panic and Undo, Mic Guard, the check, Levels, Look, Sounds, tally light, Twitch, YouTube and Kick chat, Hindi), the website with your Studio |
-| 🎨 The final designs, built screen by screen (45 modules, 38 to 82) | **18 of 45 done**, 26 more partly, 1 not started (about 69%). Every design board was checked again word by word on 4 December: it found more to build on eight screens, so the count went down, not the app. The plan, in 10 batches: [remaining.md](remaining.md). Batches 1 (Look, After the stream, Quit asks first) and 2 (Routines) are done |
+| 🎨 The final designs, built screen by screen (45 modules, 38 to 82) | **20 of 45 done**, 24 more partly, 1 not started (about 71%). Every design board was checked again word by word on 4 December: it found more to build on eight screens, so the count went down, not the app. The plan, in 10 batches: [remaining.md](remaining.md). Batches 1 (Look, After the stream, Quit asks first), 2 (Routines) and 3 (mini deck, mic light, Clip saved) are done, and the phone part of batch 4 (Look › This phone) |
 | 🧪 Tried on the owner's laptop and phone | **Early**: the app ran, the phone connected |
 | 💳 Accounts and payments | On hold by choice, after a free beta |
 
@@ -17,7 +17,9 @@ Version on the website: see the footer of the download page. Every update raises
 ## What's left
 
 - **Try it on your laptop and phone:** `docs/try-the-app.md`, about 30 minutes. Tell me what worked and what didn't.
-- **Then:** the final designs' remaining screens, one at a time. The full list, screen by screen: [remaining.md](remaining.md) (also in the Studio, What's left). Next on it: the rest of batch 3, the mini deck, then batch 4, the Android extras, then batch 5.
+- **Then:** the final designs' remaining screens, one at a time. The full list, screen by screen: [remaining.md](remaining.md) (also in the Studio, What's left). Next on it: the rest of batch 4 (Quick Settings tiles and a live notification on the phone), then batch 5 (Sounds).
+
+0.54.0: the **mini deck**: press **Ctrl+Alt+K** (or the tray menu) and six of your keys float on top of your game; click one and the game keeps the focus; drag it anywhere, it stays there. **Show** next to each clip in After the stream opens the file. The tray menu turns the mini deck and the mic light on or off. On the phone, **Look › This phone**: Buzz when I tap, Lock to upright, Hide the phone's bars, Keep the screen on (while connected, while live, or the phone's setting), Dim after a minute without a tap, a low battery line while live, and **Rename** or **Unpair this phone** from the phone itself.
 
 0.53.0: the **mic light** (Settings › Mic light): a small light on top of everything that says **Muted** in red while OBS says so. It never takes the focus from a game and clicks go through it. While live with the window closed, a **Clip saved** pop-up names each clip OBS saves; click it to see the file.
 

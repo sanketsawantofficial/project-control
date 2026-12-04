@@ -213,7 +213,7 @@ fn read_backups(engine: &Engine) {
     BACKUPS.with(|backups| *backups.borrow_mut() = list);
 }
 
-fn colour(rgb: Option<(u8, u8, u8)>) -> slint::Color {
+pub(crate) fn colour(rgb: Option<(u8, u8, u8)>) -> slint::Color {
     let (r, g, b) = rgb.unwrap_or((0, 0, 0));
     slint::Color::from_rgb_u8(r, g, b)
 }
@@ -559,6 +559,7 @@ fn settings_model(view: &View) -> SettingsModel {
         ask_first: settings.panic_ask_first,
         alert_obs: settings.alert_obs,
         alert_clips: settings.alert_clips,
+        mini_deck: settings.mini_deck,
         mic_light: crate::mic_light::words_for(&crate::mic_light::SHOW_WORDS, &settings.mic_light)
             .into(),
         mic_light_at: crate::mic_light::words_for(
@@ -944,6 +945,13 @@ fn connect_after(window: &AppWindow, engine: &Engine) {
             doing.copy_chapters(started);
         }
     });
+    let doing = engine.clone();
+    window.on_after_show_clip(move |index| {
+        let started = AFTER_SHOWN.with(|shown| shown.borrow().as_ref().map(|a| a.started));
+        if let Some(started) = started {
+            doing.show_clip(started, index.max(0) as usize);
+        }
+    });
 }
 
 /// The Settings screen's switches and boxes: each change saves at once.
@@ -1142,6 +1150,13 @@ fn connect_settings(window: &AppWindow, engine: &Engine) {
     window.on_set_alert_clips(move |on| {
         change_setting(&doing, |s| {
             s.alert_clips = on;
+            Ok(())
+        })
+    });
+    let doing = engine.clone();
+    window.on_set_mini_deck(move |on| {
+        change_setting(&doing, |s| {
+            s.mini_deck = on;
             Ok(())
         })
     });

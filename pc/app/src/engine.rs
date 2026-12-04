@@ -764,9 +764,36 @@ impl Engine {
         }
     }
 
+    /// Open the folder of a clip OBS saved in a stream, with the clip picked.
+    pub fn show_clip(&self, started: i64, index: usize) {
+        let path = self
+            .inner
+            .view
+            .borrow()
+            .recaps
+            .iter()
+            .find(|kept| kept.started == started)
+            .and_then(|recap| recap.clips.get(index))
+            .map(|clip| clip.from.clone());
+        match path.map(|path| self.inner.laptop.show_file(&path)) {
+            Some(Ok(())) => {}
+            Some(Err(problem)) => self.toast(false, problem),
+            None => self.toast(false, "That clip isn't kept any more"),
+        }
+    }
+
     // The deck and settings
 
     /// Use and save new settings from the window (the deck editor, Settings).
+    /// Change the settings from any thread (a shortcut, a floating window), and save.
+    pub fn change_settings(&self, change: impl FnOnce(&mut Settings)) {
+        let mut settings = (*self.snapshot().settings).clone();
+        change(&mut settings);
+        if let Err(problem) = self.save_settings(settings) {
+            self.tell(false, problem);
+        }
+    }
+
     pub fn save_settings(&self, settings: Settings) -> Result<(), String> {
         self.write(&settings)?;
         let watch_meters = settings.mic_guard.on != self.inner.hub.settings().mic_guard.on;
@@ -987,14 +1014,68 @@ impl Engine {
             .link
             .rename(phone, name)
             .map_err(str::to_string)?;
+        let you = serde_json::json!({"type": "you", "name": named});
+        self.inner.link.send(phone, &you);
         self.refresh_phones();
         Ok(named)
+    }
+
+    /// A phone renaming or unpairing itself from its own Look page (module 49). Every
+    /// other message from a phone goes to the hub instead.
+    fn about_the_phone(&self, phone: &str, message: &serde_json::Value) {
+        let id = message
+            .get("id")
+            .cloned()
+            .unwrap_or(serde_json::Value::Null);
+        let answer = |ok: bool, toast: String, name: Option<&str>| {
+            let mut ack = serde_json::json!({"type": "ack", "id": id, "ok": ok, "toast": toast});
+            if let Some(name) = name {
+                ack["name"] = serde_json::json!(name);
+            }
+            self.inner.link.send(phone, &ack);
+        };
+        let was = self
+            .inner
+            .link
+            .paired()
+            .into_iter()
+            .find(|known| known.id == phone)
+            .map(|known| known.name);
+        match message["type"].as_str() {
+            Some("rename_me") => {
+                let asked = message["name"].as_str().unwrap_or_default();
+                match self.rename_phone(phone, asked) {
+                    Ok(name) => {
+                        answer(
+                            true,
+                            format!("This phone is now called {name}"),
+                            Some(&name),
+                        );
+                        if let Some(was) = was {
+                            self.log(format!("{was} is now called {name}"), "", "neutral");
+                        }
+                    }
+                    Err(problem) => answer(false, problem, None),
+                }
+            }
+            Some("forget_me") => {
+                answer(true, "Unpaired".into(), None);
+                if self.forget_phone(phone) {
+                    let name = was.unwrap_or_else(|| "A phone".into());
+                    self.log(format!("{name} unpaired itself"), "", "neutral");
+                }
+            }
+            _ => {}
+        }
     }
 
     async fn follow_link(self, mut news: mpsc::UnboundedReceiver<LinkEvent>) {
         while let Some(event) = news.recv().await {
             match event {
-                LinkEvent::Connected { name, .. } => {
+                LinkEvent::Connected { name, phone } => {
+                    // The phone shows its own name as this PC keeps it (Look › This phone)
+                    let you = serde_json::json!({"type": "you", "name": name});
+                    self.inner.link.send(&phone, &you);
                     self.refresh_phones();
                     self.log(format!("{name} connected"), "", "ok");
                 }
@@ -1025,7 +1106,7 @@ impl Engine {
                         self.show_pairing();
                     }
                 }
-                LinkEvent::Message { .. } => {} // the glue hands these to the hub
+                LinkEvent::Message { phone, message } => self.about_the_phone(&phone, &message),
             }
         }
     }
