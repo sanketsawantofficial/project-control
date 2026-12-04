@@ -719,6 +719,7 @@ export component AppWindow inherits Window {
     callback set-safe-scene(string);
     callback set-mute-mic(bool);
     callback set-ask-first(bool);
+    callback set-alert-obs(bool);
     callback set-countdown(string);
     callback set-effects(string);
     callback set-mute-desktop(bool);
@@ -988,6 +989,7 @@ export component AppWindow inherits Window {
                 set-safe-scene(name) => { root.set-safe-scene(name); }
                 set-mute-mic(on) => { root.set-mute-mic(on); }
                 set-ask-first(on) => { root.set-ask-first(on); }
+                set-alert-obs(on) => { root.set-alert-obs(on); }
                 set-countdown(words) => { root.set-countdown(words); }
                 set-effects(words) => { root.set-effects(words); }
                 set-mute-desktop(on) => { root.set-mute-desktop(on); }

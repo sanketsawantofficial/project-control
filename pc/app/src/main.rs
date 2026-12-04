@@ -156,9 +156,11 @@ fn main() -> Result<(), slint::PlatformError> {
         // A lock, so the tray's thread may hold the window's handle
         let opening = std::sync::Mutex::new(window.as_weak());
         let panicking = engine.clone();
+        let undoing = engine.clone();
         let hover = format!("{} {}", deck_core::APP_NAME, deck_core::VERSION);
         let tray = Tray::show(deck_core::APP_NAME, &hover, move |choice| match choice {
             Choice::Panic => panicking.panic(),
+            Choice::Undo => undoing.undo(),
             Choice::Open => {
                 let shown = opening.lock().map(|w| w.clone());
                 let _ = shown.map(|w| {
@@ -176,9 +178,32 @@ fn main() -> Result<(), slint::PlatformError> {
         match tray {
             // No tray: closing the window quits, as on other computers
             Err(_) => window.run(),
-            Ok(_tray) => window
-                .show()
-                .and_then(|_| slint::run_event_loop_until_quit()),
+            Ok(tray) => {
+                // While the window is closed, the tray says what needs you (module 69)
+                use deck_app::tray_alerts::{news, Seen};
+                let watching = latest.clone();
+                let seen = RefCell::new(Seen::of(&latest.borrow()));
+                let hidden = window.as_weak();
+                let alerts = slint::Timer::default();
+                alerts.start(
+                    slint::TimerMode::Repeated,
+                    std::time::Duration::from_secs(1),
+                    move || {
+                        let view = watching.borrow();
+                        let said = news(&seen.borrow(), &view);
+                        *seen.borrow_mut() = Seen::of(&view);
+                        let open = hidden.upgrade().is_some_and(|w| w.window().is_visible());
+                        if !open {
+                            for (title, words) in said {
+                                tray.alert(&title, &words);
+                            }
+                        }
+                    },
+                );
+                window
+                    .show()
+                    .and_then(|_| slint::run_event_loop_until_quit())
+            }
         }
     };
     #[cfg(not(windows))]

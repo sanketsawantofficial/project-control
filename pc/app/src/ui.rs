@@ -502,6 +502,7 @@ fn settings_model(view: &View) -> SettingsModel {
         scenes: model(scenes),
         mute_mic: !mic.is_empty() && setup::panic_mutes(settings, &mic),
         ask_first: settings.panic_ask_first,
+        alert_obs: settings.alert_obs,
         countdown: words::countdown_words(settings.countdown).into(),
         effects: words::effects_words(&settings.effects).into(),
         effects_note: words::effects_note(&settings.effects, pc_asks_light()).into(),
@@ -908,6 +909,13 @@ fn connect_settings(window: &AppWindow, engine: &Engine) {
     window.on_set_countdown(move |words| {
         change_setting(&doing, |s| {
             s.countdown = words::countdown_seconds(&words);
+            Ok(())
+        })
+    });
+    let doing = engine.clone();
+    window.on_set_alert_obs(move |on| {
+        change_setting(&doing, |s| {
+            s.alert_obs = on;
             Ok(())
         })
     });
