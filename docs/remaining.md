@@ -60,7 +60,7 @@ Done in 0.42.0: `share-decks.md`, `make-it-yours.md`, `settings.md`, `decks.md`,
 | --- | --- | --- |
 | 61 First run | Four steps, each saying what it found: your decks, OBS (optional: I don't use OBS), Panic and its scene, your phone (0.47.0) | — |
 | 62 Home | Done | — |
-| 63 Deck | Keys lit by OBS; click runs one; Find a key (Ctrl+F) | Live now and Work now panels |
+| 63 Deck | Keys lit by OBS; click runs one; Find a key (Ctrl+F); Live now and Work now on top (0.49.0) | — |
 | 64 Key editor | Name, colour, action, fields, move, remove; pages and decks; Find an action; steps and folders; Try this key | Shift slot, with the Shift layer (Long press and Two taps: done, 0.48.0) |
 | 65 New deck from a template | Six templates with a preview of their keys (0.49.0); save decks to a file and add them back (Settings) | — |
 | 66 Sounds | Add, rename, volume, who hears (On stream, Only you) | Matches the design; check it on your laptop |

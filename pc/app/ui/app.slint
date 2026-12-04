@@ -923,6 +923,9 @@ export component AppWindow inherits Window {
             if root.page == "deck": DeckScreen {
                 vertical-stretch: 1;
                 model: root.deck;
+                now: root.home.live ? root.home.stats : root.home.work;
+                live: root.home.live;
+                clock: root.clock;
                 deck-picked(index) => { root.deck-picked(index); }
                 page-picked(index) => { root.page-picked(index); }
                 key-clicked(index) => { root.key-clicked(index); }
