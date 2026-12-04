@@ -18,7 +18,7 @@ Open the app while the PC app isn't running, and it says **Not connected**, with
 
 ## While you're live
 
-Once OBS says you're live, the phone shows a notification: **On air** with your mic's state, as OBS confirms it. It keeps the phone connected with the app closed, so the tiles below and Mic Guard's buzz keep working. Its buttons are **Mute** (or **Unmute**), **Save clip** and **Stop**, which lets the link go. If Mic Guard warns, the notification says so in its words. If the phone loses the PC, it says **Not connected** and keeps trying; it never shows the last thing it knew. It goes by itself when the stream ends. It never makes a sound.
+Once OBS says you're live, the phone shows a notification: **On air** with your mic's state, as OBS confirms it. It keeps the phone connected with the app closed, so the tiles below and Mic Guard's buzz keep working. Its buttons are **Mute** (or **Unmute**), **Save clip** and **Stop**, which lets the link go. If Mic Guard warns, the notification says so in its words. If the phone loses the PC, it says **Not connected** and keeps trying for 10 minutes; it never shows the last thing it knew. It goes by itself when the stream ends. It never makes a sound.
 
 On Android 13 and newer the phone asks, the first time you go live, whether the app may show notifications. If you say no, the app still stays connected; you just don't see the notification.
 

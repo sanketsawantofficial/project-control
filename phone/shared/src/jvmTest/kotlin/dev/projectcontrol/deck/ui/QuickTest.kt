@@ -45,6 +45,15 @@ class QuickTest {
     }
 
     @Test
+    fun muteOrUnmuteFollowsTheMicNotTheLineShown() {
+        assertEquals(true, micMuted(state("""{"obs":"connected","micName":"Mic","mic":"muted"}""")))
+        assertEquals(false, micMuted(state("""{"obs":"connected","micName":"Mic","mic":"on"}""")))
+        assertEquals(null, micMuted(state("""{"obs":"connected"}""")), "no mic in OBS: no button")
+        assertEquals(null, micMuted(state("""{"obs":"closed","micName":"Mic","mic":"on"}""")))
+        assertEquals(null, micMuted(null))
+    }
+
+    @Test
     fun theBackgroundLinkLastsFromLiveToTheEnd() {
         val live = state("""{"obs":"connected","live":"true"}""")
         val over = state("""{"obs":"connected","live":"false"}""")

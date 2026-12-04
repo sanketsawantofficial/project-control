@@ -20,6 +20,7 @@ import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
 import dev.projectcontrol.deck.ui.endsBackgroundLink
 import dev.projectcontrol.deck.ui.liveNotice
+import dev.projectcontrol.deck.ui.micMuted as micState
 import dev.projectcontrol.deck.ui.translate
 
 class LinkService : Service() {
@@ -32,6 +33,7 @@ class LinkService : Service() {
     override fun onCreate() {
         super.onCreate()
         running = true
+        starting = false
         if (Build.VERSION.SDK_INT >= 26) {
             val channel = NotificationChannel(CHANNEL, translate("While live", deck.phone.language), NotificationManager.IMPORTANCE_LOW)
             channel.setSound(null, null) // never a sound
@@ -56,19 +58,31 @@ class LinkService : Service() {
 
     override fun onDestroy() {
         running = false
+        starting = false
         main.removeCallbacks(look)
         super.onDestroy()
     }
 
-    /** Every 2 s: end once the stream is over, else show what's true now. */
+    /** Since when the PC has been out of reach, or 0 while connected. */
+    private var lostSince = 0L
+
+    /** Every 2 s: end once the stream is over, or after 10 minutes without the PC; keep
+     *  the link trying meanwhile; show what's true now. */
     private fun follow() {
         val phone = deck.phone
         if (endsBackgroundLink(phone.connected, phone.state)) return finish()
+        val now = android.os.SystemClock.elapsedRealtime()
+        if (phone.connected) {
+            lostSince = 0
+        } else {
+            if (lostSince == 0L) lostSince = now
+            if (now - lostSince >= GIVE_UP_MS) return finish()
+            phone.startIfNeeded() // closed by a race with the window: reach the PC again
+        }
         val words = words()
         if (words != shown) {
             getSystemService(NotificationManager::class.java)?.notify(ID, notice())
         }
-        QuickTiles.refresh(this)
         main.postDelayed(look, LOOK_EVERY_MS)
     }
 
@@ -99,9 +113,10 @@ class LinkService : Service() {
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC) // on the lock screen too
         // Buttons only while the PC can hear them. Never Panic: it can't be one tap here.
         if (phone.connected) {
-            if (words[1] == "Mic muted" || words[1] == "Mic on") {
-                builder.addAction(0, translate(if (words[1] == "Mic muted") "Unmute" else "Mute", language), action(MIC))
-            }
+            // From the mic's state, not the line shown: during Mic Guard's warning the line
+            // is the warning, and Unmute is what it needs
+            val mic = micState(phone.state)
+            if (mic != null) builder.addAction(0, translate(if (mic) "Unmute" else "Mute", language), action(MIC))
             builder.addAction(0, translate("Save clip", language), action(CLIP))
         }
         builder.addAction(0, translate("Stop", language), action(STOP))
@@ -116,14 +131,15 @@ class LinkService : Service() {
         main.removeCallbacks(look)
         ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
         stopSelf()
-        if (!deck.windowShown) deck.phone.stop()
-        QuickTiles.refresh(this)
+        if (!deck.phone.windowShown) deck.phone.stop()
     }
 
     companion object {
         private const val CHANNEL = "live"
         private const val ID = 1
         private const val LOOK_EVERY_MS = 2000L
+        /** Ten minutes without the PC, and the notification and its link give up. */
+        private const val GIVE_UP_MS = 10 * 60_000L
         private const val MIC = "mic"
         private const val CLIP = "clip"
         private const val STOP = "stop"
@@ -133,9 +149,17 @@ class LinkService : Service() {
         var running = false
             private set
 
+        /** Asked to start, not running yet: the window mustn't close the link meanwhile. */
+        @Volatile
+        private var starting = false
+
+        /** The notification holds the link: the window leaves it open when it closes. */
+        val holdsLink: Boolean get() = running || starting
+
         /** Only from the window while it's on screen (Android 12 allows no other start). */
         fun start(context: Context) {
-            if (running) return
+            if (holdsLink) return
+            starting = true
             ContextCompat.startForegroundService(context, Intent(context, LinkService::class.java))
         }
     }

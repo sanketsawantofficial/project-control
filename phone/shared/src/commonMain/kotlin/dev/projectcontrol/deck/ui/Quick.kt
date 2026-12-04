@@ -54,6 +54,18 @@ fun liveNotice(connected: Boolean, state: JsonObject?, warning: String? = null):
     return title to line
 }
 
+/** OBS's mic: muted (true), on (false), or null when OBS isn't there or has no mic. The
+ *  notification's Mute or Unmute follows this, not the line it shows. */
+fun micMuted(state: JsonObject?): Boolean? {
+    if (state == null || (state["obs"] as? JsonPrimitive)?.contentOrNull != "connected") return null
+    if ((state["micName"] as? JsonPrimitive)?.contentOrNull == null) return null
+    return when ((state["mic"] as? JsonPrimitive)?.contentOrNull) {
+        "muted" -> true
+        null -> null
+        else -> false
+    }
+}
+
 /** The notification and its background link start once OBS says live. */
 fun startsBackgroundLink(connected: Boolean, state: JsonObject?): Boolean =
     connected && state != null && (onAir(state, false) || onAir(state, true))

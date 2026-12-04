@@ -5,8 +5,6 @@ package dev.projectcontrol.deck
 
 import android.annotation.SuppressLint
 import android.app.PendingIntent
-import android.content.ComponentName
-import android.content.Context
 import android.content.Intent
 import android.graphics.drawable.Icon
 import android.os.Build
@@ -99,13 +97,3 @@ class FocusTile : QuickTile(Tile.Focus, R.drawable.ic_tile_focus)
 
 @RequiresApi(24)
 class SignTile : QuickTile(Tile.DeskSign, R.drawable.ic_tile_sign)
-
-/** Tile classes exist only from Android 7, so nothing here touches them before that. */
-object QuickTiles {
-    /** Ask Android to show each tile again, after the link or the state changed. */
-    fun refresh(context: Context) {
-        if (Build.VERSION.SDK_INT < 24) return
-        val all = listOf(PanicTile::class.java, ClipTile::class.java, MuteTile::class.java, FocusTile::class.java, SignTile::class.java)
-        for (each in all) TileService.requestListeningState(context, ComponentName(context, each))
-    }
-}

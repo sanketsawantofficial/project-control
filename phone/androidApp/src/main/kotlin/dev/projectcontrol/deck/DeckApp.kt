@@ -11,9 +11,6 @@ import android.os.Vibrator
 class DeckApp : Application() {
     val phone: PhoneController by lazy { PhoneController(PairingStore(this), PcFinder(this), ::buzz) }
 
-    /** The window is on screen. While it isn't, the link stays only for the live notification. */
-    var windowShown = false
-
     /** Asked for notifications once this run (Android 13 and newer). */
     var askedNotifications = false
 

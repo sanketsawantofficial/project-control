@@ -9,6 +9,8 @@ A short log of what we decided and why, newest first. When a decision changes, a
 - The notification says only what the PC confirmed: On air or Off air and the mic, Mic Guard's own words, or **Not connected** while the link is lost (it keeps trying). No sound. Its buttons: Mute or Unmute (OBS's mic), Save clip, Stop. **No Panic button**: Panic can't be a single tap there.
 - Tiles: Panic (opens the app on its question; never hides the stream from the shade), Save clip, Mute everywhere (Windows' own mute), Focus (25 minutes) and Desk sign (In a meeting). The first three say **Not connected** without the PC and can't be tapped.
 - A new phone message, `quick`, with two fixed names (`clip`, `mute_everywhere`) that the PC maps to built-in actions. The phone never names an action, so it still can't make a key that runs a program.
+- With the app closed, only what the notification and tiles need runs: Preview's pictures, number keys and the phone's own chat reading stop until the window is back, so the laptop and the phone stay light while live.
+- After **10 minutes** without the PC, the notification and its link give up, so a phone never keeps searching all night.
 - Android 13 asks for notifications the first time you go live in the app, not at the first start.
 - The home screen widget waits.
 

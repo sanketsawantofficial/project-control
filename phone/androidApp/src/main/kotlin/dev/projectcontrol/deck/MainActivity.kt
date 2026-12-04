@@ -40,7 +40,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onStart() {
         super.onStart()
-        deck.windowShown = true
+        phone.windowOpened()
         phone.startIfNeeded() // while live the link may still be open from before
         val filter = android.content.IntentFilter(android.content.Intent.ACTION_BATTERY_CHANGED)
         registerReceiver(batteryNews, filter)?.let { batteryNews.onReceive(this, it) }
@@ -48,11 +48,10 @@ class MainActivity : ComponentActivity() {
 
     override fun onStop() {
         unregisterReceiver(batteryNews)
-        deck.windowShown = false
+        phone.windowClosed()
         // While live the notification keeps the link for the tiles and Mic Guard's buzz;
         // otherwise it closes with the window, as before
-        if (!LinkService.running) phone.stop()
-        QuickTiles.refresh(this)
+        if (!LinkService.holdsLink) phone.stop()
         super.onStop()
     }
 
@@ -226,7 +225,6 @@ class MainActivity : ComponentActivity() {
                 LinkService.start(this@MainActivity)
             }
         }
-        androidx.compose.runtime.LaunchedEffect(connected) { QuickTiles.refresh(this@MainActivity) }
         when (val screen = phone.screen) {
             Screen.Unpaired -> PairScreen(
                 name, "Pair with your PC",
