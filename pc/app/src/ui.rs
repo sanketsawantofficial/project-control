@@ -558,6 +558,7 @@ fn settings_model(view: &View) -> SettingsModel {
         alert_obs: settings.alert_obs,
         countdown: words::countdown_words(settings.countdown).into(),
         effects: words::effects_words(&settings.effects).into(),
+        on_close: words::close_words(&settings.on_close).into(),
         effects_note: words::effects_note(&settings.effects, pc_asks_light()).into(),
         look: crate::looks::look(&settings.look).name.into(),
         accent: crate::looks::accent(&settings.accent).name.into(),
@@ -664,6 +665,14 @@ fn change_setting(
     if let Err(problem) = saved {
         engine.tell(false, problem);
     }
+}
+
+/// Closing the window: keep the answer the person asked to remember.
+pub fn remember_close(engine: &Engine, choice: &str) {
+    change_setting(engine, |s| {
+        s.on_close = choice.to_string();
+        Ok(())
+    });
 }
 
 /// The window, made once with what never changes.
@@ -1095,6 +1104,13 @@ fn connect_settings(window: &AppWindow, engine: &Engine) {
     window.on_set_countdown(move |words| {
         change_setting(&doing, |s| {
             s.countdown = words::countdown_seconds(&words);
+            Ok(())
+        })
+    });
+    let doing = engine.clone();
+    window.on_set_on_close(move |words| {
+        change_setting(&doing, |s| {
+            s.on_close = words::close_choice(&words).to_string();
             Ok(())
         })
     });

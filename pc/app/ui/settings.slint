@@ -30,6 +30,7 @@ export struct SettingsModel {
     countdown: string,
     // "Auto", "Full" or "Light", and what Auto picked on this PC
     effects: string,
+    on-close: string,
     effects-note: string,
     // Look: the shown names, and every choice
     look: string,
@@ -279,6 +280,7 @@ export component SettingsScreen inherits Rectangle {
     callback set-alert-obs(bool);
     callback set-countdown(string);
     callback set-effects(string);
+    callback set-on-close(string);
     callback set-look(string);
     callback set-accent(string);
     callback set-mute-desktop(bool);
@@ -935,6 +937,22 @@ export component SettingsScreen inherits Rectangle {
                                 horizontal-alignment: center;
                             }
                         }
+                    }
+                }
+            }
+
+            Section {
+                title: "Closing the window";
+                note: "OBS and the stream carry on either way";
+                icon: "M18 6L6 18 M6 6l12 12";
+                Row {
+                    label: "When you close the window";
+                    hint: "Keep running: phones, Panic (Ctrl+Alt+P) and Mic Guard keep working from the tray. Quit stops them.";
+                    ComboBox {
+                        width: 160px;
+                        model: ["Ask me", "Keep running", "Quit"];
+                        current-value: root.model.on-close;
+                        selected(value) => { root.set-on-close(value); }
                     }
                 }
             }

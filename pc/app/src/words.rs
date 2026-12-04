@@ -882,6 +882,23 @@ pub fn effects_choice(words: &str) -> &'static str {
     }
 }
 
+/// Settings › When you close the window: the list's words, and back.
+pub fn close_words(choice: &str) -> &'static str {
+    match choice {
+        "tray" => "Keep running",
+        "quit" => "Quit",
+        _ => "Ask me",
+    }
+}
+
+pub fn close_choice(words: &str) -> &'static str {
+    match words {
+        "Keep running" => "tray",
+        "Quit" => "quit",
+        _ => "ask",
+    }
+}
+
 /// Under Effects: what each choice does, and on Auto what this PC got.
 pub fn effects_note(choice: &str, pc_asks: bool) -> String {
     let light = "Light turns off the glow, big shadows and movement.";

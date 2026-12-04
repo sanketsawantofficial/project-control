@@ -694,3 +694,11 @@ fn after_the_stream_says_what_a_stream_kept() {
     assert!(words::after(&View::default(), 0, now).empty);
     assert_eq!(words::home(&View::default(), now).last_stream, "");
 }
+
+#[test]
+fn closing_the_window_choices_go_both_ways() {
+    for choice in ["ask", "tray", "quit"] {
+        assert_eq!(words::close_choice(words::close_words(choice)), choice);
+    }
+    assert_eq!(words::close_choice("Something else"), "ask");
+}
