@@ -166,6 +166,15 @@ class PhoneController(
         store.textSize = textSize
     }
 
+    /** Look: Panic at the left end of the bar instead of the right. */
+    var panicLeft: Boolean by mutableStateOf(store.panicLeft)
+        private set
+
+    fun choosePanicLeft(left: Boolean) {
+        panicLeft = left
+        store.panicLeft = left
+    }
+
     /** Look › Pages on this phone: each deck's order and hidden pages, by deck id. */
     var pageLayouts: Map<String, dev.projectcontrol.deck.ui.PageLayout> by mutableStateOf(dev.projectcontrol.deck.ui.decodeLayouts(store.pageLayouts))
         private set

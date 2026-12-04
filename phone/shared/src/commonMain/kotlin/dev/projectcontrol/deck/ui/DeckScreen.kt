@@ -124,6 +124,9 @@ fun DeckScreen(
     /** Text size in percent, 100 to 200. */
     textSize: Int = 100,
     onTextSize: (Int) -> Unit = {},
+    /** Panic at the left end of the bar; on its side Panic stays at the bottom corner. */
+    panicLeft: Boolean = false,
+    onPanicLeft: (Boolean) -> Unit = {},
     effects: Effects = Effects.Auto,
     onEffects: (Effects) -> Unit = {},
     /** The PC's sound board: (id, name), in order. */
@@ -274,6 +277,11 @@ fun DeckScreen(
             Row(Modifier.padding(top = 4.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 TEXT_SIZES.forEach { size -> Chip("$size%", size == textSize, own = true) { onTextSize(size) } }
             }
+            BasicText(t("Panic in the bar"), modifier = Modifier.padding(top = 8.dp), style = TextStyle(color = Midnight.text2, fontSize = 13.sp))
+            Row(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Chip("Left", panicLeft) { onPanicLeft(true) }
+                Chip("Right", !panicLeft) { onPanicLeft(false) }
+            }
             BasicText(t("Effects: Auto picks Light on a slow phone"), modifier = Modifier.padding(top = 8.dp), style = TextStyle(color = Midnight.text2, fontSize = 13.sp))
             Row(Modifier.padding(top = 4.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Effects.entries.forEach { each -> Chip(each.words, each == effects) { onEffects(each) } }
@@ -423,7 +431,7 @@ fun DeckScreen(
             BasicText(t(toast), modifier = Modifier.padding(bottom = 8.dp), style = TextStyle(color = Midnight.text2, fontSize = 14.sp))
         }
         if (tourStep != null) TourCard(tourStep, onTourNext, onTourSkip)
-        if (!side) BottomBar(deck, state, canUndo, press, onMic, onUndo, onPanic, rail = false)
+        if (!side) BottomBar(deck, state, canUndo, press, onMic, onUndo, onPanic, rail = false, panicLeft = panicLeft)
     }
     if (side) BottomBar(deck, state, canUndo, press, onMic, onUndo, onPanic, rail = true)
     if (beside) Column(Modifier.width(SIDE_PANEL_WIDTH.dp).fillMaxHeight().background(Midnight.surface1, RoundedCornerShape(16.dp)).padding(12.dp)) {
@@ -450,6 +458,10 @@ fun DeckScreen(
 
 /** Test mode, as the PC says: never from the phone's own tap. */
 fun soundTestOn(state: JsonObject?): Boolean = (state?.get("soundTest") as? JsonPrimitive)?.booleanOrNull == true
+
+/** The bar's buttons, Panic last; with Panic on the left, the same buttons mirrored. */
+fun <T> barOrder(buttons: kotlin.collections.List<T>, panicLeft: Boolean): kotlin.collections.List<T> =
+    if (panicLeft) buttons.reversed() else buttons
 
 /** What sits beside the keys on a wide tablet. */
 enum class SidePanel { Chat, Work }
@@ -484,12 +496,14 @@ private fun BottomBar(
     onUndo: () -> Unit,
     onPanic: () -> Unit,
     rail: Boolean,
+    panicLeft: Boolean = false,
 ) {
     val connected = (state?.get("obs") as? JsonPrimitive)?.contentOrNull == "connected"
     val micName = (state?.get("micName") as? JsonPrimitive)?.contentOrNull
     val micMuted = (state?.get("mic") as? JsonPrimitive)?.contentOrNull == "muted"
-    // Each button with its share of the bar; Panic last, so always at the end (bottom right on its side)
-    val buttons = buildList<Pair<Float, @Composable (Modifier) -> Unit>> {
+    // Each button with its share of the bar; Panic last, so always at the end (bottom right
+    // on its side), or first when the person chose the left
+    val inOrder = buildList<Pair<Float, @Composable (Modifier) -> Unit>> {
         if (connected && micName != null) {
             val words = t(if (micMuted) "Mic muted" else "Mic on")
             add(1f to { m -> BarButton(words, if (micMuted) "soundOff" else "mic", if (micMuted) Midnight.liveLine else Midnight.surface2, Midnight.text, m, onMic) })
@@ -504,6 +518,7 @@ private fun BottomBar(
             add(1.4f to { m -> BarButton(t("Panic"), "eyeOff", Midnight.live, Color.White, m, onPanic, t("Panic: hide the stream")) })
         }
     }
+    val buttons = barOrder(inOrder, panicLeft && !rail)
     if (buttons.isEmpty()) return
     if (rail) {
         Column(Modifier.width(96.dp).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
