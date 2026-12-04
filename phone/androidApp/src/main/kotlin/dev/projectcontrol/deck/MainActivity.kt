@@ -67,7 +67,13 @@ class MainActivity : ComponentActivity() {
 
     @androidx.compose.runtime.Composable
     private fun PhoneApp() {
-        androidx.compose.runtime.CompositionLocalProvider(dev.projectcontrol.deck.ui.LocalLanguage provides phone.language) {
+        // Look › Text size scales every word on top of the phone's own font size
+        val density = androidx.compose.ui.platform.LocalDensity.current
+        val scaled = androidx.compose.ui.unit.Density(density.density, density.fontScale * phone.textSize / 100f)
+        androidx.compose.runtime.CompositionLocalProvider(
+            dev.projectcontrol.deck.ui.LocalLanguage provides phone.language,
+            androidx.compose.ui.platform.LocalDensity provides scaled,
+        ) {
             Screens()
         }
     }
@@ -135,6 +141,9 @@ class MainActivity : ComponentActivity() {
                     clockAt = ::clockAt,
                     onUseDeck = phone::useDeck, onVolume = phone::volume, onMute = phone::mute,
                     keySize = phone.keySize, onKeySize = phone::chooseKeySize,
+                    pageLayout = phone.pageLayouts[deck.id] ?: dev.projectcontrol.deck.ui.PageLayout(),
+                    onPageLayout = { layout -> phone.choosePageLayout(deck.id, layout) },
+                    textSize = phone.textSize, onTextSize = phone::chooseTextSize,
                     sounds = phone.sounds, onSound = phone::playSound, onStopSound = phone::stopSound,
                     tallyScene = phone.tallyScene, onTallyScene = phone::chooseTally,
                     deskSign = phone.deskSign, onDeskSign = phone::chooseDeskSign,

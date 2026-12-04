@@ -121,6 +121,24 @@ class PhoneController(
         keySize = size
         store.keySize = size.name
     }
+
+    /** Look: text size in percent, 100 to 200. */
+    var textSize: Int by mutableStateOf(store.textSize.coerceIn(100, 200))
+        private set
+
+    fun chooseTextSize(size: Int) {
+        textSize = size.coerceIn(100, 200)
+        store.textSize = textSize
+    }
+
+    /** Look › Pages on this phone: each deck's order and hidden pages, by deck id. */
+    var pageLayouts: Map<String, dev.projectcontrol.deck.ui.PageLayout> by mutableStateOf(dev.projectcontrol.deck.ui.decodeLayouts(store.pageLayouts))
+        private set
+
+    fun choosePageLayout(deckId: String, layout: dev.projectcontrol.deck.ui.PageLayout) {
+        pageLayouts = pageLayouts + (deckId to layout)
+        store.pageLayouts = dev.projectcontrol.deck.ui.encodeLayouts(pageLayouts)
+    }
     /** The check before going live, open when a key that starts the stream found problems. */
     var checkOpen by mutableStateOf(false)
         private set

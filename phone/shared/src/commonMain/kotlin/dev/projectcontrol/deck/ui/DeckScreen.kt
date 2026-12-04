@@ -104,6 +104,12 @@ fun DeckScreen(
     onMute: (String, Boolean) -> Unit = { _, _ -> },
     keySize: KeySize = KeySize.Medium,
     onKeySize: (KeySize) -> Unit = {},
+    /** This phone's order of this deck's pages, and the hidden ones. */
+    pageLayout: PageLayout = PageLayout(),
+    onPageLayout: (PageLayout) -> Unit = {},
+    /** Text size in percent, 100 to 200. */
+    textSize: Int = 100,
+    onTextSize: (Int) -> Unit = {},
     /** The PC's sound board: (id, name), in order. */
     sounds: kotlin.collections.List<Pair<String, String>> = emptyList(),
     onSound: (String) -> Unit = {},
@@ -170,6 +176,14 @@ fun DeckScreen(
             Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Language.entries.forEach { each -> Chip(each.words, each == language, own = true) { onLanguage(each) } }
             }
+            BasicText(t("Text size"), modifier = Modifier.padding(top = 8.dp), style = TextStyle(color = Midnight.text2, fontSize = 13.sp))
+            Row(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                TEXT_SIZES.forEach { size -> Chip("$size%", size == textSize, own = true) { onTextSize(size) } }
+            }
+            if (deck.pages.size > 1) {
+                BasicText(t("Pages on this phone"), modifier = Modifier.padding(top = 8.dp), style = TextStyle(color = Midnight.text2, fontSize = 13.sp))
+                PagesEditor(deck.pages, pageLayout, onPageLayout)
+            }
             val scenes = deck.pages.flatMap { it.keys }.mapNotNull { it.scene }.distinct()
             if (scenes.isNotEmpty()) {
                 BasicText(t("Tally light: this phone shows whether this scene is on air, ready or recording"), modifier = Modifier.padding(top = 8.dp), style = TextStyle(color = Midnight.text2, fontSize = 13.sp))
@@ -187,7 +201,7 @@ fun DeckScreen(
             for (level in levelsOf(state)) LevelRow(level, onVolume, onMute)
         }
         val open = folder
-        val pages = open?.pages ?: deck.pages
+        val pages = open?.pages ?: arrangePages(deck.pages, pageLayout)
         val page = pages.getOrNull(pageIndex) ?: pages.firstOrNull()
         if (open != null) {
             Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
