@@ -6,6 +6,9 @@ package dev.projectcontrol.deck.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -61,9 +64,16 @@ import kotlinx.serialization.json.contentOrNull
 enum class KeySize(val words: String, val columnWidth: Int, val height: Int) {
     Large("Large", 140, 112),
     Medium("Medium", 104, 96),
-    Small("Small", 80, 56),
+    Small("Small", 72, 56),
     List("List", 600, 56),
 }
+
+/** How many keys fit across `width` dp at a key size: Compose's own rule for an
+ *  adaptive grid with the deck's 10 dp gaps. A 360 dp phone (336 dp inside the
+ *  margins) gets 2 Large, 3 Medium or 4 Small keys. */
+fun columnsFor(width: Int, size: KeySize): Int = maxOf(1, (width + KEY_GAP) / (size.columnWidth + KEY_GAP))
+
+const val KEY_GAP = 10
 
 /** The top line: what's on air and whether OBS is there, in words. */
 fun statusWords(state: JsonObject?): String {
@@ -172,8 +182,12 @@ fun DeckScreen(
     }
     Column(Modifier.fillMaxSize().background(Midnight.bg).safeDrawingPadding().padding(12.dp)) {
         BasicText(deck.name, style = TextStyle(color = Midnight.text, fontSize = 20.sp, fontWeight = FontWeight.SemiBold))
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            BasicText(t(statusWords(state)), modifier = Modifier.weight(1f), style = TextStyle(color = Midnight.text2, fontSize = 14.sp))
+        BasicText(t(statusWords(state)), style = TextStyle(color = Midnight.text2, fontSize = 14.sp))
+        Row(
+            Modifier.padding(top = 6.dp).horizontalScroll(rememberScrollState()),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
             if (deck.twitch != null || deck.youtube != null || deck.kick != null) {
                 Chip("Chat", showChat) { showChat = !showChat; if (showChat) onPreview(false) }
             }
@@ -186,19 +200,19 @@ fun DeckScreen(
             }
         }
         if (deck.decks.size > 1) {
-            Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(Modifier.padding(top = 8.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 deck.decks.forEach { each -> Chip(each, each == deck.name, own = true) { if (each != deck.name) onUseDeck(each) } }
             }
         }
-        if (showLook) {
-            Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (showLook) Column(Modifier.heightIn(max = 300.dp).verticalScroll(rememberScrollState())) {
+            Row(Modifier.padding(top = 8.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 KeySize.entries.forEach { size -> Chip(size.words, size == keySize) { onKeySize(size) } }
             }
-            Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(Modifier.padding(top = 8.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Language.entries.forEach { each -> Chip(each.words, each == language, own = true) { onLanguage(each) } }
             }
             BasicText(t("Text size"), modifier = Modifier.padding(top = 8.dp), style = TextStyle(color = Midnight.text2, fontSize = 13.sp))
-            Row(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(Modifier.padding(top = 4.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 TEXT_SIZES.forEach { size -> Chip("$size%", size == textSize, own = true) { onTextSize(size) } }
             }
             if (deck.pages.size > 1) {
@@ -208,17 +222,17 @@ fun DeckScreen(
             val scenes = deck.pages.flatMap { it.keys }.mapNotNull { it.scene }.distinct()
             if (scenes.isNotEmpty()) {
                 BasicText(t("Tally light: this phone shows whether this scene is on air, ready or recording"), modifier = Modifier.padding(top = 8.dp), style = TextStyle(color = Midnight.text2, fontSize = 13.sp))
-                Row(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(Modifier.padding(top = 4.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Chip("Off", tallyScene == null) { onTallyScene(null) }
                     scenes.take(4).forEach { scene -> Chip(scene, scene == tallyScene, own = true) { onTallyScene(scene) } }
                 }
             }
             BasicText(t("Desk sign: this phone tells the room whether to come in"), modifier = Modifier.padding(top = 8.dp), style = TextStyle(color = Midnight.text2, fontSize = 13.sp))
-            Row(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(Modifier.padding(top = 4.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 DESK_SIGNS.forEach { sign -> Chip(sign, false) { onDeskSign(sign) } }
             }
         }
-        if (showLevels) {
+        if (showLevels) Column(Modifier.heightIn(max = 300.dp).verticalScroll(rememberScrollState())) {
             for (level in levelsOf(state)) LevelRow(level, onVolume, onMute)
         }
         val open = folder
@@ -287,8 +301,8 @@ fun DeckScreen(
         } else LazyVerticalGrid(
             columns = GridCells.Adaptive(minSize = keySize.columnWidth.dp),
             modifier = Modifier.weight(1f).padding(vertical = 8.dp),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+            horizontalArrangement = Arrangement.spacedBy(KEY_GAP.dp),
+            verticalArrangement = Arrangement.spacedBy(KEY_GAP.dp),
         ) {
             if (showSounds) {
                 items(sounds, key = { it.first }) { (id, name) ->

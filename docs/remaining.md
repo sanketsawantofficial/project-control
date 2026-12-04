@@ -51,7 +51,7 @@ Done in 0.42.0: `share-decks.md`, `make-it-yours.md`, `settings.md`, `decks.md`,
 | 56 First time on the phone | — | Three cards (keys, bar, Panic) with Skip |
 | 57 Work deck | Work keys run from the deck | Focus ring; the "Done?" prompt once per block |
 | 58 Editing with dials | — | Dials with Fine, Normal, Fast and a buzz per step; Shift layer |
-| 59 Small phones | Keys never under 56 px at Small, 96 px at Medium | Check at 360 × 640 on your Asus; Levels in a sheet |
+| 59 Small phones | At 360 × 640: 2 Large, 3 Medium or 4 Small keys across; keys never under 96 dp (Large, Medium) or 56 dp (Small, List); the top buttons and Look's rows scroll sideways; Look and Levels at most 300 dp tall, scrolling | Check on your Asus |
 | 60 Keys with live numbers | Number keys: time live, dropped frames, sending speed, from OBS's stream status; dashes until OBS sends them | — |
 
 ## 5. PC screens
