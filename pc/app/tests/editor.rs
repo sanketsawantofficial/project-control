@@ -143,6 +143,30 @@ fn a_key_does_something_else_on_a_long_press_or_two_taps() {
 }
 
 #[test]
+fn a_key_does_something_else_on_shift_but_nothing_you_hold() {
+    let mut editor = Editor::new(deck());
+    editor.select(Some(0));
+    editor.pick_slot(Some("shift"));
+    assert!(editor.doing().is_none());
+    assert!(
+        editor.set_action("stream.stop").is_err(),
+        "nothing you hold goes on Shift"
+    );
+    editor.set_action("scene").unwrap();
+    editor.set_field("name", "BRB").unwrap();
+    editor.pick_slot(None);
+    let key = editor.selected().unwrap().clone();
+    assert_eq!(key.steps()[0].field("name"), Some("Gameplay"));
+    assert_eq!(
+        key.slot("shift").unwrap().steps()[0].field("name"),
+        Some("BRB")
+    );
+    editor.pick_slot(Some("shift"));
+    editor.clear_slot().unwrap();
+    assert!(editor.selected().unwrap().shift.is_none());
+}
+
+#[test]
 fn a_program_picked_names_a_key_still_named_after_its_action() {
     let mut editor = Editor::new(deck());
     editor.add_key("app").unwrap();

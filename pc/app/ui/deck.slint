@@ -632,6 +632,12 @@ component KeyEditor inherits Card {
                 text: "Tapped twice";
                 clicked => { root.pick-slot("double_tap"); }
             }
+            Button {
+                compact: true;
+                kind: root.model.slot == "shift" ? "primary" : "secondary";
+                text: "On Shift";
+                clicked => { root.pick-slot("shift"); }
+            }
         }
         Text {
             text: root.model.slots-said != "" ? root.model.slots-said : root.model.can-long-press ? "A long press and two taps can do something else. Two taps make this key wait a moment after a tap." : "This key is held to use, so it has no long press. Two taps can do something else.";
@@ -653,7 +659,7 @@ component KeyEditor inherits Card {
                 horizontal-stretch: 1;
             }
             if root.model.slot != "" && !root.model.slot-empty: LinkButton {
-                text: root.model.slot == "long_press" ? "No long press" : "No second tap";
+                text: root.model.slot == "long_press" ? "No long press" : root.model.slot == "shift" ? "Nothing on Shift" : "No second tap";
                 clicked => { root.clear-slot(); }
             }
             if !root.model.slot-empty: LinkButton {

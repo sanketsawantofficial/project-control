@@ -23,7 +23,7 @@ class DeckTest {
               {"id":"k6","label":"More","icon":"folder","kind":"group","needsObs":false,"hold":false,
                "pages":[{"id":"f1","name":"Inside","keys":[]}]},
               {"id":"k7","label":"Chat","icon":"scene","kind":"scene","needsObs":true,"hold":false,"scene":"Just Chatting",
-               "slots":{"long_press":{"label":"Break","icon":"scene"},"double_tap":{"label":"Clip","icon":"save"}}},
+               "slots":{"long_press":{"label":"Break","icon":"scene"},"double_tap":{"label":"Clip","icon":"save"},"shift":{"label":"Game","icon":"stream"}}},
               {"id":"k8","label":"End","icon":"stop","kind":"stream.stop","needsObs":true,"hold":true,
                "slots":{"long_press":{"label":"Break","icon":"scene"}}},
               {"label":"no id, skipped"}
@@ -40,6 +40,17 @@ class DeckTest {
         assertNull(key("k1").longPress)
         assertNull(key("k1").doubleTap)
         assertNull(key("k8").longPress, "a key held to use keeps its long press for that")
+    }
+
+    @Test
+    fun onShiftAKeyShowsItsShiftJobAsAPlainTap() {
+        val shown = shifted(key("k7"))
+        assertEquals("Game", shown.label)
+        assertEquals("stream", shown.icon)
+        assertNull(shown.longPress)
+        assertNull(shown.doubleTap)
+        assertNull(shown.scene, "it never says what the tap's scene is doing")
+        assertEquals(key("k1"), shifted(key("k1")), "a key with nothing on Shift stays as it is")
     }
 
     @Test

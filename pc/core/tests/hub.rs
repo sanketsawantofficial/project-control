@@ -64,6 +64,10 @@ fn settings() -> Settings {
                     Action::new("scene", &[("name", "BRB")]),
                 ))),
                 double_tap: Some(Box::new(key("Rec", Action::new("record.toggle", &[])))),
+                shift: Some(Box::new(key(
+                    "Game",
+                    Action::new("scene", &[("name", "Gameplay")]),
+                ))),
                 second: Some(Box::new(key(
                     "Back",
                     Action::new("scene", &[("name", "Gameplay")]),
@@ -351,6 +355,16 @@ async fn a_long_press_and_two_taps_run_their_own_jobs() {
     assert_eq!(ack["ok"], false, "never the tap's job instead");
     assert_eq!(r.fake.world().current_scene, "Just Chatting");
     let (ack, _) = r.press_slot("Chat", "shift").await;
+    assert_eq!(ack["ok"], true, "{ack}");
+    assert_eq!(r.fake.world().current_scene, "Gameplay");
+    assert_eq!(
+        r.hub.state_message()["second"],
+        json!([r.key_id("Chat")]),
+        "Shift leaves a two-way key as it was"
+    );
+    let (ack, _) = r.press_slot("Gameplay", "shift").await;
+    assert_eq!(ack["ok"], false, "nothing on Shift runs nothing");
+    let (ack, _) = r.press_slot("Chat", "sideways").await;
     assert_eq!(ack["ok"], false);
 }
 

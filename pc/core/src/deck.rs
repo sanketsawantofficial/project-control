@@ -129,6 +129,8 @@ pub struct Key {
     pub long_press: Option<Box<Key>>,
     /// What two quick taps run. Never anything you hold to use, like Stop stream.
     pub double_tap: Option<Box<Key>>,
+    /// What a tap runs while the phone's Shift is on. Never anything you hold to use.
+    pub shift: Option<Box<Key>>,
 }
 
 impl Key {
@@ -143,6 +145,7 @@ impl Key {
             second: None,
             long_press: None,
             double_tap: None,
+            shift: None,
         }
     }
 
@@ -153,11 +156,12 @@ impl Key {
             .any(|step| action_type(&step.id).is_some_and(|kind| kind.hold))
     }
 
-    /// The job in a slot: "long_press" or "double_tap". Anything else is none.
+    /// The job in a slot: "long_press", "double_tap" or "shift". Anything else is none.
     pub fn slot(&self, slot: &str) -> Option<&Key> {
         match slot {
             LONG_PRESS => self.long_press.as_deref(),
             DOUBLE_TAP => self.double_tap.as_deref(),
+            SHIFT => self.shift.as_deref(),
             _ => None,
         }
     }
@@ -205,6 +209,9 @@ impl Key {
         if let Some(job) = &self.double_tap {
             data.insert(DOUBLE_TAP.into(), job.to_json());
         }
+        if let Some(job) = &self.shift {
+            data.insert(SHIFT.into(), job.to_json());
+        }
         Value::Object(data)
     }
 }
@@ -213,6 +220,8 @@ impl Key {
 pub const LONG_PRESS: &str = "long_press";
 /// The slot for two quick taps.
 pub const DOUBLE_TAP: &str = "double_tap";
+/// The slot for a tap while the phone's Shift is on.
+pub const SHIFT: &str = "shift";
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct Page {
@@ -1130,6 +1139,7 @@ fn read_key(raw: &Value, at: &str, in_folder: bool, reader: &mut Reader) -> Opti
         second: None,
         long_press: None,
         double_tap: None,
+        shift: None,
     };
     if let Some(second) = raw.get("second") {
         let here = format!("{at}.second");
@@ -1148,7 +1158,7 @@ fn read_key(raw: &Value, at: &str, in_folder: bool, reader: &mut Reader) -> Opti
         }
         key.second = Some(Box::new(read_key(second, &here, true, reader)?));
     }
-    for slot in [LONG_PRESS, DOUBLE_TAP] {
+    for slot in [LONG_PRESS, DOUBLE_TAP, SHIFT] {
         let Some(raw_job) = raw.get(slot) else {
             continue;
         };
@@ -1158,7 +1168,7 @@ fn read_key(raw: &Value, at: &str, in_folder: bool, reader: &mut Reader) -> Opti
             return None;
         }
         if raw_job.as_object().is_some_and(|job| {
-            ["folder", "second", LONG_PRESS, DOUBLE_TAP]
+            ["folder", "second", LONG_PRESS, DOUBLE_TAP, SHIFT]
                 .iter()
                 .any(|inner| job.contains_key(*inner))
         }) {
@@ -1178,10 +1188,16 @@ fn read_key(raw: &Value, at: &str, in_folder: bool, reader: &mut Reader) -> Opti
             ));
             return None;
         }
-        if slot == LONG_PRESS {
-            key.long_press = Some(Box::new(job));
-        } else {
-            key.double_tap = Some(Box::new(job));
+        if slot == SHIFT && job.holds() {
+            reader.problem(format!(
+                "{here}: something you hold to use, like Stop stream, can't be on Shift."
+            ));
+            return None;
+        }
+        match slot {
+            LONG_PRESS => key.long_press = Some(Box::new(job)),
+            DOUBLE_TAP => key.double_tap = Some(Box::new(job)),
+            _ => key.shift = Some(Box::new(job)),
         }
     }
     Some(key)
