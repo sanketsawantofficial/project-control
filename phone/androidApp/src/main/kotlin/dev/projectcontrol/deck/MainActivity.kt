@@ -55,6 +55,17 @@ class MainActivity : ComponentActivity() {
     private fun reducedMotion(): Boolean =
         android.provider.Settings.Global.getFloat(contentResolver, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
 
+    /** One dial step: the lightest tap the phone can give. */
+    @Suppress("DEPRECATION")
+    private fun tick() {
+        val vibrator = getSystemService(VIBRATOR_SERVICE) as? android.os.Vibrator ?: return
+        if (android.os.Build.VERSION.SDK_INT >= 26) {
+            vibrator.vibrate(android.os.VibrationEffect.createOneShot(8, 60))
+        } else {
+            vibrator.vibrate(8)
+        }
+    }
+
     @Suppress("DEPRECATION")
     private fun buzz() {
         val vibrator = getSystemService(VIBRATOR_SERVICE) as? android.os.Vibrator ?: return
@@ -173,6 +184,7 @@ class MainActivity : ComponentActivity() {
                     onStopPlan = phone::stopPlan, onReminder = phone::chooseReminder,
                     focus = phone.focus, focusAsk = phone.focusAsk, onFocus = phone::startFocus,
                     onFocusBreak = phone::takeBreak, onFocusStop = phone::stopFocus,
+                    onTick = ::tick,
                     language = phone.language, onLanguage = phone::chooseLanguage, onMic = phone::mic,
                 )
             }
