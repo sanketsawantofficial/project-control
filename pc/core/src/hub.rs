@@ -1084,6 +1084,26 @@ impl Hub {
         paused_left(&self.state())
     }
 
+    /// Run a routine's steps (module 76), one after another like a key's: each waits for
+    /// OBS, Panic stops it before its next step, and it doesn't start while other steps
+    /// run. The outcome says where it stopped and why.
+    pub async fn run_routine(&self, id: &str) -> Outcome {
+        let Some(routine) = self.settings().routines.into_iter().find(|r| r.id == id) else {
+            return Outcome::failed("That routine isn't there any more.");
+        };
+        let outcome = self
+            .inner
+            .runner
+            .run_steps(&routine.name, &routine.steps, |_, _, _| {})
+            .await;
+        let outcome = self.mark_moments(&routine.steps, outcome);
+        if outcome.ok {
+            Outcome::done("Done")
+        } else {
+            outcome
+        }
+    }
+
     /// Put this deck on the phones (and keep it on the PC), as if a phone chose it.
     pub fn use_deck(&self, name: &str) -> Outcome {
         self.use_profile(name)
