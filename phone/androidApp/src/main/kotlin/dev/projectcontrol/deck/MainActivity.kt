@@ -16,6 +16,7 @@ import dev.projectcontrol.deck.ui.PanicSheet
 import dev.projectcontrol.deck.ui.ChoiceScreen
 import dev.projectcontrol.deck.ui.DeckScreen
 import dev.projectcontrol.deck.ui.PairScreen
+import dev.projectcontrol.deck.ui.SampleScreen
 import dev.projectcontrol.deck.ui.TallyScreen
 import dev.projectcontrol.deck.ui.tallyState
 
@@ -115,13 +116,23 @@ class MainActivity : ComponentActivity() {
             TallyScreen(tally, tallyState(tally, null, linked = false)) { phone.chooseTally(null) }
             return
         }
+        // The deck stays lit while it's connected, like a real control deck; the phone's own
+        // timeout comes back the moment it isn't
+        val awake = phone.screen == Screen.Live
+        androidx.compose.runtime.DisposableEffect(awake) {
+            val flag = android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
+            if (awake) window.addFlags(flag) else window.clearFlags(flag)
+            onDispose { window.clearFlags(flag) }
+        }
         when (val screen = phone.screen) {
             Screen.Unpaired -> PairScreen(
                 name, "Pair with your PC",
                 app("On your PC, open {app}, then Phones, Add a phone. Scan the QR code it shows. Your phone and PC must be on the same Wi-Fi."),
                 "Scan the QR code", ::scan,
                 "Pair without the camera", phone::lookForPcs,
+                "Skip for now", phone::skipPairing,
             )
+            Screen.Sample -> SampleScreen(name, phone::backToPairing)
             Screen.Looking -> PairScreen(name, "Looking for your PC…", app("On the same Wi-Fi, with {app} open."), null, {})
             is Screen.Choosing -> if (screen.pcs.isEmpty()) {
                 PairScreen(

@@ -36,6 +36,8 @@ fun PairScreen(
     onAction: () -> Unit,
     second: String? = null,
     onSecond: () -> Unit = {},
+    third: String? = null,
+    onThird: () -> Unit = {},
 ) {
     Column(
         Modifier.fillMaxSize().background(Midnight.bg).safeDrawingPadding().padding(24.dp),
@@ -46,6 +48,7 @@ fun PairScreen(
         BasicText(t(words), style = TextStyle(color = Midnight.text2, fontSize = 16.sp, lineHeight = 24.sp))
         if (action != null) Button(action, Midnight.accent, Color.White, onAction)
         if (second != null) Button(second, Midnight.surface2, Midnight.text, onSecond)
+        if (third != null) Button(third, Color.Transparent, Midnight.text2, onThird)
     }
 }
 
