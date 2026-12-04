@@ -933,3 +933,62 @@ async fn decks_go_to_a_file_and_come_back_and_a_backup_restores_them() {
     assert!(engine.backups().iter().filter(|b| !b.auto).count() >= 2);
     engine.stop();
 }
+
+// After the stream
+
+#[tokio::test]
+async fn a_stream_is_kept_on_this_pc_with_its_marks_and_chapters_copy() {
+    let fake = FakeObs::start().await.unwrap();
+    let (folder, shared) = folders();
+    std::fs::create_dir_all(&folder).unwrap();
+    let mut deck = streaming_deck();
+    deck.profiles[0].pages[0]
+        .keys
+        .push(Key::new("Mark", Action::new("chapter.add", &[])));
+    store::save(&folder.join(store::DECK_FILE), &deck).unwrap();
+    let laptop = Arc::new(FakeLaptop::new());
+    let mut opts = options(&folder, &shared, at(&fake));
+    opts.laptop = laptop.clone();
+    let engine = Engine::start(opts).await.unwrap();
+    connected(&engine).await;
+
+    fake.set_output("stream", true);
+    let view = until(&engine, "a recap", |view| !view.recaps.is_empty()).await;
+    let started = view.recaps[0].started;
+    let mark = view.settings.profiles[0].pages[0].keys[2].id.clone();
+    engine.press(&mark);
+    until(&engine, "the mark", |view| {
+        view.recaps.first().is_some_and(|r| r.marks.len() == 1)
+    })
+    .await;
+    engine.rename_mark(started, 0, "Boss fight").unwrap();
+    until(&engine, "the new name", |view| {
+        view.recaps[0].marks[0].name == "Boss fight"
+    })
+    .await;
+
+    fake.set_output("stream", false);
+    let view = until(&engine, "the end", |view| view.recaps[0].ended.is_some()).await;
+    assert_eq!(view.recaps[0].marks[0].name, "Boss fight");
+    // Ended: renamed by the app itself, kept in its file
+    engine.rename_mark(started, 0, "Final boss").unwrap();
+    let kept = deck_core::recap::load_all(&folder.join(deck_core::recap::FOLDER), started + 60);
+    assert_eq!(kept[0].marks[0].name, "Final boss");
+
+    engine.copy_chapters(started);
+    let copied: Vec<_> = laptop
+        .calls()
+        .into_iter()
+        .filter(|(call, _)| call == "copy_text")
+        .collect();
+    assert_eq!(copied.len(), 1);
+    assert!(copied[0].1.starts_with("00:00 "), "{}", copied[0].1);
+    engine.stop();
+
+    // Started again: the stream is still there
+    let engine = Engine::start(options(&folder, &shared, at(&fake)))
+        .await
+        .unwrap();
+    assert_eq!(engine.snapshot().recaps[0].marks[0].name, "Final boss");
+    engine.stop();
+}

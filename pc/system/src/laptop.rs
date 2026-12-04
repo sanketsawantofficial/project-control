@@ -174,3 +174,41 @@ pub fn play_sound(file: &str) -> Result<(), String> {
     }
     Ok(())
 }
+
+/// Put text on the clipboard as Unicode text, as Ctrl+C would.
+pub fn copy_text(text: &str) -> Result<(), String> {
+    use windows::Win32::Foundation::{GlobalFree, HANDLE, HGLOBAL};
+    use windows::Win32::System::DataExchange::{
+        CloseClipboard, EmptyClipboard, OpenClipboard, SetClipboardData,
+    };
+    use windows::Win32::System::Memory::{GlobalAlloc, GlobalLock, GlobalUnlock, GMEM_MOVEABLE};
+    use windows::Win32::System::Ole::CF_UNICODETEXT;
+
+    let wide: Vec<u16> = text.encode_utf16().chain(Some(0)).collect();
+    let failed = || "Windows didn't take the text. Try Copy again.".to_string();
+    // SAFETY: the clipboard is opened and closed here; the memory block is the size of
+    // `wide` and is written only while locked. Once SetClipboardData takes it, Windows
+    // owns it; only if that fails is it freed here.
+    unsafe {
+        OpenClipboard(None).map_err(|_| failed())?;
+        let done = (|| {
+            EmptyClipboard().map_err(|_| failed())?;
+            let block: HGLOBAL =
+                GlobalAlloc(GMEM_MOVEABLE, wide.len() * size_of::<u16>()).map_err(|_| failed())?;
+            let target = GlobalLock(block) as *mut u16;
+            if target.is_null() {
+                let _ = GlobalFree(Some(block));
+                return Err(failed());
+            }
+            std::ptr::copy_nonoverlapping(wide.as_ptr(), target, wide.len());
+            let _ = GlobalUnlock(block);
+            if SetClipboardData(CF_UNICODETEXT.0 as u32, Some(HANDLE(block.0))).is_err() {
+                let _ = GlobalFree(Some(block));
+                return Err(failed());
+            }
+            Ok(())
+        })();
+        let _ = CloseClipboard();
+        done
+    }
+}

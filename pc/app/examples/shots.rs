@@ -48,6 +48,7 @@ fn deck() -> Settings {
         scene("BRB"),
         Key::new("Mic", Action::new("mute.toggle", &[("source", "Mic/Aux")])),
         Key::new("Clip", Action::new("replay.save", &[])),
+        Key::new("Mark", Action::new("chapter.add", &[])),
     ];
     let mut settings = Settings {
         profiles: vec![
@@ -253,6 +254,29 @@ fn main() {
     fake.set_output("stream", true);
     wait(&engine, "live figures", |view| view.stream.is_some());
     camera.shoot("home-live", &engine.snapshot(), 1280, 800);
+
+    // After the stream, while live: a mark and a clip
+    let id = |label: &str| {
+        let view = engine.snapshot();
+        let keys = &view.settings.profiles[0].pages[0].keys;
+        keys.iter().find(|k| k.label == label).unwrap().id.clone()
+    };
+    engine.press(&id("Mark"));
+    wait(&engine, "the mark", |view| {
+        view.recaps.first().is_some_and(|r| !r.marks.is_empty())
+    });
+    engine.press(&id("Clip"));
+    wait(&engine, "the clip", |view| {
+        view.recaps.first().is_some_and(|r| !r.clips.is_empty())
+    });
+    let started = engine.snapshot().recaps[0].started;
+    engine.rename_mark(started, 0, "First match").unwrap();
+    wait(&engine, "the name", |view| {
+        view.recaps[0].marks[0].name == "First match"
+    });
+    camera.window.set_page("after".into());
+    camera.shoot("after", &engine.snapshot(), 1280, 800);
+    camera.window.set_page("home".into());
 
     // The Deck: the keys as the phones show them, then the editor
     camera.window.set_page("deck".into());

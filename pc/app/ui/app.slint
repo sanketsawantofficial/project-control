@@ -1,6 +1,7 @@
 // The PC app's window: the sidebar, the screens, and the answers to what was done.
 // Everything it shows comes from the engine (pc/app/src/ui.rs); it never guesses.
 import { SoundsScreen, SoundsModel, SoundRow } from "sounds.slint";
+import { AfterScreen, AfterModel, MarkRow, MomentRow } from "after.slint";
 import "fonts/IBMPlexSans-Regular.ttf";
 import "fonts/IBMPlexSans-Medium.ttf";
 import "fonts/IBMPlexSans-SemiBold.ttf";
@@ -651,6 +652,12 @@ export component AppWindow inherits Window {
     callback use-deck(string);
     callback add-phone();
     in property <SoundsModel> sounds;
+    // After the stream: the page's words, and which kept stream it shows
+    in property <AfterModel> after;
+    in-out property <int> after-chosen: 0;
+    callback after-rename(int, string);
+    callback after-copy();
+    callback after-choose(int);
     callback sound-add();
     callback sound-play(string);
     callback sound-stop();
@@ -926,6 +933,21 @@ export component AppWindow inherits Window {
                     root.page = "phones";
                     root.add-phone();
                 }
+                after => {
+                    root.after-chosen = 0;
+                    root.page = "after";
+                }
+            }
+            if root.page == "after": AfterScreen {
+                vertical-stretch: 1;
+                model: root.after;
+                back => { root.page = "home"; }
+                choose(index) => {
+                    root.after-chosen = index;
+                    root.after-choose(index);
+                }
+                rename(index, name) => { root.after-rename(index, name); }
+                copy => { root.after-copy(); }
             }
             if root.page == "deck": DeckScreen {
                 vertical-stretch: 1;

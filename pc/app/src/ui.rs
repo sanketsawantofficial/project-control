@@ -122,6 +122,7 @@ fn home_model(home: &HomeWords) -> HomeModel {
                 })
                 .collect(),
         ),
+        last_stream: home.last_stream.as_str().into(),
     }
 }
 
@@ -754,6 +755,7 @@ pub fn show(window: &AppWindow, view: &View) {
     ));
     paint(window, &view.settings.look, &view.settings.accent);
     window.set_sounds(sounds_model(view));
+    show_after(window, view);
     LATEST.with(|latest| *latest.borrow_mut() = view.clone());
     // While editing, the editor's fields are drawn again only when OBS's names change,
     // so a box being typed in keeps its place
@@ -845,7 +847,82 @@ pub fn connect(window: &AppWindow, engine: &Engine) {
     });
     connect_deck(window, engine);
     connect_sounds(window, engine);
+    connect_after(window, engine);
     connect_settings(window, engine);
+}
+
+thread_local! {
+    /// After the stream's words last drawn: the page is drawn again only when they
+    /// change, so a mark being renamed keeps its box.
+    static AFTER_SHOWN: RefCell<Option<words::AfterWords>> = const { RefCell::new(None) };
+}
+
+fn show_after(window: &AppWindow, view: &View) {
+    let chosen = window.get_after_chosen().max(0) as usize;
+    let after = words::after(view, chosen, Local::now());
+    let same = AFTER_SHOWN.with(|shown| shown.borrow().as_ref() == Some(&after));
+    if same {
+        return;
+    }
+    window.set_after(AfterModel {
+        empty: after.empty,
+        live: after.live,
+        title: after.title.as_str().into(),
+        chips: model(after.chips.iter().map(|c| c.as_str().into()).collect()),
+        marks: model(
+            after
+                .marks
+                .iter()
+                .map(|m| MarkRow {
+                    index: m.index as i32,
+                    time: m.time.as_str().into(),
+                    name: m.name.as_str().into(),
+                    from: m.from.as_str().into(),
+                })
+                .collect(),
+        ),
+        chapters: after.chapters.as_str().into(),
+        notes: model(after.notes.iter().map(|n| n.as_str().into()).collect()),
+        clips: model(moment_rows(&after.clips)),
+        catches: model(moment_rows(&after.catches)),
+        streams: model(after.streams.iter().map(|s| s.as_str().into()).collect()),
+        chosen: after.chosen as i32,
+    });
+    AFTER_SHOWN.with(|shown| *shown.borrow_mut() = Some(after));
+}
+
+fn moment_rows(rows: &[words::MomentWords]) -> Vec<MomentRow> {
+    rows.iter()
+        .map(|m| MomentRow {
+            time: m.time.as_str().into(),
+            name: m.name.as_str().into(),
+        })
+        .collect()
+}
+
+fn connect_after(window: &AppWindow, engine: &Engine) {
+    let weak = window.as_weak();
+    window.on_after_choose(move |_| {
+        if let Some(window) = weak.upgrade() {
+            LATEST.with(|latest| show_after(&window, &latest.borrow()));
+        }
+    });
+    let doing = engine.clone();
+    window.on_after_rename(move |index, name| {
+        let started = AFTER_SHOWN.with(|shown| shown.borrow().as_ref().map(|a| a.started));
+        if let Some(started) = started {
+            if let Err(problem) = doing.rename_mark(started, index.max(0) as usize, &name) {
+                doing.tell(false, problem);
+            }
+        }
+    });
+    let doing = engine.clone();
+    window.on_after_copy(move || {
+        let started = AFTER_SHOWN.with(|shown| shown.borrow().as_ref().map(|a| a.started));
+        if let Some(started) = started {
+            doing.copy_chapters(started);
+        }
+    });
 }
 
 /// The Settings screen's switches and boxes: each change saves at once.

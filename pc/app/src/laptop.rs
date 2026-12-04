@@ -59,5 +59,9 @@ mod windows_laptop {
         fn mic_meter(&self) -> Option<(f64, bool)> {
             Some((deck_system::mic::level()?, deck_system::mic::muted()?))
         }
+
+        fn copy_text(&self, text: &str) -> Result<(), String> {
+            win::copy_text(text)
+        }
     }
 }

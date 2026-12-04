@@ -75,7 +75,6 @@ fn a_recap_survives_its_file() {
     recap.clip(1_800_000_070, r"C:\Videos\Replay 2026-12-04.mkv");
     recap.catch(1_800_000_080, "Talking while muted");
     recap.ended = Some(1_800_000_100);
-    recap.dropped = Some(3);
     assert!(recap.rename(0, "  Boss fight "));
     assert!(!recap.rename(0, "   "));
     assert_eq!(recap.clips[0].name, "Replay 2026-12-04");
@@ -83,4 +82,35 @@ fn a_recap_survives_its_file() {
     let back = Recap::from_json(&recap.to_json()).unwrap();
     assert_eq!(back, recap);
     assert_eq!(back.marks[0].name, "Boss fight");
+}
+
+#[test]
+fn recaps_are_kept_seven_days_newest_first() {
+    let folder = std::env::temp_dir().join(format!("recaps-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&folder);
+    let now = 1_800_000_000;
+    for (started, ended) in [
+        (now - 3600, now - 60),
+        (now - 8 * 86400, now - 8 * 86400 + 60),
+    ] {
+        let mut recap = Recap::new(started);
+        recap.ended = Some(ended);
+        deck_core::recap::save(&folder, &recap).unwrap();
+    }
+    let mut live = Recap::new(now - 10);
+    deck_core::recap::save(&folder, &live).unwrap();
+    live.mark(now, "Mark key");
+    deck_core::recap::save(&folder, &live).unwrap(); // the same stream, replaced
+    let kept = deck_core::recap::load_all(&folder, now);
+    assert_eq!(
+        kept.iter().map(|r| r.started).collect::<Vec<_>>(),
+        [now - 10, now - 3600]
+    );
+    assert_eq!(kept[0].marks.len(), 1);
+    assert_eq!(
+        std::fs::read_dir(&folder).unwrap().count(),
+        2,
+        "the old one is gone"
+    );
+    let _ = std::fs::remove_dir_all(&folder);
 }

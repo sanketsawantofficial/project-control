@@ -8,7 +8,7 @@ Checked on 4 December 2026 (version 0.41.0), updated for 0.42.0: every screen of
 
 Every board of the design canvas (18 PC, 19 phone, the tablet, 4 website) was read again and each of its words looked for in the PC app, the phone app and the website. Where the board shows something the apps don't do, it is listed below under **Missing**, and the module is counted as part built until it does. Sample names on the boards (Riya, Skyline Racer, the chat lines) don't count.
 
-This changed eight modules from done to part built: 46, 49, 55, 60, 61, 62, 65 and 68. The count is now **18 done, 23 part built, 4 not started: about 66%** (it was 73%, counted against a shorter list).
+This changed eight modules from done to part built: 46, 49, 55, 60, 61, 62, 65 and 68. The count was **18 done, 23 part built, 4 not started: about 66%** (it was 73%, counted against a shorter list).
 
 ### The plan: what gets built, in this order
 
@@ -88,7 +88,7 @@ Done in 0.42.0: `share-decks.md`, `make-it-yours.md`, `settings.md`, `decks.md`,
 | 67 Phones | List, rename, remove asks first, QR code, six digits; a job per phone: Deck, Chat, Tally light, Desk sign (0.50.0) | Clock and Helper jobs; Identify; effects per phone |
 | 68 Settings | Profile, Chat, OBS, Panic, Mic Guard, the check, Security, Decks in files and backups, Effects, Shortcuts (0.47.0), Privacy, remove and reset | Start with Windows; keep running in the tray when closed; the update check (off until you turn it on); check recording space; how long What happened keeps |
 | 69 Tray and alerts | Open, Panic, Undo, Quit; Ctrl+Alt+P and Ctrl+Alt+U; silent pop-ups for Mic Guard, a lost phone and OBS while the window is closed, with Settings › Alerts by the clock (0.49.0) | Mini deck and Mic light; Quit asks first; Clip saved alert with Show |
-| 70 After the stream | — | Chapters from marks; copy for YouTube; clips; Make it a key |
+| 70 After the stream | Marks while live as YouTube chapters (rename, Copy chapters, the rules said on screen); clips once OBS saved them; what Mic Guard caught; 7 days on this PC; Home's link (0.51.0) | Make it a key; Next time; Show for a clip |
 | 71 Icons and images | Built-in icons, picked in the PC editor (0.47.0), in groups (0.50.0) | Your own images; app keys with the program's own icon |
 | 72 Command palette | Ctrl+K inside the window: pages, Panic, Undo, Go live, decks, keys, scenes, sounds (0.46.0) | Routines, snippets and work actions, when those exist |
 | 73 Your own theme | Settings › Look: Midnight, Graphite, Deep sea; Violet, Blue, Orchid; the contrast guard (0.51.0); key colours (0.47.0) | Contrast (High, Normal, Soft); use on the phones too; the guard darkens a too-light accent |
@@ -116,5 +116,5 @@ Done in 0.42.0: `share-decks.md`, `make-it-yours.md`, `settings.md`, `decks.md`,
 
 ## The count
 
-- 45 design screens (38 to 82): 18 done, 23 part built, 4 not started (53, 70, 76, 77). About 66%.
+- 45 design screens (38 to 82): 18 done, 24 part built, 3 not started (53, 76, 77). About 67%.
 - 12 features from the first Python app: 8 back, 4 to go (favourites, update check, scene pictures on keys, themes on the phone).

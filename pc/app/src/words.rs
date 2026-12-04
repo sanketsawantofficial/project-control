@@ -90,6 +90,9 @@ pub struct HomeWords {
     pub more_phones: String,
     pub decks: Vec<DeckWords>,
     pub log: Vec<LogWords>,
+    /// The last stream, for After the stream: "Yesterday · 2:14:08 · 3 clips, 5 marks".
+    /// Empty when none is kept.
+    pub last_stream: String,
 }
 
 /// The status at the top of the sidebar.
@@ -423,7 +426,22 @@ pub fn home(view: &View, now: DateTime<Local>) -> HomeWords {
         })
         .collect();
 
+    let last_stream = view
+        .recaps
+        .first()
+        .map(|recap| {
+            let length = recap.length().map_or("live now".to_string(), clock);
+            format!(
+                "{} · {length} · {}, {}",
+                when(recap.started, now),
+                plural(recap.clips.len(), "clip", "clips"),
+                plural(recap.marks.len(), "mark", "marks")
+            )
+        })
+        .unwrap_or_default();
+
     HomeWords {
+        last_stream,
         greeting: greeting(&view.settings.me_name, now.hour()),
         headline,
         live,
@@ -942,4 +960,123 @@ fn work_now(view: &View) -> Vec<StatWords> {
         tone: if connected > 0 { "ok" } else { "neutral" },
     });
     work
+}
+
+// After the stream (module 70)
+
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct MarkWords {
+    pub index: usize,
+    pub time: String,
+    pub name: String,
+    pub from: String,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct MomentWords {
+    pub time: String,
+    pub name: String,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct AfterWords {
+    /// No stream kept yet.
+    pub empty: bool,
+    /// Its id: when OBS said it went live.
+    pub started: i64,
+    pub live: bool,
+    /// "4 Dec, 9:30 PM to 11:44 PM · kept on this PC only".
+    pub title: String,
+    pub chips: Vec<String>,
+    pub marks: Vec<MarkWords>,
+    pub chapters: String,
+    pub notes: Vec<String>,
+    pub clips: Vec<MomentWords>,
+    pub catches: Vec<MomentWords>,
+    /// The streams kept, for the picker: "Today, 9:30 PM".
+    pub streams: Vec<String>,
+    pub chosen: usize,
+}
+
+fn day_and_time(at: i64, now: DateTime<Local>) -> String {
+    let Some(then) = Local.timestamp_opt(at, 0).single() else {
+        return String::new();
+    };
+    let time = then.format("%-I:%M %p");
+    match now
+        .date_naive()
+        .signed_duration_since(then.date_naive())
+        .num_days()
+    {
+        0 => format!("Today, {time}"),
+        1 => format!("Yesterday, {time}"),
+        _ => format!("{}, {time}", then.format("%-d %b")),
+    }
+}
+
+/// The page for the stream `chosen` of those kept (0: the newest).
+pub fn after(view: &View, chosen: usize, now: DateTime<Local>) -> AfterWords {
+    let Some(recap) = view.recaps.get(chosen).or(view.recaps.first()) else {
+        return AfterWords {
+            empty: true,
+            ..AfterWords::default()
+        };
+    };
+    let chosen = chosen.min(view.recaps.len() - 1);
+    let live = recap.ended.is_none();
+    let end = match recap
+        .ended
+        .and_then(|at| Local.timestamp_opt(at, 0).single())
+    {
+        Some(ended) => format!(" to {}", ended.format("%-I:%M %p")),
+        None => ", live now".into(),
+    };
+    // No running clock here: the page is drawn again only when the stream's record changes
+    let mut chips = vec![
+        recap.length().map_or("Live now".to_string(), |length| {
+            format!("Was live {}", clock(length))
+        }),
+        plural(recap.marks.len(), "mark", "marks"),
+        plural(recap.clips.len(), "clip", "clips"),
+    ];
+    chips.push(match recap.catches.len() {
+        0 => "No Mic Guard catches".into(),
+        n => plural(n, "Mic Guard catch", "Mic Guard catches"),
+    });
+    let found = deck_core::recap::chapters(&recap.marks, recap.length());
+    let moment = |m: &deck_core::recap::Moment| MomentWords {
+        time: clock(m.at),
+        name: m.name.clone(),
+    };
+    AfterWords {
+        empty: false,
+        started: recap.started,
+        live,
+        title: format!(
+            "{}{end} · kept on this PC only",
+            day_and_time(recap.started, now)
+        ),
+        chips,
+        marks: recap
+            .marks
+            .iter()
+            .enumerate()
+            .map(|(index, mark)| MarkWords {
+                index,
+                time: deck_core::recap::clock(mark.at),
+                name: mark.name.clone(),
+                from: mark.from.clone(),
+            })
+            .collect(),
+        chapters: found.text(),
+        notes: found.notes,
+        clips: recap.clips.iter().map(moment).collect(),
+        catches: recap.catches.iter().map(moment).collect(),
+        streams: view
+            .recaps
+            .iter()
+            .map(|kept| day_and_time(kept.started, now))
+            .collect(),
+        chosen,
+    }
 }

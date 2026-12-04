@@ -42,8 +42,6 @@ pub struct Recap {
     pub marks: Vec<Moment>,
     pub clips: Vec<Moment>,
     pub catches: Vec<Moment>,
-    /// Frames OBS dropped, as it last said.
-    pub dropped: Option<u64>,
 }
 
 fn moments(value: &Value) -> Vec<Moment> {
@@ -121,7 +119,6 @@ impl Recap {
             "marks": list(&self.marks),
             "clips": list(&self.clips),
             "catches": list(&self.catches),
-            "dropped": self.dropped,
         })
     }
 
@@ -132,7 +129,6 @@ impl Recap {
             marks: moments(&value["marks"]),
             clips: moments(&value["clips"]),
             catches: moments(&value["catches"]),
-            dropped: value["dropped"].as_u64(),
         })
     }
 }
@@ -209,7 +205,7 @@ pub fn chapters(marks: &[Moment], length: Option<i64>) -> Chapters {
     }
     if kept.len() < CHAPTERS_NEEDED {
         notes.push(format!(
-            "YouTube needs {CHAPTERS_NEEDED} chapters or more. Press Mark moment during the stream to add them."
+            "YouTube needs {CHAPTERS_NEEDED} chapters or more. Tap Mark this moment during the stream to add them."
         ));
     }
     Chapters {
@@ -219,4 +215,46 @@ pub fn chapters(marks: &[Moment], length: Option<i64>) -> Chapters {
             .collect(),
         notes,
     }
+}
+
+/// The folder the recaps are kept in, inside the app's own folder.
+pub const FOLDER: &str = "streams";
+
+fn file(folder: &std::path::Path, started: i64) -> std::path::PathBuf {
+    folder.join(format!("{started}.json"))
+}
+
+/// Keep a recap on this PC, replacing the one for the same stream.
+pub fn save(folder: &std::path::Path, recap: &Recap) -> std::io::Result<()> {
+    std::fs::create_dir_all(folder)?;
+    let bytes = serde_json::to_vec_pretty(&recap.to_json()).map_err(std::io::Error::other)?;
+    crate::store::write_whole_file(&file(folder, recap.started), &bytes)
+}
+
+/// Every kept recap, newest first. Recaps over [`KEEP_DAYS`] old are deleted.
+pub fn load_all(folder: &std::path::Path, now: i64) -> Vec<Recap> {
+    let Ok(entries) = std::fs::read_dir(folder) else {
+        return Vec::new();
+    };
+    let oldest = now - KEEP_DAYS * 24 * 3600;
+    let mut kept = Vec::new();
+    for entry in entries.flatten() {
+        let path = entry.path();
+        if path.extension().and_then(|e| e.to_str()) != Some("json") {
+            continue;
+        }
+        let recap = std::fs::read(&path)
+            .ok()
+            .and_then(|bytes| serde_json::from_slice::<Value>(&bytes).ok())
+            .and_then(|value| Recap::from_json(&value));
+        match recap {
+            Some(recap) if recap.ended.unwrap_or(recap.started) >= oldest => kept.push(recap),
+            Some(_) => {
+                let _ = std::fs::remove_file(&path);
+            }
+            None => {}
+        }
+    }
+    kept.sort_by_key(|recap| std::cmp::Reverse(recap.started));
+    kept
 }

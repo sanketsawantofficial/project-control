@@ -640,3 +640,57 @@ fn a_phone_job_is_checked_against_obs_and_the_desk_signs() {
         ("tally", "BRB")
     );
 }
+
+// After the stream
+
+#[test]
+fn after_the_stream_says_what_a_stream_kept() {
+    use deck_core::recap::Recap;
+    let now = Local.with_ymd_and_hms(2026, 12, 4, 23, 50, 0).unwrap();
+    let started = Local
+        .with_ymd_and_hms(2026, 12, 4, 21, 30, 0)
+        .unwrap()
+        .timestamp();
+    let mut recap = Recap::new(started);
+    recap.mark(started + 492, "Mark key");
+    recap.mark(started + 1900, "Mark key");
+    recap.clip(started + 1912, "C:/Videos/Replay 1.mkv");
+    recap.ended = Some(started + 8048);
+    let mut older = Recap::new(started - 86_400);
+    older.ended = Some(started - 80_000);
+    let view = View {
+        recaps: vec![recap, older],
+        ..View::default()
+    };
+
+    let after = words::after(&view, 0, now);
+    assert!(!after.empty && !after.live);
+    assert_eq!(
+        after.title,
+        "Today, 9:30 PM to 11:44 PM · kept on this PC only"
+    );
+    assert_eq!(
+        after.chips,
+        [
+            "Was live 2:14:08",
+            "2 marks",
+            "1 clip",
+            "No Mic Guard catches"
+        ]
+    );
+    assert_eq!(after.chapters, "00:00 Intro\n08:12 Mark 1\n31:40 Mark 2");
+    assert!(after.notes.is_empty());
+    assert_eq!(after.clips[0].name, "Replay 1");
+    assert_eq!(after.streams, ["Today, 9:30 PM", "Yesterday, 9:30 PM"]);
+
+    let home = words::home(&view, now);
+    assert_eq!(home.last_stream, "9:30 PM · 2:14:08 · 1 clip, 2 marks");
+
+    let older = words::after(&view, 1, now);
+    assert_eq!(older.chosen, 1);
+    assert_eq!(older.chips[1], "0 marks");
+    assert!(older.notes[0].starts_with("YouTube needs 3 chapters"));
+
+    assert!(words::after(&View::default(), 0, now).empty);
+    assert_eq!(words::home(&View::default(), now).last_stream, "");
+}
