@@ -150,6 +150,8 @@ fun DeckScreen(
     onTallyScene: (String?) -> Unit = {},
     /** The desk sign this phone shows, or none. */
     deskSign: String? = null,
+    jobChat: Boolean? = null,
+    onJobChatTaken: () -> Unit = {},
     onDeskSign: (String?) -> Unit = {},
     /** Chat, newest last, read by the phone itself. */
     chat: kotlin.collections.List<dev.projectcontrol.deck.chat.ChatLine> = emptyList(),
@@ -205,6 +207,11 @@ fun DeckScreen(
     onMic: () -> Unit = {},
 ) {
     var showChat by remember { mutableStateOf(false) }
+    // The PC gave this phone a job: chat opens for Chat and closes for the others, once
+    // (it can still be opened or closed here)
+    androidx.compose.runtime.LaunchedEffect(jobChat) {
+        jobChat?.let { showChat = it; onJobChatTaken() }
+    }
     var showPlan by remember { mutableStateOf(false) }
     var showFocus by remember { mutableStateOf(false) }
     // Done? takes the deck's place: Preview's pictures stop, as when its page closes

@@ -690,7 +690,22 @@ pub fn show(window: &AppWindow, view: &View) {
                 connected: phone.connected,
                 status: phone.status.as_str().into(),
                 detail: phone.detail.as_str().into(),
+                job: phone.job.as_str().into(),
+                job_part: phone.job_part.as_str().into(),
             })
+            .collect(),
+    ));
+    window.set_phone_scenes(model(
+        view.names
+            .scenes
+            .iter()
+            .map(|scene| scene.as_str().into())
+            .collect(),
+    ));
+    window.set_phone_signs(model(
+        deck_core::deck::DESK_SIGNS
+            .iter()
+            .map(|sign| (*sign).into())
             .collect(),
     ));
     window.set_pairing(view.pairing.is_some());
@@ -795,6 +810,19 @@ pub fn connect(window: &AppWindow, engine: &Engine) {
     window.on_rename_phone(move |id, name| match doing.rename_phone(&id, &name) {
         Ok(_) => SharedString::new(),
         Err(problem) => problem.into(),
+    });
+    let doing = engine.clone();
+    window.on_phones_shown(move || doing.fetch_names()); // the tally light's scenes
+    let doing = engine.clone();
+    window.on_set_phone_job(move |id, job, part| {
+        change_setting(&doing, |settings| {
+            let job = LATEST.with(|latest| words::phone_job(&latest.borrow(), &job, &part))?;
+            match job {
+                Some(job) => settings.phone_jobs.insert(id.to_string(), job),
+                None => settings.phone_jobs.remove(id.as_str()),
+            };
+            Ok(())
+        })
     });
     let doing = engine.clone();
     window.on_forget_phone(move |id| {
@@ -1250,6 +1278,7 @@ fn connect_deck(window: &AppWindow, engine: &Engine) {
             DESK.with(|desk| {
                 let mut desk = desk.borrow_mut();
                 desk.library_open = false;
+                desk.icon_group.clear(); // the icons open on this key's own group
                 if let Some(editor) = desk.editor.as_mut() {
                     editor.select(Some(index as usize));
                 }

@@ -183,6 +183,7 @@ class MainActivity : ComponentActivity() {
                     sounds = phone.sounds, onSound = phone::playSound, onStopSound = phone::stopSound, onSoundTest = phone::soundTest,
                     tallyScene = phone.tallyScene, onTallyScene = phone::chooseTally,
                     deskSign = phone.deskSign, onDeskSign = phone::chooseDeskSign,
+                    jobChat = phone.jobChat, onJobChatTaken = phone::jobChatTaken,
                     chat = phone.chat,
                     chatPinned = phone.chatPinned, chatHidden = phone.chatHidden,
                     onChatPin = phone::pinChat, onChatHide = phone::hideChat, onChatUndoHide = phone::undoHideChat,

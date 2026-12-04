@@ -4,7 +4,7 @@
 use std::sync::Arc;
 use std::time::Duration;
 
-use deck_core::deck::{Action, Body, Key, Page, Profile, Settings};
+use deck_core::deck::{Action, Body, Key, Page, PhoneJob, Profile, Settings};
 use deck_core::hub::{Hub, Outgoing};
 use deck_core::laptop::FakeLaptop;
 use deck_core::live::Live;
@@ -248,6 +248,76 @@ async fn a_new_phone_gets_the_deck_and_the_state() {
         ["deck", "state"],
         "no board opened: no sounds message"
     );
+}
+
+#[tokio::test]
+async fn a_phone_with_a_job_hears_it_when_it_signs_in_and_when_it_changes() {
+    let mut r = rig().await;
+    let to_phone = |sent: &[Outgoing], who: &str| -> Vec<Value> {
+        sent.iter()
+            .filter_map(|m| match m {
+                Outgoing::To(phone, v) if phone == who && v["type"] == "job" => Some(v.clone()),
+                _ => None,
+            })
+            .collect()
+    };
+    let mut settings = r.hub.settings();
+    settings
+        .phone_jobs
+        .insert(PHONE.into(), PhoneJob::Tally("Gameplay".into()));
+    r.hub.change_settings(settings.clone());
+    let sent = r.drain();
+    assert_eq!(
+        to_phone(&sent, PHONE),
+        [json!({"type": "job", "job": "tally", "scene": "Gameplay"})]
+    );
+
+    r.hub.welcome(PHONE);
+    let sent = r.drain();
+    assert_eq!(to_phone(&sent, PHONE).len(), 1, "on signing in too");
+    r.hub.welcome("phone-2");
+    assert!(
+        to_phone(&r.drain(), "phone-2").is_empty(),
+        "a phone with no job keeps what it chose itself"
+    );
+
+    // Another change leaves this phone alone; taking its job away sends it back to its keys
+    settings.panic_ask_first = true;
+    r.hub.change_settings(settings.clone());
+    assert!(to_phone(&r.drain(), PHONE).is_empty());
+    settings.phone_jobs.clear();
+    r.hub.change_settings(settings);
+    assert_eq!(
+        to_phone(&r.drain(), PHONE),
+        [json!({"type": "job", "job": "deck"})]
+    );
+    assert!(
+        r.hub.deck_message().get("phoneJobs").is_none(),
+        "no phone learns another's job"
+    );
+}
+
+#[tokio::test]
+async fn a_phone_that_was_away_goes_back_to_its_keys_when_it_signs_in() {
+    let mut r = rig().await;
+    let mut settings = r.hub.settings();
+    settings
+        .phone_jobs
+        .insert(PHONE.into(), PhoneJob::Tally("Gameplay".into()));
+    r.hub.change_settings(settings.clone());
+    settings.phone_jobs.insert(PHONE.into(), PhoneJob::Deck);
+    r.hub.change_settings(settings);
+    r.drain(); // the phone was away: none of that reached it
+    r.hub.welcome(PHONE);
+    let jobs: Vec<Value> = r
+        .drain()
+        .into_iter()
+        .filter_map(|m| match m {
+            Outgoing::To(_, v) if v["type"] == "job" => Some(v),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(jobs, [json!({"type": "job", "job": "deck"})]);
 }
 
 // Presses

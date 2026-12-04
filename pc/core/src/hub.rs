@@ -442,8 +442,13 @@ impl Hub {
 
     /// A phone signed in: everything it needs to show the deck.
     pub fn welcome(&self, phone: &str) {
-        let (deck, state, alerts) = {
+        let (deck, state, alerts, job) = {
             let state = self.state();
+            let job = state
+                .settings
+                .phone_jobs
+                .get(phone)
+                .map(|job| job_message(Some(job)));
             let mut alerts: Vec<Value> = state
                 .live
                 .iter()
@@ -459,10 +464,15 @@ impl Hub {
                 deck_message(&state),
                 state_message(&state, &self.inner.runner),
                 alerts,
+                job,
             )
         };
         self.send(Outgoing::To(phone.to_string(), deck));
         self.send(Outgoing::To(phone.to_string(), state));
+        // Only a phone with a job hears one: the others keep what they chose themselves
+        if let Some(job) = job {
+            self.send(Outgoing::To(phone.to_string(), job));
+        }
         if let Some(sounds) = self.sounds_message() {
             self.send(Outgoing::To(phone.to_string(), sounds));
         }
@@ -478,6 +488,18 @@ impl Hub {
 
     /// The deck changed on the PC: every phone gets it anew. (The PC saved it itself.)
     pub fn change_settings(&self, settings: Settings) {
+        // A phone whose job changed hears it now; one back on the deck hears that too
+        let mut jobs = Vec::new();
+        {
+            let state = self.state();
+            let before = &state.settings.phone_jobs;
+            let after = &settings.phone_jobs;
+            for phone in before.keys().chain(after.keys()) {
+                if before.get(phone) != after.get(phone) && !jobs.iter().any(|(p, _)| p == phone) {
+                    jobs.push((phone.clone(), job_message(after.get(phone))));
+                }
+            }
+        }
         let deck = {
             let mut state = self.state();
             if let Some(live) = state.live.as_mut() {
@@ -490,6 +512,9 @@ impl Hub {
         };
         self.send(Outgoing::All(deck));
         self.send_state();
+        for (phone, job) in jobs {
+            self.send(Outgoing::To(phone, job));
+        }
     }
 
     /// A change made from a phone: the same, and the app is asked to save it.
@@ -1167,6 +1192,14 @@ fn paused_left(state: &State) -> Option<u64> {
         .guard_paused_until
         .and_then(|until| until.checked_sub(unix_now()))
         .filter(|left| *left > 0)
+}
+
+/// What a phone opens on: `{"type": "job", "job": "deck"}`, or chat, a tally light for a
+/// scene, or a desk sign. A phone no longer listed (removed) goes back to its keys.
+fn job_message(job: Option<&crate::deck::PhoneJob>) -> Value {
+    let mut message = job.map_or_else(|| json!({"job": "deck"}), |job| job.to_json());
+    message["type"] = json!("job");
+    message
 }
 
 fn deck_message(state: &State) -> Value {

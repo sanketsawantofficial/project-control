@@ -763,3 +763,38 @@ fn the_obs_tray_alert_is_on_unless_turned_off() {
         "only what's off is written"
     );
 }
+
+#[test]
+fn phone_jobs_are_kept_and_anything_unknown_is_dropped() {
+    use deck_core::deck::PhoneJob;
+    let data = json!({"version": 1, "pages": [{"name": "M", "keys": []}], "phoneJobs": {
+        "a": {"job": "chat"},
+        "g": {"job": "deck"},
+        "b": {"job": "tally", "scene": "Gameplay"},
+        "c": {"job": "sign", "sign": "Focus"},
+        "d": {"job": "sign", "sign": "<b>Hi</b>"},
+        "e": {"job": "tally"},
+        "f": {"job": "run", "program": "cmd.exe"},
+    }});
+    let settings = read(&data);
+    let jobs: Vec<(&str, &PhoneJob)> = settings
+        .phone_jobs
+        .iter()
+        .map(|(phone, job)| (phone.as_str(), job))
+        .collect();
+    assert_eq!(
+        jobs,
+        [
+            ("a", &PhoneJob::Chat),
+            ("b", &PhoneJob::Tally("Gameplay".into())),
+            ("c", &PhoneJob::Sign("Focus".into())),
+            ("g", &PhoneJob::Deck),
+        ]
+    );
+    assert_eq!(read(&settings.to_json()).phone_jobs, settings.phone_jobs);
+    let shared = deck_core::share::export(&settings, None);
+    assert!(
+        shared.get("phoneJobs").is_none(),
+        "jobs never travel in a deck file"
+    );
+}
