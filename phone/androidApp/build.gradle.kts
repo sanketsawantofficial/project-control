@@ -75,6 +75,7 @@ kotlin {
 dependencies {
     implementation(project(":shared"))
     implementation(libs.activity.compose)
+    implementation(libs.androidx.core)
     implementation(libs.serialization.json)
     // The scanner without its newer zxing core, which Android 6 can't run
     implementation(libs.zxing.embedded) { isTransitive = false }

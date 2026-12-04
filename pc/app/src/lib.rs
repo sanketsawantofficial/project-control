@@ -10,6 +10,7 @@ pub mod icons;
 pub mod laptop;
 pub mod looks;
 pub mod mic_light;
+pub mod mini_deck;
 pub mod network;
 pub mod palette;
 pub mod panel;

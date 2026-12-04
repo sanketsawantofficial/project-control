@@ -34,6 +34,9 @@ component MomentLine {
     in property <MomentRow> item;
     in property <string> icon;
     in property <brush> tint: Theme.text-2;
+    // A button at the end, like Show for a clip; none when empty
+    in property <string> action;
+    callback acted();
     min-height: 40px;
     HorizontalLayout {
         spacing: 12px;
@@ -59,6 +62,12 @@ component MomentLine {
             color: Theme.text;
             overflow: elide;
             horizontal-stretch: 1;
+        }
+        if root.action != "": Button {
+            text: root.action;
+            compact: true;
+            description: "Open the folder with this clip picked";
+            clicked => { root.acted(); }
         }
     }
 }
@@ -136,6 +145,8 @@ export component AfterScreen inherits Rectangle {
     callback choose(int);
     callback rename(int, string);
     callback copy();
+    // Open a clip's folder, with the clip picked
+    callback show-clip(int);
     accessible-role: main;
     accessible-label: "After the stream";
 
@@ -290,9 +301,11 @@ export component AfterScreen inherits Rectangle {
                                 color: Theme.text-3;
                                 wrap: word-wrap;
                             }
-                            for clip in root.model.clips: MomentLine {
+                            for clip[index] in root.model.clips: MomentLine {
                                 item: clip;
                                 icon: Icons.clip;
+                                action: "Show";
+                                acted => { root.show-clip(index); }
                             }
                         }
                     }

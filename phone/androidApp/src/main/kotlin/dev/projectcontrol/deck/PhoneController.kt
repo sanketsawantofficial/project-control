@@ -192,6 +192,52 @@ class PhoneController(
         store.panicLeft = left
     }
 
+    /** Look › This phone: buzz, upright, bars, screen on, dim. */
+    var options: dev.projectcontrol.deck.ui.PhoneOptions by mutableStateOf(dev.projectcontrol.deck.ui.decodeOptions(store.options))
+        private set
+
+    fun chooseOptions(choice: dev.projectcontrol.deck.ui.PhoneOptions) {
+        options = choice
+        store.options = dev.projectcontrol.deck.ui.encodeOptions(choice)
+    }
+
+    /** This phone's name on the PC: the one it last gave itself, or the one it paired with. */
+    var phoneLabel: String by mutableStateOf(store.phoneLabel ?: phoneName())
+        private set
+
+    /** Rename this phone on the PC; the name changes here only once the PC says so. */
+    fun rename(name: String) {
+        val wanted = dev.projectcontrol.deck.ui.phoneNameToSend(name) ?: return
+        send(buildJsonObject { put("type", "rename_me"); put("name", wanted) }) { answer ->
+            val ok = (answer["ok"] as? JsonPrimitive)?.booleanOrNull == true
+            if (ok) {
+                // The name as the PC kept it (trimmed, shortened)
+                val kept = (answer["name"] as? JsonPrimitive)?.contentOrNull?.ifBlank { null } ?: wanted
+                phoneLabel = kept
+                store.phoneLabel = kept
+            }
+        }
+    }
+
+    /** Unpairing from this phone: the PC lets it go, then this phone forgets the PC. */
+    private var leaving = false
+
+    fun unpair() {
+        leaving = true
+        if (!send(buildJsonObject { put("type", "forget_me") })) {
+            // The PC can't hear it now: this phone forgets anyway; the PC still lists it until
+            // it's removed there (Phones)
+            return left()
+        }
+        main.postDelayed({ if (leaving) left() }, 2000)
+    }
+
+    private fun left() {
+        leaving = false
+        pairAgain()
+        phoneLabel = phoneName()
+    }
+
     /** Look › Pages on this phone: each deck's order and hidden pages, by deck id. */
     var pageLayouts: Map<String, dev.projectcontrol.deck.ui.PageLayout> by mutableStateOf(dev.projectcontrol.deck.ui.decodeLayouts(store.pageLayouts))
         private set
@@ -751,6 +797,7 @@ class PhoneController(
     private fun heard(update: LinkUpdate, start: Start) {
         when (update) {
             is LinkUpdate.Down -> {
+                if (leaving) return left()
                 val saved = store.load()
                 val pairAgain = update.reason.startsWith("This isn't your PC")
                 screen = Screen.Problem(update.reason, canRetry = saved != null && !pairAgain)
@@ -775,6 +822,7 @@ class PhoneController(
                 is Event.SignedIn -> screen = Screen.Live
                 is Event.Code -> screen = Screen.Code(event.digits, pairingWith)
                 is Event.Refused -> {
+                    if (leaving) return left()
                     val refusal = event.refusal
                     if (refusal.pairAgain) store.forget()
                     if (!refusal.keepsLink) screen = Screen.Problem(refusal.text, canRetry = !refusal.pairAgain && !refusal.update)
@@ -820,6 +868,11 @@ class PhoneController(
                 alerts = alerts + (kind to words)
             }
             "job" -> dev.projectcontrol.deck.model.phoneJobOf(message)?.let(::takeJob)
+            // This phone's name as the PC keeps it, on sign-in and when renamed on the PC
+            "you" -> (message["name"] as? JsonPrimitive)?.contentOrNull?.ifBlank { null }?.let { name ->
+                phoneLabel = name
+                store.phoneLabel = name
+            }
             "alert_clear" -> {
                 val kind = (message["kind"] as? JsonPrimitive)?.contentOrNull ?: return
                 alerts = alerts - kind

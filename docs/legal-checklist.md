@@ -74,6 +74,7 @@ The apps ([rebuild.md](rebuild.md)); a test fails if one of their packages has n
 | org.jetbrains.compose.foundation:foundation | Phone | Apache-2.0 | Layout and text |
 | org.jetbrains.compose.ui:ui | Phone | Apache-2.0 | Drawing and touch |
 | androidx.activity:activity-compose | Phone | Apache-2.0 | Shows Compose in the Android app |
+| androidx.core:core | Phone | Apache-2.0 | 1.18.0, already under activity-compose. Hides the phone's bars for Look › Hide the phone's bars; named on its own so its version is fixed |
 | com.journeyapps:zxing-android-embedded | Phone | Apache-2.0 | Scanning the PC's QR code (4.3.0, without its newer zxing core) |
 | com.google.zxing:core | Phone | Apache-2.0 | Reading the QR code (3.3.0, the last that runs on Android 6) |
 | com.squareup.okhttp3:okhttp | Phone | Apache-2.0 | The encrypted WebSocket to the PC, its certificate pinned (4.12.0) |

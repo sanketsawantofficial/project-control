@@ -601,10 +601,52 @@ async fn a_phone_is_renamed_and_forgotten_from_the_pc() {
         "Desk phone"
     );
     assert_eq!(engine.snapshot().phones[0].name, "Desk phone");
+    let you = until_phone(&mut phone, |m| {
+        m["type"] == "you" && m["name"] == "Desk phone"
+    })
+    .await;
+    assert_eq!(you["name"], "Desk phone", "the phone hears its new name");
     assert!(engine.forget_phone(&id));
     assert!(engine.snapshot().phones.is_empty());
     let refused = until_phone(&mut phone, |m| m["type"] == "refused").await;
     assert_eq!(refused["kind"], "unknown_phone");
+    engine.stop();
+}
+
+#[tokio::test]
+async fn a_phone_renames_and_unpairs_itself() {
+    let fake = FakeObs::start().await.unwrap();
+    let (folder, shared) = folders();
+    let engine = Engine::start(options(&folder, &shared, at(&fake)))
+        .await
+        .unwrap();
+    let mut phone = pair(&engine).await;
+    let you = until_phone(&mut phone, |m| m["type"] == "you").await;
+    assert!(
+        you["name"].is_string(),
+        "on sign-in the phone hears its name: {you}"
+    );
+    until_phone(&mut phone, |m| m["type"] == "state").await;
+    phone
+        .send(&json!({"type": "rename_me", "id": "7", "name": "  Desk phone "}))
+        .await;
+    let ack = until_phone(&mut phone, |m| m["type"] == "ack" && m["id"] == "7").await;
+    assert_eq!(ack["ok"], true, "{ack}");
+    assert_eq!(ack["toast"], "This phone is now called Desk phone");
+    assert_eq!(
+        ack["name"], "Desk phone",
+        "the phone shows the name the PC kept"
+    );
+    until(&engine, "the new name", |view| {
+        view.phones.iter().any(|p| p.name == "Desk phone")
+    })
+    .await;
+    phone.send(&json!({"type": "forget_me", "id": "8"})).await;
+    let ack = until_phone(&mut phone, |m| m["type"] == "ack" && m["id"] == "8").await;
+    assert_eq!(ack["ok"], true);
+    let refused = until_phone(&mut phone, |m| m["type"] == "refused").await;
+    assert_eq!(refused["kind"], "unknown_phone");
+    until(&engine, "no phones", |view| view.phones.is_empty()).await;
     engine.stop();
 }
 
@@ -1061,5 +1103,76 @@ async fn a_routine_runs_its_steps_and_recent_runs_say_how_it_went() {
     let view = until(&engine, "the live run", |view| view.runs.len() == 3).await;
     assert_eq!(view.runs[0].why, "You went live");
     assert!(view.runs[0].ok, "{:?}", view.runs[0]);
+    engine.stop();
+}
+
+#[tokio::test]
+async fn ctrl_alt_k_shows_and_hides_the_mini_deck_and_it_is_saved() {
+    use deck_app::shortcuts::{self, FakeShortcuts, MINI};
+    let fake = FakeObs::start().await.unwrap();
+    let (folder, shared) = folders();
+    let engine = Engine::start(options(&folder, &shared, at(&fake)))
+        .await
+        .unwrap();
+    let keys = FakeShortcuts::default();
+    shortcuts::connect(&engine, &keys);
+    assert!(!engine.snapshot().settings.mini_deck);
+    assert!(keys.press(MINI));
+    assert!(engine.snapshot().settings.mini_deck);
+    let saved = std::fs::read_to_string(folder.join(store::DECK_FILE)).unwrap();
+    assert!(saved.contains("\"miniDeck\": true") || saved.contains("\"miniDeck\":true"));
+    assert!(keys.press(MINI));
+    assert!(!engine.snapshot().settings.mini_deck);
+    engine.stop();
+}
+
+#[tokio::test]
+async fn show_opens_a_saved_clips_folder() {
+    let fake = FakeObs::start().await.unwrap();
+    let (folder, shared) = folders();
+    std::fs::create_dir_all(&folder).unwrap();
+    let mut deck = streaming_deck();
+    deck.profiles[0].pages[0]
+        .keys
+        .push(Key::new("Clip it", Action::new("replay.save", &[])));
+    store::save(&folder.join(store::DECK_FILE), &deck).unwrap();
+    let laptop = Arc::new(FakeLaptop::new());
+    let mut opts = options(&folder, &shared, at(&fake));
+    opts.laptop = laptop.clone();
+    let engine = Engine::start(opts).await.unwrap();
+    connected(&engine).await;
+    fake.set_replay_buffer(true);
+    fake.set_output("stream", true);
+    let view = until(&engine, "a recap", |view| !view.recaps.is_empty()).await;
+    let started = view.recaps[0].started;
+    let clip = view.settings.profiles[0].pages[0]
+        .keys
+        .last()
+        .unwrap()
+        .id
+        .clone();
+    engine.press(&clip);
+    until(&engine, "the clip", |view| {
+        view.recaps.first().is_some_and(|r| r.clips.len() == 1)
+    })
+    .await;
+    engine.show_clip(started, 0);
+    let shown: Vec<_> = laptop
+        .calls()
+        .into_iter()
+        .filter(|(call, _)| call == "show_file")
+        .collect();
+    assert_eq!(
+        shown,
+        [(
+            "show_file".to_string(),
+            "C:/Videos/Replay 1.mkv".to_string()
+        )]
+    );
+    engine.show_clip(started, 5);
+    assert_eq!(
+        engine.snapshot().toast.unwrap().text,
+        "That clip isn't kept any more"
+    );
     engine.stop();
 }

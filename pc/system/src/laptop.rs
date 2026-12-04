@@ -175,6 +175,23 @@ pub fn play_sound(file: &str) -> Result<(), String> {
     Ok(())
 }
 
+/// File Explorer, with the file picked. The path is passed as one argument without a
+/// shell; Windows paths can't hold a quote.
+pub fn show_file(path: &str) -> Result<(), String> {
+    use std::os::windows::process::CommandExt;
+    if path.trim().is_empty() || path.contains('"') {
+        return Err("OBS didn't say where it saved this clip.".into());
+    }
+    if !std::path::Path::new(path).exists() {
+        return Err("That clip isn't there any more: it was moved or deleted.".into());
+    }
+    std::process::Command::new("explorer.exe")
+        .raw_arg(format!("/select,\"{path}\""))
+        .spawn()
+        .map(|_| ())
+        .map_err(|_| "Windows didn't open the folder.".into())
+}
+
 /// Put text on the clipboard as Unicode text, as Ctrl+C would.
 pub fn copy_text(text: &str) -> Result<(), String> {
     use windows::Win32::Foundation::{GlobalFree, HANDLE, HGLOBAL};

@@ -23,9 +23,22 @@ pub fn work_area() -> Option<(i32, i32, i32, i32)> {
     None
 }
 
+/// Whether a window whose top-left corner is here would be on a screen that exists now
+/// (a second screen may have gone). Elsewhere: yes.
+pub fn on_a_screen(x: i32, y: i32) -> bool {
+    #[cfg(windows)]
+    return on_windows::on_a_screen(x, y);
+    #[cfg(not(windows))]
+    {
+        let _ = (x, y);
+        true
+    }
+}
+
 #[cfg(windows)]
 mod on_windows {
-    use windows::Win32::Foundation::{COLORREF, HWND, RECT};
+    use windows::Win32::Foundation::{COLORREF, HWND, POINT, RECT};
+    use windows::Win32::Graphics::Gdi::{MonitorFromPoint, MONITOR_DEFAULTTONULL};
     use windows::Win32::UI::WindowsAndMessaging::{
         GetWindowLongPtrW, IsWindow, SetLayeredWindowAttributes, SetWindowLongPtrW, ShowWindow,
         SystemParametersInfoW, GWL_EXSTYLE, LWA_ALPHA, SPI_GETWORKAREA, SW_HIDE, SW_SHOWNOACTIVATE,
@@ -78,5 +91,15 @@ mod on_windows {
         }
         let (width, height) = (area.right - area.left, area.bottom - area.top);
         (width > 0 && height > 0).then_some((area.left, area.top, width, height))
+    }
+
+    pub fn on_a_screen(x: i32, y: i32) -> bool {
+        // A little inside the corner: the handle must be reachable
+        let point = POINT {
+            x: x + 24,
+            y: y + 12,
+        };
+        // SAFETY: a plain point; Windows only looks it up.
+        !unsafe { MonitorFromPoint(point, MONITOR_DEFAULTTONULL) }.is_invalid()
     }
 }

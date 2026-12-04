@@ -63,5 +63,9 @@ mod windows_laptop {
         fn copy_text(&self, text: &str) -> Result<(), String> {
             win::copy_text(text)
         }
+
+        fn show_file(&self, path: &str) -> Result<(), String> {
+            win::show_file(path)
+        }
     }
 }

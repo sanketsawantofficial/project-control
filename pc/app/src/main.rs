@@ -114,7 +114,7 @@ fn main() -> Result<(), slint::PlatformError> {
     // What the engine says, drawn as it changes
     let latest: Rc<RefCell<View>> = Rc::new(RefCell::new(engine.snapshot()));
     ui::show(&window, &latest.borrow());
-    let floats = Rc::new(deck_app::floats::Floats::new());
+    let floats = Rc::new(deck_app::floats::Floats::new(engine.clone()));
     floats.show(&latest.borrow());
     let weak = window.as_weak();
     let mut view = engine.view();
@@ -174,6 +174,15 @@ fn main() -> Result<(), slint::PlatformError> {
         let tray = Tray::show(deck_core::APP_NAME, &hover, move |choice| match choice {
             Choice::Panic => panicking.panic(),
             Choice::Undo => undoing.undo(),
+            Choice::MiniDeck => undoing.change_settings(|s| s.mini_deck = !s.mini_deck),
+            Choice::MicLight => undoing.change_settings(|s| {
+                s.mic_light = if s.mic_light == "off" {
+                    "always"
+                } else {
+                    "off"
+                }
+                .into();
+            }),
             Choice::Open => {
                 let shown = opening.lock().map(|w| w.clone());
                 let _ = shown.map(|w| {

@@ -20,6 +20,6 @@ YouTube needs the first chapter at 00:00, three or more chapters, and each at le
 
 ## Good to know
 
-- **Clips** show once OBS says it saved the replay, with the time in the stream.
+- **Clips** show once OBS says it saved the replay, with the time in the stream. **Show** opens the clip's folder with the clip picked.
 - **What Mic Guard caught**: each time it warned you while live (talking while muted, or a silent mic).
 - Everything stays on this PC, for 7 days. Nothing is sent anywhere.

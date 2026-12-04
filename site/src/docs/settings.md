@@ -12,8 +12,8 @@ Open **Settings** in the sidebar. Each change saves by itself.
 | **Before you go live** | The check that runs every time you go live, and **Count down first** (Off, 3, 5 or 10 seconds). Free, always |
 | **Decks in files and backups** | Save decks to a file, add decks from a file, backups with **Restore**. See [Share your decks](share-decks.html) |
 | **Alerts by the clock** | While the window is closed, a silent pop-up by the clock when Mic Guard warns, and, while live, when a phone loses its link. **OBS stops answering** can be turned off. **OBS saves a clip** (on to start with) says the clip's name while live; click the pop-up to see the file in File Explorer. They never make a sound: OBS could broadcast it |
-| **Mic light** | A small light on top of everything, in a corner of your main screen: **Muted** in red while OBS says your mic is muted, **Mic on** otherwise, **No OBS** when OBS is closed. **Always**, **Only while muted** or **Off** (to start with). It never takes the focus from a game and clicks go straight through it. A game in exclusive full screen hides it: pick borderless or windowed in the game |
-| **Shortcuts** | Every keyboard shortcut: **Ctrl+Alt+P** Panic and **Ctrl+Alt+U** Undo from any app; **Ctrl+K** finds anything and **Ctrl+F** finds a key, inside the window |
+| **On top of your games** | **Mini deck**: six keys of the deck in use (folders left out) in a small window on top of everything; **Ctrl+Alt+K** shows or hides it from any app; drag its top to move it, and it opens there next time; a click runs a key and your game keeps the focus. **Mic light**: a small light on top of everything, in a corner of your main screen: **Muted** in red while OBS says your mic is muted, **Mic on** otherwise, **No OBS** when OBS is closed. **Always**, **Only while muted** or **Off** (to start with). It never takes the focus from a game and clicks go straight through it. A game in exclusive full screen hides both: pick borderless or windowed in the game |
+| **Shortcuts** | Every keyboard shortcut: **Ctrl+Alt+P** Panic and **Ctrl+Alt+U** Undo and **Ctrl+Alt+K** the mini deck from any app; **Ctrl+K** finds anything and **Ctrl+F** finds a key, inside the window |
 | **Effects** | **Auto**, **Full** or **Light**. Light turns off the glow, big shadows and movement in this window. Auto picks Light when Windows' animations are off or the PC has 4 GB of memory or less |
 | **Privacy** | What stays on this laptop, and where your settings file is |
 | **Remove and reset** | Remove every phone, or start over |
@@ -22,7 +22,7 @@ Themes and the update check are coming soon.
 
 ## Closing the window, and quitting
 
-Closing the window asks: **Keep running** (in the tray, by the clock: your phone, Mic Guard and the Panic shortcut, Ctrl+Alt+P, keep working) or **Quit**. Tick **Remember my choice** to stop the question; **Settings › Closing the window** changes the answer (Ask me, Keep running, Quit). Open the window again from the tray or the Start menu.
+Closing the window asks: **Keep running** (in the tray, by the clock: your phone, Mic Guard and the Panic shortcut, Ctrl+Alt+P, keep working) or **Quit**. Tick **Remember my choice** to stop the question; **Settings › Closing the window** changes the answer (Ask me, Keep running, Quit). Open the window again from the tray or the Start menu. The tray icon's menu also shows or hides the mini deck and turns the mic light on or off.
 
 Right-click the tray icon for **Panic**, **Undo** and **Quit**. To quit, choose **Quit**. Your stream carries on: OBS doesn't need this app.
 

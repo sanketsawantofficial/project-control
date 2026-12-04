@@ -441,6 +441,9 @@ pub struct Settings {
     /// "bottom-right" or "bottom-left".
     pub mic_light: String,
     pub mic_light_at: String,
+    /// The mini deck (module 77): shown or not, and where it was left (physical pixels).
+    pub mini_deck: bool,
+    pub mini_deck_at: Option<(i32, i32)>,
     /// When this happens, run these steps (module 76). Made on this PC only.
     pub routines: Vec<crate::routines::Routine>,
     /// What each paired phone opens on, by phone id. A phone not listed shows the deck.
@@ -524,6 +527,8 @@ impl Default for Settings {
             on_close: "ask".into(),
             mic_light: "off".into(),
             mic_light_at: "top-right".into(),
+            mini_deck: false,
+            mini_deck_at: None,
             routines: Vec::new(),
             phone_jobs: BTreeMap::new(),
         }
@@ -588,6 +593,12 @@ impl Settings {
         }
         if self.mic_light != "off" {
             data.insert("micLight".into(), json!(self.mic_light));
+        }
+        if self.mini_deck {
+            data.insert("miniDeck".into(), json!(true));
+        }
+        if let Some((x, y)) = self.mini_deck_at {
+            data.insert("miniDeckAt".into(), json!([x, y]));
         }
         if self.mic_light_at != "top-right" {
             data.insert("micLightAt".into(), json!(self.mic_light_at));
@@ -897,6 +908,16 @@ pub fn parse(data: &Value) -> Result<Parsed, SettingsError> {
             Some(choice @ ("always" | "muted")) => choice.to_string(),
             _ => "off".to_string(),
         },
+        mini_deck: data.get("miniDeck") == Some(&json!(true)),
+        mini_deck_at: data
+            .get("miniDeckAt")
+            .and_then(Value::as_array)
+            .filter(|at| at.len() == 2)
+            .and_then(|at| {
+                let x = i32::try_from(at[0].as_i64()?).ok()?;
+                let y = i32::try_from(at[1].as_i64()?).ok()?;
+                Some((x, y))
+            }),
         mic_light_at: match data.get("micLightAt").and_then(Value::as_str) {
             Some(corner @ ("top-left" | "bottom-right" | "bottom-left")) => corner.to_string(),
             _ => "top-right".to_string(),
