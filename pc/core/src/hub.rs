@@ -669,6 +669,16 @@ impl Hub {
             "profile" => self.use_profile(message["name"].as_str().unwrap_or_default()),
             "level" => self.level(message).await,
             "mic" => self.mic().await,
+            // The phone's Quick Settings tiles and live notification (module 53): a fixed
+            // name for one built-in action, never an action id from the phone
+            "quick" => match quick_action(message["what"].as_str().unwrap_or_default()) {
+                Some(id) => {
+                    let outcome = self.inner.runner.run(&Action::new(id, &[]), true).await;
+                    self.send_state();
+                    outcome
+                }
+                None => Outcome::failed("That isn't something a tile can do"),
+            },
             "go_live" if self.state().live.is_none() => Outcome::failed("OBS is closed"),
             "go_live" => {
                 let id = if message["vertical"].as_bool() == Some(true) {
@@ -1350,6 +1360,16 @@ fn paused_left(state: &State) -> Option<u64> {
         .guard_paused_until
         .and_then(|until| until.checked_sub(unix_now()))
         .filter(|left| *left > 0)
+}
+
+/// The built-in action behind each of the phone's quick buttons (tiles and the live
+/// notification). Only these: a phone can never name an action of its own.
+pub fn quick_action(what: &str) -> Option<&'static str> {
+    match what {
+        "clip" => Some("replay.save"),
+        "mute_everywhere" => Some("mic.all.toggle"),
+        _ => None,
+    }
 }
 
 /// What a phone opens on: `{"type": "job", "job": "deck"}`, or chat, a tally light for a

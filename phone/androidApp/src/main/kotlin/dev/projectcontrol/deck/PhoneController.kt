@@ -267,6 +267,53 @@ class PhoneController(
     private var connection: Connection? = null
     private var nextId = 1
 
+    /** The window is on screen. Work only the window shows (Preview's pictures, number
+     *  keys, chat) runs only then, even while the link stays open for the notification. */
+    var windowShown = false
+        private set
+
+    fun windowOpened() {
+        windowShown = true
+        if (previewOpen) {
+            askedAt = 0
+            main.removeCallbacks(pictureTick)
+            main.post(pictureTick)
+        }
+        keepNumbersComing()
+        deck?.let { followChat(it.twitch, it.youtube, it.kick) }
+    }
+
+    fun windowClosed() {
+        windowShown = false
+        main.removeCallbacks(pictureTick)
+        main.removeCallbacks(numbersTick)
+        numbersRunning = false
+        followChat(null, null, null)
+    }
+
+    /** Reach the PC unless the link is already up or on its way (it outlives the window
+     *  while live, for the notification and the tiles). */
+    fun startIfNeeded() {
+        if (connection == null) start()
+    }
+
+    /** Connected to the PC now: signed in, the link up. */
+    val connected: Boolean get() = connection != null && screen == Screen.Live
+
+    /** A tile or the notification: `clip` or `mute_everywhere`, nothing else (the PC
+     *  refuses any other). The PC's answer goes to `answered`. */
+    fun quick(what: String, answered: (String) -> Unit = {}) {
+        val sent = send(buildJsonObject { put("type", "quick"); put("what", what) }) { answer ->
+            answered((answer["toast"] as? JsonPrimitive)?.contentOrNull.orEmpty())
+        }
+        if (!sent) answered("Not connected")
+    }
+
+    /** The Panic tile: the app opens on the question, never straight to Panic. */
+    fun askPanic() {
+        if (connected) askingPanic = true
+    }
+
     fun start() {
         val saved = store.load() ?: return run { screen = Screen.Unpaired }
         connect(saved.hosts, saved.port, saved.pairing.fingerprint, Start.SignIn(saved.pairing), saved.pairing.pcName)
@@ -508,7 +555,7 @@ class PhoneController(
     /** A picture about every 2 s, only while the page is open, never two asks at once. */
     private val pictureTick = object : Runnable {
         override fun run() {
-            if (!previewOpen) return
+            if (!previewOpen || !windowShown) return
             val now = android.os.SystemClock.elapsedRealtime()
             if (now - askedAt > 5000) {
                 askedAt = now
@@ -555,7 +602,7 @@ class PhoneController(
 
     private val numbersTick = object : Runnable {
         override fun run() {
-            if (!wantNumbers || connection == null) {
+            if (!wantNumbers || connection == null || !windowShown) {
                 numbersRunning = false
                 return
             }
@@ -581,7 +628,7 @@ class PhoneController(
     }
 
     private fun keepNumbersComing() {
-        if (!wantNumbers || numbersRunning || connection == null) return
+        if (!wantNumbers || numbersRunning || connection == null || !windowShown) return
         numbersRunning = true
         numbersAskedAt = 0
         main.post(numbersTick)
@@ -838,7 +885,7 @@ class PhoneController(
             "deck" -> {
                 deck = readDeck(message)
                 panicAskFirst = (message["panicAskFirst"] as? JsonPrimitive)?.contentOrNull == "true"
-                followChat(deck?.twitch, deck?.youtube, deck?.kick)
+                if (windowShown) followChat(deck?.twitch, deck?.youtube, deck?.kick)
             }
             "state" -> {
                 state = message

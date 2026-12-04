@@ -34,20 +34,24 @@ class MainActivity : ComponentActivity() {
         val bars = SystemBarStyle.dark(Color.TRANSPARENT)
         enableEdgeToEdge(statusBarStyle = bars, navigationBarStyle = bars)
         super.onCreate(savedInstanceState)
-        phone = PhoneController(PairingStore(this), PcFinder(this), ::buzz)
+        phone = deck.phone // one controller for the window, the notification and the tiles
         setContent { PhoneApp() }
     }
 
     override fun onStart() {
         super.onStart()
-        phone.start()
+        phone.windowOpened()
+        phone.startIfNeeded() // while live the link may still be open from before
         val filter = android.content.IntentFilter(android.content.Intent.ACTION_BATTERY_CHANGED)
         registerReceiver(batteryNews, filter)?.let { batteryNews.onReceive(this, it) }
     }
 
     override fun onStop() {
         unregisterReceiver(batteryNews)
-        phone.stop()
+        phone.windowClosed()
+        // While live the notification keeps the link for the tiles and Mic Guard's buzz;
+        // otherwise it closes with the window, as before
+        if (!LinkService.holdsLink) phone.stop()
         super.onStop()
     }
 
@@ -60,6 +64,16 @@ class MainActivity : ComponentActivity() {
     /** The phone's own "remove animations" setting (Accessibility or Developer options). */
     private fun reducedMotion(): Boolean =
         android.provider.Settings.Global.getFloat(contentResolver, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
+
+    /** Android 13 and newer ask before the live notification shows; asked once, in context. */
+    private fun askForNotifications() {
+        if (android.os.Build.VERSION.SDK_INT < 33 || deck.askedNotifications) return
+        deck.askedNotifications = true
+        val permission = android.Manifest.permission.POST_NOTIFICATIONS
+        if (checkSelfPermission(permission) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(arrayOf(permission), 7)
+        }
+    }
 
     /** Look › Buzz when I tap: the dial's light tick on every key and bar tap. */
     private fun tapped() {
@@ -152,16 +166,6 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    @Suppress("DEPRECATION")
-    private fun buzz() {
-        val vibrator = getSystemService(VIBRATOR_SERVICE) as? android.os.Vibrator ?: return
-        if (android.os.Build.VERSION.SDK_INT >= 26) {
-            vibrator.vibrate(android.os.VibrationEffect.createWaveform(longArrayOf(0, 300, 150, 300), -1))
-        } else {
-            vibrator.vibrate(longArrayOf(0, 300, 150, 300), -1)
-        }
-    }
-
     private fun scan() {
         scanner.launch(
             ScanOptions()
@@ -213,6 +217,14 @@ class MainActivity : ComponentActivity() {
             onDispose { window.clearFlags(flag) }
         }
         ThisPhone(options, connected, live)
+        // Live: the notification starts, from the window while it's on screen (module 53)
+        val background = dev.projectcontrol.deck.ui.startsBackgroundLink(connected, phone.state)
+        androidx.compose.runtime.LaunchedEffect(background) {
+            if (background) {
+                askForNotifications()
+                LinkService.start(this@MainActivity)
+            }
+        }
         when (val screen = phone.screen) {
             Screen.Unpaired -> PairScreen(
                 name, "Pair with your PC",

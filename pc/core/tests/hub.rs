@@ -816,6 +816,40 @@ async fn the_bars_mic_mutes_and_unmutes_the_mic_mic_guard_watches() {
 }
 
 #[tokio::test]
+async fn a_tile_saves_a_clip_and_names_nothing_else() {
+    let mut r = rig().await; // the stand-in OBS's replay buffer is on
+    let (ack, _) = r.ask(json!({"type": "quick", "what": "clip"})).await;
+    assert_eq!(ack["ok"], true, "{ack}");
+    for what in ["stream.stop", "app.open", "replay.save", ""] {
+        let (ack, _) = r.ask(json!({"type": "quick", "what": what})).await;
+        assert_eq!(ack["ok"], false, "{what}: only the tiles' own names work");
+        assert_eq!(ack["toast"], "That isn't something a tile can do");
+    }
+}
+
+#[tokio::test]
+async fn a_tile_mutes_the_mic_everywhere_with_obs_closed() {
+    let laptop = Arc::new(FakeLaptop::new());
+    let runner = Arc::new(Runner::new(None, laptop.clone()));
+    let (hub, mut out) = Hub::new(settings(), runner);
+    hub.handle(
+        PHONE,
+        &json!({"type": "quick", "what": "mute_everywhere", "id": 1}),
+    )
+    .await;
+    let ack = messages(&mut out)
+        .into_iter()
+        .find(|m| m["type"] == "ack")
+        .unwrap();
+    assert_eq!(ack["ok"], true, "{ack}");
+    assert!(
+        laptop.calls().iter().any(|(call, _)| call.contains("mic")),
+        "{:?}",
+        laptop.calls()
+    );
+}
+
+#[tokio::test]
 async fn with_obs_closed_the_check_says_so() {
     let mut r = rig().await;
     r.hub.detach("OBS is closed");
