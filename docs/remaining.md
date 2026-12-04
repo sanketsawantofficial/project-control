@@ -40,7 +40,7 @@ Done in 0.42.0: `share-decks.md`, `make-it-yours.md`, `settings.md`, `decks.md`,
 | 42 Pair this phone | QR code; pick your PC and check six digits; wrong PC and no PC found | Skip for now |
 | 43 Chat | Twitch, YouTube and Kick with YT, TW and KK tags; plain text; Questions, Paid and Mentions with counts; hold to pin or hide, with Undo; Quiet; pins clear after the stream | — |
 | 44 Sounds | Play from the phone; Now playing with Stop all; Starting… then Playing once OBS confirms; empty state; Test mode (only you hear sounds) | Groups; play two at once or stop the first; quieter music while a sound plays; short wait |
-| 45 Preview | Studio Mode keys on the deck; the Preview page: a picture about every 2 s while open; Preview first, a scene into Preview, Next, On air; the transition from OBS's list | Hiding… and Showing… for sources |
+| 45 Preview | Studio Mode keys on the deck; the Preview page: a picture about every 2 s while open; Preview first, a scene into Preview, Next, On air; the transition from OBS's list; keys say Switching…, Hiding…, Showing… while they wait, Didn't work after 2 s | — |
 | 49 Look | Key sizes; tally light; Language; the bottom bar; key colours and icons; pages in your order, shown or hidden; text size 100 to 200% | The bar editor (up to 5) with Panic side |
 | 50 Tablet | Keys fill wider screens; 5 columns from 600 wide, 6 from 900 with Chat or Work (focus ring, desk sign) beside | Call keys and snippets in Work |
 | 51 Tally and desk sign | On air, REC, Ready (Studio Mode's preview), Off air, OBS closed and NO LINK, full screen, for one scene; the desk sign (In a meeting, Focus, Free, Back soon), chosen on the phone | A key or the focus timer setting the desk sign (with 57); buttons that hide after 3 s |

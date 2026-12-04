@@ -3,7 +3,7 @@
 ![The deck on a phone](../img/deck.jpg)
 
 - **Keys** show a picture, a name and, when it matters, a word: **Showing** for the scene viewers see now, **On** or **Muted** for your mic.
-- A key lights up **only after OBS confirms** it. If OBS didn't do it, the key doesn't pretend.
+- A key lights up **only after OBS confirms** it. If OBS didn't do it, the key doesn't pretend. If OBS takes a moment, the key says what it's doing (**Switching…**, **Muting…**, **Hiding…**, **Showing…**); with no answer after 2 seconds it says **Didn't work**, then goes back to what OBS shows.
 - **Pages**: swipe left and right, or tap a page's name at the top. The dots at the bottom show where you are. The phone remembers the page you were on, for each deck.
 - **Decks**: tap the deck's name at the top right to switch to another one. See [Decks for every job](decks.html).
 - **Hold keys**: **End stream** and **Leave** a call need a long press. A bar fills while you hold; let go early and nothing happens.
