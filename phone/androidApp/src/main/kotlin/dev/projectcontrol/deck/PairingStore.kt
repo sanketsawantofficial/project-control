@@ -39,7 +39,9 @@ class PairingStore(context: Context) {
         val tally = tallyScene
         val size = keySize
         val words = language
+        val count = countdown
         prefs.edit().clear().apply()
+        countdown = count
         keySize = size // how the keys look isn't part of the pairing
         tallyScene = tally
         language = words
@@ -49,6 +51,11 @@ class PairingStore(context: Context) {
     var language: String
         get() = prefs.getString("language", "English").orEmpty()
         set(value) = prefs.edit().putString("language", value).apply()
+
+    /** The countdown before going live, in seconds; 0 is Off. */
+    var countdown: Int
+        get() = prefs.getInt("countdown", 3)
+        set(value) = prefs.edit().putInt("countdown", value).apply()
 
     /** Look: the key size the person chose on this phone. */
     var keySize: String

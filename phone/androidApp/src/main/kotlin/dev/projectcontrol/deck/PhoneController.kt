@@ -112,10 +112,22 @@ class PhoneController(
         keySize = size
         store.keySize = size.name
     }
-    /** The check before going live, when a key that starts the stream found problems. */
+    /** The check before going live, open when a key that starts the stream found problems. */
+    var checkOpen by mutableStateOf(false)
+        private set
+    /** What still stands between the person and going live. */
     var check: List<CheckLine> by mutableStateOf(emptyList())
         private set
+    /** What passed, folded away under the problems. */
+    var passed: List<String> by mutableStateOf(emptyList())
+        private set
+    var goLive: dev.projectcontrol.deck.ui.GoLive by mutableStateOf(dev.projectcontrol.deck.ui.GoLive.Checking)
+        private set
+    /** The countdown before going live, in seconds (0 is Off), kept on this phone. */
+    var countdown: Int by mutableStateOf(store.countdown)
+        private set
     private var checkVertical = false
+    private val tick = Runnable { countDown() }
 
     private val main = Handler(Looper.getMainLooper())
     private var connection: Connection? = null
@@ -171,14 +183,46 @@ class PhoneController(
 
     fun fix(what: String) = send(buildJsonObject { put("type", "fix"); put("what", what) })
 
-    /** The person saw the check and goes live anyway. */
+    fun fixSafe() = fix("safe")
+
+    fun chooseCountdown(seconds: Int) {
+        countdown = seconds
+        store.countdown = seconds
+    }
+
+    /**
+     * The person saw the check and goes live: after the countdown, if there is one. Only at
+     * zero is OBS asked, so Cancel never has anything to take back.
+     */
     fun goLiveAnyway() {
-        check = emptyList()
+        if (countdown <= 0) return startStream()
+        goLive = dev.projectcontrol.deck.ui.GoLive.Counting(countdown)
+        main.postDelayed(tick, 1000)
+    }
+
+    private fun countDown() {
+        val counting = goLive as? dev.projectcontrol.deck.ui.GoLive.Counting ?: return
+        if (counting.left <= 1) return startStream()
+        goLive = dev.projectcontrol.deck.ui.GoLive.Counting(counting.left - 1)
+        main.postDelayed(tick, 1000)
+    }
+
+    fun cancelCountdown() {
+        main.removeCallbacks(tick)
+        goLive = dev.projectcontrol.deck.ui.GoLive.Checking
+    }
+
+    private fun startStream() {
+        goLive = dev.projectcontrol.deck.ui.GoLive.Starting
         send(buildJsonObject { put("type", "go_live"); put("vertical", checkVertical) })
     }
 
     fun closeCheck() {
+        main.removeCallbacks(tick)
+        checkOpen = false
         check = emptyList()
+        passed = emptyList()
+        goLive = dev.projectcontrol.deck.ui.GoLive.Checking
     }
 
     fun meantIt() = send(buildJsonObject { put("type", "mic_guard"); put("answer", "meant_it") })
@@ -262,7 +306,14 @@ class PhoneController(
                 deck = readDeck(message)
                 followChat(deck?.twitch, deck?.youtube, deck?.kick)
             }
-            "state" -> state = message
+            "state" -> {
+                state = message
+                // On air only once OBS says the stream started
+                if (goLive == dev.projectcontrol.deck.ui.GoLive.Starting && dev.projectcontrol.deck.ui.onAir(message, checkVertical)) {
+                    closeCheck()
+                    toast = "On air"
+                }
+            }
             "sounds" -> sounds = (message["sounds"] as? kotlinx.serialization.json.JsonArray).orEmpty().mapNotNull { item ->
                 val sound = item as? JsonObject ?: return@mapNotNull null
                 val id = (sound["id"] as? JsonPrimitive)?.contentOrNull ?: return@mapNotNull null
@@ -280,7 +331,15 @@ class PhoneController(
             }
             "ack" -> {
                 val lines = (message["check"] as? kotlinx.serialization.json.JsonArray)?.mapNotNull { readCheck(it) }
-                if (lines != null) check = lines.filter { !it.ok }
+                if (lines != null) {
+                    check = lines.filter { !it.ok }
+                    passed = (message["passed"] as? kotlinx.serialization.json.JsonArray).orEmpty()
+                        .mapNotNull { (it as? JsonPrimitive)?.contentOrNull }
+                    checkOpen = true
+                }
+                // OBS said no to going live: back to the check, with the reason as a toast
+                val failed = (message["ok"] as? JsonPrimitive)?.contentOrNull == "false"
+                if (failed && goLive == dev.projectcontrol.deck.ui.GoLive.Starting) goLive = dev.projectcontrol.deck.ui.GoLive.Checking
                 toast = (message["toast"] as? JsonPrimitive)?.contentOrNull
                     ?: (message["text"] as? JsonPrimitive)?.contentOrNull
             }

@@ -14,7 +14,7 @@
 //! | Phone | `level` (`which`: mic or desktop, `volume` 0 to 100 or `mute`) | `ack`; the slider moves when OBS confirms |
 //! | Phone | `mic` | `ack`: the bar's Mic mutes or unmutes the mic Mic Guard watches |
 //! | Phone | `go_live` (`vertical`) | `ack`: the stream starts after the person saw the check |
-//! | Phone | `fix` (`what`: unmute, replay or micguard) | `ack` with `check`: what's still in the way |
+//! | Phone | `fix` (`what`: unmute, replay, micguard, or safe for all of those at once) | `ack` with `check`: what's still in the way, and `passed` |
 //! | PC | `deck`, `state`, `alert`, `alert_clear`, `toast` | To every phone, as things change |
 //!
 //! A phone sees labels, icons and kinds only: what a key runs stays on the PC.
@@ -66,6 +66,8 @@ struct State {
 
 /// How long Pause keeps Mic Guard quiet.
 pub const GUARD_PAUSE_SECONDS: u64 = 600;
+/// The fixes "Fix the safe ones" makes together: none of them can put anything on air.
+pub const SAFE_FIXES: [&str; 3] = ["unmute", "replay", "micguard"];
 
 fn unix_now() -> u64 {
     SystemTime::now()
@@ -505,7 +507,17 @@ impl Hub {
         };
         let mut ack = json!({"type": "ack", "id": id, "ok": outcome.ok, "toast": outcome.text});
         if let Some(check) = outcome.check {
-            ack["check"] = json!(check); // what still stands between you and going live
+            // What still stands between you and going live,
+            ack["check"] = json!(check);
+            // and what passed, folded away on the phone (the same for both canvases:
+            // they differ only once on air, when there is no check)
+            let passed: Vec<String> = self
+                .check(false)
+                .into_iter()
+                .filter(|check| check.ok)
+                .map(|check| check.words)
+                .collect();
+            ack["passed"] = json!(passed);
         }
         self.send(Outgoing::To(phone.to_string(), ack));
     }
@@ -725,16 +737,57 @@ impl Hub {
         self.inner.runner.run(&action, false).await
     }
 
-    /// One tap from the check: put one problem right, then say what's left.
+    /// One tap from the check: put one problem right, then say what's left. `safe`: Fix
+    /// the safe ones, every fix in [`SAFE_FIXES`] the check asks for, all at once.
     async fn fix(&self, what: &str) -> Outcome {
-        let mic = {
-            let state = self.state();
-            let Some(live) = state.live.as_ref() else {
-                return Outcome::failed("OBS is closed");
-            };
-            live.state().mic.clone()
+        if self.state().live.is_none() {
+            return Outcome::failed("OBS is closed");
+        }
+        let mut outcome = if what == "safe" {
+            let wanted: Vec<&'static str> = precheck::problems(&self.check(false))
+                .iter()
+                .map(|check| check.fix)
+                .filter(|fix| SAFE_FIXES.contains(fix))
+                .collect();
+            let want = |fix: &str| wanted.contains(&fix);
+            let (unmute, replay, guard) = tokio::join!(
+                self.fix_one_if(want("unmute"), "unmute"),
+                self.fix_one_if(want("replay"), "replay"),
+                self.fix_one_if(want("micguard"), "micguard"),
+            );
+            let done: Vec<Outcome> = [unmute, replay, guard].into_iter().flatten().collect();
+            let fixed = done.iter().filter(|o| o.ok).count();
+            match done.iter().find(|o| !o.ok) {
+                _ if done.is_empty() => Outcome::failed("Nothing here can be fixed from the phone"),
+                None => Outcome::done(format!("Fixed {fixed} of {}", done.len())),
+                Some(failed) => {
+                    Outcome::failed(format!("Fixed {fixed} of {}. {}", done.len(), failed.text))
+                }
+            }
+        } else {
+            self.fix_one(what).await
         };
-        let mut outcome = match (what, mic) {
+        let left = precheck::problems(&self.check(false));
+        outcome.check = Some(left.iter().map(Check::to_json).collect());
+        outcome
+    }
+
+    async fn fix_one_if(&self, wanted: bool, what: &str) -> Option<Outcome> {
+        if wanted {
+            Some(self.fix_one(what).await)
+        } else {
+            None
+        }
+    }
+
+    /// Put one problem right, waiting for OBS to confirm it.
+    async fn fix_one(&self, what: &str) -> Outcome {
+        let mic = self
+            .state()
+            .live
+            .as_ref()
+            .and_then(|live| live.state().mic.clone());
+        match (what, mic) {
             ("unmute", Some(mic)) => {
                 let action = Action::new("unmute", &[("source", &mic)]);
                 let outcome = self.inner.runner.run(&action, false).await;
@@ -763,10 +816,7 @@ impl Hub {
                 self.resume_guard()
             }
             _ => Outcome::failed("That can't be fixed from here"),
-        };
-        let left = precheck::problems(&self.check(false));
-        outcome.check = Some(left.iter().map(Check::to_json).collect());
-        outcome
+        }
     }
 
     /// Wait a moment for OBS's own report of a change: it can follow the answer.
