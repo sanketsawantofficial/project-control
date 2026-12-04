@@ -171,6 +171,10 @@ fun DeckScreen(
     onNextPart: () -> Unit = {},
     onStopPlan: () -> Unit = {},
     onReminder: (Int) -> Unit = {},
+    /** Break: the scene that was on air before it, while on a break. */
+    breakFrom: String? = null,
+    onBreak: () -> Unit = {},
+    onBack: () -> Unit = {},
     /** The focus ring and its quiet Done? prompt. */
     focus: FocusRun? = null,
     focusAsk: Boolean = false,
@@ -357,7 +361,7 @@ fun DeckScreen(
         } else if (showPlan) {
             PlanPage(
                 plan, planRun, clock, obsScenes(state), reminder, onPlan, onStartPlan, onNextPart, onStopPlan, onReminder,
-                Modifier.weight(1f).padding(vertical = 8.dp),
+                Modifier.weight(1f).padding(vertical = 8.dp), breakFrom, onBreak, onBack,
             )
         } else if (previewOpen) {
             PreviewPage(

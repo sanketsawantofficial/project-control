@@ -22,6 +22,8 @@ Tap **Levels** for your mic and desktop sound. Each has **−**, **+**, **Mute**
 
 Tap **Plan** at the top. **Add a part** for each part of your show, with its name, its minutes (**−** and **+**) and, if you like, the scene it goes on air with. **Start the show** and the big clock counts down the part. The phone buzzes at one minute left and when time's up; after that it shows **Over by …** in red. **Next** goes to the next part and puts its scene on air (the deck shows it once OBS says so); on the last part it says **Done**. While the show runs, the Plan button shows the time left.
 
+**Break** puts your break scene on air: the first scene in OBS named BRB, Break or Be right back (no such scene, no Break button). **I'm back** puts back the scene that was on before.
+
 **Reminder** buzzes every 15, 30 or 60 minutes: drink water, look at chat, stretch. The plan and the reminder stay on this phone. Keep the app open: the phone buzzes only while it shows the deck.
 
 ## Preview
