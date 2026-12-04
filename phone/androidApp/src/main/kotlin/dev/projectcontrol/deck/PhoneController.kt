@@ -479,11 +479,17 @@ class PhoneController(
                     null -> {}
                 }
             }
+            val block = focus
+            if (block != null && dev.projectcontrol.deck.ui.focusLeft(block, now) <= 0) {
+                focus = null
+                // Done? once per focus block, quietly: no sound, no buzz. A break just ends.
+                focusAsk = !block.isBreak
+            }
             if (dev.projectcontrol.deck.ui.reminderBetween(remindingSince, reminder, before, now)) {
                 buzz()
                 toast = "Reminder"
             }
-            planTicking = planRun != null || reminder > 0
+            planTicking = needsTicks()
             if (planTicking) main.postDelayed(this, 1000)
         }
     }
@@ -491,9 +497,34 @@ class PhoneController(
     /** Tick once a second while the plan or a reminder runs; one tick at a time. */
     private fun keepTicking() {
         clock = android.os.SystemClock.elapsedRealtime()
-        if (planTicking || (planRun == null && reminder == 0)) return
+        if (planTicking || !needsTicks()) return
         planTicking = true
         main.postDelayed(planTick, 1000)
+    }
+
+    private fun needsTicks() = planRun != null || reminder > 0 || focus != null
+
+    /** The focus ring (module 57): the block running, and Done? once it ended. */
+    var focus: dev.projectcontrol.deck.ui.FocusRun? by mutableStateOf(null)
+        private set
+    var focusAsk by mutableStateOf(false)
+        private set
+
+    fun startFocus(minutes: Int) {
+        focusAsk = false
+        focus = dev.projectcontrol.deck.ui.FocusRun(minutes, android.os.SystemClock.elapsedRealtime())
+        keepTicking()
+    }
+
+    fun takeBreak() {
+        focusAsk = false
+        focus = dev.projectcontrol.deck.ui.FocusRun(dev.projectcontrol.deck.ui.BREAK_MINUTES, android.os.SystemClock.elapsedRealtime(), isBreak = true)
+        keepTicking()
+    }
+
+    fun stopFocus() {
+        focusAsk = false
+        focus = null
     }
 
     fun changePlan(parts: List<dev.projectcontrol.deck.ui.Part>) {

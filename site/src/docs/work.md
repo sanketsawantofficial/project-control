@@ -30,3 +30,7 @@ One key can do several things in order, with waits between: open Slack, wait a s
 ## Decks that switch by themselves
 
 Let the Meetings deck come up when Teams or Zoom comes to the front, and go back afterwards. See [Decks for every job](decks.html).
+
+## Focus ring
+
+Tap **Focus** at the top of the phone's deck, then **Focus · 25 min** or **Focus · 50 min**. A ring counts down your block, and the Focus button shows the time left. When the block ends the phone asks **Done?**, quietly (no sound, no buzz): **Take a 5-minute break**, **Another block**, or **Finish**. A break just ends by itself. It all runs on the phone.

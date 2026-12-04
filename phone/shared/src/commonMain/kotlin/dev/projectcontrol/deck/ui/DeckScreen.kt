@@ -165,6 +165,12 @@ fun DeckScreen(
     onNextPart: () -> Unit = {},
     onStopPlan: () -> Unit = {},
     onReminder: (Int) -> Unit = {},
+    /** The focus ring and its quiet Done? prompt. */
+    focus: FocusRun? = null,
+    focusAsk: Boolean = false,
+    onFocus: (Int) -> Unit = {},
+    onFocusBreak: () -> Unit = {},
+    onFocusStop: () -> Unit = {},
     language: Language = Language.English,
     onLanguage: (Language) -> Unit = {},
     /** The bar's Mic: OBS's mic, muted or on, as OBS confirms. */
@@ -172,6 +178,7 @@ fun DeckScreen(
 ) {
     var showChat by remember { mutableStateOf(false) }
     var showPlan by remember { mutableStateOf(false) }
+    var showFocus by remember { mutableStateOf(false) }
     if (deskSign != null) {
         DeskSign(deskSign, onDeskSign)
         return
@@ -215,7 +222,12 @@ fun DeckScreen(
             val obsOpen = (state?.get("obs") as? JsonPrimitive)?.contentOrNull == "connected"
             if (obsOpen || previewOpen) Chip("Preview", previewOpen) { onPreview(!previewOpen); showChat = false }
             val planWords = planRun?.let { leftWords(partLeft(plan, it, clock)) }
-            Chip(planWords ?: "Plan", showPlan, own = planWords != null) { showPlan = !showPlan; if (showPlan) { showChat = false; onPreview(false) } }
+            Chip(planWords ?: "Plan", showPlan, own = planWords != null) { showPlan = !showPlan; if (showPlan) { showChat = false; showFocus = false; onPreview(false) } }
+            val focusWords = focus?.let { leftWords(focusLeft(it, clock).coerceAtLeast(0)) } ?: if (focusAsk) t("Done?") else null
+            Chip(focusWords ?: "Focus", showFocus, own = focusWords != null) {
+                showFocus = !showFocus
+                if (showFocus) { showPlan = false; showChat = false; onPreview(false) }
+            }
             Chip("Sounds", showSounds) { showSounds = !showSounds }
             Chip("Look", showLook) { showLook = !showLook }
             if (levelsOf(state).isNotEmpty()) {
@@ -262,7 +274,7 @@ fun DeckScreen(
         val pages = open?.pages ?: arrangePages(deck.pages, pageLayout)
         val page = pages.getOrNull(pageIndex) ?: pages.firstOrNull()
         // Numbers are asked for only while a key showing one is on screen
-        val wantNumbers = !showChat && !previewOpen && !showPlan && wantsNumbers(page?.keys.orEmpty())
+        val wantNumbers = !showChat && !previewOpen && !showPlan && !showFocus && !focusAsk && wantsNumbers(page?.keys.orEmpty())
         androidx.compose.runtime.DisposableEffect(wantNumbers) {
             onWantNumbers(wantNumbers)
             onDispose { onWantNumbers(false) }
@@ -311,7 +323,13 @@ fun DeckScreen(
                 AlertButton(t("Turn on now"), Midnight.surface3, onGuardResume)
             }
         }
-        if (showPlan) {
+        if (showFocus || focusAsk) {
+            FocusPage(
+                focus, clock, focusAsk, onFocus, onFocusBreak,
+                { onFocusStop(); showFocus = false },
+                Modifier.weight(1f).padding(vertical = 8.dp),
+            )
+        } else if (showPlan) {
             PlanPage(
                 plan, planRun, clock, obsScenes(state), reminder, onPlan, onStartPlan, onNextPart, onStopPlan, onReminder,
                 Modifier.weight(1f).padding(vertical = 8.dp),
