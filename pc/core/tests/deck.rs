@@ -731,3 +731,18 @@ fn effects_are_kept_and_anything_odd_is_auto() {
     odd["effects"] = serde_json::json!("sparkly");
     assert_eq!(read(&odd).effects, "auto");
 }
+
+#[test]
+fn the_obs_tray_alert_is_on_unless_turned_off() {
+    let settings = read(&with_key(json!({"do": "replay.save"})));
+    assert!(settings.alert_obs);
+    let mut quiet = settings.clone();
+    quiet.alert_obs = false;
+    let data = quiet.to_json();
+    assert_eq!(data["alertObs"], false);
+    assert!(!read(&data).alert_obs);
+    assert!(
+        settings.to_json().get("alertObs").is_none(),
+        "only what's off is written"
+    );
+}

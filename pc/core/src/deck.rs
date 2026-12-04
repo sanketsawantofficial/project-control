@@ -411,6 +411,8 @@ pub struct Settings {
     pub countdown: u32,
     /// The PC window's effects: "auto" (Light on a PC that asks for it), "full" or "light".
     pub effects: String,
+    /// While live, a tray pop-up when OBS stops answering (on unless turned off).
+    pub alert_obs: bool,
 }
 
 /// The countdown choices before going live, in seconds; 0 is Off.
@@ -438,6 +440,7 @@ impl Default for Settings {
             panic_ask_first: false,
             countdown: 0,
             effects: "auto".into(),
+            alert_obs: true,
         }
     }
 }
@@ -487,6 +490,9 @@ impl Settings {
         }
         if self.countdown > 0 {
             data.insert("countdown".into(), json!(self.countdown));
+        }
+        if !self.alert_obs {
+            data.insert("alertObs".into(), json!(false));
         }
         if self.effects != "auto" {
             data.insert("effects".into(), json!(self.effects));
@@ -757,6 +763,7 @@ pub fn parse(data: &Value) -> Result<Parsed, SettingsError> {
             Some(choice @ ("full" | "light")) => choice.to_string(),
             _ => "auto".to_string(),
         },
+        alert_obs: data.get("alertObs") != Some(&json!(false)),
     };
     Ok(Parsed {
         settings,

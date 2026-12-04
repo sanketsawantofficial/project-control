@@ -1,5 +1,5 @@
 //! The app's icon in the Windows tray (by the clock): click it to open the window; its
-//! menu has Open, Panic and Quit. Closing the window keeps the app here, so phones and
+//! menu has Open, Panic, Undo and Quit. It also pops up alerts, silently. Closing the window keeps the app here, so phones and
 //! Ctrl+Alt+P keep working.
 
 /// What the person chose from the tray.
@@ -7,23 +7,31 @@
 pub enum Choice {
     Open,
     Panic,
+    Undo,
     Quit,
 }
 
 /// The menu, top to bottom: (command id, words, choice). The words come from the app.
-pub fn menu(app_name: &str) -> [(usize, String, Choice); 3] {
+pub fn menu(app_name: &str) -> [(usize, String, Choice); 4] {
     [
         (1, format!("Open {app_name}"), Choice::Open),
         (2, "Panic: hide the stream".to_string(), Choice::Panic),
-        (3, format!("Quit {app_name}"), Choice::Quit),
+        (3, "Undo: put back what Panic hid".to_string(), Choice::Undo),
+        (4, format!("Quit {app_name}"), Choice::Quit),
     ]
 }
 
 /// The words shown when the pointer rests on the icon, as Windows takes them: at most
 /// 127 UTF-16 units, then a zero.
 pub fn hover_text(text: &str) -> [u16; 128] {
-    let mut wide = [0u16; 128];
-    for (slot, unit) in wide.iter_mut().zip(text.encode_utf16().take(127)) {
+    wide(text)
+}
+
+/// Words as Windows takes them in a fixed box of `N` UTF-16 units: cut to fit, then a
+/// zero. An alert's title gets 64, its words 256.
+pub fn wide<const N: usize>(text: &str) -> [u16; N] {
+    let mut wide = [0u16; N];
+    for (slot, unit) in wide.iter_mut().zip(text.encode_utf16().take(N - 1)) {
         *slot = unit;
     }
     wide
@@ -38,11 +46,12 @@ mod tests {
         let items = menu("Deck");
         assert_eq!(items[0].1, "Open Deck");
         assert_eq!(items[1].2, Choice::Panic);
-        assert_eq!(items[2].1, "Quit Deck");
+        assert_eq!(items[2].2, Choice::Undo);
+        assert_eq!(items[3].1, "Quit Deck");
         let ids: Vec<usize> = items.iter().map(|i| i.0).collect();
         assert_eq!(
             ids,
-            [1, 2, 3],
+            [1, 2, 3, 4],
             "ids are never 0, which means nothing chosen"
         );
     }
@@ -54,6 +63,9 @@ mod tests {
         assert_eq!(wide[126], 'x' as u16);
         assert_eq!(wide[127], 0);
         assert_eq!(hover_text("Hi")[2], 0);
+        let title: [u16; 64] = super::wide(&"y".repeat(100));
+        assert_eq!(title[62], 'y' as u16);
+        assert_eq!(title[63], 0);
     }
 }
 
@@ -70,7 +82,8 @@ mod on_windows {
     use windows::Win32::Foundation::{HWND, LPARAM, LRESULT, POINT, WPARAM};
     use windows::Win32::System::LibraryLoader::GetModuleHandleW;
     use windows::Win32::UI::Shell::{
-        Shell_NotifyIconW, NIF_ICON, NIF_MESSAGE, NIF_TIP, NIM_ADD, NIM_DELETE, NOTIFYICONDATAW,
+        Shell_NotifyIconW, NIF_ICON, NIF_INFO, NIF_MESSAGE, NIF_TIP, NIIF_NOSOUND, NIIF_WARNING,
+        NIM_ADD, NIM_DELETE, NIM_MODIFY, NOTIFYICONDATAW,
     };
     use windows::Win32::UI::WindowsAndMessaging::{
         AppendMenuW, CreatePopupMenu, CreateWindowExW, DefWindowProcW, DestroyMenu, DestroyWindow,
@@ -80,7 +93,7 @@ mod on_windows {
         WM_CONTEXTMENU, WM_DESTROY, WM_LBUTTONUP, WM_RBUTTONUP, WNDCLASSW, WS_OVERLAPPED,
     };
 
-    use super::{hover_text, menu, Choice};
+    use super::{hover_text, menu, wide, Choice};
 
     /// Windows calls this message when something happens to the icon.
     const ICON_MESSAGE: u32 = WM_APP + 1;
@@ -89,7 +102,7 @@ mod on_windows {
 
     struct Shared {
         on_choice: OnChoice,
-        menu: [(usize, String, Choice); 3],
+        menu: [(usize, String, Choice); 4],
         hover: String,
     }
 
@@ -125,6 +138,17 @@ mod on_windows {
                 .recv()
                 .map_err(|_| "Windows didn't answer".to_string())??;
             Ok(Tray { window })
+        }
+
+        /// Pop up a warning by the clock, without a sound: OBS could broadcast one.
+        pub fn alert(&self, title: &str, words: &str) {
+            let mut data = icon_data(HWND(self.window as *mut _));
+            data.uFlags = NIF_INFO;
+            data.szInfoTitle = wide(title);
+            data.szInfo = wide(words);
+            data.dwInfoFlags = NIIF_WARNING | NIIF_NOSOUND;
+            // SAFETY: our own icon's window and id; Windows copies the words.
+            let _ = unsafe { Shell_NotifyIconW(NIM_MODIFY, &data) };
         }
     }
 

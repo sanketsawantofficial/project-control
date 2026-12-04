@@ -33,6 +33,8 @@ export struct SettingsModel {
     effects-note: string,
     // Every shortcut: the keys, what they do, where they work
     hotkeys: [HotkeyRow],
+    // While live, a tray pop-up when OBS stops answering
+    alert-obs: bool,
     desktop: string,
     mute-desktop: bool,
     other-steps: [StepItem],
@@ -269,6 +271,7 @@ export component SettingsScreen inherits Rectangle {
     callback set-safe-scene(string);
     callback set-mute-mic(bool);
     callback set-ask-first(bool);
+    callback set-alert-obs(bool);
     callback set-countdown(string);
     callback set-effects(string);
     callback set-mute-desktop(bool);
@@ -869,6 +872,32 @@ export component SettingsScreen inherits Rectangle {
                                 }
                             }
                         }
+                    }
+                }
+            }
+
+            Section {
+                title: "Alerts by the clock";
+                note: "Silent: OBS could broadcast a sound";
+                icon: "M6 16V11a6 6 0 0 1 12 0v5l2 2H4z M10 20h4";
+                Lock {
+                    label: "Mic Guard";
+                    hint: "Talking while muted, or a silent mic, pops up while the window is closed";
+                }
+                Line { }
+                Lock {
+                    label: "A phone loses its link";
+                    hint: "While live";
+                    value: "While live";
+                }
+                Line { }
+                Row {
+                    label: "OBS stops answering";
+                    hint: "While live";
+                    Switch {
+                        label: "Alert when OBS stops answering";
+                        on: root.model.alert-obs;
+                        toggled(on) => { root.set-alert-obs(on); }
                     }
                 }
             }

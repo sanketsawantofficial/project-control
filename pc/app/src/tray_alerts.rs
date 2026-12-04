@@ -1,0 +1,61 @@
+//! What the tray says while the window is closed (module 69): a pop-up, without a sound
+//! (OBS could broadcast it), when Mic Guard warns, and, while live, when a phone loses
+//! its link or OBS stops answering. Settings can turn off OBS's; Mic Guard's and a lost
+//! phone's always show while live.
+
+use std::collections::BTreeSet;
+
+use crate::view::View;
+
+/// What was true at the last look, to tell what is new.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Seen {
+    alerts: BTreeSet<String>,
+    obs: bool,
+    phones: BTreeSet<String>,
+    live: bool,
+}
+
+impl Seen {
+    pub fn of(view: &View) -> Seen {
+        Seen {
+            alerts: view.alerts.keys().cloned().collect(),
+            obs: view.obs.connected,
+            phones: view
+                .phones
+                .iter()
+                .filter(|phone| phone.connected)
+                .map(|phone| phone.id.clone())
+                .collect(),
+            live: view.state["live"] == true,
+        }
+    }
+}
+
+/// The pop-ups to show now, as (title, words), given what was seen before.
+pub fn news(before: &Seen, view: &View) -> Vec<(String, String)> {
+    let mut said = Vec::new();
+    for (kind, text) in &view.alerts {
+        if !before.alerts.contains(kind) {
+            said.push(("Mic Guard".to_string(), text.clone()));
+        }
+    }
+    let settings = &view.settings;
+    if before.live && settings.alert_obs && before.obs && !view.obs.connected {
+        said.push((
+            "OBS Studio stopped answering".to_string(),
+            "Your keys wait until it's back. Open OBS to see what happened.".to_string(),
+        ));
+    }
+    if before.live {
+        for phone in &view.phones {
+            if before.phones.contains(&phone.id) && !phone.connected {
+                said.push((
+                    format!("{} lost its link", phone.name),
+                    "Panic still works here: Ctrl+Alt+P.".to_string(),
+                ));
+            }
+        }
+    }
+    said
+}
