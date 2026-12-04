@@ -16,6 +16,8 @@ import dev.projectcontrol.deck.ui.PanicSheet
 import dev.projectcontrol.deck.ui.ChoiceScreen
 import dev.projectcontrol.deck.ui.DeckScreen
 import dev.projectcontrol.deck.ui.PairScreen
+import dev.projectcontrol.deck.ui.TallyScreen
+import dev.projectcontrol.deck.ui.tallyState
 
 class MainActivity : ComponentActivity() {
     private lateinit var phone: PhoneController
@@ -78,6 +80,12 @@ class MainActivity : ComponentActivity() {
         val pc: @androidx.compose.runtime.Composable (String, String) -> String = { words, pcName ->
             t(words).replace("{pc}", pcName.ifBlank { t("your PC") })
         }
+        // A tally phone keeps its place by the camera: no link says NO LINK, never Off air
+        val tally = phone.tallyScene
+        if (tally != null && (phone.screen is Screen.Reaching || phone.screen is Screen.Problem)) {
+            TallyScreen(tally, tallyState(tally, null, linked = false)) { phone.chooseTally(null) }
+            return
+        }
         when (val screen = phone.screen) {
             Screen.Unpaired -> PairScreen(
                 name, "Pair with your PC",
@@ -129,6 +137,7 @@ class MainActivity : ComponentActivity() {
                     keySize = phone.keySize, onKeySize = phone::chooseKeySize,
                     sounds = phone.sounds, onSound = phone::playSound, onStopSound = phone::stopSound,
                     tallyScene = phone.tallyScene, onTallyScene = phone::chooseTally,
+                    deskSign = phone.deskSign, onDeskSign = phone::chooseDeskSign,
                     chat = phone.chat,
                     language = phone.language, onLanguage = phone::chooseLanguage, onMic = phone::mic,
                 )

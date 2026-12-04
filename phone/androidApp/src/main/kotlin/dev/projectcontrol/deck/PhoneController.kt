@@ -92,6 +92,15 @@ class PhoneController(
     var tallyScene: String? by mutableStateOf(store.tallyScene)
         private set
 
+    /** The desk sign this phone shows (kept on this phone), or none. */
+    var deskSign: String? by mutableStateOf(store.deskSign)
+        private set
+
+    fun chooseDeskSign(sign: String?) {
+        deskSign = sign
+        store.deskSign = sign
+    }
+
     fun chooseTally(scene: String?) {
         tallyScene = scene
         store.tallyScene = scene

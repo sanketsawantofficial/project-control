@@ -65,33 +65,6 @@ enum class KeySize(val words: String, val columnWidth: Int, val height: Int) {
     List("List", 600, 56),
 }
 
-/** The tally's scene is on air: OBS says it's the program scene and the stream is live. */
-fun tallyOn(scene: String, state: JsonObject?): Boolean =
-    state != null &&
-        (state["obs"] as? JsonPrimitive)?.contentOrNull == "connected" &&
-        (state["live"] as? JsonPrimitive)?.booleanOrNull == true &&
-        (state["scene"] as? JsonPrimitive)?.contentOrNull == scene
-
-@Composable
-private fun TallyLight(scene: String, onOff: () -> Unit) {
-    val onAir = t("On air")
-    Column(
-        Modifier.fillMaxSize().background(Midnight.live).safeDrawingPadding().padding(24.dp)
-            .semantics { contentDescription = "$onAir: $scene" },
-        verticalArrangement = Arrangement.Center,
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        BasicText(onAir, style = TextStyle(color = Color.White, fontSize = 64.sp, fontWeight = FontWeight.SemiBold))
-        BasicText(scene, style = TextStyle(color = Color.White, fontSize = 22.sp))
-        Spacer(Modifier.size(40.dp))
-        BasicText(
-            t("Tally off"),
-            style = TextStyle(color = Color.White, fontSize = 15.sp),
-            modifier = Modifier.heightIn(min = 44.dp).clickable(role = Role.Button, onClick = onOff).padding(12.dp),
-        )
-    }
-}
-
 /** The top line: what's on air and whether OBS is there, in words. */
 fun statusWords(state: JsonObject?): String {
     if (state == null || (state["obs"] as? JsonPrimitive)?.contentOrNull != "connected") return "OBS is closed"
@@ -138,6 +111,9 @@ fun DeckScreen(
     /** Tally: the scene this phone watches; while it's on air the whole screen says so. */
     tallyScene: String? = null,
     onTallyScene: (String?) -> Unit = {},
+    /** The desk sign this phone shows, or none. */
+    deskSign: String? = null,
+    onDeskSign: (String?) -> Unit = {},
     /** Chat, newest last, read by the phone itself. */
     chat: kotlin.collections.List<dev.projectcontrol.deck.chat.ChatLine> = emptyList(),
     language: Language = Language.English,
@@ -146,8 +122,12 @@ fun DeckScreen(
     onMic: () -> Unit = {},
 ) {
     var showChat by remember { mutableStateOf(false) }
-    if (tallyScene != null && tallyOn(tallyScene, state)) {
-        TallyLight(tallyScene) { onTallyScene(null) }
+    if (deskSign != null) {
+        DeskSign(deskSign, onDeskSign)
+        return
+    }
+    if (tallyScene != null) {
+        TallyScreen(tallyScene, tallyState(tallyScene, state, linked = true)) { onTallyScene(null) }
         return
     }
     var showSounds by remember { mutableStateOf(false) }
@@ -183,11 +163,15 @@ fun DeckScreen(
             }
             val scenes = deck.pages.flatMap { it.keys }.mapNotNull { it.scene }.distinct()
             if (scenes.isNotEmpty()) {
-                BasicText(t("Tally light: this phone turns red while this scene is on air"), modifier = Modifier.padding(top = 8.dp), style = TextStyle(color = Midnight.text2, fontSize = 13.sp))
+                BasicText(t("Tally light: this phone shows whether this scene is on air, ready or recording"), modifier = Modifier.padding(top = 8.dp), style = TextStyle(color = Midnight.text2, fontSize = 13.sp))
                 Row(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Chip("Off", tallyScene == null) { onTallyScene(null) }
                     scenes.take(4).forEach { scene -> Chip(scene, scene == tallyScene, own = true) { onTallyScene(scene) } }
                 }
+            }
+            BasicText(t("Desk sign: this phone tells the room whether to come in"), modifier = Modifier.padding(top = 8.dp), style = TextStyle(color = Midnight.text2, fontSize = 13.sp))
+            Row(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                DESK_SIGNS.forEach { sign -> Chip(sign, false) { onDeskSign(sign) } }
             }
         }
         if (showLevels) {

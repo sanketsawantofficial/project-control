@@ -87,6 +87,9 @@ pub struct LiveState {
     pub volumes: BTreeMap<String, u8>,
     /// `None` when OBS hasn't the vertical canvas plugin.
     pub vertical: Option<Vertical>,
+    /// Studio Mode's preview scene: `None` while Studio Mode is off, `Some("")` while
+    /// it's on but OBS hasn't named the preview yet (never guessed).
+    pub preview: Option<String>,
 }
 
 impl LiveState {
@@ -149,6 +152,8 @@ impl LiveState {
             "micName": self.mic.clone().unwrap_or_default(),
             "levels": levels,
             "vertical": vertical,
+            // Studio Mode's preview scene, only once OBS has named it (the tally's Ready)
+            "preview": self.preview.as_deref().filter(|scene| !scene.is_empty()),
         })
     }
 }
@@ -246,6 +251,19 @@ impl Live {
             self.read_volume(obs, &name).await?;
         }
         self.state.vertical = find_vertical(obs, &self.wall).await;
+        self.state.preview = match obs.call("GetStudioModeEnabled", Value::Null).await {
+            Ok(mode) if mode["studioModeEnabled"].as_bool() == Some(true) => {
+                match obs.call("GetCurrentPreviewScene", Value::Null).await {
+                    Ok(preview) => Some(
+                        text(&preview, "currentPreviewSceneName")
+                            .or_else(|| text(&preview, "sceneName"))
+                            .unwrap_or_default(),
+                    ),
+                    Err(_) => Some(String::new()),
+                }
+            }
+            _ => None,
+        };
         Ok(())
     }
 
@@ -372,6 +390,19 @@ impl Live {
                     self.state.scene = scene;
                 }
             }
+            "StudioModeStateChanged" => {
+                self.state.preview = match data["studioModeEnabled"].as_bool() {
+                    Some(true) => Some(self.state.preview.take().unwrap_or_default()),
+                    _ => None,
+                };
+            }
+            "CurrentPreviewSceneChanged" => {
+                if let (Some(preview), Some(scene)) =
+                    (self.state.preview.as_mut(), text(data, "sceneName"))
+                {
+                    *preview = scene;
+                }
+            }
             "SceneNameChanged" => {
                 let (old, new) = (
                     text(data, "oldSceneName"),
@@ -383,7 +414,12 @@ impl Live {
                     }
                 }
                 if old.as_ref() == Some(&self.state.scene) && !new.is_empty() {
-                    self.state.scene = new;
+                    self.state.scene = new.clone();
+                }
+                if let Some(preview) = self.state.preview.as_mut() {
+                    if old.as_ref() == Some(&*preview) && !new.is_empty() {
+                        *preview = new;
+                    }
                 }
             }
             "SceneListChanged" => {

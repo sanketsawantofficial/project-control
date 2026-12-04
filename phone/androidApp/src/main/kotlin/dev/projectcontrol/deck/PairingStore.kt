@@ -35,6 +35,11 @@ class PairingStore(context: Context) {
         get() = prefs.getString("tally", null)
         set(value) = prefs.edit().putString("tally", value).apply()
 
+    /** The desk sign this phone shows, or none. */
+    var deskSign: String?
+        get() = prefs.getString("deskSign", null)
+        set(value) = prefs.edit().putString("deskSign", value).apply()
+
     fun forget() {
         val tally = tallyScene
         val size = keySize
