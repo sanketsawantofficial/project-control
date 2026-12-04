@@ -15,7 +15,7 @@ On the laptop app's **Deck** page, your decks are at the top.
 1. Press **Edit deck**.
 2. Click a key to change it: its **name**, its **colour**, and **what it does**. Scenes and sources come straight from OBS. **Change** picks another action.
 3. **Add a key** (the last tile) adds one. **Earlier** and **Later** move the key you picked; **Remove** asks, then removes it.
-4. **New page**, **Rename page** and **Remove page** look after pages; **New deck**, **Rename deck** and **Remove deck** look after decks.
+4. **New page**, **Rename page** and **Remove page** look after pages; **New deck** (from a ready-made deck or blank), **Rename deck** and **Remove deck** look after decks.
 5. **Try this key** runs the key you picked, as a phone would. It works on a saved key of the deck in use: save first.
 6. Press **Save deck** at the top. Your phones show the new deck at once. **Cancel** throws the changes away.
 

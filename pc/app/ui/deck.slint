@@ -22,6 +22,14 @@ export struct IconChoice {
     path: string,
 }
 
+// A template for a new deck: what it's for, and the names on its keys
+export struct TemplateCard {
+    id: string,
+    name: string,
+    line: string,
+    preview: string,
+}
+
 export struct LibraryItem {
     id: string,
     label: string,
@@ -69,6 +77,8 @@ export struct DeckModel {
     slot-empty: bool,
     // Not held to use, and not a folder
     can-long-press: bool,
+    // New deck from a template: the choices, while editing
+    templates: [TemplateCard],
     // "Long press: Scene. Two taps: Record", or "" when it does only one thing
     slots-said: string,
     key-pc-only: bool,
@@ -892,6 +902,9 @@ component Library inherits Card {
 
 export component DeckScreen inherits Rectangle {
     in property <DeckModel> model;
+    // New deck: the templates are shown
+    property <bool> picking-template;
+    callback add-deck-from(string);
     // Viewing
     callback deck-picked(int);
     callback page-picked(int);
@@ -1067,9 +1080,79 @@ export component DeckScreen inherits Rectangle {
                     alignment: center;
                     Button {
                         compact: true;
-                        text: "New deck";
-                        icon: "M12 5v14 M5 12h14";
-                        clicked => { root.add-deck(); }
+                        text: root.picking-template ? "Close" : "New deck";
+                        icon: root.picking-template ? "" : "M12 5v14 M5 12h14";
+                        clicked => { root.picking-template = !root.picking-template; }
+                    }
+                }
+            }
+            if root.model.editing && root.picking-template: Rectangle {
+                border-radius: 14px;
+                border-width: 1px;
+                border-color: Theme.line-2;
+                background: Theme.surface-1;
+                VerticalLayout {
+                    padding: 14px;
+                    spacing: 8px;
+                    Text {
+                        text: "Start a new deck from";
+                        font-size: 14px;
+                        font-weight: 600;
+                        color: Theme.text;
+                    }
+                    for card in root.model.templates: Rectangle {
+                        border-radius: 10px;
+                        background: pick.has-hover ? Theme.surface-2 : transparent;
+                        accessible-role: button;
+                        accessible-label: card.name + ": " + card.line;
+                        accessible-action-default => {
+                            root.picking-template = false;
+                            root.add-deck-from(card.id);
+                        }
+                        HorizontalLayout {
+                            padding: 8px;
+                            spacing: 12px;
+                            VerticalLayout {
+                                spacing: 2px;
+                                horizontal-stretch: 1;
+                                Text {
+                                    text: card.name;
+                                    font-size: 14px;
+                                    font-weight: 600;
+                                    color: Theme.text;
+                                }
+                                Text {
+                                    text: card.line;
+                                    font-size: 12.5px;
+                                    color: Theme.text-2;
+                                    wrap: word-wrap;
+                                }
+                                if card.preview != "": Text {
+                                    text: card.preview;
+                                    font-size: 12px;
+                                    color: Theme.text-3;
+                                    wrap: word-wrap;
+                                }
+                            }
+                            VerticalLayout {
+                                alignment: center;
+                                Button {
+                                    compact: true;
+                                    kind: "secondary";
+                                    text: "Use";
+                                    clicked => {
+                                        root.picking-template = false;
+                                        root.add-deck-from(card.id);
+                                    }
+                                }
+                            }
+                        }
+                        pick := TouchArea {
+                            clicked => {
+                                root.picking-template = false;
+                                root.add-deck-from(card.id);
+                            }
+                        }
                     }
                 }
             }

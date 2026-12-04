@@ -748,6 +748,31 @@ impl Editor {
         Ok(())
     }
 
+    /// A new deck from a template, named after it, opened to change.
+    pub fn add_deck_from(
+        &mut self,
+        id: &str,
+        found: &crate::templates::Found,
+    ) -> Result<(), String> {
+        let template = crate::templates::template(id).ok_or("That template isn't in the list")?;
+        if self.settings.profiles.len() >= MAX_PROFILES {
+            return Err(format!("{MAX_PROFILES} decks at most"));
+        }
+        let taken: Vec<&str> = self
+            .settings
+            .profiles
+            .iter()
+            .map(|p| p.name.as_str())
+            .collect();
+        let name = fresh_name(template.name, &taken);
+        self.settings
+            .profiles
+            .push(Profile::new(&name, template.pages(found)));
+        self.changed = true;
+        self.open_deck(self.settings.profiles.len() - 1);
+        Ok(())
+    }
+
     /// Each deck's name is used once: a phone picks decks by name.
     pub fn rename_deck(&mut self, name: &str) -> Result<(), String> {
         let name = clean(name, "deck")?;
