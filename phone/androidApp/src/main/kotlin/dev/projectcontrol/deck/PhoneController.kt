@@ -214,8 +214,15 @@ class PhoneController(
 
     private fun startStream() {
         goLive = dev.projectcontrol.deck.ui.GoLive.Starting
-        send(buildJsonObject { put("type", "go_live"); put("vertical", checkVertical) })
+        if (!sendGoLive()) goLive = dev.projectcontrol.deck.ui.GoLive.Checking
     }
+
+    private fun sendGoLive(): Boolean =
+        send(buildJsonObject { put("type", "go_live"); put("vertical", checkVertical) }) { ack ->
+            // OBS said no: back to the check, with the reason as a toast
+            val failed = (ack["ok"] as? JsonPrimitive)?.contentOrNull == "false"
+            if (failed && goLive == dev.projectcontrol.deck.ui.GoLive.Starting) goLive = dev.projectcontrol.deck.ui.GoLive.Checking
+        }
 
     fun closeCheck() {
         main.removeCallbacks(tick)
@@ -254,15 +261,18 @@ class PhoneController(
         askingPanic = false
         panicOpen = true
         panicItems = null
-        send(buildJsonObject { put("type", "panic") }) { ack ->
+        val sent = send(buildJsonObject { put("type", "panic") }) { ack ->
             val items = dev.projectcontrol.deck.ui.readPanicItems(ack)
             if (items == null || items.isEmpty()) panicOpen = false else panicItems = items // an older PC: the toast says it
         }
+        if (!sent) closePanic() // nothing was hidden: the toast says the PC isn't there
     }
 
-    fun bringBack(item: Int) = send(buildJsonObject { put("type", "bring_back"); put("item", item) }) { ack ->
-        if ((ack["ok"] as? JsonPrimitive)?.contentOrNull == "true") {
-            panicItems = panicItems?.map { if (it.item == item) it.copy(back = true) else it }
+    fun bringBack(item: Int) {
+        send(buildJsonObject { put("type", "bring_back"); put("item", item) }) { ack ->
+            if ((ack["ok"] as? JsonPrimitive)?.contentOrNull == "true") {
+                panicItems = panicItems?.map { if (it.item == item) it.copy(back = true) else it }
+            }
         }
     }
 
@@ -278,8 +288,10 @@ class PhoneController(
         }
     }
 
-    fun undoAll() = send(buildJsonObject { put("type", "undo") }) { ack ->
-        if ((ack["ok"] as? JsonPrimitive)?.contentOrNull == "true") closePanic()
+    fun undoAll() {
+        send(buildJsonObject { put("type", "undo") }) { ack ->
+            if ((ack["ok"] as? JsonPrimitive)?.contentOrNull == "true") closePanic()
+        }
     }
 
     fun closePanic() {
@@ -302,7 +314,11 @@ class PhoneController(
         followChat(null, null, null)
         main.removeCallbacksAndMessages(null)
         answers.clear() // a new link never answers the old one's messages
-        if (goLive is dev.projectcontrol.deck.ui.GoLive.Counting) goLive = dev.projectcontrol.deck.ui.GoLive.Checking
+        // Nothing is counting or waiting any more: back to the check, never a guess
+        if (goLive != dev.projectcontrol.deck.ui.GoLive.Checking) goLive = dev.projectcontrol.deck.ui.GoLive.Checking
+        // Panic's answer can't come on a new link: the sheet would wait for ever. The bar's
+        // Undo still follows the PC's own state when the link is back.
+        closePanic()
         connection?.close()
         connection = null
     }
@@ -312,15 +328,16 @@ class PhoneController(
     /** What to do with the answer to a message, by its id. */
     private val answers = mutableMapOf<String, (JsonObject) -> Unit>()
 
-    private fun send(message: JsonObject, answer: ((JsonObject) -> Unit)? = null) {
+    /** `false` when the PC can't be reached: then nothing was sent. */
+    private fun send(message: JsonObject, answer: ((JsonObject) -> Unit)? = null): Boolean {
         val id = (nextId++).toString()
         val withId = JsonObject(message + ("id" to JsonPrimitive(id)))
         if (connection?.send(withId) != true) {
             toast = "Waiting for PC"
-            if (answer != null && message["type"] == JsonPrimitive("panic")) closePanic()
-            return
+            return false
         }
         if (answer != null) answers[id] = answer
+        return true
     }
 
     private fun connect(hosts: List<String>, port: Int, fingerprint: String, start: Start, pcName: String) {
@@ -405,9 +422,6 @@ class PhoneController(
                         .mapNotNull { (it as? JsonPrimitive)?.contentOrNull }
                     checkOpen = true
                 }
-                // OBS said no to going live: back to the check, with the reason as a toast
-                val failed = (message["ok"] as? JsonPrimitive)?.contentOrNull == "false"
-                if (failed && goLive == dev.projectcontrol.deck.ui.GoLive.Starting) goLive = dev.projectcontrol.deck.ui.GoLive.Checking
                 toast = (message["toast"] as? JsonPrimitive)?.contentOrNull
                     ?: (message["text"] as? JsonPrimitive)?.contentOrNull
             }

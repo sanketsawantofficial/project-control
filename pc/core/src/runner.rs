@@ -89,8 +89,9 @@ pub struct Runner {
     laptop: Arc<dyn Laptop>,
     timeout: Duration,
     undo: Mutex<Vec<UndoStep>>,
-    /// The last Panic's steps, so a step that didn't work can be tried again.
-    last_panic: Mutex<Vec<Action>>,
+    /// The last Panic's steps, so a step that didn't work can be tried again, and the
+    /// scene that was on air before it: Try again works in that scene, not the break scene.
+    last_panic: Mutex<(Vec<Action>, String)>,
     /// Panic and Undo never overlap.
     lock: tokio::sync::Mutex<()>,
     /// The key running its steps now, if any: Panic stops it, and only one runs at once.
@@ -115,7 +116,7 @@ impl Runner {
             laptop,
             timeout,
             undo: Mutex::new(Vec::new()),
-            last_panic: Mutex::new(Vec::new()),
+            last_panic: Mutex::new((Vec::new(), String::new())),
             lock: tokio::sync::Mutex::new(()),
             running: Mutex::new(None),
             before_live: Mutex::new(None),
@@ -616,7 +617,7 @@ impl Runner {
             return Outcome::failed("OBS is closed. Nothing was hidden.");
         }
         let _guard = self.lock.lock().await;
-        *lock(&self.last_panic) = steps.clone();
+        *lock(&self.last_panic) = (steps.clone(), String::new()); // the scene comes in hide()
         let numbered: Vec<(usize, &Action)> = steps.iter().enumerate().collect();
         match self.hide(&numbered, true).await {
             Ok(outcome) => outcome,
@@ -632,7 +633,7 @@ impl Runner {
             return Outcome::failed("OBS is closed. Nothing was hidden.");
         }
         let _guard = self.lock.lock().await;
-        let steps = lock(&self.last_panic).clone();
+        let (steps, _) = lock(&self.last_panic).clone();
         let numbered: Vec<(usize, &Action)> = steps
             .iter()
             .enumerate()
@@ -669,7 +670,16 @@ impl Runner {
         ];
         asks.extend(mutes.iter().map(|step| ("GetInputMute", input(step))));
         let first = obs.batch_within(&asks, false, self.timeout).await?;
-        let current = scene_name(&data(first.first()));
+        let on_air = scene_name(&data(first.first()));
+        // Before Panic, the scene on air; on Try again, the one that was on air before
+        // Panic cut away (steps without a scene act there, and Undo goes back there)
+        let current = {
+            let mut last = lock(&self.last_panic);
+            if fresh || last.1.is_empty() {
+                last.1 = on_air;
+            }
+            last.1.clone()
+        };
         let (cut, before) = cut_from(&data(first.get(1)));
         let was_muted: Vec<Option<bool>> = (0..mutes.len())
             .map(|index| {

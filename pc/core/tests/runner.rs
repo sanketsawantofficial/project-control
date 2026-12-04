@@ -682,6 +682,29 @@ async fn a_step_that_didnt_work_says_why_and_can_be_tried_again() {
 }
 
 #[tokio::test]
+async fn try_again_works_in_the_scene_that_was_on_air_before_panic() {
+    let r = rig().await;
+    r.fake.set_scene("Gameplay");
+    // The webcam was renamed in OBS, so Panic can't find it
+    r.fake.rename_input("Webcam", "Camera");
+    let outcome = r.runner.panic(&panic_steps()).await;
+    let items = outcome.items.unwrap();
+    assert_eq!(items[1]["ok"], false, "{items:?}");
+    assert_eq!(r.fake.world().current_scene, "BRB");
+
+    // Renamed back: Try again hides it in Gameplay, not in BRB, which is on air now
+    r.fake.rename_input("Camera", "Webcam");
+    let again = r.runner.panic_again(&[1]).await;
+    assert!(again.ok, "{}", again.text);
+    assert!(!r.fake.world().visible("Gameplay", "Webcam"));
+    assert_eq!(r.runner.undo().await, done("Back as it was"));
+    let world = r.fake.world();
+    assert_eq!(world.current_scene, "Gameplay");
+    assert!(world.visible("Gameplay", "Webcam"));
+    assert!(!world.muted[MIC]);
+}
+
+#[tokio::test]
 async fn panic_without_steps_says_where_to_add_them() {
     let r = rig().await;
     assert_eq!(
