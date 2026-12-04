@@ -11,6 +11,7 @@ pub mod link;
 pub mod live;
 pub mod micguard;
 pub mod precheck;
+pub mod recap;
 pub mod runner;
 pub mod share;
 pub mod sounds;
