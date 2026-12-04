@@ -58,7 +58,7 @@ Done in 0.42.0: `share-decks.md`, `make-it-yours.md`, `settings.md`, `decks.md`,
 
 | Module | Built | Missing |
 | --- | --- | --- |
-| 61 First run | Bring decks over; welcome with OBS's state, Pair a phone and Panic | Four steps, each saying what it checks; OBS optional on the first screen |
+| 61 First run | Four steps, each saying what it found: your decks, OBS (optional: I don't use OBS), Panic and its scene, your phone (0.47.0) | — |
 | 62 Home | Done | — |
 | 63 Deck | Keys lit by OBS; click runs one; Find a key (Ctrl+F) | Live now and Work now panels |
 | 64 Key editor | Name, colour, action, fields, move, remove; pages and decks; Find an action; steps and folders; Try this key | Hold, Double tap and Shift slots (pinning to the phone's bar: done, 0.47.0) |
