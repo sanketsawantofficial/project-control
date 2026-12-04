@@ -17,7 +17,7 @@ Version on the website: see the footer of the download page. Every update raises
 ## What's left
 
 - **Try it on your laptop and phone:** `docs/try-the-app.md`, about 30 minutes. Tell me what worked and what didn't.
-- **Then:** the final designs' remaining screens, one at a time. The full list, screen by screen: [remaining.md](remaining.md) (also in the Studio, What's left). Next on it: the safety screens (Panic sheet, Mic Guard's Unmute and Pause, the check's countdown).
+- **Then:** the final designs' remaining screens, one at a time. The full list, screen by screen: [remaining.md](remaining.md) (also in the Studio, What's left). Done since 0.42.0: the check's Fix the safe ones and countdown on the phone. Next on it: the Panic sheet (each hidden item ticks when OBS confirms it, Bring back one item).
 
 0.42.0: the first app's features are back. The phone shows each key's colour and icon, and a bottom bar with Mic, your pinned keys, Undo and Panic. Decks come up by themselves again (a program in front, going live, working hours): Edit deck › Comes up by itself. Settings › Decks in files and backups saves your decks to a file and adds them back (showing what's in the file first), makes a backup each day, and Restore puts one back after asking. The PC editor makes keys with steps and folders, finds any key (Ctrl+F), and Try this key runs one. The help pages now say only what the apps do.
 

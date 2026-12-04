@@ -525,6 +525,41 @@ async fn a_key_that_starts_the_stream_asks_the_check_first() {
 }
 
 #[tokio::test]
+async fn fix_the_safe_ones_puts_them_all_right_and_leaves_the_rest() {
+    let mut r = rig().await;
+    r.hub.change_settings(with_go_live_and_clip(&r, false));
+    r.hub.set_practice(true); // not a safe fix: only the person can choose
+    r.fake.set_muted(MIC, true);
+    r.fake.set_replay_buffer(false);
+    r.settle().await;
+    r.feed_live();
+
+    let (ack, _) = r.ask(json!({"type": "fix", "what": "safe"})).await;
+    assert_eq!(
+        (ack["ok"].clone(), ack["toast"].clone()),
+        (json!(true), json!("Fixed 3 of 3")),
+        "{ack}"
+    );
+    assert!(!r.fake.world().muted[MIC] && r.fake.world().replay_buffer);
+    assert!(r.hub.settings().mic_guard.on);
+    let left: Vec<&str> = ack["check"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|c| c["id"].as_str().unwrap())
+        .collect();
+    assert_eq!(left, ["practice"]);
+    let passed = ack["passed"].as_array().unwrap();
+    assert!(passed.contains(&json!("Your mic is on.")), "{ack}");
+    assert!(passed.contains(&json!("Mic Guard is on.")), "{ack}");
+
+    // Nothing safe left to fix
+    let (ack, _) = r.ask(json!({"type": "fix", "what": "safe"})).await;
+    assert_eq!(ack["ok"], false);
+    assert_eq!(ack["check"][0]["id"], "practice");
+}
+
+#[tokio::test]
 async fn a_fix_puts_one_problem_right_and_says_what_is_left() {
     let mut r = rig().await;
     r.hub.change_settings(with_go_live_and_clip(&r, true));

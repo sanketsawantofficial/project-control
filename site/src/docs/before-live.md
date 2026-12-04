@@ -12,7 +12,22 @@ When you press a key that starts the stream, {{APP_NAME}} first checks what woul
 - **The replay buffer**, if your deck has a Clip key: off (**Start it**), or not set up in OBS.
 - **Mic Guard**: off (**Turn on**).
 
-Tap a fix and the list updates. When it says **All set**, press **Go live**. Or press **Go live anyway**: it's always your call. **Not now** closes it and nothing starts.
+Problems come first. What passed is folded away under **Checks passed**: tap it to see the list.
+
+- Tap a fix and the list updates.
+- **Fix the safe ones** does every fix that can't put anything on air (unmute, start the replay buffer, turn on Mic Guard) at once, when there are two or more. It says how many worked; the rest stay on the list for you.
+- When it says **All clear**, press **Go live**. Or press **Go live anyway**: it's always your call.
+- **Not now** closes it and nothing starts.
+
+A reminder sits under the list: turn on **Do not disturb** in Windows, so pop-ups don't show on stream. The app can't see that setting, so it only reminds you.
+
+If OBS is closed, the phone says so and offers nothing to start.
+
+## The countdown
+
+Under the list, **Count down** sets how long the phone counts before going live: **Off**, **3 s**, **5 s** or **10 s** (3 s to start). Each phone remembers its own.
+
+While it counts, a big **Cancel** stops it: OBS hasn't been asked anything yet, so nothing needs taking back. At zero the phone asks OBS to start, says **Going live…**, and shows **On air** only once OBS says the stream started.
 
 ## On the laptop
 

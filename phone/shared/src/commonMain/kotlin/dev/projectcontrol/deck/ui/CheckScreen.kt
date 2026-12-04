@@ -1,0 +1,180 @@
+// The check before going live (module 48): problems first, each with its one-tap fix;
+// Fix the safe ones; passing checks folded away; then a countdown the person can cancel.
+// On air shows only after OBS says the stream started (CLAUDE.md: never guess).
+package dev.projectcontrol.deck.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
+
+/** One problem from the PC's check (pc/core/src/precheck.rs). */
+data class CheckItem(val id: String, val words: String, val fix: String?, val fixWords: String?)
+
+/** The fixes the PC makes together for Fix the safe ones (pc/core/src/hub.rs SAFE_FIXES). */
+val SAFE_FIXES = setOf("unmute", "replay", "micguard")
+
+/** How many problems Fix the safe ones would put right. */
+fun safeFixes(problems: List<CheckItem>): Int = problems.count { it.fix in SAFE_FIXES }
+
+/** OBS says this canvas's stream is live: the main one, or the vertical one. */
+fun onAir(state: JsonObject, vertical: Boolean): Boolean {
+    val canvas = if (vertical) state["vertical"] as? JsonObject ?: return false else state
+    return (canvas["live"] as? JsonPrimitive)?.contentOrNull == "true"
+}
+
+/** The countdown choices, in seconds; 0 is Off. */
+val COUNTDOWNS = listOf(0, 3, 5, 10)
+
+/** Where the check stands on the phone. */
+sealed interface GoLive {
+    /** Showing the check. */
+    data object Checking : GoLive
+
+    /** Counting down: the stream hasn't been asked to start yet, so Cancel is safe. */
+    data class Counting(val left: Int) : GoLive
+
+    /** Asked OBS to start; waiting for OBS to say it has. */
+    data object Starting : GoLive
+}
+
+@Composable
+fun CheckScreen(
+    name: String,
+    problems: List<CheckItem>,
+    passed: List<String>,
+    stage: GoLive,
+    countdown: Int,
+    onCountdown: (Int) -> Unit,
+    onFix: (Int) -> Unit,
+    onFixSafe: () -> Unit,
+    onGoLive: () -> Unit,
+    onCancelCountdown: () -> Unit,
+    onClose: () -> Unit,
+) {
+    when (stage) {
+        is GoLive.Counting -> return Counting(stage.left, onCancelCountdown)
+        GoLive.Starting -> return Big(
+            t("Going live…"), t("Waiting for OBS to say you're on air."),
+            Midnight.bg, Midnight.text, "Close", onClose,
+        )
+        GoLive.Checking -> Unit
+    }
+    if (problems.any { it.id == "obs" }) {
+        return Big(t("OBS is closed"), t("Open OBS on your PC, then try again."), Midnight.bg, Midnight.text, "Close", onClose)
+    }
+    var showPassed by remember { mutableStateOf(false) }
+    Column(
+        Modifier.fillMaxSize().background(Midnight.bg).safeDrawingPadding().verticalScroll(rememberScrollState()).padding(24.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        BasicText(name, style = TextStyle(color = Midnight.text2, fontSize = 15.sp))
+        val title = if (problems.isEmpty()) t("All clear") else t("Before you go live")
+        BasicText(title, style = TextStyle(color = Midnight.text, fontSize = 26.sp, fontWeight = FontWeight.SemiBold))
+        problems.forEachIndexed { index, problem ->
+            Column(
+                Modifier.background(Midnight.surface1, RoundedCornerShape(14.dp)).padding(14.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                BasicText("! " + t(problem.words), style = TextStyle(color = Midnight.liveText, fontSize = 16.sp, lineHeight = 22.sp))
+                if (problem.fixWords != null) Button(problem.fixWords, Midnight.surface3, Midnight.text) { onFix(index) }
+            }
+        }
+        val safe = safeFixes(problems)
+        if (safe >= 2) Button(t("Fix the safe ones") + " ($safe)", Midnight.accent, Color.White, onFixSafe)
+        if (passed.isNotEmpty()) {
+            val label = t("Checks passed") + ": ${passed.size}" + if (showPassed) "  ▲" else "  ▼"
+            Box(
+                Modifier.heightIn(min = 44.dp).clickable(role = Role.Button) { showPassed = !showPassed },
+                contentAlignment = Alignment.CenterStart,
+            ) {
+                BasicText("✓ $label", style = TextStyle(color = Midnight.okText, fontSize = 15.sp))
+            }
+            if (showPassed) passed.forEach { words ->
+                BasicText("✓ " + t(words), style = TextStyle(color = Midnight.text2, fontSize = 15.sp, lineHeight = 21.sp))
+            }
+        }
+        BasicText(
+            t("Windows pop-ups: turn on Do not disturb so they don't show on stream."),
+            style = TextStyle(color = Midnight.text3, fontSize = 14.sp, lineHeight = 20.sp),
+        )
+        BasicText(t("Count down"), style = TextStyle(color = Midnight.text2, fontSize = 14.sp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            COUNTDOWNS.forEach { seconds ->
+                val chosen = seconds == countdown
+                val words = if (seconds == 0) t("Off") else "$seconds s"
+                Box(
+                    Modifier.weight(1f).heightIn(min = 44.dp)
+                        .background(if (chosen) Midnight.accent else Midnight.surface2, RoundedCornerShape(12.dp))
+                        .semantics { selected = chosen }
+                        .clickable(role = Role.RadioButton) { onCountdown(seconds) },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    BasicText(
+                        if (chosen) "✓ $words" else words,
+                        style = TextStyle(color = if (chosen) Color.White else Midnight.text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold),
+                    )
+                }
+            }
+        }
+        Button(if (problems.isEmpty()) "Go live" else "Go live anyway", Midnight.live, Color.White, onGoLive)
+        Button("Not now", Midnight.surface2, Midnight.text, onClose)
+    }
+}
+
+/** The countdown: one big number and a big Cancel. Nothing has been sent to OBS yet. */
+@Composable
+private fun Counting(left: Int, onCancel: () -> Unit) {
+    val going = t("Going live in")
+    Column(
+        Modifier.fillMaxSize().background(Midnight.bg).safeDrawingPadding().padding(24.dp)
+            .semantics { contentDescription = "$going $left" },
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        BasicText(going, style = TextStyle(color = Midnight.text2, fontSize = 20.sp))
+        BasicText("$left", style = TextStyle(color = Midnight.text, fontSize = 120.sp, fontWeight = FontWeight.Bold))
+        Box(Modifier.padding(top = 32.dp)) { Button("Cancel", Midnight.surface2, Midnight.text, onCancel) }
+    }
+}
+
+@Composable
+private fun Big(title: String, words: String, back: Color, front: Color, action: String, onAction: () -> Unit) {
+    Column(
+        Modifier.fillMaxSize().background(back).safeDrawingPadding().padding(24.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
+    ) {
+        BasicText(title, style = TextStyle(color = front, fontSize = 26.sp, fontWeight = FontWeight.SemiBold))
+        BasicText(words, style = TextStyle(color = Midnight.text2, fontSize = 16.sp, lineHeight = 22.sp))
+        Button(action, Midnight.surface2, Midnight.text, onAction)
+    }
+}
