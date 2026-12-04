@@ -44,6 +44,8 @@ pub struct View {
     pub names: ObsNames,
     /// The mic's level in dB, while Settings shows its meter ("Try it"): a number only.
     pub mic_level: Option<f64>,
+    /// After the stream: the streams of the last 7 days, newest first (this PC only).
+    pub recaps: Vec<deck_core::recap::Recap>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]

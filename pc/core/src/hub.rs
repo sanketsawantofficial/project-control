@@ -38,6 +38,7 @@ use crate::levels::fader_db;
 use crate::live::{Alert, Live, TALKING_WHILE_MUTED};
 use crate::micguard::{to_db, MicGuard, TalkDetector};
 use crate::precheck::{self, Check};
+use crate::recap::Recap;
 use crate::runner::{Outcome, Runner};
 
 /// A message for one phone or for every phone, or news for the PC app.
@@ -48,6 +49,9 @@ pub enum Outgoing {
     /// The settings changed (a phone switched decks, or turned Mic Guard on from the
     /// check): the app saves them. Never sent to a phone.
     Settings(Box<Settings>),
+    /// The stream's recap changed (After the stream): the app keeps it on this PC.
+    /// Never sent to a phone.
+    Recap(Box<Recap>),
 }
 
 struct State {
@@ -73,6 +77,8 @@ struct State {
     /// Test mode: board sounds go to the streamer's headphones only. Kept in memory,
     /// so a restart always puts sounds back on stream.
     sound_test: bool,
+    /// The stream going on now, for After the stream: from OBS's live time.
+    recap: Option<Recap>,
 }
 
 /// How long Pause keeps Mic Guard quiet.
@@ -137,6 +143,7 @@ impl Hub {
             guard_paused_until: None,
             now_playing: None,
             sound_test: false,
+            recap: None,
         };
         let inner = Arc::new(Inner {
             state: Mutex::new(state),
@@ -394,6 +401,7 @@ impl Hub {
             state.windows.guard.reset();
             std::mem::take(&mut state.windows.alert)
         };
+        self.follow_recap();
         if was_windows {
             // OBS is open again: its mute counts now, and its own alert takes over
             self.send(Outgoing::All(alert_message(&Alert::Cleared {
@@ -432,12 +440,93 @@ impl Hub {
         if changes.clip_saved {
             self.inner.runner.clip_saved();
         }
+        if changes.state {
+            self.follow_recap();
+        }
+        if let Some(path) = &changes.replay_saved {
+            self.record(|recap, now| recap.clip(now, path));
+        }
         for alert in changes.alerts {
+            self.note_catch(&alert);
             self.send(Outgoing::All(alert_message(&alert)));
         }
         if changes.state {
             self.send_state();
         }
+    }
+
+    /// Start, follow and end the stream's recap, from OBS's confirmed live time. OBS
+    /// closing ends nothing: only OBS saying the stream stopped does.
+    fn follow_recap(&self) {
+        let changed = {
+            let mut state = self.state();
+            let Some(live) = state.live.as_ref() else {
+                return;
+            };
+            let since = live.state().live_since;
+            match (since, state.recap.as_mut()) {
+                (Some(since), Some(recap)) if recap.started == since => None,
+                (Some(since), _) => {
+                    state.recap = Some(Recap::new(since));
+                    state.recap.clone()
+                }
+                (None, Some(recap)) => {
+                    recap.ended = Some(unix_now() as i64);
+                    state.recap.take()
+                }
+                (None, None) => None,
+            }
+        };
+        if let Some(recap) = changed {
+            self.send(Outgoing::Recap(Box::new(recap)));
+        }
+    }
+
+    /// Change the stream's recap, if a stream is on.
+    fn record(&self, change: impl FnOnce(&mut Recap, i64)) {
+        let changed = {
+            let mut state = self.state();
+            state.recap.as_mut().map(|recap| {
+                change(recap, unix_now() as i64);
+                recap.clone()
+            })
+        };
+        if let Some(recap) = changed {
+            self.send(Outgoing::Recap(Box::new(recap)));
+        }
+    }
+
+    /// Mic Guard's warnings while live go in the recap.
+    fn note_catch(&self, alert: &Alert) {
+        let what = match alert {
+            Alert::Raised {
+                kind: "mic_guard", ..
+            } => "Talking while muted",
+            Alert::Raised {
+                kind: "silent_mic", ..
+            } => "The mic went silent",
+            _ => return,
+        };
+        self.record(|recap, now| recap.catch(now, what));
+    }
+
+    /// Rename a mark of the stream going on now. False if that stream has ended.
+    pub fn rename_mark(&self, started: i64, index: usize, name: &str) -> bool {
+        let mut renamed = false;
+        let changed = {
+            let mut state = self.state();
+            match state.recap.as_mut() {
+                Some(recap) if recap.started == started => {
+                    renamed = recap.rename(index, name);
+                    Some(recap.clone())
+                }
+                _ => None,
+            }
+        };
+        if let (true, Some(recap)) = (renamed, changed) {
+            self.send(Outgoing::Recap(Box::new(recap)));
+        }
+        renamed
     }
 
     /// A phone signed in: everything it needs to show the deck.
@@ -821,6 +910,7 @@ impl Hub {
         } else {
             Outcome::failed("That key does nothing yet.")
         };
+        let outcome = self.mark_moments(&steps, outcome);
         if outcome.ok && slot.is_none() && key.second.is_some() {
             {
                 let mut state = self.state();
@@ -831,6 +921,28 @@ impl Hub {
             self.send_state();
         }
         outcome
+    }
+
+    /// Mark moment while live goes in After the stream, even when OBS can't add a
+    /// chapter to a recording (it isn't recording, or records a kind without
+    /// chapters): the mark is the app's own, timed from OBS's live time.
+    fn mark_moments(&self, steps: &[Action], outcome: Outcome) -> Outcome {
+        let marks = steps.iter().filter(|step| step.id == "chapter.add").count();
+        if marks == 0 || !self.streaming() || self.state().recap.is_none() {
+            return outcome;
+        }
+        let only_a_mark = steps.len() == 1;
+        if !outcome.ok && !only_a_mark {
+            return outcome; // the steps stopped: which ran is unclear, so no mark
+        }
+        for _ in 0..marks {
+            self.record(|recap, now| recap.mark(now, "Mark key"));
+        }
+        if outcome.ok {
+            outcome
+        } else {
+            Outcome::done("Moment marked for After the stream")
+        }
     }
 
     async fn mic_guard(&self, message: &Value) -> Outcome {

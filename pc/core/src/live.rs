@@ -186,6 +186,8 @@ pub struct Changes {
     pub alerts: Vec<Alert>,
     /// The vertical canvas said it saved a clip.
     pub clip_saved: bool,
+    /// OBS saved its replay buffer to this file.
+    pub replay_saved: Option<String>,
 }
 
 /// Confirmed OBS state plus Mic Guard, for one OBS connection.
@@ -545,6 +547,14 @@ impl Live {
             }
             "InputVolumeMeters" => changes.alerts.extend(self.meters(data)),
             "VendorEvent" => changes.clip_saved = self.vertical_event(data),
+            "ReplayBufferSaved" => {
+                changes.replay_saved = Some(
+                    data["savedReplayPath"]
+                        .as_str()
+                        .unwrap_or_default()
+                        .to_string(),
+                );
+            }
             _ => {}
         }
         changes.state = self.state != before;

@@ -52,6 +52,8 @@ What to try on your laptop and phone, and what to tell me. About 30 minutes.
 22. **Icon groups:** Edit deck, pick a key, **Choose an icon**: the groups Stream, Sound, Apps, Layout and Work show above the icons.
 23. **Shift:** Edit deck, pick a scene key, **When it's › On Shift**, **Pick** BRB, **Save deck**. On the phone, tap **Shift**, then that key: BRB goes on air and Shift turns off.
 24. **Phone jobs:** on the PC, **Phones › Opens on › Tally light**, pick a scene. The phone should show the tally light at once. Turn the phone's screen off, pick **Deck** on the PC, wake the phone: it should go back to its keys.
+25. **Look:** Settings › Look. Try Graphite and Deep sea, and the Blue and Orchid buttons. Every word should stay easy to read. Midnight and Violet put it back.
+26. **After the stream:** add a **Mark this moment** key (Edit deck). Go live, tap it twice a minute apart, save a clip, then stop the stream. Home › What happened › **After the stream**: rename the marks, press **Copy chapters** and paste into Notepad. It should start with 00:00.
 
 ## Tell me
 

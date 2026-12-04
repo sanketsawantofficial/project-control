@@ -23,6 +23,7 @@ KEEP = {
     "home-no-obs": "Home: OBS is closed",
     "home-small": "Home in a small window",
     "palette": "Ctrl+K: the command palette",
+    "after": "After the stream: marks as chapters, clips and Mic Guard catches",
     "deck": "Deck: the keys as the phones show them",
     "deck-edit": "Deck: editing a key",
     "deck-library": "Deck: picking what a key does",
