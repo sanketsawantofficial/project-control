@@ -176,6 +176,8 @@ struct Desk {
     found: Vec<editor::Spot>,
     query: String,
     group: String,
+    /// The icon picker's group; empty until picked, then it opens on the key's own.
+    icon_group: String,
     problems: Vec<String>,
     /// The deck shown follows the one on the phones until the person picks another.
     picked: bool,
@@ -257,6 +259,11 @@ fn deck_model(view: &View, desk: &mut Desk) -> DeckModel {
         })
         .collect();
     let key = selected.and_then(|index| keys.get(index));
+    let shown_group = if desk.icon_group.is_empty() {
+        crate::icons::group_of(key.map(|k| k.icon.as_str()).unwrap_or_default())
+    } else {
+        desk.icon_group.as_str()
+    };
     // The job shown: the tap's, or a long press's or two taps' (None while empty)
     let slot = desk.editor.as_ref().and_then(|e| e.slot);
     let doing = key.and_then(|key| match slot {
@@ -333,12 +340,19 @@ fn deck_model(view: &View, desk: &mut Desk) -> DeckModel {
         } else {
             Vec::new()
         }),
-        icons: model(if key.is_some() && desk.editor.is_some() {
-            crate::icons::ICONS
+        icon_groups: model(
+            crate::icons::GROUPS
                 .iter()
+                .map(|(group, _)| SharedString::from(*group))
+                .collect(),
+        ),
+        icon_group: shown_group.into(),
+        icons: model(if key.is_some() && desk.editor.is_some() {
+            crate::icons::in_group(shown_group)
+                .into_iter()
                 .map(|(name, path)| IconChoice {
-                    name: (*name).into(),
-                    path: (*path).into(),
+                    name: name.into(),
+                    path: path.into(),
                 })
                 .collect()
         } else {
@@ -1556,6 +1570,13 @@ fn connect_deck(window: &AppWindow, engine: &Engine) {
         }
         #[cfg(not(windows))]
         let _ = (&window, action, name);
+    });
+    let weak = window.as_weak();
+    window.on_icon_group(move |group| {
+        DESK.with(|desk| desk.borrow_mut().icon_group = group.to_string());
+        if let Some(window) = weak.upgrade() {
+            redraw_deck(&window, true);
+        }
     });
     let weak = window.as_weak();
     window.on_set_icon(move |name| {

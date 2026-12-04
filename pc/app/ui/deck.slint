@@ -69,6 +69,8 @@ export struct DeckModel {
     key-icon: string,
     // Every built-in icon, while editing
     icons: [IconChoice],
+    icon-groups: [string],
+    icon-group: string,
     key-action: string,
     key-group: string,
     key-folder: bool,
@@ -444,6 +446,7 @@ component KeyEditor inherits Card {
     callback set-label(string);
     callback set-color(string);
     callback set-icon(string);
+    callback icon-group(string);
     callback browse-field(string);
     callback pick-slot(string);
     callback clear-slot();
@@ -565,6 +568,16 @@ component KeyEditor inherits Card {
             text: root.model.key-icon == "" ? "The action's own icon" : root.model.key-icon;
             font-size: 13px;
             color: Theme.text-3;
+        }
+        if root.picking-icon: HorizontalLayout {
+            spacing: 6px;
+            alignment: start;
+            for group in root.model.icon-groups: Button {
+                compact: true;
+                kind: root.model.icon-group == group ? "primary" : "secondary";
+                text: group;
+                clicked => { root.icon-group(group); }
+            }
         }
         if root.picking-icon: icon-grid := Rectangle {
             property <int> columns: max(1, floor(self.width / 44px));
@@ -949,6 +962,7 @@ export component DeckScreen inherits Rectangle {
     callback set-label(string);
     callback set-color(string);
     callback set-icon(string);
+    callback icon-group(string);
     callback browse-field(string);
     callback pick-slot(string);
     callback clear-slot();
@@ -1461,6 +1475,7 @@ export component DeckScreen inherits Rectangle {
                         set-label(text) => { root.set-label(text); }
                         set-color(name) => { root.set-color(name); }
                         set-icon(name) => { root.set-icon(name); }
+                        icon-group(group) => { root.icon-group(group); }
                         browse-field(name) => { root.browse-field(name); }
                         pick-slot(name) => { root.pick-slot(name); }
                         clear-slot => { root.clear-slot(); }
