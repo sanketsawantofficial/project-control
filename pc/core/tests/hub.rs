@@ -728,6 +728,22 @@ async fn a_phone_sees_the_board_and_plays_a_sound_into_obs() {
     );
     let played = r.fake.world().media_actions.last().cloned().unwrap();
     assert!(played.1.ends_with(&horn.file), "{played:?}");
+    // Now playing, once OBS says the board's source started; gone once it ended
+    r.settle().await;
+    assert_eq!(
+        r.hub.state_message()["nowPlaying"],
+        json!({"id": horn.id, "name": "Horn"})
+    );
+    r.fake.end_media(&deck_core::sounds::source_name());
+    r.settle().await;
+    assert_eq!(r.hub.state_message()["nowPlaying"], Value::Null);
+    // And once it's stopped
+    r.ask(json!({"type": "sound", "sound": horn.id})).await;
+    r.settle().await;
+    assert!(r.hub.state_message()["nowPlaying"].is_object());
+    r.ask(json!({"type": "sound_stop"})).await;
+    r.settle().await;
+    assert_eq!(r.hub.state_message()["nowPlaying"], Value::Null);
     let (gone, _) = r.ask(json!({"type": "sound", "sound": "nope"})).await;
     assert_eq!(gone["ok"], json!(false));
 }
@@ -907,4 +923,61 @@ async fn with_obs_closed_pause_keeps_windows_mic_guard_quiet() {
         now += 0.1;
     }
     assert_eq!(alerts(&messages(&mut out)), ["alert"], "back on: it warns");
+}
+
+// The Preview page (module 45)
+
+#[tokio::test]
+async fn the_picture_is_whats_on_air_and_goes_only_to_the_phone_that_asked() {
+    let mut r = rig().await;
+    let (ack, sent) = r.ask(json!({"type": "picture", "which": "program"})).await;
+    assert_eq!(ack["ok"], true);
+    assert_eq!(ack["scene"], r.hub.state_message()["scene"]);
+    assert!(ack["image"].as_str().unwrap().starts_with("data:image/"));
+    assert!(sent
+        .iter()
+        .all(|m| matches!(m, Outgoing::To(phone, _) if phone == PHONE)));
+    // Preview's picture needs Preview first
+    let (ack, _) = r.ask(json!({"type": "picture", "which": "preview"})).await;
+    assert_eq!(ack["toast"], "Preview first is off");
+}
+
+#[tokio::test]
+async fn preview_first_puts_a_scene_in_preview_then_on_air() {
+    let mut r = rig().await;
+    r.feed_live();
+    let (ack, _) = r
+        .ask(json!({"type": "preview_scene", "scene": "BRB"}))
+        .await;
+    assert_eq!(ack["toast"], "Turn on Preview first");
+    let (ack, _) = r.ask(json!({"type": "preview_first", "on": true})).await;
+    assert_eq!(ack["toast"], "Preview first on");
+    tokio::time::sleep(Duration::from_millis(50)).await;
+    let (ack, _) = r
+        .ask(json!({"type": "preview_scene", "scene": "Nope"}))
+        .await;
+    assert_eq!(ack["toast"], "That scene isn't in OBS any more");
+    let (ack, _) = r
+        .ask(json!({"type": "preview_scene", "scene": "BRB"}))
+        .await;
+    assert_eq!(ack["toast"], "BRB in Preview");
+    tokio::time::sleep(Duration::from_millis(50)).await;
+    assert_eq!(r.hub.state_message()["preview"], "BRB");
+    let (ack, _) = r.ask(json!({"type": "picture", "which": "preview"})).await;
+    assert_eq!(ack["scene"], "BRB");
+    let (ack, _) = r.ask(json!({"type": "on_air"})).await;
+    assert_eq!(ack["ok"], true);
+    tokio::time::sleep(Duration::from_millis(50)).await;
+    assert_eq!(r.hub.state_message()["scene"], "BRB");
+    let (ack, _) = r.ask(json!({"type": "preview_first", "on": false})).await;
+    assert_eq!(ack["toast"], "Preview first off");
+}
+
+#[tokio::test]
+async fn with_obs_closed_there_is_no_picture() {
+    let mut r = rig().await;
+    r.hub.detach("OBS is closed");
+    r.drain();
+    let (ack, _) = r.ask(json!({"type": "picture"})).await;
+    assert_eq!(ack["toast"], "OBS is closed");
 }

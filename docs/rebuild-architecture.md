@@ -104,8 +104,10 @@ Once a phone is signed in, the hub turns its messages into OBS work and answers,
 | Phone | `mic` | `ack`: the bar's Mic mutes or unmutes the mic Mic Guard watches |
 | Phone | `go_live` (`vertical`) | `ack`: the stream starts after the person saw the check |
 | Phone | `fix` (`what`: `unmute`, `replay`, `micguard`, or `safe` for every one of those the check asks for, at once) | `ack` with `check`: what still stands between the person and going live, and `passed`: the words of every check that passed |
+| Phone | `picture` (`which`: `program` or `preview`) | `ack` with `scene` and `image` (a 320-wide JPEG data URL from `GetSourceScreenshot`), to that phone only. The Preview page asks about every 2 s while open, never two at once, and its answers never toast |
+| Phone | `preview_first` (`on`), `preview_scene` (`scene`), `on_air` | `ack` and `state`: Studio Mode on or off, a scene into Preview (only with Studio Mode on and a scene OBS has), Preview out on air with OBS's transition |
 | PC | `deck` | The deck in use: pages and keys with `id`, `label`, `icon`, `kind`, `needsObs`, `hold`, and what a key's light follows (`scene`, `source`). Never what a key runs |
-| PC | `state` | OBS's confirmed state (as the live state gives it), `canUndo`, `second` (two-way keys on their second job), `profile`, `now`, and `guardPausedUntil` (seconds since 1970) while Mic Guard is paused |
+| PC | `state` | OBS's confirmed state (as the live state gives it), `canUndo`, `second` (two-way keys on their second job), `profile`, `now`, `guardPausedUntil` (seconds since 1970) while Mic Guard is paused, `nowPlaying` (`{id, name}`) while OBS says the board's own source is playing (from `MediaInputPlaybackStarted`, until `MediaInputPlaybackEnded` or a stop), `preview`: Studio Mode's preview scene, only while Studio Mode is on and OBS has named it (the tally's Ready), `studio` (Studio Mode on or off) and `scenes` (every scene, in OBS's order) |
 | PC | `alert`, `alert_clear` | Mic Guard's alerts, with `kind` and `text` |
 
 - **The deck has an id that changes with every change**, and a press for an old deck is refused ("The deck changed. Try again."), so a phone can never press the wrong key.

@@ -18,7 +18,7 @@ Use sounds you made or have the right to use. The app never comes with meme or c
 
 ## Play them from your phone
 
-Swipe to **Sounds** (after your keys, unless you moved it in **Deck › Pages on the phone**), or tap **Sounds** at the top. Tap a sound and it plays. **Stop** stops what's playing.
+Tap **Sounds** at the top. Tap a sound and it says **Starting…**, then **Playing** once OBS says it started. While it plays, **Now playing** names it, with **Stop all**. If the sound plays on your laptop's speakers instead of into OBS, OBS can't confirm it, so the phone shows only the PC's answer. No sounds yet? The page says where to add them on your PC.
 
 ## Where sounds play
 

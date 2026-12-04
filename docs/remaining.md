@@ -38,12 +38,12 @@ Done in 0.42.0: `share-decks.md`, `make-it-yours.md`, `settings.md`, `decks.md`,
 | Module | Built | Missing |
 | --- | --- | --- |
 | 42 Pair this phone | QR code; pick your PC and check six digits; wrong PC and no PC found | Skip for now |
-| 43 Chat | Twitch, YouTube and Kick, each line names its site; plain text | Questions, Paid and Mentions chips with counts; pin a message on this phone; hold for a sheet with Undo; Quiet |
-| 44 Sounds | Play from the phone; Stop the sound | Now playing with Stop all; Starting… until OBS confirms; groups; play two at once or stop the first; quieter music while a sound plays; short wait; Test mode banner; empty state |
-| 45 Preview | Studio Mode keys on the deck | The Preview page: a picture every 2 s while open; Preview first with Next and Put … on air; transition choice; Hiding… and Showing… for sources |
-| 49 Look | Key sizes; tally light; Language; the bottom bar; key colours and icons | Pages: order, show or hide, Main first; the bar editor (up to 5) with Panic side; text size 100 to 200% |
+| 43 Chat | Twitch, YouTube and Kick with YT, TW and KK tags; plain text; Questions, Paid and Mentions with counts; hold to pin or hide, with Undo; Quiet; pins clear after the stream | — |
+| 44 Sounds | Play from the phone; Now playing with Stop all; Starting… then Playing once OBS confirms; empty state | Groups; play two at once or stop the first; quieter music while a sound plays; short wait; Test mode banner |
+| 45 Preview | Studio Mode keys on the deck; the Preview page: a picture about every 2 s while open; Preview first, a scene into Preview, On air | Next (the following scene); transition choice; Hiding… and Showing… for sources |
+| 49 Look | Key sizes; tally light; Language; the bottom bar; key colours and icons; pages in your order, shown or hidden; text size 100 to 200% | The bar editor (up to 5) with Panic side |
 | 50 Tablet | Keys fill wider screens | 6 columns with chat beside; the Work layout |
-| 51 Tally and desk sign | On air, full screen, for one scene | Ready (preview), REC, NO LINK states; the desk sign (In a meeting, Focus, Free, Back soon) |
+| 51 Tally and desk sign | On air, REC, Ready (Studio Mode's preview), Off air, OBS closed and NO LINK, full screen, for one scene; the desk sign (In a meeting, Focus, Free, Back soon), chosen on the phone | A key or the focus timer setting the desk sign (with 57); buttons that hide after 3 s |
 | 52 Show plan and timers | — | All of it: parts with times, cues with a buzz, timers, Break to BRB and back, overtime warning |
 | 53 Android extras | — | Quick Settings tiles, home screen widget, lock screen (Mute everywhere, Focus, Desk sign) |
 | 54 Phone on its side | Turns with the phone | 5 × 2 keys with Panic on a rail, in the same place |

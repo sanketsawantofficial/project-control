@@ -16,6 +16,8 @@ import dev.projectcontrol.deck.ui.PanicSheet
 import dev.projectcontrol.deck.ui.ChoiceScreen
 import dev.projectcontrol.deck.ui.DeckScreen
 import dev.projectcontrol.deck.ui.PairScreen
+import dev.projectcontrol.deck.ui.TallyScreen
+import dev.projectcontrol.deck.ui.tallyState
 
 class MainActivity : ComponentActivity() {
     private lateinit var phone: PhoneController
@@ -65,7 +67,13 @@ class MainActivity : ComponentActivity() {
 
     @androidx.compose.runtime.Composable
     private fun PhoneApp() {
-        androidx.compose.runtime.CompositionLocalProvider(dev.projectcontrol.deck.ui.LocalLanguage provides phone.language) {
+        // Look › Text size scales every word on top of the phone's own font size
+        val density = androidx.compose.ui.platform.LocalDensity.current
+        val scaled = androidx.compose.ui.unit.Density(density.density, density.fontScale * phone.textSize / 100f)
+        androidx.compose.runtime.CompositionLocalProvider(
+            dev.projectcontrol.deck.ui.LocalLanguage provides phone.language,
+            androidx.compose.ui.platform.LocalDensity provides scaled,
+        ) {
             Screens()
         }
     }
@@ -77,6 +85,12 @@ class MainActivity : ComponentActivity() {
         val app: @androidx.compose.runtime.Composable (String) -> String = { words -> t(words).replace("{app}", name) }
         val pc: @androidx.compose.runtime.Composable (String, String) -> String = { words, pcName ->
             t(words).replace("{pc}", pcName.ifBlank { t("your PC") })
+        }
+        // A tally phone keeps its place by the camera: no link says NO LINK, never Off air
+        val tally = phone.tallyScene
+        if (tally != null && (phone.screen is Screen.Reaching || phone.screen is Screen.Problem)) {
+            TallyScreen(tally, tallyState(tally, null, linked = false)) { phone.chooseTally(null) }
+            return
         }
         when (val screen = phone.screen) {
             Screen.Unpaired -> PairScreen(
@@ -127,9 +141,18 @@ class MainActivity : ComponentActivity() {
                     clockAt = ::clockAt,
                     onUseDeck = phone::useDeck, onVolume = phone::volume, onMute = phone::mute,
                     keySize = phone.keySize, onKeySize = phone::chooseKeySize,
+                    pageLayout = phone.pageLayouts[deck.id] ?: dev.projectcontrol.deck.ui.PageLayout(),
+                    onPageLayout = { layout -> phone.choosePageLayout(deck.id, layout) },
+                    textSize = phone.textSize, onTextSize = phone::chooseTextSize,
                     sounds = phone.sounds, onSound = phone::playSound, onStopSound = phone::stopSound,
                     tallyScene = phone.tallyScene, onTallyScene = phone::chooseTally,
+                    deskSign = phone.deskSign, onDeskSign = phone::chooseDeskSign,
                     chat = phone.chat,
+                    chatPinned = phone.chatPinned, chatHidden = phone.chatHidden,
+                    onChatPin = phone::pinChat, onChatHide = phone::hideChat, onChatUndoHide = phone::undoHideChat,
+                    previewOpen = phone.previewOpen, onPreview = phone::openPreview,
+                    programPicture = phone.programPicture, previewPicture = phone.previewPicture,
+                    onPreviewFirst = phone::previewFirst, onPutInPreview = phone::putInPreview, onAir = phone::putOnAir,
                     language = phone.language, onLanguage = phone::chooseLanguage, onMic = phone::mic,
                 )
             }

@@ -35,12 +35,19 @@ class PairingStore(context: Context) {
         get() = prefs.getString("tally", null)
         set(value) = prefs.edit().putString("tally", value).apply()
 
+    /** The desk sign this phone shows, or none. */
+    var deskSign: String?
+        get() = prefs.getString("deskSign", null)
+        set(value) = prefs.edit().putString("deskSign", value).apply()
+
     fun forget() {
         val tally = tallyScene
         val size = keySize
         val words = language
         val count = countdown
+        val text = textSize
         prefs.edit().clear().apply()
+        textSize = text
         countdown = count
         keySize = size // how the keys look isn't part of the pairing
         tallyScene = tally
@@ -61,4 +68,14 @@ class PairingStore(context: Context) {
     var keySize: String
         get() = prefs.getString("keySize", "Medium").orEmpty()
         set(value) = prefs.edit().putString("keySize", value).apply()
+
+    /** Look: text size in percent, 100 to 200. */
+    var textSize: Int
+        get() = prefs.getInt("textSize", 100)
+        set(value) = prefs.edit().putInt("textSize", value).apply()
+
+    /** Look › Pages on this phone: every deck's page order and hidden pages, as JSON. */
+    var pageLayouts: String?
+        get() = prefs.getString("pageLayouts", null)
+        set(value) = prefs.edit().putString("pageLayouts", value).apply()
 }
