@@ -1025,3 +1025,17 @@ async fn a_number_key_says_its_number_when_pressed() {
     r.fake.world().stream_started = Some(tokio::time::Instant::now() - Duration::from_secs(3725));
     assert_eq!(r.press("Live for").await.0["toast"], "Live for 1:02:05");
 }
+
+// The show plan's Next (module 52)
+
+#[tokio::test]
+async fn the_plans_next_puts_a_scene_obs_has_on_air() {
+    let mut r = rig().await;
+    r.feed_live();
+    let (ack, _) = r.ask(json!({"type": "scene", "scene": "Nope"})).await;
+    assert_eq!(ack["toast"], "That scene isn't in OBS any more");
+    let (ack, _) = r.ask(json!({"type": "scene", "scene": "BRB"})).await;
+    assert_eq!(ack["ok"], true);
+    tokio::time::sleep(Duration::from_millis(50)).await;
+    assert_eq!(r.hub.state_message()["scene"], "BRB");
+}

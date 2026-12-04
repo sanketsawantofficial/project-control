@@ -47,7 +47,11 @@ class PairingStore(context: Context) {
         val count = countdown
         val text = textSize
         val toured = tourDone
+        val show = plan
+        val every = reminder
         prefs.edit().clear().apply()
+        plan = show
+        reminder = every
         textSize = text
         tourDone = toured
         countdown = count
@@ -85,4 +89,14 @@ class PairingStore(context: Context) {
     var tourDone: Boolean
         get() = prefs.getBoolean("tourDone", false)
         set(value) = prefs.edit().putBoolean("tourDone", value).apply()
+
+    /** The show plan made on this phone, as JSON. */
+    var plan: String?
+        get() = prefs.getString("plan", null)
+        set(value) = prefs.edit().putString("plan", value).apply()
+
+    /** The reminder's minutes; 0 is Off. */
+    var reminder: Int
+        get() = prefs.getInt("reminder", 0)
+        set(value) = prefs.edit().putInt("reminder", value).apply()
 }
