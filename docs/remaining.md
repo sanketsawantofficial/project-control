@@ -18,7 +18,7 @@ This changed eight modules from done to part built: 46, 49, 55, 60, 61, 62, 65 a
 | 2 | 76, 72, 60 | **Routines**: When (a time, an app opens or comes to the front, going live, the stream ends, a phone connects, only its key) and Then (steps that each wait for OBS); Try it now; Recent runs say where a run stopped and why; Panic stops a routine; a routine that isn't for streaming waits while live. The palette gets Routines and a Recent group; a key shows a routine's step |
 | 3 (done, 0.53.0 and 0.54.0) | 77, 69 | **Mini deck**: six keys floating on top, Ctrl+Alt+K, remembers where it was; the **mic light**: a dot that turns red with the word Muted, never takes the focus. Tray: Clip saved alert with Show |
 | 4 (done but the widget, 0.54.0 and 0.55.0) | 53, 55, 49 | **Android extras**: Quick Settings tiles (Panic as a hold, Clip, Mute everywhere, Focus, Desk sign), a home screen widget, a live notification while live; each says Not connected instead of guessing. Effects: keep the screen on while live, dim when idle, battery and charging. Look: rename and unpair this phone, buzz when I tap, lock to upright |
-| 5 | 44, 66 | Sounds: groups, Play both or Stop the first, quieter music while a sound plays, a short wait against double taps; on the PC: trim, fade in and out, Pads or List, shown or hidden on phones |
+| 5 (done, 0.56.0) | 44, 66 | Sounds: groups, Play both or Stop the first, quieter music while a sound plays, a short wait against double taps; on the PC: trim, fade in and out, Pads or List, shown or hidden on phones |
 | 6 | 67, 62, 61 | Phones: Clock and Helper jobs, Identify, effects per phone, each phone's battery and how fast it answers; Home: the desk mic's level; first run: the Try it step (your first real tap) |
 | 7 | 57, 50, 51, 47 | Work: snippets with fill-ins (today's date), window keys (snap, other screen, next desktop), push to talk, hold to leave a call; the desk sign follows the focus timer and calls; call keys and snippets beside the tablet's keys; Mic Guard's call version |
 | 8 | 71, 75, 65, 74, 73, 68, 46 | Your own images on keys; app keys with the program's icon, Open then switch scene, Bring to front, put on the bar, Try it now; templates: only decks without OBS, Start empty, name the deck; Effects: reduce motion, scene pictures on keys, hardware acceleration; Look: contrast and the guard that darkens a too-light accent; Settings: start with Windows, the update check (off until you turn it on), check recording space; Panic: pick what to hide, hold to end the stream |
@@ -60,7 +60,7 @@ Done in 0.42.0: `share-decks.md`, `make-it-yours.md`, `settings.md`, `decks.md`,
 | --- | --- | --- |
 | 42 Pair this phone | QR code; pick your PC and check six digits; wrong PC and no PC found; Skip for now shows an example deck (0.46.0) | — |
 | 43 Chat | Twitch, YouTube and Kick with YT, TW and KK tags; plain text; Questions, Paid and Mentions with counts; hold to pin or hide, with Undo; Quiet; pins clear after the stream | — |
-| 44 Sounds | Play from the phone; Now playing with Stop all; Starting… then Playing once OBS confirms; empty state; Test mode (only you hear sounds) | Groups; play two at once or stop the first; quieter music while a sound plays; short wait |
+| 44 Sounds | Play from the phone; Now playing with Stop all; Starting… then Playing once OBS confirms; empty state; Test mode (only you hear sounds); groups as buttons, Play both or stop the first, quieter music while a sound plays, a double tap plays once (0.56.0) | — |
 | 45 Preview | Studio Mode keys on the deck; the Preview page: a picture about every 2 s while open; Preview first, a scene into Preview, Next, On air; the transition from OBS's list; keys say Switching…, Hiding…, Showing… while they wait, Didn't work after 2 s | — |
 | 49 Look | Key sizes; tally light; Language; the bottom bar; key colours and icons; pages in your order, shown or hidden; text size 100 to 200%; rename and unpair this phone from the phone, Buzz when I tap, Lock to upright, hide the phone's own bars (0.54.0) | — |
 | 50 Tablet | Keys fill wider screens; 5 columns from 600 wide, 6 from 900 with Chat or Work (focus ring, desk sign) beside | Call keys and snippets in Work |
@@ -84,7 +84,7 @@ Done in 0.42.0: `share-decks.md`, `make-it-yours.md`, `settings.md`, `decks.md`,
 | 63 Deck | Keys lit by OBS; click runs one; Find a key (Ctrl+F); Live now and Work now on top (0.49.0) | — |
 | 64 Key editor | Name, colour, action, fields, move, remove; pages and decks; Find an action; steps and folders; Try this key; Long press and Two taps (0.48.0); On Shift (0.50.0) | — |
 | 65 New deck from a template | Six templates with a preview of their keys (0.49.0); save decks to a file and add them back (Settings) | Only decks that work without OBS; Start empty; name the deck before it's made |
-| 66 Sounds | Add, rename, volume, who hears (On stream, Only you) | Trim; fade in and out; Pads or List; shown or hidden on phones |
+| 66 Sounds | Add, rename, volume, who hears (On stream, Only you); groups, trim (starts at, plays for), fade in and out, Pads or List, shown or hidden on phones (0.56.0) | — |
 | 67 Phones | List, rename, remove asks first, QR code, six digits; a job per phone: Deck, Chat, Tally light, Desk sign (0.50.0) | Clock and Helper jobs; Identify; effects per phone |
 | 68 Settings | Profile, Chat, OBS, Panic, Mic Guard, the check, Security, Decks in files and backups, Effects, Shortcuts (0.47.0), Privacy, remove and reset | Start with Windows; the update check (off until you turn it on); check recording space; how long What happened keeps |
 | 69 Tray and alerts | Open, Panic, Undo, Quit; Ctrl+Alt+P and Ctrl+Alt+U; silent pop-ups for Mic Guard, a lost phone and OBS while the window is closed, with Settings › Alerts by the clock (0.49.0); closing the window asks Keep running or Quit, with Remember my choice and Settings › Closing the window (0.51.0); Clip saved alert, a click shows the file (0.53.0); Mini deck and Mic light in the tray menu (0.54.0) | — |
@@ -116,5 +116,5 @@ Done in 0.42.0: `share-decks.md`, `make-it-yours.md`, `settings.md`, `decks.md`,
 
 ## The count
 
-- 45 design screens (38 to 82): 20 done, 25 part built, none not started. About 72%.
+- 45 design screens (38 to 82): 22 done, 23 part built, none not started. About 74%.
 - 12 features from the first Python app: 8 back, 4 to go (favourites, update check, scene pictures on keys, themes on the phone).

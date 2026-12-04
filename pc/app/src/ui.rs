@@ -959,15 +959,27 @@ fn sounds_model(view: &View) -> SoundsModel {
     let rows: Vec<SoundRow> = view
         .sounds
         .iter()
-        .map(|(id, name, volume)| SoundRow {
-            id: id.into(),
-            name: name.into(),
-            volume: *volume as i32,
+        .map(|sound| SoundRow {
+            id: sound.id.as_str().into(),
+            name: sound.name.as_str().into(),
+            volume: sound.volume as i32,
+            group: sound.group.as_str().into(),
+            shown: !sound.hidden,
+            fade: sound.fade,
+            start: seconds(sound.start_ms).into(),
+            length: match sound.plays_for_ms() {
+                Some(ms) => format!("{} s", seconds(ms)),
+                None => "Whole sound".into(),
+            }
+            .into(),
         })
         .collect();
     SoundsModel {
         rows: ModelRc::new(VecModel::from(rows)),
         master: view.sounds_master as i32,
+        both: view.sounds_both,
+        pads: view.sounds_pads,
+        duck: view.sounds_duck,
         can_add: cfg!(windows),
         r#where: if view.settings.sounds_on_laptop || !view.obs.connected {
             "They play on this PC's speakers"
@@ -976,6 +988,11 @@ fn sounds_model(view: &View) -> SoundsModel {
         }
         .into(),
     }
+}
+
+/// Milliseconds as seconds with one decimal: "1.5".
+fn seconds(ms: u64) -> String {
+    format!("{}.{}", ms / 1000, ms % 1000 / 100)
 }
 
 fn connect_sounds(window: &AppWindow, engine: &Engine) {
@@ -1005,6 +1022,22 @@ fn connect_sounds(window: &AppWindow, engine: &Engine) {
     window.on_sound_master(move |step| doing.change_sounds_master(step as i64));
     let doing = engine.clone();
     window.on_sound_remove(move |id| doing.remove_sound(&id));
+    let doing = engine.clone();
+    window.on_sound_group(move |id, group| doing.set_sound_group(&id, &group));
+    let doing = engine.clone();
+    window.on_sound_shown(move |id, shown| doing.set_sound_hidden(&id, !shown));
+    let doing = engine.clone();
+    window.on_sound_start(move |id, step| doing.change_sound_start(&id, step as i64));
+    let doing = engine.clone();
+    window.on_sound_length(move |id, step| doing.change_sound_length(&id, step as i64));
+    let doing = engine.clone();
+    window.on_sounds_both(move |both| doing.set_sounds_both(both));
+    let doing = engine.clone();
+    window.on_sounds_pads(move |pads| doing.set_sounds_pads(pads));
+    let doing = engine.clone();
+    window.on_sound_fade(move |id, fade| doing.set_sound_fade(&id, fade));
+    let doing = engine.clone();
+    window.on_sounds_duck(move |duck| doing.set_sounds_duck(duck));
 }
 
 fn connect_settings(window: &AppWindow, engine: &Engine) {

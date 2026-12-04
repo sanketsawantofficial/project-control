@@ -915,15 +915,41 @@ async fn the_pcs_sounds_page_adds_changes_and_removes_sounds() {
     std::fs::write(&file, b"ID3").unwrap();
     assert_eq!(engine.add_sound(&file).unwrap(), "Air horn");
     let view = engine.snapshot();
-    let (id, name, volume) = view.sounds[0].clone();
+    let sound = view.sounds[0].clone();
+    let id = sound.id;
     assert_eq!(
-        (name.as_str(), volume, view.sounds_master),
+        (sound.name.as_str(), sound.volume, view.sounds_master),
         ("Air horn", 100, 100)
     );
     engine.change_sound_volume(&id, -5);
     engine.change_sounds_master(-10);
     let view = engine.snapshot();
-    assert_eq!((view.sounds[0].2, view.sounds_master), (95, 90));
+    assert_eq!((view.sounds[0].volume, view.sounds_master), (95, 90));
+    // Group, off the phones, trimmed, Play both, a list
+    engine.set_sound_group(&id, "Memes");
+    engine.set_sound_hidden(&id, true);
+    engine.change_sound_start(&id, 1_500);
+    engine.change_sound_length(&id, -2);
+    engine.set_sounds_both(true);
+    engine.set_sounds_pads(false);
+    engine.set_sound_fade(&id, true);
+    engine.set_sounds_duck(true);
+    let view = engine.snapshot();
+    let sound = &view.sounds[0];
+    assert_eq!(sound.group, "Memes");
+    assert!(sound.hidden);
+    assert_eq!(
+        (sound.start_ms, sound.plays_for_ms()),
+        (1_500, Some(30_000))
+    );
+    assert!(view.sounds_both && !view.sounds_pads);
+    assert!(sound.fade && view.sounds_duck);
+    engine.change_sound_length(&id, 5);
+    assert_eq!(
+        engine.snapshot().sounds[0].plays_for_ms(),
+        None,
+        "back to the whole sound"
+    );
     assert!(
         folder.join("sounds").join("sounds.json").exists(),
         "kept in the app's folder"

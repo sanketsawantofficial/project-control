@@ -759,6 +759,14 @@ export component AppWindow inherits Window {
     callback sound-volume(string, int);
     callback sound-master(int);
     callback sound-remove(string);
+    callback sound-group(string, string);
+    callback sound-shown(string, bool);
+    callback sound-start(string, int);
+    callback sound-length(string, int);
+    callback sounds-both(bool);
+    callback sounds-pads(bool);
+    callback sound-fade(string, bool);
+    callback sounds-duck(bool);
     // First run: shown until the welcome is answered, and while decks wait to come over
     in property <bool> first-run;
     in property <string> import-words;
@@ -1201,6 +1209,14 @@ export component AppWindow inherits Window {
                 volume(id, step) => { root.sound-volume(id, step); }
                 master(step) => { root.sound-master(step); }
                 remove(id) => { root.sound-remove(id); }
+                group(id, text) => { root.sound-group(id, text); }
+                shown(id, on) => { root.sound-shown(id, on); }
+                trim-start(id, step) => { root.sound-start(id, step); }
+                length(id, step) => { root.sound-length(id, step); }
+                both(on) => { root.sounds-both(on); }
+                pads(on) => { root.sounds-pads(on); }
+                fade(id, on) => { root.sound-fade(id, on); }
+                duck(on) => { root.sounds-duck(on); }
             }
             if root.page == "about": AboutScreen {
                 vertical-stretch: 1;

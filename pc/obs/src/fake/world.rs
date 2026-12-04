@@ -887,6 +887,7 @@ impl World {
             },
             "TriggerMediaInputAction" => self.trigger_media_input_action(data, now),
             "GetMediaInputStatus" => self.get_media_input_status(data, now),
+            "SetMediaInputCursor" => self.set_media_input_cursor(data, now),
             _ => Reply::no(status::UNKNOWN_REQUEST_TYPE, "Unknown request type."),
         }
     }
@@ -1275,6 +1276,30 @@ impl World {
                 .insert(name, "OBS_MEDIA_STATE_STOPPED".into());
         }
         Reply::ok(None).with(events)
+    }
+
+    /// Jump within a playing media source: recorded as a `CURSOR <ms>` media action.
+    fn set_media_input_cursor(&mut self, data: &Value, now: Instant) -> Reply {
+        let Some(name) = self.input(data) else {
+            return Reply::not_found("source");
+        };
+        let Some(cursor) = data["mediaCursor"].as_u64() else {
+            return Reply::missing("mediaCursor");
+        };
+        let file = self
+            .input_settings
+            .get(&name)
+            .and_then(|settings| settings.get("local_file"))
+            .and_then(Value::as_str)
+            .unwrap_or_default()
+            .to_string();
+        self.media_actions
+            .push((name.clone(), file, format!("CURSOR {cursor}")));
+        let started = now
+            .checked_sub(std::time::Duration::from_millis(cursor))
+            .unwrap_or(now);
+        self.media_started.insert(name, started);
+        Reply::ok(None)
     }
 
     fn get_media_input_status(&self, data: &Value, now: Instant) -> Reply {

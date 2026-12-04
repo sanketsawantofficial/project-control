@@ -889,7 +889,7 @@ async fn a_phone_sees_the_board_and_plays_a_sound_into_obs() {
     let board = broadcasts(&r.drain(), "sounds");
     assert_eq!(
         board.last().unwrap()["sounds"],
-        json!([{"id": horn.id, "name": "Horn"}])
+        json!([{"id": horn.id, "name": "Horn", "group": ""}])
     );
 
     r.hub.welcome(PHONE);
@@ -919,7 +919,11 @@ async fn a_phone_sees_the_board_and_plays_a_sound_into_obs() {
     r.fake.end_media(&deck_core::sounds::source_name());
     r.settle().await;
     assert_eq!(r.hub.state_message()["nowPlaying"], Value::Null);
-    // And once it's stopped
+    // And once it's stopped (played again after the double-tap wait)
+    tokio::time::sleep(std::time::Duration::from_millis(
+        deck_core::sounds::SHORT_WAIT_MS + 50,
+    ))
+    .await;
     r.ask(json!({"type": "sound", "sound": horn.id})).await;
     r.settle().await;
     assert!(r.hub.state_message()["nowPlaying"].is_object());
@@ -928,6 +932,83 @@ async fn a_phone_sees_the_board_and_plays_a_sound_into_obs() {
     assert_eq!(r.hub.state_message()["nowPlaying"], Value::Null);
     let (gone, _) = r.ask(json!({"type": "sound", "sound": "nope"})).await;
     assert_eq!(gone["ok"], json!(false));
+}
+
+#[tokio::test]
+async fn a_double_tap_plays_once_and_play_both_uses_the_second_source() {
+    let mut r = rig().await;
+    let dir = std::env::temp_dir().join(format!("deck-hub-both-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    let mut library = deck_core::sounds::Library::open(&dir);
+    let horn = library.add("Horn", "horn.mp3", b"ID3").unwrap();
+    let clap = library.add("Clap", "clap.mp3", b"ID3").unwrap();
+    library.set_both(true).unwrap();
+    r.hub.set_sounds(library);
+    r.drain();
+    let restarts = |r: &Rig| -> Vec<(String, String)> {
+        r.fake
+            .world()
+            .media_actions
+            .iter()
+            .filter(|(_, _, a)| a.ends_with("RESTART"))
+            .map(|(name, file, _)| (name.clone(), file.clone()))
+            .collect()
+    };
+    r.ask(json!({"type": "sound", "sound": horn.id})).await;
+    let (again, _) = r.ask(json!({"type": "sound", "sound": horn.id})).await;
+    assert_eq!(again["ok"], json!(true));
+    assert_eq!(restarts(&r).len(), 1, "a double tap plays once");
+    r.settle().await;
+    r.ask(json!({"type": "sound", "sound": clap.id})).await;
+    let played = restarts(&r);
+    assert_eq!(played.len(), 2);
+    assert_eq!(played[1].0, deck_core::sounds::second_source_name());
+    assert!(played[1].1.ends_with(&clap.file));
+}
+
+#[tokio::test]
+async fn a_fading_sound_comes_up_and_music_goes_quieter_while_it_plays() {
+    let mut r = rig().await;
+    let dir = std::env::temp_dir().join(format!("deck-hub-fade-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    let mut library = deck_core::sounds::Library::open(&dir);
+    let horn = library.add("Horn", "horn.mp3", b"ID3").unwrap();
+    library.set_fade(&horn.id, true).unwrap();
+    library.set_duck(true).unwrap();
+    r.hub.set_sounds(library);
+    r.settle().await;
+    let board = deck_core::sounds::source_name();
+    let mul = |r: &Rig, name: &str| {
+        r.fake
+            .world()
+            .volumes
+            .get(name)
+            .map(|db| 10f64.powf(db / 20.0))
+            .unwrap_or(1.0)
+    };
+    let desktop_before = mul(&r, "Desktop Audio");
+    r.ask(json!({"type": "sound", "sound": horn.id})).await;
+    assert!(mul(&r, &board) < 0.05, "a fading sound starts silent");
+    let quieter = mul(&r, "Desktop Audio");
+    assert!(
+        (quieter - desktop_before * deck_core::sounds::DUCK_TO).abs() < 0.01,
+        "the music goes quieter: {quieter}"
+    );
+    tokio::time::sleep(std::time::Duration::from_millis(
+        deck_core::sounds::FADE_MS + 200,
+    ))
+    .await;
+    assert!(
+        (mul(&r, &board) - 1.0).abs() < 0.01,
+        "and comes up to its volume"
+    );
+    r.fake.end_media(&board);
+    r.settle().await;
+    tokio::time::sleep(std::time::Duration::from_millis(100)).await;
+    assert!(
+        (mul(&r, "Desktop Audio") - desktop_before).abs() < 0.01,
+        "the music comes back once the board is quiet"
+    );
 }
 
 /// Everything the hub sent, as JSON, wherever it went.

@@ -2,6 +2,16 @@
 
 A short log of what we decided and why, newest first. When a decision changes, add a line here and update the matching doc in the same pull request.
 
+## 4 December 2026: Sounds finished (modules 44 and 66)
+
+- **Play both** uses a second OBS media source ("… sounds 2"), made the first time two sounds overlap. Off (the start), a new sound restarts the one source, which stops the first.
+- A second tap on the same sound within **600 ms** is a double tap and plays once.
+- **Trim** is where it starts (steps of 0.1 s or 1 s) and how long it plays (1, 2, 3, 5, 10, 15, 30, 60 s or the whole sound), not an end time: the app doesn't read the file, so it can't know its length before OBS plays it.
+- **Fade in and out**: half a second each way, in five volume steps, into OBS only. An untrimmed sound fades out at the file's end as OBS reports its length once it plays.
+- **Quieter music** lowers OBS's desktop sound (where music usually is) to 30% of its volume while a board sound plays, and puts back the exact volume OBS reported before, once both board sources stop. Not in Test mode or on the laptop's speakers. If the app closes mid-sound, the desktop sound stays low until set back in OBS: the stream itself is never touched.
+- Groups are the person's own words: shown as typed on the phone, never translated. A sound kept off the phones still plays from the PC.
+- The PC page starts as a **List**; **Pads** is a choice, kept in the sounds file.
+
 ## 4 December 2026: tiles and the notification while live (module 53)
 
 - One controller for the whole Android app (`DeckApp`), so the window, the notification and the tiles share one link to the PC.
