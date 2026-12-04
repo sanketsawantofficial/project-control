@@ -1,0 +1,82 @@
+//! Windows that float on top (module 77): the mic light and the mini deck. They never
+//! take the focus from a game, stay off the taskbar and Alt+Tab, and the mic light lets
+//! every click through. Elsewhere these do nothing, so the app's tests run on Linux.
+
+/// Keep this window out of the way: it never becomes the active window, and has no
+/// taskbar button. With `click_through`, clicks go to whatever is under it and it is a
+/// little see-through. `window` is the HWND; false if it isn't one yet.
+pub fn keep_quiet(window: isize, click_through: bool) -> bool {
+    #[cfg(windows)]
+    return on_windows::keep_quiet(window, click_through);
+    #[cfg(not(windows))]
+    {
+        let _ = click_through;
+        window != 0
+    }
+}
+
+/// The main screen's area without the taskbar: (x, y, width, height) in physical pixels.
+pub fn work_area() -> Option<(i32, i32, i32, i32)> {
+    #[cfg(windows)]
+    return on_windows::work_area();
+    #[cfg(not(windows))]
+    None
+}
+
+#[cfg(windows)]
+mod on_windows {
+    use windows::Win32::Foundation::{COLORREF, HWND, RECT};
+    use windows::Win32::UI::WindowsAndMessaging::{
+        GetWindowLongPtrW, IsWindow, SetLayeredWindowAttributes, SetWindowLongPtrW, ShowWindow,
+        SystemParametersInfoW, GWL_EXSTYLE, LWA_ALPHA, SPI_GETWORKAREA, SW_HIDE, SW_SHOWNOACTIVATE,
+        SYSTEM_PARAMETERS_INFO_UPDATE_FLAGS, WS_EX_LAYERED, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW,
+        WS_EX_TRANSPARENT,
+    };
+
+    /// How see-through a click-through window is: 235 of 255.
+    const ALPHA: u8 = 235;
+
+    pub fn keep_quiet(window: isize, click_through: bool) -> bool {
+        if window == 0 {
+            return false;
+        }
+        let hwnd = HWND(window as *mut _);
+        // SAFETY: a window handle Slint's own winit window gave us, checked with IsWindow;
+        // only its extended style and opacity change.
+        unsafe {
+            if !IsWindow(Some(hwnd)).as_bool() {
+                return false;
+            }
+            let mut style = GetWindowLongPtrW(hwnd, GWL_EXSTYLE);
+            style |= (WS_EX_NOACTIVATE.0 | WS_EX_TOOLWINDOW.0) as isize;
+            if click_through {
+                style |= (WS_EX_TRANSPARENT.0 | WS_EX_LAYERED.0) as isize;
+            }
+            // Hidden while the style changes, so the taskbar drops its button; shown again
+            // without taking the focus.
+            let _ = ShowWindow(hwnd, SW_HIDE);
+            SetWindowLongPtrW(hwnd, GWL_EXSTYLE, style);
+            if click_through {
+                let _ = SetLayeredWindowAttributes(hwnd, COLORREF(0), ALPHA, LWA_ALPHA);
+            }
+            let _ = ShowWindow(hwnd, SW_SHOWNOACTIVATE);
+        }
+        true
+    }
+
+    pub fn work_area() -> Option<(i32, i32, i32, i32)> {
+        let mut area = RECT::default();
+        // SAFETY: Windows fills our own RECT.
+        unsafe {
+            SystemParametersInfoW(
+                SPI_GETWORKAREA,
+                0,
+                Some(&mut area as *mut RECT as *mut _),
+                SYSTEM_PARAMETERS_INFO_UPDATE_FLAGS(0),
+            )
+            .ok()?;
+        }
+        let (width, height) = (area.right - area.left, area.bottom - area.top);
+        (width > 0 && height > 0).then_some((area.left, area.top, width, height))
+    }
+}
