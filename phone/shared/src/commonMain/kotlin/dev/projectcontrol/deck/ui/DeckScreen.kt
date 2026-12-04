@@ -25,6 +25,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -50,6 +51,7 @@ import dev.projectcontrol.deck.model.keyState
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
+import kotlinx.serialization.json.longOrNull
 import kotlinx.serialization.json.contentOrNull
 
 /**
@@ -115,6 +117,13 @@ fun DeckScreen(
     /** Mic Guard's warnings now, by kind ("mic_guard", "silent_mic"), in the PC's words. */
     alerts: Map<String, String> = emptyMap(),
     onMeantIt: () -> Unit = {},
+    /** Mic Guard's warning: unmute the mic it watches (done when OBS says so). */
+    onGuardUnmute: () -> Unit = {},
+    /** Mic Guard quiet for 10 minutes; it turns back on by itself. */
+    onGuardPause: () -> Unit = {},
+    onGuardResume: () -> Unit = {},
+    /** The local time ("21:40") for the PC's seconds since 1970, or null once it has passed. */
+    clockAt: (Long) -> String? = { null },
     /** Put another deck on this phone (and the PC's other phones). */
     onUseDeck: (String) -> Unit = {},
     /** "mic" or "desktop": a new volume (0 to 100), or mute true/false. */
@@ -209,7 +218,28 @@ fun DeckScreen(
                 }
             }
         }
-        for ((kind, words) in alerts) AlertBanner(words, if (kind == "mic_guard") onMeantIt else null)
+        for ((kind, words) in alerts) {
+            AlertBanner(
+                words,
+                onMeantIt = if (kind == "mic_guard") onMeantIt else null,
+                onUnmute = if (kind == "mic_guard") onGuardUnmute else null,
+                onPause = onGuardPause,
+            )
+        }
+        val pausedUntil = (state?.get("guardPausedUntil") as? JsonPrimitive)?.longOrNull?.let(clockAt)
+        if (pausedUntil != null) {
+            val words = "${t("Mic Guard paused until")} $pausedUntil"
+            Row(
+                Modifier.fillMaxWidth().padding(top = 8.dp)
+                    .background(Midnight.surface2, RoundedCornerShape(12.dp))
+                    .semantics { contentDescription = words }
+                    .padding(horizontal = 12.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                BasicText(words, modifier = Modifier.weight(1f), style = TextStyle(color = Midnight.text2, fontSize = 14.sp))
+                AlertButton(t("Turn on now"), Midnight.surface3, onGuardResume)
+            }
+        }
         if (showChat) {
             ChatList(chat, Modifier.weight(1f).padding(vertical = 8.dp))
         } else LazyVerticalGrid(
@@ -385,33 +415,54 @@ private fun KeyTile(key: Key, state: JsonObject?, onPress: (Key) -> Unit, height
     }
 }
 
-/** A warning in words, on Panic's red so it can't be missed; "I meant it" when it fits. */
+/** A warning in words, on Panic's red so it can't be missed, with what can be done now. */
 @Composable
-private fun AlertBanner(words: String, onMeantIt: (() -> Unit)?) {
+private fun AlertBanner(words: String, onMeantIt: (() -> Unit)?, onUnmute: (() -> Unit)?, onPause: () -> Unit) {
     val shown = t(words)
-    Row(
+    // Unmuting… until the PC clears the warning (OBS said the mic is on), or 2 s pass
+    var unmuting by remember(words) { mutableStateOf(false) }
+    LaunchedEffect(unmuting) {
+        if (unmuting) {
+            kotlinx.coroutines.delay(2000)
+            unmuting = false
+        }
+    }
+    Column(
         Modifier
             .fillMaxWidth()
             .padding(top = 8.dp)
             .background(Midnight.liveLine, RoundedCornerShape(12.dp))
             .semantics { contentDescription = shown }
             .padding(12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        BasicText(shown, modifier = Modifier.weight(1f), style = TextStyle(color = Midnight.liveText, fontSize = 15.sp, fontWeight = FontWeight.Medium))
-        if (onMeantIt != null) {
-            BasicText(
-                t("I meant it"),
-                style = TextStyle(color = Midnight.text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold),
-                modifier = Modifier
-                    .heightIn(min = 44.dp)
-                    .background(Midnight.surface3, RoundedCornerShape(10.dp))
-                    .clickable(role = Role.Button) { onMeantIt() }
-                    .padding(horizontal = 12.dp, vertical = 12.dp),
-            )
+        BasicText(shown, style = TextStyle(color = Midnight.liveText, fontSize = 15.sp, fontWeight = FontWeight.Medium))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (onUnmute != null) {
+                AlertButton(t(if (unmuting) "Unmuting…" else "Unmute"), Midnight.accent) {
+                    if (!unmuting) {
+                        unmuting = true
+                        onUnmute()
+                    }
+                }
+            }
+            if (onMeantIt != null) AlertButton(t("I meant it"), Midnight.surface3, onMeantIt)
+            AlertButton(t("Pause 10 min"), Midnight.surface3, onPause)
         }
     }
+}
+
+@Composable
+private fun AlertButton(words: String, background: Color, onClick: () -> Unit) {
+    BasicText(
+        words,
+        style = TextStyle(color = Midnight.text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold),
+        modifier = Modifier
+            .heightIn(min = 44.dp)
+            .background(background, RoundedCornerShape(10.dp))
+            .clickable(role = Role.Button) { onClick() }
+            .padding(horizontal = 12.dp, vertical = 12.dp),
+    )
 }
 
 /** Chat as plain text, never as HTML; the newest at the bottom. */

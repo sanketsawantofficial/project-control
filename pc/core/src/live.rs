@@ -178,6 +178,8 @@ pub struct Live {
     /// Alerts showing now: kind and words.
     alerts: BTreeMap<&'static str, String>,
     last_sound: f64,
+    /// No silent-mic alert before this time (Mic Guard paused).
+    silent_paused_until: f64,
     /// The mic's latest level from OBS's meters, in dB: a number only, nothing kept.
     level: Option<f64>,
     listening: Option<Vec<f64>>,
@@ -203,6 +205,7 @@ impl Live {
             guard: MicGuard::new(detector, false),
             alerts: BTreeMap::new(),
             last_sound: clock(),
+            silent_paused_until: 0.0,
             level: None,
             listening: None,
             settings,
@@ -314,6 +317,24 @@ impl Live {
     }
 
     /// The streamer says the mute is on purpose.
+    /// Mic Guard says nothing for `seconds` (talking while muted, and a silent mic), then
+    /// turns back on by itself. Its alerts go now.
+    pub fn pause_guard(&mut self, seconds: f64) -> Vec<Alert> {
+        let now = (self.clock)();
+        self.guard.pause_until(now + seconds);
+        self.silent_paused_until = now + seconds;
+        let mut gone: Vec<Alert> = self.clear("mic_guard").into_iter().collect();
+        gone.extend(self.clear("silent_mic"));
+        gone
+    }
+
+    /// Mic Guard back on now; a silent mic counts from now.
+    pub fn resume_guard(&mut self) {
+        self.guard.resume();
+        self.silent_paused_until = 0.0;
+        self.last_sound = (self.clock)();
+    }
+
     pub fn meant_it(&mut self) -> Vec<Alert> {
         self.guard.meant_it();
         self.clear("mic_guard").into_iter().collect()
@@ -474,6 +495,7 @@ impl Live {
             alerts.extend(self.clear("silent_mic"));
         } else if self.state.live()
             && !self.state.mic_muted
+            && now >= self.silent_paused_until
             && now - self.last_sound >= self.settings.silent_minutes * 60.0
         {
             let minutes = self.settings.silent_minutes;

@@ -479,3 +479,28 @@ fn the_first_runs_offer_names_the_decks_and_keys() {
     assert!(two.contains("2 decks (Streaming, Work), with 12 keys"));
     assert!(two.contains("isn't changed"));
 }
+
+#[test]
+fn a_paused_mic_guard_says_when_it_comes_back() {
+    let mut view = off_air();
+    let mut settings = (*view.settings).clone();
+    settings.mic_guard.on = true;
+    view.settings = Arc::new(settings);
+    let until = chrono::Utc::now().timestamp() + 600;
+    view.state = json!({"type": "state", "obs": "connected", "live": true, "scene": "Gameplay", "mic": "on", "guardPausedUntil": until});
+    let home = words::home(&view, evening());
+    let guard = home.stats.iter().find(|s| s.label == "Mic Guard").unwrap();
+    assert_eq!(guard.value, "Paused");
+    assert!(
+        guard.sub.starts_with("Back on by itself at "),
+        "{}",
+        guard.sub
+    );
+    assert_eq!(guard.tone, "warn");
+
+    // Past its time: watching again, without waiting for OBS
+    view.state["guardPausedUntil"] = json!(until - 1200);
+    let home = words::home(&view, evening());
+    let guard = home.stats.iter().find(|s| s.label == "Mic Guard").unwrap();
+    assert_eq!(guard.value, "Watching");
+}

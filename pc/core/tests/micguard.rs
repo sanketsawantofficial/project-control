@@ -216,3 +216,21 @@ fn a_noise_gate_does_not_drag_the_threshold_to_the_floor() {
     assert!(result.usable);
     assert!(close(result.threshold_db, VOICE - 25.0));
 }
+
+#[test]
+fn a_paused_guard_says_nothing_then_turns_back_on_by_itself() {
+    let mut guard = MicGuard::new(TalkDetector::new(-40.0), true);
+    guard.pause_until(10.0);
+    let mut now = 0.0;
+    while now < 9.0 {
+        assert!(guard.feed(now, -10.0).is_none(), "paused at {now}");
+        now += 0.1;
+    }
+    assert!(guard.paused(9.5));
+    let mut warned = false;
+    while now < 14.0 {
+        warned |= guard.feed(now, -10.0).is_some();
+        now += 0.1;
+    }
+    assert!(warned, "back on after the pause");
+}

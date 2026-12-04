@@ -754,3 +754,87 @@ async fn opening_obs_hands_mic_guard_back_to_obs() {
     }
     assert!(alerts(&messages(&mut r.out)).is_empty());
 }
+
+#[tokio::test]
+async fn unmute_from_the_warning_is_done_only_once_obs_says_so() {
+    let mut r = rig().await;
+    r.feed_live();
+    r.ask(json!({"type": "mic"})).await; // muted in OBS
+    assert!(r.fake.world().muted[MIC]);
+    let (ack, _) = r
+        .ask(json!({"type": "mic_guard", "answer": "unmute"}))
+        .await;
+    assert_eq!(ack["ok"], true, "{ack}");
+    assert_eq!(ack["toast"], "Unmuted");
+    assert!(!r.fake.world().muted[MIC]);
+}
+
+#[tokio::test]
+async fn pause_keeps_mic_guard_quiet_names_it_in_the_check_and_resume_ends_it() {
+    let mut r = rig().await;
+    let mut settings = r.hub.settings();
+    settings.mic_guard.on = true;
+    r.hub.change_settings(settings);
+    r.drain();
+    let (ack, sent) = r.ask(json!({"type": "mic_guard", "answer": "pause"})).await;
+    assert_eq!(ack["ok"], true);
+    let state = broadcasts(&sent, "state");
+    let until = state.last().unwrap()["guardPausedUntil"].as_u64().unwrap();
+    let now = state.last().unwrap()["now"].as_u64().unwrap();
+    assert!((599..=600).contains(&(until - now)), "{until} {now}");
+    assert!(r.hub.guard_paused_left().is_some());
+    let check = r.hub.check(false);
+    let guard = check.iter().find(|c| c.id == "micguard").unwrap();
+    assert!(!guard.ok);
+    assert_eq!(guard.words, "Mic Guard is paused for 10 more minutes.");
+    assert_eq!(guard.fix, "micguard");
+
+    // The check's fix turns it back on
+    let (ack, sent) = r.ask(json!({"type": "fix", "what": "micguard"})).await;
+    assert_eq!(ack["ok"], true, "{ack}");
+    assert!(r.hub.guard_paused_left().is_none());
+    assert!(broadcasts(&sent, "state")
+        .last()
+        .unwrap()
+        .get("guardPausedUntil")
+        .is_none());
+
+    // Pause, then Resume from the phone
+    r.ask(json!({"type": "mic_guard", "answer": "pause"})).await;
+    let (ack, _) = r
+        .ask(json!({"type": "mic_guard", "answer": "resume"}))
+        .await;
+    assert_eq!(ack["toast"], "Mic Guard is on");
+    assert!(r.hub.guard_paused_left().is_none());
+}
+
+#[tokio::test]
+async fn with_obs_closed_pause_keeps_windows_mic_guard_quiet() {
+    let runner = Arc::new(Runner::new(None, Arc::new(FakeLaptop::new())));
+    let mut settings = settings();
+    settings.mic_guard.on = true;
+    let (hub, mut out) = Hub::new(settings, runner);
+    hub.handle(
+        PHONE,
+        &json!({"type": "mic_guard", "answer": "pause", "id": 1}),
+    )
+    .await;
+    messages(&mut out);
+    let mut now = 0.0;
+    for _ in 0..30 {
+        hub.windows_mic(now, Some((0.5, true)));
+        now += 0.1;
+    }
+    assert!(alerts(&messages(&mut out)).is_empty(), "paused: no warning");
+    hub.handle(
+        PHONE,
+        &json!({"type": "mic_guard", "answer": "resume", "id": 2}),
+    )
+    .await;
+    hub.windows_mic(now, Some((0.0, false)));
+    for _ in 0..30 {
+        hub.windows_mic(now, Some((0.5, true)));
+        now += 0.1;
+    }
+    assert_eq!(alerts(&messages(&mut out)), ["alert"], "back on: it warns");
+}

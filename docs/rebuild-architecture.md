@@ -97,13 +97,15 @@ Once a phone is signed in, the hub turns its messages into OBS work and answers,
 | Phone | `press` (`id`, `deck`, `key`, `checked`) | `progress` (`step`, `of`, `wait`) for keys with steps, then `ack` (`id`, `ok`, `toast`, `check`) |
 | Phone | `panic`, `undo` | `ack`, then `state` with `canUndo` |
 | Phone | `mic_guard` (`answer`: `meant_it`) | `ack`, then `alert_clear` to every phone |
+| Phone | `mic_guard` (`answer`: `unmute`) | Unmutes the mic Mic Guard watches (Windows' mic with OBS closed). The `ack` is ok only once OBS says the mic is on; otherwise "Didn't work". OBS's change clears the alert |
+| Phone | `mic_guard` (`answer`: `pause`, `resume`) | `pause`: no Mic Guard alert for 10 minutes (talking while muted and a silent mic), its alerts cleared, then on again by itself; `state` carries `guardPausedUntil`. `resume`: on now. The check names a paused Mic Guard, and its fix turns it back on |
 | Phone | `profile` (`name`) | `ack`, then `deck` and `state` to every phone |
 | Phone | `level` (`which`: `mic` or `desktop`; `volume` 0 to 100, or `mute`) | `ack` with no words; the slider moves when OBS confirms |
 | Phone | `mic` | `ack`: the bar's Mic mutes or unmutes the mic Mic Guard watches |
 | Phone | `go_live` (`vertical`) | `ack`: the stream starts after the person saw the check |
 | Phone | `fix` (`what`: `unmute`, `replay` or `micguard`) | `ack` with `check`: what still stands between the person and going live |
 | PC | `deck` | The deck in use: pages and keys with `id`, `label`, `icon`, `kind`, `needsObs`, `hold`, and what a key's light follows (`scene`, `source`). Never what a key runs |
-| PC | `state` | OBS's confirmed state (as the live state gives it), `canUndo`, `second` (two-way keys on their second job), `profile`, `now` |
+| PC | `state` | OBS's confirmed state (as the live state gives it), `canUndo`, `second` (two-way keys on their second job), `profile`, `now`, and `guardPausedUntil` (seconds since 1970) while Mic Guard is paused |
 | PC | `alert`, `alert_clear` | Mic Guard's alerts, with `kind` and `text` |
 
 - **The deck has an id that changes with every change**, and a press for an old deck is refused ("The deck changed. Try again."), so a phone can never press the wrong key.

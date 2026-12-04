@@ -44,7 +44,7 @@ impl Check {
         }
     }
 
-    fn fixable(
+    pub(crate) fn fixable(
         id: &'static str,
         words: impl Into<String>,
         fix: &'static str,

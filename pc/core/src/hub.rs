@@ -59,11 +59,26 @@ struct State {
     /// Mic Guard while OBS is closed: Windows' own mute and meter count then
     /// (decisions, 3 December 2026).
     windows: WindowsGuard,
+    /// Mic Guard paused until then (Pause for 10 minutes), in seconds since 1970 on
+    /// this PC; it turns back on by itself.
+    guard_paused_until: Option<u64>,
+}
+
+/// How long Pause keeps Mic Guard quiet.
+pub const GUARD_PAUSE_SECONDS: u64 = 600;
+
+fn unix_now() -> u64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|d| d.as_secs())
+        .unwrap_or(0)
 }
 
 /// Mic Guard on Windows' own mic, for when OBS is closed.
 struct WindowsGuard {
     guard: MicGuard,
+    /// A pause waiting for the next reading's clock.
+    pause_for: Option<f64>,
     alert: bool,
     /// The latest level in dB, for the Mic Guard bar in Settings.
     level: Option<f64>,
@@ -99,9 +114,11 @@ impl Hub {
             practice: false,
             windows: WindowsGuard {
                 guard: MicGuard::new(TalkDetector::new(-40.0), false),
+                pause_for: None,
                 alert: false,
                 level: None,
             },
+            guard_paused_until: None,
         };
         let inner = Arc::new(Inner {
             state: Mutex::new(state),
@@ -198,12 +215,25 @@ impl Hub {
     /// The check before going live, every line passed or not (for the PC's Home).
     pub fn check(&self, vertical: bool) -> Vec<Check> {
         let state = self.state();
-        precheck::before_live(
+        let mut checks = precheck::before_live(
             state.live.as_ref(),
             &state.settings,
             state.practice,
             vertical,
-        )
+        );
+        if let Some(left) = paused_left(&state) {
+            for check in checks.iter_mut().filter(|c| c.id == "micguard" && c.ok) {
+                let minutes = left.div_ceil(60);
+                let words = if minutes == 1 { "minute" } else { "minutes" };
+                *check = Check::fixable(
+                    "micguard",
+                    format!("Mic Guard is paused for {minutes} more {words}."),
+                    "micguard",
+                    "Turn on now",
+                );
+            }
+        }
+        checks
     }
 
     /// The mic's latest level in dB: OBS's meter while OBS is open, Windows' otherwise.
@@ -235,6 +265,9 @@ impl Hub {
             windows.level = reading.map(|(level, _)| to_db(level));
             match reading {
                 Some((level, muted)) if on => {
+                    if let Some(seconds) = windows.pause_for.take() {
+                        windows.guard.pause_until(now + seconds);
+                    }
                     windows.guard.set_muted(muted);
                     let heard = windows.guard.feed(now, to_db(level)).is_some();
                     if heard && !windows.alert {
@@ -300,8 +333,12 @@ impl Hub {
         self.inner
             .runner
             .set_vertical(live.state().vertical.clone());
+        let mut live = live;
         let was_windows = {
             let mut state = self.state();
+            if let Some(left) = paused_left(&state) {
+                live.pause_guard(left as f64);
+            }
             state.live = Some(live);
             state.windows.guard.reset();
             std::mem::take(&mut state.windows.alert)
@@ -442,7 +479,7 @@ impl Hub {
                 self.send_state();
                 outcome
             }
-            "mic_guard" => self.mic_guard(message),
+            "mic_guard" => self.mic_guard(message).await,
             "profile" => self.use_profile(message["name"].as_str().unwrap_or_default()),
             "level" => self.level(message).await,
             "mic" => self.mic().await,
@@ -526,10 +563,17 @@ impl Hub {
         outcome
     }
 
-    fn mic_guard(&self, message: &Value) -> Outcome {
-        if message["answer"].as_str() != Some("meant_it") {
-            return Outcome::failed("The PC app doesn't know that answer yet. Update it.");
+    async fn mic_guard(&self, message: &Value) -> Outcome {
+        match message["answer"].as_str().unwrap_or_default() {
+            "meant_it" => self.meant_it(),
+            "unmute" => self.guard_unmute().await,
+            "pause" => self.pause_guard(),
+            "resume" => self.resume_guard(),
+            _ => Outcome::failed("The PC app doesn't know that answer yet. Update it."),
         }
+    }
+
+    fn meant_it(&self) -> Outcome {
         let cleared = {
             let mut state = self.state();
             match state.live.as_mut() {
@@ -550,6 +594,89 @@ impl Hub {
             self.send(Outgoing::All(alert_message(&alert)));
         }
         Outcome::done("")
+    }
+
+    /// Unmute from the warning. Done only once OBS (or Windows) says the mic is on.
+    async fn guard_unmute(&self) -> Outcome {
+        let mic = {
+            let state = self.state();
+            state.live.as_ref().map(|live| live.state().mic.clone())
+        };
+        match mic {
+            Some(Some(mic)) => {
+                let outcome = self
+                    .inner
+                    .runner
+                    .run(&Action::new("unmute", &[("source", &mic)]), false)
+                    .await;
+                if !outcome.ok {
+                    return outcome;
+                }
+                self.settled(|live| !live.state().mic_muted).await;
+                let still = self
+                    .state()
+                    .live
+                    .as_ref()
+                    .is_some_and(|live| live.state().mic_muted);
+                if still {
+                    Outcome::failed("Didn't work: OBS still has your mic muted")
+                } else {
+                    Outcome::done("Unmuted")
+                }
+            }
+            Some(None) => Outcome::failed("OBS has no mic to unmute"),
+            // OBS is closed: Windows' own mute
+            None => {
+                self.inner
+                    .runner
+                    .run(&Action::new("mic.all.unmute", &[]), false)
+                    .await
+            }
+        }
+    }
+
+    /// Mic Guard says nothing for 10 minutes, then turns back on by itself.
+    pub fn pause_guard(&self) -> Outcome {
+        let cleared = {
+            let mut state = self.state();
+            state.guard_paused_until = Some(unix_now() + GUARD_PAUSE_SECONDS);
+            let mut cleared = match state.live.as_mut() {
+                Some(live) => live.pause_guard(GUARD_PAUSE_SECONDS as f64),
+                None => Vec::new(),
+            };
+            let windows = &mut state.windows;
+            windows.pause_for = Some(GUARD_PAUSE_SECONDS as f64);
+            windows.guard.reset();
+            if std::mem::take(&mut windows.alert) {
+                cleared.push(Alert::Cleared { kind: "mic_guard" });
+            }
+            cleared
+        };
+        for alert in cleared {
+            self.send(Outgoing::All(alert_message(&alert)));
+        }
+        self.send_state();
+        Outcome::done("Mic Guard paused for 10 minutes")
+    }
+
+    /// Mic Guard back on now.
+    pub fn resume_guard(&self) -> Outcome {
+        {
+            let mut state = self.state();
+            state.guard_paused_until = None;
+            if let Some(live) = state.live.as_mut() {
+                live.resume_guard();
+            }
+            state.windows.pause_for = None;
+            state.windows.guard.resume();
+        }
+        self.send_state();
+        Outcome::done("Mic Guard is on")
+    }
+
+    /// Seconds Mic Guard stays paused, if it is.
+    pub fn guard_paused_left(&self) -> Option<u64> {
+        paused_left(&self.state())
     }
 
     /// Put this deck on the phones (and keep it on the PC), as if a phone chose it.
@@ -629,9 +756,11 @@ impl Hub {
             }
             ("micguard", _) => {
                 let mut settings = self.settings();
-                settings.mic_guard.on = true;
-                self.change_and_save(settings);
-                Outcome::done("Mic Guard is on")
+                if !settings.mic_guard.on {
+                    settings.mic_guard.on = true;
+                    self.change_and_save(settings);
+                }
+                self.resume_guard()
             }
             _ => Outcome::failed("That can't be fixed from here"),
         };
@@ -708,6 +837,9 @@ fn state_message(state: &State, runner: &Runner) -> Value {
     message["second"] = json!(state.second.iter().collect::<Vec<_>>());
     message["profile"] = json!(state.settings.profile().name);
     message["usesObs"] = json!(state.settings.use_obs);
+    if paused_left(state).is_some() {
+        message["guardPausedUntil"] = json!(state.guard_paused_until);
+    }
     // So the phone can run the live clock on the PC's time
     let now = SystemTime::now()
         .duration_since(UNIX_EPOCH)
@@ -715,6 +847,13 @@ fn state_message(state: &State, runner: &Runner) -> Value {
         .unwrap_or(0);
     message["now"] = json!(now);
     message
+}
+
+fn paused_left(state: &State) -> Option<u64> {
+    state
+        .guard_paused_until
+        .and_then(|until| until.checked_sub(unix_now()))
+        .filter(|left| *left > 0)
 }
 
 fn deck_message(state: &State) -> Value {
