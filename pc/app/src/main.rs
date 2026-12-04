@@ -150,38 +150,6 @@ fn main() -> Result<(), slint::PlatformError> {
     #[cfg(windows)]
     let result = {
         use deck_system::tray::{Choice, Tray};
-        // Closing asks Keep running or Quit, unless the answer was remembered (module 69)
-        let closing = window.as_weak();
-        let choice = latest.clone();
-        window.window().on_close_requested(move || {
-            match choice.borrow().settings.on_close.as_str() {
-                "tray" => {}
-                "quit" => {
-                    let _ = slint::quit_event_loop();
-                }
-                _ => {
-                    if let Some(window) = closing.upgrade() {
-                        window.set_closing(true);
-                    }
-                    return slint::CloseRequestResponse::KeepWindowShown;
-                }
-            }
-            slint::CloseRequestResponse::HideWindow
-        });
-        let answering = engine.clone();
-        let hiding = window.as_weak();
-        window.on_close_answer(move |keep, remember| {
-            if remember {
-                ui::remember_close(&answering, if keep { "tray" } else { "quit" });
-            }
-            if keep {
-                if let Some(window) = hiding.upgrade() {
-                    let _ = window.hide();
-                }
-            } else {
-                let _ = slint::quit_event_loop();
-            }
-        });
         // A lock, so the tray's thread may hold the window's handle
         let opening = std::sync::Mutex::new(window.as_weak());
         let panicking = engine.clone();
@@ -208,6 +176,38 @@ fn main() -> Result<(), slint::PlatformError> {
             // No tray: closing the window quits, as on other computers
             Err(_) => window.run(),
             Ok(tray) => {
+                // Closing asks Keep running or Quit, unless the answer was remembered (module 69)
+                let closing = window.as_weak();
+                let choice = latest.clone();
+                window.window().on_close_requested(move || {
+                    match choice.borrow().settings.on_close.as_str() {
+                        "tray" => {}
+                        "quit" => {
+                            let _ = slint::quit_event_loop();
+                        }
+                        _ => {
+                            if let Some(window) = closing.upgrade() {
+                                window.set_closing(true);
+                            }
+                            return slint::CloseRequestResponse::KeepWindowShown;
+                        }
+                    }
+                    slint::CloseRequestResponse::HideWindow
+                });
+                let answering = engine.clone();
+                let hiding = window.as_weak();
+                window.on_close_answer(move |keep, remember| {
+                    if remember {
+                        ui::remember_close(&answering, if keep { "tray" } else { "quit" });
+                    }
+                    if keep {
+                        if let Some(window) = hiding.upgrade() {
+                            let _ = window.hide();
+                        }
+                    } else {
+                        let _ = slint::quit_event_loop();
+                    }
+                });
                 // While the window is closed, the tray says what needs you (module 69)
                 use deck_app::tray_alerts::{news, Seen};
                 let watching = latest.clone();
