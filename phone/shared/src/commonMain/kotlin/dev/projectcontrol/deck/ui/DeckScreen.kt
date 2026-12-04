@@ -151,6 +151,10 @@ fun DeckScreen(
     /** Live numbers from OBS's stream status, and whether this page wants them. */
     numbers: JsonObject? = null,
     onWantNumbers: (Boolean) -> Unit = {},
+    /** First time on the phone: the tour card shown now, or null once it's done. */
+    tourStep: Int? = null,
+    onTourNext: () -> Unit = {},
+    onTourSkip: () -> Unit = {},
     language: Language = Language.English,
     onLanguage: (Language) -> Unit = {},
     /** The bar's Mic: OBS's mic, muted or on, as OBS confirms. */
@@ -337,6 +341,7 @@ fun DeckScreen(
         if (!toast.isNullOrBlank()) {
             BasicText(t(toast), modifier = Modifier.padding(bottom = 8.dp), style = TextStyle(color = Midnight.text2, fontSize = 14.sp))
         }
+        if (tourStep != null) TourCard(tourStep, onTourNext, onTourSkip)
         if (!side) BottomBar(deck, state, canUndo, press, onMic, onUndo, onPanic, rail = false)
     }
     if (side) BottomBar(deck, state, canUndo, press, onMic, onUndo, onPanic, rail = true)

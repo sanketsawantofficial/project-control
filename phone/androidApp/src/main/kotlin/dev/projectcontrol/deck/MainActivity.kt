@@ -154,6 +154,7 @@ class MainActivity : ComponentActivity() {
                     programPicture = phone.programPicture, previewPicture = phone.previewPicture,
                     onPreviewFirst = phone::previewFirst, onPutInPreview = phone::putInPreview, onAir = phone::putOnAir,
                     numbers = phone.numbers, onWantNumbers = phone::wantNumbers,
+                    tourStep = phone.tourStep, onTourNext = phone::tourNext, onTourSkip = phone::tourSkip,
                     language = phone.language, onLanguage = phone::chooseLanguage, onMic = phone::mic,
                 )
             }

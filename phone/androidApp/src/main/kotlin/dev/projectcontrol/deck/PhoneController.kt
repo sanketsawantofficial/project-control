@@ -449,6 +449,20 @@ class PhoneController(
         main.post(numbersTick)
     }
 
+    /** First time on the phone: the card shown now, or null once done or skipped. */
+    var tourStep: Int? by mutableStateOf(if (store.tourDone) null else 0)
+        private set
+
+    fun tourNext() {
+        tourStep = tourStep?.let { dev.projectcontrol.deck.ui.nextTourStep(it) }
+        if (tourStep == null) store.tourDone = true
+    }
+
+    fun tourSkip() {
+        tourStep = null
+        store.tourDone = true
+    }
+
     fun previewFirst(on: Boolean) {
         send(buildJsonObject { put("type", "preview_first"); put("on", on) })
     }

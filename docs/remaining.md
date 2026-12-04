@@ -48,7 +48,7 @@ Done in 0.42.0: `share-decks.md`, `make-it-yours.md`, `settings.md`, `decks.md`,
 | 53 Android extras | — | Quick Settings tiles, home screen widget, lock screen (Mute everywhere, Focus, Desk sign) |
 | 54 Phone on its side | Keys 5 across (two rows on a phone) at Large and Medium; the bar becomes a rail on the right with Panic at the bottom corner | — |
 | 55 Effects and battery | — | Auto, Full, Light; Auto picks Light on weak phones |
-| 56 First time on the phone | — | Three cards (keys, bar, Panic) with Skip |
+| 56 First time on the phone | Three cards (Your keys, The bar, Panic) over the bottom of the deck; Skip always there; keys stay usable; shown once per phone | — |
 | 57 Work deck | Work keys run from the deck | Focus ring; the "Done?" prompt once per block |
 | 58 Editing with dials | — | Dials with Fine, Normal, Fast and a buzz per step; Shift layer |
 | 59 Small phones | At 360 × 640: 2 Large, 3 Medium or 4 Small keys across; keys never under 96 dp (Large, Medium) or 56 dp (Small, List); the top buttons and Look's rows scroll sideways; Look and Levels at most 300 dp tall, scrolling | Check on your Asus |
