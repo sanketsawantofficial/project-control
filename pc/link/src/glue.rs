@@ -51,5 +51,8 @@ pub async fn run(
 /// `rename_me` and `forget_me`: a phone changing its own name, or unpairing itself
 /// (module 49). These go to the app, which keeps the list of phones, not to the hub.
 pub fn is_about_the_phone(message: &serde_json::Value) -> bool {
-    matches!(message["type"].as_str(), Some("rename_me" | "forget_me"))
+    matches!(
+        message["type"].as_str(),
+        Some("rename_me" | "forget_me" | "health" | "pong")
+    )
 }

@@ -55,6 +55,19 @@ pub struct View {
     pub runs: Vec<deck_core::routines::Run>,
     /// Routines due while live that wait for the stream to end, by id.
     pub waiting: Vec<String>,
+    /// First run's Try it: the latest key a phone tapped, and what this PC answered.
+    pub first_tap: Option<FirstTap>,
+}
+
+/// A key tapped on a phone during first run, as this PC answered it: never a guess.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct FirstTap {
+    pub key: String,
+    pub ok: bool,
+    /// The answer's own words ("Starting soon is on air"), or empty.
+    pub words: String,
+    /// How fast that phone answered the PC's last ping, when it has.
+    pub answers_ms: Option<u64>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -100,6 +113,28 @@ pub struct PhoneView {
     /// Seconds since 1970: when it was paired, and last signed in.
     pub paired: i64,
     pub seen: i64,
+    /// What the phone last said about itself, while connected.
+    pub health: Option<PhoneHealth>,
+}
+
+/// A connected phone's own news: never a guess, only what it said, and how fast it
+/// answered the PC's last ping.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct PhoneHealth {
+    /// Percent, 0 to 100, if the phone said.
+    pub battery: Option<u8>,
+    pub charging: bool,
+    /// "wifi", "cable" or "other".
+    pub network: String,
+    /// "14" and "0.56.0".
+    pub android: String,
+    pub app: String,
+    /// Look › Effects on the phone: "Auto", "Full" or "Light"; with Auto, whether it
+    /// picked Light.
+    pub effects: String,
+    pub light: bool,
+    /// The last round trip, PC to phone and back, in ms.
+    pub answers_ms: Option<u64>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]

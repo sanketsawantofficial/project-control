@@ -49,6 +49,9 @@ fn side_model(side: &SideWords) -> Side {
 
 fn home_model(home: &HomeWords) -> HomeModel {
     HomeModel {
+        level: 0.0,
+        level_shown: false,
+        hears: false,
         greeting: home.greeting.as_str().into(),
         headline: home.headline.as_str().into(),
         live: home.live,
@@ -123,6 +126,27 @@ fn home_model(home: &HomeWords) -> HomeModel {
                 .collect(),
         ),
         last_stream: home.last_stream.as_str().into(),
+        last_when: home.last_when.as_str().into(),
+        stretches: model(
+            home.stretches
+                .iter()
+                .map(|stretch| StretchRow {
+                    scene: stretch.scene.as_str().into(),
+                    share: stretch.share as f32 / 1000.0,
+                    length: stretch.length.as_str().into(),
+                })
+                .collect(),
+        ),
+        ticks: model(
+            home.ticks
+                .iter()
+                .map(|tick| TickRow {
+                    at: tick.at as f32 / 1000.0,
+                    kind: tick.kind.as_str().into(),
+                })
+                .collect(),
+        ),
+        last_counts: model(home.last_counts.iter().map(|c| c.as_str().into()).collect()),
     }
 }
 
@@ -714,7 +738,12 @@ pub fn show(window: &AppWindow, view: &View) {
     if let Some(on_air) = home.stats.first() {
         window.set_clock(on_air.value.as_str().into());
     }
-    window.set_home(home_model(&home));
+    let mut home_shown = home_model(&home);
+    let level = view.mic_level;
+    home_shown.level = level.map(setup::level_share).unwrap_or(0.0) as f32;
+    home_shown.level_shown = level.is_some() && view.settings.mic_guard.on;
+    home_shown.hears = level.is_some_and(|db| db >= view.settings.mic_guard.threshold_db);
+    window.set_home(home_shown);
     window.set_mode(words::mode(view).into());
     window.set_phones(model(
         words::phones(view, now)
@@ -727,6 +756,14 @@ pub fn show(window: &AppWindow, view: &View) {
                 detail: phone.detail.as_str().into(),
                 job: phone.job.as_str().into(),
                 job_part: phone.job_part.as_str().into(),
+                meta: phone.meta.as_str().into(),
+                network: phone.network.as_str().into(),
+                battery: phone.battery.as_str().into(),
+                battery_low: phone.battery_low,
+                answers: phone.answers.as_str().into(),
+                warn: phone.warn.as_str().into(),
+                effects: phone.effects.as_str().into(),
+                effects_note: phone.effects_note.as_str().into(),
             })
             .collect(),
     ));
@@ -760,6 +797,34 @@ pub fn show(window: &AppWindow, view: &View) {
     }
     window.set_problem(view.problem.clone().unwrap_or_default().into());
     window.set_first_run(!view.settings.welcomed || view.import.is_some());
+    if !view.settings.welcomed {
+        let found = found(view);
+        window.set_starting_decks(model(
+            crate::templates::TEMPLATES
+                .iter()
+                .filter(|template| template.id != "blank")
+                .map(|template| TemplateCard {
+                    id: template.id.into(),
+                    name: template.name.into(),
+                    line: template.line.into(),
+                    preview: template.preview(&found).join(" · ").into(),
+                })
+                .collect(),
+        ));
+        // A deck counts as picked once it has keys
+        let deck = view.settings.profile();
+        let filled = deck.pages.iter().any(|page| !page.keys.is_empty());
+        window.set_starting_deck(if filled {
+            deck.name.as_str().into()
+        } else {
+            SharedString::new()
+        });
+        let (title, text) = words::first_tap_words(view);
+        window.set_try_title(title.into());
+        window.set_try_text(text.into());
+        window.set_tried(view.first_tap.is_some());
+        window.set_tried_ok(view.first_tap.as_ref().is_some_and(|tap| tap.ok));
+    }
     window.set_import_words(
         view.import
             .as_ref()
@@ -835,6 +900,13 @@ pub fn connect(window: &AppWindow, engine: &Engine) {
         });
     });
     let doing = engine.clone();
+    window.on_pick_starting_deck(move |id| {
+        let found = LATEST.with(|latest| found(&latest.borrow()));
+        if let Err(problem) = doing.pick_starting_deck(&id, &found) {
+            doing.tell(false, problem);
+        }
+    });
+    let doing = engine.clone();
     window.on_add_phone(move || {
         doing.show_pairing();
     });
@@ -866,6 +938,18 @@ pub fn connect(window: &AppWindow, engine: &Engine) {
     window.on_forget_phone(move |id| {
         doing.forget_phone(&id);
     });
+    let doing = engine.clone();
+    window.on_set_phone_effects(move |id, effects| {
+        if let Err(problem) = doing.set_phone_effects(&id, &effects) {
+            doing.tell(false, problem);
+        }
+    });
+    let doing = engine.clone();
+    window.on_identify_phone(move |id| {
+        if let Err(problem) = doing.identify_phone(&id) {
+            doing.tell(false, problem);
+        }
+    });
     connect_deck(window, engine);
     connect_sounds(window, engine);
     connect_after(window, engine);
@@ -874,6 +958,8 @@ pub fn connect(window: &AppWindow, engine: &Engine) {
 }
 
 thread_local! {
+    /// The mic's level is read while (Home, Settings) shows it.
+    static LEVEL_ON: RefCell<(bool, bool)> = const { RefCell::new((true, false)) };
     /// After the stream's words last drawn: the page is drawn again only when they
     /// change, so a mark being renamed keeps its box.
     static AFTER_SHOWN: RefCell<Option<words::AfterWords>> = const { RefCell::new(None) };
@@ -1058,8 +1144,22 @@ fn connect_settings(window: &AppWindow, engine: &Engine) {
                 redraw_settings(&window);
             }
         }
-        doing.watch_level(shown);
+        LEVEL_ON.with(|on| on.borrow_mut().1 = shown);
+        doing.watch_level(LEVEL_ON.with(|on| on.borrow().0 || on.borrow().1));
     });
+    let doing = engine.clone();
+    window.on_home_shown(move |shown| {
+        // Home shows the level only while Mic Guard is on: OBS sends its meter then anyway
+        let shown = shown && doing.snapshot().settings.mic_guard.on;
+        LEVEL_ON.with(|on| on.borrow_mut().0 = shown);
+        doing.watch_level(LEVEL_ON.with(|on| on.borrow().0 || on.borrow().1));
+    });
+    // Home is the first page: its mic level is read from the start, with Mic Guard on
+    if engine.snapshot().settings.mic_guard.on {
+        engine.watch_level(true);
+    } else {
+        LEVEL_ON.with(|on| on.borrow_mut().0 = false);
+    }
     let doing = engine.clone();
     window.on_set_name(move |name| {
         change_setting(&doing, |s| setup::set_name(s, &name));

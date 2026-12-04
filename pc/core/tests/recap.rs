@@ -114,3 +114,32 @@ fn recaps_are_kept_seven_days_newest_first() {
     );
     let _ = std::fs::remove_dir_all(&folder);
 }
+
+#[test]
+fn a_recap_keeps_each_scene_once_and_how_long_it_was_on() {
+    let mut recap = Recap::new(1_800_000_000);
+    assert!(recap.scene(1_800_000_000, "Starting soon"));
+    assert!(!recap.scene(1_800_000_010, "Starting soon")); // the same scene: not again
+    assert!(recap.scene(1_800_000_300, "Gameplay"));
+    assert!(!recap.scene(1_800_000_400, ""));
+    assert!(recap.scene(1_800_004_900, "BRB"));
+    recap.ended = Some(1_800_005_000);
+    let stretches: Vec<(String, i64)> = recap
+        .stretches(0)
+        .into_iter()
+        .map(|s| (s.scene, s.seconds))
+        .collect();
+    assert_eq!(
+        stretches,
+        [
+            ("Starting soon".to_string(), 300),
+            ("Gameplay".to_string(), 4600),
+            ("BRB".to_string(), 100)
+        ]
+    );
+    // While live it runs to now; the file keeps the scenes
+    let mut live = recap.clone();
+    live.ended = None;
+    assert_eq!(live.stretches(1_800_004_950).last().unwrap().seconds, 50);
+    assert_eq!(Recap::from_json(&recap.to_json()).unwrap(), recap);
+}

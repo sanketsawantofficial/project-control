@@ -375,6 +375,20 @@ fn main() {
         view.phones.len() == 2
     });
     engine.hide_pairing();
+    // Each phone says how it is, as the real app does on sign-in
+    runtime.block_on(async {
+        phone
+            .send(&serde_json::json!({"type": "health", "battery": 18, "charging": false,
+                "network": "wifi", "android": "14", "app": "0.57.0", "effects": "Auto", "light": true}))
+            .await;
+        tablet
+            .send(&serde_json::json!({"type": "health", "battery": 76, "charging": true,
+                "network": "wifi", "android": "9", "app": "0.57.0", "effects": "Light", "light": false}))
+            .await;
+    });
+    wait(&engine, "the phones' news", |view| {
+        view.phones.iter().all(|phone| phone.health.is_some())
+    });
     camera.shoot("phones-two", &engine.snapshot(), 1280, 800);
     camera.window.set_page("home".into());
 

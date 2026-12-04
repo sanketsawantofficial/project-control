@@ -199,6 +199,12 @@ class MainActivity : ComponentActivity() {
         val pc: @androidx.compose.runtime.Composable (String, String) -> String = { words, pcName ->
             t(words).replace("{pc}", pcName.ifBlank { t("your PC") })
         }
+        // Identify: the PC asked which phone this is; its name, big, for 3 s
+        val identifying = phone.identifying
+        if (identifying != null) {
+            dev.projectcontrol.deck.ui.IdentifyScreen(identifying, phone::identified)
+            return
+        }
         // A tally phone keeps its place by the camera: no link says NO LINK, never Off air
         val tally = phone.tallyScene
         if (tally != null && (phone.screen is Screen.Reaching || phone.screen is Screen.Problem)) {
@@ -285,6 +291,7 @@ class MainActivity : ComponentActivity() {
                     effects = phone.effects, onEffects = phone::chooseEffects,
                     sounds = phone.sounds, onSound = phone::playSound, onStopSound = phone::stopSound, onSoundTest = phone::soundTest,
                     tallyScene = phone.tallyScene, onTallyScene = phone::chooseTally,
+                    jobScreen = phone.jobScreen, onJobScreen = phone::chooseJobScreen,
                     deskSign = phone.deskSign, onDeskSign = phone::chooseDeskSign,
                     jobChat = phone.jobChat, onJobChatTaken = phone::jobChatTaken,
                     chat = phone.chat,

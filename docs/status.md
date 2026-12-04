@@ -8,7 +8,7 @@ The short version, for the owner. Updated with every release.
 | --- | --- |
 | 🧱 Building the free app (36 modules, 4 steps each; module 33 removed) | **100%** |
 | 🦀 The rebuild: PC app in Rust, phone app in Kotlin, website in Astro (6 steps) | **100%**: all 6 steps done. The PC app (Home, Deck and its editor, Phones, Settings, Sounds, Windows keys, tray, installer, the panel inside OBS, first run), Mic Guard through OBS and through Windows, the phone app (pairing, deck, Panic and Undo, Mic Guard, the check, Levels, Look, Sounds, tally light, Twitch, YouTube and Kick chat, Hindi), the website with your Studio |
-| 🎨 The final designs, built screen by screen (45 modules, 38 to 82) | **22 of 45 done**, the other 23 partly (about 74%). Every design board was checked again word by word on 4 December: it found more to build on eight screens, so the count went down, not the app. The plan, in 10 batches: [remaining.md](remaining.md). Batches 1 (Look, After the stream, Quit asks first), 2 (Routines), 3 (mini deck, mic light, Clip saved) and 5 (Sounds) are done, and batch 4 but the home screen widget (Look › This phone, tiles, the notification while live) |
+| 🎨 The final designs, built screen by screen (45 modules, 38 to 82) | **25 of 45 done**, the other 20 partly (about 78%). Every design board was checked again word by word on 4 December: it found more to build on eight screens, so the count went down, not the app. The plan, in 10 batches: [remaining.md](remaining.md). Batches 1 (Look, After the stream, Quit asks first), 2 (Routines), 3 (mini deck, mic light, Clip saved), 5 (Sounds) and 6 (Phones, Home, first run) are done, and batch 4 but the home screen widget (Look › This phone, tiles, the notification while live) |
 | 🧪 Tried on the owner's laptop and phone | **Early**: the app ran, the phone connected |
 | 💳 Accounts and payments | On hold by choice, after a free beta |
 
@@ -17,7 +17,9 @@ Version on the website: see the footer of the download page. Every update raises
 ## What's left
 
 - **Try it on your laptop and phone:** `docs/try-the-app.md`, about 30 minutes. Tell me what worked and what didn't.
-- **Then:** the final designs' remaining screens, one at a time. The full list, screen by screen: [remaining.md](remaining.md) (also in the Studio, What's left). Next on it: batch 6 (Phones: Clock and Helper jobs, Identify, each phone's battery; Home: the desk mic's level; first run: the Try it step).
+- **Then:** the final designs' remaining screens, one at a time. The full list, screen by screen: [remaining.md](remaining.md) (also in the Studio, What's left). Next on it: batch 7 (Work: snippets, window keys, push to talk, the desk sign following the focus timer, Mic Guard in calls).
+
+0.57.0: **First run** is the design's four steps: **Connect OBS Studio** (Find it for me, or the three clicks by hand, or I don't use OBS), **Pair your phone** (the code right there), **Pick a starting deck** (Streaming, Meetings, Work, Presenting, Editing) and **Try it**: tap a key on your phone and the PC says It worked once it did. **Phones** shows each phone's battery (a warning under 20%), Wi-Fi, versions and how fast it answers; **Identify** flashes its name; **Effects** per phone; two more jobs, **Clock** and **Helper**. **Home** has a **Last stream** card (your scenes as a bar with their times, the marks, clips and Mic Guard catches) and the mic's level under its name.
 
 0.56.0: **Sounds**, both pages finished. On the PC: **Pads** or **List**; **More** on a sound gives it a group, keeps it off the phones, trims it (where it starts, how long it plays) and fades it in and out. **Play both** lets two sounds play at once; off, a new sound stops the first. **Quieter music while a sound plays** turns OBS's desktop sound down while a sound plays. On the phone, groups show as buttons above the sounds, and tapping a sound twice by mistake plays it once.
 

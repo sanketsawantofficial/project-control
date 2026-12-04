@@ -19,6 +19,7 @@ fn view(live: bool, obs: bool, phone: bool) -> View {
             connected: phone,
             paired: 0,
             seen: 0,
+            health: None,
         }],
         settings: Arc::new(Settings::default()),
         ..View::default()

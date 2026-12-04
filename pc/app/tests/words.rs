@@ -258,6 +258,7 @@ fn phones_online_first_and_at_most_three() {
         connected,
         paired: 0,
         seen,
+        health: None,
     };
     let now = evening().timestamp();
     view.phones = vec![
@@ -328,6 +329,7 @@ fn the_phones_screen_lists_every_phone_with_when_it_was_paired() {
             connected: false,
             paired: earlier,
             seen: now.timestamp() - 300,
+            health: None,
         },
         PhoneView {
             id: "b".into(),
@@ -335,6 +337,7 @@ fn the_phones_screen_lists_every_phone_with_when_it_was_paired() {
             connected: true,
             paired: today,
             seen: now.timestamp(),
+            health: None,
         },
     ];
     let phones = words::phones(&view, now);
@@ -558,6 +561,7 @@ fn off_air_the_deck_page_shows_work_now_from_what_was_confirmed() {
         connected: true,
         paired: 0,
         seen: 0,
+        health: None,
     }];
     let home = words::home(&view, evening());
     let shown: Vec<(&str, &str)> = home
@@ -621,6 +625,17 @@ fn a_phone_job_is_checked_against_obs_and_the_desk_signs() {
     );
     assert!(words::phone_job(&view, "sign", "Anything").is_err());
     assert!(words::phone_job(&view, "run", "cmd").is_err());
+    assert_eq!(
+        words::phone_job(&view, "clock", ""),
+        Ok(Some(PhoneJob::Clock))
+    );
+    assert_eq!(
+        words::phone_job(&view, "helper", ""),
+        Ok(Some(PhoneJob::Helper))
+    );
+    for job in [PhoneJob::Clock, PhoneJob::Helper] {
+        assert_eq!(PhoneJob::from_json(&job.to_json()), Some(job));
+    }
 
     let mut settings = (*view.settings).clone();
     settings
@@ -633,6 +648,7 @@ fn a_phone_job_is_checked_against_obs_and_the_desk_signs() {
         connected: true,
         paired: 0,
         seen: 0,
+        health: None,
     }];
     let listed = &words::phones(&view, evening())[0];
     assert_eq!(
@@ -701,4 +717,123 @@ fn closing_the_window_choices_go_both_ways() {
         assert_eq!(words::close_choice(words::close_words(choice)), choice);
     }
     assert_eq!(words::close_choice("Something else"), "ask");
+}
+
+#[test]
+fn a_phones_own_news_shows_as_chips_and_a_low_battery_warns() {
+    use deck_app::view::PhoneHealth;
+    let mut view = off_air();
+    view.phones = vec![PhoneView {
+        id: "a".into(),
+        name: "Asus".into(),
+        connected: true,
+        paired: 0,
+        seen: 0,
+        health: Some(PhoneHealth {
+            battery: Some(18),
+            charging: false,
+            network: "wifi".into(),
+            android: "14".into(),
+            app: "0.57.0".into(),
+            effects: "Auto".into(),
+            light: true,
+            answers_ms: Some(28),
+        }),
+    }];
+    let phone = words::phones(&view, evening())[0].clone();
+    assert_eq!(phone.network, "Wi-Fi, same network");
+    assert_eq!(phone.battery, "Battery 18%");
+    assert!(phone.battery_low);
+    assert_eq!(phone.answers, "Answers in 28 ms right now");
+    assert_eq!(phone.meta, "Android 14 · app 0.57.0");
+    assert!(phone.warn.starts_with("Battery is low"));
+    assert_eq!(phone.effects_note, "Auto picked Light for this phone.");
+    view.phones[0].health.as_mut().unwrap().charging = true;
+    let phone = words::phones(&view, evening())[0].clone();
+    assert_eq!(
+        (phone.battery.as_str(), phone.warn.as_str()),
+        ("Charging, 18%", "")
+    );
+}
+
+#[test]
+fn first_runs_try_it_names_a_key_and_says_only_what_the_pc_answered() {
+    let keys = vec![Key::new(
+        "Gameplay",
+        Action::new("scene", &[("name", "Gameplay")]),
+    )];
+    let mut view = View {
+        settings: Arc::new(Settings {
+            profiles: vec![Profile::new("Streaming", vec![Page::new("Main", keys)])],
+            ..Settings::default()
+        }),
+        ..View::default()
+    };
+    assert_eq!(
+        words::first_tap_words(&view),
+        (
+            "Waiting for your tap".to_string(),
+            "Tap Gameplay on your phone and watch it happen.".to_string()
+        )
+    );
+    view.first_tap = Some(deck_app::view::FirstTap {
+        key: "Gameplay".into(),
+        ok: false,
+        words: "OBS is closed".into(),
+        answers_ms: Some(28),
+    });
+    assert_eq!(
+        words::first_tap_words(&view).1,
+        "Gameplay didn't run: OBS is closed. Fix that and tap again, or finish now."
+    );
+    view.first_tap = Some(deck_app::view::FirstTap {
+        key: "Gameplay".into(),
+        ok: true,
+        words: String::new(),
+        answers_ms: Some(28),
+    });
+    assert_eq!(
+        words::first_tap_words(&view),
+        (
+            "It worked".to_string(),
+            "Gameplay ran. The phone answers in 28 ms.".to_string()
+        )
+    );
+}
+
+#[test]
+fn homes_last_stream_card_shows_its_scenes_moments_and_counts() {
+    use deck_core::recap::Recap;
+    let now = Local.with_ymd_and_hms(2026, 12, 4, 23, 50, 0).unwrap();
+    let started = Local
+        .with_ymd_and_hms(2026, 12, 4, 21, 30, 0)
+        .unwrap()
+        .timestamp();
+    let mut recap = Recap::new(started);
+    recap.scene(started, "Starting soon");
+    recap.scene(started + 300, "Gameplay");
+    recap.mark(started + 1000, "Mark key");
+    recap.catch(started + 2500, "Talking while muted");
+    recap.ended = Some(started + 5000);
+    let view = View {
+        recaps: vec![recap],
+        ..View::default()
+    };
+    let home = words::home(&view, now);
+    assert_eq!(home.last_when, "9:30 PM · 1 h 23 min");
+    let stretches: Vec<(&str, u32, &str)> = home
+        .stretches
+        .iter()
+        .map(|s| (s.scene.as_str(), s.share, s.length.as_str()))
+        .collect();
+    assert_eq!(
+        stretches,
+        [
+            ("Starting soon", 60, "5 min"),
+            ("Gameplay", 940, "1 h 18 min")
+        ]
+    );
+    let ticks: Vec<(u32, &str)> = home.ticks.iter().map(|t| (t.at, t.kind.as_str())).collect();
+    assert_eq!(ticks, [(200, "mark"), (500, "catch")]);
+    assert_eq!(home.last_counts, ["0 clips", "1 mark", "1 Mic Guard catch"]);
 }

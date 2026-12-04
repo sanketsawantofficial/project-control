@@ -2,6 +2,17 @@
 
 A short log of what we decided and why, newest first. When a decision changes, add a line here and update the matching doc in the same pull request.
 
+## 4 December 2026: Phones, Home and first run finished (modules 61, 62, 67)
+
+- **First run follows the PC-Setup board**: Connect OBS Studio, Pair your phone, Pick a starting deck, Try it. The decks' offer (the first app's file) still comes before step 1. **Panic** is no longer a step of its own: its scene is picked in step 1 once OBS is connected (Settings › Panic as before); Panic is shown on Home and in the phone's tour.
+- **Pick a starting deck** fills the empty first deck from a template (Streaming, Meetings, Work, Presenting, Editing; Blank left out), or adds one next to a deck that has keys. The board's Vertical deck isn't there: no vertical template yet (vertical keys are in the library).
+- **Try it** says "It worked" only from this PC's own answer to the phone's tap (the `ack` carries `pressed`, the key's label), never a guess. It counts until first run is done.
+- **Each phone says how it is** (`health`): battery and charging, Wi-Fi or cable, Android and app versions, its effects; on sign-in, when its effects change, and about once a minute. Only to its own PC over the encrypted link. **How fast it answers** is timed by the PC: a `ping` every 5 s while connected, the phone's `pong` back. A battery under **20%** and not charging warns on Phones.
+- **Effects per phone** from the PC sends `effects`; the phone sets it as if picked in Look. **Identify** shows the phone's name for 3 s with a buzz.
+- **Clock** and **Helper** are phone jobs: the stream's time from OBS with the show plan's part; Mic Guard and the mic as OBS says, with Panic. Both have Deck to go back.
+- **Home's desk mic level** shows only while Home is open and Mic Guard is on (OBS's meters are already coming then), redrawn only when it moves a twentieth of the bar: light on old laptops.
+- **Home's Last stream card**: the recap now keeps each scene OBS put on air (only when it changes), so the card draws the stream as a bar, scene by scene, with the marks, clips and catches as ticks. Each scene is named with its time, so the bar's colours are never the only way to tell.
+
 ## 4 December 2026: Sounds finished (modules 44 and 66)
 
 - **Play both** uses a second OBS media source ("… sounds 2"), made the first time two sounds overlap. Off (the start), a new sound restarts the one source, which stops the first.

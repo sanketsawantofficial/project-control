@@ -31,7 +31,8 @@ use tokio::task::JoinHandle;
 
 use crate::network;
 use crate::view::{
-    Asking, ImportOffer, LinkView, LogEntry, ObsView, PhoneView, StreamStats, Toast, View,
+    Asking, ImportOffer, LinkView, LogEntry, ObsView, PhoneHealth, PhoneView, StreamStats, Toast,
+    View,
 };
 
 /// The window's own name on the hub: its answers come back to it, not to a phone. (A
@@ -146,6 +147,47 @@ struct Inner {
     announcer: Mutex<Option<Announcer>>,
     /// Settings shows the mic's level ("Try it"): OBS's meters are asked for meanwhile.
     watching_level: AtomicBool,
+    /// Each connected phone's own news, and the ping it hasn't answered yet.
+    health: Mutex<HashMap<String, PhoneHealth>>,
+    pings: Mutex<HashMap<String, (u64, Instant)>>,
+}
+
+/// How often the PC asks each phone how fast it answers.
+const PING_EVERY: Duration = Duration::from_secs(5);
+
+/// Effects a phone can be told to use.
+pub const PHONE_EFFECTS: [&str; 3] = ["Auto", "Full", "Light"];
+
+/// A phone's news about itself, from its `health` message: only plain values, cut short.
+pub fn read_health(message: &serde_json::Value, before: &PhoneHealth) -> PhoneHealth {
+    let short = |name: &str| {
+        message[name]
+            .as_str()
+            .map(|text| text.chars().filter(|c| !c.is_control()).take(20).collect())
+            .unwrap_or_default()
+    };
+    let network = match message["network"].as_str() {
+        Some(kind @ ("wifi" | "cable")) => kind.to_string(),
+        _ => "other".to_string(),
+    };
+    let effects = message["effects"]
+        .as_str()
+        .filter(|e| PHONE_EFFECTS.contains(e))
+        .unwrap_or("Auto")
+        .to_string();
+    PhoneHealth {
+        battery: message["battery"]
+            .as_u64()
+            .filter(|b| *b <= 100)
+            .map(|b| b as u8),
+        charging: message["charging"].as_bool() == Some(true),
+        network,
+        android: short("android"),
+        app: short("app"),
+        effects,
+        light: message["light"].as_bool() == Some(true),
+        answers_ms: before.answers_ms,
+    }
 }
 
 /// How long a sound can play, shortest first: a few seconds, then the whole sound.
@@ -306,6 +348,8 @@ impl Engine {
                 tasks: Mutex::new(Vec::new()),
                 announcer: Mutex::new(announcer),
                 watching_level: AtomicBool::new(false),
+                health: Mutex::new(HashMap::new()),
+                pings: Mutex::new(HashMap::new()),
             }),
         };
         engine.refresh_phones();
@@ -321,6 +365,7 @@ impl Engine {
             tokio::spawn(engine.clone().keep_ticket_fresh()),
             tokio::spawn(engine.clone().follow_stream_stats()),
             tokio::spawn(engine.clone().follow_windows_mic()),
+            tokio::spawn(engine.clone().ping_phones()),
             tokio::spawn(engine.clone().switch_decks_by_themselves()),
         ];
         lock(&engine.inner.tasks).extend(tasks);
@@ -739,11 +784,69 @@ impl Engine {
                 }
                 Outgoing::Settings(settings) => self.saved_by_phone(*settings),
                 Outgoing::Recap(recap) => self.keep_recap(*recap),
+                Outgoing::To(phone, message) if message["pressed"].is_string() => {
+                    self.tapped(&phone, &message);
+                    let _ = phones.send(Outgoing::To(phone, message));
+                }
                 other => {
                     let _ = phones.send(other);
                 }
             }
         }
+    }
+
+    /// A phone tapped a key: until first run is done, its Try it step says how it went.
+    fn tapped(&self, phone: &str, ack: &Value) {
+        if self.inner.view.borrow().settings.welcomed {
+            return;
+        }
+        let tap = crate::view::FirstTap {
+            key: ack["pressed"].as_str().unwrap_or_default().to_string(),
+            ok: ack["ok"] == true,
+            words: ack["toast"].as_str().unwrap_or_default().to_string(),
+            answers_ms: lock(&self.inner.health)
+                .get(phone)
+                .and_then(|health| health.answers_ms),
+        };
+        self.change_view(|view| view.first_tap = Some(tap));
+    }
+
+    /// First run's starting deck, from a template: it fills the deck when that is still
+    /// empty, or comes in next to it, and is the deck in use after.
+    pub fn pick_starting_deck(
+        &self,
+        id: &str,
+        found: &crate::templates::Found,
+    ) -> Result<String, String> {
+        let template = crate::templates::template(id).ok_or("That deck isn't in the list")?;
+        let mut settings = self.inner.hub.settings();
+        let empty = |profile: &deck_core::deck::Profile| {
+            profile.pages.iter().all(|page| page.keys.is_empty())
+        };
+        let named = settings
+            .profiles
+            .iter()
+            .position(|p| p.name.eq_ignore_ascii_case(template.name));
+        let at = if let Some(at) = named.filter(|at| !empty(&settings.profiles[*at])) {
+            at // picked before: keep what's there
+        } else if let Some(at) = named.or_else(|| settings.profiles.iter().position(empty)) {
+            settings.profiles[at] =
+                deck_core::deck::Profile::new(template.name, template.pages(found));
+            at
+        } else if settings.profiles.len() >= deck_core::deck::MAX_PROFILES {
+            return Err(format!("{} decks at most", deck_core::deck::MAX_PROFILES));
+        } else {
+            settings.profiles.push(deck_core::deck::Profile::new(
+                template.name,
+                template.pages(found),
+            ));
+            settings.profiles.len() - 1
+        };
+        settings.active = at;
+        let name = settings.profiles[at].name.clone();
+        self.save_settings(settings)?;
+        self.change_view(|view| view.first_tap = None);
+        Ok(name)
     }
 
     fn for_window(&self, message: Value) {
@@ -1028,6 +1131,11 @@ impl Engine {
             .paired()
             .into_iter()
             .map(|phone| PhoneView {
+                health: if connected.contains(&phone.id) {
+                    lock(&self.inner.health).get(&phone.id).cloned()
+                } else {
+                    None
+                },
                 connected: connected.contains(&phone.id),
                 id: phone.id,
                 name: phone.name,
@@ -1123,6 +1231,54 @@ impl Engine {
         Ok(named)
     }
 
+    /// Identify: the phone fills its screen with its name and buzzes for 3 s, so you know
+    /// which one it is. Only a connected phone can.
+    pub fn identify_phone(&self, phone: &str) -> Result<(), String> {
+        let view = self.snapshot();
+        let found = view.phones.iter().find(|p| p.id == phone);
+        match found {
+            Some(p) if p.connected => {
+                let message = serde_json::json!({"type": "identify", "name": p.name});
+                self.inner.link.send(phone, &message);
+                Ok(())
+            }
+            Some(p) => Err(format!("{} isn't connected", p.name)),
+            None => Err("That phone isn't paired any more".into()),
+        }
+    }
+
+    /// Tell a phone to use these effects (Auto, Full or Light), as if picked in its Look.
+    pub fn set_phone_effects(&self, phone: &str, effects: &str) -> Result<(), String> {
+        if !PHONE_EFFECTS.contains(&effects) {
+            return Err("That isn't an effects choice".into());
+        }
+        if !self.inner.link.connected().iter().any(|id| id == phone) {
+            return Err("Connect the phone first".into());
+        }
+        let message = serde_json::json!({"type": "effects", "effects": effects});
+        self.inner.link.send(phone, &message);
+        Ok(())
+    }
+
+    /// Every few seconds, ask each connected phone to answer at once: how fast it does is
+    /// "Answers in 28 ms right now".
+    async fn ping_phones(self) {
+        let mut stop = self.inner.stop.subscribe();
+        loop {
+            tokio::select! {
+                _ = tokio::time::sleep(PING_EVERY) => {}
+                _ = stop.changed() => return,
+            }
+            for phone in self.inner.link.connected() {
+                let t = self.inner.next_id.fetch_add(1, Ordering::Relaxed);
+                lock(&self.inner.pings).insert(phone.clone(), (t, Instant::now()));
+                self.inner
+                    .link
+                    .send(&phone, &serde_json::json!({"type": "ping", "t": t}));
+            }
+        }
+    }
+
     /// A phone renaming or unpairing itself from its own Look page (module 49). Every
     /// other message from a phone goes to the hub instead.
     fn about_the_phone(&self, phone: &str, message: &serde_json::Value) {
@@ -1161,6 +1317,27 @@ impl Engine {
                     Err(problem) => answer(false, problem, None),
                 }
             }
+            Some("health") => {
+                {
+                    let mut all = lock(&self.inner.health);
+                    let before = all.get(phone).cloned().unwrap_or_default();
+                    all.insert(phone.to_string(), read_health(message, &before));
+                }
+                self.refresh_phones();
+            }
+            Some("pong") => {
+                let asked = lock(&self.inner.pings).remove(phone);
+                if let Some((t, at)) = asked {
+                    if message["t"].as_u64() == Some(t) {
+                        let ms = at.elapsed().as_millis() as u64;
+                        lock(&self.inner.health)
+                            .entry(phone.to_string())
+                            .or_default()
+                            .answers_ms = Some(ms);
+                        self.refresh_phones();
+                    }
+                }
+            }
             Some("forget_me") => {
                 answer(true, "Unpaired".into(), None);
                 if self.forget_phone(phone) {
@@ -1183,6 +1360,8 @@ impl Engine {
                     self.log(format!("{name} connected"), "", "ok");
                 }
                 LinkEvent::Disconnected { phone } => {
+                    lock(&self.inner.health).remove(&phone);
+                    lock(&self.inner.pings).remove(&phone);
                     let name = self
                         .inner
                         .view
@@ -1447,9 +1626,20 @@ impl Engine {
         }
         let engine = self.clone();
         self.inner.runtime.spawn(async move {
+            // Drawn again only when the bar visibly moves (a twentieth) or Hears you
+            // changes: the window stays light on an old laptop
+            let mut drawn: Option<(i64, bool)> = None;
             while engine.inner.watching_level.load(Ordering::Relaxed) {
                 let level = engine.inner.hub.mic_level();
-                if engine.inner.view.borrow().mic_level != level {
+                let threshold = engine.inner.hub.settings().mic_guard.threshold_db;
+                let look = level.map(|db| {
+                    (
+                        (crate::setup::level_share(db) * 20.0).round() as i64,
+                        db >= threshold,
+                    )
+                });
+                if look != drawn {
+                    drawn = look;
                     engine.change_view(|view| view.mic_level = level);
                 }
                 tokio::time::sleep(Duration::from_millis(100)).await;

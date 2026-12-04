@@ -157,6 +157,8 @@ sealed interface PhoneJob {
     data object Chat : PhoneJob
     data class Tally(val scene: String) : PhoneJob
     data class Sign(val words: String) : PhoneJob
+    data object Clock : PhoneJob
+    data object Helper : PhoneJob
 }
 
 /** A `job` message, or null when it isn't one this phone knows or is missing its part. */
@@ -165,6 +167,8 @@ fun phoneJobOf(message: JsonObject): PhoneJob? {
     return when ((message["job"] as? JsonPrimitive)?.contentOrNull) {
         "deck" -> PhoneJob.Deck
         "chat" -> PhoneJob.Chat
+        "clock" -> PhoneJob.Clock
+        "helper" -> PhoneJob.Helper
         "tally" -> part("scene")?.let { PhoneJob.Tally(it) }
         "sign" -> part("sign")?.takeIf { it in dev.projectcontrol.deck.ui.DESK_SIGNS }?.let { PhoneJob.Sign(it) }
         else -> null

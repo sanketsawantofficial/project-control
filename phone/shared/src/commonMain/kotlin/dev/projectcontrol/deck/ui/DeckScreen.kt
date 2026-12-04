@@ -215,6 +215,9 @@ fun DeckScreen(
     onUnpair: () -> Unit = {},
     /** "Phone battery 15%: plug it in", while live and low. */
     battery: String? = null,
+    /** Clock or Helper, the PC's whole-screen jobs; Deck goes back to the keys. */
+    jobScreen: String? = null,
+    onJobScreen: (String?) -> Unit = {},
 ) {
     var showChat by remember { mutableStateOf(false) }
     // The PC gave this phone a job: chat opens for Chat and closes for the others, once
@@ -232,6 +235,19 @@ fun DeckScreen(
     }
     if (tallyScene != null) {
         TallyScreen(tallyScene, tallyState(tallyScene, state, linked = true)) { onTallyScene(null) }
+        return
+    }
+    if (jobScreen == "clock") {
+        val part = planRun?.let { run -> plan.getOrNull(run.index)?.name }
+        val left = planRun?.let { leftWords(partLeft(plan, it, clock)) }
+        ClockScreen(state, numbers, onWantNumbers, part, left, breakFrom != null) { onWantNumbers(false); onJobScreen(null) }
+        return
+    }
+    if (jobScreen == "helper") {
+        HelperScreen(
+            state, alerts, (state?.get("canUndo") as? JsonPrimitive)?.booleanOrNull == true,
+            onMeantIt, onGuardUnmute, onGuardPause, onMicSettings, onPanic, onUndo,
+        ) { onJobScreen(null) }
         return
     }
     var showSounds by remember { mutableStateOf(false) }
@@ -812,7 +828,7 @@ internal fun KeyTile(
 
 /** A warning in words, on Panic's red so it can't be missed, with what can be done now. */
 @Composable
-private fun AlertBanner(words: String, onMeantIt: (() -> Unit)?, onUnmute: (() -> Unit)?, onPause: () -> Unit, onMicSettings: (() -> Unit)? = null) {
+internal fun AlertBanner(words: String, onMeantIt: (() -> Unit)?, onUnmute: (() -> Unit)?, onPause: () -> Unit, onMicSettings: (() -> Unit)? = null) {
     val shown = t(words)
     // Unmuting… until the PC clears the warning (OBS said the mic is on), or 2 s pass
     var unmuting by remember(words) { mutableStateOf(false) }
