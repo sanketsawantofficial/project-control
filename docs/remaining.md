@@ -71,7 +71,7 @@ Done in 0.42.0: `share-decks.md`, `make-it-yours.md`, `settings.md`, `decks.md`,
 | 71 Icons and images | Built-in icons | Icon groups; your own images; app keys with the program's own icon |
 | 72 Command palette | Ctrl+K inside the window: pages, Panic, Undo, Go live, decks, keys, scenes, sounds (0.46.0) | Routines, snippets and work actions, when those exist |
 | 73 Your own theme | — | Presets (Midnight, Graphite…), key colours, the contrast guard |
-| 74 Performance and effects | — | Auto, Full, Light |
+| 74 Performance and effects | Settings › Effects: Auto, Full, Light; Auto follows Windows' animations and the PC's memory (0.46.0) | Hardware acceleration (needs a restart; check on your laptop) |
 | 75 Add an app or game | App keys in the library | Pick a program, its icon, put it on the bar, Try it now |
 | 76 Routines | — | When and Then; Recent runs; Panic stops a routine |
 | 77 Mini deck and mic light | — | Always-on-top mini deck; the mic light |

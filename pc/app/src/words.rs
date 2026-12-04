@@ -768,3 +768,43 @@ pub fn countdown_seconds(words: &str) -> u32 {
         .filter(|seconds| deck_core::deck::COUNTDOWNS.contains(seconds))
         .unwrap_or(0)
 }
+
+/// Whether the window draws Light effects: the person's choice, or on Auto what the PC
+/// asks for (Windows' animations off, or 4 GB of memory or less).
+pub fn effects_light(choice: &str, pc_asks: bool) -> bool {
+    match choice {
+        "light" => true,
+        "full" => false,
+        _ => pc_asks,
+    }
+}
+
+/// The Effects list's words ("Auto", "Full", "Light"), and back.
+pub fn effects_words(choice: &str) -> &'static str {
+    match choice {
+        "light" => "Light",
+        "full" => "Full",
+        _ => "Auto",
+    }
+}
+
+pub fn effects_choice(words: &str) -> &'static str {
+    match words {
+        "Light" => "light",
+        "Full" => "full",
+        _ => "auto",
+    }
+}
+
+/// Under Effects: what each choice does, and on Auto what this PC got.
+pub fn effects_note(choice: &str, pc_asks: bool) -> String {
+    let light = "Light turns off the glow, big shadows and movement.";
+    match choice {
+        "light" => light.to_string(),
+        "full" => "Full: every glow and shadow, whatever the PC.".to_string(),
+        _ if pc_asks => format!(
+            "{light} Auto picked Light: Windows' animations are off, or this PC has 4 GB of memory or less."
+        ),
+        _ => format!("{light} Auto picked Full on this PC."),
+    }
+}

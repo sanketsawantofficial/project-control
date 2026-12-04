@@ -665,3 +665,19 @@ fn the_countdown_is_kept_and_only_a_listed_choice_is_read() {
     odd["countdown"] = serde_json::json!(7);
     assert_eq!(read(&odd).countdown, 0, "7 isn't a choice: Off");
 }
+
+#[test]
+fn effects_are_kept_and_anything_odd_is_auto() {
+    let mut settings = read(&example());
+    assert_eq!(settings.effects, "auto");
+    assert!(
+        settings.to_json().get("effects").is_none(),
+        "Auto isn't written"
+    );
+    settings.effects = "light".into();
+    let written = settings.to_json();
+    assert_eq!(read(&written).effects, "light");
+    let mut odd = written.clone();
+    odd["effects"] = serde_json::json!("sparkly");
+    assert_eq!(read(&odd).effects, "auto");
+}
