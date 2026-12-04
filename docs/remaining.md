@@ -70,7 +70,7 @@ Done in 0.42.0: `share-decks.md`, `make-it-yours.md`, `settings.md`, `decks.md`,
 | 70 After the stream | — | Chapters from marks; copy for YouTube; clips; Make it a key |
 | 71 Icons and images | Built-in icons, picked in the PC editor (0.47.0), in groups (0.50.0) | Your own images; app keys with the program's own icon |
 | 72 Command palette | Ctrl+K inside the window: pages, Panic, Undo, Go live, decks, keys, scenes, sounds (0.46.0) | Routines, snippets and work actions, when those exist |
-| 73 Your own theme | — | Presets (Midnight, Graphite…), key colours, the contrast guard |
+| 73 Your own theme | Settings › Look: Midnight, Graphite, Deep sea; Violet, Blue, Orchid; the contrast guard (0.51.0); key colours (0.47.0) | — |
 | 74 Performance and effects | Settings › Effects: Auto, Full, Light; Auto follows Windows' animations and the PC's memory (0.46.0) | Hardware acceleration (needs a restart; check on your laptop) |
 | 75 Add an app or game | App keys in the library; **Browse…** picks a program, file, folder or sound, and a new key takes the program's name (0.49.0) | Its icon, put it on the bar, Try it now |
 | 76 Routines | — | When and Then; Recent runs; Panic stops a routine |

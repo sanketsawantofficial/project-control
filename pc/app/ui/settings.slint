@@ -31,6 +31,11 @@ export struct SettingsModel {
     // "Auto", "Full" or "Light", and what Auto picked on this PC
     effects: string,
     effects-note: string,
+    // Look: the shown names, and every choice
+    look: string,
+    accent: string,
+    looks: [string],
+    accents: [string],
     // Every shortcut: the keys, what they do, where they work
     hotkeys: [HotkeyRow],
     // While live, a tray pop-up when OBS stops answering
@@ -274,6 +279,8 @@ export component SettingsScreen inherits Rectangle {
     callback set-alert-obs(bool);
     callback set-countdown(string);
     callback set-effects(string);
+    callback set-look(string);
+    callback set-accent(string);
     callback set-mute-desktop(bool);
     callback remove-step(int);
     callback guard-on(bool);
@@ -944,6 +951,33 @@ export component SettingsScreen inherits Rectangle {
                         model: ["Auto", "Full", "Light"];
                         current-value: root.model.effects;
                         selected(value) => { root.set-effects(value); }
+                    }
+                }
+            }
+
+            Section {
+                title: "Look";
+                note: "Red, green and yellow keep their meaning in every look";
+                icon: "M12 3a9 9 0 1 0 0 18c1.1 0 2-.9 2-2 0-.5-.2-1-.5-1.3-.3-.4-.5-.8-.5-1.3 0-1.1.9-2 2-2h2.4A4.6 4.6 0 0 0 21 9.8C21 6 17 3 12 3z M7.5 11.5h.01 M10 7.5h.01 M14.5 7.5h.01";
+                Row {
+                    label: "Look";
+                    hint: "The PC window's colours";
+                    ComboBox {
+                        width: 160px;
+                        model: root.model.looks;
+                        current-value: root.model.look;
+                        selected(value) => { root.set-look(value); }
+                    }
+                }
+                Line { }
+                Row {
+                    label: "Accent";
+                    hint: "Buttons, links and the key you picked";
+                    ComboBox {
+                        width: 160px;
+                        model: root.model.accents;
+                        current-value: root.model.accent;
+                        selected(value) => { root.set-accent(value); }
                     }
                 }
             }

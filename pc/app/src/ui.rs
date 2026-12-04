@@ -558,6 +558,20 @@ fn settings_model(view: &View) -> SettingsModel {
         countdown: words::countdown_words(settings.countdown).into(),
         effects: words::effects_words(&settings.effects).into(),
         effects_note: words::effects_note(&settings.effects, pc_asks_light()).into(),
+        look: crate::looks::look(&settings.look).name.into(),
+        accent: crate::looks::accent(&settings.accent).name.into(),
+        looks: model(
+            crate::looks::LOOKS
+                .iter()
+                .map(|look| look.name.into())
+                .collect(),
+        ),
+        accents: model(
+            crate::looks::ACCENTS
+                .iter()
+                .map(|accent| accent.name.into())
+                .collect(),
+        ),
         hotkeys: model(
             crate::shortcuts::ALL
                 .iter()
@@ -738,6 +752,7 @@ pub fn show(window: &AppWindow, view: &View) {
         &view.settings.effects,
         pc_asks_light(),
     ));
+    paint(window, &view.settings.look, &view.settings.accent);
     window.set_sounds(sounds_model(view));
     LATEST.with(|latest| *latest.borrow_mut() = view.clone());
     // While editing, the editor's fields are drawn again only when OBS's names change,
@@ -977,6 +992,20 @@ fn connect_settings(window: &AppWindow, engine: &Engine) {
         } else if let Some(sound) = id.strip_prefix("sound:") {
             doing.play_sound(sound);
         }
+    });
+    let doing = engine.clone();
+    window.on_set_look(move |name| {
+        change_setting(&doing, |s| {
+            s.look = crate::looks::look_id(&name).to_string();
+            Ok(())
+        })
+    });
+    let doing = engine.clone();
+    window.on_set_accent(move |name| {
+        change_setting(&doing, |s| {
+            s.accent = crate::looks::accent_id(&name).to_string();
+            Ok(())
+        })
     });
     let doing = engine.clone();
     window.on_set_effects(move |words| {
@@ -1675,4 +1704,53 @@ fn connect_deck(window: &AppWindow, engine: &Engine) {
             });
         }
     });
+}
+
+/// Settings › Look: the window's surfaces, text and accent. Red, green and yellow stay.
+fn paint(window: &AppWindow, look: &str, accent: &str) {
+    use crate::looks::Rgb;
+    let (look, accent) = (crate::looks::look(look), crate::looks::accent(accent));
+    let rgb = |c: Rgb| slint::Color::from_argb_encoded(0xFF00_0000 | c);
+    let theme = window.global::<Theme>();
+    theme.set_bg(rgb(look.bg));
+    theme.set_surface_1(rgb(look.surface_1));
+    theme.set_surface_2(rgb(look.surface_2));
+    theme.set_surface_3(rgb(look.surface_3));
+    theme.set_sunken(rgb(look.sunken));
+    theme.set_line(rgb(look.line));
+    theme.set_line_2(rgb(look.line_2));
+    theme.set_line_strong(rgb(look.line_strong));
+    theme.set_text(rgb(look.text));
+    theme.set_text_2(rgb(look.text_2));
+    theme.set_text_3(rgb(look.text_3));
+    theme.set_glow_top(rgb(look.glow_top));
+    theme.set_card_top(rgb(look.card.0));
+    theme.set_card_bottom(rgb(look.card.1));
+    theme.set_card_raised_top(rgb(look.card_raised.0));
+    theme.set_card_raised_bottom(rgb(look.card_raised.1));
+    theme.set_button_top(rgb(look.button.0));
+    theme.set_button_bottom(rgb(look.button.1));
+    theme.set_button_hover_top(rgb(look.button_hover.0));
+    theme.set_button_hover_bottom(rgb(look.button_hover.1));
+    theme.set_sidebar_top(rgb(look.sidebar.0));
+    theme.set_sidebar_bottom(rgb(look.sidebar.1));
+    theme.set_nav_on_top(rgb(look.nav_on.0));
+    theme.set_nav_on_bottom(rgb(look.nav_on.1));
+    theme.set_accent(rgb(accent.accent));
+    theme.set_accent_hi(rgb(accent.hi));
+    theme.set_accent_lo(rgb(accent.lo));
+    let soft = accent.soft;
+    theme.set_accent_soft(slint::Color::from_argb_u8(
+        (soft & 0xFF) as u8,
+        (soft >> 24) as u8,
+        (soft >> 16 & 0xFF) as u8,
+        (soft >> 8 & 0xFF) as u8,
+    ));
+    theme.set_accent_line(rgb(accent.line));
+    theme.set_link(rgb(accent.link));
+    theme.set_focus(rgb(accent.link));
+    theme.set_primary_top(rgb(accent.hi));
+    theme.set_primary_bottom(rgb(accent.lo));
+    theme.set_primary_hover_top(rgb(accent.primary_hover.0));
+    theme.set_primary_hover_bottom(rgb(accent.primary_hover.1));
 }
