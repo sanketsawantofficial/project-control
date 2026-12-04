@@ -121,6 +121,9 @@ async fn the_panel_runs_panic_and_a_hostile_page_cannot_connect() {
         .expect("the panel's own page connects");
     let first = socket.next().await.unwrap().unwrap();
     assert!(first.to_text().unwrap().contains("\"obs\""));
+    // The tally: the scene OBS has on air, and whether the stream is live
+    assert!(first.to_text().unwrap().contains("\"live\":false"));
+    assert!(first.to_text().unwrap().contains("\"guard\":null"));
     // Asking for anything else does nothing
     socket
         .send(Message::text(r#"{"type":"press","key":"anything"}"#))
