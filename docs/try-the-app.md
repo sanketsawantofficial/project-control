@@ -19,6 +19,9 @@ What to try on your laptop and phone, and what to tell me. About 30 minutes.
 7. **Panel inside OBS:** Settings › OBS › **Copy** the panel's address. In OBS: **Docks › Custom Browser Docks**, paste it. The dock shows Panic and the mic.
 8. **Mic Guard with OBS open:** Settings › Mic Guard, turn it on. Mute the mic in OBS and talk: the phone turns red and buzzes.
 9. **Mic Guard with OBS closed:** close OBS. Mute the mic in Windows (sound settings, or a key that mutes the mic everywhere) and talk while another app (a call, Sound Recorder) has the mic open. The phone should warn. Unmute: the warning goes.
+10. **Ctrl+K:** with the window in front, press Ctrl+K and type part of a scene's name. Enter puts it on air.
+11. **Countdown:** Settings › Before you go live › Count down first: 3 seconds. Home › **Go live**: it counts 3, 2, 1 (try **Cancel** once), then the stream starts. Stop the stream in OBS afterwards.
+12. **Effects:** Settings › Effects. Note what Auto picked on your laptop (the line under it says), then try Light.
 
 ## The phone app
 
@@ -35,6 +38,10 @@ What to try on your laptop and phone, and what to tell me. About 30 minutes.
 11. **On its side:** turn the phone. Keys should sit beside the bar, nothing cut off.
 12. **Effects:** Look › Effects on Auto. Note whether a key dips when pressed on the Asus.
 13. **Show plan:** make a plan with a 2 minute part, start it. At 1 minute left the phone should buzz.
+
+14. **Test mode:** Sounds › Test mode, play a sound. You should hear it in your headphones; a test recording in OBS shouldn't have it.
+15. **Preview:** turn on Preview first, tap a scene, then **Next** and a transition, then **On air**.
+16. **Skip for now:** on a phone that isn't paired yet, tap Skip for now: an example deck shows, and its keys say they're examples.
 
 ## Tell me
 
