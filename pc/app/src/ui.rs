@@ -295,6 +295,35 @@ fn deck_model(view: &View, desk: &mut Desk) -> DeckModel {
         },
         deck_name: profile.name.as_str().into(),
         page_name: profile.pages[page].name.as_str().into(),
+        auto_live: profile.on_live,
+        auto_apps: profile.apps.join(", ").into(),
+        auto_days: profile
+            .hours
+            .as_ref()
+            .map(|h| {
+                h.days
+                    .iter()
+                    .map(|d| {
+                        let name = deck_core::deck::DAY_NAMES[*d as usize % 7];
+                        name[..1].to_uppercase() + &name[1..]
+                    })
+                    .collect::<Vec<_>>()
+                    .join(" ")
+            })
+            .unwrap_or_default()
+            .into(),
+        auto_start: profile
+            .hours
+            .as_ref()
+            .map(|h| h.start.as_str())
+            .unwrap_or_default()
+            .into(),
+        auto_end: profile
+            .hours
+            .as_ref()
+            .map(|h| h.end.as_str())
+            .unwrap_or_default()
+            .into(),
         problems: model(desk.problems.iter().map(|p| p.as_str().into()).collect()),
     }
 }
@@ -1051,4 +1080,27 @@ fn connect_deck(window: &AppWindow, engine: &Engine) {
         }
     });
     window.on_remove_deck(on(|window| edit(window, true, Editor::remove_deck)));
+    let weak = window.as_weak();
+    window.on_set_auto_live(move |on| {
+        if let Some(window) = weak.upgrade() {
+            edit(&window, false, |editor| {
+                editor.set_on_live(on);
+                Ok(())
+            });
+        }
+    });
+    let weak = window.as_weak();
+    window.on_set_auto_apps(move |text| {
+        if let Some(window) = weak.upgrade() {
+            edit(&window, false, |editor| editor.set_apps(&text));
+        }
+    });
+    let weak = window.as_weak();
+    window.on_set_auto_hours(move |days, start, end| {
+        if let Some(window) = weak.upgrade() {
+            edit(&window, false, |editor| {
+                editor.set_hours(&days, &start, &end)
+            });
+        }
+    });
 }

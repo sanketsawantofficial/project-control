@@ -379,6 +379,9 @@ export component AppWindow inherits Window {
     callback remove-page();
     callback add-deck();
     callback rename-deck(string);
+    callback set-auto-live(bool);
+    callback set-auto-apps(string);
+    callback set-auto-hours(string, string, string);
     callback remove-deck();
     // Settings
     callback settings-shown(bool);
@@ -590,6 +593,9 @@ export component AppWindow inherits Window {
                 remove-page => { root.remove-page(); }
                 add-deck => { root.add-deck(); }
                 rename-deck(name) => { root.rename-deck(name); }
+                set-auto-live(on) => { root.set-auto-live(on); }
+                set-auto-apps(text) => { root.set-auto-apps(text); }
+                set-auto-hours(days, start, end) => { root.set-auto-hours(days, start, end); }
                 remove-deck => { root.remove-deck(); }
             }
             if root.page == "phones": PhonesScreen {

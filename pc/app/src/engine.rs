@@ -299,6 +299,7 @@ impl Engine {
             tokio::spawn(engine.clone().keep_ticket_fresh()),
             tokio::spawn(engine.clone().follow_stream_stats()),
             tokio::spawn(engine.clone().follow_windows_mic()),
+            tokio::spawn(engine.clone().switch_decks_by_themselves()),
         ];
         lock(&engine.inner.tasks).extend(tasks);
         engine.refresh_sounds();
@@ -852,6 +853,41 @@ impl Engine {
                 .ok()
                 .flatten();
             hub.windows_mic(started.elapsed().as_secs_f64(), reading);
+        }
+    }
+
+    /// Decks that come up by themselves: the program in front (its file name only), the
+    /// stream going live, working hours. Once a second; nothing leaves the PC.
+    async fn switch_decks_by_themselves(self) {
+        use chrono::{Datelike, Timelike};
+        let mut stop = self.inner.stop.subscribe();
+        let mut auto = deck_core::autoswitch::AutoSwitch::new();
+        loop {
+            tokio::select! {
+                _ = tokio::time::sleep(Duration::from_secs(1)) => {}
+                _ = stop.changed() => return,
+            }
+            let hub = &self.inner.hub;
+            let settings = hub.settings();
+            let now = chrono::Local::now();
+            let weekday = now.weekday().num_days_from_monday() as u8;
+            let minute = now.hour() * 60 + now.minute();
+            let mut switch = auto.live_changed(&settings, hub.streaming());
+            if switch.is_none() {
+                switch = auto.hours_tick(&settings, weekday, minute);
+            }
+            if switch.is_none() && deck_core::autoswitch::AutoSwitch::watches_apps(&settings) {
+                let laptop = self.inner.laptop.clone();
+                let front = tokio::task::spawn_blocking(move || laptop.front_app())
+                    .await
+                    .unwrap_or_default();
+                switch = auto.front_changed(&settings, &front);
+            }
+            if let Some(switch) = switch {
+                if hub.use_deck(&switch.deck).ok {
+                    self.tell(true, switch.words);
+                }
+            }
         }
     }
 

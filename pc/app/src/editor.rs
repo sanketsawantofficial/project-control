@@ -341,6 +341,84 @@ impl Editor {
         Ok(())
     }
 
+    /// This deck comes up while live. Only one deck can be the live deck.
+    pub fn set_on_live(&mut self, on: bool) {
+        let deck = self.deck;
+        for (index, profile) in self.settings.profiles.iter_mut().enumerate() {
+            profile.on_live = on && index == deck;
+        }
+    }
+
+    /// The programs that bring this deck up: names or file names, split by commas or
+    /// spaces ("zoom.exe, Teams"). Empty for none.
+    pub fn set_apps(&mut self, text: &str) -> Result<(), String> {
+        let mut apps: Vec<String> = Vec::new();
+        for word in text
+            .split([',', ';'])
+            .map(str::trim)
+            .filter(|w| !w.is_empty())
+        {
+            let mut file = word.to_lowercase();
+            if !file.ends_with(".exe") {
+                file.push_str(".exe");
+            }
+            if file.len() > 64 || file.contains(['/', '\\', ':']) {
+                return Err(format!("{word} isn't a program's name, like zoom.exe"));
+            }
+            if !apps.contains(&file) {
+                apps.push(file);
+            }
+        }
+        self.profile_mut().apps = apps;
+        Ok(())
+    }
+
+    /// Working hours: days ("Mon Tue Wed Thu Fri", or empty for none) and "09:00" to
+    /// "17:30".
+    pub fn set_hours(&mut self, days: &str, start: &str, end: &str) -> Result<(), String> {
+        let mut picked: Vec<u8> = Vec::new();
+        for word in days
+            .split([',', ' '])
+            .map(str::trim)
+            .filter(|w| !w.is_empty())
+        {
+            let short = word.to_lowercase().chars().take(3).collect::<String>();
+            let Some(day) = deck_core::deck::DAY_NAMES.iter().position(|d| *d == short) else {
+                return Err(format!("{word} isn't a day, like Mon or Tue"));
+            };
+            if !picked.contains(&(day as u8)) {
+                picked.push(day as u8);
+            }
+        }
+        if picked.is_empty() {
+            self.profile_mut().hours = None;
+            return Ok(());
+        }
+        picked.sort_unstable();
+        let clock = |text: &str| -> Result<String, String> {
+            let text = text.trim();
+            let (hour, minute) = text.split_once(':').ok_or("Times look like 09:00")?;
+            let (hour, minute): (u32, u32) = (
+                hour.parse().map_err(|_| "Times look like 09:00")?,
+                minute.parse().map_err(|_| "Times look like 09:00")?,
+            );
+            if hour > 23 || minute > 59 {
+                return Err("Times look like 09:00".into());
+            }
+            Ok(format!("{hour:02}:{minute:02}"))
+        };
+        let (start, end) = (clock(start)?, clock(end)?);
+        if start == end {
+            return Err("Working hours need a start and an end".into());
+        }
+        self.profile_mut().hours = Some(deck_core::deck::Hours {
+            days: picked,
+            start,
+            end,
+        });
+        Ok(())
+    }
+
     /// Remove the deck being edited. There is always at least one.
     pub fn remove_deck(&mut self) -> Result<(), String> {
         if self.settings.profiles.len() <= 1 {

@@ -2,6 +2,7 @@
 //! and is tested on any computer (docs/rebuild-architecture.md).
 
 pub mod actions;
+pub mod autoswitch;
 pub mod deck;
 pub mod hub;
 pub mod laptop;

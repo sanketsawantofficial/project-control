@@ -234,3 +234,26 @@ fn every_action_has_its_icon_in_the_set() {
     );
     assert!(icon("folder").starts_with('M'));
 }
+
+#[test]
+fn a_deck_can_come_up_by_itself() {
+    let mut editor = Editor::new(deck());
+    editor.set_apps("Zoom, ms-teams.exe, zoom.exe").unwrap();
+    assert_eq!(editor.profile().apps, ["zoom.exe", "ms-teams.exe"]);
+    assert!(editor.set_apps("C:\\apps\\zoom.exe").is_err());
+    editor.set_on_live(true);
+    assert!(editor.profile().on_live);
+    editor
+        .set_hours("Mon tue, Friday", "9:00", "17:30")
+        .unwrap();
+    let hours = editor.profile().hours.clone().unwrap();
+    assert_eq!(
+        (hours.days, hours.start.as_str(), hours.end.as_str()),
+        (vec![0, 1, 4], "09:00", "17:30")
+    );
+    assert!(editor.set_hours("Mon", "9", "17:00").is_err());
+    assert!(editor.set_hours("Someday", "09:00", "17:00").is_err());
+    editor.set_hours("", "", "").unwrap();
+    assert!(editor.profile().hours.is_none());
+    editor.check().expect("a deck the app reads");
+}
