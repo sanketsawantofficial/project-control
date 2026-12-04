@@ -31,6 +31,9 @@ pub struct Outcome {
     /// What stopped a stream starting (the check before going live), for the phone to
     /// show with its fixes; `None` when no check was made.
     pub check: Option<Vec<Value>>,
+    /// Panic's sheet: one line per Panic step, `{item, words, ok}`, with `problem` when
+    /// OBS said no. `None` for anything but Panic.
+    pub items: Option<Vec<Value>>,
 }
 
 impl Outcome {
@@ -39,6 +42,7 @@ impl Outcome {
             ok: true,
             text: text.into(),
             check: None,
+            items: None,
         }
     }
 
@@ -47,6 +51,7 @@ impl Outcome {
             ok: false,
             text: text.into(),
             check: None,
+            items: None,
         }
     }
 }
@@ -67,8 +72,11 @@ type Step = Result<Outcome, Fail>;
 
 /// One OBS request: its type and data.
 type Request = (String, Value);
-/// One Panic step: what to send, how to undo it, and its name for the phone.
-type Planned = (Request, Option<Request>, String);
+/// One Panic step: what to send, how to undo it, its name for the phone, and which
+/// step of Panic it is.
+type Planned = (Request, Option<Request>, String, usize);
+/// How to put one thing back: the Panic step it undoes, its name, and the request.
+type UndoStep = (usize, String, Request);
 
 /// The check before going live: the checks that failed (each with its "words"), for
 /// the main stream or, with `true`, the vertical one.
@@ -80,7 +88,9 @@ pub struct Runner {
     obs: Mutex<Option<Arc<Client>>>,
     laptop: Arc<dyn Laptop>,
     timeout: Duration,
-    undo: Mutex<Vec<(String, Value)>>,
+    undo: Mutex<Vec<UndoStep>>,
+    /// The last Panic's steps, so a step that didn't work can be tried again.
+    last_panic: Mutex<Vec<Action>>,
     /// Panic and Undo never overlap.
     lock: tokio::sync::Mutex<()>,
     /// The key running its steps now, if any: Panic stops it, and only one runs at once.
@@ -105,6 +115,7 @@ impl Runner {
             laptop,
             timeout,
             undo: Mutex::new(Vec::new()),
+            last_panic: Mutex::new(Vec::new()),
             lock: tokio::sync::Mutex::new(()),
             running: Mutex::new(None),
             before_live: Mutex::new(None),
@@ -165,6 +176,7 @@ impl Runner {
                         ok: false,
                         text: format!("Not live yet: {words}"),
                         check: Some(found.clone()),
+                        items: None,
                     };
                 }
             }
@@ -232,6 +244,7 @@ impl Runner {
                         ok: false,
                         text: format!("Step {number} of {total}: {}", outcome.text),
                         check: outcome.check,
+                        items: None,
                     };
                 }
             }
@@ -591,9 +604,10 @@ impl Runner {
     /// A step that fails doesn't stop the others: hiding most things beats hiding none.
     pub async fn panic(&self, steps: &[Action]) -> Outcome {
         self.stop_steps(); // a key still running its steps must not undo Panic's work
-        let steps: Vec<&Action> = steps
+        let steps: Vec<Action> = steps
             .iter()
             .filter(|step| action_type(&step.id).is_some_and(|kind| kind.panic))
+            .cloned()
             .collect();
         if steps.is_empty() {
             return Outcome::failed("Panic has no steps yet. Add them in Setup.");
@@ -602,14 +616,47 @@ impl Runner {
             return Outcome::failed("OBS is closed. Nothing was hidden.");
         }
         let _guard = self.lock.lock().await;
-        match self.hide(&steps).await {
+        *lock(&self.last_panic) = steps.clone();
+        let numbered: Vec<(usize, &Action)> = steps.iter().enumerate().collect();
+        match self.hide(&numbered, true).await {
             Ok(outcome) => outcome,
             Err(RequestError::TimedOut) => Outcome::failed("OBS didn't answer. Check OBS now."),
             Err(_) => Outcome::failed("OBS is closed. Nothing was hidden."),
         }
     }
 
-    async fn hide(&self, steps: &[&Action]) -> Result<Outcome, RequestError> {
+    /// Try again the Panic steps that didn't work (by their `item` on the sheet), keeping
+    /// what already worked and its Undo.
+    pub async fn panic_again(&self, items: &[usize]) -> Outcome {
+        if !self.has_obs() {
+            return Outcome::failed("OBS is closed. Nothing was hidden.");
+        }
+        let _guard = self.lock.lock().await;
+        let steps = lock(&self.last_panic).clone();
+        let numbered: Vec<(usize, &Action)> = steps
+            .iter()
+            .enumerate()
+            .filter(|(index, _)| items.contains(index))
+            .collect();
+        if numbered.is_empty() {
+            return Outcome::failed("Nothing to try again");
+        }
+        match self.hide(&numbered, false).await {
+            Ok(outcome) => outcome,
+            Err(RequestError::TimedOut) => Outcome::failed("OBS didn't answer. Check OBS now."),
+            Err(_) => Outcome::failed("OBS is closed"),
+        }
+    }
+
+    /// `fresh`: a new Panic, whose Undo replaces the last one's; otherwise a retry, whose
+    /// Undo joins it.
+    async fn hide(
+        &self,
+        numbered: &[(usize, &Action)],
+        fresh: bool,
+    ) -> Result<Outcome, RequestError> {
+        let steps: Vec<&Action> = numbered.iter().map(|(_, step)| *step).collect();
+        let steps = &steps[..];
         let obs = self.obs().map_err(|_| RequestError::TimedOut)?;
         // 1. What is on now, so Undo can put it back, and which transition is the Cut
         let mutes: Vec<&&Action> = steps
@@ -669,9 +716,11 @@ impl Runner {
         // 3. One batch: the Cut, then every step in order
         let mut problems: Vec<String> = Vec::new();
         let mut planned: Vec<Planned> = Vec::new();
+        let mut items: Vec<Value> = Vec::new();
         let mut mute_index = 0;
-        for step in steps {
+        for (&(number, _), step) in numbered.iter().zip(steps) {
             let field = |name: &str| action_field(step, name).unwrap_or_default().to_string();
+            items.push(json!({"item": number, "words": panic_words(step), "ok": false}));
             match step.id.as_str() {
                 "scene" => planned.push((
                     ("SetCurrentProgramScene".into(), scene(step)),
@@ -680,6 +729,7 @@ impl Runner {
                         json!({"sceneName": current}),
                     )),
                     field("name"),
+                    number,
                 )),
                 "mute" | "unmute" => {
                     let previous = was_muted.get(mute_index).copied().flatten();
@@ -691,13 +741,17 @@ impl Runner {
                     });
                     let mut data = input(step);
                     data["inputMuted"] = json!(step.id == "mute");
-                    planned.push((("SetInputMute".into(), data), undo, field("source")));
+                    planned.push((("SetInputMute".into(), data), undo, field("source"), number));
                 }
                 _ => {
                     let in_scene = place(step);
-                    let items = items_in(&in_scene);
-                    let Some(item) = match_item(&items, step) else {
-                        problems.push(format!("{} not found in {in_scene}", field("source")));
+                    let items_found = items_in(&in_scene);
+                    let Some(item) = match_item(&items_found, step) else {
+                        let problem = format!("{} not found in {in_scene}", field("source"));
+                        if let Some(line) = items.last_mut() {
+                            line["problem"] = json!(problem);
+                        }
+                        problems.push(problem);
                         continue;
                     };
                     let target = |enabled: Value| json!({"sceneName": in_scene, "sceneItemId": item["sceneItemId"], "sceneItemEnabled": enabled});
@@ -711,6 +765,7 @@ impl Runner {
                             target(item["sceneItemEnabled"].clone()),
                         )),
                         field("source"),
+                        number,
                     ));
                 }
             }
@@ -719,7 +774,7 @@ impl Runner {
             && steps.iter().any(|s| s.id == "scene");
         let mut requests: Vec<(&str, Value)> = planned
             .iter()
-            .map(|((kind, data), _, _)| (kind.as_str(), data.clone()))
+            .map(|((kind, data), _, _, _)| (kind.as_str(), data.clone()))
             .collect();
         if use_cut {
             requests.insert(
@@ -738,12 +793,25 @@ impl Runner {
             &results[..]
         };
 
-        let mut undo = Vec::new();
-        for ((_, undo_request, name), result) in planned.iter().zip(step_results) {
+        let mut undo: Vec<UndoStep> = Vec::new();
+        for ((_, undo_request, name, number), result) in planned.iter().zip(step_results) {
+            let line = items.iter_mut().find(|line| line["item"] == json!(number));
             if succeeded(result) {
-                undo.extend(undo_request.clone());
+                // OBS's own answer to this request confirms it
+                undo.extend(
+                    undo_request
+                        .clone()
+                        .map(|request| (*number, name.clone(), request)),
+                );
+                if let Some(line) = line {
+                    line["ok"] = json!(true);
+                }
             } else {
-                problems.push(batch_problem(name, result));
+                let problem = batch_problem(name, result);
+                if let Some(line) = line {
+                    line["problem"] = json!(problem);
+                }
+                problems.push(problem);
             }
         }
         for _ in step_results.len()..planned.len() {
@@ -759,12 +827,23 @@ impl Runner {
             obs.batch_within(&back, false, self.timeout).await?;
         }
         undo.reverse();
-        *lock(&self.undo) = undo;
-        if problems.is_empty() {
-            Ok(Outcome::done("Hidden. Tap Undo to bring it back."))
-        } else {
-            Ok(Outcome::failed(format!("Panic: {}", problems.join("; "))))
+        {
+            let mut kept = lock(&self.undo);
+            if fresh {
+                *kept = undo;
+            } else {
+                // Tried again: these go back first, then what worked the first time
+                undo.extend(kept.drain(..));
+                *kept = undo;
+            }
         }
+        let mut outcome = if problems.is_empty() {
+            Outcome::done("Hidden. Tap Undo to bring it back.")
+        } else {
+            Outcome::failed(format!("Panic: {}", problems.join("; ")))
+        };
+        outcome.items = Some(items);
+        Ok(outcome)
     }
 
     /// Put back what the last Panic changed.
@@ -779,7 +858,7 @@ impl Runner {
         };
         let requests: Vec<(&str, Value)> = undo
             .iter()
-            .map(|(kind, data)| (kind.as_str(), data.clone()))
+            .map(|(_, _, (kind, data))| (kind.as_str(), data.clone()))
             .collect();
         let results = match obs.batch_within(&requests, false, self.timeout).await {
             Ok(results) => results,
@@ -791,6 +870,37 @@ impl Runner {
             Outcome::done("Back as it was")
         } else {
             Outcome::failed("Some things couldn't be put back. Check OBS.")
+        }
+    }
+
+    /// Bring back one thing Panic changed (its `item` on the sheet), leaving the rest.
+    pub async fn bring_back(&self, item: usize) -> Outcome {
+        let _guard = self.lock.lock().await;
+        let mine: Vec<UndoStep> = lock(&self.undo)
+            .iter()
+            .filter(|(number, _, _)| *number == item)
+            .cloned()
+            .collect();
+        let Some((_, name, _)) = mine.first().cloned() else {
+            return Outcome::failed("Nothing to bring back");
+        };
+        let Ok(obs) = self.obs() else {
+            return Outcome::failed("OBS is closed");
+        };
+        let requests: Vec<(&str, Value)> = mine
+            .iter()
+            .map(|(_, _, (kind, data))| (kind.as_str(), data.clone()))
+            .collect();
+        let results = match obs.batch_within(&requests, false, self.timeout).await {
+            Ok(results) => results,
+            Err(RequestError::TimedOut) => return Outcome::failed("OBS didn't answer in time"),
+            Err(_) => return Outcome::failed("OBS is closed"),
+        };
+        if !results.is_empty() && results.iter().all(succeeded) {
+            lock(&self.undo).retain(|(number, _, _)| *number != item);
+            Outcome::done(format!("Back: {name}"))
+        } else {
+            Outcome::failed(format!("{name} couldn't be put back. Check OBS."))
         }
     }
 
@@ -853,6 +963,19 @@ impl Runner {
         Ok(scene_name(
             &self.call("GetCurrentProgramScene", Value::Null).await?,
         ))
+    }
+}
+
+/// What one Panic step does, as the sheet says it: "Cut to BRB", "Hid Camera".
+fn panic_words(step: &Action) -> String {
+    let field = |name: &str| action_field(step, name).unwrap_or_default().to_string();
+    match step.id.as_str() {
+        "scene" => format!("Cut to {}", field("name")),
+        "mute" => format!("Muted {}", field("source")),
+        "unmute" => format!("Unmuted {}", field("source")),
+        "hide" => format!("Hid {}", field("source")),
+        "show" => format!("Showed {}", field("source")),
+        other => other.to_string(),
     }
 }
 

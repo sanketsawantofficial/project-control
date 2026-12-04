@@ -511,9 +511,19 @@ async fn panic_stops_a_key_in_the_middle_of_its_steps() {
 async fn panic_hides_everything_with_a_cut() {
     let r = rig().await;
     r.fake.set_scene("Gameplay");
+    let outcome = r.runner.panic(&panic_steps()).await;
     assert_eq!(
-        r.runner.panic(&panic_steps()).await,
-        done("Hidden. Tap Undo to bring it back.")
+        (outcome.ok, outcome.text.as_str()),
+        (true, "Hidden. Tap Undo to bring it back.")
+    );
+    // The sheet: one line per step, each confirmed by OBS's own answer
+    assert_eq!(
+        outcome.items.unwrap(),
+        [
+            json!({"item": 0, "words": format!("Muted {MIC}"), "ok": true}),
+            json!({"item": 1, "words": "Hid Webcam", "ok": true}),
+            json!({"item": 2, "words": "Cut to BRB", "ok": true}),
+        ]
     );
     let world = r.fake.world();
     assert!(world.muted[MIC]);
@@ -606,6 +616,69 @@ async fn panic_keeps_going_when_one_step_is_missing() {
     r.runner.undo().await;
     assert!(!r.fake.world().muted[MIC]);
     assert_eq!(r.fake.world().current_scene, "Starting soon");
+}
+
+#[tokio::test]
+async fn bring_back_puts_back_one_thing_and_leaves_the_rest_hidden() {
+    let r = rig().await;
+    r.fake.set_scene("Gameplay");
+    r.runner.panic(&panic_steps()).await;
+    assert_eq!(r.runner.bring_back(1).await, done("Back: Webcam"));
+    {
+        let world = r.fake.world();
+        assert!(world.visible("Gameplay", "Webcam"));
+        assert!(world.muted[MIC], "the mic stays muted");
+        assert_eq!(world.current_scene, "BRB");
+    }
+    assert_eq!(
+        r.runner.bring_back(1).await,
+        failed("Nothing to bring back")
+    );
+    // Undo puts back the rest, and leaves the webcam as it is now
+    assert_eq!(r.runner.undo().await, done("Back as it was"));
+    let world = r.fake.world();
+    assert_eq!(world.current_scene, "Gameplay");
+    assert!(!world.muted[MIC]);
+    assert!(world.visible("Gameplay", "Webcam"));
+}
+
+#[tokio::test]
+async fn a_step_that_didnt_work_says_why_and_can_be_tried_again() {
+    let r = rig().await;
+    r.fake.set_scene("Gameplay");
+    let mut steps = vec![act("mute", &[("source", "Guest mic")])];
+    steps.extend(panic_steps());
+    let outcome = r.runner.panic(&steps).await;
+    let items = outcome.items.unwrap();
+    assert_eq!(items[0]["ok"], false);
+    assert_eq!(items[0]["words"], "Muted Guest mic");
+    assert!(
+        items[0]["problem"]
+            .as_str()
+            .unwrap()
+            .contains("Guest mic not found in OBS"),
+        "{items:?}"
+    );
+    assert!(items[1..].iter().all(|line| line["ok"] == true));
+
+    // Still missing: tried again, it still says why, and what worked stays hidden
+    let again = r.runner.panic_again(&[0]).await;
+    assert!(!again.ok);
+    assert_eq!(again.items.unwrap().len(), 1);
+    assert!(r.fake.world().muted[MIC]);
+
+    // Now it's there: tried again, it works, and Undo puts back both tries
+    r.fake.rename_input("Desktop Audio", "Guest mic");
+    let again = r.runner.panic_again(&[0]).await;
+    assert_eq!(
+        again.items.unwrap(),
+        [json!({"item": 0, "words": "Muted Guest mic", "ok": true})]
+    );
+    assert!(r.fake.world().muted["Guest mic"]);
+    assert_eq!(r.runner.undo().await, done("Back as it was"));
+    let world = r.fake.world();
+    assert!(!world.muted["Guest mic"] && !world.muted[MIC]);
+    assert_eq!(world.current_scene, "Gameplay");
 }
 
 #[tokio::test]

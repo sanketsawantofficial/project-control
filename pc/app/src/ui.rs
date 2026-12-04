@@ -470,6 +470,7 @@ fn settings_model(view: &View) -> SettingsModel {
         safe_scene: safe.unwrap_or_else(|| NO_SCENE.into()).into(),
         scenes: model(scenes),
         mute_mic: !mic.is_empty() && setup::panic_mutes(settings, &mic),
+        ask_first: settings.panic_ask_first,
         mic: mic.as_str().into(),
         mute_desktop: !desktop.is_empty() && setup::panic_mutes(settings, &desktop),
         desktop: desktop.as_str().into(),
@@ -801,6 +802,13 @@ fn connect_settings(window: &AppWindow, engine: &Engine) {
         let scene = (scene.as_str() != NO_SCENE).then_some(scene.to_string());
         change_setting(&doing, |s| {
             setup::set_safe_scene(s, scene.as_deref());
+            Ok(())
+        })
+    });
+    let doing = engine.clone();
+    window.on_set_ask_first(move |on| {
+        change_setting(&doing, |s| {
+            s.panic_ask_first = on;
             Ok(())
         })
     });

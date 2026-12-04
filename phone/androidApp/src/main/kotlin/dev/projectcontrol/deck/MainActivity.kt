@@ -11,6 +11,8 @@ import com.journeyapps.barcodescanner.ScanContract
 import com.journeyapps.barcodescanner.ScanOptions
 import dev.projectcontrol.deck.ui.CheckItem
 import dev.projectcontrol.deck.ui.CheckScreen
+import dev.projectcontrol.deck.ui.PanicAsk
+import dev.projectcontrol.deck.ui.PanicSheet
 import dev.projectcontrol.deck.ui.ChoiceScreen
 import dev.projectcontrol.deck.ui.DeckScreen
 import dev.projectcontrol.deck.ui.PairScreen
@@ -111,11 +113,15 @@ class MainActivity : ComponentActivity() {
                     { index -> phone.check.getOrNull(index)?.fix?.let(phone::fix) }, phone::fixSafe,
                     phone::goLiveAnyway, phone::cancelCountdown, phone::closeCheck,
                 )
+            } else if (phone.askingPanic) {
+                PanicAsk(phone::panic, phone::cancelPanic)
+            } else if (phone.panicOpen) {
+                PanicSheet(phone.panicItems, phone::bringBack, phone::panicAgain, phone::undoAll, phone::closePanic)
             } else if (deck == null) {
                 PairScreen(name, "Connected", "Waiting for your deck…", null, {})
             } else {
                 DeckScreen(
-                    deck, phone.state, onPress = phone::press, onPanic = phone::panic, onUndo = phone::undo, toast = phone.toast,
+                    deck, phone.state, onPress = phone::press, onPanic = phone::panicTapped, onUndo = phone::undo, toast = phone.toast,
                     alerts = phone.alerts, onMeantIt = phone::meantIt,
                     onGuardUnmute = phone::guardUnmute, onGuardPause = phone::guardPause, onGuardResume = phone::guardResume,
                     clockAt = ::clockAt,

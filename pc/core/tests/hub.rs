@@ -328,6 +328,41 @@ async fn panic_and_undo_from_the_phone() {
 }
 
 #[tokio::test]
+async fn panic_lists_each_step_and_brings_back_one() {
+    let mut r = rig().await;
+    r.fake.set_scene("Gameplay");
+    r.settle().await;
+    let (ack, _) = r.ask(json!({"type": "panic"})).await;
+    let items = ack["items"].as_array().expect("Panic's sheet");
+    assert!(
+        !items.is_empty() && items.iter().all(|line| line["ok"] == true),
+        "{ack}"
+    );
+    let mic_line = items
+        .iter()
+        .find(|line| line["words"] == json!(format!("Muted {MIC}")))
+        .expect("the mic's line");
+    let (ack, sent) = r
+        .ask(json!({"type": "bring_back", "item": mic_line["item"]}))
+        .await;
+    assert_eq!(ack["toast"], json!(format!("Back: {MIC}")));
+    assert!(!r.fake.world().muted[MIC]);
+    assert_eq!(broadcasts(&sent, "state").last().unwrap()["canUndo"], true);
+    assert_eq!(r.fake.world().current_scene, "BRB");
+}
+
+#[tokio::test]
+async fn ask_first_reaches_the_phone_with_the_deck() {
+    let mut r = rig().await;
+    assert_eq!(r.hub.deck_message()["panicAskFirst"], false);
+    let mut settings = r.hub.settings();
+    settings.panic_ask_first = true;
+    r.hub.change_settings(settings);
+    r.drain();
+    assert_eq!(r.hub.deck_message()["panicAskFirst"], true);
+}
+
+#[tokio::test]
 async fn panic_cuts_into_a_key_running_its_steps() {
     let mut r = rig().await;
     let mut settings = r.hub.settings();

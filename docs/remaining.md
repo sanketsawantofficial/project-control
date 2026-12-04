@@ -29,7 +29,7 @@ Done in 0.42.0: `share-decks.md`, `make-it-yours.md`, `settings.md`, `decks.md`,
 
 | Module | Built | Missing |
 | --- | --- | --- |
-| 46 Panic | One tap hides; Undo; Ctrl+Alt+P, tray and the panel inside OBS | The sheet where each hidden item ticks when OBS confirms it; Bring back one item; the "one failed" state; Ask first as a setting; measuring under 300 ms on your laptop |
+| 46 Panic | One tap hides; Undo; Ctrl+Alt+P, tray and the panel inside OBS; the phone's sheet where each item ticks when OBS confirms it; Bring back one item; Didn't work with Try again; Undo all; Ask first as a setting (off) | Measuring under 300 ms on your laptop |
 | 47 Mic Guard alert | Red warning, buzz, I meant it; works with OBS closed (Windows); Unmute that waits for OBS, with Didn't work; Pause for 10 minutes | The silent mic's steps (Open mic settings in OBS); a call version |
 | 48 Before you go live | Problems with one-tap fixes; passing checks folded away; Fix the safe ones (all at once); the Off, 3, 5 or 10 s countdown with Cancel; On air only once OBS says so; the Windows pop-ups reminder; OBS missing state | Nothing on the phone. The PC's Home has no Fix the safe ones or countdown yet |
 

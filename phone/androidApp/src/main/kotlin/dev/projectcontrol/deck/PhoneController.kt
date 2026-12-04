@@ -230,7 +230,62 @@ class PhoneController(
     fun guardPause() = send(buildJsonObject { put("type", "mic_guard"); put("answer", "pause") })
     fun guardResume() = send(buildJsonObject { put("type", "mic_guard"); put("answer", "resume") })
 
-    fun panic() = send(buildJsonObject { put("type", "panic") })
+    /** Panic's sheet: open from the tap; `panicItems` is null until the PC answers. */
+    var panicOpen by mutableStateOf(false)
+        private set
+    var panicItems: List<dev.projectcontrol.deck.ui.PanicItem>? by mutableStateOf(null)
+        private set
+    /** The PC's Settings say to ask "Hide the stream now?" first. */
+    var panicAskFirst by mutableStateOf(false)
+        private set
+    var askingPanic by mutableStateOf(false)
+        private set
+
+    /** The Panic button: asks first only if the person turned that on. */
+    fun panicTapped() {
+        if (panicAskFirst) askingPanic = true else panic()
+    }
+
+    fun cancelPanic() {
+        askingPanic = false
+    }
+
+    fun panic() {
+        askingPanic = false
+        panicOpen = true
+        panicItems = null
+        send(buildJsonObject { put("type", "panic") }) { ack ->
+            val items = dev.projectcontrol.deck.ui.readPanicItems(ack)
+            if (items == null || items.isEmpty()) panicOpen = false else panicItems = items // an older PC: the toast says it
+        }
+    }
+
+    fun bringBack(item: Int) = send(buildJsonObject { put("type", "bring_back"); put("item", item) }) { ack ->
+        if ((ack["ok"] as? JsonPrimitive)?.contentOrNull == "true") {
+            panicItems = panicItems?.map { if (it.item == item) it.copy(back = true) else it }
+        }
+    }
+
+    fun panicAgain() {
+        val failed = dev.projectcontrol.deck.ui.failedItems(panicItems.orEmpty())
+        if (failed.isEmpty()) return
+        send(buildJsonObject {
+            put("type", "panic_again")
+            put("items", kotlinx.serialization.json.JsonArray(failed.map { JsonPrimitive(it) }))
+        }) { ack ->
+            val again = dev.projectcontrol.deck.ui.readPanicItems(ack) ?: return@send
+            panicItems = panicItems?.let { dev.projectcontrol.deck.ui.mergePanicItems(it, again) }
+        }
+    }
+
+    fun undoAll() = send(buildJsonObject { put("type", "undo") }) { ack ->
+        if ((ack["ok"] as? JsonPrimitive)?.contentOrNull == "true") closePanic()
+    }
+
+    fun closePanic() {
+        panicOpen = false
+        panicItems = null
+    }
 
     fun undo() = send(buildJsonObject { put("type", "undo") })
 
@@ -246,15 +301,26 @@ class PhoneController(
     fun stop() {
         followChat(null, null, null)
         main.removeCallbacksAndMessages(null)
+        answers.clear() // a new link never answers the old one's messages
+        if (goLive is dev.projectcontrol.deck.ui.GoLive.Counting) goLive = dev.projectcontrol.deck.ui.GoLive.Checking
         connection?.close()
         connection = null
     }
 
     private var pendingHosts: Pair<List<String>, Int>? = null
 
-    private fun send(message: JsonObject) {
-        val withId = JsonObject(message + ("id" to JsonPrimitive((nextId++).toString())))
-        if (connection?.send(withId) != true) toast = "Waiting for PC"
+    /** What to do with the answer to a message, by its id. */
+    private val answers = mutableMapOf<String, (JsonObject) -> Unit>()
+
+    private fun send(message: JsonObject, answer: ((JsonObject) -> Unit)? = null) {
+        val id = (nextId++).toString()
+        val withId = JsonObject(message + ("id" to JsonPrimitive(id)))
+        if (connection?.send(withId) != true) {
+            toast = "Waiting for PC"
+            if (answer != null && message["type"] == JsonPrimitive("panic")) closePanic()
+            return
+        }
+        if (answer != null) answers[id] = answer
     }
 
     private fun connect(hosts: List<String>, port: Int, fingerprint: String, start: Start, pcName: String) {
@@ -304,6 +370,7 @@ class PhoneController(
         when ((message["type"] as? JsonPrimitive)?.contentOrNull) {
             "deck" -> {
                 deck = readDeck(message)
+                panicAskFirst = (message["panicAskFirst"] as? JsonPrimitive)?.contentOrNull == "true"
                 followChat(deck?.twitch, deck?.youtube, deck?.kick)
             }
             "state" -> {
@@ -330,6 +397,7 @@ class PhoneController(
                 alerts = alerts - kind
             }
             "ack" -> {
+                (message["id"] as? JsonPrimitive)?.contentOrNull?.let { answers.remove(it) }?.invoke(message)
                 val lines = (message["check"] as? kotlinx.serialization.json.JsonArray)?.mapNotNull { readCheck(it) }
                 if (lines != null) {
                     check = lines.filter { !it.ok }
