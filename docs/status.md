@@ -8,7 +8,7 @@ The short version, for the owner. Updated with every release.
 | --- | --- |
 | 🧱 Building the free app (36 modules, 4 steps each; module 33 removed) | **100%** |
 | 🦀 The rebuild: PC app in Rust, phone app in Kotlin, website in Astro (6 steps) | **100%**: all 6 steps done. The PC app (Home, Deck and its editor, Phones, Settings, Sounds, Windows keys, tray, installer, the panel inside OBS, first run), Mic Guard through OBS and through Windows, the phone app (pairing, deck, Panic and Undo, Mic Guard, the check, Levels, Look, Sounds, tally light, Twitch, YouTube and Kick chat, Hindi), the website with your Studio |
-| 🎨 The final designs, built screen by screen (45 modules, 38 to 82) | **22 of 45 done**, 18 more partly, 5 not started (about 69%): the base, the safety screens, Preview, Chat, pairing, the phone's look and sizes, the bar's pins, keys with numbers, Home, first run, PC Settings and the download page are done; the rest follow, screen by screen |
+| 🎨 The final designs, built screen by screen (45 modules, 38 to 82) | **24 of 45 done**, 16 more partly, 5 not started (about 71%): the base, the safety screens, Preview, Chat, pairing, the phone's look and sizes, the bar's pins, keys with numbers, Home, the Deck page, templates, first run, PC Settings and the download page are done; the rest follow, screen by screen |
 | 🧪 Tried on the owner's laptop and phone | **Early**: the app ran, the phone connected |
 | 💳 Accounts and payments | On hold by choice, after a free beta |
 
@@ -17,7 +17,9 @@ Version on the website: see the footer of the download page. Every update raises
 ## What's left
 
 - **Try it on your laptop and phone:** `docs/try-the-app.md`, about 30 minutes. Tell me what worked and what didn't.
-- **Then:** the final designs' remaining screens, one at a time. The full list, screen by screen: [remaining.md](remaining.md) (also in the Studio, What's left). Next on it: the PC screens (Deck's Live now panel, the Shift layer, templates, phone jobs, the tray's alerts), then the five not started (Android extras, After the stream, your own theme, routines, the mini deck).
+- **Then:** the final designs' remaining screens, one at a time. The full list, screen by screen: [remaining.md](remaining.md) (also in the Studio, What's left). Next on it: the Shift layer, phone jobs, the Mic light, icon groups and your own images, then the five not started (Android extras, After the stream, your own theme, routines, the mini deck).
+
+0.49.0: **tray alerts** while the window is closed, with no sound: Mic Guard always, a lost phone while live, OBS stopping while live (Settings › Alerts by the clock). The tray menu has **Undo**. **Edit deck › New deck** starts from six templates (Streaming, Meetings, Work, Presenting, Editing, Blank) filled with your OBS scenes and mic. **Browse…** picks a program, file, folder or sound for a key. The Deck page shows **Live now** while you stream and **Work now** off air.
 
 0.48.0: a key can do **something else on a long press or two taps**. In Edit deck, pick a key, then **When it's › Long pressed** or **Tapped twice**, and pick what it does. Stop stream and other keys you hold never become two taps.
 
