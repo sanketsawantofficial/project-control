@@ -29,6 +29,12 @@ What to try on your laptop and phone, and what to tell me. About 30 minutes.
 5. **Sounds:** play one from the phone.
 6. **Chat:** on the PC, Settings › Chat on your phone: type your Twitch name, YouTube @handle and Kick name, then **Save chats**. On the phone, **Chat** shows them while you're live; each line names its site.
 7. **Look › Language:** switch to Hindi and back.
+8. **Preview:** open Preview for 2 minutes. On the PC, watch the app in Task Manager: note its CPU.
+9. **Number keys** (while live, or recording a test stream): add Time live, Dropped frames and Sending speed keys on the PC. The phone shows the numbers; note if they match OBS's bottom bar.
+10. **Levels dials:** drag a dial. Each step should give a small tick; try Fine and Fast.
+11. **On its side:** turn the phone. Keys should sit beside the bar, nothing cut off.
+12. **Effects:** Look › Effects on Auto. Note whether a key dips when pressed on the Asus.
+13. **Show plan:** make a plan with a 2 minute part, start it. At 1 minute left the phone should buzz.
 
 ## Tell me
 
