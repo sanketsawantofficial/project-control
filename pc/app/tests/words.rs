@@ -590,7 +590,17 @@ fn off_air_the_deck_page_shows_work_now_from_what_was_confirmed() {
 fn a_phone_job_is_checked_against_obs_and_the_desk_signs() {
     use deck_core::deck::PhoneJob;
     let mut view = off_air();
-    assert_eq!(words::phone_job(&view, "deck", ""), Ok(None));
+    assert_eq!(
+        words::phone_job(&view, "deck", ""),
+        Ok(Some(PhoneJob::Deck))
+    );
+    assert!(
+        words::phone_job(&view, "chat", "").is_err(),
+        "no chat name yet: the chat would be empty"
+    );
+    let mut with_chat = (*view.settings).clone();
+    with_chat.chat_twitch = "someone".into();
+    view.settings = Arc::new(with_chat);
     assert_eq!(
         words::phone_job(&view, "chat", ""),
         Ok(Some(PhoneJob::Chat))

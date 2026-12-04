@@ -297,6 +297,29 @@ async fn a_phone_with_a_job_hears_it_when_it_signs_in_and_when_it_changes() {
     );
 }
 
+#[tokio::test]
+async fn a_phone_that_was_away_goes_back_to_its_keys_when_it_signs_in() {
+    let mut r = rig().await;
+    let mut settings = r.hub.settings();
+    settings
+        .phone_jobs
+        .insert(PHONE.into(), PhoneJob::Tally("Gameplay".into()));
+    r.hub.change_settings(settings.clone());
+    settings.phone_jobs.insert(PHONE.into(), PhoneJob::Deck);
+    r.hub.change_settings(settings);
+    r.drain(); // the phone was away: none of that reached it
+    r.hub.welcome(PHONE);
+    let jobs: Vec<Value> = r
+        .drain()
+        .into_iter()
+        .filter_map(|m| match m {
+            Outgoing::To(_, v) if v["type"] == "job" => Some(v),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(jobs, [json!({"type": "job", "job": "deck"})]);
+}
+
 // Presses
 
 #[tokio::test]

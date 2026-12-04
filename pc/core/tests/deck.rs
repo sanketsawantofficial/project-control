@@ -769,6 +769,7 @@ fn phone_jobs_are_kept_and_anything_unknown_is_dropped() {
     use deck_core::deck::PhoneJob;
     let data = json!({"version": 1, "pages": [{"name": "M", "keys": []}], "phoneJobs": {
         "a": {"job": "chat"},
+        "g": {"job": "deck"},
         "b": {"job": "tally", "scene": "Gameplay"},
         "c": {"job": "sign", "sign": "Focus"},
         "d": {"job": "sign", "sign": "<b>Hi</b>"},
@@ -787,6 +788,7 @@ fn phone_jobs_are_kept_and_anything_unknown_is_dropped() {
             ("a", &PhoneJob::Chat),
             ("b", &PhoneJob::Tally("Gameplay".into())),
             ("c", &PhoneJob::Sign("Focus".into())),
+            ("g", &PhoneJob::Deck),
         ]
     );
     assert_eq!(read(&settings.to_json()).phone_jobs, settings.phone_jobs);

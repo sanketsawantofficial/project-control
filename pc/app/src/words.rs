@@ -498,7 +498,7 @@ pub fn phones(view: &View, now: DateTime<Local>) -> Vec<PhoneItemWords> {
                 day => format!("Paired {day}"),
             },
             job: match view.settings.phone_jobs.get(&phone.id) {
-                None => "deck",
+                None | Some(PhoneJob::Deck) => "deck",
                 Some(PhoneJob::Chat) => "chat",
                 Some(PhoneJob::Tally(_)) => "tally",
                 Some(PhoneJob::Sign(_)) => "sign",
@@ -512,11 +512,27 @@ pub fn phones(view: &View, now: DateTime<Local>) -> Vec<PhoneItemWords> {
         .collect()
 }
 
-/// A phone's job from the Phones page: "deck", "chat", "tally" with a scene OBS lists (the
-/// one shown first when none is given), or "sign" with one of the desk signs.
+/// A phone's job from the Phones page: "deck", "chat" (once a chat name is set), "tally"
+/// with a scene OBS lists (the one shown first when none is given), or "sign" with one of
+/// the desk signs.
 pub fn phone_job(view: &View, job: &str, part: &str) -> Result<Option<PhoneJob>, String> {
+    let settings = &view.settings;
     match job {
-        "deck" => Ok(None),
+        "deck" => Ok(Some(PhoneJob::Deck)),
+        "chat"
+            if [
+                &settings.chat_twitch,
+                &settings.chat_youtube,
+                &settings.chat_kick,
+            ]
+            .iter()
+            .all(|name| name.trim().is_empty()) =>
+        {
+            Err(
+                "Add your Twitch, YouTube or Kick name in Settings › Chat on your phone first"
+                    .into(),
+            )
+        }
         "chat" => Ok(Some(PhoneJob::Chat)),
         "tally" => {
             let scenes = &view.names.scenes;

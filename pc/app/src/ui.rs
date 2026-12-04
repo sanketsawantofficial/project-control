@@ -812,6 +812,8 @@ pub fn connect(window: &AppWindow, engine: &Engine) {
         Err(problem) => problem.into(),
     });
     let doing = engine.clone();
+    window.on_phones_shown(move || doing.fetch_names()); // the tally light's scenes
+    let doing = engine.clone();
     window.on_set_phone_job(move |id, job, part| {
         change_setting(&doing, |settings| {
             let job = LATEST.with(|latest| words::phone_job(&latest.borrow(), &job, &part))?;
@@ -1276,6 +1278,7 @@ fn connect_deck(window: &AppWindow, engine: &Engine) {
             DESK.with(|desk| {
                 let mut desk = desk.borrow_mut();
                 desk.library_open = false;
+                desk.icon_group.clear(); // the icons open on this key's own group
                 if let Some(editor) = desk.editor.as_mut() {
                     editor.select(Some(index as usize));
                 }

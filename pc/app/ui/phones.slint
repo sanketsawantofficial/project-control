@@ -1,6 +1,6 @@
 // Phones (module 67, PC-Phones): the phones that can press your keys, and adding one
 // with the QR code or matching numbers. A phone you remove stops at once.
-import { ScrollView, LineEdit } from "std-widgets.slint";
+import { ScrollView, LineEdit, ComboBox } from "std-widgets.slint";
 import { Theme, Icons } from "theme.slint";
 import { Icon, Chip, Card, Button, LinkButton } from "parts.slint";
 
@@ -115,11 +115,12 @@ component PhoneCard inherits Card {
             color: Theme.text-2;
             vertical-alignment: center;
         }
-        for scene in root.scenes: Button {
-            compact: true;
-            kind: root.phone.job-part == scene ? "primary" : "secondary";
-            text: scene;
-            clicked => { root.set-job(root.phone.id, "tally", scene); }
+        ComboBox {
+            width: 240px;
+            model: root.scenes;
+            current-value: root.phone.job-part;
+            accessible-label: "The scene " + root.phone.name + " lights up for";
+            selected(scene) => { root.set-job(root.phone.id, "tally", scene); }
         }
     }
     if !root.editing && !root.asking && root.phone.job == "sign": HorizontalLayout {

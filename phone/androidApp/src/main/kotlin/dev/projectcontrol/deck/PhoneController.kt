@@ -132,15 +132,19 @@ class PhoneController(
         store.tallyScene = scene
     }
 
-    /** Goes up each time the PC gives this phone the Chat job: the deck opens its chat. */
-    var chatAsked: Int by mutableStateOf(0)
+    /** The PC's job wants chat open (true) or closed (false); null once the deck took it. */
+    var jobChat: Boolean? by mutableStateOf(null)
         private set
+
+    fun jobChatTaken() {
+        jobChat = null
+    }
 
     /** The PC picked this phone's job: it shows that, as if picked here. */
     private fun takeJob(job: dev.projectcontrol.deck.model.PhoneJob) {
         chooseTally((job as? dev.projectcontrol.deck.model.PhoneJob.Tally)?.scene)
         chooseDeskSign((job as? dev.projectcontrol.deck.model.PhoneJob.Sign)?.words)
-        if (job == dev.projectcontrol.deck.model.PhoneJob.Chat) chatAsked += 1
+        jobChat = job == dev.projectcontrol.deck.model.PhoneJob.Chat
     }
 
     /** Look › Language: the words this phone shows. */

@@ -426,10 +426,12 @@ pub struct Settings {
     pub phone_jobs: BTreeMap<String, PhoneJob>,
 }
 
-/// A phone's job, picked on the PC (module 67): its chat, a tally light for one scene, or
-/// a desk sign. Its keys stay one tap away on the phone.
+/// A phone's job, picked on the PC (module 67): its keys, its chat, a tally light for one
+/// scene, or a desk sign. Its keys stay one tap away on the phone. Deck is kept too: a
+/// phone that was away when it was picked hears it when it signs in.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum PhoneJob {
+    Deck,
     Chat,
     Tally(String),
     Sign(String),
@@ -441,6 +443,7 @@ pub const DESK_SIGNS: [&str; 4] = ["In a meeting", "Focus", "Free", "Back soon"]
 impl PhoneJob {
     pub fn to_json(&self) -> Value {
         match self {
+            PhoneJob::Deck => json!({"job": "deck"}),
             PhoneJob::Chat => json!({"job": "chat"}),
             PhoneJob::Tally(scene) => json!({"job": "tally", "scene": scene}),
             PhoneJob::Sign(words) => json!({"job": "sign", "sign": words}),
@@ -457,6 +460,7 @@ impl PhoneJob {
                 .map(str::to_string)
         };
         match data.get("job").and_then(Value::as_str)? {
+            "deck" => Some(PhoneJob::Deck),
             "chat" => Some(PhoneJob::Chat),
             "tally" => part("scene").map(PhoneJob::Tally),
             "sign" => part("sign")

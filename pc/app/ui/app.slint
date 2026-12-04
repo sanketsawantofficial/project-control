@@ -667,6 +667,7 @@ export component AppWindow inherits Window {
     callback rename-phone(string, string) -> string;
     callback forget-phone(string);
     callback set-phone-job(string, string, string);
+    callback phones-shown();
     in property <[string]> phone-scenes;
     in property <[string]> phone-signs;
     callback deck-picked(int);
@@ -990,6 +991,7 @@ export component AppWindow inherits Window {
                 scenes: root.phone-scenes;
                 signs: root.phone-signs;
                 set-job(id, job, part) => { root.set-phone-job(id, job, part); }
+                init => { root.phones-shown(); }
             }
             if root.page == "settings": SettingsScreen {
                 vertical-stretch: 1;

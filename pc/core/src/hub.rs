@@ -1195,7 +1195,7 @@ fn paused_left(state: &State) -> Option<u64> {
 }
 
 /// What a phone opens on: `{"type": "job", "job": "deck"}`, or chat, a tally light for a
-/// scene, or a desk sign.
+/// scene, or a desk sign. A phone no longer listed (removed) goes back to its keys.
 fn job_message(job: Option<&crate::deck::PhoneJob>) -> Value {
     let mut message = job.map_or_else(|| json!({"job": "deck"}), |job| job.to_json());
     message["type"] = json!("job");

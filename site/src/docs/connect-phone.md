@@ -32,7 +32,7 @@ To pick your own name, press **Rename** next to the phone under **Phones**. A na
 
 ## Give a phone a job
 
-With two phones, one can do something other than keys. Under **Phones**, next to a phone, **Opens on** picks what it shows: **Deck** (its keys), **Chat**, **Tally light** (pick the scene; the screen lights red while it's on air) or **Desk sign** (In a meeting, Focus, Free, Back soon). The phone switches as soon as it's connected, and its keys stay one tap away. Removing a phone removes its job too.
+With two phones, one can do something other than keys. Under **Phones**, next to a phone, **Opens on** picks what it shows: **Deck** (its keys), **Chat** (once a Twitch, YouTube or Kick name is in Settings), **Tally light** (pick the scene; the screen lights red while it's on air) or **Desk sign** (In a meeting, Focus, Free, Back soon). The phone switches as soon as it's connected, or when it next connects if it was off, and its keys stay one tap away. Removing a phone removes its job too.
 
 ## Remove a phone
 
