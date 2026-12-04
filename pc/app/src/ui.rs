@@ -298,6 +298,7 @@ fn deck_model(view: &View, desk: &mut Desk) -> DeckModel {
         editing: desk.editor.is_some(),
         changed: desk.editor.as_ref().is_some_and(Editor::changed),
         selected: selected.map(|index| index as i32).unwrap_or(-1),
+        key_id: key.map(|k| k.id.as_str()).unwrap_or_default().into(),
         key_label: key.map(|k| k.label.as_str()).unwrap_or_default().into(),
         key_color: key.map(|k| k.color.as_str()).unwrap_or_default().into(),
         key_action: kind.map(|k| k.label).unwrap_or_default().into(),

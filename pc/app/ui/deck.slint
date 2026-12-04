@@ -47,6 +47,8 @@ export struct DeckModel {
     changed: bool,
     // -1: no key picked
     selected: int,
+    // The picked key's id and its step shown: the editor's boxes refresh when these change
+    key-id: string,
     key-label: string,
     key-color: string,
     key-action: string,
@@ -273,6 +275,11 @@ component Tabs {
 component FieldRow {
     in property <FieldItem> field;
     callback changed(string, string);
+    // What the box shows: the field's value whenever another key or step is drawn,
+    // and otherwise what the person is typing
+    property <string> shown;
+    init => { root.shown = root.field.value; }
+    changed field => { root.shown = root.field.value; }
     VerticalLayout {
         spacing: 6px;
         Text {
@@ -282,25 +289,25 @@ component FieldRow {
             color: Theme.text-2;
         }
         if root.field.kind == "text": LineEdit {
-            text: root.field.value;
+            text <=> root.shown;
             placeholder-text: root.field.hint;
             accessible-label: root.field.label;
             edited(text) => { root.changed(root.field.name, text); }
         }
         if root.field.kind == "choice" && root.field.choices.length > 0: ComboBox {
             model: root.field.choices;
-            current-value: root.field.value;
+            current-value <=> root.shown;
             selected(value) => { root.changed(root.field.name, value); }
         }
         if root.field.kind == "choice" && root.field.choices.length == 0: LineEdit {
-            text: root.field.value;
+            text <=> root.shown;
             placeholder-text: "Type its name";
             accessible-label: root.field.label;
             edited(text) => { root.changed(root.field.name, text); }
         }
         if root.field.kind == "switch": CheckBox {
             text: root.field.hint;
-            checked: root.field.value != "";
+            checked: root.shown != "";
             toggled => { root.changed(root.field.name, self.checked ? "cut" : ""); }
         }
         if root.field.hint != "" && root.field.kind != "switch": Text {
@@ -359,10 +366,10 @@ component KeyEditor inherits Card {
     property <bool> asking;
     // The name box shows the key's name when another key is picked, and otherwise keeps
     // what the person is typing
-    property <int> shown-key: -1;
+    property <string> shown-key;
     changed model => {
-        if (root.model.selected != root.shown-key) {
-            root.shown-key = root.model.selected;
+        if (root.model.key-id != root.shown-key) {
+            root.shown-key = root.model.key-id;
             label-field.text = root.model.key-label;
             root.asking = false;
         }
