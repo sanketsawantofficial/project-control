@@ -129,7 +129,7 @@ How to start a module: read CLAUDE.md, docs/HANDOFF.md and this file; read the b
 | 69 | Tray and alerts | PC-Tray | Panic with Ctrl+Alt+P; Mini deck and Mic light switches; Which alerts show; Mic Guard and phone alerts always on while live | Done | Done | — | — |
 | 70 | After the stream | PC-After | Chapters from marks with their source; copy for YouTube; clips; Make it a key | Done | Done | — | — |
 | 71 | Icons and images | PC-Icons | Icon groups incl. Apps and Layout; your images; style; app keys use the program's own icon | Done | Done | — | — |
-| 72 | Command palette | PC-Command | Ctrl+K: keys, scenes, sounds, routines, apps, snippets, work actions, pages, settings; inside the window only | Done | Done | — | — |
+| 72 | Command palette | PC-Command | Ctrl+K: keys, scenes, sounds, routines, apps, snippets, work actions, pages, settings; inside the window only | Done | Done | Done | Part (0.46.0): `pc/app/src/palette.rs` and `CommandPalette` in `app.slint`; pages, Panic, Undo, Go live, decks, keys, scenes, sounds; tests in `pc/app/tests/palette.rs`. Routines, snippets and work actions join when they exist |
 | 73 | Make your own theme | PC-Theme | Presets incl. Midnight and Graphite; key colours; the contrast guard; red and green keep their meaning | Done | Done | — | — |
 | 74 | Performance and effects on the PC | PC-Effects | Effects Auto, Full, Light; hardware acceleration needs a restart (check on the owner's laptop) | Done | Done | — | — |
 | 75 | Add an app or game | PC-Apps | Pick a program, its icon, put it on the bar; Try it now | Done | Done | — | — |

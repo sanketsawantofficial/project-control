@@ -69,7 +69,7 @@ Done in 0.42.0: `share-decks.md`, `make-it-yours.md`, `settings.md`, `decks.md`,
 | 69 Tray and alerts | Open, Panic, Quit; Ctrl+Alt+P | Mini deck and Mic light switches; which alerts show |
 | 70 After the stream | — | Chapters from marks; copy for YouTube; clips; Make it a key |
 | 71 Icons and images | Built-in icons | Icon groups; your own images; app keys with the program's own icon |
-| 72 Command palette | — | Ctrl+K inside the window |
+| 72 Command palette | Ctrl+K inside the window: pages, Panic, Undo, Go live, decks, keys, scenes, sounds (0.46.0) | Routines, snippets and work actions, when those exist |
 | 73 Your own theme | — | Presets (Midnight, Graphite…), key colours, the contrast guard |
 | 74 Performance and effects | — | Auto, Full, Light |
 | 75 Add an app or game | App keys in the library | Pick a program, its icon, put it on the bar, Try it now |

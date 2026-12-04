@@ -6,7 +6,7 @@ import "fonts/IBMPlexSans-Medium.ttf";
 import "fonts/IBMPlexSans-SemiBold.ttf";
 import "fonts/IBMPlexMono-Medium.ttf";
 import "fonts/IBMPlexMono-SemiBold.ttf";
-import { Palette } from "std-widgets.slint";
+import { Palette, LineEdit } from "std-widgets.slint";
 import { Theme, Icons } from "theme.slint";
 import { Icon, Dot, Chip, Button, NavItem, Toast, ModeStrip } from "parts.slint";
 import { HomeScreen, HomeModel, Stat, CheckRow, CheckLine, PhoneRow, DeckRow, LogRow } from "home.slint";
@@ -16,6 +16,123 @@ import { DeckScreen, DeckModel, KeyTile, LibraryItem, FieldItem } from "deck.sli
 import { SettingsScreen, SettingsModel, StepItem } from "settings.slint";
 
 export { HomeModel, Stat, CheckRow, PhoneRow, DeckRow, LogRow, PhoneItem, DeckModel, KeyTile, LibraryItem, FieldItem, SettingsModel, StepItem, SoundsModel, SoundRow }
+
+// One line of the command palette (pc/app/src/palette.rs)
+export struct PaletteItem {
+    label: string,
+    kind: string,
+    id: string,
+}
+
+// Ctrl+K: type a few letters, Enter runs the first line (or the one picked with the
+// arrows). With nothing typed nothing is picked, so a stray Enter never runs Panic.
+// Inside the window only; Esc closes it.
+component CommandPalette inherits Rectangle {
+    in property <[PaletteItem]> items;
+    in-out property <int> picked;
+    callback find(string);
+    callback run(string);
+    callback close();
+    background: #05040ACC;
+    accessible-role: none;
+    TouchArea {
+        clicked => { root.close(); }
+    }
+    init => { typed.focus(); }
+    Rectangle {
+        y: 96px;
+        x: (root.width - self.width) / 2;
+        width: min(560px, root.width - 48px);
+        height: box.preferred-height;
+        border-radius: 16px;
+        border-width: 1px;
+        border-color: Theme.line-2;
+        background: #1A1726;
+        drop-shadow-offset-y: 24px;
+        drop-shadow-blur: 48px;
+        drop-shadow-color: #000000C0;
+        accessible-role: groupbox;
+        accessible-label: "Command palette";
+        TouchArea { }
+        keys := FocusScope {
+            key-pressed(event) => {
+                if (event.text == Key.Escape) {
+                    root.close();
+                    return accept;
+                }
+                if (event.text == Key.DownArrow) {
+                    root.picked = min(root.picked + 1, root.items.length - 1);
+                    return accept;
+                }
+                if (event.text == Key.UpArrow) {
+                    root.picked = max(root.picked - 1, 0);
+                    return accept;
+                }
+                return reject;
+            }
+            box := VerticalLayout {
+                padding: 12px;
+                spacing: 4px;
+                typed := LineEdit {
+                    placeholder-text: "Type a key, scene, sound, deck or page";
+                    accessible-label: "Find a command";
+                    edited(text) => {
+                        root.picked = text == "" ? -1 : 0;
+                        root.find(text);
+                    }
+                    accepted => {
+                        if (root.picked >= 0 && root.picked < root.items.length) {
+                            root.run(root.items[root.picked].id);
+                        }
+                    }
+                }
+                if root.items.length == 0: Text {
+                    text: "Nothing matches. Try fewer letters.";
+                    color: Theme.text-2;
+                    font-size: 13px;
+                    height: 40px;
+                    vertical-alignment: center;
+                }
+                for line[index] in root.items: Rectangle {
+                    height: 40px;
+                    border-radius: 10px;
+                    background: index == root.picked ? Theme.surface-3 : (pick.has-hover ? Theme.surface-2 : transparent);
+                    accessible-role: button;
+                    accessible-label: line.label + ", " + line.kind;
+                    accessible-action-default => { root.run(line.id); }
+                    pick := TouchArea {
+                        clicked => { root.run(line.id); }
+                    }
+                    HorizontalLayout {
+                        padding-left: 12px;
+                        padding-right: 12px;
+                        spacing: 12px;
+                        Text {
+                            text: line.label;
+                            color: Theme.text;
+                            font-size: 14px;
+                            vertical-alignment: center;
+                            overflow: elide;
+                            horizontal-stretch: 1;
+                        }
+                        Text {
+                            text: line.kind;
+                            color: Theme.text-3;
+                            font-size: 12px;
+                            vertical-alignment: center;
+                        }
+                    }
+                }
+                Text {
+                    text: "Enter runs the highlighted line. Esc closes.";
+                    color: Theme.text-3;
+                    font-size: 11.5px;
+                    horizontal-alignment: right;
+                }
+            }
+        }
+    }
+}
 
 // The status at the top of the sidebar
 export struct Side {
@@ -389,6 +506,12 @@ export component AppWindow inherits Window {
     // Seconds to count down before going live (0: none), and how many are left
     in property <int> countdown;
     in-out property <int> counting;
+    // The command palette (Ctrl+K)
+    in-out property <bool> palette-open;
+    in property <[PaletteItem]> palette-items;
+    in-out property <int> palette-picked;
+    callback palette-find(string);
+    callback palette-run(string);
     property <bool> narrow: root.width < 1100px;
 
     callback panic();
@@ -543,6 +666,21 @@ export component AppWindow inherits Window {
         background: @radial-gradient(circle, #1A1530 0%, #0A091200 70%);
     }
 
+    // Ctrl+K anywhere in the window opens the command palette
+    FocusScope {
+        x: 0;
+        y: 0;
+        width: root.width;
+        height: root.height;
+        key-pressed(event) => {
+            if (event.modifiers.control && (event.text == "k" || event.text == "K")) {
+                root.palette-picked = -1;
+                root.palette-find("");
+                root.palette-open = true;
+                return accept;
+            }
+            return reject;
+        }
     HorizontalLayout {
         // Placed, so the window's size never comes from what it holds
         x: 0;
@@ -767,6 +905,8 @@ export component AppWindow inherits Window {
         }
     }
 
+    }
+
     if root.toast-shown: Toast {
         x: (root.width - self.width) / 2 + (root.narrow ? 38px : 116px);
         y: root.height - self.height - 24px;
@@ -814,4 +954,38 @@ export component AppWindow inherits Window {
         left: root.counting;
         cancel => { root.counting = 0; }
     }
+
+    if root.palette-open: CommandPalette {
+        width: root.width;
+        height: root.height;
+        items: root.palette-items;
+        picked <=> root.palette-picked;
+        find(text) => { root.palette-find(text); }
+        close => { root.palette-open = false; }
+        run(id) => {
+            root.palette-open = false;
+            if (id == "golive") {
+                if (root.home.check-done < root.home.check-total) {
+                    root.asking = true;
+                } else {
+                    root.start-live();
+                }
+            } else if (id == "page:home") {
+                root.page = "home";
+            } else if (id == "page:deck") {
+                root.page = "deck";
+            } else if (id == "page:phones") {
+                root.page = "phones";
+            } else if (id == "page:sounds") {
+                root.page = "sounds";
+            } else if (id == "page:settings") {
+                root.page = "settings";
+            } else if (id == "page:about") {
+                root.page = "about";
+            } else {
+                root.palette-run(id);
+            }
+        }
+    }
+
 }
