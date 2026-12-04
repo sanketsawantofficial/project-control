@@ -15,12 +15,14 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
@@ -180,7 +182,11 @@ fun DeckScreen(
             startingSound = null
         }
     }
-    Column(Modifier.fillMaxSize().background(Midnight.bg).safeDrawingPadding().padding(12.dp)) {
+    // On its side the bar becomes a rail on the right, Panic still at the bottom corner
+    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize().background(Midnight.bg).safeDrawingPadding().padding(12.dp)) {
+    val side = onItsSide(maxWidth.value.toInt(), maxHeight.value.toInt())
+    Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+    Column(Modifier.weight(1f).fillMaxHeight()) {
         BasicText(deck.name, style = TextStyle(color = Midnight.text, fontSize = 20.sp, fontWeight = FontWeight.SemiBold))
         BasicText(t(statusWords(state)), style = TextStyle(color = Midnight.text2, fontSize = 14.sp))
         Row(
@@ -299,7 +305,7 @@ fun DeckScreen(
                 onChatPin, onChatHide, onChatUndoHide, Modifier.weight(1f).padding(vertical = 8.dp),
             )
         } else LazyVerticalGrid(
-            columns = GridCells.Adaptive(minSize = keySize.columnWidth.dp),
+            columns = sideColumns(keySize)?.takeIf { side }?.let { GridCells.Fixed(it) } ?: GridCells.Adaptive(minSize = keySize.columnWidth.dp),
             modifier = Modifier.weight(1f).padding(vertical = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(KEY_GAP.dp),
             verticalArrangement = Arrangement.spacedBy(KEY_GAP.dp),
@@ -331,9 +337,18 @@ fun DeckScreen(
         if (!toast.isNullOrBlank()) {
             BasicText(t(toast), modifier = Modifier.padding(bottom = 8.dp), style = TextStyle(color = Midnight.text2, fontSize = 14.sp))
         }
-        BottomBar(deck, state, canUndo, press, onMic, onUndo, onPanic)
+        if (!side) BottomBar(deck, state, canUndo, press, onMic, onUndo, onPanic, rail = false)
+    }
+    if (side) BottomBar(deck, state, canUndo, press, onMic, onUndo, onPanic, rail = true)
+    }
     }
 }
+
+/** On its side: wider than tall, and short enough that the bar would eat the keys. */
+fun onItsSide(width: Int, height: Int): Boolean = width > height && height < 600
+
+/** On its side, keys sit 5 across (two rows on a phone); List and Small keep their own. */
+fun sideColumns(size: KeySize): Int? = if (size == KeySize.Large || size == KeySize.Medium) 5 else null
 
 /** The bar: the mic, up to two pinned keys, Undo after Panic, and Panic always at the end. */
 @Composable
@@ -345,33 +360,42 @@ private fun BottomBar(
     onMic: () -> Unit,
     onUndo: () -> Unit,
     onPanic: () -> Unit,
+    rail: Boolean,
 ) {
     val connected = (state?.get("obs") as? JsonPrimitive)?.contentOrNull == "connected"
     val micName = (state?.get("micName") as? JsonPrimitive)?.contentOrNull
     val micMuted = (state?.get("mic") as? JsonPrimitive)?.contentOrNull == "muted"
-    Row(
-        Modifier.fillMaxWidth().padding(top = 4.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
+    // Each button with its share of the bar; Panic last, so always at the end (bottom right on its side)
+    val buttons = buildList<Pair<Float, @Composable (Modifier) -> Unit>> {
         if (connected && micName != null) {
             val words = t(if (micMuted) "Mic muted" else "Mic on")
-            BarButton(words, if (micMuted) "soundOff" else "mic", if (micMuted) Midnight.liveLine else Midnight.surface2, Midnight.text, Modifier.weight(1f), onMic)
+            add(1f to { m -> BarButton(words, if (micMuted) "soundOff" else "mic", if (micMuted) Midnight.liveLine else Midnight.surface2, Midnight.text, m, onMic) })
         }
         deck.bar.take(2).forEach { key ->
             val (words, _) = keyState(key, state)
             val said = listOf(key.label, t(words)).filter { it.isNotEmpty() }.joinToString(", ")
-            BarButton(
-                key.label, key.icon.ifEmpty { "app" }, Midnight.surface2, keyColour(key.color) ?: Midnight.text,
-                Modifier.weight(1f), { onPress(key) }, said,
-            )
+            add(1f to { m -> BarButton(key.label, key.icon.ifEmpty { "app" }, Midnight.surface2, keyColour(key.color) ?: Midnight.text, m, { onPress(key) }, said) })
         }
-        if (canUndo) BarButton(t("Undo"), "undo", Midnight.surface3, Midnight.text, Modifier.weight(1f), onUndo, t("Undo Panic"))
+        if (canUndo) add(1f to { m -> BarButton(t("Undo"), "undo", Midnight.surface3, Midnight.text, m, onUndo, t("Undo Panic")) })
         if (deck.hasPanic) {
-            BarButton(t("Panic"), "eyeOff", Midnight.live, Color.White, Modifier.weight(1.4f), onPanic, t("Panic: hide the stream"))
+            add(1.4f to { m -> BarButton(t("Panic"), "eyeOff", Midnight.live, Color.White, m, onPanic, t("Panic: hide the stream")) })
         }
     }
-    Spacer(Modifier.size(4.dp))
+    if (buttons.isEmpty()) return
+    if (rail) {
+        Column(Modifier.width(96.dp).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            buttons.forEach { (share, button) -> button(Modifier.weight(share).fillMaxWidth()) }
+        }
+    } else {
+        Row(
+            Modifier.fillMaxWidth().padding(top = 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            buttons.forEach { (share, button) -> button(Modifier.weight(share)) }
+        }
+        Spacer(Modifier.size(4.dp))
+    }
 }
 
 @Composable

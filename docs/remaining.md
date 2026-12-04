@@ -46,7 +46,7 @@ Done in 0.42.0: `share-decks.md`, `make-it-yours.md`, `settings.md`, `decks.md`,
 | 51 Tally and desk sign | On air, REC, Ready (Studio Mode's preview), Off air, OBS closed and NO LINK, full screen, for one scene; the desk sign (In a meeting, Focus, Free, Back soon), chosen on the phone | A key or the focus timer setting the desk sign (with 57); buttons that hide after 3 s |
 | 52 Show plan and timers | — | All of it: parts with times, cues with a buzz, timers, Break to BRB and back, overtime warning |
 | 53 Android extras | — | Quick Settings tiles, home screen widget, lock screen (Mute everywhere, Focus, Desk sign) |
-| 54 Phone on its side | Turns with the phone | 5 × 2 keys with Panic on a rail, in the same place |
+| 54 Phone on its side | Keys 5 across (two rows on a phone) at Large and Medium; the bar becomes a rail on the right with Panic at the bottom corner | — |
 | 55 Effects and battery | — | Auto, Full, Light; Auto picks Light on weak phones |
 | 56 First time on the phone | — | Three cards (keys, bar, Panic) with Skip |
 | 57 Work deck | Work keys run from the deck | Focus ring; the "Done?" prompt once per block |
