@@ -260,7 +260,7 @@ fn deck_model(view: &View, desk: &mut Desk) -> DeckModel {
         .collect();
     let key = selected.and_then(|index| keys.get(index));
     let shown_group = if desk.icon_group.is_empty() {
-        crate::icons::group_of(key.map(|k| k.icon.as_str()).unwrap_or_default())
+        crate::icon_groups::group_of(key.map(|k| k.icon.as_str()).unwrap_or_default())
     } else {
         desk.icon_group.as_str()
     };
@@ -341,14 +341,14 @@ fn deck_model(view: &View, desk: &mut Desk) -> DeckModel {
             Vec::new()
         }),
         icon_groups: model(
-            crate::icons::GROUPS
+            crate::icon_groups::GROUPS
                 .iter()
                 .map(|(group, _)| SharedString::from(*group))
                 .collect(),
         ),
         icon_group: shown_group.into(),
         icons: model(if key.is_some() && desk.editor.is_some() {
-            crate::icons::in_group(shown_group)
+            crate::icon_groups::in_group(shown_group)
                 .into_iter()
                 .map(|(name, path)| IconChoice {
                     name: name.into(),
