@@ -46,11 +46,15 @@ data class Key(
     val longPress: String? = null,
     /** What two quick taps do, by name. Only these keys wait a moment after a tap. */
     val doubleTap: String? = null,
+    /** What a tap does while Shift is on, by name, with its icon. */
+    val shift: String? = null,
+    val shiftIcon: String = "",
 )
 
 /** The slot names a press sends, as the PC knows them. */
 const val LONG_PRESS = "long_press"
 const val DOUBLE_TAP = "double_tap"
+const val SHIFT = "shift"
 
 /** How a key's words look: never colour alone, the words always say it too. */
 enum class Tone { Neutral, Ok, Live, Off }
@@ -94,6 +98,8 @@ private fun keysOf(value: Any?): List<Key> = (value as? JsonArray).orEmpty().map
         // A key held to use keeps its long press for that
         longPress = if (key.flag("hold")) null else ((key["slots"] as? JsonObject)?.get(LONG_PRESS) as? JsonObject)?.text("label"),
         doubleTap = ((key["slots"] as? JsonObject)?.get(DOUBLE_TAP) as? JsonObject)?.text("label"),
+        shift = ((key["slots"] as? JsonObject)?.get(SHIFT) as? JsonObject)?.text("label"),
+        shiftIcon = ((key["slots"] as? JsonObject)?.get(SHIFT) as? JsonObject)?.text("icon").orEmpty(),
     )
 }
 
@@ -136,3 +142,31 @@ private fun sourceMuted(source: String?, state: JsonObject): Boolean? {
 
 private fun JsonObject.text(name: String): String? = (this[name] as? JsonPrimitive)?.contentOrNull
 private fun JsonObject.flag(name: String): Boolean = (this[name] as? JsonPrimitive)?.booleanOrNull ?: false
+
+/**
+ * How a key shows while Shift is on: its Shift job's name and icon, a plain tap (no long
+ * press or two taps). A key with nothing on Shift shows as it is.
+ */
+fun shifted(key: Key): Key =
+    if (key.shift == null) key
+    else key.copy(label = key.shift, icon = key.shiftIcon, kind = "shift", scene = null, source = null, longPress = null, doubleTap = null, hold = false, steps = 0)
+
+/** What the PC says this phone opens on (module 67). Its keys stay one tap away. */
+sealed interface PhoneJob {
+    data object Deck : PhoneJob
+    data object Chat : PhoneJob
+    data class Tally(val scene: String) : PhoneJob
+    data class Sign(val words: String) : PhoneJob
+}
+
+/** A `job` message, or null when it isn't one this phone knows or is missing its part. */
+fun phoneJobOf(message: JsonObject): PhoneJob? {
+    fun part(name: String) = (message[name] as? JsonPrimitive)?.contentOrNull?.trim()?.takeIf { it.isNotEmpty() && it.length <= 100 }
+    return when ((message["job"] as? JsonPrimitive)?.contentOrNull) {
+        "deck" -> PhoneJob.Deck
+        "chat" -> PhoneJob.Chat
+        "tally" -> part("scene")?.let { PhoneJob.Tally(it) }
+        "sign" -> part("sign")?.takeIf { it in dev.projectcontrol.deck.ui.DESK_SIGNS }?.let { PhoneJob.Sign(it) }
+        else -> null
+    }
+}

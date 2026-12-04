@@ -585,3 +585,58 @@ fn off_air_the_deck_page_shows_work_now_from_what_was_confirmed() {
     view.state = json!({"type": "state", "obs": "connected", "live": true, "scene": "Gameplay", "mic": "on"});
     assert!(words::home(&view, evening()).work.is_empty());
 }
+
+#[test]
+fn a_phone_job_is_checked_against_obs_and_the_desk_signs() {
+    use deck_core::deck::PhoneJob;
+    let mut view = off_air();
+    assert_eq!(
+        words::phone_job(&view, "deck", ""),
+        Ok(Some(PhoneJob::Deck))
+    );
+    assert!(
+        words::phone_job(&view, "chat", "").is_err(),
+        "no chat name yet: the chat would be empty"
+    );
+    let mut with_chat = (*view.settings).clone();
+    with_chat.chat_twitch = "someone".into();
+    view.settings = Arc::new(with_chat);
+    assert_eq!(
+        words::phone_job(&view, "chat", ""),
+        Ok(Some(PhoneJob::Chat))
+    );
+    assert!(
+        words::phone_job(&view, "tally", "").is_err(),
+        "no scene from OBS yet: never a guess"
+    );
+    view.names.scenes = vec!["Gameplay".into(), "BRB".into()];
+    assert_eq!(
+        words::phone_job(&view, "tally", ""),
+        Ok(Some(PhoneJob::Tally("Gameplay".into())))
+    );
+    assert!(words::phone_job(&view, "tally", "Nope").is_err());
+    assert_eq!(
+        words::phone_job(&view, "sign", "Back soon"),
+        Ok(Some(PhoneJob::Sign("Back soon".into())))
+    );
+    assert!(words::phone_job(&view, "sign", "Anything").is_err());
+    assert!(words::phone_job(&view, "run", "cmd").is_err());
+
+    let mut settings = (*view.settings).clone();
+    settings
+        .phone_jobs
+        .insert("a".into(), PhoneJob::Tally("BRB".into()));
+    view.settings = Arc::new(settings);
+    view.phones = vec![PhoneView {
+        id: "a".into(),
+        name: "Asus".into(),
+        connected: true,
+        paired: 0,
+        seen: 0,
+    }];
+    let listed = &words::phones(&view, evening())[0];
+    assert_eq!(
+        (listed.job.as_str(), listed.job_part.as_str()),
+        ("tally", "BRB")
+    );
+}

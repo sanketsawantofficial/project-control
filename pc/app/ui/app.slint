@@ -666,6 +666,10 @@ export component AppWindow inherits Window {
     callback answer-pairing(bool);
     callback rename-phone(string, string) -> string;
     callback forget-phone(string);
+    callback set-phone-job(string, string, string);
+    callback phones-shown();
+    in property <[string]> phone-scenes;
+    in property <[string]> phone-signs;
     callback deck-picked(int);
     callback page-picked(int);
     callback key-clicked(int);
@@ -682,6 +686,7 @@ export component AppWindow inherits Window {
     callback set-label(string);
     callback set-color(string);
     callback set-icon(string);
+    callback icon-group(string);
     callback browse-field(string);
     callback pick-slot(string);
     callback clear-slot();
@@ -942,6 +947,7 @@ export component AppWindow inherits Window {
                 set-label(text) => { root.set-label(text); }
                 set-color(name) => { root.set-color(name); }
                 set-icon(name) => { root.set-icon(name); }
+                icon-group(group) => { root.icon-group(group); }
                 browse-field(name) => { root.browse-field(name); }
                 pick-slot(name) => { root.pick-slot(name); }
                 clear-slot => { root.clear-slot(); }
@@ -982,6 +988,10 @@ export component AppWindow inherits Window {
                 close-pairing => { root.close-pairing(); }
                 rename(id, name) => { return root.rename-phone(id, name); }
                 forget(id) => { root.forget-phone(id); }
+                scenes: root.phone-scenes;
+                signs: root.phone-signs;
+                set-job(id, job, part) => { root.set-phone-job(id, job, part); }
+                init => { root.phones-shown(); }
             }
             if root.page == "settings": SettingsScreen {
                 vertical-stretch: 1;

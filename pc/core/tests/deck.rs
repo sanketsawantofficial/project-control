@@ -501,6 +501,23 @@ fn a_key_can_do_something_else_on_a_long_press_or_two_taps() {
 }
 
 #[test]
+fn a_key_can_do_something_else_on_shift_but_nothing_you_hold() {
+    let data = json!({"version": 1, "pages": [{"name": "M", "keys": [{
+        "label": "Cam",
+        "action": {"do": "scene", "name": "Gameplay"},
+        "shift": {"label": "Break", "action": {"do": "scene", "name": "BRB"}},
+    }]}]});
+    let settings = read(&data);
+    let key = first_key(&settings);
+    assert_eq!(key.slot("shift").unwrap().label, "Break");
+    assert_eq!(first_key(&read(&settings.to_json())), key);
+
+    let mut held = data.clone();
+    held["pages"][0]["keys"][0]["shift"] = json!({"label": "End", "action": {"do": "stream.stop"}});
+    assert!(problems(&held)[0].contains("can't be on Shift"));
+}
+
+#[test]
 fn steps_wait_but_never_too_long_and_never_only_wait() {
     let steps = |list: Value| json!({"version": 1, "pages": [{"name": "M", "keys": [{"label": "S", "steps": list}]}]});
     let good = read(&steps(
@@ -744,5 +761,40 @@ fn the_obs_tray_alert_is_on_unless_turned_off() {
     assert!(
         settings.to_json().get("alertObs").is_none(),
         "only what's off is written"
+    );
+}
+
+#[test]
+fn phone_jobs_are_kept_and_anything_unknown_is_dropped() {
+    use deck_core::deck::PhoneJob;
+    let data = json!({"version": 1, "pages": [{"name": "M", "keys": []}], "phoneJobs": {
+        "a": {"job": "chat"},
+        "g": {"job": "deck"},
+        "b": {"job": "tally", "scene": "Gameplay"},
+        "c": {"job": "sign", "sign": "Focus"},
+        "d": {"job": "sign", "sign": "<b>Hi</b>"},
+        "e": {"job": "tally"},
+        "f": {"job": "run", "program": "cmd.exe"},
+    }});
+    let settings = read(&data);
+    let jobs: Vec<(&str, &PhoneJob)> = settings
+        .phone_jobs
+        .iter()
+        .map(|(phone, job)| (phone.as_str(), job))
+        .collect();
+    assert_eq!(
+        jobs,
+        [
+            ("a", &PhoneJob::Chat),
+            ("b", &PhoneJob::Tally("Gameplay".into())),
+            ("c", &PhoneJob::Sign("Focus".into())),
+            ("g", &PhoneJob::Deck),
+        ]
+    );
+    assert_eq!(read(&settings.to_json()).phone_jobs, settings.phone_jobs);
+    let shared = deck_core::share::export(&settings, None);
+    assert!(
+        shared.get("phoneJobs").is_none(),
+        "jobs never travel in a deck file"
     );
 }

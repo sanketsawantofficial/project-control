@@ -69,6 +69,8 @@ export struct DeckModel {
     key-icon: string,
     // Every built-in icon, while editing
     icons: [IconChoice],
+    icon-groups: [string],
+    icon-group: string,
     key-action: string,
     key-group: string,
     key-folder: bool,
@@ -444,6 +446,7 @@ component KeyEditor inherits Card {
     callback set-label(string);
     callback set-color(string);
     callback set-icon(string);
+    callback icon-group(string);
     callback browse-field(string);
     callback pick-slot(string);
     callback clear-slot();
@@ -566,6 +569,16 @@ component KeyEditor inherits Card {
             font-size: 13px;
             color: Theme.text-3;
         }
+        if root.picking-icon: HorizontalLayout {
+            spacing: 6px;
+            alignment: start;
+            for group in root.model.icon-groups: Button {
+                compact: true;
+                kind: root.model.icon-group == group ? "primary" : "secondary";
+                text: group;
+                clicked => { root.icon-group(group); }
+            }
+        }
         if root.picking-icon: icon-grid := Rectangle {
             property <int> columns: max(1, floor(self.width / 44px));
             height: ceil((root.model.icons.length + 1) / self.columns) * 44px;
@@ -620,8 +633,18 @@ component KeyEditor inherits Card {
                 clicked => { root.pick-slot("double_tap"); }
             }
         }
+        HorizontalLayout {
+            spacing: 6px;
+            alignment: start;
+            Button {
+                compact: true;
+                kind: root.model.slot == "shift" ? "primary" : "secondary";
+                text: "On Shift";
+                clicked => { root.pick-slot("shift"); }
+            }
+        }
         Text {
-            text: root.model.slots-said != "" ? root.model.slots-said : root.model.can-long-press ? "A long press and two taps can do something else. Two taps make this key wait a moment after a tap." : "This key is held to use, so it has no long press. Two taps can do something else.";
+            text: root.model.slots-said != "" ? root.model.slots-said : root.model.can-long-press ? "A long press, two taps and Shift can do something else. Two taps make this key wait a moment after a tap." : "This key is held to use, so it has no long press. Two taps and Shift can do something else.";
             font-size: 12px;
             color: Theme.text-3;
             wrap: word-wrap;
@@ -640,7 +663,7 @@ component KeyEditor inherits Card {
                 horizontal-stretch: 1;
             }
             if root.model.slot != "" && !root.model.slot-empty: LinkButton {
-                text: root.model.slot == "long_press" ? "No long press" : "No second tap";
+                text: root.model.slot == "long_press" ? "No long press" : root.model.slot == "shift" ? "Nothing on Shift" : "No second tap";
                 clicked => { root.clear-slot(); }
             }
             if !root.model.slot-empty: LinkButton {
@@ -949,6 +972,7 @@ export component DeckScreen inherits Rectangle {
     callback set-label(string);
     callback set-color(string);
     callback set-icon(string);
+    callback icon-group(string);
     callback browse-field(string);
     callback pick-slot(string);
     callback clear-slot();
@@ -1461,6 +1485,7 @@ export component DeckScreen inherits Rectangle {
                         set-label(text) => { root.set-label(text); }
                         set-color(name) => { root.set-color(name); }
                         set-icon(name) => { root.set-icon(name); }
+                        icon-group(group) => { root.icon-group(group); }
                         browse-field(name) => { root.browse-field(name); }
                         pick-slot(name) => { root.pick-slot(name); }
                         clear-slot => { root.clear-slot(); }

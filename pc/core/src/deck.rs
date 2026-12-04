@@ -7,7 +7,7 @@
 //! never breaks Undo, the favourites count or a phone's view. Versions 1 and 2 read
 //! as they are and get their ids, which is how the current app's decks come over.
 
-use std::collections::HashSet;
+use std::collections::{BTreeMap, HashSet};
 use std::fmt;
 
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
@@ -129,6 +129,8 @@ pub struct Key {
     pub long_press: Option<Box<Key>>,
     /// What two quick taps run. Never anything you hold to use, like Stop stream.
     pub double_tap: Option<Box<Key>>,
+    /// What a tap runs while the phone's Shift is on. Never anything you hold to use.
+    pub shift: Option<Box<Key>>,
 }
 
 impl Key {
@@ -143,6 +145,7 @@ impl Key {
             second: None,
             long_press: None,
             double_tap: None,
+            shift: None,
         }
     }
 
@@ -153,11 +156,12 @@ impl Key {
             .any(|step| action_type(&step.id).is_some_and(|kind| kind.hold))
     }
 
-    /// The job in a slot: "long_press" or "double_tap". Anything else is none.
+    /// The job in a slot: "long_press", "double_tap" or "shift". Anything else is none.
     pub fn slot(&self, slot: &str) -> Option<&Key> {
         match slot {
             LONG_PRESS => self.long_press.as_deref(),
             DOUBLE_TAP => self.double_tap.as_deref(),
+            SHIFT => self.shift.as_deref(),
             _ => None,
         }
     }
@@ -205,6 +209,9 @@ impl Key {
         if let Some(job) = &self.double_tap {
             data.insert(DOUBLE_TAP.into(), job.to_json());
         }
+        if let Some(job) = &self.shift {
+            data.insert(SHIFT.into(), job.to_json());
+        }
         Value::Object(data)
     }
 }
@@ -213,6 +220,8 @@ impl Key {
 pub const LONG_PRESS: &str = "long_press";
 /// The slot for two quick taps.
 pub const DOUBLE_TAP: &str = "double_tap";
+/// The slot for a tap while the phone's Shift is on.
+pub const SHIFT: &str = "shift";
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct Page {
@@ -413,6 +422,53 @@ pub struct Settings {
     pub effects: String,
     /// While live, a tray pop-up when OBS stops answering (on unless turned off).
     pub alert_obs: bool,
+    /// What each paired phone opens on, by phone id. A phone not listed shows the deck.
+    pub phone_jobs: BTreeMap<String, PhoneJob>,
+}
+
+/// A phone's job, picked on the PC (module 67): its keys, its chat, a tally light for one
+/// scene, or a desk sign. Its keys stay one tap away on the phone. Deck is kept too: a
+/// phone that was away when it was picked hears it when it signs in.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum PhoneJob {
+    Deck,
+    Chat,
+    Tally(String),
+    Sign(String),
+}
+
+/// The desk signs a phone can show; the phone has the same four.
+pub const DESK_SIGNS: [&str; 4] = ["In a meeting", "Focus", "Free", "Back soon"];
+
+impl PhoneJob {
+    pub fn to_json(&self) -> Value {
+        match self {
+            PhoneJob::Deck => json!({"job": "deck"}),
+            PhoneJob::Chat => json!({"job": "chat"}),
+            PhoneJob::Tally(scene) => json!({"job": "tally", "scene": scene}),
+            PhoneJob::Sign(words) => json!({"job": "sign", "sign": words}),
+        }
+    }
+
+    /// A job as saved, or None when it isn't one this PC knows or is missing its part.
+    pub fn from_json(data: &Value) -> Option<PhoneJob> {
+        let part = |name: &str| {
+            data.get(name)
+                .and_then(Value::as_str)
+                .map(str::trim)
+                .filter(|text| !text.is_empty() && text.chars().count() <= 100)
+                .map(str::to_string)
+        };
+        match data.get("job").and_then(Value::as_str)? {
+            "deck" => Some(PhoneJob::Deck),
+            "chat" => Some(PhoneJob::Chat),
+            "tally" => part("scene").map(PhoneJob::Tally),
+            "sign" => part("sign")
+                .filter(|sign| DESK_SIGNS.contains(&sign.as_str()))
+                .map(PhoneJob::Sign),
+            _ => None,
+        }
+    }
 }
 
 /// The countdown choices before going live, in seconds; 0 is Off.
@@ -441,6 +497,7 @@ impl Default for Settings {
             countdown: 0,
             effects: "auto".into(),
             alert_obs: true,
+            phone_jobs: BTreeMap::new(),
         }
     }
 }
@@ -493,6 +550,14 @@ impl Settings {
         }
         if !self.alert_obs {
             data.insert("alertObs".into(), json!(false));
+        }
+        if !self.phone_jobs.is_empty() {
+            let jobs: Map<String, Value> = self
+                .phone_jobs
+                .iter()
+                .map(|(phone, job)| (phone.clone(), job.to_json()))
+                .collect();
+            data.insert("phoneJobs".into(), Value::Object(jobs));
         }
         if self.effects != "auto" {
             data.insert("effects".into(), json!(self.effects));
@@ -764,6 +829,15 @@ pub fn parse(data: &Value) -> Result<Parsed, SettingsError> {
             _ => "auto".to_string(),
         },
         alert_obs: data.get("alertObs") != Some(&json!(false)),
+        phone_jobs: data
+            .get("phoneJobs")
+            .and_then(Value::as_object)
+            .map(|jobs| {
+                jobs.iter()
+                    .filter_map(|(phone, job)| Some((phone.clone(), PhoneJob::from_json(job)?)))
+                    .collect()
+            })
+            .unwrap_or_default(),
     };
     Ok(Parsed {
         settings,
@@ -1130,6 +1204,7 @@ fn read_key(raw: &Value, at: &str, in_folder: bool, reader: &mut Reader) -> Opti
         second: None,
         long_press: None,
         double_tap: None,
+        shift: None,
     };
     if let Some(second) = raw.get("second") {
         let here = format!("{at}.second");
@@ -1148,7 +1223,7 @@ fn read_key(raw: &Value, at: &str, in_folder: bool, reader: &mut Reader) -> Opti
         }
         key.second = Some(Box::new(read_key(second, &here, true, reader)?));
     }
-    for slot in [LONG_PRESS, DOUBLE_TAP] {
+    for slot in [LONG_PRESS, DOUBLE_TAP, SHIFT] {
         let Some(raw_job) = raw.get(slot) else {
             continue;
         };
@@ -1158,7 +1233,7 @@ fn read_key(raw: &Value, at: &str, in_folder: bool, reader: &mut Reader) -> Opti
             return None;
         }
         if raw_job.as_object().is_some_and(|job| {
-            ["folder", "second", LONG_PRESS, DOUBLE_TAP]
+            ["folder", "second", LONG_PRESS, DOUBLE_TAP, SHIFT]
                 .iter()
                 .any(|inner| job.contains_key(*inner))
         }) {
@@ -1178,10 +1253,16 @@ fn read_key(raw: &Value, at: &str, in_folder: bool, reader: &mut Reader) -> Opti
             ));
             return None;
         }
-        if slot == LONG_PRESS {
-            key.long_press = Some(Box::new(job));
-        } else {
-            key.double_tap = Some(Box::new(job));
+        if slot == SHIFT && job.holds() {
+            reader.problem(format!(
+                "{here}: something you hold to use, like Stop stream, can't be on Shift."
+            ));
+            return None;
+        }
+        match slot {
+            LONG_PRESS => key.long_press = Some(Box::new(job)),
+            DOUBLE_TAP => key.double_tap = Some(Box::new(job)),
+            _ => key.shift = Some(Box::new(job)),
         }
     }
     Some(key)

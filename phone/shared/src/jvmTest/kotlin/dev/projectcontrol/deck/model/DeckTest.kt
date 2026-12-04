@@ -23,7 +23,7 @@ class DeckTest {
               {"id":"k6","label":"More","icon":"folder","kind":"group","needsObs":false,"hold":false,
                "pages":[{"id":"f1","name":"Inside","keys":[]}]},
               {"id":"k7","label":"Chat","icon":"scene","kind":"scene","needsObs":true,"hold":false,"scene":"Just Chatting",
-               "slots":{"long_press":{"label":"Break","icon":"scene"},"double_tap":{"label":"Clip","icon":"save"}}},
+               "slots":{"long_press":{"label":"Break","icon":"scene"},"double_tap":{"label":"Clip","icon":"save"},"shift":{"label":"Game","icon":"stream"}}},
               {"id":"k8","label":"End","icon":"stop","kind":"stream.stop","needsObs":true,"hold":true,
                "slots":{"long_press":{"label":"Break","icon":"scene"}}},
               {"label":"no id, skipped"}
@@ -40,6 +40,17 @@ class DeckTest {
         assertNull(key("k1").longPress)
         assertNull(key("k1").doubleTap)
         assertNull(key("k8").longPress, "a key held to use keeps its long press for that")
+    }
+
+    @Test
+    fun onShiftAKeyShowsItsShiftJobAsAPlainTap() {
+        val shown = shifted(key("k7"))
+        assertEquals("Game", shown.label)
+        assertEquals("stream", shown.icon)
+        assertNull(shown.longPress)
+        assertNull(shown.doubleTap)
+        assertNull(shown.scene, "it never says what the tap's scene is doing")
+        assertEquals(key("k1"), shifted(key("k1")), "a key with nothing on Shift stays as it is")
     }
 
     @Test
@@ -76,5 +87,17 @@ class DeckTest {
         assertEquals("" to Tone.Neutral, keyState(key("k5"), closed), "a PC key works without OBS")
         val levels = json("""{"obs":"connected","levels":[{"name":"Mic/Aux","muted":false}]}""")
         assertEquals("On" to Tone.Ok, keyState(key("k2"), levels))
+    }
+
+    @Test
+    fun theJobThePcPicksIsReadOnlyWhenComplete() {
+        fun job(text: String) = phoneJobOf(kotlinx.serialization.json.Json.parseToJsonElement(text) as kotlinx.serialization.json.JsonObject)
+        assertEquals(PhoneJob.Deck, job("""{"type":"job","job":"deck"}"""))
+        assertEquals(PhoneJob.Chat, job("""{"type":"job","job":"chat"}"""))
+        assertEquals(PhoneJob.Tally("Gameplay"), job("""{"type":"job","job":"tally","scene":"Gameplay"}"""))
+        assertEquals(PhoneJob.Sign("Focus"), job("""{"type":"job","job":"sign","sign":"Focus"}"""))
+        assertNull(job("""{"type":"job","job":"tally"}"""), "a tally light needs its scene")
+        assertNull(job("""{"type":"job","job":"sign","sign":"<b>hi</b>"}"""), "only the four signs")
+        assertNull(job("""{"type":"job","job":"run","program":"cmd"}"""))
     }
 }

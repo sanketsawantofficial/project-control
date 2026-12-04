@@ -16,9 +16,11 @@ A short log of what we decided and why, newest first. When a decision changes, a
 ## 4 December 2026: version 0.48.0, keys with a long press and two taps (module 64)
 
 - **A key can do something else on a long press or two taps.** Its own jobs, kept as `long_press` and `double_tap` in the deck file; the phone sends `slot` with the press and learns only their names. A slot the key doesn't have fails rather than running the tap.
+- **Shift is one tap on the phone** (4 December 2026, module 58): a Shift chip shows above the keys when a key on the page has a Shift job; the next tap runs that job, then Shift turns off by itself. Kept as `shift` in the deck file; nothing you hold to use goes on Shift. A key with nothing on Shift does its tap.
+- **A job for each phone, picked on the PC** (4 December 2026, module 67): Deck, Chat, Tally light (a scene from OBS's list) or Desk sign (the four signs). Kept in the PC's settings as `phoneJobs` by phone id, never in a deck file; removing a phone removes its job. Deck is kept as a job too, so a phone that was away when it was picked still goes back to its keys; a phone never given a job keeps what it picked itself. Chat needs a Twitch, YouTube or Kick name first. Chat opens or closes once when the job arrives; it can still be changed on the phone. Clock and Helper wait: the phone has no clock face yet, and Helper isn't designed in the repo.
 - **Safety first:** a key you hold to use (Stop stream) has no long press, because holding is how it's used; nothing you hold to use can be two taps; folders have neither. Checked when the file is read and in the editor.
 - **Only keys with two taps wait** (about 300 ms, Android's own double-tap time) to see whether a second tap comes; they dip at once so the tap still answers. Every other key is unchanged.
-- **Pins on the bar do their tap only**, and only a tap turns a two-way key. Shift waits for the Shift layer (module 58).
+- **Pins on the bar do their tap only**, and only a tap turns a two-way key. Shift is a chip above the keys (module 58).
 
 ## 4 December 2026: version 0.47.0, the phone's bar from the PC, first run in four steps, icons and shortcuts
 
@@ -46,7 +48,7 @@ A short log of what we decided and why, newest first. When a decision changes, a
 - **Number keys (module 60) are three action types:** time live, dropped frames, sending speed. The phone asks for the numbers only while such a key is on screen, about every 2 s. Speed comes from OBS's own byte count across two looks at least 2 s apart; until there are two looks the key shows "– –". Off air the keys say Not live. Nothing is guessed.
 - **Effects (module 55): Auto is light on a low-memory phone** (Android's low-RAM flag, or 128 MB or less for an app). The only motion is the press dip; Android's "remove animations" always wins.
 - **Focus (module 57):** the ring ends with "Done?", with no buzz; a break ends silently. The plan's one-minute reminder does buzz, because it's chosen.
-- **Still to come:** Break to the BRB scene, the Shift layer for dials, the desk sign following focus, Look's bar editor.
+- **Still to come:** Break to the BRB scene, the desk sign following focus, Look's bar editor.
 
 ## 4 December 2026: version 0.44.0, the phone's pages
 

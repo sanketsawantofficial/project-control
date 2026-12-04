@@ -33,7 +33,7 @@ use serde_json::{json, Map, Value};
 use tokio::sync::mpsc;
 
 use crate::actions::action_type;
-use crate::deck::{new_id, Action, Body, Key, Settings, DOUBLE_TAP, LONG_PRESS};
+use crate::deck::{new_id, Action, Body, Key, Settings, DOUBLE_TAP, LONG_PRESS, SHIFT};
 use crate::levels::fader_db;
 use crate::live::{Alert, Live, TALKING_WHILE_MUTED};
 use crate::micguard::{to_db, MicGuard, TalkDetector};
@@ -442,8 +442,13 @@ impl Hub {
 
     /// A phone signed in: everything it needs to show the deck.
     pub fn welcome(&self, phone: &str) {
-        let (deck, state, alerts) = {
+        let (deck, state, alerts, job) = {
             let state = self.state();
+            let job = state
+                .settings
+                .phone_jobs
+                .get(phone)
+                .map(|job| job_message(Some(job)));
             let mut alerts: Vec<Value> = state
                 .live
                 .iter()
@@ -459,10 +464,15 @@ impl Hub {
                 deck_message(&state),
                 state_message(&state, &self.inner.runner),
                 alerts,
+                job,
             )
         };
         self.send(Outgoing::To(phone.to_string(), deck));
         self.send(Outgoing::To(phone.to_string(), state));
+        // Only a phone with a job hears one: the others keep what they chose themselves
+        if let Some(job) = job {
+            self.send(Outgoing::To(phone.to_string(), job));
+        }
         if let Some(sounds) = self.sounds_message() {
             self.send(Outgoing::To(phone.to_string(), sounds));
         }
@@ -478,6 +488,18 @@ impl Hub {
 
     /// The deck changed on the PC: every phone gets it anew. (The PC saved it itself.)
     pub fn change_settings(&self, settings: Settings) {
+        // A phone whose job changed hears it now; one back on the deck hears that too
+        let mut jobs = Vec::new();
+        {
+            let state = self.state();
+            let before = &state.settings.phone_jobs;
+            let after = &settings.phone_jobs;
+            for phone in before.keys().chain(after.keys()) {
+                if before.get(phone) != after.get(phone) && !jobs.iter().any(|(p, _)| p == phone) {
+                    jobs.push((phone.clone(), job_message(after.get(phone))));
+                }
+            }
+        }
         let deck = {
             let mut state = self.state();
             if let Some(live) = state.live.as_mut() {
@@ -490,6 +512,9 @@ impl Hub {
         };
         self.send(Outgoing::All(deck));
         self.send_state();
+        for (phone, job) in jobs {
+            self.send(Outgoing::To(phone, job));
+        }
     }
 
     /// A change made from a phone: the same, and the app is asked to save it.
@@ -757,7 +782,7 @@ impl Hub {
             (key.clone(), second)
         };
         let (key, second) = found;
-        // A long press or two taps run their own job; only a tap flips a two-way key
+        // A long press, two taps or Shift run their own job; only a tap flips a two-way key
         let slot = message["slot"].as_str();
         let doing: &Key = match slot {
             Some(name) => match key.slot(name) {
@@ -766,6 +791,7 @@ impl Hub {
                     return Outcome::failed(match name {
                         LONG_PRESS => "This key does nothing on a long press.",
                         DOUBLE_TAP => "This key does nothing on two taps.",
+                        SHIFT => "This key does nothing on Shift.",
                         _ => "The phone asked for something this PC doesn't know.",
                     })
                 }
@@ -1168,6 +1194,14 @@ fn paused_left(state: &State) -> Option<u64> {
         .filter(|left| *left > 0)
 }
 
+/// What a phone opens on: `{"type": "job", "job": "deck"}`, or chat, a tally light for a
+/// scene, or a desk sign. A phone no longer listed (removed) goes back to its keys.
+fn job_message(job: Option<&crate::deck::PhoneJob>) -> Value {
+    let mut message = job.map_or_else(|| json!({"job": "deck"}), |job| job.to_json());
+    message["type"] = json!("job");
+    message
+}
+
 fn deck_message(state: &State) -> Value {
     let settings = &state.settings;
     let profile = settings.profile();
@@ -1241,7 +1275,7 @@ fn key_info(key: &Key) -> Value {
     }
     // The other jobs: that they're there, and their names, never what they run
     let mut slots = Map::new();
-    for name in [LONG_PRESS, DOUBLE_TAP] {
+    for name in [LONG_PRESS, DOUBLE_TAP, SHIFT] {
         if let Some(job) = key.slot(name) {
             let other = key_kind(job);
             slots.insert(

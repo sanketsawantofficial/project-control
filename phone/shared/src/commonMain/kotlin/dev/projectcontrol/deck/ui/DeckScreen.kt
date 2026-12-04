@@ -56,6 +56,8 @@ import androidx.compose.ui.unit.sp
 import dev.projectcontrol.deck.model.DOUBLE_TAP
 import dev.projectcontrol.deck.model.Deck
 import dev.projectcontrol.deck.model.LONG_PRESS
+import dev.projectcontrol.deck.model.SHIFT
+import dev.projectcontrol.deck.model.shifted
 import dev.projectcontrol.deck.model.Key
 import dev.projectcontrol.deck.model.Tone
 import dev.projectcontrol.deck.model.keyState
@@ -148,6 +150,8 @@ fun DeckScreen(
     onTallyScene: (String?) -> Unit = {},
     /** The desk sign this phone shows, or none. */
     deskSign: String? = null,
+    jobChat: Boolean? = null,
+    onJobChatTaken: () -> Unit = {},
     onDeskSign: (String?) -> Unit = {},
     /** Chat, newest last, read by the phone itself. */
     chat: kotlin.collections.List<dev.projectcontrol.deck.chat.ChatLine> = emptyList(),
@@ -203,6 +207,11 @@ fun DeckScreen(
     onMic: () -> Unit = {},
 ) {
     var showChat by remember { mutableStateOf(false) }
+    // The PC gave this phone a job: chat opens for Chat and closes for the others, once
+    // (it can still be opened or closed here)
+    androidx.compose.runtime.LaunchedEffect(jobChat) {
+        jobChat?.let { showChat = it; onJobChatTaken() }
+    }
     var showPlan by remember { mutableStateOf(false) }
     var showFocus by remember { mutableStateOf(false) }
     // Done? takes the deck's place: Preview's pictures stop, as when its page closes
@@ -224,6 +233,8 @@ fun DeckScreen(
     val press: (Key) -> Unit = { key -> if (key.kind == "group") folder = key else onPress(key) }
     val canUndo = (state?.get("canUndo") as? JsonPrimitive)?.booleanOrNull == true
     var pageIndex by remember(deck.id) { mutableIntStateOf(0) }
+    // Shift: the next tap runs a key's Shift job, then Shift turns off by itself
+    var shiftOn by remember(deck.id) { mutableStateOf(false) }
     // A tapped sound says Starting… until OBS says it's playing, for up to 2 s
     val playing = nowPlaying(state)
     var startingSound by remember { mutableStateOf<String?>(null) }
@@ -351,6 +362,14 @@ fun DeckScreen(
                 }
             }
         }
+        val hasShift = page?.keys.orEmpty().any { it.shift != null }
+        if (!hasShift) shiftOn = false
+        if (hasShift && !showSounds) {
+            Row(Modifier.padding(bottom = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Chip("Shift", shiftOn) { shiftOn = !shiftOn }
+                if (shiftOn) BasicText(t("The next tap runs a key's Shift job"), style = TextStyle(color = Midnight.text2, fontSize = 13.sp))
+            }
+        }
         for ((kind, words) in alerts) {
             AlertBanner(
                 words,
@@ -410,7 +429,13 @@ fun DeckScreen(
                     }
                 }
             } else {
-                items(page?.keys.orEmpty(), key = { it.id }) { key -> KeyTile(key, state, press, keySize.height, numbers, keyWords[key.id], onSlot) }
+                items(page?.keys.orEmpty(), key = { it.id }) { key ->
+                    if (shiftOn && key.shift != null) {
+                        KeyTile(shifted(key), null, { shiftOn = false; onSlot(key, SHIFT) }, keySize.height, null, keyWords[key.id])
+                    } else {
+                        KeyTile(key, state, { shiftOn = false; press(it) }, keySize.height, numbers, keyWords[key.id]) { k, slot -> shiftOn = false; onSlot(k, slot) }
+                    }
+                }
             }
         }
         val soundTest = soundTestOn(state)
@@ -804,4 +829,5 @@ fun soundStatus(id: String, playingId: String?, startingId: String?): String? = 
 private fun slotWords(key: Key): String = listOfNotNull(
     key.longPress?.let { t("Long press") + ": " + it },
     key.doubleTap?.let { t("Two taps") + ": " + it },
+    key.shift?.let { t("Shift") + ": " + it },
 ).joinToString(", ")
