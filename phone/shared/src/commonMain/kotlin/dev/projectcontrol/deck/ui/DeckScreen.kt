@@ -216,6 +216,12 @@ fun DeckScreen(
     // On its side the bar becomes a rail on the right, Panic still at the bottom corner
     androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize().background(Midnight.bg).safeDrawingPadding().padding(12.dp)) {
     val side = onItsSide(maxWidth.value.toInt(), maxHeight.value.toInt())
+    // A tablet 900 wide or more keeps chat, or the work panel, beside the keys
+    val wide = maxWidth.value.toInt()
+    val beside = !side && hasSidePanel(wide)
+    val hasChat = deck.twitch != null || deck.youtube != null || deck.kick != null
+    var panel by remember(hasChat) { mutableStateOf(if (hasChat) SidePanel.Chat else SidePanel.Work) }
+    val workBeside = beside && panel == SidePanel.Work
     Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
     Column(Modifier.weight(1f).fillMaxHeight()) {
         BasicText(deck.name, style = TextStyle(color = Midnight.text, fontSize = 20.sp, fontWeight = FontWeight.SemiBold))
@@ -225,7 +231,7 @@ fun DeckScreen(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            if (deck.twitch != null || deck.youtube != null || deck.kick != null) {
+            if (hasChat && !beside) {
                 Chip("Chat", showChat) { showChat = !showChat; if (showChat) onPreview(false) }
             }
             val obsOpen = (state?.get("obs") as? JsonPrimitive)?.contentOrNull == "connected"
@@ -233,7 +239,7 @@ fun DeckScreen(
             val planWords = planRun?.let { leftWords(partLeft(plan, it, clock)) }
             Chip(planWords ?: "Plan", showPlan, own = planWords != null) { showPlan = !showPlan; if (showPlan) { showChat = false; showFocus = false; onPreview(false) } }
             val focusWords = focus?.let { leftWords(focusLeft(it, clock).coerceAtLeast(0)) } ?: if (focusAsk) t("Done?") else null
-            Chip(focusWords ?: "Focus", showFocus, own = focusWords != null) {
+            if (!workBeside) Chip(focusWords ?: "Focus", showFocus, own = focusWords != null) {
                 showFocus = !showFocus
                 if (showFocus) { showPlan = false; showChat = false; onPreview(false) }
             }
@@ -290,7 +296,8 @@ fun DeckScreen(
         val pages = open?.pages ?: arrangePages(deck.pages, pageLayout)
         val page = pages.getOrNull(pageIndex) ?: pages.firstOrNull()
         // Numbers are asked for only while a key showing one is on screen
-        val wantNumbers = !showChat && !previewOpen && !showPlan && !showFocus && !focusAsk && wantsNumbers(page?.keys.orEmpty())
+        val focusHere = (showFocus || focusAsk) && !workBeside
+        val wantNumbers = !(showChat && !beside) && !previewOpen && !showPlan && !focusHere && wantsNumbers(page?.keys.orEmpty())
         androidx.compose.runtime.DisposableEffect(wantNumbers) {
             onWantNumbers(wantNumbers)
             onDispose { onWantNumbers(false) }
@@ -339,7 +346,7 @@ fun DeckScreen(
                 AlertButton(t("Turn on now"), Midnight.surface3, onGuardResume)
             }
         }
-        if (showFocus || focusAsk) {
+        if (focusHere) {
             FocusPage(
                 focus, clock, focusAsk, onFocus, onFocusBreak,
                 { onFocusStop(); showFocus = false },
@@ -355,13 +362,14 @@ fun DeckScreen(
                 state, programPicture, previewPicture, onPreviewFirst, onPutInPreview, onAir,
                 Modifier.weight(1f).padding(vertical = 8.dp),
             )
-        } else if (showChat) {
+        } else if (showChat && !beside) {
             ChatPage(
                 chat, mentionNames(deck.twitch, deck.youtube, deck.kick), chatPinned, chatHidden,
                 onChatPin, onChatHide, onChatUndoHide, Modifier.weight(1f).padding(vertical = 8.dp),
             )
         } else LazyVerticalGrid(
-            columns = sideColumns(keySize)?.takeIf { side }?.let { GridCells.Fixed(it) } ?: GridCells.Adaptive(minSize = keySize.columnWidth.dp),
+            columns = (if (side) sideColumns(keySize) else tabletColumns(wide, keySize))
+                ?.let { GridCells.Fixed(it) } ?: GridCells.Adaptive(minSize = keySize.columnWidth.dp),
             modifier = Modifier.weight(1f).padding(vertical = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(KEY_GAP.dp),
             verticalArrangement = Arrangement.spacedBy(KEY_GAP.dp),
@@ -397,8 +405,42 @@ fun DeckScreen(
         if (!side) BottomBar(deck, state, canUndo, press, onMic, onUndo, onPanic, rail = false)
     }
     if (side) BottomBar(deck, state, canUndo, press, onMic, onUndo, onPanic, rail = true)
+    if (beside) Column(Modifier.width(SIDE_PANEL_WIDTH.dp).fillMaxHeight().background(Midnight.surface1, RoundedCornerShape(16.dp)).padding(12.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (hasChat) Chip("Chat", panel == SidePanel.Chat) { panel = SidePanel.Chat }
+            Chip("Work", panel == SidePanel.Work) { panel = SidePanel.Work }
+        }
+        if (panel == SidePanel.Chat) {
+            ChatPage(
+                chat, mentionNames(deck.twitch, deck.youtube, deck.kick), chatPinned, chatHidden,
+                onChatPin, onChatHide, onChatUndoHide, Modifier.weight(1f).padding(top = 8.dp),
+            )
+        } else {
+            FocusPage(focus, clock, focusAsk, onFocus, onFocusBreak, onFocusStop, Modifier.weight(1f).padding(top = 8.dp))
+            BasicText(t("Desk sign"), modifier = Modifier.padding(top = 8.dp), style = TextStyle(color = Midnight.text2, fontSize = 13.sp))
+            Row(Modifier.padding(top = 4.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                DESK_SIGNS.forEach { sign -> Chip(sign, false) { onDeskSign(sign) } }
+            }
+        }
     }
     }
+    }
+}
+
+/** What sits beside the keys on a wide tablet. */
+enum class SidePanel { Chat, Work }
+
+const val SIDE_PANEL_WIDTH = 300
+
+/** A tablet 900 wide or more has room for a panel beside the keys. */
+fun hasSidePanel(width: Int): Boolean = width >= 900
+
+/** Tablets: 5 columns from 600 wide, 6 (beside the panel) from 900, at Large and Medium; Small and List keep their own. */
+fun tabletColumns(width: Int, size: KeySize): Int? = when {
+    size != KeySize.Large && size != KeySize.Medium -> null
+    width >= 900 -> 6
+    width >= 600 -> 5
+    else -> null
 }
 
 /** On its side: wider than tall, and short enough that the bar would eat the keys. */

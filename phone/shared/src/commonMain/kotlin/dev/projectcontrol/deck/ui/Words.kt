@@ -88,6 +88,8 @@ private val HINDI = mapOf(
     "Focus" to "काम में व्यस्त",
     "Free" to "खाली",
     "Back soon" to "जल्द लौटूंगा",
+    "Desk sign" to "डेस्क साइन",
+    "Work" to "काम",
     "Desk sign off" to "डेस्क साइन बंद",
     "Desk sign: this phone tells the room whether to come in" to "डेस्क साइन: यह फ़ोन कमरे को बताता है कि अंदर आ सकते हैं या नहीं",
     "Text size" to "अक्षरों का आकार",
