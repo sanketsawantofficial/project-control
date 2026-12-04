@@ -17,6 +17,7 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -69,8 +70,9 @@ fun TallyScreen(scene: String, tally: Tally, onOff: () -> Unit) {
         Tally.ObsClosed, Tally.OffAir -> Midnight.bg to Midnight.text2
     }
     val words = t(tally.words)
+    val buttons = rememberButtonsShown()
     Column(
-        Modifier.fillMaxSize().background(back).safeDrawingPadding().padding(24.dp)
+        Modifier.fillMaxSize().background(back).tapToShow(buttons).safeDrawingPadding().padding(24.dp)
             .semantics { contentDescription = "$words: $scene" },
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -88,10 +90,37 @@ fun TallyScreen(scene: String, tally: Tally, onOff: () -> Unit) {
         BasicText(
             t("Tally off"),
             style = TextStyle(color = front, fontSize = 15.sp),
-            modifier = Modifier.heightIn(min = 44.dp).clickable(role = Role.Button, onClick = onOff).padding(12.dp),
+            modifier = Modifier.heightIn(min = 44.dp).hideable(buttons.value, onOff).padding(12.dp),
         )
     }
 }
+
+/** The light's and the sign's buttons hide after 3 s so the screen is only the light; a tap shows them again. */
+const val BUTTONS_HIDE_AFTER = 3000L
+
+@Composable
+private fun rememberButtonsShown(): androidx.compose.runtime.MutableState<Boolean> {
+    val shown = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(true) }
+    androidx.compose.runtime.LaunchedEffect(shown.value) {
+        if (shown.value) {
+            kotlinx.coroutines.delay(BUTTONS_HIDE_AFTER)
+            shown.value = false
+        }
+    }
+    return shown
+}
+
+/** Anywhere on the screen: show the buttons again (no ripple: the light stays still). */
+private fun Modifier.tapToShow(shown: androidx.compose.runtime.MutableState<Boolean>): Modifier =
+    clickable(
+        interactionSource = androidx.compose.foundation.interaction.MutableInteractionSource(),
+        indication = null,
+        onClickLabel = "Show buttons",
+    ) { shown.value = true }
+
+/** A button that keeps its place while hidden, and works only while shown. */
+private fun Modifier.hideable(shown: Boolean, onClick: () -> Unit): Modifier =
+    alpha(if (shown) 1f else 0f).then(if (shown) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier)
 
 /** The desk sign's words: fixed, so it never shows a meeting's name. */
 val DESK_SIGNS = listOf("In a meeting", "Focus", "Free", "Back soon")
@@ -105,8 +134,9 @@ fun DeskSign(sign: String, onChange: (String?) -> Unit) {
         "Free" -> Midnight.okLine to Color.White
         else -> Midnight.surface3 to Midnight.text
     }
+    val buttons = rememberButtonsShown()
     Column(
-        Modifier.fillMaxSize().background(back).safeDrawingPadding().padding(24.dp),
+        Modifier.fillMaxSize().background(back).tapToShow(buttons).safeDrawingPadding().padding(24.dp),
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -117,14 +147,14 @@ fun DeskSign(sign: String, onChange: (String?) -> Unit) {
                 BasicText(
                     t(other),
                     style = TextStyle(color = front, fontSize = 15.sp),
-                    modifier = Modifier.heightIn(min = 44.dp).clickable(role = Role.Button) { onChange(other) }.padding(10.dp),
+                    modifier = Modifier.heightIn(min = 44.dp).hideable(buttons.value) { onChange(other) }.padding(10.dp),
                 )
             }
         }
         BasicText(
             t("Desk sign off"),
             style = TextStyle(color = front, fontSize = 15.sp),
-            modifier = Modifier.heightIn(min = 44.dp).clickable(role = Role.Button) { onChange(null) }.padding(12.dp),
+            modifier = Modifier.heightIn(min = 44.dp).hideable(buttons.value) { onChange(null) }.padding(12.dp),
         )
     }
 }
