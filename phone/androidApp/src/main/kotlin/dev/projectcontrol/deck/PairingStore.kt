@@ -46,6 +46,7 @@ class PairingStore(context: Context) {
         val words = language
         val count = countdown
         val text = textSize
+        val moves = effects
         val toured = tourDone
         val show = plan
         val every = reminder
@@ -53,6 +54,7 @@ class PairingStore(context: Context) {
         plan = show
         reminder = every
         textSize = text
+        effects = moves
         tourDone = toured
         countdown = count
         keySize = size // how the keys look isn't part of the pairing
@@ -99,4 +101,9 @@ class PairingStore(context: Context) {
     var reminder: Int
         get() = prefs.getInt("reminder", 0)
         set(value) = prefs.edit().putInt("reminder", value).apply()
+
+    /** Look › Effects: Auto, Full or Light. */
+    var effects: String
+        get() = prefs.getString("effects", "Auto").orEmpty()
+        set(value) = prefs.edit().putString("effects", value).apply()
 }

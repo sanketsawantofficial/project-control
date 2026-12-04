@@ -45,6 +45,16 @@ class MainActivity : ComponentActivity() {
         super.onStop()
     }
 
+    /** A weak phone: Android calls it low on memory, or gives apps 128 MB or less. */
+    private fun weakPhone(): Boolean {
+        val manager = getSystemService(ACTIVITY_SERVICE) as? android.app.ActivityManager ?: return false
+        return manager.isLowRamDevice || manager.memoryClass <= 128
+    }
+
+    /** The phone's own "remove animations" setting (Accessibility or Developer options). */
+    private fun reducedMotion(): Boolean =
+        android.provider.Settings.Global.getFloat(contentResolver, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
+
     @Suppress("DEPRECATION")
     private fun buzz() {
         val vibrator = getSystemService(VIBRATOR_SERVICE) as? android.os.Vibrator ?: return
@@ -70,9 +80,11 @@ class MainActivity : ComponentActivity() {
         // Look › Text size scales every word on top of the phone's own font size
         val density = androidx.compose.ui.platform.LocalDensity.current
         val scaled = androidx.compose.ui.unit.Density(density.density, density.fontScale * phone.textSize / 100f)
+        val moving = dev.projectcontrol.deck.ui.effectsOn(phone.effects, weakPhone(), reducedMotion())
         androidx.compose.runtime.CompositionLocalProvider(
             dev.projectcontrol.deck.ui.LocalLanguage provides phone.language,
             androidx.compose.ui.platform.LocalDensity provides scaled,
+            dev.projectcontrol.deck.ui.LocalEffects provides moving,
         ) {
             Screens()
         }
@@ -144,6 +156,7 @@ class MainActivity : ComponentActivity() {
                     pageLayout = phone.pageLayouts[deck.id] ?: dev.projectcontrol.deck.ui.PageLayout(),
                     onPageLayout = { layout -> phone.choosePageLayout(deck.id, layout) },
                     textSize = phone.textSize, onTextSize = phone::chooseTextSize,
+                    effects = phone.effects, onEffects = phone::chooseEffects,
                     sounds = phone.sounds, onSound = phone::playSound, onStopSound = phone::stopSound,
                     tallyScene = phone.tallyScene, onTallyScene = phone::chooseTally,
                     deskSign = phone.deskSign, onDeskSign = phone::chooseDeskSign,

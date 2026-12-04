@@ -47,7 +47,7 @@ Done in 0.42.0: `share-decks.md`, `make-it-yours.md`, `settings.md`, `decks.md`,
 | 52 Show plan and timers | Parts with names, minutes and a scene, kept on the phone; a countdown with a buzz at 1 minute and at zero, then Over by … in red; Next puts the next part's scene on air; a reminder every 15, 30 or 60 minutes | Break to BRB and back; plans made on the PC |
 | 53 Android extras | — | Quick Settings tiles, home screen widget, lock screen (Mute everywhere, Focus, Desk sign) |
 | 54 Phone on its side | Keys 5 across (two rows on a phone) at Large and Medium; the bar becomes a rail on the right with Panic at the bottom corner | — |
-| 55 Effects and battery | — | Auto, Full, Light; Auto picks Light on weak phones |
+| 55 Effects | Look › Effects: Auto, Full, Light; keys dip a little when pressed (Full); Auto picks Light on a phone Android calls low on memory or that gives apps 128 MB or less; the phone's own "remove animations" always wins | — |
 | 56 First time on the phone | Three cards (Your keys, The bar, Panic) over the bottom of the deck; Skip always there; keys stay usable; shown once per phone | — |
 | 57 Work deck | Work keys run from the deck; the focus ring (25 or 50 minutes) with a quiet Done? once per block: a 5-minute break, another block, or finish | The desk sign following the focus timer |
 | 58 Editing with dials | — | Dials with Fine, Normal, Fast and a buzz per step; Shift layer |
