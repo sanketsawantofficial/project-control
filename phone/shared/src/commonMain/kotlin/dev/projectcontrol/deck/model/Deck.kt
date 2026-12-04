@@ -42,7 +42,15 @@ data class Key(
     val source: String? = null,
     val steps: Int = 0,
     val pages: List<Page> = emptyList(),
+    /** What a long press does instead, by name; null when it does nothing else. */
+    val longPress: String? = null,
+    /** What two quick taps do, by name. Only these keys wait a moment after a tap. */
+    val doubleTap: String? = null,
 )
+
+/** The slot names a press sends, as the PC knows them. */
+const val LONG_PRESS = "long_press"
+const val DOUBLE_TAP = "double_tap"
 
 /** How a key's words look: never colour alone, the words always say it too. */
 enum class Tone { Neutral, Ok, Live, Off }
@@ -83,6 +91,9 @@ private fun keysOf(value: Any?): List<Key> = (value as? JsonArray).orEmpty().map
         source = key.text("source"),
         steps = (key["steps"] as? JsonPrimitive)?.intOrNull ?: 0,
         pages = pagesOf(key["pages"]),
+        // A key held to use keeps its long press for that
+        longPress = if (key.flag("hold")) null else ((key["slots"] as? JsonObject)?.get(LONG_PRESS) as? JsonObject)?.text("label"),
+        doubleTap = ((key["slots"] as? JsonObject)?.get(DOUBLE_TAP) as? JsonObject)?.text("label"),
     )
 }
 

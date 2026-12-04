@@ -169,7 +169,7 @@ class MainActivity : ComponentActivity() {
                 PairScreen(name, "Connected", "Waiting for your deck…", null, {})
             } else {
                 DeckScreen(
-                    deck, phone.state, onPress = phone::press, onPanic = phone::panicTapped, onUndo = phone::undo, toast = phone.toast,
+                    deck, phone.state, onPress = { phone.press(it) }, onSlot = { key, slot -> phone.press(key, slot) }, onPanic = phone::panicTapped, onUndo = phone::undo, toast = phone.toast,
                     alerts = phone.alerts, onMeantIt = phone::meantIt,
                     onGuardUnmute = phone::guardUnmute, onGuardPause = phone::guardPause, onMicSettings = phone::micSettings, onGuardResume = phone::guardResume,
                     clockAt = ::clockAt,

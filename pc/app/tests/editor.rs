@@ -94,6 +94,55 @@ fn a_key_takes_a_built_in_icon_or_its_actions_own() {
 }
 
 #[test]
+fn a_key_does_something_else_on_a_long_press_or_two_taps() {
+    let mut editor = Editor::new(deck());
+    editor.select(Some(0));
+    editor.pick_slot(Some("long_press"));
+    assert!(editor.doing().is_none(), "nothing on a long press yet");
+    assert!(
+        editor.set_field("name", "BRB").is_err(),
+        "pick what it does first"
+    );
+    editor.set_action("scene").unwrap();
+    editor.set_field("name", "BRB").unwrap();
+    editor.pick_slot(Some("double_tap"));
+    editor.set_action("replay.save").unwrap();
+    assert!(
+        editor.set_action("stream.stop").is_err(),
+        "something you hold never becomes two taps"
+    );
+    editor.pick_slot(None);
+    let key = editor.selected().unwrap().clone();
+    assert_eq!(
+        key.steps()[0].field("name"),
+        Some("Gameplay"),
+        "the tap is untouched"
+    );
+    assert_eq!(
+        key.slot("long_press").unwrap().steps()[0].field("name"),
+        Some("BRB")
+    );
+    assert_eq!(key.slot("double_tap").unwrap().steps()[0].id, "replay.save");
+
+    // A tap that must be held leaves no room for a long press
+    assert!(editor.set_action("stream.stop").is_err());
+    editor.pick_slot(Some("long_press"));
+    editor.clear_slot().unwrap();
+    editor.pick_slot(None);
+    editor.set_action("stream.stop").unwrap();
+    assert!(!editor.can_long_press());
+    editor.pick_slot(Some("long_press"));
+    assert!(editor.set_action("scene").is_err());
+
+    // The bar's copy does one thing
+    editor.pick_slot(None);
+    editor.set_action("scene").unwrap();
+    editor.pin().unwrap();
+    let pinned = &editor.bar()[0];
+    assert!(pinned.long_press.is_none() && pinned.double_tap.is_none());
+}
+
+#[test]
 fn a_new_action_keeps_the_fields_it_shares_and_drops_the_rest() {
     let mut editor = Editor::new(deck());
     editor.select(Some(1)); // Mic: mute.toggle on Mic/Aux

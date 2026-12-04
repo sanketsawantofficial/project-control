@@ -33,7 +33,7 @@ use serde_json::{json, Map, Value};
 use tokio::sync::mpsc;
 
 use crate::actions::action_type;
-use crate::deck::{new_id, Action, Body, Key, Settings};
+use crate::deck::{new_id, Action, Body, Key, Settings, DOUBLE_TAP, LONG_PRESS};
 use crate::levels::fader_db;
 use crate::live::{Alert, Live, TALKING_WHILE_MUTED};
 use crate::micguard::{to_db, MicGuard, TalkDetector};
@@ -757,9 +757,23 @@ impl Hub {
             (key.clone(), second)
         };
         let (key, second) = found;
-        let doing: &Key = match (&key.second, second) {
-            (Some(other), true) => other,
-            _ => &key,
+        // A long press or two taps run their own job; only a tap flips a two-way key
+        let slot = message["slot"].as_str();
+        let doing: &Key = match slot {
+            Some(name) => match key.slot(name) {
+                Some(job) => job,
+                None => {
+                    return Outcome::failed(match name {
+                        LONG_PRESS => "This key does nothing on a long press.",
+                        DOUBLE_TAP => "This key does nothing on two taps.",
+                        _ => "The phone asked for something this PC doesn't know.",
+                    })
+                }
+            },
+            None => match (&key.second, second) {
+                (Some(other), true) => other,
+                _ => &key,
+            },
         };
         let steps = doing.steps().to_vec();
         let checked = message["checked"].as_bool() == Some(true);
@@ -781,7 +795,7 @@ impl Hub {
         } else {
             Outcome::failed("That key does nothing yet.")
         };
-        if outcome.ok && key.second.is_some() {
+        if outcome.ok && slot.is_none() && key.second.is_some() {
             {
                 let mut state = self.state();
                 if !state.second.remove(&key.id) {
@@ -1224,6 +1238,21 @@ fn key_info(key: &Key) -> Value {
         let other = key_kind(second);
         info["second"] = json!({"label": other["label"], "icon": other["icon"]});
         info["needsObs"] = json!(info["needsObs"] == true || other["needsObs"] == true);
+    }
+    // The other jobs: that they're there, and their names, never what they run
+    let mut slots = Map::new();
+    for name in [LONG_PRESS, DOUBLE_TAP] {
+        if let Some(job) = key.slot(name) {
+            let other = key_kind(job);
+            slots.insert(
+                name.into(),
+                json!({"label": other["label"], "icon": other["icon"]}),
+            );
+            info["needsObs"] = json!(info["needsObs"] == true || other["needsObs"] == true);
+        }
+    }
+    if !slots.is_empty() {
+        info["slots"] = Value::Object(slots);
     }
     info
 }

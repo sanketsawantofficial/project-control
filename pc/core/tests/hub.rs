@@ -58,6 +58,18 @@ fn settings() -> Settings {
                 )]),
                 ..key("More", Action::new("record.toggle", &[]))
             },
+            Key {
+                long_press: Some(Box::new(key(
+                    "Break",
+                    Action::new("scene", &[("name", "BRB")]),
+                ))),
+                double_tap: Some(Box::new(key("Rec", Action::new("record.toggle", &[])))),
+                second: Some(Box::new(key(
+                    "Back",
+                    Action::new("scene", &[("name", "Gameplay")]),
+                ))),
+                ..key("Chat", Action::new("scene", &[("name", "Just Chatting")]))
+            },
         ],
     );
     Settings {
@@ -171,6 +183,11 @@ impl Rig {
 
     async fn press(&mut self, label: &str) -> (Value, Vec<Outgoing>) {
         let message = json!({"type": "press", "deck": self.deck_id(), "key": self.key_id(label)});
+        self.ask(message).await
+    }
+
+    async fn press_slot(&mut self, label: &str, slot: &str) -> (Value, Vec<Outgoing>) {
+        let message = json!({"type": "press", "deck": self.deck_id(), "key": self.key_id(label), "slot": slot});
         self.ask(message).await
     }
 }
@@ -290,6 +307,51 @@ async fn a_two_way_key_takes_turns() {
     assert_eq!(r.hub.state_message()["second"], json!([r.key_id("Cam")]));
     assert_eq!(r.press("Cam").await.0["toast"], "Webcam showing");
     assert_eq!(r.hub.state_message()["second"], json!([]));
+}
+
+#[tokio::test]
+async fn a_long_press_and_two_taps_run_their_own_jobs() {
+    let mut r = rig().await;
+    let deck = r.hub.deck_message();
+    let chat = deck["pages"][0]["keys"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|k| k["label"] == "Chat")
+        .unwrap()
+        .clone();
+    assert_eq!(chat["slots"]["long_press"]["label"], "Break");
+    assert_eq!(chat["slots"]["double_tap"]["label"], "Rec");
+    let mut names: Vec<&String> = chat["slots"]["double_tap"]
+        .as_object()
+        .unwrap()
+        .keys()
+        .collect();
+    names.sort();
+    assert_eq!(
+        names,
+        ["icon", "label"],
+        "only its name and icon reach the phone"
+    );
+
+    r.press_slot("Chat", "long_press").await;
+    assert_eq!(r.fake.world().current_scene, "BRB");
+    assert_eq!(
+        r.hub.state_message()["second"],
+        json!([]),
+        "only a tap turns a two-way key"
+    );
+    r.press_slot("Chat", "double_tap").await;
+    assert!(r.fake.world().recording);
+    r.press("Chat").await;
+    assert_eq!(r.fake.world().current_scene, "Just Chatting");
+    assert_eq!(r.hub.state_message()["second"], json!([r.key_id("Chat")]));
+
+    let (ack, _) = r.press_slot("Gameplay", "double_tap").await;
+    assert_eq!(ack["ok"], false, "never the tap's job instead");
+    assert_eq!(r.fake.world().current_scene, "Just Chatting");
+    let (ack, _) = r.press_slot("Chat", "shift").await;
+    assert_eq!(ack["ok"], false);
 }
 
 #[tokio::test]
