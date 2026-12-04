@@ -46,8 +46,10 @@ class PairingStore(context: Context) {
         val words = language
         val count = countdown
         val text = textSize
+        val toured = tourDone
         prefs.edit().clear().apply()
         textSize = text
+        tourDone = toured
         countdown = count
         keySize = size // how the keys look isn't part of the pairing
         tallyScene = tally
@@ -78,4 +80,9 @@ class PairingStore(context: Context) {
     var pageLayouts: String?
         get() = prefs.getString("pageLayouts", null)
         set(value) = prefs.edit().putString("pageLayouts", value).apply()
+
+    /** The first-time cards were finished or skipped on this phone. */
+    var tourDone: Boolean
+        get() = prefs.getBoolean("tourDone", false)
+        set(value) = prefs.edit().putBoolean("tourDone", value).apply()
 }
