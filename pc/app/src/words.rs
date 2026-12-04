@@ -835,6 +835,9 @@ pub fn slots_said(key: &Key) -> String {
     if let Some(job) = &key.double_tap {
         said.push(format!("Two taps: {}", job_said(job)));
     }
+    if let Some(job) = &key.shift {
+        said.push(format!("Shift: {}", job_said(job)));
+    }
     said.join(". ")
 }
 

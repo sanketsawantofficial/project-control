@@ -1,4 +1,5 @@
-use deck_app::icons::{group_of, in_group, GROUPS, ICONS};
+use deck_app::icon_groups::{group_of, in_group, GROUPS};
+use deck_app::icons::ICONS;
 
 #[test]
 fn every_icon_is_in_exactly_one_group() {

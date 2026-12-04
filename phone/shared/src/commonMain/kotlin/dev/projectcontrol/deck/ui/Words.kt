@@ -53,6 +53,8 @@ private val HINDI = mapOf(
     "Hold to use" to "दबाए रखें",
     "Long press" to "देर तक दबाएँ",
     "Two taps" to "दो बार टैप",
+    "Shift" to "शिफ़्ट",
+    "The next tap runs a key's Shift job" to "अगला टैप कुंजी का शिफ़्ट काम चलाएगा",
     "OBS is closed" to "OBS बंद है",
     "Waiting for PC" to "PC का इंतज़ार",
     "Back" to "वापस",

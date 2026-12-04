@@ -33,7 +33,7 @@ use serde_json::{json, Map, Value};
 use tokio::sync::mpsc;
 
 use crate::actions::action_type;
-use crate::deck::{new_id, Action, Body, Key, Settings, DOUBLE_TAP, LONG_PRESS};
+use crate::deck::{new_id, Action, Body, Key, Settings, DOUBLE_TAP, LONG_PRESS, SHIFT};
 use crate::levels::fader_db;
 use crate::live::{Alert, Live, TALKING_WHILE_MUTED};
 use crate::micguard::{to_db, MicGuard, TalkDetector};
@@ -757,7 +757,7 @@ impl Hub {
             (key.clone(), second)
         };
         let (key, second) = found;
-        // A long press or two taps run their own job; only a tap flips a two-way key
+        // A long press, two taps or Shift run their own job; only a tap flips a two-way key
         let slot = message["slot"].as_str();
         let doing: &Key = match slot {
             Some(name) => match key.slot(name) {
@@ -766,6 +766,7 @@ impl Hub {
                     return Outcome::failed(match name {
                         LONG_PRESS => "This key does nothing on a long press.",
                         DOUBLE_TAP => "This key does nothing on two taps.",
+                        SHIFT => "This key does nothing on Shift.",
                         _ => "The phone asked for something this PC doesn't know.",
                     })
                 }
@@ -1241,7 +1242,7 @@ fn key_info(key: &Key) -> Value {
     }
     // The other jobs: that they're there, and their names, never what they run
     let mut slots = Map::new();
-    for name in [LONG_PRESS, DOUBLE_TAP] {
+    for name in [LONG_PRESS, DOUBLE_TAP, SHIFT] {
         if let Some(job) = key.slot(name) {
             let other = key_kind(job);
             slots.insert(

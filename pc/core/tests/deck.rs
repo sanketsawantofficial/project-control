@@ -501,6 +501,23 @@ fn a_key_can_do_something_else_on_a_long_press_or_two_taps() {
 }
 
 #[test]
+fn a_key_can_do_something_else_on_shift_but_nothing_you_hold() {
+    let data = json!({"version": 1, "pages": [{"name": "M", "keys": [{
+        "label": "Cam",
+        "action": {"do": "scene", "name": "Gameplay"},
+        "shift": {"label": "Break", "action": {"do": "scene", "name": "BRB"}},
+    }]}]});
+    let settings = read(&data);
+    let key = first_key(&settings);
+    assert_eq!(key.slot("shift").unwrap().label, "Break");
+    assert_eq!(first_key(&read(&settings.to_json())), key);
+
+    let mut held = data.clone();
+    held["pages"][0]["keys"][0]["shift"] = json!({"label": "End", "action": {"do": "stream.stop"}});
+    assert!(problems(&held)[0].contains("can't be on Shift"));
+}
+
+#[test]
 fn steps_wait_but_never_too_long_and_never_only_wait() {
     let steps = |list: Value| json!({"version": 1, "pages": [{"name": "M", "keys": [{"label": "S", "steps": list}]}]});
     let good = read(&steps(

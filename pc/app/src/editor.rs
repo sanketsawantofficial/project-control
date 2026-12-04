@@ -7,7 +7,7 @@ use deck_core::actions::{action_type, ActionType, FieldKind, ACTIONS, PACKS};
 use deck_core::deck::{
     self, Action, Body, Key, Page, Profile, Settings, DOUBLE_TAP, KEY_COLORS, LONG_PRESS,
     MAX_BAR_KEYS, MAX_FOLDER_PAGES, MAX_KEYS_PER_PAGE, MAX_LABEL, MAX_PAGES, MAX_PROFILES,
-    MAX_STEPS,
+    MAX_STEPS, SHIFT,
 };
 
 /// The editor's working copy, and where the person is in it.
@@ -20,7 +20,7 @@ pub struct Editor {
     pub key: Option<usize>,
     /// The step of the key being edited whose fields are shown.
     pub step: usize,
-    /// The job being edited: None for a tap, or "long_press" or "double_tap".
+    /// The job being edited: None for a tap, or "long_press", "double_tap" or "shift".
     pub slot: Option<&'static str>,
     /// Inside a folder: the deck page that holds it and its place there. `page` and
     /// `key` are then the folder's own.
@@ -246,6 +246,7 @@ impl Editor {
         self.slot = match slot {
             Some(LONG_PRESS) => Some(LONG_PRESS),
             Some(DOUBLE_TAP) => Some(DOUBLE_TAP),
+            Some(SHIFT) => Some(SHIFT),
             _ => None,
         };
         self.step = 0;
@@ -273,7 +274,8 @@ impl Editor {
         let key = self.selected_mut()?;
         match slot {
             LONG_PRESS => key.long_press = None,
-            _ => key.double_tap = None,
+            DOUBLE_TAP => key.double_tap = None,
+            _ => key.shift = None,
         }
         self.step = 0;
         Ok(())
@@ -293,10 +295,10 @@ impl Editor {
                 if key.is_folder() {
                     return Err("A folder opens on a tap, nothing more".into());
                 }
-                let job = if slot == LONG_PRESS {
-                    &mut key.long_press
-                } else {
-                    &mut key.double_tap
+                let job = match slot {
+                    LONG_PRESS => &mut key.long_press,
+                    DOUBLE_TAP => &mut key.double_tap,
+                    _ => &mut key.shift,
                 };
                 let job = job.as_mut().ok_or("Pick what it does first")?;
                 change(job)?;
@@ -310,6 +312,9 @@ impl Editor {
         }
         if key.double_tap.as_ref().is_some_and(|job| job.holds()) {
             return Err("Something you hold to use, like Stop stream, can't be two taps".into());
+        }
+        if key.shift.as_ref().is_some_and(|job| job.holds()) {
+            return Err("Something you hold to use, like Stop stream, can't be on Shift".into());
         }
         *self.selected_mut()? = key;
         Ok(())
@@ -368,6 +373,7 @@ impl Editor {
         key.second = None;
         key.long_press = None;
         key.double_tap = None;
+        key.shift = None;
         key.icon = "folder".into();
         self.slot = None;
         Ok(())
@@ -497,6 +503,7 @@ impl Editor {
         // On the bar a key does one thing: no long press or two taps
         pinned.long_press = None;
         pinned.double_tap = None;
+        pinned.shift = None;
         self.profile_mut().bar.push(pinned);
         Ok(())
     }
@@ -586,11 +593,16 @@ impl Editor {
                         "Something you hold to use, like Stop stream, can't be two taps".into(),
                     );
                 }
+                if job.holds() && slot == SHIFT {
+                    return Err(
+                        "Something you hold to use, like Stop stream, can't be on Shift".into(),
+                    );
+                }
                 let key = self.selected_mut()?;
-                if slot == LONG_PRESS {
-                    key.long_press = Some(Box::new(job));
-                } else {
-                    key.double_tap = Some(Box::new(job));
+                match slot {
+                    LONG_PRESS => key.long_press = Some(Box::new(job)),
+                    DOUBLE_TAP => key.double_tap = Some(Box::new(job)),
+                    _ => key.shift = Some(Box::new(job)),
                 }
                 self.step = 0;
                 return Ok(());

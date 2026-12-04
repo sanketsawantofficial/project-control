@@ -4,6 +4,7 @@
 pub mod editor;
 pub mod engine;
 #[rustfmt::skip]
+pub mod icon_groups;
 pub mod icons;
 pub mod laptop;
 pub mod network;
