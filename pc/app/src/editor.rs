@@ -5,7 +5,7 @@
 
 use deck_core::actions::{action_type, ActionType, FieldKind, ACTIONS, PACKS};
 use deck_core::deck::{
-    self, Action, Body, Key, Page, Profile, Settings, KEY_COLORS, MAX_FOLDER_PAGES,
+    self, Action, Body, Key, Page, Profile, Settings, KEY_COLORS, MAX_BAR_KEYS, MAX_FOLDER_PAGES,
     MAX_KEYS_PER_PAGE, MAX_LABEL, MAX_PAGES, MAX_PROFILES, MAX_STEPS,
 };
 
@@ -368,6 +368,51 @@ impl Editor {
     }
 
     /// Remove the key being edited.
+    /// The keys pinned to the phone's bar on this deck (copies, beside Mic, Undo and Panic).
+    pub fn bar(&self) -> &[Key] {
+        &self.profile().bar
+    }
+
+    /// Pin a copy of the key being edited to the phone's bar: at most two, no folders.
+    /// It's a copy: changing the key later doesn't change the pin; pin it again for that.
+    pub fn pin(&mut self) -> Result<(), String> {
+        let key = self.selected().ok_or("Pick a key first")?.clone();
+        if key.is_folder() {
+            return Err("A folder can't go on the phone's bar".into());
+        }
+        // Ending a stream or recording is held on the deck; the bar would make it one tap
+        if key
+            .steps()
+            .iter()
+            .any(|step| action_type(&step.id).is_some_and(|kind| kind.hold))
+        {
+            return Err("A key you hold to use, like Stop stream, stays on the deck".into());
+        }
+        if self.profile().bar.len() >= MAX_BAR_KEYS {
+            return Err(format!(
+                "The phone's bar holds {MAX_BAR_KEYS} keys. Unpin one first."
+            ));
+        }
+        let mut pinned = Key {
+            id: deck::new_id(),
+            ..key
+        };
+        if let Some(second) = pinned.second.as_mut() {
+            second.id = deck::new_id();
+        }
+        self.profile_mut().bar.push(pinned);
+        Ok(())
+    }
+
+    /// Take a key off the phone's bar.
+    pub fn unpin(&mut self, index: usize) -> Result<(), String> {
+        if index >= self.profile().bar.len() {
+            return Err("That key isn't on the bar any more".into());
+        }
+        self.profile_mut().bar.remove(index);
+        Ok(())
+    }
+
     pub fn remove_key(&mut self) -> Result<(), String> {
         let index = self.key.ok_or("Pick a key first")?;
         if index >= self.page().keys.len() {

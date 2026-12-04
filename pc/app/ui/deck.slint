@@ -84,6 +84,9 @@ export struct DeckModel {
     auto-start: string,
     auto-end: string,
     problems: [string],
+    // The phone's bar: the pinned keys' names, and whether it has room for another
+    bar: [string],
+    bar-full: bool,
 }
 
 // One key, as the phone draws it: the icon at the top, the name and its state below
@@ -363,6 +366,7 @@ component KeyEditor inherits Card {
     callback make-folder();
     callback open-folder();
     callback try-key();
+    callback pin();
     property <bool> asking;
     // The name box shows the key's name when another key is picked, and otherwise keeps
     // what the person is typing
@@ -613,6 +617,10 @@ component KeyEditor inherits Card {
             text: "Make it a folder";
             clicked => { root.make-folder(); }
         }
+        if !root.model.bar-full: LinkButton {
+            text: "Pin to the phone's bar";
+            clicked => { root.pin(); }
+        }
     }
     if root.asking: Rectangle {
         border-radius: 10px;
@@ -772,6 +780,8 @@ export component DeckScreen inherits Rectangle {
     callback add-step();
     callback drop-step();
     callback shift-step(int);
+    callback pin();
+    callback unpin(int);
     callback make-folder();
     callback open-folder();
     callback close-folder();
@@ -1182,6 +1192,7 @@ export component DeckScreen inherits Rectangle {
                         drop-step => { root.drop-step(); }
                         shift-step(by) => { root.shift-step(by); }
                         make-folder => { root.make-folder(); }
+                        pin => { root.pin(); }
                         open-folder => { root.open-folder(); }
                         try-key => { root.try-key(); }
                     }
@@ -1198,6 +1209,41 @@ export component DeckScreen inherits Rectangle {
                             font-size: 12.5px;
                             color: Theme.text-3;
                             wrap: word-wrap;
+                        }
+                    }
+                }
+            }
+
+            if root.model.editing && !root.asking-deck: Card {
+                VerticalLayout {
+                    padding: 14px;
+                    spacing: 10px;
+                    Text {
+                        text: "The phone's bar";
+                        font-size: 15px;
+                        font-weight: 600;
+                        color: Theme.text;
+                    }
+                    Text {
+                        text: root.model.bar.length == 0 ? "Mic, Undo and Panic are always there. Pin up to two keys beside them: pick a key, then Pin to the phone's bar." : "Mic, Undo and Panic are always there, with these beside them. A pin is a copy: pin a key again after changing it.";
+                        font-size: 12.5px;
+                        color: Theme.text-2;
+                        wrap: word-wrap;
+                    }
+                    for name[index] in root.model.bar: HorizontalLayout {
+                        spacing: 8px;
+                        Text {
+                            text: name;
+                            font-size: 13.5px;
+                            color: Theme.text;
+                            vertical-alignment: center;
+                            horizontal-stretch: 1;
+                        }
+                        Button {
+                            compact: true;
+                            text: "Unpin";
+                            description: "Takes " + name + " off the phone's bar";
+                            clicked => { root.unpin(index); }
                         }
                     }
                 }

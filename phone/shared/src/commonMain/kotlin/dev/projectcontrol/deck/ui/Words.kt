@@ -218,6 +218,9 @@ private val HINDI = mapOf(
     "Scan the QR code on your PC: Phones, Add a phone" to "अपने PC पर QR कोड स्कैन करें: Phones, Add a phone",
     "Pair without the camera" to "कैमरे के बिना जोड़ें",
     "Skip for now" to "अभी छोड़ें",
+    "Bar keys on this phone (up to 2)" to "इस फ़ोन की बार की कुंजियां (2 तक)",
+    "on the bar" to "बार पर",
+    "Use the PC's pins" to "PC की पिन इस्तेमाल करें",
     "A look around" to "एक झलक",
     "Your keys show here once the phone is paired. These are an example: they do nothing." to
         "फ़ोन जुड़ने के बाद आपकी कुंजियां यहां दिखेंगी। ये बस उदाहरण हैं: इनसे कुछ नहीं होता।",
