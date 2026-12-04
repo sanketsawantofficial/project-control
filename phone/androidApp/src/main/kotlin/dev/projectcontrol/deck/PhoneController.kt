@@ -223,7 +223,6 @@ class PhoneController(
             val failed = (ack["ok"] as? JsonPrimitive)?.contentOrNull == "false"
             if (failed && goLive == dev.projectcontrol.deck.ui.GoLive.Starting) goLive = dev.projectcontrol.deck.ui.GoLive.Checking
         }
-    }
 
     fun closeCheck() {
         main.removeCallbacks(tick)
