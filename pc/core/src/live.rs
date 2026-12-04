@@ -87,6 +87,9 @@ pub struct LiveState {
     pub volumes: BTreeMap<String, u8>,
     /// `None` when OBS hasn't the vertical canvas plugin.
     pub vertical: Option<Vertical>,
+    /// The sound board's own source in OBS is playing: OBS said it started, and hasn't
+    /// said it ended or stopped.
+    pub board_playing: bool,
     /// Studio Mode's preview scene: `None` while Studio Mode is off, `Some("")` while
     /// it's on but OBS hasn't named the preview yet (never guessed).
     pub preview: Option<String>,
@@ -388,6 +391,24 @@ impl Live {
             "CurrentProgramSceneChanged" => {
                 if let Some(scene) = text(data, "sceneName") {
                     self.state.scene = scene;
+                }
+            }
+            "MediaInputPlaybackStarted"
+            | "MediaInputPlaybackEnded"
+            | "MediaInputActionTriggered"
+                if text(data, "inputName").as_deref()
+                    == Some(crate::sounds::source_name().as_str()) =>
+            {
+                match event.kind.as_str() {
+                    "MediaInputPlaybackStarted" => self.state.board_playing = true,
+                    "MediaInputPlaybackEnded" => self.state.board_playing = false,
+                    _ if data["mediaAction"]
+                        .as_str()
+                        .is_some_and(|a| a.ends_with("STOP")) =>
+                    {
+                        self.state.board_playing = false
+                    }
+                    _ => {}
                 }
             }
             "StudioModeStateChanged" => {

@@ -728,6 +728,22 @@ async fn a_phone_sees_the_board_and_plays_a_sound_into_obs() {
     );
     let played = r.fake.world().media_actions.last().cloned().unwrap();
     assert!(played.1.ends_with(&horn.file), "{played:?}");
+    // Now playing, once OBS says the board's source started; gone once it ended
+    r.settle().await;
+    assert_eq!(
+        r.hub.state_message()["nowPlaying"],
+        json!({"id": horn.id, "name": "Horn"})
+    );
+    r.fake.end_media(&deck_core::sounds::source_name());
+    r.settle().await;
+    assert_eq!(r.hub.state_message()["nowPlaying"], Value::Null);
+    // And once it's stopped
+    r.ask(json!({"type": "sound", "sound": horn.id})).await;
+    r.settle().await;
+    assert!(r.hub.state_message()["nowPlaying"].is_object());
+    r.ask(json!({"type": "sound_stop"})).await;
+    r.settle().await;
+    assert_eq!(r.hub.state_message()["nowPlaying"], Value::Null);
     let (gone, _) = r.ask(json!({"type": "sound", "sound": "nope"})).await;
     assert_eq!(gone["ok"], json!(false));
 }
