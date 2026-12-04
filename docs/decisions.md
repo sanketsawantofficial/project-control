@@ -2,6 +2,13 @@
 
 A short log of what we decided and why, newest first. When a decision changes, add a line here and update the matching doc in the same pull request.
 
+## 4 December 2026: version 0.48.0, keys with a long press and two taps (module 64)
+
+- **A key can do something else on a long press or two taps.** Its own jobs, kept as `long_press` and `double_tap` in the deck file; the phone sends `slot` with the press and learns only their names. A slot the key doesn't have fails rather than running the tap.
+- **Safety first:** a key you hold to use (Stop stream) has no long press, because holding is how it's used; nothing you hold to use can be two taps; folders have neither. Checked when the file is read and in the editor.
+- **Only keys with two taps wait** (about 300 ms, Android's own double-tap time) to see whether a second tap comes; they dip at once so the tap still answers. Every other key is unchanged.
+- **Pins on the bar do their tap only**, and only a tap turns a two-way key. Shift waits for the Shift layer (module 58).
+
 ## 4 December 2026: version 0.47.0, the phone's bar from the PC, first run in four steps, icons and shortcuts
 
 - **Pins are copies (module 49).** Pinning a key from the PC editor puts a copy with its own id on the phone's bar, at most two. Folders and keys you hold (Stop stream) are never pinned, on the PC or the phone: on the bar they would become one tap.

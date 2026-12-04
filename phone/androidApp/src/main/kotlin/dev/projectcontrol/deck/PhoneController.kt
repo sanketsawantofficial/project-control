@@ -237,13 +237,14 @@ class PhoneController(
 
     private var pairingWith = ""
 
-    fun press(key: Key) {
+    /** A tap, or with `slot` a long press ("long_press") or two taps ("double_tap"). */
+    fun press(key: Key, slot: String? = null) {
         val current = deck ?: return
         checkVertical = key.kind.startsWith("vertical.")
         val tapped = dev.projectcontrol.deck.ui.KeyPress(
             key, android.os.SystemClock.elapsedRealtime(), dev.projectcontrol.deck.model.keyState(key, state).first,
         )
-        val sent = send(buildJsonObject { put("type", "press"); put("deck", current.id); put("key", key.id) }) { ack ->
+        val sent = send(buildJsonObject { put("type", "press"); put("deck", current.id); put("key", key.id); if (slot != null) put("slot", slot) }) { ack ->
             if (presses[key.id] !== tapped) return@send // a newer tap took over
             val ok = (ack["ok"] as? JsonPrimitive)?.booleanOrNull != false
             presses[key.id] = tapped.copy(

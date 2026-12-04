@@ -5,8 +5,9 @@
 
 use deck_core::actions::{action_type, ActionType, FieldKind, ACTIONS, PACKS};
 use deck_core::deck::{
-    self, Action, Body, Key, Page, Profile, Settings, KEY_COLORS, MAX_BAR_KEYS, MAX_FOLDER_PAGES,
-    MAX_KEYS_PER_PAGE, MAX_LABEL, MAX_PAGES, MAX_PROFILES, MAX_STEPS,
+    self, Action, Body, Key, Page, Profile, Settings, DOUBLE_TAP, KEY_COLORS, LONG_PRESS,
+    MAX_BAR_KEYS, MAX_FOLDER_PAGES, MAX_KEYS_PER_PAGE, MAX_LABEL, MAX_PAGES, MAX_PROFILES,
+    MAX_STEPS,
 };
 
 /// The editor's working copy, and where the person is in it.
@@ -19,6 +20,8 @@ pub struct Editor {
     pub key: Option<usize>,
     /// The step of the key being edited whose fields are shown.
     pub step: usize,
+    /// The job being edited: None for a tap, or "long_press" or "double_tap".
+    pub slot: Option<&'static str>,
     /// Inside a folder: the deck page that holds it and its place there. `page` and
     /// `key` are then the folder's own.
     pub folder: Option<(usize, usize)>,
@@ -134,6 +137,7 @@ impl Editor {
             page: 0,
             key: None,
             step: 0,
+            slot: None,
             folder: None,
             changed: false,
         }
@@ -232,6 +236,83 @@ impl Editor {
     pub fn select(&mut self, index: Option<usize>) {
         self.key = index.filter(|index| *index < self.page().keys.len());
         self.step = 0;
+        self.slot = None;
+    }
+
+    // Tap, long press, two taps
+
+    /// Edit what a tap does (None), or a long press or two taps.
+    pub fn pick_slot(&mut self, slot: Option<&str>) {
+        self.slot = match slot {
+            Some(LONG_PRESS) => Some(LONG_PRESS),
+            Some(DOUBLE_TAP) => Some(DOUBLE_TAP),
+            _ => None,
+        };
+        self.step = 0;
+    }
+
+    /// What the shown job runs: the key itself for a tap, or its slot's job (None while
+    /// that slot is empty).
+    pub fn doing(&self) -> Option<&Key> {
+        let key = self.selected()?;
+        match self.slot {
+            None => Some(key),
+            Some(slot) => key.slot(slot),
+        }
+    }
+
+    /// The key being edited may have a long press: it isn't held to use, or a folder.
+    pub fn can_long_press(&self) -> bool {
+        self.selected()
+            .is_some_and(|key| !key.is_folder() && !key.holds())
+    }
+
+    /// Empty the shown slot: the key does nothing extra on a long press or two taps.
+    pub fn clear_slot(&mut self) -> Result<(), String> {
+        let slot = self.slot.ok_or("A tap always does something")?;
+        let key = self.selected_mut()?;
+        match slot {
+            LONG_PRESS => key.long_press = None,
+            _ => key.double_tap = None,
+        }
+        self.step = 0;
+        Ok(())
+    }
+
+    /// Change the key through the shown job, then check the key's rules for slots
+    /// before keeping it: nothing held becomes two taps, a held key has no long press.
+    fn change_doing(
+        &mut self,
+        change: impl FnOnce(&mut Key) -> Result<(), String>,
+    ) -> Result<(), String> {
+        let slot = self.slot;
+        let mut key = self.selected().ok_or("Pick a key first")?.clone();
+        match slot {
+            None => change(&mut key)?,
+            Some(slot) => {
+                if key.is_folder() {
+                    return Err("A folder opens on a tap, nothing more".into());
+                }
+                let job = if slot == LONG_PRESS {
+                    &mut key.long_press
+                } else {
+                    &mut key.double_tap
+                };
+                let job = job.as_mut().ok_or("Pick what it does first")?;
+                change(job)?;
+            }
+        }
+        if key.long_press.is_some() && key.holds() {
+            return Err(
+                "A key you hold to use, like Stop stream, can't do something else on a long press. Remove the long press first."
+                    .into(),
+            );
+        }
+        if key.double_tap.as_ref().is_some_and(|job| job.holds()) {
+            return Err("Something you hold to use, like Stop stream, can't be two taps".into());
+        }
+        *self.selected_mut()? = key;
+        Ok(())
     }
 
     /// Go to a key Find a key found.
@@ -285,35 +366,37 @@ impl Editor {
         }
         key.body = Body::Folder(vec![Page::new("Page 1", Vec::new())]);
         key.second = None;
+        key.long_press = None;
+        key.double_tap = None;
         key.icon = "folder".into();
+        self.slot = None;
         Ok(())
     }
 
     // Steps
 
     pub fn select_step(&mut self, index: usize) {
-        if index < self.selected().map(|key| key.steps().len()).unwrap_or(0) {
+        if index < self.doing().map(|key| key.steps().len()).unwrap_or(0) {
             self.step = index;
-        }
-    }
-
-    fn steps_mut(&mut self) -> Result<&mut Vec<Action>, String> {
-        match &mut self.selected_mut()?.body {
-            Body::Steps(steps) => Ok(steps),
-            Body::Folder(_) => Err("A folder opens its own keys; it has no steps".into()),
         }
     }
 
     /// Another step after the last: any action, Wait included.
     pub fn add_step(&mut self, action: &str) -> Result<(), String> {
         let kind = action_type(action).ok_or("That action isn't in the list")?;
-        let steps = self.steps_mut()?;
-        if steps.len() >= MAX_STEPS {
-            return Err(format!("A key runs {MAX_STEPS} steps at most"));
-        }
-        steps.push(Action::new(kind.id, &[]));
-        let last = steps.len() - 1;
-        self.selected_mut()?.second = None;
+        let mut last = 0;
+        self.change_doing(|key| {
+            let Body::Steps(steps) = &mut key.body else {
+                return Err("A folder opens its own keys; it has no steps".into());
+            };
+            if steps.len() >= MAX_STEPS {
+                return Err(format!("A key runs {MAX_STEPS} steps at most"));
+            }
+            steps.push(Action::new(kind.id, &[]));
+            last = steps.len() - 1;
+            key.second = None;
+            Ok(())
+        })?;
         self.step = last;
         Ok(())
     }
@@ -321,11 +404,16 @@ impl Editor {
     /// Remove the step shown. A key keeps at least one.
     pub fn remove_step(&mut self) -> Result<(), String> {
         let step = self.step;
-        let steps = self.steps_mut()?;
-        if steps.len() <= 1 {
-            return Err("A key needs one step. Remove the key instead.".into());
-        }
-        steps.remove(step.min(steps.len() - 1));
+        self.change_doing(|key| {
+            let Body::Steps(steps) = &mut key.body else {
+                return Err("A folder opens its own keys; it has no steps".into());
+            };
+            if steps.len() <= 1 {
+                return Err("A key needs one step. Remove the key instead.".into());
+            }
+            steps.remove(step.min(steps.len() - 1));
+            Ok(())
+        })?;
         self.step = step.saturating_sub(1);
         Ok(())
     }
@@ -333,13 +421,19 @@ impl Editor {
     /// Move the step shown earlier (-1) or later (+1).
     pub fn move_step(&mut self, by: isize) -> Result<(), String> {
         let step = self.step;
-        let steps = self.steps_mut()?;
-        let to = step as isize + by;
-        if to < 0 || to as usize >= steps.len() {
-            return Ok(());
-        }
-        steps.swap(step, to as usize);
-        self.step = to as usize;
+        let mut moved = step;
+        self.change_doing(|key| {
+            let Body::Steps(steps) = &mut key.body else {
+                return Err("A folder opens its own keys; it has no steps".into());
+            };
+            let to = step as isize + by;
+            if to >= 0 && (to as usize) < steps.len() {
+                steps.swap(step, to as usize);
+                moved = to as usize;
+            }
+            Ok(())
+        })?;
+        self.step = moved;
         Ok(())
     }
 
@@ -400,6 +494,9 @@ impl Editor {
         if let Some(second) = pinned.second.as_mut() {
             second.id = deck::new_id();
         }
+        // On the bar a key does one thing: no long press or two taps
+        pinned.long_press = None;
+        pinned.double_tap = None;
         self.profile_mut().bar.push(pinned);
         Ok(())
     }
@@ -462,54 +559,94 @@ impl Editor {
     }
 
     /// What the key does: one action. Fields with the same name keep their values (a
-    /// scene key changed to another scene action keeps its scene).
+    /// scene key changed to another scene action keeps its scene). With a long press or
+    /// two taps shown, it's what that does; an empty slot gets a job named after it.
     pub fn set_action(&mut self, action: &str) -> Result<(), String> {
         let kind = action_type(action).ok_or("That action isn't in the list")?;
         let step = self.step;
-        let several = self.selected().is_some_and(|key| key.steps().len() > 1);
+        if let Some(slot) = self.slot {
+            let key = self.selected().ok_or("Pick a key first")?;
+            if slot == LONG_PRESS && !self.can_long_press() {
+                return Err(if key.is_folder() {
+                    "A folder opens on a tap, nothing more".to_string()
+                } else {
+                    "This key is held to use, so its long press is taken".to_string()
+                });
+            }
+            if key.slot(slot).is_none() {
+                if kind.step_only {
+                    return Err(format!(
+                        "\"{}\" can only be one of several steps",
+                        kind.label
+                    ));
+                }
+                let job = Key::new(kind.label, Action::new(kind.id, &[]));
+                if job.holds() && slot == DOUBLE_TAP {
+                    return Err(
+                        "Something you hold to use, like Stop stream, can't be two taps".into(),
+                    );
+                }
+                let key = self.selected_mut()?;
+                if slot == LONG_PRESS {
+                    key.long_press = Some(Box::new(job));
+                } else {
+                    key.double_tap = Some(Box::new(job));
+                }
+                self.step = 0;
+                return Ok(());
+            }
+        }
+        let several = self.doing().is_some_and(|key| key.steps().len() > 1);
         if kind.step_only && !several {
             return Err(format!(
                 "\"{}\" can only be one of several steps",
                 kind.label
             ));
         }
-        let key = self.selected_mut()?;
-        if key.is_folder() {
-            return Err("This key is a folder: it opens its own keys on the phone".into());
-        }
-        let before: Vec<(String, String)> = key
-            .steps()
-            .get(step)
-            .map(|action| action.fields.clone())
-            .unwrap_or_default();
-        let fields = kind
-            .fields
-            .iter()
-            .filter_map(|field| {
-                before
-                    .iter()
-                    .find(|(name, _)| name == field.name)
-                    .map(|(name, value)| (name.clone(), value.clone()))
-            })
-            .collect();
-        let action = Action {
-            id: kind.id.to_string(),
-            fields,
-        };
-        match &mut key.body {
-            Body::Steps(steps) if steps.len() > 1 => steps[step] = action,
-            body => {
-                *body = Body::Steps(vec![action]);
-                key.second = None;
+        self.change_doing(|key| {
+            if key.is_folder() {
+                return Err("This key is a folder: it opens its own keys on the phone".into());
             }
-        }
-        Ok(())
+            let before: Vec<(String, String)> = key
+                .steps()
+                .get(step)
+                .map(|action| action.fields.clone())
+                .unwrap_or_default();
+            let fields = kind
+                .fields
+                .iter()
+                .filter_map(|field| {
+                    before
+                        .iter()
+                        .find(|(name, _)| name == field.name)
+                        .map(|(name, value)| (name.clone(), value.clone()))
+                })
+                .collect();
+            let action = Action {
+                id: kind.id.to_string(),
+                fields,
+            };
+            match &mut key.body {
+                Body::Steps(steps) if steps.len() > 1 => steps[step] = action,
+                body => {
+                    *body = Body::Steps(vec![action]);
+                    key.second = None;
+                }
+            }
+            Ok(())
+        })
     }
 
     /// One field of the key's action. Empty takes the field away.
     pub fn set_field(&mut self, name: &str, value: &str) -> Result<(), String> {
         let step = self.step;
-        let key = self.selected_mut()?;
+        self.change_doing(|key| set_field_of(key, step, name, value))
+    }
+}
+
+/// One field of a key's step: the work of [`Editor::set_field`].
+fn set_field_of(key: &mut Key, step: usize, name: &str, value: &str) -> Result<(), String> {
+    {
         let Body::Steps(steps) = &mut key.body else {
             return Err("A folder has no fields".into());
         };
@@ -545,7 +682,9 @@ impl Editor {
         }
         Ok(())
     }
+}
 
+impl Editor {
     // Pages
 
     pub fn add_page(&mut self) -> Result<(), String> {

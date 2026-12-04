@@ -246,7 +246,13 @@ fn deck_model(view: &View, desk: &mut Desk) -> DeckModel {
         })
         .collect();
     let key = selected.and_then(|index| keys.get(index));
-    let action = key.and_then(|key| key.steps().get(step));
+    // The job shown: the tap's, or a long press's or two taps' (None while empty)
+    let slot = desk.editor.as_ref().and_then(|e| e.slot);
+    let doing = key.and_then(|key| match slot {
+        None => Some(key),
+        Some(slot) => key.slot(slot),
+    });
+    let action = doing.and_then(|key| key.steps().get(step));
     let kind = action.and_then(|action| action_type(&action.id));
     let fields: Vec<FieldItem> = match action {
         Some(action) => words::fields(action, view)
@@ -319,21 +325,26 @@ fn deck_model(view: &View, desk: &mut Desk) -> DeckModel {
             .unwrap_or_default()
             .into(),
         key_folder: key.is_some_and(|k| k.is_folder()),
-        key_steps: key.map(|k| k.steps().len() as i32).unwrap_or(0),
+        key_steps: doing.map(|k| k.steps().len() as i32).unwrap_or(0),
+        slot: slot.unwrap_or_default().into(),
+        slot_empty: slot.is_some() && doing.is_none(),
+        can_long_press: key.is_some_and(|k| !k.is_folder() && !k.holds()),
+        slots_said: key.map(words::slots_said).unwrap_or_default().into(),
         key_pc_only: kind.is_some_and(|k| k.laptop_only),
         steps: model(
-            key.map(|k| {
-                k.steps()
-                    .iter()
-                    .map(|a| {
-                        action_type(&a.id)
-                            .map(|kind| kind.label)
-                            .unwrap_or("?")
-                            .into()
-                    })
-                    .collect()
-            })
-            .unwrap_or_default(),
+            doing
+                .map(|k| {
+                    k.steps()
+                        .iter()
+                        .map(|a| {
+                            action_type(&a.id)
+                                .map(|kind| kind.label)
+                                .unwrap_or("?")
+                                .into()
+                        })
+                        .collect()
+                })
+                .unwrap_or_default(),
         ),
         step: step as i32,
         in_folder: folder_name.is_some(),
@@ -1453,6 +1464,21 @@ fn connect_deck(window: &AppWindow, engine: &Engine) {
     window.on_set_color(move |name| {
         if let Some(window) = weak.upgrade() {
             edit(&window, true, |editor| editor.set_color(&name));
+        }
+    });
+    let weak = window.as_weak();
+    window.on_pick_slot(move |slot| {
+        if let Some(window) = weak.upgrade() {
+            edit(&window, false, |editor| {
+                editor.pick_slot(Some(slot.as_str()).filter(|s| !s.is_empty()));
+                Ok(())
+            });
+        }
+    });
+    let weak = window.as_weak();
+    window.on_clear_slot(move || {
+        if let Some(window) = weak.upgrade() {
+            edit(&window, true, |editor| editor.clear_slot());
         }
     });
     let weak = window.as_weak();

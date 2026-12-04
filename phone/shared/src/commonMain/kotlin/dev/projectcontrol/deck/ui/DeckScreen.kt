@@ -44,6 +44,8 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
@@ -51,7 +53,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import dev.projectcontrol.deck.model.DOUBLE_TAP
 import dev.projectcontrol.deck.model.Deck
+import dev.projectcontrol.deck.model.LONG_PRESS
 import dev.projectcontrol.deck.model.Key
 import dev.projectcontrol.deck.model.Tone
 import dev.projectcontrol.deck.model.keyState
@@ -98,6 +102,8 @@ fun DeckScreen(
     state: JsonObject?,
     onPress: (Key) -> Unit,
     onPanic: () -> Unit,
+    /** A key's long press or two taps: the key, and "long_press" or "double_tap". */
+    onSlot: (Key, String) -> Unit = { _, _ -> },
     onUndo: () -> Unit = {},
     /** The PC's last answer ("Hidden. Tap Undo to bring it back."), shown until the next. */
     toast: String? = null,
@@ -404,7 +410,7 @@ fun DeckScreen(
                     }
                 }
             } else {
-                items(page?.keys.orEmpty(), key = { it.id }) { key -> KeyTile(key, state, press, keySize.height, numbers, keyWords[key.id]) }
+                items(page?.keys.orEmpty(), key = { it.id }) { key -> KeyTile(key, state, press, keySize.height, numbers, keyWords[key.id], onSlot) }
             }
         }
         val soundTest = soundTestOn(state)
@@ -614,7 +620,16 @@ private fun LevelRow(level: LevelView, onVolume: (String, Int) -> Unit, onMute: 
 }
 
 @Composable
-internal fun KeyTile(key: Key, state: JsonObject?, onPress: (Key) -> Unit, height: Int = 96, numbers: JsonObject? = null, waiting: String? = null) {
+internal fun KeyTile(
+    key: Key,
+    state: JsonObject?,
+    onPress: (Key) -> Unit,
+    height: Int = 96,
+    numbers: JsonObject? = null,
+    waiting: String? = null,
+    /** A long press or two taps, with the slot's name: only keys that have one. */
+    onSlot: (Key, String) -> Unit = { _, _ -> },
+) {
     val (words, tone) = if (waiting != null) {
         waiting to (if (waiting == "Didn't work") Tone.Off else Tone.Neutral)
     } else if (isNumberKey(key.kind) && (state?.get("obs") as? JsonPrimitive)?.contentOrNull == "connected") {
@@ -631,10 +646,35 @@ internal fun KeyTile(key: Key, state: JsonObject?, onPress: (Key) -> Unit, heigh
     val said = t(if (key.hold) "$words Hold to use".trim() else words)
     // Full effects: a key dips a little while pressed; Light and reduced motion keep it still
     val touch = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+    var touching by remember { mutableStateOf(false) }
+    val twoTaps = t("Two taps")
+    val slotSaid = slotWords(key)
     val pressed by touch.collectIsPressedAsState()
-    val dip by androidx.compose.animation.core.animateFloatAsState(if (pressed && LocalEffects.current) 0.96f else 1f)
-    val press = if (key.hold) {
-        Modifier.pointerInput(key.id) { detectTapGestures(onLongPress = { onPress(key) }) }
+    val dip by androidx.compose.animation.core.animateFloatAsState(if ((pressed || touching) && LocalEffects.current) 0.96f else 1f)
+    // Only keys with another job wait to see a second tap; every other key answers at once
+    val slotted = key.longPress != null || key.doubleTap != null
+    val press = if (key.hold || slotted) {
+        Modifier
+            .pointerInput(key.id, key.longPress, key.doubleTap) {
+                detectTapGestures(
+                    onPress = { touching = true; tryAwaitRelease(); touching = false },
+                    onTap = if (key.hold) null else ({ onPress(key) }),
+                    onLongPress = when {
+                        key.hold -> ({ onPress(key) })
+                        key.longPress != null -> ({ onSlot(key, LONG_PRESS) })
+                        else -> null
+                    },
+                    onDoubleTap = if (key.doubleTap != null) ({ onSlot(key, DOUBLE_TAP) }) else null,
+                )
+            }
+            .semantics {
+                if (key.longPress != null) onLongClick(label = key.longPress) { onSlot(key, LONG_PRESS); true }
+                if (key.doubleTap != null) {
+                    customActions = listOf(
+                        androidx.compose.ui.semantics.CustomAccessibilityAction(twoTaps + ": " + key.doubleTap) { onSlot(key, DOUBLE_TAP); true },
+                    )
+                }
+            }
     } else {
         Modifier.clickable(interactionSource = touch, indication = androidx.compose.foundation.LocalIndication.current, role = Role.Button) { onPress(key) }
     }
@@ -645,7 +685,7 @@ internal fun KeyTile(key: Key, state: JsonObject?, onPress: (Key) -> Unit, heigh
             .graphicsLayer { scaleX = dip; scaleY = dip }
             .background(Midnight.surface1, RoundedCornerShape(14.dp))
             .border(1.dp, line, RoundedCornerShape(14.dp))
-            .semantics { contentDescription = listOf(key.label, said).filter { it.isNotEmpty() }.joinToString(", ") }
+            .semantics { contentDescription = listOf(key.label, said, slotSaid).filter { it.isNotEmpty() }.joinToString(", ") }
             .then(press)
             .padding(12.dp),
         verticalArrangement = Arrangement.SpaceBetween,
@@ -759,3 +799,9 @@ fun soundStatus(id: String, playingId: String?, startingId: String?): String? = 
     else -> null
 }
 
+/** A key's other jobs, for TalkBack: "Long press: Break, Two taps: Clip". */
+@Composable
+private fun slotWords(key: Key): String = listOfNotNull(
+    key.longPress?.let { t("Long press") + ": " + it },
+    key.doubleTap?.let { t("Two taps") + ": " + it },
+).joinToString(", ")

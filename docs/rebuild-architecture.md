@@ -94,7 +94,7 @@ Once a phone is signed in, the hub turns its messages into OBS work and answers,
 
 | From | Message | Answer |
 | --- | --- | --- |
-| Phone | `press` (`id`, `deck`, `key`, `checked`) | `progress` (`step`, `of`, `wait`) for keys with steps, then `ack` (`id`, `ok`, `toast`, `check`) |
+| Phone | `press` (`id`, `deck`, `key`, `checked`, and `slot`: `long_press` or `double_tap` for a key's other jobs; none for a tap. A slot the key doesn't have fails, never runs the tap instead) | `progress` (`step`, `of`, `wait`) for keys with steps, then `ack` (`id`, `ok`, `toast`, `check`) |
 | Phone | `panic`, `undo` | `ack`, then `state` with `canUndo` |
 | Phone | `mic_guard` (`answer`: `meant_it`) | `ack`, then `alert_clear` to every phone |
 | Phone | `mic_guard` (`answer`: `unmute`) | Unmutes the mic Mic Guard watches (Windows' mic with OBS closed). The `ack` is ok only once OBS says the mic is on; otherwise "Didn't work". OBS's change clears the alert |
@@ -111,7 +111,7 @@ Once a phone is signed in, the hub turns its messages into OBS work and answers,
 | Phone | `preview_first` (`on`), `preview_scene` (`scene`), `on_air` | `ack` and `state`: Studio Mode on or off, a scene into Preview (only with Studio Mode on and a scene OBS has), Preview out on air with OBS's transition |
 | Phone | `scene` (`scene`) | `ack` and `state`: the show plan's Next puts a scene OBS has on air; refused for a scene OBS doesn't have |
 | Phone | `numbers` | `ack` with `numbers`: `liveFor` (seconds), `dropped`, `frames` and, from the second look 2 s or more later, `kbps`, all from OBS's `GetStreamStatus`; `{}` while the stream is off. Asked about every 2 s only while a number key is on screen; never toasts |
-| PC | `deck` | The deck in use: pages and keys with `id`, `label`, `icon`, `kind`, `needsObs`, `hold`, and what a key's light follows (`scene`, `source`). Never what a key runs |
+| PC | `deck` | The deck in use: pages and keys with `id`, `label`, `icon`, `kind`, `needsObs`, `hold`, what a key's light follows (`scene`, `source`), and `slots` (`long_press`, `double_tap`: each its `label` and `icon`). Never what a key runs |
 | PC | `state` | OBS's confirmed state (as the live state gives it), `canUndo`, `second` (two-way keys on their second job), `profile`, `now`, `guardPausedUntil` (seconds since 1970) while Mic Guard is paused, `nowPlaying` (`{id, name}`) while OBS says the board's own source is playing (from `MediaInputPlaybackStarted`, until `MediaInputPlaybackEnded` or a stop), `preview`: Studio Mode's preview scene, only while Studio Mode is on and OBS has named it (the tally's Ready), `studio` (Studio Mode on or off) and `scenes` (every scene, in OBS's order) |
 | PC | `alert`, `alert_clear` | Mic Guard's alerts, with `kind` and `text` |
 
