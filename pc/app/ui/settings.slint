@@ -20,6 +20,8 @@ export struct SettingsModel {
     mic: string,
     mute-mic: bool,
     ask-first: bool,
+    // "Off", "3 seconds"…
+    countdown: string,
     desktop: string,
     mute-desktop: bool,
     other-steps: [StepItem],
@@ -256,6 +258,7 @@ export component SettingsScreen inherits Rectangle {
     callback set-safe-scene(string);
     callback set-mute-mic(bool);
     callback set-ask-first(bool);
+    callback set-countdown(string);
     callback set-mute-desktop(bool);
     callback remove-step(int);
     callback guard-on(bool);
@@ -689,6 +692,17 @@ export component SettingsScreen inherits Rectangle {
                 Lock {
                     label: "The check runs every time you go live";
                     hint: "A muted mic, the break scene on air or Mic Guard off are named first, with one-tap fixes. Going live anyway is your call.";
+                }
+                Line { }
+                Row {
+                    label: "Count down first";
+                    hint: "Go live here counts down, with Cancel, before the stream starts";
+                    ComboBox {
+                        width: 160px;
+                        model: ["Off", "3 seconds", "5 seconds", "10 seconds"];
+                        current-value: root.model.countdown;
+                        selected(value) => { root.set-countdown(value); }
+                    }
                 }
             }
 
