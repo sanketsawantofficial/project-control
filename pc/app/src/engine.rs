@@ -18,6 +18,7 @@ use deck_core::deck::Settings;
 use deck_core::hub::{Hub, Outgoing};
 use deck_core::laptop::Laptop;
 use deck_core::live::Live;
+use deck_core::recap::{self, Recap};
 use deck_core::runner::Runner;
 use deck_core::store::{self, LoadError};
 use deck_link::{glue, Announcer, Identity, Link, LinkEvent, Phones, Timing};
@@ -247,6 +248,7 @@ impl Engine {
             settings: Arc::new(settings),
             import: offer.as_ref().map(offer_of),
             problem,
+            recaps: recap::load_all(&options.folder.join(recap::FOLDER), now()),
             link: LinkView {
                 port: link.port(),
                 fingerprint: link.fingerprint().to_string(),
@@ -582,6 +584,7 @@ impl Engine {
                     let _ = phones.send(Outgoing::All(message));
                 }
                 Outgoing::Settings(settings) => self.saved_by_phone(*settings),
+                Outgoing::Recap(recap) => self.keep_recap(*recap),
                 other => {
                     let _ = phones.send(other);
                 }
@@ -642,6 +645,71 @@ impl Engine {
                 });
             }
             _ => {}
+        }
+    }
+
+    // After the stream
+
+    fn recap_folder(&self) -> PathBuf {
+        self.inner.folder.join(recap::FOLDER)
+    }
+
+    /// A stream's recap changed: keep it on this PC, and show it.
+    fn keep_recap(&self, recap: Recap) {
+        if let Err(error) = recap::save(&self.recap_folder(), &recap) {
+            self.toast(false, format!("Couldn't keep the stream's marks: {error}"));
+        }
+        self.change_view(|view| {
+            view.recaps.retain(|kept| kept.started != recap.started);
+            view.recaps.insert(0, recap);
+            view.recaps
+                .sort_by_key(|kept| std::cmp::Reverse(kept.started));
+        });
+    }
+
+    /// Rename a mark of a stream, live or ended.
+    pub fn rename_mark(&self, started: i64, index: usize, name: &str) -> Result<(), String> {
+        if self.inner.hub.rename_mark(started, index, name) {
+            return Ok(()); // the hub sends the renamed recap back
+        }
+        let mut recap = self
+            .inner
+            .view
+            .borrow()
+            .recaps
+            .iter()
+            .find(|kept| kept.started == started)
+            .cloned()
+            .ok_or("That stream isn't kept any more")?;
+        if !recap.rename(index, name) {
+            return Err("A mark needs a name".into());
+        }
+        recap::save(&self.recap_folder(), &recap).map_err(|e| e.to_string())?;
+        self.change_view(|view| {
+            if let Some(kept) = view.recaps.iter_mut().find(|kept| kept.started == started) {
+                *kept = recap;
+            }
+        });
+        Ok(())
+    }
+
+    /// Put a stream's chapters on the clipboard, for the video's description.
+    pub fn copy_chapters(&self, started: i64) {
+        let found = self
+            .inner
+            .view
+            .borrow()
+            .recaps
+            .iter()
+            .find(|kept| kept.started == started)
+            .map(|recap| recap::chapters(&recap.marks, recap.length()).text());
+        match found.map(|text| self.inner.laptop.copy_text(&text)) {
+            Some(Ok(())) => self.toast(
+                true,
+                "Chapters copied. Paste them into the video description.",
+            ),
+            Some(Err(problem)) => self.toast(false, problem),
+            None => self.toast(false, "That stream isn't kept any more"),
         }
     }
 

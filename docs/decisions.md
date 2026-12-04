@@ -2,6 +2,19 @@
 
 A short log of what we decided and why, newest first. When a decision changes, add a line here and update the matching doc in the same pull request.
 
+## 4 December 2026: closing the window asks first (module 69)
+
+- Closing the PC window asks **Keep running** (the tray keeps phones, Panic and Mic Guard working) or **Quit**, with **Remember my choice**. **Settings › Closing the window** changes the answer: Ask me, Keep running or Quit. The tray's own **Quit** never asks: it was chosen on purpose. OBS and the stream carry on either way.
+- Saved as `onClose` ("tray" or "quit"; missing means ask) in the settings file.
+
+## 4 December 2026: After the stream (module 70)
+
+- **A mark while live is kept even when OBS can't add a chapter** (streaming without recording, or recording in a kind without chapters): the mark is the app's own, timed from OBS's live time, so stream-only users get YouTube chapters too. When OBS does record as Hybrid MP4, the mark also goes into the recording.
+- **Clips count when OBS says it saved the replay** (its `ReplayBufferSaved` event), so a clip saved from OBS's own hotkey counts too.
+- **The chapters follow YouTube's rules:** the first at 00:00 (an Intro is added, or a mark in the first 10 s moves there), a mark under 10 s after another is left out, and the page says so; under 3 chapters, it says YouTube needs more.
+- **Kept on this PC only, 7 days**, one file per stream in the app's folder (`streams/`). OBS closing mid-stream ends nothing; only OBS saying the stream stopped does.
+- **Copy uses Windows' clipboard** (a Windows part behind `Laptop::copy_text`). Make it a key and Next time come later.
+
 ## 4 December 2026: templates (module 65)
 
 - **Six templates:** Streaming, Meetings, Work, Presenting, Editing, Blank. Built-in actions only: none runs a program, opens a website or types text.

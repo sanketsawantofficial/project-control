@@ -240,7 +240,9 @@ async fn a_new_phone_gets_the_deck_and_the_state() {
                 assert_eq!(phone, PHONE);
                 v["type"].as_str().unwrap()
             }
-            Outgoing::All(_) | Outgoing::Settings(_) => panic!("a welcome is for one phone"),
+            Outgoing::All(_) | Outgoing::Settings(_) | Outgoing::Recap(_) => {
+                panic!("a welcome is for one phone")
+            }
         })
         .collect();
     assert_eq!(
@@ -900,7 +902,7 @@ fn messages(out: &mut mpsc::UnboundedReceiver<Outgoing>) -> Vec<Value> {
     while let Ok(message) = out.try_recv() {
         match message {
             Outgoing::All(value) | Outgoing::To(_, value) => all.push(value),
-            Outgoing::Settings(_) => {}
+            Outgoing::Settings(_) | Outgoing::Recap(_) => {}
         }
     }
     all
@@ -1232,4 +1234,82 @@ async fn a_silent_mic_opens_its_settings_in_obs() {
         ack["toast"],
         "The mic's settings are open in OBS, on your PC"
     );
+}
+
+// After the stream (module 70)
+
+fn recaps(sent: &[Outgoing]) -> Vec<deck_core::recap::Recap> {
+    sent.iter()
+        .filter_map(|m| match m {
+            Outgoing::Recap(recap) => Some(recap.as_ref().clone()),
+            _ => None,
+        })
+        .collect()
+}
+
+async fn with_mark_and_clip_keys(r: &mut Rig) {
+    let mut settings = r.hub.settings();
+    let keys = &mut settings.profiles[0].pages[0].keys;
+    keys.push(key("Mark", Action::new("chapter.add", &[])));
+    keys.push(key("Clip", Action::new("replay.save", &[])));
+    r.hub.change_settings(settings);
+    r.drain();
+}
+
+#[tokio::test]
+async fn a_stream_keeps_its_marks_clips_and_catches_for_after_the_stream() {
+    let mut r = rig().await;
+    with_mark_and_clip_keys(&mut r).await;
+    // Off air, a mark is OBS's business only: nothing is kept
+    let (ack, sent) = r.press("Mark").await;
+    assert_eq!(ack["ok"], false);
+    assert!(recaps(&sent).is_empty());
+
+    r.obs.call("StartStream", Value::Null).await.unwrap();
+    r.settle().await;
+    let started = recaps(&r.drain());
+    assert_eq!(started.len(), 1, "OBS said it's live: a recap starts");
+    assert_eq!(started[0].started, 1_800_000_000);
+
+    // Streaming without recording: OBS can't add a chapter, but the mark is kept
+    let (ack, sent) = r.press("Mark").await;
+    assert_eq!(
+        (ack["ok"].clone(), ack["toast"].clone()),
+        (json!(true), json!("Moment marked for After the stream"))
+    );
+    let recap = recaps(&sent).pop().unwrap();
+    assert_eq!(recap.marks[0].name, "Mark 1");
+    assert_eq!(recap.marks[0].from, "Mark key");
+
+    // A clip counts once OBS says it saved the file
+    let (ack, sent) = r.press("Clip").await;
+    assert_eq!(ack["ok"], true);
+    let recap = recaps(&sent).pop().unwrap();
+    assert_eq!(recap.clips.len(), 1);
+    assert_eq!(recap.clips[0].name, "Replay 1");
+
+    assert!(r.hub.rename_mark(recap.started, 0, "First match"));
+    assert!(!r.hub.rename_mark(recap.started, 5, "Nothing there"));
+    let renamed = recaps(&r.drain()).pop().unwrap();
+    assert_eq!(renamed.marks[0].name, "First match");
+
+    r.obs.call("StopStream", Value::Null).await.unwrap();
+    r.settle().await;
+    let ended = recaps(&r.drain()).pop().unwrap();
+    assert!(ended.ended.is_some(), "OBS said it stopped: the recap ends");
+    assert_eq!(ended.marks[0].name, "First match");
+    assert!(
+        !r.hub.rename_mark(ended.started, 0, "Late"),
+        "an ended stream is the app's to change, not the hub's"
+    );
+}
+
+#[tokio::test]
+async fn obs_closing_mid_stream_doesnt_end_the_recap() {
+    let mut r = rig().await;
+    r.obs.call("StartStream", Value::Null).await.unwrap();
+    r.settle().await;
+    r.drain();
+    r.hub.detach("OBS closed");
+    assert!(recaps(&r.drain()).is_empty());
 }

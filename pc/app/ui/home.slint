@@ -67,6 +67,8 @@ export struct HomeModel {
     more-phones: string,
     decks: [DeckRow],
     log: [LogRow],
+    // The last stream kept, for After the stream; empty when none
+    last-stream: string,
 }
 
 export component StatTile inherits Rectangle {
@@ -412,8 +414,17 @@ component LogLine {
 
 component LogCard inherits Card {
     in property <HomeModel> model;
+    callback after();
     CardTitle {
         text: "What happened";
+        link: root.model.last-stream != "" ? "After the stream" : "";
+        link-clicked => { root.after(); }
+    }
+    if root.model.last-stream != "": Text {
+        text: "Last stream: " + root.model.last-stream;
+        font-size: 12.5px;
+        color: Theme.text-2;
+        wrap: word-wrap;
     }
     if root.model.log.length == 0: Text {
         text: "Nothing yet. OBS coming and going, Panic, Mic Guard and phones show here.";
@@ -514,6 +525,7 @@ export component HomeScreen inherits Rectangle {
     callback use-deck(string);
     callback manage-phones();
     callback add-phone();
+    callback after();
     property <bool> wide: root.width >= 860px;
 
     accessible-role: main;
@@ -626,6 +638,7 @@ export component HomeScreen inherits Rectangle {
                     LogCard {
                         horizontal-stretch: 2;
                         model: root.model;
+                        after => { root.after(); }
                     }
                     DecksCard {
                         horizontal-stretch: 1;
@@ -651,6 +664,7 @@ export component HomeScreen inherits Rectangle {
                 }
                 LogCard {
                     model: root.model;
+                    after => { root.after(); }
                 }
                 DecksCard {
                     model: root.model;

@@ -45,13 +45,16 @@ What to try on your laptop and phone, and what to tell me. About 30 minutes.
 15. **Preview:** turn on Preview first, tap a scene, then **Next** and a transition, then **On air**.
 16. **Skip for now:** on a phone that isn't paired yet, tap Skip for now: an example deck shows, and its keys say they're examples.
 17. **Long press and two taps:** on the PC, Edit deck, pick a scene key, **When it's › Long pressed**, **Pick** BRB, **Save deck**. On the phone, a long press on that key should put BRB on air, and a tap its own scene. Note whether the tap still feels instant.
-18. **Tray alerts:** close the PC window (it stays by the clock). Mute the mic in OBS and talk: a silent pop-up by the clock should say so. Note how fast it shows.
+18. **Tray alerts:** close the PC window and pick Keep running (it stays by the clock). Mute the mic in OBS and talk: a silent pop-up by the clock should say so. Note how fast it shows.
 19. **Templates:** Edit deck › **New deck** › Streaming › **Use**. Its scene keys should be your OBS scenes. Cancel to throw it away.
 20. **Browse…:** Edit deck, add a key, **Open an app**, **Browse…**, pick a program. The key should take the program's name; **Try this key** should open it.
 21. **Live now:** start a test stream; the Deck page should show time on air, dropped frames, sending speed and Mic Guard, matching Home.
 22. **Icon groups:** Edit deck, pick a key, **Choose an icon**: the groups Stream, Sound, Apps, Layout and Work show above the icons.
 23. **Shift:** Edit deck, pick a scene key, **When it's › On Shift**, **Pick** BRB, **Save deck**. On the phone, tap **Shift**, then that key: BRB goes on air and Shift turns off.
 24. **Phone jobs:** on the PC, **Phones › Opens on › Tally light**, pick a scene. The phone should show the tally light at once. Turn the phone's screen off, pick **Deck** on the PC, wake the phone: it should go back to its keys.
+25. **Look:** Settings › Look. Try Graphite and Deep sea, and the Blue and Orchid buttons. Every word should stay easy to read. Midnight and Violet put it back.
+26. **After the stream:** add a **Mark this moment** key (Edit deck). Go live, tap it twice a minute apart, save a clip, then stop the stream. Home › What happened › **After the stream**: rename the marks, press **Copy chapters** and paste into Notepad. It should start with 00:00.
+27. **Closing the window:** close the PC window. It should ask **Keep running** or **Quit**. Pick Keep running: the tray icon stays and Ctrl+Alt+P still works. Close again, tick **Remember my choice**, Keep running: the next close shouldn't ask. Settings › Closing the window › Ask me puts the question back.
 
 ## Tell me
 

@@ -40,3 +40,7 @@ Press **Save deck**, and every phone shows the new look at once.
 ## Your name
 
 On the laptop, **Settings › Profile**: your name. Home greets you by it ("Good evening, Riya").
+
+## The PC window's look
+
+In the PC app, **Settings › Look** picks the window's colours: **Midnight**, **Graphite** or **Deep sea**, and an **Accent** for buttons and links: **Violet**, **Blue** or **Orchid**. Every look keeps its words easy to read, and red, green and yellow keep their meaning: live or muted, on, and a warning.

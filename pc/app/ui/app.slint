@@ -1,12 +1,13 @@
 // The PC app's window: the sidebar, the screens, and the answers to what was done.
 // Everything it shows comes from the engine (pc/app/src/ui.rs); it never guesses.
 import { SoundsScreen, SoundsModel, SoundRow } from "sounds.slint";
+import { AfterScreen, AfterModel, MarkRow, MomentRow } from "after.slint";
 import "fonts/IBMPlexSans-Regular.ttf";
 import "fonts/IBMPlexSans-Medium.ttf";
 import "fonts/IBMPlexSans-SemiBold.ttf";
 import "fonts/IBMPlexMono-Medium.ttf";
 import "fonts/IBMPlexMono-SemiBold.ttf";
-import { Palette, LineEdit, ComboBox } from "std-widgets.slint";
+import { Palette, LineEdit, ComboBox, CheckBox } from "std-widgets.slint";
 import { Theme, Icons } from "theme.slint";
 import { Icon, Dot, Chip, Button, NavItem, Toast, ModeStrip } from "parts.slint";
 import { HomeScreen, HomeModel, Stat, CheckRow, CheckLine, PhoneRow, DeckRow, LogRow } from "home.slint";
@@ -255,6 +256,76 @@ component GoLiveDialog inherits Rectangle {
                     text: "Go live anyway";
                     icon: Icons.live;
                     clicked => { root.go(); }
+                }
+            }
+        }
+    }
+}
+
+// Closing the window (module 69): keep running in the tray, or quit. Remembered if asked.
+component CloseDialog inherits Rectangle {
+    in property <string> app-name;
+    callback answer(bool, bool);
+    callback cancel();
+    property <bool> remember;
+    background: #05040ACC;
+    accessible-role: none;
+    TouchArea {
+        clicked => { root.cancel(); }
+    }
+    FocusScope {
+        key-pressed(event) => {
+            if (event.text == Key.Escape) {
+                root.cancel();
+                return accept;
+            }
+            return reject;
+        }
+    }
+    Rectangle {
+        width: min(460px, root.width - 48px);
+        height: close-box.preferred-height;
+        border-radius: 16px;
+        border-width: 1px;
+        border-color: Theme.line-2;
+        background: #1A1726;
+        drop-shadow-offset-y: 24px;
+        drop-shadow-blur: Theme.light ? 0px : 48px;
+        drop-shadow-color: #000000C0;
+        accessible-role: groupbox;
+        accessible-label: "Keep running?";
+        TouchArea { }
+        close-box := VerticalLayout {
+            padding: 22px;
+            spacing: 14px;
+            Text {
+                text: "Keep " + root.app-name + " running?";
+                font-size: 18px;
+                font-weight: 600;
+                color: Theme.text;
+                wrap: word-wrap;
+            }
+            Text {
+                text: "Keep running: your phones, Panic (Ctrl+Alt+P) and Mic Guard keep working from the tray. Quit stops them. OBS and the stream carry on either way.";
+                font-size: 13.5px;
+                color: Theme.text-2;
+                wrap: word-wrap;
+            }
+            CheckBox {
+                text: "Remember my choice (Settings can change it)";
+                checked <=> root.remember;
+            }
+            HorizontalLayout {
+                spacing: 10px;
+                alignment: end;
+                Button {
+                    text: "Quit";
+                    clicked => { root.answer(false, root.remember); }
+                }
+                Button {
+                    kind: "primary";
+                    text: "Keep running";
+                    clicked => { root.answer(true, root.remember); }
                 }
             }
         }
@@ -651,6 +722,12 @@ export component AppWindow inherits Window {
     callback use-deck(string);
     callback add-phone();
     in property <SoundsModel> sounds;
+    // After the stream: the page's words, and which kept stream it shows
+    in property <AfterModel> after;
+    in-out property <int> after-chosen: 0;
+    callback after-rename(int, string);
+    callback after-copy();
+    callback after-choose(int);
     callback sound-add();
     callback sound-play(string);
     callback sound-stop();
@@ -727,8 +804,14 @@ export component AppWindow inherits Window {
     callback set-mute-mic(bool);
     callback set-ask-first(bool);
     callback set-alert-obs(bool);
+    callback set-on-close(string);
+    // Closing the window asks first (module 69)
+    in-out property <bool> closing;
+    callback close-answer(bool, bool);
     callback set-countdown(string);
     callback set-effects(string);
+    callback set-look(string);
+    callback set-accent(string);
     callback set-mute-desktop(bool);
     callback remove-step(int);
     callback guard-on(bool);
@@ -924,6 +1007,21 @@ export component AppWindow inherits Window {
                     root.page = "phones";
                     root.add-phone();
                 }
+                after => {
+                    root.after-chosen = 0;
+                    root.page = "after";
+                }
+            }
+            if root.page == "after": AfterScreen {
+                vertical-stretch: 1;
+                model: root.after;
+                back => { root.page = "home"; }
+                choose(index) => {
+                    root.after-chosen = index;
+                    root.after-choose(index);
+                }
+                rename(index, name) => { root.after-rename(index, name); }
+                copy => { root.after-copy(); }
             }
             if root.page == "deck": DeckScreen {
                 vertical-stretch: 1;
@@ -1007,8 +1105,11 @@ export component AppWindow inherits Window {
                 set-mute-mic(on) => { root.set-mute-mic(on); }
                 set-ask-first(on) => { root.set-ask-first(on); }
                 set-alert-obs(on) => { root.set-alert-obs(on); }
+                set-on-close(value) => { root.set-on-close(value); }
                 set-countdown(words) => { root.set-countdown(words); }
                 set-effects(words) => { root.set-effects(words); }
+                set-look(name) => { root.set-look(name); }
+                set-accent(name) => { root.set-accent(name); }
                 set-mute-desktop(on) => { root.set-mute-desktop(on); }
                 remove-step(index) => { root.remove-step(index); }
                 guard-on(on) => { root.guard-on(on); }
@@ -1086,6 +1187,17 @@ export component AppWindow inherits Window {
         go => {
             root.asking = false;
             root.start-live();
+        }
+    }
+
+    if root.closing: CloseDialog {
+        width: root.width;
+        height: root.height;
+        app-name: root.app-name;
+        cancel => { root.closing = false; }
+        answer(keep, remember) => {
+            root.closing = false;
+            root.close-answer(keep, remember);
         }
     }
 

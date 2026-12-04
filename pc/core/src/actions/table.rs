@@ -382,7 +382,7 @@ pub static ACTIONS: &[ActionType] = &[
         laptop_only: false,
         panic: false,
         needs_obs: true,
-        hint: "Adds a chapter mark to the recording, for finding the moment later. Needs OBS 30.2 or newer, recording as Hybrid MP4.",
+        hint: "Marks the moment for After the stream while you're live. While OBS records as Hybrid MP4 (OBS 30.2 or newer), it also adds a chapter to the recording.",
         keys: "",
         focus: &[],
         app: "",

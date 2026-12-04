@@ -122,6 +122,7 @@ fn home_model(home: &HomeWords) -> HomeModel {
                 })
                 .collect(),
         ),
+        last_stream: home.last_stream.as_str().into(),
     }
 }
 
@@ -557,7 +558,22 @@ fn settings_model(view: &View) -> SettingsModel {
         alert_obs: settings.alert_obs,
         countdown: words::countdown_words(settings.countdown).into(),
         effects: words::effects_words(&settings.effects).into(),
+        on_close: words::close_words(&settings.on_close).into(),
         effects_note: words::effects_note(&settings.effects, pc_asks_light()).into(),
+        look: crate::looks::look(&settings.look).name.into(),
+        accent: crate::looks::accent(&settings.accent).name.into(),
+        looks: model(
+            crate::looks::LOOKS
+                .iter()
+                .map(|look| look.name.into())
+                .collect(),
+        ),
+        accents: model(
+            crate::looks::ACCENTS
+                .iter()
+                .map(|accent| accent.name.into())
+                .collect(),
+        ),
         hotkeys: model(
             crate::shortcuts::ALL
                 .iter()
@@ -651,6 +667,14 @@ fn change_setting(
     }
 }
 
+/// Closing the window: keep the answer the person asked to remember.
+pub fn remember_close(engine: &Engine, choice: &str) {
+    change_setting(engine, |s| {
+        s.on_close = choice.to_string();
+        Ok(())
+    });
+}
+
 /// The window, made once with what never changes.
 pub fn window() -> Result<AppWindow, slint::PlatformError> {
     let window = AppWindow::new()?;
@@ -738,7 +762,9 @@ pub fn show(window: &AppWindow, view: &View) {
         &view.settings.effects,
         pc_asks_light(),
     ));
+    paint(window, &view.settings.look, &view.settings.accent);
     window.set_sounds(sounds_model(view));
+    show_after(window, view);
     LATEST.with(|latest| *latest.borrow_mut() = view.clone());
     // While editing, the editor's fields are drawn again only when OBS's names change,
     // so a box being typed in keeps its place
@@ -830,7 +856,82 @@ pub fn connect(window: &AppWindow, engine: &Engine) {
     });
     connect_deck(window, engine);
     connect_sounds(window, engine);
+    connect_after(window, engine);
     connect_settings(window, engine);
+}
+
+thread_local! {
+    /// After the stream's words last drawn: the page is drawn again only when they
+    /// change, so a mark being renamed keeps its box.
+    static AFTER_SHOWN: RefCell<Option<words::AfterWords>> = const { RefCell::new(None) };
+}
+
+fn show_after(window: &AppWindow, view: &View) {
+    let chosen = window.get_after_chosen().max(0) as usize;
+    let after = words::after(view, chosen, Local::now());
+    let same = AFTER_SHOWN.with(|shown| shown.borrow().as_ref() == Some(&after));
+    if same {
+        return;
+    }
+    window.set_after(AfterModel {
+        empty: after.empty,
+        live: after.live,
+        title: after.title.as_str().into(),
+        chips: model(after.chips.iter().map(|c| c.as_str().into()).collect()),
+        marks: model(
+            after
+                .marks
+                .iter()
+                .map(|m| MarkRow {
+                    index: m.index as i32,
+                    time: m.time.as_str().into(),
+                    name: m.name.as_str().into(),
+                    from: m.from.as_str().into(),
+                })
+                .collect(),
+        ),
+        chapters: after.chapters.as_str().into(),
+        notes: model(after.notes.iter().map(|n| n.as_str().into()).collect()),
+        clips: model(moment_rows(&after.clips)),
+        catches: model(moment_rows(&after.catches)),
+        streams: model(after.streams.iter().map(|s| s.as_str().into()).collect()),
+        chosen: after.chosen as i32,
+    });
+    AFTER_SHOWN.with(|shown| *shown.borrow_mut() = Some(after));
+}
+
+fn moment_rows(rows: &[words::MomentWords]) -> Vec<MomentRow> {
+    rows.iter()
+        .map(|m| MomentRow {
+            time: m.time.as_str().into(),
+            name: m.name.as_str().into(),
+        })
+        .collect()
+}
+
+fn connect_after(window: &AppWindow, engine: &Engine) {
+    let weak = window.as_weak();
+    window.on_after_choose(move |_| {
+        if let Some(window) = weak.upgrade() {
+            LATEST.with(|latest| show_after(&window, &latest.borrow()));
+        }
+    });
+    let doing = engine.clone();
+    window.on_after_rename(move |index, name| {
+        let started = AFTER_SHOWN.with(|shown| shown.borrow().as_ref().map(|a| a.started));
+        if let Some(started) = started {
+            if let Err(problem) = doing.rename_mark(started, index.max(0) as usize, &name) {
+                doing.tell(false, problem);
+            }
+        }
+    });
+    let doing = engine.clone();
+    window.on_after_copy(move || {
+        let started = AFTER_SHOWN.with(|shown| shown.borrow().as_ref().map(|a| a.started));
+        if let Some(started) = started {
+            doing.copy_chapters(started);
+        }
+    });
 }
 
 /// The Settings screen's switches and boxes: each change saves at once.
@@ -979,6 +1080,20 @@ fn connect_settings(window: &AppWindow, engine: &Engine) {
         }
     });
     let doing = engine.clone();
+    window.on_set_look(move |name| {
+        change_setting(&doing, |s| {
+            s.look = crate::looks::look_id(&name).to_string();
+            Ok(())
+        })
+    });
+    let doing = engine.clone();
+    window.on_set_accent(move |name| {
+        change_setting(&doing, |s| {
+            s.accent = crate::looks::accent_id(&name).to_string();
+            Ok(())
+        })
+    });
+    let doing = engine.clone();
     window.on_set_effects(move |words| {
         change_setting(&doing, |s| {
             s.effects = words::effects_choice(&words).to_string();
@@ -989,6 +1104,13 @@ fn connect_settings(window: &AppWindow, engine: &Engine) {
     window.on_set_countdown(move |words| {
         change_setting(&doing, |s| {
             s.countdown = words::countdown_seconds(&words);
+            Ok(())
+        })
+    });
+    let doing = engine.clone();
+    window.on_set_on_close(move |words| {
+        change_setting(&doing, |s| {
+            s.on_close = words::close_choice(&words).to_string();
             Ok(())
         })
     });
@@ -1675,4 +1797,53 @@ fn connect_deck(window: &AppWindow, engine: &Engine) {
             });
         }
     });
+}
+
+/// Settings › Look: the window's surfaces, text and accent. Red, green and yellow stay.
+fn paint(window: &AppWindow, look: &str, accent: &str) {
+    use crate::looks::Rgb;
+    let (look, accent) = (crate::looks::look(look), crate::looks::accent(accent));
+    let rgb = |c: Rgb| slint::Color::from_argb_encoded(0xFF00_0000 | c);
+    let theme = window.global::<Theme>();
+    theme.set_bg(rgb(look.bg));
+    theme.set_surface_1(rgb(look.surface_1));
+    theme.set_surface_2(rgb(look.surface_2));
+    theme.set_surface_3(rgb(look.surface_3));
+    theme.set_sunken(rgb(look.sunken));
+    theme.set_line(rgb(look.line));
+    theme.set_line_2(rgb(look.line_2));
+    theme.set_line_strong(rgb(look.line_strong));
+    theme.set_text(rgb(look.text));
+    theme.set_text_2(rgb(look.text_2));
+    theme.set_text_3(rgb(look.text_3));
+    theme.set_glow_top(rgb(look.glow_top));
+    theme.set_card_top(rgb(look.card.0));
+    theme.set_card_bottom(rgb(look.card.1));
+    theme.set_card_raised_top(rgb(look.card_raised.0));
+    theme.set_card_raised_bottom(rgb(look.card_raised.1));
+    theme.set_button_top(rgb(look.button.0));
+    theme.set_button_bottom(rgb(look.button.1));
+    theme.set_button_hover_top(rgb(look.button_hover.0));
+    theme.set_button_hover_bottom(rgb(look.button_hover.1));
+    theme.set_sidebar_top(rgb(look.sidebar.0));
+    theme.set_sidebar_bottom(rgb(look.sidebar.1));
+    theme.set_nav_on_top(rgb(look.nav_on.0));
+    theme.set_nav_on_bottom(rgb(look.nav_on.1));
+    theme.set_accent(rgb(accent.accent));
+    theme.set_accent_hi(rgb(accent.hi));
+    theme.set_accent_lo(rgb(accent.lo));
+    let soft = accent.soft;
+    theme.set_accent_soft(slint::Color::from_argb_u8(
+        (soft & 0xFF) as u8,
+        (soft >> 24) as u8,
+        (soft >> 16 & 0xFF) as u8,
+        (soft >> 8 & 0xFF) as u8,
+    ));
+    theme.set_accent_line(rgb(accent.line));
+    theme.set_link(rgb(accent.link));
+    theme.set_focus(rgb(accent.link));
+    theme.set_primary_top(rgb(accent.hi));
+    theme.set_primary_bottom(rgb(accent.lo));
+    theme.set_primary_hover_top(rgb(accent.primary_hover.0));
+    theme.set_primary_hover_bottom(rgb(accent.primary_hover.1));
 }

@@ -19,10 +19,12 @@ OUT = ROOT / "docs" / "design" / "pc"
 KEEP = {
     "home-check": "Home, off air: the check finds two things",
     "home-go-live": "Home: Go live with things to check",
+    "close-ask": "Closing the window: Keep running or Quit",
     "home-live": "Home, live: the figures come from OBS",
     "home-no-obs": "Home: OBS is closed",
     "home-small": "Home in a small window",
     "palette": "Ctrl+K: the command palette",
+    "after": "After the stream: marks as chapters, clips and Mic Guard catches",
     "deck": "Deck: the keys as the phones show them",
     "deck-edit": "Deck: editing a key",
     "deck-library": "Deck: picking what a key does",

@@ -420,8 +420,14 @@ pub struct Settings {
     pub countdown: u32,
     /// The PC window's effects: "auto" (Light on a PC that asks for it), "full" or "light".
     pub effects: String,
+    /// The PC window's look and accent (Settings › Look): "midnight" and "violet" unless
+    /// picked. Only ids the app knows are kept; the app falls back to Midnight otherwise.
+    pub look: String,
+    pub accent: String,
     /// While live, a tray pop-up when OBS stops answering (on unless turned off).
     pub alert_obs: bool,
+    /// Closing the window: "ask" (Keep running or Quit), "tray" (keeps running) or "quit".
+    pub on_close: String,
     /// What each paired phone opens on, by phone id. A phone not listed shows the deck.
     pub phone_jobs: BTreeMap<String, PhoneJob>,
 }
@@ -496,7 +502,10 @@ impl Default for Settings {
             panic_ask_first: false,
             countdown: 0,
             effects: "auto".into(),
+            look: "midnight".into(),
+            accent: "violet".into(),
             alert_obs: true,
+            on_close: "ask".into(),
             phone_jobs: BTreeMap::new(),
         }
     }
@@ -551,6 +560,9 @@ impl Settings {
         if !self.alert_obs {
             data.insert("alertObs".into(), json!(false));
         }
+        if self.on_close != "ask" {
+            data.insert("onClose".into(), json!(self.on_close));
+        }
         if !self.phone_jobs.is_empty() {
             let jobs: Map<String, Value> = self
                 .phone_jobs
@@ -558,6 +570,12 @@ impl Settings {
                 .map(|(phone, job)| (phone.clone(), job.to_json()))
                 .collect();
             data.insert("phoneJobs".into(), Value::Object(jobs));
+        }
+        if self.look != "midnight" {
+            data.insert("look".into(), json!(self.look));
+        }
+        if self.accent != "violet" {
+            data.insert("accent".into(), json!(self.accent));
         }
         if self.effects != "auto" {
             data.insert("effects".into(), json!(self.effects));
@@ -824,11 +842,23 @@ pub fn parse(data: &Value) -> Result<Parsed, SettingsError> {
             .and_then(Value::as_u64)
             .filter(|seconds| COUNTDOWNS.contains(&(*seconds as u32)))
             .unwrap_or(0) as u32,
+        look: match data.get("look").and_then(Value::as_str) {
+            Some(look @ ("graphite" | "deep-sea")) => look.to_string(),
+            _ => "midnight".to_string(),
+        },
+        accent: match data.get("accent").and_then(Value::as_str) {
+            Some(accent @ ("blue" | "orchid")) => accent.to_string(),
+            _ => "violet".to_string(),
+        },
         effects: match data.get("effects").and_then(Value::as_str) {
             Some(choice @ ("full" | "light")) => choice.to_string(),
             _ => "auto".to_string(),
         },
         alert_obs: data.get("alertObs") != Some(&json!(false)),
+        on_close: match data.get("onClose").and_then(Value::as_str) {
+            Some(choice @ ("tray" | "quit")) => choice.to_string(),
+            _ => "ask".to_string(),
+        },
         phone_jobs: data
             .get("phoneJobs")
             .and_then(Value::as_object)

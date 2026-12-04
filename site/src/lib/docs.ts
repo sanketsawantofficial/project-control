@@ -18,6 +18,7 @@ export const PAGES: [string, string, string][] = [
   ["before-live", "Before you go live", "Use it"],
   ["vertical", "Vertical streams", "Use it"],
   ["mic-guard", "Mic Guard", "Use it"],
+  ["after-the-stream", "After the stream", "Use it"],
   ["live-chat", "Live chat on your phone", "Use it"],
   ["sounds", "Sound board", "Use it"],
   ["obs-panel", "The panel inside OBS", "Use it"],

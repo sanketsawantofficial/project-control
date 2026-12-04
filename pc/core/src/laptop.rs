@@ -30,6 +30,10 @@ pub trait Laptop: Send + Sync {
     fn mic_meter(&self) -> Option<(f64, bool)> {
         None
     }
+    /// Put text on the clipboard, for the person to paste (After the stream's chapters).
+    fn copy_text(&self, _text: &str) -> Result<(), String> {
+        Err("Copying isn't ready on this computer. Select the text and press Ctrl+C.".into())
+    }
 }
 
 /// Remembers what it was asked to do. Tests make a call fail with [`FakeLaptop::fail`].
@@ -161,6 +165,10 @@ impl Laptop for FakeLaptop {
 
     fn running_apps(&self) -> Vec<String> {
         self.state().open_apps.clone().unwrap_or_default()
+    }
+
+    fn copy_text(&self, text: &str) -> Result<(), String> {
+        self.call("copy_text", text)
     }
 }
 

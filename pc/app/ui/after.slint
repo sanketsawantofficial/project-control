@@ -1,0 +1,322 @@
+// After the stream (module 70): the marks of a stream as YouTube chapters, the clips OBS
+// saved and what Mic Guard caught. Kept on this PC only, for 7 days.
+import { ScrollView, LineEdit, ComboBox } from "std-widgets.slint";
+import { Theme, Icons } from "theme.slint";
+import { Button, Card, CardTitle, Chip, Icon } from "parts.slint";
+
+export struct MarkRow {
+    index: int,
+    time: string,
+    name: string,
+    from: string,
+}
+
+export struct MomentRow {
+    time: string,
+    name: string,
+}
+
+export struct AfterModel {
+    empty: bool,
+    live: bool,
+    title: string,
+    chips: [string],
+    marks: [MarkRow],
+    chapters: string,
+    notes: [string],
+    clips: [MomentRow],
+    catches: [MomentRow],
+    streams: [string],
+    chosen: int,
+}
+
+component MomentLine {
+    in property <MomentRow> item;
+    in property <string> icon;
+    in property <brush> tint: Theme.text-2;
+    min-height: 40px;
+    HorizontalLayout {
+        spacing: 12px;
+        alignment: start;
+        Icon {
+            path: root.icon;
+            color: root.tint;
+            size: 16px;
+            y: (parent.height - self.height) / 2;
+        }
+        Text {
+            text: root.item.time;
+            min-width: 64px;
+            vertical-alignment: center;
+            font-family: "IBM Plex Mono";
+            font-size: 13px;
+            color: Theme.text-2;
+        }
+        Text {
+            text: root.item.name;
+            vertical-alignment: center;
+            font-size: 14px;
+            color: Theme.text;
+            overflow: elide;
+            horizontal-stretch: 1;
+        }
+    }
+}
+
+component MarkLine {
+    in property <MarkRow> mark;
+    callback rename(int, string);
+    property <bool> editing;
+    property <string> typed;
+    min-height: 44px;
+    HorizontalLayout {
+        spacing: 12px;
+        Text {
+            text: root.mark.time;
+            min-width: 72px;
+            vertical-alignment: center;
+            font-family: "IBM Plex Mono";
+            font-size: 13px;
+            color: Theme.text-2;
+        }
+        if !root.editing: Text {
+            text: root.mark.name;
+            horizontal-stretch: 1;
+            vertical-alignment: center;
+            font-size: 14px;
+            color: Theme.text;
+            overflow: elide;
+        }
+        if !root.editing: Text {
+            text: root.mark.from;
+            vertical-alignment: center;
+            font-size: 12px;
+            color: Theme.text-3;
+        }
+        if !root.editing: Button {
+            compact: true;
+            text: "Rename";
+            description: "Rename the mark at " + root.mark.time;
+            clicked => {
+                root.typed = root.mark.name;
+                root.editing = true;
+            }
+        }
+        if root.editing: LineEdit {
+            horizontal-stretch: 1;
+            text: root.mark.name;
+            accessible-label: "Name for the mark at " + root.mark.time;
+            accepted(text) => {
+                root.rename(root.mark.index, text);
+                root.editing = false;
+            }
+            edited(text) => { root.typed = text; }
+            init => { self.focus(); }
+        }
+        if root.editing: Button {
+            compact: true;
+            kind: "primary";
+            text: "Save";
+            clicked => {
+                root.rename(root.mark.index, root.typed);
+                root.editing = false;
+            }
+        }
+        if root.editing: Button {
+            compact: true;
+            text: "Cancel";
+            clicked => { root.editing = false; }
+        }
+    }
+}
+
+export component AfterScreen inherits Rectangle {
+    in property <AfterModel> model;
+    callback back();
+    callback choose(int);
+    callback rename(int, string);
+    callback copy();
+    accessible-role: main;
+    accessible-label: "After the stream";
+
+    sv := ScrollView {
+        content-width: self.visible-width;
+        content-height: page.preferred-height;
+        page := VerticalLayout {
+            width: sv.visible-width;
+            padding-left: 32px;
+            padding-right: 32px;
+            padding-top: 28px;
+            padding-bottom: 32px;
+            spacing: 16px;
+            alignment: start;
+
+            HorizontalLayout {
+                spacing: 12px;
+                Button {
+                    icon: "M15 6l-6 6 6 6";
+                    description: "Back to Home";
+                    compact: true;
+                    clicked => { root.back(); }
+                }
+                VerticalLayout {
+                    horizontal-stretch: 1;
+                    spacing: 2px;
+                    Text {
+                        text: "After the stream";
+                        font-size: 24px;
+                        font-weight: 600;
+                        color: Theme.text;
+                    }
+                    Text {
+                        text: root.model.empty ? "Nothing kept yet. Your next stream's marks, clips and Mic Guard catches show here." : root.model.title;
+                        font-size: 13.5px;
+                        color: Theme.text-2;
+                        wrap: word-wrap;
+                    }
+                }
+                if root.model.streams.length > 1: ComboBox {
+                    width: 200px;
+                    model: root.model.streams;
+                    current-index: root.model.chosen;
+                    selected(value) => { root.choose(self.current-index); }
+                }
+            }
+
+            if !root.model.empty: HorizontalLayout {
+                spacing: 8px;
+                alignment: start;
+                for chip[i] in root.model.chips: Chip {
+                    text: chip;
+                    tone: i == 0 && root.model.live ? "live" : "neutral";
+                }
+            }
+
+            if !root.model.empty: HorizontalLayout {
+                spacing: 16px;
+                alignment: stretch;
+                Card {
+                    horizontal-stretch: 3;
+                    VerticalLayout {
+                        spacing: 10px;
+                        CardTitle {
+                            text: "Chapters from your marks";
+                        }
+                        if root.model.marks.length == 0: Text {
+                            text: "No marks this stream. A Mark this moment key adds one while you're live, timed from when OBS went live.";
+                            font-size: 13px;
+                            color: Theme.text-3;
+                            wrap: word-wrap;
+                        }
+                        for mark in root.model.marks: MarkLine {
+                            mark: mark;
+                            rename(index, name) => { root.rename(index, name); }
+                        }
+                        Rectangle {
+                            height: 1px;
+                            background: Theme.line;
+                        }
+                        Text {
+                            text: "Paste into your YouTube description";
+                            font-size: 12.5px;
+                            font-weight: 600;
+                            color: Theme.text-2;
+                        }
+                        Rectangle {
+                            border-radius: 8px;
+                            background: Theme.sunken;
+                            border-width: 1px;
+                            border-color: Theme.line;
+                            min-height: 44px;
+                            VerticalLayout {
+                                padding: 12px;
+                                Text {
+                                    text: root.model.chapters == "" ? "No chapters yet" : root.model.chapters;
+                                    font-family: "IBM Plex Mono";
+                                    font-size: 13px;
+                                    color: root.model.chapters == "" ? Theme.text-3 : Theme.text;
+                                    wrap: word-wrap;
+                                }
+                            }
+                        }
+                        for note in root.model.notes: HorizontalLayout {
+                            spacing: 8px;
+                            Icon {
+                                path: Icons.alert;
+                                color: Theme.warn;
+                                size: 16px;
+                            }
+                            Text {
+                                text: note;
+                                font-size: 12.5px;
+                                color: Theme.text-2;
+                                wrap: word-wrap;
+                                horizontal-stretch: 1;
+                            }
+                        }
+                        HorizontalLayout {
+                            spacing: 12px;
+                            alignment: start;
+                            Button {
+                                text: "Copy chapters";
+                                kind: "primary";
+                                enabled: root.model.chapters != "";
+                                clicked => { root.copy(); }
+                            }
+                            Text {
+                                text: "YouTube needs the first at 00:00, three or more chapters, each at least 10 seconds long.";
+                                vertical-alignment: center;
+                                font-size: 12.5px;
+                                color: Theme.text-3;
+                                wrap: word-wrap;
+                                horizontal-stretch: 1;
+                            }
+                        }
+                    }
+                }
+                VerticalLayout {
+                    horizontal-stretch: 2;
+                    spacing: 16px;
+                    alignment: start;
+                    Card {
+                        VerticalLayout {
+                            spacing: 6px;
+                            CardTitle {
+                                text: "Clips";
+                            }
+                            if root.model.clips.length == 0: Text {
+                                text: "No clips. Clips show once OBS says it saved the replay.";
+                                font-size: 13px;
+                                color: Theme.text-3;
+                                wrap: word-wrap;
+                            }
+                            for clip in root.model.clips: MomentLine {
+                                item: clip;
+                                icon: Icons.clip;
+                            }
+                        }
+                    }
+                    Card {
+                        VerticalLayout {
+                            spacing: 6px;
+                            CardTitle {
+                                text: "What Mic Guard caught";
+                            }
+                            if root.model.catches.length == 0: Text {
+                                text: "Nothing. Mic Guard didn't need to warn you.";
+                                font-size: 13px;
+                                color: Theme.text-3;
+                                wrap: word-wrap;
+                            }
+                            for catch in root.model.catches: MomentLine {
+                                item: catch;
+                                icon: Icons.mic-off;
+                                tint: Theme.live;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

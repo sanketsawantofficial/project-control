@@ -798,3 +798,37 @@ fn phone_jobs_are_kept_and_anything_unknown_is_dropped() {
         "jobs never travel in a deck file"
     );
 }
+
+#[test]
+fn the_look_and_accent_are_kept_and_unknown_ones_dropped() {
+    let mut data = json!({"version": 1, "pages": [{"name": "M", "keys": []}], "look": "graphite", "accent": "blue"});
+    let settings = read(&data);
+    assert_eq!(
+        (settings.look.as_str(), settings.accent.as_str()),
+        ("graphite", "blue")
+    );
+    assert_eq!(read(&settings.to_json()).look, "graphite");
+    data["look"] = json!("hot-pink");
+    data["accent"] = json!("red");
+    let settings = read(&data);
+    assert_eq!(
+        (settings.look.as_str(), settings.accent.as_str()),
+        ("midnight", "violet")
+    );
+    assert!(settings.to_json().get("look").is_none());
+}
+
+#[test]
+fn closing_the_window_asks_unless_remembered() {
+    let settings = read(&with_key(json!({"do": "replay.save"})));
+    assert_eq!(settings.on_close, "ask");
+    assert!(settings.to_json().get("onClose").is_none());
+    let mut kept = settings.clone();
+    kept.on_close = "tray".into();
+    let data = kept.to_json();
+    assert_eq!(data["onClose"], "tray");
+    assert_eq!(read(&data).on_close, "tray");
+    let mut odd = data.clone();
+    odd["onClose"] = json!("explode");
+    assert_eq!(read(&odd).on_close, "ask");
+}
