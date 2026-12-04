@@ -175,6 +175,8 @@ fun DeckScreen(
     onFocus: (Int) -> Unit = {},
     onFocusBreak: () -> Unit = {},
     onFocusStop: () -> Unit = {},
+    /** A light tick under the finger: one per dial step. */
+    onTick: () -> Unit = {},
     language: Language = Language.English,
     onLanguage: (Language) -> Unit = {},
     /** The bar's Mic: OBS's mic, muted or on, as OBS confirms. */
@@ -194,6 +196,7 @@ fun DeckScreen(
     var showSounds by remember { mutableStateOf(false) }
     var showLook by remember { mutableStateOf(false) }
     var showLevels by remember { mutableStateOf(false) }
+    var dialStep by remember { mutableStateOf(DialStep.Normal) }
     // A folder key opens its own pages here; Back returns to the deck
     var folder by remember(deck.id) { mutableStateOf<Key?>(null) }
     val press: (Key) -> Unit = { key -> if (key.kind == "group") folder = key else onPress(key) }
@@ -276,7 +279,10 @@ fun DeckScreen(
             }
         }
         if (showLevels) Column(Modifier.heightIn(max = 300.dp).verticalScroll(rememberScrollState())) {
-            for (level in levelsOf(state)) LevelRow(level, onVolume, onMute)
+            Row(Modifier.padding(top = 8.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                DialStep.entries.forEach { each -> Chip(each.words, each == dialStep) { dialStep = each } }
+            }
+            for (level in levelsOf(state)) LevelRow(level, onVolume, onMute, dialStep.step, onTick)
         }
         val open = folder
         val pages = open?.pages ?: arrangePages(deck.pages, pageLayout)
@@ -502,20 +508,19 @@ private fun Chip(words: String, chosen: Boolean, own: Boolean = false, onClick: 
 
 /** A sound's volume in steps of 10, and its mute, in words: OBS's confirmed values only. */
 @Composable
-private fun LevelRow(level: LevelView, onVolume: (String, Int) -> Unit, onMute: (String, Boolean) -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().padding(top = 8.dp).background(Midnight.surface1, RoundedCornerShape(12.dp)).padding(8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        BasicText(
-            "${level.name}: ${if (level.muted) t("Muted") else "${level.volume}%"}",
-            modifier = Modifier.weight(1f),
-            style = TextStyle(color = Midnight.text, fontSize = 15.sp),
-        )
-        Chip("−", false) { onVolume(level.which, (level.volume - 10).coerceAtLeast(0)) }
-        Chip("+", false) { onVolume(level.which, (level.volume + 10).coerceAtMost(100)) }
-        Chip(if (level.muted) "Unmute" else "Mute", level.muted) { onMute(level.which, !level.muted) }
+private fun LevelRow(level: LevelView, onVolume: (String, Int) -> Unit, onMute: (String, Boolean) -> Unit, step: Int = 10, onTick: () -> Unit = {}) {
+    Column(Modifier.fillMaxWidth().padding(top = 8.dp).background(Midnight.surface1, RoundedCornerShape(12.dp)).padding(8.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            BasicText(
+                "${level.name}: ${if (level.muted) t("Muted") else "${level.volume}%"}",
+                modifier = Modifier.weight(1f),
+                style = TextStyle(color = Midnight.text, fontSize = 15.sp),
+            )
+            Chip("−", false) { onVolume(level.which, (level.volume - step).coerceAtLeast(0)) }
+            Chip("+", false) { onVolume(level.which, (level.volume + step).coerceAtMost(100)) }
+            Chip(if (level.muted) "Unmute" else "Mute", level.muted) { onMute(level.which, !level.muted) }
+        }
+        Dial(level.volume, step, level.name, onTick, { onVolume(level.which, it) }, Modifier.padding(top = 6.dp))
     }
 }
 
