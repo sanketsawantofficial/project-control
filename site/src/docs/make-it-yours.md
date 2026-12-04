@@ -13,7 +13,7 @@ Tap **Look** at the top of the deck.
 - **Pages on this phone**: put a deck's pages in the order you want with **↑** and **↓**, and **Hide** the ones you don't use here. One page always stays. This phone keeps the choice; your PC and other phones aren't changed.
 - **Language**: **English** or **हिन्दी** (Hindi). The deck's own words change; your key names, scene names and chat stay as you wrote them.
 - **Tally light**: pick a scene, and this phone becomes a tally for it: a full screen that says **On air** (red) while the scene is on air and you're live, **REC** while it's on air and you're only recording, **Ready** (green) while it's the next scene in OBS's Studio Mode, and **Off air** otherwise. If the phone can't reach your PC it says **NO LINK**, never Off air. Good for a phone on a stand by your camera. **Tally off** gives you the deck back.
-- **Desk sign**: the phone faces the room and says **In a meeting**, **Focus**, **Free** or **Back soon**, in big words. Tap another to change it; **Desk sign off** gives you the deck back. It only ever shows those words, never a meeting's name.
+- **Desk sign**: the phone faces the room and says **In a meeting**, **Focus**, **Free** or **Back soon**, in big words. Tap another to change it; **Desk sign off** gives you the deck back. It only ever shows those words, never a meeting's name. On the tally light and the desk sign the buttons fade after 3 seconds, so the screen shows only the light or the words; tap anywhere to see them again.
 
 These are saved on that phone only, so a second phone can look different.
 
