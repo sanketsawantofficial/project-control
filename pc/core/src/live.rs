@@ -157,6 +157,10 @@ impl LiveState {
             "vertical": vertical,
             // Studio Mode's preview scene, only once OBS has named it (the tally's Ready)
             "preview": self.preview.as_deref().filter(|scene| !scene.is_empty()),
+            // Studio Mode (the phone's Preview first) on or off, as OBS says
+            "studio": self.preview.is_some(),
+            // Every scene, in OBS's order: the Preview page puts one in Preview
+            "scenes": self.scenes,
         })
     }
 }

@@ -150,6 +150,9 @@ class MainActivity : ComponentActivity() {
                     chat = phone.chat,
                     chatPinned = phone.chatPinned, chatHidden = phone.chatHidden,
                     onChatPin = phone::pinChat, onChatHide = phone::hideChat, onChatUndoHide = phone::undoHideChat,
+                    previewOpen = phone.previewOpen, onPreview = phone::openPreview,
+                    programPicture = phone.programPicture, previewPicture = phone.previewPicture,
+                    onPreviewFirst = phone::previewFirst, onPutInPreview = phone::putInPreview, onAir = phone::putOnAir,
                     language = phone.language, onLanguage = phone::chooseLanguage, onMic = phone::mic,
                 )
             }
