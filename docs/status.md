@@ -8,7 +8,7 @@ The short version, for the owner. Updated with every release.
 | --- | --- |
 | 🧱 Building the free app (36 modules, 4 steps each; module 33 removed) | **100%** |
 | 🦀 The rebuild: PC app in Rust, phone app in Kotlin, website in Astro (6 steps) | **100%**: all 6 steps done. The PC app (Home, Deck and its editor, Phones, Settings, Sounds, Windows keys, tray, installer, the panel inside OBS, first run), Mic Guard through OBS and through Windows, the phone app (pairing, deck, Panic and Undo, Mic Guard, the check, Levels, Look, Sounds, tally light, Twitch, YouTube and Kick chat, Hindi), the website with your Studio |
-| 🎨 The final designs, built screen by screen (45 modules, 38 to 82) | **18 of 45 done**, 24 more partly, 3 not started (about 67%). Every design board was checked again word by word on 4 December: it found more to build on eight screens, so the count went down, not the app. The plan, in 10 batches: [remaining.md](remaining.md). Batch 1 (Look, After the stream, Quit asks first) is done |
+| 🎨 The final designs, built screen by screen (45 modules, 38 to 82) | **18 of 45 done**, 25 more partly, 2 not started (about 68%). Every design board was checked again word by word on 4 December: it found more to build on eight screens, so the count went down, not the app. The plan, in 10 batches: [remaining.md](remaining.md). Batches 1 (Look, After the stream, Quit asks first) and 2 (Routines) are done |
 | 🧪 Tried on the owner's laptop and phone | **Early**: the app ran, the phone connected |
 | 💳 Accounts and payments | On hold by choice, after a free beta |
 
@@ -17,7 +17,9 @@ Version on the website: see the footer of the download page. Every update raises
 ## What's left
 
 - **Try it on your laptop and phone:** `docs/try-the-app.md`, about 30 minutes. Tell me what worked and what didn't.
-- **Then:** the final designs' remaining screens, one at a time. The full list, screen by screen: [remaining.md](remaining.md) (also in the Studio, What's left). Next on it: batch 2, Routines (when this happens, do these steps), then batch 3, the mini deck and the Mic light, then batch 4, the Android extras.
+- **Then:** the final designs' remaining screens, one at a time. The full list, screen by screen: [remaining.md](remaining.md) (also in the Studio, What's left). Next on it: batch 3, the mini deck and the Mic light, then batch 4, the Android extras, then batch 5.
+
+0.52.0: **Routines** (PC sidebar): when something happens (a time of day, a program opens or comes to the front, you go live, the stream ends, a phone connects), the app runs your steps one after another, each waiting for OBS. **Try it now**, **Recent runs** say where a run stopped and why, Panic stops a routine, and **Not for streaming** waits until the stream ends. A key can run a routine (**Work › Run a routine**). Two more number keys: **OBS's processor use** and **clips saved**. **Ctrl+K** finds routines and opens with your last three picks.
 
 0.51.0: **Settings › Look**: Midnight, Graphite or Deep sea, with Violet, Blue or Orchid buttons. **After the stream** (Home › What happened): your marks as YouTube chapters (rename, **Copy chapters**), the clips OBS saved, what Mic Guard caught; kept 7 days on this PC. Closing the window asks **Keep running** or **Quit**, and can remember.
 
