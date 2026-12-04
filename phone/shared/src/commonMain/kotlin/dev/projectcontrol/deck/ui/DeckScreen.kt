@@ -185,6 +185,8 @@ fun DeckScreen(
     var showChat by remember { mutableStateOf(false) }
     var showPlan by remember { mutableStateOf(false) }
     var showFocus by remember { mutableStateOf(false) }
+    // Done? takes the deck's place: Preview's pictures stop, as when its page closes
+    LaunchedEffect(focusAsk) { if (focusAsk && previewOpen) onPreview(false) }
     if (deskSign != null) {
         DeskSign(deskSign, onDeskSign)
         return
