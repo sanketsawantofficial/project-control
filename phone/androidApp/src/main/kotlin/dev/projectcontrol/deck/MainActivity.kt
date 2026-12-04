@@ -119,7 +119,7 @@ class MainActivity : ComponentActivity() {
                     sounds = phone.sounds, onSound = phone::playSound, onStopSound = phone::stopSound,
                     tallyScene = phone.tallyScene, onTallyScene = phone::chooseTally,
                     chat = phone.chat,
-                    language = phone.language, onLanguage = phone::chooseLanguage,
+                    language = phone.language, onLanguage = phone::chooseLanguage, onMic = phone::mic,
                 )
             }
         }
