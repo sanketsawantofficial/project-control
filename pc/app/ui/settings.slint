@@ -20,6 +20,11 @@ export struct SettingsModel {
     mic: string,
     mute-mic: bool,
     ask-first: bool,
+    // "Off", "3 seconds"…
+    countdown: string,
+    // "Auto", "Full" or "Light", and what Auto picked on this PC
+    effects: string,
+    effects-note: string,
     desktop: string,
     mute-desktop: bool,
     other-steps: [StepItem],
@@ -91,7 +96,7 @@ export component Switch {
                 x: root.on ? parent.width - self.width - 3px : 3px;
                 border-radius: 9px;
                 background: root.on ? #FFFFFF : Theme.text-2;
-                animate x { duration: 120ms; }
+                animate x { duration: Theme.light ? 0ms : 120ms; }
             }
             Rectangle {
                 x: -3px;
@@ -256,6 +261,8 @@ export component SettingsScreen inherits Rectangle {
     callback set-safe-scene(string);
     callback set-mute-mic(bool);
     callback set-ask-first(bool);
+    callback set-countdown(string);
+    callback set-effects(string);
     callback set-mute-desktop(bool);
     callback remove-step(int);
     callback guard-on(bool);
@@ -690,6 +697,17 @@ export component SettingsScreen inherits Rectangle {
                     label: "The check runs every time you go live";
                     hint: "A muted mic, the break scene on air or Mic Guard off are named first, with one-tap fixes. Going live anyway is your call.";
                 }
+                Line { }
+                Row {
+                    label: "Count down first";
+                    hint: "Go live here counts down, with Cancel, before the stream starts";
+                    ComboBox {
+                        width: 160px;
+                        model: ["Off", "3 seconds", "5 seconds", "10 seconds"];
+                        current-value: root.model.countdown;
+                        selected(value) => { root.set-countdown(value); }
+                    }
+                }
             }
 
             Section {
@@ -843,6 +861,22 @@ export component SettingsScreen inherits Rectangle {
                                 }
                             }
                         }
+                    }
+                }
+            }
+
+            Section {
+                title: "Effects";
+                note: "Light is kinder to an old PC";
+                icon: "M12 3v3 M12 18v3 M3 12h3 M18 12h3 M5.6 5.6l2.1 2.1 M16.3 16.3l2.1 2.1 M5.6 18.4l2.1-2.1 M16.3 7.7l2.1-2.1";
+                Row {
+                    label: "Effects";
+                    hint: root.model.effects-note;
+                    ComboBox {
+                        width: 160px;
+                        model: ["Auto", "Full", "Light"];
+                        current-value: root.model.effects;
+                        selected(value) => { root.set-effects(value); }
                     }
                 }
             }

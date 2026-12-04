@@ -16,6 +16,7 @@ import dev.projectcontrol.deck.ui.PanicSheet
 import dev.projectcontrol.deck.ui.ChoiceScreen
 import dev.projectcontrol.deck.ui.DeckScreen
 import dev.projectcontrol.deck.ui.PairScreen
+import dev.projectcontrol.deck.ui.SampleScreen
 import dev.projectcontrol.deck.ui.TallyScreen
 import dev.projectcontrol.deck.ui.tallyState
 
@@ -115,13 +116,23 @@ class MainActivity : ComponentActivity() {
             TallyScreen(tally, tallyState(tally, null, linked = false)) { phone.chooseTally(null) }
             return
         }
+        // The deck stays lit while it's connected, like a real control deck; the phone's own
+        // timeout comes back the moment it isn't
+        val awake = phone.screen == Screen.Live
+        androidx.compose.runtime.DisposableEffect(awake) {
+            val flag = android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
+            if (awake) window.addFlags(flag) else window.clearFlags(flag)
+            onDispose { window.clearFlags(flag) }
+        }
         when (val screen = phone.screen) {
             Screen.Unpaired -> PairScreen(
                 name, "Pair with your PC",
                 app("On your PC, open {app}, then Phones, Add a phone. Scan the QR code it shows. Your phone and PC must be on the same Wi-Fi."),
                 "Scan the QR code", ::scan,
                 "Pair without the camera", phone::lookForPcs,
+                "Skip for now", phone::skipPairing,
             )
+            Screen.Sample -> SampleScreen(name, phone::backToPairing)
             Screen.Looking -> PairScreen(name, "Looking for your PC…", app("On the same Wi-Fi, with {app} open."), null, {})
             is Screen.Choosing -> if (screen.pcs.isEmpty()) {
                 PairScreen(
@@ -160,15 +171,16 @@ class MainActivity : ComponentActivity() {
                 DeckScreen(
                     deck, phone.state, onPress = phone::press, onPanic = phone::panicTapped, onUndo = phone::undo, toast = phone.toast,
                     alerts = phone.alerts, onMeantIt = phone::meantIt,
-                    onGuardUnmute = phone::guardUnmute, onGuardPause = phone::guardPause, onGuardResume = phone::guardResume,
+                    onGuardUnmute = phone::guardUnmute, onGuardPause = phone::guardPause, onMicSettings = phone::micSettings, onGuardResume = phone::guardResume,
                     clockAt = ::clockAt,
                     onUseDeck = phone::useDeck, onVolume = phone::volume, onMute = phone::mute,
                     keySize = phone.keySize, onKeySize = phone::chooseKeySize,
                     pageLayout = phone.pageLayouts[deck.id] ?: dev.projectcontrol.deck.ui.PageLayout(),
                     onPageLayout = { layout -> phone.choosePageLayout(deck.id, layout) },
                     textSize = phone.textSize, onTextSize = phone::chooseTextSize,
+                    panicLeft = phone.panicLeft, onPanicLeft = phone::choosePanicLeft,
                     effects = phone.effects, onEffects = phone::chooseEffects,
-                    sounds = phone.sounds, onSound = phone::playSound, onStopSound = phone::stopSound,
+                    sounds = phone.sounds, onSound = phone::playSound, onStopSound = phone::stopSound, onSoundTest = phone::soundTest,
                     tallyScene = phone.tallyScene, onTallyScene = phone::chooseTally,
                     deskSign = phone.deskSign, onDeskSign = phone::chooseDeskSign,
                     chat = phone.chat,
@@ -176,12 +188,13 @@ class MainActivity : ComponentActivity() {
                     onChatPin = phone::pinChat, onChatHide = phone::hideChat, onChatUndoHide = phone::undoHideChat,
                     previewOpen = phone.previewOpen, onPreview = phone::openPreview,
                     programPicture = phone.programPicture, previewPicture = phone.previewPicture,
-                    onPreviewFirst = phone::previewFirst, onPutInPreview = phone::putInPreview, onAir = phone::putOnAir,
+                    onPreviewFirst = phone::previewFirst, onPutInPreview = phone::putInPreview, onAir = phone::putOnAir, onTransition = phone::chooseTransition, keyWords = phone.keyWords,
                     numbers = phone.numbers, onWantNumbers = phone::wantNumbers,
                     tourStep = phone.tourStep, onTourNext = phone::tourNext, onTourSkip = phone::tourSkip,
                     plan = phone.plan, planRun = phone.planRun, clock = phone.clock, reminder = phone.reminder,
                     onPlan = phone::changePlan, onStartPlan = phone::startPlan, onNextPart = phone::nextPart,
                     onStopPlan = phone::stopPlan, onReminder = phone::chooseReminder,
+                    breakFrom = phone.breakFrom, onBreak = phone::planBreak, onBack = phone::planBack,
                     focus = phone.focus, focusAsk = phone.focusAsk, onFocus = phone::startFocus,
                     onFocusBreak = phone::takeBreak, onFocusStop = phone::stopFocus,
                     onTick = ::tick,

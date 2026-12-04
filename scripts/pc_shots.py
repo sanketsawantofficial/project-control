@@ -22,6 +22,7 @@ KEEP = {
     "home-live": "Home, live: the figures come from OBS",
     "home-no-obs": "Home: OBS is closed",
     "home-small": "Home in a small window",
+    "palette": "Ctrl+K: the command palette",
     "deck": "Deck: the keys as the phones show them",
     "deck-edit": "Deck: editing a key",
     "deck-library": "Deck: picking what a key does",

@@ -104,6 +104,24 @@ fn when_says_a_time_today_and_a_day_before() {
 }
 
 #[test]
+fn two_safe_problems_get_one_button_that_fixes_both() {
+    let mut view = off_air();
+    view.check[3] = check(
+        "replay",
+        false,
+        "The replay buffer is off.",
+        "replay",
+        "Turn on",
+    );
+    let home = words::home(&view, evening());
+    assert_eq!(home.problems.len(), 2);
+    assert_eq!(
+        (home.fix.as_str(), home.fix_words.as_str()),
+        ("safe", "Fix the safe ones")
+    );
+}
+
+#[test]
 fn off_air_with_one_problem_names_it_and_its_fix() {
     let home = words::home(&off_air(), evening());
     assert_eq!(home.greeting, "Good evening, Riya");
@@ -503,4 +521,30 @@ fn a_paused_mic_guard_says_when_it_comes_back() {
     let home = words::home(&view, evening());
     let guard = home.stats.iter().find(|s| s.label == "Mic Guard").unwrap();
     assert_eq!(guard.value, "Watching");
+}
+
+#[test]
+fn the_countdown_reads_both_ways() {
+    assert_eq!(words::countdown_words(0), "Off");
+    assert_eq!(words::countdown_words(5), "5 seconds");
+    assert_eq!(words::countdown_seconds("10 seconds"), 10);
+    assert_eq!(words::countdown_seconds("Off"), 0);
+    assert_eq!(
+        words::countdown_seconds("7 seconds"),
+        0,
+        "only the listed choices"
+    );
+}
+
+#[test]
+fn effects_follow_the_choice_and_on_auto_the_pc() {
+    assert!(words::effects_light("light", false));
+    assert!(!words::effects_light("full", true));
+    assert!(words::effects_light("auto", true));
+    assert!(!words::effects_light("auto", false));
+    for choice in ["auto", "full", "light"] {
+        assert_eq!(words::effects_choice(words::effects_words(choice)), choice);
+    }
+    assert!(words::effects_note("auto", true).contains("Auto picked Light"));
+    assert!(words::effects_note("auto", false).contains("Auto picked Full"));
 }

@@ -653,3 +653,31 @@ fn the_new_app_keeps_its_files_apart_from_the_current_one() {
     let folder = store::app_folder();
     assert!(folder.ends_with(Path::new(store::DATA_FOLDER).join(store::APP_FOLDER)));
 }
+
+#[test]
+fn the_countdown_is_kept_and_only_a_listed_choice_is_read() {
+    let mut settings = read(&example());
+    settings.countdown = 5;
+    let written = settings.to_json();
+    assert_eq!(written["countdown"], 5);
+    assert_eq!(read(&written).countdown, 5);
+    let mut odd = written.clone();
+    odd["countdown"] = serde_json::json!(7);
+    assert_eq!(read(&odd).countdown, 0, "7 isn't a choice: Off");
+}
+
+#[test]
+fn effects_are_kept_and_anything_odd_is_auto() {
+    let mut settings = read(&example());
+    assert_eq!(settings.effects, "auto");
+    assert!(
+        settings.to_json().get("effects").is_none(),
+        "Auto isn't written"
+    );
+    settings.effects = "light".into();
+    let written = settings.to_json();
+    assert_eq!(read(&written).effects, "light");
+    let mut odd = written.clone();
+    odd["effects"] = serde_json::json!("sparkly");
+    assert_eq!(read(&odd).effects, "auto");
+}

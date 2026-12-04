@@ -70,6 +70,9 @@ struct State {
     /// The board sound played last through OBS: its id and name, shown while OBS says
     /// the board's source is playing.
     now_playing: Option<(String, String)>,
+    /// Test mode: board sounds go to the streamer's headphones only. Kept in memory,
+    /// so a restart always puts sounds back on stream.
+    sound_test: bool,
 }
 
 /// How long Pause keeps Mic Guard quiet.
@@ -133,6 +136,7 @@ impl Hub {
             },
             guard_paused_until: None,
             now_playing: None,
+            sound_test: false,
         };
         let inner = Arc::new(Inner {
             state: Mutex::new(state),
@@ -209,11 +213,14 @@ impl Hub {
         let Some((path, name, loudness)) = found.flatten() else {
             return Outcome::failed("That sound isn't on the board any more");
         };
-        let on_laptop = self.state().settings.sounds_on_laptop;
+        let (on_laptop, test) = {
+            let state = self.state();
+            (state.settings.sounds_on_laptop, state.sound_test)
+        };
         let outcome = self
             .inner
             .runner
-            .play_board_sound(&path, &name, loudness, on_laptop)
+            .play_board_sound(&path, &name, loudness, on_laptop, test)
             .await;
         if outcome.ok {
             // Shown as playing only once OBS says the board's source started
@@ -225,6 +232,30 @@ impl Hub {
     /// Stop the board's sound.
     pub async fn stop_sound(&self) -> Outcome {
         self.inner.runner.stop_board_sound().await
+    }
+
+    /// Pick OBS's transition to on air: only one OBS has. The state shows it once OBS
+    /// says it changed.
+    async fn transition(&self, name: &str) -> Outcome {
+        let known = self.state().live.as_ref().map(|live| {
+            live.state()
+                .transitions
+                .iter()
+                .any(|transition| transition == name)
+        });
+        match known {
+            None => Outcome::failed("OBS is closed"),
+            Some(false) => Outcome::failed("That transition isn't in OBS any more"),
+            Some(true) => match self
+                .inner
+                .runner
+                .call_obs("SetCurrentSceneTransition", json!({"transitionName": name}))
+                .await
+            {
+                Ok(_) => Outcome::done(format!("Transition: {name}")),
+                Err(error) => Outcome::failed(error.to_string()),
+            },
+        }
     }
 
     /// The app runs on the stand-in OBS ("practice"), or the real one.
@@ -540,6 +571,20 @@ impl Hub {
                     .await
             }
             "sound_stop" => self.inner.runner.stop_board_sound().await,
+            "transition" => {
+                self.transition(message["name"].as_str().unwrap_or_default())
+                    .await
+            }
+            "sound_test" => {
+                let on = message["on"].as_bool() == Some(true);
+                self.state().sound_test = on;
+                self.send_state();
+                if on {
+                    Outcome::done("Test mode on: only you hear sounds")
+                } else {
+                    Outcome::done("Test mode off: viewers hear sounds")
+                }
+            }
             "fix" => self.fix(message["what"].as_str().unwrap_or_default()).await,
             "opened" => return, // the phone says how fast it opened: nothing to answer
             "picture" => {
@@ -754,6 +799,7 @@ impl Hub {
             "unmute" => self.guard_unmute().await,
             "pause" => self.pause_guard(),
             "resume" => self.resume_guard(),
+            "mic_settings" => self.open_mic_settings().await,
             _ => Outcome::failed("The PC app doesn't know that answer yet. Update it."),
         }
     }
@@ -779,6 +825,28 @@ impl Hub {
             self.send(Outgoing::All(alert_message(&alert)));
         }
         Outcome::done("")
+    }
+
+    /// A silent mic: open the mic's own settings window in OBS, on the PC, to pick the
+    /// right device. Nothing on the stream changes.
+    async fn open_mic_settings(&self) -> Outcome {
+        let mic = {
+            let state = self.state();
+            state.live.as_ref().map(|live| live.state().mic.clone())
+        };
+        match mic {
+            None => Outcome::failed("OBS is closed"),
+            Some(None) => Outcome::failed("OBS has no mic set up"),
+            Some(Some(mic)) => match self
+                .inner
+                .runner
+                .call_obs("OpenInputPropertiesDialog", json!({"inputName": mic}))
+                .await
+            {
+                Ok(_) => Outcome::done("The mic's settings are open in OBS, on your PC"),
+                Err(error) => Outcome::failed(error.to_string()),
+            },
+        }
     }
 
     /// Unmute from the warning. Done only once OBS (or Windows) says the mic is on.
@@ -1060,6 +1128,7 @@ fn state_message(state: &State, runner: &Runner) -> Value {
     message["second"] = json!(state.second.iter().collect::<Vec<_>>());
     message["profile"] = json!(state.settings.profile().name);
     message["usesObs"] = json!(state.settings.use_obs);
+    message["soundTest"] = json!(state.sound_test);
     if paused_left(state).is_some() {
         message["guardPausedUntil"] = json!(state.guard_paused_until);
     }

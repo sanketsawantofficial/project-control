@@ -22,6 +22,8 @@ pub const MAX_NAME: usize = 30;
 /// Volumes move in steps of 5 percent.
 pub const STEP: i64 = 5;
 const MONITOR_AND_OUTPUT: &str = "OBS_MONITORING_TYPE_MONITOR_AND_OUTPUT";
+/// Test mode: the streamer hears it in their headphones, viewers don't.
+const MONITOR_ONLY: &str = "OBS_MONITORING_TYPE_MONITOR_ONLY";
 const RESTART: &str = "OBS_WEBSOCKET_MEDIA_INPUT_ACTION_RESTART";
 const STOP: &str = "OBS_WEBSOCKET_MEDIA_INPUT_ACTION_STOP";
 
@@ -264,8 +266,14 @@ pub fn bring_over(from: &Path, to: &Path) -> usize {
     copied.sounds.len()
 }
 
-/// Play `path` into OBS at `loudness` (0 to 1), in the scene on air.
-pub async fn play_in_obs(obs: &Client, path: &Path, loudness: f64) -> Result<(), String> {
+/// Play `path` into OBS at `loudness` (0 to 1), in the scene on air. With `only_me`
+/// (Test mode) it goes to the streamer's headphones only, never to the stream.
+pub async fn play_in_obs(
+    obs: &Client,
+    path: &Path,
+    loudness: f64,
+    only_me: bool,
+) -> Result<(), String> {
     let fail = |e: deck_obs::RequestError| format!("OBS didn't play it: {e}");
     let source = source_name();
     let current = obs
@@ -296,13 +304,6 @@ pub async fn play_in_obs(obs: &Client, path: &Path, loudness: f64) -> Result<(),
         )
         .await
         .map_err(fail)?;
-        // Viewers hear it, and so does the streamer in their headphones
-        obs.call(
-            "SetInputAudioMonitorType",
-            json!({"inputName": source, "monitorType": MONITOR_AND_OUTPUT}),
-        )
-        .await
-        .map_err(fail)?;
     } else {
         let here = obs
             .call(
@@ -325,6 +326,19 @@ pub async fn play_in_obs(obs: &Client, path: &Path, loudness: f64) -> Result<(),
         .await
         .map_err(fail)?;
     }
+    // Set on every play, so Test mode turning off puts viewers back at once:
+    // viewers hear it and so does the streamer, or in Test mode the streamer only
+    let monitor = if only_me {
+        MONITOR_ONLY
+    } else {
+        MONITOR_AND_OUTPUT
+    };
+    obs.call(
+        "SetInputAudioMonitorType",
+        json!({"inputName": source, "monitorType": monitor}),
+    )
+    .await
+    .map_err(fail)?;
     obs.call(
         "SetInputVolume",
         json!({"inputName": source, "inputVolumeMul": loudness.max(0.0)}),

@@ -30,21 +30,21 @@ Done in 0.42.0: `share-decks.md`, `make-it-yours.md`, `settings.md`, `decks.md`,
 | Module | Built | Missing |
 | --- | --- | --- |
 | 46 Panic | One tap hides; Undo; Ctrl+Alt+P, tray and the panel inside OBS; the phone's sheet where each item ticks when OBS confirms it; Bring back one item; Didn't work with Try again; Undo all; Ask first as a setting (off) | Measuring under 300 ms on your laptop |
-| 47 Mic Guard alert | Red warning, buzz, I meant it; works with OBS closed (Windows); Unmute that waits for OBS, with Didn't work; Pause for 10 minutes | The silent mic's steps (Open mic settings in OBS); a call version |
-| 48 Before you go live | Problems with one-tap fixes; passing checks folded away; Fix the safe ones (all at once); the Off, 3, 5 or 10 s countdown with Cancel; On air only once OBS says so; the Windows pop-ups reminder; OBS missing state | Nothing on the phone. The PC's Home has no Fix the safe ones or countdown yet |
+| 47 Mic Guard alert | Red warning, buzz, I meant it; works with OBS closed (Windows); Unmute that waits for OBS, with Didn't work; Pause for 10 minutes | A call version (silent mic: Open mic settings, done in 0.46.0) |
+| 48 Before you go live | Problems with one-tap fixes; passing checks folded away; Fix the safe ones (all at once); the Off, 3, 5 or 10 s countdown with Cancel; On air only once OBS says so; the Windows pop-ups reminder; OBS missing state | — (the PC's Home: Fix the safe ones and Count down first, 0.46.0) |
 
 ## 4. Phone screens
 
 | Module | Built | Missing |
 | --- | --- | --- |
-| 42 Pair this phone | QR code; pick your PC and check six digits; wrong PC and no PC found | Skip for now |
+| 42 Pair this phone | QR code; pick your PC and check six digits; wrong PC and no PC found; Skip for now shows an example deck (0.46.0) | — |
 | 43 Chat | Twitch, YouTube and Kick with YT, TW and KK tags; plain text; Questions, Paid and Mentions with counts; hold to pin or hide, with Undo; Quiet; pins clear after the stream | — |
-| 44 Sounds | Play from the phone; Now playing with Stop all; Starting… then Playing once OBS confirms; empty state | Groups; play two at once or stop the first; quieter music while a sound plays; short wait; Test mode banner |
-| 45 Preview | Studio Mode keys on the deck; the Preview page: a picture about every 2 s while open; Preview first, a scene into Preview, On air | Next (the following scene); transition choice; Hiding… and Showing… for sources |
-| 49 Look | Key sizes; tally light; Language; the bottom bar; key colours and icons; pages in your order, shown or hidden; text size 100 to 200% | The bar editor (up to 5) with Panic side |
-| 50 Tablet | Keys fill wider screens | 6 columns with chat beside; the Work layout |
-| 51 Tally and desk sign | On air, REC, Ready (Studio Mode's preview), Off air, OBS closed and NO LINK, full screen, for one scene; the desk sign (In a meeting, Focus, Free, Back soon), chosen on the phone | A key or the focus timer setting the desk sign (with 57); buttons that hide after 3 s |
-| 52 Show plan and timers | Parts with names, minutes and a scene, kept on the phone; a countdown with a buzz at 1 minute and at zero, then Over by … in red; Next puts the next part's scene on air; a reminder every 15, 30 or 60 minutes | Break to BRB and back; plans made on the PC |
+| 44 Sounds | Play from the phone; Now playing with Stop all; Starting… then Playing once OBS confirms; empty state; Test mode (only you hear sounds) | Groups; play two at once or stop the first; quieter music while a sound plays; short wait |
+| 45 Preview | Studio Mode keys on the deck; the Preview page: a picture about every 2 s while open; Preview first, a scene into Preview, Next, On air; the transition from OBS's list; keys say Switching…, Hiding…, Showing… while they wait, Didn't work after 2 s | — |
+| 49 Look | Key sizes; tally light; Language; the bottom bar; key colours and icons; pages in your order, shown or hidden; text size 100 to 200% | Choosing the bar's pinned keys on the phone (Panic side: done, 0.46.0) |
+| 50 Tablet | Keys fill wider screens; 5 columns from 600 wide, 6 from 900 with Chat or Work (focus ring, desk sign) beside | Call keys and snippets in Work |
+| 51 Tally and desk sign | On air, REC, Ready (Studio Mode's preview), Off air, OBS closed and NO LINK, full screen, for one scene; the desk sign (In a meeting, Focus, Free, Back soon), chosen on the phone | A key or the focus timer setting the desk sign (with 57). Buttons that hide after 3 s: done (0.46.0) |
+| 52 Show plan and timers | Parts with names, minutes and a scene, kept on the phone; a countdown with a buzz at 1 minute and at zero, then Over by … in red; Next puts the next part's scene on air; a reminder every 15, 30 or 60 minutes; Break to BRB and I'm back | Plans made on the PC |
 | 53 Android extras | — | Quick Settings tiles, home screen widget, lock screen (Mute everywhere, Focus, Desk sign) |
 | 54 Phone on its side | Keys 5 across (two rows on a phone) at Large and Medium; the bar becomes a rail on the right with Panic at the bottom corner | — |
 | 55 Effects | Look › Effects: Auto, Full, Light; keys dip a little when pressed (Full); Auto picks Light on a phone Android calls low on memory or that gives apps 128 MB or less; the phone's own "remove animations" always wins | — |
@@ -65,25 +65,25 @@ Done in 0.42.0: `share-decks.md`, `make-it-yours.md`, `settings.md`, `decks.md`,
 | 65 New deck from a template | Save decks to a file and add them back (Settings) | Template cards with a preview |
 | 66 Sounds | Add, rename, volume, who hears (On stream, Only you) | Matches the design; check it on your laptop |
 | 67 Phones | List, rename, remove asks first, QR code, six digits | Jobs per phone (Deck, Chat, Tally, Clock, Desk sign, Helper); Identify; effects per phone |
-| 68 Settings | Profile, Chat, OBS, Panic, Mic Guard, the check, Security, Decks in files and backups, Privacy, remove and reset | Speed and effects; the hotkeys listed |
+| 68 Settings | Profile, Chat, OBS, Panic, Mic Guard, the check, Security, Decks in files and backups, Privacy, remove and reset | The hotkeys listed (Effects: done, 0.46.0) |
 | 69 Tray and alerts | Open, Panic, Quit; Ctrl+Alt+P | Mini deck and Mic light switches; which alerts show |
 | 70 After the stream | — | Chapters from marks; copy for YouTube; clips; Make it a key |
 | 71 Icons and images | Built-in icons | Icon groups; your own images; app keys with the program's own icon |
-| 72 Command palette | — | Ctrl+K inside the window |
+| 72 Command palette | Ctrl+K inside the window: pages, Panic, Undo, Go live, decks, keys, scenes, sounds (0.46.0) | Routines, snippets and work actions, when those exist |
 | 73 Your own theme | — | Presets (Midnight, Graphite…), key colours, the contrast guard |
-| 74 Performance and effects | — | Auto, Full, Light |
+| 74 Performance and effects | Settings › Effects: Auto, Full, Light; Auto follows Windows' animations and the PC's memory (0.46.0) | Hardware acceleration (needs a restart; check on your laptop) |
 | 75 Add an app or game | App keys in the library | Pick a program, its icon, put it on the bar, Try it now |
 | 76 Routines | — | When and Then; Recent runs; Panic stops a routine |
 | 77 Mini deck and mic light | — | Always-on-top mini deck; the mic light |
-| 78 Panel inside OBS | Panic, Undo, OBS and the mic | Tally and scene; Mic Guard's warning; the hotkeys shown; check at 220 px wide |
+| 78 Panel inside OBS | Panic, Undo, OBS and the mic; the scene with On air while live; Mic Guard's warning; the Panic hotkey | Check it at 220 px wide in OBS |
 
 ## 6. Website
 
 | Module | Built | Missing |
 | --- | --- | --- |
 | 79 Home | Midnight, features, For work, downloads | Phone pictures still show the first Android app; fix the claims in part 1 |
-| 80 Download | Windows and Android buttons, what's new, QR code | Checksums; SmartScreen help on the download page itself |
-| 81 Help pages | A topic list, numbered steps | Search; "Did this help" (sends nothing unless pressed); pages true to the apps (part 1) |
+| 80 Download | Windows and Android buttons, what's new, QR code; SmartScreen help under the buttons; each file's SHA-256 with how to check it (0.46.0) | — |
+| 81 Help pages | A topic list, numbered steps; search across every page (the box above the list) | "Did this help" (sends nothing unless pressed); pages true to the apps (part 1) |
 | 82 Privacy | What goes where | Matches; crash reports and update check stay "only with a yes" when they come |
 
 ## 7. Checks the design asks for, not done yet

@@ -2,6 +2,18 @@
 
 A short log of what we decided and why, newest first. When a decision changes, add a line here and update the matching doc in the same pull request.
 
+## 4 December 2026: version 0.46.0, tablets, Test mode, the palette and PC effects
+
+- **Three new phone messages.** `sound_test` (Test mode: board sounds go to the streamer's headphones only, set on every play through OBS's monitor type, kept in memory so a restart puts sounds back on stream), `transition` (only a transition OBS lists) and the silent mic's `mic_settings` (opens the mic's own settings window in OBS; nothing on the stream changes). Each is in the message table in `rebuild-architecture.md`.
+- **Keys say what they're doing while they wait.** After 150 ms a pressed key says Switching…, Hiding… or Showing…; after 2 s with no answer from OBS it says Didn't work. The same timings as the base rules (module 40).
+- **Tablets get a side panel at 900 dp and wider (module 50):** Chat or Work beside the keys, 300 dp wide, so six Medium keys still fit.
+- **Break finds the break scene by name (module 52):** a scene called BRB, Break or Be right back. If none exists, there is no Break button, rather than a guess.
+- **The PC gets its own countdown before going live (module 48)**, kept in the PC's settings (Off to start), separate from each phone's. Two or more safe problems give one Fix the safe ones button.
+- **Ctrl+K works inside the window only (module 72).** With nothing typed, Enter does nothing, so a stray key can't run Panic. The app still registers only Ctrl+Alt+P and Ctrl+Alt+U with Windows.
+- **Effects Auto on the PC (module 74) picks Light when Windows' animations are off or the PC has 4 GB of memory or less.** A threshold, not a speed claim; the owner's laptop check decides whether it moves.
+- **Skip for now shows an example deck (module 42)** whose keys do nothing and say so. The phone keeps its screen on only while the deck is connected.
+- **The download page shows each file's SHA-256 (module 80)**, taken from the files themselves when the page is built.
+
 ## 4 December 2026: version 0.45.0, keys with numbers, the plan, focus and small phones
 
 - **Small keys are 72 dp wide, not 80 (module 59)**, so a 360-wide phone still fits four Small columns with the 10 dp gap. Heights keep the rules in CLAUDE.md (56 px at Small).

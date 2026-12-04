@@ -208,7 +208,7 @@ export component Button {
         border-color: root.kind == "warn" ? Theme.warn-line : Theme.line-2;
         background: root.kind == "primary" ? (touch.has-hover && root.enabled ? Theme.primary-hover : Theme.primary) : root.kind == "danger" ? (touch.has-hover && root.enabled ? Theme.danger-hover : Theme.danger) : root.kind == "warn" ? Theme.warn-button : (touch.has-hover && root.enabled ? Theme.button-hover : Theme.button);
         drop-shadow-offset-y: root.kind == "primary" ? 8px : 1px;
-        drop-shadow-blur: root.kind == "primary" ? 20px : 2px;
+        drop-shadow-blur: root.kind == "primary" && !Theme.light ? 20px : 2px;
         drop-shadow-color: root.kind == "primary" ? #6B4EF666 : root.kind == "danger" ? #C42A3340 : #00000060;
         // The pressed look is a look only: the words wait for the answer
         y: touch.pressed && root.enabled ? 1px : 0px;
@@ -389,7 +389,7 @@ export component Toast inherits Rectangle {
     border-color: root.ok ? Theme.line-2 : Theme.live-line;
     background: root.ok ? #1F1B2C : #2A1219;
     drop-shadow-offset-y: 12px;
-    drop-shadow-blur: 28px;
+    drop-shadow-blur: Theme.light ? 0px : 28px;
     drop-shadow-color: #000000A0;
     accessible-role: AccessibleRole.text;
     accessible-label: root.text;

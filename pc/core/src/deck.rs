@@ -374,7 +374,14 @@ pub struct Settings {
     pub check_updates: bool,
     /// The phone asks "Hide the stream now?" before Panic (off: one tap hides).
     pub panic_ask_first: bool,
+    /// Seconds counted down on the PC before the stream starts (0: none).
+    pub countdown: u32,
+    /// The PC window's effects: "auto" (Light on a PC that asks for it), "full" or "light".
+    pub effects: String,
 }
+
+/// The countdown choices before going live, in seconds; 0 is Off.
+pub const COUNTDOWNS: [u32; 4] = [0, 3, 5, 10];
 
 impl Default for Settings {
     fn default() -> Settings {
@@ -396,6 +403,8 @@ impl Default for Settings {
             sounds_on_laptop: false,
             check_updates: false,
             panic_ask_first: false,
+            countdown: 0,
+            effects: "auto".into(),
         }
     }
 }
@@ -442,6 +451,12 @@ impl Settings {
         }
         if self.panic_ask_first {
             data.insert("panicAskFirst".into(), json!(true));
+        }
+        if self.countdown > 0 {
+            data.insert("countdown".into(), json!(self.countdown));
+        }
+        if self.effects != "auto" {
+            data.insert("effects".into(), json!(self.effects));
         }
         if !(self.chat_twitch.is_empty()
             && self.chat_youtube.is_empty()
@@ -700,6 +715,15 @@ pub fn parse(data: &Value) -> Result<Parsed, SettingsError> {
         sounds_on_laptop: data.get("soundsOnLaptop") == Some(&json!(true)),
         check_updates: data.get("checkUpdates") == Some(&json!(true)),
         panic_ask_first: data.get("panicAskFirst") == Some(&json!(true)),
+        countdown: data
+            .get("countdown")
+            .and_then(Value::as_u64)
+            .filter(|seconds| COUNTDOWNS.contains(&(*seconds as u32)))
+            .unwrap_or(0) as u32,
+        effects: match data.get("effects").and_then(Value::as_str) {
+            Some(choice @ ("full" | "light")) => choice.to_string(),
+            _ => "auto".to_string(),
+        },
     };
     Ok(Parsed {
         settings,

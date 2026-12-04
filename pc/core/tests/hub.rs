@@ -1039,3 +1039,51 @@ async fn the_plans_next_puts_a_scene_obs_has_on_air() {
     tokio::time::sleep(Duration::from_millis(50)).await;
     assert_eq!(r.hub.state_message()["scene"], "BRB");
 }
+
+// Sounds' Test mode (module 44)
+
+#[tokio::test]
+async fn test_mode_is_said_in_the_state_and_starts_off() {
+    let mut r = rig().await;
+    assert_eq!(r.hub.state_message()["soundTest"], false);
+    let (ack, _) = r.ask(json!({"type": "sound_test", "on": true})).await;
+    assert_eq!(ack["toast"], "Test mode on: only you hear sounds");
+    assert_eq!(r.hub.state_message()["soundTest"], true);
+    let (ack, _) = r.ask(json!({"type": "sound_test", "on": false})).await;
+    assert_eq!(ack["toast"], "Test mode off: viewers hear sounds");
+    assert_eq!(r.hub.state_message()["soundTest"], false);
+}
+
+// Preview's transition (module 45)
+
+#[tokio::test]
+async fn a_phone_picks_a_transition_obs_has() {
+    let mut r = rig().await;
+    r.feed_live();
+    assert_eq!(r.hub.state_message()["transition"], "Fade");
+    let (ack, _) = r.ask(json!({"type": "transition", "name": "Swirl"})).await;
+    assert_eq!(ack["toast"], "That transition isn't in OBS any more");
+    let (ack, _) = r.ask(json!({"type": "transition", "name": "Cut"})).await;
+    assert_eq!(ack["toast"], "Transition: Cut");
+    tokio::time::sleep(Duration::from_millis(50)).await;
+    assert_eq!(
+        r.hub.state_message()["transition"],
+        "Cut",
+        "shown once OBS says so"
+    );
+}
+
+// A silent mic's warning opens OBS's mic settings (module 47)
+
+#[tokio::test]
+async fn a_silent_mic_opens_its_settings_in_obs() {
+    let mut r = rig().await;
+    r.feed_live();
+    let (ack, _) = r
+        .ask(json!({"type": "mic_guard", "answer": "mic_settings"}))
+        .await;
+    assert_eq!(
+        ack["toast"],
+        "The mic's settings are open in OBS, on your PC"
+    );
+}

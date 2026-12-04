@@ -8,7 +8,7 @@ The short version, for the owner. Updated with every release.
 | --- | --- |
 | 🧱 Building the free app (36 modules, 4 steps each; module 33 removed) | **100%** |
 | 🦀 The rebuild: PC app in Rust, phone app in Kotlin, website in Astro (6 steps) | **100%**: all 6 steps done. The PC app (Home, Deck and its editor, Phones, Settings, Sounds, Windows keys, tray, installer, the panel inside OBS, first run), Mic Guard through OBS and through Windows, the phone app (pairing, deck, Panic and Undo, Mic Guard, the check, Levels, Look, Sounds, tally light, Twitch, YouTube and Kick chat, Hindi), the website with your Studio |
-| 🎨 The final designs, built screen by screen (45 modules, 38 to 82) | **15 of 45 done**, 11 more partly: the base and the main screens are built in the apps (Deck with Find a key, Home, Phones, the key editor with steps and folders, Settings with files and backups, first run, the phone's bottom bar); the rest follow, screen by screen |
+| 🎨 The final designs, built screen by screen (45 modules, 38 to 82) | **19 of 45 done**, 21 more partly, 5 not started (about 66%): the base, the safety screens, Preview, Chat, pairing, the phone's look and sizes, keys with numbers, Home and the download page are done; the rest follow, screen by screen |
 | 🧪 Tried on the owner's laptop and phone | **Early**: the app ran, the phone connected |
 | 💳 Accounts and payments | On hold by choice, after a free beta |
 
@@ -17,7 +17,9 @@ Version on the website: see the footer of the download page. Every update raises
 ## What's left
 
 - **Try it on your laptop and phone:** `docs/try-the-app.md`, about 30 minutes. Tell me what worked and what didn't.
-- **Then:** the final designs' remaining screens, one at a time. The full list, screen by screen: [remaining.md](remaining.md) (also in the Studio, What's left). Next on it: the tablet layout, the rest of the sound board (groups, Test mode), Preview's Next and transitions; then the PC screens (61 to 78).
+- **Then:** the final designs' remaining screens, one at a time. The full list, screen by screen: [remaining.md](remaining.md) (also in the Studio, What's left). Next on it: the PC screens (first run, Deck's Live now panel, the key editor's Hold and Shift slots, templates, phone jobs), the bar's pins on the phone, then the five not started (Android extras, After the stream, your own theme, routines, the mini deck).
+
+0.46.0: **tablets** show Chat or Work beside the keys. **Sounds** has Test mode: only you hear them. **Preview** has Next and OBS's transitions. Keys say **Switching…** while they wait and **Didn't work** after 2 s. The **show plan** has Break and I'm back. **Panic** can sit on the left of the bar. A **silent mic** warning opens the mic's settings in OBS. The tally light's buttons fade after 3 s. On the PC: **Ctrl+K** finds anything (keys, scenes, sounds, decks, pages); Home's check has **Fix the safe ones** and a **countdown**; **Settings › Effects** (Auto, Full, Light); the panel inside OBS shows the scene, On air and Mic Guard's warning. **Skip for now** on the phone shows an example deck. The download page shows each file's SHA-256 and what to do about SmartScreen.
 
 0.45.0: the phone does more on its own. **Number keys** show time live, dropped frames and sending speed from OBS (asked for only while on screen). The **show plan** runs your parts with time left, a one-minute buzz and Next, and puts each part's scene on air. **Focus** runs a 25 or 50 minute ring with a 5 minute break. **Levels** has dials: drag to turn, Fine, Normal or Fast steps, a small tick on each step. The phone works **on its side** (keys beside a bar) and on **small phones** (360 wide: four Small columns, rows that scroll). **Effects** stay light on a weak phone by themselves. A short **tour** shows new people around.
 

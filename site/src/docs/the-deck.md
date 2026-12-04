@@ -3,7 +3,7 @@
 ![The deck on a phone](../img/deck.jpg)
 
 - **Keys** show a picture, a name and, when it matters, a word: **Showing** for the scene viewers see now, **On** or **Muted** for your mic.
-- A key lights up **only after OBS confirms** it. If OBS didn't do it, the key doesn't pretend.
+- A key lights up **only after OBS confirms** it. If OBS didn't do it, the key doesn't pretend. If OBS takes a moment, the key says what it's doing (**Switching…**, **Muting…**, **Hiding…**, **Showing…**); with no answer after 2 seconds it says **Didn't work**, then goes back to what OBS shows.
 - **Pages**: swipe left and right, or tap a page's name at the top. The dots at the bottom show where you are. The phone remembers the page you were on, for each deck.
 - **Decks**: tap the deck's name at the top right to switch to another one. See [Decks for every job](decks.html).
 - **Hold keys**: **End stream** and **Leave** a call need a long press. A bar fills while you hold; let go early and nothing happens.
@@ -22,13 +22,15 @@ Tap **Levels** for your mic and desktop sound. Each has **−**, **+**, **Mute**
 
 Tap **Plan** at the top. **Add a part** for each part of your show, with its name, its minutes (**−** and **+**) and, if you like, the scene it goes on air with. **Start the show** and the big clock counts down the part. The phone buzzes at one minute left and when time's up; after that it shows **Over by …** in red. **Next** goes to the next part and puts its scene on air (the deck shows it once OBS says so); on the last part it says **Done**. While the show runs, the Plan button shows the time left.
 
+**Break** puts your break scene on air: the first scene in OBS named BRB, Break or Be right back (no such scene, no Break button). **I'm back** puts back the scene that was on before.
+
 **Reminder** buzzes every 15, 30 or 60 minutes: drink water, look at chat, stretch. The plan and the reminder stay on this phone. Keep the app open: the phone buzzes only while it shows the deck.
 
 ## Preview
 
 Tap **Preview** at the top (while OBS is open) to see what viewers see: a small picture of the scene on air, new about every 2 seconds, only while the page is open. Tap **Preview** again for your keys.
 
-**Preview first** (OBS's Studio Mode) lets you get a scene ready before viewers see it. Turn it **On**, tap a scene to put it in Preview, check its picture, then tap **On air →** to send it out with OBS's own transition. Turn it **Off** to go back to switching straight away. The names always come from OBS: the page never shows a scene as ready or on air before OBS says so.
+**Preview first** (OBS's Studio Mode) lets you get a scene ready before viewers see it. Turn it **On**, tap a scene to put it in Preview, check its picture, then tap **On air →** to send it out with OBS's own transition. **Next →** puts the following scene in Preview. With more than one transition in OBS, pick the one **On air** uses (Fade, Cut and so on); it shows as chosen once OBS says so. Turn it **Off** to go back to switching straight away. The names always come from OBS: the page never shows a scene as ready or on air before OBS says so.
 
 Key size, bigger text, Panic on the left and high contrast are under the round **sliders** button at the top: see [Make it yours](make-it-yours.html).
 

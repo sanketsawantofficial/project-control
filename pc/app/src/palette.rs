@@ -1,0 +1,113 @@
+//! The command palette (module 72): Ctrl+K inside the window, never system-wide. One
+//! box finds pages, Panic, Undo, Go live, decks, keys, scenes and sounds; Enter runs the
+//! first. Only what the app already offers elsewhere: the palette is a shortcut, not a
+//! new way in.
+
+use crate::view::View;
+
+/// The most lines the palette shows at once.
+pub const SHOWN: usize = 8;
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Item {
+    /// What it does, in words ("Use deck: Meetings").
+    pub label: String,
+    /// Where it comes from ("Page", "Key", "Scene"…).
+    pub kind: &'static str,
+    /// What to run: "page:home", "panic", "undo", "golive", "deck:<name>", "key:<id>",
+    /// "scene:<name>" or "sound:<id>".
+    pub id: String,
+}
+
+fn item(label: impl Into<String>, kind: &'static str, id: impl Into<String>) -> Item {
+    Item {
+        label: label.into(),
+        kind,
+        id: id.into(),
+    }
+}
+
+/// Everything the palette can do now, in the order it lists them.
+pub fn everything(view: &View) -> Vec<Item> {
+    let mut items = vec![item("Panic: hide the stream", "Safety", "panic")];
+    items.push(item("Undo", "Safety", "undo"));
+    let uses_obs = view.settings.use_obs;
+    let live = view.state["live"].as_bool() == Some(true);
+    if uses_obs && view.obs.connected && !live {
+        items.push(item("Go live", "Stream", "golive"));
+    }
+    for (page, words) in [
+        ("home", "Home"),
+        ("deck", "Deck"),
+        ("phones", "Phones"),
+        ("sounds", "Sounds"),
+        ("settings", "Settings"),
+        ("about", "About"),
+    ] {
+        items.push(item(
+            format!("Go to {words}"),
+            "Page",
+            format!("page:{page}"),
+        ));
+    }
+    let settings = &view.settings;
+    let in_use = settings.profile();
+    for profile in &settings.profiles {
+        if profile.name != in_use.name {
+            items.push(item(
+                format!("Use deck: {}", profile.name),
+                "Deck",
+                format!("deck:{}", profile.name),
+            ));
+        }
+    }
+    let keys = in_use.every_key();
+    let seconds: Vec<&str> = keys
+        .iter()
+        .filter_map(|key| key.second.as_ref().map(|second| second.id.as_str()))
+        .collect();
+    for key in keys {
+        if key.label.trim().is_empty() || seconds.contains(&key.id.as_str()) {
+            continue;
+        }
+        items.push(item(key.label.trim(), "Key", format!("key:{}", key.id)));
+    }
+    if uses_obs && view.obs.connected {
+        let on_air = view.state["scene"].as_str().unwrap_or_default();
+        for scene in view.state["scenes"].as_array().into_iter().flatten() {
+            let Some(scene) = scene.as_str().filter(|s| *s != on_air) else {
+                continue;
+            };
+            items.push(item(
+                format!("Show scene: {scene}"),
+                "Scene",
+                format!("scene:{scene}"),
+            ));
+        }
+    }
+    for (id, name, _) in &view.sounds {
+        items.push(item(
+            format!("Play sound: {name}"),
+            "Sound",
+            format!("sound:{id}"),
+        ));
+    }
+    items
+}
+
+/// The lines matching what was typed: every word, in any order, ignoring case. Nothing
+/// typed shows the first few.
+pub fn find(view: &View, typed: &str) -> Vec<Item> {
+    let words: Vec<String> = typed
+        .split_whitespace()
+        .map(|word| word.to_lowercase())
+        .collect();
+    everything(view)
+        .into_iter()
+        .filter(|item| {
+            let said = format!("{} {}", item.label, item.kind).to_lowercase();
+            words.iter().all(|word| said.contains(word.as_str()))
+        })
+        .take(SHOWN)
+        .collect()
+}

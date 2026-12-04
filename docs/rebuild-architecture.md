@@ -98,6 +98,7 @@ Once a phone is signed in, the hub turns its messages into OBS work and answers,
 | Phone | `panic`, `undo` | `ack`, then `state` with `canUndo` |
 | Phone | `mic_guard` (`answer`: `meant_it`) | `ack`, then `alert_clear` to every phone |
 | Phone | `mic_guard` (`answer`: `unmute`) | Unmutes the mic Mic Guard watches (Windows' mic with OBS closed). The `ack` is ok only once OBS says the mic is on; otherwise "Didn't work". OBS's change clears the alert |
+| Phone | `mic_guard` (`answer`: `mic_settings`) | A silent mic: opens the mic's own settings window in OBS on the PC (`OpenInputPropertiesDialog`); nothing on the stream changes |
 | Phone | `mic_guard` (`answer`: `pause`, `resume`) | `pause`: no Mic Guard alert for 10 minutes (talking while muted and a silent mic), its alerts cleared, then on again by itself; `state` carries `guardPausedUntil`. `resume`: on now. The check names a paused Mic Guard, and its fix turns it back on |
 | Phone | `profile` (`name`) | `ack`, then `deck` and `state` to every phone |
 | Phone | `level` (`which`: `mic` or `desktop`; `volume` 0 to 100, or `mute`) | `ack` with no words; the slider moves when OBS confirms |
@@ -105,6 +106,8 @@ Once a phone is signed in, the hub turns its messages into OBS work and answers,
 | Phone | `go_live` (`vertical`) | `ack`: the stream starts after the person saw the check |
 | Phone | `fix` (`what`: `unmute`, `replay`, `micguard`, or `safe` for every one of those the check asks for, at once) | `ack` with `check`: what still stands between the person and going live, and `passed`: the words of every check that passed |
 | Phone | `picture` (`which`: `program` or `preview`) | `ack` with `scene` and `image` (a 320-wide JPEG data URL from `GetSourceScreenshot`), to that phone only. The Preview page asks about every 2 s while open, never two at once, and its answers never toast |
+| Phone | `transition` (`name`) | `ack` and `state` with `transition` and `transitions`: OBS's transition to on air, only one OBS lists |
+| Phone | `sound_test` (`on`) | `ack` and `state` with `soundTest`: Test mode, board sounds to the streamer's headphones only (OBS monitor only); kept in memory, so a restart puts sounds back on stream |
 | Phone | `preview_first` (`on`), `preview_scene` (`scene`), `on_air` | `ack` and `state`: Studio Mode on or off, a scene into Preview (only with Studio Mode on and a scene OBS has), Preview out on air with OBS's transition |
 | Phone | `scene` (`scene`) | `ack` and `state`: the show plan's Next puts a scene OBS has on air; refused for a scene OBS doesn't have |
 | Phone | `numbers` | `ack` with `numbers`: `liveFor` (seconds), `dropped`, `frames` and, from the second look 2 s or more later, `kbps`, all from OBS's `GetStreamStatus`; `{}` while the stream is off. Asked about every 2 s only while a number key is on screen; never toasts |

@@ -108,6 +108,8 @@ fun DeckScreen(
     onGuardUnmute: () -> Unit = {},
     /** Mic Guard quiet for 10 minutes; it turns back on by itself. */
     onGuardPause: () -> Unit = {},
+    /** A silent mic: open its settings in OBS, on the PC. */
+    onMicSettings: () -> Unit = {},
     onGuardResume: () -> Unit = {},
     /** The local time ("21:40") for the PC's seconds since 1970, or null once it has passed. */
     clockAt: (Long) -> String? = { null },
@@ -124,12 +126,17 @@ fun DeckScreen(
     /** Text size in percent, 100 to 200. */
     textSize: Int = 100,
     onTextSize: (Int) -> Unit = {},
+    /** Panic at the left end of the bar; on its side Panic stays at the bottom corner. */
+    panicLeft: Boolean = false,
+    onPanicLeft: (Boolean) -> Unit = {},
     effects: Effects = Effects.Auto,
     onEffects: (Effects) -> Unit = {},
     /** The PC's sound board: (id, name), in order. */
     sounds: kotlin.collections.List<Pair<String, String>> = emptyList(),
     onSound: (String) -> Unit = {},
     onStopSound: () -> Unit = {},
+    /** Test mode: board sounds reach only the streamer's headphones (the PC says when it's on). */
+    onSoundTest: (Boolean) -> Unit = {},
     /** Tally: the scene this phone watches; while it's on air the whole screen says so. */
     tallyScene: String? = null,
     onTallyScene: (String?) -> Unit = {},
@@ -152,6 +159,9 @@ fun DeckScreen(
     onPreviewFirst: (Boolean) -> Unit = {},
     onPutInPreview: (String) -> Unit = {},
     onAir: () -> Unit = {},
+    onTransition: (String) -> Unit = {},
+    /** What keys say while their taps wait for OBS, by key id. */
+    keyWords: Map<String, String> = emptyMap(),
     /** Live numbers from OBS's stream status, and whether this page wants them. */
     numbers: JsonObject? = null,
     onWantNumbers: (Boolean) -> Unit = {},
@@ -169,6 +179,10 @@ fun DeckScreen(
     onNextPart: () -> Unit = {},
     onStopPlan: () -> Unit = {},
     onReminder: (Int) -> Unit = {},
+    /** Break: the scene that was on air before it, while on a break. */
+    breakFrom: String? = null,
+    onBreak: () -> Unit = {},
+    onBack: () -> Unit = {},
     /** The focus ring and its quiet Done? prompt. */
     focus: FocusRun? = null,
     focusAsk: Boolean = false,
@@ -216,6 +230,12 @@ fun DeckScreen(
     // On its side the bar becomes a rail on the right, Panic still at the bottom corner
     androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize().background(Midnight.bg).safeDrawingPadding().padding(12.dp)) {
     val side = onItsSide(maxWidth.value.toInt(), maxHeight.value.toInt())
+    // A tablet 900 wide or more keeps chat, or the work panel, beside the keys
+    val wide = maxWidth.value.toInt()
+    val beside = !side && hasSidePanel(wide)
+    val hasChat = deck.twitch != null || deck.youtube != null || deck.kick != null
+    var panel by remember(hasChat) { mutableStateOf(if (hasChat) SidePanel.Chat else SidePanel.Work) }
+    val workBeside = beside && panel == SidePanel.Work
     Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
     Column(Modifier.weight(1f).fillMaxHeight()) {
         BasicText(deck.name, style = TextStyle(color = Midnight.text, fontSize = 20.sp, fontWeight = FontWeight.SemiBold))
@@ -225,7 +245,7 @@ fun DeckScreen(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            if (deck.twitch != null || deck.youtube != null || deck.kick != null) {
+            if (hasChat && !beside) {
                 Chip("Chat", showChat) { showChat = !showChat; if (showChat) onPreview(false) }
             }
             val obsOpen = (state?.get("obs") as? JsonPrimitive)?.contentOrNull == "connected"
@@ -233,7 +253,7 @@ fun DeckScreen(
             val planWords = planRun?.let { leftWords(partLeft(plan, it, clock)) }
             Chip(planWords ?: "Plan", showPlan, own = planWords != null) { showPlan = !showPlan; if (showPlan) { showChat = false; showFocus = false; onPreview(false) } }
             val focusWords = focus?.let { leftWords(focusLeft(it, clock).coerceAtLeast(0)) } ?: if (focusAsk) t("Done?") else null
-            Chip(focusWords ?: "Focus", showFocus, own = focusWords != null) {
+            if (!workBeside) Chip(focusWords ?: "Focus", showFocus, own = focusWords != null) {
                 showFocus = !showFocus
                 if (showFocus) { showPlan = false; showChat = false; onPreview(false) }
             }
@@ -258,6 +278,11 @@ fun DeckScreen(
             BasicText(t("Text size"), modifier = Modifier.padding(top = 8.dp), style = TextStyle(color = Midnight.text2, fontSize = 13.sp))
             Row(Modifier.padding(top = 4.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 TEXT_SIZES.forEach { size -> Chip("$size%", size == textSize, own = true) { onTextSize(size) } }
+            }
+            BasicText(t("Panic in the bar"), modifier = Modifier.padding(top = 8.dp), style = TextStyle(color = Midnight.text2, fontSize = 13.sp))
+            Row(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Chip("Left", panicLeft) { onPanicLeft(true) }
+                Chip("Right", !panicLeft) { onPanicLeft(false) }
             }
             BasicText(t("Effects: Auto picks Light on a slow phone"), modifier = Modifier.padding(top = 8.dp), style = TextStyle(color = Midnight.text2, fontSize = 13.sp))
             Row(Modifier.padding(top = 4.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -290,7 +315,8 @@ fun DeckScreen(
         val pages = open?.pages ?: arrangePages(deck.pages, pageLayout)
         val page = pages.getOrNull(pageIndex) ?: pages.firstOrNull()
         // Numbers are asked for only while a key showing one is on screen
-        val wantNumbers = !showChat && !previewOpen && !showPlan && !showFocus && !focusAsk && wantsNumbers(page?.keys.orEmpty())
+        val focusHere = (showFocus || focusAsk) && !workBeside
+        val wantNumbers = !(showChat && !beside) && !previewOpen && !showPlan && !focusHere && wantsNumbers(page?.keys.orEmpty())
         androidx.compose.runtime.DisposableEffect(wantNumbers) {
             onWantNumbers(wantNumbers)
             onDispose { onWantNumbers(false) }
@@ -323,6 +349,7 @@ fun DeckScreen(
                 onMeantIt = if (kind == "mic_guard") onMeantIt else null,
                 onUnmute = if (kind == "mic_guard") onGuardUnmute else null,
                 onPause = onGuardPause,
+                onMicSettings = if (kind == "silent_mic") onMicSettings else null,
             )
         }
         val pausedUntil = (state?.get("guardPausedUntil") as? JsonPrimitive)?.longOrNull?.let(clockAt)
@@ -339,7 +366,7 @@ fun DeckScreen(
                 AlertButton(t("Turn on now"), Midnight.surface3, onGuardResume)
             }
         }
-        if (showFocus || focusAsk) {
+        if (focusHere) {
             FocusPage(
                 focus, clock, focusAsk, onFocus, onFocusBreak,
                 { onFocusStop(); showFocus = false },
@@ -348,20 +375,21 @@ fun DeckScreen(
         } else if (showPlan) {
             PlanPage(
                 plan, planRun, clock, obsScenes(state), reminder, onPlan, onStartPlan, onNextPart, onStopPlan, onReminder,
-                Modifier.weight(1f).padding(vertical = 8.dp),
+                Modifier.weight(1f).padding(vertical = 8.dp), breakFrom, onBreak, onBack,
             )
         } else if (previewOpen) {
             PreviewPage(
                 state, programPicture, previewPicture, onPreviewFirst, onPutInPreview, onAir,
-                Modifier.weight(1f).padding(vertical = 8.dp),
+                Modifier.weight(1f).padding(vertical = 8.dp), onTransition,
             )
-        } else if (showChat) {
+        } else if (showChat && !beside) {
             ChatPage(
                 chat, mentionNames(deck.twitch, deck.youtube, deck.kick), chatPinned, chatHidden,
                 onChatPin, onChatHide, onChatUndoHide, Modifier.weight(1f).padding(vertical = 8.dp),
             )
         } else LazyVerticalGrid(
-            columns = sideColumns(keySize)?.takeIf { side }?.let { GridCells.Fixed(it) } ?: GridCells.Adaptive(minSize = keySize.columnWidth.dp),
+            columns = (if (side) sideColumns(keySize) else tabletColumns(wide, keySize))
+                ?.let { GridCells.Fixed(it) } ?: GridCells.Adaptive(minSize = keySize.columnWidth.dp),
             modifier = Modifier.weight(1f).padding(vertical = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(KEY_GAP.dp),
             verticalArrangement = Arrangement.spacedBy(KEY_GAP.dp),
@@ -374,8 +402,20 @@ fun DeckScreen(
                     }
                 }
             } else {
-                items(page?.keys.orEmpty(), key = { it.id }) { key -> KeyTile(key, state, press, keySize.height, numbers) }
+                items(page?.keys.orEmpty(), key = { it.id }) { key -> KeyTile(key, state, press, keySize.height, numbers, keyWords[key.id]) }
             }
+        }
+        val soundTest = soundTestOn(state)
+        if (showSounds && soundTest) {
+            Row(
+                Modifier.fillMaxWidth().padding(top = 8.dp).background(Midnight.surface2, RoundedCornerShape(12.dp)).padding(horizontal = 12.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                BasicText(t("Test mode: only you hear sounds"), modifier = Modifier.weight(1f), style = TextStyle(color = Midnight.text, fontSize = 14.sp))
+                Chip("Turn off", false) { onSoundTest(false) }
+            }
+        } else if (showSounds && sounds.isNotEmpty()) {
+            Row(Modifier.padding(top = 8.dp)) { Chip("Test mode", false) { onSoundTest(true) } }
         }
         if (showSounds && sounds.isEmpty()) {
             BasicText(
@@ -394,11 +434,52 @@ fun DeckScreen(
             BasicText(t(toast), modifier = Modifier.padding(bottom = 8.dp), style = TextStyle(color = Midnight.text2, fontSize = 14.sp))
         }
         if (tourStep != null) TourCard(tourStep, onTourNext, onTourSkip)
-        if (!side) BottomBar(deck, state, canUndo, press, onMic, onUndo, onPanic, rail = false)
+        if (!side) BottomBar(deck, state, canUndo, press, onMic, onUndo, onPanic, rail = false, panicLeft = panicLeft)
     }
     if (side) BottomBar(deck, state, canUndo, press, onMic, onUndo, onPanic, rail = true)
+    if (beside) Column(Modifier.width(SIDE_PANEL_WIDTH.dp).fillMaxHeight().background(Midnight.surface1, RoundedCornerShape(16.dp)).padding(12.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (hasChat) Chip("Chat", panel == SidePanel.Chat) { panel = SidePanel.Chat }
+            Chip("Work", panel == SidePanel.Work) { panel = SidePanel.Work }
+        }
+        if (panel == SidePanel.Chat) {
+            ChatPage(
+                chat, mentionNames(deck.twitch, deck.youtube, deck.kick), chatPinned, chatHidden,
+                onChatPin, onChatHide, onChatUndoHide, Modifier.weight(1f).padding(top = 8.dp),
+            )
+        } else {
+            FocusPage(focus, clock, focusAsk, onFocus, onFocusBreak, onFocusStop, Modifier.weight(1f).padding(top = 8.dp))
+            BasicText(t("Desk sign"), modifier = Modifier.padding(top = 8.dp), style = TextStyle(color = Midnight.text2, fontSize = 13.sp))
+            Row(Modifier.padding(top = 4.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                DESK_SIGNS.forEach { sign -> Chip(sign, false) { onDeskSign(sign) } }
+            }
+        }
     }
     }
+    }
+}
+
+/** Test mode, as the PC says: never from the phone's own tap. */
+fun soundTestOn(state: JsonObject?): Boolean = (state?.get("soundTest") as? JsonPrimitive)?.booleanOrNull == true
+
+/** The bar's buttons, Panic last; with Panic on the left, the same buttons mirrored. */
+fun <T> barOrder(buttons: kotlin.collections.List<T>, panicLeft: Boolean): kotlin.collections.List<T> =
+    if (panicLeft) buttons.reversed() else buttons
+
+/** What sits beside the keys on a wide tablet. */
+enum class SidePanel { Chat, Work }
+
+const val SIDE_PANEL_WIDTH = 300
+
+/** A tablet 900 wide or more has room for a panel beside the keys. */
+fun hasSidePanel(width: Int): Boolean = width >= 900
+
+/** Tablets: 5 columns from 600 wide, 6 (beside the panel) from 900, at Large and Medium; Small and List keep their own. */
+fun tabletColumns(width: Int, size: KeySize): Int? = when {
+    size != KeySize.Large && size != KeySize.Medium -> null
+    width >= 900 -> 6
+    width >= 600 -> 5
+    else -> null
 }
 
 /** On its side: wider than tall, and short enough that the bar would eat the keys. */
@@ -418,12 +499,14 @@ private fun BottomBar(
     onUndo: () -> Unit,
     onPanic: () -> Unit,
     rail: Boolean,
+    panicLeft: Boolean = false,
 ) {
     val connected = (state?.get("obs") as? JsonPrimitive)?.contentOrNull == "connected"
     val micName = (state?.get("micName") as? JsonPrimitive)?.contentOrNull
     val micMuted = (state?.get("mic") as? JsonPrimitive)?.contentOrNull == "muted"
-    // Each button with its share of the bar; Panic last, so always at the end (bottom right on its side)
-    val buttons = buildList<Pair<Float, @Composable (Modifier) -> Unit>> {
+    // Each button with its share of the bar; Panic last, so always at the end (bottom right
+    // on its side), or first when the person chose the left
+    val inOrder = buildList<Pair<Float, @Composable (Modifier) -> Unit>> {
         if (connected && micName != null) {
             val words = t(if (micMuted) "Mic muted" else "Mic on")
             add(1f to { m -> BarButton(words, if (micMuted) "soundOff" else "mic", if (micMuted) Midnight.liveLine else Midnight.surface2, Midnight.text, m, onMic) })
@@ -438,6 +521,7 @@ private fun BottomBar(
             add(1.4f to { m -> BarButton(t("Panic"), "eyeOff", Midnight.live, Color.White, m, onPanic, t("Panic: hide the stream")) })
         }
     }
+    val buttons = barOrder(inOrder, panicLeft && !rail)
     if (buttons.isEmpty()) return
     if (rail) {
         Column(Modifier.width(96.dp).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -527,8 +611,10 @@ private fun LevelRow(level: LevelView, onVolume: (String, Int) -> Unit, onMute: 
 }
 
 @Composable
-private fun KeyTile(key: Key, state: JsonObject?, onPress: (Key) -> Unit, height: Int = 96, numbers: JsonObject? = null) {
-    val (words, tone) = if (isNumberKey(key.kind) && (state?.get("obs") as? JsonPrimitive)?.contentOrNull == "connected") {
+internal fun KeyTile(key: Key, state: JsonObject?, onPress: (Key) -> Unit, height: Int = 96, numbers: JsonObject? = null, waiting: String? = null) {
+    val (words, tone) = if (waiting != null) {
+        waiting to (if (waiting == "Didn't work") Tone.Off else Tone.Neutral)
+    } else if (isNumberKey(key.kind) && (state?.get("obs") as? JsonPrimitive)?.contentOrNull == "connected") {
         numberWords(key.kind, numbers) to Tone.Neutral
     } else {
         keyState(key, state)
@@ -583,7 +669,7 @@ private fun KeyTile(key: Key, state: JsonObject?, onPress: (Key) -> Unit, height
 
 /** A warning in words, on Panic's red so it can't be missed, with what can be done now. */
 @Composable
-private fun AlertBanner(words: String, onMeantIt: (() -> Unit)?, onUnmute: (() -> Unit)?, onPause: () -> Unit) {
+private fun AlertBanner(words: String, onMeantIt: (() -> Unit)?, onUnmute: (() -> Unit)?, onPause: () -> Unit, onMicSettings: (() -> Unit)? = null) {
     val shown = t(words)
     // Unmuting… until the PC clears the warning (OBS said the mic is on), or 2 s pass
     var unmuting by remember(words) { mutableStateOf(false) }
@@ -613,6 +699,7 @@ private fun AlertBanner(words: String, onMeantIt: (() -> Unit)?, onUnmute: (() -
                 }
             }
             if (onMeantIt != null) AlertButton(t("I meant it"), Midnight.surface3, onMeantIt)
+            if (onMicSettings != null) AlertButton(t("Open mic settings"), Midnight.accent, onMicSettings)
             AlertButton(t("Pause 10 min"), Midnight.surface3, onPause)
         }
     }

@@ -110,8 +110,25 @@ fun PlanPage(
     onStop: () -> Unit,
     onReminder: (Int) -> Unit,
     modifier: Modifier,
+    /** The scene on air before Break, while on a break. */
+    breakFrom: String? = null,
+    onBreak: () -> Unit = {},
+    onBack: () -> Unit = {},
 ) {
     Column(modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        val brb = breakScene(scenes)
+        if (breakFrom != null) {
+            Row(
+                Modifier.fillMaxWidth().background(Midnight.surface2, RoundedCornerShape(14.dp)).padding(10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                BasicText(t("On a break") + (brb?.let { ": $it" } ?: ""), modifier = Modifier.weight(1f), style = TextStyle(color = Midnight.text, fontSize = 15.sp))
+                PlanButton(t("I'm back"), true, Modifier, onBack)
+            }
+        } else if (brb != null) {
+            PlanButton(t("Break") + " → " + brb, false, Modifier.fillMaxWidth(), onBreak)
+        }
         if (run != null) {
             val part = plan.getOrNull(run.index)
             val left = partLeft(plan, run, now)
@@ -187,4 +204,10 @@ private fun PlanButton(words: String, main: Boolean, modifier: Modifier, onClick
             .clickable(role = Role.Button, onClick = onClick)
             .padding(horizontal = 14.dp, vertical = 12.dp),
     )
+}
+
+/** The scene Break puts on air: the first OBS scene called BRB, Break or Be right back. */
+fun breakScene(scenes: List<String>): String? {
+    val words = Regex("""\b(brb|break|be right back)\b""", RegexOption.IGNORE_CASE)
+    return scenes.firstOrNull { words.containsMatchIn(it) }
 }

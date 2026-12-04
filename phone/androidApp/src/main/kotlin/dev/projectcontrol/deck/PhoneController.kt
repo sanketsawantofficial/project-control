@@ -20,11 +20,14 @@ import dev.projectcontrol.deck.model.readDeck
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.put
 
 sealed interface Screen {
     data object Unpaired : Screen
+    /** Skip for now: an example deck before pairing. */
+    data object Sample : Screen
     data class Reaching(val pcName: String) : Screen
     data class Problem(val words: String, val canRetry: Boolean) : Screen
     data object Live : Screen
@@ -55,6 +58,8 @@ class PhoneController(
     fun playSound(id: String) = send(buildJsonObject { put("type", "sound"); put("sound", id) })
 
     fun stopSound() = send(buildJsonObject { put("type", "sound_stop") })
+
+    fun soundTest(on: Boolean) = send(buildJsonObject { put("type", "sound_test"); put("on", on) })
     var keySize: dev.projectcontrol.deck.ui.KeySize by mutableStateOf(
         dev.projectcontrol.deck.ui.KeySize.entries.firstOrNull { it.name == store.keySize } ?: dev.projectcontrol.deck.ui.KeySize.Medium,
     )
@@ -163,6 +168,15 @@ class PhoneController(
         store.textSize = textSize
     }
 
+    /** Look: Panic at the left end of the bar instead of the right. */
+    var panicLeft: Boolean by mutableStateOf(store.panicLeft)
+        private set
+
+    fun choosePanicLeft(left: Boolean) {
+        panicLeft = left
+        store.panicLeft = left
+    }
+
     /** Look › Pages on this phone: each deck's order and hidden pages, by deck id. */
     var pageLayouts: Map<String, dev.projectcontrol.deck.ui.PageLayout> by mutableStateOf(dev.projectcontrol.deck.ui.decodeLayouts(store.pageLayouts))
         private set
@@ -226,7 +240,47 @@ class PhoneController(
     fun press(key: Key) {
         val current = deck ?: return
         checkVertical = key.kind.startsWith("vertical.")
-        send(buildJsonObject { put("type", "press"); put("deck", current.id); put("key", key.id) })
+        val tapped = dev.projectcontrol.deck.ui.KeyPress(
+            key, android.os.SystemClock.elapsedRealtime(), dev.projectcontrol.deck.model.keyState(key, state).first,
+        )
+        val sent = send(buildJsonObject { put("type", "press"); put("deck", current.id); put("key", key.id) }) { ack ->
+            if (presses[key.id] !== tapped) return@send // a newer tap took over
+            val ok = (ack["ok"] as? JsonPrimitive)?.booleanOrNull != false
+            presses[key.id] = tapped.copy(
+                answer = if (ok) dev.projectcontrol.deck.ui.Answer.Done else dev.projectcontrol.deck.ui.Answer.Failed,
+                answeredAt = android.os.SystemClock.elapsedRealtime(),
+            )
+            refreshPresses()
+        }
+        if (!sent) return
+        presses[key.id] = tapped
+        main.removeCallbacks(pressTick)
+        main.post(pressTick)
+    }
+
+    /** What keys say while their taps wait for OBS, by key id (Switching…, Didn't work). */
+    var keyWords: Map<String, String> by mutableStateOf(emptyMap())
+        private set
+    private val presses = mutableMapOf<String, dev.projectcontrol.deck.ui.KeyPress>()
+    private val pressTick = object : Runnable {
+        override fun run() {
+            refreshPresses()
+            if (presses.isNotEmpty()) main.postDelayed(this, 50)
+        }
+    }
+
+    private fun refreshPresses() {
+        val now = android.os.SystemClock.elapsedRealtime()
+        val words = mutableMapOf<String, String>()
+        for ((id, tap) in presses.toList()) {
+            val current = dev.projectcontrol.deck.model.keyState(tap.key, state).first
+            if (dev.projectcontrol.deck.ui.pressOver(tap, now, current)) {
+                presses.remove(id)
+            } else {
+                dev.projectcontrol.deck.ui.pressWords(tap, now, current)?.let { words[id] = it }
+            }
+        }
+        if (words != keyWords) keyWords = words
     }
 
     fun useDeck(name: String) = send(buildJsonObject { put("type", "profile"); put("name", name) })
@@ -243,6 +297,15 @@ class PhoneController(
     fun fix(what: String) = send(buildJsonObject { put("type", "fix"); put("what", what) })
 
     fun fixSafe() = fix("safe")
+
+    /** Skip for now: look at an example deck; Pair with your PC comes back here. */
+    fun skipPairing() {
+        if (screen == Screen.Unpaired) screen = Screen.Sample
+    }
+
+    fun backToPairing() {
+        if (screen == Screen.Sample) screen = Screen.Unpaired
+    }
 
     fun chooseCountdown(seconds: Int) {
         countdown = seconds
@@ -294,6 +357,8 @@ class PhoneController(
     fun meantIt() = send(buildJsonObject { put("type", "mic_guard"); put("answer", "meant_it") })
     fun guardUnmute() = send(buildJsonObject { put("type", "mic_guard"); put("answer", "unmute") })
     fun guardPause() = send(buildJsonObject { put("type", "mic_guard"); put("answer", "pause") })
+
+    fun micSettings() = send(buildJsonObject { put("type", "mic_guard"); put("answer", "mic_settings") })
     fun guardResume() = send(buildJsonObject { put("type", "mic_guard"); put("answer", "resume") })
 
     /** Panic's sheet: open from the tap; `panicItems` is null until the PC answers. */
@@ -571,6 +636,26 @@ class PhoneController(
         keepTicking()
     }
 
+    /** Preview's transition: OBS's own list; shown chosen once OBS says it changed. */
+    fun chooseTransition(name: String) = send(buildJsonObject { put("type", "transition"); put("name", name) })
+
+    /** Break: the scene on air before it, so I'm back can put it back. */
+    var breakFrom: String? by mutableStateOf(null)
+        private set
+
+    fun planBreak() {
+        val brb = dev.projectcontrol.deck.ui.breakScene(dev.projectcontrol.deck.ui.obsScenes(state)) ?: return
+        val onAir = (state?.get("scene") as? JsonPrimitive)?.contentOrNull ?: return
+        if (onAir == brb) return
+        breakFrom = onAir
+        putSceneOnAir(brb)
+    }
+
+    fun planBack() {
+        breakFrom?.let(::putSceneOnAir)
+        breakFrom = null
+    }
+
     /** The plan's scene goes on air through OBS; the deck shows it once OBS says so. */
     private fun putSceneOnAir(scene: String) {
         send(buildJsonObject { put("type", "scene"); put("scene", scene) })
@@ -611,6 +696,8 @@ class PhoneController(
         numbers = null
         followChat(null, null, null)
         quietIds.clear()
+        presses.clear() // the keys say Waiting for PC now
+        keyWords = emptyMap()
         main.removeCallbacksAndMessages(null)
         answers.clear() // a new link never answers the old one's messages
         // Nothing is counting or waiting any more: back to the check, never a guess
