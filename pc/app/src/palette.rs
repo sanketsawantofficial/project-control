@@ -95,7 +95,8 @@ pub fn everything(view: &View) -> Vec<Item> {
             format!("routine:{}", routine.id),
         ));
     }
-    for (id, name, _) in &view.sounds {
+    for sound in &view.sounds {
+        let (id, name) = (&sound.id, &sound.name);
         items.push(item(
             format!("Play sound: {name}"),
             "Sound",

@@ -32,6 +32,34 @@ pub fn source_name() -> String {
     format!("{} sounds", crate::APP_NAME)
 }
 
+/// The second one, for Play both: a sound tapped while another plays goes here.
+pub fn second_source_name() -> String {
+    format!("{} sounds 2", crate::APP_NAME)
+}
+
+/// The board's sources, first and second.
+pub fn board_sources() -> [String; 2] {
+    [source_name(), second_source_name()]
+}
+
+/// A group name: like a sound's name, at most 20 letters; empty is no group.
+pub const MAX_GROUP: usize = 20;
+
+/// Trim moves in steps of a tenth of a second, up to 10 minutes.
+pub const TRIM_STEP_MS: u64 = 100;
+pub const MAX_TRIM_MS: u64 = 600_000;
+
+/// A second tap on the same sound this soon is a double tap: it plays once.
+pub const SHORT_WAIT_MS: u64 = 600;
+
+/// Fade in and out: half a second, in five steps.
+pub const FADE_MS: u64 = 500;
+pub const FADE_STEPS: u64 = 5;
+
+/// Quieter music: OBS's desktop sound goes to this share of its volume while a board
+/// sound plays, and back once none plays.
+pub const DUCK_TO: f64 = 0.3;
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Sound {
     pub id: String,
@@ -40,13 +68,38 @@ pub struct Sound {
     pub file: String,
     /// Percent, 0 to 100.
     pub volume: i64,
+    /// Its group on the phone's Sounds page ("Memes", "Music"), or empty.
+    pub group: String,
+    /// Left off the phones' Sounds page; the PC still plays it.
+    pub hidden: bool,
+    /// Trim: where it starts, in ms from the file's start.
+    pub start_ms: u64,
+    /// Trim: where it stops, in ms from the file's start, or the end of the file.
+    pub end_ms: Option<u64>,
+    /// Fades in at the start and out at the end.
+    pub fade: bool,
 }
 
 impl Sound {
     /// What a phone sees: never a file or a path.
     pub fn info(&self) -> Value {
-        json!({"id": self.id, "name": self.name})
+        json!({"id": self.id, "name": self.name, "group": self.group})
     }
+
+    /// How long it plays when trimmed at the end, in ms; None plays to the end.
+    pub fn plays_for_ms(&self) -> Option<u64> {
+        self.end_ms.map(|end| end.saturating_sub(self.start_ms))
+    }
+}
+
+/// A group as kept: like a name, at most 20 letters.
+pub fn clean_group(text: &str) -> String {
+    clean_name(text).chars().take(MAX_GROUP).collect()
+}
+
+/// A trim point on a step of 0.1 s, at most 10 minutes.
+pub fn clean_trim(ms: u64) -> u64 {
+    (ms / TRIM_STEP_MS * TRIM_STEP_MS).min(MAX_TRIM_MS)
 }
 
 /// A name as shown: one line, spaces tidied, at most 30 letters.
@@ -74,6 +127,12 @@ pub struct Library {
     pub sounds: Vec<Sound>,
     /// Every sound's volume is scaled by this, in percent.
     pub master: i64,
+    /// Play both: a sound tapped while another plays joins it. Off: it stops the first.
+    pub both: bool,
+    /// The PC's Sounds page as big pads (true) or a list.
+    pub pads: bool,
+    /// Quieter music: OBS's desktop sound goes down while a board sound plays.
+    pub duck: bool,
 }
 
 impl Library {
@@ -84,6 +143,9 @@ impl Library {
             folder: folder.to_path_buf(),
             sounds: Vec::new(),
             master: 100,
+            both: false,
+            pads: false,
+            duck: false,
         };
         let Ok(text) = std::fs::read_to_string(folder.join("sounds.json")) else {
             return library;
@@ -95,6 +157,9 @@ impl Library {
             .as_f64()
             .and_then(clean_volume)
             .unwrap_or(100);
+        library.both = data["both"].as_bool() == Some(true);
+        library.pads = data["pads"].as_bool() == Some(true);
+        library.duck = data["duck"].as_bool() == Some(true);
         for raw in data["sounds"].as_array().into_iter().flatten() {
             let (Some(id), Some(name), Some(file)) = (
                 raw["id"].as_str(),
@@ -113,6 +178,11 @@ impl Library {
                 name: clean_name(name),
                 file,
                 volume: raw["volume"].as_i64().unwrap_or(100).clamp(0, 100),
+                group: clean_group(raw["group"].as_str().unwrap_or_default()),
+                hidden: raw["hidden"].as_bool() == Some(true),
+                start_ms: clean_trim(raw["startMs"].as_u64().unwrap_or(0)),
+                end_ms: raw["endMs"].as_u64().map(clean_trim),
+                fade: raw["fade"].as_bool() == Some(true),
             };
             if !sound.file.is_empty() && library.path(&sound).is_file() {
                 library.sounds.push(sound);
@@ -134,9 +204,38 @@ impl Library {
         let sounds: Vec<Value> = self
             .sounds
             .iter()
-            .map(|s| json!({"id": s.id, "name": s.name, "file": s.file, "volume": s.volume}))
+            .map(|s| {
+                let mut row =
+                    json!({"id": s.id, "name": s.name, "file": s.file, "volume": s.volume});
+                // Only what differs from the first choices, so the current app still reads it
+                if !s.group.is_empty() {
+                    row["group"] = json!(s.group);
+                }
+                if s.hidden {
+                    row["hidden"] = json!(true);
+                }
+                if s.start_ms > 0 {
+                    row["startMs"] = json!(s.start_ms);
+                }
+                if let Some(end) = s.end_ms {
+                    row["endMs"] = json!(end);
+                }
+                if s.fade {
+                    row["fade"] = json!(true);
+                }
+                row
+            })
             .collect();
-        let body = json!({"version": 1, "master": self.master, "sounds": sounds});
+        let mut body = json!({"version": 1, "master": self.master, "sounds": sounds});
+        if self.both {
+            body["both"] = json!(true);
+        }
+        if self.pads {
+            body["pads"] = json!(true);
+        }
+        if self.duck {
+            body["duck"] = json!(true);
+        }
         let text = serde_json::to_string_pretty(&body).unwrap_or_default() + "\n";
         write_whole_file(&self.folder.join("sounds.json"), text.as_bytes())
     }
@@ -176,6 +275,11 @@ impl Library {
             name,
             file: format!("{id}.{kind}"),
             volume: 100,
+            group: String::new(),
+            hidden: false,
+            start_ms: 0,
+            end_ms: None,
+            fade: false,
         };
         std::fs::create_dir_all(&self.folder).map_err(|e| e.to_string())?;
         write_whole_file(&self.path(&sound), data).map_err(|e| e.to_string())?;
@@ -209,6 +313,74 @@ impl Library {
         self.save().map_err(|e| e.to_string())
     }
 
+    fn sound_mut(&mut self, id: &str) -> Result<&mut Sound, String> {
+        self.sounds
+            .iter_mut()
+            .find(|s| s.id == id)
+            .ok_or_else(|| "That sound is gone".to_string())
+    }
+
+    /// Put a sound in a group; empty takes it out.
+    pub fn set_group(&mut self, id: &str, group: &str) -> Result<(), String> {
+        self.sound_mut(id)?.group = clean_group(group);
+        self.save().map_err(|e| e.to_string())
+    }
+
+    /// Show a sound on the phones' Sounds page, or leave it off.
+    pub fn set_hidden(&mut self, id: &str, hidden: bool) -> Result<(), String> {
+        self.sound_mut(id)?.hidden = hidden;
+        self.save().map_err(|e| e.to_string())
+    }
+
+    /// Trim a sound: where it starts and where it stops (None: the end of the file). The
+    /// end always comes after the start.
+    pub fn set_trim(&mut self, id: &str, start_ms: u64, end_ms: Option<u64>) -> Result<(), String> {
+        let start = clean_trim(start_ms);
+        let end = end_ms.map(clean_trim);
+        if end.is_some_and(|end| end <= start) {
+            return Err("The end has to come after the start".into());
+        }
+        let sound = self.sound_mut(id)?;
+        sound.start_ms = start;
+        sound.end_ms = end;
+        self.save().map_err(|e| e.to_string())
+    }
+
+    /// Fade a sound in and out, or not.
+    pub fn set_fade(&mut self, id: &str, fade: bool) -> Result<(), String> {
+        self.sound_mut(id)?.fade = fade;
+        self.save().map_err(|e| e.to_string())
+    }
+
+    /// Quieter music while a sound plays, or not.
+    pub fn set_duck(&mut self, duck: bool) -> Result<(), String> {
+        self.duck = duck;
+        self.save().map_err(|e| e.to_string())
+    }
+
+    /// Play both, or stop the first.
+    pub fn set_both(&mut self, both: bool) -> Result<(), String> {
+        self.both = both;
+        self.save().map_err(|e| e.to_string())
+    }
+
+    /// The PC's page as pads or a list.
+    pub fn set_pads(&mut self, pads: bool) -> Result<(), String> {
+        self.pads = pads;
+        self.save().map_err(|e| e.to_string())
+    }
+
+    /// The groups in use, in the order their first sound comes.
+    pub fn groups(&self) -> Vec<String> {
+        let mut groups: Vec<String> = Vec::new();
+        for sound in &self.sounds {
+            if !sound.group.is_empty() && !groups.contains(&sound.group) {
+                groups.push(sound.group.clone());
+            }
+        }
+        groups
+    }
+
     pub fn set_master(&mut self, volume: f64) -> Result<(), String> {
         self.master = clean_volume(volume).ok_or("That isn't a volume")?;
         self.save().map_err(|e| e.to_string())
@@ -230,9 +402,14 @@ impl Library {
         (sound.volume as f64 / 100.0) * (self.master as f64 / 100.0)
     }
 
-    /// What phones see: the sounds' ids and names, in order.
+    /// What phones see: the sounds shown on phones, their ids, names and groups, in order.
     pub fn info(&self) -> Value {
-        json!(self.sounds.iter().map(Sound::info).collect::<Vec<_>>())
+        json!(self
+            .sounds
+            .iter()
+            .filter(|s| !s.hidden)
+            .map(Sound::info)
+            .collect::<Vec<_>>())
     }
 }
 
@@ -251,9 +428,12 @@ pub fn bring_over(from: &Path, to: &Path) -> usize {
         return 0;
     }
     let mut copied = Library {
+        duck: current.duck,
         folder: to.to_path_buf(),
         sounds: Vec::new(),
         master: current.master,
+        both: current.both,
+        pads: current.pads,
     };
     for sound in &current.sounds {
         if std::fs::copy(current.path(sound), to.join(&sound.file)).is_ok() {
@@ -273,9 +453,10 @@ pub async fn play_in_obs(
     path: &Path,
     loudness: f64,
     only_me: bool,
+    source: &str,
+    start_ms: u64,
 ) -> Result<(), String> {
     let fail = |e: deck_obs::RequestError| format!("OBS didn't play it: {e}");
-    let source = source_name();
     let current = obs
         .call("GetCurrentProgramScene", json!({}))
         .await
@@ -288,7 +469,7 @@ pub async fn play_in_obs(
     let inputs = obs.call("GetInputList", json!({})).await.map_err(fail)?;
     let exists = inputs["inputs"]
         .as_array()
-        .is_some_and(|all| all.iter().any(|i| i["inputName"] == source.as_str()));
+        .is_some_and(|all| all.iter().any(|i| i["inputName"] == source));
     let settings = json!({
         "local_file": path.to_string_lossy(),
         "is_local_file": true,
@@ -351,16 +532,60 @@ pub async fn play_in_obs(
     )
     .await
     .map_err(fail)?;
+    // Trimmed at the start: jump past it
+    if start_ms > 0 {
+        obs.call(
+            "SetMediaInputCursor",
+            json!({"inputName": source, "mediaCursor": start_ms}),
+        )
+        .await
+        .map_err(fail)?;
+    }
     Ok(())
 }
 
-/// Stop whatever the board is playing.
-pub async fn stop_in_obs(obs: &Client) -> Result<(), String> {
+/// Set a source's volume (a multiplier, 0 to 1).
+pub async fn set_volume(obs: &Client, source: &str, mul: f64) -> Result<(), String> {
+    obs.call(
+        "SetInputVolume",
+        json!({"inputName": source, "inputVolumeMul": mul.max(0.0)}),
+    )
+    .await
+    .map(|_| ())
+    .map_err(|e| format!("OBS didn't change the volume: {e}"))
+}
+
+/// A source's volume as OBS says (a multiplier), if OBS has it.
+pub async fn volume_of(obs: &Client, source: &str) -> Option<f64> {
+    obs.call("GetInputVolume", json!({"inputName": source}))
+        .await
+        .ok()?["inputVolumeMul"]
+        .as_f64()
+}
+
+/// How long the file on a source is, in ms, as OBS says once it plays.
+pub async fn length_of(obs: &Client, source: &str) -> Option<u64> {
+    obs.call("GetMediaInputStatus", json!({"inputName": source}))
+        .await
+        .ok()?["mediaDuration"]
+        .as_u64()
+}
+
+/// Stop one of the board's sources.
+pub async fn stop_source(obs: &Client, source: &str) -> Result<(), String> {
     obs.call(
         "TriggerMediaInputAction",
-        json!({"inputName": source_name(), "mediaAction": STOP}),
+        json!({"inputName": source, "mediaAction": STOP}),
     )
     .await
     .map(|_| ())
     .map_err(|e| format!("OBS didn't stop it: {e}"))
+}
+
+/// Stop whatever the board is playing, on both sources. The second one may never have
+/// been made: that's not a problem.
+pub async fn stop_in_obs(obs: &Client) -> Result<(), String> {
+    let first = stop_source(obs, &source_name()).await;
+    let _ = stop_source(obs, &second_source_name()).await;
+    first
 }

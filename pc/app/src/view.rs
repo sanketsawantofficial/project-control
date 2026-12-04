@@ -11,9 +11,14 @@ use serde_json::Value;
 
 #[derive(Clone, Debug, Default)]
 pub struct View {
-    /// The sound board: (id, name, volume) in order, and the master volume.
-    pub sounds: Vec<(String, String, i64)>,
+    /// The sound board in order, and the master volume.
+    pub sounds: Vec<deck_core::sounds::Sound>,
     pub sounds_master: i64,
+    /// Play both (true) or stop the first; the page as pads (true) or a list.
+    pub sounds_both: bool,
+    pub sounds_pads: bool,
+    /// Quieter music while a sound plays.
+    pub sounds_duck: bool,
     pub obs: ObsView,
     /// OBS's confirmed state, exactly as the phones get it (the hub's `state`).
     pub state: Value,

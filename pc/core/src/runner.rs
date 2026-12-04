@@ -928,7 +928,8 @@ impl Runner {
     /// Play a board sound: into OBS (viewers hear it), or on this PC's speakers when the
     /// person chose that or OBS is closed. In Test mode, with OBS open, it goes into OBS
     /// for the streamer's headphones only: the PC's speakers could reach the stream
-    /// through OBS's desktop sound.
+    /// through OBS's desktop sound. Into OBS it plays on `source`, from `start_ms`.
+    #[allow(clippy::too_many_arguments)]
     pub async fn play_board_sound(
         &self,
         path: &std::path::Path,
@@ -936,11 +937,14 @@ impl Runner {
         loudness: f64,
         on_laptop: bool,
         test: bool,
+        source: &str,
+        start_ms: u64,
     ) -> Outcome {
         let obs = lock(&self.obs).clone();
         match obs {
             Some(obs) if !on_laptop || test => {
-                match crate::sounds::play_in_obs(&obs, path, loudness, test).await {
+                match crate::sounds::play_in_obs(&obs, path, loudness, test, source, start_ms).await
+                {
                     Ok(()) if test => Outcome::done(format!("Playing {name}: only you hear it")),
                     Ok(()) => Outcome::done(format!("Playing {name}")),
                     Err(text) => Outcome::failed(text),
@@ -950,6 +954,19 @@ impl Runner {
                 Ok(()) => Outcome::done(format!("Playing {name} on the PC")),
                 Err(text) => Outcome::failed(text),
             },
+        }
+    }
+
+    /// OBS now, if it's open (for the board's fades and quieter music).
+    pub fn obs_client(&self) -> Option<Arc<Client>> {
+        lock(&self.obs).clone()
+    }
+
+    /// Stop one of the board's sources (a trimmed sound reaching its end).
+    pub async fn stop_board_source(&self, source: &str) {
+        let obs = lock(&self.obs).clone();
+        if let Some(obs) = obs {
+            let _ = crate::sounds::stop_source(&obs, source).await;
         }
     }
 

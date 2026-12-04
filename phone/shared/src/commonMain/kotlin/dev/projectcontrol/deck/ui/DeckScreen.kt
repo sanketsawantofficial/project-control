@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.CircleShape
@@ -140,7 +141,7 @@ fun DeckScreen(
     effects: Effects = Effects.Auto,
     onEffects: (Effects) -> Unit = {},
     /** The PC's sound board: (id, name), in order. */
-    sounds: kotlin.collections.List<Pair<String, String>> = emptyList(),
+    sounds: kotlin.collections.List<BoardSound> = emptyList(),
     onSound: (String) -> Unit = {},
     onStopSound: () -> Unit = {},
     /** Test mode: board sounds reach only the streamer's headphones (the PC says when it's on). */
@@ -247,6 +248,7 @@ fun DeckScreen(
     // A tapped sound says Starting… until OBS says it's playing, for up to 2 s
     val playing = nowPlaying(state)
     var startingSound by remember { mutableStateOf<String?>(null) }
+    var soundGroup by remember { mutableStateOf<String?>(null) }
     androidx.compose.runtime.LaunchedEffect(startingSound) {
         if (startingSound != null) {
             kotlinx.coroutines.delay(2000)
@@ -432,7 +434,16 @@ fun DeckScreen(
             verticalArrangement = Arrangement.spacedBy(KEY_GAP.dp),
         ) {
             if (showSounds) {
-                items(sounds, key = { it.first }) { (id, name) ->
+                val groups = soundGroups(sounds)
+                if (groups.isNotEmpty()) {
+                    item(span = { GridItemSpan(maxLineSpan) }) {
+                        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Chip("All", soundGroup == null || soundGroup !in groups) { soundGroup = null }
+                            for (group in groups) Chip(group, soundGroup == group, own = true) { soundGroup = group }
+                        }
+                    }
+                }
+                items(soundsShown(sounds, soundGroup), key = { it.id }) { (id, name) ->
                     SoundTile(name, soundStatus(id, playing?.first, startingSound), keySize.height) {
                         startingSound = id
                         onSound(id)

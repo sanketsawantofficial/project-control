@@ -148,6 +148,19 @@ struct Inner {
     watching_level: AtomicBool,
 }
 
+/// How long a sound can play, shortest first: a few seconds, then the whole sound.
+pub const SOUND_LENGTHS: [Option<u64>; 9] = [
+    Some(1_000),
+    Some(2_000),
+    Some(3_000),
+    Some(5_000),
+    Some(10_000),
+    Some(15_000),
+    Some(30_000),
+    Some(60_000),
+    None,
+];
+
 /// The running app. Cheap to clone: every clone is the same engine.
 #[derive(Clone)]
 pub struct Engine {
@@ -330,17 +343,21 @@ impl Engine {
     /// Show the board as it is now.
     pub fn refresh_sounds(&self) {
         let board = self.inner.hub.with_sounds(|library| {
-            let rows = library
-                .sounds
-                .iter()
-                .map(|s| (s.id.clone(), s.name.clone(), s.volume))
-                .collect();
-            (rows, library.master)
+            (
+                library.sounds.clone(),
+                library.master,
+                library.both,
+                library.pads,
+                library.duck,
+            )
         });
-        if let Some((rows, master)) = board {
+        if let Some((rows, master, both, pads, duck)) = board {
             self.change_view(|view| {
                 view.sounds = rows;
                 view.sounds_master = master;
+                view.sounds_both = both;
+                view.sounds_pads = pads;
+                view.sounds_duck = duck;
             });
         }
     }
@@ -374,6 +391,92 @@ impl Engine {
             .inner
             .hub
             .change_sounds(|library| library.set_master((library.master + step) as f64));
+        self.refresh_sounds();
+    }
+
+    /// Put a sound in a group (empty: none). Phones get the new board at once.
+    pub fn set_sound_group(&self, id: &str, group: &str) {
+        let _ = self
+            .inner
+            .hub
+            .change_sounds(|library| library.set_group(id, group));
+        self.refresh_sounds();
+    }
+
+    /// Show a sound on the phones, or leave it off.
+    pub fn set_sound_hidden(&self, id: &str, hidden: bool) {
+        let _ = self
+            .inner
+            .hub
+            .change_sounds(|library| library.set_hidden(id, hidden));
+        self.refresh_sounds();
+    }
+
+    /// Move a sound's start by `step` ms; it never passes the end.
+    pub fn change_sound_start(&self, id: &str, step: i64) {
+        let result = self.inner.hub.change_sounds(|library| {
+            let sound = library
+                .get(id)
+                .ok_or_else(|| "That sound is gone".to_string())?;
+            let start = (sound.start_ms as i64 + step).max(0) as u64;
+            let end = sound.end_ms;
+            library.set_trim(id, start, end)
+        });
+        if let Some(Err(problem)) = result {
+            self.tell(false, problem);
+        }
+        self.refresh_sounds();
+    }
+
+    /// Step how long a sound plays through `SOUND_LENGTHS`: a few seconds from its
+    /// start, or the whole sound. Negative is shorter.
+    pub fn change_sound_length(&self, id: &str, step: i64) {
+        let _ = self.inner.hub.change_sounds(|library| {
+            let sound = library
+                .get(id)
+                .ok_or_else(|| "That sound is gone".to_string())?;
+            let now = sound.plays_for_ms();
+            let at = SOUND_LENGTHS.iter().position(|l| *l == now).unwrap_or(0) as i64;
+            let next = SOUND_LENGTHS[(at + step).clamp(0, SOUND_LENGTHS.len() as i64 - 1) as usize];
+            let start = sound.start_ms;
+            library.set_trim(id, start, next.map(|ms| start + ms))
+        });
+        self.refresh_sounds();
+    }
+
+    /// Fade a sound in and out, or not.
+    pub fn set_sound_fade(&self, id: &str, fade: bool) {
+        let _ = self
+            .inner
+            .hub
+            .change_sounds(|library| library.set_fade(id, fade));
+        self.refresh_sounds();
+    }
+
+    /// Quieter music while a sound plays, or not.
+    pub fn set_sounds_duck(&self, duck: bool) {
+        let _ = self
+            .inner
+            .hub
+            .change_sounds(|library| library.set_duck(duck));
+        self.refresh_sounds();
+    }
+
+    /// Play both, or stop the first.
+    pub fn set_sounds_both(&self, both: bool) {
+        let _ = self
+            .inner
+            .hub
+            .change_sounds(|library| library.set_both(both));
+        self.refresh_sounds();
+    }
+
+    /// The page as pads or a list.
+    pub fn set_sounds_pads(&self, pads: bool) {
+        let _ = self
+            .inner
+            .hub
+            .change_sounds(|library| library.set_pads(pads));
         self.refresh_sounds();
     }
 

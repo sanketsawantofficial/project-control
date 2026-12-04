@@ -20,7 +20,17 @@ fn view(connected: bool, live: bool) -> View {
             ..ObsView::default()
         },
         state: json!({"live": live, "scene": "Gaming", "scenes": ["Starting soon", "Gaming", "BRB"]}),
-        sounds: vec![("s1".into(), "Airhorn".into(), 80)],
+        sounds: vec![deck_core::sounds::Sound {
+            id: "s1".into(),
+            name: "Airhorn".into(),
+            file: "s1.mp3".into(),
+            volume: 80,
+            group: String::new(),
+            hidden: false,
+            start_ms: 0,
+            end_ms: None,
+            fade: false,
+        }],
         settings: Arc::new(Settings {
             profiles: vec![
                 Profile::new("Streaming", vec![Page::new("Main", keys)]),

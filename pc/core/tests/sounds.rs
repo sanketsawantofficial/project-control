@@ -40,7 +40,7 @@ fn sounds_are_added_changed_kept_and_removed() {
     assert!((again.loudness(kept) - 0.4).abs() < 1e-9);
     assert_eq!(
         again.info(),
-        serde_json::json!([{"id": horn.id, "name": "Horn"}]),
+        serde_json::json!([{"id": horn.id, "name": "Horn", "group": ""}]),
         "phones never see a file"
     );
 
@@ -90,10 +90,19 @@ async fn a_sound_plays_into_obs_through_one_source() {
         .await
         .unwrap();
     let path = PathBuf::from("/sounds/horn.mp3");
-    play_in_obs(&obs, &path, 0.5, false).await.unwrap();
-    play_in_obs(&obs, &PathBuf::from("/sounds/clap.mp3"), 1.0, false)
+    play_in_obs(&obs, &path, 0.5, false, &source_name(), 0)
         .await
         .unwrap();
+    play_in_obs(
+        &obs,
+        &PathBuf::from("/sounds/clap.mp3"),
+        1.0,
+        false,
+        &source_name(),
+        0,
+    )
+    .await
+    .unwrap();
     stop_in_obs(&obs).await.unwrap();
     let world = fake.world();
     let made = world
@@ -144,7 +153,9 @@ async fn test_mode_plays_to_the_streamer_only_and_off_puts_viewers_back() {
         .await
         .unwrap();
     let path = PathBuf::from("/sounds/horn.mp3");
-    play_in_obs(&obs, &path, 1.0, true).await.unwrap();
+    play_in_obs(&obs, &path, 1.0, true, &source_name(), 0)
+        .await
+        .unwrap();
     assert_eq!(
         fake.world()
             .monitor_types
@@ -153,7 +164,9 @@ async fn test_mode_plays_to_the_streamer_only_and_off_puts_viewers_back() {
         Some("OBS_MONITORING_TYPE_MONITOR_ONLY"),
         "Test mode: headphones only, never the stream"
     );
-    play_in_obs(&obs, &path, 1.0, false).await.unwrap();
+    play_in_obs(&obs, &path, 1.0, false, &source_name(), 0)
+        .await
+        .unwrap();
     assert_eq!(
         fake.world()
             .monitor_types
@@ -162,4 +175,71 @@ async fn test_mode_plays_to_the_streamer_only_and_off_puts_viewers_back() {
         Some("OBS_MONITORING_TYPE_MONITOR_AND_OUTPUT"),
         "off again: viewers hear the next sound"
     );
+}
+
+#[test]
+fn groups_hiding_trim_and_play_both_are_kept() {
+    let dir = folder();
+    let mut library = Library::open(&dir);
+    let horn = library.add("Horn", "horn.mp3", b"ID3").unwrap();
+    let song = library.add("Song", "song.mp3", b"ID3").unwrap();
+    let clap = library.add("Clap", "clap.mp3", b"ID3").unwrap();
+    library.set_group(&horn.id, "  Memes  ").unwrap();
+    library.set_group(&song.id, "Music").unwrap();
+    library.set_group(&clap.id, "Memes").unwrap();
+    library.set_hidden(&clap.id, true).unwrap();
+    library.set_trim(&song.id, 1_234, Some(5_678)).unwrap();
+    assert!(
+        library.set_trim(&song.id, 3_000, Some(3_000)).is_err(),
+        "the end comes after the start"
+    );
+    library.set_both(true).unwrap();
+    library.set_pads(false).unwrap();
+    library.set_fade(&song.id, true).unwrap();
+    library.set_duck(true).unwrap();
+
+    let again = Library::open(&dir);
+    assert_eq!(again.groups(), ["Memes", "Music"]);
+    let kept = again.get(&song.id).unwrap();
+    assert_eq!(
+        (kept.start_ms, kept.end_ms),
+        (1_200, Some(5_600)),
+        "steps of 0.1 s"
+    );
+    assert_eq!(kept.plays_for_ms(), Some(4_400));
+    assert!(again.both && !again.pads && again.duck);
+    assert!(kept.fade && !again.get(&horn.id).unwrap().fade);
+    let shown: Vec<String> = again
+        .info()
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|s| s["name"].as_str().unwrap().to_string())
+        .collect();
+    assert_eq!(
+        shown,
+        ["Horn", "Song"],
+        "a hidden sound stays off the phones"
+    );
+    assert_eq!(again.info()[0]["group"], "Memes");
+}
+
+#[tokio::test]
+async fn a_trimmed_sound_jumps_past_its_start() {
+    let fake = FakeObs::start().await.unwrap();
+    let obs = Client::connect(&fake.url(), None, Events::ALL)
+        .await
+        .unwrap();
+    play_in_obs(
+        &obs,
+        &PathBuf::from("/sounds/song.mp3"),
+        1.0,
+        false,
+        &source_name(),
+        1_500,
+    )
+    .await
+    .unwrap();
+    let last = fake.world().media_actions.last().cloned().unwrap();
+    assert_eq!(last.2, "CURSOR 1500");
 }
