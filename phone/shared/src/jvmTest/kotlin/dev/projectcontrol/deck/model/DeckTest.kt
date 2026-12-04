@@ -88,4 +88,16 @@ class DeckTest {
         val levels = json("""{"obs":"connected","levels":[{"name":"Mic/Aux","muted":false}]}""")
         assertEquals("On" to Tone.Ok, keyState(key("k2"), levels))
     }
+
+    @Test
+    fun theJobThePcPicksIsReadOnlyWhenComplete() {
+        fun job(text: String) = phoneJobOf(kotlinx.serialization.json.Json.parseToJsonElement(text) as kotlinx.serialization.json.JsonObject)
+        assertEquals(PhoneJob.Deck, job("""{"type":"job","job":"deck"}"""))
+        assertEquals(PhoneJob.Chat, job("""{"type":"job","job":"chat"}"""))
+        assertEquals(PhoneJob.Tally("Gameplay"), job("""{"type":"job","job":"tally","scene":"Gameplay"}"""))
+        assertEquals(PhoneJob.Sign("Focus"), job("""{"type":"job","job":"sign","sign":"Focus"}"""))
+        assertNull(job("""{"type":"job","job":"tally"}"""), "a tally light needs its scene")
+        assertNull(job("""{"type":"job","job":"sign","sign":"<b>hi</b>"}"""), "only the four signs")
+        assertNull(job("""{"type":"job","job":"run","program":"cmd"}"""))
+    }
 }

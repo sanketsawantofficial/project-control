@@ -150,3 +150,23 @@ private fun JsonObject.flag(name: String): Boolean = (this[name] as? JsonPrimiti
 fun shifted(key: Key): Key =
     if (key.shift == null) key
     else key.copy(label = key.shift, icon = key.shiftIcon, kind = "shift", scene = null, source = null, longPress = null, doubleTap = null, hold = false, steps = 0)
+
+/** What the PC says this phone opens on (module 67). Its keys stay one tap away. */
+sealed interface PhoneJob {
+    data object Deck : PhoneJob
+    data object Chat : PhoneJob
+    data class Tally(val scene: String) : PhoneJob
+    data class Sign(val words: String) : PhoneJob
+}
+
+/** A `job` message, or null when it isn't one this phone knows or is missing its part. */
+fun phoneJobOf(message: JsonObject): PhoneJob? {
+    fun part(name: String) = (message[name] as? JsonPrimitive)?.contentOrNull?.trim()?.takeIf { it.isNotEmpty() && it.length <= 100 }
+    return when ((message["job"] as? JsonPrimitive)?.contentOrNull) {
+        "deck" -> PhoneJob.Deck
+        "chat" -> PhoneJob.Chat
+        "tally" -> part("scene")?.let { PhoneJob.Tally(it) }
+        "sign" -> part("sign")?.takeIf { it in dev.projectcontrol.deck.ui.DESK_SIGNS }?.let { PhoneJob.Sign(it) }
+        else -> null
+    }
+}

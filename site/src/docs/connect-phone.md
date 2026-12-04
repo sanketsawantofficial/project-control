@@ -30,6 +30,10 @@ Each phone shows on the laptop under its own name. The Android app uses the name
 
 To pick your own name, press **Rename** next to the phone under **Phones**. A name you chose stays.
 
+## Give a phone a job
+
+With two phones, one can do something other than keys. Under **Phones**, next to a phone, **Opens on** picks what it shows: **Deck** (its keys), **Chat**, **Tally light** (pick the scene; the screen lights red while it's on air) or **Desk sign** (In a meeting, Focus, Free, Back soon). The phone switches as soon as it's connected, and its keys stay one tap away. Removing a phone removes its job too.
+
 ## Remove a phone
 
 Under **Phones**, press **Remove** next to it. It disconnects at once and needs pairing again to come back.

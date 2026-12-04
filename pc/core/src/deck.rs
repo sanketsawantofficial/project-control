@@ -7,7 +7,7 @@
 //! never breaks Undo, the favourites count or a phone's view. Versions 1 and 2 read
 //! as they are and get their ids, which is how the current app's decks come over.
 
-use std::collections::HashSet;
+use std::collections::{BTreeMap, HashSet};
 use std::fmt;
 
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
@@ -422,6 +422,49 @@ pub struct Settings {
     pub effects: String,
     /// While live, a tray pop-up when OBS stops answering (on unless turned off).
     pub alert_obs: bool,
+    /// What each paired phone opens on, by phone id. A phone not listed shows the deck.
+    pub phone_jobs: BTreeMap<String, PhoneJob>,
+}
+
+/// A phone's job, picked on the PC (module 67): its chat, a tally light for one scene, or
+/// a desk sign. Its keys stay one tap away on the phone.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum PhoneJob {
+    Chat,
+    Tally(String),
+    Sign(String),
+}
+
+/// The desk signs a phone can show; the phone has the same four.
+pub const DESK_SIGNS: [&str; 4] = ["In a meeting", "Focus", "Free", "Back soon"];
+
+impl PhoneJob {
+    pub fn to_json(&self) -> Value {
+        match self {
+            PhoneJob::Chat => json!({"job": "chat"}),
+            PhoneJob::Tally(scene) => json!({"job": "tally", "scene": scene}),
+            PhoneJob::Sign(words) => json!({"job": "sign", "sign": words}),
+        }
+    }
+
+    /// A job as saved, or None when it isn't one this PC knows or is missing its part.
+    pub fn from_json(data: &Value) -> Option<PhoneJob> {
+        let part = |name: &str| {
+            data.get(name)
+                .and_then(Value::as_str)
+                .map(str::trim)
+                .filter(|text| !text.is_empty() && text.chars().count() <= 100)
+                .map(str::to_string)
+        };
+        match data.get("job").and_then(Value::as_str)? {
+            "chat" => Some(PhoneJob::Chat),
+            "tally" => part("scene").map(PhoneJob::Tally),
+            "sign" => part("sign")
+                .filter(|sign| DESK_SIGNS.contains(&sign.as_str()))
+                .map(PhoneJob::Sign),
+            _ => None,
+        }
+    }
 }
 
 /// The countdown choices before going live, in seconds; 0 is Off.
@@ -450,6 +493,7 @@ impl Default for Settings {
             countdown: 0,
             effects: "auto".into(),
             alert_obs: true,
+            phone_jobs: BTreeMap::new(),
         }
     }
 }
@@ -502,6 +546,14 @@ impl Settings {
         }
         if !self.alert_obs {
             data.insert("alertObs".into(), json!(false));
+        }
+        if !self.phone_jobs.is_empty() {
+            let jobs: Map<String, Value> = self
+                .phone_jobs
+                .iter()
+                .map(|(phone, job)| (phone.clone(), job.to_json()))
+                .collect();
+            data.insert("phoneJobs".into(), Value::Object(jobs));
         }
         if self.effects != "auto" {
             data.insert("effects".into(), json!(self.effects));
@@ -773,6 +825,15 @@ pub fn parse(data: &Value) -> Result<Parsed, SettingsError> {
             _ => "auto".to_string(),
         },
         alert_obs: data.get("alertObs") != Some(&json!(false)),
+        phone_jobs: data
+            .get("phoneJobs")
+            .and_then(Value::as_object)
+            .map(|jobs| {
+                jobs.iter()
+                    .filter_map(|(phone, job)| Some((phone.clone(), PhoneJob::from_json(job)?)))
+                    .collect()
+            })
+            .unwrap_or_default(),
     };
     Ok(Parsed {
         settings,

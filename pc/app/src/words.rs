@@ -4,7 +4,7 @@
 
 use chrono::{DateTime, Local, TimeZone, Timelike};
 use deck_core::actions::{action_type, FieldKind, MEDIA_KEYS};
-use deck_core::deck::{Action, Key};
+use deck_core::deck::{Action, Key, PhoneJob, DESK_SIGNS};
 use deck_core::precheck::Check;
 use serde_json::Value;
 
@@ -470,6 +470,10 @@ pub struct PhoneItemWords {
     pub status: String,
     /// "Paired today", "Paired 3 Nov".
     pub detail: String,
+    /// What it opens on: "deck", "chat", "tally" or "sign", and the tally's scene or the
+    /// sign's words.
+    pub job: String,
+    pub job_part: String,
 }
 
 /// Every paired phone, online ones first, then the most recently seen.
@@ -493,8 +497,51 @@ pub fn phones(view: &View, now: DateTime<Local>) -> Vec<PhoneItemWords> {
                 "" => String::new(),
                 day => format!("Paired {day}"),
             },
+            job: match view.settings.phone_jobs.get(&phone.id) {
+                None => "deck",
+                Some(PhoneJob::Chat) => "chat",
+                Some(PhoneJob::Tally(_)) => "tally",
+                Some(PhoneJob::Sign(_)) => "sign",
+            }
+            .into(),
+            job_part: match view.settings.phone_jobs.get(&phone.id) {
+                Some(PhoneJob::Tally(part) | PhoneJob::Sign(part)) => part.clone(),
+                _ => String::new(),
+            },
         })
         .collect()
+}
+
+/// A phone's job from the Phones page: "deck", "chat", "tally" with a scene OBS lists (the
+/// one shown first when none is given), or "sign" with one of the desk signs.
+pub fn phone_job(view: &View, job: &str, part: &str) -> Result<Option<PhoneJob>, String> {
+    match job {
+        "deck" => Ok(None),
+        "chat" => Ok(Some(PhoneJob::Chat)),
+        "tally" => {
+            let scenes = &view.names.scenes;
+            let scene = if part.is_empty() {
+                scenes
+                    .first()
+                    .cloned()
+                    .ok_or("Open OBS first: the tally light follows one of its scenes")?
+            } else if scenes.iter().any(|scene| scene == part) {
+                part.to_string()
+            } else {
+                return Err(format!("OBS has no scene called {part}"));
+            };
+            Ok(Some(PhoneJob::Tally(scene)))
+        }
+        "sign" => {
+            let sign = if part.is_empty() { DESK_SIGNS[0] } else { part };
+            if DESK_SIGNS.contains(&sign) {
+                Ok(Some(PhoneJob::Sign(sign.to_string())))
+            } else {
+                Err("That isn't one of the desk signs".into())
+            }
+        }
+        _ => Err("That isn't a job a phone can do".into()),
+    }
 }
 
 /// Where phones reach this PC, for when the camera can't: "This PC: 192.168.1.23, port

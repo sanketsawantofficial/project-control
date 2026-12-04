@@ -632,6 +632,10 @@ component KeyEditor inherits Card {
                 text: "Tapped twice";
                 clicked => { root.pick-slot("double_tap"); }
             }
+        }
+        HorizontalLayout {
+            spacing: 6px;
+            alignment: start;
             Button {
                 compact: true;
                 kind: root.model.slot == "shift" ? "primary" : "secondary";
@@ -640,7 +644,7 @@ component KeyEditor inherits Card {
             }
         }
         Text {
-            text: root.model.slots-said != "" ? root.model.slots-said : root.model.can-long-press ? "A long press and two taps can do something else. Two taps make this key wait a moment after a tap." : "This key is held to use, so it has no long press. Two taps can do something else.";
+            text: root.model.slots-said != "" ? root.model.slots-said : root.model.can-long-press ? "A long press, two taps and Shift can do something else. Two taps make this key wait a moment after a tap." : "This key is held to use, so it has no long press. Two taps and Shift can do something else.";
             font-size: 12px;
             color: Theme.text-3;
             wrap: word-wrap;

@@ -821,14 +821,28 @@ impl Engine {
     /// Unpair a phone: it is let go at once and can't sign in again.
     pub fn forget_phone(&self, phone: &str) -> bool {
         let gone = self.inner.link.forget(phone);
+        self.drop_jobs(|id| id == phone);
         self.refresh_phones();
         gone
+    }
+
+    /// A removed phone's job goes with it.
+    fn drop_jobs(&self, gone: impl Fn(&str) -> bool) {
+        let mut settings = self.inner.hub.settings();
+        let before = settings.phone_jobs.len();
+        settings.phone_jobs.retain(|id, _| !gone(id));
+        if settings.phone_jobs.len() != before {
+            if let Err(problem) = self.save_settings(settings) {
+                self.tell(false, problem);
+            }
+        }
     }
 
     /// Unpair every phone. Each must pair again.
     pub fn forget_all_phones(&self) -> usize {
         let ids: Vec<String> = self.inner.link.paired().into_iter().map(|p| p.id).collect();
         let gone = ids.iter().filter(|id| self.inner.link.forget(id)).count();
+        self.drop_jobs(|_| true);
         self.refresh_phones();
         gone
     }

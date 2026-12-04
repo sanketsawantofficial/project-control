@@ -132,6 +132,17 @@ class PhoneController(
         store.tallyScene = scene
     }
 
+    /** Goes up each time the PC gives this phone the Chat job: the deck opens its chat. */
+    var chatAsked: Int by mutableStateOf(0)
+        private set
+
+    /** The PC picked this phone's job: it shows that, as if picked here. */
+    private fun takeJob(job: dev.projectcontrol.deck.model.PhoneJob) {
+        chooseTally((job as? dev.projectcontrol.deck.model.PhoneJob.Tally)?.scene)
+        chooseDeskSign((job as? dev.projectcontrol.deck.model.PhoneJob.Sign)?.words)
+        if (job == dev.projectcontrol.deck.model.PhoneJob.Chat) chatAsked += 1
+    }
+
     /** Look › Language: the words this phone shows. */
     var language: dev.projectcontrol.deck.ui.Language by mutableStateOf(
         dev.projectcontrol.deck.ui.Language.entries.firstOrNull { it.name == store.language } ?: dev.projectcontrol.deck.ui.Language.English,
@@ -804,6 +815,7 @@ class PhoneController(
                 if (kind !in alerts) buzz()
                 alerts = alerts + (kind to words)
             }
+            "job" -> dev.projectcontrol.deck.model.phoneJobOf(message)?.let(::takeJob)
             "alert_clear" -> {
                 val kind = (message["kind"] as? JsonPrimitive)?.contentOrNull ?: return
                 alerts = alerts - kind
