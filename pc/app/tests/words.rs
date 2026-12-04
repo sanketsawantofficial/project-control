@@ -535,3 +535,16 @@ fn the_countdown_reads_both_ways() {
         "only the listed choices"
     );
 }
+
+#[test]
+fn effects_follow_the_choice_and_on_auto_the_pc() {
+    assert!(words::effects_light("light", false));
+    assert!(!words::effects_light("full", true));
+    assert!(words::effects_light("auto", true));
+    assert!(!words::effects_light("auto", false));
+    for choice in ["auto", "full", "light"] {
+        assert_eq!(words::effects_choice(words::effects_words(choice)), choice);
+    }
+    assert!(words::effects_note("auto", true).contains("Auto picked Light"));
+    assert!(words::effects_note("auto", false).contains("Auto picked Full"));
+}

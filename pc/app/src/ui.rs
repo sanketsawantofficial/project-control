@@ -472,6 +472,8 @@ fn settings_model(view: &View) -> SettingsModel {
         mute_mic: !mic.is_empty() && setup::panic_mutes(settings, &mic),
         ask_first: settings.panic_ask_first,
         countdown: words::countdown_words(settings.countdown).into(),
+        effects: words::effects_words(&settings.effects).into(),
+        effects_note: words::effects_note(&settings.effects, pc_asks_light()).into(),
         mic: mic.as_str().into(),
         mute_desktop: !desktop.is_empty() && setup::panic_mutes(settings, &desktop),
         desktop: desktop.as_str().into(),
@@ -566,6 +568,15 @@ pub fn window() -> Result<AppWindow, slint::PlatformError> {
     Ok(window)
 }
 
+thread_local! {
+    /// Whether this PC asks for Light effects: asked of Windows once, at start.
+    static PC_ASKS_LIGHT: bool = deck_system::effects::wants_light();
+}
+
+fn pc_asks_light() -> bool {
+    PC_ASKS_LIGHT.with(|asks| *asks)
+}
+
 /// Draw the view. Called on the window's own thread, each time the view changes.
 pub fn show(window: &AppWindow, view: &View) {
     let now = Local::now();
@@ -614,6 +625,10 @@ pub fn show(window: &AppWindow, view: &View) {
     );
     window.set_settings(settings_model(view));
     window.set_countdown(view.settings.countdown as i32);
+    window.global::<Theme>().set_light(words::effects_light(
+        &view.settings.effects,
+        pc_asks_light(),
+    ));
     window.set_sounds(sounds_model(view));
     LATEST.with(|latest| *latest.borrow_mut() = view.clone());
     // While editing, the editor's fields are drawn again only when OBS's names change,
@@ -840,6 +855,13 @@ fn connect_settings(window: &AppWindow, engine: &Engine) {
         } else if let Some(sound) = id.strip_prefix("sound:") {
             doing.play_sound(sound);
         }
+    });
+    let doing = engine.clone();
+    window.on_set_effects(move |words| {
+        change_setting(&doing, |s| {
+            s.effects = words::effects_choice(&words).to_string();
+            Ok(())
+        })
     });
     let doing = engine.clone();
     window.on_set_countdown(move |words| {

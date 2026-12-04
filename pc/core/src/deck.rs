@@ -376,6 +376,8 @@ pub struct Settings {
     pub panic_ask_first: bool,
     /// Seconds counted down on the PC before the stream starts (0: none).
     pub countdown: u32,
+    /// The PC window's effects: "auto" (Light on a PC that asks for it), "full" or "light".
+    pub effects: String,
 }
 
 /// The countdown choices before going live, in seconds; 0 is Off.
@@ -402,6 +404,7 @@ impl Default for Settings {
             check_updates: false,
             panic_ask_first: false,
             countdown: 0,
+            effects: "auto".into(),
         }
     }
 }
@@ -451,6 +454,9 @@ impl Settings {
         }
         if self.countdown > 0 {
             data.insert("countdown".into(), json!(self.countdown));
+        }
+        if self.effects != "auto" {
+            data.insert("effects".into(), json!(self.effects));
         }
         if !(self.chat_twitch.is_empty()
             && self.chat_youtube.is_empty()
@@ -714,6 +720,10 @@ pub fn parse(data: &Value) -> Result<Parsed, SettingsError> {
             .and_then(Value::as_u64)
             .filter(|seconds| COUNTDOWNS.contains(&(*seconds as u32)))
             .unwrap_or(0) as u32,
+        effects: match data.get("effects").and_then(Value::as_str) {
+            Some(choice @ ("full" | "light")) => choice.to_string(),
+            _ => "auto".to_string(),
+        },
     };
     Ok(Parsed {
         settings,

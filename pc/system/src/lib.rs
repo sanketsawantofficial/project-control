@@ -2,6 +2,7 @@
 //! `deck-app` with a fake, so the app's tests run on Linux (CLAUDE.md).
 
 pub mod apps;
+pub mod effects;
 pub mod keys;
 pub mod mic;
 pub mod tray;
