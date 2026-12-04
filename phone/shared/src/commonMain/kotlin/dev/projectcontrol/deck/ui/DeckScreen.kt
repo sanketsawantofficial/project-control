@@ -6,6 +6,7 @@ package dev.projectcontrol.deck.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -39,6 +40,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -122,6 +124,8 @@ fun DeckScreen(
     /** Text size in percent, 100 to 200. */
     textSize: Int = 100,
     onTextSize: (Int) -> Unit = {},
+    effects: Effects = Effects.Auto,
+    onEffects: (Effects) -> Unit = {},
     /** The PC's sound board: (id, name), in order. */
     sounds: kotlin.collections.List<Pair<String, String>> = emptyList(),
     onSound: (String) -> Unit = {},
@@ -249,6 +253,10 @@ fun DeckScreen(
             BasicText(t("Text size"), modifier = Modifier.padding(top = 8.dp), style = TextStyle(color = Midnight.text2, fontSize = 13.sp))
             Row(Modifier.padding(top = 4.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 TEXT_SIZES.forEach { size -> Chip("$size%", size == textSize, own = true) { onTextSize(size) } }
+            }
+            BasicText(t("Effects: Auto picks Light on a slow phone"), modifier = Modifier.padding(top = 8.dp), style = TextStyle(color = Midnight.text2, fontSize = 13.sp))
+            Row(Modifier.padding(top = 4.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Effects.entries.forEach { each -> Chip(each.words, each == effects) { onEffects(each) } }
             }
             if (deck.pages.size > 1) {
                 BasicText(t("Pages on this phone"), modifier = Modifier.padding(top = 8.dp), style = TextStyle(color = Midnight.text2, fontSize = 13.sp))
@@ -525,15 +533,20 @@ private fun KeyTile(key: Key, state: JsonObject?, onPress: (Key) -> Unit, height
         Tone.Neutral -> Midnight.line2 to Color.Transparent
     }
     val said = t(if (key.hold) "$words Hold to use".trim() else words)
+    // Full effects: a key dips a little while pressed; Light and reduced motion keep it still
+    val touch = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+    val pressed by touch.collectIsPressedAsState()
+    val dip by androidx.compose.animation.core.animateFloatAsState(if (pressed && LocalEffects.current) 0.96f else 1f)
     val press = if (key.hold) {
         Modifier.pointerInput(key.id) { detectTapGestures(onLongPress = { onPress(key) }) }
     } else {
-        Modifier.clickable(role = Role.Button) { onPress(key) }
+        Modifier.clickable(interactionSource = touch, indication = androidx.compose.foundation.LocalIndication.current, role = Role.Button) { onPress(key) }
     }
     Column(
         Modifier
             .heightIn(min = height.dp)
             .fillMaxWidth()
+            .graphicsLayer { scaleX = dip; scaleY = dip }
             .background(Midnight.surface1, RoundedCornerShape(14.dp))
             .border(1.dp, line, RoundedCornerShape(14.dp))
             .semantics { contentDescription = listOf(key.label, said).filter { it.isNotEmpty() }.joinToString(", ") }

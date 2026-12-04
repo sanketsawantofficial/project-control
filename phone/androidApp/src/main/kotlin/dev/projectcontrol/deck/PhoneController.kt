@@ -143,6 +143,17 @@ class PhoneController(
         store.keySize = size.name
     }
 
+    /** Look › Effects: Auto, Full or Light. */
+    var effects: dev.projectcontrol.deck.ui.Effects by mutableStateOf(
+        dev.projectcontrol.deck.ui.Effects.entries.firstOrNull { it.name == store.effects } ?: dev.projectcontrol.deck.ui.Effects.Auto,
+    )
+        private set
+
+    fun chooseEffects(choice: dev.projectcontrol.deck.ui.Effects) {
+        effects = choice
+        store.effects = choice.name
+    }
+
     /** Look: text size in percent, 100 to 200. */
     var textSize: Int by mutableStateOf(store.textSize.coerceIn(100, 200))
         private set
