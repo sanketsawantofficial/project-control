@@ -253,6 +253,17 @@ private val HINDI = mapOf(
     "This isn't your PC" to "यह आपका PC नहीं है",
     "That QR code isn't from your PC app. Open Phones, Add a phone on the PC and scan that." to
         "यह QR कोड आपके PC ऐप का नहीं है। PC पर Phones, Add a phone खोलें और वह स्कैन करें।",
+    // Tiles and the notification while live (module 53)
+    "Save clip" to "क्लिप सेव करें",
+    "Mute everywhere" to "हर जगह म्यूट",
+    "Asks first" to "पहले पूछता है",
+    "Running" to "चल रहा है",
+    "25 min" to "25 मिनट",
+    "Trying to reach your PC" to "आपके PC तक पहुँचने की कोशिश",
+    "Your phone is connected to your PC" to "आपका फ़ोन आपके PC से जुड़ा है",
+    "No mic found in OBS" to "OBS में कोई माइक नहीं मिला",
+    "Mic Guard" to "माइक गार्ड",
+    "That isn't something a tile can do" to "टाइल यह नहीं कर सकती",
     // Look › This phone (modules 49 and 55)
     "Buzz when I tap" to "टैप पर कंपन",
     "Lock to upright" to "सीधा ही रखें",

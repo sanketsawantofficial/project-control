@@ -1,35 +1,35 @@
 # The Android app
 
-Optional. The deck works in the phone's browser; the app adds a screen that stays on, full screen, a stronger buzz for Mic Guard, and its own QR scanner.
+Your phone becomes the deck. The app needs Android 6 or newer, and your phone and PC on the same Wi-Fi.
 
 ## Install it
 
 1. On the phone, download the Android app from the [home page](../index.html#download).
 2. Open the file. Android asks to allow installing from your browser: allow it (you can turn it off afterwards).
-
-It needs Android 5 or newer.
-
-## Connect it
-
-1. In the laptop app, open **Phones** and press **Show QR code**.
-2. In the Android app, press **Scan QR code** and point it at the laptop screen. The first time, allow the camera: the app uses it only while scanning.
-
-No camera? Type the address the **Phones** page shows, like `192.168.1.23:8765`, press **Connect**, and pair with **Use a 6-digit code**.
+3. Pair it with your PC: see [Connect your phone](connect-phone.html). The first time you scan, allow the camera: the app uses it only while scanning.
 
 ## The first time
 
 Three short cards above the bar show your keys, the bar and Panic. Tap **Next** to read on, or **Skip**; your keys work the whole time. They show once on each phone.
 
-## Scanned with the phone's own camera?
+## PC off?
 
-The link opens in the browser first. On Android it asks **Open in the app?**: press **Open in the app** and the app takes over, already paired. No app on this phone? Press **No app: use the browser** and the deck works right there.
+Open the app while the PC app isn't running, and it says **Not connected**, with what to do. It keeps trying, and connects by itself as soon as the PC app starts. **Try again** looks at once; **Pair again** starts over.
 
-The app only connects to a laptop on your home Wi-Fi.
+## While you're live
 
-## Laptop off?
+Once OBS says you're live, the phone shows a notification: **On air** with your mic's state, as OBS confirms it. It keeps the phone connected with the app closed, so the tiles below and Mic Guard's buzz keep working. Its buttons are **Mute** (or **Unmute**), **Save clip** and **Stop**, which lets the link go. If Mic Guard warns, the notification says so in its words. If the phone loses the PC, it says **Not connected** and keeps trying for 10 minutes; it never shows the last thing it knew. It goes by itself when the stream ends. It never makes a sound.
 
-Open the app while the laptop app isn't running, and it says **Can't reach your laptop**, with what to do. It keeps looking and connects by itself as soon as the laptop app starts. **Try again now** looks at once; **Scan a new QR code** or **Type the laptop's address** connect to another laptop.
+On Android 13 and newer the phone asks, the first time you go live, whether the app may show notifications. If you say no, the app still stays connected; you just don't see the notification.
 
-## No app? Add the deck to your home screen
+## Quick Settings tiles
 
-In Chrome on the phone, open the deck, then **⋮ › Add to Home screen**. It gets the app's icon, and opens like an app from then on.
+On Android 7 and newer, pull down from the top of the screen twice, tap the pencil, and drag the app's tiles in:
+
+- **Panic**: opens the app on **Hide the stream now?**. It never hides the stream from the shade by itself.
+- **Save clip**: saves OBS's replay buffer.
+- **Mute everywhere**: mutes or unmutes the PC's mic in Windows itself, so calls and games stop hearing it too.
+- **Focus**: starts a 25 minute focus ring on the phone.
+- **Desk sign**: puts up **In a meeting** on the phone; tap again to take it down.
+
+Panic, Save clip and Mute everywhere need the PC: while the phone isn't connected they say **Not connected** and can't be tapped. Focus and Desk sign are the phone's own and always work. With the app closed, the phone stays connected only while you're live.

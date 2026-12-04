@@ -1,0 +1,76 @@
+// The phone's quick buttons outside the app (module 53): Quick Settings tiles and the
+// notification while live. What each says, from what the PC last confirmed; never a guess.
+package dev.projectcontrol.deck.ui
+
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
+
+/** The tiles. Panic, Focus and Desk sign open the app: Panic asks there first, always. */
+enum class Tile(val words: String) {
+    Panic("Panic"),
+    Clip("Save clip"),
+    MuteEverywhere("Mute everywhere"),
+    Focus("Focus"),
+    DeskSign("Desk sign"),
+}
+
+/** How a tile looks: its label, the small line under it, whether it can be used now, and
+ *  whether it's lit. */
+data class TileLook(val label: String, val subtitle: String, val usable: Boolean, val on: Boolean)
+
+/** The desk sign a tile puts up: the first one; a second tap takes it down. */
+const val TILE_SIGN = "In a meeting"
+
+/** Minutes of focus a tile starts. */
+const val TILE_FOCUS = 25
+
+fun tileLook(tile: Tile, connected: Boolean, focusRunning: Boolean, deskSign: String?): TileLook = when (tile) {
+    // These need the PC: with no link they say so, never the last thing they knew
+    Tile.Panic, Tile.Clip, Tile.MuteEverywhere ->
+        if (connected) TileLook(tile.words, if (tile == Tile.Panic) "Asks first" else "", usable = true, on = false)
+        else TileLook(tile.words, "Not connected", usable = false, on = false)
+    // These are the phone's own: they work without the PC
+    Tile.Focus -> TileLook(tile.words, if (focusRunning) "Running" else "$TILE_FOCUS min", usable = true, on = focusRunning)
+    Tile.DeskSign -> TileLook(tile.words, deskSign ?: "Off", usable = true, on = deskSign != null)
+}
+
+/** The notification while live: its title and line. With no link it says Not connected,
+ *  never the mic or air state it last heard. */
+fun liveNotice(connected: Boolean, state: JsonObject?, warning: String? = null): Pair<String, String> {
+    if (!connected || state == null) return "Not connected" to "Trying to reach your PC"
+    // Mic Guard's words first, as the PC sent them
+    if (warning != null) return "Mic Guard" to warning
+    val obs = (state["obs"] as? JsonPrimitive)?.contentOrNull == "connected"
+    if (!obs) return "OBS is closed" to "Your phone is connected to your PC"
+    val title = if (onAir(state, false) || onAir(state, true)) "On air" else "Off air"
+    val micName = (state["micName"] as? JsonPrimitive)?.contentOrNull
+    val mic = (state["mic"] as? JsonPrimitive)?.contentOrNull
+    val line = when {
+        micName == null || mic == null -> "No mic found in OBS"
+        mic == "muted" -> "Mic muted"
+        else -> "Mic on"
+    }
+    return title to line
+}
+
+/** OBS's mic: muted (true), on (false), or null when OBS isn't there or has no mic. The
+ *  notification's Mute or Unmute follows this, not the line it shows. */
+fun micMuted(state: JsonObject?): Boolean? {
+    if (state == null || (state["obs"] as? JsonPrimitive)?.contentOrNull != "connected") return null
+    if ((state["micName"] as? JsonPrimitive)?.contentOrNull == null) return null
+    return when ((state["mic"] as? JsonPrimitive)?.contentOrNull) {
+        "muted" -> true
+        null -> null
+        else -> false
+    }
+}
+
+/** The notification and its background link start once OBS says live. */
+fun startsBackgroundLink(connected: Boolean, state: JsonObject?): Boolean =
+    connected && state != null && (onAir(state, false) || onAir(state, true))
+
+/** They end once the PC says the stream is over. A lost link doesn't end them: the phone
+ *  keeps trying to reach the PC, and says Not connected meanwhile. */
+fun endsBackgroundLink(connected: Boolean, state: JsonObject?): Boolean =
+    connected && state != null && !(onAir(state, false) || onAir(state, true))
