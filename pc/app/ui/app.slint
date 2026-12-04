@@ -827,6 +827,7 @@ export component AppWindow inherits Window {
     callback set-mute-mic(bool);
     callback set-ask-first(bool);
     callback set-alert-obs(bool);
+    callback set-alert-clips(bool);
     callback set-on-close(string);
     // Closing the window asks first (module 69)
     in-out property <bool> closing;
@@ -1159,6 +1160,7 @@ export component AppWindow inherits Window {
                 set-mute-mic(on) => { root.set-mute-mic(on); }
                 set-ask-first(on) => { root.set-ask-first(on); }
                 set-alert-obs(on) => { root.set-alert-obs(on); }
+                set-alert-clips(on) => { root.set-alert-clips(on); }
                 set-on-close(value) => { root.set-on-close(value); }
                 set-countdown(words) => { root.set-countdown(words); }
                 set-effects(words) => { root.set-effects(words); }

@@ -1,7 +1,7 @@
 //! What the tray says while the window is closed (module 69): a pop-up, without a sound
 //! (OBS could broadcast it), when Mic Guard warns, and, while live, when a phone loses
-//! its link or OBS stops answering. Settings can turn off OBS's; Mic Guard's and a lost
-//! phone's always show while live.
+//! its link or OBS stops answering, or OBS saves a clip. Settings can turn off OBS's and
+//! the clips'; Mic Guard's and a lost phone's always show while live.
 
 use std::collections::BTreeSet;
 
@@ -14,6 +14,16 @@ pub struct Seen {
     obs: bool,
     phones: BTreeSet<String>,
     live: bool,
+    /// Clips OBS saved in the stream that's live now.
+    clips: usize,
+}
+
+/// The stream that's live now, if OBS says so.
+fn live_recap(view: &View) -> Option<&deck_core::recap::Recap> {
+    if view.state["live"] != true {
+        return None;
+    }
+    view.recaps.first().filter(|recap| recap.ended.is_none())
 }
 
 impl Seen {
@@ -28,6 +38,7 @@ impl Seen {
                 .map(|phone| phone.id.clone())
                 .collect(),
             live: view.state["live"] == true,
+            clips: live_recap(view).map_or(0, |recap| recap.clips.len()),
         }
     }
 }
@@ -58,4 +69,23 @@ pub fn news(before: &Seen, view: &View) -> Vec<(String, String)> {
         }
     }
     said
+}
+
+/// A clip OBS saved since the last look, while live: (title, words, the file), so a
+/// click on the pop-up can show it in its folder. The newest only: one pop-up at a time.
+pub fn new_clip(before: &Seen, view: &View) -> Option<(String, String, String)> {
+    if !view.settings.alert_clips {
+        return None;
+    }
+    let recap = live_recap(view)?;
+    if recap.clips.len() <= before.clips {
+        return None;
+    }
+    let clip = recap.clips.last()?;
+    let words = if clip.from.is_empty() {
+        clip.name.clone()
+    } else {
+        format!("{}. Click to show it in its folder.", clip.name)
+    };
+    Some(("Clip saved".to_string(), words, clip.from.clone()))
 }

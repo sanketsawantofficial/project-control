@@ -41,6 +41,7 @@ export struct SettingsModel {
     hotkeys: [HotkeyRow],
     // While live, a tray pop-up when OBS stops answering
     alert-obs: bool,
+    alert-clips: bool,
     desktop: string,
     mute-desktop: bool,
     other-steps: [StepItem],
@@ -278,6 +279,7 @@ export component SettingsScreen inherits Rectangle {
     callback set-mute-mic(bool);
     callback set-ask-first(bool);
     callback set-alert-obs(bool);
+    callback set-alert-clips(bool);
     callback set-countdown(string);
     callback set-effects(string);
     callback set-on-close(string);
@@ -907,6 +909,16 @@ export component SettingsScreen inherits Rectangle {
                         label: "Alert when OBS stops answering";
                         on: root.model.alert-obs;
                         toggled(on) => { root.set-alert-obs(on); }
+                    }
+                }
+                Line { }
+                Row {
+                    label: "OBS saves a clip";
+                    hint: "While live. Click it to show the file";
+                    Switch {
+                        label: "Alert when OBS saves a clip";
+                        on: root.model.alert-clips;
+                        toggled(on) => { root.set-alert-clips(on); }
                     }
                 }
             }
