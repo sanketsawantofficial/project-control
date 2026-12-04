@@ -7,6 +7,7 @@ pub mod engine;
 pub mod icon_groups;
 pub mod icons;
 pub mod laptop;
+pub mod looks;
 pub mod network;
 pub mod palette;
 pub mod panel;

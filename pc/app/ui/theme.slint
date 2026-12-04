@@ -1,27 +1,29 @@
 // The Midnight look (docs/design/build-guide.md, 3): the one source of colour, type and
-// icons for the PC window. Red means live, on air and muted; green means on.
+// icons for the PC window. Red means live, on air and muted; green means on. The values
+// here are Midnight's; Settings › Look sets another look's from `src/looks.rs`, which
+// never changes red, green or yellow.
 
 export global Theme {
     // Light effects (Settings › Effects): no glow, no big shadows, nothing moves
     in-out property <bool> light: false;
-    out property <color> bg: #0A0912;
-    out property <color> surface-1: #15131F;
-    out property <color> surface-2: #1D1A2A;
-    out property <color> surface-3: #28243A;
-    out property <color> sunken: #0E0C17;
-    out property <color> line: #262233;
-    out property <color> line-2: #332F45;
-    out property <color> line-strong: #635E7A;
-    out property <color> text: #F0EEF8;
-    out property <color> text-2: #ACA7C0;
-    out property <color> text-3: #918BA8;
-    out property <color> accent: #6B4EF6;
-    out property <color> accent-hi: #7458FF;
-    out property <color> accent-lo: #5B3FE8;
-    out property <color> accent-soft: #6B4EF62E;
-    out property <color> accent-line: #3E3180;
-    out property <color> link: #B3A4FF;
-    out property <color> focus: #B3A4FF;
+    in-out property <color> bg: #0A0912;
+    in-out property <color> surface-1: #15131F;
+    in-out property <color> surface-2: #1D1A2A;
+    in-out property <color> surface-3: #28243A;
+    in-out property <color> sunken: #0E0C17;
+    in-out property <color> line: #262233;
+    in-out property <color> line-2: #332F45;
+    in-out property <color> line-strong: #635E7A;
+    in-out property <color> text: #F0EEF8;
+    in-out property <color> text-2: #ACA7C0;
+    in-out property <color> text-3: #918BA8;
+    in-out property <color> accent: #6B4EF6;
+    in-out property <color> accent-hi: #7458FF;
+    in-out property <color> accent-lo: #5B3FE8;
+    in-out property <color> accent-soft: #6B4EF62E;
+    in-out property <color> accent-line: #3E3180;
+    in-out property <color> link: #B3A4FF;
+    in-out property <color> focus: #B3A4FF;
     out property <color> live: #E5484D;
     out property <color> live-text: #FF9B96;
     out property <color> live-soft: #E5484D29;
@@ -36,19 +38,35 @@ export global Theme {
     out property <color> warn-line: #6B521C;
     out property <color> safety: #D2C6FF;
     out property <color> safety-soft: #B49CFF24;
-    out property <color> glow-top: #1A1530;
+    in-out property <color> glow-top: #1A1530;
     // Cards and tiles: a soft fall from top to bottom, never moving
-    out property <brush> card: @linear-gradient(180deg, #181523 0%, #13111D 100%);
-    out property <brush> card-raised: @linear-gradient(180deg, #1F1B2C 0%, #191624 100%);
-    out property <brush> button: @linear-gradient(180deg, #28243A 0%, #201C2E 100%);
-    out property <brush> button-hover: @linear-gradient(180deg, #2E2A42 0%, #252136 100%);
-    out property <brush> primary: @linear-gradient(180deg, #7458FF 0%, #5B3FE8 100%);
-    out property <brush> primary-hover: @linear-gradient(180deg, #8066FF 0%, #6649F0 100%);
+    in-out property <color> card-top: #181523;
+    in-out property <color> card-bottom: #13111D;
+    out property <brush> card: @linear-gradient(180deg, card-top 0%, card-bottom 100%);
+    in-out property <color> card-raised-top: #1F1B2C;
+    in-out property <color> card-raised-bottom: #191624;
+    out property <brush> card-raised: @linear-gradient(180deg, card-raised-top 0%, card-raised-bottom 100%);
+    in-out property <color> button-top: #28243A;
+    in-out property <color> button-bottom: #201C2E;
+    out property <brush> button: @linear-gradient(180deg, button-top 0%, button-bottom 100%);
+    in-out property <color> button-hover-top: #2E2A42;
+    in-out property <color> button-hover-bottom: #252136;
+    out property <brush> button-hover: @linear-gradient(180deg, button-hover-top 0%, button-hover-bottom 100%);
+    in-out property <color> primary-top: #7458FF;
+    in-out property <color> primary-bottom: #5B3FE8;
+    out property <brush> primary: @linear-gradient(180deg, primary-top 0%, primary-bottom 100%);
+    in-out property <color> primary-hover-top: #8066FF;
+    in-out property <color> primary-hover-bottom: #6649F0;
+    out property <brush> primary-hover: @linear-gradient(180deg, primary-hover-top 0%, primary-hover-bottom 100%);
     out property <brush> danger: @linear-gradient(180deg, #C42A33 0%, #A51F27 100%);
     out property <brush> danger-hover: @linear-gradient(180deg, #D0333C 0%, #B0252D 100%);
     out property <brush> warn-button: @linear-gradient(180deg, #33280F 0%, #2A200C 100%);
-    out property <brush> sidebar: @linear-gradient(180deg, #15131F 0%, #13111C 100%);
-    out property <brush> nav-on: @linear-gradient(180deg, #2A263A 0%, #252136 100%);
+    in-out property <color> sidebar-top: #15131F;
+    in-out property <color> sidebar-bottom: #13111C;
+    out property <brush> sidebar: @linear-gradient(180deg, sidebar-top 0%, sidebar-bottom 100%);
+    in-out property <color> nav-on-top: #2A263A;
+    in-out property <color> nav-on-bottom: #252136;
+    out property <brush> nav-on: @linear-gradient(180deg, nav-on-top 0%, nav-on-bottom 100%);
     out property <brush> avatar: @linear-gradient(160deg, #5A63C7 0%, #424AA6 100%);
 
     out property <string> sans: "IBM Plex Sans";

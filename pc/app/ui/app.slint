@@ -729,6 +729,8 @@ export component AppWindow inherits Window {
     callback set-alert-obs(bool);
     callback set-countdown(string);
     callback set-effects(string);
+    callback set-look(string);
+    callback set-accent(string);
     callback set-mute-desktop(bool);
     callback remove-step(int);
     callback guard-on(bool);
@@ -1009,6 +1011,8 @@ export component AppWindow inherits Window {
                 set-alert-obs(on) => { root.set-alert-obs(on); }
                 set-countdown(words) => { root.set-countdown(words); }
                 set-effects(words) => { root.set-effects(words); }
+                set-look(name) => { root.set-look(name); }
+                set-accent(name) => { root.set-accent(name); }
                 set-mute-desktop(on) => { root.set-mute-desktop(on); }
                 remove-step(index) => { root.remove-step(index); }
                 guard-on(on) => { root.guard-on(on); }
