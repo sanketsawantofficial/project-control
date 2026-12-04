@@ -12,29 +12,30 @@ Read your chat on the phone while you stream, without looking away to another sc
 
 ## On the phone
 
-- **Chat** is a page of its own, marked with a chat icon: swipe to it, or tap **Chat** at the top. It comes after your keys unless you move it: in the laptop app, **Deck › Pages on the phone** moves it, or hides it on that deck. A number on it counts new messages while you're on your keys.
-- The bottom bar stays, so **Mic**, **Undo** and **Panic** are under your thumb.
-- New messages glide in at the bottom. Scroll up to read something, and chat stays where you are; **New messages ↓** takes you back down.
-- **Bigger text** (the sliders) makes chat bigger too.
-- **A phone just for chat:** on a second phone, **Sliders › This phone shows › Chat**: it shows only chat, with Mic, Undo and Panic still at the bottom.
-- **In a raid**, messages come in bundles, at most two a second, without the slide-in: the deck stays quick, and the newest messages show.
+- Tap **Chat** at the top of the deck to show chat in place of your keys; tap it again for your keys. The bottom bar stays, so **Mic**, **Undo** and **Panic** are under your thumb.
+- Each line starts with **YT**, **TW** or **KK**, so you know where it came from. A **$** marks Bits on Twitch and Super Chats on YouTube.
+- **Filters** at the top, each with a count: **Questions** (lines with a ?), **Paid**, and **Mentions** (lines with @ and your channel's name). **All** shows everything.
+- **Hold a line** for **Pin** or **Hide**. A pinned line stays at the top; **Unpin** clears it. After **Hide**, **Undo** brings the line back for a few seconds.
+- **Quiet** stops the list jumping to the newest line, so you can read; it counts the new lines meanwhile. Tap **Quiet** again to catch up.
+- Pins and hidden lines stay on this phone only, and clear when the stream ends.
+- **Look › Text size** makes chat bigger too.
 
 ## How it works
 
 | | How |
 | --- | --- |
-| **Twitch** | The laptop reads your channel's chat the way anyone can watch it, with no account. Each viewer's own colour shows |
-| **YouTube** | The laptop reads your stream's public chat page, the same page anyone can open, with no account and no key. With your channel (`@name`), it looks as soon as OBS goes live (main or vertical stream), then every 15 seconds until YouTube lists it; a vertical stream is found on your channel's Live tab. With your stream's link, at once. Super Chats show with their amount |
-| **Kick** | The laptop finds your chat room on Kick's public channel page and listens to the same public chat feed the website uses, with no account. Unofficial: Kick sometimes turns such readers away, and then the phone says **Kick: can't connect** |
+| **Twitch** | The phone reads your channel's chat the way anyone can watch it, with no account. Each viewer's own colour shows |
+| **YouTube** | The phone reads your stream's public chat page, the same page anyone can open, with no account and no key. With your channel (`@name`), it looks as soon as OBS goes live (main or vertical stream), then every 15 seconds until YouTube lists it; a vertical stream is found on your channel's Live tab. With your stream's link, at once. Super Chats show with their amount |
+| **Kick** | The phone finds your chat room on Kick's public channel page and listens to the same public chat feed the website uses, with no account. Unofficial: Kick sometimes turns such readers away, and then the phone says **Kick: can't connect** |
 
-All of them show in one list. With more than one set up, each line starts with **YT**, **TW** or **KK**. The app can never write in chat.
+All of them show in one list. The app can never write in chat.
 
 The status line at the top says how each one is doing: "YouTube: not live yet", "YouTube: live", "reconnecting…", or "chat is turned off for this stream" when chat is turned off in YouTube for that stream. YouTube's reading is unofficial: if YouTube changes its page, it may stop until an update fixes it. **Open in YouTube** always opens your chat in the YouTube app.
 
 ### Why not show YouTube's own chat box, or the one in OBS?
 
-YouTube refuses to show its chat box inside a page on your home network (your phone's deck), so it can't sit inside the deck. OBS can show chat in a dock or an overlay, but it doesn't pass the messages on to other apps. Reading the public chat page on the laptop gives the same messages, as plain text on your phone.
+YouTube refuses to show its chat box inside a page on your home network (your phone's deck), so it can't sit inside the deck. OBS can show chat in a dock or an overlay, but it doesn't pass the messages on to other apps. Reading the public chat page on the phone gives the same messages, as plain text on your phone.
 
 ## Private
 
-Chat goes from Twitch and YouTube to your laptop and your phone, and nowhere else. Messages are shown as plain text: a link or code in chat can't do anything on your phone. Nothing is kept after the app closes.
+Chat goes from Twitch, YouTube and Kick to your phone, and nowhere else. Messages are shown as plain text: a link or code in chat can't do anything on your phone. Nothing is kept after the app closes.

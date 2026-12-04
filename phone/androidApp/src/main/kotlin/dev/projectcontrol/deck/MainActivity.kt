@@ -148,6 +148,8 @@ class MainActivity : ComponentActivity() {
                     tallyScene = phone.tallyScene, onTallyScene = phone::chooseTally,
                     deskSign = phone.deskSign, onDeskSign = phone::chooseDeskSign,
                     chat = phone.chat,
+                    chatPinned = phone.chatPinned, chatHidden = phone.chatHidden,
+                    onChatPin = phone::pinChat, onChatHide = phone::hideChat, onChatUndoHide = phone::undoHideChat,
                     language = phone.language, onLanguage = phone::chooseLanguage, onMic = phone::mic,
                 )
             }

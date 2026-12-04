@@ -136,5 +136,5 @@ fun parseYouTubeAction(action: JsonElement): Pair<String, ChatLine>? {
     text = tidy(text)
     val id = renderer.str("id") ?: return null
     if (name.isEmpty() || text.isEmpty()) return null
-    return id to ChatLine(name.take(40), text, "", "youtube")
+    return id to ChatLine(name.take(40), text, "", "youtube", paid = paid != null)
 }
