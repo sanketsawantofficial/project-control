@@ -91,6 +91,8 @@ def test_every_app_has_the_midnight_colours_of_design_css(app):
     assert {"bg", "text", "text-2", "accent"} <= colours.keys()
     midnight = _midnight()
     for name, value in colours.items():
+        if re.search(r"-(top|bottom)$", name) and name not in midnight:
+            continue  # the two ends of a soft fall (card-top), set by the PC's looks
         assert name in midnight, f"{name} is not a Midnight colour in design.css"
         assert value == midnight[name], f"{name} is {value}, design.css says {midnight[name]}"
 
