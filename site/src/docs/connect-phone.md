@@ -32,7 +32,7 @@ To pick your own name, press **Rename** next to the phone under **Phones**, or o
 
 ## Give a phone a job
 
-With two phones, one can do something other than keys. Under **Phones**, next to a phone, **Opens on** picks what it shows: **Deck** (its keys), **Chat** (once a Twitch, YouTube or Kick name is in Settings), **Tally light** (pick the scene; the screen lights red while it's on air) or **Desk sign** (In a meeting, Focus, Free, Back soon). The phone switches as soon as it's connected, or when it next connects if it was off, and its keys stay one tap away. Removing a phone removes its job too.
+With two phones, one can do something other than keys. Under **Phones**, next to a phone, **Opens on** picks what it shows: **Deck** (its keys), **Chat** (once a Twitch, YouTube or Kick name is in Settings), **Tally light** (pick the scene; the screen lights red while it's on air) or **Desk sign** (In a meeting, Focus, Free, Back soon; a **Set the desk sign** key or the focus timer can change it, see [Work](work.html)). The phone switches as soon as it's connected, or when it next connects if it was off, and its keys stay one tap away. Removing a phone removes its job too.
 
 Two more jobs: **Clock** (the stream's time live, big, with the show plan's part and its time left) and **Helper** (Mic Guard's warning and your mic, as OBS says, with Panic one tap away; for a phone held by someone helping you). On a Clock or Helper phone, **Deck** goes back to the keys.
 

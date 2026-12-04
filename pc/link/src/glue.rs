@@ -32,6 +32,7 @@ pub async fn run(
                         continue;
                     }
                     LinkEvent::Connected { phone, .. } => hub.welcome(phone),
+                    LinkEvent::Disconnected { phone } => hub.phone_gone(phone),
                     _ => {}
                 }
                 let _ = others.send(event);

@@ -24,7 +24,7 @@
 //!
 //! A phone sees labels, icons and kinds only: what a key runs stays on the PC.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::{Arc, Mutex, MutexGuard, Weak};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
@@ -33,7 +33,9 @@ use serde_json::{json, Map, Value};
 use tokio::sync::mpsc;
 
 use crate::actions::action_type;
-use crate::deck::{new_id, Action, Body, Key, Settings, DOUBLE_TAP, LONG_PRESS, SHIFT};
+use crate::deck::{
+    new_id, Action, Body, Key, PhoneJob, Settings, DESK_SIGNS, DOUBLE_TAP, LONG_PRESS, SHIFT,
+};
 use crate::levels::fader_db;
 use crate::live::{Alert, Live, TALKING_WHILE_MUTED};
 use crate::micguard::{to_db, MicGuard, TalkDetector};
@@ -86,7 +88,13 @@ struct State {
     sound_test: bool,
     /// The stream going on now, for After the stream: from OBS's live time.
     recap: Option<Recap>,
+    /// Push to talk held down, by phone: the mute that runs when it's let go, or when
+    /// that phone's link drops (a lost phone never leaves the mic on).
+    talking: BTreeMap<String, Action>,
 }
+
+/// The push to talk action: unmutes while held, mutes when let go.
+pub const PUSH_TO_TALK: &str = "mic.push_to_talk";
 
 /// How long Pause keeps Mic Guard quiet.
 pub const GUARD_PAUSE_SECONDS: u64 = 600;
@@ -111,6 +119,33 @@ struct WindowsGuard {
     alert: bool,
     /// The latest level in dB, for the Mic Guard bar in Settings.
     level: Option<f64>,
+    /// A call program open on the PC (Teams, Zoom), so the alert says "in your call".
+    call: Option<String>,
+}
+
+/// The call programs Mic Guard names when Windows' mic is muted (file names only).
+const CALL_APPS: [&str; 3] = ["ms-teams.exe", "teams.exe", "zoom.exe"];
+
+/// The first call program in a list of running ones, by its screen name.
+pub fn call_app(running: &[String]) -> Option<String> {
+    CALL_APPS.iter().find_map(|call| {
+        running
+            .iter()
+            .any(|program| program.eq_ignore_ascii_case(call))
+            .then(|| crate::autoswitch::app_name(call))
+    })
+}
+
+/// What Mic Guard says when Windows' mic is muted, in a call or not.
+pub const TALKING_IN_CALL: &str = "You're talking while muted in your call";
+
+fn windows_alert(call: &Option<String>) -> Value {
+    match call {
+        Some(app) => {
+            json!({"type": "alert", "kind": "mic_guard", "text": TALKING_IN_CALL, "app": app})
+        }
+        None => json!({"type": "alert", "kind": "mic_guard", "text": TALKING_WHILE_MUTED}),
+    }
 }
 
 struct Inner {
@@ -146,6 +181,7 @@ impl Hub {
                 pause_for: None,
                 alert: false,
                 level: None,
+                call: None,
             },
             guard_paused_until: None,
             now_playing: None,
@@ -154,6 +190,7 @@ impl Hub {
             plays: [0; 2],
             sound_test: false,
             recap: None,
+            talking: BTreeMap::new(),
         };
         let inner = Arc::new(Inner {
             state: Mutex::new(state),
@@ -495,13 +532,10 @@ impl Hub {
                     let heard = windows.guard.feed(now, to_db(level)).is_some();
                     if heard && !windows.alert {
                         windows.alert = true;
-                        Some(Alert::Raised {
-                            kind: "mic_guard",
-                            text: TALKING_WHILE_MUTED.to_string(),
-                        })
+                        Some(windows_alert(&windows.call))
                     } else if !muted && windows.alert {
                         windows.alert = false;
-                        Some(Alert::Cleared { kind: "mic_guard" })
+                        Some(alert_message(&Alert::Cleared { kind: "mic_guard" }))
                     } else {
                         None
                     }
@@ -509,7 +543,7 @@ impl Hub {
                 _ => {
                     windows.guard.reset();
                     if std::mem::take(&mut windows.alert) {
-                        Some(Alert::Cleared { kind: "mic_guard" })
+                        Some(alert_message(&Alert::Cleared { kind: "mic_guard" }))
                     } else {
                         None
                     }
@@ -517,7 +551,38 @@ impl Hub {
             }
         };
         if let Some(alert) = alert {
-            self.send(Outgoing::All(alert_message(&alert)));
+            self.send(Outgoing::All(alert));
+        }
+    }
+
+    /// The call program open on the PC now (from its running programs, read every few
+    /// seconds while Windows' mic is watched), or None.
+    pub fn set_call(&self, call: Option<String>) {
+        self.state().windows.call = call;
+    }
+
+    /// While Mic Guard's talking alert shows, the phones get "your voice right now": a
+    /// level in dB, about five times a second, so the meter moves as you speak. A
+    /// number only; nothing is recorded.
+    pub fn voice_tick(&self) {
+        let level = {
+            let state = self.state();
+            let obs_alert = state
+                .live
+                .as_ref()
+                .is_some_and(|live| live.alerts().contains_key("mic_guard"));
+            if !obs_alert && !state.windows.alert {
+                return;
+            }
+            match state.live.as_ref() {
+                Some(live) if obs_alert => live.mic_level(),
+                _ => state.windows.level,
+            }
+        };
+        if let Some(db) = level {
+            self.send(Outgoing::All(
+                json!({"type": "voice", "db": (db * 10.0).round() / 10.0}),
+            ));
         }
     }
 
@@ -722,9 +787,7 @@ impl Hub {
                 .map(|(kind, text)| json!({"type": "alert", "kind": kind, "text": text}))
                 .collect();
             if state.windows.alert {
-                alerts.push(
-                    json!({"type": "alert", "kind": "mic_guard", "text": TALKING_WHILE_MUTED}),
-                );
+                alerts.push(windows_alert(&state.windows.call));
             }
             (
                 deck_message(&state),
@@ -952,6 +1015,7 @@ impl Hub {
                 self.send(Outgoing::To(phone.to_string(), ack));
                 return;
             }
+            "desk_sign" => self.set_desk_sign(message["sign"].as_str().unwrap_or_default()),
             "on_air" => {
                 let outcome = self
                     .inner
@@ -1090,7 +1154,12 @@ impl Hub {
         };
         let steps = doing.steps().to_vec();
         let checked = message["checked"].as_bool() == Some(true);
-        let outcome = if steps.len() == 1 && steps[0].id == "number.clips" {
+        let outcome = if steps.len() == 1 && steps[0].id == PUSH_TO_TALK {
+            self.push_to_talk(phone, &steps[0], message["ptt"].as_str())
+                .await
+        } else if steps.len() == 1 && steps[0].id == "sign.set" {
+            self.set_desk_sign(steps[0].field("sign").unwrap_or_default())
+        } else if steps.len() == 1 && steps[0].id == "number.clips" {
             // The app's own count, from the stream's recap: only while OBS says it's live
             match (self.streaming(), self.state().recap.as_ref()) {
                 (true, Some(recap)) => Outcome::done(match recap.clips.len() {
@@ -1136,6 +1205,61 @@ impl Hub {
         outcome
     }
 
+    /// Push to talk: the mic is on while the key is held (`down`), muted again when let
+    /// go (`up`). A plain tap does nothing, so the mic is never left on by mistake.
+    async fn push_to_talk(&self, phone: &str, step: &Action, ptt: Option<&str>) -> Outcome {
+        let with = |id: &str| Action {
+            id: id.into(),
+            fields: step.fields.clone(),
+        };
+        match ptt {
+            Some("down") => {
+                let outcome = self.inner.runner.run(&with("unmute"), false).await;
+                if outcome.ok {
+                    self.state().talking.insert(phone.to_string(), with("mute"));
+                }
+                outcome
+            }
+            Some("up") => {
+                self.state().talking.remove(phone);
+                self.inner.runner.run(&with("mute"), false).await
+            }
+            _ => Outcome::failed("Hold to talk: the mic is on only while you hold the key."),
+        }
+    }
+
+    /// Every desk sign phone shows this sign now, and keeps it after a restart: from a
+    /// key, or from a phone's focus timer starting and ending a block.
+    pub fn set_desk_sign(&self, sign: &str) -> Outcome {
+        if !DESK_SIGNS.contains(&sign) {
+            return Outcome::failed("That isn't one of the desk signs.");
+        }
+        let mut settings = self.settings();
+        let mut any = false;
+        for job in settings.phone_jobs.values_mut() {
+            if let PhoneJob::Sign(words) = job {
+                *words = sign.to_string();
+                any = true;
+            }
+        }
+        if !any {
+            return Outcome::failed("No phone is a desk sign. Pick one on Phones.");
+        }
+        self.change_and_save(settings);
+        Outcome::done(format!("Desk sign: {sign}"))
+    }
+
+    /// A phone's link dropped: if it was holding push to talk, the mic mutes now.
+    pub fn phone_gone(&self, phone: &str) {
+        let Some(mute) = self.state().talking.remove(phone) else {
+            return;
+        };
+        let runner = self.inner.runner.clone();
+        tokio::spawn(async move {
+            runner.run(&mute, false).await;
+        });
+    }
+
     /// Mark moment while live goes in After the stream, even when OBS can't add a
     /// chapter to a recording (it isn't recording, or records a kind without
     /// chapters): the mark is the app's own, timed from OBS's live time.
@@ -1161,6 +1285,16 @@ impl Hub {
     async fn mic_guard(&self, message: &Value) -> Outcome {
         match message["answer"].as_str().unwrap_or_default() {
             "meant_it" => self.meant_it(),
+            "quiet" => {
+                let cleared = match self.state().live.as_mut() {
+                    Some(live) => live.quiet_on_purpose(),
+                    None => Vec::new(),
+                };
+                for alert in cleared {
+                    self.send(Outgoing::All(alert_message(&alert)));
+                }
+                Outcome::done("Mic Guard asks again in 5 minutes")
+            }
             "unmute" => self.guard_unmute().await,
             "pause" => self.pause_guard(),
             "resume" => self.resume_guard(),
@@ -1726,7 +1860,7 @@ fn target(action: &Action) -> Value {
     match action.id.as_str() {
         "scene" => json!({"scene": field("name")}),
         "vertical.scene" => json!({"vscene": field("name")}),
-        "mute" | "unmute" | "mute.toggle" => json!({"source": field("source")}),
+        "mute" | "unmute" | "mute.toggle" | PUSH_TO_TALK => json!({"source": field("source")}),
         _ => Value::Object(Map::new()),
     }
 }

@@ -102,6 +102,10 @@ class PairingStore(context: Context) {
         set(value) = prefs.edit().putString("pageLayouts", value).apply()
 
     /** The first-time cards were finished or skipped on this phone. */
+    var signFollows: Boolean
+        get() = prefs.getBoolean("signFollows", false)
+        set(value) = prefs.edit().putBoolean("signFollows", value).apply()
+
     var tourDone: Boolean
         get() = prefs.getBoolean("tourDone", false)
         set(value) = prefs.edit().putBoolean("tourDone", value).apply()

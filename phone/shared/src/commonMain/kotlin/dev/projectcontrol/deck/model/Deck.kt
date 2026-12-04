@@ -53,6 +53,11 @@ data class Key(
 
 /** The slot names a press sends, as the PC knows them. */
 const val LONG_PRESS = "long_press"
+
+/** A key held to talk: the mic is on while it's held (`ptt` down), muted when let go. */
+const val PUSH_TO_TALK = "mic.push_to_talk"
+const val PTT_DOWN = "ptt_down"
+const val PTT_UP = "ptt_up"
 const val DOUBLE_TAP = "double_tap"
 const val SHIFT = "shift"
 
@@ -117,6 +122,11 @@ fun keyState(key: Key, state: JsonObject?): Pair<String, Tone> {
             if (live) "On air" to Tone.Live else "Showing" to Tone.Ok
         } else {
             "" to Tone.Neutral
+        }
+        // Push to talk: only what OBS says, never the finger on the key
+        PUSH_TO_TALK -> when (sourceMuted(key.source, state)) {
+            false -> "Talking…" to Tone.Live
+            else -> "Hold to speak" to Tone.Neutral
         }
         "mute", "unmute", "mute.toggle" -> when (sourceMuted(key.source, state)) {
             true -> "Muted" to Tone.Live

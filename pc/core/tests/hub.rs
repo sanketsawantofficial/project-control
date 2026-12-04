@@ -1487,3 +1487,109 @@ async fn a_routine_key_runs_the_routine_by_its_name() {
     let (ack, _) = r.press("Gone").await;
     assert_eq!(ack["toast"], "That routine isn't there any more.");
 }
+
+#[tokio::test]
+async fn push_to_talk_is_on_only_while_held_and_a_lost_phone_mutes_it() {
+    let mut r = rig().await;
+    let mut settings = r.hub.settings();
+    settings.profiles[0].pages[0].keys.push(key(
+        "Talk",
+        Action::new("mic.push_to_talk", &[("source", MIC)]),
+    ));
+    r.hub.change_settings(settings);
+    r.drain();
+    let world_muted = |r: &Rig| r.fake.world().muted[MIC];
+    r.fake.world().muted.insert(MIC.into(), true);
+    // A plain tap never turns the mic on
+    let (ack, _) = r.press("Talk").await;
+    assert_eq!(ack["ok"], false);
+    assert!(world_muted(&r));
+    // Held: on; let go: muted
+    let talk = |ptt: &str, r: &Rig| json!({"type": "press", "deck": r.deck_id(), "key": r.key_id("Talk"), "ptt": ptt});
+    let (ack, _) = r.ask(talk("down", &r)).await;
+    assert_eq!(ack["ok"], true, "{ack}");
+    assert!(!world_muted(&r));
+    let (ack, _) = r.ask(talk("up", &r)).await;
+    assert_eq!(ack["ok"], true);
+    assert!(world_muted(&r));
+    // Held when the phone's link drops: muted all the same
+    r.ask(talk("down", &r)).await;
+    assert!(!world_muted(&r));
+    r.hub.phone_gone(PHONE);
+    for _ in 0..50 {
+        if world_muted(&r) {
+            break;
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(20)).await;
+    }
+    assert!(world_muted(&r));
+}
+
+#[tokio::test]
+async fn the_desk_sign_follows_a_key_or_a_focus_block_and_is_saved() {
+    let mut r = rig().await;
+    let mut settings = r.hub.settings();
+    settings.profiles[0].pages[0].keys.push(key(
+        "Meeting",
+        Action::new("sign.set", &[("sign", "In a meeting")]),
+    ));
+    r.hub.change_settings(settings.clone());
+    r.drain();
+    // No desk sign phone yet: the key says so
+    let (ack, _) = r.press("Meeting").await;
+    assert_eq!(ack["ok"], false);
+    settings
+        .phone_jobs
+        .insert("other".into(), PhoneJob::Sign("Free".into()));
+    r.hub.change_settings(settings);
+    r.drain();
+    let (ack, sent) = r.press("Meeting").await;
+    assert_eq!(ack["ok"], true, "{ack}");
+    let saved = sent.iter().any(|m| {
+        matches!(m, Outgoing::Settings(s) if s.phone_jobs["other"] == PhoneJob::Sign("In a meeting".into()))
+    });
+    assert!(saved, "the new sign is saved");
+    assert!(sent.iter().any(|m| matches!(m,
+        Outgoing::To(phone, v) if phone == "other" && v["sign"] == "In a meeting")));
+    // A phone's focus timer: only the four signs
+    let (ack, _) = r.ask(json!({"type": "desk_sign", "sign": "Focus"})).await;
+    assert_eq!(ack["ok"], true);
+    assert_eq!(
+        r.hub.settings().phone_jobs["other"],
+        PhoneJob::Sign("Focus".into())
+    );
+    let (ack, _) = r
+        .ask(json!({"type": "desk_sign", "sign": "<b>hi</b>"}))
+        .await;
+    assert_eq!(ack["ok"], false);
+}
+
+#[tokio::test]
+async fn in_a_call_mic_guard_names_it_and_the_phone_hears_your_voice_level() {
+    let runner = Arc::new(Runner::new(None, Arc::new(FakeLaptop::new())));
+    let mut settings = settings();
+    settings.mic_guard.on = true;
+    let (hub, mut out) = Hub::new(settings, runner);
+    assert_eq!(
+        deck_core::hub::call_app(&["chrome.exe".into(), "Zoom.exe".into()]),
+        Some("Zoom".into())
+    );
+    assert_eq!(deck_core::hub::call_app(&["chrome.exe".into()]), None);
+    // No alert: no voice level goes out
+    hub.voice_tick();
+    assert!(messages(&mut out).is_empty());
+    hub.set_call(Some("Teams".into()));
+    let mut now = 0.0;
+    for _ in 0..30 {
+        hub.windows_mic(now, Some((0.5, true)));
+        now += 0.1;
+    }
+    let sent = messages(&mut out);
+    let alert = sent.iter().find(|m| m["type"] == "alert").unwrap();
+    assert_eq!(alert["text"], deck_core::hub::TALKING_IN_CALL);
+    assert_eq!(alert["app"], "Teams");
+    hub.voice_tick();
+    let voice = messages(&mut out);
+    assert_eq!(voice[0]["type"], "voice");
+    assert!(voice[0]["db"].as_f64().unwrap() > -10.0);
+}

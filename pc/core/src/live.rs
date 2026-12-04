@@ -375,6 +375,13 @@ impl Live {
         gone
     }
 
+    /// "I'm quiet on purpose": no silent-mic alert for 5 minutes. Talking while muted
+    /// still warns.
+    pub fn quiet_on_purpose(&mut self) -> Vec<Alert> {
+        self.silent_paused_until = (self.clock)() + 300.0;
+        self.clear("silent_mic").into_iter().collect()
+    }
+
     /// Mic Guard back on now; a silent mic counts from now.
     pub fn resume_guard(&mut self) {
         self.guard.resume();
