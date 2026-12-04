@@ -471,6 +471,7 @@ fn settings_model(view: &View) -> SettingsModel {
         scenes: model(scenes),
         mute_mic: !mic.is_empty() && setup::panic_mutes(settings, &mic),
         ask_first: settings.panic_ask_first,
+        countdown: words::countdown_words(settings.countdown).into(),
         mic: mic.as_str().into(),
         mute_desktop: !desktop.is_empty() && setup::panic_mutes(settings, &desktop),
         desktop: desktop.as_str().into(),
@@ -612,6 +613,7 @@ pub fn show(window: &AppWindow, view: &View) {
             .into(),
     );
     window.set_settings(settings_model(view));
+    window.set_countdown(view.settings.countdown as i32);
     window.set_sounds(sounds_model(view));
     LATEST.with(|latest| *latest.borrow_mut() = view.clone());
     // While editing, the editor's fields are drawn again only when OBS's names change,
@@ -802,6 +804,13 @@ fn connect_settings(window: &AppWindow, engine: &Engine) {
         let scene = (scene.as_str() != NO_SCENE).then_some(scene.to_string());
         change_setting(&doing, |s| {
             setup::set_safe_scene(s, scene.as_deref());
+            Ok(())
+        })
+    });
+    let doing = engine.clone();
+    window.on_set_countdown(move |words| {
+        change_setting(&doing, |s| {
+            s.countdown = words::countdown_seconds(&words);
             Ok(())
         })
     });

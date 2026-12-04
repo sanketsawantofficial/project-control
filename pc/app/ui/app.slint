@@ -144,6 +144,60 @@ component GoLiveDialog inherits Rectangle {
     }
 }
 
+// The countdown before the stream starts, with Cancel (Settings › Count down first)
+component CountingDialog inherits Rectangle {
+    in property <int> left;
+    callback cancel();
+    background: #05040ACC;
+    accessible-role: none;
+    TouchArea { }
+    FocusScope {
+        key-pressed(event) => {
+            if (event.text == Key.Escape) {
+                root.cancel();
+                return accept;
+            }
+            return reject;
+        }
+    }
+    Rectangle {
+        width: min(360px, root.width - 48px);
+        height: count-box.preferred-height;
+        border-radius: 16px;
+        border-width: 1px;
+        border-color: Theme.line-2;
+        background: #1A1726;
+        accessible-role: groupbox;
+        accessible-label: "Going live in " + root.left;
+        count-box := VerticalLayout {
+            padding: 24px;
+            spacing: 12px;
+            alignment: center;
+            Text {
+                text: "Going live in";
+                horizontal-alignment: center;
+                font-size: 15px;
+                color: Theme.text-2;
+            }
+            Text {
+                text: root.left;
+                horizontal-alignment: center;
+                font-size: 64px;
+                font-weight: 700;
+                color: Theme.text;
+                accessible-role: none;
+            }
+            HorizontalLayout {
+                alignment: center;
+                Button {
+                    text: "Cancel";
+                    clicked => { root.cancel(); }
+                }
+            }
+        }
+    }
+}
+
 // First run: bring the current app's decks over, then a short welcome
 component FirstRun inherits Rectangle {
     in property <string> import-words;
@@ -332,11 +386,36 @@ export component AppWindow inherits Window {
     in property <SettingsModel> settings;
     property <bool> toast-shown;
     in-out property <bool> asking;
+    // Seconds to count down before going live (0: none), and how many are left
+    in property <int> countdown;
+    in-out property <int> counting;
     property <bool> narrow: root.width < 1100px;
 
     callback panic();
     callback undo();
     callback go-live();
+    // Go live, after the countdown if there is one
+    function start-live() {
+        if (root.countdown > 0) {
+            root.counting = root.countdown;
+        } else {
+            root.go-live();
+        }
+    }
+    Timer {
+        interval: 1s;
+        running: root.counting > 0;
+        triggered => {
+            if (root.home.live) {
+                root.counting = 0;
+                return;
+            }
+            root.counting -= 1;
+            if (root.counting == 0) {
+                root.go-live();
+            }
+        }
+    }
     callback fix(string);
     callback use-deck(string);
     callback add-phone();
@@ -404,6 +483,7 @@ export component AppWindow inherits Window {
     callback set-safe-scene(string);
     callback set-mute-mic(bool);
     callback set-ask-first(bool);
+    callback set-countdown(string);
     callback set-mute-desktop(bool);
     callback remove-step(int);
     callback guard-on(bool);
@@ -573,7 +653,7 @@ export component AppWindow inherits Window {
                     if (root.home.check-done < root.home.check-total) {
                         root.asking = true;
                     } else {
-                        root.go-live();
+                        root.start-live();
                     }
                 }
                 fix(what) => { root.fix(what); }
@@ -650,6 +730,7 @@ export component AppWindow inherits Window {
                 set-safe-scene(name) => { root.set-safe-scene(name); }
                 set-mute-mic(on) => { root.set-mute-mic(on); }
                 set-ask-first(on) => { root.set-ask-first(on); }
+                set-countdown(words) => { root.set-countdown(words); }
                 set-mute-desktop(on) => { root.set-mute-desktop(on); }
                 remove-step(index) => { root.remove-step(index); }
                 guard-on(on) => { root.guard-on(on); }
@@ -723,7 +804,14 @@ export component AppWindow inherits Window {
         cancel => { root.asking = false; }
         go => {
             root.asking = false;
-            root.go-live();
+            root.start-live();
         }
+    }
+
+    if root.counting > 0: CountingDialog {
+        width: root.width;
+        height: root.height;
+        left: root.counting;
+        cancel => { root.counting = 0; }
     }
 }

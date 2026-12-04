@@ -290,6 +290,23 @@ pub fn home(view: &View, now: DateTime<Local>) -> HomeWords {
         }
     }
     let first_fix = problems.iter().find(|check| !check.fix.is_empty());
+    // Two or more problems with a safe fix: one button fixes them all.
+    let safe = problems
+        .iter()
+        .filter(|check| deck_core::hub::SAFE_FIXES.contains(&check.fix))
+        .count();
+    let (fix, fix_words) = if safe >= 2 {
+        ("safe".to_string(), "Fix the safe ones".to_string())
+    } else {
+        (
+            first_fix
+                .map(|check| check.fix.to_string())
+                .unwrap_or_default(),
+            first_fix
+                .map(|check| check.fix_words.to_string())
+                .unwrap_or_default(),
+        )
+    };
 
     let mut stats = Vec::new();
     if live {
@@ -417,12 +434,8 @@ pub fn home(view: &View, now: DateTime<Local>) -> HomeWords {
         checks_left,
         checks_right,
         problems: problems.iter().map(|check| check_words(check)).collect(),
-        fix: first_fix
-            .map(|check| check.fix.to_string())
-            .unwrap_or_default(),
-        fix_words: first_fix
-            .map(|check| check.fix_words.to_string())
-            .unwrap_or_default(),
+        fix,
+        fix_words,
         mic: match state["mic"].as_str() {
             Some("on") => "on",
             Some("muted") => "muted",
@@ -735,4 +748,23 @@ pub fn paused_until(view: &View) -> Option<String> {
         return None;
     }
     Some(at.with_timezone(&chrono::Local).format("%H:%M").to_string())
+}
+
+/// The countdown before going live, as the Settings list says it.
+pub fn countdown_words(seconds: u32) -> String {
+    if seconds == 0 {
+        "Off".to_string()
+    } else {
+        format!("{seconds} seconds")
+    }
+}
+
+/// The other way round: "5 seconds" is 5; anything else is Off.
+pub fn countdown_seconds(words: &str) -> u32 {
+    words
+        .split(' ')
+        .next()
+        .and_then(|number| number.parse().ok())
+        .filter(|seconds| deck_core::deck::COUNTDOWNS.contains(seconds))
+        .unwrap_or(0)
 }
