@@ -127,11 +127,21 @@ async fn answer(mut stream: TcpStream, engine: &Engine, key: &PanelKey, port: u1
 
 /// What the panel shows, from the view: only OBS-confirmed state, as the phones get it.
 pub fn panel_state(view: &View) -> Value {
+    // Mic Guard's warning first, then a silent mic: the words the phones show
+    let guard = ["mic_guard", "silent_mic"]
+        .iter()
+        .find_map(|kind| view.alerts.get(*kind))
+        .or_else(|| view.alerts.values().next())
+        .cloned();
     json!({
         "obs": view.obs.connected,
         "mic": view.state.get("mic").cloned().unwrap_or(Value::Null),
         "canUndo": view.state.get("canUndo").cloned().unwrap_or(Value::Bool(false)),
         "toast": view.toast.as_ref().map(|t| t.text.clone()),
+        // The scene OBS has on air, and whether the stream is live: the tally
+        "scene": view.state.get("scene").cloned().unwrap_or(Value::Null),
+        "live": view.state.get("live").cloned().unwrap_or(Value::Bool(false)),
+        "guard": guard,
     })
 }
 
@@ -182,6 +192,7 @@ fn page() -> String {
         .replace('<', "&lt;")
         .replace('>', "&gt;");
     PAGE.replace("{name}", &name)
+        .replace("{panic}", crate::shortcuts::PANIC)
 }
 
 const PAGE: &str = r#"<!doctype html>
@@ -194,10 +205,18 @@ button{display:block;width:100%;min-height:56px;margin:0 0 10px;border:0;border-
 #undo{background:#2a2b36;color:#e9e9f0}
 #undo[hidden]{display:none}
 p{margin:6px 0;color:#a9aab8}
+#tally{margin:0 0 10px;padding:10px;border-radius:10px;background:#1b1c25;color:#e9e9f0;font-weight:600;overflow-wrap:anywhere}
+#tally.live{background:#e5484d;color:#fff}
+#tally:empty,#guard:empty{display:none}
+#guard{margin:0 0 10px;padding:10px;border-radius:10px;background:#3b1d22;color:#ffd7d9;font-weight:600;overflow-wrap:anywhere}
+small{display:block;margin-top:10px;color:#7d7e8c}
 </style></head><body>
+<div id="guard" role="alert"></div>
+<div id="tally" role="status"></div>
 <button id="panic">Panic: hide the stream</button>
 <button id="undo" hidden>Undo</button>
 <p id="obs">Connecting…</p><p id="mic"></p><p id="toast" role="status"></p>
+<small>{panic} runs Panic from any app.</small>
 <script>
 const key = new URLSearchParams(location.search).get("k") || "";
 const $ = (id) => document.getElementById(id);
@@ -210,6 +229,10 @@ function connect() {
     $("mic").textContent = s.mic === "muted" ? "Mic: muted" : s.mic === "on" ? "Mic: on" : "";
     $("undo").hidden = !s.canUndo;
     $("toast").textContent = s.toast || "";
+    // On air only while OBS says the stream is live; otherwise the scene OBS shows
+    $("tally").textContent = s.obs && s.scene ? (s.live ? "On air: " : "Showing: ") + s.scene : "";
+    $("tally").className = s.obs && s.live ? "live" : "";
+    $("guard").textContent = s.guard || "";
   };
   socket.onclose = () => { $("obs").textContent = "The app isn't running. Trying again…"; setTimeout(connect, 2000); };
 }

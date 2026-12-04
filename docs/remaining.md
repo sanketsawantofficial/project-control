@@ -75,7 +75,7 @@ Done in 0.42.0: `share-decks.md`, `make-it-yours.md`, `settings.md`, `decks.md`,
 | 75 Add an app or game | App keys in the library | Pick a program, its icon, put it on the bar, Try it now |
 | 76 Routines | — | When and Then; Recent runs; Panic stops a routine |
 | 77 Mini deck and mic light | — | Always-on-top mini deck; the mic light |
-| 78 Panel inside OBS | Panic, Undo, OBS and the mic | Tally and scene; Mic Guard's warning; the hotkeys shown; check at 220 px wide |
+| 78 Panel inside OBS | Panic, Undo, OBS and the mic; the scene with On air while live; Mic Guard's warning; the Panic hotkey | Check it at 220 px wide in OBS |
 
 ## 6. Website
 
