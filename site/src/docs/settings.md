@@ -22,7 +22,7 @@ Themes and the update check are coming soon.
 
 ## Closing the window, and quitting
 
-Closing the window asks: **Keep running** (in the tray, by the clock: your phone, Mic Guard and the Panic shortcut, Ctrl+Alt+P, keep working) or **Quit**. Tick **Remember my choice** to stop the question; **Settings › Closing the window** changes the answer (Ask me, Keep running, Quit). Open the window again from the tray or the Start menu.
+Closing the window asks: **Keep running** (in the tray, by the clock: your phone, Mic Guard and the Panic shortcut, Ctrl+Alt+P, keep working) or **Quit**. Tick **Remember my choice** to stop the question; **Settings › Closing the window** changes the answer (Ask me, Keep running, Quit). Open the window again from the tray or the Start menu. The tray icon's menu also shows or hides the mini deck and turns the mic light on or off.
 
 Right-click the tray icon for **Panic**, **Undo** and **Quit**. To quit, choose **Quit**. Your stream carries on: OBS doesn't need this app.
 

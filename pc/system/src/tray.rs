@@ -1,5 +1,5 @@
 //! The app's icon in the Windows tray (by the clock): click it to open the window; its
-//! menu has Open, Panic, Undo and Quit. It also pops up alerts, silently. Closing the window keeps the app here, so phones and
+//! menu has Open, Panic, Undo, the mini deck, the mic light and Quit. It also pops up alerts, silently. Closing the window keeps the app here, so phones and
 //! Ctrl+Alt+P keep working.
 
 /// What the person chose from the tray.
@@ -8,18 +8,27 @@ pub enum Choice {
     Open,
     Panic,
     Undo,
+    /// Show or hide the mini deck.
+    MiniDeck,
+    /// Turn the mic light on (always) or off.
+    MicLight,
     Quit,
 }
 
 /// The menu, top to bottom: (command id, words, choice). The words come from the app.
-pub fn menu(app_name: &str) -> [(usize, String, Choice); 4] {
+pub fn menu(app_name: &str) -> [(usize, String, Choice); MENU_ITEMS] {
     [
         (1, format!("Open {app_name}"), Choice::Open),
         (2, "Panic: hide the stream".to_string(), Choice::Panic),
         (3, "Undo: put back what Panic hid".to_string(), Choice::Undo),
-        (4, format!("Quit {app_name}"), Choice::Quit),
+        (4, "Mini deck: show or hide".to_string(), Choice::MiniDeck),
+        (5, "Mic light: on or off".to_string(), Choice::MicLight),
+        (6, format!("Quit {app_name}"), Choice::Quit),
     ]
 }
+
+/// How many lines the menu has.
+pub const MENU_ITEMS: usize = 6;
 
 /// The words shown when the pointer rests on the icon, as Windows takes them: at most
 /// 127 UTF-16 units, then a zero.
@@ -47,11 +56,13 @@ mod tests {
         assert_eq!(items[0].1, "Open Deck");
         assert_eq!(items[1].2, Choice::Panic);
         assert_eq!(items[2].2, Choice::Undo);
-        assert_eq!(items[3].1, "Quit Deck");
+        assert_eq!(items[3].2, Choice::MiniDeck);
+        assert_eq!(items[4].2, Choice::MicLight);
+        assert_eq!(items[5].1, "Quit Deck");
         let ids: Vec<usize> = items.iter().map(|i| i.0).collect();
         assert_eq!(
             ids,
-            [1, 2, 3, 4],
+            [1, 2, 3, 4, 5, 6],
             "ids are never 0, which means nothing chosen"
         );
     }
@@ -93,7 +104,7 @@ mod on_windows {
         WM_CONTEXTMENU, WM_DESTROY, WM_LBUTTONUP, WM_RBUTTONUP, WNDCLASSW, WS_OVERLAPPED,
     };
 
-    use super::{hover_text, menu, wide, Choice};
+    use super::{hover_text, menu, wide, Choice, MENU_ITEMS};
 
     /// Windows calls this message when something happens to the icon.
     const ICON_MESSAGE: u32 = WM_APP + 1;
@@ -107,7 +118,7 @@ mod on_windows {
 
     struct Shared {
         on_choice: OnChoice,
-        menu: [(usize, String, Choice); 4],
+        menu: [(usize, String, Choice); MENU_ITEMS],
         hover: String,
     }
 
