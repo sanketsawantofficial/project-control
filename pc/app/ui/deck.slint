@@ -29,6 +29,8 @@ export struct TemplateCard {
     name: string,
     line: string,
     preview: string,
+    // Needs OBS Studio to be any use
+    obs: bool,
 }
 
 export struct LibraryItem {
@@ -953,7 +955,10 @@ export component DeckScreen inherits Rectangle {
     in property <string> clock;
     // New deck: the templates are shown
     property <bool> picking-template;
-    callback add-deck-from(string);
+    property <bool> no-obs-only;
+    property <string> new-name;
+    // A template's id and the name typed ("" keeps the template's name)
+    callback add-deck-from(string, string);
     // Viewing
     callback deck-picked(int);
     callback page-picked(int);
@@ -1164,20 +1169,60 @@ export component DeckScreen inherits Rectangle {
                 VerticalLayout {
                     padding: 14px;
                     spacing: 8px;
-                    Text {
-                        text: "Start a new deck from";
-                        font-size: 14px;
-                        font-weight: 600;
-                        color: Theme.text;
+                    HorizontalLayout {
+                        spacing: 12px;
+                        VerticalLayout {
+                            alignment: center;
+                            horizontal-stretch: 1;
+                            Text {
+                                text: "Start from a template. You can change every key later.";
+                                font-size: 14px;
+                                font-weight: 600;
+                                color: Theme.text;
+                                wrap: word-wrap;
+                            }
+                        }
+                        Button {
+                            compact: true;
+                            kind: "secondary";
+                            text: "Start empty";
+                            clicked => {
+                                root.picking-template = false;
+                                root.add-deck-from("blank", root.new-name);
+                                root.new-name = "";
+                            }
+                        }
+                    }
+                    HorizontalLayout {
+                        spacing: 12px;
+                        Text {
+                            text: "Name your deck";
+                            font-size: 13px;
+                            color: Theme.text-2;
+                            vertical-alignment: center;
+                        }
+                        LineEdit {
+                            horizontal-stretch: 1;
+                            placeholder-text: "The template's name";
+                            text <=> root.new-name;
+                            accessible-label: "Name your deck";
+                        }
+                    }
+                    CheckBox {
+                        text: "Only decks that work without OBS";
+                        checked <=> root.no-obs-only;
                     }
                     for card in root.model.templates: Rectangle {
+                        visible: !root.no-obs-only || !card.obs;
+                        height: self.visible ? self.preferred-height : 0;
                         border-radius: 10px;
                         background: pick.has-hover ? Theme.surface-2 : transparent;
                         accessible-role: button;
                         accessible-label: card.name + ": " + card.line;
                         accessible-action-default => {
                             root.picking-template = false;
-                            root.add-deck-from(card.id);
+                            root.add-deck-from(card.id, root.new-name);
+                            root.new-name = "";
                         }
                         HorizontalLayout {
                             padding: 8px;
@@ -1212,7 +1257,8 @@ export component DeckScreen inherits Rectangle {
                                     text: "Use";
                                     clicked => {
                                         root.picking-template = false;
-                                        root.add-deck-from(card.id);
+                                        root.add-deck-from(card.id, root.new-name);
+                            root.new-name = "";
                                     }
                                 }
                             }
@@ -1220,7 +1266,8 @@ export component DeckScreen inherits Rectangle {
                         pick := TouchArea {
                             clicked => {
                                 root.picking-template = false;
-                                root.add-deck-from(card.id);
+                                root.add-deck-from(card.id, root.new-name);
+                            root.new-name = "";
                             }
                         }
                     }

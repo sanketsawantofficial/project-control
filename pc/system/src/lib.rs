@@ -12,3 +12,4 @@ pub mod tray;
 pub mod hotkeys;
 #[cfg(windows)]
 pub mod laptop;
+pub mod startup;

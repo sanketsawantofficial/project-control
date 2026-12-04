@@ -1296,3 +1296,89 @@ async fn first_run_picks_a_starting_deck_and_says_how_the_first_tap_went() {
     assert_eq!(deck_app::words::first_tap_words(&view).0, "It worked");
     engine.stop();
 }
+
+#[tokio::test]
+async fn the_update_check_asks_only_when_turned_on_and_says_only_a_newer_version() {
+    let (folder, shared) = folders();
+    let laptop = Arc::new(FakeLaptop::new());
+    laptop.set_web(Some(r#"{"version":"999.0.0"}"#));
+    let mut opts = options(&folder, &shared, ObsChoice::StandIn);
+    opts.laptop = laptop.clone();
+    let engine = Engine::start(opts).await.unwrap();
+    tokio::time::sleep(Duration::from_millis(300)).await;
+    // Off by default: nothing asked of the website
+    assert!(!laptop.calls().iter().any(|(call, _)| call == "fetch"));
+    assert_eq!(engine.snapshot().update, None);
+
+    engine.change_settings(|s| s.check_updates = true);
+    let view = until(&engine, "the newer version", |view| view.update.is_some()).await;
+    assert_eq!(view.update.as_deref(), Some("999.0.0"));
+    let asked: Vec<_> = laptop
+        .calls()
+        .into_iter()
+        .filter(|(call, _)| call == "fetch")
+        .collect();
+    assert_eq!(asked.len(), 1);
+    assert!(asked[0].1.ends_with("/version.json"), "{}", asked[0].1);
+
+    // Turned off: the note goes
+    engine.change_settings(|s| s.check_updates = false);
+    until(&engine, "no note", |view| view.update.is_none()).await;
+    engine.stop();
+}
+
+#[tokio::test]
+async fn start_with_windows_follows_what_windows_says() {
+    let (folder, shared) = folders();
+    let laptop = Arc::new(FakeLaptop::new());
+    let mut opts = options(&folder, &shared, ObsChoice::StandIn);
+    opts.laptop = laptop.clone();
+    let engine = Engine::start(opts).await.unwrap();
+    assert!(!engine.snapshot().starts_with_windows);
+    engine.set_start_with_windows(true);
+    until(&engine, "on", |view| view.starts_with_windows).await;
+    assert!(laptop
+        .calls()
+        .contains(&("start_with_windows".into(), "on".into())));
+    engine.set_start_with_windows(false);
+    until(&engine, "off", |view| !view.starts_with_windows).await;
+    engine.stop();
+}
+
+#[tokio::test]
+async fn what_happened_is_kept_for_the_days_picked_and_gone_when_until_i_quit() {
+    let (folder, shared) = folders();
+    let engine = Engine::start(options(&folder, &shared, ObsChoice::StandIn))
+        .await
+        .unwrap();
+    until(&engine, "a line", |view| !view.log.is_empty()).await;
+    engine.stop();
+    assert!(folder.join(deck_app::engine::LOG_FILE).exists());
+
+    // Started again: last time's lines are there
+    let engine = Engine::start(options(&folder, &shared, ObsChoice::StandIn))
+        .await
+        .unwrap();
+    let kept = engine.snapshot().log.len();
+    assert!(kept >= 1);
+
+    engine.set_log_days(0).unwrap();
+    assert!(!folder.join(deck_app::engine::LOG_FILE).exists());
+    assert!(engine.set_log_days(3).is_err());
+    engine.stop();
+    let restarted = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap()
+        .as_secs() as i64;
+    let engine = Engine::start(options(&folder, &shared, ObsChoice::StandIn))
+        .await
+        .unwrap();
+    assert_eq!(engine.snapshot().settings.log_days, 0);
+    // Only lines from this start, none from before
+    assert!(engine
+        .snapshot()
+        .log
+        .iter()
+        .all(|line| line.at >= restarted));
+    engine.stop();
+}

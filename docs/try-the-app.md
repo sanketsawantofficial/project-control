@@ -73,6 +73,12 @@ What to try on your laptop and phone, and what to tell me. About 30 minutes.
 42. **Desk sign:** give your second phone (or this one) the job **Desk sign** on Phones. Add a **Set the desk sign** key with **In a meeting**: pressing it should change the sign. On a phone with keys, open **Focus**, turn on **Desk sign follows focus**, start 25 min: the sign should say **Focus**; **Stop**: **Free**.
 43. **Mic Guard in a call:** close OBS, open Teams or Zoom, turn on Mute everywhere and talk. The phone should say **You're talking while muted in your call**, name the app, and show **Your voice right now** moving as you speak. **Unmute in Teams** should unmute Windows' mic.
 44. **A silent mic:** live (a test stream), unplug or mute the mic at its device for 2 minutes. The warning should show two checks. **Check again**, then say nothing: after 10 s **Didn't work**. Plug it back, **Try again**, talk: the warning should go. Next time, **I'm quiet on purpose**: it should stay away 5 minutes.
+45. **Start with Windows:** Settings › Starting and updates › **Start with Windows** on. Restart the laptop and sign in: the app's icon should be in the tray, no window. Open it from the tray. Turn it off: next restart, it shouldn't start.
+46. **Update check:** turn on **Check for updates**. Nothing should show while this is the newest version. Tell me if Windows asked anything.
+47. **Recording space:** Home's check (with a Record or Clip key on your deck) should say how many GB are free where OBS records. Tell me if the number matches File Explorer.
+48. **Panic, pick what to hide:** Settings › Panic › **Ask first on phones** on. Tap Panic on the phone: pick **Mute mic**: only the mic should mute. **Undo**. Go live (a test stream), tap Panic, then hold **Hold to end the stream** until the bar fills: the stream should stop. A quick tap should do nothing.
+49. **New deck:** Edit deck › **New deck**: type a name, tick **Only decks that work without OBS** (Streaming should hide), pick Work: the deck should have your name. **Start empty** should make a deck with one empty page.
+50. **What happened:** restart the app: Home's **What happened** should still show the earlier lines. Settings › Privacy › **Until I quit**: after a restart it should start empty.
 
 ## Tell me
 

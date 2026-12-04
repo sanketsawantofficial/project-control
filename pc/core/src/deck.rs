@@ -423,6 +423,8 @@ pub struct Settings {
     pub panic_ask_first: bool,
     /// Seconds counted down on the PC before the stream starts (0: none).
     pub countdown: u32,
+    /// How many days Home's "What happened" keeps, on this PC only (0: until the app quits).
+    pub log_days: u32,
     /// The PC window's effects: "auto" (Light on a PC that asks for it), "full" or "light".
     pub effects: String,
     /// The PC window's look and accent (Settings › Look): "midnight" and "violet" unless
@@ -505,6 +507,8 @@ impl PhoneJob {
 
 /// The countdown choices before going live, in seconds; 0 is Off.
 pub const COUNTDOWNS: [u32; 4] = [0, 3, 5, 10];
+/// What "What happened" may keep, in days (0: until the app quits).
+pub const LOG_DAYS: [u32; 3] = [0, 1, 7];
 
 impl Default for Settings {
     fn default() -> Settings {
@@ -527,6 +531,7 @@ impl Default for Settings {
             check_updates: false,
             panic_ask_first: false,
             countdown: 0,
+            log_days: 7,
             effects: "auto".into(),
             look: "midnight".into(),
             accent: "violet".into(),
@@ -588,6 +593,9 @@ impl Settings {
         }
         if self.countdown > 0 {
             data.insert("countdown".into(), json!(self.countdown));
+        }
+        if self.log_days != 7 {
+            data.insert("logDays".into(), json!(self.log_days));
         }
         if !self.alert_obs {
             data.insert("alertObs".into(), json!(false));
@@ -893,6 +901,11 @@ pub fn parse(data: &Value) -> Result<Parsed, SettingsError> {
             .and_then(Value::as_u64)
             .filter(|seconds| COUNTDOWNS.contains(&(*seconds as u32)))
             .unwrap_or(0) as u32,
+        log_days: data
+            .get("logDays")
+            .and_then(Value::as_u64)
+            .filter(|days| LOG_DAYS.contains(&(*days as u32)))
+            .unwrap_or(7) as u32,
         look: match data.get("look").and_then(Value::as_str) {
             Some(look @ ("graphite" | "deep-sea")) => look.to_string(),
             _ => "midnight".to_string(),

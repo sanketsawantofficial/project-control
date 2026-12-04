@@ -38,6 +38,17 @@ pub trait Laptop: Send + Sync {
     fn show_file(&self, _path: &str) -> Result<(), String> {
         Err("Showing a file isn't ready on this computer.".into())
     }
+    /// Whether the app starts when this user signs in to Windows (Settings).
+    fn starts_with_windows(&self) -> bool {
+        false
+    }
+    fn set_start_with_windows(&self, _on: bool) -> Result<(), String> {
+        Err("Starting with the computer is for Windows.".into())
+    }
+    /// A small text file from the web, for the update check (only when turned on).
+    fn fetch_text(&self, _url: &str) -> Option<String> {
+        None
+    }
 }
 
 /// Remembers what it was asked to do. Tests make a call fail with [`FakeLaptop::fail`].
@@ -55,6 +66,9 @@ struct FakeState {
     front: String,
     /// Windows' own mic mute; `None`: no microphone.
     mic_muted: Option<bool>,
+    starts_with_windows: bool,
+    /// What the website says, for the update check; `None`: no answer.
+    web: Option<String>,
 }
 
 impl FakeLaptop {
@@ -89,6 +103,11 @@ impl FakeLaptop {
 
     pub fn set_front(&self, app: &str) {
         self.state().front = app.to_string();
+    }
+
+    /// What the website answers the update check with.
+    pub fn set_web(&self, text: Option<&str>) {
+        self.state().web = text.map(str::to_string);
     }
 
     /// Windows' mic mute; `None` for a PC with no microphone.
@@ -177,6 +196,21 @@ impl Laptop for FakeLaptop {
 
     fn show_file(&self, path: &str) -> Result<(), String> {
         self.call("show_file", path)
+    }
+
+    fn starts_with_windows(&self) -> bool {
+        self.state().starts_with_windows
+    }
+
+    fn set_start_with_windows(&self, on: bool) -> Result<(), String> {
+        self.call("start_with_windows", if on { "on" } else { "off" })?;
+        self.state().starts_with_windows = on;
+        Ok(())
+    }
+
+    fn fetch_text(&self, url: &str) -> Option<String> {
+        self.state().calls.push(("fetch".into(), url.into()));
+        self.state().web.clone()
     }
 }
 

@@ -2,6 +2,15 @@
 
 A short log of what we decided and why, newest first. When a decision changes, add a line here and update the matching doc in the same pull request.
 
+## 4 December 2026: Settings, templates and Panic's choices (modules 46, 65, 68)
+
+- **Start with Windows** uses Windows' own per-user Run list through `reg.exe` (no admin, no new package), and starts the app with `--tray`: phones and Ctrl+Alt+P work at once, no window. Off to start with.
+- **The update check** stays off until turned on. Once a day it asks `version.json` on the website with Windows' own `curl.exe`: one plain request, nothing about the person sent, nothing downloaded or installed by itself. Only a newer version shows.
+- **Recording space** comes from OBS's own `GetStats` (`availableDiskSpace`), read every 30 s off air only. Under 2 GB (about half an hour of a 6000 kbps recording) the check names it; it never blocks going live.
+- **What happened** is kept in a file on this PC, 7 days to start with (the design's default), with Until I quit and 1 day.
+- **Panic's choices** run only Panic's own steps: a part Panic doesn't do in Settings is refused in words, never added. **Hold to end the stream** needs a 1.5 s hold, and the stream counts as ended only when OBS says so.
+- **New deck** takes a name first; Only decks that work without OBS hides Streaming; Start empty is the Blank template.
+
 ## 4 December 2026: Work and Mic Guard's calls finished (modules 47, 50, 51, 57)
 
 - **Push to talk** runs only while the key is held on the phone (`ptt` down and up); a plain tap does nothing, so the mic is never left on by mistake. If the phone's link drops while holding, the PC mutes the mic at once. The key says **Talking…** only once OBS says the mic is on.

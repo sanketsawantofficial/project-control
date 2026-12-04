@@ -41,6 +41,13 @@ export struct SettingsModel {
     hotkeys: [HotkeyRow],
     // While live, a tray pop-up when OBS stops answering
     alert-obs: bool,
+    // Starting and updates
+    start-windows: bool,
+    check-updates: bool,
+    // "Version 0.60.0 is ready", or empty
+    update: string,
+    // "Until I quit", "1 day" or "7 days"
+    log-keep: string,
     alert-clips: bool,
     mic-light: string,
     mini-deck: bool,
@@ -282,6 +289,10 @@ export component SettingsScreen inherits Rectangle {
     callback set-mute-mic(bool);
     callback set-ask-first(bool);
     callback set-alert-obs(bool);
+    callback set-start-windows(bool);
+    callback set-check-updates(bool);
+    callback open-download();
+    callback set-log-keep(string);
     callback set-alert-clips(bool);
     callback set-mic-light(string);
     callback set-mini-deck(bool);
@@ -1013,6 +1024,40 @@ export component SettingsScreen inherits Rectangle {
             }
 
             Section {
+                title: "Starting and updates";
+                note: "Both off until you turn them on";
+                icon: "M12 3v9 M7 7a7 7 0 1 0 10 0";
+                Row {
+                    label: "Start with Windows";
+                    hint: "Opens in the tray when you sign in to Windows, so phones and Ctrl+Alt+P work at once";
+                    Switch {
+                        label: "Start with Windows";
+                        on: root.model.start-windows;
+                        toggled(on) => { root.set-start-windows(on); }
+                    }
+                }
+                Line { }
+                Row {
+                    label: "Check for updates";
+                    hint: "Once a day, asks our website for its version number. Nothing about you is sent, and nothing downloads by itself";
+                    Switch {
+                        label: "Check for updates";
+                        on: root.model.check-updates;
+                        toggled(on) => { root.set-check-updates(on); }
+                    }
+                }
+                if root.model.update != "": Line { }
+                if root.model.update != "": Row {
+                    label: root.model.update;
+                    hint: "Download it from the website, then run Setup. Your decks and phones stay";
+                    LinkButton {
+                        text: "Download";
+                        clicked => { root.open-download(); }
+                    }
+                }
+            }
+
+            Section {
                 title: "Effects";
                 note: "Light is kinder to an old PC";
                 icon: "M12 3v3 M12 18v3 M3 12h3 M18 12h3 M5.6 5.6l2.1 2.1 M16.3 16.3l2.1 2.1 M5.6 18.4l2.1-2.1 M16.3 7.7l2.1-2.1";
@@ -1069,6 +1114,17 @@ export component SettingsScreen inherits Rectangle {
                     label: "Your keyboard";
                     hint: "The app never watches it";
                     value: "Never";
+                }
+                Line { }
+                Row {
+                    label: "What happened list";
+                    hint: "On the Home page. Kept in a file on this PC only";
+                    ComboBox {
+                        width: 160px;
+                        model: ["Until I quit", "1 day", "7 days"];
+                        current-value: root.model.log-keep;
+                        selected(value) => { root.set-log-keep(value); }
+                    }
                 }
                 Line { }
                 Row {

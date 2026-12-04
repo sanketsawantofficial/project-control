@@ -67,5 +67,17 @@ mod windows_laptop {
         fn show_file(&self, path: &str) -> Result<(), String> {
             win::show_file(path)
         }
+
+        fn starts_with_windows(&self) -> bool {
+            deck_system::startup::starts_with_windows(deck_core::APP_NAME)
+        }
+
+        fn set_start_with_windows(&self, on: bool) -> Result<(), String> {
+            deck_system::startup::set_start_with_windows(deck_core::APP_NAME, on)
+        }
+
+        fn fetch_text(&self, url: &str) -> Option<String> {
+            deck_system::startup::fetch_text(url)
+        }
     }
 }
