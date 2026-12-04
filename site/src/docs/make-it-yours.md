@@ -19,7 +19,7 @@ Tap **Look** at the top of the deck.
 - **Buzz when I tap**: a light tick under your finger on every key and bar tap. **Off** at the start.
 - **Lock to upright**: the deck never turns on its side, however you hold the phone.
 - **Hide the phone's bars**: the clock at the top and the back buttons at the bottom slide away, so the keys get the whole screen. Swipe in from the edge to see them for a moment.
-- **Keep the screen on**: **While connected** (the start) keeps the screen lit while the phone is connected to your PC, like a real control deck. **While live** only while you're streaming or recording, as OBS says. **Phone's setting** lets your phone's own screen timeout decide.
+- **Keep the screen on**: **While connected** (the start) keeps the screen lit while the phone is connected to your PC, like a real control deck. **While live** only while you're streaming, as OBS says. **Phone's setting** lets your phone's own screen timeout decide.
 - **Dim after a minute without a tap**: the screen goes dark to save the battery. The first tap only wakes it, so it never presses a key by accident. It never dims over a warning from Mic Guard, Panic or the check, nor on a tally light or desk sign.
 - **This phone's name on the PC**: type a new name and tap **Rename**. Your PC's **Phones** page shows it at once. Each phone's name is used once.
 - **Unpair this phone**: asks first, then your PC lets this phone go and the phone forgets your PC. To use it again, scan the QR code again.

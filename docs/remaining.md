@@ -16,8 +16,8 @@ This changed eight modules from done to part built: 46, 49, 55, 60, 61, 62, 65 a
 | --- | --- | --- |
 | 1 (done, 0.51.0) | 73, 70, 62, 69 | Settings › Look (done). **After the stream**: the marks of each stream as YouTube chapters with Copy, rename a mark, clips (with Show), what Mic Guard caught, kept 7 days on this PC; Home's Last stream card opens it. Quit asks first (Keep running or Quit). Show for a clip came in 0.54.0 |
 | 2 | 76, 72, 60 | **Routines**: When (a time, an app opens or comes to the front, going live, the stream ends, a phone connects, only its key) and Then (steps that each wait for OBS); Try it now; Recent runs say where a run stopped and why; Panic stops a routine; a routine that isn't for streaming waits while live. The palette gets Routines and a Recent group; a key shows a routine's step |
-| 3 | 77, 69 | **Mini deck**: six keys floating on top, Ctrl+Alt+K, remembers where it was; the **mic light**: a dot that turns red with the word Muted, never takes the focus. Tray: Clip saved alert with Show |
-| 4 | 53, 55, 49 | **Android extras**: Quick Settings tiles (Panic as a hold, Clip, Mute everywhere, Focus, Desk sign), a home screen widget, a live notification while live; each says Not connected instead of guessing. Effects: keep the screen on while live, dim when idle, battery and charging. Look: rename and unpair this phone, buzz when I tap, lock to upright |
+| 3 (done, 0.53.0 and 0.54.0) | 77, 69 | **Mini deck**: six keys floating on top, Ctrl+Alt+K, remembers where it was; the **mic light**: a dot that turns red with the word Muted, never takes the focus. Tray: Clip saved alert with Show |
+| 4 (Look and Effects done, 0.54.0) | 53, 55, 49 | **Android extras**: Quick Settings tiles (Panic as a hold, Clip, Mute everywhere, Focus, Desk sign), a home screen widget, a live notification while live; each says Not connected instead of guessing. Effects: keep the screen on while live, dim when idle, battery and charging. Look: rename and unpair this phone, buzz when I tap, lock to upright |
 | 5 | 44, 66 | Sounds: groups, Play both or Stop the first, quieter music while a sound plays, a short wait against double taps; on the PC: trim, fade in and out, Pads or List, shown or hidden on phones |
 | 6 | 67, 62, 61 | Phones: Clock and Helper jobs, Identify, effects per phone, each phone's battery and how fast it answers; Home: the desk mic's level; first run: the Try it step (your first real tap) |
 | 7 | 57, 50, 51, 47 | Work: snippets with fill-ins (today's date), window keys (snap, other screen, next desktop), push to talk, hold to leave a call; the desk sign follows the focus timer and calls; call keys and snippets beside the tablet's keys; Mic Guard's call version |
@@ -116,5 +116,5 @@ Done in 0.42.0: `share-decks.md`, `make-it-yours.md`, `settings.md`, `decks.md`,
 
 ## The count
 
-- 45 design screens (38 to 82): 18 done, 26 part built, 1 not started (53). About 69%.
+- 45 design screens (38 to 82): 20 done, 24 part built, 1 not started (53). About 71%.
 - 12 features from the first Python app: 8 back, 4 to go (favourites, update check, scene pictures on keys, themes on the phone).

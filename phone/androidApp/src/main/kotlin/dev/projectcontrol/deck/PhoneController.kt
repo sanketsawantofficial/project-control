@@ -210,10 +210,9 @@ class PhoneController(
         val wanted = dev.projectcontrol.deck.ui.phoneNameToSend(name) ?: return
         send(buildJsonObject { put("type", "rename_me"); put("name", wanted) }) { answer ->
             val ok = (answer["ok"] as? JsonPrimitive)?.booleanOrNull == true
-            val said = (answer["toast"] as? JsonPrimitive)?.contentOrNull.orEmpty()
             if (ok) {
-                // The PC tidies the name ("This phone is now called Desk phone")
-                val kept = said.substringAfter("This phone is now called ", wanted).ifBlank { wanted }
+                // The name as the PC kept it (trimmed, shortened)
+                val kept = (answer["name"] as? JsonPrimitive)?.contentOrNull?.ifBlank { null } ?: wanted
                 phoneLabel = kept
                 store.phoneLabel = kept
             }
@@ -869,6 +868,11 @@ class PhoneController(
                 alerts = alerts + (kind to words)
             }
             "job" -> dev.projectcontrol.deck.model.phoneJobOf(message)?.let(::takeJob)
+            // This phone's name as the PC keeps it, on sign-in and when renamed on the PC
+            "you" -> (message["name"] as? JsonPrimitive)?.contentOrNull?.ifBlank { null }?.let { name ->
+                phoneLabel = name
+                store.phoneLabel = name
+            }
             "alert_clear" -> {
                 val kind = (message["kind"] as? JsonPrimitive)?.contentOrNull ?: return
                 alerts = alerts - kind

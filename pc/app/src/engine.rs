@@ -1014,6 +1014,8 @@ impl Engine {
             .link
             .rename(phone, name)
             .map_err(str::to_string)?;
+        let you = serde_json::json!({"type": "you", "name": named});
+        self.inner.link.send(phone, &you);
         self.refresh_phones();
         Ok(named)
     }
@@ -1025,8 +1027,11 @@ impl Engine {
             .get("id")
             .cloned()
             .unwrap_or(serde_json::Value::Null);
-        let answer = |ok: bool, toast: String| {
-            let ack = serde_json::json!({"type": "ack", "id": id, "ok": ok, "toast": toast});
+        let answer = |ok: bool, toast: String, name: Option<&str>| {
+            let mut ack = serde_json::json!({"type": "ack", "id": id, "ok": ok, "toast": toast});
+            if let Some(name) = name {
+                ack["name"] = serde_json::json!(name);
+            }
             self.inner.link.send(phone, &ack);
         };
         let was = self
@@ -1041,16 +1046,20 @@ impl Engine {
                 let asked = message["name"].as_str().unwrap_or_default();
                 match self.rename_phone(phone, asked) {
                     Ok(name) => {
-                        answer(true, format!("This phone is now called {name}"));
+                        answer(
+                            true,
+                            format!("This phone is now called {name}"),
+                            Some(&name),
+                        );
                         if let Some(was) = was {
                             self.log(format!("{was} is now called {name}"), "", "neutral");
                         }
                     }
-                    Err(problem) => answer(false, problem),
+                    Err(problem) => answer(false, problem, None),
                 }
             }
             Some("forget_me") => {
-                answer(true, "Unpaired".into());
+                answer(true, "Unpaired".into(), None);
                 if self.forget_phone(phone) {
                     let name = was.unwrap_or_else(|| "A phone".into());
                     self.log(format!("{name} unpaired itself"), "", "neutral");
@@ -1063,7 +1072,10 @@ impl Engine {
     async fn follow_link(self, mut news: mpsc::UnboundedReceiver<LinkEvent>) {
         while let Some(event) = news.recv().await {
             match event {
-                LinkEvent::Connected { name, .. } => {
+                LinkEvent::Connected { name, phone } => {
+                    // The phone shows its own name as this PC keeps it (Look › This phone)
+                    let you = serde_json::json!({"type": "you", "name": name});
+                    self.inner.link.send(&phone, &you);
                     self.refresh_phones();
                     self.log(format!("{name} connected"), "", "ok");
                 }
