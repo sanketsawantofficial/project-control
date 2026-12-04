@@ -449,6 +449,91 @@ class PhoneController(
         main.post(numbersTick)
     }
 
+    /** The show plan (module 52), kept on this phone, and the run in progress. */
+    var plan: List<dev.projectcontrol.deck.ui.Part> by mutableStateOf(dev.projectcontrol.deck.ui.decodePlan(store.plan))
+        private set
+    var planRun: dev.projectcontrol.deck.ui.PlanRun? by mutableStateOf(null)
+        private set
+    var reminder: Int by mutableStateOf(store.reminder)
+        private set
+    /** This phone's clock, a tick a second while the plan or a reminder runs. */
+    var clock: Long by mutableStateOf(android.os.SystemClock.elapsedRealtime())
+        private set
+    private var remindingSince = 0L
+    private var planTicking = false
+
+    private val planTick = object : Runnable {
+        override fun run() {
+            val before = clock
+            val now = android.os.SystemClock.elapsedRealtime()
+            clock = now
+            val run = planRun
+            if (run != null) {
+                val cue = dev.projectcontrol.deck.ui.cueBetween(
+                    dev.projectcontrol.deck.ui.partLeft(plan, run, before),
+                    dev.projectcontrol.deck.ui.partLeft(plan, run, now),
+                )
+                when (cue) {
+                    dev.projectcontrol.deck.ui.Cue.OneMinute -> { buzz(); toast = "1 minute left" }
+                    dev.projectcontrol.deck.ui.Cue.TimeUp -> { buzz(); toast = "Time's up" }
+                    null -> {}
+                }
+            }
+            if (dev.projectcontrol.deck.ui.reminderBetween(remindingSince, reminder, before, now)) {
+                buzz()
+                toast = "Reminder"
+            }
+            planTicking = planRun != null || reminder > 0
+            if (planTicking) main.postDelayed(this, 1000)
+        }
+    }
+
+    /** Tick once a second while the plan or a reminder runs; one tick at a time. */
+    private fun keepTicking() {
+        clock = android.os.SystemClock.elapsedRealtime()
+        if (planTicking || (planRun == null && reminder == 0)) return
+        planTicking = true
+        main.postDelayed(planTick, 1000)
+    }
+
+    fun changePlan(parts: List<dev.projectcontrol.deck.ui.Part>) {
+        plan = parts
+        store.plan = dev.projectcontrol.deck.ui.encodePlan(parts)
+    }
+
+    fun startPlan() {
+        if (plan.isEmpty()) return
+        planRun = dev.projectcontrol.deck.ui.PlanRun(0, android.os.SystemClock.elapsedRealtime())
+        plan[0].scene?.let(::putSceneOnAir)
+        keepTicking()
+    }
+
+    fun nextPart() {
+        val run = planRun ?: return
+        val next = run.index + 1
+        if (next >= plan.size) return stopPlan()
+        planRun = dev.projectcontrol.deck.ui.PlanRun(next, android.os.SystemClock.elapsedRealtime())
+        plan[next].scene?.let(::putSceneOnAir)
+        keepTicking()
+    }
+
+    fun stopPlan() {
+        planRun = null
+        keepTicking()
+    }
+
+    fun chooseReminder(every: Int) {
+        reminder = every
+        store.reminder = every
+        remindingSince = android.os.SystemClock.elapsedRealtime()
+        keepTicking()
+    }
+
+    /** The plan's scene goes on air through OBS; the deck shows it once OBS says so. */
+    private fun putSceneOnAir(scene: String) {
+        send(buildJsonObject { put("type", "scene"); put("scene", scene) })
+    }
+
     /** First time on the phone: the card shown now, or null once done or skipped. */
     var tourStep: Int? by mutableStateOf(if (store.tourDone) null else 0)
         private set
@@ -477,6 +562,9 @@ class PhoneController(
 
     fun stop() {
         openPreview(false)
+        // The plan's timer is this phone's own: its time runs on, and the ticks start
+        // again with the next state from the PC
+        planTicking = false
         numbersRunning = false // the screen still wants them: they start again with the next state
         numbers = null
         followChat(null, null, null)
@@ -562,6 +650,7 @@ class PhoneController(
             "state" -> {
                 state = message
                 keepNumbersComing()
+                keepTicking()
                 val live = dev.projectcontrol.deck.ui.onAir(message, false) || dev.projectcontrol.deck.ui.onAir(message, true)
                 if (wasLive && !live) {
                     chatPinned = null

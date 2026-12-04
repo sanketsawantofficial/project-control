@@ -14,6 +14,12 @@
 - A page with more keys than fit fades at the bottom: scroll down for the rest. It shows when OBS is open, or on a deck with OBS keys.
 - Short messages at the bottom say what happened: "Switched to Gameplay", "Clip saved", "Teams isn't open".
 
+## Show plan and timers
+
+Tap **Plan** at the top. **Add a part** for each part of your show, with its name, its minutes (**−** and **+**) and, if you like, the scene it goes on air with. **Start the show** and the big clock counts down the part. The phone buzzes at one minute left and when time's up; after that it shows **Over by …** in red. **Next** goes to the next part and puts its scene on air (the deck shows it once OBS says so); on the last part it says **Done**. While the show runs, the Plan button shows the time left.
+
+**Reminder** buzzes every 15, 30 or 60 minutes: drink water, look at chat, stretch. The plan and the reminder stay on this phone. Keep the app open: the phone buzzes only while it shows the deck.
+
 ## Preview
 
 Tap **Preview** at the top (while OBS is open) to see what viewers see: a small picture of the scene on air, new about every 2 seconds, only while the page is open. Tap **Preview** again for your keys.

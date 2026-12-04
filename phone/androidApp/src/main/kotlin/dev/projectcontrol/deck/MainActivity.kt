@@ -155,6 +155,9 @@ class MainActivity : ComponentActivity() {
                     onPreviewFirst = phone::previewFirst, onPutInPreview = phone::putInPreview, onAir = phone::putOnAir,
                     numbers = phone.numbers, onWantNumbers = phone::wantNumbers,
                     tourStep = phone.tourStep, onTourNext = phone::tourNext, onTourSkip = phone::tourSkip,
+                    plan = phone.plan, planRun = phone.planRun, clock = phone.clock, reminder = phone.reminder,
+                    onPlan = phone::changePlan, onStartPlan = phone::startPlan, onNextPart = phone::nextPart,
+                    onStopPlan = phone::stopPlan, onReminder = phone::chooseReminder,
                     language = phone.language, onLanguage = phone::chooseLanguage, onMic = phone::mic,
                 )
             }
