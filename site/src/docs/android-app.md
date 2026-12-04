@@ -16,6 +16,10 @@ It needs Android 5 or newer.
 
 No camera? Type the address the **Phones** page shows, like `192.168.1.23:8765`, press **Connect**, and pair with **Use a 6-digit code**.
 
+## The first time
+
+Three short cards above the bar show your keys, the bar and Panic. Tap **Next** to read on, or **Skip**; your keys work the whole time. They show once on each phone.
+
 ## Scanned with the phone's own camera?
 
 The link opens in the browser first. On Android it asks **Open in the app?**: press **Open in the app** and the app takes over, already paired. No app on this phone? Press **No app: use the browser** and the deck works right there.

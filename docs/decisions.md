@@ -2,6 +2,15 @@
 
 A short log of what we decided and why, newest first. When a decision changes, add a line here and update the matching doc in the same pull request.
 
+## 4 December 2026: version 0.45.0, keys with numbers, the plan, focus and small phones
+
+- **Small keys are 72 dp wide, not 80 (module 59)**, so a 360-wide phone still fits four Small columns with the 10 dp gap. Heights keep the rules in CLAUDE.md (56 px at Small).
+- **A new phone message, `scene` (module 52).** The show plan puts a part's scene on air. It runs the same `scene` action a key would, and only if OBS has that scene; the phone never sends anything that isn't a key the PC already allows.
+- **Number keys (module 60) are three action types:** time live, dropped frames, sending speed. The phone asks for the numbers only while such a key is on screen, about every 2 s. Speed comes from OBS's own byte count across two looks at least 2 s apart; until there are two looks the key shows "– –". Off air the keys say Not live. Nothing is guessed.
+- **Effects (module 55): Auto is light on a low-memory phone** (Android's low-RAM flag, or 128 MB or less for an app). The only motion is the press dip; Android's "remove animations" always wins.
+- **Focus (module 57):** the ring ends with "Done?", with no buzz; a break ends silently. The plan's one-minute reminder does buzz, because it's chosen.
+- **Still to come:** Break to the BRB scene, the Shift layer for dials, the desk sign following focus, Look's bar editor.
+
 ## 4 December 2026: version 0.44.0, the phone's pages
 
 - **Preview pictures (module 45) only while the page is open**, about every 2 s, 320 pixels wide, to the phone that asked, never two asks at once (build guide: "one picture every 2 s only while open"). Their answers never toast. The state now carries `studio` and `scenes`, so Preview first shows On only once OBS says Studio Mode is on, even before OBS names the Preview scene.

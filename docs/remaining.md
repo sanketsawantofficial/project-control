@@ -44,15 +44,15 @@ Done in 0.42.0: `share-decks.md`, `make-it-yours.md`, `settings.md`, `decks.md`,
 | 49 Look | Key sizes; tally light; Language; the bottom bar; key colours and icons; pages in your order, shown or hidden; text size 100 to 200% | The bar editor (up to 5) with Panic side |
 | 50 Tablet | Keys fill wider screens | 6 columns with chat beside; the Work layout |
 | 51 Tally and desk sign | On air, REC, Ready (Studio Mode's preview), Off air, OBS closed and NO LINK, full screen, for one scene; the desk sign (In a meeting, Focus, Free, Back soon), chosen on the phone | A key or the focus timer setting the desk sign (with 57); buttons that hide after 3 s |
-| 52 Show plan and timers | — | All of it: parts with times, cues with a buzz, timers, Break to BRB and back, overtime warning |
+| 52 Show plan and timers | Parts with names, minutes and a scene, kept on the phone; a countdown with a buzz at 1 minute and at zero, then Over by … in red; Next puts the next part's scene on air; a reminder every 15, 30 or 60 minutes | Break to BRB and back; plans made on the PC |
 | 53 Android extras | — | Quick Settings tiles, home screen widget, lock screen (Mute everywhere, Focus, Desk sign) |
-| 54 Phone on its side | Turns with the phone | 5 × 2 keys with Panic on a rail, in the same place |
-| 55 Effects and battery | — | Auto, Full, Light; Auto picks Light on weak phones |
-| 56 First time on the phone | — | Three cards (keys, bar, Panic) with Skip |
-| 57 Work deck | Work keys run from the deck | Focus ring; the "Done?" prompt once per block |
-| 58 Editing with dials | — | Dials with Fine, Normal, Fast and a buzz per step; Shift layer |
-| 59 Small phones | Keys never under 56 px at Small, 96 px at Medium | Check at 360 × 640 on your Asus; Levels in a sheet |
-| 60 Keys with live numbers | — | Numbers (time live, dropped frames, sending speed) on keys, dashes until OBS sends them |
+| 54 Phone on its side | Keys 5 across (two rows on a phone) at Large and Medium; the bar becomes a rail on the right with Panic at the bottom corner | — |
+| 55 Effects | Look › Effects: Auto, Full, Light; keys dip a little when pressed (Full); Auto picks Light on a phone Android calls low on memory or that gives apps 128 MB or less; the phone's own "remove animations" always wins | — |
+| 56 First time on the phone | Three cards (Your keys, The bar, Panic) over the bottom of the deck; Skip always there; keys stay usable; shown once per phone | — |
+| 57 Work deck | Work keys run from the deck; the focus ring (25 or 50 minutes) with a quiet Done? once per block: a 5-minute break, another block, or finish | The desk sign following the focus timer |
+| 58 Editing with dials | Levels: drag a dial in Fine (1), Normal (5) or Fast (10) steps with a light tick per step; set when let go, shown once OBS confirms; − and + use the same step | Shift layer |
+| 59 Small phones | At 360 × 640: 2 Large, 3 Medium or 4 Small keys across; keys never under 96 dp (Large, Medium) or 56 dp (Small, List); the top buttons and Look's rows scroll sideways; Look and Levels at most 300 dp tall, scrolling | Check on your Asus |
+| 60 Keys with live numbers | Number keys: time live, dropped frames, sending speed, from OBS's stream status; dashes until OBS sends them | — |
 
 ## 5. PC screens
 

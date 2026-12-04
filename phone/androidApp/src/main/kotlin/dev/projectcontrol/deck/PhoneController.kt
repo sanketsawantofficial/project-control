@@ -143,6 +143,17 @@ class PhoneController(
         store.keySize = size.name
     }
 
+    /** Look › Effects: Auto, Full or Light. */
+    var effects: dev.projectcontrol.deck.ui.Effects by mutableStateOf(
+        dev.projectcontrol.deck.ui.Effects.entries.firstOrNull { it.name == store.effects } ?: dev.projectcontrol.deck.ui.Effects.Auto,
+    )
+        private set
+
+    fun chooseEffects(choice: dev.projectcontrol.deck.ui.Effects) {
+        effects = choice
+        store.effects = choice.name
+    }
+
     /** Look: text size in percent, 100 to 200. */
     var textSize: Int by mutableStateOf(store.textSize.coerceIn(100, 200))
         private set
@@ -381,10 +392,10 @@ class PhoneController(
         }
     }
 
-    private val pictureIds = mutableSetOf<String>()
+    private val quietIds = mutableSetOf<String>()
 
     private fun askPicture(which: String, then: () -> Unit) {
-        pictureIds += nextId.toString() // the id send() gives it
+        quietIds += nextId.toString() // the id send() gives it
         val sent = send(buildJsonObject { put("type", "picture"); put("which", which) }) { ack ->
             val scene = (ack["scene"] as? JsonPrimitive)?.contentOrNull
             val image = (ack["image"] as? JsonPrimitive)?.contentOrNull?.let(::decodePicture)
@@ -407,6 +418,178 @@ class PhoneController(
         }
     }
 
+    /** Live numbers for number keys, from OBS's stream status; asked about every 2 s
+     *  only while a key showing one is on screen. Null until the PC answers. */
+    var numbers: JsonObject? by mutableStateOf(null)
+        private set
+    private var wantNumbers = false
+    private var numbersAskedAt = 0L
+    private var numbersRunning = false
+
+    private val numbersTick = object : Runnable {
+        override fun run() {
+            if (!wantNumbers || connection == null) {
+                numbersRunning = false
+                return
+            }
+            val now = android.os.SystemClock.elapsedRealtime()
+            if (now - numbersAskedAt > 5000) {
+                numbersAskedAt = now
+                quietIds += nextId.toString() // answers never toast
+                val sent = send(buildJsonObject { put("type", "numbers") }) { ack ->
+                    numbers = ack["numbers"] as? JsonObject
+                    numbersAskedAt = 0
+                }
+                if (!sent) numbersAskedAt = 0
+            }
+            main.postDelayed(this, 2000)
+        }
+    }
+
+    fun wantNumbers(want: Boolean) {
+        if (want == wantNumbers) return
+        wantNumbers = want
+        if (!want) numbers = null // a number is never shown stale
+        keepNumbersComing()
+    }
+
+    private fun keepNumbersComing() {
+        if (!wantNumbers || numbersRunning || connection == null) return
+        numbersRunning = true
+        numbersAskedAt = 0
+        main.post(numbersTick)
+    }
+
+    /** The show plan (module 52), kept on this phone, and the run in progress. */
+    var plan: List<dev.projectcontrol.deck.ui.Part> by mutableStateOf(dev.projectcontrol.deck.ui.decodePlan(store.plan))
+        private set
+    var planRun: dev.projectcontrol.deck.ui.PlanRun? by mutableStateOf(null)
+        private set
+    var reminder: Int by mutableStateOf(store.reminder)
+        private set
+    /** This phone's clock, a tick a second while the plan or a reminder runs. */
+    var clock: Long by mutableStateOf(android.os.SystemClock.elapsedRealtime())
+        private set
+    private var remindingSince = 0L
+    private var planTicking = false
+
+    private val planTick = object : Runnable {
+        override fun run() {
+            val before = clock
+            val now = android.os.SystemClock.elapsedRealtime()
+            clock = now
+            val run = planRun
+            if (run != null) {
+                val cue = dev.projectcontrol.deck.ui.cueBetween(
+                    dev.projectcontrol.deck.ui.partLeft(plan, run, before),
+                    dev.projectcontrol.deck.ui.partLeft(plan, run, now),
+                )
+                when (cue) {
+                    dev.projectcontrol.deck.ui.Cue.OneMinute -> { buzz(); toast = "1 minute left" }
+                    dev.projectcontrol.deck.ui.Cue.TimeUp -> { buzz(); toast = "Time's up" }
+                    null -> {}
+                }
+            }
+            val block = focus
+            if (block != null && dev.projectcontrol.deck.ui.focusLeft(block, now) <= 0) {
+                focus = null
+                // Done? once per focus block, quietly: no sound, no buzz. A break just ends.
+                focusAsk = !block.isBreak
+            }
+            if (dev.projectcontrol.deck.ui.reminderBetween(remindingSince, reminder, before, now)) {
+                buzz()
+                toast = "Reminder"
+            }
+            planTicking = needsTicks()
+            if (planTicking) main.postDelayed(this, 1000)
+        }
+    }
+
+    /** Tick once a second while the plan or a reminder runs; one tick at a time. */
+    private fun keepTicking() {
+        clock = android.os.SystemClock.elapsedRealtime()
+        if (planTicking || !needsTicks()) return
+        planTicking = true
+        main.postDelayed(planTick, 1000)
+    }
+
+    private fun needsTicks() = planRun != null || reminder > 0 || focus != null
+
+    /** The focus ring (module 57): the block running, and Done? once it ended. */
+    var focus: dev.projectcontrol.deck.ui.FocusRun? by mutableStateOf(null)
+        private set
+    var focusAsk by mutableStateOf(false)
+        private set
+
+    fun startFocus(minutes: Int) {
+        focusAsk = false
+        focus = dev.projectcontrol.deck.ui.FocusRun(minutes, android.os.SystemClock.elapsedRealtime())
+        keepTicking()
+    }
+
+    fun takeBreak() {
+        focusAsk = false
+        focus = dev.projectcontrol.deck.ui.FocusRun(dev.projectcontrol.deck.ui.BREAK_MINUTES, android.os.SystemClock.elapsedRealtime(), isBreak = true)
+        keepTicking()
+    }
+
+    fun stopFocus() {
+        focusAsk = false
+        focus = null
+    }
+
+    fun changePlan(parts: List<dev.projectcontrol.deck.ui.Part>) {
+        plan = parts
+        store.plan = dev.projectcontrol.deck.ui.encodePlan(parts)
+    }
+
+    fun startPlan() {
+        if (plan.isEmpty()) return
+        planRun = dev.projectcontrol.deck.ui.PlanRun(0, android.os.SystemClock.elapsedRealtime())
+        plan[0].scene?.let(::putSceneOnAir)
+        keepTicking()
+    }
+
+    fun nextPart() {
+        val run = planRun ?: return
+        val next = run.index + 1
+        if (next >= plan.size) return stopPlan()
+        planRun = dev.projectcontrol.deck.ui.PlanRun(next, android.os.SystemClock.elapsedRealtime())
+        plan[next].scene?.let(::putSceneOnAir)
+        keepTicking()
+    }
+
+    fun stopPlan() {
+        planRun = null
+        keepTicking()
+    }
+
+    fun chooseReminder(every: Int) {
+        reminder = every
+        store.reminder = every
+        remindingSince = android.os.SystemClock.elapsedRealtime()
+        keepTicking()
+    }
+
+    /** The plan's scene goes on air through OBS; the deck shows it once OBS says so. */
+    private fun putSceneOnAir(scene: String) {
+        send(buildJsonObject { put("type", "scene"); put("scene", scene) })
+    }
+
+    /** First time on the phone: the card shown now, or null once done or skipped. */
+    var tourStep: Int? by mutableStateOf(if (store.tourDone) null else 0)
+        private set
+
+    fun tourNext() {
+        tourStep = tourStep?.let { dev.projectcontrol.deck.ui.nextTourStep(it) }
+        if (tourStep == null) store.tourDone = true
+    }
+
+    fun tourSkip() {
+        tourStep = null
+        store.tourDone = true
+    }
+
     fun previewFirst(on: Boolean) {
         send(buildJsonObject { put("type", "preview_first"); put("on", on) })
     }
@@ -421,8 +604,13 @@ class PhoneController(
 
     fun stop() {
         openPreview(false)
+        // The plan's timer is this phone's own: its time runs on, and the ticks start
+        // again with the next state from the PC
+        planTicking = false
+        numbersRunning = false // the screen still wants them: they start again with the next state
+        numbers = null
         followChat(null, null, null)
-        pictureIds.clear()
+        quietIds.clear()
         main.removeCallbacksAndMessages(null)
         answers.clear() // a new link never answers the old one's messages
         // Nothing is counting or waiting any more: back to the check, never a guess
@@ -503,6 +691,8 @@ class PhoneController(
             }
             "state" -> {
                 state = message
+                keepNumbersComing()
+                keepTicking()
                 val live = dev.projectcontrol.deck.ui.onAir(message, false) || dev.projectcontrol.deck.ui.onAir(message, true)
                 if (wasLive && !live) {
                     chatPinned = null
@@ -533,7 +723,7 @@ class PhoneController(
             "ack" -> {
                 (message["id"] as? JsonPrimitive)?.contentOrNull?.let { answers.remove(it) }?.invoke(message)
                 // A picture's answer never toasts: the page shows it, about every 2 s
-                if ((message["id"] as? JsonPrimitive)?.contentOrNull?.let { pictureIds.remove(it) } == true) return
+                if ((message["id"] as? JsonPrimitive)?.contentOrNull?.let { quietIds.remove(it) } == true) return
                 val lines = (message["check"] as? kotlinx.serialization.json.JsonArray)?.mapNotNull { readCheck(it) }
                 if (lines != null) {
                     check = lines.filter { !it.ok }

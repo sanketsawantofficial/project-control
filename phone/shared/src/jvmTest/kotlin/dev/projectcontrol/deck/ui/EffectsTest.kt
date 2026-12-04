@@ -1,0 +1,20 @@
+package dev.projectcontrol.deck.ui
+
+import kotlin.test.Test
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+
+class EffectsTest {
+    @Test
+    fun autoPicksLightOnAWeakPhone() {
+        assertTrue(effectsOn(Effects.Auto, weakPhone = false, reducedMotion = false))
+        assertFalse(effectsOn(Effects.Auto, weakPhone = true, reducedMotion = false))
+        assertTrue(effectsOn(Effects.Full, weakPhone = true, reducedMotion = false))
+        assertFalse(effectsOn(Effects.Light, weakPhone = false, reducedMotion = false))
+    }
+
+    @Test
+    fun reducedMotionAlwaysWins() {
+        for (choice in Effects.entries) assertFalse(effectsOn(choice, weakPhone = false, reducedMotion = true))
+    }
+}

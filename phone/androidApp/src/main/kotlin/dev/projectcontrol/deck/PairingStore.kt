@@ -46,8 +46,16 @@ class PairingStore(context: Context) {
         val words = language
         val count = countdown
         val text = textSize
+        val moves = effects
+        val toured = tourDone
+        val show = plan
+        val every = reminder
         prefs.edit().clear().apply()
+        plan = show
+        reminder = every
         textSize = text
+        effects = moves
+        tourDone = toured
         countdown = count
         keySize = size // how the keys look isn't part of the pairing
         tallyScene = tally
@@ -78,4 +86,24 @@ class PairingStore(context: Context) {
     var pageLayouts: String?
         get() = prefs.getString("pageLayouts", null)
         set(value) = prefs.edit().putString("pageLayouts", value).apply()
+
+    /** The first-time cards were finished or skipped on this phone. */
+    var tourDone: Boolean
+        get() = prefs.getBoolean("tourDone", false)
+        set(value) = prefs.edit().putBoolean("tourDone", value).apply()
+
+    /** The show plan made on this phone, as JSON. */
+    var plan: String?
+        get() = prefs.getString("plan", null)
+        set(value) = prefs.edit().putString("plan", value).apply()
+
+    /** The reminder's minutes; 0 is Off. */
+    var reminder: Int
+        get() = prefs.getInt("reminder", 0)
+        set(value) = prefs.edit().putInt("reminder", value).apply()
+
+    /** Look › Effects: Auto, Full or Light. */
+    var effects: String
+        get() = prefs.getString("effects", "Auto").orEmpty()
+        set(value) = prefs.edit().putString("effects", value).apply()
 }

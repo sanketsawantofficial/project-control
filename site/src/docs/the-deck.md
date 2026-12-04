@@ -7,11 +7,22 @@
 - **Pages**: swipe left and right, or tap a page's name at the top. The dots at the bottom show where you are. The phone remembers the page you were on, for each deck.
 - **Decks**: tap the deck's name at the top right to switch to another one. See [Decks for every job](decks.html).
 - **Hold keys**: **End stream** and **Leave** a call need a long press. A bar fills while you hold; let go early and nothing happens.
+- **Number keys** show a live number from OBS: **Number: time live**, **Number: dropped frames** (with the share of all frames) or **Number: sending speed** (kbps). They show dashes (– –) until OBS says the stream is live and sends the number; the speed needs two looks, about 2 seconds. The phone asks only while such a key is on screen. Add one in the editor like any OBS key.
 - **Keys with several steps** say how many they have ("4 steps") and, while running, which one: "Step 2 of 4". Panic stops them. See [Change your deck](edit-deck.html).
 - **Folders** look like a small stack of cards and say how many keys they hold. Tap one to open it: its own pages, with **Back** first. Your phone's Back button closes it too.
-- The bar at the bottom is the same on every page: **Mic**, **Undo** and **Panic**, plus up to two keys you pin there, like **Clip**. It shows on decks that use OBS or pin keys; a deck for Discord or work gets the whole screen (change it per deck in the editor). Mic lives only here, so it takes no space among your keys. Turn the phone on its side and the bar moves to the right edge, so the keys get the height.
+- The bar at the bottom is the same on every page: **Mic**, **Undo** and **Panic**, plus up to two keys you pin there, like **Clip**. It shows on decks that use OBS or pin keys; a deck for Discord or work gets the whole screen (change it per deck in the editor). Mic lives only here, so it takes no space among your keys. Turn the phone on its side and the bar moves to the right edge, with Panic at the bottom corner, so the keys get the height: five across, two rows.
 - A page with more keys than fit fades at the bottom: scroll down for the rest. It shows when OBS is open, or on a deck with OBS keys.
 - Short messages at the bottom say what happened: "Switched to Gameplay", "Clip saved", "Teams isn't open".
+
+## Levels
+
+Tap **Levels** for your mic and desktop sound. Each has **−**, **+**, **Mute** and a dial: drag along it and the phone ticks once a step; let go and the new level goes to OBS. Pick the step: **Fine** (1%), **Normal** (5%) or **Fast** (10%). The number changes only once OBS confirms it.
+
+## Show plan and timers
+
+Tap **Plan** at the top. **Add a part** for each part of your show, with its name, its minutes (**−** and **+**) and, if you like, the scene it goes on air with. **Start the show** and the big clock counts down the part. The phone buzzes at one minute left and when time's up; after that it shows **Over by …** in red. **Next** goes to the next part and puts its scene on air (the deck shows it once OBS says so); on the last part it says **Done**. While the show runs, the Plan button shows the time left.
+
+**Reminder** buzzes every 15, 30 or 60 minutes: drink water, look at chat, stretch. The plan and the reminder stay on this phone. Keep the app open: the phone buzzes only while it shows the deck.
 
 ## Preview
 

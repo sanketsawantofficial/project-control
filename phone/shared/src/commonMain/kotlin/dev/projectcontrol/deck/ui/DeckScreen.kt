@@ -6,18 +6,24 @@ package dev.projectcontrol.deck.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
@@ -34,6 +40,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -61,9 +68,16 @@ import kotlinx.serialization.json.contentOrNull
 enum class KeySize(val words: String, val columnWidth: Int, val height: Int) {
     Large("Large", 140, 112),
     Medium("Medium", 104, 96),
-    Small("Small", 80, 56),
+    Small("Small", 72, 56),
     List("List", 600, 56),
 }
+
+/** How many keys fit across `width` dp at a key size: Compose's own rule for an
+ *  adaptive grid with the deck's 10 dp gaps. A 360 dp phone (336 dp inside the
+ *  margins) gets 2 Large, 3 Medium or 4 Small keys. */
+fun columnsFor(width: Int, size: KeySize): Int = maxOf(1, (width + KEY_GAP) / (size.columnWidth + KEY_GAP))
+
+const val KEY_GAP = 10
 
 /** The top line: what's on air and whether OBS is there, in words. */
 fun statusWords(state: JsonObject?): String {
@@ -110,6 +124,8 @@ fun DeckScreen(
     /** Text size in percent, 100 to 200. */
     textSize: Int = 100,
     onTextSize: (Int) -> Unit = {},
+    effects: Effects = Effects.Auto,
+    onEffects: (Effects) -> Unit = {},
     /** The PC's sound board: (id, name), in order. */
     sounds: kotlin.collections.List<Pair<String, String>> = emptyList(),
     onSound: (String) -> Unit = {},
@@ -136,12 +152,41 @@ fun DeckScreen(
     onPreviewFirst: (Boolean) -> Unit = {},
     onPutInPreview: (String) -> Unit = {},
     onAir: () -> Unit = {},
+    /** Live numbers from OBS's stream status, and whether this page wants them. */
+    numbers: JsonObject? = null,
+    onWantNumbers: (Boolean) -> Unit = {},
+    /** First time on the phone: the tour card shown now, or null once it's done. */
+    tourStep: Int? = null,
+    onTourNext: () -> Unit = {},
+    onTourSkip: () -> Unit = {},
+    /** The show plan and its timers, kept on this phone. */
+    plan: kotlin.collections.List<Part> = emptyList(),
+    planRun: PlanRun? = null,
+    clock: Long = 0,
+    reminder: Int = 0,
+    onPlan: (kotlin.collections.List<Part>) -> Unit = {},
+    onStartPlan: () -> Unit = {},
+    onNextPart: () -> Unit = {},
+    onStopPlan: () -> Unit = {},
+    onReminder: (Int) -> Unit = {},
+    /** The focus ring and its quiet Done? prompt. */
+    focus: FocusRun? = null,
+    focusAsk: Boolean = false,
+    onFocus: (Int) -> Unit = {},
+    onFocusBreak: () -> Unit = {},
+    onFocusStop: () -> Unit = {},
+    /** A light tick under the finger: one per dial step. */
+    onTick: () -> Unit = {},
     language: Language = Language.English,
     onLanguage: (Language) -> Unit = {},
     /** The bar's Mic: OBS's mic, muted or on, as OBS confirms. */
     onMic: () -> Unit = {},
 ) {
     var showChat by remember { mutableStateOf(false) }
+    var showPlan by remember { mutableStateOf(false) }
+    var showFocus by remember { mutableStateOf(false) }
+    // Done? takes the deck's place: Preview's pictures stop, as when its page closes
+    LaunchedEffect(focusAsk) { if (focusAsk && previewOpen) onPreview(false) }
     if (deskSign != null) {
         DeskSign(deskSign, onDeskSign)
         return
@@ -153,6 +198,7 @@ fun DeckScreen(
     var showSounds by remember { mutableStateOf(false) }
     var showLook by remember { mutableStateOf(false) }
     var showLevels by remember { mutableStateOf(false) }
+    var dialStep by remember { mutableStateOf(DialStep.Normal) }
     // A folder key opens its own pages here; Back returns to the deck
     var folder by remember(deck.id) { mutableStateOf<Key?>(null) }
     val press: (Key) -> Unit = { key -> if (key.kind == "group") folder = key else onPress(key) }
@@ -167,15 +213,30 @@ fun DeckScreen(
             startingSound = null
         }
     }
-    Column(Modifier.fillMaxSize().background(Midnight.bg).safeDrawingPadding().padding(12.dp)) {
+    // On its side the bar becomes a rail on the right, Panic still at the bottom corner
+    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize().background(Midnight.bg).safeDrawingPadding().padding(12.dp)) {
+    val side = onItsSide(maxWidth.value.toInt(), maxHeight.value.toInt())
+    Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+    Column(Modifier.weight(1f).fillMaxHeight()) {
         BasicText(deck.name, style = TextStyle(color = Midnight.text, fontSize = 20.sp, fontWeight = FontWeight.SemiBold))
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            BasicText(t(statusWords(state)), modifier = Modifier.weight(1f), style = TextStyle(color = Midnight.text2, fontSize = 14.sp))
+        BasicText(t(statusWords(state)), style = TextStyle(color = Midnight.text2, fontSize = 14.sp))
+        Row(
+            Modifier.padding(top = 6.dp).horizontalScroll(rememberScrollState()),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
             if (deck.twitch != null || deck.youtube != null || deck.kick != null) {
                 Chip("Chat", showChat) { showChat = !showChat; if (showChat) onPreview(false) }
             }
             val obsOpen = (state?.get("obs") as? JsonPrimitive)?.contentOrNull == "connected"
             if (obsOpen || previewOpen) Chip("Preview", previewOpen) { onPreview(!previewOpen); showChat = false }
+            val planWords = planRun?.let { leftWords(partLeft(plan, it, clock)) }
+            Chip(planWords ?: "Plan", showPlan, own = planWords != null) { showPlan = !showPlan; if (showPlan) { showChat = false; showFocus = false; onPreview(false) } }
+            val focusWords = focus?.let { leftWords(focusLeft(it, clock).coerceAtLeast(0)) } ?: if (focusAsk) t("Done?") else null
+            Chip(focusWords ?: "Focus", showFocus, own = focusWords != null) {
+                showFocus = !showFocus
+                if (showFocus) { showPlan = false; showChat = false; onPreview(false) }
+            }
             Chip("Sounds", showSounds) { showSounds = !showSounds }
             Chip("Look", showLook) { showLook = !showLook }
             if (levelsOf(state).isNotEmpty()) {
@@ -183,20 +244,24 @@ fun DeckScreen(
             }
         }
         if (deck.decks.size > 1) {
-            Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(Modifier.padding(top = 8.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 deck.decks.forEach { each -> Chip(each, each == deck.name, own = true) { if (each != deck.name) onUseDeck(each) } }
             }
         }
-        if (showLook) {
-            Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (showLook) Column(Modifier.heightIn(max = 300.dp).verticalScroll(rememberScrollState())) {
+            Row(Modifier.padding(top = 8.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 KeySize.entries.forEach { size -> Chip(size.words, size == keySize) { onKeySize(size) } }
             }
-            Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(Modifier.padding(top = 8.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Language.entries.forEach { each -> Chip(each.words, each == language, own = true) { onLanguage(each) } }
             }
             BasicText(t("Text size"), modifier = Modifier.padding(top = 8.dp), style = TextStyle(color = Midnight.text2, fontSize = 13.sp))
-            Row(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(Modifier.padding(top = 4.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 TEXT_SIZES.forEach { size -> Chip("$size%", size == textSize, own = true) { onTextSize(size) } }
+            }
+            BasicText(t("Effects: Auto picks Light on a slow phone"), modifier = Modifier.padding(top = 8.dp), style = TextStyle(color = Midnight.text2, fontSize = 13.sp))
+            Row(Modifier.padding(top = 4.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Effects.entries.forEach { each -> Chip(each.words, each == effects) { onEffects(each) } }
             }
             if (deck.pages.size > 1) {
                 BasicText(t("Pages on this phone"), modifier = Modifier.padding(top = 8.dp), style = TextStyle(color = Midnight.text2, fontSize = 13.sp))
@@ -205,22 +270,31 @@ fun DeckScreen(
             val scenes = deck.pages.flatMap { it.keys }.mapNotNull { it.scene }.distinct()
             if (scenes.isNotEmpty()) {
                 BasicText(t("Tally light: this phone shows whether this scene is on air, ready or recording"), modifier = Modifier.padding(top = 8.dp), style = TextStyle(color = Midnight.text2, fontSize = 13.sp))
-                Row(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(Modifier.padding(top = 4.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Chip("Off", tallyScene == null) { onTallyScene(null) }
                     scenes.take(4).forEach { scene -> Chip(scene, scene == tallyScene, own = true) { onTallyScene(scene) } }
                 }
             }
             BasicText(t("Desk sign: this phone tells the room whether to come in"), modifier = Modifier.padding(top = 8.dp), style = TextStyle(color = Midnight.text2, fontSize = 13.sp))
-            Row(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(Modifier.padding(top = 4.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 DESK_SIGNS.forEach { sign -> Chip(sign, false) { onDeskSign(sign) } }
             }
         }
-        if (showLevels) {
-            for (level in levelsOf(state)) LevelRow(level, onVolume, onMute)
+        if (showLevels) Column(Modifier.heightIn(max = 300.dp).verticalScroll(rememberScrollState())) {
+            Row(Modifier.padding(top = 8.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                DialStep.entries.forEach { each -> Chip(each.words, each == dialStep) { dialStep = each } }
+            }
+            for (level in levelsOf(state)) LevelRow(level, onVolume, onMute, dialStep.step, onTick)
         }
         val open = folder
         val pages = open?.pages ?: arrangePages(deck.pages, pageLayout)
         val page = pages.getOrNull(pageIndex) ?: pages.firstOrNull()
+        // Numbers are asked for only while a key showing one is on screen
+        val wantNumbers = !showChat && !previewOpen && !showPlan && !showFocus && !focusAsk && wantsNumbers(page?.keys.orEmpty())
+        androidx.compose.runtime.DisposableEffect(wantNumbers) {
+            onWantNumbers(wantNumbers)
+            onDispose { onWantNumbers(false) }
+        }
         if (open != null) {
             Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Chip("Back", false) { folder = null; pageIndex = 0 }
@@ -265,7 +339,18 @@ fun DeckScreen(
                 AlertButton(t("Turn on now"), Midnight.surface3, onGuardResume)
             }
         }
-        if (previewOpen) {
+        if (showFocus || focusAsk) {
+            FocusPage(
+                focus, clock, focusAsk, onFocus, onFocusBreak,
+                { onFocusStop(); showFocus = false },
+                Modifier.weight(1f).padding(vertical = 8.dp),
+            )
+        } else if (showPlan) {
+            PlanPage(
+                plan, planRun, clock, obsScenes(state), reminder, onPlan, onStartPlan, onNextPart, onStopPlan, onReminder,
+                Modifier.weight(1f).padding(vertical = 8.dp),
+            )
+        } else if (previewOpen) {
             PreviewPage(
                 state, programPicture, previewPicture, onPreviewFirst, onPutInPreview, onAir,
                 Modifier.weight(1f).padding(vertical = 8.dp),
@@ -276,10 +361,10 @@ fun DeckScreen(
                 onChatPin, onChatHide, onChatUndoHide, Modifier.weight(1f).padding(vertical = 8.dp),
             )
         } else LazyVerticalGrid(
-            columns = GridCells.Adaptive(minSize = keySize.columnWidth.dp),
+            columns = sideColumns(keySize)?.takeIf { side }?.let { GridCells.Fixed(it) } ?: GridCells.Adaptive(minSize = keySize.columnWidth.dp),
             modifier = Modifier.weight(1f).padding(vertical = 8.dp),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+            horizontalArrangement = Arrangement.spacedBy(KEY_GAP.dp),
+            verticalArrangement = Arrangement.spacedBy(KEY_GAP.dp),
         ) {
             if (showSounds) {
                 items(sounds, key = { it.first }) { (id, name) ->
@@ -289,7 +374,7 @@ fun DeckScreen(
                     }
                 }
             } else {
-                items(page?.keys.orEmpty(), key = { it.id }) { key -> KeyTile(key, state, press, keySize.height) }
+                items(page?.keys.orEmpty(), key = { it.id }) { key -> KeyTile(key, state, press, keySize.height, numbers) }
             }
         }
         if (showSounds && sounds.isEmpty()) {
@@ -308,9 +393,19 @@ fun DeckScreen(
         if (!toast.isNullOrBlank()) {
             BasicText(t(toast), modifier = Modifier.padding(bottom = 8.dp), style = TextStyle(color = Midnight.text2, fontSize = 14.sp))
         }
-        BottomBar(deck, state, canUndo, press, onMic, onUndo, onPanic)
+        if (tourStep != null) TourCard(tourStep, onTourNext, onTourSkip)
+        if (!side) BottomBar(deck, state, canUndo, press, onMic, onUndo, onPanic, rail = false)
+    }
+    if (side) BottomBar(deck, state, canUndo, press, onMic, onUndo, onPanic, rail = true)
+    }
     }
 }
+
+/** On its side: wider than tall, and short enough that the bar would eat the keys. */
+fun onItsSide(width: Int, height: Int): Boolean = width > height && height < 600
+
+/** On its side, keys sit 5 across (two rows on a phone); List and Small keep their own. */
+fun sideColumns(size: KeySize): Int? = if (size == KeySize.Large || size == KeySize.Medium) 5 else null
 
 /** The bar: the mic, up to two pinned keys, Undo after Panic, and Panic always at the end. */
 @Composable
@@ -322,33 +417,42 @@ private fun BottomBar(
     onMic: () -> Unit,
     onUndo: () -> Unit,
     onPanic: () -> Unit,
+    rail: Boolean,
 ) {
     val connected = (state?.get("obs") as? JsonPrimitive)?.contentOrNull == "connected"
     val micName = (state?.get("micName") as? JsonPrimitive)?.contentOrNull
     val micMuted = (state?.get("mic") as? JsonPrimitive)?.contentOrNull == "muted"
-    Row(
-        Modifier.fillMaxWidth().padding(top = 4.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
+    // Each button with its share of the bar; Panic last, so always at the end (bottom right on its side)
+    val buttons = buildList<Pair<Float, @Composable (Modifier) -> Unit>> {
         if (connected && micName != null) {
             val words = t(if (micMuted) "Mic muted" else "Mic on")
-            BarButton(words, if (micMuted) "soundOff" else "mic", if (micMuted) Midnight.liveLine else Midnight.surface2, Midnight.text, Modifier.weight(1f), onMic)
+            add(1f to { m -> BarButton(words, if (micMuted) "soundOff" else "mic", if (micMuted) Midnight.liveLine else Midnight.surface2, Midnight.text, m, onMic) })
         }
         deck.bar.take(2).forEach { key ->
             val (words, _) = keyState(key, state)
             val said = listOf(key.label, t(words)).filter { it.isNotEmpty() }.joinToString(", ")
-            BarButton(
-                key.label, key.icon.ifEmpty { "app" }, Midnight.surface2, keyColour(key.color) ?: Midnight.text,
-                Modifier.weight(1f), { onPress(key) }, said,
-            )
+            add(1f to { m -> BarButton(key.label, key.icon.ifEmpty { "app" }, Midnight.surface2, keyColour(key.color) ?: Midnight.text, m, { onPress(key) }, said) })
         }
-        if (canUndo) BarButton(t("Undo"), "undo", Midnight.surface3, Midnight.text, Modifier.weight(1f), onUndo, t("Undo Panic"))
+        if (canUndo) add(1f to { m -> BarButton(t("Undo"), "undo", Midnight.surface3, Midnight.text, m, onUndo, t("Undo Panic")) })
         if (deck.hasPanic) {
-            BarButton(t("Panic"), "eyeOff", Midnight.live, Color.White, Modifier.weight(1.4f), onPanic, t("Panic: hide the stream"))
+            add(1.4f to { m -> BarButton(t("Panic"), "eyeOff", Midnight.live, Color.White, m, onPanic, t("Panic: hide the stream")) })
         }
     }
-    Spacer(Modifier.size(4.dp))
+    if (buttons.isEmpty()) return
+    if (rail) {
+        Column(Modifier.width(96.dp).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            buttons.forEach { (share, button) -> button(Modifier.weight(share).fillMaxWidth()) }
+        }
+    } else {
+        Row(
+            Modifier.fillMaxWidth().padding(top = 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            buttons.forEach { (share, button) -> button(Modifier.weight(share)) }
+        }
+        Spacer(Modifier.size(4.dp))
+    }
 }
 
 @Composable
@@ -406,26 +510,29 @@ private fun Chip(words: String, chosen: Boolean, own: Boolean = false, onClick: 
 
 /** A sound's volume in steps of 10, and its mute, in words: OBS's confirmed values only. */
 @Composable
-private fun LevelRow(level: LevelView, onVolume: (String, Int) -> Unit, onMute: (String, Boolean) -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().padding(top = 8.dp).background(Midnight.surface1, RoundedCornerShape(12.dp)).padding(8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        BasicText(
-            "${level.name}: ${if (level.muted) t("Muted") else "${level.volume}%"}",
-            modifier = Modifier.weight(1f),
-            style = TextStyle(color = Midnight.text, fontSize = 15.sp),
-        )
-        Chip("−", false) { onVolume(level.which, (level.volume - 10).coerceAtLeast(0)) }
-        Chip("+", false) { onVolume(level.which, (level.volume + 10).coerceAtMost(100)) }
-        Chip(if (level.muted) "Unmute" else "Mute", level.muted) { onMute(level.which, !level.muted) }
+private fun LevelRow(level: LevelView, onVolume: (String, Int) -> Unit, onMute: (String, Boolean) -> Unit, step: Int = 10, onTick: () -> Unit = {}) {
+    Column(Modifier.fillMaxWidth().padding(top = 8.dp).background(Midnight.surface1, RoundedCornerShape(12.dp)).padding(8.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            BasicText(
+                "${level.name}: ${if (level.muted) t("Muted") else "${level.volume}%"}",
+                modifier = Modifier.weight(1f),
+                style = TextStyle(color = Midnight.text, fontSize = 15.sp),
+            )
+            Chip("−", false) { onVolume(level.which, (level.volume - step).coerceAtLeast(0)) }
+            Chip("+", false) { onVolume(level.which, (level.volume + step).coerceAtMost(100)) }
+            Chip(if (level.muted) "Unmute" else "Mute", level.muted) { onMute(level.which, !level.muted) }
+        }
+        Dial(level.volume, step, level.name, onTick, { onVolume(level.which, it) }, Modifier.padding(top = 6.dp))
     }
 }
 
 @Composable
-private fun KeyTile(key: Key, state: JsonObject?, onPress: (Key) -> Unit, height: Int = 96) {
-    val (words, tone) = keyState(key, state)
+private fun KeyTile(key: Key, state: JsonObject?, onPress: (Key) -> Unit, height: Int = 96, numbers: JsonObject? = null) {
+    val (words, tone) = if (isNumberKey(key.kind) && (state?.get("obs") as? JsonPrimitive)?.contentOrNull == "connected") {
+        numberWords(key.kind, numbers) to Tone.Neutral
+    } else {
+        keyState(key, state)
+    }
     val (line, dot) = when (tone) {
         Tone.Live -> Midnight.liveLine to Midnight.live
         Tone.Ok -> Midnight.okLine to Midnight.ok
@@ -433,15 +540,20 @@ private fun KeyTile(key: Key, state: JsonObject?, onPress: (Key) -> Unit, height
         Tone.Neutral -> Midnight.line2 to Color.Transparent
     }
     val said = t(if (key.hold) "$words Hold to use".trim() else words)
+    // Full effects: a key dips a little while pressed; Light and reduced motion keep it still
+    val touch = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+    val pressed by touch.collectIsPressedAsState()
+    val dip by androidx.compose.animation.core.animateFloatAsState(if (pressed && LocalEffects.current) 0.96f else 1f)
     val press = if (key.hold) {
         Modifier.pointerInput(key.id) { detectTapGestures(onLongPress = { onPress(key) }) }
     } else {
-        Modifier.clickable(role = Role.Button) { onPress(key) }
+        Modifier.clickable(interactionSource = touch, indication = androidx.compose.foundation.LocalIndication.current, role = Role.Button) { onPress(key) }
     }
     Column(
         Modifier
             .heightIn(min = height.dp)
             .fillMaxWidth()
+            .graphicsLayer { scaleX = dip; scaleY = dip }
             .background(Midnight.surface1, RoundedCornerShape(14.dp))
             .border(1.dp, line, RoundedCornerShape(14.dp))
             .semantics { contentDescription = listOf(key.label, said).filter { it.isNotEmpty() }.joinToString(", ") }
@@ -460,7 +572,11 @@ private fun KeyTile(key: Key, state: JsonObject?, onPress: (Key) -> Unit, height
         )
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             if (dot != Color.Transparent) Box(Modifier.size(8.dp).background(dot, CircleShape))
-            BasicText(said, maxLines = 1, style = TextStyle(color = Midnight.text2, fontSize = 12.sp))
+            val big = isNumberKey(key.kind) && words != "OBS is closed"
+            BasicText(
+                said, maxLines = 1,
+                style = if (big) TextStyle(color = Midnight.text, fontSize = 20.sp, fontWeight = FontWeight.SemiBold) else TextStyle(color = Midnight.text2, fontSize = 12.sp),
+            )
         }
     }
 }
