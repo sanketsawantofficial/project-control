@@ -335,16 +335,24 @@ pub fn home(view: &View, now: DateTime<Local>) -> HomeWords {
             }
         }
         let guard = view.settings.mic_guard.on;
+        let paused = guard.then(|| paused_until(view)).flatten();
         stats.push(StatWords {
             label: "Mic Guard".into(),
-            value: if guard { "Watching" } else { "Off" }.into(),
-            sub: if guard {
-                "Reads a sound level only"
+            value: match (&paused, guard) {
+                (Some(_), _) => "Paused".into(),
+                (None, true) => "Watching".into(),
+                (None, false) => "Off".into(),
+            },
+            sub: match (&paused, guard) {
+                (Some(until), _) => format!("Back on by itself at {until}"),
+                (None, true) => "Reads a sound level only".into(),
+                (None, false) => "Turn it on in the check".into(),
+            },
+            tone: if guard && paused.is_none() {
+                "ok"
             } else {
-                "Turn it on in the check"
-            }
-            .into(),
-            tone: if guard { "ok" } else { "warn" },
+                "warn"
+            },
         });
     }
 
@@ -717,4 +725,14 @@ pub fn import_offer(offer: &crate::view::ImportOffer) -> String {
     format!(
         "The earlier version of the app has {decks}, with {keys}. They come over as they are, and its own file isn't changed. Your phones pair again, because the link is new."
     )
+}
+
+/// "21:40", while Mic Guard is paused (the hub's `guardPausedUntil`, on this PC's clock).
+pub fn paused_until(view: &View) -> Option<String> {
+    let until = view.state["guardPausedUntil"].as_i64()?;
+    let at = chrono::DateTime::from_timestamp(until, 0)?;
+    if at <= chrono::Utc::now() {
+        return None;
+    }
+    Some(at.with_timezone(&chrono::Local).format("%H:%M").to_string())
 }

@@ -182,6 +182,9 @@ class PhoneController(
     }
 
     fun meantIt() = send(buildJsonObject { put("type", "mic_guard"); put("answer", "meant_it") })
+    fun guardUnmute() = send(buildJsonObject { put("type", "mic_guard"); put("answer", "unmute") })
+    fun guardPause() = send(buildJsonObject { put("type", "mic_guard"); put("answer", "pause") })
+    fun guardResume() = send(buildJsonObject { put("type", "mic_guard"); put("answer", "resume") })
 
     fun panic() = send(buildJsonObject { put("type", "panic") })
 

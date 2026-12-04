@@ -26,4 +26,11 @@ class WordsTest {
     fun theMicGuardWarningIsInHindi() {
         assertEquals("आप बोल रहे हैं, पर आपका माइक म्यूट है", translate("You're talking, but your mic is muted", Language.Hindi))
     }
+
+    @Test
+    fun theWarningsButtonsAreInHindi() {
+        for (words in listOf("Unmute", "Unmuting…", "Pause 10 min", "Mic Guard paused until", "Turn on now")) {
+            kotlin.test.assertNotEquals(words, translate(words, Language.Hindi), words)
+        }
+    }
 }

@@ -211,6 +211,8 @@ pub struct MicGuard {
     alerted: bool,
     meant_it: bool,
     last_talk: f64,
+    /// No alert before this time (Pause for 10 minutes); 0 when not paused.
+    paused_until: f64,
 }
 
 impl MicGuard {
@@ -222,7 +224,24 @@ impl MicGuard {
             alerted: false,
             meant_it: false,
             last_talk: 0.0,
+            paused_until: 0.0,
         }
+    }
+
+    /// No alert until `until` (on the same clock as `feed`); it turns back on by itself.
+    pub fn pause_until(&mut self, until: f64) {
+        self.paused_until = until;
+        self.reset();
+    }
+
+    /// Back on now.
+    pub fn resume(&mut self) {
+        self.paused_until = 0.0;
+        self.reset();
+    }
+
+    pub fn paused(&self, now: f64) -> bool {
+        now < self.paused_until
     }
 
     /// Forget what was heard, ready for a fresh alert.
@@ -248,7 +267,7 @@ impl MicGuard {
     /// Take one reading. Gives an alert the moment one is due.
     pub fn feed(&mut self, now: f64, level_db: f64) -> Option<TalkingWhileMuted> {
         let talking = self.detector.feed(now, level_db);
-        if !self.muted || self.meant_it {
+        if !self.muted || self.meant_it || self.paused(now) {
             return None;
         }
         if talking {
