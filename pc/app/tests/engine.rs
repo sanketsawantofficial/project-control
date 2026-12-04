@@ -1083,3 +1083,54 @@ async fn ctrl_alt_k_shows_and_hides_the_mini_deck_and_it_is_saved() {
     assert!(!engine.snapshot().settings.mini_deck);
     engine.stop();
 }
+
+#[tokio::test]
+async fn show_opens_a_saved_clips_folder() {
+    let fake = FakeObs::start().await.unwrap();
+    let (folder, shared) = folders();
+    std::fs::create_dir_all(&folder).unwrap();
+    let mut deck = streaming_deck();
+    deck.profiles[0].pages[0]
+        .keys
+        .push(Key::new("Clip it", Action::new("replay.save", &[])));
+    store::save(&folder.join(store::DECK_FILE), &deck).unwrap();
+    let laptop = Arc::new(FakeLaptop::new());
+    let mut opts = options(&folder, &shared, at(&fake));
+    opts.laptop = laptop.clone();
+    let engine = Engine::start(opts).await.unwrap();
+    connected(&engine).await;
+    fake.set_replay_buffer(true);
+    fake.set_output("stream", true);
+    let view = until(&engine, "a recap", |view| !view.recaps.is_empty()).await;
+    let started = view.recaps[0].started;
+    let clip = view.settings.profiles[0].pages[0]
+        .keys
+        .last()
+        .unwrap()
+        .id
+        .clone();
+    engine.press(&clip);
+    until(&engine, "the clip", |view| {
+        view.recaps.first().is_some_and(|r| r.clips.len() == 1)
+    })
+    .await;
+    engine.show_clip(started, 0);
+    let shown: Vec<_> = laptop
+        .calls()
+        .into_iter()
+        .filter(|(call, _)| call == "show_file")
+        .collect();
+    assert_eq!(
+        shown,
+        [(
+            "show_file".to_string(),
+            "C:/Videos/Replay 1.mkv".to_string()
+        )]
+    );
+    engine.show_clip(started, 5);
+    assert_eq!(
+        engine.snapshot().toast.unwrap().text,
+        "That clip isn't kept any more"
+    );
+    engine.stop();
+}

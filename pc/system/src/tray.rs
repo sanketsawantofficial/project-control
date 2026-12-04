@@ -288,16 +288,9 @@ mod on_windows {
         }
     }
 
-    /// File Explorer, with the file picked. The path is OBS's own, passed as one argument
-    /// without a shell; Windows paths can't hold a quote.
+    /// File Explorer, with the clip picked: the same as After the stream's Show.
     fn show_in_folder(file: &str) {
-        use std::os::windows::process::CommandExt;
-        if file.contains('"') {
-            return;
-        }
-        let _ = std::process::Command::new("explorer.exe")
-            .raw_arg(format!("/select,\"{file}\""))
-            .spawn();
+        let _ = crate::laptop::show_file(file);
     }
 
     /// The right-click menu, where the pointer is. The chosen item, if any.

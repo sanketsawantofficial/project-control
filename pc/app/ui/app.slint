@@ -751,6 +751,7 @@ export component AppWindow inherits Window {
     callback routine-delete();
     callback after-rename(int, string);
     callback after-copy();
+    callback after-show-clip(int);
     callback after-choose(int);
     callback sound-add();
     callback sound-play(string);
@@ -1057,6 +1058,7 @@ export component AppWindow inherits Window {
                 }
                 rename(index, name) => { root.after-rename(index, name); }
                 copy => { root.after-copy(); }
+                show-clip(index) => { root.after-show-clip(index); }
             }
             if root.page == "routines": RoutinesScreen {
                 vertical-stretch: 1;

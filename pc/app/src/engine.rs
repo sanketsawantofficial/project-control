@@ -764,6 +764,24 @@ impl Engine {
         }
     }
 
+    /// Open the folder of a clip OBS saved in a stream, with the clip picked.
+    pub fn show_clip(&self, started: i64, index: usize) {
+        let path = self
+            .inner
+            .view
+            .borrow()
+            .recaps
+            .iter()
+            .find(|kept| kept.started == started)
+            .and_then(|recap| recap.clips.get(index))
+            .map(|clip| clip.from.clone());
+        match path.map(|path| self.inner.laptop.show_file(&path)) {
+            Some(Ok(())) => {}
+            Some(Err(problem)) => self.toast(false, problem),
+            None => self.toast(false, "That clip isn't kept any more"),
+        }
+    }
+
     // The deck and settings
 
     /// Use and save new settings from the window (the deck editor, Settings).

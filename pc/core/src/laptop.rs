@@ -34,6 +34,10 @@ pub trait Laptop: Send + Sync {
     fn copy_text(&self, _text: &str) -> Result<(), String> {
         Err("Copying isn't ready on this computer. Select the text and press Ctrl+C.".into())
     }
+    /// Open the file's folder with the file picked (a clip OBS saved).
+    fn show_file(&self, _path: &str) -> Result<(), String> {
+        Err("Showing a file isn't ready on this computer.".into())
+    }
 }
 
 /// Remembers what it was asked to do. Tests make a call fail with [`FakeLaptop::fail`].
@@ -169,6 +173,10 @@ impl Laptop for FakeLaptop {
 
     fn copy_text(&self, text: &str) -> Result<(), String> {
         self.call("copy_text", text)
+    }
+
+    fn show_file(&self, path: &str) -> Result<(), String> {
+        self.call("show_file", path)
     }
 }
 

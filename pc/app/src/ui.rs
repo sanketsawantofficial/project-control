@@ -945,6 +945,13 @@ fn connect_after(window: &AppWindow, engine: &Engine) {
             doing.copy_chapters(started);
         }
     });
+    let doing = engine.clone();
+    window.on_after_show_clip(move |index| {
+        let started = AFTER_SHOWN.with(|shown| shown.borrow().as_ref().map(|a| a.started));
+        if let Some(started) = started {
+            doing.show_clip(started, index.max(0) as usize);
+        }
+    });
 }
 
 /// The Settings screen's switches and boxes: each change saves at once.
