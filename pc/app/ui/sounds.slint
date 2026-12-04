@@ -1,13 +1,23 @@
 // Sounds: the person's own sound board, played on stream from a phone. Files stay on this
 // PC; phones only see the names.
-import { ScrollView } from "std-widgets.slint";
+import { ScrollView, LineEdit } from "std-widgets.slint";
 import { Theme, Icons } from "theme.slint";
 import { Button, Card } from "parts.slint";
+import { Switch } from "settings.slint";
 
 export struct SoundRow {
     id: string,
     name: string,
     volume: int,
+    // Its group on the phones' Sounds page, or empty
+    group: string,
+    // On the phones' Sounds page
+    shown: bool,
+    // Fades in at the start and out at the end
+    fade: bool,
+    // Trim: where it starts ("1.5"), and how long it plays ("3.0 s" or "Whole sound")
+    start: string,
+    length: string,
 }
 
 export struct SoundsModel {
@@ -17,6 +27,12 @@ export struct SoundsModel {
     can-add: bool,
     // Where they play: "Into OBS" or "On this PC"
     where: string,
+    // A sound tapped while another plays: both play (true), or it stops the first
+    both: bool,
+    // This page as big pads (true) or a list
+    pads: bool,
+    // OBS's desktop sound goes quieter while a sound plays
+    duck: bool,
 }
 
 export component SoundsScreen inherits Rectangle {
@@ -27,6 +43,19 @@ export component SoundsScreen inherits Rectangle {
     callback volume(string, int);
     callback master(int);
     callback remove(string);
+    callback group(string, string);
+    callback shown(string, bool);
+    callback trim-start(string, int);
+    callback length(string, int);
+    callback both(bool);
+    callback pads(bool);
+    callback fade(string, bool);
+    callback duck(bool);
+    // The sound whose More is open
+    property <string> open;
+    property <length> pad-width: 168px;
+    property <length> pad-height: 96px;
+    property <length> gap: 12px;
     accessible-role: main;
     accessible-label: "Sounds";
 
@@ -85,6 +114,53 @@ export component SoundsScreen inherits Rectangle {
                 }
             }
 
+            Card {
+                VerticalLayout {
+                    spacing: 10px;
+                    HorizontalLayout {
+                        spacing: 10px;
+                        VerticalLayout {
+                            horizontal-stretch: 1;
+                            Text { text: "Play both"; font-size: 15px; font-weight: 600; color: Theme.text; }
+                            Text {
+                                text: root.model.both ? "A sound tapped while another plays joins it" : "A sound tapped while another plays stops the first";
+                                font-size: 13px;
+                                color: Theme.text-2;
+                                wrap: word-wrap;
+                            }
+                        }
+                        Switch { on: root.model.both; label: "Play both"; toggled(on) => { root.both(on); } }
+                    }
+                    HorizontalLayout {
+                        spacing: 10px;
+                        VerticalLayout {
+                            horizontal-stretch: 1;
+                            Text { text: "Quieter music while a sound plays"; font-size: 15px; font-weight: 600; color: Theme.text; }
+                            Text {
+                                text: "OBS's desktop sound goes down while a sound plays, and back after";
+                                font-size: 13px;
+                                color: Theme.text-2;
+                                wrap: word-wrap;
+                            }
+                        }
+                        Switch { on: root.model.duck; label: "Quieter music while a sound plays"; toggled(on) => { root.duck(on); } }
+                    }
+                    HorizontalLayout {
+                        spacing: 10px;
+                        Text {
+                            text: "Show as";
+                            font-size: 15px;
+                            font-weight: 600;
+                            color: Theme.text;
+                            vertical-alignment: center;
+                            horizontal-stretch: 1;
+                        }
+                        Button { text: "Pads"; compact: true; kind: root.model.pads ? "primary" : ""; description: "Show sounds as pads"; clicked => { root.pads(true); } }
+                        Button { text: "List"; compact: true; kind: root.model.pads ? "" : "primary"; description: "Show sounds as a list"; clicked => { root.pads(false); } }
+                    }
+                }
+            }
+
             if root.model.rows.length == 0: Text {
                 text: "No sounds yet. Add an MP3 or WAV file of your own (up to 15 MB).";
                 font-size: 14px;
@@ -92,27 +168,126 @@ export component SoundsScreen inherits Rectangle {
                 wrap: word-wrap;
             }
 
-            for row in root.model.rows: Card {
-                HorizontalLayout {
-                    spacing: 10px;
-                    Text {
-                        text: row.name;
-                        font-size: 15px;
-                        color: Theme.text;
-                        vertical-alignment: center;
-                        horizontal-stretch: 1;
-                        overflow: elide;
+            // Pads: click one to play it. Settings are in the list
+            if root.model.pads && root.model.rows.length > 0: pad-grid := Rectangle {
+                property <int> columns: max(1, floor((self.width + root.gap) / (root.pad-width + root.gap)));
+                height: ceil(root.model.rows.length / self.columns) * (root.pad-height + root.gap) - root.gap;
+                for row[index] in root.model.rows: Rectangle {
+                    x: mod(index, pad-grid.columns) * (root.pad-width + root.gap);
+                    y: floor(index / pad-grid.columns) * (root.pad-height + root.gap);
+                    width: root.pad-width;
+                    height: root.pad-height;
+                    border-radius: 14px;
+                    background: pad-touch.pressed ? Theme.surface-3 : pad-touch.has-hover ? Theme.surface-2 : Theme.surface-1;
+                    border-width: 1px;
+                    border-color: Theme.line;
+                    accessible-role: button;
+                    accessible-label: "Play " + row.name;
+                    accessible-action-default => { root.play(row.id); }
+                    pad-touch := TouchArea { clicked => { root.play(row.id); } }
+                    VerticalLayout {
+                        padding: 12px;
+                        spacing: 4px;
+                        alignment: center;
+                        Text {
+                            text: row.name;
+                            font-size: 15px;
+                            font-weight: 600;
+                            color: Theme.text;
+                            horizontal-alignment: center;
+                            overflow: elide;
+                        }
+                        Text {
+                            text: row.group == "" ? row.volume + "%" : row.group + " · " + row.volume + "%";
+                            font-size: 12.5px;
+                            color: Theme.text-2;
+                            horizontal-alignment: center;
+                            overflow: elide;
+                        }
                     }
-                    Text {
-                        text: row.volume + "%";
-                        font-size: 14px;
-                        color: Theme.text-2;
-                        vertical-alignment: center;
+                }
+            }
+
+            if !root.model.pads: VerticalLayout {
+                spacing: 12px;
+                for row in root.model.rows: Card {
+                    VerticalLayout {
+                        spacing: 10px;
+                        HorizontalLayout {
+                            spacing: 10px;
+                            VerticalLayout {
+                                horizontal-stretch: 1;
+                                alignment: center;
+                                Text {
+                                    text: row.name;
+                                    font-size: 15px;
+                                    color: Theme.text;
+                                    overflow: elide;
+                                }
+                                if row.group != "" || !row.shown || row.fade || row.length != "Whole sound" || row.start != "0.0": Text {
+                                    text: (row.group != "" ? row.group + " · " : "") + (row.shown ? "" : "Not on phones · ") + (row.fade ? "Fades · " : "") + (row.start != "0.0" ? "From " + row.start + " s · " : "") + row.length;
+                                    font-size: 12.5px;
+                                    color: Theme.text-2;
+                                    overflow: elide;
+                                }
+                            }
+                            Text {
+                                text: row.volume + "%";
+                                font-size: 14px;
+                                color: Theme.text-2;
+                                vertical-alignment: center;
+                            }
+                            Button { text: "−"; compact: true; description: "Quieter: " + row.name; clicked => { root.volume(row.id, -5); } }
+                            Button { text: "+"; compact: true; description: "Louder: " + row.name; clicked => { root.volume(row.id, 5); } }
+                            Button { text: "Play"; compact: true; clicked => { root.play(row.id); } }
+                            Button {
+                                text: root.open == row.id ? "Less" : "More";
+                                compact: true;
+                                description: (root.open == row.id ? "Fewer settings: " : "More settings: ") + row.name;
+                                clicked => { root.open = root.open == row.id ? "" : row.id; }
+                            }
+                            Button { text: "Remove"; compact: true; clicked => { root.remove(row.id); } }
+                        }
+                        if root.open == row.id: VerticalLayout {
+                            spacing: 10px;
+                            HorizontalLayout {
+                                spacing: 10px;
+                                Text { text: "Group"; font-size: 14px; color: Theme.text; vertical-alignment: center; width: 110px; }
+                                LineEdit {
+                                    width: 220px;
+                                    text: row.group;
+                                    placeholder-text: "Memes, Music…";
+                                    accessible-label: "Group for " + row.name;
+                                    accepted(text) => { root.group(row.id, text); }
+                                }
+                                Text { text: "Press Enter to keep it"; font-size: 12.5px; color: Theme.text-2; vertical-alignment: center; }
+                            }
+                            HorizontalLayout {
+                                spacing: 10px;
+                                Text { text: "On phones"; font-size: 14px; color: Theme.text; vertical-alignment: center; horizontal-stretch: 1; }
+                                Switch { on: row.shown; label: "Show " + row.name + " on phones"; toggled(on) => { root.shown(row.id, on); } }
+                            }
+                            HorizontalLayout {
+                                spacing: 10px;
+                                Text { text: "Fade in and out"; font-size: 14px; color: Theme.text; vertical-alignment: center; horizontal-stretch: 1; }
+                                Switch { on: row.fade; label: "Fade " + row.name + " in and out"; toggled(on) => { root.fade(row.id, on); } }
+                            }
+                            HorizontalLayout {
+                                spacing: 10px;
+                                Text { text: "Starts at " + row.start + " s"; font-size: 14px; color: Theme.text; vertical-alignment: center; horizontal-stretch: 1; }
+                                Button { text: "−1 s"; compact: true; description: "Start 1 second sooner"; clicked => { root.trim-start(row.id, -1000); } }
+                                Button { text: "−0.1"; compact: true; description: "Start a tenth of a second sooner"; clicked => { root.trim-start(row.id, -100); } }
+                                Button { text: "+0.1"; compact: true; description: "Start a tenth of a second later"; clicked => { root.trim-start(row.id, 100); } }
+                                Button { text: "+1 s"; compact: true; description: "Start 1 second later"; clicked => { root.trim-start(row.id, 1000); } }
+                            }
+                            HorizontalLayout {
+                                spacing: 10px;
+                                Text { text: "Plays for: " + row.length; font-size: 14px; color: Theme.text; vertical-alignment: center; horizontal-stretch: 1; }
+                                Button { text: "Shorter"; compact: true; description: "Play it for less time"; clicked => { root.length(row.id, -1); } }
+                                Button { text: "Longer"; compact: true; description: "Play it for more time"; clicked => { root.length(row.id, 1); } }
+                            }
+                        }
                     }
-                    Button { text: "−"; compact: true; description: "Quieter: " + row.name; clicked => { root.volume(row.id, -5); } }
-                    Button { text: "+"; compact: true; description: "Louder: " + row.name; clicked => { root.volume(row.id, 5); } }
-                    Button { text: "Play"; compact: true; clicked => { root.play(row.id); } }
-                    Button { text: "Remove"; compact: true; clicked => { root.remove(row.id); } }
                 }
             }
         }

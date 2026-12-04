@@ -107,6 +107,7 @@ Once a phone is signed in, the hub turns its messages into OBS work and answers,
 | Phone | `fix` (`what`: `unmute`, `replay`, `micguard`, or `safe` for every one of those the check asks for, at once) | `ack` with `check`: what still stands between the person and going live, and `passed`: the words of every check that passed |
 | Phone | `picture` (`which`: `program` or `preview`) | `ack` with `scene` and `image` (a 320-wide JPEG data URL from `GetSourceScreenshot`), to that phone only. The Preview page asks about every 2 s while open, never two at once, and its answers never toast |
 | Phone | `transition` (`name`) | `ack` and `state` with `transition` and `transitions`: OBS's transition to on air, only one OBS lists |
+| PC | `sounds` (`sounds`: each `id`, `name`, `group`) | the board as phones see it: sounds kept off the phones left out, never a file or a path. A `sound` tap within 600 ms of the same one plays once |
 | Phone | `sound_test` (`on`) | `ack` and `state` with `soundTest`: Test mode, board sounds to the streamer's headphones only (OBS monitor only); kept in memory, so a restart puts sounds back on stream |
 | Phone | `preview_first` (`on`), `preview_scene` (`scene`), `on_air` | `ack` and `state`: Studio Mode on or off, a scene into Preview (only with Studio Mode on and a scene OBS has), Preview out on air with OBS's transition |
 | Phone | `scene` (`scene`) | `ack` and `state`: the show plan's Next puts a scene OBS has on air; refused for a scene OBS doesn't have |

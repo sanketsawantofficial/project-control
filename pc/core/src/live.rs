@@ -88,8 +88,10 @@ pub struct LiveState {
     /// `None` when OBS hasn't the vertical canvas plugin.
     pub vertical: Option<Vertical>,
     /// The sound board's own source in OBS is playing: OBS said it started, and hasn't
-    /// said it ended or stopped.
+    /// said it ended or stopped. Either of its two sources (Play both).
     pub board_playing: bool,
+    /// Each of the board's two sources, first and second, playing as OBS says.
+    pub board_sources: [bool; 2],
     /// Studio Mode's preview scene: `None` while Studio Mode is off, `Some("")` while
     /// it's on but OBS hasn't named the preview yet (never guessed).
     pub preview: Option<String>,
@@ -420,20 +422,23 @@ impl Live {
             "MediaInputPlaybackStarted"
             | "MediaInputPlaybackEnded"
             | "MediaInputActionTriggered"
-                if text(data, "inputName").as_deref()
-                    == Some(crate::sounds::source_name().as_str()) =>
+                if text(data, "inputName")
+                    .is_some_and(|name| crate::sounds::board_sources().contains(&name)) =>
             {
+                let name = text(data, "inputName").unwrap_or_default();
+                let which = usize::from(name == crate::sounds::second_source_name());
                 match event.kind.as_str() {
-                    "MediaInputPlaybackStarted" => self.state.board_playing = true,
-                    "MediaInputPlaybackEnded" => self.state.board_playing = false,
+                    "MediaInputPlaybackStarted" => self.state.board_sources[which] = true,
+                    "MediaInputPlaybackEnded" => self.state.board_sources[which] = false,
                     _ if data["mediaAction"]
                         .as_str()
                         .is_some_and(|a| a.ends_with("STOP")) =>
                     {
-                        self.state.board_playing = false
+                        self.state.board_sources[which] = false
                     }
                     _ => {}
                 }
+                self.state.board_playing = self.state.board_sources.iter().any(|on| *on);
             }
             "StudioModeStateChanged" => {
                 self.state.preview = match data["studioModeEnabled"].as_bool() {

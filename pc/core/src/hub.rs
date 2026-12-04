@@ -74,6 +74,13 @@ struct State {
     /// The board sound played last through OBS: its id and name, shown while OBS says
     /// the board's source is playing.
     now_playing: Option<(String, String)>,
+    /// Quieter music: OBS's desktop sound and its volume before the board turned it down.
+    ducked: Option<(String, f64)>,
+    /// The last sound tapped and when: a second tap on it within the short wait plays
+    /// once (a double tap).
+    last_play: Option<(String, std::time::Instant)>,
+    /// Counts plays on each board source, so a trimmed sound's stop only stops its own play.
+    plays: [u64; 2],
     /// Test mode: board sounds go to the streamer's headphones only. Kept in memory,
     /// so a restart always puts sounds back on stream.
     sound_test: bool,
@@ -142,6 +149,9 @@ impl Hub {
             },
             guard_paused_until: None,
             now_playing: None,
+            ducked: None,
+            last_play: None,
+            plays: [0; 2],
             sound_test: false,
             recap: None,
         };
@@ -214,26 +224,181 @@ impl Hub {
                     library.path(sound),
                     sound.name.clone(),
                     library.loudness(sound),
+                    sound.start_ms,
+                    sound.plays_for_ms(),
+                    library.both,
+                    sound.fade,
+                    library.duck,
                 )
             })
         });
-        let Some((path, name, loudness)) = found.flatten() else {
+        let Some((path, name, loudness, start_ms, plays_for, both, fade, duck)) = found.flatten()
+        else {
             return Outcome::failed("That sound isn't on the board any more");
         };
-        let (on_laptop, test) = {
-            let state = self.state();
-            (state.settings.sounds_on_laptop, state.sound_test)
+        // A double tap plays once
+        let now = std::time::Instant::now();
+        let (on_laptop, test, source, play, desktop) = {
+            let mut state = self.state();
+            let again = state.last_play.as_ref().is_some_and(|(last, at)| {
+                last == id
+                    && now.duration_since(*at)
+                        < std::time::Duration::from_millis(crate::sounds::SHORT_WAIT_MS)
+            });
+            if again {
+                return Outcome::done(format!("Playing {name}"));
+            }
+            state.last_play = Some((id.to_string(), now));
+            // Play both: while the first source plays, the next sound goes to the second
+            let first_busy = state
+                .live
+                .as_ref()
+                .is_some_and(|live| live.state().board_sources[0]);
+            let [first, second] = crate::sounds::board_sources();
+            let which = usize::from(both && first_busy);
+            let source = if which == 1 { second } else { first };
+            state.plays[which] += 1;
+            let play = (which, state.plays[which]);
+            let desktop = state
+                .live
+                .as_ref()
+                .and_then(|live| live.state().desktop.clone());
+            (
+                state.settings.sounds_on_laptop,
+                state.sound_test,
+                source,
+                play,
+                desktop,
+            )
         };
+        // Into OBS, a fading sound starts silent and comes up
+        let into_obs = !on_laptop || test;
+        let fades = fade && into_obs;
+        let first = if fades { 0.0 } else { loudness };
         let outcome = self
             .inner
             .runner
-            .play_board_sound(&path, &name, loudness, on_laptop, test)
+            .play_board_sound(&path, &name, first, on_laptop, test, &source, start_ms)
             .await;
         if outcome.ok {
             // Shown as playing only once OBS says the board's source started
             self.state().now_playing = Some((id.to_string(), name));
+            if duck && into_obs && !test {
+                if let Some(desktop) = desktop {
+                    self.duck(&desktop).await;
+                }
+            }
+            if fades || plays_for.is_some() {
+                let hub = self.clone();
+                tokio::spawn(async move {
+                    hub.follow_sound(play, source, loudness, fades, plays_for)
+                        .await;
+                });
+            }
         }
         outcome
+    }
+
+    /// While a sound plays: fade it in, then fade it out and stop it at its trimmed end
+    /// (or, untrimmed, fade it out at the file's end, as OBS says). Each step first checks
+    /// that no newer play took the source.
+    async fn follow_sound(
+        &self,
+        play: (usize, u64),
+        source: String,
+        loudness: f64,
+        fades: bool,
+        plays_for: Option<u64>,
+    ) {
+        use crate::sounds::{FADE_MS, FADE_STEPS};
+        use std::time::Duration;
+        let step = Duration::from_millis(FADE_MS / FADE_STEPS);
+        let still = |hub: &Hub| hub.state().plays[play.0] == play.1;
+        let obs = || self.inner.runner.obs_client();
+        let mut played = 0;
+        if fades {
+            for n in 1..=FADE_STEPS {
+                tokio::time::sleep(step).await;
+                let (Some(obs), true) = (obs(), still(self)) else {
+                    return;
+                };
+                let mul = loudness * n as f64 / FADE_STEPS as f64;
+                let _ = crate::sounds::set_volume(&obs, &source, mul).await;
+            }
+            played = FADE_MS;
+        }
+        // How long it plays: the trim, or the file's length from where it started
+        let length = match plays_for {
+            Some(ms) => Some(ms),
+            None if fades => match obs() {
+                Some(obs) => crate::sounds::length_of(&obs, &source).await,
+                None => None,
+            },
+            None => None,
+        };
+        let Some(length) = length else {
+            return;
+        };
+        let fade_out = if fades { FADE_MS.min(length) } else { 0 };
+        let wait = length.saturating_sub(played + fade_out);
+        tokio::time::sleep(Duration::from_millis(wait)).await;
+        if fades {
+            for n in (0..FADE_STEPS).rev() {
+                let (Some(obs), true) = (obs(), still(self)) else {
+                    return;
+                };
+                let mul = loudness * n as f64 / FADE_STEPS as f64;
+                let _ = crate::sounds::set_volume(&obs, &source, mul).await;
+                tokio::time::sleep(step).await;
+            }
+        }
+        if plays_for.is_some() && still(self) {
+            self.inner.runner.stop_board_source(&source).await;
+        }
+    }
+
+    /// Quieter music: turn OBS's desktop sound down while the board plays, once.
+    async fn duck(&self, desktop: &str) {
+        if self.state().ducked.is_some() {
+            return;
+        }
+        let Some(obs) = self.inner.runner.obs_client() else {
+            return;
+        };
+        let Some(before) = crate::sounds::volume_of(&obs, desktop).await else {
+            return;
+        };
+        {
+            let mut state = self.state();
+            if state.ducked.is_some() {
+                return;
+            }
+            state.ducked = Some((desktop.to_string(), before));
+        }
+        let _ = crate::sounds::set_volume(&obs, desktop, before * crate::sounds::DUCK_TO).await;
+    }
+
+    /// Once the board is quiet, put the desktop sound back where it was.
+    fn unduck_when_quiet(&self) {
+        let back = {
+            let mut state = self.state();
+            let playing = state
+                .live
+                .as_ref()
+                .is_some_and(|live| live.state().board_playing);
+            if playing {
+                return;
+            }
+            state.ducked.take()
+        };
+        let (Some((desktop, before)), Some(obs)) = (back, self.inner.runner.obs_client()) else {
+            return;
+        };
+        if let Ok(runtime) = tokio::runtime::Handle::try_current() {
+            runtime.spawn(async move {
+                let _ = crate::sounds::set_volume(&obs, &desktop, before).await;
+            });
+        }
     }
 
     /// Stop the board's sound.
@@ -429,14 +594,20 @@ impl Hub {
             let Some(live) = state.live.as_mut() else {
                 return;
             };
+            let was_playing = live.state().board_playing;
             let changes = live.handle(event);
+            let board_stopped = was_playing && !live.state().board_playing;
             if changes.state {
                 self.inner
                     .runner
                     .set_vertical(live.state().vertical.clone());
             }
-            changes
+            (changes, board_stopped)
         };
+        let (changes, board_stopped) = changes;
+        if board_stopped {
+            self.unduck_when_quiet();
+        }
         if changes.clip_saved {
             self.inner.runner.clip_saved();
         }

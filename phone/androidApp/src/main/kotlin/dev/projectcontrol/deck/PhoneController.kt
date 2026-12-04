@@ -52,7 +52,7 @@ class PhoneController(
         private set
     var alerts: Map<String, String> by mutableStateOf(emptyMap())
         private set
-    var sounds: List<Pair<String, String>> by mutableStateOf(emptyList())
+    var sounds: List<dev.projectcontrol.deck.ui.BoardSound> by mutableStateOf(emptyList())
         private set
 
     fun playSound(id: String) = send(buildJsonObject { put("type", "sound"); put("sound", id) })
@@ -906,7 +906,11 @@ class PhoneController(
             "sounds" -> sounds = (message["sounds"] as? kotlinx.serialization.json.JsonArray).orEmpty().mapNotNull { item ->
                 val sound = item as? JsonObject ?: return@mapNotNull null
                 val id = (sound["id"] as? JsonPrimitive)?.contentOrNull ?: return@mapNotNull null
-                id to (sound["name"] as? JsonPrimitive)?.contentOrNull.orEmpty()
+                dev.projectcontrol.deck.ui.BoardSound(
+                    id,
+                    (sound["name"] as? JsonPrimitive)?.contentOrNull.orEmpty(),
+                    (sound["group"] as? JsonPrimitive)?.contentOrNull.orEmpty(),
+                )
             }
             "alert" -> {
                 val kind = (message["kind"] as? JsonPrimitive)?.contentOrNull ?: return
