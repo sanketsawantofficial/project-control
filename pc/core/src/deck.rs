@@ -459,6 +459,10 @@ pub enum PhoneJob {
     Chat,
     Tally(String),
     Sign(String),
+    /// Stream time, the show plan's timer and breaks, in big numbers.
+    Clock,
+    /// Only Mic Guard's alerts and Panic: nothing else to press by mistake.
+    Helper,
 }
 
 /// The desk signs a phone can show; the phone has the same four.
@@ -471,6 +475,8 @@ impl PhoneJob {
             PhoneJob::Chat => json!({"job": "chat"}),
             PhoneJob::Tally(scene) => json!({"job": "tally", "scene": scene}),
             PhoneJob::Sign(words) => json!({"job": "sign", "sign": words}),
+            PhoneJob::Clock => json!({"job": "clock"}),
+            PhoneJob::Helper => json!({"job": "helper"}),
         }
     }
 
@@ -486,6 +492,8 @@ impl PhoneJob {
         match data.get("job").and_then(Value::as_str)? {
             "deck" => Some(PhoneJob::Deck),
             "chat" => Some(PhoneJob::Chat),
+            "clock" => Some(PhoneJob::Clock),
+            "helper" => Some(PhoneJob::Helper),
             "tally" => part("scene").map(PhoneJob::Tally),
             "sign" => part("sign")
                 .filter(|sign| DESK_SIGNS.contains(&sign.as_str()))

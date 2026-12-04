@@ -34,6 +34,18 @@ To pick your own name, press **Rename** next to the phone under **Phones**, or o
 
 With two phones, one can do something other than keys. Under **Phones**, next to a phone, **Opens on** picks what it shows: **Deck** (its keys), **Chat** (once a Twitch, YouTube or Kick name is in Settings), **Tally light** (pick the scene; the screen lights red while it's on air) or **Desk sign** (In a meeting, Focus, Free, Back soon). The phone switches as soon as it's connected, or when it next connects if it was off, and its keys stay one tap away. Removing a phone removes its job too.
 
+Two more jobs: **Clock** (the stream's time live, big, with the show plan's part and its time left) and **Helper** (Mic Guard's warning and your mic, as OBS says, with Panic one tap away; for a phone held by someone helping you). On a Clock or Helper phone, **Deck** goes back to the keys.
+
+## Which phone is which
+
+**Identify** (under **Phones**, next to a connected phone) shows that phone's name in big letters on its screen for 3 seconds and buzzes it.
+
+## How each phone is doing
+
+While a phone is connected, **Phones** shows how it's doing, as the phone says it: its Android and app version, **Wi-Fi** or **Cable**, its **battery** (a warning under 20% when it isn't charging: plug it in before you go live) and how fast it **answers** the PC right now. Home's phone list says the same in one line. Nothing is guessed: a phone that hasn't said shows nothing.
+
+**Effects** next to a phone sets its Look › Effects from the PC: **Auto**, **Full** or **Light**. With Auto, the line under it says whether the phone picked Light by itself (a weak phone or animations off).
+
 ## Remove a phone
 
 Under **Phones**, press **Remove** next to it. It disconnects at once and needs pairing again to come back. From the phone: **Look › Unpair this phone**.

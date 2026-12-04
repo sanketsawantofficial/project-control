@@ -35,6 +35,11 @@ class PairingStore(context: Context) {
         get() = prefs.getString("tally", null)
         set(value) = prefs.edit().putString("tally", value).apply()
 
+    /** The whole-screen job the PC gave: "clock", "helper", or none. */
+    var jobScreen: String?
+        get() = prefs.getString("jobScreen", null)
+        set(value) = prefs.edit().putString("jobScreen", value).apply()
+
     /** The desk sign this phone shows, or none. */
     var deskSign: String?
         get() = prefs.getString("deskSign", null)

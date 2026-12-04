@@ -9,7 +9,38 @@ import android.os.VibrationEffect
 import android.os.Vibrator
 
 class DeckApp : Application() {
-    val phone: PhoneController by lazy { PhoneController(PairingStore(this), PcFinder(this), ::buzz) }
+    val phone: PhoneController by lazy { PhoneController(PairingStore(this), PcFinder(this), ::buzz, ::about) }
+
+    /** What this phone says about itself to its own PC (module 67): battery, how it's
+     *  connected, Android's and the app's versions, and whether it's a slow phone. Only to
+     *  the paired PC, over the encrypted link; nothing else leaves the phone. */
+    private fun about(): kotlinx.serialization.json.JsonObject {
+        val battery = registerReceiver(null, android.content.IntentFilter(android.content.Intent.ACTION_BATTERY_CHANGED))
+        val level = battery?.getIntExtra(android.os.BatteryManager.EXTRA_LEVEL, -1) ?: -1
+        val scale = battery?.getIntExtra(android.os.BatteryManager.EXTRA_SCALE, -1) ?: -1
+        val status = battery?.getIntExtra(android.os.BatteryManager.EXTRA_STATUS, -1) ?: -1
+        val charging = status == android.os.BatteryManager.BATTERY_STATUS_CHARGING || status == android.os.BatteryManager.BATTERY_STATUS_FULL
+        val net = getSystemService(android.net.ConnectivityManager::class.java)
+        val caps = net?.activeNetwork?.let { net.getNetworkCapabilities(it) }
+        val network = when {
+            caps == null -> "other"
+            caps.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI) -> "wifi"
+            caps.hasTransport(android.net.NetworkCapabilities.TRANSPORT_ETHERNET) -> "cable"
+            else -> "other"
+        }
+        val manager = getSystemService(ACTIVITY_SERVICE) as? android.app.ActivityManager
+        val weak = manager != null && (manager.isLowRamDevice || manager.memoryClass <= 128)
+        val reduced = android.provider.Settings.Global.getFloat(contentResolver, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
+        return kotlinx.serialization.json.buildJsonObject {
+            if (level >= 0 && scale > 0) put("battery", kotlinx.serialization.json.JsonPrimitive(level * 100 / scale))
+            put("charging", kotlinx.serialization.json.JsonPrimitive(charging))
+            put("network", kotlinx.serialization.json.JsonPrimitive(network))
+            put("android", kotlinx.serialization.json.JsonPrimitive(Build.VERSION.RELEASE))
+            put("app", kotlinx.serialization.json.JsonPrimitive(BuildConfig.VERSION_NAME))
+            put("weak", kotlinx.serialization.json.JsonPrimitive(weak))
+            put("reduced", kotlinx.serialization.json.JsonPrimitive(reduced))
+        }
+    }
 
     /** Asked for notifications once this run (Android 13 and newer). */
     var askedNotifications = false

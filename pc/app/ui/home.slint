@@ -4,6 +4,20 @@ import { ScrollView } from "std-widgets.slint";
 import { Theme, Icons } from "theme.slint";
 import { Icon, Dot, Chip, Card, CardTitle, Button, LinkButton, Ring } from "parts.slint";
 
+export struct StretchRow {
+    scene: string,
+    // Its part of the stream, 0 to 1
+    share: float,
+    length: string,
+}
+
+export struct TickRow {
+    // 0 (the start) to 1 (the end)
+    at: float,
+    // "mark", "clip" or "catch"
+    kind: string,
+}
+
 export struct Stat {
     label: string,
     value: string,
@@ -40,6 +54,10 @@ export struct LogRow {
 }
 
 export struct HomeModel {
+    // The desk mic's level now, 0 to 1, while Home shows it; and whether it hears you
+    level: float,
+    level-shown: bool,
+    hears: bool,
     greeting: string,
     headline: string,
     live: bool,
@@ -69,6 +87,79 @@ export struct HomeModel {
     log: [LogRow],
     // The last stream kept, for After the stream; empty when none
     last-stream: string,
+    // Its card: when and how long, the scenes in order, the moments, the counts
+    last-when: string,
+    stretches: [StretchRow],
+    ticks: [TickRow],
+    last-counts: [string],
+}
+
+// The last stream: its scenes as one bar (each named below with its time, so never
+// colour alone), the marks, clips and Mic Guard's catches as ticks above it, and counts
+component LastStreamCard inherits Card {
+    in property <HomeModel> model;
+    callback after();
+    property <[color]> tints: [#7FAEFF, #4FD8C8, #B49CFF, #FFA266, #E0C48F];
+    CardTitle {
+        text: "Last stream";
+        link: "After the stream";
+        link-clicked => { root.after(); }
+    }
+    Text {
+        text: root.model.last-when;
+        font-size: 12.5px;
+        color: Theme.text-2;
+    }
+    if root.model.stretches.length > 0: Rectangle {
+        height: 30px;
+        accessible-role: AccessibleRole.text;
+        accessible-label: "Scenes in order, with the moments marked above them";
+        for tick in root.model.ticks: Rectangle {
+            x: tick.at * (parent.width - 2px);
+            y: 0px;
+            width: 2px;
+            height: 10px;
+            border-radius: 1px;
+            background: tick.kind == "catch" ? Theme.live : tick.kind == "clip" ? Theme.ok : Theme.link;
+        }
+        bar := HorizontalLayout {
+            y: 14px;
+            height: 14px;
+            spacing: 2px;
+            for stretch[index] in root.model.stretches: Rectangle {
+                horizontal-stretch: max(stretch.share, 0.005);
+                border-radius: 3px;
+                background: root.tints[mod(index, 5)];
+            }
+        }
+    }
+    if root.model.stretches.length > 0: HorizontalLayout {
+        spacing: 14px;
+        for stretch[index] in root.model.stretches: HorizontalLayout {
+            spacing: 6px;
+            Rectangle {
+                width: 8px;
+                height: 8px;
+                y: (parent.height - self.height) / 2;
+                border-radius: 2px;
+                background: root.tints[mod(index, 5)];
+            }
+            Text {
+                text: stretch.scene + " " + stretch.length;
+                font-size: 12px;
+                color: Theme.text-2;
+                overflow: elide;
+            }
+        }
+    }
+    HorizontalLayout {
+        spacing: 8px;
+        alignment: start;
+        for count in root.model.last-counts: Chip {
+            text: count;
+            dot: false;
+        }
+    }
 }
 
 export component StatTile inherits Rectangle {
@@ -245,6 +336,31 @@ component MicCard inherits Card {
         color: Theme.text-2;
         overflow: elide;
     }
+    // The mic's level: a number only, read while Home is open
+    if root.model.level-shown: HorizontalLayout {
+        spacing: 8px;
+        accessible-role: AccessibleRole.text;
+        accessible-label: root.model.hears ? "The mic hears you" : "The mic is quiet";
+        Rectangle {
+            height: 6px;
+            y: (parent.height - self.height) / 2;
+            horizontal-stretch: 1;
+            border-radius: 3px;
+            background: Theme.surface-3;
+            Rectangle {
+                x: 0;
+                width: parent.width * root.model.level;
+                border-radius: 3px;
+                background: root.model.hears ? Theme.ok : Theme.text-3;
+            }
+        }
+        Text {
+            text: root.model.hears ? "Hears you" : "Quiet";
+            font-size: 12px;
+            color: root.model.hears ? Theme.ok-text : Theme.text-3;
+            width: 70px;
+        }
+    }
     Rectangle {
         height: 1px;
         background: Theme.line;
@@ -417,14 +533,6 @@ component LogCard inherits Card {
     callback after();
     CardTitle {
         text: "What happened";
-        link: root.model.last-stream != "" ? "After the stream" : "";
-        link-clicked => { root.after(); }
-    }
-    if root.model.last-stream != "": Text {
-        text: "Last stream: " + root.model.last-stream;
-        font-size: 12.5px;
-        color: Theme.text-2;
-        wrap: word-wrap;
     }
     if root.model.log.length == 0: Text {
         text: "Nothing yet. OBS coming and going, Panic, Mic Guard and phones show here.";
@@ -635,10 +743,17 @@ export component HomeScreen inherits Rectangle {
                 HorizontalLayout {
                     spacing: 16px;
                     alignment: stretch;
-                    LogCard {
+                    VerticalLayout {
                         horizontal-stretch: 2;
-                        model: root.model;
-                        after => { root.after(); }
+                        spacing: 16px;
+                        if root.model.last-stream != "": LastStreamCard {
+                            model: root.model;
+                            after => { root.after(); }
+                        }
+                        LogCard {
+                            model: root.model;
+                            after => { root.after(); }
+                        }
                     }
                     DecksCard {
                         horizontal-stretch: 1;
@@ -661,6 +776,10 @@ export component HomeScreen inherits Rectangle {
                     model: root.model;
                     manage => { root.manage-phones(); }
                     add-phone => { root.add-phone(); }
+                }
+                if root.model.last-stream != "": LastStreamCard {
+                    model: root.model;
+                    after => { root.after(); }
                 }
                 LogCard {
                     model: root.model;

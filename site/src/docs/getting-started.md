@@ -15,12 +15,14 @@ Only if you stream with OBS. Once, in OBS: **Tools › WebSocket Server Settings
 
 ## 3. Open the app
 
-Start **{{APP_NAME}}** from the Start menu. The first time, four short steps, each saying what it found:
+Start **{{APP_NAME}}** from the Start menu. Had the first {{APP_NAME}} app? It first asks to **Bring them over** (its file is only read) or **Start fresh**. Then four short steps, each saying what it found:
 
-1. **Your decks:** had the first {{APP_NAME}} app? **Bring them over** (its file is only read) or **Start fresh**.
-2. **OBS Studio:** whether the app found OBS. OBS is optional: **I don't use OBS** sets it up for work keys only, and **Settings › OBS Studio** changes it later.
-3. **Panic:** where it is (Home, your phone, Ctrl+Alt+P in any app), and the scene it cuts to, picked from OBS's own list.
-4. **Your phone:** **Pair a phone**, or **Later**. Your phone shows a few lines on how the deck works, once.
+1. **Connect OBS Studio:** press **Find it for me**: the app reads OBS's own settings file on this PC for the password, and says **Connected to OBS Studio** with how many scenes it sees. Not found? **Do it by hand instead** shows the three clicks in OBS. OBS is optional: **I don't use OBS** sets the app up for work keys only (change it later in **Settings › OBS Studio**). Once OBS is connected, pick the scene **Panic** cuts to.
+2. **Pair your phone:** the QR code is right there. Open the phone app, tap **Pair** and point it at the code; the step ticks once the phone is paired. **Pair later** skips it.
+3. **Pick a starting deck:** Streaming (your OBS scenes, mic, clip, record, going live), Meetings, Work, Presenting or Editing. It fills your deck; change any key later.
+4. **Try it:** tap the key it names on your phone. The step says **It worked** only once this PC did it (with how fast the phone answers), or why it didn't. Then **Open my deck**, or one of the next steps: Mic Guard, your first sound, your keys.
+
+**Skip setup for now** is always there. Your phone shows a few lines on how the deck works, once.
 
 Its window then opens on **Home**: whether you're live, the scene on air, and big **Panic** and **Undo** buttons.
 

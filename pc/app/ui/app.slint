@@ -12,13 +12,13 @@ import "fonts/IBMPlexMono-SemiBold.ttf";
 import { Palette, LineEdit, ComboBox, CheckBox } from "std-widgets.slint";
 import { Theme, Icons } from "theme.slint";
 import { Icon, Dot, Chip, Button, NavItem, Toast, ModeStrip } from "parts.slint";
-import { HomeScreen, HomeModel, Stat, CheckRow, CheckLine, PhoneRow, DeckRow, LogRow } from "home.slint";
+import { HomeScreen, HomeModel, Stat, CheckRow, CheckLine, PhoneRow, DeckRow, LogRow, StretchRow, TickRow } from "home.slint";
 import { AboutScreen } from "about.slint";
 import { PhonesScreen, PhoneItem } from "phones.slint";
 import { DeckScreen, DeckModel, KeyTile, IconChoice, TemplateCard, LibraryItem, FieldItem } from "deck.slint";
 import { SettingsScreen, SettingsModel, StepItem, HotkeyRow } from "settings.slint";
 
-export { HomeModel, Stat, CheckRow, PhoneRow, DeckRow, LogRow, PhoneItem, DeckModel, KeyTile, IconChoice, TemplateCard, LibraryItem, FieldItem, SettingsModel, StepItem, HotkeyRow, SoundsModel, SoundRow, Theme }
+export { HomeModel, Stat, CheckRow, PhoneRow, DeckRow, LogRow, StretchRow, TickRow, PhoneItem, DeckModel, KeyTile, IconChoice, TemplateCard, LibraryItem, FieldItem, SettingsModel, StepItem, HotkeyRow, SoundsModel, SoundRow, Theme }
 
 // One line of the command palette (pc/app/src/palette.rs)
 export struct PaletteItem {
@@ -388,22 +388,91 @@ component CountingDialog inherits Rectangle {
     }
 }
 
-// First run: bring the current app's decks over, then a short welcome
+// First run, as the PC-Setup board: bring the current app's decks over (when there
+// are any), then four steps: Connect OBS Studio, Pair your phone, Pick a starting
+// deck, Try it (your first real tap). Each step says what it found; OBS is optional.
+component SetupCard inherits Rectangle {
+    in property <string> title;
+    in property <string> text;
+    in property <bool> ok;
+    in property <bool> waiting;
+    border-radius: 12px;
+    border-width: 1px;
+    border-color: root.ok ? Theme.ok-line : Theme.line-2;
+    background: root.ok ? Theme.ok-soft : Theme.surface-1;
+    accessible-role: AccessibleRole.text;
+    accessible-label: root.title + ". " + root.text;
+    HorizontalLayout {
+        padding: 12px;
+        spacing: 12px;
+        Rectangle {
+            width: 28px;
+            height: 28px;
+            y: 2px;
+            border-radius: 14px;
+            background: root.ok ? Theme.ok : Theme.accent-soft;
+            Icon {
+                path: root.ok ? Icons.check : root.waiting ? Icons.info : Icons.alert;
+                color: root.ok ? #0A0912 : Theme.link;
+                size: 16px;
+                stroke: 2.4px;
+            }
+        }
+        VerticalLayout {
+            spacing: 2px;
+            horizontal-stretch: 1;
+            Text {
+                text: root.title;
+                font-size: 14px;
+                font-weight: 600;
+                color: root.ok ? Theme.ok-text : Theme.text;
+                wrap: word-wrap;
+            }
+            Text {
+                text: root.text;
+                font-size: 12.5px;
+                color: Theme.text-2;
+                wrap: word-wrap;
+            }
+        }
+    }
+}
+
 component FirstRun inherits Rectangle {
     in property <string> import-words;
     in property <SettingsModel> settings;
-    // 0: OBS, 1: Panic, 2: your phone (after the decks, when they were offered)
+    in property <bool> pairing;
+    in property <image> qr;
+    in property <[TemplateCard]> starting-decks;
+    in property <string> deck-now;
+    in property <string> try-title;
+    in property <string> try-text;
+    in property <bool> tried;
+    in property <bool> tried-ok;
+    // 0: OBS, 1: your phone, 2: a starting deck, 3: try it (after the decks' offer)
     in-out property <int> step;
+    property <bool> finding;
+    property <bool> by-hand;
+    property <bool> obs-ok: !root.settings.uses-obs || root.settings.obs-connected;
     callback answer-import(bool);
     callback use-obs(bool);
+    callback look-for-obs();
     callback set-safe-scene(string);
-    callback pair();
+    callback show-pairing();
+    callback hide-pairing();
+    callback pick-deck(string);
+    callback go(string);
     callback done();
     background: #05040ACC;
     TouchArea { }
+    Timer {
+        interval: 8s;
+        running: root.finding;
+        triggered => { root.finding = false; }
+    }
     Rectangle {
-        width: min(520px, root.width - 48px);
-        height: box.preferred-height;
+        width: min(600px, root.width - 48px);
+        height: min(box.preferred-height, root.height - 48px);
         border-radius: 16px;
         border-width: 1px;
         border-color: Theme.accent-line;
@@ -412,32 +481,10 @@ component FirstRun inherits Rectangle {
         drop-shadow-blur: Theme.light ? 0px : 48px;
         drop-shadow-color: #000000C0;
         accessible-role: groupbox;
-        accessible-label: root.import-words != "" ? "Bring your decks over?" : root.step == 0 ? "OBS Studio" : root.step == 1 ? "Panic" : "Your phone";
+        accessible-label: root.import-words != "" ? "Bring your decks over?" : "Step " + (root.step + 1) + " of 4";
         box := VerticalLayout {
             padding: 24px;
             spacing: 14px;
-            // Where you are: four steps, each named, the one now in words too
-            HorizontalLayout {
-                spacing: 6px;
-                for name[index] in ["Your decks", "OBS Studio", "Panic", "Your phone"]: Rectangle {
-                    height: 26px;
-                    border-radius: 13px;
-                    property <int> now: root.import-words != "" ? 0 : root.step + 1;
-                    background: index == self.now ? Theme.accent-soft : transparent;
-                    border-width: 1px;
-                    border-color: index == self.now ? Theme.accent-line : Theme.line-2;
-                    accessible-role: text;
-                    accessible-label: "Step " + (index + 1) + " of 4: " + name + (index < self.now ? ", done" : index == self.now ? ", now" : "");
-                    Text {
-                        text: (index < parent.now ? "✓ " : "") + name;
-                        font-size: 11.5px;
-                        font-weight: 600;
-                        color: index == parent.now ? Theme.link : Theme.text-3;
-                        horizontal-alignment: center;
-                        vertical-alignment: center;
-                    }
-                }
-            }
             if root.import-words != "": VerticalLayout {
                 spacing: 14px;
                 Text {
@@ -466,120 +513,286 @@ component FirstRun inherits Rectangle {
                     }
                 }
             }
-            // OBS: optional. It checks the connection, and says so either way
-            if root.import-words == "" && root.step == 0: VerticalLayout {
+            if root.import-words == "": VerticalLayout {
                 spacing: 14px;
-                Text {
-                    text: "OBS Studio";
-                    font-size: 18px;
-                    font-weight: 600;
-                    color: Theme.text;
-                }
-                Text {
-                    text: !root.settings.uses-obs ? "Keys for your PC only: no OBS needed. Turn OBS on any time in Settings › OBS Studio." : root.settings.obs-connected ? "✓ " + root.settings.obs-words : "Not found yet. Open OBS Studio any time: the app finds it by itself. Keys for your PC work without it.";
-                    font-size: 13.5px;
-                    color: root.settings.obs-connected && root.settings.uses-obs ? Theme.ok-text : Theme.text-2;
-                    wrap: word-wrap;
-                }
+                // Where you are: four steps, each named, done ones ticked
                 HorizontalLayout {
-                    spacing: 8px;
-                    alignment: end;
-                    if root.settings.uses-obs && !root.settings.obs-connected: Button {
-                        text: "I don't use OBS";
-                        clicked => { root.use-obs(false); }
-                    }
-                    if !root.settings.uses-obs: Button {
-                        text: "I use OBS after all";
-                        clicked => { root.use-obs(true); }
-                    }
-                    Button {
-                        kind: "primary";
-                        text: "Next";
-                        clicked => { root.step = 1; }
+                    spacing: 6px;
+                    for name[index] in ["Connect OBS", "Pair your phone", "Starting deck", "Try it"]: Rectangle {
+                        height: 26px;
+                        border-radius: 13px;
+                        background: index == root.step ? Theme.accent-soft : transparent;
+                        border-width: 1px;
+                        border-color: index == root.step ? Theme.accent-line : Theme.line-2;
+                        accessible-role: text;
+                        accessible-label: "Step " + (index + 1) + " of 4: " + name + (index < root.step ? ", done" : index == root.step ? ", now" : "");
+                        Text {
+                            text: (index < root.step ? "✓ " : "") + name;
+                            font-size: 11.5px;
+                            font-weight: 600;
+                            color: index == root.step ? Theme.link : Theme.text-3;
+                            horizontal-alignment: center;
+                            vertical-alignment: center;
+                        }
                     }
                 }
-            }
-            // Panic: where it is, and the scene it cuts to (OBS's own list)
-            if root.import-words == "" && root.step == 1: VerticalLayout {
-                spacing: 14px;
-                Text {
-                    text: "Panic";
-                    font-size: 18px;
-                    font-weight: 600;
-                    color: Theme.text;
-                }
-                Text {
-                    text: "One press hides the stream: on Home, on your phone, and Ctrl+Alt+P in any app. Undo puts it back.";
-                    font-size: 13.5px;
-                    color: Theme.text-2;
-                    wrap: word-wrap;
-                }
-                if root.settings.uses-obs && root.settings.scenes.length > 1: HorizontalLayout {
-                    spacing: 10px;
+                VerticalLayout {
+                    spacing: 4px;
                     Text {
-                        text: "It cuts to";
-                        font-size: 13.5px;
+                        text: "Step " + (root.step + 1) + " of 4";
+                        font-size: 12px;
+                        color: Theme.text-3;
+                    }
+                    Text {
+                        text: root.step == 0 ? "Connect OBS Studio" : root.step == 1 ? "Pair your phone" : root.step == 2 ? "Pick a starting deck" : "Try it";
+                        font-size: 20px;
+                        font-weight: 600;
                         color: Theme.text;
-                        vertical-alignment: center;
                     }
-                    ComboBox {
+                    Text {
+                        text: root.step == 0 ? "We'll find OBS on this PC. It takes one click." : root.step == 1 ? "Any Android phone with Android 6 or newer." : root.step == 2 ? "A ready set of keys. Change anything later." : "Your first real tap: the phone runs your deck.";
+                        font-size: 13.5px;
+                        color: Theme.text-2;
+                        wrap: word-wrap;
+                    }
+                }
+                // 1. Connect OBS Studio: Find it for me, or I don't use OBS
+                if root.step == 0: VerticalLayout {
+                    spacing: 12px;
+                    SetupCard {
+                        ok: root.settings.uses-obs && root.settings.obs-connected;
+                        waiting: root.finding;
+                        title: !root.settings.uses-obs ? "No OBS for now" : root.settings.obs-connected ? "Connected to OBS Studio" : root.finding ? "Connecting…" : "OBS Studio isn't connected yet";
+                        text: !root.settings.uses-obs ? "The deck works for apps, sounds and shortcuts. Connect OBS any time in Settings." : root.settings.obs-connected ? root.settings.obs-words : root.finding ? "Asking OBS on this PC." : "Open OBS Studio on this PC, then press Find it for me.";
+                    }
+                    HorizontalLayout {
+                        spacing: 8px;
+                        if root.settings.uses-obs: Button {
+                            kind: root.settings.obs-connected ? "secondary" : "primary";
+                            enabled: !root.settings.obs-connected && !root.finding;
+                            text: root.settings.obs-connected ? "Connected" : root.finding ? "Connecting…" : "Find it for me";
+                            clicked => {
+                                root.finding = true;
+                                root.look-for-obs();
+                            }
+                        }
+                        Button {
+                            text: root.settings.uses-obs ? "I don't use OBS" : "I use OBS after all";
+                            clicked => { root.use-obs(!root.settings.uses-obs); }
+                        }
+                        Rectangle { }
+                        if root.settings.uses-obs && !root.settings.obs-connected: Button {
+                            text: root.by-hand ? "Hide the steps" : "Do it by hand instead";
+                            clicked => { root.by-hand = !root.by-hand; }
+                        }
+                    }
+                    if root.by-hand && root.settings.uses-obs && !root.settings.obs-connected: VerticalLayout {
+                        spacing: 6px;
+                        for line[index] in [
+                            "In OBS, open Tools › WebSocket Server Settings.",
+                            "Tick Enable WebSocket server, then click OK.",
+                            "Come back here and press Find it for me.",
+                        ]: Text {
+                            text: (index + 1) + ". " + line;
+                            font-size: 13px;
+                            color: Theme.text;
+                            wrap: word-wrap;
+                        }
+                        Text {
+                            text: "We read OBS's own settings file on this PC to find the password. Nothing leaves your PC.";
+                            font-size: 12px;
+                            color: Theme.text-3;
+                            wrap: word-wrap;
+                        }
+                    }
+                    // Panic's scene, once OBS's list is here
+                    if root.settings.uses-obs && root.settings.obs-connected && root.settings.scenes.length > 1: HorizontalLayout {
+                        spacing: 10px;
+                        Text {
+                            text: "Panic cuts to";
+                            font-size: 13.5px;
+                            color: Theme.text;
+                            vertical-alignment: center;
+                        }
+                        ComboBox {
+                            horizontal-stretch: 1;
+                            model: root.settings.scenes;
+                            current-value: root.settings.safe-scene;
+                            selected(value) => { root.set-safe-scene(value); }
+                        }
+                    }
+                }
+                // 2. Pair your phone: the code right here; Yes on the matching numbers
+                if root.step == 1: HorizontalLayout {
+                    spacing: 16px;
+                    if root.settings.phones == 0 && root.pairing: Rectangle {
+                        width: 176px;
+                        height: 176px;
+                        border-radius: 12px;
+                        background: #FFFFFF;
+                        accessible-role: image;
+                        accessible-label: "QR code to pair a phone with this PC";
+                        Image {
+                            width: 160px;
+                            height: 160px;
+                            source: root.qr;
+                            image-rendering: pixelated;
+                        }
+                    }
+                    VerticalLayout {
+                        spacing: 10px;
                         horizontal-stretch: 1;
-                        model: root.settings.scenes;
-                        current-value: root.settings.safe-scene;
-                        selected(value) => { root.set-safe-scene(value); }
+                        alignment: start;
+                        SetupCard {
+                            ok: root.settings.phones > 0;
+                            waiting: root.settings.phones == 0;
+                            title: root.settings.phones > 0 ? (root.settings.phones == 1 ? "1 phone is paired" : root.settings.phones + " phones are paired") : "Waiting for your phone";
+                            text: root.settings.phones > 0 ? "Add another any time under Phones." : "This code changes every few minutes.";
+                        }
+                        if root.settings.phones == 0: Text {
+                            text: "Open the phone app and tap Pair, then point the phone at this code. It joins over your own Wi-Fi. Don't show the code on stream.";
+                            font-size: 13px;
+                            color: Theme.text-2;
+                            wrap: word-wrap;
+                        }
                     }
                 }
-                if root.settings.uses-obs && root.settings.scenes.length <= 1: Text {
-                    text: "Once OBS is open, pick the scene it cuts to in Settings › Panic. Until then it mutes your mic.";
-                    font-size: 12.5px;
-                    color: Theme.text-3;
-                    wrap: word-wrap;
+                // 3. Pick a starting deck: a template fills your deck
+                if root.step == 2: VerticalLayout {
+                    spacing: 8px;
+                    for card in root.starting-decks: Rectangle {
+                        property <bool> on: card.name == root.deck-now;
+                        border-radius: 12px;
+                        border-width: 1px;
+                        border-color: self.on ? Theme.link : Theme.line-2;
+                        background: self.on ? Theme.accent-soft : Theme.surface-1;
+                        accessible-role: button;
+                        accessible-label: card.name + ": " + card.line + (self.on ? ", picked" : "");
+                        accessible-action-default => { root.pick-deck(card.id); }
+                        TouchArea {
+                            mouse-cursor: pointer;
+                            clicked => { root.pick-deck(card.id); }
+                        }
+                        HorizontalLayout {
+                            padding: 12px;
+                            spacing: 10px;
+                            VerticalLayout {
+                                spacing: 2px;
+                                horizontal-stretch: 1;
+                                Text {
+                                    text: card.name;
+                                    font-size: 14px;
+                                    font-weight: 600;
+                                    color: Theme.text;
+                                }
+                                Text {
+                                    text: card.line;
+                                    font-size: 12.5px;
+                                    color: Theme.text-2;
+                                    wrap: word-wrap;
+                                }
+                                if card.preview != "": Text {
+                                    text: card.preview;
+                                    font-size: 11.5px;
+                                    color: Theme.text-3;
+                                    wrap: word-wrap;
+                                }
+                            }
+                            if parent.on: Text {
+                                text: "✓ Picked";
+                                font-size: 12px;
+                                font-weight: 600;
+                                color: Theme.link;
+                                vertical-alignment: center;
+                            }
+                        }
+                    }
+                }
+                // 4. Try it: the first real tap, as this PC answered it
+                if root.step == 3: VerticalLayout {
+                    spacing: 12px;
+                    SetupCard {
+                        ok: root.tried && root.tried-ok;
+                        waiting: !root.tried;
+                        title: root.try-title;
+                        text: root.settings.phones == 0 ? "Pair a phone first (step 2), or finish now and pair later under Phones." : root.try-text;
+                    }
+                    Text {
+                        text: "Next, if you like";
+                        font-size: 12px;
+                        font-weight: 600;
+                        color: Theme.text-3;
+                    }
+                    for next in [
+                        { label: "Turn on Mic Guard: talking while muted", page: "settings", go: "Open" },
+                        { label: "Add your first sound", page: "sounds", go: "Add" },
+                        { label: "Change your keys", page: "deck", go: "Edit" },
+                    ]: HorizontalLayout {
+                        spacing: 8px;
+                        Text {
+                            text: next.label;
+                            font-size: 13px;
+                            color: Theme.text;
+                            vertical-alignment: center;
+                            horizontal-stretch: 1;
+                        }
+                        Button {
+                            compact: true;
+                            text: next.go + " ›";
+                            description: next.label;
+                            clicked => { root.go(next.page); }
+                        }
+                    }
                 }
                 HorizontalLayout {
                     spacing: 8px;
-                    alignment: end;
                     Button {
+                        text: "Skip setup for now";
+                        clicked => {
+                            root.hide-pairing();
+                            root.done();
+                        }
+                    }
+                    Rectangle { }
+                    if root.step > 0: Button {
                         text: "Back";
-                        clicked => { root.step = 0; }
+                        clicked => {
+                            root.step -= 1;
+                            if root.step == 1 && root.settings.phones == 0 {
+                                root.show-pairing();
+                            } else {
+                                root.hide-pairing();
+                            }
+                        }
                     }
-                    Button {
+                    if root.step < 3: Button {
                         kind: "primary";
-                        text: "Next";
-                        clicked => { root.step = 2; }
+                        enabled: root.step == 0 ? root.obs-ok : root.step == 1 ? root.settings.phones > 0 : root.deck-now != "";
+                        text: root.step == 0 ? "Next: pair a phone" : root.step == 1 ? "Next: pick a deck" : "Next: try it";
+                        clicked => {
+                            root.step += 1;
+                            if root.step == 1 && root.settings.phones == 0 {
+                                root.show-pairing();
+                            } else {
+                                root.hide-pairing();
+                            }
+                        }
                     }
-                }
-            }
-            // Your phone: pairing is the last step, so Pair a phone ends the tour there
-            if root.import-words == "" && root.step == 2: VerticalLayout {
-                spacing: 14px;
-                Text {
-                    text: "Your phone";
-                    font-size: 18px;
-                    font-weight: 600;
-                    color: Theme.text;
-                }
-                Text {
-                    text: root.settings.phones > 0 ? "✓ " + (root.settings.phones == 1 ? "1 phone is paired." : root.settings.phones + " phones are paired.") + " Add another any time under Phones." : "Install the Android app, then pair: the phone becomes your deck. Same Wi-Fi as this PC.";
-                    font-size: 13.5px;
-                    color: root.settings.phones > 0 ? Theme.ok-text : Theme.text-2;
-                    wrap: word-wrap;
-                }
-                HorizontalLayout {
-                    spacing: 8px;
-                    alignment: end;
-                    Button {
-                        text: "Back";
-                        clicked => { root.step = 1; }
+                    if root.step == 1 && root.settings.phones == 0: Button {
+                        text: "Pair later";
+                        clicked => {
+                            root.hide-pairing();
+                            root.step = 2;
+                        }
                     }
-                    Button {
-                        text: root.settings.phones > 0 ? "Done" : "Later";
-                        kind: root.settings.phones > 0 ? "primary" : "secondary";
-                        clicked => { root.done(); }
+                    if root.step == 0 && !root.obs-ok: Button {
+                        text: "Later";
+                        clicked => { root.step = 1; root.show-pairing(); }
                     }
-                    if root.settings.phones == 0: Button {
-                        kind: "primary";
-                        text: "Pair a phone";
-                        clicked => { root.pair(); }
+                    if root.step == 3: Button {
+                        kind: root.tried ? "primary" : "secondary";
+                        text: "Open my deck";
+                        clicked => { root.go("deck"); }
                     }
                 }
             }
@@ -676,6 +889,16 @@ export component AppWindow inherits Window {
     in property <[PhoneItem]> phones;
     in property <bool> pairing;
     in property <image> pair-qr;
+    // First run: its step (kept while the pairing question shows), the starting decks,
+    // the deck now in use, and how the first tap went
+    in-out property <int> first-run-step;
+    in property <[TemplateCard]> starting-decks;
+    in property <string> starting-deck;
+    in property <string> try-title;
+    in property <string> try-text;
+    in property <bool> tried;
+    in property <bool> tried-ok;
+    callback pick-starting-deck(string);
     in property <string> pair-where;
     in property <string> asking-phone;
     in property <string> asking-code;
@@ -776,6 +999,8 @@ export component AppWindow inherits Window {
     callback answer-pairing(bool);
     callback rename-phone(string, string) -> string;
     callback forget-phone(string);
+    callback identify-phone(string);
+    callback set-phone-effects(string, string);
     callback set-phone-job(string, string, string);
     callback phones-shown();
     in property <[string]> phone-scenes;
@@ -827,6 +1052,7 @@ export component AppWindow inherits Window {
     callback remove-deck();
     // Settings
     callback settings-shown(bool);
+    callback home-shown(bool);
     callback set-name(string);
     callback set-me-color(string);
     callback set-chat(string, string);
@@ -884,6 +1110,7 @@ export component AppWindow inherits Window {
         }
         // The mic's level is read only while Settings shows it
         root.settings-shown(root.page == "settings");
+        root.home-shown(root.page == "home");
     }
     changed toast-serial => {
         root.toast-shown = root.toast-text != "";
@@ -1155,6 +1382,8 @@ export component AppWindow inherits Window {
                 close-pairing => { root.close-pairing(); }
                 rename(id, name) => { return root.rename-phone(id, name); }
                 forget(id) => { root.forget-phone(id); }
+                identify(id) => { root.identify-phone(id); }
+                set-effects(id, e) => { root.set-phone-effects(id, e); }
                 scenes: root.phone-scenes;
                 signs: root.phone-signs;
                 set-job(id, job, part) => { root.set-phone-job(id, job, part); }
@@ -1239,15 +1468,27 @@ export component AppWindow inherits Window {
     if root.first-run && root.asking-code == "": FirstRun {
         width: root.width;
         height: root.height;
+        step <=> root.first-run-step;
         import-words: root.import-words;
         settings: root.settings;
+        pairing: root.pairing;
+        qr: root.pair-qr;
+        starting-decks: root.starting-decks;
+        deck-now: root.starting-deck;
+        try-title: root.try-title;
+        try-text: root.try-text;
+        tried: root.tried;
+        tried-ok: root.tried-ok;
         answer-import(yes) => { root.answer-import(yes); }
         use-obs(on) => { root.use-obs(on); }
+        look-for-obs => { root.look-for-obs(); }
         set-safe-scene(name) => { root.set-safe-scene(name); }
-        pair => {
-            root.page = "phones";
+        show-pairing => { root.add-phone(); }
+        hide-pairing => { root.close-pairing(); }
+        pick-deck(id) => { root.pick-starting-deck(id); }
+        go(page) => {
+            root.page = page;
             root.first-run-done();
-            root.add-phone();
         }
         done => { root.first-run-done(); }
     }
