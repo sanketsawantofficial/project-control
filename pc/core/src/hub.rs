@@ -63,6 +63,9 @@ struct State {
     /// Mic Guard paused until then (Pause for 10 minutes), in seconds since 1970 on
     /// this PC; it turns back on by itself.
     guard_paused_until: Option<u64>,
+    /// The board sound played last through OBS: its id and name, shown while OBS says
+    /// the board's source is playing.
+    now_playing: Option<(String, String)>,
 }
 
 /// How long Pause keeps Mic Guard quiet.
@@ -122,6 +125,7 @@ impl Hub {
                 level: None,
             },
             guard_paused_until: None,
+            now_playing: None,
         };
         let inner = Arc::new(Inner {
             state: Mutex::new(state),
@@ -199,10 +203,16 @@ impl Hub {
             return Outcome::failed("That sound isn't on the board any more");
         };
         let on_laptop = self.state().settings.sounds_on_laptop;
-        self.inner
+        let outcome = self
+            .inner
             .runner
             .play_board_sound(&path, &name, loudness, on_laptop)
-            .await
+            .await;
+        if outcome.ok {
+            // Shown as playing only once OBS says the board's source started
+            self.state().now_playing = Some((id.to_string(), name));
+        }
+        outcome
     }
 
     /// Stop the board's sound.
@@ -914,6 +924,12 @@ fn state_message(state: &State, runner: &Runner) -> Value {
     message["usesObs"] = json!(state.settings.use_obs);
     if paused_left(state).is_some() {
         message["guardPausedUntil"] = json!(state.guard_paused_until);
+    }
+    // The board's sound, while OBS says it's playing
+    if let (Some((id, name)), Some(live)) = (&state.now_playing, &state.live) {
+        if live.state().board_playing {
+            message["nowPlaying"] = json!({"id": id, "name": name});
+        }
     }
     // So the phone can run the live clock on the PC's time
     let now = SystemTime::now()

@@ -138,12 +138,21 @@ fun DeckScreen(
     val press: (Key) -> Unit = { key -> if (key.kind == "group") folder = key else onPress(key) }
     val canUndo = (state?.get("canUndo") as? JsonPrimitive)?.booleanOrNull == true
     var pageIndex by remember(deck.id) { mutableIntStateOf(0) }
+    // A tapped sound says Starting… until OBS says it's playing, for up to 2 s
+    val playing = nowPlaying(state)
+    var startingSound by remember { mutableStateOf<String?>(null) }
+    androidx.compose.runtime.LaunchedEffect(startingSound) {
+        if (startingSound != null) {
+            kotlinx.coroutines.delay(2000)
+            startingSound = null
+        }
+    }
     Column(Modifier.fillMaxSize().background(Midnight.bg).safeDrawingPadding().padding(12.dp)) {
         BasicText(deck.name, style = TextStyle(color = Midnight.text, fontSize = 20.sp, fontWeight = FontWeight.SemiBold))
         Row(verticalAlignment = Alignment.CenterVertically) {
             BasicText(t(statusWords(state)), modifier = Modifier.weight(1f), style = TextStyle(color = Midnight.text2, fontSize = 14.sp))
             if (deck.twitch != null || deck.youtube != null || deck.kick != null) Chip("Chat", showChat) { showChat = !showChat }
-            if (sounds.isNotEmpty()) Chip("Sounds", showSounds) { showSounds = !showSounds }
+            Chip("Sounds", showSounds) { showSounds = !showSounds }
             Chip("Look", showLook) { showLook = !showLook }
             if (levelsOf(state).isNotEmpty()) {
                 Chip(if (showLevels) "Hide levels" else "Levels", showLevels) { showLevels = !showLevels }
@@ -233,12 +242,29 @@ fun DeckScreen(
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             if (showSounds) {
-                items(sounds, key = { it.first }) { (id, name) -> SoundTile(name, keySize.height) { onSound(id) } }
+                items(sounds, key = { it.first }) { (id, name) ->
+                    SoundTile(name, soundStatus(id, playing?.first, startingSound), keySize.height) {
+                        startingSound = id
+                        onSound(id)
+                    }
+                }
             } else {
                 items(page?.keys.orEmpty(), key = { it.id }) { key -> KeyTile(key, state, press, keySize.height) }
             }
         }
-        if (showSounds) Chip("Stop the sound", false, onClick = onStopSound)
+        if (showSounds && sounds.isEmpty()) {
+            BasicText(
+                t("No sounds yet. Add them on your PC: Sounds, Add a sound."),
+                modifier = Modifier.padding(vertical = 8.dp),
+                style = TextStyle(color = Midnight.text2, fontSize = 15.sp),
+            )
+        }
+        if (showSounds && playing != null) {
+            Row(Modifier.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                BasicText(t("Now playing") + ": " + playing.second, modifier = Modifier.weight(1f), style = TextStyle(color = Midnight.okText, fontSize = 15.sp))
+                Chip("Stop all", false, onClick = onStopSound)
+            }
+        }
         if (!toast.isNullOrBlank()) {
             BasicText(t(toast), modifier = Modifier.padding(bottom = 8.dp), style = TextStyle(color = Midnight.text2, fontSize = 14.sp))
         }
@@ -472,7 +498,7 @@ private fun ChatList(lines: kotlin.collections.List<dev.projectcontrol.deck.chat
 }
 
 @Composable
-private fun SoundTile(name: String, height: Int, onPlay: () -> Unit) {
+private fun SoundTile(name: String, status: String?, height: Int, onPlay: () -> Unit) {
     Box(
         Modifier
             .heightIn(min = height.dp)
@@ -483,7 +509,29 @@ private fun SoundTile(name: String, height: Int, onPlay: () -> Unit) {
             .padding(12.dp),
         contentAlignment = Alignment.CenterStart,
     ) {
-        BasicText(name, maxLines = 2, overflow = TextOverflow.Ellipsis, style = TextStyle(color = Midnight.text, fontSize = 16.sp, fontWeight = FontWeight.Medium))
+        Column {
+            BasicText(name, maxLines = 2, overflow = TextOverflow.Ellipsis, style = TextStyle(color = Midnight.text, fontSize = 16.sp, fontWeight = FontWeight.Medium))
+            if (status != null) {
+                BasicText(
+                    "● " + t(status),
+                    style = TextStyle(color = if (status == "Playing") Midnight.okText else Midnight.text2, fontSize = 13.sp),
+                )
+            }
+        }
     }
+}
+
+/** The board's sound OBS says is playing: its id and name. */
+fun nowPlaying(state: JsonObject?): Pair<String, String>? {
+    val sound = state?.get("nowPlaying") as? JsonObject ?: return null
+    val id = (sound["id"] as? JsonPrimitive)?.contentOrNull ?: return null
+    return id to (sound["name"] as? JsonPrimitive)?.contentOrNull.orEmpty()
+}
+
+/** What a sound's tile says: Playing only once OBS confirms; Starting… after a tap. */
+fun soundStatus(id: String, playingId: String?, startingId: String?): String? = when (id) {
+    playingId -> "Playing"
+    startingId -> "Starting…"
+    else -> null
 }
 
