@@ -8,6 +8,13 @@ import kotlin.test.assertNull
 
 class SoundsTest {
     @Test
+    fun testModeShowsOnlyWhenThePcSaysSo() {
+        kotlin.test.assertTrue(soundTestOn(Json.parseToJsonElement("""{"soundTest":true}""").jsonObject))
+        kotlin.test.assertFalse(soundTestOn(Json.parseToJsonElement("""{"soundTest":false}""").jsonObject))
+        kotlin.test.assertFalse(soundTestOn(null))
+    }
+
+    @Test
     fun nowPlayingOnlyWhenThePcSaysSo() {
         val state = Json.parseToJsonElement("""{"obs":"connected","nowPlaying":{"id":"s1","name":"Horn"}}""").jsonObject
         assertEquals("s1" to "Horn", nowPlaying(state))

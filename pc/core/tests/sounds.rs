@@ -90,8 +90,8 @@ async fn a_sound_plays_into_obs_through_one_source() {
         .await
         .unwrap();
     let path = PathBuf::from("/sounds/horn.mp3");
-    play_in_obs(&obs, &path, 0.5).await.unwrap();
-    play_in_obs(&obs, &PathBuf::from("/sounds/clap.mp3"), 1.0)
+    play_in_obs(&obs, &path, 0.5, false).await.unwrap();
+    play_in_obs(&obs, &PathBuf::from("/sounds/clap.mp3"), 1.0, false)
         .await
         .unwrap();
     stop_in_obs(&obs).await.unwrap();
@@ -135,4 +135,31 @@ fn the_current_apps_sounds_come_over_once_and_stay_where_they_were() {
     );
     current.add("Horn", "horn.wav", b"RIFF").unwrap();
     assert_eq!(bring_over(&old, &new), 0, "only once");
+}
+
+#[tokio::test]
+async fn test_mode_plays_to_the_streamer_only_and_off_puts_viewers_back() {
+    let fake = FakeObs::start().await.unwrap();
+    let obs = Client::connect(&fake.url(), None, Events::ALL)
+        .await
+        .unwrap();
+    let path = PathBuf::from("/sounds/horn.mp3");
+    play_in_obs(&obs, &path, 1.0, true).await.unwrap();
+    assert_eq!(
+        fake.world()
+            .monitor_types
+            .get(&source_name())
+            .map(String::as_str),
+        Some("OBS_MONITORING_TYPE_MONITOR_ONLY"),
+        "Test mode: headphones only, never the stream"
+    );
+    play_in_obs(&obs, &path, 1.0, false).await.unwrap();
+    assert_eq!(
+        fake.world()
+            .monitor_types
+            .get(&source_name())
+            .map(String::as_str),
+        Some("OBS_MONITORING_TYPE_MONITOR_AND_OUTPUT"),
+        "off again: viewers hear the next sound"
+    );
 }

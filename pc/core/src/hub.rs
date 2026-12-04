@@ -70,6 +70,9 @@ struct State {
     /// The board sound played last through OBS: its id and name, shown while OBS says
     /// the board's source is playing.
     now_playing: Option<(String, String)>,
+    /// Test mode: board sounds go to the streamer's headphones only. Kept in memory,
+    /// so a restart always puts sounds back on stream.
+    sound_test: bool,
 }
 
 /// How long Pause keeps Mic Guard quiet.
@@ -133,6 +136,7 @@ impl Hub {
             },
             guard_paused_until: None,
             now_playing: None,
+            sound_test: false,
         };
         let inner = Arc::new(Inner {
             state: Mutex::new(state),
@@ -209,11 +213,14 @@ impl Hub {
         let Some((path, name, loudness)) = found.flatten() else {
             return Outcome::failed("That sound isn't on the board any more");
         };
-        let on_laptop = self.state().settings.sounds_on_laptop;
+        let (on_laptop, test) = {
+            let state = self.state();
+            (state.settings.sounds_on_laptop, state.sound_test)
+        };
         let outcome = self
             .inner
             .runner
-            .play_board_sound(&path, &name, loudness, on_laptop)
+            .play_board_sound(&path, &name, loudness, on_laptop, test)
             .await;
         if outcome.ok {
             // Shown as playing only once OBS says the board's source started
@@ -540,6 +547,16 @@ impl Hub {
                     .await
             }
             "sound_stop" => self.inner.runner.stop_board_sound().await,
+            "sound_test" => {
+                let on = message["on"].as_bool() == Some(true);
+                self.state().sound_test = on;
+                self.send_state();
+                if on {
+                    Outcome::done("Test mode on: only you hear sounds")
+                } else {
+                    Outcome::done("Test mode off: viewers hear sounds")
+                }
+            }
             "fix" => self.fix(message["what"].as_str().unwrap_or_default()).await,
             "opened" => return, // the phone says how fast it opened: nothing to answer
             "picture" => {
@@ -1060,6 +1077,7 @@ fn state_message(state: &State, runner: &Runner) -> Value {
     message["second"] = json!(state.second.iter().collect::<Vec<_>>());
     message["profile"] = json!(state.settings.profile().name);
     message["usesObs"] = json!(state.settings.use_obs);
+    message["soundTest"] = json!(state.sound_test);
     if paused_left(state).is_some() {
         message["guardPausedUntil"] = json!(state.guard_paused_until);
     }
