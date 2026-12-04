@@ -73,7 +73,7 @@ Done in 0.42.0: `share-decks.md`, `make-it-yours.md`, `settings.md`, `decks.md`,
 | 57 Work deck | Work keys run from the deck; the focus ring (25 or 50 minutes) with a quiet Done? once per block: a 5-minute break, another block, or finish | The desk sign following the focus timer |
 | 58 Editing with dials | Levels: drag a dial in Fine (1), Normal (5) or Fast (10) steps with a light tick per step; set when let go, shown once OBS confirms; − and + use the same step; Shift, one tap above the keys (0.50.0) | — |
 | 59 Small phones | At 360 × 640: 2 Large, 3 Medium or 4 Small keys across; keys never under 96 dp (Large, Medium) or 56 dp (Small, List); the top buttons and Look's rows scroll sideways; Look and Levels at most 300 dp tall, scrolling | Check on your Asus |
-| 60 Keys with live numbers | Number keys: time live, dropped frames, sending speed, from OBS's stream status; dashes until OBS sends them | BRB timer key; clips saved; OBS's processor use; the next part of the show plan; a routine's step |
+| 60 Keys with live numbers | Number keys: time live, dropped frames, sending speed, from OBS's stream status; OBS's processor use and clips saved this stream (0.52.0); dashes until OBS sends them | BRB timer key; the next part of the show plan; a routine's step |
 
 ## 5. PC screens
 

@@ -1313,3 +1313,34 @@ async fn obs_closing_mid_stream_doesnt_end_the_recap() {
     r.hub.detach("OBS closed");
     assert!(recaps(&r.drain()).is_empty());
 }
+
+#[tokio::test]
+async fn obs_processor_use_and_clips_saved_are_numbers_too() {
+    let mut r = rig().await;
+    let mut settings = r.hub.settings();
+    for (label, id) in [("CPU", "number.cpu"), ("Clips", "number.clips")] {
+        settings.profiles[0].pages[0]
+            .keys
+            .push(key(label, Action::new(id, &[])));
+    }
+    r.hub.change_settings(settings);
+    r.drain();
+    assert_eq!(r.press("Clips").await.0["toast"], "Not live");
+    let (ack, _) = r.ask(json!({"type": "numbers"})).await;
+    assert!(ack["numbers"].get("cpu").is_none(), "off: dashes");
+    r.fake.set_output("stream", true);
+    r.fake.world().stream_started = Some(tokio::time::Instant::now() - Duration::from_secs(5));
+    r.settle().await;
+    r.drain();
+    let (ack, _) = r.ask(json!({"type": "numbers"})).await;
+    assert_eq!(ack["numbers"]["cpu"], 3, "OBS's own 3.2%, rounded");
+    assert_eq!(ack["numbers"]["clips"], 0);
+    assert_eq!(
+        r.press("CPU").await.0["toast"],
+        "OBS uses 3% of the processor"
+    );
+    assert_eq!(
+        r.press("Clips").await.0["toast"],
+        "0 clips saved this stream"
+    );
+}

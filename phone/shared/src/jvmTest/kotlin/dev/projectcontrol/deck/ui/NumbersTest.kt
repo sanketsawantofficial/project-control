@@ -13,7 +13,7 @@ class NumbersTest {
 
     @Test
     fun dashesUntilObsSendsANumber() {
-        for (kind in listOf("number.live", "number.dropped", "number.speed")) {
+        for (kind in listOf("number.live", "number.dropped", "number.speed", "number.cpu", "number.clips")) {
             assertEquals(NO_NUMBER, numberWords(kind, null))
             assertEquals(NO_NUMBER, numberWords(kind, numbers("{}")))
         }
@@ -35,5 +35,14 @@ class NumbersTest {
         fun key(kind: String) = Key(id = kind, label = kind, icon = "", kind = kind, needsObs = true, hold = false)
         assertTrue(wantsNumbers(listOf(key("scene"), key("number.live"))))
         assertFalse(wantsNumbers(listOf(key("scene"), key("mute.toggle"))))
+    }
+
+    @Test
+    fun processorUseAndClipsShowOnlyWhatThePcSent() {
+        val live = numbers("""{"liveFor":5,"cpu":12,"clips":1}""")
+        assertEquals("12%", numberWords("number.cpu", live))
+        assertEquals("1 clip", numberWords("number.clips", live))
+        assertEquals("3 clips", numberWords("number.clips", numbers("""{"clips":3}""")))
+        assertEquals(NO_NUMBER, numberWords("number.cpu", numbers("""{"liveFor":5}""")))
     }
 }
