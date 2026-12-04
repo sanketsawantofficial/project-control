@@ -234,8 +234,9 @@ fn main() {
     camera.shoot("close-ask", &engine.snapshot(), 1280, 800);
     camera.window.set_closing(false);
 
-    // Ctrl+K: the command palette, with nothing typed yet
-    let rows: Vec<ui::PaletteItem> = deck_app::palette::find(&engine.snapshot(), "")
+    // Ctrl+K: the command palette, with nothing typed yet: Panic, then the last picks
+    let picked = ["page:sounds".to_string(), "page:phones".to_string()];
+    let rows: Vec<ui::PaletteItem> = deck_app::palette::find(&engine.snapshot(), "", &picked)
         .into_iter()
         .map(|item| ui::PaletteItem {
             label: item.label.into(),
