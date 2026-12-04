@@ -168,7 +168,7 @@ class MainActivity : ComponentActivity() {
                     onPageLayout = { layout -> phone.choosePageLayout(deck.id, layout) },
                     textSize = phone.textSize, onTextSize = phone::chooseTextSize,
                     effects = phone.effects, onEffects = phone::chooseEffects,
-                    sounds = phone.sounds, onSound = phone::playSound, onStopSound = phone::stopSound,
+                    sounds = phone.sounds, onSound = phone::playSound, onStopSound = phone::stopSound, onSoundTest = phone::soundTest,
                     tallyScene = phone.tallyScene, onTallyScene = phone::chooseTally,
                     deskSign = phone.deskSign, onDeskSign = phone::chooseDeskSign,
                     chat = phone.chat,

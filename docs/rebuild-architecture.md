@@ -105,6 +105,7 @@ Once a phone is signed in, the hub turns its messages into OBS work and answers,
 | Phone | `go_live` (`vertical`) | `ack`: the stream starts after the person saw the check |
 | Phone | `fix` (`what`: `unmute`, `replay`, `micguard`, or `safe` for every one of those the check asks for, at once) | `ack` with `check`: what still stands between the person and going live, and `passed`: the words of every check that passed |
 | Phone | `picture` (`which`: `program` or `preview`) | `ack` with `scene` and `image` (a 320-wide JPEG data URL from `GetSourceScreenshot`), to that phone only. The Preview page asks about every 2 s while open, never two at once, and its answers never toast |
+| Phone | `sound_test` (`on`) | `ack` and `state` with `soundTest`: Test mode, board sounds to the streamer's headphones only (OBS monitor only); kept in memory, so a restart puts sounds back on stream |
 | Phone | `preview_first` (`on`), `preview_scene` (`scene`), `on_air` | `ack` and `state`: Studio Mode on or off, a scene into Preview (only with Studio Mode on and a scene OBS has), Preview out on air with OBS's transition |
 | Phone | `scene` (`scene`) | `ack` and `state`: the show plan's Next puts a scene OBS has on air; refused for a scene OBS doesn't have |
 | Phone | `numbers` | `ack` with `numbers`: `liveFor` (seconds), `dropped`, `frames` and, from the second look 2 s or more later, `kbps`, all from OBS's `GetStreamStatus`; `{}` while the stream is off. Asked about every 2 s only while a number key is on screen; never toasts |

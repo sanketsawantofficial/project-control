@@ -55,6 +55,8 @@ class PhoneController(
     fun playSound(id: String) = send(buildJsonObject { put("type", "sound"); put("sound", id) })
 
     fun stopSound() = send(buildJsonObject { put("type", "sound_stop") })
+
+    fun soundTest(on: Boolean) = send(buildJsonObject { put("type", "sound_test"); put("on", on) })
     var keySize: dev.projectcontrol.deck.ui.KeySize by mutableStateOf(
         dev.projectcontrol.deck.ui.KeySize.entries.firstOrNull { it.name == store.keySize } ?: dev.projectcontrol.deck.ui.KeySize.Medium,
     )

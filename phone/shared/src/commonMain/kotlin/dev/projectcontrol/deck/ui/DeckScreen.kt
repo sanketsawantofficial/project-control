@@ -130,6 +130,8 @@ fun DeckScreen(
     sounds: kotlin.collections.List<Pair<String, String>> = emptyList(),
     onSound: (String) -> Unit = {},
     onStopSound: () -> Unit = {},
+    /** Test mode: board sounds reach only the streamer's headphones (the PC says when it's on). */
+    onSoundTest: (Boolean) -> Unit = {},
     /** Tally: the scene this phone watches; while it's on air the whole screen says so. */
     tallyScene: String? = null,
     onTallyScene: (String?) -> Unit = {},
@@ -385,6 +387,18 @@ fun DeckScreen(
                 items(page?.keys.orEmpty(), key = { it.id }) { key -> KeyTile(key, state, press, keySize.height, numbers) }
             }
         }
+        val soundTest = soundTestOn(state)
+        if (showSounds && soundTest) {
+            Row(
+                Modifier.fillMaxWidth().padding(top = 8.dp).background(Midnight.surface2, RoundedCornerShape(12.dp)).padding(horizontal = 12.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                BasicText(t("Test mode: only you hear sounds"), modifier = Modifier.weight(1f), style = TextStyle(color = Midnight.text, fontSize = 14.sp))
+                Chip("Turn off", false) { onSoundTest(false) }
+            }
+        } else if (showSounds && sounds.isNotEmpty()) {
+            Row(Modifier.padding(top = 8.dp)) { Chip("Test mode", false) { onSoundTest(true) } }
+        }
         if (showSounds && sounds.isEmpty()) {
             BasicText(
                 t("No sounds yet. Add them on your PC: Sounds, Add a sound."),
@@ -426,6 +440,9 @@ fun DeckScreen(
     }
     }
 }
+
+/** Test mode, as the PC says: never from the phone's own tap. */
+fun soundTestOn(state: JsonObject?): Boolean = (state?.get("soundTest") as? JsonPrimitive)?.booleanOrNull == true
 
 /** What sits beside the keys on a wide tablet. */
 enum class SidePanel { Chat, Work }

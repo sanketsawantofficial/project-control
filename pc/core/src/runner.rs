@@ -925,21 +925,26 @@ impl Runner {
     // The sound board
 
     /// Play a board sound: into OBS (viewers hear it), or on this PC's speakers when the
-    /// person chose that or OBS is closed.
+    /// person chose that or OBS is closed. In Test mode, with OBS open, it goes into OBS
+    /// for the streamer's headphones only: the PC's speakers could reach the stream
+    /// through OBS's desktop sound.
     pub async fn play_board_sound(
         &self,
         path: &std::path::Path,
         name: &str,
         loudness: f64,
         on_laptop: bool,
+        test: bool,
     ) -> Outcome {
         let obs = lock(&self.obs).clone();
         match obs {
-            Some(obs) if !on_laptop => match crate::sounds::play_in_obs(&obs, path, loudness).await
-            {
-                Ok(()) => Outcome::done(format!("Playing {name}")),
-                Err(text) => Outcome::failed(text),
-            },
+            Some(obs) if !on_laptop || test => {
+                match crate::sounds::play_in_obs(&obs, path, loudness, test).await {
+                    Ok(()) if test => Outcome::done(format!("Playing {name}: only you hear it")),
+                    Ok(()) => Outcome::done(format!("Playing {name}")),
+                    Err(text) => Outcome::failed(text),
+                }
+            }
             _ => match self.laptop.play_sound(&path.to_string_lossy()) {
                 Ok(()) => Outcome::done(format!("Playing {name} on the PC")),
                 Err(text) => Outcome::failed(text),
