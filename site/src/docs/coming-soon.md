@@ -4,7 +4,7 @@ What we're building next, in plain words. No dates: each thing arrives when it h
 
 - **Safety screens:** a Panic sheet that ticks each thing as OBS hides it, with Bring back for one item; an Unmute button and Pause for 10 minutes on Mic Guard's warning; Fix the safe ones and a countdown before you go live.
 - **Ready-made decks** for meetings, work, presenting, gaming and editing, to pick when you start.
-- **Your own look:** themes beyond Midnight, bigger text, Panic on the left or right, your own key icons.
+- **Your own look:** themes beyond Midnight, bigger text, Panic on the left or right, your own pictures on keys.
 - **More in the editor:** pin keys to the phone's bottom bar, Double tap and Hold, two-way keys.
 - **Favourites:** suggestions from the keys you use most.
 - **An update check**, only if you turn it on.

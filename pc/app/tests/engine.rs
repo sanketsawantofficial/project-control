@@ -794,6 +794,52 @@ async fn ctrl_alt_p_runs_panic_and_other_keys_never_reach_the_app() {
 }
 
 #[tokio::test]
+async fn ctrl_alt_u_undoes_panic_from_any_app() {
+    use deck_app::shortcuts::{self, FakeShortcuts, PANIC, UNDO};
+    let fake = FakeObs::start().await.unwrap();
+    let (folder, shared) = folders();
+    store::save(&folder.join(store::DECK_FILE), &streaming_deck()).unwrap();
+    let engine = Engine::start(options(&folder, &shared, at(&fake)))
+        .await
+        .unwrap();
+    connected(&engine).await;
+    let keys = FakeShortcuts::default();
+    shortcuts::connect(&engine, &keys);
+    assert!(keys.press(PANIC));
+    until(&engine, "the mic muted", |view| {
+        view.state["mic"] == "muted"
+    })
+    .await;
+    assert!(keys.press(UNDO));
+    until(&engine, "the mic back on", |view| view.state["mic"] == "on").await;
+    assert!(!fake.world().muted[MIC]);
+    engine.stop();
+}
+
+#[tokio::test]
+async fn one_taken_shortcut_leaves_the_other_working() {
+    use deck_app::shortcuts::{self, FakeShortcuts, PANIC, UNDO};
+    let fake = FakeObs::start().await.unwrap();
+    let (folder, shared) = folders();
+    let engine = Engine::start(options(&folder, &shared, at(&fake)))
+        .await
+        .unwrap();
+    let keys = FakeShortcuts::with_taken(&[UNDO]);
+    shortcuts::connect(&engine, &keys);
+    let toast = engine.snapshot().toast.unwrap();
+    assert!(
+        toast
+            .text
+            .starts_with("Ctrl+Alt+U is used by another app, so it won't run Undo"),
+        "{}",
+        toast.text
+    );
+    assert!(!keys.press(UNDO));
+    assert!(keys.press(PANIC), "Panic still listens");
+    engine.stop();
+}
+
+#[tokio::test]
 async fn a_shortcut_another_app_holds_is_named_once() {
     use deck_app::shortcuts::{self, FakeShortcuts, PANIC};
     let fake = FakeObs::start().await.unwrap();

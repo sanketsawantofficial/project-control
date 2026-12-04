@@ -11,11 +11,12 @@ Open **Settings** in the sidebar. Each change saves by itself.
 | **Mic Guard** | On or off, the mic to watch, how long before it warns, and how loud counts as talking |
 | **Before you go live** | The check that runs every time you go live, and **Count down first** (Off, 3, 5 or 10 seconds). Free, always |
 | **Decks in files and backups** | Save decks to a file, add decks from a file, backups with **Restore**. See [Share your decks](share-decks.html) |
+| **Shortcuts** | Every keyboard shortcut: **Ctrl+Alt+P** Panic and **Ctrl+Alt+U** Undo from any app; **Ctrl+K** finds anything and **Ctrl+F** finds a key, inside the window |
 | **Effects** | **Auto**, **Full** or **Light**. Light turns off the glow, big shadows and movement in this window. Auto picks Light when Windows' animations are off or the PC has 4 GB of memory or less |
 | **Privacy** | What stays on this laptop, and where your settings file is |
 | **Remove and reset** | Remove every phone, or start over |
 
-Themes, the update check and a list of the hotkeys are coming soon.
+Themes and the update check are coming soon.
 
 ## Closing the window, and quitting
 

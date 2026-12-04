@@ -65,10 +65,10 @@ Done in 0.42.0: `share-decks.md`, `make-it-yours.md`, `settings.md`, `decks.md`,
 | 65 New deck from a template | Save decks to a file and add them back (Settings) | Template cards with a preview |
 | 66 Sounds | Add, rename, volume, who hears (On stream, Only you) | Matches the design; check it on your laptop |
 | 67 Phones | List, rename, remove asks first, QR code, six digits | Jobs per phone (Deck, Chat, Tally, Clock, Desk sign, Helper); Identify; effects per phone |
-| 68 Settings | Profile, Chat, OBS, Panic, Mic Guard, the check, Security, Decks in files and backups, Privacy, remove and reset | The hotkeys listed (Effects: done, 0.46.0) |
-| 69 Tray and alerts | Open, Panic, Quit; Ctrl+Alt+P | Mini deck and Mic light switches; which alerts show |
+| 68 Settings | Profile, Chat, OBS, Panic, Mic Guard, the check, Security, Decks in files and backups, Effects, Shortcuts (0.47.0), Privacy, remove and reset | — |
+| 69 Tray and alerts | Open, Panic, Quit; Ctrl+Alt+P, and Ctrl+Alt+U for Undo (0.47.0) | Mini deck and Mic light switches; which alerts show |
 | 70 After the stream | — | Chapters from marks; copy for YouTube; clips; Make it a key |
-| 71 Icons and images | Built-in icons | Icon groups; your own images; app keys with the program's own icon |
+| 71 Icons and images | Built-in icons, picked in the PC editor (0.47.0) | Icon groups; your own images; app keys with the program's own icon |
 | 72 Command palette | Ctrl+K inside the window: pages, Panic, Undo, Go live, decks, keys, scenes, sounds (0.46.0) | Routines, snippets and work actions, when those exist |
 | 73 Your own theme | — | Presets (Midnight, Graphite…), key colours, the contrast guard |
 | 74 Performance and effects | Settings › Effects: Auto, Full, Light; Auto follows Windows' animations and the PC's memory (0.46.0) | Hardware acceleration (needs a restart; check on your laptop) |

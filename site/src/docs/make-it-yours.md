@@ -33,7 +33,7 @@ At the bottom of every page, the same buttons, always in the same place:
 
 In the laptop app, **Deck › Edit deck**, click a key and pick its **Colour**: Lilac, Sky, Mint, Tangerine, Bubblegum or Sand, or none. The phone shows the key's icon in that colour. Green, red and yellow aren't offered: on the deck they mean *on*, *muted* and *warning*.
 
-Each key's icon follows what it does. Choosing your own icon is coming soon.
+Each key's icon follows what it does, unless you pick one: **Choose an icon** under **Icon**, from the built-in set. **Auto** goes back to the action's own. Your own pictures are coming soon.
 
 Press **Save deck**, and every phone shows the new look at once.
 

@@ -2,6 +2,13 @@
 
 A short log of what we decided and why, newest first. When a decision changes, add a line here and update the matching doc in the same pull request.
 
+## 4 December 2026: version 0.47.0, the phone's bar from the PC, first run in four steps, icons and shortcuts
+
+- **Pins are copies (module 49).** Pinning a key from the PC editor puts a copy with its own id on the phone's bar, at most two. Folders and keys you hold (Stop stream) are never pinned, on the PC or the phone: on the bar they would become one tap.
+- **First run is four steps (module 61):** your decks, OBS (optional), Panic and its scene picked from OBS's own list, your phone. The six digits stay on Phones.
+- **A key's icon is picked only from the built-in set (module 71).** Auto keeps the action's own icon. Your own pictures wait: a picture file is a new kind of data to check and send to phones.
+- **Ctrl+Alt+U runs Undo from any app (module 68).** Each shortcut is asked of Windows on its own, so one held by another app doesn't take the other with it. Settings lists every shortcut.
+
 ## 4 December 2026: version 0.46.0, tablets, Test mode, the palette and PC effects
 
 - **Three new phone messages.** `sound_test` (Test mode: board sounds go to the streamer's headphones only, set on every play through OBS's monitor type, kept in memory so a restart puts sounds back on stream), `transition` (only a transition OBS lists) and the silent mic's `mic_settings` (opens the mic's own settings window in OBS; nothing on the stream changes). Each is in the message table in `rebuild-architecture.md`.

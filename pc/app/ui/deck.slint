@@ -17,6 +17,11 @@ export struct KeyTile {
     folder: bool,
 }
 
+export struct IconChoice {
+    name: string,
+    path: string,
+}
+
 export struct LibraryItem {
     id: string,
     label: string,
@@ -51,6 +56,10 @@ export struct DeckModel {
     key-id: string,
     key-label: string,
     key-color: string,
+    // The icon picked by name, or "" for the action's own
+    key-icon: string,
+    // Every built-in icon, while editing
+    icons: [IconChoice],
     key-action: string,
     key-group: string,
     key-folder: bool,
@@ -351,10 +360,54 @@ component Swatch {
     }
 }
 
+// One icon in the picker: the action's own (none), or a built-in one
+component IconCell {
+    in property <string> name;
+    in property <string> path;
+    in property <bool> picked;
+    callback clicked;
+    width: 44px;
+    height: 44px;
+    accessible-role: radio-button;
+    accessible-label: root.name == "" ? "The action's own icon" : root.name;
+    accessible-checked: root.picked;
+    accessible-action-default => { root.clicked(); }
+    Rectangle {
+        x: 2px;
+        y: 2px;
+        width: 40px;
+        height: 40px;
+        border-radius: 8px;
+        border-width: root.picked ? 2px : 1px;
+        border-color: root.picked ? Theme.text : touch.has-hover ? Theme.line-2 : Theme.line;
+        background: root.picked ? Theme.surface-2 : transparent;
+        if root.name == "": Text {
+            text: "Auto";
+            font-size: 11px;
+            font-weight: 600;
+            color: Theme.text-2;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+        }
+        if root.name != "": Icon {
+            path: root.path;
+            size: 20px;
+            color: Theme.text;
+        }
+    }
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}
+
 component KeyEditor inherits Card {
     in property <DeckModel> model;
+    // The icon grid is open
+    property <bool> picking-icon;
     callback set-label(string);
     callback set-color(string);
+    callback set-icon(string);
     callback set-field(string, string);
     callback change-action();
     callback move-key(int);
@@ -449,6 +502,48 @@ component KeyEditor inherits Card {
                 shade: #E0C48F;
                 picked: root.model.key-color == "sand";
                 clicked => { root.set-color("sand"); }
+            }
+        }
+    }
+    if root.model.icons.length > 0: VerticalLayout {
+        spacing: 6px;
+        HorizontalLayout {
+            spacing: 8px;
+            Text {
+                text: "Icon";
+                font-size: 12.5px;
+                font-weight: 600;
+                color: Theme.text-2;
+                vertical-alignment: center;
+                horizontal-stretch: 1;
+            }
+            LinkButton {
+                text: root.picking-icon ? "Done" : root.model.key-icon == "" ? "Choose an icon" : "Change icon";
+                clicked => { root.picking-icon = !root.picking-icon; }
+            }
+        }
+        if !root.picking-icon: Text {
+            text: root.model.key-icon == "" ? "The action's own icon" : root.model.key-icon;
+            font-size: 13px;
+            color: Theme.text-3;
+        }
+        if root.picking-icon: icon-grid := Rectangle {
+            property <int> columns: max(1, floor(self.width / 44px));
+            height: ceil((root.model.icons.length + 1) / self.columns) * 44px;
+            IconCell {
+                x: 0;
+                y: 0;
+                name: "";
+                picked: root.model.key-icon == "";
+                clicked => { root.set-icon(""); }
+            }
+            for choice[index] in root.model.icons: IconCell {
+                x: mod(index + 1, icon-grid.columns) * 44px;
+                y: floor((index + 1) / icon-grid.columns) * 44px;
+                name: choice.name;
+                path: choice.path;
+                picked: root.model.key-icon == choice.name;
+                clicked => { root.set-icon(choice.name); }
             }
         }
     }
@@ -764,6 +859,7 @@ export component DeckScreen inherits Rectangle {
     callback library-close();
     callback set-label(string);
     callback set-color(string);
+    callback set-icon(string);
     callback set-field(string, string);
     callback move-key(int);
     callback remove-key();
@@ -1183,6 +1279,7 @@ export component DeckScreen inherits Rectangle {
                         model: root.model;
                         set-label(text) => { root.set-label(text); }
                         set-color(name) => { root.set-color(name); }
+                        set-icon(name) => { root.set-icon(name); }
                         set-field(name, value) => { root.set-field(name, value); }
                         change-action => { root.change-action(); }
                         move-key(by) => { root.move-key(by); }
