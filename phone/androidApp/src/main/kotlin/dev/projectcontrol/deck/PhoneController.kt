@@ -62,6 +62,26 @@ class PhoneController(
     var chat: List<dev.projectcontrol.deck.chat.ChatLine> by mutableStateOf(emptyList())
         private set
     private var readers: List<() -> Unit> = emptyList()
+
+    /** Chat pinned and hidden on this phone only; both clear when the stream ends. */
+    var chatPinned: dev.projectcontrol.deck.chat.ChatLine? by mutableStateOf(null)
+        private set
+    var chatHidden: List<dev.projectcontrol.deck.chat.ChatLine> by mutableStateOf(emptyList())
+        private set
+    private var wasLive = false
+
+    fun pinChat(line: dev.projectcontrol.deck.chat.ChatLine?) {
+        chatPinned = line
+    }
+
+    fun hideChat(line: dev.projectcontrol.deck.chat.ChatLine) {
+        chatHidden = chatHidden + line
+        if (chatPinned == line) chatPinned = null
+    }
+
+    fun undoHideChat() {
+        chatHidden = chatHidden.dropLast(1)
+    }
     private var following: Triple<String?, String?, String?>? = null
 
     /** Follow the deck's Twitch, YouTube and Kick chats: read them on this phone, the last
@@ -419,6 +439,12 @@ class PhoneController(
             }
             "state" -> {
                 state = message
+                val live = dev.projectcontrol.deck.ui.onAir(message, false) || dev.projectcontrol.deck.ui.onAir(message, true)
+                if (wasLive && !live) {
+                    chatPinned = null
+                    chatHidden = emptyList()
+                }
+                wasLive = live
                 // On air only once OBS says the stream started
                 if (goLive == dev.projectcontrol.deck.ui.GoLive.Starting && dev.projectcontrol.deck.ui.onAir(message, checkVertical)) {
                     closeCheck()

@@ -122,6 +122,12 @@ fun DeckScreen(
     onDeskSign: (String?) -> Unit = {},
     /** Chat, newest last, read by the phone itself. */
     chat: kotlin.collections.List<dev.projectcontrol.deck.chat.ChatLine> = emptyList(),
+    /** Chat pinned and hidden on this phone; both clear when the stream ends. */
+    chatPinned: dev.projectcontrol.deck.chat.ChatLine? = null,
+    chatHidden: kotlin.collections.List<dev.projectcontrol.deck.chat.ChatLine> = emptyList(),
+    onChatPin: (dev.projectcontrol.deck.chat.ChatLine?) -> Unit = {},
+    onChatHide: (dev.projectcontrol.deck.chat.ChatLine) -> Unit = {},
+    onChatUndoHide: () -> Unit = {},
     language: Language = Language.English,
     onLanguage: (Language) -> Unit = {},
     /** The bar's Mic: OBS's mic, muted or on, as OBS confirms. */
@@ -248,7 +254,10 @@ fun DeckScreen(
             }
         }
         if (showChat) {
-            ChatList(chat, Modifier.weight(1f).padding(vertical = 8.dp))
+            ChatPage(
+                chat, mentionNames(deck.twitch, deck.youtube, deck.kick), chatPinned, chatHidden,
+                onChatPin, onChatHide, onChatUndoHide, Modifier.weight(1f).padding(vertical = 8.dp),
+            )
         } else LazyVerticalGrid(
             columns = GridCells.Adaptive(minSize = keySize.columnWidth.dp),
             modifier = Modifier.weight(1f).padding(vertical = 8.dp),
@@ -487,28 +496,6 @@ private fun AlertButton(words: String, background: Color, onClick: () -> Unit) {
             .clickable(role = Role.Button) { onClick() }
             .padding(horizontal = 12.dp, vertical = 12.dp),
     )
-}
-
-/** Chat as plain text, never as HTML; the newest at the bottom. */
-@Composable
-private fun ChatList(lines: kotlin.collections.List<dev.projectcontrol.deck.chat.ChatLine>, modifier: Modifier) {
-    val list = androidx.compose.foundation.lazy.rememberLazyListState()
-    androidx.compose.runtime.LaunchedEffect(lines.size) { if (lines.isNotEmpty()) list.scrollToItem(lines.size - 1) }
-    androidx.compose.foundation.lazy.LazyColumn(modifier, state = list, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        if (lines.isEmpty()) {
-            item { BasicText(t("Waiting for chat…"), style = TextStyle(color = Midnight.text2, fontSize = 14.sp)) }
-        }
-        items(lines.size) { index ->
-            val line = lines[index]
-            val nameColor = line.color.takeIf { it.length == 7 }?.let { Color(("FF" + it.drop(1)).toLong(16)) } ?: Midnight.link
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                val where = when (line.platform) { "youtube" -> "YouTube"; "kick" -> "Kick"; else -> "Twitch" }
-                BasicText(where, style = TextStyle(color = Midnight.text2, fontSize = 12.sp))
-                BasicText(line.name, style = TextStyle(color = nameColor, fontSize = 15.sp, fontWeight = FontWeight.SemiBold))
-                BasicText(line.text, style = TextStyle(color = Midnight.text, fontSize = 15.sp))
-            }
-        }
-    }
 }
 
 @Composable

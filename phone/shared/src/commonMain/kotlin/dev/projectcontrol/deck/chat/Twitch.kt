@@ -3,7 +3,8 @@
 package dev.projectcontrol.deck.chat
 
 /** One chat message: who, what, their name's colour (#RRGGBB) or "", and where from. */
-data class ChatLine(val name: String, val text: String, val color: String, val platform: String = "twitch")
+/** One chat message; [paid] for Bits on Twitch and Super Chats on YouTube. */
+data class ChatLine(val name: String, val text: String, val color: String, val platform: String = "twitch", val paid: Boolean = false)
 
 /** Many spaces in a row become one, and the text is cut at [MAX_TEXT]. */
 fun tidy(text: String): String = text.split(Regex("\\s+")).filter { it.isNotEmpty() }.joinToString(" ").take(MAX_TEXT)
@@ -39,5 +40,6 @@ fun parseTwitchLine(line: String): ChatLine? {
     val color = tags["color"].orEmpty().takeIf { Regex("#[0-9A-Fa-f]{6}").matches(it) }.orEmpty()
     text = text.split(Regex("\\s+")).filter { it.isNotEmpty() }.joinToString(" ").take(MAX_TEXT)
     if (name.isEmpty() || text.isEmpty()) return null
-    return ChatLine(name.take(40), text, color)
+    val bits = tags["bits"]?.toIntOrNull() ?: 0
+    return ChatLine(name.take(40), text, color, paid = bits > 0)
 }
