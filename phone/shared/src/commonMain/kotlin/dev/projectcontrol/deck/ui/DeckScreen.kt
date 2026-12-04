@@ -288,6 +288,8 @@ fun DeckScreen(
             Row(Modifier.padding(top = 4.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Effects.entries.forEach { each -> Chip(each.words, each == effects) { onEffects(each) } }
             }
+            BasicText(t("Bar keys on this phone (up to 2)"), modifier = Modifier.padding(top = 8.dp), style = TextStyle(color = Midnight.text2, fontSize = 13.sp))
+            BarEditor(deck, pageLayout, onPageLayout)
             if (deck.pages.size > 1) {
                 BasicText(t("Pages on this phone"), modifier = Modifier.padding(top = 8.dp), style = TextStyle(color = Midnight.text2, fontSize = 13.sp))
                 PagesEditor(deck.pages, pageLayout, onPageLayout)
@@ -434,9 +436,9 @@ fun DeckScreen(
             BasicText(t(toast), modifier = Modifier.padding(bottom = 8.dp), style = TextStyle(color = Midnight.text2, fontSize = 14.sp))
         }
         if (tourStep != null) TourCard(tourStep, onTourNext, onTourSkip)
-        if (!side) BottomBar(deck, state, canUndo, press, onMic, onUndo, onPanic, rail = false, panicLeft = panicLeft)
+        if (!side) BottomBar(deck, state, canUndo, press, onMic, onUndo, onPanic, rail = false, panicLeft = panicLeft, pins = barKeys(deck, pageLayout))
     }
-    if (side) BottomBar(deck, state, canUndo, press, onMic, onUndo, onPanic, rail = true)
+    if (side) BottomBar(deck, state, canUndo, press, onMic, onUndo, onPanic, rail = true, pins = barKeys(deck, pageLayout))
     if (beside) Column(Modifier.width(SIDE_PANEL_WIDTH.dp).fillMaxHeight().background(Midnight.surface1, RoundedCornerShape(16.dp)).padding(12.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             if (hasChat) Chip("Chat", panel == SidePanel.Chat) { panel = SidePanel.Chat }
@@ -500,6 +502,7 @@ private fun BottomBar(
     onPanic: () -> Unit,
     rail: Boolean,
     panicLeft: Boolean = false,
+    pins: List<Key> = deck.bar.take(2),
 ) {
     val connected = (state?.get("obs") as? JsonPrimitive)?.contentOrNull == "connected"
     val micName = (state?.get("micName") as? JsonPrimitive)?.contentOrNull
@@ -511,7 +514,7 @@ private fun BottomBar(
             val words = t(if (micMuted) "Mic muted" else "Mic on")
             add(1f to { m -> BarButton(words, if (micMuted) "soundOff" else "mic", if (micMuted) Midnight.liveLine else Midnight.surface2, Midnight.text, m, onMic) })
         }
-        deck.bar.take(2).forEach { key ->
+        pins.forEach { key ->
             val (words, _) = keyState(key, state)
             val said = listOf(key.label, t(words)).filter { it.isNotEmpty() }.joinToString(", ")
             add(1f to { m -> BarButton(key.label, key.icon.ifEmpty { "app" }, Midnight.surface2, keyColour(key.color) ?: Midnight.text, m, { onPress(key) }, said) })

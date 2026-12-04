@@ -373,6 +373,14 @@ fn deck_model(view: &View, desk: &mut Desk) -> DeckModel {
             .unwrap_or_default()
             .into(),
         problems: model(desk.problems.iter().map(|p| p.as_str().into()).collect()),
+        bar: model(
+            profile
+                .bar
+                .iter()
+                .map(|key| key.label.as_str().into())
+                .collect(),
+        ),
+        bar_full: profile.bar.len() >= deck_core::deck::MAX_BAR_KEYS,
     }
 }
 
@@ -1349,6 +1357,13 @@ fn connect_deck(window: &AppWindow, engine: &Engine) {
         }
     });
     window.on_key_folder_make(on(|window| edit(window, true, Editor::make_folder)));
+    window.on_key_pin(on(|window| edit(window, true, Editor::pin)));
+    let weak = window.as_weak();
+    window.on_key_unpin(move |index| {
+        if let Some(window) = weak.upgrade() {
+            edit(&window, true, |editor| editor.unpin(index as usize));
+        }
+    });
     window.on_key_folder_open(on(|window| edit(window, true, Editor::open_folder)));
     window.on_key_folder_close(on(|window| {
         edit(window, true, |editor| {

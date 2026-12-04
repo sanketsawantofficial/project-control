@@ -589,6 +589,8 @@ export component AppWindow inherits Window {
     callback key-step-drop();
     callback key-step-shift(int);
     callback key-folder-make();
+    callback key-pin();
+    callback key-unpin(int);
     callback key-folder-open();
     callback key-folder-close();
     callback try-key();
@@ -839,6 +841,8 @@ export component AppWindow inherits Window {
                 drop-step => { root.key-step-drop(); }
                 shift-step(by) => { root.key-step-shift(by); }
                 make-folder => { root.key-folder-make(); }
+                pin => { root.key-pin(); }
+                unpin(index) => { root.key-unpin(index); }
                 open-folder => { root.key-folder-open(); }
                 close-folder => { root.key-folder-close(); }
                 try-key => { root.try-key(); }

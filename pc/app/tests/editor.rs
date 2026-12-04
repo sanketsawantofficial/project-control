@@ -343,3 +343,43 @@ fn find_a_key_looks_in_every_deck_page_and_folder() {
     assert_eq!(other.folder_name(), Some("Clip"));
     assert_eq!(other.selected().unwrap().label, "Recording on/off");
 }
+
+#[test]
+fn keys_pin_to_the_phones_bar_as_copies_two_at_most() {
+    let mut editor = Editor::new(deck());
+    assert_eq!(editor.pin().unwrap_err(), "Pick a key first");
+    editor.select(Some(2));
+    editor.pin().unwrap();
+    editor.select(Some(0));
+    editor.pin().unwrap();
+    let names: Vec<&str> = editor.bar().iter().map(|k| k.label.as_str()).collect();
+    assert_eq!(names, ["Clip", "Gameplay"]);
+    assert!(editor.changed());
+    editor.select(Some(1));
+    assert!(editor.pin().unwrap_err().contains("Unpin one first"));
+    // A copy, with an id of its own: the file reads back without new ids
+    assert_ne!(editor.bar()[0].id, editor.page().keys[2].id);
+    let saved = editor.check().unwrap();
+    assert_eq!(saved.profiles[0].bar.len(), 2);
+    assert_eq!(saved.profiles[0].bar[0].id, editor.bar()[0].id);
+    editor.unpin(0).unwrap();
+    assert_eq!(editor.bar().len(), 1);
+    assert!(editor.unpin(5).is_err());
+}
+
+#[test]
+fn a_folder_never_goes_on_the_bar() {
+    let mut editor = Editor::new(deck());
+    editor.select(Some(0));
+    editor.make_folder().unwrap();
+    editor.select(Some(0));
+    assert!(editor.pin().unwrap_err().contains("folder"));
+}
+
+#[test]
+fn a_key_you_hold_never_goes_on_the_bar() {
+    let mut editor = Editor::new(deck());
+    editor.add_key("stream.stop").unwrap();
+    assert!(editor.pin().unwrap_err().contains("hold"));
+    assert!(editor.bar().is_empty());
+}
