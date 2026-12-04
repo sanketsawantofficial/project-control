@@ -21,7 +21,8 @@ This changed eight modules from done to part built: 46, 49, 55, 60, 61, 62, 65 a
 | 5 (done, 0.56.0) | 44, 66 | Sounds: groups, Play both or Stop the first, quieter music while a sound plays, a short wait against double taps; on the PC: trim, fade in and out, Pads or List, shown or hidden on phones |
 | 6 (done, 0.57.0) | 67, 62, 61 | Phones: Clock and Helper jobs, Identify, effects per phone, each phone's battery and how fast it answers; Home: the desk mic's level; first run: the Try it step (your first real tap) |
 | 7 (done, 0.58.0) | 57, 50, 51, 47 | Work: snippets with fill-ins (today's date), window keys (snap, other screen, next desktop), push to talk, hold to leave a call; the desk sign follows the focus timer and calls; call keys and snippets beside the tablet's keys; Mic Guard's call version |
-| 8 | 71, 75, 65, 74, 73, 68, 46 | Your own images on keys; app keys with the program's icon, Open then switch scene, Bring to front, put on the bar, Try it now; templates: only decks without OBS, Start empty, name the deck; Effects: reduce motion, scene pictures on keys, hardware acceleration; Look: contrast and the guard that darkens a too-light accent; Settings: start with Windows, the update check (off until you turn it on), check recording space; Panic: pick what to hide, hold to end the stream |
+| 8a (done, 0.59.0) | 65, 68, 46 | Templates: only decks without OBS, Start empty, name the deck; Settings: start with Windows, the update check (off until you turn it on), check recording space, how long What happened keeps; Panic: pick what to hide, hold to end the stream |
+| 8b | 71, 75, 74, 73 | Your own images on keys; app keys with the program's icon, Open then switch scene, Bring to front, put on the bar, Try it now; Effects: reduce motion, scene pictures on keys, hardware acceleration; Look: contrast and the guard that darkens a too-light accent |
 | 9 | 52, 60, 43 | Show plans made on the PC, with cues; keys with a BRB timer, clips saved, OBS's processor use, the next part; mark the moment from chat |
 | 10 | 79, 81, 82 | Website: Try it here (a pretend stream in the browser), the questions, today's phone pictures; help pages: Did this help (sends nothing unless pressed); privacy: what goes where as a table |
 
@@ -41,7 +42,7 @@ Done in 0.42.0: `share-decks.md`, `make-it-yours.md`, `settings.md`, `decks.md`,
 | Find a key in the editor | Done (0.42.0) |
 | Keys with steps and folders in the PC editor | Done (0.42.0) |
 | Favourites (keys you use most) | Kept, never shown |
-| Update check (opt-in) | Kept, never asked |
+| Update check (opt-in) | Done (0.59.0): Settings › Starting and updates |
 | Themes (Graphite and others) on the phone and PC | PC: Settings › Look (0.51.0); phone: Midnight only |
 | Scene pictures on scene keys | Missing (see Preview, module 45) |
 | Phone jobs: one phone for chat, one for keys | Done (0.50.0) |
@@ -50,7 +51,7 @@ Done in 0.42.0: `share-decks.md`, `make-it-yours.md`, `settings.md`, `decks.md`,
 
 | Module | Built | Missing |
 | --- | --- | --- |
-| 46 Panic | One tap hides; Undo; Ctrl+Alt+P, tray and the panel inside OBS; the phone's sheet where each item ticks when OBS confirms it; Bring back one item; Didn't work with Try again; Undo all; Ask first as a setting (off) | Pick what to hide (only the mic, only the camera, BRB); Hold to end the stream; measuring under 300 ms on your laptop |
+| 46 Panic | One tap hides; Undo; Ctrl+Alt+P, tray and the panel inside OBS; the phone's sheet where each item ticks when OBS confirms it; Bring back one item; Didn't work with Try again; Undo all; Ask first as a setting (off); pick what to hide (mic, camera, BRB, all sound) and Hold to end the stream (0.59.0) | — (measuring under 300 ms on your laptop: try-the-app) |
 | 47 Mic Guard alert | Red warning, buzz, I meant it; works with OBS closed (Windows); Unmute that waits for OBS, with Didn't work; Pause for 10 minutes; the call version (in your call, Unmute in Teams or Zoom, with Mute everywhere); the silent mic's two checks, Check again and I'm quiet on purpose; Your voice right now (0.58.0) | — |
 | 48 Before you go live | Problems with one-tap fixes; passing checks folded away; Fix the safe ones (all at once); the Off, 3, 5 or 10 s countdown with Cancel; On air only once OBS says so; the Windows pop-ups reminder; OBS missing state | — (the PC's Home: Fix the safe ones and Count down first, 0.46.0) |
 
@@ -83,10 +84,10 @@ Done in 0.42.0: `share-decks.md`, `make-it-yours.md`, `settings.md`, `decks.md`,
 | 62 Home | The Last stream card: scenes as a bar with their times, marks, clips and catches, counts; the desk mic's level; each phone's battery and how fast it answers (0.57.0) | — |
 | 63 Deck | Keys lit by OBS; click runs one; Find a key (Ctrl+F); Live now and Work now on top (0.49.0) | — |
 | 64 Key editor | Name, colour, action, fields, move, remove; pages and decks; Find an action; steps and folders; Try this key; Long press and Two taps (0.48.0); On Shift (0.50.0) | — |
-| 65 New deck from a template | Six templates with a preview of their keys (0.49.0); save decks to a file and add them back (Settings) | Only decks that work without OBS; Start empty; name the deck before it's made |
+| 65 New deck from a template | Six templates with a preview of their keys (0.49.0); save decks to a file and add them back (Settings); Only decks that work without OBS, Start empty, Name your deck (0.59.0) | — |
 | 66 Sounds | Add, rename, volume, who hears (On stream, Only you); groups, trim (starts at, plays for), fade in and out, Pads or List, shown or hidden on phones (0.56.0) | — |
 | 67 Phones | List, rename, remove asks first, QR code, six digits; a job per phone: Deck, Chat, Tally light, Desk sign (0.50.0), Clock, Helper; Identify; effects per phone; each phone's Android and app version, network, battery (warns under 20%) and how fast it answers (0.57.0) | — |
-| 68 Settings | Profile, Chat, OBS, Panic, Mic Guard, the check, Security, Decks in files and backups, Effects, Shortcuts (0.47.0), Privacy, remove and reset | Start with Windows; the update check (off until you turn it on); check recording space; how long What happened keeps |
+| 68 Settings | Profile, Chat, OBS, Panic, Mic Guard, the check, Security, Decks in files and backups, Effects, Shortcuts (0.47.0), Privacy, remove and reset; Start with Windows, the update check (off until you turn it on), recording space in the check, how long What happened keeps (0.59.0) | — |
 | 69 Tray and alerts | Open, Panic, Undo, Quit; Ctrl+Alt+P and Ctrl+Alt+U; silent pop-ups for Mic Guard, a lost phone and OBS while the window is closed, with Settings › Alerts by the clock (0.49.0); closing the window asks Keep running or Quit, with Remember my choice and Settings › Closing the window (0.51.0); Clip saved alert, a click shows the file (0.53.0); Mini deck and Mic light in the tray menu (0.54.0) | — |
 | 70 After the stream | Marks while live as YouTube chapters (rename, Copy chapters, the rules said on screen); clips once OBS saved them; what Mic Guard caught; 7 days on this PC; Home's link (0.51.0); Show for a clip (0.54.0) | Make it a key; Next time |
 | 71 Icons and images | Built-in icons, picked in the PC editor (0.47.0), in groups (0.50.0) | Your own images; app keys with the program's own icon |
@@ -116,5 +117,5 @@ Done in 0.42.0: `share-decks.md`, `make-it-yours.md`, `settings.md`, `decks.md`,
 
 ## The count
 
-- 45 design screens (38 to 82): 25 done (the base, 38 to 41, and 21 screens), 20 part built, none not started. About 78% (a part-built screen counts half). Counted row by row on 4 December after batch 7; the count said 25 before it too, which was wrong: it was 21.
-- 12 features from the first Python app: 8 back, 4 to go (favourites, update check, scene pictures on keys, themes on the phone).
+- 45 design screens (38 to 82): 28 done (the base, 38 to 41, and 24 screens), 17 part built, none not started. About 81% (a part-built screen counts half). Counted row by row after batch 8a (0.59.0); after batch 7 it was 25 done, 78%.
+- 12 features from the first Python app: 9 back, 3 to go (favourites, scene pictures on keys, themes on the phone).

@@ -164,6 +164,41 @@ pub fn before_live(
     checks
 }
 
+/// Under this much free space where OBS records, in MB, the check says so: about
+/// half an hour of a 6000 kbps recording (6000 kbps is 45 MB a minute).
+pub const LOW_DISK_MB: f64 = 2048.0;
+
+/// The recording space line, if it belongs: OBS has said how much is free, the person
+/// isn't live, and the deck records or saves clips (or space is low anyway).
+pub fn disk_space(checks: &[Check], settings: &Settings, free_mb: Option<f64>) -> Option<Check> {
+    let free = free_mb?;
+    if checks
+        .iter()
+        .any(|check| check.id == "live" || check.id == "obs")
+    {
+        return None;
+    }
+    let gb = free / 1024.0;
+    let words = if gb >= 10.0 {
+        format!("{gb:.0} GB")
+    } else {
+        format!("{gb:.1} GB")
+    };
+    if free < LOW_DISK_MB {
+        return Some(Check::problem(
+            "disk",
+            format!("Only {words} free where OBS records. A recording or clip may stop."),
+        ));
+    }
+    let saves = settings
+        .profile()
+        .every_key()
+        .iter()
+        .flat_map(|key| key.steps())
+        .any(|step| step.id.starts_with("record.") || step.id == "replay.save");
+    saves.then(|| Check::passed("disk", format!("{words} free for recordings and clips.")))
+}
+
 /// The checks that didn't pass.
 pub fn problems(checks: &[Check]) -> Vec<Check> {
     checks.iter().filter(|check| !check.ok).cloned().collect()

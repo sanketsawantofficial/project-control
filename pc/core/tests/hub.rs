@@ -657,6 +657,28 @@ async fn all_good_means_nothing_held_back() {
 }
 
 #[tokio::test]
+async fn low_recording_space_is_named_before_mic_guard() {
+    let mut r = rig().await;
+    r.hub.change_settings(with_go_live_and_clip(&r, true));
+    r.settle().await;
+    // Not known yet: no line
+    assert!(!r.hub.check(false).iter().any(|c| c.id == "disk"));
+    r.hub.set_disk_free(Some(51200.0));
+    let checks = r.hub.check(false);
+    let disk = checks.iter().find(|c| c.id == "disk").unwrap();
+    assert!(disk.ok);
+    assert_eq!(disk.words, "50 GB free for recordings and clips.");
+    r.hub.set_disk_free(Some(1024.0));
+    let checks = r.hub.check(false);
+    assert_eq!(problem_ids(&checks), ["disk"]);
+    assert_eq!(
+        checks[checks.len() - 2].words,
+        "Only 1.0 GB free where OBS records. A recording or clip may stop."
+    );
+    assert_eq!(checks.last().unwrap().id, "micguard");
+}
+
+#[tokio::test]
 async fn each_problem_is_named_with_its_fix() {
     let mut r = rig().await;
     r.hub.change_settings(with_go_live_and_clip(&r, false));
@@ -1592,4 +1614,44 @@ async fn in_a_call_mic_guard_names_it_and_the_phone_hears_your_voice_level() {
     let voice = messages(&mut out);
     assert_eq!(voice[0]["type"], "voice");
     assert!(voice[0]["db"].as_f64().unwrap() > -10.0);
+}
+
+#[test]
+fn panic_asked_first_does_only_the_part_picked_and_never_a_new_step() {
+    use deck_core::hub::panic_only;
+    let steps = vec![
+        Action::new("hide", &[("scene", "Gameplay"), ("source", "Camera")]),
+        Action::new("mute", &[("source", "Mic/Aux")]),
+        Action::new("scene", &[("scene", "BRB")]),
+        Action::new("mute", &[("source", "Desktop Audio")]),
+    ];
+    let ids = |only, mic| {
+        panic_only(&steps, only, mic).map(|s| {
+            s.iter()
+                .map(|a| {
+                    a.field("source")
+                        .or(a.field("scene"))
+                        .unwrap_or("")
+                        .to_string()
+                })
+                .collect::<Vec<_>>()
+        })
+    };
+    assert_eq!(ids(None, None).unwrap().len(), 4);
+    assert_eq!(ids(Some("mic"), Some("Mic/Aux")).unwrap(), ["Mic/Aux"]);
+    assert_eq!(ids(Some("camera"), None).unwrap(), ["Camera"]);
+    assert_eq!(ids(Some("scene"), None).unwrap(), ["BRB"]);
+    assert_eq!(
+        ids(Some("sound"), None).unwrap(),
+        ["Mic/Aux", "Desktop Audio"]
+    );
+    assert!(
+        ids(Some("mic"), None).is_err(),
+        "no mic known: nothing guessed"
+    );
+    assert!(ids(Some("delete"), None).is_err());
+    assert_eq!(
+        deck_core::hub::quick_action("end_stream"),
+        Some("stream.stop")
+    );
 }

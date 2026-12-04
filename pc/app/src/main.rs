@@ -38,6 +38,8 @@ fn asked() -> Result<Asked, String> {
             "--obs-settings" => {
                 asked.obs_settings = Some(args.next().ok_or("--obs-settings needs a file")?.into());
             }
+            // Started with Windows: open in the tray, window closed (main reads it)
+            "--tray" => {}
             other => return Err(format!("Unknown option {other}")),
         }
     }
@@ -259,9 +261,14 @@ fn main() -> Result<(), slint::PlatformError> {
                         }
                     },
                 );
-                window
-                    .show()
-                    .and_then(|_| slint::run_event_loop_until_quit())
+                // Started with Windows: stay in the tray until the tray's Open
+                if std::env::args().any(|arg| arg == "--tray") {
+                    slint::run_event_loop_until_quit()
+                } else {
+                    window
+                        .show()
+                        .and_then(|_| slint::run_event_loop_until_quit())
+                }
             }
         }
     };

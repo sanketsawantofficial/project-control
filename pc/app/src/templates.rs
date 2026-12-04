@@ -14,6 +14,8 @@ pub struct Template {
     pages: &'static [(&'static str, &'static [&'static str])],
     /// Its first page starts with a key for each of OBS's scenes (up to four).
     scenes: bool,
+    /// Needs OBS Studio: hidden by New deck's "Only decks that work without OBS".
+    pub obs: bool,
 }
 
 /// What OBS has, so keys point at real scenes and the real mic.
@@ -39,6 +41,7 @@ pub static TEMPLATES: &[Template] = &[
             ],
         )],
         scenes: true,
+        obs: true,
     },
     Template {
         id: "meetings",
@@ -72,6 +75,7 @@ pub static TEMPLATES: &[Template] = &[
             ),
         ],
         scenes: false,
+        obs: false,
     },
     Template {
         id: "work",
@@ -91,6 +95,7 @@ pub static TEMPLATES: &[Template] = &[
             ],
         )],
         scenes: false,
+        obs: false,
     },
     Template {
         id: "presenting",
@@ -107,6 +112,7 @@ pub static TEMPLATES: &[Template] = &[
             ],
         )],
         scenes: false,
+        obs: false,
     },
     Template {
         id: "editing",
@@ -124,6 +130,7 @@ pub static TEMPLATES: &[Template] = &[
             ],
         )],
         scenes: false,
+        obs: false,
     },
     Template {
         id: "blank",
@@ -131,6 +138,7 @@ pub static TEMPLATES: &[Template] = &[
         line: "One empty page: add your own keys",
         pages: &[("Main", &[])],
         scenes: false,
+        obs: false,
     },
 ];
 
