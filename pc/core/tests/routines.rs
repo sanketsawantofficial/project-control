@@ -344,3 +344,27 @@ fn recent_runs_keep_the_last_twenty_newest_first() {
     assert_eq!(runs.len(), 20);
     assert_eq!(runs[0].at, 24);
 }
+
+#[test]
+fn a_routine_key_stands_alone_and_a_routine_never_starts_another() {
+    let run = json!({"do": "routine.run", "name": "Start the day"});
+    let (settings, _) = read(&json!({"version": 1, "pages": [{"name": "Main", "keys": [
+        {"label": "Day", "action": run},
+    ]}]}));
+    assert_eq!(settings.profiles[0].pages[0].keys.len(), 1);
+    assert!(settings.profiles[0].pages[0].keys[0].steps()[0].laptop_only());
+    let error = parse(&json!({"version": 1, "pages": [{"name": "Main", "keys": [
+        {"label": "Two", "steps": [run, {"do": "replay.save"}]},
+    ]}]}))
+    .unwrap_err();
+    assert!(
+        error.problems[0].contains("a key of its own"),
+        "{:?}",
+        error.problems
+    );
+    let (settings, changed) = read(&file(json!([
+        {"id": "a", "name": "Loop", "when": {"on": "key"}, "steps": [run]},
+    ])));
+    assert!(settings.routines.is_empty());
+    assert!(changed);
+}

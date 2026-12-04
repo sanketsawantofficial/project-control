@@ -781,6 +781,21 @@ pub fn fields(action: &Action, view: &View) -> Vec<FieldWords> {
                 FieldKind::File => ("path", Vec::new(), "A sound file on this PC"),
                 FieldKind::Text => ("text", Vec::new(), "The words to type"),
                 FieldKind::Hidden => ("text", Vec::new(), ""),
+                FieldKind::Routine => (
+                    "choice",
+                    with_value(
+                        view.settings
+                            .routines
+                            .iter()
+                            .map(|r| r.name.clone())
+                            .collect(),
+                    ),
+                    if view.settings.routines.is_empty() {
+                        "Make a routine on the Routines page first"
+                    } else {
+                        ""
+                    },
+                ),
             };
             FieldWords {
                 name: field.name.to_string(),

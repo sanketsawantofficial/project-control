@@ -1344,3 +1344,31 @@ async fn obs_processor_use_and_clips_saved_are_numbers_too() {
         "0 clips saved this stream"
     );
 }
+
+#[tokio::test]
+async fn a_routine_key_runs_the_routine_by_its_name() {
+    use deck_core::routines::{Routine, When};
+    let mut r = rig().await;
+    let mut settings = r.hub.settings();
+    settings.routines = vec![Routine {
+        id: "r1".into(),
+        name: "Start recording".into(),
+        on: true,
+        when: When::KeyOnly,
+        steps: vec![Action::new("record.start", &[])],
+        waits_while_live: false,
+    }];
+    for (label, name) in [("Go", "Start recording"), ("Gone", "Old one")] {
+        settings.profiles[0].pages[0]
+            .keys
+            .push(key(label, Action::new("routine.run", &[("name", name)])));
+    }
+    r.hub.change_settings(settings);
+    r.drain();
+    let (ack, _) = r.press("Go").await;
+    assert_eq!(ack["ok"], true, "{ack}");
+    r.settle().await;
+    assert!(r.fake.world().recording, "the routine's step ran");
+    let (ack, _) = r.press("Gone").await;
+    assert_eq!(ack["toast"], "That routine isn't there any more.");
+}

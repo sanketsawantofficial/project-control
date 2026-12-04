@@ -902,6 +902,12 @@ impl Hub {
                 }),
                 _ => Outcome::done("Not live"),
             }
+        } else if steps.len() == 1 && steps[0].runs_routine() {
+            let name = steps[0].field("name").unwrap_or_default();
+            match self.settings().routines.iter().find(|r| r.name == name) {
+                Some(routine) => self.run_routine(&routine.id).await,
+                None => Outcome::failed("That routine isn't there any more."),
+            }
         } else if steps.len() > 1 {
             let out = self.inner.out.clone();
             let (phone, id) = (phone.to_string(), id.clone());

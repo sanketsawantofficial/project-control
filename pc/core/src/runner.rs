@@ -587,6 +587,7 @@ impl Runner {
             "website" => done(laptop.open_website(&field("url")), "Website opened".into()),
             "text" => done(laptop.type_text(&field("text")), "Typed".into()),
             "lock" => done(laptop.lock(), "Locked".into()),
+            "routine.run" => Ok(Outcome::failed("A routine runs from a key of its own")),
             "mic.all.toggle" | "mic.all.mute" | "mic.all.unmute" => {
                 let change = action.id.trim_start_matches("mic.all.");
                 match laptop.mic_everywhere(change).map_err(Fail::Laptop)? {

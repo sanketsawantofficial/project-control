@@ -90,6 +90,11 @@ impl Action {
         action_type(&self.id).is_some_and(|kind| kind.laptop_only)
     }
 
+    /// Run a routine: a key of its own, never a step of a routine.
+    pub fn runs_routine(&self) -> bool {
+        self.id == "routine.run"
+    }
+
     fn step_only(&self) -> bool {
         action_type(&self.id).is_some_and(|kind| kind.step_only)
     }
@@ -1367,6 +1372,12 @@ fn read_steps(raw: &Value, at: &str, reader: &mut Reader) -> Vec<Action> {
         return Vec::new();
     }
     let steps: Vec<Action> = steps.into_iter().flatten().collect();
+    if steps.iter().any(Action::runs_routine) {
+        reader.problem(format!(
+            "{at}: Run a routine works on a key of its own, not as one of several steps."
+        ));
+        return Vec::new();
+    }
     if steps.iter().all(Action::step_only) {
         reader.problem(format!(
             "{at}: needs at least one step that does something."
@@ -1450,7 +1461,9 @@ fn routines(raw: Option<&Value>, reader: &mut Reader) -> Vec<crate::routines::Ro
                     )
                 })
                 .collect::<Option<_>>()?;
-            if steps.is_empty() || steps.len() > MAX_STEPS {
+            // A routine never starts another: no loops, and one set of steps at a time
+            if steps.is_empty() || steps.len() > MAX_STEPS || steps.iter().any(Action::runs_routine)
+            {
                 return None;
             }
             let id = item

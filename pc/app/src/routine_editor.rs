@@ -151,6 +151,9 @@ impl RoutineEditor {
 
     pub fn add_step(&mut self, action: &str) -> Result<(), String> {
         let kind = action_type(action).ok_or("That action isn't in the list")?;
+        if kind.id == "routine.run" {
+            return Err("A routine can't start another routine".into());
+        }
         if self.draft.steps.len() >= MAX_STEPS {
             return Err(format!("A routine runs {MAX_STEPS} steps at most"));
         }

@@ -61,6 +61,8 @@ pub enum FieldKind {
     VerticalScene,
     /// A number of seconds, for Wait.
     Seconds,
+    /// One of this PC's routines, by its name.
+    Routine,
 }
 
 /// One field of an action.
