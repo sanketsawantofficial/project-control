@@ -57,7 +57,7 @@ Modules 2 to 7 and 10 were written before this way of working, so their design a
 
 The direction widened on 20 November 2026: a control deck for streaming **and** work ([feature-map.md](feature-map.md), wireframes in [design/wireframes.md](design/wireframes.md)). Modules 15 to 21 come from it.
 
-Next, in order: the owner tries the apps (`docs/try-the-app.md`), then the final designs' remaining screens. Modules 1 to 41 were built in the first Python app; the ones the final designs redraw say "redesign" in that table.
+Next, in order: the owner tries the apps (`docs/try-the-app.md`), then the final designs' remaining screens. What each screen still misses, checked on 4 December 2026: [remaining.md](remaining.md). Modules 1 to 41 were built in the first Python app; the ones the final designs redraw say "redesign" in that table.
 
 ## The rebuild on the new stack (27 November 2026)
 
