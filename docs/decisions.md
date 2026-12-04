@@ -2,6 +2,13 @@
 
 A short log of what we decided and why, newest first. When a decision changes, add a line here and update the matching doc in the same pull request.
 
+## 4 December 2026: version 0.44.0, the phone's pages
+
+- **Preview pictures (module 45) only while the page is open**, about every 2 s, 320 pixels wide, to the phone that asked, never two asks at once (build guide: "one picture every 2 s only while open"). Their answers never toast. The state now carries `studio` and `scenes`, so Preview first shows On only once OBS says Studio Mode is on, even before OBS names the Preview scene.
+- **Chat filters run on the phone (module 43):** Questions means a "?", Paid means Twitch Bits or a YouTube Super Chat (Kick sends neither in its public feed), Mentions means "@" and the deck's own channel names, as a whole name. Quiet stops the jump to the newest line rather than hiding chat. Pins and hidden lines are kept in memory only and clear when OBS says the stream ended.
+- **Look's page order and text size (module 49) stay on that phone**, by deck; the PC and other phones aren't changed. One page always stays shown. The bar editor is still to come.
+- **The tally light is always full screen when chosen (module 51)**, and says NO LINK, never Off air, when the PC is out of reach.
+
 ## 4 December 2026: version 0.43.0, the safety screens
 
 - **Panic's sheet on the phone (module 46).** Each line ticks only from OBS's own answer to that step, never from the tap. Bring back puts back one thing and leaves the rest of Undo; Try again retries only what failed, in the scene that was on air before Panic, and keeps what already hid. A Panic that can't reach the PC closes the sheet at once: nothing was hidden.
