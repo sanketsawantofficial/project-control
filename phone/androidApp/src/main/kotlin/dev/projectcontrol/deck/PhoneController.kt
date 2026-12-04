@@ -20,6 +20,7 @@ import dev.projectcontrol.deck.model.readDeck
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.put
 
@@ -228,7 +229,47 @@ class PhoneController(
     fun press(key: Key) {
         val current = deck ?: return
         checkVertical = key.kind.startsWith("vertical.")
-        send(buildJsonObject { put("type", "press"); put("deck", current.id); put("key", key.id) })
+        val tapped = dev.projectcontrol.deck.ui.KeyPress(
+            key, android.os.SystemClock.elapsedRealtime(), dev.projectcontrol.deck.model.keyState(key, state).first,
+        )
+        val sent = send(buildJsonObject { put("type", "press"); put("deck", current.id); put("key", key.id) }) { ack ->
+            if (presses[key.id] !== tapped) return@send // a newer tap took over
+            val ok = (ack["ok"] as? JsonPrimitive)?.booleanOrNull != false
+            presses[key.id] = tapped.copy(
+                answer = if (ok) dev.projectcontrol.deck.ui.Answer.Done else dev.projectcontrol.deck.ui.Answer.Failed,
+                answeredAt = android.os.SystemClock.elapsedRealtime(),
+            )
+            refreshPresses()
+        }
+        if (!sent) return
+        presses[key.id] = tapped
+        main.removeCallbacks(pressTick)
+        main.post(pressTick)
+    }
+
+    /** What keys say while their taps wait for OBS, by key id (Switching…, Didn't work). */
+    var keyWords: Map<String, String> by mutableStateOf(emptyMap())
+        private set
+    private val presses = mutableMapOf<String, dev.projectcontrol.deck.ui.KeyPress>()
+    private val pressTick = object : Runnable {
+        override fun run() {
+            refreshPresses()
+            if (presses.isNotEmpty()) main.postDelayed(this, 50)
+        }
+    }
+
+    private fun refreshPresses() {
+        val now = android.os.SystemClock.elapsedRealtime()
+        val words = mutableMapOf<String, String>()
+        for ((id, tap) in presses.toList()) {
+            val current = dev.projectcontrol.deck.model.keyState(tap.key, state).first
+            if (dev.projectcontrol.deck.ui.pressOver(tap, now, current)) {
+                presses.remove(id)
+            } else {
+                dev.projectcontrol.deck.ui.pressWords(tap, now, current)?.let { words[id] = it }
+            }
+        }
+        if (words != keyWords) keyWords = words
     }
 
     fun useDeck(name: String) = send(buildJsonObject { put("type", "profile"); put("name", name) })
@@ -633,6 +674,8 @@ class PhoneController(
         numbers = null
         followChat(null, null, null)
         quietIds.clear()
+        presses.clear() // the keys say Waiting for PC now
+        keyWords = emptyMap()
         main.removeCallbacksAndMessages(null)
         answers.clear() // a new link never answers the old one's messages
         // Nothing is counting or waiting any more: back to the check, never a guess

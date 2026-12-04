@@ -155,6 +155,8 @@ fun DeckScreen(
     onPutInPreview: (String) -> Unit = {},
     onAir: () -> Unit = {},
     onTransition: (String) -> Unit = {},
+    /** What keys say while their taps wait for OBS, by key id. */
+    keyWords: Map<String, String> = emptyMap(),
     /** Live numbers from OBS's stream status, and whether this page wants them. */
     numbers: JsonObject? = null,
     onWantNumbers: (Boolean) -> Unit = {},
@@ -389,7 +391,7 @@ fun DeckScreen(
                     }
                 }
             } else {
-                items(page?.keys.orEmpty(), key = { it.id }) { key -> KeyTile(key, state, press, keySize.height, numbers) }
+                items(page?.keys.orEmpty(), key = { it.id }) { key -> KeyTile(key, state, press, keySize.height, numbers, keyWords[key.id]) }
             }
         }
         val soundTest = soundTestOn(state)
@@ -591,8 +593,10 @@ private fun LevelRow(level: LevelView, onVolume: (String, Int) -> Unit, onMute: 
 }
 
 @Composable
-private fun KeyTile(key: Key, state: JsonObject?, onPress: (Key) -> Unit, height: Int = 96, numbers: JsonObject? = null) {
-    val (words, tone) = if (isNumberKey(key.kind) && (state?.get("obs") as? JsonPrimitive)?.contentOrNull == "connected") {
+private fun KeyTile(key: Key, state: JsonObject?, onPress: (Key) -> Unit, height: Int = 96, numbers: JsonObject? = null, waiting: String? = null) {
+    val (words, tone) = if (waiting != null) {
+        waiting to (if (waiting == "Didn't work") Tone.Off else Tone.Neutral)
+    } else if (isNumberKey(key.kind) && (state?.get("obs") as? JsonPrimitive)?.contentOrNull == "connected") {
         numberWords(key.kind, numbers) to Tone.Neutral
     } else {
         keyState(key, state)
