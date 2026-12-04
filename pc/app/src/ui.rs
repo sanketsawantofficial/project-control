@@ -1517,6 +1517,36 @@ fn connect_deck(window: &AppWindow, engine: &Engine) {
         }
     });
     let weak = window.as_weak();
+    window.on_browse_field(move |name| {
+        let Some(window) = weak.upgrade() else {
+            return;
+        };
+        let action = DESK.with(|desk| {
+            desk.borrow()
+                .editor
+                .as_ref()
+                .and_then(|editor| editor.shown_action().map(str::to_string))
+        });
+        #[cfg(windows)]
+        {
+            let dialog = rfd::FileDialog::new();
+            let picked = match action.as_deref() {
+                Some("folder") => dialog.pick_folder(),
+                Some("app") => dialog.add_filter("Programs", &["exe", "lnk"]).pick_file(),
+                Some("sound") => dialog
+                    .add_filter("Sounds", &["mp3", "wav", "ogg"])
+                    .pick_file(),
+                _ => dialog.pick_file(),
+            };
+            if let Some(path) = picked {
+                let path = path.display().to_string();
+                edit(&window, true, |editor| editor.set_path(&name, &path));
+            }
+        }
+        #[cfg(not(windows))]
+        let _ = (&window, action, name);
+    });
+    let weak = window.as_weak();
     window.on_set_icon(move |name| {
         if let Some(window) = weak.upgrade() {
             edit(&window, true, |editor| editor.set_icon(&name));

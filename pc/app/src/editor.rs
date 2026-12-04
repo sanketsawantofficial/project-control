@@ -637,6 +637,45 @@ impl Editor {
         })
     }
 
+    /// A program, file or folder picked on this PC. A key still named after its action
+    /// ("Open an app") takes the program's name instead ("Spotify").
+    pub fn set_path(&mut self, name: &str, path: &str) -> Result<(), String> {
+        self.set_field(name, path)?;
+        // Windows' separators, read the same on any PC (tests run on Linux)
+        let file = path.trim().rsplit(['\\', '/']).next().unwrap_or_default();
+        let stem = file
+            .rsplit_once('.')
+            .map_or(file, |(stem, _)| stem)
+            .chars()
+            .take(MAX_LABEL)
+            .collect::<String>();
+        let stem = Some(stem).filter(|stem| !stem.trim().is_empty());
+        let Some(stem) = stem else {
+            return Ok(());
+        };
+        if self.slot.is_some() {
+            return Ok(());
+        }
+        let key = self.selected_mut()?;
+        let named_after_action = key
+            .steps()
+            .first()
+            .and_then(|step| action_type(&step.id))
+            .is_some_and(|kind| kind.label == key.label);
+        if named_after_action && key.steps().len() == 1 {
+            key.label = stem;
+        }
+        Ok(())
+    }
+
+    /// The action shown in the editor now (its step, in its job), by id.
+    pub fn shown_action(&self) -> Option<&str> {
+        self.doing()?
+            .steps()
+            .get(self.step)
+            .map(|step| step.id.as_str())
+    }
+
     /// One field of the key's action. Empty takes the field away.
     pub fn set_field(&mut self, name: &str, value: &str) -> Result<(), String> {
         let step = self.step;
