@@ -76,7 +76,7 @@ component CommandPalette inherits Rectangle {
                 padding: 12px;
                 spacing: 4px;
                 typed := LineEdit {
-                    placeholder-text: "Type a key, scene, sound, deck or page";
+                    placeholder-text: "Type a key, scene, routine, sound or page";
                     accessible-label: "Find a command";
                     edited(text) => {
                         root.picked = text == "" ? -1 : 0;
@@ -1287,11 +1287,13 @@ export component AppWindow inherits Window {
                 root.page = "sounds";
             } else if (id == "page:settings") {
                 root.page = "settings";
+            } else if (id == "page:routines") {
+                root.page = "routines";
             } else if (id == "page:about") {
                 root.page = "about";
-            } else {
-                root.palette-run(id);
             }
+            // Every pick goes on: the rest run there, and Recent remembers them all
+            root.palette-run(id);
         }
     }
 

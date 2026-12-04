@@ -192,6 +192,8 @@ thread_local! {
     /// The panel inside OBS's address, with its key, for Settings to show.
     static PANEL: RefCell<String> = const { RefCell::new(String::new()) };
     static DESK: RefCell<Desk> = RefCell::new(Desk::default());
+    /// The palette's last picks, for its Recent group.
+    static PICKED: RefCell<Vec<String>> = const { RefCell::new(Vec::new()) };
     /// The view the window last drew, for the Deck screen's own changes.
     static LATEST: RefCell<View> = RefCell::new(View::default());
     /// Decks read from a file, shown in Settings until Add decks or Cancel.
@@ -1052,7 +1054,9 @@ fn connect_settings(window: &AppWindow, engine: &Engine) {
         let Some(window) = weak.upgrade() else {
             return;
         };
-        let found = LATEST.with(|latest| crate::palette::find(&latest.borrow(), &typed));
+        let found = LATEST.with(|latest| {
+            PICKED.with(|picked| crate::palette::find(&latest.borrow(), &typed, &picked.borrow()))
+        });
         window.set_palette_items(model(
             found
                 .into_iter()
@@ -1067,6 +1071,7 @@ fn connect_settings(window: &AppWindow, engine: &Engine) {
     let doing = engine.clone();
     window.on_palette_run(move |id| {
         let id = id.as_str();
+        PICKED.with(|picked| crate::palette::remember(&mut picked.borrow_mut(), id));
         if id == "panic" {
             doing.panic();
         } else if id == "undo" {
