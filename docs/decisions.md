@@ -2,6 +2,16 @@
 
 A short log of what we decided and why, newest first. When a decision changes, add a line here and update the matching doc in the same pull request.
 
+## 4 December 2026: version 0.42.0, the first app's features come back
+
+- **Owner, 4 December 2026: "go ahead with all things … we want all in".** Everything in [remaining.md](remaining.md) is built in batches, each released to `main` when it is checked. This one brings back the first Python app's features that the decks still stored but never used.
+- **The phone shows key colours and icons, and the bottom bar** (Mic from OBS, up to two pinned keys, Undo, Panic). The icons are one list, the same on the PC and the phone; a test keeps them equal.
+- **Decks come up by themselves** again: a program in front (its file name only), going live (one live deck), working hours. Live wins over working hours. Set in Edit deck › Comes up by itself.
+- **Decks in files and backups** in Settings: save the deck in use or every deck; adding a file shows what's in it and the keys to look at first (programs, websites, typing) before anything is added; a deck from a file never comes up by itself while live. Backups: one by itself each day (the last 7 kept), your own with Back up now, and Restore asks first and backs up the decks in use before it.
+- **The PC editor makes keys with steps and folders**, finds a key (Ctrl+F) in every deck, page and folder, and runs a saved key with Try this key.
+- **The help pages say only what the apps do.** What isn't back yet is marked "coming soon".
+- **Next: the safety screens as their own release** (Panic sheet, Mic Guard's Unmute and Pause, the check's Fix the safe ones and countdown), one module at a time, because they touch Panic, Mic Guard and the messages.
+
 ## 3 December 2026: version 0.41.0, one app
 
 - **Owner, 3 December 2026: "this is our main app".** Nothing says "new app" any more: not the installer, the Start menu, the app's words, the website or the docs. `docs/try-the-new-app.md` is now `docs/try-the-app.md`, `tests/test_new_apps.py` is `tests/test_apps.py`, the `new-apps.yml` checks are `apps.yml`.

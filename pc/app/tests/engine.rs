@@ -845,3 +845,45 @@ async fn the_pcs_sounds_page_adds_changes_and_removes_sounds() {
     assert!(engine.add_sound(&shared.join("missing.mp3")).is_err());
     engine.stop();
 }
+
+#[tokio::test]
+async fn decks_go_to_a_file_and_come_back_and_a_backup_restores_them() {
+    let (folder, shared) = folders();
+    let engine = Engine::start(options(&folder, &shared, ObsChoice::StandIn))
+        .await
+        .unwrap();
+    engine.save_settings(streaming_deck()).unwrap();
+
+    // Every deck to a file, then the file read back: same names get a number
+    let file = folder.join("All decks.json");
+    engine.export_decks(true, &file).unwrap();
+    let incoming = engine.read_deck_file(&file).unwrap();
+    assert_eq!(incoming.decks.len(), 2);
+    assert!(
+        incoming.summary[0].starts_with("Streaming 2"),
+        "{:?}",
+        incoming.summary
+    );
+    engine.add_decks(incoming).unwrap();
+    let names: Vec<String> = engine
+        .hub()
+        .settings()
+        .profiles
+        .iter()
+        .map(|deck| deck.name.clone())
+        .collect();
+    assert_eq!(
+        names,
+        ["Streaming", "Meetings", "Streaming 2", "Meetings 2"]
+    );
+
+    // A kept backup, a change, then Restore: the change goes, and is itself backed up
+    engine.back_up_now().unwrap();
+    let kept = engine.backups().into_iter().find(|b| !b.auto).unwrap();
+    engine.save_settings(streaming_deck()).unwrap();
+    assert_eq!(engine.hub().settings().profiles.len(), 2);
+    engine.restore(&kept.path).unwrap();
+    assert_eq!(engine.hub().settings().profiles.len(), 4);
+    assert!(engine.backups().iter().filter(|b| !b.auto).count() >= 2);
+    engine.stop();
+}

@@ -137,3 +137,21 @@ def test_the_link_examples_are_what_the_spec_says():
     codes = [case["code"] for case in vectors.vectors()["pairing"]]
     assert all(len(code) == 6 and code.isdigit() for code in codes)
     assert len(set(codes)) == len(codes)
+
+
+def _icons(text: str) -> list[tuple[str, str]]:
+    return re.findall(r'"([A-Za-z]+)"(?:,| to) "([^"]+)"', text)
+
+
+def test_the_phone_and_pc_have_the_same_icons_and_key_colours():
+    pc = (ROOT / "pc" / "app" / "src" / "icons.rs").read_text(encoding="utf-8")
+    phone = ROOT / "phone" / "shared" / "src" / "commonMain" / "kotlin" / "dev" / "projectcontrol"
+    kotlin = (phone / "deck" / "ui" / "Icons.kt").read_text(encoding="utf-8")
+    assert _icons(pc) and _icons(pc) == _icons(kotlin.split("fun iconPath")[0])
+    words = (ROOT / "pc" / "app" / "src" / "words.rs").read_text(encoding="utf-8")
+    rust = {
+        name: "".join(f"{int(part, 16):02X}" for part in parts)
+        for name, *parts in re.findall(r'"(\w+)" => \(0x(\w\w), 0x(\w\w), 0x(\w\w)\)', words)
+    }
+    phone_colours = dict(re.findall(r'"(\w+)" -> Color\(0xFF(\w{6})\)', kotlin))
+    assert rust and rust == phone_colours

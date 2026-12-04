@@ -379,6 +379,19 @@ export component AppWindow inherits Window {
     callback remove-page();
     callback add-deck();
     callback rename-deck(string);
+    callback set-auto-live(bool);
+    callback set-auto-apps(string);
+    callback set-auto-hours(string, string, string);
+    callback key-step-pick(int);
+    callback key-step-add();
+    callback key-step-drop();
+    callback key-step-shift(int);
+    callback key-folder-make();
+    callback key-folder-open();
+    callback key-folder-close();
+    callback try-key();
+    callback find-key(string);
+    callback find-pick(int);
     callback remove-deck();
     // Settings
     callback settings-shown(bool);
@@ -399,6 +412,12 @@ export component AppWindow inherits Window {
     callback threshold(float);
     callback forget-phones();
     callback start-over();
+    callback save-decks(bool);
+    callback open-decks();
+    callback add-incoming();
+    callback drop-incoming();
+    callback back-up-now();
+    callback restore(int);
 
     title: root.app-name;
     min-width: 960px;
@@ -590,7 +609,20 @@ export component AppWindow inherits Window {
                 remove-page => { root.remove-page(); }
                 add-deck => { root.add-deck(); }
                 rename-deck(name) => { root.rename-deck(name); }
+                set-auto-live(on) => { root.set-auto-live(on); }
+                set-auto-apps(text) => { root.set-auto-apps(text); }
+                set-auto-hours(days, start, end) => { root.set-auto-hours(days, start, end); }
                 remove-deck => { root.remove-deck(); }
+                pick-step(index) => { root.key-step-pick(index); }
+                add-step => { root.key-step-add(); }
+                drop-step => { root.key-step-drop(); }
+                shift-step(by) => { root.key-step-shift(by); }
+                make-folder => { root.key-folder-make(); }
+                open-folder => { root.key-folder-open(); }
+                close-folder => { root.key-folder-close(); }
+                try-key => { root.try-key(); }
+                find(words) => { root.find-key(words); }
+                find-pick(index) => { root.find-pick(index); }
             }
             if root.page == "phones": PhonesScreen {
                 vertical-stretch: 1;
@@ -625,6 +657,12 @@ export component AppWindow inherits Window {
                 threshold(share) => { root.threshold(share); }
                 forget-phones => { root.forget-phones(); }
                 start-over => { root.start-over(); }
+                save-decks(every) => { root.save-decks(every); }
+                open-decks => { root.open-decks(); }
+                add-incoming => { root.add-incoming(); }
+                drop-incoming => { root.drop-incoming(); }
+                back-up-now => { root.back-up-now(); }
+                restore(index) => { root.restore(index); }
                 open-about => { root.page = "about"; }
             }
             if root.page == "sounds": SoundsScreen {

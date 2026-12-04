@@ -1,35 +1,33 @@
 # Settings and quitting
 
-Open **Settings** in the sidebar.
+Open **Settings** in the sidebar. Each change saves by itself.
 
 | Section | What it does |
 | --- | --- |
-| **You** | Your name and colour (shown on every phone), and this laptop's theme |
-| **Decks in files** | Save the deck in use, or all decks, to a file; add decks from a file. See [Share your decks](share-decks.html) |
-| **OBS Studio** | Untick **I use OBS Studio** to use {{APP_NAME}} for work only. See [Use it for work](work.html) |
-| **Live chat on your phone** | Your Twitch channel and your YouTube channel or stream link. See [Live chat](live-chat.html) |
-| **Suggestions** | Turn favourite-key suggestions on or off; **Forget the counts** |
-| **Quit** | What closing the window does, and **Quit now** |
-| **Updates** | Off unless you turn it on: then Home says when a new version is out, with **Get it** |
-| **Backups** | Copies of your decks, made by themselves; **Restore** puts one back |
-| **Start over** | Everything back to a new install, after keeping a copy |
-| **Help** | Show the tour again |
+| **Profile** | Your name: Home greets you by it |
+| **Chat on your phone** | Your Twitch, YouTube and Kick channels. See [Live chat](live-chat.html) |
+| **OBS Studio** | **Use OBS** (off for work only), the connection, the panel inside OBS, and OBS's password if needed. See [Use it for work](work.html) |
+| **Panic** | The safe scene, and what Panic mutes |
+| **Mic Guard** | On or off, the mic to watch, how long before it warns, and how loud counts as talking |
+| **Before you go live** | The check that runs every time you go live. Free, always |
+| **Decks in files and backups** | Save decks to a file, add decks from a file, backups with **Restore**. See [Share your decks](share-decks.html) |
+| **Privacy** | What stays on this laptop, and where your settings file is |
+| **Remove and reset** | Remove every phone, or start over |
+
+Themes, the update check and a list of the hotkeys are coming soon.
 
 ## Closing the window, and quitting
 
-Closing the window asks: **Keep running** or **Quit**.
+Closing the window keeps the app running in the tray, by the clock: your phone, Mic Guard and the Panic shortcut (Ctrl+Alt+P) keep working. Open the window again from the tray or the Start menu.
 
-- **Keep running**: your phone, Mic Guard and the Panic shortcut (Ctrl+Alt+P) keep working. Open the window again from the Start menu or the tray.
-- **Quit**: everything stops. Your stream carries on: OBS doesn't need this app.
-
-Tick **Remember my choice** to stop the question, and change it later under **Settings › Quit**. **Quit** at the foot of the sidebar quits at any time.
+To quit, right-click the tray icon and choose **Quit**. Your stream carries on: OBS doesn't need this app.
 
 ## Backups
 
-The app keeps **one automatic backup** by itself: your decks from before your latest changes, replaced at most every half hour as you work. **Back up now** keeps one of your own, until you delete it. Each has **Restore** and **Delete**. They stay in the `backups` folder in the app's settings folder.
+The app makes a copy of your decks once a day by itself, before the first change of the day, and keeps the last 7. **Back up now** makes one of your own, which stays.
 
-**Settings › Backups** lists them, newest first, with how many decks and keys each has. **Restore** puts one back; the decks you have just then become a backup too, so a Restore can be undone. **Back up now** makes one at once.
+**Settings › Decks in files and backups** lists them, newest first, with when each was made. **Restore…** asks first, then puts one back. The decks you have just then are backed up too, so a Restore can be undone. They stay in the `backups` folder beside your settings file.
 
 ## Start over
 
-**Settings › Start over** puts every deck, Panic and Mic Guard back to how they were on a new install, and asks **What will you use it for?** again. Your old settings are copied first to the `before-start-over` folder in the app's settings folder. Tick the boxes to also forget paired phones or key counts.
+**Settings › Remove and reset › Start over…** gives you a fresh deck and forgets every phone on this laptop, after asking. OBS isn't touched. Make a backup first if you might want your decks again.

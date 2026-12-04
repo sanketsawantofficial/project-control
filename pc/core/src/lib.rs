@@ -2,6 +2,7 @@
 //! and is tested on any computer (docs/rebuild-architecture.md).
 
 pub mod actions;
+pub mod autoswitch;
 pub mod deck;
 pub mod hub;
 pub mod laptop;
@@ -11,6 +12,7 @@ pub mod live;
 pub mod micguard;
 pub mod precheck;
 pub mod runner;
+pub mod share;
 pub mod sounds;
 pub mod store;
 

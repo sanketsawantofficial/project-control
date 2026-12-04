@@ -166,6 +166,9 @@ class PhoneController(
     fun mute(which: String, mute: Boolean) =
         send(buildJsonObject { put("type", "level"); put("which", which); put("mute", mute) })
 
+    /** The bar's Mic: OBS mutes or unmutes it; the bar shows what OBS confirms. */
+    fun mic() = send(buildJsonObject { put("type", "mic") })
+
     fun fix(what: String) = send(buildJsonObject { put("type", "fix"); put("what", what) })
 
     /** The person saw the check and goes live anyway. */

@@ -1,35 +1,24 @@
 # What's left: the designs against the apps
 
-Checked on 4 December 2026 (version 0.41.0): every screen of the final designs ([modules.md](modules.md), modules 42 to 82, and [design/build-guide.md](design/build-guide.md)) against the PC app, the phone app and the website as they are. Also checked: features the first Python app had that the apps don't have yet.
+Checked on 4 December 2026 (version 0.41.0), updated for 0.42.0: every screen of the final designs ([modules.md](modules.md), modules 42 to 82, and [design/build-guide.md](design/build-guide.md)) against the PC app, the phone app and the website as they are. Also checked: features the first Python app had that the apps don't have yet.
 
 **Built** means it works now. **Missing** is what the design asks for that isn't there yet. Rows are in the order to build them: the fixes first, then the safety screens, then the streaming screens, then the rest.
 
 ## 1. Fix first: the website says things the apps can't do yet
 
-The help pages were written for the first Python app. Some describe features the apps don't have yet, which breaks "Nothing pretends" ([rebuild.md](rebuild.md)).
-
-| Page | Says, but not in the apps yet |
-| --- | --- |
-| `site/src/docs/share-decks.md` | Save decks to a file, add decks from a file |
-| `site/src/docs/make-it-yours.md` | Themes, Panic side, text size, the bottom bar, key colours and icons on the phone |
-| `site/src/docs/settings.md` | Backups and Restore, update check, themes |
-| `site/src/docs/decks.md` | Decks that switch by themselves (apps, live, working hours), favourites |
-| `site/src/docs/edit-deck.md` | Find a key, keys with steps, folders, Double tap |
-| Home page (`index.astro`) | "Backups and Find a key" |
-
-Fix: say plainly on each page what's there today, and mark the rest "Coming soon", until each feature comes back.
+Done in 0.42.0: `share-decks.md`, `make-it-yours.md`, `settings.md`, `decks.md`, `edit-deck.md` and `coming-soon.md` now say what the apps do today, and mark the rest "coming soon". The home page's "Backups and Find a key" is true again.
 
 ## 2. The first Python app had these; the apps don't yet
 
 | Feature | Today |
 | --- | --- |
-| Key colours and icons on the phone | The PC keeps them; the phone shows names and states only |
-| The phone's bottom bar (Mic, pinned keys, Undo, Panic) | Undo and Panic only; the PC keeps the pins but doesn't send them |
-| Decks that switch by themselves (an app in front, going live, working hours) | Kept in the deck file, never acted on |
-| Save and add decks from a file (share decks) | Missing |
-| Backups with Restore | Missing (the deck file is saved safely, with no copies to go back to) |
-| Find a key in the editor | Missing ("Find an action" is there) |
-| Keys with steps and folders in the PC editor | They work, but can't be made or changed in the editor |
+| Key colours and icons on the phone | Done (0.42.0) |
+| The phone's bottom bar (Mic, pinned keys, Undo, Panic) | Done (0.42.0); choosing the pins in the PC editor is still missing |
+| Decks that switch by themselves (an app in front, going live, working hours) | Done (0.42.0) |
+| Save and add decks from a file (share decks) | Done (0.42.0) |
+| Backups with Restore | Done (0.42.0) |
+| Find a key in the editor | Done (0.42.0) |
+| Keys with steps and folders in the PC editor | Done (0.42.0) |
 | Favourites (keys you use most) | Kept, never shown |
 | Update check (opt-in) | Kept, never asked |
 | Themes (Graphite and others) on the phone and PC | Midnight only |
@@ -52,7 +41,7 @@ Fix: say plainly on each page what's there today, and mark the rest "Coming soon
 | 43 Chat | Twitch, YouTube and Kick, each line names its site; plain text | Questions, Paid and Mentions chips with counts; pin a message on this phone; hold for a sheet with Undo; Quiet |
 | 44 Sounds | Play from the phone; Stop the sound | Now playing with Stop all; Starting… until OBS confirms; groups; play two at once or stop the first; quieter music while a sound plays; short wait; Test mode banner; empty state |
 | 45 Preview | Studio Mode keys on the deck | The Preview page: a picture every 2 s while open; Preview first with Next and Put … on air; transition choice; Hiding… and Showing… for sources |
-| 49 Look | Key sizes; tally light; Language | Pages: order, show or hide, Main first; the bar editor (up to 5) with Panic side; text size 100 to 200% |
+| 49 Look | Key sizes; tally light; Language; the bottom bar; key colours and icons | Pages: order, show or hide, Main first; the bar editor (up to 5) with Panic side; text size 100 to 200% |
 | 50 Tablet | Keys fill wider screens | 6 columns with chat beside; the Work layout |
 | 51 Tally and desk sign | On air, full screen, for one scene | Ready (preview), REC, NO LINK states; the desk sign (In a meeting, Focus, Free, Back soon) |
 | 52 Show plan and timers | — | All of it: parts with times, cues with a buzz, timers, Break to BRB and back, overtime warning |
@@ -71,12 +60,12 @@ Fix: say plainly on each page what's there today, and mark the rest "Coming soon
 | --- | --- | --- |
 | 61 First run | Bring decks over; welcome with OBS's state, Pair a phone and Panic | Four steps, each saying what it checks; OBS optional on the first screen |
 | 62 Home | Done | — |
-| 63 Deck | Keys lit by OBS; click runs one | Find a key (Ctrl+F); Live now and Work now panels |
-| 64 Key editor | Name, colour, action, fields, move, remove; pages and decks; Find an action | Tap, Hold, Double tap and Shift slots; steps and folders; a Try this key button (the engine has it, the window doesn't) |
-| 65 New deck from a template | — | Template cards with a preview; import and export |
+| 63 Deck | Keys lit by OBS; click runs one; Find a key (Ctrl+F) | Live now and Work now panels |
+| 64 Key editor | Name, colour, action, fields, move, remove; pages and decks; Find an action; steps and folders; Try this key | Hold, Double tap and Shift slots; pinning keys to the phone's bar |
+| 65 New deck from a template | Save decks to a file and add them back (Settings) | Template cards with a preview |
 | 66 Sounds | Add, rename, volume, who hears (On stream, Only you) | Matches the design; check it on your laptop |
 | 67 Phones | List, rename, remove asks first, QR code, six digits | Jobs per phone (Deck, Chat, Tally, Clock, Desk sign, Helper); Identify; effects per phone |
-| 68 Settings | Profile, Chat, OBS, Panic, Mic Guard, the check, Security, Privacy, remove and reset | Speed and effects; the hotkeys listed |
+| 68 Settings | Profile, Chat, OBS, Panic, Mic Guard, the check, Security, Decks in files and backups, Privacy, remove and reset | Speed and effects; the hotkeys listed |
 | 69 Tray and alerts | Open, Panic, Quit; Ctrl+Alt+P | Mini deck and Mic light switches; which alerts show |
 | 70 After the stream | — | Chapters from marks; copy for YouTube; clips; Make it a key |
 | 71 Icons and images | Built-in icons | Icon groups; your own images; app keys with the program's own icon |
@@ -106,6 +95,6 @@ Fix: say plainly on each page what's there today, and mark the rest "Coming soon
 
 ## The count
 
-- 41 design screens (42 to 82): 1 done (Home), 27 part built, 13 not started.
-- 12 features from the first Python app to bring back.
-- 6 help pages to make true today.
+- 41 design screens (42 to 82): 1 done (Home), 28 part built, 12 not started.
+- 12 features from the first Python app: 7 back (0.42.0), 5 to go.
+- Help pages: true to the apps (0.42.0).

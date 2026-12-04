@@ -552,6 +552,19 @@ impl Hub {
         Outcome::done("")
     }
 
+    /// Put this deck on the phones (and keep it on the PC), as if a phone chose it.
+    pub fn use_deck(&self, name: &str) -> Outcome {
+        self.use_profile(name)
+    }
+
+    /// Whether the stream is live, as OBS confirmed. False while OBS is closed.
+    pub fn streaming(&self) -> bool {
+        self.state()
+            .live
+            .as_ref()
+            .is_some_and(|live| matches!(live.state().stream, "live" | "reconnecting"))
+    }
+
     fn use_profile(&self, name: &str) -> Outcome {
         let (deck, settings) = {
             let mut state = self.state();
