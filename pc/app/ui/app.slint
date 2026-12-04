@@ -6,16 +6,16 @@ import "fonts/IBMPlexSans-Medium.ttf";
 import "fonts/IBMPlexSans-SemiBold.ttf";
 import "fonts/IBMPlexMono-Medium.ttf";
 import "fonts/IBMPlexMono-SemiBold.ttf";
-import { Palette, LineEdit } from "std-widgets.slint";
+import { Palette, LineEdit, ComboBox } from "std-widgets.slint";
 import { Theme, Icons } from "theme.slint";
 import { Icon, Dot, Chip, Button, NavItem, Toast, ModeStrip } from "parts.slint";
 import { HomeScreen, HomeModel, Stat, CheckRow, CheckLine, PhoneRow, DeckRow, LogRow } from "home.slint";
 import { AboutScreen } from "about.slint";
 import { PhonesScreen, PhoneItem } from "phones.slint";
-import { DeckScreen, DeckModel, KeyTile, LibraryItem, FieldItem } from "deck.slint";
-import { SettingsScreen, SettingsModel, StepItem } from "settings.slint";
+import { DeckScreen, DeckModel, KeyTile, IconChoice, LibraryItem, FieldItem } from "deck.slint";
+import { SettingsScreen, SettingsModel, StepItem, HotkeyRow } from "settings.slint";
 
-export { HomeModel, Stat, CheckRow, PhoneRow, DeckRow, LogRow, PhoneItem, DeckModel, KeyTile, LibraryItem, FieldItem, SettingsModel, StepItem, SoundsModel, SoundRow, Theme }
+export { HomeModel, Stat, CheckRow, PhoneRow, DeckRow, LogRow, PhoneItem, DeckModel, KeyTile, IconChoice, LibraryItem, FieldItem, SettingsModel, StepItem, HotkeyRow, SoundsModel, SoundRow, Theme }
 
 // One line of the command palette (pc/app/src/palette.rs)
 export struct PaletteItem {
@@ -318,15 +318,18 @@ component CountingDialog inherits Rectangle {
 // First run: bring the current app's decks over, then a short welcome
 component FirstRun inherits Rectangle {
     in property <string> import-words;
-    in property <string> obs-words;
-    in property <bool> obs-connected;
+    in property <SettingsModel> settings;
+    // 0: OBS, 1: Panic, 2: your phone (after the decks, when they were offered)
+    in-out property <int> step;
     callback answer-import(bool);
+    callback use-obs(bool);
+    callback set-safe-scene(string);
     callback pair();
     callback done();
     background: #05040ACC;
     TouchArea { }
     Rectangle {
-        width: min(480px, root.width - 48px);
+        width: min(520px, root.width - 48px);
         height: box.preferred-height;
         border-radius: 16px;
         border-width: 1px;
@@ -336,10 +339,32 @@ component FirstRun inherits Rectangle {
         drop-shadow-blur: Theme.light ? 0px : 48px;
         drop-shadow-color: #000000C0;
         accessible-role: groupbox;
-        accessible-label: root.import-words != "" ? "Bring your decks over?" : "Welcome";
+        accessible-label: root.import-words != "" ? "Bring your decks over?" : root.step == 0 ? "OBS Studio" : root.step == 1 ? "Panic" : "Your phone";
         box := VerticalLayout {
             padding: 24px;
             spacing: 14px;
+            // Where you are: four steps, each named, the one now in words too
+            HorizontalLayout {
+                spacing: 6px;
+                for name[index] in ["Your decks", "OBS Studio", "Panic", "Your phone"]: Rectangle {
+                    height: 26px;
+                    border-radius: 13px;
+                    property <int> now: root.import-words != "" ? 0 : root.step + 1;
+                    background: index == self.now ? Theme.accent-soft : transparent;
+                    border-width: 1px;
+                    border-color: index == self.now ? Theme.accent-line : Theme.line-2;
+                    accessible-role: text;
+                    accessible-label: "Step " + (index + 1) + " of 4: " + name + (index < self.now ? ", done" : index == self.now ? ", now" : "");
+                    Text {
+                        text: (index < parent.now ? "✓ " : "") + name;
+                        font-size: 11.5px;
+                        font-weight: 600;
+                        color: index == parent.now ? Theme.link : Theme.text-3;
+                        horizontal-alignment: center;
+                        vertical-alignment: center;
+                    }
+                }
+            }
             if root.import-words != "": VerticalLayout {
                 spacing: 14px;
                 Text {
@@ -368,34 +393,117 @@ component FirstRun inherits Rectangle {
                     }
                 }
             }
-            if root.import-words == "": VerticalLayout {
+            // OBS: optional. It checks the connection, and says so either way
+            if root.import-words == "" && root.step == 0: VerticalLayout {
                 spacing: 14px;
                 Text {
-                    text: "Welcome";
+                    text: "OBS Studio";
                     font-size: 18px;
                     font-weight: 600;
                     color: Theme.text;
                 }
                 Text {
-                    text: root.obs-connected ? root.obs-words : "OBS Studio isn't open. Start it any time: the app finds it by itself. Keys for your PC work without it.";
+                    text: !root.settings.uses-obs ? "Keys for your PC only: no OBS needed. Turn OBS on any time in Settings › OBS Studio." : root.settings.obs-connected ? "✓ " + root.settings.obs-words : "Not found yet. Open OBS Studio any time: the app finds it by itself. Keys for your PC work without it.";
+                    font-size: 13.5px;
+                    color: root.settings.obs-connected && root.settings.uses-obs ? Theme.ok-text : Theme.text-2;
+                    wrap: word-wrap;
+                }
+                HorizontalLayout {
+                    spacing: 8px;
+                    alignment: end;
+                    if root.settings.uses-obs && !root.settings.obs-connected: Button {
+                        text: "I don't use OBS";
+                        clicked => { root.use-obs(false); }
+                    }
+                    if !root.settings.uses-obs: Button {
+                        text: "I use OBS after all";
+                        clicked => { root.use-obs(true); }
+                    }
+                    Button {
+                        kind: "primary";
+                        text: "Next";
+                        clicked => { root.step = 1; }
+                    }
+                }
+            }
+            // Panic: where it is, and the scene it cuts to (OBS's own list)
+            if root.import-words == "" && root.step == 1: VerticalLayout {
+                spacing: 14px;
+                Text {
+                    text: "Panic";
+                    font-size: 18px;
+                    font-weight: 600;
+                    color: Theme.text;
+                }
+                Text {
+                    text: "One press hides the stream: on Home, on your phone, and Ctrl+Alt+P in any app. Undo puts it back.";
                     font-size: 13.5px;
                     color: Theme.text-2;
                     wrap: word-wrap;
                 }
-                Text {
-                    text: "Pair your phone to use it as your deck. Panic is on Home, on your phone, and on Ctrl+Alt+P in any app.";
-                    font-size: 13.5px;
-                    color: Theme.text-2;
+                if root.settings.uses-obs && root.settings.scenes.length > 1: HorizontalLayout {
+                    spacing: 10px;
+                    Text {
+                        text: "It cuts to";
+                        font-size: 13.5px;
+                        color: Theme.text;
+                        vertical-alignment: center;
+                    }
+                    ComboBox {
+                        horizontal-stretch: 1;
+                        model: root.settings.scenes;
+                        current-value: root.settings.safe-scene;
+                        selected(value) => { root.set-safe-scene(value); }
+                    }
+                }
+                if root.settings.uses-obs && root.settings.scenes.length <= 1: Text {
+                    text: "Once OBS is open, pick the scene it cuts to in Settings › Panic. Until then it mutes your mic.";
+                    font-size: 12.5px;
+                    color: Theme.text-3;
                     wrap: word-wrap;
                 }
                 HorizontalLayout {
                     spacing: 8px;
                     alignment: end;
                     Button {
-                        text: "Later";
-                        clicked => { root.done(); }
+                        text: "Back";
+                        clicked => { root.step = 0; }
                     }
                     Button {
+                        kind: "primary";
+                        text: "Next";
+                        clicked => { root.step = 2; }
+                    }
+                }
+            }
+            // Your phone: pairing is the last step, so Pair a phone ends the tour there
+            if root.import-words == "" && root.step == 2: VerticalLayout {
+                spacing: 14px;
+                Text {
+                    text: "Your phone";
+                    font-size: 18px;
+                    font-weight: 600;
+                    color: Theme.text;
+                }
+                Text {
+                    text: root.settings.phones > 0 ? "✓ " + (root.settings.phones == 1 ? "1 phone is paired." : root.settings.phones + " phones are paired.") + " Add another any time under Phones." : "Install the Android app, then pair: the phone becomes your deck. Same Wi-Fi as this PC.";
+                    font-size: 13.5px;
+                    color: root.settings.phones > 0 ? Theme.ok-text : Theme.text-2;
+                    wrap: word-wrap;
+                }
+                HorizontalLayout {
+                    spacing: 8px;
+                    alignment: end;
+                    Button {
+                        text: "Back";
+                        clicked => { root.step = 1; }
+                    }
+                    Button {
+                        text: root.settings.phones > 0 ? "Done" : "Later";
+                        kind: root.settings.phones > 0 ? "primary" : "secondary";
+                        clicked => { root.done(); }
+                    }
+                    if root.settings.phones == 0: Button {
                         kind: "primary";
                         text: "Pair a phone";
                         clicked => { root.pair(); }
@@ -573,6 +681,7 @@ export component AppWindow inherits Window {
     callback library-close();
     callback set-label(string);
     callback set-color(string);
+    callback set-icon(string);
     callback set-field(string, string);
     callback move-key(int);
     callback remove-key();
@@ -589,6 +698,8 @@ export component AppWindow inherits Window {
     callback key-step-drop();
     callback key-step-shift(int);
     callback key-folder-make();
+    callback key-pin();
+    callback key-unpin(int);
     callback key-folder-open();
     callback key-folder-close();
     callback try-key();
@@ -822,6 +933,7 @@ export component AppWindow inherits Window {
                 library-close => { root.library-close(); }
                 set-label(text) => { root.set-label(text); }
                 set-color(name) => { root.set-color(name); }
+                set-icon(name) => { root.set-icon(name); }
                 set-field(name, value) => { root.set-field(name, value); }
                 move-key(by) => { root.move-key(by); }
                 remove-key => { root.remove-key(); }
@@ -839,6 +951,8 @@ export component AppWindow inherits Window {
                 drop-step => { root.key-step-drop(); }
                 shift-step(by) => { root.key-step-shift(by); }
                 make-folder => { root.key-folder-make(); }
+                pin => { root.key-pin(); }
+                unpin(index) => { root.key-unpin(index); }
                 open-folder => { root.key-folder-open(); }
                 close-folder => { root.key-folder-close(); }
                 try-key => { root.try-key(); }
@@ -921,9 +1035,10 @@ export component AppWindow inherits Window {
         width: root.width;
         height: root.height;
         import-words: root.import-words;
-        obs-words: root.settings.obs-words;
-        obs-connected: root.settings.obs-connected;
+        settings: root.settings;
         answer-import(yes) => { root.answer-import(yes); }
+        use-obs(on) => { root.use-obs(on); }
+        set-safe-scene(name) => { root.set-safe-scene(name); }
         pair => {
             root.page = "phones";
             root.first-run-done();

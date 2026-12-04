@@ -4,8 +4,8 @@
 
 ## Set it up
 
-- **First start:** at **What will you use it for?**, pick **Work**, **Meetings**, **Everyday** or **Presenting**, and leave **Streaming** out. The app then knows OBS isn't part of it: no OBS messages, and **In OBS** and **Mic Guard** leave the sidebar.
-- **Already set up for streaming?** Open **Settings › OBS Studio** and untick **I use OBS Studio**. Tick it again any time; adding a Streaming deck turns it back on too.
+- **First start:** at the **OBS Studio** step, press **I don't use OBS**. The app then knows OBS isn't part of it: no OBS messages and no Go live button.
+- **Already set up for streaming?** Open **Settings › OBS Studio** and turn off **Use OBS**. Turn it on again any time.
 
 ## What a key can do
 

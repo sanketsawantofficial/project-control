@@ -23,7 +23,9 @@ On the laptop app's **Deck** page, your decks are at the top.
 
 If something can't work (a missing scene, a field left empty), the app says what and doesn't save until it's fixed.
 
-Pinning keys to the phone's bottom bar, choosing a key's icon, Double tap and Hold are coming soon in the editor. Keys pinned in the first {{APP_NAME}} app still show on the phone's bar.
+To put a key on the phone's bottom bar, pick it and press **Pin to the phone's bar**. The bar holds two, beside Mic, Undo and Panic; **The phone's bar** card lists them with **Unpin**. A pin is a copy: after changing the key, unpin it and pin it again. Folders and keys you hold to use (like Stop stream) stay on the deck. Each phone can also pick its own in **Look**.
+
+**Icon** shows the action's own icon. **Choose an icon** opens every built-in icon; **Auto** goes back to the action's own. Double tap and Hold are coming soon in the editor.
 
 ## Find a key
 

@@ -76,6 +76,24 @@ fn a_key_is_named_coloured_moved_and_removed() {
 }
 
 #[test]
+fn a_key_takes_a_built_in_icon_or_its_actions_own() {
+    let mut editor = Editor::new(deck());
+    editor.select(Some(1));
+    editor.set_icon("headphones").unwrap();
+    assert_eq!(editor.selected().unwrap().icon, "headphones");
+    assert!(editor.changed());
+    assert!(
+        editor.set_icon("<svg>").is_err(),
+        "only the built-in icons, never a drawing of the user's"
+    );
+    assert_eq!(editor.selected().unwrap().icon, "headphones");
+    editor.set_icon("").unwrap();
+    assert_eq!(editor.selected().unwrap().icon, "");
+    editor.select(None);
+    assert!(editor.set_icon("mic").is_err(), "no key picked");
+}
+
+#[test]
 fn a_new_action_keeps_the_fields_it_shares_and_drops_the_rest() {
     let mut editor = Editor::new(deck());
     editor.select(Some(1)); // Mic: mute.toggle on Mic/Aux
@@ -342,4 +360,44 @@ fn find_a_key_looks_in_every_deck_page_and_folder() {
     other.go_to(&spot);
     assert_eq!(other.folder_name(), Some("Clip"));
     assert_eq!(other.selected().unwrap().label, "Recording on/off");
+}
+
+#[test]
+fn keys_pin_to_the_phones_bar_as_copies_two_at_most() {
+    let mut editor = Editor::new(deck());
+    assert_eq!(editor.pin().unwrap_err(), "Pick a key first");
+    editor.select(Some(2));
+    editor.pin().unwrap();
+    editor.select(Some(0));
+    editor.pin().unwrap();
+    let names: Vec<&str> = editor.bar().iter().map(|k| k.label.as_str()).collect();
+    assert_eq!(names, ["Clip", "Gameplay"]);
+    assert!(editor.changed());
+    editor.select(Some(1));
+    assert!(editor.pin().unwrap_err().contains("Unpin one first"));
+    // A copy, with an id of its own: the file reads back without new ids
+    assert_ne!(editor.bar()[0].id, editor.page().keys[2].id);
+    let saved = editor.check().unwrap();
+    assert_eq!(saved.profiles[0].bar.len(), 2);
+    assert_eq!(saved.profiles[0].bar[0].id, editor.bar()[0].id);
+    editor.unpin(0).unwrap();
+    assert_eq!(editor.bar().len(), 1);
+    assert!(editor.unpin(5).is_err());
+}
+
+#[test]
+fn a_folder_never_goes_on_the_bar() {
+    let mut editor = Editor::new(deck());
+    editor.select(Some(0));
+    editor.make_folder().unwrap();
+    editor.select(Some(0));
+    assert!(editor.pin().unwrap_err().contains("folder"));
+}
+
+#[test]
+fn a_key_you_hold_never_goes_on_the_bar() {
+    let mut editor = Editor::new(deck());
+    editor.add_key("stream.stop").unwrap();
+    assert!(editor.pin().unwrap_err().contains("hold"));
+    assert!(editor.bar().is_empty());
 }

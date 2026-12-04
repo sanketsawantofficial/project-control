@@ -13,7 +13,7 @@ Done in 0.42.0: `share-decks.md`, `make-it-yours.md`, `settings.md`, `decks.md`,
 | Feature | Today |
 | --- | --- |
 | Key colours and icons on the phone | Done (0.42.0) |
-| The phone's bottom bar (Mic, pinned keys, Undo, Panic) | Done (0.42.0); choosing the pins in the PC editor is still missing |
+| The phone's bottom bar (Mic, pinned keys, Undo, Panic) | Done (0.42.0); pins chosen in the PC editor and on each phone (0.47.0) |
 | Decks that switch by themselves (an app in front, going live, working hours) | Done (0.42.0) |
 | Save and add decks from a file (share decks) | Done (0.42.0) |
 | Backups with Restore | Done (0.42.0) |
@@ -41,7 +41,7 @@ Done in 0.42.0: `share-decks.md`, `make-it-yours.md`, `settings.md`, `decks.md`,
 | 43 Chat | Twitch, YouTube and Kick with YT, TW and KK tags; plain text; Questions, Paid and Mentions with counts; hold to pin or hide, with Undo; Quiet; pins clear after the stream | — |
 | 44 Sounds | Play from the phone; Now playing with Stop all; Starting… then Playing once OBS confirms; empty state; Test mode (only you hear sounds) | Groups; play two at once or stop the first; quieter music while a sound plays; short wait |
 | 45 Preview | Studio Mode keys on the deck; the Preview page: a picture about every 2 s while open; Preview first, a scene into Preview, Next, On air; the transition from OBS's list; keys say Switching…, Hiding…, Showing… while they wait, Didn't work after 2 s | — |
-| 49 Look | Key sizes; tally light; Language; the bottom bar; key colours and icons; pages in your order, shown or hidden; text size 100 to 200% | Choosing the bar's pinned keys on the phone (Panic side: done, 0.46.0) |
+| 49 Look | Key sizes; tally light; Language; the bottom bar; key colours and icons; pages in your order, shown or hidden; text size 100 to 200% | — (Panic side, 0.46.0; the bar's keys chosen on the phone, 0.47.0) |
 | 50 Tablet | Keys fill wider screens; 5 columns from 600 wide, 6 from 900 with Chat or Work (focus ring, desk sign) beside | Call keys and snippets in Work |
 | 51 Tally and desk sign | On air, REC, Ready (Studio Mode's preview), Off air, OBS closed and NO LINK, full screen, for one scene; the desk sign (In a meeting, Focus, Free, Back soon), chosen on the phone | A key or the focus timer setting the desk sign (with 57). Buttons that hide after 3 s: done (0.46.0) |
 | 52 Show plan and timers | Parts with names, minutes and a scene, kept on the phone; a countdown with a buzz at 1 minute and at zero, then Over by … in red; Next puts the next part's scene on air; a reminder every 15, 30 or 60 minutes; Break to BRB and I'm back | Plans made on the PC |
@@ -58,17 +58,17 @@ Done in 0.42.0: `share-decks.md`, `make-it-yours.md`, `settings.md`, `decks.md`,
 
 | Module | Built | Missing |
 | --- | --- | --- |
-| 61 First run | Bring decks over; welcome with OBS's state, Pair a phone and Panic | Four steps, each saying what it checks; OBS optional on the first screen |
+| 61 First run | Four steps, each saying what it found: your decks, OBS (optional: I don't use OBS), Panic and its scene, your phone (0.47.0) | — |
 | 62 Home | Done | — |
 | 63 Deck | Keys lit by OBS; click runs one; Find a key (Ctrl+F) | Live now and Work now panels |
-| 64 Key editor | Name, colour, action, fields, move, remove; pages and decks; Find an action; steps and folders; Try this key | Hold, Double tap and Shift slots; pinning keys to the phone's bar |
+| 64 Key editor | Name, colour, action, fields, move, remove; pages and decks; Find an action; steps and folders; Try this key | Hold, Double tap and Shift slots (pinning to the phone's bar: done, 0.47.0) |
 | 65 New deck from a template | Save decks to a file and add them back (Settings) | Template cards with a preview |
 | 66 Sounds | Add, rename, volume, who hears (On stream, Only you) | Matches the design; check it on your laptop |
 | 67 Phones | List, rename, remove asks first, QR code, six digits | Jobs per phone (Deck, Chat, Tally, Clock, Desk sign, Helper); Identify; effects per phone |
-| 68 Settings | Profile, Chat, OBS, Panic, Mic Guard, the check, Security, Decks in files and backups, Privacy, remove and reset | The hotkeys listed (Effects: done, 0.46.0) |
-| 69 Tray and alerts | Open, Panic, Quit; Ctrl+Alt+P | Mini deck and Mic light switches; which alerts show |
+| 68 Settings | Profile, Chat, OBS, Panic, Mic Guard, the check, Security, Decks in files and backups, Effects, Shortcuts (0.47.0), Privacy, remove and reset | — |
+| 69 Tray and alerts | Open, Panic, Quit; Ctrl+Alt+P, and Ctrl+Alt+U for Undo (0.47.0) | Mini deck and Mic light switches; which alerts show |
 | 70 After the stream | — | Chapters from marks; copy for YouTube; clips; Make it a key |
-| 71 Icons and images | Built-in icons | Icon groups; your own images; app keys with the program's own icon |
+| 71 Icons and images | Built-in icons, picked in the PC editor (0.47.0) | Icon groups; your own images; app keys with the program's own icon |
 | 72 Command palette | Ctrl+K inside the window: pages, Panic, Undo, Go live, decks, keys, scenes, sounds (0.46.0) | Routines, snippets and work actions, when those exist |
 | 73 Your own theme | — | Presets (Midnight, Graphite…), key colours, the contrast guard |
 | 74 Performance and effects | Settings › Effects: Auto, Full, Light; Auto follows Windows' animations and the PC's memory (0.46.0) | Hardware acceleration (needs a restart; check on your laptop) |
