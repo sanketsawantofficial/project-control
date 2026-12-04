@@ -114,7 +114,7 @@ fn main() -> Result<(), slint::PlatformError> {
     // What the engine says, drawn as it changes
     let latest: Rc<RefCell<View>> = Rc::new(RefCell::new(engine.snapshot()));
     ui::show(&window, &latest.borrow());
-    let floats = Rc::new(deck_app::floats::Floats::new());
+    let floats = Rc::new(deck_app::floats::Floats::new(engine.clone()));
     floats.show(&latest.borrow());
     let weak = window.as_weak();
     let mut view = engine.view();

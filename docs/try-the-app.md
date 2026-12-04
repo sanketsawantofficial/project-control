@@ -59,6 +59,7 @@ What to try on your laptop and phone, and what to tell me. About 30 minutes.
 29. **More numbers:** Edit deck, add **Number: OBS's processor use** and **Number: clips saved**. Go live: the first should match OBS's own Stats window (View › Stats, CPU), the second should go up by one each time you save a clip.
 30. **Clip saved:** turn on OBS's replay buffer, go live, close the PC window (Keep running), and save a clip from the phone. A silent pop-up by the clock should say **Clip saved** with the file's name; click it: File Explorer opens with the clip picked.
 31. **Mic light:** Settings › Mic light › **Always**. A small light should appear top right: mute the mic in OBS, it should say **Muted** in red; unmute, **Mic on**. Open a game (borderless or windowed) and click where the light is: the click should reach the game, and the game should keep the focus. Tell me if the light ever took the focus, or showed up in the taskbar or Alt+Tab.
+32. **Mini deck:** press **Ctrl+Alt+K** with a game in front (borderless or windowed). Six of your keys should appear on top, bottom right. Click one: it should run, and the game should keep the focus (keep typing or moving in it). Drag the deck's top somewhere else, press Ctrl+Alt+K twice: it should come back where you left it. Tell me if it ever took the focus, or showed in the taskbar or Alt+Tab.
 
 ## Tell me
 

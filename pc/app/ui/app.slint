@@ -2,7 +2,7 @@
 // Everything it shows comes from the engine (pc/app/src/ui.rs); it never guesses.
 import { SoundsScreen, SoundsModel, SoundRow } from "sounds.slint";
 import { AfterScreen, AfterModel, MarkRow, MomentRow } from "after.slint";
-export { MicLight } from "float.slint";
+export { MicLight, MiniDeck } from "float.slint";
 import { RoutinesScreen, RoutinesModel, RoutineRow, RunRow, RoutineDraft } from "routines.slint";
 import "fonts/IBMPlexSans-Regular.ttf";
 import "fonts/IBMPlexSans-Medium.ttf";
@@ -830,6 +830,7 @@ export component AppWindow inherits Window {
     callback set-alert-obs(bool);
     callback set-alert-clips(bool);
     callback set-mic-light(string);
+    callback set-mini-deck(bool);
     callback set-mic-light-at(string);
     callback set-on-close(string);
     // Closing the window asks first (module 69)
@@ -1165,6 +1166,7 @@ export component AppWindow inherits Window {
                 set-alert-obs(on) => { root.set-alert-obs(on); }
                 set-alert-clips(on) => { root.set-alert-clips(on); }
                 set-mic-light(words) => { root.set-mic-light(words); }
+                set-mini-deck(on) => { root.set-mini-deck(on); }
                 set-mic-light-at(words) => { root.set-mic-light-at(words); }
                 set-on-close(value) => { root.set-on-close(value); }
                 set-countdown(words) => { root.set-countdown(words); }

@@ -867,3 +867,26 @@ fn the_mic_light_is_off_in_the_top_right_unless_set() {
         ("off", "top-right")
     );
 }
+
+#[test]
+fn the_mini_deck_and_where_it_was_left_are_kept() {
+    let settings = read(&with_key(json!({"do": "replay.save"})));
+    assert!(!settings.mini_deck);
+    assert_eq!(settings.mini_deck_at, None);
+    let mut shown = settings.clone();
+    shown.mini_deck = true;
+    shown.mini_deck_at = Some((-1200, 340));
+    let data = shown.to_json();
+    assert_eq!(data["miniDeck"], true);
+    assert_eq!(data["miniDeckAt"], json!([-1200, 340]));
+    let back = read(&data);
+    assert!(back.mini_deck);
+    assert_eq!(
+        back.mini_deck_at,
+        Some((-1200, 340)),
+        "a screen on the left is fine"
+    );
+    let mut odd = data.clone();
+    odd["miniDeckAt"] = json!(["a", 3]);
+    assert_eq!(read(&odd).mini_deck_at, None);
+}

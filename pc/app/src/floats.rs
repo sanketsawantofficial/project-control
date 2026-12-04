@@ -7,9 +7,13 @@ use slint::winit_030::winit::raw_window_handle::{HasWindowHandle, RawWindowHandl
 use slint::winit_030::WinitWindowAccessor;
 use slint::ComponentHandle;
 
+use std::rc::Rc;
+
 use crate::mic_light;
-use crate::ui::MicLight;
+use crate::mini_deck;
+use crate::ui::{KeyTile, MicLight, MiniDeck};
 use crate::view::View;
+use crate::Engine;
 
 thread_local! {
     /// Set while a floating window is being made, for the window hook below.
@@ -39,23 +43,40 @@ fn handle(window: &slint::Window) -> isize {
         .unwrap_or(0)
 }
 
-/// The mic light, made the first time it's wanted.
-#[derive(Default)]
+/// The floating windows, each made the first time it's wanted.
 pub struct Floats {
+    engine: Engine,
     mic: RefCell<Option<MicLight>>,
     /// Windows has been told to keep it quiet.
     quiet: Cell<bool>,
     /// The corner it was put in.
     corner: RefCell<String>,
+    mini: RefCell<Option<MiniDeck>>,
+    mini_quiet: Cell<bool>,
+    /// Where the mini deck is, while it's dragged: saved when it's let go.
+    mini_at: Rc<Cell<(i32, i32)>>,
 }
 
 impl Floats {
-    pub fn new() -> Floats {
-        Floats::default()
+    pub fn new(engine: Engine) -> Floats {
+        Floats {
+            engine,
+            mic: RefCell::default(),
+            quiet: Cell::default(),
+            corner: RefCell::default(),
+            mini: RefCell::default(),
+            mini_quiet: Cell::default(),
+            mini_at: Rc::default(),
+        }
     }
 
     /// Show, change or hide the floating windows to match the view.
     pub fn show(&self, view: &View) {
+        self.show_light(view);
+        self.show_mini(view);
+    }
+
+    fn show_light(&self, view: &View) {
         let light = mic_light::light(view);
         let mut slot = self.mic.borrow_mut();
         if slot.is_none() {
@@ -92,5 +113,89 @@ impl Floats {
             window.set_position(slint::PhysicalPosition::new(x, y));
             *self.corner.borrow_mut() = corner.clone();
         }
+    }
+
+    fn show_mini(&self, view: &View) {
+        let wanted = view.settings.mini_deck;
+        let mut slot = self.mini.borrow_mut();
+        if slot.is_none() {
+            if !wanted {
+                return;
+            }
+            match quietly(MiniDeck::new) {
+                Ok(made) => {
+                    self.connect_mini(&made);
+                    *slot = Some(made);
+                }
+                Err(_) => return,
+            }
+        }
+        let Some(mini) = slot.as_ref() else { return };
+        let window = mini.window();
+        if !wanted {
+            if window.is_visible() {
+                let _ = window.hide();
+            }
+            return;
+        }
+        let keys = mini_deck::keys(view);
+        let tiles: Vec<KeyTile> = crate::words::tiles(&keys, view)
+            .into_iter()
+            .map(|tile| KeyTile {
+                id: tile.id.as_str().into(),
+                label: tile.label.as_str().into(),
+                icon: tile.icon.into(),
+                state: tile.state.as_str().into(),
+                tone: tile.tone.into(),
+                has_color: tile.color.is_some(),
+                color: crate::ui::colour(tile.color),
+                folder: tile.folder,
+            })
+            .collect();
+        mini.set_keys(std::rc::Rc::new(slint::VecModel::from(tiles)).into());
+        mini.set_deck_name(view.settings.profile().name.as_str().into());
+        if !window.is_visible() {
+            let _ = window.show();
+            let area = deck_system::float::work_area().unwrap_or((0, 0, 1280, 720));
+            let at = mini_deck::place(
+                view.settings.mini_deck_at,
+                deck_system::float::on_a_screen,
+                area,
+                window.scale_factor(),
+            );
+            window.set_position(slint::PhysicalPosition::new(at.0, at.1));
+            self.mini_at.set(at);
+        }
+        if !self.mini_quiet.get() {
+            self.mini_quiet
+                .set(deck_system::float::keep_quiet(handle(window), false));
+        }
+    }
+
+    fn connect_mini(&self, mini: &MiniDeck) {
+        let pressing = self.engine.clone();
+        mini.on_clicked(move |id| pressing.press(&id));
+        let hiding = self.engine.clone();
+        mini.on_close(move || hiding.change_settings(|s| s.mini_deck = false));
+        let moving = mini.as_weak();
+        let at = self.mini_at.clone();
+        mini.on_drag(move |dx, dy| {
+            let Some(mini) = moving.upgrade() else { return };
+            let scale = mini.window().scale_factor();
+            let (x, y) = at.get();
+            let moved = (
+                x + (dx * scale).round() as i32,
+                y + (dy * scale).round() as i32,
+            );
+            mini.window()
+                .set_position(slint::PhysicalPosition::new(moved.0, moved.1));
+            at.set(moved);
+        });
+        let saving = self.engine.clone();
+        let left = self.mini_at.clone();
+        mini.on_dropped(move || {
+            let where_left = left.get();
+            saving.change_settings(|s| s.mini_deck_at = Some(where_left));
+        });
     }
 }

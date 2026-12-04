@@ -13,11 +13,15 @@ pub const PANIC: &str = "Ctrl+Alt+P";
 /// Undo (the last Panic or key), from anywhere on this PC.
 pub const UNDO: &str = "Ctrl+Alt+U";
 
+/// Show or hide the mini deck, from anywhere on this PC (module 77).
+pub const MINI: &str = "Ctrl+Alt+K";
+
 /// Every shortcut the app knows, for Settings: the keys, what they do, and where they work.
-/// Only the first two are asked of Windows; the others work only with the window in front.
+/// Only the "Any app" ones are asked of Windows; the others work only with the window in front.
 pub const ALL: &[(&str, &str, &str)] = &[
     (PANIC, "Panic", "Any app"),
     (UNDO, "Undo", "Any app"),
+    (MINI, "Mini deck: show or hide", "Any app"),
     ("Ctrl+K", "Find anything", "This window"),
     ("Ctrl+F", "Find a key", "Deck page, while editing"),
 ];
@@ -34,19 +38,29 @@ pub trait Shortcuts: Send + Sync {
 /// Connect the app's shortcuts to the engine. Each is asked for on its own, so one that
 /// another app holds doesn't take the other with it; a taken one is named once.
 pub fn connect(engine: &Engine, shortcuts: &dyn Shortcuts) {
-    for (keys, what) in [(PANIC, "Panic"), (UNDO, "Undo")] {
+    for (keys, what, still) in [
+        (PANIC, "Panic", "Panic is still on Home and your phones."),
+        (UNDO, "Undo", "Undo is still on Home and your phones."),
+        (
+            MINI,
+            "the mini deck",
+            "Settings › Mini deck still shows it.",
+        ),
+    ] {
         let doing = engine.clone();
         let on_press: OnPress = Arc::new(move |pressed: &str| {
             if pressed == PANIC {
                 doing.panic();
             } else if pressed == UNDO {
                 doing.undo();
+            } else if pressed == MINI {
+                doing.change_settings(|s| s.mini_deck = !s.mini_deck);
             }
         });
         if let Err(taken) = shortcuts.listen(&[keys], on_press) {
             engine.tell(
                 false,
-                format!("{taken} is used by another app, so it won't run {what}. {what} is still on Home and your phones."),
+                format!("{taken} is used by another app, so it won't run {what}. {still}"),
             );
         }
     }

@@ -43,6 +43,7 @@ export struct SettingsModel {
     alert-obs: bool,
     alert-clips: bool,
     mic-light: string,
+    mini-deck: bool,
     mic-light-at: string,
     desktop: string,
     mute-desktop: bool,
@@ -283,6 +284,7 @@ export component SettingsScreen inherits Rectangle {
     callback set-alert-obs(bool);
     callback set-alert-clips(bool);
     callback set-mic-light(string);
+    callback set-mini-deck(bool);
     callback set-mic-light-at(string);
     callback set-countdown(string);
     callback set-effects(string);
@@ -928,9 +930,19 @@ export component SettingsScreen inherits Rectangle {
             }
 
             Section {
-                title: "Mic light";
+                title: "On top of your games";
                 note: "Never takes the focus from a game";
                 icon: "M12 3a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3z M5 11a7 7 0 0 0 14 0 M12 18v3";
+                Row {
+                    label: "Mini deck";
+                    hint: "Six keys of the deck in use, on top. Ctrl+Alt+K from any app. Drag its top to move it";
+                    Switch {
+                        label: "Show the mini deck";
+                        on: root.model.mini-deck;
+                        toggled(on) => { root.set-mini-deck(on); }
+                    }
+                }
+                Line { }
                 Row {
                     label: "Show the mic light";
                     hint: "A small light on top of everything: Muted in red when OBS says so. Clicks go through it";
@@ -944,7 +956,7 @@ export component SettingsScreen inherits Rectangle {
                 Line { }
                 Row {
                     label: "Corner";
-                    hint: "Of your main screen. A game in exclusive full screen hides it: use borderless or windowed";
+                    hint: "Of your main screen, for the mic light. A game in exclusive full screen hides both: use borderless or windowed";
                     ComboBox {
                         width: 180px;
                         model: ["Top right", "Top left", "Bottom right", "Bottom left"];

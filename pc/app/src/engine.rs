@@ -767,6 +767,15 @@ impl Engine {
     // The deck and settings
 
     /// Use and save new settings from the window (the deck editor, Settings).
+    /// Change the settings from any thread (a shortcut, a floating window), and save.
+    pub fn change_settings(&self, change: impl FnOnce(&mut Settings)) {
+        let mut settings = (*self.snapshot().settings).clone();
+        change(&mut settings);
+        if let Err(problem) = self.save_settings(settings) {
+            self.tell(false, problem);
+        }
+    }
+
     pub fn save_settings(&self, settings: Settings) -> Result<(), String> {
         self.write(&settings)?;
         let watch_meters = settings.mic_guard.on != self.inner.hub.settings().mic_guard.on;

@@ -1063,3 +1063,23 @@ async fn a_routine_runs_its_steps_and_recent_runs_say_how_it_went() {
     assert!(view.runs[0].ok, "{:?}", view.runs[0]);
     engine.stop();
 }
+
+#[tokio::test]
+async fn ctrl_alt_k_shows_and_hides_the_mini_deck_and_it_is_saved() {
+    use deck_app::shortcuts::{self, FakeShortcuts, MINI};
+    let fake = FakeObs::start().await.unwrap();
+    let (folder, shared) = folders();
+    let engine = Engine::start(options(&folder, &shared, at(&fake)))
+        .await
+        .unwrap();
+    let keys = FakeShortcuts::default();
+    shortcuts::connect(&engine, &keys);
+    assert!(!engine.snapshot().settings.mini_deck);
+    assert!(keys.press(MINI));
+    assert!(engine.snapshot().settings.mini_deck);
+    let saved = std::fs::read_to_string(folder.join(store::DECK_FILE)).unwrap();
+    assert!(saved.contains("\"miniDeck\": true") || saved.contains("\"miniDeck\":true"));
+    assert!(keys.press(MINI));
+    assert!(!engine.snapshot().settings.mini_deck);
+    engine.stop();
+}
