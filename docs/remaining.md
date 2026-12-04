@@ -65,7 +65,7 @@ Done in 0.42.0: `share-decks.md`, `make-it-yours.md`, `settings.md`, `decks.md`,
 | 65 New deck from a template | Save decks to a file and add them back (Settings) | Template cards with a preview |
 | 66 Sounds | Add, rename, volume, who hears (On stream, Only you) | Matches the design; check it on your laptop |
 | 67 Phones | List, rename, remove asks first, QR code, six digits | Jobs per phone (Deck, Chat, Tally, Clock, Desk sign, Helper); Identify; effects per phone |
-| 68 Settings | Profile, Chat, OBS, Panic, Mic Guard, the check, Security, Decks in files and backups, Privacy, remove and reset | Speed and effects; the hotkeys listed |
+| 68 Settings | Profile, Chat, OBS, Panic, Mic Guard, the check, Security, Decks in files and backups, Privacy, remove and reset | The hotkeys listed (Effects: done, 0.46.0) |
 | 69 Tray and alerts | Open, Panic, Quit; Ctrl+Alt+P | Mini deck and Mic light switches; which alerts show |
 | 70 After the stream | — | Chapters from marks; copy for YouTube; clips; Make it a key |
 | 71 Icons and images | Built-in icons | Icon groups; your own images; app keys with the program's own icon |
