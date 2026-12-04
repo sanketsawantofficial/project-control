@@ -43,4 +43,13 @@ class PlanTest {
         assertEquals(emptyList(), decodePlan("nonsense"))
         assertEquals(listOf(Part("", 240)), decodePlan("""[{"minutes":9999}]"""))
     }
+
+    @Test
+    fun breakFindsTheBrbSceneByItsName() {
+        kotlin.test.assertEquals("BRB", breakScene(listOf("Main", "BRB", "Ending")))
+        kotlin.test.assertEquals("Be right back", breakScene(listOf("Main", "Be right back")))
+        kotlin.test.assertEquals("Coffee break", breakScene(listOf("Coffee break")))
+        kotlin.test.assertNull(breakScene(listOf("Main", "Breakfast cam")), "a whole word only")
+        kotlin.test.assertNull(breakScene(emptyList()))
+    }
 }

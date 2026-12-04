@@ -573,6 +573,23 @@ class PhoneController(
         keepTicking()
     }
 
+    /** Break: the scene on air before it, so I'm back can put it back. */
+    var breakFrom: String? by mutableStateOf(null)
+        private set
+
+    fun planBreak() {
+        val brb = dev.projectcontrol.deck.ui.breakScene(dev.projectcontrol.deck.ui.obsScenes(state)) ?: return
+        val onAir = (state?.get("scene") as? JsonPrimitive)?.contentOrNull ?: return
+        if (onAir == brb) return
+        breakFrom = onAir
+        putSceneOnAir(brb)
+    }
+
+    fun planBack() {
+        breakFrom?.let(::putSceneOnAir)
+        breakFrom = null
+    }
+
     /** The plan's scene goes on air through OBS; the deck shows it once OBS says so. */
     private fun putSceneOnAir(scene: String) {
         send(buildJsonObject { put("type", "scene"); put("scene", scene) })
