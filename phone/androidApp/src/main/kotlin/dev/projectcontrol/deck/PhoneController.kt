@@ -26,6 +26,8 @@ import kotlinx.serialization.json.put
 
 sealed interface Screen {
     data object Unpaired : Screen
+    /** Skip for now: an example deck before pairing. */
+    data object Sample : Screen
     data class Reaching(val pcName: String) : Screen
     data class Problem(val words: String, val canRetry: Boolean) : Screen
     data object Live : Screen
@@ -295,6 +297,15 @@ class PhoneController(
     fun fix(what: String) = send(buildJsonObject { put("type", "fix"); put("what", what) })
 
     fun fixSafe() = fix("safe")
+
+    /** Skip for now: look at an example deck; Pair with your PC comes back here. */
+    fun skipPairing() {
+        if (screen == Screen.Unpaired) screen = Screen.Sample
+    }
+
+    fun backToPairing() {
+        if (screen == Screen.Sample) screen = Screen.Unpaired
+    }
 
     fun chooseCountdown(seconds: Int) {
         countdown = seconds

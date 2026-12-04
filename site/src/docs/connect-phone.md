@@ -1,33 +1,39 @@
 # Connect your phone
 
-Your phone is the deck. Nothing to install: it works in the phone's browser. The phone and laptop must be on the same Wi-Fi.
+Your phone is the deck. Install the [Android app](android-app.html) on it; the phone and PC must be on the same Wi-Fi.
 
 ## With the QR code
 
-1. In the laptop app, open **Phones** and press **Show QR code**.
-2. Scan it with the phone's camera and open the link. Using the [Android app](android-app.html)? Scan inside it with **Scan QR code**; or, on Android, the link asks **Open in the app?**.
+1. In the PC app, open **Phones** and press **Add a phone**. A QR code shows.
+2. On the phone, open the app and tap **Scan the QR code**. Point it at the code.
 3. Your deck appears.
 
-![Phones, with the QR code](../img/app-phones.jpg)
+![Phones, with the QR code](../img/pc/phones-pair.jpg)
 
-Don't show the QR code on stream: anyone who scans it can press your keys.
+Don't show the QR code on stream: anyone who scans it in the next 5 minutes can pair.
 
-## Camera can't read it?
+## No camera, or it can't read the code?
 
-1. Under **Phones**, press **Use a 6-digit code**.
-2. On the phone, open the address it shows, like `192.168.1.23:8765`, and type the code.
-3. On the laptop, press **Yes, pair it**.
+1. On the PC, open **Phones** and press **Add a phone**.
+2. On the phone, tap **Pair without the camera**. It looks for your PC on the Wi-Fi; if it finds more than one, pick yours.
+3. Both screens show the same six digits. Check they match, then press **Yes, pair it** on the PC. If they differ, press **No**: someone else may be asking.
+
+If the phone says **No PC found**, check the PC is on with the app open and both are on the same Wi-Fi. Some routers hide devices from each other: then use the QR code.
+
+## Not ready yet?
+
+Tap **Skip for now** to see an example deck first. Its keys do nothing and say so. **Pair with your PC** takes you back.
 
 ## Phone names
 
-Each phone shows on the laptop under its own name. The Android app uses the name you gave the phone (Settings › About phone, like **Sanket's phone**); in a browser the phone says its model (**ASUS_X00TD**). Two phones never share a name: a second one with the same name gets **2** after it.
+Each phone shows on the laptop under its own name. The Android app uses the name you gave the phone (Settings › About phone, like **Sanket's phone**); otherwise the phone says its model (**ASUS_X00TD**). Two phones never share a name: a second one with the same name gets **2** after it.
 
 To pick your own name, press **Rename** next to the phone under **Phones**. A name you chose stays.
 
 ## Remove a phone
 
-Under **Phones**, press **Remove** next to it. It disconnects at once and needs a new QR code to come back.
+Under **Phones**, press **Remove** next to it. It disconnects at once and needs pairing again to come back.
 
 ## Keep the screen on
 
-A web page can't keep the phone's screen on. The [Android app](android-app.html) does.
+While the deck is connected, the app keeps the phone's screen on. When the link drops, the phone's own screen timeout comes back.

@@ -611,7 +611,7 @@ private fun LevelRow(level: LevelView, onVolume: (String, Int) -> Unit, onMute: 
 }
 
 @Composable
-private fun KeyTile(key: Key, state: JsonObject?, onPress: (Key) -> Unit, height: Int = 96, numbers: JsonObject? = null, waiting: String? = null) {
+internal fun KeyTile(key: Key, state: JsonObject?, onPress: (Key) -> Unit, height: Int = 96, numbers: JsonObject? = null, waiting: String? = null) {
     val (words, tone) = if (waiting != null) {
         waiting to (if (waiting == "Didn't work") Tone.Off else Tone.Neutral)
     } else if (isNumberKey(key.kind) && (state?.get("obs") as? JsonPrimitive)?.contentOrNull == "connected") {

@@ -37,7 +37,7 @@ Done in 0.42.0: `share-decks.md`, `make-it-yours.md`, `settings.md`, `decks.md`,
 
 | Module | Built | Missing |
 | --- | --- | --- |
-| 42 Pair this phone | QR code; pick your PC and check six digits; wrong PC and no PC found | Skip for now |
+| 42 Pair this phone | QR code; pick your PC and check six digits; wrong PC and no PC found; Skip for now shows an example deck (0.46.0) | — |
 | 43 Chat | Twitch, YouTube and Kick with YT, TW and KK tags; plain text; Questions, Paid and Mentions with counts; hold to pin or hide, with Undo; Quiet; pins clear after the stream | — |
 | 44 Sounds | Play from the phone; Now playing with Stop all; Starting… then Playing once OBS confirms; empty state; Test mode (only you hear sounds) | Groups; play two at once or stop the first; quieter music while a sound plays; short wait |
 | 45 Preview | Studio Mode keys on the deck; the Preview page: a picture about every 2 s while open; Preview first, a scene into Preview, Next, On air; the transition from OBS's list; keys say Switching…, Hiding…, Showing… while they wait, Didn't work after 2 s | — |
