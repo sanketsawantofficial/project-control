@@ -2,6 +2,16 @@
 
 A short log of what we decided and why, newest first. When a decision changes, add a line here and update the matching doc in the same pull request.
 
+## 4 December 2026: Work and Mic Guard's calls finished (modules 47, 50, 51, 57)
+
+- **Push to talk** runs only while the key is held on the phone (`ptt` down and up); a plain tap does nothing, so the mic is never left on by mistake. If the phone's link drops while holding, the PC mutes the mic at once. The key says **Talking…** only once OBS says the mic is on.
+- **Snippets fill in** `{date}`, `{time}` and `{day}` from the PC's clock as they type. **Window keys** press Windows' own shortcuts (snap left or right, full size, other screen, next or previous desktop); the arrow keys are sent as Windows' "extended" keys so Snap understands them.
+- **The desk sign** changes from a **Set the desk sign** key, the tablet's Work panel, or the focus timer (**Desk sign follows focus**, off at first, on the phone): every Desk sign phone gets it, and the PC saves it. The focus timer never names anything but Focus and Free.
+- **Mic Guard in a call** is Windows' mute only: with OBS closed and Teams or Zoom open (from the running programs' file names, read every 5 s only while Windows' mic is watched), the warning says "in your call", names the app, and Unmute unmutes Windows' mic. A call app's own mute button can't be read, so the board's "Works with Mute everywhere" is what we say.
+- **Your voice right now** is the mic's level, sent about five times a second only while the talking alert shows, with a word (No sound, Quiet, Talking) so the bar is never the only sign.
+- **A silent mic's Check again** waits for OBS to hear the mic (the PC clears the alert); after 10 s without sound it says Didn't work. Never a guess. **I'm quiet on purpose** holds that warning 5 minutes; talking while muted still warns.
+- **The tablet's Work panel**: focus, the desk sign (through the PC), call keys (Teams, Zoom, Meet; Leave still held) and Snippets (the deck's Type text keys).
+
 ## 4 December 2026: Phones, Home and first run finished (modules 61, 62, 67)
 
 - **First run follows the PC-Setup board**: Connect OBS Studio, Pair your phone, Pick a starting deck, Try it. The decks' offer (the first app's file) still comes before step 1. **Panic** is no longer a step of its own: its scene is picked in step 1 once OBS is connected (Settings › Panic as before); Panic is shown on Home and in the phone's tour.

@@ -399,7 +399,15 @@ class PhoneController(
         val tapped = dev.projectcontrol.deck.ui.KeyPress(
             key, android.os.SystemClock.elapsedRealtime(), dev.projectcontrol.deck.model.keyState(key, state).first,
         )
-        val sent = send(buildJsonObject { put("type", "press"); put("deck", current.id); put("key", key.id); if (slot != null) put("slot", slot) }) { ack ->
+        val talk = when (slot) {
+            dev.projectcontrol.deck.model.PTT_DOWN -> "down"
+            dev.projectcontrol.deck.model.PTT_UP -> "up"
+            else -> null
+        }
+        val sent = send(buildJsonObject {
+            put("type", "press"); put("deck", current.id); put("key", key.id)
+            if (talk != null) put("ptt", talk) else if (slot != null) put("slot", slot)
+        }) { ack ->
             if (presses[key.id] !== tapped) return@send // a newer tap took over
             val ok = (ack["ok"] as? JsonPrimitive)?.booleanOrNull != false
             presses[key.id] = tapped.copy(
@@ -512,6 +520,13 @@ class PhoneController(
 
     fun meantIt() = send(buildJsonObject { put("type", "mic_guard"); put("answer", "meant_it") })
     fun guardUnmute() = send(buildJsonObject { put("type", "mic_guard"); put("answer", "unmute") })
+    /** Mic Guard's call program and the voice level, beside its alert. */
+    var guardApp: String? by mutableStateOf(null)
+        private set
+    var voiceDb: Float? by mutableStateOf(null)
+        private set
+
+    fun quietOnPurpose() = send(buildJsonObject { put("type", "mic_guard"); put("answer", "quiet") })
     fun guardPause() = send(buildJsonObject { put("type", "mic_guard"); put("answer", "pause") })
 
     fun micSettings() = send(buildJsonObject { put("type", "mic_guard"); put("answer", "mic_settings") })
@@ -585,6 +600,7 @@ class PhoneController(
         stop()
         store.forget()
         alerts = emptyMap()
+        voiceDb = null
         deck = null
         state = null
         screen = Screen.Unpaired
@@ -716,6 +732,7 @@ class PhoneController(
                 focus = null
                 // Done? once per focus block, quietly: no sound, no buzz. A break just ends.
                 focusAsk = !block.isBreak
+                if (!block.isBreak) sendDeskSign("Free")
             }
             if (dev.projectcontrol.deck.ui.reminderBetween(remindingSince, reminder, before, now)) {
                 buzz()
@@ -745,7 +762,33 @@ class PhoneController(
     fun startFocus(minutes: Int) {
         focusAsk = false
         focus = dev.projectcontrol.deck.ui.FocusRun(minutes, android.os.SystemClock.elapsedRealtime())
+        sendDeskSign("Focus")
         keepTicking()
+    }
+
+    /** The desk sign follows focus blocks (module 57): a choice on the focus page, kept here. */
+    var signFollows: Boolean by mutableStateOf(store.signFollows)
+        private set
+
+    fun chooseSignFollows(on: Boolean) {
+        signFollows = on
+        store.signFollows = on
+    }
+
+    /** Tell the PC the desk sign phones' sign; quiet unless it went wrong. */
+    fun putUpSign(sign: String) = sendDeskSign(sign, always = true)
+
+    private fun sendDeskSign(sign: String, always: Boolean = false) {
+        if (!signFollows && !always) return
+        connection?.send(
+            JsonObject(
+                mapOf(
+                    "type" to JsonPrimitive("desk_sign"),
+                    "sign" to JsonPrimitive(sign),
+                    "id" to JsonPrimitive((nextId++).toString()),
+                ),
+            ),
+        )
     }
 
     fun takeBreak() {
@@ -755,6 +798,7 @@ class PhoneController(
     }
 
     fun stopFocus() {
+        if (focus?.isBreak == false) sendDeskSign("Free")
         focusAsk = false
         focus = null
     }
@@ -967,7 +1011,10 @@ class PhoneController(
                 val words = (message["text"] as? JsonPrimitive)?.contentOrNull.orEmpty()
                 if (kind !in alerts) buzz()
                 alerts = alerts + (kind to words)
+                if (kind == "mic_guard") guardApp = (message["app"] as? JsonPrimitive)?.contentOrNull?.take(40)
             }
+            // "Your voice right now" while Mic Guard warns: a level only
+            "voice" -> voiceDb = (message["db"] as? JsonPrimitive)?.contentOrNull?.toFloatOrNull()
             "job" -> dev.projectcontrol.deck.model.phoneJobOf(message)?.let(::takeJob)
             // This phone's name as the PC keeps it, on sign-in and when renamed on the PC
             // The PC times how fast this phone answers; about once a minute it hears how
@@ -991,6 +1038,10 @@ class PhoneController(
             "alert_clear" -> {
                 val kind = (message["kind"] as? JsonPrimitive)?.contentOrNull ?: return
                 alerts = alerts - kind
+                if (kind == "mic_guard") {
+                    guardApp = null
+                    voiceDb = null
+                }
             }
             "ack" -> {
                 (message["id"] as? JsonPrimitive)?.contentOrNull?.let { answers.remove(it) }?.invoke(message)

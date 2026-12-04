@@ -1399,16 +1399,27 @@ impl Engine {
     async fn follow_windows_mic(self) {
         let mut stop = self.inner.stop.subscribe();
         let started = std::time::Instant::now();
+        let mut readings: u64 = 0;
         loop {
             tokio::select! {
                 _ = tokio::time::sleep(Duration::from_millis(200)) => {}
                 _ = stop.changed() => return,
             }
             let hub = &self.inner.hub;
+            hub.voice_tick();
             let showing = self.inner.watching_level.load(Ordering::Relaxed)
                 && lock(&self.inner.obs).is_none();
             if !hub.wants_windows_mic() && !showing {
                 continue;
+            }
+            // A call open (Teams, Zoom)? Read every 5 s: Mic Guard's words name it
+            readings += 1;
+            if hub.wants_windows_mic() && readings % 25 == 1 {
+                let laptop = self.inner.laptop.clone();
+                let running = tokio::task::spawn_blocking(move || laptop.running_apps())
+                    .await
+                    .unwrap_or_default();
+                hub.set_call(deck_core::hub::call_app(&running));
             }
             let laptop = self.inner.laptop.clone();
             let reading = tokio::task::spawn_blocking(move || laptop.mic_meter())

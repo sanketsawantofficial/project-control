@@ -585,7 +585,10 @@ impl Runner {
                 format!("Opened {}", file_name(&field("path"))),
             ),
             "website" => done(laptop.open_website(&field("url")), "Website opened".into()),
-            "text" => done(laptop.type_text(&field("text")), "Typed".into()),
+            "text" => done(
+                laptop.type_text(&fill_in(&field("text"), chrono::Local::now())),
+                "Typed".into(),
+            ),
             "lock" => done(laptop.lock(), "Locked".into()),
             "routine.run" => Ok(Outcome::failed("A routine runs from a key of its own")),
             "mic.all.toggle" | "mic.all.mute" | "mic.all.unmute" => {
@@ -1256,4 +1259,12 @@ fn number(value: f64) -> String {
     } else {
         format!("{value}")
     }
+}
+
+/// A snippet's fill-ins, as the time is when it's typed: {date} "4 December 2026",
+/// {time} "3:05 PM", {day} "Friday". Anything else in braces stays as written.
+pub fn fill_in(text: &str, now: chrono::DateTime<chrono::Local>) -> String {
+    text.replace("{date}", &now.format("%-d %B %Y").to_string())
+        .replace("{time}", &now.format("%-I:%M %p").to_string())
+        .replace("{day}", &now.format("%A").to_string())
 }

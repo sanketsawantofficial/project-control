@@ -63,7 +63,7 @@ The apps ([rebuild.md](rebuild.md)); a test fails if one of their packages has n
 | tokio-rustls | PC | MIT OR Apache-2.0 | TLS on the network sockets |
 | rcgen | PC | MIT OR Apache-2.0 | The PC's own certificate, made on first start |
 | if-addrs | PC | MIT OR BSD-3-Clause | This PC's addresses on the home network, for the QR code |
-| chrono | PC | MIT OR Apache-2.0 | Local time, for the greeting and "What happened" |
+| chrono | PC | MIT OR Apache-2.0 | Local time, for the greeting, "What happened" and a snippet's {date}, {time} and {day} |
 | qrcodegen | PC | MIT | The QR code a phone pairs with |
 | rfd | PC | MIT | Windows' own file picker, for adding a sound (Windows only; brings windows-sys, raw-window-handle: MIT or Apache-2.0) |
 | windows | PC | MIT or Apache-2.0 | Windows' own calls (shortcuts, later the tray and the mic), Windows only |

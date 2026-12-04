@@ -80,6 +80,24 @@ class DeckTest {
     }
 
     @Test
+    fun pushToTalkSaysTalkingOnlyOnceObsSaysTheMicIsOn() {
+        val talk = key("k2").copy(kind = PUSH_TO_TALK)
+        val muted = json("""{"obs":"connected","micName":"Mic/Aux","mic":"muted"}""")
+        val on = json("""{"obs":"connected","micName":"Mic/Aux","mic":"on"}""")
+        assertEquals("Hold to speak" to Tone.Neutral, keyState(talk, muted))
+        assertEquals("Talking…" to Tone.Live, keyState(talk, on))
+    }
+
+    @Test
+    fun theTabletsSnippetsAreTheDecksTypeTextKeys() {
+        val typed = deck.copy(pages = listOf(deck.pages[0].copy(keys = deck.pages[0].keys + key("k1").copy(id = "s1", label = "Address", kind = "text"))))
+        assertEquals(listOf("Address"), dev.projectcontrol.deck.ui.snippetKeys(typed).map { it.label })
+        val calling = deck.copy(pages = listOf(deck.pages[0].copy(keys = deck.pages[0].keys + key("k1").copy(id = "c1", label = "Leave", kind = "teams.leave"))))
+        assertEquals(listOf("Leave"), dev.projectcontrol.deck.ui.callKeys(calling).map { it.label })
+        assertEquals(emptyList(), dev.projectcontrol.deck.ui.snippetKeys(deck.copy(pages = listOf(deck.pages[0].copy(keys = deck.pages[0].keys.filter { it.kind != "text" })))))
+    }
+
+    @Test
     fun obsClosedIsSaidNeverGuessed() {
         val closed = json("""{"obs":"closed"}""")
         assertEquals("OBS is closed" to Tone.Off, keyState(key("k1"), closed))

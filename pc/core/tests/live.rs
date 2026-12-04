@@ -385,6 +385,27 @@ async fn a_silent_mic_while_live_gets_a_calm_warning() {
 }
 
 #[tokio::test]
+async fn quiet_on_purpose_holds_the_silent_mic_warning_for_5_minutes() {
+    let mut w = watch(MicGuard {
+        silent_minutes: 1.0,
+        ..settings()
+    })
+    .await;
+    w.fake.set_output("stream", true);
+    w.settle().await;
+    w.feed(61.0, 0.0).await;
+    assert!(w.live.alerts().contains_key("silent_mic"));
+    assert_eq!(
+        w.live.quiet_on_purpose(),
+        [Alert::Cleared { kind: "silent_mic" }]
+    );
+    w.feed(299.0, 0.0).await;
+    assert!(!w.live.alerts().contains_key("silent_mic"));
+    w.feed(2.0, 0.0).await;
+    assert!(w.live.alerts().contains_key("silent_mic"), "it asks again");
+}
+
+#[tokio::test]
 async fn a_silent_mic_off_air_or_muted_is_fine() {
     let mut w = watch(MicGuard {
         silent_minutes: 1.0,

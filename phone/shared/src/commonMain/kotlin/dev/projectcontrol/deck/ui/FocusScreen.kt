@@ -6,6 +6,7 @@ package dev.projectcontrol.deck.ui
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -51,6 +52,8 @@ fun FocusPage(
     onBreak: () -> Unit,
     onStop: () -> Unit,
     modifier: Modifier,
+    signFollows: Boolean = false,
+    onSignFollows: (Boolean) -> Unit = {},
 ) {
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
         if (askDone) {
@@ -77,7 +80,31 @@ fun FocusPage(
         } else {
             BasicText(t("Focus: a ring counts down your block; when it ends it asks Done?, quietly."), style = TextStyle(color = Midnight.text2, fontSize = 15.sp))
             FOCUS_BLOCKS.forEach { minutes -> FocusButton(t("Focus") + " · $minutes min", minutes == FOCUS_BLOCKS.first()) { onStart(minutes) } }
+            SignFollows(signFollows, onSignFollows)
         }
+    }
+}
+
+/** The desk sign phone says Focus while a block runs and Free after it: a choice, off at first. */
+@Composable
+private fun SignFollows(on: Boolean, onChange: (Boolean) -> Unit) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = 52.dp)
+            .toggleable(value = on, role = Role.Switch, onValueChange = onChange)
+            .padding(horizontal = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            BasicText(t("Desk sign follows focus"), style = TextStyle(color = Midnight.text, fontSize = 16.sp))
+            BasicText(t("Focus while a block runs, Free after it."), style = TextStyle(color = Midnight.text2, fontSize = 13.sp))
+        }
+        BasicText(
+            t(if (on) "On" else "Off"),
+            style = TextStyle(color = if (on) Midnight.bg else Midnight.text2, fontSize = 14.sp, fontWeight = FontWeight.Medium),
+            modifier = Modifier.background(if (on) Midnight.accent else Midnight.surface3, RoundedCornerShape(12.dp)).padding(horizontal = 12.dp, vertical = 6.dp),
+        )
     }
 }
 

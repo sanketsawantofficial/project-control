@@ -186,6 +186,7 @@ class MainActivity : ComponentActivity() {
             dev.projectcontrol.deck.ui.LocalLanguage provides phone.language,
             androidx.compose.ui.platform.LocalDensity provides scaled,
             dev.projectcontrol.deck.ui.LocalEffects provides moving,
+            dev.projectcontrol.deck.ui.LocalGuardNow provides dev.projectcontrol.deck.ui.GuardNow(phone.guardApp, phone.voiceDb, phone::quietOnPurpose),
         ) {
             Screens()
         }
@@ -292,7 +293,7 @@ class MainActivity : ComponentActivity() {
                     sounds = phone.sounds, onSound = phone::playSound, onStopSound = phone::stopSound, onSoundTest = phone::soundTest,
                     tallyScene = phone.tallyScene, onTallyScene = phone::chooseTally,
                     jobScreen = phone.jobScreen, onJobScreen = phone::chooseJobScreen,
-                    deskSign = phone.deskSign, onDeskSign = phone::chooseDeskSign,
+                    deskSign = phone.deskSign, onDeskSign = phone::chooseDeskSign, onPutUpSign = phone::putUpSign,
                     jobChat = phone.jobChat, onJobChatTaken = phone::jobChatTaken,
                     chat = phone.chat,
                     chatPinned = phone.chatPinned, chatHidden = phone.chatHidden,
@@ -308,6 +309,7 @@ class MainActivity : ComponentActivity() {
                     breakFrom = phone.breakFrom, onBreak = phone::planBreak, onBack = phone::planBack,
                     focus = phone.focus, focusAsk = phone.focusAsk, onFocus = phone::startFocus,
                     onFocusBreak = phone::takeBreak, onFocusStop = phone::stopFocus,
+                    signFollows = phone.signFollows, onSignFollows = phone::chooseSignFollows,
                     onTick = ::tick,
                     language = phone.language, onLanguage = phone::chooseLanguage, onMic = { tapped(); phone.mic() },
                     options = phone.options, onOptions = phone::chooseOptions,

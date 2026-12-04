@@ -38,6 +38,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -154,6 +155,8 @@ fun DeckScreen(
     jobChat: Boolean? = null,
     onJobChatTaken: () -> Unit = {},
     onDeskSign: (String?) -> Unit = {},
+    /** The tablet's Work panel: what the desk sign phones show, through the PC. */
+    onPutUpSign: (String) -> Unit = {},
     /** Chat, newest last, read by the phone itself. */
     chat: kotlin.collections.List<dev.projectcontrol.deck.chat.ChatLine> = emptyList(),
     /** Chat pinned and hidden on this phone; both clear when the stream ends. */
@@ -200,6 +203,8 @@ fun DeckScreen(
     onFocus: (Int) -> Unit = {},
     onFocusBreak: () -> Unit = {},
     onFocusStop: () -> Unit = {},
+    signFollows: Boolean = false,
+    onSignFollows: (Boolean) -> Unit = {},
     /** A light tick under the finger: one per dial step. */
     onTick: () -> Unit = {},
     language: Language = Language.English,
@@ -425,7 +430,7 @@ fun DeckScreen(
             FocusPage(
                 focus, clock, focusAsk, onFocus, onFocusBreak,
                 { onFocusStop(); showFocus = false },
-                Modifier.weight(1f).padding(vertical = 8.dp),
+                Modifier.weight(1f).padding(vertical = 8.dp), signFollows, onSignFollows,
             )
         } else if (showPlan) {
             PlanPage(
@@ -521,10 +526,47 @@ fun DeckScreen(
                 onChatPin, onChatHide, onChatUndoHide, Modifier.weight(1f).padding(top = 8.dp),
             )
         } else {
-            FocusPage(focus, clock, focusAsk, onFocus, onFocusBreak, onFocusStop, Modifier.weight(1f).padding(top = 8.dp))
-            BasicText(t("Desk sign"), modifier = Modifier.padding(top = 8.dp), style = TextStyle(color = Midnight.text2, fontSize = 13.sp))
+            FocusPage(focus, clock, focusAsk, onFocus, onFocusBreak, onFocusStop, Modifier.weight(1f).padding(top = 8.dp), signFollows, onSignFollows)
+            BasicText(t("Desk sign") + " · " + t("on your desk sign phone"), modifier = Modifier.padding(top = 8.dp), style = TextStyle(color = Midnight.text2, fontSize = 13.sp))
             Row(Modifier.padding(top = 4.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                DESK_SIGNS.forEach { sign -> Chip(sign, false) { onDeskSign(sign) } }
+                DESK_SIGNS.forEach { sign -> Chip(sign, false) { onPutUpSign(sign) } }
+            }
+            val calls = callKeys(deck)
+            if (calls.isNotEmpty()) {
+                BasicText(t("Call keys"), modifier = Modifier.padding(top = 8.dp), style = TextStyle(color = Midnight.text2, fontSize = 13.sp))
+                Row(Modifier.padding(top = 4.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    calls.forEach { key ->
+                        BasicText(
+                            if (key.hold) key.label + " · " + t("Hold to use") else key.label,
+                            style = TextStyle(color = Midnight.text, fontSize = 14.sp, fontWeight = FontWeight.Medium),
+                            modifier = Modifier.heightIn(min = 48.dp)
+                                .background(Midnight.surface2, RoundedCornerShape(10.dp))
+                                .then(
+                                    if (key.hold) Modifier.pointerInput(key.id) { detectTapGestures(onLongPress = { press(key) }) }
+                                    else Modifier.clickable(role = Role.Button) { press(key) },
+                                )
+                                .padding(horizontal = 12.dp, vertical = 14.dp),
+                        )
+                    }
+                }
+            }
+            val snippets = snippetKeys(deck)
+            if (snippets.isNotEmpty()) {
+                BasicText(t("Snippets") + " · " + t("Tap to type it on the PC"), modifier = Modifier.padding(top = 8.dp), style = TextStyle(color = Midnight.text2, fontSize = 13.sp))
+                Column(Modifier.padding(top = 4.dp).heightIn(max = 240.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    snippets.forEach { key ->
+                        BasicText(
+                            key.label,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            style = TextStyle(color = Midnight.text, fontSize = 15.sp),
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                                .background(Midnight.surface2, RoundedCornerShape(10.dp))
+                                .clickable(role = Role.Button) { press(key) }
+                                .padding(horizontal = 12.dp, vertical = 14.dp),
+                        )
+                    }
+                }
             }
         }
     }
@@ -538,6 +580,16 @@ fun soundTestOn(state: JsonObject?): Boolean = (state?.get("soundTest") as? Json
 /** The bar's buttons, Panic last; with Panic on the left, the same buttons mirrored. */
 fun <T> barOrder(buttons: kotlin.collections.List<T>, panicLeft: Boolean): kotlin.collections.List<T> =
     if (panicLeft) buttons.reversed() else buttons
+
+/** The deck's "Type text" keys, every page, for the tablet's Snippets list. */
+fun snippetKeys(deck: Deck): kotlin.collections.List<Key> =
+    deck.pages.flatMap { it.keys }.filter { it.kind == "text" }.distinctBy { it.id }
+
+/** The deck's call keys (Teams, Zoom, Meet), every page, beside the tablet's keys. */
+fun callKeys(deck: Deck): kotlin.collections.List<Key> =
+    deck.pages.flatMap { it.keys }
+        .filter { key -> listOf("teams.", "zoom.", "meet.").any { key.kind.startsWith(it) } }
+        .distinctBy { it.id }
 
 /** What sits beside the keys on a wide tablet. */
 enum class SidePanel { Chat, Work }
@@ -769,7 +821,29 @@ internal fun KeyTile(
     val dip by androidx.compose.animation.core.animateFloatAsState(if ((pressed || touching) && LocalEffects.current) 0.96f else 1f)
     // Only keys with another job wait to see a second tap; every other key answers at once
     val slotted = key.longPress != null || key.doubleTap != null
-    val press = if (key.hold || slotted) {
+    val talkStart = t("Start talking")
+    val talkStop = t("Stop talking")
+    val press = if (key.kind == dev.projectcontrol.deck.model.PUSH_TO_TALK) {
+        // Down turns the mic on, up mutes it; a screen reader gets the two as actions
+        Modifier
+            .pointerInput(key.id) {
+                detectTapGestures(
+                    onPress = {
+                        touching = true
+                        onSlot(key, dev.projectcontrol.deck.model.PTT_DOWN)
+                        tryAwaitRelease()
+                        touching = false
+                        onSlot(key, dev.projectcontrol.deck.model.PTT_UP)
+                    },
+                )
+            }
+            .semantics {
+                customActions = listOf(
+                    androidx.compose.ui.semantics.CustomAccessibilityAction(talkStart) { onSlot(key, dev.projectcontrol.deck.model.PTT_DOWN); true },
+                    androidx.compose.ui.semantics.CustomAccessibilityAction(talkStop) { onSlot(key, dev.projectcontrol.deck.model.PTT_UP); true },
+                )
+            }
+    } else if (key.hold || slotted) {
         Modifier
             .pointerInput(key.id, key.longPress, key.doubleTap) {
                 detectTapGestures(
@@ -826,9 +900,32 @@ internal fun KeyTile(
     }
 }
 
+/**
+ * Mic Guard's news beside its alerts, from the PC: the call program when Windows' mic is
+ * muted in a call (Teams, Zoom), "your voice right now" in dB while it warns, and how to
+ * say "I'm quiet on purpose" for a silent mic. A sound level only; nothing is recorded.
+ */
+class GuardNow(val app: String? = null, val db: Float? = null, val onQuiet: () -> Unit = {})
+
+// Not static: only the alert redraws as the level moves, never the whole deck
+val LocalGuardNow = compositionLocalOf { GuardNow() }
+
+/** How full the voice meter is: -60 dB (nothing) to 0 dB (loudest), 0 to 1. */
+fun voiceFraction(db: Float?): Float = if (db == null) 0f else ((db + 60f) / 60f).coerceIn(0f, 1f)
+
+/** What the voice meter says, so it never relies on colour or length alone. */
+fun voiceWords(db: Float?, talkingLine: Float = -40f): String = when {
+    db == null || db <= -59f -> "No sound"
+    db >= talkingLine -> "Talking"
+    else -> "Quiet"
+}
+
 /** A warning in words, on Panic's red so it can't be missed, with what can be done now. */
 @Composable
 internal fun AlertBanner(words: String, onMeantIt: (() -> Unit)?, onUnmute: (() -> Unit)?, onPause: () -> Unit, onMicSettings: (() -> Unit)? = null) {
+    val guard = LocalGuardNow.current
+    val silent = onMicSettings != null
+    val call = onUnmute != null && guard.app != null
     val shown = t(words)
     // Unmuting… until the PC clears the warning (OBS said the mic is on), or 2 s pass
     var unmuting by remember(words) { mutableStateOf(false) }
@@ -838,19 +935,53 @@ internal fun AlertBanner(words: String, onMeantIt: (() -> Unit)?, onUnmute: (() 
             unmuting = false
         }
     }
+    // A silent mic's Check again: Listening… until OBS hears the mic (the PC clears the
+    // alert), or Didn't work after 10 s. Never guessed: only the PC says it's back.
+    var listening by remember(words) { mutableStateOf(false) }
+    var didntWork by remember(words) { mutableStateOf(false) }
+    LaunchedEffect(listening) {
+        if (listening) {
+            kotlinx.coroutines.delay(10_000)
+            listening = false
+            didntWork = true
+        }
+    }
     Column(
         Modifier
             .fillMaxWidth()
             .padding(top = 8.dp)
-            .background(Midnight.liveLine, RoundedCornerShape(12.dp))
+            .background(if (silent) Midnight.surface2 else Midnight.liveLine, RoundedCornerShape(12.dp))
             .semantics { contentDescription = shown }
             .padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        BasicText(shown, style = TextStyle(color = Midnight.liveText, fontSize = 15.sp, fontWeight = FontWeight.Medium))
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (call || didntWork) {
+            BasicText(
+                if (didntWork) t("Didn't work") else t("In a call") + " · " + guard.app,
+                style = TextStyle(color = Midnight.text, fontSize = 13.sp, fontWeight = FontWeight.Medium),
+                modifier = Modifier.background(Midnight.surface3, RoundedCornerShape(10.dp)).padding(horizontal = 10.dp, vertical = 4.dp),
+            )
+        }
+        BasicText(
+            if (listening) t("Listening…") else shown,
+            style = TextStyle(color = if (silent) Midnight.text else Midnight.liveText, fontSize = 15.sp, fontWeight = FontWeight.Medium),
+        )
+        if (onUnmute != null && guard.db != null) VoiceMeter(guard.db)
+        if (silent && !listening) {
+            listOf("Is the mic cable in?", "Is the right mic picked in OBS?").forEachIndexed { at, check ->
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    BasicText("${at + 1}", style = TextStyle(color = Midnight.text2, fontSize = 14.sp, fontWeight = FontWeight.SemiBold))
+                    BasicText(t(check), style = TextStyle(color = Midnight.text, fontSize = 14.sp))
+                }
+            }
+        }
+        if (silent && listening) {
+            BasicText(t("Say something. Waiting for OBS to hear your mic."), style = TextStyle(color = Midnight.text2, fontSize = 14.sp))
+        }
+        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             if (onUnmute != null) {
-                AlertButton(t(if (unmuting) "Unmuting…" else "Unmute"), Midnight.accent) {
+                val label = if (call) t("Unmute in") + " " + guard.app else t("Unmute")
+                AlertButton(if (unmuting) t("Unmuting…") else label, Midnight.accent) {
                     if (!unmuting) {
                         unmuting = true
                         onUnmute()
@@ -858,9 +989,35 @@ internal fun AlertBanner(words: String, onMeantIt: (() -> Unit)?, onUnmute: (() 
                 }
             }
             if (onMeantIt != null) AlertButton(t("I meant it"), Midnight.surface3, onMeantIt)
-            if (onMicSettings != null) AlertButton(t("Open mic settings"), Midnight.accent, onMicSettings)
+            if (silent) {
+                AlertButton(t(if (listening) "Checking…" else if (didntWork) "Try again" else "Check again"), Midnight.accent) {
+                    if (!listening) {
+                        didntWork = false
+                        listening = true
+                    }
+                }
+                AlertButton(t("Open mic settings"), Midnight.surface3, onMicSettings!!)
+                AlertButton(t("I'm quiet on purpose"), Midnight.surface3, guard.onQuiet)
+            }
             AlertButton(t("Pause 10 min"), Midnight.surface3, onPause)
         }
+    }
+}
+
+/** "Your voice right now": a bar and a word, while Mic Guard warns. */
+@Composable
+private fun VoiceMeter(db: Float) {
+    val word = t(voiceWords(db))
+    val heading = t("Your voice right now")
+    Column(Modifier.semantics { contentDescription = "$heading: $word" }, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Row(Modifier.fillMaxWidth()) {
+            BasicText(heading, Modifier.weight(1f), style = TextStyle(color = Midnight.liveText, fontSize = 13.sp))
+            BasicText(word, style = TextStyle(color = Midnight.liveText, fontSize = 13.sp, fontWeight = FontWeight.SemiBold))
+        }
+        Box(Modifier.fillMaxWidth().heightIn(min = 8.dp).background(Midnight.surface3, RoundedCornerShape(4.dp))) {
+            Box(Modifier.fillMaxWidth(voiceFraction(db)).heightIn(min = 8.dp).background(Midnight.liveText, RoundedCornerShape(4.dp)))
+        }
+        BasicText(t("A sound level only. Nothing is recorded."), style = TextStyle(color = Midnight.liveText, fontSize = 12.sp))
     }
 }
 

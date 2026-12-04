@@ -19,3 +19,16 @@ class FocusTest {
         assertEquals(5, BREAK_MINUTES)
     }
 }
+
+class VoiceMeterTest {
+    @kotlin.test.Test
+    fun theMeterSaysInWordsHowLoudYouAre() {
+        kotlin.test.assertEquals(0f, voiceFraction(null))
+        kotlin.test.assertEquals(0f, voiceFraction(-80f))
+        kotlin.test.assertEquals(1f, voiceFraction(0f))
+        kotlin.test.assertEquals(0.5f, voiceFraction(-30f))
+        kotlin.test.assertEquals("No sound", voiceWords(null))
+        kotlin.test.assertEquals("Quiet", voiceWords(-50f))
+        kotlin.test.assertEquals("Talking", voiceWords(-12f))
+    }
+}
