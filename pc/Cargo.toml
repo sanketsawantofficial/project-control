@@ -8,6 +8,14 @@ resolver = "2"
 edition = "2021"
 publish = false
 
+# Tests and checks without full debug info: the build folder stays small enough for
+# GitHub's runners (0.50.0's Linux check ran out of disk)
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+debug = false
+
 [profile.release]
 # Small and quick to start on an old laptop
 lto = "thin"
