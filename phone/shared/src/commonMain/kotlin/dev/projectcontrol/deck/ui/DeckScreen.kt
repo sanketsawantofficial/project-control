@@ -128,6 +128,14 @@ fun DeckScreen(
     onChatPin: (dev.projectcontrol.deck.chat.ChatLine?) -> Unit = {},
     onChatHide: (dev.projectcontrol.deck.chat.ChatLine) -> Unit = {},
     onChatUndoHide: () -> Unit = {},
+    /** The Preview page: open (the phone then asks for a picture about every 2 s), and its pictures. */
+    previewOpen: Boolean = false,
+    onPreview: (Boolean) -> Unit = {},
+    programPicture: Pair<String, androidx.compose.ui.graphics.ImageBitmap>? = null,
+    previewPicture: Pair<String, androidx.compose.ui.graphics.ImageBitmap>? = null,
+    onPreviewFirst: (Boolean) -> Unit = {},
+    onPutInPreview: (String) -> Unit = {},
+    onAir: () -> Unit = {},
     language: Language = Language.English,
     onLanguage: (Language) -> Unit = {},
     /** The bar's Mic: OBS's mic, muted or on, as OBS confirms. */
@@ -163,7 +171,11 @@ fun DeckScreen(
         BasicText(deck.name, style = TextStyle(color = Midnight.text, fontSize = 20.sp, fontWeight = FontWeight.SemiBold))
         Row(verticalAlignment = Alignment.CenterVertically) {
             BasicText(t(statusWords(state)), modifier = Modifier.weight(1f), style = TextStyle(color = Midnight.text2, fontSize = 14.sp))
-            if (deck.twitch != null || deck.youtube != null || deck.kick != null) Chip("Chat", showChat) { showChat = !showChat }
+            if (deck.twitch != null || deck.youtube != null || deck.kick != null) {
+                Chip("Chat", showChat) { showChat = !showChat; if (showChat) onPreview(false) }
+            }
+            val obsOpen = (state?.get("obs") as? JsonPrimitive)?.contentOrNull == "connected"
+            if (obsOpen || previewOpen) Chip("Preview", previewOpen) { onPreview(!previewOpen); showChat = false }
             Chip("Sounds", showSounds) { showSounds = !showSounds }
             Chip("Look", showLook) { showLook = !showLook }
             if (levelsOf(state).isNotEmpty()) {
@@ -253,7 +265,12 @@ fun DeckScreen(
                 AlertButton(t("Turn on now"), Midnight.surface3, onGuardResume)
             }
         }
-        if (showChat) {
+        if (previewOpen) {
+            PreviewPage(
+                state, programPicture, previewPicture, onPreviewFirst, onPutInPreview, onAir,
+                Modifier.weight(1f).padding(vertical = 8.dp),
+            )
+        } else if (showChat) {
             ChatPage(
                 chat, mentionNames(deck.twitch, deck.youtube, deck.kick), chatPinned, chatHidden,
                 onChatPin, onChatHide, onChatUndoHide, Modifier.weight(1f).padding(vertical = 8.dp),

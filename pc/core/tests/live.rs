@@ -129,6 +129,8 @@ async fn the_first_state_is_what_obs_says() {
             ],
             "vertical": null, // no vertical canvas plugin in this OBS
             "preview": null,  // Studio Mode is off
+            "studio": false,
+            "scenes": ["Starting soon", "Gameplay", "Just Chatting", "BRB", "Ending"],
         })
     );
     let scenes = &w.live.state().scenes;

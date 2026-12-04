@@ -2,6 +2,7 @@
 // the one connection, keeps the pairing, and comes back by itself when the PC does.
 package dev.projectcontrol.deck
 
+import androidx.compose.ui.graphics.asImageBitmap
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
@@ -357,8 +358,71 @@ class PhoneController(
         screen = Screen.Unpaired
     }
 
+    /** The Preview page: open, and the last pictures OBS sent (scene name and image). */
+    var previewOpen by mutableStateOf(false)
+        private set
+    var programPicture: Pair<String, androidx.compose.ui.graphics.ImageBitmap>? by mutableStateOf(null)
+        private set
+    var previewPicture: Pair<String, androidx.compose.ui.graphics.ImageBitmap>? by mutableStateOf(null)
+        private set
+    private var askedAt = 0L
+
+    /** A picture about every 2 s, only while the page is open, never two asks at once. */
+    private val pictureTick = object : Runnable {
+        override fun run() {
+            if (!previewOpen) return
+            val now = android.os.SystemClock.elapsedRealtime()
+            if (now - askedAt > 5000) {
+                askedAt = now
+                val studio = dev.projectcontrol.deck.ui.previewScene(state) != null
+                askPicture("program") { if (studio) askPicture("preview") { askedAt = 0 } else askedAt = 0 }
+            }
+            main.postDelayed(this, 2000)
+        }
+    }
+
+    private val pictureIds = mutableSetOf<String>()
+
+    private fun askPicture(which: String, then: () -> Unit) {
+        pictureIds += nextId.toString() // the id send() gives it
+        val sent = send(buildJsonObject { put("type", "picture"); put("which", which) }) { ack ->
+            val scene = (ack["scene"] as? JsonPrimitive)?.contentOrNull
+            val image = (ack["image"] as? JsonPrimitive)?.contentOrNull?.let(::decodePicture)
+            val picture = if (scene != null && image != null) scene to image else null
+            if (which == "program") programPicture = picture else previewPicture = picture
+            then()
+        }
+        if (!sent) askedAt = 0
+    }
+
+    fun openPreview(open: Boolean) {
+        previewOpen = open
+        main.removeCallbacks(pictureTick)
+        if (open) {
+            askedAt = 0
+            main.post(pictureTick)
+        } else {
+            programPicture = null
+            previewPicture = null
+        }
+    }
+
+    fun previewFirst(on: Boolean) {
+        send(buildJsonObject { put("type", "preview_first"); put("on", on) })
+    }
+
+    fun putInPreview(scene: String) {
+        send(buildJsonObject { put("type", "preview_scene"); put("scene", scene) })
+    }
+
+    fun putOnAir() {
+        send(buildJsonObject { put("type", "on_air") })
+    }
+
     fun stop() {
+        openPreview(false)
         followChat(null, null, null)
+        pictureIds.clear()
         main.removeCallbacksAndMessages(null)
         answers.clear() // a new link never answers the old one's messages
         // Nothing is counting or waiting any more: back to the check, never a guess
@@ -468,6 +532,8 @@ class PhoneController(
             }
             "ack" -> {
                 (message["id"] as? JsonPrimitive)?.contentOrNull?.let { answers.remove(it) }?.invoke(message)
+                // A picture's answer never toasts: the page shows it, about every 2 s
+                if ((message["id"] as? JsonPrimitive)?.contentOrNull?.let { pictureIds.remove(it) } == true) return
                 val lines = (message["check"] as? kotlinx.serialization.json.JsonArray)?.mapNotNull { readCheck(it) }
                 if (lines != null) {
                     check = lines.filter { !it.ok }
@@ -499,3 +565,9 @@ private fun readCheck(item: kotlinx.serialization.json.JsonElement): CheckLine? 
         fixWords = text("fixWords"),
     )
 }
+
+/** A picture from OBS ("data:image/jpg;base64,…") as something Compose can draw, or null. */
+private fun decodePicture(data: String): androidx.compose.ui.graphics.ImageBitmap? = runCatching {
+    val bytes = android.util.Base64.decode(data.substringAfter("base64,"), android.util.Base64.DEFAULT)
+    android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.asImageBitmap()
+}.getOrNull()

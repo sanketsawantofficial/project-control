@@ -16,6 +16,8 @@
 //! | Phone | `mic` | `ack`: the bar's Mic mutes or unmutes the mic Mic Guard watches |
 //! | Phone | `go_live` (`vertical`) | `ack`: the stream starts after the person saw the check |
 //! | Phone | `fix` (`what`: unmute, replay, micguard, or safe for all of those at once) | `ack` with `check`: what's still in the way, and `passed` |
+//! | Phone | `picture` (`which`: program or preview) | `ack` with `scene` and `image`, a 320-wide JPEG, to that phone only |
+//! | Phone | `preview_first` (`on`), `preview_scene` (`scene`), `on_air` | `ack` and `state`: Studio Mode on or off, a scene into Preview, Preview out on air |
 //! | PC | `deck`, `state`, `alert`, `alert_clear`, `toast` | To every phone, as things change |
 //!
 //! A phone sees labels, icons and kinds only: what a key runs stays on the PC.
@@ -70,6 +72,9 @@ struct State {
 
 /// How long Pause keeps Mic Guard quiet.
 pub const GUARD_PAUSE_SECONDS: u64 = 600;
+/// How wide the Preview page's picture is, in pixels.
+pub const PICTURE_WIDTH: u32 = 320;
+
 /// The fixes "Fix the safe ones" makes together: none of them can put anything on air.
 pub const SAFE_FIXES: [&str; 3] = ["unmute", "replay", "micguard"];
 
@@ -535,6 +540,36 @@ impl Hub {
             "sound_stop" => self.inner.runner.stop_board_sound().await,
             "fix" => self.fix(message["what"].as_str().unwrap_or_default()).await,
             "opened" => return, // the phone says how fast it opened: nothing to answer
+            "picture" => {
+                let ack = self.picture(message, &id).await;
+                self.send(Outgoing::To(phone.to_string(), ack));
+                return;
+            }
+            "preview_first" => {
+                let on = message["on"].as_bool() == Some(true);
+                let outcome = match self
+                    .inner
+                    .runner
+                    .call_obs("SetStudioModeEnabled", json!({"studioModeEnabled": on}))
+                    .await
+                {
+                    Ok(_) if on => Outcome::done("Preview first on"),
+                    Ok(_) => Outcome::done("Preview first off"),
+                    Err(error) => Outcome::failed(error.to_string()),
+                };
+                self.send_state();
+                outcome
+            }
+            "preview_scene" => self.preview_scene(message).await,
+            "on_air" => {
+                let outcome = self
+                    .inner
+                    .runner
+                    .run(&Action::new("studio.transition", &[]), false)
+                    .await;
+                self.send_state();
+                outcome
+            }
             _ => Outcome::failed("The PC app doesn't know that yet. Update it."),
         };
         let mut ack = json!({"type": "ack", "id": id, "ok": outcome.ok, "toast": outcome.text});
@@ -555,6 +590,72 @@ impl Hub {
             ack["items"] = json!(items); // Panic's sheet: each step, as OBS answered it
         }
         self.send(Outgoing::To(phone.to_string(), ack));
+    }
+
+    /// The Preview page's picture: what's on air, or what's in Preview with Preview
+    /// first on. Small (320 wide) and only when the phone asks, about every 2 s while
+    /// the page is open; it goes only to the phone that asked.
+    async fn picture(&self, message: &Value, id: &Value) -> Value {
+        let scene = {
+            let state = self.state();
+            let Some(live) = state.live.as_ref() else {
+                return json!({"type": "ack", "id": id, "ok": false, "toast": "OBS is closed"});
+            };
+            let live = live.state();
+            match (message["which"].as_str(), &live.preview) {
+                (Some("preview"), Some(preview)) if !preview.is_empty() => preview.clone(),
+                (Some("preview"), _) => {
+                    return json!({"type": "ack", "id": id, "ok": false, "toast": "Preview first is off"});
+                }
+                _ => live.scene.clone(),
+            }
+        };
+        let request = json!({
+            "sourceName": scene,
+            "imageFormat": "jpg",
+            "imageWidth": PICTURE_WIDTH,
+            "imageCompressionQuality": 60,
+        });
+        match self
+            .inner
+            .runner
+            .call_obs("GetSourceScreenshot", request)
+            .await
+        {
+            Ok(reply) => {
+                let image = reply["imageData"].as_str().unwrap_or_default();
+                json!({"type": "ack", "id": id, "ok": true, "toast": "", "scene": scene, "image": image})
+            }
+            Err(error) => json!({"type": "ack", "id": id, "ok": false, "toast": error.to_string()}),
+        }
+    }
+
+    /// Put a scene in Preview (Preview first must be on); On air sends it out.
+    async fn preview_scene(&self, message: &Value) -> Outcome {
+        let scene = message["scene"].as_str().unwrap_or_default().to_string();
+        {
+            let state = self.state();
+            let Some(live) = state.live.as_ref() else {
+                return Outcome::failed("OBS is closed");
+            };
+            let live = live.state();
+            if live.preview.is_none() {
+                return Outcome::failed("Turn on Preview first");
+            }
+            if !live.scenes.contains(&scene) {
+                return Outcome::failed("That scene isn't in OBS any more");
+            }
+        }
+        let request = json!({"sceneName": scene});
+        match self
+            .inner
+            .runner
+            .call_obs("SetCurrentPreviewScene", request)
+            .await
+        {
+            Ok(_) => Outcome::done(format!("{scene} in Preview")),
+            Err(error) => Outcome::failed(error.to_string()),
+        }
     }
 
     async fn press(&self, phone: &str, message: &Value, id: &Value) -> Outcome {
