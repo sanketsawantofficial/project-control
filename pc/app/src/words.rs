@@ -691,8 +691,8 @@ pub fn fields(action: &Action, view: &View) -> Vec<FieldWords> {
                 FieldKind::Seconds => ("text", Vec::new(), "Seconds, up to 30"),
                 FieldKind::Keys => ("text", Vec::new(), "Like ctrl+shift+m"),
                 FieldKind::Url => ("text", Vec::new(), "A web address"),
-                FieldKind::Path => ("text", Vec::new(), "A program, file or folder on this PC"),
-                FieldKind::File => ("text", Vec::new(), "A sound file on this PC"),
+                FieldKind::Path => ("path", Vec::new(), "A program, file or folder on this PC"),
+                FieldKind::File => ("path", Vec::new(), "A sound file on this PC"),
                 FieldKind::Text => ("text", Vec::new(), "The words to type"),
                 FieldKind::Hidden => ("text", Vec::new(), ""),
             };

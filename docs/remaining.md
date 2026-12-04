@@ -62,7 +62,7 @@ Done in 0.42.0: `share-decks.md`, `make-it-yours.md`, `settings.md`, `decks.md`,
 | 62 Home | Done | — |
 | 63 Deck | Keys lit by OBS; click runs one; Find a key (Ctrl+F) | Live now and Work now panels |
 | 64 Key editor | Name, colour, action, fields, move, remove; pages and decks; Find an action; steps and folders; Try this key | Shift slot, with the Shift layer (Long press and Two taps: done, 0.48.0) |
-| 65 New deck from a template | Save decks to a file and add them back (Settings) | Template cards with a preview |
+| 65 New deck from a template | Six templates with a preview of their keys (0.49.0); save decks to a file and add them back (Settings) | — |
 | 66 Sounds | Add, rename, volume, who hears (On stream, Only you) | Matches the design; check it on your laptop |
 | 67 Phones | List, rename, remove asks first, QR code, six digits | Jobs per phone (Deck, Chat, Tally, Clock, Desk sign, Helper); Identify; effects per phone |
 | 68 Settings | Profile, Chat, OBS, Panic, Mic Guard, the check, Security, Decks in files and backups, Effects, Shortcuts (0.47.0), Privacy, remove and reset | — |
@@ -72,7 +72,7 @@ Done in 0.42.0: `share-decks.md`, `make-it-yours.md`, `settings.md`, `decks.md`,
 | 72 Command palette | Ctrl+K inside the window: pages, Panic, Undo, Go live, decks, keys, scenes, sounds (0.46.0) | Routines, snippets and work actions, when those exist |
 | 73 Your own theme | — | Presets (Midnight, Graphite…), key colours, the contrast guard |
 | 74 Performance and effects | Settings › Effects: Auto, Full, Light; Auto follows Windows' animations and the PC's memory (0.46.0) | Hardware acceleration (needs a restart; check on your laptop) |
-| 75 Add an app or game | App keys in the library | Pick a program, its icon, put it on the bar, Try it now |
+| 75 Add an app or game | App keys in the library; **Browse…** picks a program, file, folder or sound, and a new key takes the program's name (0.49.0) | Its icon, put it on the bar, Try it now |
 | 76 Routines | — | When and Then; Recent runs; Panic stops a routine |
 | 77 Mini deck and mic light | — | Always-on-top mini deck; the mic light |
 | 78 Panel inside OBS | Panic, Undo, OBS and the mic; the scene with On air while live; Mic Guard's warning; the Panic hotkey | Check it at 220 px wide in OBS |

@@ -1,0 +1,82 @@
+use deck_app::editor::Editor;
+use deck_app::templates::{template, Found, TEMPLATES};
+use deck_core::deck::{parse, Profile, Settings};
+
+fn found() -> Found {
+    Found {
+        scenes: vec!["Starting soon".into(), "Gameplay".into(), "BRB".into()],
+        mic: Some("Mic/Aux".into()),
+    }
+}
+
+/// A settings file with just this template's deck, read back as the app reads files.
+fn read_back(profile: Profile) -> Result<(), Vec<String>> {
+    let settings = Settings {
+        profiles: vec![profile],
+        ..Settings::default()
+    };
+    parse(&settings.to_json())
+        .map(|_| ())
+        .map_err(|e| e.problems)
+}
+
+#[test]
+fn every_template_makes_a_deck_that_reads_back_whole() {
+    for found in [found(), Found::default()] {
+        for template in TEMPLATES {
+            let profile = Profile::new(template.name, template.pages(&found));
+            assert_eq!(read_back(profile), Ok(()), "{}", template.id);
+        }
+    }
+}
+
+#[test]
+fn templates_never_run_a_program_or_open_a_website() {
+    for template in TEMPLATES {
+        for page in template.pages(&found()) {
+            for key in page.keys {
+                for step in key.steps() {
+                    assert!(
+                        !matches!(
+                            step.id.as_str(),
+                            "app" | "website" | "file" | "folder" | "text"
+                        ),
+                        "{} has {}",
+                        template.id,
+                        step.id
+                    );
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn streaming_starts_with_obs_scenes_and_the_mic_obs_names() {
+    let streaming = template("streaming").unwrap();
+    let preview = streaming.preview(&found());
+    assert_eq!(preview[..4], ["Starting soon", "Gameplay", "BRB", "Mic"]);
+    let without = streaming.preview(&Found::default());
+    assert!(
+        !without.contains(&"Mic".to_string()),
+        "no mic found: no broken mic key"
+    );
+    assert!(!without.contains(&"Gameplay".to_string()));
+}
+
+#[test]
+fn a_deck_from_a_template_is_added_named_and_opened() {
+    let mut editor = Editor::new(Settings::default());
+    editor.add_deck_from("meetings", &found()).unwrap();
+    editor.add_deck_from("meetings", &found()).unwrap();
+    let names: Vec<&str> = editor
+        .settings()
+        .profiles
+        .iter()
+        .map(|p| p.name.as_str())
+        .collect();
+    assert_eq!(names, ["Streaming", "Meetings", "Meetings 2"]);
+    assert_eq!(editor.deck, 2);
+    assert_eq!(editor.pages()[0].name, "Zoom");
+    assert!(editor.add_deck_from("nope", &found()).is_err());
+}

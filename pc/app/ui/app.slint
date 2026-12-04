@@ -12,10 +12,10 @@ import { Icon, Dot, Chip, Button, NavItem, Toast, ModeStrip } from "parts.slint"
 import { HomeScreen, HomeModel, Stat, CheckRow, CheckLine, PhoneRow, DeckRow, LogRow } from "home.slint";
 import { AboutScreen } from "about.slint";
 import { PhonesScreen, PhoneItem } from "phones.slint";
-import { DeckScreen, DeckModel, KeyTile, IconChoice, LibraryItem, FieldItem } from "deck.slint";
+import { DeckScreen, DeckModel, KeyTile, IconChoice, TemplateCard, LibraryItem, FieldItem } from "deck.slint";
 import { SettingsScreen, SettingsModel, StepItem, HotkeyRow } from "settings.slint";
 
-export { HomeModel, Stat, CheckRow, PhoneRow, DeckRow, LogRow, PhoneItem, DeckModel, KeyTile, IconChoice, LibraryItem, FieldItem, SettingsModel, StepItem, HotkeyRow, SoundsModel, SoundRow, Theme }
+export { HomeModel, Stat, CheckRow, PhoneRow, DeckRow, LogRow, PhoneItem, DeckModel, KeyTile, IconChoice, TemplateCard, LibraryItem, FieldItem, SettingsModel, StepItem, HotkeyRow, SoundsModel, SoundRow, Theme }
 
 // One line of the command palette (pc/app/src/palette.rs)
 export struct PaletteItem {
@@ -682,6 +682,7 @@ export component AppWindow inherits Window {
     callback set-label(string);
     callback set-color(string);
     callback set-icon(string);
+    callback browse-field(string);
     callback pick-slot(string);
     callback clear-slot();
     callback set-field(string, string);
@@ -691,6 +692,7 @@ export component AppWindow inherits Window {
     callback rename-page(string);
     callback remove-page();
     callback add-deck();
+    callback add-deck-from(string);
     callback rename-deck(string);
     callback set-auto-live(bool);
     callback set-auto-apps(string);
@@ -937,6 +939,7 @@ export component AppWindow inherits Window {
                 set-label(text) => { root.set-label(text); }
                 set-color(name) => { root.set-color(name); }
                 set-icon(name) => { root.set-icon(name); }
+                browse-field(name) => { root.browse-field(name); }
                 pick-slot(name) => { root.pick-slot(name); }
                 clear-slot => { root.clear-slot(); }
                 set-field(name, value) => { root.set-field(name, value); }
@@ -946,6 +949,7 @@ export component AppWindow inherits Window {
                 rename-page(name) => { root.rename-page(name); }
                 remove-page => { root.remove-page(); }
                 add-deck => { root.add-deck(); }
+                add-deck-from(id) => { root.add-deck-from(id); }
                 rename-deck(name) => { root.rename-deck(name); }
                 set-auto-live(on) => { root.set-auto-live(on); }
                 set-auto-apps(text) => { root.set-auto-apps(text); }

@@ -11,6 +11,7 @@ pub mod palette;
 pub mod panel;
 pub mod setup;
 pub mod shortcuts;
+pub mod templates;
 pub mod tray_alerts;
 pub mod ui;
 pub mod view;

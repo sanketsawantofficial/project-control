@@ -22,6 +22,14 @@ export struct IconChoice {
     path: string,
 }
 
+// A template for a new deck: what it's for, and the names on its keys
+export struct TemplateCard {
+    id: string,
+    name: string,
+    line: string,
+    preview: string,
+}
+
 export struct LibraryItem {
     id: string,
     label: string,
@@ -69,6 +77,8 @@ export struct DeckModel {
     slot-empty: bool,
     // Not held to use, and not a folder
     can-long-press: bool,
+    // New deck from a template: the choices, while editing
+    templates: [TemplateCard],
     // "Long press: Scene. Two taps: Record", or "" when it does only one thing
     slots-said: string,
     key-pc-only: bool,
@@ -294,6 +304,8 @@ component Tabs {
 component FieldRow {
     in property <FieldItem> field;
     callback changed(string, string);
+    // A program, file or folder: pick it on this PC
+    callback browse(string);
     // What the box shows: the field's value whenever another key or step is drawn,
     // and otherwise what the person is typing
     property <string> shown;
@@ -312,6 +324,22 @@ component FieldRow {
             placeholder-text: root.field.hint;
             accessible-label: root.field.label;
             edited(text) => { root.changed(root.field.name, text); }
+        }
+        if root.field.kind == "path": HorizontalLayout {
+            spacing: 8px;
+            LineEdit {
+                horizontal-stretch: 1;
+                text <=> root.shown;
+                placeholder-text: root.field.hint;
+                accessible-label: root.field.label;
+                edited(text) => { root.changed(root.field.name, text); }
+            }
+            Button {
+                compact: true;
+                kind: "secondary";
+                text: "Browse…";
+                clicked => { root.browse(root.field.name); }
+            }
         }
         if root.field.kind == "choice" && root.field.choices.length > 0: ComboBox {
             model: root.field.choices;
@@ -415,6 +443,7 @@ component KeyEditor inherits Card {
     callback set-label(string);
     callback set-color(string);
     callback set-icon(string);
+    callback browse-field(string);
     callback pick-slot(string);
     callback clear-slot();
     callback set-field(string, string);
@@ -695,6 +724,7 @@ component KeyEditor inherits Card {
     for field in root.model.fields: FieldRow {
         field: field;
         changed(name, value) => { root.set-field(name, value); }
+        browse(name) => { root.browse-field(name); }
     }
     if root.model.key-pc-only: Rectangle {
         border-radius: 10px;
@@ -892,6 +922,9 @@ component Library inherits Card {
 
 export component DeckScreen inherits Rectangle {
     in property <DeckModel> model;
+    // New deck: the templates are shown
+    property <bool> picking-template;
+    callback add-deck-from(string);
     // Viewing
     callback deck-picked(int);
     callback page-picked(int);
@@ -910,6 +943,7 @@ export component DeckScreen inherits Rectangle {
     callback set-label(string);
     callback set-color(string);
     callback set-icon(string);
+    callback browse-field(string);
     callback pick-slot(string);
     callback clear-slot();
     callback set-field(string, string);
@@ -1067,9 +1101,79 @@ export component DeckScreen inherits Rectangle {
                     alignment: center;
                     Button {
                         compact: true;
-                        text: "New deck";
-                        icon: "M12 5v14 M5 12h14";
-                        clicked => { root.add-deck(); }
+                        text: root.picking-template ? "Close" : "New deck";
+                        icon: root.picking-template ? "" : "M12 5v14 M5 12h14";
+                        clicked => { root.picking-template = !root.picking-template; }
+                    }
+                }
+            }
+            if root.model.editing && root.picking-template: Rectangle {
+                border-radius: 14px;
+                border-width: 1px;
+                border-color: Theme.line-2;
+                background: Theme.surface-1;
+                VerticalLayout {
+                    padding: 14px;
+                    spacing: 8px;
+                    Text {
+                        text: "Start a new deck from";
+                        font-size: 14px;
+                        font-weight: 600;
+                        color: Theme.text;
+                    }
+                    for card in root.model.templates: Rectangle {
+                        border-radius: 10px;
+                        background: pick.has-hover ? Theme.surface-2 : transparent;
+                        accessible-role: button;
+                        accessible-label: card.name + ": " + card.line;
+                        accessible-action-default => {
+                            root.picking-template = false;
+                            root.add-deck-from(card.id);
+                        }
+                        HorizontalLayout {
+                            padding: 8px;
+                            spacing: 12px;
+                            VerticalLayout {
+                                spacing: 2px;
+                                horizontal-stretch: 1;
+                                Text {
+                                    text: card.name;
+                                    font-size: 14px;
+                                    font-weight: 600;
+                                    color: Theme.text;
+                                }
+                                Text {
+                                    text: card.line;
+                                    font-size: 12.5px;
+                                    color: Theme.text-2;
+                                    wrap: word-wrap;
+                                }
+                                if card.preview != "": Text {
+                                    text: card.preview;
+                                    font-size: 12px;
+                                    color: Theme.text-3;
+                                    wrap: word-wrap;
+                                }
+                            }
+                            VerticalLayout {
+                                alignment: center;
+                                Button {
+                                    compact: true;
+                                    kind: "secondary";
+                                    text: "Use";
+                                    clicked => {
+                                        root.picking-template = false;
+                                        root.add-deck-from(card.id);
+                                    }
+                                }
+                            }
+                        }
+                        pick := TouchArea {
+                            clicked => {
+                                root.picking-template = false;
+                                root.add-deck-from(card.id);
+                            }
+                        }
                     }
                 }
             }
@@ -1332,6 +1436,7 @@ export component DeckScreen inherits Rectangle {
                         set-label(text) => { root.set-label(text); }
                         set-color(name) => { root.set-color(name); }
                         set-icon(name) => { root.set-icon(name); }
+                        browse-field(name) => { root.browse-field(name); }
                         pick-slot(name) => { root.pick-slot(name); }
                         clear-slot => { root.clear-slot(); }
                         set-field(name, value) => { root.set-field(name, value); }

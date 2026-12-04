@@ -2,6 +2,11 @@
 
 A short log of what we decided and why, newest first. When a decision changes, add a line here and update the matching doc in the same pull request.
 
+## 4 December 2026: templates (module 65)
+
+- **Six templates:** Streaming, Meetings, Work, Presenting, Editing, Blank. Built-in actions only: none runs a program, opens a website or types text.
+- **No broken keys:** a scene key only for a scene OBS has (up to four), a mic key only for the mic OBS names; otherwise the key is left out. A test reads every template back as the app reads files.
+
 ## 4 December 2026: tray alerts (module 69)
 
 - **Pop-ups by the clock are silent** (Windows' no-sound flag): a sound on this PC could go out on the stream, as Mic Guard's rule already says.

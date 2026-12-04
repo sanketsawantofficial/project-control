@@ -8,7 +8,7 @@ A **deck** is a set of pages of keys for one job: streaming, meetings, work, pre
 
 The first time the laptop app opens, it offers to bring your decks over from the first {{APP_NAME}} app, if that was on this laptop. Otherwise you start with one deck to fill. Moving from another laptop? Bring your decks with a file: [Share your decks](share-decks.html).
 
-Ready-made decks to pick from (Meetings, Work, Presenting, Gaming, Editing) are coming soon. Until then, **Edit deck › New deck** adds an empty one, and every action for those jobs is in the list when you add a key.
+**Edit deck › New deck** offers ready-made decks: **Streaming** (your OBS scenes, mic, clip, record, going live), **Meetings** (Zoom, Teams and Meet), **Work**, **Presenting**, **Editing** (DaVinci Resolve) and **Blank**. Each shows the names on its keys before you pick it. A scene key is made only for a scene OBS has, and a mic key only for the mic OBS names. Change anything after, and press **Save deck**.
 
 ## Switch decks
 
