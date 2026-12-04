@@ -192,6 +192,53 @@ class PhoneController(
         store.panicLeft = left
     }
 
+    /** Look › This phone: buzz, upright, bars, screen on, dim. */
+    var options: dev.projectcontrol.deck.ui.PhoneOptions by mutableStateOf(dev.projectcontrol.deck.ui.decodeOptions(store.options))
+        private set
+
+    fun chooseOptions(choice: dev.projectcontrol.deck.ui.PhoneOptions) {
+        options = choice
+        store.options = dev.projectcontrol.deck.ui.encodeOptions(choice)
+    }
+
+    /** This phone's name on the PC: the one it last gave itself, or the one it paired with. */
+    var phoneLabel: String by mutableStateOf(store.phoneLabel ?: phoneName())
+        private set
+
+    /** Rename this phone on the PC; the name changes here only once the PC says so. */
+    fun rename(name: String) {
+        val wanted = dev.projectcontrol.deck.ui.phoneNameToSend(name) ?: return
+        send(buildJsonObject { put("type", "rename_me"); put("name", wanted) }) { answer ->
+            val ok = (answer["ok"] as? JsonPrimitive)?.booleanOrNull == true
+            val said = (answer["toast"] as? JsonPrimitive)?.contentOrNull.orEmpty()
+            if (ok) {
+                // The PC tidies the name ("This phone is now called Desk phone")
+                val kept = said.substringAfter("This phone is now called ", wanted).ifBlank { wanted }
+                phoneLabel = kept
+                store.phoneLabel = kept
+            }
+        }
+    }
+
+    /** Unpairing from this phone: the PC lets it go, then this phone forgets the PC. */
+    private var leaving = false
+
+    fun unpair() {
+        leaving = true
+        if (!send(buildJsonObject { put("type", "forget_me") })) {
+            // The PC can't hear it now: this phone forgets anyway; the PC still lists it until
+            // it's removed there (Phones)
+            return left()
+        }
+        main.postDelayed({ if (leaving) left() }, 2000)
+    }
+
+    private fun left() {
+        leaving = false
+        pairAgain()
+        phoneLabel = phoneName()
+    }
+
     /** Look › Pages on this phone: each deck's order and hidden pages, by deck id. */
     var pageLayouts: Map<String, dev.projectcontrol.deck.ui.PageLayout> by mutableStateOf(dev.projectcontrol.deck.ui.decodeLayouts(store.pageLayouts))
         private set
@@ -751,6 +798,7 @@ class PhoneController(
     private fun heard(update: LinkUpdate, start: Start) {
         when (update) {
             is LinkUpdate.Down -> {
+                if (leaving) return left()
                 val saved = store.load()
                 val pairAgain = update.reason.startsWith("This isn't your PC")
                 screen = Screen.Problem(update.reason, canRetry = saved != null && !pairAgain)
@@ -775,6 +823,7 @@ class PhoneController(
                 is Event.SignedIn -> screen = Screen.Live
                 is Event.Code -> screen = Screen.Code(event.digits, pairingWith)
                 is Event.Refused -> {
+                    if (leaving) return left()
                     val refusal = event.refusal
                     if (refusal.pairAgain) store.forget()
                     if (!refusal.keepsLink) screen = Screen.Problem(refusal.text, canRetry = !refusal.pairAgain && !refusal.update)

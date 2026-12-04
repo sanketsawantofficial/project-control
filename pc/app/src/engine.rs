@@ -1018,6 +1018,48 @@ impl Engine {
         Ok(named)
     }
 
+    /// A phone renaming or unpairing itself from its own Look page (module 49). Every
+    /// other message from a phone goes to the hub instead.
+    fn about_the_phone(&self, phone: &str, message: &serde_json::Value) {
+        let id = message
+            .get("id")
+            .cloned()
+            .unwrap_or(serde_json::Value::Null);
+        let answer = |ok: bool, toast: String| {
+            let ack = serde_json::json!({"type": "ack", "id": id, "ok": ok, "toast": toast});
+            self.inner.link.send(phone, &ack);
+        };
+        let was = self
+            .inner
+            .link
+            .paired()
+            .into_iter()
+            .find(|known| known.id == phone)
+            .map(|known| known.name);
+        match message["type"].as_str() {
+            Some("rename_me") => {
+                let asked = message["name"].as_str().unwrap_or_default();
+                match self.rename_phone(phone, asked) {
+                    Ok(name) => {
+                        answer(true, format!("This phone is now called {name}"));
+                        if let Some(was) = was {
+                            self.log(format!("{was} is now called {name}"), "", "neutral");
+                        }
+                    }
+                    Err(problem) => answer(false, problem),
+                }
+            }
+            Some("forget_me") => {
+                answer(true, "Unpaired".into());
+                if self.forget_phone(phone) {
+                    let name = was.unwrap_or_else(|| "A phone".into());
+                    self.log(format!("{name} unpaired itself"), "", "neutral");
+                }
+            }
+            _ => {}
+        }
+    }
+
     async fn follow_link(self, mut news: mpsc::UnboundedReceiver<LinkEvent>) {
         while let Some(event) = news.recv().await {
             match event {
@@ -1052,7 +1094,7 @@ impl Engine {
                         self.show_pairing();
                     }
                 }
-                LinkEvent::Message { .. } => {} // the glue hands these to the hub
+                LinkEvent::Message { phone, message } => self.about_the_phone(&phone, &message),
             }
         }
     }

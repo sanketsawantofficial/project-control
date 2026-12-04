@@ -48,6 +48,7 @@ class PairingStore(context: Context) {
         val text = textSize
         val panicSide = panicLeft
         val moves = effects
+        val mine = options
         val toured = tourDone
         val show = plan
         val every = reminder
@@ -57,6 +58,7 @@ class PairingStore(context: Context) {
         textSize = text
         panicLeft = panicSide
         effects = moves
+        options = mine // how this phone behaves isn't part of the pairing; its name on the PC is
         tourDone = toured
         countdown = count
         keySize = size // how the keys look isn't part of the pairing
@@ -113,4 +115,14 @@ class PairingStore(context: Context) {
     var effects: String
         get() = prefs.getString("effects", "Auto").orEmpty()
         set(value) = prefs.edit().putString("effects", value).apply()
+
+    /** Look › This phone: buzz, upright, bars, screen on, dim (see `encodeOptions`). */
+    var options: String?
+        get() = prefs.getString("options", null)
+        set(value) = prefs.edit().putString("options", value).apply()
+
+    /** The name this phone last gave itself on the PC, or none. */
+    var phoneLabel: String?
+        get() = prefs.getString("phoneLabel", null)
+        set(value) = prefs.edit().putString("phoneLabel", value).apply()
 }

@@ -33,4 +33,9 @@ class WordsTest {
             kotlin.test.assertNotEquals(words, translate(words, Language.Hindi), words)
         }
     }
+
+    @Test
+    fun theBatteryWarningIsInHindi() {
+        assertEquals("फ़ोन की बैटरी 15%: चार्जर लगाएँ", translate("Phone battery 15%: plug it in", Language.Hindi))
+    }
 }

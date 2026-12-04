@@ -609,6 +609,34 @@ async fn a_phone_is_renamed_and_forgotten_from_the_pc() {
 }
 
 #[tokio::test]
+async fn a_phone_renames_and_unpairs_itself() {
+    let fake = FakeObs::start().await.unwrap();
+    let (folder, shared) = folders();
+    let engine = Engine::start(options(&folder, &shared, at(&fake)))
+        .await
+        .unwrap();
+    let mut phone = pair(&engine).await;
+    until_phone(&mut phone, |m| m["type"] == "state").await;
+    phone
+        .send(&json!({"type": "rename_me", "id": "7", "name": "  Desk phone "}))
+        .await;
+    let ack = until_phone(&mut phone, |m| m["type"] == "ack" && m["id"] == "7").await;
+    assert_eq!(ack["ok"], true, "{ack}");
+    assert_eq!(ack["toast"], "This phone is now called Desk phone");
+    until(&engine, "the new name", |view| {
+        view.phones.iter().any(|p| p.name == "Desk phone")
+    })
+    .await;
+    phone.send(&json!({"type": "forget_me", "id": "8"})).await;
+    let ack = until_phone(&mut phone, |m| m["type"] == "ack" && m["id"] == "8").await;
+    assert_eq!(ack["ok"], true);
+    let refused = until_phone(&mut phone, |m| m["type"] == "refused").await;
+    assert_eq!(refused["kind"], "unknown_phone");
+    until(&engine, "no phones", |view| view.phones.is_empty()).await;
+    engine.stop();
+}
+
+#[tokio::test]
 async fn a_phone_sees_obs_close_and_open_through_the_engine() {
     let fake = FakeObs::start().await.unwrap();
     let (folder, shared) = folders();

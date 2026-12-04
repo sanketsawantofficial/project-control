@@ -16,7 +16,17 @@ Tap **Look** at the top of the deck.
 - **Tally light**: pick a scene, and this phone becomes a tally for it: a full screen that says **On air** (red) while the scene is on air and you're live, **REC** while it's on air and you're only recording, **Ready** (green) while it's the next scene in OBS's Studio Mode, and **Off air** otherwise. If the phone can't reach your PC it says **NO LINK**, never Off air. Good for a phone on a stand by your camera. **Tally off** gives you the deck back.
 - **Desk sign**: the phone faces the room and says **In a meeting**, **Focus**, **Free** or **Back soon**, in big words. Tap another to change it; **Desk sign off** gives you the deck back. It only ever shows those words, never a meeting's name. On the tally light and the desk sign the buttons fade after 3 seconds, so the screen shows only the light or the words; tap anywhere to see them again.
 
-These are saved on that phone only, so a second phone can look different.
+- **Buzz when I tap**: a light tick under your finger on every key and bar tap. **Off** at the start.
+- **Lock to upright**: the deck never turns on its side, however you hold the phone.
+- **Hide the phone's bars**: the clock at the top and the back buttons at the bottom slide away, so the keys get the whole screen. Swipe in from the edge to see them for a moment.
+- **Keep the screen on**: **While connected** (the start) keeps the screen lit while the phone is connected to your PC, like a real control deck. **While live** only while you're streaming or recording, as OBS says. **Phone's setting** lets your phone's own screen timeout decide.
+- **Dim after a minute without a tap**: the screen goes dark to save the battery. The first tap only wakes it, so it never presses a key by accident. It never dims over a warning from Mic Guard, Panic or the check, nor on a tally light or desk sign.
+- **This phone's name on the PC**: type a new name and tap **Rename**. Your PC's **Phones** page shows it at once. Each phone's name is used once.
+- **Unpair this phone**: asks first, then your PC lets this phone go and the phone forgets your PC. To use it again, scan the QR code again.
+
+While you're live, if the phone's battery is at 20% or less and it isn't charging, the deck says **Phone battery 15%: plug it in** (with the real number) above the bar.
+
+These are saved on that phone only, so a second phone can look different. Unpairing keeps them, except the name.
 
 Coming soon: themes beyond Midnight.
 
