@@ -108,6 +108,8 @@ fun DeckScreen(
     onGuardUnmute: () -> Unit = {},
     /** Mic Guard quiet for 10 minutes; it turns back on by itself. */
     onGuardPause: () -> Unit = {},
+    /** A silent mic: open its settings in OBS, on the PC. */
+    onMicSettings: () -> Unit = {},
     onGuardResume: () -> Unit = {},
     /** The local time ("21:40") for the PC's seconds since 1970, or null once it has passed. */
     clockAt: (Long) -> String? = { null },
@@ -347,6 +349,7 @@ fun DeckScreen(
                 onMeantIt = if (kind == "mic_guard") onMeantIt else null,
                 onUnmute = if (kind == "mic_guard") onGuardUnmute else null,
                 onPause = onGuardPause,
+                onMicSettings = if (kind == "silent_mic") onMicSettings else null,
             )
         }
         val pausedUntil = (state?.get("guardPausedUntil") as? JsonPrimitive)?.longOrNull?.let(clockAt)
@@ -666,7 +669,7 @@ private fun KeyTile(key: Key, state: JsonObject?, onPress: (Key) -> Unit, height
 
 /** A warning in words, on Panic's red so it can't be missed, with what can be done now. */
 @Composable
-private fun AlertBanner(words: String, onMeantIt: (() -> Unit)?, onUnmute: (() -> Unit)?, onPause: () -> Unit) {
+private fun AlertBanner(words: String, onMeantIt: (() -> Unit)?, onUnmute: (() -> Unit)?, onPause: () -> Unit, onMicSettings: (() -> Unit)? = null) {
     val shown = t(words)
     // Unmuting… until the PC clears the warning (OBS said the mic is on), or 2 s pass
     var unmuting by remember(words) { mutableStateOf(false) }
@@ -696,6 +699,7 @@ private fun AlertBanner(words: String, onMeantIt: (() -> Unit)?, onUnmute: (() -
                 }
             }
             if (onMeantIt != null) AlertButton(t("I meant it"), Midnight.surface3, onMeantIt)
+            if (onMicSettings != null) AlertButton(t("Open mic settings"), Midnight.accent, onMicSettings)
             AlertButton(t("Pause 10 min"), Midnight.surface3, onPause)
         }
     }

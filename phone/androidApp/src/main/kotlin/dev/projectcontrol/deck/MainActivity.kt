@@ -160,7 +160,7 @@ class MainActivity : ComponentActivity() {
                 DeckScreen(
                     deck, phone.state, onPress = phone::press, onPanic = phone::panicTapped, onUndo = phone::undo, toast = phone.toast,
                     alerts = phone.alerts, onMeantIt = phone::meantIt,
-                    onGuardUnmute = phone::guardUnmute, onGuardPause = phone::guardPause, onGuardResume = phone::guardResume,
+                    onGuardUnmute = phone::guardUnmute, onGuardPause = phone::guardPause, onMicSettings = phone::micSettings, onGuardResume = phone::guardResume,
                     clockAt = ::clockAt,
                     onUseDeck = phone::useDeck, onVolume = phone::volume, onMute = phone::mute,
                     keySize = phone.keySize, onKeySize = phone::chooseKeySize,

@@ -799,6 +799,7 @@ impl Hub {
             "unmute" => self.guard_unmute().await,
             "pause" => self.pause_guard(),
             "resume" => self.resume_guard(),
+            "mic_settings" => self.open_mic_settings().await,
             _ => Outcome::failed("The PC app doesn't know that answer yet. Update it."),
         }
     }
@@ -824,6 +825,28 @@ impl Hub {
             self.send(Outgoing::All(alert_message(&alert)));
         }
         Outcome::done("")
+    }
+
+    /// A silent mic: open the mic's own settings window in OBS, on the PC, to pick the
+    /// right device. Nothing on the stream changes.
+    async fn open_mic_settings(&self) -> Outcome {
+        let mic = {
+            let state = self.state();
+            state.live.as_ref().map(|live| live.state().mic.clone())
+        };
+        match mic {
+            None => Outcome::failed("OBS is closed"),
+            Some(None) => Outcome::failed("OBS has no mic set up"),
+            Some(Some(mic)) => match self
+                .inner
+                .runner
+                .call_obs("OpenInputPropertiesDialog", json!({"inputName": mic}))
+                .await
+            {
+                Ok(_) => Outcome::done("The mic's settings are open in OBS, on your PC"),
+                Err(error) => Outcome::failed(error.to_string()),
+            },
+        }
     }
 
     /// Unmute from the warning. Done only once OBS (or Windows) says the mic is on.
