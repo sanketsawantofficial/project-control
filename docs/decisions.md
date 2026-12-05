@@ -2,6 +2,15 @@
 
 A short log of what we decided and why, newest first. When a decision changes, add a line here and update the matching doc in the same pull request.
 
+## 5 December 2026: the show plan lives on the PC (modules 52, 60, 76)
+
+- **The PC keeps the show plan and its clock**, in the deck file as `plan`. Before, each phone kept its own, so two phones (or a key) could disagree on the part. A phone made plan goes to the PC once; after that every phone follows the PC's.
+- **Phones count down on their own clock.** The PC sends how long the part has run (`planRun.for`, in ms), never a time of day, so a phone's clock being off doesn't matter. The buzz at one minute and at zero stays the phone's.
+- **Plan and break keys get their words from the PC** (`keyWords` in the state), sent once a second only while a plan or a break runs, then not at all. That keeps the PC's work small on an old laptop.
+- **A break key finds its scene by name** (BRB, Break, Be right back) unless one is picked on the key, and comes back to the scene that was on air. It works on a key of its own only, like Run a routine and Show plan: next part.
+- **Recent runs are kept in their own file** (`recent-runs.json`, the last 20), never in the deck file, so a shared deck never carries them.
+- **Mark from chat** adds the same mark as a Mark key (and a chapter when OBS records one); it never sends the chat line anywhere.
+
 ## 5 December 2026: your own pictures on keys (module 71)
 
 - **Pictures are copied, never pointed at.** A picked PNG or JPEG (or a program's icon) is made 96 pixels at most and kept in the app's own folder; the key names it as `picture:` and 16 hex digits from its hash. Moving or deleting the original never breaks the key, and a deck or a phone can only name pictures this PC already made, never a file.

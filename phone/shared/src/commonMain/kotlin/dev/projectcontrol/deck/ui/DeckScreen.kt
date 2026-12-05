@@ -163,6 +163,8 @@ fun DeckScreen(
     chatPinned: dev.projectcontrol.deck.chat.ChatLine? = null,
     chatHidden: kotlin.collections.List<dev.projectcontrol.deck.chat.ChatLine> = emptyList(),
     onChatPin: (dev.projectcontrol.deck.chat.ChatLine?) -> Unit = {},
+    /** Mark this moment, from a chat line's hold sheet: a mark for After the stream. */
+    onChatMark: () -> Unit = {},
     onChatHide: (dev.projectcontrol.deck.chat.ChatLine) -> Unit = {},
     onChatUndoHide: () -> Unit = {},
     /** The Preview page: open (the phone then asks for a picture about every 2 s), and its pictures. */
@@ -445,7 +447,7 @@ fun DeckScreen(
         } else if (showChat && !beside) {
             ChatPage(
                 chat, mentionNames(deck.twitch, deck.youtube, deck.kick), chatPinned, chatHidden,
-                onChatPin, onChatHide, onChatUndoHide, Modifier.weight(1f).padding(vertical = 8.dp),
+                onChatPin, onChatHide, onChatUndoHide, Modifier.weight(1f).padding(vertical = 8.dp), onChatMark,
             )
         } else LazyVerticalGrid(
             columns = (if (side) sideColumns(keySize) else tabletColumns(wide, keySize))
@@ -523,7 +525,7 @@ fun DeckScreen(
         if (panel == SidePanel.Chat) {
             ChatPage(
                 chat, mentionNames(deck.twitch, deck.youtube, deck.kick), chatPinned, chatHidden,
-                onChatPin, onChatHide, onChatUndoHide, Modifier.weight(1f).padding(top = 8.dp),
+                onChatPin, onChatHide, onChatUndoHide, Modifier.weight(1f).padding(top = 8.dp), onChatMark,
             )
         } else {
             FocusPage(focus, clock, focusAsk, onFocus, onFocusBreak, onFocusStop, Modifier.weight(1f).padding(top = 8.dp), signFollows, onSignFollows)

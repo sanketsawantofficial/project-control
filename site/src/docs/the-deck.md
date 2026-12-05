@@ -24,7 +24,12 @@ Tap **Plan** at the top. **Add a part** for each part of your show, with its nam
 
 **Break** puts your break scene on air: the first scene in OBS named BRB, Break or Be right back (no such scene, no Break button). **I'm back** puts back the scene that was on before.
 
-**Reminder** buzzes every 15, 30 or 60 minutes: drink water, look at chat, stretch. The plan and the reminder stay on this phone. Keep the app open: the phone buzzes only while it shows the deck.
+**Reminder** buzzes every 15, 30 or 60 minutes: drink water, look at chat, stretch. Keep the app open: the phone buzzes only while it shows the deck.
+
+The plan is kept on the PC, so every phone shows the same part. Make or change it on any phone, or on the PC in **Settings › Show plan**. The reminder stays on each phone. Two keys work with it (add them in **Edit deck**, under OBS):
+
+- **Show plan: next part** starts the plan, then moves on a part, and shows the part and its time left.
+- **Break with a timer** puts your break scene on air and counts down the minutes you set; press it again to come back to the scene you left.
 
 ## Preview
 

@@ -15,7 +15,7 @@ Read your chat on the phone while you stream, without looking away to another sc
 - Tap **Chat** at the top of the deck to show chat in place of your keys; tap it again for your keys. The bottom bar stays, so **Mic**, **Undo** and **Panic** are under your thumb.
 - Each line starts with **YT**, **TW** or **KK**, so you know where it came from. A **$** marks Bits on Twitch and Super Chats on YouTube.
 - **Filters** at the top, each with a count: **Questions** (lines with a ?), **Paid**, and **Mentions** (lines with @ and your channel's name). **All** shows everything.
-- **Hold a line** for **Pin** or **Hide**. A pinned line stays at the top; **Unpin** clears it. After **Hide**, **Undo** brings the line back for a few seconds.
+- **Hold a line** for **Pin**, **Hide** or **Mark**. **Mark** marks the moment for After the stream (while you're live), like a Mark key; the chat line stays on your phone. A pinned line stays at the top; **Unpin** clears it. After **Hide**, **Undo** brings the line back for a few seconds.
 - **Quiet** stops the list jumping to the newest line, so you can read; it counts the new lines meanwhile. Tap **Quiet** again to catch up.
 - Pins and hidden lines stay on this phone only, and clear when the stream ends.
 - **Look › Text size** makes chat bigger too.

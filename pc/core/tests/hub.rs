@@ -1841,3 +1841,11 @@ async fn a_routine_key_tells_the_phone_each_step() {
         .collect();
     assert_eq!(steps, [(1, 2), (2, 2)]);
 }
+
+#[tokio::test]
+async fn mark_from_chat_needs_a_stream() {
+    let mut r = rig().await;
+    let (ack, _) = r.ask(json!({"type": "mark"})).await;
+    assert_eq!(ack["ok"], false);
+    assert_eq!(ack["toast"], "Not live: a mark needs a stream");
+}

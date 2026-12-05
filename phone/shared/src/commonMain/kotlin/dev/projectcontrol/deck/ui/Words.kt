@@ -129,6 +129,7 @@ private val HINDI = mapOf(
     "Quiet" to "शांत",
     "new" to "नए",
     "Pinned" to "पिन किया",
+    "Mark" to "निशान लगाएँ",
     "Pin" to "पिन करें",
     "Unpin" to "पिन हटाएँ",
     "Hidden on this phone" to "इस फ़ोन पर छिपाया",

@@ -297,7 +297,7 @@ class MainActivity : ComponentActivity() {
                     jobChat = phone.jobChat, onJobChatTaken = phone::jobChatTaken,
                     chat = phone.chat,
                     chatPinned = phone.chatPinned, chatHidden = phone.chatHidden,
-                    onChatPin = phone::pinChat, onChatHide = phone::hideChat, onChatUndoHide = phone::undoHideChat,
+                    onChatPin = phone::pinChat, onChatMark = phone::markFromChat, onChatHide = phone::hideChat, onChatUndoHide = phone::undoHideChat,
                     previewOpen = phone.previewOpen, onPreview = phone::openPreview,
                     programPicture = phone.programPicture, previewPicture = phone.previewPicture,
                     onPreviewFirst = phone::previewFirst, onPutInPreview = phone::putInPreview, onAir = phone::putOnAir, onTransition = phone::chooseTransition, keyWords = phone.keyWords,

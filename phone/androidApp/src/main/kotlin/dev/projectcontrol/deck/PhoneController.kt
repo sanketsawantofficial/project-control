@@ -595,6 +595,9 @@ class PhoneController(
     /** Panic's sheet: the stream ends only after the bar filled (held), as OBS confirms. */
     fun endStream() = send(buildJsonObject { put("type", "quick"); put("what", "end_stream") })
 
+    /** Mark the moment from chat: a mark in After the stream (and a chapter, when OBS records one). */
+    fun markFromChat() = send(buildJsonObject { put("type", "mark") })
+
     fun closePanic() {
         panicOpen = false
         panicItems = null

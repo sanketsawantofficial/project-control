@@ -1104,6 +1104,15 @@ impl Hub {
             }
             "desk_sign" => self.set_desk_sign(message["sign"].as_str().unwrap_or_default()),
             "plan" => self.set_plan(crate::plan::read(message.get("parts"))),
+            "mark" => {
+                let steps = [Action::new("chapter.add", &[])];
+                if !self.streaming() {
+                    Outcome::failed("Not live: a mark needs a stream")
+                } else {
+                    let outcome = self.inner.runner.run(&steps[0], false).await;
+                    self.mark_moments(&steps, outcome)
+                }
+            }
             "plan_start" => self.plan_start().await,
             "plan_next" => self.plan_next().await,
             "plan_stop" => self.plan_stop(),
