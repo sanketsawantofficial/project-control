@@ -270,9 +270,9 @@ class MainActivity : ComponentActivity() {
                     phone::goLiveAnyway, phone::cancelCountdown, phone::closeCheck,
                 )
             } else if (phone.askingPanic) {
-                PanicAsk(phone::panic, phone::cancelPanic)
+                PanicAsk({ phone.panic() }, phone::cancelPanic) { part -> phone.panic(part) }
             } else if (phone.panicOpen) {
-                PanicSheet(phone.panicItems, phone::bringBack, phone::panicAgain, phone::undoAll, phone::closePanic)
+                PanicSheet(phone.panicItems, phone::bringBack, phone::panicAgain, phone::undoAll, phone::closePanic, phone.state?.let { dev.projectcontrol.deck.ui.onAir(it, false) || dev.projectcontrol.deck.ui.onAir(it, true) } == true, phone::endStream)
             } else if (deck == null) {
                 PairScreen(name, "Connected", "Waiting for your deck…", null, {})
             } else {

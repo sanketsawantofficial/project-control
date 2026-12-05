@@ -22,6 +22,10 @@ Tap **Panic** and a sheet lists each thing it hides: **Cut to BRB**, **Muted Mic
 - **Undo all** puts back everything that's still hidden, exactly as it was.
 - **Done** closes the sheet. **Undo** stays in the bar at the bottom.
 
+While you're live, the sheet also has **Hold to end the stream**: keep your finger on it until its bar fills (about a second and a half). A quick tap does nothing, so it can't end a stream by mistake. It ends only once OBS says the stream stopped.
+
 ## Ask first
 
-Panic hides on one tap. If you'd rather your phone asked **Hide the stream now?** first, turn on **Ask first on phones** in **Settings › Panic**. It's off to start with, because in a hurry one tap is safest. Ctrl+Alt+P, the tray and the panel inside OBS never ask.
+Panic hides on one tap. If you'd rather your phone asked first, turn on **Ask first on phones** in **Settings › Panic**. It's off to start with, because in a hurry one tap is safest. Ctrl+Alt+P, the tray and the panel inside OBS never ask.
+
+With Ask first on, the phone asks **Pick what to hide**: **Hide everything**, or just one part: **Mute mic**, **Hide camera**, **Switch to BRB** (your safe scene) or **Mute all sound**. One tap does it. Each part does only what Panic already does in Settings: if Panic doesn't mute the mic, **Mute mic** says so instead of guessing.

@@ -1356,3 +1356,21 @@ pub fn first_tap_words(view: &View) -> (String, String) {
         }
     }
 }
+
+/// Settings › Privacy: how long "What happened" keeps, in words.
+pub fn log_keep_words(days: u32) -> &'static str {
+    match days {
+        0 => "Until I quit",
+        1 => "1 day",
+        _ => "7 days",
+    }
+}
+
+/// The days for those words.
+pub fn log_keep_days(words: &str) -> u32 {
+    match words {
+        "Until I quit" => 0,
+        "1 day" => 1,
+        _ => 7,
+    }
+}

@@ -807,10 +807,11 @@ impl Editor {
         Ok(())
     }
 
-    /// A new deck from a template, named after it, opened to change.
+    /// A new deck from a template, with the name typed (or the template's), opened to change.
     pub fn add_deck_from(
         &mut self,
         id: &str,
+        name: &str,
         found: &crate::templates::Found,
     ) -> Result<(), String> {
         let template = crate::templates::template(id).ok_or("That template isn't in the list")?;
@@ -823,7 +824,15 @@ impl Editor {
             .iter()
             .map(|p| p.name.as_str())
             .collect();
-        let name = fresh_name(template.name, &taken);
+        let name = if name.trim().is_empty() {
+            fresh_name(template.name, &taken)
+        } else {
+            let name = clean(name, "deck")?;
+            if taken.iter().any(|t| t.eq_ignore_ascii_case(&name)) {
+                return Err("Another deck already has that name".into());
+            }
+            name
+        };
         self.settings
             .profiles
             .push(Profile::new(&name, template.pages(found)));

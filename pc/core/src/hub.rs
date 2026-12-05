@@ -67,6 +67,8 @@ struct State {
     second: BTreeSet<String>,
     /// On the stand-in OBS, not the real one: the check says so.
     practice: bool,
+    /// Free space where OBS records, in MB, as OBS's stats last said (off air only).
+    disk_free_mb: Option<f64>,
     /// Mic Guard while OBS is closed: Windows' own mute and meter count then
     /// (decisions, 3 December 2026).
     windows: WindowsGuard,
@@ -176,6 +178,7 @@ impl Hub {
             obs_problem: "Looking for OBS".into(),
             second: BTreeSet::new(),
             practice: false,
+            disk_free_mb: None,
             windows: WindowsGuard {
                 guard: MicGuard::new(TalkDetector::new(-40.0), false),
                 pause_for: None,
@@ -472,6 +475,11 @@ impl Hub {
         self.state().practice = practice;
     }
 
+    /// Free space where OBS records, in MB, from OBS's stats (`availableDiskSpace`).
+    pub fn set_disk_free(&self, megabytes: Option<f64>) {
+        self.state().disk_free_mb = megabytes.filter(|mb| mb.is_finite() && *mb >= 0.0);
+    }
+
     /// The check before going live, every line passed or not (for the PC's Home).
     pub fn check(&self, vertical: bool) -> Vec<Check> {
         let state = self.state();
@@ -481,6 +489,10 @@ impl Hub {
             state.practice,
             vertical,
         );
+        if let Some(disk) = precheck::disk_space(&checks, &state.settings, state.disk_free_mb) {
+            let at = checks.len().saturating_sub(1); // before Mic Guard, the last line
+            checks.insert(at, disk);
+        }
         if let Some(left) = paused_left(&state) {
             for check in checks.iter_mut().filter(|c| c.id == "micguard" && c.ok) {
                 let minutes = left.div_ceil(60);
@@ -881,10 +893,23 @@ impl Hub {
         let outcome = match message["type"].as_str().unwrap_or_default() {
             "press" => self.press(phone, message, &id).await,
             "panic" => {
-                let steps = self.state().settings.panic.clone();
-                let outcome = self.inner.runner.panic(&steps).await;
-                self.send_state();
-                outcome
+                let (steps, mic) = {
+                    let state = self.state();
+                    let mic = state
+                        .live
+                        .as_ref()
+                        .and_then(|live| live.state().mic.clone());
+                    (state.settings.panic.clone(), mic)
+                };
+                // Ask first lets the phone pick one part of Panic: only Panic's own steps
+                match panic_only(&steps, message["only"].as_str(), mic.as_deref()) {
+                    Ok(steps) => {
+                        let outcome = self.inner.runner.panic(&steps).await;
+                        self.send_state();
+                        outcome
+                    }
+                    Err(why) => Outcome::failed(why),
+                }
             }
             "undo" => {
                 let outcome = self.inner.runner.undo().await;
@@ -1685,10 +1710,38 @@ fn paused_left(state: &State) -> Option<u64> {
 
 /// The built-in action behind each of the phone's quick buttons (tiles and the live
 /// notification). Only these: a phone can never name an action of its own.
+/// One part of Panic, picked on the phone when Panic asks first: `mic` (its mute of the
+/// mic OBS uses), `camera` (the sources it hides), `scene` (its safe scene) or `sound`
+/// (every mute). None: all of it. Only Panic's own steps, never a new one.
+pub fn panic_only(
+    steps: &[Action],
+    only: Option<&str>,
+    mic: Option<&str>,
+) -> Result<Vec<Action>, &'static str> {
+    let keep = |step: &Action| match only {
+        None => true,
+        Some("mic") => step.id == "mute" && mic.is_some() && step.field("source") == mic,
+        Some("camera") => step.id == "hide",
+        Some("scene") => step.id == "scene",
+        Some("sound") => step.id == "mute",
+        Some(_) => false,
+    };
+    let picked: Vec<Action> = steps.iter().filter(|step| keep(step)).cloned().collect();
+    match (only, picked.is_empty()) {
+        (Some("mic" | "camera" | "scene" | "sound"), true) => {
+            Err("Panic doesn't do that yet. Add it in Settings › Panic on the PC.")
+        }
+        (Some("mic" | "camera" | "scene" | "sound") | None, _) => Ok(picked),
+        _ => Err("The PC app doesn't know that part of Panic. Update it."),
+    }
+}
+
 pub fn quick_action(what: &str) -> Option<&'static str> {
     match what {
         "clip" => Some("replay.save"),
         "mute_everywhere" => Some("mic.all.toggle"),
+        // Panic's sheet: held until its bar fills, never a tap
+        "end_stream" => Some("stream.stop"),
         _ => None,
     }
 }

@@ -163,6 +163,8 @@ pub struct World {
     pub go_live: Duration,
     pub going_live: bool,
     pub dropped_frames: u64,
+    /// Free space where OBS records, in MB (GetStats' `availableDiskSpace`).
+    pub disk_mb: f64,
     pub bytes_per_second: u64,
     pub recording: bool,
     pub record_paused: bool,
@@ -249,6 +251,7 @@ impl World {
             go_live: Duration::ZERO,
             going_live: false,
             dropped_frames: 0,
+            disk_mb: 51200.0,
             bytes_per_second: 750_000,
             recording: false,
             record_paused: false,
@@ -611,7 +614,7 @@ impl World {
             "GetStats" => Reply::data(json!({
                 "cpuUsage": 3.2,
                 "memoryUsage": 412.0,
-                "availableDiskSpace": 51200.0,
+                "availableDiskSpace": self.disk_mb,
                 "activeFps": 30.0,
                 "averageFrameRenderTime": 2.1,
                 "renderSkippedFrames": 0,

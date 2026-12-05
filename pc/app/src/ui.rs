@@ -362,6 +362,7 @@ fn deck_model(view: &View, desk: &mut Desk) -> DeckModel {
                     name: template.name.into(),
                     line: template.line.into(),
                     preview: template.preview(&found).join(" · ").into(),
+                    obs: template.obs,
                 })
                 .collect()
         } else {
@@ -582,6 +583,15 @@ fn settings_model(view: &View) -> SettingsModel {
         mute_mic: !mic.is_empty() && setup::panic_mutes(settings, &mic),
         ask_first: settings.panic_ask_first,
         alert_obs: settings.alert_obs,
+        start_windows: view.starts_with_windows,
+        check_updates: settings.check_updates,
+        log_keep: words::log_keep_words(settings.log_days).into(),
+        update: view
+            .update
+            .as_deref()
+            .map(|version| format!("Version {version} is ready"))
+            .unwrap_or_default()
+            .into(),
         alert_clips: settings.alert_clips,
         mini_deck: settings.mini_deck,
         mic_light: crate::mic_light::words_for(&crate::mic_light::SHOW_WORDS, &settings.mic_light)
@@ -808,6 +818,7 @@ pub fn show(window: &AppWindow, view: &View) {
                     name: template.name.into(),
                     line: template.line.into(),
                     preview: template.preview(&found).join(" · ").into(),
+                    obs: template.obs,
                 })
                 .collect(),
         ));
@@ -1278,6 +1289,23 @@ fn connect_settings(window: &AppWindow, engine: &Engine) {
             s.alert_obs = on;
             Ok(())
         })
+    });
+    let doing = engine.clone();
+    window.on_set_start_windows(move |on| doing.set_start_with_windows(on));
+    let doing = engine.clone();
+    window.on_set_check_updates(move |on| {
+        change_setting(&doing, |s| {
+            s.check_updates = on;
+            Ok(())
+        })
+    });
+    let doing = engine.clone();
+    window.on_open_download(move || doing.open_download());
+    let doing = engine.clone();
+    window.on_set_log_keep(move |words| {
+        if let Err(problem) = doing.set_log_days(words::log_keep_days(&words)) {
+            doing.tell(false, problem);
+        }
     });
     let doing = engine.clone();
     window.on_set_alert_clips(move |on| {
@@ -1948,10 +1976,12 @@ fn connect_deck(window: &AppWindow, engine: &Engine) {
     window.on_remove_page(on(|window| edit(window, true, Editor::remove_page)));
     window.on_add_deck(on(|window| edit(window, true, Editor::add_deck)));
     let weak = window.as_weak();
-    window.on_add_deck_from(move |id| {
+    window.on_add_deck_from(move |id, name| {
         if let Some(window) = weak.upgrade() {
             let found = LATEST.with(|latest| found(&latest.borrow()));
-            edit(&window, true, |editor| editor.add_deck_from(&id, &found));
+            edit(&window, true, |editor| {
+                editor.add_deck_from(&id, &name, &found)
+            });
         }
     });
     let weak = window.as_weak();

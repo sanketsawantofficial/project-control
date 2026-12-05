@@ -552,11 +552,12 @@ class PhoneController(
         askingPanic = false
     }
 
-    fun panic() {
+    /** Panic: all of it, or (when Panic asks first) one part the PC names: mic, camera, scene, sound. */
+    fun panic(only: String? = null) {
         askingPanic = false
         panicOpen = true
         panicItems = null
-        val sent = send(buildJsonObject { put("type", "panic") }) { ack ->
+        val sent = send(buildJsonObject { put("type", "panic"); if (only != null) put("only", only) }) { ack ->
             val items = dev.projectcontrol.deck.ui.readPanicItems(ack)
             if (items == null || items.isEmpty()) panicOpen = false else panicItems = items // an older PC: the toast says it
         }
@@ -588,6 +589,9 @@ class PhoneController(
             if ((ack["ok"] as? JsonPrimitive)?.contentOrNull == "true") closePanic()
         }
     }
+
+    /** Panic's sheet: the stream ends only after the bar filled (held), as OBS confirms. */
+    fun endStream() = send(buildJsonObject { put("type", "quick"); put("what", "end_stream") })
 
     fun closePanic() {
         panicOpen = false

@@ -57,6 +57,10 @@ pub struct View {
     pub waiting: Vec<String>,
     /// First run's Try it: the latest key a phone tapped, and what this PC answered.
     pub first_tap: Option<FirstTap>,
+    /// Whether Windows starts the app at sign-in, as Windows says (Settings).
+    pub starts_with_windows: bool,
+    /// A newer version on the website, once the update check (off unless turned on) saw it.
+    pub update: Option<String>,
 }
 
 /// A key tapped on a phone during first run, as this PC answered it: never a guess.

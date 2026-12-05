@@ -46,6 +46,54 @@ pub const TICKET_REFRESH: Duration = Duration::from_secs(240);
 pub const PASSWORD_FILE: &str = "obs-password.txt";
 /// How many lines "What happened" keeps.
 pub const LOG_LINES: usize = 30;
+/// "What happened", kept on this PC for Settings › Privacy's days.
+pub const LOG_FILE: &str = "what-happened.json";
+
+/// The lines kept from last time, younger than `days` (none when 0).
+pub fn load_log(folder: &Path, days: u32, now: i64) -> Vec<LogEntry> {
+    if days == 0 {
+        let _ = std::fs::remove_file(folder.join(LOG_FILE));
+        return Vec::new();
+    }
+    let Ok(text) = std::fs::read_to_string(folder.join(LOG_FILE)) else {
+        return Vec::new();
+    };
+    let oldest = now - i64::from(days) * 24 * 3600;
+    let lines: Vec<Value> = serde_json::from_str(&text).unwrap_or_default();
+    lines
+        .iter()
+        .filter_map(|line| {
+            let tone = match line["tone"].as_str()? {
+                "ok" => "ok",
+                "live" => "live",
+                "warn" => "warn",
+                _ => "neutral",
+            };
+            Some(LogEntry {
+                at: line["at"].as_i64()?,
+                what: line["what"].as_str()?.to_string(),
+                who: line["who"].as_str().unwrap_or_default().to_string(),
+                tone,
+            })
+        })
+        .filter(|entry| entry.at >= oldest)
+        .take(LOG_LINES)
+        .collect()
+}
+
+/// Write the lines for next time, or remove the file when nothing is to be kept.
+fn save_log(folder: &Path, days: u32, log: &[LogEntry]) {
+    let file = folder.join(LOG_FILE);
+    if days == 0 {
+        let _ = std::fs::remove_file(file);
+        return;
+    }
+    let lines: Vec<Value> = log
+        .iter()
+        .map(|e| json!({"at": e.at, "what": e.what, "who": e.who, "tone": e.tone}))
+        .collect();
+    let _ = std::fs::write(file, Value::Array(lines).to_string());
+}
 /// How often the stream's sending speed and dropped frames are read from OBS, while live.
 pub const STATS_EVERY: Duration = Duration::from_secs(2);
 pub const PHONES_FILE: &str = "phones.json";
@@ -299,6 +347,7 @@ impl Engine {
             None
         };
 
+        let settings_days = settings.log_days;
         let view = View {
             obs: ObsView {
                 practice: stand_in.is_some(),
@@ -311,6 +360,7 @@ impl Engine {
             import: offer.as_ref().map(offer_of),
             problem,
             recaps: recap::load_all(&options.folder.join(recap::FOLDER), now()),
+            log: load_log(&options.folder, settings_days, now()),
             link: LinkView {
                 port: link.port(),
                 fingerprint: link.fingerprint().to_string(),
@@ -367,7 +417,18 @@ impl Engine {
             tokio::spawn(engine.clone().follow_windows_mic()),
             tokio::spawn(engine.clone().ping_phones()),
             tokio::spawn(engine.clone().switch_decks_by_themselves()),
+            tokio::spawn(engine.clone().check_for_updates()),
         ];
+        {
+            let starting = engine.clone();
+            tokio::spawn(async move {
+                let laptop = starting.inner.laptop.clone();
+                let on = tokio::task::spawn_blocking(move || laptop.starts_with_windows())
+                    .await
+                    .unwrap_or(false);
+                starting.change_view(|view| view.starts_with_windows = on);
+            });
+        }
         lock(&engine.inner.tasks).extend(tasks);
         engine.refresh_sounds();
         Ok(engine)
@@ -577,6 +638,75 @@ impl Engine {
         self.inner.view.send_modify(change);
     }
 
+    /// Settings › Start with Windows: Windows' own Run list, then what Windows says now.
+    pub fn set_start_with_windows(&self, on: bool) {
+        let engine = self.clone();
+        tokio::spawn(async move {
+            let laptop = engine.inner.laptop.clone();
+            let (done, now) = tokio::task::spawn_blocking(move || {
+                let done = laptop.set_start_with_windows(on);
+                (done, laptop.starts_with_windows())
+            })
+            .await
+            .unwrap_or((Err("Windows didn't answer".into()), !on));
+            engine.change_view(|view| view.starts_with_windows = now);
+            match done {
+                Ok(()) if on => engine.toast(true, "Starts with Windows, in the tray"),
+                Ok(()) => engine.toast(true, "Won't start with Windows"),
+                Err(words) => engine.toast(false, words),
+            }
+        });
+    }
+
+    /// Settings › Download: the website's download page, in the browser.
+    pub fn open_download(&self) {
+        let engine = self.clone();
+        tokio::spawn(async move {
+            let laptop = engine.inner.laptop.clone();
+            let url = format!("{}/#download", deck_core::WEBSITE);
+            let done = tokio::task::spawn_blocking(move || laptop.open_website(&url))
+                .await
+                .unwrap_or_else(|_| Err("Windows didn't answer".into()));
+            if let Err(words) = done {
+                engine.toast(false, words);
+            }
+        });
+    }
+
+    /// The update check, only while turned on in Settings: once at start and once a day,
+    /// one plain request for the website's version number. Nothing about you is sent,
+    /// and nothing is downloaded: Home says a newer version is ready, with Download.
+    async fn check_for_updates(self) {
+        let mut stop = self.inner.stop.subscribe();
+        let mut asked: Option<std::time::Instant> = None;
+        loop {
+            let wanted = self.inner.hub.settings().check_updates;
+            let due = asked.is_none_or(|at| at.elapsed() >= Duration::from_secs(24 * 3600));
+            if !wanted {
+                if asked.take().is_some() {
+                    self.change_view(|view| view.update = None);
+                }
+            } else if due {
+                asked = Some(std::time::Instant::now());
+                let laptop = self.inner.laptop.clone();
+                let url = format!("{}/version.json", deck_core::WEBSITE);
+                let answer = tokio::task::spawn_blocking(move || laptop.fetch_text(&url))
+                    .await
+                    .ok()
+                    .flatten();
+                let latest = answer
+                    .and_then(|text| serde_json::from_str::<Value>(&text).ok())
+                    .and_then(|data| data["version"].as_str().map(str::to_string))
+                    .and_then(|latest| deck_system::startup::newer(deck_core::VERSION, &latest));
+                self.change_view(|view| view.update = latest);
+            }
+            tokio::select! {
+                _ = tokio::time::sleep(Duration::from_secs(5)) => {}
+                _ = stop.changed() => return,
+            }
+        }
+    }
+
     /// Say something in the window's toast: an answer to what the person just did.
     pub fn tell(&self, ok: bool, text: impl Into<String>) {
         self.toast(ok, text);
@@ -604,6 +734,25 @@ impl Engine {
             view.log.insert(0, entry);
             view.log.truncate(LOG_LINES);
         });
+        self.keep_log();
+    }
+
+    fn keep_log(&self) {
+        let days = self.inner.hub.settings().log_days;
+        let log = self.inner.view.borrow().log.clone();
+        save_log(&self.inner.folder, days, &log);
+    }
+
+    /// Settings › Privacy: how many days "What happened" keeps (0: until the app quits).
+    pub fn set_log_days(&self, days: u32) -> Result<(), String> {
+        if !deck_core::deck::LOG_DAYS.contains(&days) {
+            return Err("That isn't a choice".into());
+        }
+        let mut settings = self.inner.hub.settings();
+        settings.log_days = days;
+        self.save_settings(settings)?;
+        self.keep_log();
+        Ok(())
     }
 
     /// What changed between two of OBS's confirmed states, worth a line in the log.
@@ -1874,6 +2023,7 @@ impl Engine {
     async fn follow_stream_stats(self) {
         let mut stop = self.inner.stop.subscribe();
         let mut last: Option<(u64, Instant)> = None;
+        let mut off_air: u32 = 0;
         loop {
             tokio::select! {
                 _ = tokio::time::sleep(self.inner.stats_every) => {}
@@ -1881,12 +2031,25 @@ impl Engine {
             }
             let live = self.inner.view.borrow().state["live"] == true;
             if !live {
+                // Off air, every 15th reading: how much space is free where OBS records,
+                // for the check before going live
+                if off_air.is_multiple_of(15) {
+                    let stats = self.inner.runner.call_obs("GetStats", Value::Null).await;
+                    let free = stats.ok().and_then(|s| s["availableDiskSpace"].as_f64());
+                    self.inner.hub.set_disk_free(free);
+                    let check = self.inner.hub.check(false);
+                    if self.inner.view.borrow().check != check {
+                        self.change_view(|view| view.check = check);
+                    }
+                }
+                off_air = off_air.wrapping_add(1);
                 last = None;
                 if self.inner.view.borrow().stream.is_some() {
                     self.change_view(|view| view.stream = None);
                 }
                 continue;
             }
+            off_air = 0;
             let Ok(status) = self
                 .inner
                 .runner

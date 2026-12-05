@@ -3,6 +3,24 @@
 // turned it on in the PC's Settings (off by default: one tap hides).
 package dev.projectcontrol.deck.ui
 
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -71,6 +89,8 @@ fun PanicSheet(
     onTryAgain: () -> Unit,
     onUndoAll: () -> Unit,
     onDone: () -> Unit,
+    live: Boolean = false,
+    onEndStream: () -> Unit = {},
 ) {
     Column(
         Modifier.fillMaxSize().background(Midnight.bg).safeDrawingPadding().verticalScroll(rememberScrollState()).padding(24.dp),
@@ -111,18 +131,99 @@ fun PanicSheet(
         if (failed > 0) Button("Try again", Midnight.live, Color.White, onTryAgain)
         if (items != null && items.any { it.ok && !it.back }) Button("Undo all", Midnight.surface2, Midnight.text, onUndoAll)
         Button("Done", Midnight.surface2, Midnight.text, onDone)
+        if (live) HoldToEnd(onEndStream)
     }
 }
 
-/** "Hide the stream now?", only when the person asked for it in the PC's Settings. */
+/** How long the finger stays down before the stream ends. */
+const val END_HOLD_MS = 1500L
+
+/**
+ * "Hold to end the stream": the bar fills while the finger stays down and the stream ends
+ * only when it's full. A quick tap does nothing; lifting early empties it.
+ */
 @Composable
-fun PanicAsk(onHide: () -> Unit, onCancel: () -> Unit) {
+fun HoldToEnd(onEnd: () -> Unit) {
+    var holding by remember { mutableStateOf(false) }
+    val fill by animateFloatAsState(
+        if (holding) 1f else 0f,
+        animationSpec = tween(if (holding) END_HOLD_MS.toInt() else 150, easing = LinearEasing),
+        label = "hold",
+    )
+    LaunchedEffect(holding) {
+        if (holding) {
+            kotlinx.coroutines.delay(END_HOLD_MS)
+            if (holding) {
+                holding = false
+                onEnd()
+            }
+        }
+    }
+    val words = t("Hold to end the stream")
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .heightIn(min = 56.dp)
+                .background(Midnight.surface2, RoundedCornerShape(14.dp))
+                .semantics {
+                    contentDescription = words
+                    customActions = listOf(CustomAccessibilityAction(words) { onEnd(); true })
+                }
+                .pointerInput(Unit) {
+                    detectTapGestures(onPress = {
+                        holding = true
+                        tryAwaitRelease()
+                        holding = false
+                    })
+                },
+            contentAlignment = Alignment.CenterStart,
+        ) {
+            Box(Modifier.fillMaxWidth(fill).heightIn(min = 56.dp).background(Midnight.live, RoundedCornerShape(14.dp)))
+            BasicText(words, Modifier.padding(16.dp), style = TextStyle(color = Midnight.text, fontSize = 16.sp, fontWeight = FontWeight.SemiBold))
+        }
+        BasicText(
+            t("Keep your finger down until the bar fills. A quick tap does nothing. Panic is free, always."),
+            style = TextStyle(color = Midnight.text2, fontSize = 13.sp),
+        )
+    }
+}
+
+/** The parts of Panic a phone can pick when Panic asks first: what the PC calls each. */
+val PANIC_PARTS = listOf(
+    Triple("mic", "Mute mic", "Only the mic"),
+    Triple("camera", "Hide camera", "Only the camera"),
+    Triple("scene", "Switch to BRB", "Your safe scene"),
+    Triple("sound", "Mute all sound", "Mic, desktop, music"),
+)
+
+/**
+ * Panic asks first (only when the person turned that on in the PC's Settings): hide
+ * everything, or one part of it. Each part is one of Panic's own steps on the PC.
+ */
+@Composable
+fun PanicAsk(onHide: () -> Unit, onCancel: () -> Unit, onPart: (String) -> Unit = {}) {
     Column(
-        Modifier.fillMaxSize().background(Midnight.bg).safeDrawingPadding().padding(24.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
+        Modifier.fillMaxSize().background(Midnight.bg).safeDrawingPadding().verticalScroll(rememberScrollState()).padding(24.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
     ) {
         BasicText(t("Hide the stream now?"), style = TextStyle(color = Midnight.text, fontSize = 26.sp, fontWeight = FontWeight.SemiBold))
-        Button("Hide it", Midnight.live, Color.White, onHide)
+        BasicText(t("Pick what to hide. One tap does it."), style = TextStyle(color = Midnight.text2, fontSize = 15.sp))
+        Button("Hide everything", Midnight.live, Color.White, onHide)
+        PANIC_PARTS.forEach { (part, label, hint) ->
+            Row(
+                Modifier.fillMaxWidth().heightIn(min = 56.dp)
+                    .background(Midnight.surface2, RoundedCornerShape(14.dp))
+                    .clickable(role = Role.Button) { onPart(part) }
+                    .padding(horizontal = 16.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column {
+                    BasicText(t(label), style = TextStyle(color = Midnight.text, fontSize = 16.sp, fontWeight = FontWeight.Medium))
+                    BasicText(t(hint), style = TextStyle(color = Midnight.text2, fontSize = 13.sp))
+                }
+            }
+        }
         Button("Cancel", Midnight.surface2, Midnight.text, onCancel)
     }
 }

@@ -1032,7 +1032,7 @@ export component AppWindow inherits Window {
     callback rename-page(string);
     callback remove-page();
     callback add-deck();
-    callback add-deck-from(string);
+    callback add-deck-from(string, string);
     callback rename-deck(string);
     callback set-auto-live(bool);
     callback set-auto-apps(string);
@@ -1063,6 +1063,10 @@ export component AppWindow inherits Window {
     callback set-mute-mic(bool);
     callback set-ask-first(bool);
     callback set-alert-obs(bool);
+    callback set-start-windows(bool);
+    callback set-check-updates(bool);
+    callback open-download();
+    callback set-log-keep(string);
     callback set-alert-clips(bool);
     callback set-mic-light(string);
     callback set-mini-deck(bool);
@@ -1352,7 +1356,7 @@ export component AppWindow inherits Window {
                 rename-page(name) => { root.rename-page(name); }
                 remove-page => { root.remove-page(); }
                 add-deck => { root.add-deck(); }
-                add-deck-from(id) => { root.add-deck-from(id); }
+                add-deck-from(id, name) => { root.add-deck-from(id, name); }
                 rename-deck(name) => { root.rename-deck(name); }
                 set-auto-live(on) => { root.set-auto-live(on); }
                 set-auto-apps(text) => { root.set-auto-apps(text); }
@@ -1403,6 +1407,10 @@ export component AppWindow inherits Window {
                 set-mute-mic(on) => { root.set-mute-mic(on); }
                 set-ask-first(on) => { root.set-ask-first(on); }
                 set-alert-obs(on) => { root.set-alert-obs(on); }
+                set-start-windows(on) => { root.set-start-windows(on); }
+                set-check-updates(on) => { root.set-check-updates(on); }
+                open-download => { root.open-download(); }
+                set-log-keep(words) => { root.set-log-keep(words); }
                 set-alert-clips(on) => { root.set-alert-clips(on); }
                 set-mic-light(words) => { root.set-mic-light(words); }
                 set-mini-deck(on) => { root.set-mini-deck(on); }

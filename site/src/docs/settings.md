@@ -14,11 +14,12 @@ Open **Settings** in the sidebar. Each change saves by itself.
 | **Alerts by the clock** | While the window is closed, a silent pop-up by the clock when Mic Guard warns, and, while live, when a phone loses its link. **OBS stops answering** can be turned off. **OBS saves a clip** (on to start with) says the clip's name while live; click the pop-up to see the file in File Explorer. They never make a sound: OBS could broadcast it |
 | **On top of your games** | **Mini deck**: six keys of the deck in use (folders left out) in a small window on top of everything; **Ctrl+Alt+K** shows or hides it from any app; drag its top to move it, and it opens there next time; a click runs a key and your game keeps the focus. **Mic light**: a small light on top of everything, in a corner of your main screen: **Muted** in red while OBS says your mic is muted, **Mic on** otherwise, **No OBS** when OBS is closed. **Always**, **Only while muted** or **Off** (to start with). It never takes the focus from a game and clicks go straight through it. A game in exclusive full screen hides both: pick borderless or windowed in the game |
 | **Shortcuts** | Every keyboard shortcut: **Ctrl+Alt+P** Panic and **Ctrl+Alt+U** Undo and **Ctrl+Alt+K** the mini deck from any app; **Ctrl+K** finds anything and **Ctrl+F** finds a key, inside the window |
+| **Starting and updates** | **Start with Windows** (off to start with): the app opens in the tray when you sign in, so your phone and Ctrl+Alt+P work at once. **Check for updates** (off to start with): once a day the app asks the website for its version number, nothing else; when a newer one is out, this section says **Version … is ready** with **Download**. Nothing downloads or installs by itself |
 | **Effects** | **Auto**, **Full** or **Light**. Light turns off the glow, big shadows and movement in this window. Auto picks Light when Windows' animations are off or the PC has 4 GB of memory or less |
-| **Privacy** | What stays on this laptop, and where your settings file is |
+| **Privacy** | What stays on this laptop, where your settings file is, and how long Home's **What happened** list keeps: **Until I quit**, **1 day** or **7 days** (to start with), in a file on this PC only |
 | **Remove and reset** | Remove every phone, or start over |
 
-Themes and the update check are coming soon.
+**Look** sets the window's colours: see [Make it yours](make-it-yours.html).
 
 ## Closing the window, and quitting
 

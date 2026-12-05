@@ -67,8 +67,8 @@ fn streaming_starts_with_obs_scenes_and_the_mic_obs_names() {
 #[test]
 fn a_deck_from_a_template_is_added_named_and_opened() {
     let mut editor = Editor::new(Settings::default());
-    editor.add_deck_from("meetings", &found()).unwrap();
-    editor.add_deck_from("meetings", &found()).unwrap();
+    editor.add_deck_from("meetings", "", &found()).unwrap();
+    editor.add_deck_from("meetings", "", &found()).unwrap();
     let names: Vec<&str> = editor
         .settings()
         .profiles
@@ -78,5 +78,25 @@ fn a_deck_from_a_template_is_added_named_and_opened() {
     assert_eq!(names, ["Streaming", "Meetings", "Meetings 2"]);
     assert_eq!(editor.deck, 2);
     assert_eq!(editor.pages()[0].name, "Zoom");
-    assert!(editor.add_deck_from("nope", &found()).is_err());
+    assert!(editor.add_deck_from("nope", "", &found()).is_err());
+}
+
+#[test]
+fn a_new_deck_takes_the_name_typed_and_only_streaming_needs_obs() {
+    let mut editor = Editor::new(Settings::default());
+    editor
+        .add_deck_from("work", "  My   desk ", &found())
+        .unwrap();
+    assert_eq!(editor.settings().profiles.last().unwrap().name, "My desk");
+    assert!(editor.add_deck_from("blank", "my desk", &found()).is_err());
+    editor
+        .add_deck_from("blank", "Empty one", &found())
+        .unwrap();
+    assert!(editor.pages()[0].keys.is_empty());
+    let need: Vec<&str> = deck_app::templates::TEMPLATES
+        .iter()
+        .filter(|t| t.obs)
+        .map(|t| t.id)
+        .collect();
+    assert_eq!(need, ["streaming"]);
 }
