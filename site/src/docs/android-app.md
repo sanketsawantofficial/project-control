@@ -33,3 +33,7 @@ On Android 7 and newer, pull down from the top of the screen twice, tap the penc
 - **Desk sign**: puts up **In a meeting** on the phone; tap again to take it down.
 
 Panic, Save clip and Mute everywhere need the PC: while the phone isn't connected they say **Not connected** and can't be tapped. Focus and Desk sign are the phone's own and always work. With the app closed, the phone stays connected only while you're live.
+
+## Home screen widget
+
+Hold an empty spot on your home screen, tap **Widgets**, and drag the app's widget in. It shows what OBS last confirmed (**On air** or **Off air**, and your mic), or Mic Guard's warning. While the phone is connected it has **Save clip** and **Mute everywhere**; **Open** opens the app. Without the PC it says **Not connected** and shows only Open: it never shows the last thing it knew. Panic is never on it: Panic always asks in the app first.

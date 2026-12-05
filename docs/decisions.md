@@ -2,6 +2,16 @@
 
 A short log of what we decided and why, newest first. When a decision changes, add a line here and update the matching doc in the same pull request.
 
+## 5 December 2026: batch 10, the website and the last part-built screens
+
+- **Did this help uses Netlify Forms**, the only thing on the website that sends anything. Pressing Yes or No sends the help page's name and the answer; nothing is sent unless pressed, and no cookie is set. The site's `form-action` rule went from `'none'` to `'self'` so the form can post to the site itself. The privacy policy and the help page's table say so. The owner turns on form detection once in Netlify (`docs/website.md`).
+- **Try it here is a pretend deck in the browser**, in the one small script the site already loads. It sends nothing and names no number.
+- **A snippet from Ctrl+K is copied, not typed.** The palette lives in the PC app's own window, so typing would land there. It says "Snippet copied. Paste it with Ctrl+V."
+- **Make it a key suggests only from what OBS said happened** (scenes put on air twice or more, clips saved, marks), and only what the deck in use has no key for, three at most. **Next time** is one note, shown as a passed line in the check before going live, so it never holds anyone back.
+- **The home screen widget never guesses.** It shows what the PC last confirmed while connected; without the link it says Not connected and offers only Open. It is redrawn by the app when its words change, never on a timer, so it never wakes the phone. Panic is never on it.
+- **The mini deck's gaps let clicks through** with a Windows window region (only the top strip and the keys take clicks), and See-through is the whole window at 180 of 255.
+- **Phone pictures for the website are drawn from the app's own screens** on Linux (Skia's Linux library, a test-only package under Apache-2.0), so they always match the app.
+
 ## 5 December 2026: the show plan lives on the PC (modules 52, 60, 76)
 
 - **The PC keeps the show plan and its clock**, in the deck file as `plan`. Before, each phone kept its own, so two phones (or a key) could disagree on the part. A phone made plan goes to the PC once; after that every phone follows the PC's.

@@ -34,7 +34,7 @@ To stop everything, press **Quit** at the foot of the sidebar, or **Settings ›
 
 ## Find anything: Ctrl+K
 
-With the window in front, press **Ctrl+K** and type a few letters: a key, a scene, a routine, a sound, a deck or a page. **Enter** runs the highlighted line; the arrow keys move it; **Esc** closes. Panic and Undo are there too. With nothing typed, Panic comes first, then your last three picks, marked **Recent** (kept until the app quits). With nothing typed, Enter does nothing, so a stray key press can't hide your stream.
+With the window in front, press **Ctrl+K** and type a few letters: a key, a scene, a routine, a sound, a deck or a page. App keys show as **Open app**, and work and call keys are marked **Work**. A Type text key shows as **Copy snippet**: it goes on the clipboard with today's date filled in, ready for **Ctrl+V**, because typing it would land in the app's own window. **Enter** runs the highlighted line; the arrow keys move it; **Esc** closes. Panic and Undo are there too. With nothing typed, Panic comes first, then your last three picks, marked **Recent** (kept until the app quits). With nothing typed, Enter does nothing, so a stray key press can't hide your stream.
 
 Ctrl+K works only inside the window: the app still doesn't watch your keyboard anywhere else.
 

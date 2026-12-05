@@ -45,9 +45,7 @@ FOR_SITE = {
 
 
 def jpeg(source: Path, target: Path) -> None:
-    subprocess.run(
-        ["convert", str(source), "-strip", "-quality", "82", str(target)], check=True
-    )
+    subprocess.run(["convert", str(source), "-strip", "-quality", "82", str(target)], check=True)
 
 
 def main() -> int:

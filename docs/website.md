@@ -34,6 +34,10 @@ After that, every release rebuilds the website.
 
 The Docs section (`/docs/`) is built from `website/docs/*.md`: one short page per task, for people using the app, about what works today. Add a page by writing a new `.md` file there and adding it to `PAGES` in `website/docs_pages.py`.
 
+## Did this help (once)
+
+Each help page ends with **Did this help? Yes / No**. It uses Netlify Forms and sends only the page's name and the answer, when pressed. In Netlify: **Site configuration** › **Forms** › **Enable form detection**, then deploy again. The answers are under **Forms** › `did-this-help`.
+
 ## 4. Your private Studio (plans, wireframes, screens, branding)
 
 The website has a private area for you only. Everything in it is encrypted with a passphrase you choose; without it the files are unreadable, and nothing on the site points to it except one hidden link.

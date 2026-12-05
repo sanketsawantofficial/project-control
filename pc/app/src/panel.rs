@@ -200,11 +200,11 @@ const PAGE: &str = r#"<!doctype html>
 <meta name="viewport" content="width=device-width">
 <style>
 body{margin:0;padding:12px;background:#0e0f14;color:#e9e9f0;font:14px system-ui,sans-serif}
-button{display:block;width:100%;min-height:56px;margin:0 0 10px;border:0;border-radius:10px;font:600 16px system-ui,sans-serif;cursor:pointer}
+button{display:block;width:100%;min-height:56px;margin:0 0 10px;padding:8px;border:0;border-radius:10px;font:600 16px system-ui,sans-serif;cursor:pointer;overflow-wrap:anywhere}
 #panic{background:#e5484d;color:#fff}
 #undo{background:#2a2b36;color:#e9e9f0}
 #undo[hidden]{display:none}
-p{margin:6px 0;color:#a9aab8}
+p{margin:6px 0;color:#a9aab8;overflow-wrap:anywhere}
 #tally{margin:0 0 10px;padding:10px;border-radius:10px;background:#1b1c25;color:#e9e9f0;font-weight:600;overflow-wrap:anywhere}
 #tally.live{background:#e5484d;color:#fff}
 #tally:empty,#guard:empty{display:none}
