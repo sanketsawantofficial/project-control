@@ -885,17 +885,12 @@ internal fun KeyTile(
         if (key.icon.isNotEmpty() || key.color.isNotEmpty()) {
             Icon(key.icon.ifEmpty { "app" }, keyColour(key.color) ?: Midnight.text2, if (height >= 96) 22.dp else 18.dp)
         }
-        BasicText(
-            key.label,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-            style = TextStyle(color = Midnight.text, fontSize = 16.sp, fontWeight = FontWeight.Medium),
-        )
+        KeyLabel(key.label)
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             if (dot != Color.Transparent) Box(Modifier.size(8.dp).background(dot, CircleShape))
             val big = isNumberKey(key.kind) && words != "OBS is closed"
             BasicText(
-                said, maxLines = 1,
+                said, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 style = if (big) TextStyle(color = Midnight.text, fontSize = 20.sp, fontWeight = FontWeight.SemiBold) else TextStyle(color = Midnight.text2, fontSize = 12.sp),
             )
         }
@@ -980,7 +975,12 @@ internal fun AlertBanner(words: String, onMeantIt: (() -> Unit)?, onUnmute: (() 
         if (silent && listening) {
             BasicText(t("Say something. Waiting for OBS to hear your mic."), style = TextStyle(color = Midnight.text2, fontSize = 14.sp))
         }
-        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        // Every answer in sight, on two lines if the phone is narrow: none hidden off the side
+        @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+        androidx.compose.foundation.layout.FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
             if (onUnmute != null) {
                 val label = if (call) t("Unmute in") + " " + guard.app else t("Unmute")
                 AlertButton(if (unmuting) t("Unmuting…") else label, Midnight.accent) {
@@ -1081,3 +1081,30 @@ private fun slotWords(key: Key): String = listOfNotNull(
     key.doubleTap?.let { t("Two taps") + ": " + it },
     key.shift?.let { t("Shift") + ": " + it },
 ).joinToString(", ")
+
+/**
+ * A key's label: 16 sp, two lines at most. A word too long for the key ("Gameplay" on a
+ * narrow phone) makes the label smaller, down to 11 sp, rather than break inside the word.
+ */
+@Composable
+private fun KeyLabel(label: String) {
+    androidx.compose.foundation.layout.BoxWithConstraints {
+        val measurer = androidx.compose.ui.text.rememberTextMeasurer()
+        val style = TextStyle(color = Midnight.text, fontSize = 16.sp, fontWeight = FontWeight.Medium)
+        val room = constraints.maxWidth
+        val (size, fits) = remember(label, room) {
+            val longest = label.split(' ').maxByOrNull { it.length }.orEmpty()
+            val wide = measurer.measure(longest, style, maxLines = 1, softWrap = false).size.width
+            val needed = if (wide <= room || wide == 0) 16f else 16f * room / wide
+            needed.coerceAtLeast(11f) to (needed >= 11f)
+        }
+        // Still too long at 11 sp: one line ending in "…", never a word cut in two
+        BasicText(
+            label,
+            maxLines = if (fits) 2 else 1,
+            softWrap = fits,
+            overflow = TextOverflow.Ellipsis,
+            style = style.copy(fontSize = size.sp),
+        )
+    }
+}

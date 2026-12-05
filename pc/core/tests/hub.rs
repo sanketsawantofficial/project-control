@@ -1758,7 +1758,7 @@ async fn the_show_plan_runs_on_the_pc_and_its_key_says_the_part() {
     assert_eq!(r.fake.world().current_scene, "Starting soon");
     let state = r.hub.state_message();
     assert_eq!(state["planRun"]["index"], 0);
-    assert_eq!(state["keyWords"][&next]["text"], "Intro: 5:00 left");
+    assert_eq!(state["keyWords"][&next]["text"], "5:00 · Intro");
     assert_eq!(state["keyWords"][&next]["tone"], "on");
     // Next from a phone, then past the last part: the plan is done
     let (ack, _) = r.ask(json!({"type": "plan_next"})).await;
@@ -1794,7 +1794,7 @@ async fn a_break_key_puts_brb_on_air_counts_down_and_comes_back() {
     assert_eq!(r.fake.world().current_scene, "BRB");
     let state = r.hub.state_message();
     assert_eq!(state["breakFrom"], "Gameplay");
-    assert_eq!(state["keyWords"][&brb]["text"], "Break: 5:00 left");
+    assert_eq!(state["keyWords"][&brb]["text"], "Break 5:00");
     // Pressed again: back to the scene that was on air
     r.settle().await;
     let (ack, _) = r.press("Break").await;
