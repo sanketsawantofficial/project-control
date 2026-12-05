@@ -22,7 +22,8 @@ This changed eight modules from done to part built: 46, 49, 55, 60, 61, 62, 65 a
 | 6 (done, 0.57.0) | 67, 62, 61 | Phones: Clock and Helper jobs, Identify, effects per phone, each phone's battery and how fast it answers; Home: the desk mic's level; first run: the Try it step (your first real tap) |
 | 7 (done, 0.58.0) | 57, 50, 51, 47 | Work: snippets with fill-ins (today's date), window keys (snap, other screen, next desktop), push to talk, hold to leave a call; the desk sign follows the focus timer and calls; call keys and snippets beside the tablet's keys; Mic Guard's call version |
 | 8a (done, 0.59.0) | 65, 68, 46 | Templates: only decks without OBS, Start empty, name the deck; Settings: start with Windows, the update check (off until you turn it on), check recording space, how long What happened keeps; Panic: pick what to hide, hold to end the stream |
-| 8b | 71, 75, 74, 73 | Your own images on keys; app keys with the program's icon, Open then switch scene, Bring to front, put on the bar, Try it now; Effects: reduce motion, scene pictures on keys, hardware acceleration; Look: contrast and the guard that darkens a too-light accent |
+| 8b (done, 0.60.0) | 74, 73 | Effects: reduce motion, scene pictures on keys, hardware acceleration (stays off: decisions); Look: contrast, Your own accent with the guard that darkens it, use on phones too |
+| 8c | 71, 75 | Your own images on keys; app keys with the program's icon, the list of apps and games, Open then switch scene, Bring to front, put on the bar, Try it now |
 | 9 | 52, 60, 43 | Show plans made on the PC, with cues; keys with a BRB timer, clips saved, OBS's processor use, the next part; mark the moment from chat |
 | 10 | 79, 81, 82 | Website: Try it here (a pretend stream in the browser), the questions, today's phone pictures; help pages: Did this help (sends nothing unless pressed); privacy: what goes where as a table |
 
@@ -43,8 +44,8 @@ Done in 0.42.0: `share-decks.md`, `make-it-yours.md`, `settings.md`, `decks.md`,
 | Keys with steps and folders in the PC editor | Done (0.42.0) |
 | Favourites (keys you use most) | Kept, never shown |
 | Update check (opt-in) | Done (0.59.0): Settings › Starting and updates |
-| Themes (Graphite and others) on the phone and PC | PC: Settings › Look (0.51.0); phone: Midnight only |
-| Scene pictures on scene keys | Missing (see Preview, module 45) |
+| Themes (Graphite and others) on the phone and PC | PC: Settings › Look (0.51.0); phones take the accent and contrast (0.60.0) |
+| Scene pictures on scene keys | PC: Settings › Effects (0.60.0); phones: Preview |
 | Phone jobs: one phone for chat, one for keys | Done (0.50.0) |
 
 ## 3. Safety screens (Max steps)
@@ -92,8 +93,8 @@ Done in 0.42.0: `share-decks.md`, `make-it-yours.md`, `settings.md`, `decks.md`,
 | 70 After the stream | Marks while live as YouTube chapters (rename, Copy chapters, the rules said on screen); clips once OBS saved them; what Mic Guard caught; 7 days on this PC; Home's link (0.51.0); Show for a clip (0.54.0) | Make it a key; Next time |
 | 71 Icons and images | Built-in icons, picked in the PC editor (0.47.0), in groups (0.50.0) | Your own images; app keys with the program's own icon |
 | 72 Command palette | Ctrl+K inside the window: pages, Panic, Undo, Go live, decks, keys, scenes, sounds (0.46.0); routines and a Recent group (0.52.0) | Snippets and work actions, when those exist |
-| 73 Your own theme | Settings › Look: Midnight, Graphite, Deep sea; Violet, Blue, Orchid; the contrast guard (0.51.0); key colours (0.47.0) | Contrast (High, Normal, Soft); use on the phones too; the guard darkens a too-light accent |
-| 74 Performance and effects | Settings › Effects: Auto, Full, Light; Auto follows Windows' animations and the PC's memory (0.46.0); effects per phone (0.57.0) | Hardware acceleration (needs a restart); reduce motion; scene pictures on keys |
+| 73 Your own theme | Settings › Look: Midnight, Graphite, Deep sea; Violet, Blue, Orchid; the contrast guard (0.51.0); key colours (0.47.0); Contrast (Soft, Normal, High), Your own accent that the guard darkens, Use on phones too (0.60.0) | — |
+| 74 Performance and effects | Settings › Effects: Auto, Full, Light; Auto follows Windows' animations and the PC's memory (0.46.0); effects per phone (0.57.0); Reduce motion, Scene pictures on keys, Hardware acceleration shown as Off (0.60.0) | — |
 | 75 Add an app or game | App keys in the library; **Browse…** picks a program, file, folder or sound, and a new key takes the program's name (0.49.0) | The list of apps and games on this PC; Open then switch scene; Bring to front; its icon; put it on the bar; Try it now |
 | 76 Routines | When (a time, a program opens or comes to the front, going live, the stream ends, a phone connects, only by hand) and Then (a key's steps, each waiting for OBS); Try it now; Recent runs say where a run stopped and why; Panic stops a routine; not for streaming waits while live; the palette runs one; a key runs one (PC only) (0.52.0) | A key showing a routine's step; Recent runs kept after the app quits |
 | 77 Mini deck and mic light | The mic light: Muted, Mic on or No OBS, always or only while muted, in a corner of the main screen, never takes the focus, clicks go through (0.53.0). The mini deck: six keys of the deck in use on top, Ctrl+Alt+K, drag to move, opens where it was left (and back on the main screen if that screen is gone), a click never takes the focus (0.54.0) | Clicks through the gaps between its keys; See-through |
@@ -117,5 +118,5 @@ Done in 0.42.0: `share-decks.md`, `make-it-yours.md`, `settings.md`, `decks.md`,
 
 ## The count
 
-- 45 design screens (38 to 82): 28 done (the base, 38 to 41, and 24 screens), 17 part built, none not started. About 81% (a part-built screen counts half). Counted row by row after batch 8a (0.59.0); after batch 7 it was 25 done, 78%.
-- 12 features from the first Python app: 9 back, 3 to go (favourites, scene pictures on keys, themes on the phone).
+- 45 design screens (38 to 82): 30 done (the base, 38 to 41, and 26 screens), 15 part built, none not started. About 83% (a part-built screen counts half). Counted row by row after batch 8b (0.60.0); after 8a it was 28 done, 81%.
+- 12 features from the first Python app: 11 back, 1 to go (favourites: kept, never shown).

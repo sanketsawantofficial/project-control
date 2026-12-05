@@ -1382,3 +1382,40 @@ async fn what_happened_is_kept_for_the_days_picked_and_gone_when_until_i_quit() 
         .all(|line| line.at >= restarted));
     engine.stop();
 }
+
+#[tokio::test]
+async fn scene_pictures_are_taken_only_when_turned_on_and_a_scene_goes_on_air() {
+    let (folder, shared) = folders();
+    let fake = FakeObs::start().await.unwrap();
+    let engine = Engine::start(options(&folder, &shared, at(&fake)))
+        .await
+        .unwrap();
+    connected(&engine).await;
+    tokio::time::sleep(Duration::from_millis(300)).await;
+    assert!(
+        fake.world().screenshots.is_empty(),
+        "off: OBS is asked for none"
+    );
+
+    engine.change_settings(|s| s.scene_pictures = true);
+    let view = until(&engine, "a picture", |view| !view.scene_pictures.is_empty()).await;
+    let scene = view.state["scene"].as_str().unwrap().to_string();
+    let picture = &view.scene_pictures[&scene];
+    assert!(
+        picture.width > 0 && picture.rgb.len() == (picture.width * picture.height * 3) as usize
+    );
+    let asked = fake.world().screenshots.len();
+    tokio::time::sleep(Duration::from_millis(300)).await;
+    assert_eq!(
+        fake.world().screenshots.len(),
+        asked,
+        "one picture per scene change"
+    );
+
+    engine.change_settings(|s| s.scene_pictures = false);
+    until(&engine, "no pictures", |view| {
+        view.scene_pictures.is_empty()
+    })
+    .await;
+    engine.stop();
+}

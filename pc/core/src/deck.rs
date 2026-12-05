@@ -417,6 +417,11 @@ pub struct Settings {
     pub me_color: String,
     /// The sound board plays on the speakers, not into OBS.
     pub sounds_on_laptop: bool,
+    /// Settings › Effects: small pictures of OBS's scenes on scene keys in the PC
+    /// window, taken when a scene goes on air (off: no pictures asked of OBS).
+    pub scene_pictures: bool,
+    /// Settings › Effects: nothing slides or moves in the PC window.
+    pub reduce_motion: bool,
     /// Ask the website for a newer version (off unless turned on).
     pub check_updates: bool,
     /// The phone asks "Hide the stream now?" before Panic (off: one tap hides).
@@ -431,6 +436,12 @@ pub struct Settings {
     /// picked. Only ids the app knows are kept; the app falls back to Midnight otherwise.
     pub look: String,
     pub accent: String,
+    /// "soft", "normal" or "high": how strongly words and lines stand out.
+    pub contrast: String,
+    /// The hue of "Your own" accent (accent "custom"), in degrees.
+    pub accent_hue: u16,
+    /// Settings › Look: phones take the accent and contrast too.
+    pub look_on_phones: bool,
     /// While live, a tray pop-up when OBS stops answering (on unless turned off).
     pub alert_obs: bool,
     /// While live and the window is closed, a tray pop-up when OBS saves a clip; clicking
@@ -528,6 +539,8 @@ impl Default for Settings {
             me_name: String::new(),
             me_color: String::new(),
             sounds_on_laptop: false,
+            scene_pictures: false,
+            reduce_motion: false,
             check_updates: false,
             panic_ask_first: false,
             countdown: 0,
@@ -535,6 +548,9 @@ impl Default for Settings {
             effects: "auto".into(),
             look: "midnight".into(),
             accent: "violet".into(),
+            contrast: "normal".into(),
+            accent_hue: 260,
+            look_on_phones: true,
             alert_obs: true,
             alert_clips: true,
             on_close: "ask".into(),
@@ -584,6 +600,12 @@ impl Settings {
         }
         if self.sounds_on_laptop {
             data.insert("soundsOnLaptop".into(), json!(true));
+        }
+        if self.scene_pictures {
+            data.insert("scenePictures".into(), json!(true));
+        }
+        if self.reduce_motion {
+            data.insert("reduceMotion".into(), json!(true));
         }
         if self.check_updates {
             data.insert("checkUpdates".into(), json!(true));
@@ -635,6 +657,15 @@ impl Settings {
         }
         if self.accent != "violet" {
             data.insert("accent".into(), json!(self.accent));
+        }
+        if self.contrast != "normal" {
+            data.insert("contrast".into(), json!(self.contrast));
+        }
+        if !self.look_on_phones {
+            data.insert("lookOnPhones".into(), json!(false));
+        }
+        if self.accent_hue != 260 {
+            data.insert("accentHue".into(), json!(self.accent_hue));
         }
         if self.effects != "auto" {
             data.insert("effects".into(), json!(self.effects));
@@ -894,6 +925,8 @@ pub fn parse(data: &Value) -> Result<Parsed, SettingsError> {
         me_name,
         me_color: text(me, "color"),
         sounds_on_laptop: data.get("soundsOnLaptop") == Some(&json!(true)),
+        scene_pictures: data.get("scenePictures") == Some(&json!(true)),
+        reduce_motion: data.get("reduceMotion") == Some(&json!(true)),
         check_updates: data.get("checkUpdates") == Some(&json!(true)),
         panic_ask_first: data.get("panicAskFirst") == Some(&json!(true)),
         countdown: data
@@ -911,9 +944,19 @@ pub fn parse(data: &Value) -> Result<Parsed, SettingsError> {
             _ => "midnight".to_string(),
         },
         accent: match data.get("accent").and_then(Value::as_str) {
-            Some(accent @ ("blue" | "orchid")) => accent.to_string(),
+            Some(accent @ ("blue" | "orchid" | "custom")) => accent.to_string(),
             _ => "violet".to_string(),
         },
+        contrast: match data.get("contrast").and_then(Value::as_str) {
+            Some(level @ ("soft" | "high")) => level.to_string(),
+            _ => "normal".to_string(),
+        },
+        look_on_phones: data.get("lookOnPhones") != Some(&json!(false)),
+        accent_hue: data
+            .get("accentHue")
+            .and_then(Value::as_u64)
+            .filter(|hue| (175..=335).contains(hue))
+            .unwrap_or(260) as u16,
         effects: match data.get("effects").and_then(Value::as_str) {
             Some(choice @ ("full" | "light")) => choice.to_string(),
             _ => "auto".to_string(),

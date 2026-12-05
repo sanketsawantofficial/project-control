@@ -1795,6 +1795,8 @@ fn deck_message(state: &State) -> Value {
         "chat": {"twitch": settings.chat_twitch, "youtube": settings.chat_youtube, "kick": settings.chat_kick},
         // Any key for the vertical canvas: then the phone shows the vertical stream too
         "vertical": vertical,
+        // Settings › Look on phones too: the accent and link, after the contrast guard
+        "look": phone_look(settings),
     })
 }
 
@@ -1916,4 +1918,18 @@ fn target(action: &Action) -> Value {
         "mute" | "unmute" | "mute.toggle" | PUSH_TO_TALK => json!({"source": field("source")}),
         _ => Value::Object(Map::new()),
     }
+}
+
+/// The PC's accent, link and contrast for the phones, as "#RRGGBB"; null when the person
+/// keeps the phones on Midnight's own colours.
+fn phone_look(settings: &Settings) -> Value {
+    if !settings.look_on_phones {
+        return Value::Null;
+    }
+    let (accent, _) = crate::looks::accent_for(&settings.accent, settings.accent_hue);
+    json!({
+        "accent": format!("#{:06X}", accent.accent),
+        "link": format!("#{:06X}", accent.link),
+        "contrast": settings.contrast,
+    })
 }

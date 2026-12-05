@@ -1077,8 +1077,13 @@ export component AppWindow inherits Window {
     callback close-answer(bool, bool);
     callback set-countdown(string);
     callback set-effects(string);
+    callback set-scene-pictures(bool);
+    callback set-reduce-motion(bool);
     callback set-look(string);
     callback set-accent(string);
+    callback set-contrast(string);
+    callback set-accent-hue(float);
+    callback set-look-on-phones(bool);
     callback set-mute-desktop(bool);
     callback remove-step(int);
     callback guard-on(bool);
@@ -1418,8 +1423,13 @@ export component AppWindow inherits Window {
                 set-on-close(value) => { root.set-on-close(value); }
                 set-countdown(words) => { root.set-countdown(words); }
                 set-effects(words) => { root.set-effects(words); }
+                set-scene-pictures(on) => { root.set-scene-pictures(on); }
+                set-reduce-motion(on) => { root.set-reduce-motion(on); }
                 set-look(name) => { root.set-look(name); }
                 set-accent(name) => { root.set-accent(name); }
+                set-contrast(value) => { root.set-contrast(value); }
+                set-accent-hue(hue) => { root.set-accent-hue(hue); }
+                set-look-on-phones(on) => { root.set-look-on-phones(on); }
                 set-mute-desktop(on) => { root.set-mute-desktop(on); }
                 remove-step(index) => { root.remove-step(index); }
                 guard-on(on) => { root.guard-on(on); }

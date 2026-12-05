@@ -283,6 +283,12 @@ fn deck_model(view: &View, desk: &mut Desk) -> DeckModel {
             has_color: tile.color.is_some(),
             color: colour(tile.color),
             folder: tile.folder,
+            has_picture: tile.picture.is_some(),
+            picture: tile
+                .picture
+                .as_deref()
+                .map(picture_image)
+                .unwrap_or_default(),
         })
         .collect();
     let key = selected.and_then(|index| keys.get(index));
@@ -605,8 +611,22 @@ fn settings_model(view: &View) -> SettingsModel {
         effects: words::effects_words(&settings.effects).into(),
         on_close: words::close_words(&settings.on_close).into(),
         effects_note: words::effects_note(&settings.effects, pc_asks_light()).into(),
+        scene_pictures: settings.scene_pictures,
+        reduce_motion: settings.reduce_motion,
         look: crate::looks::look(&settings.look).name.into(),
-        accent: crate::looks::accent(&settings.accent).name.into(),
+        accent: crate::looks::accent_for(&settings.accent, settings.accent_hue)
+            .0
+            .name
+            .into(),
+        contrast: crate::looks::contrast_words(&settings.contrast).into(),
+        look_on_phones: settings.look_on_phones,
+        accent_hue: f32::from(settings.accent_hue),
+        guard_note: if crate::looks::accent_for(&settings.accent, settings.accent_hue).1 {
+            "The guard darkened your accent a few steps, so white words on it stay readable"
+        } else {
+            "White words on it are readable"
+        }
+        .into(),
         looks: model(
             crate::looks::LOOKS
                 .iter()
@@ -617,6 +637,7 @@ fn settings_model(view: &View) -> SettingsModel {
             crate::looks::ACCENTS
                 .iter()
                 .map(|accent| accent.name.into())
+                .chain(std::iter::once("Your own".into()))
                 .collect(),
         ),
         hotkeys: model(
@@ -849,7 +870,10 @@ pub fn show(window: &AppWindow, view: &View) {
         &view.settings.effects,
         pc_asks_light(),
     ));
-    paint(window, &view.settings.look, &view.settings.accent);
+    window
+        .global::<Theme>()
+        .set_still(view.settings.reduce_motion);
+    paint(window, &view.settings);
     window.set_sounds(sounds_model(view));
     show_after(window, view);
     show_routines(window, view);
@@ -1259,6 +1283,42 @@ fn connect_settings(window: &AppWindow, engine: &Engine) {
     window.on_set_accent(move |name| {
         change_setting(&doing, |s| {
             s.accent = crate::looks::accent_id(&name).to_string();
+            Ok(())
+        })
+    });
+    let doing = engine.clone();
+    window.on_set_scene_pictures(move |on| {
+        change_setting(&doing, |s| {
+            s.scene_pictures = on;
+            Ok(())
+        })
+    });
+    let doing = engine.clone();
+    window.on_set_reduce_motion(move |on| {
+        change_setting(&doing, |s| {
+            s.reduce_motion = on;
+            Ok(())
+        })
+    });
+    let doing = engine.clone();
+    window.on_set_look_on_phones(move |on| {
+        change_setting(&doing, |s| {
+            s.look_on_phones = on;
+            Ok(())
+        })
+    });
+    let doing = engine.clone();
+    window.on_set_contrast(move |words| {
+        change_setting(&doing, |s| {
+            s.contrast = crate::looks::contrast_level(&words).to_string();
+            Ok(())
+        })
+    });
+    let doing = engine.clone();
+    window.on_set_accent_hue(move |hue| {
+        let hue = hue.round().clamp(175.0, 335.0) as u16;
+        change_setting(&doing, |s| {
+            s.accent_hue = hue;
             Ok(())
         })
     });
@@ -2017,9 +2077,10 @@ fn connect_deck(window: &AppWindow, engine: &Engine) {
 }
 
 /// Settings › Look: the window's surfaces, text and accent. Red, green and yellow stay.
-fn paint(window: &AppWindow, look: &str, accent: &str) {
+fn paint(window: &AppWindow, settings: &deck_core::deck::Settings) {
     use crate::looks::Rgb;
-    let (look, accent) = (crate::looks::look(look), crate::looks::accent(accent));
+    let look = crate::looks::with_contrast(crate::looks::look(&settings.look), &settings.contrast);
+    let (accent, _) = crate::looks::accent_for(&settings.accent, settings.accent_hue);
     let rgb = |c: Rgb| slint::Color::from_argb_encoded(0xFF00_0000 | c);
     let theme = window.global::<Theme>();
     theme.set_bg(rgb(look.bg));
@@ -2437,4 +2498,14 @@ fn connect_routines(window: &AppWindow, engine: &Engine) {
             redraw_routines(&window);
         }
     });
+}
+
+/// A scene's picture for a key, as the window draws it.
+fn picture_image(picture: &deck_core::ppm::Picture) -> slint::Image {
+    let buffer = slint::SharedPixelBuffer::<slint::Rgb8Pixel>::clone_from_slice(
+        &picture.rgb,
+        picture.width,
+        picture.height,
+    );
+    slint::Image::from_rgb8(buffer)
 }

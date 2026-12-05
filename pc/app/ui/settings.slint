@@ -32,11 +32,20 @@ export struct SettingsModel {
     effects: string,
     on-close: string,
     effects-note: string,
+    scene-pictures: bool,
+    reduce-motion: bool,
     // Look: the shown names, and every choice
     look: string,
     accent: string,
     looks: [string],
     accents: [string],
+    // "Soft", "Normal" or "High"
+    contrast: string,
+    // "Your own" accent's hue, 175 to 335
+    accent-hue: float,
+    // What the contrast guard did to it
+    guard-note: string,
+    look-on-phones: bool,
     // Every shortcut: the keys, what they do, where they work
     hotkeys: [HotkeyRow],
     // While live, a tray pop-up when OBS stops answering
@@ -123,7 +132,7 @@ export component Switch {
                 x: root.on ? parent.width - self.width - 3px : 3px;
                 border-radius: 9px;
                 background: root.on ? #FFFFFF : Theme.text-2;
-                animate x { duration: Theme.light ? 0ms : 120ms; }
+                animate x { duration: Theme.light || Theme.still ? 0ms : 120ms; }
             }
             Rectangle {
                 x: -3px;
@@ -299,9 +308,14 @@ export component SettingsScreen inherits Rectangle {
     callback set-mic-light-at(string);
     callback set-countdown(string);
     callback set-effects(string);
+    callback set-scene-pictures(bool);
+    callback set-reduce-motion(bool);
     callback set-on-close(string);
     callback set-look(string);
     callback set-accent(string);
+    callback set-contrast(string);
+    callback set-accent-hue(float);
+    callback set-look-on-phones(bool);
     callback set-mute-desktop(bool);
     callback remove-step(int);
     callback guard-on(bool);
@@ -1071,6 +1085,32 @@ export component SettingsScreen inherits Rectangle {
                         selected(value) => { root.set-effects(value); }
                     }
                 }
+                Line { }
+                Row {
+                    label: "Reduce motion";
+                    hint: "Changes happen at once, with nothing sliding. Windows' own setting is followed too";
+                    Switch {
+                        label: "Reduce motion";
+                        on: root.model.reduce-motion;
+                        toggled(on) => { root.set-reduce-motion(on); }
+                    }
+                }
+                Line { }
+                Row {
+                    label: "Scene pictures on keys";
+                    hint: "A small still from OBS on each scene key, taken when that scene goes on air. Not on the mini deck";
+                    Switch {
+                        label: "Scene pictures on keys";
+                        on: root.model.scene-pictures;
+                        toggled(on) => { root.set-scene-pictures(on); }
+                    }
+                }
+                Line { }
+                Lock {
+                    label: "Hardware acceleration";
+                    hint: "This window is drawn by the processor, so your games keep the graphics card";
+                    value: "Off";
+                }
             }
 
             Section {
@@ -1096,6 +1136,40 @@ export component SettingsScreen inherits Rectangle {
                         model: root.model.accents;
                         current-value: root.model.accent;
                         selected(value) => { root.set-accent(value); }
+                    }
+                }
+                if root.model.accent == "Your own": Line { }
+                if root.model.accent == "Your own": Row {
+                    label: "Your own colour";
+                    hint: root.model.guard-note;
+                    Slider {
+                        width: 160px;
+                        minimum: 175;
+                        maximum: 335;
+                        value: root.model.accent-hue;
+                        accessible-label: "Your own colour";
+                        released(hue) => { root.set-accent-hue(hue); }
+                    }
+                }
+                Line { }
+                Row {
+                    label: "Contrast";
+                    hint: "High makes words brighter and lines clearer. Every level stays readable";
+                    ComboBox {
+                        width: 160px;
+                        model: ["Soft", "Normal", "High"];
+                        current-value: root.model.contrast;
+                        selected(value) => { root.set-contrast(value); }
+                    }
+                }
+                Line { }
+                Row {
+                    label: "Use on phones too";
+                    hint: "Phones take the accent and contrast. Their background stays Midnight";
+                    Switch {
+                        label: "Use on phones too";
+                        on: root.model.look-on-phones;
+                        toggled(on) => { root.set-look-on-phones(on); }
                     }
                 }
             }

@@ -418,6 +418,7 @@ impl Engine {
             tokio::spawn(engine.clone().ping_phones()),
             tokio::spawn(engine.clone().switch_decks_by_themselves()),
             tokio::spawn(engine.clone().check_for_updates()),
+            tokio::spawn(engine.clone().follow_scene_pictures()),
         ];
         {
             let starting = engine.clone();
@@ -671,6 +672,54 @@ impl Engine {
                 engine.toast(false, words);
             }
         });
+    }
+
+    /// Scene pictures on keys, only while turned on: one small picture of the scene on
+    /// air each time OBS puts a new one on air (never a stream of them). Turned off, the
+    /// pictures go and OBS is asked for none.
+    async fn follow_scene_pictures(self) {
+        let mut stop = self.inner.stop.subscribe();
+        let mut taken: Option<String> = None;
+        loop {
+            tokio::select! {
+                _ = tokio::time::sleep(self.inner.stats_every.min(Duration::from_secs(1))) => {}
+                _ = stop.changed() => return,
+            }
+            if !self.inner.hub.settings().scene_pictures {
+                if taken.take().is_some() || !self.inner.view.borrow().scene_pictures.is_empty() {
+                    self.change_view(|view| view.scene_pictures.clear());
+                }
+                continue;
+            }
+            let scene = self.inner.view.borrow().state["scene"]
+                .as_str()
+                .unwrap_or_default()
+                .to_string();
+            if scene.is_empty() || taken.as_deref() == Some(scene.as_str()) {
+                continue;
+            }
+            let request = json!({
+                "sourceName": scene,
+                "imageFormat": "ppm",
+                "imageWidth": deck_core::ppm::KEY_PICTURE_WIDTH,
+            });
+            let Ok(reply) = self
+                .inner
+                .runner
+                .call_obs("GetSourceScreenshot", request)
+                .await
+            else {
+                continue; // OBS closed or busy: try on the next scene change
+            };
+            taken = Some(scene.clone());
+            if let Some(picture) =
+                deck_core::ppm::from_obs(reply["imageData"].as_str().unwrap_or_default())
+            {
+                self.change_view(|view| {
+                    view.scene_pictures.insert(scene, Arc::new(picture));
+                });
+            }
+        }
     }
 
     /// The update check, only while turned on in Settings: once at start and once a day,

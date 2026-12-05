@@ -150,6 +150,9 @@ impl Floats {
                 has_color: tile.color.is_some(),
                 color: crate::ui::colour(tile.color),
                 folder: tile.folder,
+                // The mini deck stays light: no pictures on top of a game
+                has_picture: false,
+                picture: Default::default(),
             })
             .collect();
         mini.set_keys(std::rc::Rc::new(slint::VecModel::from(tiles)).into());
