@@ -31,7 +31,7 @@ The Windows app's window is drawn with [Slint](https://slint.dev), used under th
 | IBM Plex Sans and Mono | SIL Open Font License 1.1 | The window's fonts; the licence ships beside them |
 | Inno Setup | Inno Setup License | Builds the installer; its setup program ships inside Setup.exe |
 
-Under these sit about 380 smaller Rust parts, each MIT, Apache-2.0, BSD, Zlib, ISC, BSL-1.0, Unicode-3.0 or CC0.
+Under these sit a few hundred smaller Rust parts, each MIT, Apache-2.0, BSD, Zlib, ISC, BSL-1.0, Unicode-3.0 or CC0.
 
 ## The Android app
 

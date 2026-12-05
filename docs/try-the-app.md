@@ -52,7 +52,7 @@ What to try on your laptop and phone, and what to tell me. About 30 minutes.
 22. **Icon groups:** Edit deck, pick a key, **Choose an icon**: the groups Stream, Sound, Apps, Layout and Work show above the icons.
 23. **Shift:** Edit deck, pick a scene key, **When it's › On Shift**, **Pick** BRB, **Save deck**. On the phone, tap **Shift**, then that key: BRB goes on air and Shift turns off.
 24. **Phone jobs:** on the PC, **Phones › Opens on › Tally light**, pick a scene. The phone should show the tally light at once. Turn the phone's screen off, pick **Deck** on the PC, wake the phone: it should go back to its keys.
-25. **Look:** Settings › Look. Try Graphite and Deep sea, and the Blue and Orchid buttons. Every word should stay easy to read. Midnight and Violet put it back.
+25. **Look:** Settings › Look. Try Graphite, Deep sea, Daylight and Neon Coast, and the Blue and Orchid buttons. Every word should stay easy to read. Midnight and Violet put it back.
 26. **After the stream:** add a **Mark this moment** key (Edit deck). Go live, tap it twice a minute apart, save a clip, then stop the stream. Home › What happened › **After the stream**: rename the marks, press **Copy chapters** and paste into Notepad. It should start with 00:00.
 27. **Closing the window:** close the PC window. It should ask **Keep running** or **Quit**. Pick Keep running: the tray icon stays and Ctrl+Alt+P still works. Close again, tick **Remember my choice**, Keep running: the next close shouldn't ask. Settings › Closing the window › Ask me puts the question back.
 28. **Routines:** Routines › **New routine**. When: **I go live**. Then: add **Switch scene** (pick one), **Wait** 5 seconds, **Switch scene** (another). Save. Start a test stream: the scenes should change by themselves, and Recent runs should say Done. Press **Try it now** and then Panic at once: Recent runs should say it was stopped by Panic. Then Edit deck, add **Run a routine**, pick that routine, and press the key on the phone: the scenes should change the same way.
@@ -99,6 +99,9 @@ What to try on your laptop and phone, and what to tell me. About 30 minutes.
 
 67. **Tabs and the sheet:** on the PC, Deck › **Edit deck**. Beside **Main** you should see **Sounds** and **Chat**. Press **‹** on Sounds until it's first, then **Save deck**. On the phone, Sounds should be the first tab. Tap the **sliders button** (top right): **Look and this phone** should rise from the bottom; under **Pages on this phone**, move Chat with **‹** and it should move on this phone only. Tap the dimmed part to close it. The phone's Back button doesn't close it yet.
 68. **Sidebar:** on the PC, the sidebar should show the name at the top, **Find anything** (click it: Ctrl+K's list opens), then **Stream** and **Set up**. In Settings › Look, pick a light look: rows under the mouse should go a shade darker, not black.
+69. **Looks on the phone:** Settings › Look › **Use on phones too** on. Pick **Neon Coast**: within a few seconds the phone should turn dark teal with pink buttons. Pick **Daylight**: the PC goes light, the phone stays dark. Pick **Midnight** to go back.
+70. **Key panel:** Deck › **Edit deck**, click a key. A panel should slide in from the right. Say whether it covers any keys at your laptop's size, and whether **Done** and Esc close it.
+71. **Slint badge:** on the download website, the small Slint badge should be at the very bottom; clicking it opens the licences page at **Made with Slint**. The PC app's **About** no longer shows it.
 
 ## Tell me
 

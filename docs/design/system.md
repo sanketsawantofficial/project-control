@@ -76,7 +76,7 @@ Fonts: IBM Plex Sans and Mono in the PC app (they ship with it), the device's ow
 
 ## Spacing
 
-A 4 px grid: every gap and padding is a step of it.
+A 4 px grid: new gaps and padding use its steps. Some older screens still have off-grid gaps (6 px, 10 px, 14 px); they move to the grid when that screen is next changed.
 
 | Step | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
