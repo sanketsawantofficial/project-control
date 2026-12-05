@@ -2,7 +2,7 @@
 
 *Last updated: {{UPDATED}}*
 
-{{APP_NAME}} is a free control deck: a Windows app on your laptop and a page (or Android app) on your phone. This policy covers the app, the Android app and this website. In one line: **we don't collect anything about you.** The details follow.
+{{APP_NAME}} is a free control deck: a Windows app on your laptop and an Android app on your phone. This policy covers the app, the Android app and this website. In one line: **we don't collect anything about you.** The details follow.
 
 ## The short version
 
@@ -43,12 +43,12 @@ Nothing else is sent. There are no crash reports, usage reports or "phone home" 
 
 - **Microphone:** Mic Guard reads only your mic's *level* from OBS Studio, to warn you when you talk while muted. Nothing is recorded or stored.
 - **Camera (Android app only):** used only to scan the laptop's QR code when you choose to. The picture isn't stored or sent anywhere.
-- **Keyboard:** the app registers two shortcuts with Windows (Ctrl+Alt+P for Panic, Ctrl+Alt+U for Undo) and sees no other key.
+- **Keyboard:** the app registers a few shortcuts with Windows (such as Ctrl+Alt+P for Panic and Ctrl+Alt+U for Undo; **Settings › Shortcuts** lists them all) and sees no other key.
 - **Programs:** if you set a deck to switch by itself, the app reads only the file name of the program in front (like `zoom.exe`), on your laptop. Not window titles, not what's on screen.
 
 ## This website
 
-This website is hosted by Netlify and the downloads come from GitHub. Like any web host, they may keep short-lived server logs (such as your internet address and browser type) to run and protect their service, under their own privacy policies. We don't add analytics, trackers or cookies. The site can be added to your home screen; it then keeps a copy of its pages on your device so they open offline.
+This website is hosted by Netlify and the downloads come from GitHub. Like any web host, they may keep short-lived server logs (such as your internet address and browser type) to run and protect their service, under their own privacy policies. We don't add analytics, trackers or cookies. At the bottom of each help page, **Did this help?** sends that page's name and your Yes or No to Netlify's form service, only when you press one; we read the totals to fix the help pages. The site can be added to your home screen; it then keeps a copy of its pages on your device so they open offline.
 
 ## Children
 

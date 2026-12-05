@@ -62,6 +62,16 @@ const groups = [...new Set(PAGES.map(([, , group]) => group))];
         ))}
       </div>
     )}
+    <form class="helped" name="did-this-help" method="POST" action={`${stem}.html?thanks`} data-netlify="true">
+      <input type="hidden" name="form-name" value="did-this-help">
+      <input type="hidden" name="page" value={stem}>
+      <p class="helped-q" id="helped-q">Did this help?</p>
+      <div class="helped-row">
+        <button type="submit" name="answer" value="yes">Yes</button>
+        <button type="submit" name="answer" value="no">No</button>
+      </div>
+      <p class="helped-note">Sends only this page's name and your answer to the website's host, and only when you press one. Nothing else, no cookies.</p>
+    </form>
     <nav class="pager">
       {before && <a href={`${before[0]}.html`}>← {before[1]}</a>}
       {after && <a class="next" href={`${after[0]}.html`}>{after[1]} →</a>}

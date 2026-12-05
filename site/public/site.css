@@ -465,3 +465,29 @@ details.docs-menu { border: 0; border-radius: 0; background: none; }
 @media (prefers-reduced-motion: reduce) {
   .how-step:hover, .bento-tile:hover { transform: none; }
 }
+
+/* Try it here: the pretend deck (index only, shown by site.js) */
+.try-phone { max-width: 380px; margin: 24px auto 0; padding: 16px; border-radius: 28px; background: var(--surface-1); border: 1px solid var(--surface-3); text-align: left; }
+.try-status { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; color: var(--text-2); font-size: 14px; }
+.try-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--live); }
+.try-keys { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.try-key { min-height: 96px; display: flex; flex-direction: column; justify-content: space-between; align-items: flex-start; padding: 14px; border-radius: var(--radius-m); border: 2px solid transparent; background: var(--surface-2); color: var(--text); font: inherit; font-weight: 650; font-size: 16px; text-align: left; cursor: pointer; }
+.try-key small { color: var(--text-2); font-weight: 500; font-size: 13px; }
+.try-key[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); }
+.try-key[aria-pressed="true"] small::before { content: "● "; }
+.try-key.panic { background: var(--live-soft); }
+.try-key:focus-visible, .try-talk:focus-visible, .try-banner button:focus-visible { outline: 3px solid var(--accent-hi); outline-offset: 2px; }
+.try-banner { margin: 0 0 12px; padding: 12px; border-radius: var(--radius-s); background: var(--live-soft); border: 1px solid var(--live); color: var(--text); font-size: 14px; }
+.try-banner button, .try-talk { min-height: 44px; margin-top: 8px; padding: 0 16px; border-radius: var(--radius-pill); border: 1px solid var(--surface-3); background: var(--surface-3); color: var(--text); font: inherit; cursor: pointer; }
+.try-talk { width: 100%; margin-top: 12px; }
+.try.hidden-all .try-keys, .try.hidden-all .try-talk { opacity: .55; }
+
+/* Did this help (docs pages): sends nothing unless pressed */
+.helped { margin: 40px 0 8px; padding: 16px; border-radius: var(--radius-m); background: var(--surface-1); border: 1px solid var(--surface-3); }
+.helped-q { margin: 0 0 8px; font-weight: 650; }
+.helped-row { display: flex; gap: 10px; }
+.helped-row button { min-height: 44px; min-width: 88px; padding: 0 18px; border-radius: var(--radius-pill); border: 1px solid var(--surface-3); background: var(--surface-2); color: var(--text); font: inherit; cursor: pointer; }
+.helped-row button:hover { border-color: var(--accent); }
+.helped-row button:focus-visible { outline: 3px solid var(--accent-hi); outline-offset: 2px; }
+.helped-note { margin: 10px 0 0; color: var(--text-3); font-size: 13px; }
+.helped.done .helped-row, .helped.done .helped-note { display: none; }
