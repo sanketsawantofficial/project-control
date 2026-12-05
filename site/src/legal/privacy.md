@@ -19,7 +19,7 @@ The app keeps these files in its own folder on your laptop (on Windows, `%APPDAT
 | --- | --- |
 | Your decks and settings, and their backups | So your keys are there next time |
 | Paired phones: a name and a secret for each | So only your phones can press your keys |
-| How often each key was pressed, by day | To suggest your favourites; **Settings › Forget the counts** clears it |
+| How many times each key was pressed, and the day of the last press | To suggest your favourites; **Settings › Privacy › Forget the counts** deletes it, and **Suggest my favourites** off stops the counting |
 | The sounds you add | To play them on your stream |
 | Your live chat channel names | To read your chat |
 

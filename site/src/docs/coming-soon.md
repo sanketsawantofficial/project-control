@@ -2,12 +2,7 @@
 
 What we're building next, in plain words. No dates: each thing arrives when it has been tested on a real old laptop and phone.
 
-- **Safety screens:** a Panic sheet that ticks each thing as OBS hides it, with Bring back for one item; an Unmute button and Pause for 10 minutes on Mic Guard's warning; Fix the safe ones and a countdown before you go live.
-- **Ready-made decks** for meetings, work, presenting, gaming and editing, to pick when you start.
-- **Your own look:** themes beyond Midnight, bigger text, Panic on the left or right.
-- **More in the editor:** pin keys to the phone's bottom bar, Double tap and Hold, two-way keys.
-- **Favourites:** suggestions from the keys you use most.
-- **An update check**, only if you turn it on.
-- **Scene pictures** on scene keys, and a Preview page.
+- **iPhone:** not yet. It needs a Mac to build on. For now, the control deck works with an Android phone (Android 6 or newer).
+- **Measured speed:** how fast a tap reaches OBS and how little the app uses while you stream, measured on an old laptop and phone.
 
-Already here: decks for every job you build, swiping between pages, switching decks from the phone, keys that run several steps, folders, Find a key, saving decks to a file and adding them back, backups with Restore, key colours and icons on the phone, the bottom bar with Mic, pinned keys, Undo and Panic, decks that come up by themselves (a program in front, going live, working hours), a check before you go live, Mic Guard through OBS and through Windows, vertical streams, Twitch, YouTube and Kick chat, a tally light, a job for each phone (picked on the PC), and Hindi. See [Decks for every job](decks.html), [Change your deck](edit-deck.html), [Share your decks](share-decks.html) and [Make it yours](make-it-yours.html).
+Already here: decks for every job, ready-made decks, swiping between pages, keys that run several steps, folders, Find a key and **Ctrl+K**, saving decks to a file and adding them back, backups with Restore, your own colours, icons and pictures, the bottom bar with Mic, pinned keys, Undo and Panic, decks that come up by themselves, a check before you go live, Mic Guard through OBS and through Windows, the Panic sheet, sounds, scene pictures and Preview, a show plan with timers, routines, the mini deck and mic light, After the stream, your favourites first, vertical streams, Twitch, YouTube and Kick chat, a tally light and desk sign, Quick Settings tiles and a home screen widget, an update check (only if you turn it on), and Hindi. See [Decks for every job](decks.html), [Change your deck](edit-deck.html), [Share your decks](share-decks.html) and [Make it yours](make-it-yours.html).

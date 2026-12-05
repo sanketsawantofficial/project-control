@@ -39,7 +39,7 @@ Done = written and checked; Draft = exists but needs a proper pass; — = not st
 | 22 | Personal setup: template catalogue (data files), "What will you use it for?", app suggestions, OBS optional, Home built from cards | Done | Done | Done | Part: catalogue, chooser, OBS optional, Home adapts (app suggestions later) | — |
 | 23 | Editing, presenting and gaming packs and templates | Done | Done | Done | Done: presenting, gaming, work, editing (Resolve, Premiere Pro, CapCut, Photoshop default shortcuts; untested in each app) | — |
 | 24 | Owner area on the website (encrypted: plans, wireframes, screens, branding) | Done | Done | Done | Done | — |
-| 25 | Adapts to you: favourites and tidy-up suggestions from local key counts | Done | Done | Done | Done | — |
+| 25 | Adapts to you: favourites and tidy-up suggestions from local key counts | Done | Done | Done | Done | Rebuilt in 0.64.0: favourites first. The quiet keys into a folder suggestion is not rebuilt yet |
 | 26 | Follows what you do: profiles switch by front app, working hours or going live | Done | Done | Done | Done: front app, going live and working hours (Windows part untested) | — |
 | 27 | Make it yours: key size and density, hand side, colours, bigger text, contrast | Done | Done | Done | Done (key colours and icons; a colour per deck later) | — |
 | 28 | Vertical streams (Aitum Vertical plugin), every scene a key, landscape phone, UI clean-up | Done | Done | Done | Done (vertical untested on real OBS) | — |
@@ -160,7 +160,7 @@ How to start a module: read CLAUDE.md, docs/HANDOFF.md and this file; read the b
 - **Basics:** the laptop counts key presses (per deck, on the laptop only) and suggests: most-used keys first; keys not pressed for two weeks into a folder. Proof: after a week of use, the owner's Deck page suggests their real favourites.
 - **Design:** a green suggestion card on the Deck page ("Your most-used keys: put them first?", the keys, **Not now** / **Put them first**; or "Not pressed for two weeks: tuck them into a folder?", **Into a folder**). About: "Forget the counts".
 - **Doc:** website Docs "Make it yours" and "Privacy"; [architecture.md](architecture.md). Rules: nothing moves by itself; at least two pressed keys before suggesting favourites; two weeks of counting, with the deck in use, before calling keys quiet; identical keys are moved one by one.
-- **Code:** `core/usage.py` (`Usage`, `favourites_first`, `into_folder`), `core/hub.py` (`press` counts, `suggestions`, `apply_suggestion`), the app window. Tests: `tests/test_usage.py`, a desktop end-to-end test.
+- **Code (the rebuild, 0.64.0):** `pc/core/src/usage.rs` (`Usage`, `suggest`, `move_to_front`, the file), `pc/core/src/hub.rs` (a press that worked sends `Pressed`), `pc/app/src/engine.rs` (counts, saves, Move them, Not now, Forget the counts), the Deck page's card and Settings › Privacy. Tests: the unit tests in `usage.rs`, `presses_count_for_favourites_but_try_this_key_and_scenes_never_do` in `pc/app/tests/engine.rs`. The first app's quiet keys into a folder is not rebuilt.
 
 ## Decks that switch by themselves (module 26)
 

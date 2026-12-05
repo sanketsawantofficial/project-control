@@ -433,6 +433,7 @@ fn deck_model(view: &View, desk: &mut Desk) -> DeckModel {
             && deck == settings.active
             && key.is_some_and(|k| !k.is_folder()),
         found: model(desk.found.iter().map(|s| s.words.as_str().into()).collect()),
+        favourites: favourites_words(view, deck == settings.active).into(),
         fields: model(fields),
         library_open: desk.library_open,
         adding: desk.adding,
@@ -550,6 +551,22 @@ fn sound_sources(view: &View) -> (String, String) {
 }
 
 /// The Settings screen's model, from the settings in use and OBS's own names.
+/// The Deck page's suggestion, for the deck in use only (the one the counts are for).
+fn favourites_words(view: &View, in_use: bool) -> String {
+    if !in_use || view.settings.suggestions_off || view.settings.profiles.is_empty() {
+        return String::new();
+    }
+    let today = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_secs() as i64)
+        .unwrap_or(0)
+        .div_euclid(86_400);
+    view.usage
+        .suggest(view.settings.profile(), today, view.state["live"] == true)
+        .map(|found| found.why)
+        .unwrap_or_default()
+}
+
 fn settings_model(view: &View) -> SettingsModel {
     let settings = &view.settings;
     let (mic, desktop) = sound_sources(view);
@@ -631,6 +648,8 @@ fn settings_model(view: &View) -> SettingsModel {
         alert_clips: settings.alert_clips,
         mini_deck: settings.mini_deck,
         mini_see_through: settings.mini_see_through,
+        suggestions: !settings.suggestions_off,
+        counted: words::counted(&view.usage).into(),
         mic_light: crate::mic_light::words_for(&crate::mic_light::SHOW_WORDS, &settings.mic_light)
             .into(),
         mic_light_at: crate::mic_light::words_for(
@@ -1441,6 +1460,19 @@ fn connect_settings(window: &AppWindow, engine: &Engine) {
         })
     });
     let doing = engine.clone();
+    window.on_set_suggestions(move |on| {
+        change_setting(&doing, |s| {
+            s.suggestions_off = !on;
+            Ok(())
+        })
+    });
+    let doing = engine.clone();
+    window.on_forget_counts(move || doing.forget_counts());
+    let doing = engine.clone();
+    window.on_favourites_move(move || doing.move_favourites());
+    let doing = engine.clone();
+    window.on_favourites_not_now(move || doing.favourites_not_now());
+    let doing = engine.clone();
     window.on_set_mini_see_through(move |on| {
         change_setting(&doing, |s| {
             s.mini_see_through = on;
@@ -1985,7 +2017,7 @@ fn connect_deck(window: &AppWindow, engine: &Engine) {
             return;
         }
         if let Some(key) = model.keys.row_data(model.selected as usize) {
-            doing.press(&key.id);
+            doing.try_key(&key.id);
         }
     });
     let weak = window.as_weak();

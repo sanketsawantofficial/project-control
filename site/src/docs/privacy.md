@@ -11,7 +11,7 @@ No account. No tracking, in the app or on this website. Your audio, video and ch
 | Your mic | Only its **level**, from OBS (or Windows while OBS is closed) to the app; nothing is recorded | While Mic Guard is on |
 | Taps on the phone | Phone to laptop, on your own Wi-Fi, each one signed | When you tap |
 | Preview pictures | OBS to your phone, on your Wi-Fi; nothing is saved | Only while the Preview page is open |
-| How often each key is pressed, by day | Stays on your laptop (**Settings › Forget the counts** clears it) | To suggest your favourites |
+| How many times each key was pressed, and the day of the last press (scene keys and **Try this key** never count) | Stays on your laptop, in its own file, never in backups or shared decks (**Settings › Privacy › Forget the counts** deletes it) | To suggest your favourites, unless **Suggest my favourites** is off |
 | The name of the program in front (like `zoom.exe`) | Read on your laptop, never sent; not window titles, not your screen | Only if a deck switches by itself |
 | Your keyboard | Not watched. Only the shortcuts in **Settings › Shortcuts** reach the app | Always |
 | Your channel's name | Twitch, YouTube or Kick, to read its public chat | **Only with a yes:** when you set up live chat |

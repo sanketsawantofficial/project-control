@@ -150,8 +150,35 @@ fn main() {
     let data = std::env::temp_dir().join(format!("deck-shots-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&data);
     std::fs::create_dir_all(data.join("pc")).expect("a data folder");
-    deck_core::store::save(&data.join("pc").join(deck_core::store::DECK_FILE), &deck())
-        .expect("the deck");
+    let settings = deck();
+    deck_core::store::save(
+        &data.join("pc").join(deck_core::store::DECK_FILE),
+        &settings,
+    )
+    .expect("the deck");
+    // Favourites: three weeks of presses on the deck in use, so the Deck page asks
+    let mut usage = deck_core::usage::Usage::default();
+    let today = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_secs() as i64 / 86_400)
+        .unwrap_or(0);
+    let profile = settings.profile();
+    let counted: Vec<&deck_core::deck::Key> = profile
+        .pages
+        .iter()
+        .flat_map(|page| &page.keys)
+        .filter(|key| deck_core::usage::counts(key))
+        .collect();
+    for (index, key) in counted.iter().rev().take(3).enumerate() {
+        for _ in 0..(14 - index * 3) {
+            usage.record(&profile.id, &key.id, today - 21);
+        }
+    }
+    std::fs::write(
+        data.join("pc").join(deck_core::usage::FILE),
+        deck_core::usage::write(&usage),
+    )
+    .expect("the counts");
     let options = Options {
         folder: data.join("pc"),
         shared: data.clone(),
@@ -252,6 +279,11 @@ fn main() {
     camera.shoot("palette", &engine.snapshot(), 1280, 800);
     camera.window.set_palette_open(false);
 
+    // Off air, after three weeks with the deck: the favourites suggestion (never while live)
+    camera.window.set_page("deck".into());
+    camera.shoot("deck-favourites", &engine.snapshot(), 1280, 800);
+    camera.window.set_page("home".into());
+
     // Live, with OBS's figures
     fake.set_muted("Mic/Aux", false);
     fake.set_replay_buffer(true);
@@ -326,6 +358,9 @@ fn main() {
     // The Deck: the keys as the phones show them, then the editor
     camera.window.set_page("deck".into());
     camera.shoot("deck", &engine.snapshot(), 1280, 800);
+    // The sizes the build guide asks for (section 10): a small laptop and a big screen
+    camera.shoot("deck-small", &engine.snapshot(), 960, 600);
+    camera.shoot("deck-large", &engine.snapshot(), 1920, 1080);
     camera.window.invoke_edit_deck();
     wait(&engine, "OBS's names", |view| !view.names.scenes.is_empty());
     camera.window.invoke_key_clicked(1);

@@ -42,7 +42,7 @@ Done in 0.42.0: `share-decks.md`, `make-it-yours.md`, `settings.md`, `decks.md`,
 | Backups with Restore | Done (0.42.0) |
 | Find a key in the editor | Done (0.42.0) |
 | Keys with steps and folders in the PC editor | Done (0.42.0) |
-| Favourites (keys you use most) | Kept, never shown |
+| Favourites (keys you use most) | Done (0.64.0): counted on this PC only; the Deck page may ask to put them first; Settings › Privacy turns the counting off or forgets it |
 | Update check (opt-in) | Done (0.59.0): Settings › Starting and updates |
 | Themes (Graphite and others) on the phone and PC | PC: Settings › Look (0.51.0); phones take the accent and contrast (0.60.0) |
 | Scene pictures on scene keys | PC: Settings › Effects (0.60.0); phones: Preview |
@@ -109,14 +109,14 @@ Done in 0.42.0: `share-decks.md`, `make-it-yours.md`, `settings.md`, `decks.md`,
 | 81 Help pages | A topic list, numbered steps; search across every page (the box above the list) | — (Did this help: sends the page's name and Yes or No only when pressed, 0.63.0) |
 | 82 Privacy | What goes where | — (What goes where as a table; Only with a yes for chat, the update check and Did this help; no crash reports, 0.63.0) |
 
-## 7. Checks the design asks for, not done yet
+## 7. Checks the design asks for
 
-- Screenshot tests at every size (360 × 640 to tablet; PC at 960 × 600, 1280 × 800, 1920 × 1080), each with 200% text and Hindi (build guide, section 10).
-- A contrast test of the PC and phone colours.
-- Your measurements on the laptop and the Asus: CPU and memory while streaming, tap to OBS, Panic to hidden (`spikes/RESULTS.md`).
-- The Hindi words checked by a Hindi speaker.
+- Done (0.64.0): the phone's keys measured at 360 × 640, 390 × 844, 430 × 932, 844 × 390 and 1180 × 820, each key size, with 200% text and in Hindi (`EverySizeTest`); the PC's Deck page pictured at 960 × 600, 1280 × 800 and 1920 × 1080 (`docs/design/pc/`).
+- Done (0.64.0): a contrast test of the PC's and the phone's colours (`tests/test_contrast.py`, and every look and accent in `pc/app/tests/looks.rs`). It found three faint colours; all three are fixed.
+- Yours: the measurements on the laptop and the Asus: CPU and memory while streaming, tap to OBS, Panic to hidden (`spikes/RESULTS.md`).
+- Yours: the Hindi words checked by a Hindi speaker.
 
 ## The count
 
 - 45 design screens (38 to 82): 43 done (the base, 38 to 41, and 39 screens), 2 part built, both waiting only for a check on your hardware: 59 (small phones, on your Asus) and 78 (the panel inside OBS at 220 px). None not started. About 98% (a part-built screen counts half). Counted row by row after batch 10 (0.63.0); after batch 9 it was 35 done, 89%.
-- 12 features from the first Python app: 11 back, 1 to go (favourites: kept, never shown).
+- 12 features from the first Python app: all 12 back (favourites in 0.64.0).

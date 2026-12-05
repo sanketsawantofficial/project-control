@@ -1446,3 +1446,13 @@ pub fn log_keep_days(words: &str) -> u32 {
         _ => 7,
     }
 }
+
+/// Settings › Forget the counts: how much is counted, in plain words.
+pub fn counted(usage: &deck_core::usage::Usage) -> String {
+    let presses: u32 = usage.decks.values().map(|deck| deck.total()).sum();
+    match presses {
+        0 => "Nothing counted".into(),
+        1 => "1 press counted, on this PC only".into(),
+        n => format!("{n} presses counted, on this PC only"),
+    }
+}

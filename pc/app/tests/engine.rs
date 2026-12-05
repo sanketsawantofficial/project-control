@@ -423,6 +423,54 @@ async fn the_window_presses_a_key_as_a_phone_would() {
 }
 
 #[tokio::test]
+async fn presses_count_for_favourites_but_try_this_key_and_scenes_never_do() {
+    let fake = FakeObs::start().await.unwrap();
+    let (folder, shared) = folders();
+    store::save(&folder.join(store::DECK_FILE), &streaming_deck()).unwrap();
+    let engine = Engine::start(options(&folder, &shared, at(&fake)))
+        .await
+        .unwrap();
+    connected(&engine).await;
+    let keys = engine.hub().settings().profiles[0].pages[0].keys.clone();
+    let (scene, mic) = (keys[0].id.clone(), keys[1].id.clone());
+    let deck = engine.hub().deck_message()["id"].clone();
+    let press =
+        |key: &str, trying: bool| json!({"type": "press", "deck": deck, "key": key, "try": trying});
+    let counted = |engine: &Engine| -> u32 {
+        engine
+            .snapshot()
+            .usage
+            .decks
+            .values()
+            .map(|d| d.total())
+            .sum()
+    };
+    let ack = engine.request(press(&mic, false)).await;
+    assert_eq!(ack["ok"], true, "{ack}");
+    assert_eq!(counted(&engine), 1, "a real press counts");
+    let ack = engine.request(press(&mic, true)).await;
+    assert_eq!(ack["ok"], true, "{ack}");
+    assert_eq!(counted(&engine), 1, "Try this key never counts");
+    let ack = engine.request(press(&scene, false)).await;
+    assert_eq!(ack["ok"], true, "{ack}");
+    assert_eq!(counted(&engine), 1, "scene keys never count");
+    let file = folder.join(deck_core::usage::FILE);
+    let text = std::fs::read_to_string(&file).unwrap();
+    assert!(
+        text.contains(&mic) && !text.contains("Mic"),
+        "ids and counts only: {text}"
+    );
+    // Turned off: nothing more is counted
+    engine.change_settings(|s| s.suggestions_off = true);
+    engine.request(press(&mic, false)).await;
+    assert_eq!(counted(&engine), 1);
+    engine.forget_counts();
+    assert!(!file.exists(), "Forget the counts deletes the file");
+    assert_eq!(counted(&engine), 0);
+    engine.stop();
+}
+
+#[tokio::test]
 async fn the_check_and_its_fixes_work_from_the_pc() {
     let fake = FakeObs::start().await.unwrap();
     let (folder, shared) = folders();

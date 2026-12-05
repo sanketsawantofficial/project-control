@@ -1051,6 +1051,8 @@ export component AppWindow inherits Window {
     callback try-key();
     callback find-key(string);
     callback find-pick(int);
+    callback favourites-move();
+    callback favourites-not-now();
     callback remove-deck();
     // Settings
     callback settings-shown(bool);
@@ -1073,6 +1075,8 @@ export component AppWindow inherits Window {
     callback set-mic-light(string);
     callback set-mini-deck(bool);
     callback set-mini-see-through(bool);
+    callback set-suggestions(bool);
+    callback forget-counts();
     callback set-mic-light-at(string);
     callback set-on-close(string);
     // Closing the window asks first (module 69)
@@ -1387,6 +1391,8 @@ export component AppWindow inherits Window {
                 try-key => { root.try-key(); }
                 find(words) => { root.find-key(words); }
                 find-pick(index) => { root.find-pick(index); }
+                favourites-move => { root.favourites-move(); }
+                favourites-not-now => { root.favourites-not-now(); }
             }
             if root.page == "phones": PhonesScreen {
                 vertical-stretch: 1;
@@ -1428,6 +1434,8 @@ export component AppWindow inherits Window {
                 set-mic-light(words) => { root.set-mic-light(words); }
                 set-mini-deck(on) => { root.set-mini-deck(on); }
                 set-mini-see-through(on) => { root.set-mini-see-through(on); }
+                set-suggestions(on) => { root.set-suggestions(on); }
+                forget-counts => { root.forget-counts(); }
                 set-mic-light-at(words) => { root.set-mic-light-at(words); }
                 set-on-close(value) => { root.set-on-close(value); }
                 set-countdown(words) => { root.set-countdown(words); }

@@ -17,6 +17,12 @@ The first time the laptop app opens, it offers to bring your decks over from the
 
 Every phone switches together, because the laptop keeps which deck is in use. **Panic** is the same on every deck: safety doesn't change with the job.
 
+## Your favourites first
+
+After two weeks with a deck, and at least 30 presses on it, the **Deck** page may ask **Put your favourites first?** It names the keys you press most (each at least 5 times; scene keys, Panic, Undo and **Try this key** never count). **Move them** puts them at the front of the first page, on the PC and every phone; nothing else changes. **Not now** rests every suggestion for 14 days. It never asks while you're live, and it never moves a key by itself.
+
+The counts are how many times each key was pressed and the day of the last press, in a file on this PC only. **Settings › Privacy › Suggest my favourites** turns the counting off; **Forget the counts** deletes the file.
+
 ## Decks that come up by themselves
 
 A deck can come onto your phone by itself: Meetings when Teams or Zoom comes to the front of the laptop, Work during your working hours, Streaming while you're live.

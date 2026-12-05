@@ -240,7 +240,10 @@ async fn a_new_phone_gets_the_deck_and_the_state() {
                 assert_eq!(phone, PHONE);
                 v["type"].as_str().unwrap()
             }
-            Outgoing::All(_) | Outgoing::Settings(_) | Outgoing::Recap(_) => {
+            Outgoing::All(_)
+            | Outgoing::Settings(_)
+            | Outgoing::Recap(_)
+            | Outgoing::Pressed(..) => {
                 panic!("a welcome is for one phone")
             }
         })
@@ -1059,7 +1062,7 @@ fn messages(out: &mut mpsc::UnboundedReceiver<Outgoing>) -> Vec<Value> {
     while let Ok(message) = out.try_recv() {
         match message {
             Outgoing::All(value) | Outgoing::To(_, value) => all.push(value),
-            Outgoing::Settings(_) | Outgoing::Recap(_) => {}
+            Outgoing::Settings(_) | Outgoing::Recap(_) | Outgoing::Pressed(..) => {}
         }
     }
     all

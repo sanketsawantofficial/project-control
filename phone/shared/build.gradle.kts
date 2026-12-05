@@ -40,7 +40,11 @@ kotlin {
         }
         // Pictures of the screens for the website (scripts/phone_shots), drawn on this
         // computer: Skia's Linux library, for the tests only, never in the app
-        jvmTest.dependencies { implementation(libs.skiko.linux) }
+        jvmTest.dependencies {
+            implementation(libs.skiko.linux)
+            // Every screen size, 200% text and Hindi, measured (build guide, section 10)
+            implementation(libs.compose.ui.test)
+        }
     }
 }
 
