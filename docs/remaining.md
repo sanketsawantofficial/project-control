@@ -25,7 +25,7 @@ This changed eight modules from done to part built: 46, 49, 55, 60, 61, 62, 65 a
 | 8b (done, 0.60.0) | 74, 73 | Effects: reduce motion, scene pictures on keys, hardware acceleration (stays off: decisions); Look: contrast, Your own accent with the guard that darkens it, use on phones too |
 | 8c (done, 0.61.0) | 71, 75 | Your own pictures on keys; app keys with the program's icon; the list of apps and games, Open then switch scene, Bring to front, put on the bar, Try it now |
 | 9 (done, 0.62.0) | 52, 60, 43, 76 | Show plans made on the PC, with cues; keys with a BRB timer, clips saved, OBS's processor use, the next part; mark the moment from chat; a routine's step on its key; Recent runs kept |
-| 10 (done, 0.63.0) | 79, 81, 82, and the last bits of 53, 55, 70, 72, 77, 78 | Website: Try it here (a pretend deck in the browser), the questions, today's phone pictures; help pages: Did this help (sends nothing unless pressed); privacy: what goes where as a table. Then the home screen widget, Effects switches on the phone, Make it a key and Next time, snippets in Ctrl+K, the mini deck's gaps and See-through, and the OBS panel checked at 220 px |
+| 10 (done, 0.63.0) | 79, 81, 82, and the last bits of 53, 55, 70, 72, 77, 78 | Website: Try it here (a pretend deck in the browser), the questions, today's phone pictures; help pages: Did this help (sends nothing unless pressed); privacy: what goes where as a table. Then the home screen widget, Effects switches on the phone, Make it a key and Next time, snippets in Ctrl+K, the mini deck's gaps and See-through, and the OBS panel checked at 220 px in a browser (inside OBS is yours to check) |
 
 ## 1. Fix first: the website says things the apps can't do yet
 
@@ -98,7 +98,7 @@ Done in 0.42.0: `share-decks.md`, `make-it-yours.md`, `settings.md`, `decks.md`,
 | 75 Add an app or game | App keys in the library; **Browse…** picks a program, file, folder or sound, and a new key takes the program's name (0.49.0). The Start menu's apps and games as a list; **Open it** (brings it to the front if it's open), **Open it, then switch scene** (waits for its window, Panic stops the wait), **Bring it to the front** (never starts it); put on the bar and Try this key from the editor | — (its icon is counted with 71) |
 | 76 Routines | When (a time, a program opens or comes to the front, going live, the stream ends, a phone connects, only by hand) and Then (a key's steps, each waiting for OBS); Try it now; Recent runs say where a run stopped and why; Panic stops a routine; not for streaming waits while live; the palette runs one; a key runs one (PC only) (0.52.0); a routine key shows its step, Recent runs kept after a restart (0.62.0) | — |
 | 77 Mini deck and mic light | The mic light: Muted, Mic on or No OBS, always or only while muted, in a corner of the main screen, never takes the focus, clicks go through (0.53.0). The mini deck: six keys of the deck in use on top, Ctrl+Alt+K, drag to move, opens where it was left (and back on the main screen if that screen is gone), a click never takes the focus (0.54.0) | — (clicks go through the gaps between its keys, See-through, 0.63.0) |
-| 78 Panel inside OBS | Panic, Undo, OBS and the mic; the scene with On air while live; Mic Guard's warning; the Panic hotkey | — (checked at 220 px in Chromium, the browser OBS docks use: nothing cut off, buttons 56 px, 0.63.0) |
+| 78 Panel inside OBS | Panic, Undo, OBS and the mic; the scene with On air while live; Mic Guard's warning; the Panic hotkey | Check it at 220 px inside OBS itself (step 62 of try-the-app.md). In a browser at 220 px, with a long scene name and Mic Guard's warning, nothing is cut off and both buttons are 56 px (0.63.0) |
 
 ## 6. Website
 
@@ -118,5 +118,5 @@ Done in 0.42.0: `share-decks.md`, `make-it-yours.md`, `settings.md`, `decks.md`,
 
 ## The count
 
-- 45 design screens (38 to 82): 44 done (the base, 38 to 41, and 40 screens), 1 part built (59, small phones: the pictures at 360 × 640 look right; it needs your Asus), none not started. About 99% (a part-built screen counts half). Counted row by row after batch 10 (0.63.0); after batch 9 it was 35 done, 89%.
+- 45 design screens (38 to 82): 43 done (the base, 38 to 41, and 39 screens), 2 part built, both waiting only for a check on your hardware: 59 (small phones, on your Asus) and 78 (the panel inside OBS at 220 px). None not started. About 98% (a part-built screen counts half). Counted row by row after batch 10 (0.63.0); after batch 9 it was 35 done, 89%.
 - 12 features from the first Python app: 11 back, 1 to go (favourites: kept, never shown).

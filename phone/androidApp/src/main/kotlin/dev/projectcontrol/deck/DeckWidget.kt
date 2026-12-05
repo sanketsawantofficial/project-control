@@ -1,7 +1,9 @@
 // The home screen widget (module 53): the stream and the mic as the PC last confirmed,
 // with Save clip and Mute everywhere while connected, and Open. With no link to the PC it
-// says Not connected and offers only Open: it never shows a state it can't vouch for.
-// Panic is never on it: Panic always asks in the app first.
+// says Not connected and offers only Open. If Android closes the app by force mid-stream,
+// the last picture stays until Android's next redraw (30 minutes at most) or the app
+// starts again; its buttons then answer Not connected. Panic is never on it: Panic always
+// asks in the app first.
 package dev.projectcontrol.deck
 
 import android.app.PendingIntent
@@ -32,6 +34,7 @@ class DeckWidget : AppWidgetProvider() {
         phone.quick(what) { words ->
             if (words.isNotBlank()) Toast.makeText(context, translate(words, phone.language), Toast.LENGTH_SHORT).show()
         }
+        refresh(context) // a stale picture from a closed app goes at once
     }
 
     companion object {

@@ -46,7 +46,9 @@ class DeckApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
-        // The home screen widget follows what the PC confirms: redrawn only when its words change
+        // The home screen widget follows what the PC confirms: redrawn only when its words
+        // change, and at once when the app starts (a killed app leaves its last picture)
+        DeckWidget.refresh(this)
         kotlinx.coroutines.MainScope().launch {
             androidx.compose.runtime.snapshotFlow {
                 dev.projectcontrol.deck.ui.widgetLook(phone.connected, phone.state, phone.alerts.values.firstOrNull()) to phone.language

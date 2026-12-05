@@ -24,7 +24,7 @@ Tap **Look** at the top of the deck.
 - **Hide the phone's bars**: the clock at the top and the back buttons at the bottom slide away, so the keys get the whole screen. Swipe in from the edge to see them for a moment.
 - **Keep the screen on**: **While connected** (the start) keeps the screen lit while the phone is connected to your PC, like a real control deck. **While live** only while you're streaming, as OBS says. **Phone's setting** lets your phone's own screen timeout decide.
 - **Dim after a minute without a tap**: the screen goes dark to save the battery. The first tap only wakes it, so it never presses a key by accident. It never dims over a warning from Mic Guard, Panic or the check, nor on a tally light or desk sign.
-- **Hold pop-ups while live**: the line under the keys (like "Clip saved") waits until the stream ends. Mic Guard, Panic and each key's own state always show.
+- **Hold pop-ups while live**: the line under the keys waits until the stream ends when it only says something worked (like "Clip saved"). Anything that didn't work, Panic, Undo, Mic Guard, your show plan's reminders and each key's own state always show.
 - **Scene pictures on Preview**: **Off** stops the Preview page asking your PC for pictures, to save the phone's battery and your Wi-Fi.
 - **Live levels in Mic Guard's warning**: **Off** hides the moving voice meter; the words stay.
 - **This phone's name on the PC**: type a new name and tap **Rename**. Your PC's **Phones** page shows it at once. Each phone's name is used once.

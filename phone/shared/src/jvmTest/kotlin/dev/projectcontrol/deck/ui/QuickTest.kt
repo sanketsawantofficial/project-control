@@ -76,4 +76,10 @@ class QuickTest {
         assertTrue(shown.buttons)
         assertEquals("Mic Guard", widgetLook(true, live, "You're muted").title)
     }
+
+    @Test
+    fun theNoteFromLastTimeIsNeverFolded() {
+        val passed = listOf("Your mic is on.", "Your note from last time: Charge the phone first", "Mic Guard is on.")
+        assertEquals(listOf("Your note from last time: Charge the phone first"), notesIn(passed))
+    }
 }

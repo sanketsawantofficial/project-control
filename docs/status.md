@@ -8,7 +8,7 @@ The short version, for the owner. Updated with every release.
 | --- | --- |
 | 🧱 Building the free app (36 modules, 4 steps each; module 33 removed) | **100%** |
 | 🦀 The rebuild: PC app in Rust, phone app in Kotlin, website in Astro (6 steps) | **100%**: all 6 steps done. The PC app (Home, Deck and its editor, Phones, Settings, Sounds, Windows keys, tray, installer, the panel inside OBS, first run), Mic Guard through OBS and through Windows, the phone app (pairing, deck, Panic and Undo, Mic Guard, the check, Levels, Look, Sounds, tally light, Twitch, YouTube and Kick chat, Hindi), the website with your Studio |
-| 🎨 The final designs, built screen by screen (45 modules, 38 to 82) | **44 of 45 done** (about 99%). All 10 batches are done: [remaining.md](remaining.md). The last one, small phones (59), needs a look on your Asus: the pictures drawn at 360 × 640 look right |
+| 🎨 The final designs, built screen by screen (45 modules, 38 to 82) | **43 of 45 done** (about 98%). All 10 batches are built: [remaining.md](remaining.md). The last two only need a look on your hardware: small phones (59) on your Asus, and the panel inside OBS at 220 px wide (78) |
 | 🧪 Tried on the owner's laptop and phone | **Early**: the app ran, the phone connected |
 | 💳 Accounts and payments | On hold by choice, after a free beta |
 

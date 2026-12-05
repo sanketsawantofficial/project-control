@@ -27,8 +27,9 @@ data class PhoneOptions(
     val liveLevels: Boolean = true,
 )
 
-/** The note to show now: held while live when the person asked; once the stream ends,
- *  the last one held, until a new one comes. */
+/** The note to show now. `hold`: the person asked and this note may wait (it worked, and
+ *  isn't Panic's or Undo's); then it's held while live. Once the stream ends, the last
+ *  one held shows, until a new one comes. */
 fun noteToShow(toast: String?, held: String?, live: Boolean, hold: Boolean): String? = when {
     hold && live -> null
     !toast.isNullOrBlank() -> toast

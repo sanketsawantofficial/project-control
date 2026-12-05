@@ -48,7 +48,7 @@ Nothing else is sent. There are no crash reports, usage reports or "phone home" 
 
 ## This website
 
-This website is hosted by Netlify and the downloads come from GitHub. Like any web host, they may keep short-lived server logs (such as your internet address and browser type) to run and protect their service, under their own privacy policies. We don't add analytics, trackers or cookies. At the bottom of each help page, **Did this help?** sends that page's name and your Yes or No to Netlify's form service, only when you press one; we read the totals to fix the help pages. The site can be added to your home screen; it then keeps a copy of its pages on your device so they open offline.
+This website is hosted by Netlify and the downloads come from GitHub. Like any web host, they may keep short-lived server logs (such as your internet address and browser type) to run and protect their service, under their own privacy policies. We don't add analytics, trackers or cookies. At the bottom of each help page, **Did this help?** sends that page's name and your Yes or No to Netlify's form service, only when you press one. Netlify keeps the answer with the request's internet address and browser type, as its form service does for every form; we read the totals to fix the help pages. The site can be added to your home screen; it then keeps a copy of its pages on your device so they open offline.
 
 ## Children
 

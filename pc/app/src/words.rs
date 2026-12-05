@@ -240,6 +240,7 @@ fn check_label(id: &str) -> &'static str {
         "scene" => "Scene",
         "replay" => "Replay buffer",
         "micguard" => "Mic Guard",
+        "note" => "Your note",
         _ => "Check",
     }
 }

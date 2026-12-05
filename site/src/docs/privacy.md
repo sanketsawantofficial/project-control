@@ -16,7 +16,7 @@ No account. No tracking, in the app or on this website. Your audio, video and ch
 | Your keyboard | Not watched. Only the shortcuts in **Settings › Shortcuts** reach the app | Always |
 | Your channel's name | Twitch, YouTube or Kick, to read its public chat | **Only with a yes:** when you set up live chat |
 | A request for the newest version number, nothing about you | This website | **Only with a yes:** Settings › Updates, off at first |
-| This page's name and your answer | The website's host (Netlify) | **Only with a yes:** when you press Did this help |
+| This page's name and your answer (Netlify also sees your internet address and browser, as any web host does) | The website's host (Netlify) | **Only with a yes:** when you press Did this help |
 | Crash reports | Nowhere: the app has none | Never |
 
 The full [privacy policy](../privacy.html) and [terms of use](../terms.html) say the same in more detail.

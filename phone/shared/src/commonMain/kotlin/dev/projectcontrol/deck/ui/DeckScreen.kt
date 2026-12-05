@@ -113,6 +113,9 @@ fun DeckScreen(
     onUndo: () -> Unit = {},
     /** The PC's last answer ("Hidden. Tap Undo to bring it back."), shown until the next. */
     toast: String? = null,
+    /** The PC said this note's tap worked, and it isn't Panic's or Undo's: it may wait
+     *  while live. Failures, Panic, Undo and the phone's own cues always show. */
+    toastHoldable: Boolean = false,
     /** Mic Guard's warnings now, by kind ("mic_guard", "silent_mic"), in the PC's words. */
     alerts: Map<String, String> = emptyMap(),
     onMeantIt: () -> Unit = {},
@@ -268,7 +271,7 @@ fun DeckScreen(
     val liveNow = (state?.get("live") as? JsonPrimitive)?.booleanOrNull == true
     var heldNote by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(toast, liveNow, options.holdPopups) {
-        if (options.holdPopups && liveNow && !toast.isNullOrBlank()) heldNote = toast
+        if (options.holdPopups && liveNow && toastHoldable && !toast.isNullOrBlank()) heldNote = toast
         if (!liveNow && heldNote != null) {
             kotlinx.coroutines.delay(8_000)
             heldNote = null
@@ -525,7 +528,7 @@ fun DeckScreen(
         if (battery != null) {
             BasicText(t(battery), modifier = Modifier.padding(bottom = 4.dp), style = TextStyle(color = Midnight.liveText, fontSize = 14.sp))
         }
-        val note = noteToShow(toast, heldNote, liveNow, options.holdPopups)
+        val note = noteToShow(toast, heldNote, liveNow, options.holdPopups && toastHoldable)
         if (!note.isNullOrBlank()) {
             BasicText(t(note), modifier = Modifier.padding(bottom = 8.dp), style = TextStyle(color = Midnight.text2, fontSize = 14.sp))
         }
