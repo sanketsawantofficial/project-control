@@ -286,10 +286,7 @@ mod tests {
             until: now + Duration::from_secs(252),
             back_to: "Main".into(),
         };
-        assert_eq!(
-            break_key_words(&brb, now),
-            ("Break 4:12".into(), "on")
-        );
+        assert_eq!(break_key_words(&brb, now), ("Break 4:12".into(), "on"));
         assert_eq!(
             break_key_words(&brb, now + Duration::from_secs(262)),
             ("Break Over 0:10".into(), "over")

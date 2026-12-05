@@ -1295,6 +1295,8 @@ fn connect_settings(window: &AppWindow, engine: &Engine) {
             doing.use_deck(name);
         } else if let Some(key) = id.strip_prefix("key:") {
             doing.press(key);
+        } else if let Some(key) = id.strip_prefix("snippet:") {
+            doing.copy_snippet(key);
         } else if let Some(scene) = id.strip_prefix("scene:") {
             doing.show_scene(scene);
         } else if let Some(sound) = id.strip_prefix("sound:") {

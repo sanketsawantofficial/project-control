@@ -1195,6 +1195,36 @@ impl Engine {
         Ok(())
     }
 
+    /// Put a snippet key's words on the clipboard, with {date}, {time} and {day} filled
+    /// in (the command palette: its window is in front, so typing would land in it).
+    pub fn copy_snippet(&self, key: &str) {
+        let text = self
+            .inner
+            .view
+            .borrow()
+            .settings
+            .profile()
+            .every_key()
+            .into_iter()
+            .find(|found| found.id == key)
+            .and_then(|found| match &found.body {
+                deck_core::deck::Body::Steps(steps) => steps
+                    .iter()
+                    .find(|step| step.id == "text")
+                    .and_then(|step| step.field("text"))
+                    .map(str::to_string),
+                deck_core::deck::Body::Folder(_) => None,
+            });
+        let Some(text) = text else {
+            return self.toast(false, "That key isn't on this deck any more");
+        };
+        let filled = deck_core::runner::fill_in(&text, chrono::Local::now());
+        match self.inner.laptop.copy_text(&filled) {
+            Ok(()) => self.toast(true, "Snippet copied. Paste it with Ctrl+V."),
+            Err(problem) => self.toast(false, problem),
+        }
+    }
+
     /// Put a stream's chapters on the clipboard, for the video's description.
     pub fn copy_chapters(&self, started: i64) {
         let found = self

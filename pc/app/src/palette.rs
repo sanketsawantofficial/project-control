@@ -1,6 +1,7 @@
 //! The command palette (module 72): Ctrl+K inside the window, never system-wide. One
-//! box finds pages, Panic, Undo, Go live, decks, keys, scenes, routines and sounds; Enter runs the
-//! first. Only what the app already offers elsewhere: the palette is a shortcut, not a
+//! box finds pages, Panic, Undo, Go live, decks, keys (apps, snippets and work keys by
+//! name), scenes, routines and sounds; Enter runs the first. A snippet is copied, not
+//! typed: the palette's own window is in front, so typing would land in it. Only what the app already offers elsewhere: the palette is a shortcut, not a
 //! new way in.
 
 use crate::view::View;
@@ -17,7 +18,7 @@ pub struct Item {
     /// Where it comes from ("Page", "Key", "Scene"…).
     pub kind: &'static str,
     /// What to run: "page:home", "panic", "undo", "golive", "deck:<name>", "key:<id>",
-    /// "scene:<name>", "sound:<id>" or "routine:<id>".
+    /// "scene:<name>", "sound:<id>", "routine:<id>" or "snippet:<key id>" (copies it).
     pub id: String,
 }
 
@@ -73,7 +74,27 @@ pub fn everything(view: &View) -> Vec<Item> {
         if key.label.trim().is_empty() || seconds.contains(&key.id.as_str()) {
             continue;
         }
-        items.push(item(key.label.trim(), "Key", format!("key:{}", key.id)));
+        let label = key.label.trim();
+        let only = match &key.body {
+            deck_core::deck::Body::Steps(steps) if steps.len() == 1 => steps[0].id.as_str(),
+            _ => "",
+        };
+        let pack = deck_core::actions::action_type(only).map_or("", |kind| kind.pack);
+        items.push(match (only, pack) {
+            ("text", _) => item(
+                format!("Copy snippet: {label}"),
+                "Snippet",
+                format!("snippet:{}", key.id),
+            ),
+            ("app", _) => item(
+                format!("Open app: {label}"),
+                "App",
+                format!("key:{}", key.id),
+            ),
+            ("mic.all.toggle" | "mic.all.mute" | "mic.all.unmute", _)
+            | (_, "work" | "meetings") => item(label, "Work", format!("key:{}", key.id)),
+            _ => item(label, "Key", format!("key:{}", key.id)),
+        });
     }
     if uses_obs && view.obs.connected {
         let on_air = view.state["scene"].as_str().unwrap_or_default();

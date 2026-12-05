@@ -1419,3 +1419,52 @@ async fn scene_pictures_are_taken_only_when_turned_on_and_a_scene_goes_on_air() 
     .await;
     engine.stop();
 }
+
+// The command palette's snippets: copied with today's fill-ins, never typed into our window
+
+#[tokio::test]
+async fn a_snippet_from_the_palette_is_copied_with_its_fill_ins() {
+    let fake = FakeObs::start().await.unwrap();
+    let (folder, shared) = folders();
+    std::fs::create_dir_all(&folder).unwrap();
+    let mut deck = streaming_deck();
+    deck.profiles[0].pages[0].keys.push(Key::new(
+        "Sign-off",
+        Action::new("text", &[("text", "Bye, see you {day}")]),
+    ));
+    store::save(&folder.join(store::DECK_FILE), &deck).unwrap();
+    let laptop = Arc::new(FakeLaptop::new());
+    let mut opts = options(&folder, &shared, at(&fake));
+    opts.laptop = laptop.clone();
+    let engine = Engine::start(opts).await.unwrap();
+    let view = connected(&engine).await;
+    let key = view.settings.profiles[0].pages[0]
+        .keys
+        .last()
+        .unwrap()
+        .id
+        .clone();
+    engine.copy_snippet(&key);
+    let calls = laptop.calls();
+    let copied: Vec<_> = calls
+        .iter()
+        .filter(|(call, _)| call == "copy_text")
+        .collect();
+    assert_eq!(copied.len(), 1);
+    assert!(copied[0].1.starts_with("Bye, see you "), "{}", copied[0].1);
+    assert!(!copied[0].1.contains("{day}"), "filled in");
+    assert!(
+        !calls.iter().any(|(call, _)| call == "type_text"),
+        "never typed"
+    );
+    engine.copy_snippet("gone");
+    assert_eq!(
+        laptop
+            .calls()
+            .iter()
+            .filter(|(call, _)| call == "copy_text")
+            .count(),
+        1
+    );
+    engine.stop();
+}
