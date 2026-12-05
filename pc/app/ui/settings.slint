@@ -68,6 +68,9 @@ export struct SettingsModel {
     mic-light: string,
     mini-deck: bool,
     mini-see-through: bool,
+    // Favourites: count presses on this PC to suggest them (on), and how many are counted
+    suggestions: bool,
+    counted: string,
     mic-light-at: string,
     desktop: string,
     mute-desktop: bool,
@@ -317,6 +320,8 @@ export component SettingsScreen inherits Rectangle {
     callback set-mic-light(string);
     callback set-mini-deck(bool);
     callback set-mini-see-through(bool);
+    callback set-suggestions(bool);
+    callback forget-counts();
     callback set-mic-light-at(string);
     callback set-countdown(string);
     callback set-effects(string);
@@ -1265,6 +1270,26 @@ export component SettingsScreen inherits Rectangle {
                     label: "Usage tracking";
                     hint: "Nothing about how you use the app leaves this PC";
                     value: "Never";
+                }
+                Line { }
+                Row {
+                    label: "Suggest my favourites";
+                    hint: "Counts how many times you press each key, and the day of the last press, in a file on this PC only. The Deck page then may suggest putting them first";
+                    Switch {
+                        label: "Suggest my favourites";
+                        on: root.model.suggestions;
+                        toggled(on) => { root.set-suggestions(on); }
+                    }
+                }
+                Line { }
+                Row {
+                    label: "Forget the counts";
+                    hint: root.model.counted;
+                    Button {
+                        text: "Forget the counts";
+                        enabled: root.model.counted != "Nothing counted";
+                        clicked => { root.forget-counts(); }
+                    }
                 }
                 Line { }
                 Lock {

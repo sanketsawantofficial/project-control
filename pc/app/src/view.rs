@@ -65,6 +65,8 @@ pub struct View {
     pub update: Option<String>,
     /// Scene pictures on keys (Settings › Effects): each scene's last picture from OBS,
     /// taken when it went on air. Empty while turned off.
+    /// How many times each key was pressed, per deck (favourites; this PC only).
+    pub usage: Arc<deck_core::usage::Usage>,
     pub scene_pictures: std::collections::BTreeMap<String, std::sync::Arc<deck_core::ppm::Picture>>,
 }
 

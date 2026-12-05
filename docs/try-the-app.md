@@ -95,6 +95,8 @@ What to try on your laptop and phone, and what to tell me. About 30 minutes.
 64. **Phone Effects switches:** Look › This phone › **Hold pop-ups while live** on, go live, press Save clip: no line under the keys until the stream ends. **Scene pictures on Preview** off: the Preview page should show no pictures. **Live levels** off: Mic Guard's warning should show its words without the moving meter.
 65. **Small screen:** on your Asus, Look › Key size: Large should show 2 keys across, Medium 3, Small 4, with no word cut mid-letter and the bar always in view. Tell me the phone's screen size if anything looks squeezed.
 
+66. **Favourites:** these need two weeks of use, so nothing shows at first. Settings › Privacy: **Suggest my favourites** should be on, and **Forget the counts** should say how many presses are counted after you tap a few keys on the phone (not **Try this key** in the editor: that never counts). Press **Forget the counts**: it should say **Nothing counted**. In two weeks, if the Deck page asks **Put your favourites first?**, tell me whether the keys it names are the ones you use most.
+
 ## Tell me
 
 For each step: worked, or what you saw instead (a photo of the screen is best). Also: how much CPU and memory the PC app uses in Task Manager while streaming, and your phone's model and Android version.

@@ -362,6 +362,10 @@ impl Engine {
             import: offer.as_ref().map(offer_of),
             problem,
             recaps: recap::load_all(&options.folder.join(recap::FOLDER), now()),
+            usage: Arc::new(deck_core::usage::read(
+                &std::fs::read_to_string(options.folder.join(deck_core::usage::FILE))
+                    .unwrap_or_default(),
+            )),
             log: load_log(&options.folder, settings_days, now()),
             link: LinkView {
                 port: link.port(),
@@ -926,10 +930,92 @@ impl Engine {
         self.send(json!({"type": "undo"}));
     }
 
-    /// Press a key of the deck in use, as if on a phone ("Try this key").
+    /// Press a key of the deck in use, as if on a phone: the Deck page, Ctrl+K and the
+    /// mini deck. Counted for favourites like a phone's press.
     pub fn press(&self, key: &str) {
         let deck = self.inner.hub.deck_message()["id"].clone();
         self.send(json!({"type": "press", "deck": deck, "key": key}));
+    }
+
+    /// Try this key, from the editor: runs it, never counted for favourites.
+    pub fn try_key(&self, key: &str) {
+        let deck = self.inner.hub.deck_message()["id"].clone();
+        self.send(json!({"type": "press", "deck": deck, "key": key, "try": true}));
+    }
+
+    /// The day number for favourites' counts (days since 1970, by the PC's clock).
+    fn today() -> i64 {
+        now().div_euclid(86_400)
+    }
+
+    /// A press that worked: counted on this PC, unless Suggest my favourites is off.
+    fn count_press(&self, deck: &str, key: &str) {
+        if self.snapshot().settings.suggestions_off {
+            return;
+        }
+        let mut usage = (*self.snapshot().usage).clone();
+        usage.record(deck, key, Self::today());
+        self.keep_usage(usage);
+    }
+
+    fn keep_usage(&self, usage: deck_core::usage::Usage) {
+        let _ = std::fs::write(
+            self.folder().join(deck_core::usage::FILE),
+            deck_core::usage::write(&usage),
+        );
+        self.change_view(|view| view.usage = Arc::new(usage));
+    }
+
+    /// What the Deck page may suggest now: never while live, never while turned off.
+    pub fn favourites(&self) -> Option<deck_core::usage::Favourites> {
+        let view = self.snapshot();
+        if view.settings.suggestions_off || view.settings.profiles.is_empty() {
+            return None;
+        }
+        view.usage.suggest(
+            view.settings.profile(),
+            Self::today(),
+            view.state["live"] == true,
+        )
+    }
+
+    /// Move them: the favourites go to the front of the deck's first page.
+    pub fn move_favourites(&self) {
+        let Some(found) = self.favourites() else {
+            return;
+        };
+        let mut settings = (*self.snapshot().settings).clone();
+        let Some(profile) = settings.profiles.iter_mut().find(|p| p.id == found.deck) else {
+            return;
+        };
+        let ids: Vec<String> = found.keys.iter().map(|(id, _)| id.clone()).collect();
+        deck_core::usage::move_to_front(profile, &ids);
+        match self.save_settings(settings) {
+            Ok(()) => self.toast(true, "Your favourites are first now, on every phone."),
+            Err(problem) => self.toast(false, problem),
+        }
+    }
+
+    /// Not now: no suggestions for 14 days.
+    pub fn favourites_not_now(&self) {
+        let mut usage = (*self.snapshot().usage).clone();
+        usage.not_now(Self::today());
+        self.keep_usage(usage);
+    }
+
+    /// Settings › Forget the counts: the file goes, and every count with it.
+    pub fn forget_counts(&self) {
+        let file = self.folder().join(deck_core::usage::FILE);
+        match std::fs::remove_file(&file) {
+            Ok(()) => {}
+            Err(error) if error.kind() == io::ErrorKind::NotFound => {}
+            Err(error) => return self.toast(false, format!("Couldn't forget the counts: {error}")),
+        }
+        self.change_view(|view| view.usage = Arc::new(deck_core::usage::Usage::default()));
+        self.toast(
+            true,
+            "Forgotten. Nothing is counted until you press a key again.",
+        );
     }
 
     /// Put a scene on air, as a scene key would (OBS's own list only: the hub checks).
@@ -1029,6 +1115,7 @@ impl Engine {
                 }
                 Outgoing::Settings(settings) => self.saved_by_phone(*settings),
                 Outgoing::Recap(recap) => self.keep_recap(*recap),
+                Outgoing::Pressed(deck, key) => self.count_press(&deck, &key),
                 Outgoing::To(phone, message) if message["pressed"].is_string() => {
                     self.tapped(&phone, &message);
                     let _ = phones.send(Outgoing::To(phone, message));
@@ -1532,6 +1619,8 @@ impl Engine {
         self.hide_pairing();
         self.forget_all_phones();
         self.change_view(|view| view.log.clear());
+        let _ = std::fs::remove_file(self.folder().join(deck_core::usage::FILE));
+        self.change_view(|view| view.usage = Arc::new(deck_core::usage::Usage::default()));
         self.log("Started over", "A fresh deck, and no phones", "neutral");
         Ok(())
     }

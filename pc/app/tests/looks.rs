@@ -126,3 +126,40 @@ fn your_own_accent_is_darkened_until_white_reads_and_never_red_or_green() {
 fn hue_of(rgb: u32) -> f64 {
     hue(rgb)
 }
+
+#[test]
+fn edges_the_selected_row_and_hovered_buttons_stay_readable() {
+    for look in LOOKS {
+        // A switch's outline and a drop box's edge sit on cards: 3 to 1 (build guide, 10)
+        for (surface, name) in [
+            (look.bg, "bg"),
+            (look.surface_1, "surface-1"),
+            (look.surface_2, "surface-2"),
+            (look.card.0, "card"),
+            (look.card.1, "card"),
+            (look.card_raised.0, "raised card"),
+        ] {
+            let ratio = contrast(look.line_strong, surface);
+            assert!(
+                ratio >= 3.0,
+                "{} strong line on {name}: {ratio:.2}",
+                look.id
+            );
+        }
+        // The sidebar's selected row holds its hint words
+        for fill in [look.nav_on.0, look.nav_on.1] {
+            let ratio = contrast(look.text_3, fill);
+            assert!(
+                ratio >= 4.5,
+                "{} text-3 on the selected row: {ratio:.2}",
+                look.id
+            );
+        }
+    }
+    for accent in ACCENTS {
+        for fill in [accent.primary_hover.0, accent.primary_hover.1] {
+            let ratio = contrast(0xFFFFFF, fill);
+            assert!(ratio >= 4.5, "white on {} hovered: {ratio:.2}", accent.id);
+        }
+    }
+}

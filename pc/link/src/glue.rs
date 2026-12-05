@@ -41,7 +41,7 @@ pub async fn run(
                 match message {
                     Some(Outgoing::To(phone, message)) => link.send(&phone, &message),
                     Some(Outgoing::All(message)) => link.broadcast(&message),
-                    Some(Outgoing::Settings(_) | Outgoing::Recap(_)) => {} // for the app, not for phones
+                    Some(Outgoing::Settings(_) | Outgoing::Recap(_) | Outgoing::Pressed(..)) => {} // for the app, not for phones
                     None => break,
                 }
             }

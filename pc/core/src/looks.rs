@@ -58,7 +58,7 @@ pub static LOOKS: &[Look] = &[
         sunken: 0x0E0C17,
         line: 0x262233,
         line_2: 0x332F45,
-        line_strong: 0x635E7A,
+        line_strong: 0x6B6681,
         text: 0xF0EEF8,
         text_2: 0xACA7C0,
         text_3: 0x918BA8,
@@ -68,7 +68,7 @@ pub static LOOKS: &[Look] = &[
         button: (0x28243A, 0x201C2E),
         button_hover: (0x2E2A42, 0x252136),
         sidebar: (0x15131F, 0x13111C),
-        nav_on: (0x2A263A, 0x252136),
+        nav_on: (0x292539, 0x252136),
     },
     Look {
         id: "graphite",
@@ -80,7 +80,7 @@ pub static LOOKS: &[Look] = &[
         sunken: 0x0B0C0E,
         line: 0x26282D,
         line_2: 0x33363C,
-        line_strong: 0x5F636C,
+        line_strong: 0x6A6E76,
         text: 0xF2F3F5,
         text_2: 0xB0B3BA,
         text_3: 0x9396A0,
@@ -102,7 +102,7 @@ pub static LOOKS: &[Look] = &[
         sunken: 0x0A121C,
         line: 0x1F2B3A,
         line_2: 0x2B394B,
-        line_strong: 0x5A6B80,
+        line_strong: 0x617185,
         text: 0xEEF3F8,
         text_2: 0xA9B5C4,
         text_3: 0x8C9AAC,
@@ -126,7 +126,7 @@ pub static ACCENTS: &[Accent] = &[
         soft: 0x6B4EF62E,
         line: 0x3E3180,
         link: 0xB3A4FF,
-        primary_hover: (0x8066FF, 0x6649F0),
+        primary_hover: (0x6B4EF6, 0x5037CC),
     },
     Accent {
         id: "blue",
@@ -137,7 +137,7 @@ pub static ACCENTS: &[Accent] = &[
         soft: 0x2F62E02E,
         line: 0x24407F,
         link: 0x9DB8FF,
-        primary_hover: (0x4A7BF5, 0x2F60D8),
+        primary_hover: (0x2F62E0, 0x224CB4),
     },
     Accent {
         id: "orchid",
@@ -148,7 +148,7 @@ pub static ACCENTS: &[Accent] = &[
         soft: 0x8E3FCC2E,
         line: 0x562C78,
         link: 0xD6A8FF,
-        primary_hover: (0xA654E4, 0x8838C4),
+        primary_hover: (0x8E3FCC, 0x6F2DA2),
     },
 ];
 

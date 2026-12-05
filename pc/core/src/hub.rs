@@ -56,6 +56,9 @@ pub enum Outgoing {
     /// The stream's recap changed (After the stream): the app keeps it on this PC.
     /// Never sent to a phone.
     Recap(Box<Recap>),
+    /// A real press worked (a phone, the Deck page, Ctrl+K or the mini deck; never Try
+    /// this key): the app counts it for favourites (deck id, key id). Never sent to a phone.
+    Pressed(String, String),
 }
 
 struct State {
@@ -953,7 +956,23 @@ impl Hub {
             })
             .flatten();
         let outcome = match message["type"].as_str().unwrap_or_default() {
-            "press" => self.press(phone, message, &id).await,
+            "press" => {
+                let outcome = self.press(phone, message, &id).await;
+                if outcome.ok && message["try"] != json!(true) {
+                    let key = message["key"].as_str().unwrap_or_default();
+                    let counted = {
+                        let state = self.state();
+                        let profile = state.settings.profile();
+                        find_key(profile, key)
+                            .filter(|key| crate::usage::counts(key))
+                            .map(|key| (profile.id.clone(), key.id.clone()))
+                    };
+                    if let Some((deck, key)) = counted {
+                        self.send(Outgoing::Pressed(deck, key));
+                    }
+                }
+                outcome
+            }
             "panic" => {
                 let (steps, mic) = {
                     let state = self.state();
