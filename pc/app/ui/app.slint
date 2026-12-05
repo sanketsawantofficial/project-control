@@ -36,7 +36,7 @@ component CommandPalette inherits Rectangle {
     callback find(string);
     callback run(string);
     callback close();
-    background: #05040ACC;
+    background: Theme.scrim;
     accessible-role: none;
     TouchArea {
         clicked => { root.close(); }
@@ -50,10 +50,10 @@ component CommandPalette inherits Rectangle {
         border-radius: 16px;
         border-width: 1px;
         border-color: Theme.line-2;
-        background: #1A1726;
+        background: Theme.dialog;
         drop-shadow-offset-y: 24px;
         drop-shadow-blur: Theme.light ? 0px : 48px;
-        drop-shadow-color: #000000C0;
+        drop-shadow-color: Theme.shadow;
         accessible-role: groupbox;
         accessible-label: "Command palette";
         TouchArea { }
@@ -216,7 +216,7 @@ component GoLiveDialog inherits Rectangle {
     in property <HomeModel> model;
     callback cancel();
     callback go();
-    background: #05040ACC;
+    background: Theme.scrim;
     accessible-role: none;
     // Clicks outside the dialog close it, as Esc does
     TouchArea {
@@ -237,10 +237,10 @@ component GoLiveDialog inherits Rectangle {
         border-radius: 16px;
         border-width: 1px;
         border-color: Theme.line-2;
-        background: #1A1726;
+        background: Theme.dialog;
         drop-shadow-offset-y: 24px;
         drop-shadow-blur: Theme.light ? 0px : 48px;
-        drop-shadow-color: #000000C0;
+        drop-shadow-color: Theme.shadow;
         accessible-role: groupbox;
         accessible-label: "Go live?";
         TouchArea { }
@@ -281,7 +281,7 @@ component CloseDialog inherits Rectangle {
     callback answer(bool, bool);
     callback cancel();
     property <bool> remember;
-    background: #05040ACC;
+    background: Theme.scrim;
     accessible-role: none;
     TouchArea {
         clicked => { root.cancel(); }
@@ -301,10 +301,10 @@ component CloseDialog inherits Rectangle {
         border-radius: 16px;
         border-width: 1px;
         border-color: Theme.line-2;
-        background: #1A1726;
+        background: Theme.dialog;
         drop-shadow-offset-y: 24px;
         drop-shadow-blur: Theme.light ? 0px : 48px;
-        drop-shadow-color: #000000C0;
+        drop-shadow-color: Theme.shadow;
         accessible-role: groupbox;
         accessible-label: "Keep running?";
         TouchArea { }
@@ -349,7 +349,7 @@ component CloseDialog inherits Rectangle {
 component CountingDialog inherits Rectangle {
     in property <int> left;
     callback cancel();
-    background: #05040ACC;
+    background: Theme.scrim;
     accessible-role: none;
     TouchArea { }
     FocusScope {
@@ -367,7 +367,7 @@ component CountingDialog inherits Rectangle {
         border-radius: 16px;
         border-width: 1px;
         border-color: Theme.line-2;
-        background: #1A1726;
+        background: Theme.dialog;
         accessible-role: groupbox;
         accessible-label: "Going live in " + root.left;
         count-box := VerticalLayout {
@@ -474,7 +474,7 @@ component FirstRun inherits Rectangle {
     callback pick-deck(string);
     callback go(string);
     callback done();
-    background: #05040ACC;
+    background: Theme.scrim;
     TouchArea { }
     Timer {
         interval: 8s;
@@ -487,10 +487,10 @@ component FirstRun inherits Rectangle {
         border-radius: 16px;
         border-width: 1px;
         border-color: Theme.accent-line;
-        background: #1A1726;
+        background: Theme.dialog;
         drop-shadow-offset-y: 24px;
         drop-shadow-blur: Theme.light ? 0px : 48px;
-        drop-shadow-color: #000000C0;
+        drop-shadow-color: Theme.shadow;
         accessible-role: groupbox;
         accessible-label: root.import-words != "" ? "Bring your decks over?" : "Step " + (root.step + 1) + " of 4";
         box := VerticalLayout {
@@ -816,7 +816,7 @@ component PairQuestion inherits Rectangle {
     in property <string> phone;
     in property <string> code;
     callback answer(bool);
-    background: #05040ACC;
+    background: Theme.scrim;
     TouchArea { }
     panel := Rectangle {
         width: min(440px, root.width - 48px);
@@ -824,10 +824,10 @@ component PairQuestion inherits Rectangle {
         border-radius: 16px;
         border-width: 1px;
         border-color: Theme.accent-line;
-        background: #1A1726;
+        background: Theme.dialog;
         drop-shadow-offset-y: 24px;
         drop-shadow-blur: Theme.light ? 0px : 48px;
-        drop-shadow-color: #000000C0;
+        drop-shadow-color: Theme.shadow;
         accessible-role: groupbox;
         accessible-label: "Pair " + root.phone + "?";
         box := VerticalLayout {
@@ -1138,7 +1138,12 @@ export component AppWindow inherits Window {
     default-font-family: Theme.sans;
     default-font-size: 14px;
     init => {
-        Palette.color-scheme = ColorScheme.dark;
+        Palette.color-scheme = Theme.day ? ColorScheme.light : ColorScheme.dark;
+    }
+    // Slint's own fields and lists follow the look: light on Daylight, dark otherwise
+    property <bool> day: Theme.day;
+    changed day => {
+        Palette.color-scheme = Theme.day ? ColorScheme.light : ColorScheme.dark;
     }
 
     // Leaving Phones puts the QR code away
@@ -1170,7 +1175,7 @@ export component AppWindow inherits Window {
         y: -420px;
         width: 1400px;
         height: 840px;
-        background: @radial-gradient(circle, #1A1530 0%, #0A091200 70%);
+        background: @radial-gradient(circle, Theme.glow-top 0%, Theme.bg.transparentize(100%) 70%);
         visible: !Theme.light;
     }
 

@@ -1397,6 +1397,10 @@ fn connect_settings(window: &AppWindow, engine: &Engine) {
     window.on_set_look(move |name| {
         change_setting(&doing, |s| {
             s.look = crate::looks::look_id(&name).to_string();
+            // A look made as a set brings its own accent
+            if let Some(accent) = crate::looks::look(&s.look).accent {
+                s.accent = accent.to_string();
+            }
             Ok(())
         })
     });
@@ -2379,8 +2383,13 @@ fn paint(window: &AppWindow, settings: &deck_core::deck::Settings) {
         (soft >> 8 & 0xFF) as u8,
     ));
     theme.set_accent_line(rgb(accent.line));
-    theme.set_link(rgb(accent.link));
-    theme.set_focus(rgb(accent.link));
+    let link = crate::looks::link_for(&look, &accent);
+    theme.set_link(rgb(link));
+    theme.set_focus(rgb(link));
+    theme.set_day(look.day);
+    theme.set_live_text(rgb(look.live_text));
+    theme.set_ok_text(rgb(look.ok_text));
+    theme.set_warn_text(rgb(look.warn_text));
     theme.set_primary_top(rgb(accent.hi));
     theme.set_primary_bottom(rgb(accent.lo));
     theme.set_primary_hover_top(rgb(accent.primary_hover.0));

@@ -8,6 +8,23 @@ export global Theme {
     in-out property <bool> light: false;
     // Reduce motion (Settings › Effects): changes happen at once, nothing slides
     in-out property <bool> still: false;
+    // A light look (Daylight): dark words on light surfaces
+    in-out property <bool> day: false;
+    // Motion (docs/design/system.md): short and only on a change; none with Reduce
+    // motion or Light effects
+    out property <duration> quick: still || light ? 0ms : 120ms;
+    out property <duration> calm: still || light ? 0ms : 200ms;
+    // Space and shape: a 4 px grid, three corner sizes
+    out property <length> space-1: 4px;
+    out property <length> space-2: 8px;
+    out property <length> space-3: 12px;
+    out property <length> space-4: 16px;
+    out property <length> space-5: 20px;
+    out property <length> space-6: 24px;
+    out property <length> space-7: 32px;
+    out property <length> radius-s: 8px;
+    out property <length> radius-m: 12px;
+    out property <length> radius-l: 16px;
     in-out property <color> bg: #0A0912;
     in-out property <color> surface-1: #15131F;
     in-out property <color> surface-2: #1D1A2A;
@@ -29,15 +46,15 @@ export global Theme {
     in-out property <color> link: #B3A4FF;
     in-out property <color> focus: #B3A4FF;
     out property <color> live: #E5484D;
-    out property <color> live-text: #FF9B96;
+    in-out property <color> live-text: #FF9B96;
     out property <color> live-soft: #E5484D29;
     out property <color> live-line: #64233A;
     out property <color> ok: #33C08A;
-    out property <color> ok-text: #74E3B2;
+    in-out property <color> ok-text: #74E3B2;
     out property <color> ok-soft: #33C08A29;
     out property <color> ok-line: #1D5840;
     out property <color> warn: #F5B83D;
-    out property <color> warn-text: #FFD27A;
+    in-out property <color> warn-text: #FFD27A;
     out property <color> warn-soft: #F5B83D24;
     out property <color> warn-line: #6B521C;
     out property <color> safety: #D2C6FF;
@@ -64,13 +81,23 @@ export global Theme {
     out property <brush> primary-hover: @linear-gradient(180deg, primary-hover-top 0%, primary-hover-bottom 100%);
     out property <brush> danger: @linear-gradient(180deg, #C42A33 0%, #A51F27 100%);
     out property <brush> danger-hover: @linear-gradient(180deg, #D0333C 0%, #B0252D 100%);
-    out property <brush> warn-button: @linear-gradient(180deg, #33280F 0%, #2A200C 100%);
+    out property <brush> warn-button: day ? @linear-gradient(180deg, #FFF6E0 0%, #FBEBC4 100%) : @linear-gradient(180deg, #33280F 0%, #2A200C 100%);
+    // Behind a dialog, the dialog itself, and the shadows under raised things
+    out property <color> scrim: day ? #1C1C1E59 : #05040ACC;
+    out property <color> dialog: day ? surface-1 : #1A1726;
+    out property <color> shadow: day ? #0000002E : #000000A0;
+    out property <color> shadow-soft: day ? #0000001A : #00000080;
+    // A link under the pointer
+    out property <color> link-hover: text;
     in-out property <color> sidebar-top: #15131F;
     in-out property <color> sidebar-bottom: #13111C;
     out property <brush> sidebar: @linear-gradient(180deg, sidebar-top 0%, sidebar-bottom 100%);
     in-out property <color> nav-on-top: #292539;
     in-out property <color> nav-on-bottom: #252136;
     out property <brush> nav-on: @linear-gradient(180deg, nav-on-top 0%, nav-on-bottom 100%);
+    // A key: the same soft fall as a button, a shade up under the pointer
+    out property <brush> key: button;
+    out property <brush> key-hover: button-hover;
     out property <brush> avatar: @linear-gradient(160deg, #5A63C7 0%, #424AA6 100%);
 
     out property <string> sans: "IBM Plex Sans";

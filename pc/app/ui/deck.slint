@@ -162,11 +162,12 @@ component KeyTileView {
         border-radius: 14px;
         border-width: root.selected ? 2px : 1px;
         border-color: root.selected ? Theme.link : root.key.tone == "live" ? Theme.live-line : Theme.line-2;
-        background: touch.has-hover ? @linear-gradient(180deg, #2C2740 0%, #211D30 100%) : @linear-gradient(180deg, #252136 0%, #1B1828 100%);
+        background: touch.has-hover ? Theme.key-hover : Theme.key;
+        animate background { duration: Theme.quick; }
         opacity: root.key.tone == "off" ? 0.6 : 1.0;
         drop-shadow-offset-y: 1px;
         drop-shadow-blur: 2px;
-        drop-shadow-color: #00000080;
+        drop-shadow-color: Theme.shadow-soft;
         clip: true;
         // The scene's picture, darkened so the words stay readable
         if root.key.has-picture: Image {
@@ -400,6 +401,7 @@ component TabStrip {
             height: 36px;
             border-radius: 8px;
             background: index == root.current ? Theme.nav-on : (tab-touch.has-hover ? Theme.hover : transparent);
+            animate background { duration: Theme.quick; }
             border-width: index == root.current ? 1px : 0px;
             border-color: Theme.line-2;
             accessible-role: tab;

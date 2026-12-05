@@ -1,6 +1,6 @@
 //! The contrast guard: every look with every accent stays readable, and red and green
 //! keep their meaning.
-use deck_app::looks::{accent, accent_id, contrast, hue, look, look_id, ACCENTS, LOOKS};
+use deck_app::looks::{accent, accent_id, contrast, hue, link_for, look, look_id, ACCENTS, LOOKS};
 
 #[test]
 fn every_look_keeps_its_text_readable() {
@@ -51,7 +51,7 @@ fn every_accent_keeps_white_words_and_links_readable_and_is_never_red_or_green()
         }
         for look in LOOKS {
             assert!(
-                contrast(accent.link, look.bg) >= 7.0,
+                contrast(link_for(look, accent), look.bg) >= 7.0,
                 "{} links on {}",
                 accent.id,
                 look.id
@@ -105,7 +105,11 @@ fn your_own_accent_is_darkened_until_white_reads_and_never_red_or_green() {
             assert!(contrast(0xFFFFFF, fill) >= 4.5, "white on hue {hue}");
         }
         for look in LOOKS {
-            assert!(contrast(accent.link, look.bg) >= 7.0, "link at hue {hue}");
+            assert!(
+                contrast(link_for(look, &accent), look.bg) >= 7.0,
+                "link at hue {hue} on {}",
+                look.id
+            );
         }
         let h = hue_of(accent.accent);
         assert!(
@@ -162,4 +166,50 @@ fn edges_the_selected_row_and_hovered_buttons_stay_readable() {
             assert!(ratio >= 4.5, "white on {} hovered: {ratio:.2}", accent.id);
         }
     }
+}
+
+#[test]
+fn status_words_read_on_every_look_and_keep_their_colour() {
+    for look in LOOKS {
+        for surface in [look.bg, look.surface_1, look.card.0] {
+            for (words, name) in [
+                (look.live_text, "live"),
+                (look.ok_text, "ok"),
+                (look.warn_text, "warn"),
+            ] {
+                assert!(
+                    contrast(words, surface) >= 4.5,
+                    "{name} words on {}",
+                    look.id
+                );
+            }
+        }
+        let red = hue(look.live_text);
+        assert!(!(20.0..=340.0).contains(&red), "{} live words red", look.id);
+        assert!(
+            (90.0..=170.0).contains(&hue(look.ok_text)),
+            "{} ok green",
+            look.id
+        );
+        assert!(
+            (30.0..=60.0).contains(&hue(look.warn_text)),
+            "{} warn amber",
+            look.id
+        );
+        assert!(
+            contrast(look.line_strong, look.surface_1) >= 3.0,
+            "{} strong edges",
+            look.id
+        );
+    }
+}
+
+#[test]
+fn a_look_made_as_a_set_names_a_real_accent() {
+    for look in LOOKS {
+        if let Some(id) = look.accent {
+            assert_eq!(accent(id).id, id, "{}", look.id);
+        }
+    }
+    assert!(LOOKS.iter().any(|look| look.day), "a light look");
 }

@@ -451,6 +451,30 @@ fn main() {
     camera.shoot("about", &engine.snapshot(), 1280, 800);
     camera.window.set_page("home".into());
 
+    // The light look and the special look
+    for (look, accent, name) in [
+        ("daylight", "violet", "look-daylight"),
+        ("neon-coast", "coast-pink", "look-neon-coast"),
+    ] {
+        engine.change_settings(|s| {
+            s.look = look.into();
+            s.accent = accent.into();
+        });
+        wait(&engine, "the look", |view| view.settings.look == look);
+        camera.window.set_page("home".into());
+        camera.shoot(name, &engine.snapshot(), 1280, 800);
+        camera.window.set_page("deck".into());
+        camera.shoot(&format!("{name}-deck"), &engine.snapshot(), 1280, 800);
+    }
+    engine.change_settings(|s| {
+        s.look = "midnight".into();
+        s.accent = "violet".into();
+    });
+    wait(&engine, "Midnight again", |view| {
+        view.settings.look == "midnight"
+    });
+    camera.window.set_page("home".into());
+
     // Settings: the top, then every section in a tall window, with the mic's level live
     fake.world().levels.insert("Mic/Aux".into(), 0.2);
     {
