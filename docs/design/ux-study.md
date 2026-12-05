@@ -132,5 +132,5 @@ Each day ends with all checks run and new pictures, and one release at the end o
 
 - shadcn/ui sidebar: <https://ui.shadcn.com/docs/components/sidebar>, dashboard block: <https://ui.shadcn.com/blocks/dashboard>
 - Linear: <https://linear.app/blog/how-we-redesigned-the-linear-ui>, <https://linear.app/now/behind-the-latest-design-refresh>, <https://linear.app/changelog/2026-03-12-ui-refresh>, <https://linear.app/changelog/2025-10-16-mobile-app-redesign>
-- Phone control decks: <https://www.elgato.com/us/en/explorer/products/stream-deck/virtual-stream-deck-and-stream-deck-mobile-what-are-the-differences/>, <https://docs.technotim.com/posts/touchportal-vs-streamdeck/>, <https://alternativeto.net/software/elgato-stream-deck-mobile>
+- Phone control decks (Elgato's page first): <https://www.elgato.com/us/en/explorer/products/stream-deck/virtual-stream-deck-and-stream-deck-mobile-what-are-the-differences/>, <https://docs.technotim.com/posts/touchportal-vs-streamdeck/>, <https://alternativeto.net/software/elgato-stream-deck-mobile>
 - Motion: <https://camoa.github.io/dev-guides/css/css-craft/motion-design-tokens>, <https://atlassian.design/foundations/motion/applying-motion>, <https://m1.material.io/motion/duration-easing.html>
