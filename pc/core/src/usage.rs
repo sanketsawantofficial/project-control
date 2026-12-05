@@ -31,7 +31,7 @@ pub const MAX_FAVOURITES: usize = 4;
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Count {
     pub times: u32,
-    /// The day of the last press (days since 1 January of year 1).
+    /// The day of the last press (days since 1 January 1970, by the PC's clock).
     pub last: i64,
 }
 
@@ -158,24 +158,34 @@ fn and_list(names: &[&str]) -> String {
     }
 }
 
-/// Move these keys, in this order, to the front of the first page. Keys found on other
-/// pages leave them; nothing else changes. False if the deck has no pages.
+/// Put these keys, in this order, at the front of the first page. Each swaps places
+/// with the key it lands on, so every page keeps as many keys as it had and a full page
+/// never overflows. False if the deck has no pages.
 pub fn move_to_front(profile: &mut Profile, keys: &[String]) -> bool {
     if profile.pages.is_empty() {
         return false;
     }
-    let mut moved: Vec<Key> = Vec::new();
-    for id in keys {
-        for page in &mut profile.pages {
-            if let Some(at) = page.keys.iter().position(|key| &key.id == id) {
-                moved.push(page.keys.remove(at));
-                break;
-            }
+    for (slot, id) in keys.iter().enumerate() {
+        let found = profile.pages.iter().enumerate().find_map(|(page, keys)| {
+            let at = keys.keys.iter().position(|key| &key.id == id)?;
+            Some((page, at))
+        });
+        let Some((page, at)) = found else {
+            continue; // gone since the suggestion was made
+        };
+        if page == 0 && at == slot {
+            continue;
         }
-    }
-    let first = &mut profile.pages[0];
-    for (at, key) in moved.into_iter().enumerate() {
-        first.keys.insert(at.min(first.keys.len()), key);
+        if slot >= profile.pages[0].keys.len() {
+            // A short first page: the favourite moves to its end, and nothing is pushed
+            let key = profile.pages[page].keys.remove(at);
+            profile.pages[0].keys.push(key);
+        } else if page == 0 {
+            profile.pages[0].keys.swap(slot, at);
+        } else {
+            let (first, rest) = profile.pages.split_at_mut(1);
+            std::mem::swap(&mut first[0].keys[slot], &mut rest[page - 1].keys[at]);
+        }
     }
     true
 }
@@ -332,9 +342,37 @@ mod tests {
             .iter()
             .map(|k| k.id.as_str())
             .collect();
-        assert_eq!(first, ["Clip", "Mark", "Mute", "Live", "BRB"]);
-        assert!(profile.pages[1].keys.is_empty());
+        assert_eq!(first, ["Clip", "Mark", "Mute"]);
+        let second: Vec<&str> = profile.pages[1]
+            .keys
+            .iter()
+            .map(|k| k.id.as_str())
+            .collect();
+        assert_eq!(
+            second,
+            ["Live", "BRB"],
+            "the keys they replaced took their places"
+        );
         assert!(usage.suggest(&profile, 14, false).is_none());
+    }
+
+    #[test]
+    fn a_full_first_page_never_overflows() {
+        let mut profile = deck();
+        profile.pages[0].keys = (0..crate::deck::MAX_KEYS_PER_PAGE)
+            .map(|n| key(&format!("k{n}"), "mute"))
+            .collect();
+        let ids = vec!["Clip".to_string(), "Mark".to_string()];
+        assert!(move_to_front(&mut profile, &ids));
+        assert_eq!(profile.pages[0].keys.len(), crate::deck::MAX_KEYS_PER_PAGE);
+        assert_eq!(profile.pages[0].keys[0].id, "Clip");
+        assert_eq!(profile.pages[0].keys[1].id, "Mark");
+        let second: Vec<&str> = profile.pages[1]
+            .keys
+            .iter()
+            .map(|k| k.id.as_str())
+            .collect();
+        assert_eq!(second, ["k0", "k1"]);
     }
 
     #[test]

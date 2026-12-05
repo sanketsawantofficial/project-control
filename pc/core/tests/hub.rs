@@ -1872,3 +1872,33 @@ async fn mark_from_chat_needs_a_stream() {
     assert_eq!(ack["ok"], false);
     assert_eq!(ack["toast"], "Not live: a mark needs a stream");
 }
+
+// Favourites: a press is counted only after the phone has its answer
+
+#[tokio::test]
+async fn a_press_is_counted_after_its_answer_and_scenes_never() {
+    let mut r = rig().await;
+    let (ack, sent) = r.press("Mic").await;
+    assert_eq!(ack["ok"], true, "{ack}");
+    let answered = sent
+        .iter()
+        .position(|m| matches!(m, Outgoing::To(_, v) if v["type"] == "ack"))
+        .unwrap();
+    let counted = sent
+        .iter()
+        .position(|m| matches!(m, Outgoing::Pressed(..)))
+        .expect("the press is counted");
+    assert!(answered < counted, "the answer goes first");
+    let (_, sent) = r.press("Gameplay").await;
+    assert!(
+        !sent.iter().any(|m| matches!(m, Outgoing::Pressed(..))),
+        "scene keys never count"
+    );
+    let message =
+        json!({"type": "press", "deck": r.deck_id(), "key": r.key_id("Mic"), "try": true});
+    let (_, sent) = r.ask(message).await;
+    assert!(
+        !sent.iter().any(|m| matches!(m, Outgoing::Pressed(..))),
+        "Try this key never counts"
+    );
+}

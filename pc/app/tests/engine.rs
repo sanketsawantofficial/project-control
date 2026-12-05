@@ -445,15 +445,26 @@ async fn presses_count_for_favourites_but_try_this_key_and_scenes_never_do() {
             .map(|d| d.total())
             .sum()
     };
+    // The count is written off to the side, after the answer: wait for it
+    let counts = |wanted: u32| {
+        let engine = engine.clone();
+        async move {
+            until(&engine, "the count", |view| {
+                view.usage.decks.values().map(|d| d.total()).sum::<u32>() == wanted
+            })
+            .await;
+        }
+    };
     let ack = engine.request(press(&mic, false)).await;
     assert_eq!(ack["ok"], true, "{ack}");
-    assert_eq!(counted(&engine), 1, "a real press counts");
+    counts(1).await;
     let ack = engine.request(press(&mic, true)).await;
     assert_eq!(ack["ok"], true, "{ack}");
-    assert_eq!(counted(&engine), 1, "Try this key never counts");
     let ack = engine.request(press(&scene, false)).await;
     assert_eq!(ack["ok"], true, "{ack}");
-    assert_eq!(counted(&engine), 1, "scene keys never count");
+    // One more real press: the count goes to 2, so Try and the scene key added nothing
+    engine.request(press(&mic, false)).await;
+    counts(2).await;
     let file = folder.join(deck_core::usage::FILE);
     let text = std::fs::read_to_string(&file).unwrap();
     assert!(
@@ -463,7 +474,8 @@ async fn presses_count_for_favourites_but_try_this_key_and_scenes_never_do() {
     // Turned off: nothing more is counted
     engine.change_settings(|s| s.suggestions_off = true);
     engine.request(press(&mic, false)).await;
-    assert_eq!(counted(&engine), 1);
+    tokio::time::sleep(Duration::from_millis(200)).await;
+    assert_eq!(counted(&engine), 2, "nothing counted while turned off");
     engine.forget_counts();
     assert!(!file.exists(), "Forget the counts deletes the file");
     assert_eq!(counted(&engine), 0);

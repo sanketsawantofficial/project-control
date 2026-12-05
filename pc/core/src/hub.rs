@@ -955,21 +955,20 @@ impl Hub {
                 find_key(self.settings().profile(), key_id).map(|key| key.label.clone())
             })
             .flatten();
+        // Favourites: a press that worked, counted only once its answer is on its way,
+        // so counting never slows a tap
+        let mut counted: Option<(String, String)> = None;
         let outcome = match message["type"].as_str().unwrap_or_default() {
             "press" => {
                 let outcome = self.press(phone, message, &id).await;
-                if outcome.ok && message["try"] != json!(true) {
+                // Push to talk's let go is the same press: counted once, when held
+                if outcome.ok && message["try"] != json!(true) && message["ptt"] != json!("up") {
                     let key = message["key"].as_str().unwrap_or_default();
-                    let counted = {
-                        let state = self.state();
-                        let profile = state.settings.profile();
-                        find_key(profile, key)
-                            .filter(|key| crate::usage::counts(key))
-                            .map(|key| (profile.id.clone(), key.id.clone()))
-                    };
-                    if let Some((deck, key)) = counted {
-                        self.send(Outgoing::Pressed(deck, key));
-                    }
+                    let state = self.state();
+                    let profile = state.settings.profile();
+                    counted = find_key(profile, key)
+                        .filter(|key| crate::usage::counts(key))
+                        .map(|key| (profile.id.clone(), key.id.clone()));
                 }
                 outcome
             }
@@ -1168,6 +1167,9 @@ impl Hub {
             ack["items"] = json!(items); // Panic's sheet: each step, as OBS answered it
         }
         self.send(Outgoing::To(phone.to_string(), ack));
+        if let Some((deck, key)) = counted {
+            self.send(Outgoing::Pressed(deck, key));
+        }
     }
 
     /// The Preview page's picture: what's on air, or what's in Preview with Preview

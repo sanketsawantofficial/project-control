@@ -1,5 +1,7 @@
 # How the code is laid out
 
+**This page describes the first Python app, which left the repo on 3 December 2026.** The apps today are laid out in [rebuild-architecture.md](rebuild-architecture.md) (the parts table) and in CLAUDE.md (Where the code lives). The rules of the road below still hold.
+
 Four products, four folders, nothing shared by accident:
 
 | Folder | What it is | Language |

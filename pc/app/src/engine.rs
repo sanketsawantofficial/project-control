@@ -190,6 +190,8 @@ struct Inner {
     toasts: AtomicU64,
     /// The QR code's ticket shown now, and when it was made.
     pairing: Mutex<Option<(String, Instant)>>,
+    /// Favourites' counts: kept here, and in the view for the window to show.
+    usage: Arc<Mutex<deck_core::usage::Usage>>,
     tasks: Mutex<Vec<JoinHandle<()>>>,
     /// The PC on the home network, while announced.
     announcer: Mutex<Option<Announcer>>,
@@ -375,6 +377,7 @@ impl Engine {
             },
             ..View::default()
         };
+        let usage = Arc::new(Mutex::new((*view.usage).clone()));
         let (view, _) = watch::channel(view);
         let (stop, _) = watch::channel(false);
         let engine = Engine {
@@ -401,6 +404,7 @@ impl Engine {
                 next_id: AtomicU64::new(0),
                 toasts: AtomicU64::new(0),
                 pairing: Mutex::new(None),
+                usage,
                 tasks: Mutex::new(Vec::new()),
                 announcer: Mutex::new(announcer),
                 watching_level: AtomicBool::new(false),
@@ -949,21 +953,31 @@ impl Engine {
     }
 
     /// A press that worked: counted on this PC, unless Suggest my favourites is off.
+    /// The phone already has its answer; the count and its file are written off to the
+    /// side, so a tap never waits for the disk.
     fn count_press(&self, deck: &str, key: &str) {
-        if self.snapshot().settings.suggestions_off {
+        if self.inner.view.borrow().settings.suggestions_off {
             return;
         }
-        let mut usage = (*self.snapshot().usage).clone();
-        usage.record(deck, key, Self::today());
-        self.keep_usage(usage);
+        let (deck, key) = (deck.to_string(), key.to_string());
+        self.change_usage(move |usage| usage.record(&deck, &key, Self::today()));
     }
 
-    fn keep_usage(&self, usage: deck_core::usage::Usage) {
-        let _ = std::fs::write(
-            self.folder().join(deck_core::usage::FILE),
-            deck_core::usage::write(&usage),
-        );
-        self.change_view(|view| view.usage = Arc::new(usage));
+    /// Change the counts, then save and show them, off the caller's path. One change at
+    /// a time, so the file always holds the latest counts.
+    fn change_usage(&self, change: impl FnOnce(&mut deck_core::usage::Usage) + Send + 'static) {
+        let engine = self.clone();
+        self.inner.runtime.spawn_blocking(move || {
+            let mut usage = lock(&engine.inner.usage);
+            change(&mut usage);
+            let _ = std::fs::write(
+                engine.folder().join(deck_core::usage::FILE),
+                deck_core::usage::write(&usage),
+            );
+            // Shown while still held, so a Forget the counts can't be undone by a late write
+            let shown = Arc::new(usage.clone());
+            engine.change_view(|view| view.usage = shown);
+        });
     }
 
     /// What the Deck page may suggest now: never while live, never while turned off.
@@ -998,20 +1012,24 @@ impl Engine {
 
     /// Not now: no suggestions for 14 days.
     pub fn favourites_not_now(&self) {
-        let mut usage = (*self.snapshot().usage).clone();
-        usage.not_now(Self::today());
-        self.keep_usage(usage);
+        self.change_usage(|usage| usage.not_now(Self::today()));
     }
 
     /// Settings › Forget the counts: the file goes, and every count with it.
     pub fn forget_counts(&self) {
         let file = self.folder().join(deck_core::usage::FILE);
-        match std::fs::remove_file(&file) {
-            Ok(()) => {}
-            Err(error) if error.kind() == io::ErrorKind::NotFound => {}
-            Err(error) => return self.toast(false, format!("Couldn't forget the counts: {error}")),
+        {
+            let mut usage = lock(&self.inner.usage);
+            match std::fs::remove_file(&file) {
+                Ok(()) => {}
+                Err(error) if error.kind() == io::ErrorKind::NotFound => {}
+                Err(error) => {
+                    return self.toast(false, format!("Couldn't forget the counts: {error}"))
+                }
+            }
+            *usage = deck_core::usage::Usage::default();
+            self.change_view(|view| view.usage = Arc::new(deck_core::usage::Usage::default()));
         }
-        self.change_view(|view| view.usage = Arc::new(deck_core::usage::Usage::default()));
         self.toast(
             true,
             "Forgotten. Nothing is counted until you press a key again.",
@@ -1619,8 +1637,12 @@ impl Engine {
         self.hide_pairing();
         self.forget_all_phones();
         self.change_view(|view| view.log.clear());
-        let _ = std::fs::remove_file(self.folder().join(deck_core::usage::FILE));
-        self.change_view(|view| view.usage = Arc::new(deck_core::usage::Usage::default()));
+        {
+            let mut usage = lock(&self.inner.usage);
+            *usage = deck_core::usage::Usage::default();
+            let _ = std::fs::remove_file(self.folder().join(deck_core::usage::FILE));
+            self.change_view(|view| view.usage = Arc::new(deck_core::usage::Usage::default()));
+        }
         self.log("Started over", "A fresh deck, and no phones", "neutral");
         Ok(())
     }
