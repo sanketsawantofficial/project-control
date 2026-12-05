@@ -1086,6 +1086,9 @@ export component AppWindow inherits Window {
     callback set-look-on-phones(bool);
     callback set-mute-desktop(bool);
     callback remove-step(int);
+    callback plan-add();
+    callback plan-remove(int);
+    callback plan-change(int, string, string);
     callback guard-on(bool);
     callback guard-source(string);
     callback silent(string);
@@ -1432,6 +1435,9 @@ export component AppWindow inherits Window {
                 set-look-on-phones(on) => { root.set-look-on-phones(on); }
                 set-mute-desktop(on) => { root.set-mute-desktop(on); }
                 remove-step(index) => { root.remove-step(index); }
+                plan-add => { root.plan-add(); }
+                plan-remove(index) => { root.plan-remove(index); }
+                plan-change(index, field, value) => { root.plan-change(index, field, value); }
                 guard-on(on) => { root.guard-on(on); }
                 guard-source(name) => { root.guard-source(name); }
                 silent(words) => { root.silent(words); }

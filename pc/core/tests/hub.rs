@@ -1721,3 +1721,123 @@ async fn phones_get_each_key_picture_once_and_never_by_path() {
     assert!(pictures(&messages(&mut out)).is_empty());
     std::fs::remove_dir_all(folder).unwrap();
 }
+
+#[tokio::test]
+async fn the_show_plan_runs_on_the_pc_and_its_key_says_the_part() {
+    let mut r = rig().await;
+    let mut settings = r.hub.settings();
+    settings.profiles[0].pages[0]
+        .keys
+        .push(key("Next part", Action::new("plan.next", &[])));
+    r.hub.change_settings(settings);
+    r.drain();
+    let next = r.key_id("Next part");
+    // No plan yet: the key says so, and a press says how to make one
+    assert_eq!(
+        r.hub.state_message()["keyWords"][&next]["text"],
+        "No plan yet"
+    );
+    let (ack, _) = r.press("Next part").await;
+    assert_eq!(ack["ok"], false);
+    // A phone sends its plan: kept in the deck, and the deck carries it
+    let parts = json!([
+        {"name": "Intro", "minutes": 5, "scene": "Starting soon"},
+        {"name": "Games", "minutes": 60, "scene": "Gameplay"}
+    ]);
+    let (ack, _) = r.ask(json!({"type": "plan", "parts": parts})).await;
+    assert_eq!(ack["ok"], true, "{ack}");
+    assert_eq!(r.hub.settings().plan.len(), 2);
+    assert_eq!(r.hub.deck_message()["plan"][1]["name"], "Games");
+    assert_eq!(
+        r.hub.state_message()["keyWords"][&next]["text"],
+        "Start: Intro"
+    );
+    // The key starts the plan with the first part's scene on air
+    let (ack, _) = r.press("Next part").await;
+    assert_eq!(ack["toast"], "Now: Intro", "{ack}");
+    assert_eq!(r.fake.world().current_scene, "Starting soon");
+    let state = r.hub.state_message();
+    assert_eq!(state["planRun"]["index"], 0);
+    assert_eq!(state["keyWords"][&next]["text"], "Intro: 5:00 left");
+    assert_eq!(state["keyWords"][&next]["tone"], "on");
+    // Next from a phone, then past the last part: the plan is done
+    let (ack, _) = r.ask(json!({"type": "plan_next"})).await;
+    assert_eq!(ack["toast"], "Now: Games");
+    assert_eq!(r.fake.world().current_scene, "Gameplay");
+    let (ack, _) = r.ask(json!({"type": "plan_next"})).await;
+    assert_eq!(ack["toast"], "The show plan is done");
+    assert!(r.hub.state_message().get("planRun").is_none());
+    // Start again, then stop
+    r.ask(json!({"type": "plan_start"})).await;
+    assert_eq!(r.hub.state_message()["planRun"]["index"], 0);
+    r.ask(json!({"type": "plan_stop"})).await;
+    assert!(r.hub.state_message().get("planRun").is_none());
+}
+
+#[tokio::test]
+async fn a_break_key_puts_brb_on_air_counts_down_and_comes_back() {
+    let mut r = rig().await;
+    let mut settings = r.hub.settings();
+    settings.profiles[0].pages[0].keys.push(key(
+        "Break",
+        Action::new("break.timer", &[("minutes", "5")]),
+    ));
+    r.hub.change_settings(settings);
+    r.drain();
+    let brb = r.key_id("Break");
+    r.press("Gameplay").await;
+    assert_eq!(r.fake.world().current_scene, "Gameplay");
+    r.settle().await;
+    // The break scene, found by its name, goes on air; the key counts down
+    let (ack, _) = r.press("Break").await;
+    assert_eq!(ack["toast"], "Break: 5 min", "{ack}");
+    assert_eq!(r.fake.world().current_scene, "BRB");
+    let state = r.hub.state_message();
+    assert_eq!(state["breakFrom"], "Gameplay");
+    assert_eq!(state["keyWords"][&brb]["text"], "Break: 5:00 left");
+    // Pressed again: back to the scene that was on air
+    r.settle().await;
+    let (ack, _) = r.press("Break").await;
+    assert_eq!(ack["toast"], "Back to Gameplay", "{ack}");
+    assert_eq!(r.fake.world().current_scene, "Gameplay");
+    assert!(r.hub.state_message().get("keyWords").is_none());
+    // The phone's Back ends a break too; without one it says so
+    let (ack, _) = r.ask(json!({"type": "break"})).await;
+    assert_eq!(ack["ok"], false);
+}
+
+#[tokio::test]
+async fn a_routine_key_tells_the_phone_each_step() {
+    use deck_core::routines::{Routine, When};
+    let mut r = rig().await;
+    let mut settings = r.hub.settings();
+    settings.routines = vec![Routine {
+        id: "r1".into(),
+        name: "Two things".into(),
+        on: true,
+        when: When::KeyOnly,
+        steps: vec![
+            Action::new("record.start", &[]),
+            Action::new("record.stop", &[]),
+        ],
+        waits_while_live: false,
+    }];
+    settings.profiles[0].pages[0].keys.push(key(
+        "Both",
+        Action::new("routine.run", &[("name", "Two things")]),
+    ));
+    r.hub.change_settings(settings);
+    r.drain();
+    let (ack, sent) = r.press("Both").await;
+    assert_eq!(ack["ok"], true, "{ack}");
+    let steps: Vec<(u64, u64)> = sent
+        .iter()
+        .filter_map(|m| match m {
+            Outgoing::To(_, v) if v["type"] == "progress" => {
+                Some((v["step"].as_u64()?, v["of"].as_u64()?))
+            }
+            _ => None,
+        })
+        .collect();
+    assert_eq!(steps, [(1, 2), (2, 2)]);
+}

@@ -434,6 +434,13 @@ impl Engine {
         }
         lock(&engine.inner.tasks).extend(tasks);
         engine.refresh_sounds();
+        // Recent runs from before the app last quit
+        if let Ok(text) =
+            std::fs::read_to_string(engine.folder().join(deck_core::routines::RUNS_FILE))
+        {
+            let runs = deck_core::routines::read_runs(&text);
+            engine.change_view(|view| view.runs = runs);
+        }
         Ok(engine)
     }
 
@@ -899,7 +906,16 @@ impl Engine {
             ok,
             text: text.to_string(),
         };
-        self.change_view(|view| deck_core::routines::remember(&mut view.runs, run));
+        let mut runs = Vec::new();
+        self.change_view(|view| {
+            deck_core::routines::remember(&mut view.runs, run);
+            runs = view.runs.clone();
+        });
+        // Kept in their own file, so Recent runs outlast a restart
+        let _ = std::fs::write(
+            self.folder().join(deck_core::routines::RUNS_FILE),
+            deck_core::routines::write_runs(&runs),
+        );
     }
 
     pub fn panic(&self) {
