@@ -18,9 +18,14 @@ A Windows app and an Android app that turn a spare Android phone into a control 
 
 The owner tests from the download website, so work goes to `main` in batches of a few modules (owner, 28 November 2026; before, after every change): pull request from `develop`, wait for checks, merge. GitHub then rebuilds the release, and Netlify's build waits for that release before publishing, so the website always serves the newest build. Retake the PC app's pictures (`python scripts/pc_shots.py`) whenever a screen changes. Every pull request to `main` raises `VERSION` in `product.toml` (owner, 21 November 2026): the last number for fixes, the middle one for new features; the Version check fails otherwise. Keep `docs/status.md` ("Where we are", the first page of the owner's private Studio) up to date in the same pull request: progress and what's left, in plain words.
 
-End every reply with one last line: **Next: Max** or **Next: Normal**, for the next step, and what to send (owner, 27 November 2026). Max for the base and for risky parts (Panic, Mic Guard, pairing and signing, Windows-only parts, message changes); Normal for screens built from the shared parts, words, docs and the website.
+One module or screen at a time, four steps each: basics, design, doc, code (owner, 20 November 2026). The list of modules and where each stands is `docs/modules.md`; update it in the same pull request as the work. Branches (owner, 5 December 2026):
 
-One module or screen at a time, four steps each: basics, design, doc, code (owner, 20 November 2026). The list of modules and where each stands is `docs/modules.md`; update it in the same pull request as the work. Branches: `main` is what the owner downloads; `develop` is the working branch; each module gets a short branch off `develop` named `module/<name>`, merged by pull request, then deleted. Never leave old branches behind.
+- `main` is what the owner downloads. Only `develop` merges into it, by pull request, in batches, with `VERSION` raised.
+- `develop` is the working branch. Every feature, module or theme branch starts from `develop` and merges back into `develop` by pull request, never straight into `main`.
+- Name a branch for what it holds: `module/<name>`, `feature/<name>` or `theme/<name>`. A cloud session's own `claude/...` branch is renamed to one of these before it is merged.
+- After a merge, delete the branch. Never leave old branches behind.
+
+Replies are plain: no fixed last line (the owner dropped "Next: Max / Next: Normal" on 5 December 2026).
 
 ## Read before changing things
 
