@@ -1712,7 +1712,8 @@ export component DeckScreen inherits Rectangle {
                 TabStrip {
                     items: root.model.tabs;
                     current: root.model.tab;
-                    editing: root.model.editing;
+                    // A folder's pages keep their order: no arrows there
+                    editing: root.model.editing && !root.model.in-folder;
                     picked(index) => { root.tab-picked(index); }
                     moved(index, by) => { root.move-tab(index, by); }
                 }

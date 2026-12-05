@@ -4,14 +4,14 @@ How the deck looks is up to you: on each phone, and for each key.
 
 ## Look on this phone
 
-Tap **Look** at the top of the deck.
+Tap the **sliders button** at the top right of the deck. **Look and this phone** rises from the bottom; tap **✕** or the dimmed part above it to close it.
 
 - **Key size**: **Large** fits two keys across, **Medium** three (the start), **Small** four, and **List** shows one key a row with its name and state side by side. On a phone on its side, five fit across. A tablet shows five across, or six on a big one, with a panel beside the keys: **Chat**, or **Work** (the focus ring and the desk sign).
 - **Effects**: **Full** makes a key dip a little while you press it; **Light** keeps everything still, which is kinder to an old phone's battery; **Auto** (the start) picks Light on a slow phone. If you turned off animations in your phone's settings, nothing moves, whatever you pick here.
 - **Text size**: 100% to 200%, on top of your phone's own text size.
 - **Panic in the bar**: **Right** (the start) or **Left**, for the hand you hold the phone in. On its side Panic stays at the bottom corner.
 - **Bar keys on this phone**: **Pin** up to two keys to this phone's bottom bar, or **Unpin** one. Until you choose, the phone shows the keys pinned on the PC; **Use the PC's pins** goes back to them. Folders and keys you hold to use (like Stop stream) can't go on the bar.
-- **Pages on this phone**: put a deck's pages in the order you want with **↑** and **↓**, and **Hide** the ones you don't use here. One page always stays. This phone keeps the choice; your PC and other phones aren't changed.
+- **Pages on this phone**: the deck's tabs, **Sounds** and **Chat** included. Put them in the order you want with **‹** and **›**, and **Hide** the ones you don't use here. One page always stays. This phone keeps the choice; your PC and other phones aren't changed. Until you move one, the phone uses the order set on the PC.
 - **Language**: **English** or **हिन्दी** (Hindi). The deck's own words change; your key names, scene names and chat stay as you wrote them.
 - **Tally light**: pick a scene, and this phone becomes a tally for it: a full screen that says **On air** (red) while the scene is on air and you're live, **REC** while it's on air and you're only recording, **Ready** (green) while it's the next scene in OBS's Studio Mode, and **Off air** otherwise. If the phone can't reach your PC it says **NO LINK**, never Off air. Good for a phone on a stand by your camera. **Tally off** gives you the deck back.
 - **Desk sign**: the phone faces the room and says **In a meeting**, **Focus**, **Free** or **Back soon**, in big words. Tap another to change it; **Desk sign off** gives you the deck back. It only ever shows those words, never a meeting's name. On the tally light and the desk sign the buttons fade after 3 seconds, so the screen shows only the light or the words; tap anywhere to see them again.

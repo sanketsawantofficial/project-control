@@ -97,6 +97,9 @@ What to try on your laptop and phone, and what to tell me. About 30 minutes.
 
 66. **Favourites:** these need two weeks of use, so nothing shows at first. Settings › Privacy: **Suggest my favourites** should be on, and **Forget the counts** should say how many presses are counted after you tap a few keys on the phone (not **Try this key** in the editor: that never counts). Press **Forget the counts**: it should say **Nothing counted**. In two weeks, if the Deck page asks **Put your favourites first?**, tell me whether the keys it names are the ones you use most.
 
+67. **Tabs and the sheet:** on the PC, Deck › **Edit deck**. Beside **Main** you should see **Sounds** and **Chat**. Press **‹** on Sounds until it's first, then **Save deck**. On the phone, Sounds should be the first tab. Tap the **sliders button** (top right): **Look and this phone** should rise from the bottom; under **Pages on this phone**, move Chat with **‹** and it should move on this phone only. Tap the dimmed part to close it. The phone's Back button doesn't close it yet.
+68. **Sidebar:** on the PC, the sidebar should show the name at the top, **Find anything** (click it: Ctrl+K's list opens), then **Stream** and **Set up**. In Settings › Look, pick a light look: rows under the mouse should go a shade darker, not black.
+
 ## Tell me
 
 For each step: worked, or what you saw instead (a photo of the screen is best). Also: how much CPU and memory the PC app uses in Task Manager while streaming, and your phone's model and Android version.
