@@ -553,3 +553,26 @@ fn an_app_key_keeps_its_mode_as_an_id_and_says_what_it_needs() {
     editor.set_field("scene", "").unwrap();
     assert!(editor.check().is_ok());
 }
+
+#[test]
+fn a_key_takes_its_programs_icon_unless_it_has_its_own() {
+    let mut editor = Editor::new(deck());
+    editor.add_key("app").unwrap();
+    editor.set_app(r"C:\Apps\Spotify.exe", None).unwrap();
+    editor
+        .use_program_icon(Some("picture:0123456789abcdef"))
+        .unwrap();
+    assert_eq!(editor.selected().unwrap().icon, "picture:0123456789abcdef");
+    // Another app replaces the program's icon, but never one the person chose
+    editor
+        .use_program_icon(Some("picture:fedcba9876543210"))
+        .unwrap();
+    assert_eq!(editor.selected().unwrap().icon, "picture:fedcba9876543210");
+    editor.set_icon("mic").unwrap();
+    editor
+        .use_program_icon(Some("picture:0123456789abcdef"))
+        .unwrap();
+    assert_eq!(editor.selected().unwrap().icon, "mic");
+    assert!(editor.set_icon("picture:../../x").is_err());
+    assert!(editor.check().is_ok());
+}

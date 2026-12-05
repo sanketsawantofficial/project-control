@@ -8,7 +8,7 @@ The short version, for the owner. Updated with every release.
 | --- | --- |
 | 🧱 Building the free app (36 modules, 4 steps each; module 33 removed) | **100%** |
 | 🦀 The rebuild: PC app in Rust, phone app in Kotlin, website in Astro (6 steps) | **100%**: all 6 steps done. The PC app (Home, Deck and its editor, Phones, Settings, Sounds, Windows keys, tray, installer, the panel inside OBS, first run), Mic Guard through OBS and through Windows, the phone app (pairing, deck, Panic and Undo, Mic Guard, the check, Levels, Look, Sounds, tally light, Twitch, YouTube and Kick chat, Hindi), the website with your Studio |
-| 🎨 The final designs, built screen by screen (45 modules, 38 to 82) | **30 of 45 done**, the other 15 partly (about 83%). Every design board was checked again word by word on 4 December: it found more to build on eight screens, so the count went down, not the app. The plan, in 10 batches: [remaining.md](remaining.md). Batches 1 (Look, After the stream, Quit asks first), 2 (Routines), 3 (mini deck, mic light, Clip saved), 5 (Sounds), 6 (Phones, Home, first run), 7 (Work, Mic Guard in calls) 8a (Settings, templates, Panic's choices) and 8b (Look, Effects) are done, and batch 4 but the home screen widget (Look › This phone, tiles, the notification while live) |
+| 🎨 The final designs, built screen by screen (45 modules, 38 to 82) | **32 of 45 done**, the other 13 partly (about 86%). Every design board was checked again word by word on 4 December: it found more to build on eight screens, so the count went down, not the app. The plan, in 10 batches: [remaining.md](remaining.md). Batches 1 (Look, After the stream, Quit asks first), 2 (Routines), 3 (mini deck, mic light, Clip saved), 5 (Sounds), 6 (Phones, Home, first run), 7 (Work, Mic Guard in calls) 8a (Settings, templates, Panic's choices), 8b (Look, Effects) and 8c (app and game keys, your own pictures) are done, and batch 4 but the home screen widget (Look › This phone, tiles, the notification while live) |
 | 🧪 Tried on the owner's laptop and phone | **Early**: the app ran, the phone connected |
 | 💳 Accounts and payments | On hold by choice, after a free beta |
 
@@ -17,7 +17,9 @@ Version on the website: see the footer of the download page. Every update raises
 ## What's left
 
 - **Try it on your laptop and phone:** `docs/try-the-app.md`, about 30 minutes. Tell me what worked and what didn't.
-- **Then:** the final designs' remaining screens, one at a time. The full list, screen by screen: [remaining.md](remaining.md) (also in the Studio, What's left). Next on it: batch 8c (your own images and app icons on keys, the list of apps and games), then 9 (show plans on the PC, more number keys) and 10 (the website).
+- **Then:** the final designs' remaining screens, one at a time. The full list, screen by screen: [remaining.md](remaining.md) (also in the Studio, What's left). Next on it: batch 9 (show plans on the PC, more number keys, mark the moment from chat), then 10 (the website).
+
+0.61.0: **Keys that open an app or game**: pick it from **Apps and games on this PC** (your Start menu, read on the laptop only), and choose **Open it** (brings it to the front if it's already open, no second copy), **Open it, then switch scene** (waits for the game's window, then switches OBS) or **Bring it to the front** (never starts it). The key takes the program's own icon. **Your own picture…** puts any PNG or JPEG on a key, on the PC and the phones.
 
 0.60.0: **Settings › Look**: **Contrast** (Soft, Normal, High), **Your own** accent colour from a slider (if it's too light for white words, the guard darkens it and says so), and **Use on phones too**: phones take the accent and contrast. **Settings › Effects**: **Reduce motion**, and **Scene pictures on keys**: a small still from OBS on each scene key of the PC's Deck page, taken when that scene goes on air.
 

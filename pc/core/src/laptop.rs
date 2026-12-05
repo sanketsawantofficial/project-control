@@ -59,6 +59,11 @@ pub trait Laptop: Send + Sync {
     fn program_of_shortcut(&self, _path: &str) -> Option<String> {
         None
     }
+    /// A program's (or shortcut's) own icon, as Windows shows it: width, height and
+    /// RGBA pixels. `None` when there's none.
+    fn program_icon(&self, _path: &str) -> Option<(u32, u32, Vec<u8>)> {
+        None
+    }
 }
 
 /// An app or game in the Start menu: its name, and the shortcut that opens it.
@@ -313,6 +318,13 @@ impl Laptop for FakeLaptop {
 
     fn installed_apps(&self) -> Vec<InstalledApp> {
         self.state().apps.clone()
+    }
+
+    fn program_icon(&self, path: &str) -> Option<(u32, u32, Vec<u8>)> {
+        // A plain 2 by 2 icon for any program it knows
+        let state = self.state();
+        let known = state.apps.iter().any(|app| app.path == path) || path.ends_with(".exe");
+        known.then(|| (2, 2, [40, 120, 220, 255].repeat(4)))
     }
 
     fn program_of_shortcut(&self, path: &str) -> Option<String> {

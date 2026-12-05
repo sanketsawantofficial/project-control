@@ -326,6 +326,8 @@ impl Engine {
         let sounds = options.folder.join("sounds");
         deck_core::sounds::bring_over(&options.shared.join("sounds"), &sounds);
         hub.set_sounds(deck_core::sounds::Library::open(&sounds));
+        // Key pictures: kept in the app's folder, sent to phones once each
+        hub.set_pictures(options.folder.clone());
 
         // The link to the phones
         let identity = Identity::load_or_make(&options.folder)?;
@@ -967,6 +969,18 @@ impl Engine {
                 .unwrap_or_default();
             engine.change_view(|view| view.apps = apps);
         });
+    }
+
+    /// A picture the person picked, made key-sized and kept: the key's new icon.
+    pub fn add_picture(&self, file: &Path) -> Result<String, String> {
+        deck_core::pictures::add_file(self.folder(), file)
+    }
+
+    /// The program's own icon, kept as a key picture: the app key's icon. `None` when
+    /// Windows has none for it.
+    pub fn program_icon(&self, path: &str) -> Option<String> {
+        let (width, height, rgba) = self.inner.laptop.program_icon(path)?;
+        deck_core::pictures::add_pixels(self.folder(), width, height, rgba).ok()
     }
 
     /// The program a shortcut starts, as Windows reads it, for an app key.

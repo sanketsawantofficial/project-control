@@ -2,6 +2,14 @@
 
 A short log of what we decided and why, newest first. When a decision changes, add a line here and update the matching doc in the same pull request.
 
+## 5 December 2026: your own pictures on keys (module 71)
+
+- **Pictures are copied, never pointed at.** A picked PNG or JPEG (or a program's icon) is made 96 pixels at most and kept in the app's own folder; the key names it as `picture:` and 16 hex digits from its hash. Moving or deleting the original never breaks the key, and a deck or a phone can only name pictures this PC already made, never a file.
+- **The `image` package** (MIT or Apache-2.0) does the reading and shrinking, with size limits set before it reads. It was already in the app through Slint, so no new package came in.
+- **Phones get each picture once**, as its own `key_picture` message (a few KB), never inside the deck message. Until it arrives, or on an older phone app, the key shows its usual icon.
+- **Shared decks don't carry pictures.** On another PC the key shows its usual icon.
+- **An app key takes its program's icon** when it has no icon of its own; an icon the person picked is never replaced.
+
 ## 5 December 2026: app and game keys (module 75)
 
 - **Open it** now brings an open app to the front instead of starting a second copy. Keys made before have no mode and work this way too.

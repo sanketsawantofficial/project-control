@@ -561,7 +561,8 @@ impl Editor {
 
     /// One of the built-in icons, or "" for the action's own icon.
     pub fn set_icon(&mut self, icon: &str) -> Result<(), String> {
-        if !icon.is_empty() && !crate::icons::ICONS.iter().any(|(name, _)| *name == icon) {
+        let built_in = crate::icons::ICONS.iter().any(|(name, _)| *name == icon);
+        if !icon.is_empty() && !built_in && deck_core::pictures::id_of(icon).is_none() {
             return Err("That isn't one of the icons".into());
         }
         self.selected_mut()?.icon = icon.to_string();
@@ -690,6 +691,22 @@ impl Editor {
         self.set_path("path", path)?;
         let program = deck_core::runner::program_of(path, program.unwrap_or_default());
         self.set_field("program", &program)
+    }
+
+    /// An app key takes its program's own icon, unless the person gave it another icon
+    /// (a picture an earlier app gave it is replaced).
+    pub fn use_program_icon(&mut self, icon: Option<&str>) -> Result<(), String> {
+        let Some(icon) = icon else {
+            return Ok(());
+        };
+        if self.slot.is_some() {
+            return Ok(());
+        }
+        let key = self.selected_mut()?;
+        if key.icon.is_empty() || deck_core::pictures::id_of(&key.icon).is_some() {
+            key.icon = icon.to_string();
+        }
+        Ok(())
     }
 
     /// The action shown in the editor now (its step, in its job), by id.

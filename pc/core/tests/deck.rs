@@ -934,3 +934,29 @@ fn an_app_key_that_finds_a_window_must_know_its_program() {
     };
     assert!(deck::parse(&wrong.to_json()).is_err());
 }
+
+#[test]
+fn a_picked_picture_is_made_key_sized_and_kept_by_the_app() {
+    use deck_core::pictures;
+    let folder = std::env::temp_dir().join(format!("deck-pictures-{}", deck::new_id()));
+    std::fs::create_dir_all(&folder).unwrap();
+    let big = folder.join("photo.png");
+    image::RgbaImage::from_pixel(400, 200, image::Rgba([200, 40, 90, 255]))
+        .save(&big)
+        .unwrap();
+    let icon = pictures::add_file(&folder, &big).unwrap();
+    let id = pictures::id_of(&icon).expect("a picture id").to_string();
+    std::fs::remove_file(&big).unwrap(); // the original can go: the key keeps its copy
+    let (width, height, rgba) = pictures::pixels(&folder, &id).unwrap();
+    assert_eq!((width, height), (96, 48), "fits the key, keeps its shape");
+    assert_eq!(&rgba[..4], &[200, 40, 90, 255]);
+    // The same picture twice is kept once
+    let again = pictures::add_pixels(&folder, 96, 48, rgba).unwrap();
+    assert_eq!(again, icon);
+    // Not a picture
+    let text = folder.join("notes.png");
+    std::fs::write(&text, "hello").unwrap();
+    assert!(pictures::add_file(&folder, &text).is_err());
+    assert_eq!(pictures::png(&folder, "../photo"), None);
+    std::fs::remove_dir_all(folder).unwrap();
+}

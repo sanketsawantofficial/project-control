@@ -87,5 +87,9 @@ mod windows_laptop {
         fn program_of_shortcut(&self, path: &str) -> Option<String> {
             win::program_of_shortcut(path)
         }
+
+        fn program_icon(&self, path: &str) -> Option<(u32, u32, Vec<u8>)> {
+            win::program_icon(path)
+        }
     }
 }

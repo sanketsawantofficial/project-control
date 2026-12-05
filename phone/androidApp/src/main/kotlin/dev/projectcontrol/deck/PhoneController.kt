@@ -1002,6 +1002,10 @@ class PhoneController(
                     toast = "On air"
                 }
             }
+            "key_picture" -> dev.projectcontrol.deck.ui.KeyPictures.add(
+                (message["id"] as? JsonPrimitive)?.contentOrNull.orEmpty(),
+                (message["png"] as? JsonPrimitive)?.contentOrNull.orEmpty(),
+            )
             "sounds" -> sounds = (message["sounds"] as? kotlinx.serialization.json.JsonArray).orEmpty().mapNotNull { item ->
                 val sound = item as? JsonObject ?: return@mapNotNull null
                 val id = (sound["id"] as? JsonPrimitive)?.contentOrNull ?: return@mapNotNull null

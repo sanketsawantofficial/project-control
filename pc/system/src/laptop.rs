@@ -292,3 +292,98 @@ pub fn program_of_shortcut(path: &str) -> Option<String> {
         .to_lowercase();
     name.ends_with(".exe").then_some(name)
 }
+
+/// A program's or shortcut's own icon, as File Explorer shows it (32 by 32): width,
+/// height and RGBA pixels. `None` when Windows has none for it.
+pub fn program_icon(path: &str) -> Option<(u32, u32, Vec<u8>)> {
+    use windows::Win32::Graphics::Gdi::{
+        CreateCompatibleDC, DeleteDC, DeleteObject, GetDIBits, GetObjectW, BITMAP, BITMAPINFO,
+        BITMAPINFOHEADER, BI_RGB, DIB_RGB_COLORS, HGDIOBJ,
+    };
+    use windows::Win32::Storage::FileSystem::FILE_FLAGS_AND_ATTRIBUTES;
+    use windows::Win32::UI::Shell::{SHGetFileInfoW, SHFILEINFOW, SHGFI_ICON, SHGFI_LARGEICON};
+    use windows::Win32::UI::WindowsAndMessaging::{DestroyIcon, GetIconInfo, ICONINFO};
+
+    let mut info = SHFILEINFOW::default();
+    // SAFETY: a struct of ours with its true size; the icon is destroyed below.
+    let found = unsafe {
+        SHGetFileInfoW(
+            &HSTRING::from(path),
+            FILE_FLAGS_AND_ATTRIBUTES(0),
+            Some(&mut info),
+            size_of::<SHFILEINFOW>() as u32,
+            SHGFI_ICON | SHGFI_LARGEICON,
+        )
+    };
+    if found == 0 || info.hIcon.is_invalid() {
+        return None;
+    }
+    let icon = info.hIcon;
+    let mut parts = ICONINFO::default();
+    // SAFETY: an icon from Windows and a struct of ours; its bitmaps are deleted below.
+    let read = unsafe { GetIconInfo(icon, &mut parts) }.is_ok();
+    let pixels = read.then(|| {
+        // SAFETY: bitmaps from GetIconInfo, a DC we make and delete, buffers of ours
+        // with their true sizes.
+        unsafe {
+            let mut bitmap = BITMAP::default();
+            let colour = parts.hbmColor;
+            if colour.is_invalid()
+                || GetObjectW(
+                    HGDIOBJ(colour.0),
+                    size_of::<BITMAP>() as i32,
+                    Some(&mut bitmap as *mut _ as *mut _),
+                ) == 0
+            {
+                return None;
+            }
+            let (width, height) = (bitmap.bmWidth, bitmap.bmHeight);
+            if width <= 0 || height <= 0 || width > 256 || height > 256 {
+                return None;
+            }
+            let mut header = BITMAPINFO {
+                bmiHeader: BITMAPINFOHEADER {
+                    biSize: size_of::<BITMAPINFOHEADER>() as u32,
+                    biWidth: width,
+                    biHeight: -height, // top row first
+                    biPlanes: 1,
+                    biBitCount: 32,
+                    biCompression: BI_RGB.0,
+                    ..Default::default()
+                },
+                ..Default::default()
+            };
+            let mut bgra = vec![0u8; (width * height * 4) as usize];
+            let dc = CreateCompatibleDC(None);
+            let rows = GetDIBits(
+                dc,
+                colour,
+                0,
+                height as u32,
+                Some(bgra.as_mut_ptr() as *mut _),
+                &mut header,
+                DIB_RGB_COLORS,
+            );
+            let _ = DeleteDC(dc);
+            if rows == 0 {
+                return None;
+            }
+            // Old icons without see-through parts: every pixel shows
+            let no_alpha = bgra.chunks(4).all(|p| p[3] == 0);
+            let rgba: Vec<u8> = bgra
+                .chunks(4)
+                .flat_map(|p| [p[2], p[1], p[0], if no_alpha { 255 } else { p[3] }])
+                .collect();
+            Some((width as u32, height as u32, rgba))
+        }
+    });
+    // SAFETY: handles from Windows, each let go once.
+    unsafe {
+        if read {
+            let _ = DeleteObject(HGDIOBJ(parts.hbmColor.0));
+            let _ = DeleteObject(HGDIOBJ(parts.hbmMask.0));
+        }
+        let _ = DestroyIcon(icon);
+    }
+    pixels.flatten()
+}

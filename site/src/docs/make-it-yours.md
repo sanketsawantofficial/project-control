@@ -43,7 +43,7 @@ At the bottom of every page, the same buttons, always in the same place:
 
 In the laptop app, **Deck › Edit deck**, click a key and pick its **Colour**: Lilac, Sky, Mint, Tangerine, Bubblegum or Sand, or none. The phone shows the key's icon in that colour. Green, red and yellow aren't offered: on the deck they mean *on*, *muted* and *warning*.
 
-Each key's icon follows what it does, unless you pick one: **Choose an icon** under **Icon**, from the built-in set, in groups: **Stream**, **Sound**, **Apps**, **Layout** and **Work**. **Auto** goes back to the action's own. Your own pictures are coming soon.
+Each key's icon follows what it does, unless you pick one: **Choose an icon** under **Icon**, from the built-in set, in groups: **Stream**, **Sound**, **Apps**, **Layout** and **Work**. **Auto** goes back to the action's own. **Your own picture…** takes a PNG or JPEG: the app makes a small copy and keeps it, so you can move or delete the original. A key that opens an app takes the program's own icon. Phones get each picture once; decks you share don't carry them, so on another PC the key shows its usual icon.
 
 Press **Save deck**, and every phone shows the new look at once.
 

@@ -799,6 +799,8 @@ pub struct KeyTileWords {
     pub folder: bool,
     /// A scene key's scene, when its picture is shown (Settings › Effects).
     pub picture: Option<std::sync::Arc<deck_core::ppm::Picture>>,
+    /// The key's own picture (yours, or its program's icon), by id, in place of the icon.
+    pub own_picture: Option<String>,
 }
 
 /// A key colour's look (brand.md: lilac, sky, mint, tangerine, bubblegum, sand). Never
@@ -874,7 +876,8 @@ fn source_muted(action: &Action, state: &Value) -> Option<bool> {
 pub fn tiles(keys: &[Key], view: &View) -> Vec<KeyTileWords> {
     keys.iter()
         .map(|key| {
-            let icon_name = if !key.icon.is_empty() {
+            let own_picture = deck_core::pictures::id_of(&key.icon).map(str::to_string);
+            let icon_name = if !key.icon.is_empty() && own_picture.is_none() {
                 key.icon.as_str()
             } else if key.is_folder() {
                 "folder"
@@ -897,6 +900,7 @@ pub fn tiles(keys: &[Key], view: &View) -> Vec<KeyTileWords> {
             };
             KeyTileWords {
                 picture,
+                own_picture,
                 id: key.id.clone(),
                 label: key.label.clone(),
                 icon: crate::icons::icon(icon_name),
