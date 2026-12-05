@@ -39,8 +39,8 @@ fun TourCard(step: Int, onNext: () -> Unit, onSkip: () -> Unit) {
         Modifier
             .fillMaxWidth()
             .padding(vertical = 6.dp)
-            .background(Midnight.surface2, RoundedCornerShape(14.dp))
-            .border(1.dp, Midnight.accent, RoundedCornerShape(14.dp))
+            .background(Midnight.surface2, RoundedCornerShape(Radius.m))
+            .border(1.dp, Midnight.accent, RoundedCornerShape(Radius.m))
             .padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
@@ -63,7 +63,7 @@ private fun TourButton(words: String, main: Boolean, onClick: () -> Unit) {
         style = TextStyle(color = if (main) Midnight.bg else Midnight.text, fontSize = 14.sp, fontWeight = FontWeight.Medium),
         modifier = Modifier
             .heightIn(min = 44.dp)
-            .background(if (main) Midnight.accent else Midnight.surface3, RoundedCornerShape(10.dp))
+            .background(if (main) Midnight.accent else Midnight.surface3, RoundedCornerShape(Radius.s))
             .clickable(role = Role.Button, onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 12.dp),
     )

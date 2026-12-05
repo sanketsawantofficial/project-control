@@ -1707,6 +1707,16 @@ async fn phones_take_the_pcs_accent_and_contrast_unless_turned_off() {
         "after the guard"
     );
     assert_eq!(look["contrast"], "high");
+    assert!(look.get("surfaces").is_none(), "Midnight: the phone's own");
+    // A dark look takes its surfaces to the phone; a light one stays on the PC
+    settings.look = "neon-coast".into();
+    r.hub.change_settings(settings.clone());
+    let surfaces = &r.hub.deck_message()["look"]["surfaces"];
+    assert_eq!(surfaces["bg"], "#071A22");
+    assert_eq!(surfaces["text2"], "#A9DDE6");
+    settings.look = "daylight".into();
+    r.hub.change_settings(settings.clone());
+    assert!(r.hub.deck_message()["look"].get("surfaces").is_none());
     settings.look_on_phones = false;
     r.hub.change_settings(settings);
     assert!(r.hub.deck_message()["look"].is_null());

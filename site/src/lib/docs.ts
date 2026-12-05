@@ -79,9 +79,11 @@ export const LEGAL: [string, string][] = [
 ];
 /** Change with the words, never with each build. */
 export const UPDATED = "22 November 2026";
+/** A page whose words changed after that date. */
+const UPDATED_PAGE: Record<string, string> = { licenses: "5 December 2026" };
 
 export function legalHtml(stem: string, contact: string): string {
   const text = legal[`../legal/${stem}.md`];
   if (text === undefined) throw new Error(`No legal page ${stem}.md`);
-  return marked.parse(fill(text, { UPDATED }), { async: false }).replace("{{CONTACT}}", contact);
+  return marked.parse(fill(text, { UPDATED: UPDATED_PAGE[stem] ?? UPDATED }), { async: false }).replace("{{CONTACT}}", contact);
 }

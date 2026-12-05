@@ -117,6 +117,8 @@ private val HINDI = mapOf(
     "Desk sign: this phone tells the room whether to come in" to "डेस्क साइन: यह फ़ोन कमरे को बताता है कि अंदर आ सकते हैं या नहीं",
     "Text size" to "अक्षरों का आकार",
     "Pages on this phone" to "इस फ़ोन पर पेज",
+    "Pages on this phone: ‹ and › move them" to "इस फ़ोन पर पेज: ‹ और › से आगे-पीछे करें",
+    "Look and this phone" to "रूप और यह फ़ोन",
     "hidden" to "छिपा",
     "Earlier" to "पहले",
     "Later" to "बाद में",

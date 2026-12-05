@@ -103,7 +103,7 @@ fun ChatPage(
         }
         if (pinned != null) {
             Row(
-                Modifier.padding(top = 8.dp).fillMaxWidth().background(Midnight.surface2, RoundedCornerShape(10.dp)).padding(start = 10.dp),
+                Modifier.padding(top = 8.dp).fillMaxWidth().background(Midnight.surface2, RoundedCornerShape(Radius.s)).padding(start = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column(Modifier.weight(1f)) {

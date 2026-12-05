@@ -218,7 +218,7 @@ impl Floats {
         let pressing = self.engine.clone();
         mini.on_clicked(move |id| pressing.press(&id));
         let hiding = self.engine.clone();
-        mini.on_close(move || hiding.change_settings(|s| s.mini_deck = false));
+        mini.on_put_away(move || hiding.change_settings(|s| s.mini_deck = false));
         let moving = mini.as_weak();
         let at = self.mini_at.clone();
         mini.on_drag(move |dx, dy| {

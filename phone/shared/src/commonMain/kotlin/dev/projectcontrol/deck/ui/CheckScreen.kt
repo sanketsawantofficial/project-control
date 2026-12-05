@@ -102,7 +102,7 @@ fun CheckScreen(
         BasicText(title, style = TextStyle(color = Midnight.text, fontSize = 26.sp, fontWeight = FontWeight.SemiBold))
         problems.forEachIndexed { index, problem ->
             Column(
-                Modifier.background(Midnight.surface1, RoundedCornerShape(14.dp)).padding(14.dp),
+                Modifier.background(Midnight.surface1, RoundedCornerShape(Radius.m)).padding(14.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 BasicText("! " + t(problem.words), style = TextStyle(color = Midnight.liveText, fontSize = 16.sp, lineHeight = 22.sp))
@@ -115,7 +115,7 @@ fun CheckScreen(
         notesIn(passed).forEach { note ->
             BasicText(
                 note,
-                Modifier.background(Midnight.surface1, RoundedCornerShape(14.dp)).padding(14.dp),
+                Modifier.background(Midnight.surface1, RoundedCornerShape(Radius.m)).padding(14.dp),
                 style = TextStyle(color = Midnight.text, fontSize = 16.sp, lineHeight = 22.sp),
             )
         }
@@ -142,7 +142,7 @@ fun CheckScreen(
                 val words = if (seconds == 0) t("Off") else "$seconds s"
                 Box(
                     Modifier.weight(1f).heightIn(min = 44.dp)
-                        .background(if (chosen) Midnight.accent else Midnight.surface2, RoundedCornerShape(12.dp))
+                        .background(if (chosen) Midnight.accent else Midnight.surface2, RoundedCornerShape(Radius.m))
                         .semantics { selected = chosen }
                         .clickable(role = Role.RadioButton) { onCountdown(seconds) },
                     contentAlignment = Alignment.Center,

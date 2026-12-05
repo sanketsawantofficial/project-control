@@ -1,51 +1,90 @@
 package dev.projectcontrol.deck.ui
 
+import dev.projectcontrol.deck.model.Deck
 import dev.projectcontrol.deck.model.Page
+import dev.projectcontrol.deck.model.readDeck
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
 class LookPagesTest {
-    private val pages = listOf(Page("main", "Main", emptyList()), Page("music", "Music", emptyList()), Page("chat", "Chat", emptyList()))
+    private val pages = listOf(Page("main", "Main", emptyList()), Page("vert", "Vertical", emptyList()), Page("talk", "Talk", emptyList()))
 
-    private fun names(list: List<Page>) = list.map { it.name }
+    private fun deck(order: List<String> = emptyList(), hide: Set<String> = emptySet()) =
+        Deck("d1", "Streaming", emptyList(), pages, emptyList(), hasPanic = true, usesObs = true, tabOrder = order, hideTabs = hide)
+
+    private fun ids(list: List<Tab>) = list.map { it.id }
 
     @Test
-    fun noLayoutKeepsTheDecksOrder() {
-        assertEquals(listOf("Main", "Music", "Chat"), names(arrangePages(pages, PageLayout())))
+    fun soundsAndChatFollowThePagesAtFirst() {
+        assertEquals(listOf("main", "vert", "talk", SOUNDS_TAB, CHAT_TAB), ids(pcTabs(deck(), pages, hasChat = true)))
     }
 
     @Test
-    fun theSavedOrderComesFirstAndNewPagesGoLast() {
-        val layout = PageLayout(order = listOf("chat", "gone", "main"))
-        assertEquals(listOf("Chat", "Main", "Music"), names(arrangePages(pages, layout)))
+    fun chatIsATabOnlyWithAChannel() {
+        assertEquals(listOf("main", "vert", "talk", SOUNDS_TAB), ids(pcTabs(deck(), pages, hasChat = false)))
     }
 
     @Test
-    fun hiddenPagesDontShowButNeverAllOfThem() {
-        assertEquals(listOf("Main", "Chat"), names(arrangePages(pages, PageLayout(hidden = setOf("music")))))
-        assertEquals(listOf("Main"), names(arrangePages(pages, PageLayout(hidden = setOf("main", "music", "chat")))))
+    fun thePcsOrderPutsThemAmongThePages() {
+        val strip = pcTabs(deck(listOf("chat", "page", "sounds")), pages, hasChat = true)
+        assertEquals(listOf(CHAT_TAB, "main", SOUNDS_TAB, "vert", "talk"), ids(strip))
     }
 
     @Test
-    fun movingAPageStopsAtTheEnds() {
-        val later = movePage(pages, PageLayout(), "main", 1)
-        assertEquals(listOf("Music", "Main", "Chat"), names(orderedPages(pages, later)))
-        assertEquals(later, movePage(pages, later, "music", -1))
-        assertEquals(later, movePage(pages, later, "chat", 1))
+    fun hiddenOnThePcMeansNotThere() {
+        assertEquals(listOf("main", "vert", "talk", CHAT_TAB), ids(pcTabs(deck(hide = setOf("sounds")), pages, hasChat = true)))
     }
 
     @Test
-    fun theLastPageShowingCantBeHidden() {
-        var layout = togglePage(pages, PageLayout(), "music")
-        layout = togglePage(pages, layout, "chat")
-        assertEquals(setOf("music", "chat"), layout.hidden)
-        assertEquals(layout, togglePage(pages, layout, "main"))
-        assertEquals(setOf("chat"), togglePage(pages, layout, "music").hidden)
+    fun theDeckMessageCarriesTheTabs() {
+        val message = Json.parseToJsonElement(
+            """{"type":"deck","id":"d1","profile":"Streaming","pages":[],"tabs":{"order":["sounds","page"],"hide":["chat"]}}""",
+        ) as JsonObject
+        val read = readDeck(message)!!
+        assertEquals(listOf("sounds", "page"), read.tabOrder)
+        assertEquals(setOf("chat"), read.hideTabs)
+    }
+
+    @Test
+    fun anOldPhoneOrderOfPagesKeepsThePcsPlaceForSounds() {
+        val strip = pcTabs(deck(listOf("page", "sounds")), pages, hasChat = false)
+        val layout = PageLayout(order = listOf("talk", "main"))
+        assertEquals(listOf("talk", SOUNDS_TAB, "vert", "main"), ids(orderedTabs(strip, layout)))
+    }
+
+    @Test
+    fun movingATabStopsAtTheEnds() {
+        val strip = pcTabs(deck(), pages, hasChat = true)
+        val earlier = moveTab(strip, PageLayout(), SOUNDS_TAB, -1)
+        assertEquals(listOf("main", "vert", SOUNDS_TAB, "talk", CHAT_TAB), ids(orderedTabs(strip, earlier)))
+        assertEquals(earlier, moveTab(strip, earlier, "main", -1))
+        assertEquals(earlier, moveTab(strip, earlier, CHAT_TAB, 1))
+    }
+
+    @Test
+    fun theLastPageShowingCantBeHiddenButSoundsAndChatCan() {
+        val strip = pcTabs(deck(), pages, hasChat = true)
+        var layout = toggleTab(strip, PageLayout(), "vert")
+        layout = toggleTab(strip, layout, "talk")
+        assertEquals(layout, toggleTab(strip, layout, "main"))
+        layout = toggleTab(strip, layout, SOUNDS_TAB)
+        layout = toggleTab(strip, layout, CHAT_TAB)
+        assertEquals(listOf("main"), ids(shownTabs(strip, layout)))
+        assertEquals(setOf("talk", SOUNDS_TAB, CHAT_TAB), toggleTab(strip, layout, "vert").hidden)
+    }
+
+    @Test
+    fun aPageAlwaysShowsEvenIfEveryPageWasHidden() {
+        val strip = pcTabs(deck(), pages, hasChat = false)
+        val layout = PageLayout(hidden = setOf("main", "vert", "talk"))
+        assertEquals(listOf("main", SOUNDS_TAB), ids(shownTabs(strip, layout)))
     }
 
     @Test
     fun layoutsSurviveBeingKept() {
-        val layouts = mapOf("d1" to PageLayout(listOf("chat", "main"), setOf("music")))
+        val layouts = mapOf("d1" to PageLayout(listOf(CHAT_TAB, "main"), setOf("vert")))
         assertEquals(layouts, decodeLayouts(encodeLayouts(layouts)))
         assertEquals(emptyMap(), decodeLayouts("not json"))
         assertEquals(emptyMap(), decodeLayouts(null))

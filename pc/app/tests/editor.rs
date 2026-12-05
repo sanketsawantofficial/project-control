@@ -576,3 +576,24 @@ fn a_key_takes_its_programs_icon_unless_it_has_its_own() {
     assert!(editor.set_icon("picture:../../x").is_err());
     assert!(editor.check().is_ok());
 }
+
+#[test]
+fn tabs_move_with_the_arrows_and_the_open_page_follows_its_keys() {
+    let mut editor = Editor::new(deck());
+    editor.add_page().unwrap();
+    editor.open_page(0);
+    // Main, Page 2, Sounds, Chat: Main moves right, past Page 2
+    editor.move_tab(0, 1).unwrap();
+    assert_eq!(editor.profile().pages[1].name, "Main");
+    assert_eq!(editor.page().name, "Main");
+    // Chat moves to the front
+    for at in (1..=3).rev() {
+        editor.move_tab(at, -1).unwrap();
+    }
+    assert_eq!(editor.profile().tab_order[0], "chat");
+    assert!(editor.move_tab(0, -1).is_err());
+    editor.toggle_tab("sounds").unwrap();
+    let saved = editor.check().unwrap();
+    assert_eq!(saved.profiles[0].hide_tabs, vec!["sounds".to_string()]);
+    assert_eq!(saved.profiles[0].tab_order[0], "chat");
+}

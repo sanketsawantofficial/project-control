@@ -1,5 +1,5 @@
 // About: what this app is, the promises it keeps, and the notices its parts ask for.
-import { AboutSlint, ScrollView } from "std-widgets.slint";
+import { ScrollView } from "std-widgets.slint";
 import { Theme, Icons } from "theme.slint";
 import { Icon, Card } from "parts.slint";
 
@@ -109,17 +109,10 @@ export component AboutScreen inherits Rectangle {
                     color: Theme.text;
                 }
                 Text {
-                    text: "IBM Plex fonts, under the SIL Open Font License. Every part this app is built from is listed on " + root.website + ".";
+                    text: "IBM Plex fonts and Slint, with other open-source parts. Every part, and its licence, is listed on " + root.website + ".";
                     font-size: 13px;
                     color: Theme.text-2;
                     wrap: word-wrap;
-                }
-                // Slint's free licence asks for this notice in the About screen
-                HorizontalLayout {
-                    alignment: start;
-                    AboutSlint {
-                        max-height: 200px;
-                    }
                 }
             }
         }

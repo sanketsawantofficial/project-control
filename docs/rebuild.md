@@ -54,7 +54,7 @@ One module each, one pull request at a time, each merged to `main` when its chec
 
 Everything under "Rules that don't bend" in CLAUDE.md still holds. On top:
 
-- **Slint's free licence** (Royalty-free 2.0) needs the notice that the app uses Slint. The PC app's About screen shows Slint's own `AboutSlint` widget, and the download page shows the Slint badge. Without both, we would need Slint's paid licence.
+- **Slint's free licence** (Royalty-free 2.0) needs a notice that the app uses Slint: either Slint's `AboutSlint` widget in the app's About screen, or Slint's official badge on the public page the app is downloaded from. We use the badge (owner, 5 December 2026: on the website, not in the app): small in the download page's footer, and on the licences page. `tests/test_site_slint.py` fails if it leaves the download page. Without it, we would need Slint's paid licence.
 - **The product name** comes from `APP_NAME` in `project_control/__init__.py` until R6, read by each build. It moves to one shared file at the switch.
 - **The version** comes from `__version__` in `project_control/__init__.py` for every app, read the same way. Every pull request to `main` raises it, as today.
 - **Every new package gets a row** in [legal-checklist.md](legal-checklist.md) before it is added, after a look at what it brings with it. No GPL or LGPL in anything we ship.

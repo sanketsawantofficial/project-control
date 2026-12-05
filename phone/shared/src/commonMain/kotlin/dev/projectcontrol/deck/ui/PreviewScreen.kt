@@ -105,7 +105,7 @@ fun PreviewPage(
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(min = 56.dp)
-                    .background(Midnight.live, RoundedCornerShape(14.dp))
+                    .background(Midnight.live, RoundedCornerShape(Radius.m))
                     .clickable(role = Role.Button, onClick = onAir)
                     .padding(16.dp),
             )
@@ -134,7 +134,7 @@ private fun Picture(title: String, image: ImageBitmap?, live: Boolean, pictures:
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         BasicText(title, style = TextStyle(color = if (live) Midnight.liveText else Midnight.text2, fontSize = 13.sp, fontWeight = FontWeight.Medium))
         if (pictures) Box(
-            Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(RoundedCornerShape(10.dp)).background(Midnight.surface2),
+            Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(RoundedCornerShape(Radius.s)).background(Midnight.surface2),
             contentAlignment = Alignment.Center,
         ) {
             if (image != null) {

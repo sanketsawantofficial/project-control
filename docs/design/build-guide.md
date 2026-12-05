@@ -75,6 +75,8 @@ Contrast, measured with the WCAG formula: white on `--accent` 5.2 to 1; `--link`
 
 ## 4. Shared parts, with today's class names
 
+Their sizes, corners, spacing and motion in today's PC, phone and website code: [system.md](system.md), the style guide.
+
 Use these. Don't make a second version of any of them.
 
 | Part | Class today | State | Screen reader and keyboard |

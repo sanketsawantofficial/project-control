@@ -30,7 +30,18 @@ pub struct Look {
     pub button_hover: (Rgb, Rgb),
     pub sidebar: (Rgb, Rgb),
     pub nav_on: (Rgb, Rgb),
+    /// A light look: dark words on light surfaces, so links and status words go darker
+    pub day: bool,
+    /// Red, green and amber words (live, on, a warning): the same meaning, darker on a
+    /// light look so they still read
+    pub live_text: Rgb,
+    pub ok_text: Rgb,
+    pub warn_text: Rgb,
+    /// The accent picked with this look, for a look made as a set (Neon Coast)
+    pub accent: Option<&'static str>,
 }
+
+const DARK_STATUS: (Rgb, Rgb, Rgb) = (0xFF9B96, 0x74E3B2, 0xFFD27A);
 
 /// The colour of buttons, links and focus rings.
 #[derive(Clone, Copy, Debug)]
@@ -69,6 +80,11 @@ pub static LOOKS: &[Look] = &[
         button_hover: (0x2E2A42, 0x252136),
         sidebar: (0x15131F, 0x13111C),
         nav_on: (0x292539, 0x252136),
+        day: false,
+        live_text: DARK_STATUS.0,
+        ok_text: DARK_STATUS.1,
+        warn_text: DARK_STATUS.2,
+        accent: None,
     },
     Look {
         id: "graphite",
@@ -91,6 +107,11 @@ pub static LOOKS: &[Look] = &[
         button_hover: (0x313339, 0x292B30),
         sidebar: (0x17181B, 0x141518),
         nav_on: (0x2B2D33, 0x25272C),
+        day: false,
+        live_text: DARK_STATUS.0,
+        ok_text: DARK_STATUS.1,
+        warn_text: DARK_STATUS.2,
+        accent: None,
     },
     Look {
         id: "deep-sea",
@@ -113,6 +134,68 @@ pub static LOOKS: &[Look] = &[
         button_hover: (0x283648, 0x202C3C),
         sidebar: (0x101A26, 0x0E1721),
         nav_on: (0x223043, 0x1D293A),
+        day: false,
+        live_text: DARK_STATUS.0,
+        ok_text: DARK_STATUS.1,
+        warn_text: DARK_STATUS.2,
+        accent: None,
+    },
+    // A light look for daytime and bright rooms: the same layout, dark words on white
+    Look {
+        id: "daylight",
+        name: "Daylight",
+        bg: 0xF2F2F7,
+        surface_1: 0xFFFFFF,
+        surface_2: 0xF0F0F5,
+        surface_3: 0xE5E5EA,
+        sunken: 0xEBEBF0,
+        line: 0xE0E0E6,
+        line_2: 0xD4D4DC,
+        line_strong: 0x85858D,
+        text: 0x1C1C1E,
+        text_2: 0x48484E,
+        text_3: 0x66666C,
+        glow_top: 0xE6E1FA,
+        card: (0xFFFFFF, 0xFCFCFE),
+        card_raised: (0xFFFFFF, 0xF8F8FB),
+        button: (0xFFFFFF, 0xECECF1),
+        button_hover: (0xF6F6F9, 0xE6E6EC),
+        sidebar: (0xEBEBF0, 0xE6E6EC),
+        nav_on: (0xFFFFFF, 0xF7F7FA),
+        day: true,
+        live_text: 0xB42A30,
+        ok_text: 0x1F7A4D,
+        warn_text: 0x8A5A00,
+        accent: None,
+    },
+    // Neon Coast, the special look: a beach-city night, a pink glow over deep teal,
+    // with its own pink accent
+    Look {
+        id: "neon-coast",
+        name: "Neon Coast",
+        bg: 0x071A22,
+        surface_1: 0x0D2833,
+        surface_2: 0x123440,
+        surface_3: 0x18414F,
+        sunken: 0x06161D,
+        line: 0x1B3B47,
+        line_2: 0x24505E,
+        line_strong: 0x4F8796,
+        text: 0xF0F7F9,
+        text_2: 0xA9DDE6,
+        text_3: 0x86BCC6,
+        glow_top: 0x3A1032,
+        card: (0x0F2C38, 0x0B232D),
+        card_raised: (0x14343F, 0x102C37),
+        button: (0x18414F, 0x133743),
+        button_hover: (0x1D4B5B, 0x17404E),
+        sidebar: (0x0A2029, 0x081B23),
+        nav_on: (0x1A4655, 0x153B48),
+        day: false,
+        live_text: DARK_STATUS.0,
+        ok_text: DARK_STATUS.1,
+        warn_text: DARK_STATUS.2,
+        accent: Some("coast-pink"),
     },
 ];
 
@@ -150,7 +233,33 @@ pub static ACCENTS: &[Accent] = &[
         link: 0xD6A8FF,
         primary_hover: (0x8E3FCC, 0x6F2DA2),
     },
+    Accent {
+        id: "coast-pink",
+        name: "Coast pink",
+        accent: 0xCF2269,
+        hi: 0xD6246F,
+        lo: 0xC41D62,
+        soft: 0xCF22692E,
+        line: 0x7A2350,
+        link: 0xFF9CC8,
+        primary_hover: (0xC81E66, 0xA81854),
+    },
 ];
+
+/// Links and focus rings on this look: the accent's own light link on a dark look; on a
+/// light one, the accent darkened until it reads 7 to 1 on the background.
+pub fn link_for(look: &Look, accent: &Accent) -> Rgb {
+    if !look.day {
+        return accent.link;
+    }
+    let mut t = 0.0;
+    let mut link = accent.lo;
+    while contrast(link, look.bg) < 7.0 && t < 1.0 {
+        t += 0.05;
+        link = mix(accent.lo, 0x000000, t);
+    }
+    link
+}
 
 /// The look with this id, or Midnight.
 pub fn look(id: &str) -> &'static Look {
@@ -281,13 +390,21 @@ pub fn own_accent(hue: f64) -> (Accent, bool) {
         l -= 0.01;
         darkened = true;
     }
-    let lightest_bg = LOOKS.iter().map(|look| look.bg).fold(0xFFFFFF, |a, b| {
-        if luminance(b) > luminance(a) {
-            b
-        } else {
-            a
-        }
-    });
+    // Links on light looks are worked out from the accent there (link_for)
+    let lightest_bg = LOOKS
+        .iter()
+        .filter(|look| !look.day)
+        .map(|look| look.bg)
+        .fold(
+            0x000000,
+            |a, b| {
+                if luminance(b) > luminance(a) {
+                    b
+                } else {
+                    a
+                }
+            },
+        );
     let mut link_l: f64 = 0.8;
     while link_l < 0.97 && contrast(hsl(hue, 1.0, link_l), lightest_bg) < 7.0 {
         link_l += 0.01;

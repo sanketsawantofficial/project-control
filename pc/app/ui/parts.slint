@@ -76,7 +76,7 @@ export component Chip inherits Rectangle {
 // A card: the surface every group of facts sits on
 export component Card inherits Rectangle {
     in property <length> pad: 16px;
-    border-radius: 16px;
+    border-radius: Theme.radius-l;
     border-width: 1px;
     border-color: Theme.line;
     background: Theme.card;
@@ -121,7 +121,7 @@ export component LinkButton {
         text: root.text;
         font-size: 13.5px;
         font-weight: 600;
-        color: touch.has-hover ? #D0C7FF : Theme.link;
+        color: touch.has-hover ? Theme.link-hover : Theme.link;
         vertical-alignment: center;
     }
     touch := TouchArea {
@@ -203,13 +203,14 @@ export component Button {
     horizontal-stretch: 0;
 
     body := Rectangle {
-        border-radius: 8px;
+        border-radius: Theme.radius-s;
         border-width: root.kind == "primary" || root.kind == "danger" ? 0px : 1px;
         border-color: root.kind == "warn" ? Theme.warn-line : Theme.line-2;
         background: root.kind == "primary" ? (touch.has-hover && root.enabled ? Theme.primary-hover : Theme.primary) : root.kind == "danger" ? (touch.has-hover && root.enabled ? Theme.danger-hover : Theme.danger) : root.kind == "warn" ? Theme.warn-button : (touch.has-hover && root.enabled ? Theme.button-hover : Theme.button);
         drop-shadow-offset-y: root.kind == "primary" ? 8px : 1px;
         drop-shadow-blur: root.kind == "primary" && !Theme.light ? 20px : 2px;
-        drop-shadow-color: root.kind == "primary" ? #6B4EF666 : root.kind == "danger" ? #C42A3340 : #00000060;
+        drop-shadow-color: root.kind == "primary" ? Theme.accent.transparentize(60%) : root.kind == "danger" ? #C42A3340 : Theme.shadow-soft;
+        animate background { duration: Theme.quick; }
         // The pressed look is a look only: the words wait for the answer
         y: touch.pressed && root.enabled ? 1px : 0px;
         button-layout := HorizontalLayout {
@@ -272,11 +273,22 @@ export component NavItem {
     accessible-action-default => { root.clicked(); }
     forward-focus: focus;
     Rectangle {
-        border-radius: 8px;
-        background: root.selected ? Theme.nav-on : (touch.has-hover ? #1D1A2A : transparent);
+        border-radius: Theme.radius-s;
+        background: root.selected ? Theme.nav-on : (touch.has-hover ? Theme.hover : transparent);
+        animate background { duration: Theme.quick; }
         drop-shadow-offset-y: root.selected ? 1px : 0px;
         drop-shadow-blur: root.selected ? 2px : 0px;
-        drop-shadow-color: #00000080;
+        drop-shadow-color: Theme.shadow-soft;
+        // The page open: a short accent bar at the left edge
+        Rectangle {
+            x: 0;
+            y: (parent.height - self.height) / 2;
+            width: 3px;
+            height: root.selected ? 18px : 0px;
+            border-radius: 2px;
+            background: Theme.accent-hi;
+            animate height { duration: 120ms; easing: ease-out; }
+        }
         HorizontalLayout {
             padding-left: root.narrow ? 0px : 12px;
             padding-right: root.narrow ? 0px : 12px;
@@ -384,13 +396,13 @@ export component Toast inherits Rectangle {
     in property <bool> ok: true;
     height: 44px;
     width: min(layout.preferred-width, 560px);
-    border-radius: 12px;
+    border-radius: Theme.radius-m;
     border-width: 1px;
     border-color: root.ok ? Theme.line-2 : Theme.live-line;
-    background: root.ok ? #1F1B2C : #2A1219;
+    background: Theme.dialog;
     drop-shadow-offset-y: 12px;
     drop-shadow-blur: Theme.light ? 0px : 28px;
-    drop-shadow-color: #000000A0;
+    drop-shadow-color: Theme.shadow;
     accessible-role: AccessibleRole.text;
     accessible-label: root.text;
     accessible-live-region: root.ok ? polite : assertive;
@@ -421,7 +433,7 @@ export component ModeStrip inherits Rectangle {
     in property <string> text;
     in property <string> tone: "accent";
     min-height: 36px;
-    border-radius: 10px;
+    border-radius: Theme.radius-s;
     border-width: 1px;
     border-color: root.tone == "warn" ? Theme.warn-line : Theme.accent-line;
     background: root.tone == "warn" ? Theme.warn-soft : Theme.safety-soft;

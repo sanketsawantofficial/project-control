@@ -177,7 +177,7 @@ export component SoundsScreen inherits Rectangle {
                     y: floor(index / pad-grid.columns) * (root.pad-height + root.gap);
                     width: root.pad-width;
                     height: root.pad-height;
-                    border-radius: 14px;
+                    border-radius: Theme.radius-m;
                     background: pad-touch.pressed ? Theme.surface-3 : pad-touch.has-hover ? Theme.surface-2 : Theme.surface-1;
                     border-width: 1px;
                     border-color: Theme.line;

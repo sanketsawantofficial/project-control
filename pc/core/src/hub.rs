@@ -2295,9 +2295,26 @@ fn phone_look(settings: &Settings) -> Value {
         return Value::Null;
     }
     let (accent, _) = crate::looks::accent_for(&settings.accent, settings.accent_hue);
-    json!({
+    let mut look = json!({
         "accent": format!("#{:06X}", accent.accent),
         "link": format!("#{:06X}", accent.link),
         "contrast": settings.contrast,
-    })
+    });
+    // A dark look's surfaces and words go to the phone too. A light look stays on the PC:
+    // the phone is a deck in a dim room, and its keys are drawn for dark surfaces.
+    let chosen = crate::looks::look(&settings.look);
+    if !chosen.day && chosen.id != "midnight" {
+        let hex = |c: crate::looks::Rgb| format!("#{c:06X}");
+        look["surfaces"] = json!({
+            "bg": hex(chosen.bg),
+            "surface1": hex(chosen.surface_1),
+            "surface2": hex(chosen.surface_2),
+            "surface3": hex(chosen.surface_3),
+            "line2": hex(chosen.line_2),
+            "text": hex(chosen.text),
+            "text2": hex(chosen.text_2),
+            "text3": hex(chosen.text_3),
+        });
+    }
+    look
 }

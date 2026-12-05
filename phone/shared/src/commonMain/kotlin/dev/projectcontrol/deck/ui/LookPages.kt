@@ -67,21 +67,64 @@ fun toggleBarPin(deck: Deck, layout: PageLayout, id: String): PageLayout {
 /** The text sizes Look offers, in percent. */
 val TEXT_SIZES = listOf(100, 125, 150, 175, 200)
 
-/** Every page in this phone's order: ones it hasn't seen yet go last, as the deck has them. */
-fun orderedPages(pages: List<Page>, layout: PageLayout): List<Page> {
-    val known = layout.order.mapNotNull { id -> pages.firstOrNull { it.id == id } }
-    return known + pages.filter { it !in known }
+/** Sounds and Chat: pages the app adds to every deck, with ids no deck page has. */
+const val SOUNDS_TAB = "@sounds"
+const val CHAT_TAB = "@chat"
+
+/** One tab on the deck's strip: a page of keys, or Sounds or Chat. */
+sealed interface Tab {
+    val id: String
+    data class OfPage(val page: Page) : Tab { override val id get() = page.id }
+    data class Extra(override val id: String) : Tab
 }
 
-/** The pages the deck shows: in order, without the hidden ones, never none at all. */
-fun arrangePages(pages: List<Page>, layout: PageLayout): List<Page> {
-    val ordered = orderedPages(pages, layout)
-    return ordered.filter { it.id !in layout.hidden }.ifEmpty { ordered.take(1) }
+/**
+ * The strip as the PC sets it: pages in the deck's order, with Sounds and Chat where the
+ * PC put them ("page" takes the next page); ones it leaves out follow. Hidden on the PC,
+ * or Chat with no channel: not there at all.
+ */
+fun pcTabs(deck: Deck, pages: List<Page>, hasChat: Boolean): List<Tab> {
+    val extras = buildList {
+        if ("sounds" !in deck.hideTabs) add("sounds")
+        if (hasChat && "chat" !in deck.hideTabs) add("chat")
+    }
+    val strip = mutableListOf<Tab>()
+    var next = 0
+    for (token in deck.tabOrder) {
+        if (token == "page") {
+            if (next < pages.size) strip += Tab.OfPage(pages[next++])
+        } else if (token in extras && strip.none { it.id == "@$token" }) {
+            strip += Tab.Extra("@$token")
+        }
+    }
+    pages.drop(next).forEach { strip += Tab.OfPage(it) }
+    extras.filter { e -> strip.none { it.id == "@$e" } }.forEach { strip += Tab.Extra("@$it") }
+    return strip
 }
 
-/** Move one page earlier (`by` = -1) or later (+1). */
-fun movePage(pages: List<Page>, layout: PageLayout, id: String, by: Int): PageLayout {
-    val ids = orderedPages(pages, layout).map { it.id }.toMutableList()
+/**
+ * Every tab in this phone's order: tabs this phone has placed take the places they held
+ * on the PC's strip, in the phone's order; the rest stay where the PC put them.
+ */
+fun orderedTabs(strip: List<Tab>, layout: PageLayout): List<Tab> {
+    val placed = layout.order.mapNotNull { id -> strip.firstOrNull { it.id == id } }.distinct()
+    if (placed.isEmpty()) return strip
+    val slots = strip.withIndex().filter { it.value in placed }.map { it.index }
+    val out = strip.toMutableList()
+    slots.forEachIndexed { i, slot -> out[slot] = placed[i] }
+    return out
+}
+
+/** The tabs this phone shows: in order, without hidden ones, and never without a page. */
+fun shownTabs(strip: List<Tab>, layout: PageLayout): List<Tab> {
+    val ordered = orderedTabs(strip, layout)
+    val shown = ordered.filter { it.id !in layout.hidden }
+    return if (shown.any { it is Tab.OfPage }) shown else listOfNotNull(ordered.firstOrNull { it is Tab.OfPage }) + shown
+}
+
+/** Move one tab earlier (`by` = -1) or later (+1) on this phone. */
+fun moveTab(strip: List<Tab>, layout: PageLayout, id: String, by: Int): PageLayout {
+    val ids = orderedTabs(strip, layout).map { it.id }.toMutableList()
     val from = ids.indexOf(id)
     val to = from + by
     if (from < 0 || to !in ids.indices) return layout
@@ -89,11 +132,19 @@ fun movePage(pages: List<Page>, layout: PageLayout, id: String, by: Int): PageLa
     return layout.copy(order = ids)
 }
 
-/** Show or hide one page; the last page showing can't be hidden. */
-fun togglePage(pages: List<Page>, layout: PageLayout, id: String): PageLayout {
+/** Show or hide one tab on this phone; the last page showing can't be hidden. */
+fun toggleTab(strip: List<Tab>, layout: PageLayout, id: String): PageLayout {
     if (id in layout.hidden) return layout.copy(hidden = layout.hidden - id)
-    val showing = pages.count { it.id !in layout.hidden }
-    return if (showing <= 1) layout else layout.copy(hidden = layout.hidden + id)
+    val tab = strip.firstOrNull { it.id == id } ?: return layout
+    val pagesShowing = strip.count { it is Tab.OfPage && it.id !in layout.hidden }
+    return if (tab is Tab.OfPage && pagesShowing <= 1) layout else layout.copy(hidden = layout.hidden + id)
+}
+
+/** A tab's name as the phone says it. */
+@Composable
+fun tabName(tab: Tab): String = when (tab) {
+    is Tab.OfPage -> tab.page.name
+    is Tab.Extra -> t(if (tab.id == CHAT_TAB) "Chat" else "Sounds")
 }
 
 /** Every deck's layout, as this phone keeps it. */
@@ -118,26 +169,27 @@ fun decodeLayouts(text: String?): Map<String, PageLayout> = runCatching {
     }
 }.getOrDefault(emptyMap())
 
-/** The list in Look: each page with Earlier, Later and Show or Hide. */
+/** The list in the settings sheet: each tab with Earlier, Later and Show or Hide. */
 @Composable
-fun PagesEditor(pages: List<Page>, layout: PageLayout, onLayout: (PageLayout) -> Unit) {
-    val ordered = orderedPages(pages, layout)
+fun PagesEditor(strip: List<Tab>, layout: PageLayout, onLayout: (PageLayout) -> Unit) {
+    val ordered = orderedTabs(strip, layout)
     Column(Modifier.padding(top = 4.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        ordered.forEachIndexed { index, page ->
-            val hidden = page.id in layout.hidden
+        ordered.forEachIndexed { index, tab ->
+            val hidden = tab.id in layout.hidden
+            val name = tabName(tab)
             Row(
-                Modifier.background(Midnight.surface1, RoundedCornerShape(10.dp)).padding(horizontal = 8.dp),
+                Modifier.background(Midnight.surface1, RoundedCornerShape(Radius.s)).padding(horizontal = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 BasicText(
-                    page.name + if (hidden) " (" + t("hidden") + ")" else "",
+                    name + if (hidden) " (" + t("hidden") + ")" else "",
                     modifier = Modifier.weight(1f),
                     style = TextStyle(color = if (hidden) Midnight.text3 else Midnight.text, fontSize = 15.sp),
                 )
-                if (index > 0) SmallButton("↑", t("Earlier")) { onLayout(movePage(pages, layout, page.id, -1)) }
-                if (index < ordered.lastIndex) SmallButton("↓", t("Later")) { onLayout(movePage(pages, layout, page.id, 1)) }
-                SmallButton(if (hidden) t("Show") else t("Hide"), null) { onLayout(togglePage(pages, layout, page.id)) }
+                if (index > 0) SmallButton("‹", t("Earlier") + ": " + name) { onLayout(moveTab(strip, layout, tab.id, -1)) }
+                if (index < ordered.lastIndex) SmallButton("›", t("Later") + ": " + name) { onLayout(moveTab(strip, layout, tab.id, 1)) }
+                SmallButton(if (hidden) t("Show") else t("Hide"), null) { onLayout(toggleTab(strip, layout, tab.id)) }
             }
         }
     }
@@ -151,7 +203,7 @@ fun BarEditor(deck: Deck, layout: PageLayout, onLayout: (PageLayout) -> Unit) {
         barChoices(deck).forEach { key ->
             val on = key.id in pinned
             Row(
-                Modifier.background(Midnight.surface1, RoundedCornerShape(10.dp)).padding(horizontal = 8.dp),
+                Modifier.background(Midnight.surface1, RoundedCornerShape(Radius.s)).padding(horizontal = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
@@ -176,7 +228,7 @@ private fun SmallButton(words: String, label: String?, onClick: () -> Unit) {
         style = TextStyle(color = Midnight.text, fontSize = 15.sp),
         modifier = Modifier
             .then(if (label != null) Modifier.semantics { contentDescription = label } else Modifier)
-            .background(Midnight.surface3, RoundedCornerShape(8.dp))
+            .background(Midnight.surface3, RoundedCornerShape(Radius.s))
             .clickable(role = Role.Button, onClick = onClick)
             .padding(horizontal = 14.dp, vertical = 12.dp),
     )

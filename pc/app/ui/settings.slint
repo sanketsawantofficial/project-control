@@ -241,7 +241,7 @@ component Line inherits Rectangle {
 component Note inherits Rectangle {
     in property <string> text;
     in property <string> tone: "safety";
-    border-radius: 10px;
+    border-radius: Theme.radius-s;
     border-width: 1px;
     border-color: root.tone == "warn" ? Theme.warn-line : Theme.accent-line;
     background: root.tone == "warn" ? Theme.warn-soft : Theme.safety-soft;
@@ -260,7 +260,7 @@ component Section inherits Rectangle {
     in property <string> title;
     in property <string> note;
     in property <string> icon;
-    border-radius: 16px;
+    border-radius: Theme.radius-l;
     border-width: 1px;
     border-color: Theme.line;
     background: Theme.card;
@@ -887,7 +887,7 @@ export component SettingsScreen inherits Rectangle {
                     }
                 }
                 if root.model.incoming.length > 0: Rectangle {
-                    border-radius: 10px;
+                    border-radius: Theme.radius-s;
                     border-width: 1px;
                     border-color: Theme.line-strong;
                     background: Theme.surface-2;
@@ -961,7 +961,7 @@ export component SettingsScreen inherits Rectangle {
                         }
                     }
                     if root.asking-restore == index: Rectangle {
-                        border-radius: 10px;
+                        border-radius: Theme.radius-s;
                         border-width: 1px;
                         border-color: Theme.live-line;
                         background: Theme.live-soft;
@@ -1087,7 +1087,7 @@ export component SettingsScreen inherits Rectangle {
                     label: hotkey.what;
                     hint: hotkey.place;
                     Rectangle {
-                        border-radius: 8px;
+                        border-radius: Theme.radius-s;
                         border-width: 1px;
                         border-color: Theme.line-2;
                         background: Theme.surface-2;
@@ -1343,7 +1343,7 @@ export component SettingsScreen inherits Rectangle {
                     }
                 }
                 if root.asking-phones: Rectangle {
-                    border-radius: 10px;
+                    border-radius: Theme.radius-s;
                     border-width: 1px;
                     border-color: Theme.live-line;
                     background: Theme.live-soft;
@@ -1386,7 +1386,7 @@ export component SettingsScreen inherits Rectangle {
                     }
                 }
                 if root.asking-start: Rectangle {
-                    border-radius: 10px;
+                    border-radius: Theme.radius-s;
                     border-width: 1px;
                     border-color: Theme.live-line;
                     background: Theme.live-soft;

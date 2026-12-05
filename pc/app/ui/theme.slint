@@ -8,9 +8,29 @@ export global Theme {
     in-out property <bool> light: false;
     // Reduce motion (Settings › Effects): changes happen at once, nothing slides
     in-out property <bool> still: false;
+    // A light look (Daylight): dark words on light surfaces
+    in-out property <bool> day: false;
+    // Motion (docs/design/system.md): short and only on a change; none with Reduce
+    // motion or Light effects
+    out property <duration> quick: still || light ? 0ms : 120ms;
+    out property <duration> calm: still || light ? 0ms : 200ms;
+    // Space and shape: a 4 px grid, three corner sizes
+    out property <length> space-1: 4px;
+    out property <length> space-2: 8px;
+    out property <length> space-3: 12px;
+    out property <length> space-4: 16px;
+    out property <length> space-5: 20px;
+    out property <length> space-6: 24px;
+    out property <length> space-7: 32px;
+    out property <length> space-8: 48px;
+    out property <length> radius-s: 10px;
+    out property <length> radius-m: 14px;
+    out property <length> radius-l: 18px;
     in-out property <color> bg: #0A0912;
     in-out property <color> surface-1: #15131F;
     in-out property <color> surface-2: #1D1A2A;
+    // A row or tab under the pointer: one shade up from where it sits, in either theme
+    out property <color> hover: surface-2;
     in-out property <color> surface-3: #28243A;
     in-out property <color> sunken: #0E0C17;
     in-out property <color> line: #262233;
@@ -27,15 +47,15 @@ export global Theme {
     in-out property <color> link: #B3A4FF;
     in-out property <color> focus: #B3A4FF;
     out property <color> live: #E5484D;
-    out property <color> live-text: #FF9B96;
+    in-out property <color> live-text: #FF9B96;
     out property <color> live-soft: #E5484D29;
     out property <color> live-line: #64233A;
     out property <color> ok: #33C08A;
-    out property <color> ok-text: #74E3B2;
+    in-out property <color> ok-text: #74E3B2;
     out property <color> ok-soft: #33C08A29;
     out property <color> ok-line: #1D5840;
     out property <color> warn: #F5B83D;
-    out property <color> warn-text: #FFD27A;
+    in-out property <color> warn-text: #FFD27A;
     out property <color> warn-soft: #F5B83D24;
     out property <color> warn-line: #6B521C;
     out property <color> safety: #D2C6FF;
@@ -62,13 +82,23 @@ export global Theme {
     out property <brush> primary-hover: @linear-gradient(180deg, primary-hover-top 0%, primary-hover-bottom 100%);
     out property <brush> danger: @linear-gradient(180deg, #C42A33 0%, #A51F27 100%);
     out property <brush> danger-hover: @linear-gradient(180deg, #D0333C 0%, #B0252D 100%);
-    out property <brush> warn-button: @linear-gradient(180deg, #33280F 0%, #2A200C 100%);
+    out property <brush> warn-button: day ? @linear-gradient(180deg, #FFF6E0 0%, #FBEBC4 100%) : @linear-gradient(180deg, #33280F 0%, #2A200C 100%);
+    // Behind a dialog, the dialog itself, and the shadows under raised things
+    out property <color> scrim: day ? #1C1C1E59 : #05040ACC;
+    out property <color> dialog: day ? surface-1 : #1A1726;
+    out property <color> shadow: day ? #0000002E : #000000A0;
+    out property <color> shadow-soft: day ? #0000001A : #00000080;
+    // A link under the pointer
+    out property <color> link-hover: text;
     in-out property <color> sidebar-top: #15131F;
     in-out property <color> sidebar-bottom: #13111C;
     out property <brush> sidebar: @linear-gradient(180deg, sidebar-top 0%, sidebar-bottom 100%);
     in-out property <color> nav-on-top: #292539;
     in-out property <color> nav-on-bottom: #252136;
     out property <brush> nav-on: @linear-gradient(180deg, nav-on-top 0%, nav-on-bottom 100%);
+    // A key: the same soft fall as a button, a shade up under the pointer
+    out property <brush> key: button;
+    out property <brush> key-hover: button-hover;
     out property <brush> avatar: @linear-gradient(160deg, #5A63C7 0%, #424AA6 100%);
 
     out property <string> sans: "IBM Plex Sans";
@@ -82,6 +112,7 @@ export global Icons {
     out property <string> phone: "M8 2h8a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z M11 18h2";
     out property <string> settings: "M4 7h10 M18 7h2 M16 5v4 M4 17h4 M12 17h8 M10 15v4";
     out property <string> live: "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z M5 5a10 10 0 0 0 0 14 M19 5a10 10 0 0 1 0 14";
+    out property <string> chat: "M4 5h16v11H9l-5 4z M8 9.5h8 M8 12.5h5";
     out property <string> sound: "M4 9h4l5-4v14l-5-4H4z M16 9a4 4 0 0 1 0 6 M18.5 6.5a8 8 0 0 1 0 11";
     out property <string> mic: "M12 3a3 3 0 0 1 3 3v6a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3z M5 11a7 7 0 0 0 14 0 M12 18v3";
     out property <string> mic-off: "M12 3a3 3 0 0 1 3 3v6a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3z M5 11a7 7 0 0 0 14 0 M12 18v3 M3 3l18 18";

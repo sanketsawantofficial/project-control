@@ -18,11 +18,18 @@ if ! .venv/bin/python -m pip install --quiet --disable-pip-version-check -r requ
   echo "cloud-setup: pip install failed; run '.venv/bin/python -m pip install -r requirements-dev.txt' to see why" >&2
 fi
 
-# Every command Claude runs in this session uses .venv
+# The phone app needs the Gradle that CLAUDE.md names; the image's default is older
+GRADLE_BIN=/opt/gradle-9.9.1/bin
+
+# Every command Claude runs in this session uses .venv (and that Gradle, when present)
 if [ -n "$CLAUDE_ENV_FILE" ]; then
   {
     echo "export VIRTUAL_ENV=\"$CLAUDE_PROJECT_DIR/.venv\""
-    echo "export PATH=\"$CLAUDE_PROJECT_DIR/.venv/bin:\$PATH\""
+    if [ -x "$GRADLE_BIN/gradle" ]; then
+      echo "export PATH=\"$CLAUDE_PROJECT_DIR/.venv/bin:$GRADLE_BIN:\$PATH\""
+    else
+      echo "export PATH=\"$CLAUDE_PROJECT_DIR/.venv/bin:\$PATH\""
+    fi
   } >> "$CLAUDE_ENV_FILE"
 fi
 

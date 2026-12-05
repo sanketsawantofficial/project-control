@@ -110,7 +110,7 @@ fun PanicSheet(
                 else -> Triple("✗", Midnight.liveText, t("Didn't work"))
             }
             Column(
-                Modifier.fillMaxWidth().background(Midnight.surface1, RoundedCornerShape(14.dp)).padding(14.dp),
+                Modifier.fillMaxWidth().background(Midnight.surface1, RoundedCornerShape(Radius.m)).padding(14.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -166,7 +166,7 @@ fun HoldToEnd(onEnd: () -> Unit) {
             Modifier
                 .fillMaxWidth()
                 .heightIn(min = 56.dp)
-                .background(Midnight.surface2, RoundedCornerShape(14.dp))
+                .background(Midnight.surface2, RoundedCornerShape(Radius.m))
                 .semantics {
                     contentDescription = words
                     customActions = listOf(CustomAccessibilityAction(words) { onEnd(); true })
@@ -180,7 +180,7 @@ fun HoldToEnd(onEnd: () -> Unit) {
                 },
             contentAlignment = Alignment.CenterStart,
         ) {
-            Box(Modifier.fillMaxWidth(fill).heightIn(min = 56.dp).background(Midnight.live, RoundedCornerShape(14.dp)))
+            Box(Modifier.fillMaxWidth(fill).heightIn(min = 56.dp).background(Midnight.live, RoundedCornerShape(Radius.m)))
             BasicText(words, Modifier.padding(16.dp), style = TextStyle(color = Midnight.text, fontSize = 16.sp, fontWeight = FontWeight.SemiBold))
         }
         BasicText(
@@ -214,7 +214,7 @@ fun PanicAsk(onHide: () -> Unit, onCancel: () -> Unit, onPart: (String) -> Unit 
         PANIC_PARTS.forEach { (part, label, hint) ->
             Row(
                 Modifier.fillMaxWidth().heightIn(min = 56.dp)
-                    .background(Midnight.surface2, RoundedCornerShape(14.dp))
+                    .background(Midnight.surface2, RoundedCornerShape(Radius.m))
                     .clickable(role = Role.Button) { onPart(part) }
                     .padding(horizontal = 16.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,

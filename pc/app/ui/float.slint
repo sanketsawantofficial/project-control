@@ -16,7 +16,7 @@ export component MicLight inherits Window {
     Rectangle {
         border-width: 1px;
         border-color: root.state == "muted" ? Theme.live : Theme.line-2;
-        background: root.state == "muted" ? #2A1018 : Theme.surface-1;
+        background: root.state == "muted" ? Theme.live-soft : Theme.surface-1;
         HorizontalLayout {
             padding-left: 12px;
             padding-right: 12px;
@@ -51,10 +51,10 @@ component MiniKey {
     accessible-label: root.key.label + (root.key.state != "" ? ", " + root.key.state : "");
     accessible-action-default => { root.clicked(); }
     Rectangle {
-        border-radius: 10px;
+        border-radius: Theme.radius-s;
         border-width: 1px;
         border-color: root.key.tone == "live" ? Theme.live-line : Theme.line-2;
-        background: touch.pressed ? Theme.surface-3 : touch.has-hover ? #2C2740 : Theme.surface-2;
+        background: touch.pressed ? Theme.surface-3 : touch.has-hover ? Theme.surface-2 : Theme.surface-2;
         opacity: root.key.tone == "off" ? 0.6 : 1.0;
         clip: true;
         if root.lit || root.key.has-color: Rectangle {
@@ -100,7 +100,7 @@ export component MiniDeck inherits Window {
     // Dragging the handle: how far, in logical pixels; and when it's let go
     callback drag(length, length);
     callback dropped();
-    callback close();
+    callback put-away();
     title: "Mini deck";
     no-frame: true;
     always-on-top: true;
@@ -158,7 +158,7 @@ export component MiniDeck inherits Window {
                     vertical-alignment: center;
                 }
                 close-touch := TouchArea {
-                    clicked => { root.close(); }
+                    clicked => { root.put-away(); }
                 }
             }
         }
