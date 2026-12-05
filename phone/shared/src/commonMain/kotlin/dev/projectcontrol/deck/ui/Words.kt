@@ -307,6 +307,8 @@ private val HINDI = mapOf(
     "While live" to "लाइव रहने तक",
     "Phone's setting" to "फ़ोन की सेटिंग",
     "Dim after a minute without a tap" to "एक मिनट बिना टैप के बाद धीमी करें",
+    "Open the app to connect" to "जुड़ने के लिए ऐप खोलें",
+    "Open" to "खोलें",
     "Hold pop-ups while live" to "लाइव के दौरान सूचनाएँ रोकें",
     "Scene pictures on Preview" to "Preview पर सीन की तस्वीरें",
     "Live levels in Mic Guard's warning" to "Mic Guard की चेतावनी में लाइव लेवल",

@@ -74,3 +74,14 @@ fun startsBackgroundLink(connected: Boolean, state: JsonObject?): Boolean =
  *  keeps trying to reach the PC, and says Not connected meanwhile. */
 fun endsBackgroundLink(connected: Boolean, state: JsonObject?): Boolean =
     connected && state != null && !(onAir(state, false) || onAir(state, true))
+
+/** The home screen widget: its two lines, and whether its Save clip and Mute everywhere
+ *  buttons show. With no link it says Not connected and offers only Open: it never shows
+ *  the last state it heard. */
+data class WidgetLook(val title: String, val line: String, val buttons: Boolean)
+
+fun widgetLook(connected: Boolean, state: JsonObject?, warning: String? = null): WidgetLook {
+    if (!connected || state == null) return WidgetLook("Not connected", "Open the app to connect", buttons = false)
+    val (title, line) = liveNotice(true, state, warning)
+    return WidgetLook(title, line, buttons = true)
+}

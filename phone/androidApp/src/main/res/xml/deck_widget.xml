@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Four cells by one or two. No timed updates: the app redraws it when what the PC
+     confirmed changes, so it never wakes the phone on its own. -->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:initialLayout="@layout/widget_deck"
+    android:minWidth="250dp"
+    android:minHeight="110dp"
+    android:resizeMode="horizontal"
+    android:updatePeriodMillis="0"
+    android:widgetCategory="home_screen" />

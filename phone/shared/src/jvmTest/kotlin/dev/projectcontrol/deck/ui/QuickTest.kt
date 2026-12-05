@@ -64,4 +64,16 @@ class QuickTest {
         assertFalse(endsBackgroundLink(false, over), "a lost link keeps trying")
         assertFalse(endsBackgroundLink(true, live))
     }
+
+    @Test
+    fun theWidgetSaysNotConnectedInsteadOfGuessing() {
+        val live = state("""{"obs":"connected","stream":"live","live":true,"mic":"on","micName":"Mic"}""")
+        val lost = widgetLook(false, live)
+        assertEquals("Not connected", lost.title)
+        assertFalse(lost.buttons, "no buttons the PC can't hear")
+        val shown = widgetLook(true, live)
+        assertEquals(liveNotice(true, live), shown.title to shown.line)
+        assertTrue(shown.buttons)
+        assertEquals("Mic Guard", widgetLook(true, live, "You're muted").title)
+    }
 }
