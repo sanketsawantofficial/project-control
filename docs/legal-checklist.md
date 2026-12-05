@@ -48,7 +48,7 @@ The apps ([rebuild.md](rebuild.md)); a test fails if one of their packages has n
 
 | Package | App | Licence | Used for |
 | --- | --- | --- | --- |
-| slint | PC | GPL-3.0-only, or Slint Royalty-free 2.0, or Slint Software 3.0: we take Royalty-free 2.0 | The window. Needs Slint's About notice in the app and the Slint badge on the download page |
+| slint | PC | GPL-3.0-only, or Slint Royalty-free 2.0, or Slint Software 3.0: we take Royalty-free 2.0 | The window. Met by section 2(b): Slint's official badge (`site/public/img/made-with-slint.png`, unchanged) in the download page's footer and on the licences page; the app has no AboutSlint (5 December 2026) |
 | winit (through Slint's `unstable-winit-030` feature, no new package) | PC | Apache-2.0 | Already inside Slint; the feature lets the mic light and the mini deck open without taking the focus |
 | slint-build | PC, build only | As slint | Turns the `.slint` files into Rust |
 | hmac | PC | MIT OR Apache-2.0 | The sign-in signature |

@@ -186,7 +186,7 @@ The Midnight look of `docs/design/build-guide.md`, in Slint, drawn by its softwa
   - the mic and Mic Guard, the phones, "What happened" and the decks.
 - **Go live with something unready** asks first, listing what's in the way: "Go live anyway" or "Not now".
 - **Under 1100 px wide** the sidebar shows icons only.
-- **`about.slint`:** the app's promises, the fonts' licence and Slint's own notice (AboutSlint).
+- **`about.slint`:** the app's promises, the fonts and where every part's licence is listed (Slint's notice is the badge on the website).
 - **The engine adds** "What happened" (the last 30 lines) and, while live only, OBS's stream figures every 2 seconds.
 - **`words.rs`** turns the view into every word on Home, so the words are tested without a window (`tests/words.rs`). `ui.rs` only copies them to the window and sends its buttons to the engine.
 - **The type** is IBM Plex Sans and Mono, cut down to Latin and embedded (`ui/fonts`, with its licence).

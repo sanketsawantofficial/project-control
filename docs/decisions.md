@@ -359,7 +359,7 @@ A short log of what we decided and why, newest first. When a decision changes, a
   - Why: today's link can be read by anyone on the Wi-Fi, and the PC's messages to the phone aren't signed.
 - **Decks carry over; phones pair again once.** The new PC app reads the current settings file once, without changing it.
 - **Every key gets its own id**, not a position, so moving keys never breaks Undo, the favourites or a phone's view.
-- **Slint under its Royalty-free 2.0 licence:** Slint's About notice in the PC app, and the Slint badge on the download page.
+- **Slint under its Royalty-free 2.0 licence:** the Slint badge on the download page (section 2(b)). Until 5 December 2026 the About screen showed AboutSlint too; the owner asked for it on the website only.
 - **The phone app is built for Android 17 and runs on Android 6 and newer.** The Compose libraries need Android 17 to build.
 - **Tools and libraries are pinned**, and a new version is taken only when it is at least two weeks old.
 

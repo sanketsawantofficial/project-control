@@ -56,7 +56,7 @@ The blueprint, the clickable design canvas and the deck are claude.ai artifacts 
 - **Safety stays free forever:** Panic, Mic Guard (talking while muted and a silent mic) and the pre-stream check are never paywalled.
 - **Say only what we measured:** no number goes on a screen, a store page or the website without a measurement in `spikes/RESULTS.md` or a later test report.
 - **Sounds:** users' own sound files stay on their PC. Never bundle meme or copyrighted sounds.
-- **Licences:** no GPL or LGPL package in the apps until the open-source decision is made. Check a package's licence, and what it brings with it, before adding it, and add its row to `docs/legal-checklist.md`. Slint is used under its Royalty-free licence, which needs its About notice in the PC app and its badge on the download page.
+- **Licences:** no GPL or LGPL package in the apps until the open-source decision is made. Check a package's licence, and what it brings with it, before adding it, and add its row to `docs/legal-checklist.md`. Slint is used under its Royalty-free licence, met by its official badge on the download page (small, in the footer) and on the website's licences page (section 2(b) of the licence); the app shows no Slint notice, so the badge must never leave the download page.
 - **OBS plugin:** not planned for the first release. If we build one, it goes in its own public GPL repository. Never copy OBS source code into this repo.
 
 ## Where the code lives
