@@ -467,6 +467,9 @@ pub struct Settings {
     /// The mini deck (module 77): shown or not, and where it was left (physical pixels).
     pub mini_deck: bool,
     pub mini_deck_at: Option<(i32, i32)>,
+    /// Settings › On top of your games › See-through: the mini deck lets the game show
+    /// through it a little.
+    pub mini_see_through: bool,
     /// When this happens, run these steps (module 76). Made on this PC only.
     pub routines: Vec<crate::routines::Routine>,
     /// The show plan (module 52): made on the PC or a phone, the same for every phone.
@@ -571,6 +574,7 @@ impl Default for Settings {
             mic_light_at: "top-right".into(),
             mini_deck: false,
             mini_deck_at: None,
+            mini_see_through: false,
             routines: Vec::new(),
             plan: Vec::new(),
             phone_jobs: BTreeMap::new(),
@@ -655,6 +659,9 @@ impl Settings {
         }
         if self.mini_deck {
             data.insert("miniDeck".into(), json!(true));
+        }
+        if self.mini_see_through {
+            data.insert("miniSeeThrough".into(), json!(true));
         }
         if let Some((x, y)) = self.mini_deck_at {
             data.insert("miniDeckAt".into(), json!([x, y]));
@@ -1000,6 +1007,7 @@ pub fn parse(data: &Value) -> Result<Parsed, SettingsError> {
             _ => "off".to_string(),
         },
         mini_deck: data.get("miniDeck") == Some(&json!(true)),
+        mini_see_through: data.get("miniSeeThrough") == Some(&json!(true)),
         mini_deck_at: data
             .get("miniDeckAt")
             .and_then(Value::as_array)

@@ -630,6 +630,7 @@ fn settings_model(view: &View) -> SettingsModel {
             .into(),
         alert_clips: settings.alert_clips,
         mini_deck: settings.mini_deck,
+        mini_see_through: settings.mini_see_through,
         mic_light: crate::mic_light::words_for(&crate::mic_light::SHOW_WORDS, &settings.mic_light)
             .into(),
         mic_light_at: crate::mic_light::words_for(
@@ -1436,6 +1437,13 @@ fn connect_settings(window: &AppWindow, engine: &Engine) {
     window.on_set_mini_deck(move |on| {
         change_setting(&doing, |s| {
             s.mini_deck = on;
+            Ok(())
+        })
+    });
+    let doing = engine.clone();
+    window.on_set_mini_see_through(move |on| {
+        change_setting(&doing, |s| {
+            s.mini_see_through = on;
             Ok(())
         })
     });

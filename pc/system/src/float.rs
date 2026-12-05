@@ -1,6 +1,6 @@
 //! Windows that float on top (module 77): the mic light and the mini deck. They never
-//! take the focus from a game, stay off the taskbar and Alt+Tab, and the mic light lets
-//! every click through. Elsewhere these do nothing, so the app's tests run on Linux.
+//! take the focus from a game, stay off the taskbar and Alt+Tab, the mic light lets
+//! every click through, and the mini deck lets clicks through the gaps between its keys. Elsewhere these do nothing, so the app's tests run on Linux.
 
 /// Keep this window out of the way: it never becomes the active window, and has no
 /// taskbar button. With `click_through`, clicks go to whatever is under it and it is a
@@ -11,6 +11,30 @@ pub fn keep_quiet(window: isize, click_through: bool) -> bool {
     #[cfg(not(windows))]
     {
         let _ = click_through;
+        window != 0
+    }
+}
+
+/// Let clicks through everywhere but these parts of the window (x, y, width, height, in
+/// physical pixels from its top-left corner); Windows draws only them, so the game shows
+/// in the gaps. False if the window isn't one yet.
+pub fn shape(window: isize, parts: &[(i32, i32, i32, i32)]) -> bool {
+    #[cfg(windows)]
+    return on_windows::shape(window, parts);
+    #[cfg(not(windows))]
+    {
+        let _ = parts;
+        window != 0
+    }
+}
+
+/// How opaque the window is, 255 for solid: the mini deck's See-through.
+pub fn opacity(window: isize, alpha: u8) -> bool {
+    #[cfg(windows)]
+    return on_windows::opacity(window, alpha);
+    #[cfg(not(windows))]
+    {
+        let _ = alpha;
         window != 0
     }
 }
@@ -38,7 +62,10 @@ pub fn on_a_screen(x: i32, y: i32) -> bool {
 #[cfg(windows)]
 mod on_windows {
     use windows::Win32::Foundation::{COLORREF, HWND, POINT, RECT};
-    use windows::Win32::Graphics::Gdi::{MonitorFromPoint, MONITOR_DEFAULTTONULL};
+    use windows::Win32::Graphics::Gdi::{
+        CombineRgn, CreateRectRgn, DeleteObject, MonitorFromPoint, SetWindowRgn,
+        MONITOR_DEFAULTTONULL, RGN_OR,
+    };
     use windows::Win32::UI::WindowsAndMessaging::{
         GetWindowLongPtrW, IsWindow, SetLayeredWindowAttributes, SetWindowLongPtrW, ShowWindow,
         SystemParametersInfoW, GWL_EXSTYLE, LWA_ALPHA, SPI_GETWORKAREA, SW_HIDE, SW_SHOWNOACTIVATE,
@@ -75,6 +102,55 @@ mod on_windows {
             let _ = ShowWindow(hwnd, SW_SHOWNOACTIVATE);
         }
         true
+    }
+
+    pub fn shape(window: isize, parts: &[(i32, i32, i32, i32)]) -> bool {
+        if window == 0 || parts.is_empty() {
+            return false;
+        }
+        let hwnd = HWND(window as *mut _);
+        // SAFETY: a window handle Slint's own winit window gave us, checked with IsWindow.
+        // Each region is ours until SetWindowRgn takes the joined one; the parts are
+        // deleted once joined. Windows keeps the joined region and frees it itself.
+        unsafe {
+            if !IsWindow(Some(hwnd)).as_bool() {
+                return false;
+            }
+            let (x, y, w, h) = parts[0];
+            let joined = CreateRectRgn(x, y, x + w, y + h);
+            if joined.is_invalid() {
+                return false;
+            }
+            for &(x, y, w, h) in &parts[1..] {
+                let part = CreateRectRgn(x, y, x + w, y + h);
+                if !part.is_invalid() {
+                    let _ = CombineRgn(Some(joined), Some(joined), Some(part), RGN_OR);
+                    let _ = DeleteObject(part.into());
+                }
+            }
+            if SetWindowRgn(hwnd, Some(joined), true) == 0 {
+                let _ = DeleteObject(joined.into());
+                return false;
+            }
+        }
+        true
+    }
+
+    pub fn opacity(window: isize, alpha: u8) -> bool {
+        if window == 0 {
+            return false;
+        }
+        let hwnd = HWND(window as *mut _);
+        // SAFETY: a window handle Slint's own winit window gave us, checked with IsWindow;
+        // only its layered style and opacity change.
+        unsafe {
+            if !IsWindow(Some(hwnd)).as_bool() {
+                return false;
+            }
+            let style = GetWindowLongPtrW(hwnd, GWL_EXSTYLE) | WS_EX_LAYERED.0 as isize;
+            SetWindowLongPtrW(hwnd, GWL_EXSTYLE, style);
+            SetLayeredWindowAttributes(hwnd, COLORREF(0), alpha, LWA_ALPHA).is_ok()
+        }
     }
 
     pub fn work_area() -> Option<(i32, i32, i32, i32)> {
