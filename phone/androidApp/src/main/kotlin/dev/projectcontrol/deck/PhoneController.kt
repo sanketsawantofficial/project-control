@@ -628,6 +628,10 @@ class PhoneController(
     private val pictureTick = object : Runnable {
         override fun run() {
             if (!previewOpen || !windowShown) return
+            if (!options.scenePictures) { // Look › This phone: no pictures asked for
+                main.postDelayed(this, 2000)
+                return
+            }
             val now = android.os.SystemClock.elapsedRealtime()
             if (now - askedAt > 5000) {
                 askedAt = now

@@ -264,6 +264,16 @@ fun DeckScreen(
     var showSounds by remember { mutableStateOf(opensOn == "sounds") }
     var showLook by remember { mutableStateOf(opensOn == "look") }
     var showLevels by remember { mutableStateOf(opensOn == "levels") }
+    // Hold pop-ups while live: the last note waits for the stream to end
+    val liveNow = (state?.get("live") as? JsonPrimitive)?.booleanOrNull == true
+    var heldNote by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(toast, liveNow, options.holdPopups) {
+        if (options.holdPopups && liveNow && !toast.isNullOrBlank()) heldNote = toast
+        if (!liveNow && heldNote != null) {
+            kotlinx.coroutines.delay(8_000)
+            heldNote = null
+        }
+    }
     var dialStep by remember { mutableStateOf(DialStep.Normal) }
     // A folder key opens its own pages here; Back returns to the deck
     var folder by remember(deck.id) { mutableStateOf<Key?>(null) }
@@ -416,6 +426,7 @@ fun DeckScreen(
                 onUnmute = if (kind == "mic_guard") onGuardUnmute else null,
                 onPause = onGuardPause,
                 onMicSettings = if (kind == "silent_mic") onMicSettings else null,
+                meter = options.liveLevels,
             )
         }
         val pausedUntil = (state?.get("guardPausedUntil") as? JsonPrimitive)?.longOrNull?.let(clockAt)
@@ -446,7 +457,7 @@ fun DeckScreen(
         } else if (previewOpen) {
             PreviewPage(
                 state, programPicture, previewPicture, onPreviewFirst, onPutInPreview, onAir,
-                Modifier.weight(1f).padding(vertical = 8.dp), onTransition,
+                Modifier.weight(1f).padding(vertical = 8.dp), onTransition, pictures = options.scenePictures,
             )
         } else if (showChat && !beside) {
             ChatPage(
@@ -514,8 +525,9 @@ fun DeckScreen(
         if (battery != null) {
             BasicText(t(battery), modifier = Modifier.padding(bottom = 4.dp), style = TextStyle(color = Midnight.liveText, fontSize = 14.sp))
         }
-        if (!toast.isNullOrBlank()) {
-            BasicText(t(toast), modifier = Modifier.padding(bottom = 8.dp), style = TextStyle(color = Midnight.text2, fontSize = 14.sp))
+        val note = noteToShow(toast, heldNote, liveNow, options.holdPopups)
+        if (!note.isNullOrBlank()) {
+            BasicText(t(note), modifier = Modifier.padding(bottom = 8.dp), style = TextStyle(color = Midnight.text2, fontSize = 14.sp))
         }
         if (tourStep != null) TourCard(tourStep, onTourNext, onTourSkip)
         if (!side) BottomBar(deck, state, canUndo, press, onMic, onUndo, onPanic, rail = false, panicLeft = panicLeft, pins = barKeys(deck, pageLayout))
@@ -736,6 +748,9 @@ private fun ThisPhone(
         ScreenOn.entries.forEach { each -> Chip(each.words, each == options.screenOn) { onOptions(options.copy(screenOn = each)) } }
     }
     Switch("Dim after a minute without a tap", options.dim) { onOptions(options.copy(dim = it)) }
+    Switch("Hold pop-ups while live", options.holdPopups) { onOptions(options.copy(holdPopups = it)) }
+    Switch("Scene pictures on Preview", options.scenePictures) { onOptions(options.copy(scenePictures = it)) }
+    Switch("Live levels in Mic Guard's warning", options.liveLevels) { onOptions(options.copy(liveLevels = it)) }
     BasicText(t("This phone's name on the PC"), modifier = Modifier.padding(top = 8.dp), style = TextStyle(color = Midnight.text2, fontSize = 13.sp))
     var name by remember(phoneName) { mutableStateOf(phoneName) }
     Row(Modifier.padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -923,7 +938,7 @@ fun voiceWords(db: Float?, talkingLine: Float = -40f): String = when {
 
 /** A warning in words, on Panic's red so it can't be missed, with what can be done now. */
 @Composable
-internal fun AlertBanner(words: String, onMeantIt: (() -> Unit)?, onUnmute: (() -> Unit)?, onPause: () -> Unit, onMicSettings: (() -> Unit)? = null) {
+internal fun AlertBanner(words: String, onMeantIt: (() -> Unit)?, onUnmute: (() -> Unit)?, onPause: () -> Unit, onMicSettings: (() -> Unit)? = null, meter: Boolean = true) {
     val guard = LocalGuardNow.current
     val silent = onMicSettings != null
     val call = onUnmute != null && guard.app != null
@@ -967,7 +982,7 @@ internal fun AlertBanner(words: String, onMeantIt: (() -> Unit)?, onUnmute: (() 
             if (listening) t("Listening…") else shown,
             style = TextStyle(color = if (silent) Midnight.text else Midnight.liveText, fontSize = 15.sp, fontWeight = FontWeight.Medium),
         )
-        if (onUnmute != null && guard.db != null) VoiceMeter(guard.db)
+        if (meter && onUnmute != null && guard.db != null) VoiceMeter(guard.db)
         if (silent && !listening) {
             listOf("Is the mic cable in?", "Is the right mic picked in OBS?").forEachIndexed { at, check ->
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {

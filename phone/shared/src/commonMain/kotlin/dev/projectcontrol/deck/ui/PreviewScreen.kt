@@ -75,6 +75,8 @@ fun PreviewPage(
     onAir: () -> Unit,
     modifier: Modifier,
     onTransition: (String) -> Unit = {},
+    /** Look › This phone › Scene pictures: off, no picture is asked for or shown. */
+    pictures: Boolean = true,
 ) {
     val studio = previewFirstOn(state)
     val inPreview = previewScene(state)
@@ -86,7 +88,7 @@ fun PreviewPage(
             Pill(t("On"), studio) { if (!studio) onPreviewFirst(true) }
         }
         if (studio) {
-            Picture(t("Preview") + ": " + (inPreview ?: "…"), preview?.takeIf { it.first == inPreview }?.second, live = false)
+            Picture(t("Preview") + ": " + (inPreview ?: "…"), preview?.takeIf { it.first == inPreview }?.second, live = false, pictures)
             val scenes = obsScenes(state)
             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 nextScene(scenes, inPreview, onAirScene)?.let { next ->
@@ -119,19 +121,19 @@ fun PreviewPage(
                 }
             }
         }
-        Picture(t("On air") + ": " + onAirScene, program?.takeIf { it.first == onAirScene }?.second, live = true)
+        Picture(t("On air") + ": " + onAirScene, program?.takeIf { it.first == onAirScene }?.second, live = true, pictures)
         BasicText(
-            t("A small picture about every 2 seconds, only while this page is open. It stays on your Wi-Fi."),
+            t(if (pictures) "A small picture about every 2 seconds, only while this page is open. It stays on your Wi-Fi." else "Scene pictures are off: Look › This phone."),
             style = TextStyle(color = Midnight.text3, fontSize = 12.sp),
         )
     }
 }
 
 @Composable
-private fun Picture(title: String, image: ImageBitmap?, live: Boolean) {
+private fun Picture(title: String, image: ImageBitmap?, live: Boolean, pictures: Boolean = true) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         BasicText(title, style = TextStyle(color = if (live) Midnight.liveText else Midnight.text2, fontSize = 13.sp, fontWeight = FontWeight.Medium))
-        Box(
+        if (pictures) Box(
             Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(RoundedCornerShape(10.dp)).background(Midnight.surface2),
             contentAlignment = Alignment.Center,
         ) {
