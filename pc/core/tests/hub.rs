@@ -1688,3 +1688,36 @@ async fn phones_take_the_pcs_accent_and_contrast_unless_turned_off() {
     r.hub.change_settings(settings);
     assert!(r.hub.deck_message()["look"].is_null());
 }
+
+#[tokio::test]
+async fn phones_get_each_key_picture_once_and_never_by_path() {
+    let folder =
+        std::env::temp_dir().join(format!("deck-hub-pictures-{}", deck_core::deck::new_id()));
+    let icon = deck_core::pictures::add_pixels(&folder, 2, 2, [9, 9, 9, 255].repeat(4)).unwrap();
+    let id = icon.trim_start_matches("picture:").to_string();
+    let mut settings = settings();
+    settings.profiles[0].pages[0].keys[0].icon = icon.clone();
+    let runner = Arc::new(Runner::new(None, Arc::new(FakeLaptop::new())));
+    let (hub, mut out) = Hub::new(settings.clone(), runner);
+    hub.set_pictures(folder.clone());
+    let pictures = |sent: &[Value]| -> Vec<String> {
+        sent.iter()
+            .filter(|m| m["type"] == "key_picture")
+            .map(|m| m["id"].as_str().unwrap().to_string())
+            .collect()
+    };
+    assert_eq!(pictures(&messages(&mut out)), std::slice::from_ref(&id));
+    // A phone that connects gets it; a deck change doesn't send it again
+    hub.welcome("phone-1");
+    let sent = messages(&mut out);
+    assert_eq!(pictures(&sent), std::slice::from_ref(&id));
+    let png = sent.iter().find(|m| m["type"] == "key_picture").unwrap()["png"].clone();
+    assert!(png.as_str().unwrap().len() > 20);
+    hub.change_settings(settings.clone());
+    assert!(pictures(&messages(&mut out)).is_empty());
+    // A key naming something that isn't a picture id sends nothing
+    settings.profiles[0].pages[0].keys[1].icon = "picture:../../secret".into();
+    hub.change_settings(settings);
+    assert!(pictures(&messages(&mut out)).is_empty());
+    std::fs::remove_dir_all(folder).unwrap();
+}

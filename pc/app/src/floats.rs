@@ -153,6 +153,16 @@ impl Floats {
                 // The mini deck stays light: no pictures on top of a game
                 has_picture: false,
                 picture: Default::default(),
+                has_own_picture: tile
+                    .own_picture
+                    .as_deref()
+                    .and_then(crate::ui::own_picture)
+                    .is_some(),
+                own_picture: tile
+                    .own_picture
+                    .as_deref()
+                    .and_then(crate::ui::own_picture)
+                    .unwrap_or_default(),
             })
             .collect();
         mini.set_keys(std::rc::Rc::new(slint::VecModel::from(tiles)).into());

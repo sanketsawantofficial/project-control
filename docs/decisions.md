@@ -2,6 +2,21 @@
 
 A short log of what we decided and why, newest first. When a decision changes, add a line here and update the matching doc in the same pull request.
 
+## 5 December 2026: your own pictures on keys (module 71)
+
+- **Pictures are copied, never pointed at.** A picked PNG or JPEG (or a program's icon) is made 96 pixels at most and kept in the app's own folder; the key names it as `picture:` and 16 hex digits from its hash. Moving or deleting the original never breaks the key, and a deck or a phone can only name pictures this PC already made, never a file.
+- **The `image` package** (MIT or Apache-2.0) does the reading and shrinking, with size limits set before it reads. It was already in the app through Slint, so no new package came in.
+- **Phones get each picture once**, as its own `key_picture` message (a few KB), never inside the deck message. Until it arrives, or on an older phone app, the key shows its usual icon.
+- **Shared decks don't carry pictures.** On another PC the key shows its usual icon.
+- **An app key takes its program's icon** when it has no icon of its own; an icon the person picked is never replaced.
+
+## 5 December 2026: app and game keys (module 75)
+
+- **Open it** now brings an open app to the front instead of starting a second copy. Keys made before have no mode and work this way too.
+- **An app key finds its window by the program's file name** (like `racer.exe`), read by Windows from the Start menu's shortcut when the app is picked, or the program file's own name. When neither is known, Bring it to the front and Open it then switch scene can't be saved: the key never guesses which window is the app's.
+- **Open it, then switch scene** waits up to 60 seconds for the window and switches only once Windows lists it. Panic stops the wait; the scene then stays as it is.
+- **The list of apps and games** is the Start menu's shortcuts, read on this PC when the editor opens; nothing is sent anywhere. No "played yesterday": that would mean reading Windows' usage history.
+
 ## 5 December 2026: Look and Effects finished (modules 73 and 74)
 
 - **Hardware acceleration stays off**, shown as a locked row. The PC window keeps Slint's software renderer (the rebuild's rule): on the owner's low-end laptop the graphics card belongs to the game and OBS. Revisit only if a measurement says the window is slow.

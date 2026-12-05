@@ -192,6 +192,13 @@ impl RoutineEditor {
         done
     }
 
+    /// An app step's app, from the list or Browse…, with the program it starts.
+    pub fn set_step_app(&mut self, path: &str, program: Option<&str>) -> Result<(), String> {
+        self.set_field("path", path)?;
+        let program = deck_core::runner::program_of(path, program.unwrap_or_default());
+        self.set_field("program", &program)
+    }
+
     /// The routine as it would be saved, or what's wrong with it, in plain words.
     pub fn check(&self) -> Result<Routine, Vec<String>> {
         let mut problems = Vec::new();

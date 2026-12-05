@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
@@ -96,6 +97,17 @@ fun keyColour(name: String): Color? = when (name) {
 /** One outline icon. Decoration only: the key's words name it. */
 @Composable
 fun Icon(name: String, color: Color, size: Dp = 22.dp, modifier: Modifier = Modifier) {
+    // A key's own picture, once the PC has sent it
+    val picture = KeyPictures.of(name)
+    if (picture != null) {
+        androidx.compose.foundation.Image(
+            picture,
+            contentDescription = null,
+            modifier = modifier.size(size + 6.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(6.dp)),
+            contentScale = androidx.compose.ui.layout.ContentScale.Fit,
+        )
+        return
+    }
     val path = remember(name) { PathParser().parsePathString(iconPath(name)).toPath() }
     Canvas(modifier.size(size)) {
         val unit = this.size.minDimension / 24f

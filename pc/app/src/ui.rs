@@ -289,6 +289,12 @@ fn deck_model(view: &View, desk: &mut Desk) -> DeckModel {
                 .as_deref()
                 .map(picture_image)
                 .unwrap_or_default(),
+            has_own_picture: tile.own_picture.as_deref().and_then(own_picture).is_some(),
+            own_picture: tile
+                .own_picture
+                .as_deref()
+                .and_then(own_picture)
+                .unwrap_or_default(),
         })
         .collect();
     let key = selected.and_then(|index| keys.get(index));
@@ -359,6 +365,7 @@ fn deck_model(view: &View, desk: &mut Desk) -> DeckModel {
         key_label: key.map(|k| k.label.as_str()).unwrap_or_default().into(),
         key_color: key.map(|k| k.color.as_str()).unwrap_or_default().into(),
         key_icon: key.map(|k| k.icon.as_str()).unwrap_or_default().into(),
+        key_icon_own: key.is_some_and(|k| deck_core::pictures::id_of(&k.icon).is_some()),
         templates: model(if desk.editor.is_some() {
             let found = found(view);
             crate::templates::TEMPLATES
@@ -1162,6 +1169,7 @@ fn connect_sounds(window: &AppWindow, engine: &Engine) {
 }
 
 fn connect_settings(window: &AppWindow, engine: &Engine) {
+    PICTURES.with(|pictures| pictures.borrow_mut().0 = engine.folder().to_path_buf());
     let file = engine.folder().join(deck_core::store::DECK_FILE);
     FILE.with(|shown| *shown.borrow_mut() = file.display().to_string());
     let panel = crate::panel::key_in(engine.folder())
@@ -1730,6 +1738,7 @@ fn connect_deck(window: &AppWindow, engine: &Engine) {
             desk.problems.clear();
         });
         doing.fetch_names(); // OBS's scenes and sources, for the fields
+        doing.fetch_apps(); // the Start menu's apps, for app keys
         if let Some(window) = weak.upgrade() {
             redraw_deck(&window, true);
         }
@@ -1968,6 +1977,7 @@ fn connect_deck(window: &AppWindow, engine: &Engine) {
         }
     });
     let weak = window.as_weak();
+    let doing = engine.clone();
     window.on_browse_field(move |name| {
         let Some(window) = weak.upgrade() else {
             return;
@@ -1991,11 +2001,20 @@ fn connect_deck(window: &AppWindow, engine: &Engine) {
             };
             if let Some(path) = picked {
                 let path = path.display().to_string();
-                edit(&window, true, |editor| editor.set_path(&name, &path));
+                if action.as_deref() == Some("app") {
+                    let program = doing.program_of_shortcut(&path);
+                    let icon = doing.program_icon(&path);
+                    edit(&window, true, |editor| {
+                        editor.set_app(&path, program.as_deref())?;
+                        editor.use_program_icon(icon.as_deref())
+                    });
+                } else {
+                    edit(&window, true, |editor| editor.set_path(&name, &path));
+                }
             }
         }
         #[cfg(not(windows))]
-        let _ = (&window, action, name);
+        let _ = (&window, action, name, &doing);
     });
     let weak = window.as_weak();
     window.on_icon_group(move |group| {
@@ -2005,15 +2024,52 @@ fn connect_deck(window: &AppWindow, engine: &Engine) {
         }
     });
     let weak = window.as_weak();
+    let doing = engine.clone();
     window.on_set_icon(move |name| {
-        if let Some(window) = weak.upgrade() {
-            edit(&window, true, |editor| editor.set_icon(&name));
+        let Some(window) = weak.upgrade() else {
+            return;
+        };
+        if name == "own-picture" {
+            #[cfg(windows)]
+            if let Some(file) = rfd::FileDialog::new()
+                .add_filter("Pictures", &["png", "jpg", "jpeg"])
+                .pick_file()
+            {
+                match doing.add_picture(&file) {
+                    Ok(icon) => edit(&window, true, |editor| editor.set_icon(&icon)),
+                    Err(problem) => edit(&window, true, |_| Err(problem)),
+                }
+            }
+            #[cfg(not(windows))]
+            let _ = &doing;
+            return;
         }
+        edit(&window, true, |editor| editor.set_icon(&name));
     });
     let weak = window.as_weak();
+    let doing = engine.clone();
     window.on_set_field(move |name, value| {
         if let Some(window) = weak.upgrade() {
-            edit(&window, false, |editor| editor.set_field(&name, &value));
+            if name == words::APP_PICK {
+                // An app from the Start menu's list: its shortcut, and the program it starts
+                let picked = LATEST.with(|latest| {
+                    let view = latest.borrow();
+                    let app = view.apps.iter().find(|app| app.name == value.as_str());
+                    app.map(|app| app.path.clone())
+                });
+                if let Some(path) = picked {
+                    let program = doing.program_of_shortcut(&path);
+                    let icon = doing.program_icon(&path);
+                    edit(&window, true, |editor| {
+                        editor.set_app(&path, program.as_deref())?;
+                        editor.use_program_icon(icon.as_deref())
+                    });
+                }
+                return;
+            }
+            // A new mode shows or hides the scene to switch to
+            let whole = name == "mode";
+            edit(&window, whole, |editor| editor.set_field(&name, &value));
         }
     });
     let weak = window.as_weak();
@@ -2388,9 +2444,30 @@ fn connect_routines(window: &AppWindow, engine: &Engine) {
         e.remove_step();
         Ok(())
     });
-    on_edit!(on_routine_field, |e, name, value| e
-        .set_field(&name, &value));
     let weak = window.as_weak();
+    let doing = engine.clone();
+    window.on_routine_field(move |name, value| {
+        let Some(window) = weak.upgrade() else {
+            return;
+        };
+        if name == words::APP_PICK {
+            let picked = LATEST.with(|latest| {
+                let view = latest.borrow();
+                let app = view.apps.iter().find(|app| app.name == value.as_str());
+                app.map(|app| app.path.clone())
+            });
+            if let Some(path) = picked {
+                let program = doing.program_of_shortcut(&path);
+                edit_routine(&window, |editor| {
+                    editor.set_step_app(&path, program.as_deref())
+                });
+            }
+            return;
+        }
+        edit_routine(&window, |editor| editor.set_field(&name, &value));
+    });
+    let weak = window.as_weak();
+    let doing = engine.clone();
     window.on_routine_browse(move |name| {
         let Some(window) = weak.upgrade() else {
             return;
@@ -2417,11 +2494,18 @@ fn connect_routines(window: &AppWindow, engine: &Engine) {
             };
             if let Some(path) = picked {
                 let path = path.display().to_string();
-                edit_routine(&window, |editor| editor.set_field(&name, &path));
+                if action.as_deref() == Some("app") {
+                    let program = doing.program_of_shortcut(&path);
+                    edit_routine(&window, |editor| {
+                        editor.set_step_app(&path, program.as_deref())
+                    });
+                } else {
+                    edit_routine(&window, |editor| editor.set_field(&name, &path));
+                }
             }
         }
         #[cfg(not(windows))]
-        let _ = (&window, name);
+        let _ = (&window, name, &doing);
     });
     let weak = window.as_weak();
     let doing = engine.clone();
@@ -2498,6 +2582,32 @@ fn connect_routines(window: &AppWindow, engine: &Engine) {
             redraw_routines(&window);
         }
     });
+}
+
+thread_local! {
+    /// The app's folder, where key pictures are kept, and the ones already read.
+    static PICTURES: RefCell<(std::path::PathBuf, std::collections::HashMap<String, Option<slint::Image>>)> =
+        RefCell::new(Default::default());
+}
+
+/// A key's own picture, as the window draws it; `None` if it isn't on this PC (a deck
+/// shared from another PC): then the key shows its usual icon.
+pub fn own_picture(id: &str) -> Option<slint::Image> {
+    PICTURES.with(|pictures| {
+        let mut pictures = pictures.borrow_mut();
+        let folder = pictures.0.clone();
+        pictures
+            .1
+            .entry(id.to_string())
+            .or_insert_with(|| {
+                let (width, height, rgba) = deck_core::pictures::pixels(&folder, id)?;
+                let buffer = slint::SharedPixelBuffer::<slint::Rgba8Pixel>::clone_from_slice(
+                    &rgba, width, height,
+                );
+                Some(slint::Image::from_rgba8(buffer))
+            })
+            .clone()
+    })
 }
 
 /// A scene's picture for a key, as the window draws it.

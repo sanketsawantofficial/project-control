@@ -19,6 +19,9 @@ export struct KeyTile {
     // The scene's picture from OBS (Settings › Effects › Scene pictures on keys)
     has-picture: bool,
     picture: image,
+    // The key's own picture, in place of its icon (yours, or its program's icon)
+    has-own-picture: bool,
+    own-picture: image,
 }
 
 export struct IconChoice {
@@ -74,6 +77,8 @@ export struct DeckModel {
     key-icon: string,
     // Every built-in icon, while editing
     icons: [IconChoice],
+    // The key shows a picture of its own
+    key-icon-own: bool,
     icon-groups: [string],
     icon-group: string,
     key-action: string,
@@ -174,10 +179,23 @@ component KeyTileView {
             padding-top: 14px;
             spacing: 4px;
             HorizontalLayout {
-                Icon {
+                if !root.key.has-own-picture: Icon {
                     path: root.key.icon;
                     size: 22px;
                     color: root.key.has-color ? root.key.color : Theme.text-2;
+                }
+                if root.key.has-own-picture: Rectangle {
+                    width: 28px;
+                    height: 28px;
+                    border-radius: 7px;
+                    clip: true;
+                    Image {
+                        width: parent.width;
+                        height: parent.height;
+                        source: root.key.own-picture;
+                        image-fit: contain;
+                        accessible-role: none;
+                    }
                 }
                 Rectangle { }
                 if root.key.folder: Icon {
@@ -581,7 +599,7 @@ component KeyEditor inherits Card {
             }
         }
         if !root.picking-icon: Text {
-            text: root.model.key-icon == "" ? "The action's own icon" : root.model.key-icon;
+            text: root.model.key-icon == "" ? "The action's own icon" : root.model.key-icon-own ? "Your own picture" : root.model.key-icon;
             font-size: 13px;
             color: Theme.text-3;
         }
@@ -593,6 +611,13 @@ component KeyEditor inherits Card {
                 kind: root.model.icon-group == group ? "primary" : "secondary";
                 text: group;
                 clicked => { root.icon-group(group); }
+            }
+            // A PNG or JPEG of your own, made key-sized and kept by the app
+            Button {
+                compact: true;
+                kind: "secondary";
+                text: "Your own picture…";
+                clicked => { root.set-icon("own-picture"); }
             }
         }
         if root.picking-icon: icon-grid := Rectangle {

@@ -11,6 +11,7 @@ pub mod link;
 pub mod live;
 pub mod looks;
 pub mod micguard;
+pub mod pictures;
 pub mod ppm;
 pub mod precheck;
 pub mod recap;

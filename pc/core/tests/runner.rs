@@ -342,11 +342,6 @@ async fn pc_steps() {
             "Pressed ctrl+shift+m",
         ),
         (
-            act("app", &[("path", "C:\\Apps\\Spotify.exe")]),
-            ("open_app", "C:\\Apps\\Spotify.exe"),
-            "Opened Spotify.exe",
-        ),
-        (
             act("website", &[("url", "https://example.com")]),
             ("open_website", "https://example.com"),
             "Website opened",
@@ -356,6 +351,122 @@ async fn pc_steps() {
         assert_eq!(r.run(action).await, done(text));
         assert_eq!(r.laptop.calls(), [(call.0.to_string(), call.1.to_string())]);
     }
+}
+
+// App keys (module 75)
+
+const SPOTIFY: &str = "C:\\Apps\\Spotify.exe";
+
+#[tokio::test]
+async fn an_app_key_starts_the_app_only_when_it_isnt_open() {
+    let r = rig().await;
+    r.laptop.set_open_apps(&[]);
+    assert_eq!(
+        r.run(act("app", &[("path", SPOTIFY)])).await,
+        done("Opened Spotify")
+    );
+    assert_eq!(
+        r.laptop.calls(),
+        [
+            ("focus_app".to_string(), "spotify.exe".to_string()),
+            ("open_app".to_string(), SPOTIFY.to_string())
+        ]
+    );
+    let r = rig().await;
+    r.laptop.set_open_apps(&["Spotify.exe"]);
+    assert_eq!(
+        r.run(act("app", &[("path", SPOTIFY)])).await,
+        done("Spotify is in front"),
+        "a second copy is never started"
+    );
+    assert!(!r.laptop.calls().iter().any(|(call, _)| call == "open_app"));
+}
+
+#[tokio::test]
+async fn a_shortcut_with_no_known_program_just_opens() {
+    let r = rig().await;
+    let link = "C:\\Start Menu\\Music.lnk";
+    assert_eq!(
+        r.run(act("app", &[("path", link)])).await,
+        done("Opened Music")
+    );
+    assert_eq!(
+        r.laptop.calls(),
+        [("open_app".to_string(), link.to_string())]
+    );
+}
+
+#[tokio::test]
+async fn bring_to_front_never_starts_the_app() {
+    let r = rig().await;
+    r.laptop.set_open_apps(&[]);
+    let front = act("app", &[("path", SPOTIFY), ("mode", "front")]);
+    assert_eq!(r.run(front.clone()).await, failed("Spotify isn't open"));
+    assert!(!r.laptop.calls().iter().any(|(call, _)| call == "open_app"));
+    r.laptop.set_open_apps(&["spotify.exe"]);
+    assert_eq!(r.run(front).await, done("Spotify is in front"));
+    let unknown = act("app", &[("path", "C:\\Music.lnk"), ("mode", "front")]);
+    assert!(!r.run(unknown).await.ok, "no program, no guess");
+}
+
+#[tokio::test]
+async fn open_then_switch_scene_waits_for_the_window_first() {
+    let r = rig().await;
+    r.laptop.set_open_apps(&[]);
+    r.runner.set_window_wait(Duration::from_secs(5));
+    let game = act(
+        "app",
+        &[
+            ("path", "C:\\Games\\Racer.lnk"),
+            ("mode", "scene"),
+            ("scene", "Gameplay"),
+            ("program", "racer.exe"),
+        ],
+    );
+    let laptop = r.laptop.clone();
+    tokio::spawn(async move {
+        tokio::time::sleep(Duration::from_millis(700)).await;
+        laptop.set_open_apps(&["racer.exe"]);
+    });
+    assert_eq!(r.run(game).await, done("Racer is up. Gameplay is on air"));
+    assert_eq!(r.fake.world().current_scene, "Gameplay");
+}
+
+#[tokio::test]
+async fn no_window_or_panic_leaves_the_scene_alone() {
+    let r = rig().await;
+    r.laptop.set_open_apps(&[]);
+    let before = r.fake.world().current_scene.clone();
+    let game = act(
+        "app",
+        &[
+            ("path", "C:\\Games\\Racer.lnk"),
+            ("mode", "scene"),
+            ("scene", "Gameplay"),
+            ("program", "racer.exe"),
+        ],
+    );
+    r.runner.set_window_wait(Duration::from_millis(600));
+    let outcome = r.run(game.clone()).await;
+    assert!(
+        !outcome.ok && outcome.text.contains("didn't open"),
+        "{outcome:?}"
+    );
+    assert_eq!(r.fake.world().current_scene, before);
+
+    r.runner.set_window_wait(Duration::from_secs(30));
+    let started = std::time::Instant::now();
+    let panic = async {
+        tokio::time::sleep(Duration::from_millis(300)).await;
+        r.runner.stop_steps();
+    };
+    let (outcome, ()) = tokio::join!(r.run(game), panic);
+    assert!(!outcome.ok);
+    assert!(
+        started.elapsed() < Duration::from_secs(5),
+        "Panic stops the wait"
+    );
+    assert_eq!(r.fake.world().current_scene, before);
 }
 
 #[tokio::test]

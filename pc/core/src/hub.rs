@@ -28,6 +28,8 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::sync::{Arc, Mutex, MutexGuard, Weak};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
+use base64::engine::general_purpose::STANDARD as B64;
+use base64::Engine;
 use deck_obs::Event;
 use serde_json::{json, Map, Value};
 use tokio::sync::mpsc;
@@ -154,6 +156,9 @@ struct Inner {
     state: Mutex<State>,
     /// The sound board, once the app has opened it (`set_sounds`).
     sounds: Mutex<Option<crate::sounds::Library>>,
+    /// The app's own folder, where key pictures are kept (`set_pictures`), and the
+    /// pictures every phone has had since it connected.
+    pictures: Mutex<(Option<std::path::PathBuf>, BTreeSet<String>)>,
     runner: Arc<Runner>,
     out: mpsc::UnboundedSender<Outgoing>,
 }
@@ -198,6 +203,7 @@ impl Hub {
         let inner = Arc::new(Inner {
             state: Mutex::new(state),
             sounds: Mutex::new(None),
+            pictures: Mutex::new((None, BTreeSet::new())),
             runner,
             out,
         });
@@ -215,6 +221,46 @@ impl Hub {
                 .collect()
         }));
         (Hub { inner }, receiver)
+    }
+
+    /// Where key pictures are kept: the app's own folder. Phones then get each picture
+    /// their deck shows, once.
+    pub fn set_pictures(&self, folder: std::path::PathBuf) {
+        self.inner
+            .pictures
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .0 = Some(folder);
+        self.send_pictures(None);
+    }
+
+    /// The pictures the deck in use shows, each as a `picture` message: to one phone
+    /// that just connected (all of them), or to every phone (only ones not sent yet).
+    fn send_pictures(&self, phone: Option<&str>) {
+        let ids = pictures_shown(&self.state().settings);
+        let messages: Vec<Value> = {
+            let mut pictures = self
+                .inner
+                .pictures
+                .lock()
+                .unwrap_or_else(|e| e.into_inner());
+            let Some(folder) = pictures.0.clone() else {
+                return;
+            };
+            ids.into_iter()
+                .filter(|id| phone.is_some() || pictures.1.insert(id.clone()))
+                .filter_map(|id| {
+                    let png = crate::pictures::png(&folder, &id)?;
+                    Some(json!({"type": "key_picture", "id": id, "png": B64.encode(png)}))
+                })
+                .collect()
+        };
+        for message in messages {
+            self.send(match phone {
+                Some(phone) => Outgoing::To(phone.to_string(), message),
+                None => Outgoing::All(message),
+            });
+        }
     }
 
     /// Open the sound board; every phone hears its list.
@@ -817,6 +863,7 @@ impl Hub {
         if let Some(sounds) = self.sounds_message() {
             self.send(Outgoing::To(phone.to_string(), sounds));
         }
+        self.send_pictures(Some(phone));
         for alert in alerts {
             self.send(Outgoing::To(phone.to_string(), alert));
         }
@@ -852,6 +899,7 @@ impl Hub {
             deck_message(&state)
         };
         self.send(Outgoing::All(deck));
+        self.send_pictures(None);
         self.send_state();
         for (phone, job) in jobs {
             self.send(Outgoing::To(phone, job));
@@ -1511,6 +1559,7 @@ impl Hub {
             (deck_message(&state), state.settings.clone())
         };
         self.send(Outgoing::All(deck));
+        self.send_pictures(None);
         self.send_state();
         self.send(Outgoing::Settings(Box::new(settings))); // the PC keeps the deck in use
         Outcome::done(format!("Showing {name}"))
@@ -1798,6 +1847,34 @@ fn deck_message(state: &State) -> Value {
         // Settings › Look on phones too: the accent and link, after the contrast guard
         "look": phone_look(settings),
     })
+}
+
+/// The pictures the deck in use shows on its keys (folders, the bar, second taps too).
+fn pictures_shown(settings: &Settings) -> BTreeSet<String> {
+    fn add(key: &Key, ids: &mut BTreeSet<String>) {
+        if let Some(id) = crate::pictures::id_of(&key.icon) {
+            ids.insert(id.to_string());
+        }
+        if let Some(second) = &key.second {
+            add(second, ids);
+        }
+        if let Body::Folder(pages) = &key.body {
+            for key in pages.iter().flat_map(|page| &page.keys) {
+                add(key, ids);
+            }
+        }
+    }
+    let profile = settings.profile();
+    let mut ids = BTreeSet::new();
+    for key in profile
+        .pages
+        .iter()
+        .flat_map(|p| &p.keys)
+        .chain(&profile.bar)
+    {
+        add(key, &mut ids);
+    }
+    ids
 }
 
 /// The key with this id on a deck: its pages, its folders' pages, its bottom bar.

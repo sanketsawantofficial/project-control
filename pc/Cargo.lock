@@ -1040,6 +1040,7 @@ dependencies = [
  "deck-obs",
  "getrandom 0.4.3",
  "hmac",
+ "image",
  "serde_json",
  "sha2",
  "tokio",
