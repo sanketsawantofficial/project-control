@@ -174,6 +174,9 @@ pub fn look_id(name: &str) -> &'static str {
 }
 
 pub fn accent_id(name: &str) -> &'static str {
+    if name == "Your own" {
+        return "custom";
+    }
     ACCENTS
         .iter()
         .find(|accent| accent.name == name)
@@ -215,4 +218,120 @@ pub fn hue(rgb: Rgb) -> f64 {
         (r - g) / d + 4.0
     };
     h * 60.0
+}
+
+/// Part way from `a` to `b`, 0 to 1, channel by channel.
+pub fn mix(a: Rgb, b: Rgb, t: f64) -> Rgb {
+    let channel = |shift: u32| {
+        let (x, y) = (
+            f64::from((a >> shift) & 0xFF),
+            f64::from((b >> shift) & 0xFF),
+        );
+        ((x + (y - x) * t).round() as u32).min(255) << shift
+    };
+    channel(16) | channel(8) | channel(0)
+}
+
+/// Settings › Look › Contrast: "soft", "normal" or "high". High makes the second and
+/// third words brighter and lines clearer; Soft calms the lines and the brightest words.
+/// Every level passes the same contrast guard (tests/looks.rs).
+pub fn with_contrast(look: &Look, level: &str) -> Look {
+    let mut out = *look;
+    match level {
+        "high" => {
+            out.text_2 = mix(look.text_2, look.text, 0.5);
+            out.text_3 = mix(look.text_3, look.text, 0.4);
+            out.line = mix(look.line, look.line_strong, 0.35);
+            out.line_2 = mix(look.line_2, look.line_strong, 0.35);
+            out.line_strong = mix(look.line_strong, look.text_2, 0.3);
+        }
+        "soft" => {
+            out.text = mix(look.text, look.text_2, 0.2);
+            out.line = mix(look.line, look.surface_1, 0.4);
+            out.line_2 = mix(look.line_2, look.surface_1, 0.3);
+        }
+        _ => {}
+    }
+    out
+}
+
+/// The hues "Your own" accent may take: never red, green or the warning's amber.
+pub const OWN_HUES: (f64, f64) = (175.0, 335.0);
+
+/// A colour from hue (degrees), saturation and lightness (0 to 1).
+pub fn hsl(h: f64, s: f64, l: f64) -> Rgb {
+    let a = s * l.min(1.0 - l);
+    let channel = |n: f64| {
+        let k = (n + h / 30.0) % 12.0;
+        let v = l - a * (k - 3.0).min(9.0 - k).clamp(-1.0, 1.0);
+        (v.clamp(0.0, 1.0) * 255.0).round() as u32
+    };
+    channel(0.0) << 16 | channel(8.0) << 8 | channel(4.0)
+}
+
+/// "Your own" accent from a hue, and whether the guard darkened it: it starts at the
+/// design's lightness and steps darker until white words read on every fill (4.5 to 1),
+/// and the link lighter until it reads on the darkest background (7 to 1).
+pub fn own_accent(hue: f64) -> (Accent, bool) {
+    let hue = hue.clamp(OWN_HUES.0, OWN_HUES.1);
+    let reads = |rgb: Rgb| contrast(0xFFFFFF, rgb) >= 4.5;
+    let mut l: f64 = 0.62;
+    let mut darkened = false;
+    while l > 0.2 && !(reads(hsl(hue, 0.75, l + 0.08)) && reads(hsl(hue, 0.75, l + 0.04))) {
+        l -= 0.01;
+        darkened = true;
+    }
+    let lightest_bg = LOOKS.iter().map(|look| look.bg).fold(0xFFFFFF, |a, b| {
+        if luminance(b) > luminance(a) {
+            b
+        } else {
+            a
+        }
+    });
+    let mut link_l: f64 = 0.8;
+    while link_l < 0.97 && contrast(hsl(hue, 1.0, link_l), lightest_bg) < 7.0 {
+        link_l += 0.01;
+    }
+    let accent = hsl(hue, 0.75, l);
+    (
+        Accent {
+            id: "custom",
+            name: "Your own",
+            accent,
+            hi: hsl(hue, 0.75, l + 0.04),
+            lo: hsl(hue, 0.75, l - 0.04),
+            soft: accent << 8 | 0x2E,
+            line: hsl(hue, 0.45, 0.34),
+            link: hsl(hue, 1.0, link_l),
+            primary_hover: (hsl(hue, 0.75, l + 0.08), hsl(hue, 0.75, l)),
+        },
+        darkened,
+    )
+}
+
+/// The accent the settings ask for: one of the three, or "Your own" from its hue, with
+/// whether the guard darkened it.
+pub fn accent_for(id: &str, hue: u16) -> (Accent, bool) {
+    if id == "custom" {
+        own_accent(f64::from(hue))
+    } else {
+        (*accent(id), false)
+    }
+}
+
+/// Contrast in words, for Settings, and back.
+pub fn contrast_words(level: &str) -> &'static str {
+    match level {
+        "soft" => "Soft",
+        "high" => "High",
+        _ => "Normal",
+    }
+}
+
+pub fn contrast_level(words: &str) -> &'static str {
+    match words {
+        "Soft" => "soft",
+        "High" => "high",
+        _ => "normal",
+    }
 }

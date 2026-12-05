@@ -61,6 +61,9 @@ pub struct View {
     pub starts_with_windows: bool,
     /// A newer version on the website, once the update check (off unless turned on) saw it.
     pub update: Option<String>,
+    /// Scene pictures on keys (Settings › Effects): each scene's last picture from OBS,
+    /// taken when it went on air. Empty while turned off.
+    pub scene_pictures: std::collections::BTreeMap<String, std::sync::Arc<deck_core::ppm::Picture>>,
 }
 
 /// A key tapped on a phone during first run, as this PC answered it: never a guess.

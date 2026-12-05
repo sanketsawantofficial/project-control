@@ -16,6 +16,9 @@ export struct KeyTile {
     has-color: bool,
     color: color,
     folder: bool,
+    // The scene's picture from OBS (Settings › Effects › Scene pictures on keys)
+    has-picture: bool,
+    picture: image,
 }
 
 export struct IconChoice {
@@ -140,6 +143,17 @@ component KeyTileView {
         drop-shadow-blur: 2px;
         drop-shadow-color: #00000080;
         clip: true;
+        // The scene's picture, darkened so the words stay readable
+        if root.key.has-picture: Image {
+            width: parent.width;
+            height: parent.height;
+            source: root.key.picture;
+            image-fit: cover;
+            accessible-role: none;
+        }
+        if root.key.has-picture: Rectangle {
+            background: @linear-gradient(180deg, #0A091260 0%, #0A0912E6 70%);
+        }
         // A lit key: a line across the top in its state's colour
         if root.lit: Rectangle {
             y: 0;

@@ -796,6 +796,8 @@ pub struct KeyTileWords {
     /// The key's own colour, if it has one.
     pub color: Option<(u8, u8, u8)>,
     pub folder: bool,
+    /// A scene key's scene, when its picture is shown (Settings › Effects).
+    pub picture: Option<std::sync::Arc<deck_core::ppm::Picture>>,
 }
 
 /// A key colour's look (brand.md: lilac, sky, mint, tangerine, bubblegum, sand). Never
@@ -885,7 +887,15 @@ pub fn tiles(keys: &[Key], view: &View) -> Vec<KeyTileWords> {
                     .unwrap_or("app")
             };
             let (state, tone) = key_state(key, view);
+            let picture = match key.steps() {
+                [only] if only.id == "scene" => only
+                    .field("name")
+                    .and_then(|scene| view.scene_pictures.get(scene))
+                    .cloned(),
+                _ => None,
+            };
             KeyTileWords {
+                picture,
                 id: key.id.clone(),
                 label: key.label.clone(),
                 icon: crate::icons::icon(icon_name),

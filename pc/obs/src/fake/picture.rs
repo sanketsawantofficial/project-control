@@ -8,6 +8,35 @@ use base64::Engine;
 const WIDTH: u32 = 48;
 const HEIGHT: u32 = 27;
 
+/// The picture as a PPM (P6: a short header, then the colours), base64 encoded: what
+/// OBS gives for `imageFormat` "ppm".
+pub fn picture_ppm(name: &str) -> String {
+    let mut ppm = format!("P6\n{WIDTH} {HEIGHT}\n255\n").into_bytes();
+    for y in 0..HEIGHT {
+        ppm.extend(row(name, y));
+    }
+    STANDARD.encode(ppm)
+}
+
+/// One row of the picture's colours.
+fn row(name: &str, y: u32) -> Vec<u8> {
+    let seed: u64 = name.bytes().map(u64::from).sum::<u64>() * 37;
+    let base = [
+        ((seed * 3) % 200 + 30) as f64,
+        ((seed * 7) % 200 + 30) as f64,
+        ((seed * 11) % 200 + 30) as f64,
+    ];
+    let mut out = Vec::with_capacity((WIDTH * 3) as usize);
+    for x in 0..WIDTH {
+        let shade = 0.55
+            + 0.45
+                * (f64::from(x) / f64::from(WIDTH))
+                * (1.0 - f64::from(y) / (f64::from(HEIGHT) * 1.6));
+        out.extend(base.iter().map(|colour| (colour * shade).min(255.0) as u8));
+    }
+    out
+}
+
 /// The picture, base64 encoded.
 pub fn picture(name: &str) -> String {
     let seed: u64 = name.bytes().map(u64::from).sum::<u64>() * 37;

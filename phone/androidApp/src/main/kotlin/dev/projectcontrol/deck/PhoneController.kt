@@ -983,6 +983,7 @@ class PhoneController(
             "deck" -> {
                 deck = readDeck(message)
                 panicAskFirst = (message["panicAskFirst"] as? JsonPrimitive)?.contentOrNull == "true"
+                dev.projectcontrol.deck.ui.Midnight.follow(message["look"] as? JsonObject)
                 if (windowShown) followChat(deck?.twitch, deck?.youtube, deck?.kick)
             }
             "state" -> {

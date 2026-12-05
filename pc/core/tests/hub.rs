@@ -1655,3 +1655,36 @@ fn panic_asked_first_does_only_the_part_picked_and_never_a_new_step() {
         Some("stream.stop")
     );
 }
+
+#[tokio::test]
+async fn phones_take_the_pcs_accent_and_contrast_unless_turned_off() {
+    let mut r = rig().await;
+    let deck = r.hub.deck_message();
+    assert_eq!(deck["look"]["accent"], "#6B4EF6", "Violet to start with");
+    assert_eq!(deck["look"]["contrast"], "normal");
+    let mut settings = r.hub.settings();
+    settings.accent = "custom".into();
+    settings.accent_hue = 200;
+    settings.contrast = "high".into();
+    r.hub.change_settings(settings.clone());
+    let sent = r.drain();
+    let decks: Vec<&Value> = sent
+        .iter()
+        .filter_map(|m| match m {
+            Outgoing::All(v) if v["type"] == "deck" => Some(v),
+            _ => None,
+        })
+        .collect();
+    assert!(!decks.is_empty(), "phones hear the new look at once");
+    let look = &decks[0]["look"];
+    let accent =
+        u32::from_str_radix(look["accent"].as_str().unwrap().trim_start_matches('#'), 16).unwrap();
+    assert!(
+        deck_core::looks::contrast(0xFFFFFF, accent) >= 4.5,
+        "after the guard"
+    );
+    assert_eq!(look["contrast"], "high");
+    settings.look_on_phones = false;
+    r.hub.change_settings(settings);
+    assert!(r.hub.deck_message()["look"].is_null());
+}

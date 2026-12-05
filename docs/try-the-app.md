@@ -79,6 +79,8 @@ What to try on your laptop and phone, and what to tell me. About 30 minutes.
 48. **Panic, pick what to hide:** Settings › Panic › **Ask first on phones** on. Tap Panic on the phone: pick **Mute mic**: only the mic should mute. **Undo**. Go live (a test stream), tap Panic, then hold **Hold to end the stream** until the bar fills: the stream should stop. A quick tap should do nothing.
 49. **New deck:** Edit deck › **New deck**: type a name, tick **Only decks that work without OBS** (Streaming should hide), pick Work: the deck should have your name. **Start empty** should make a deck with one empty page.
 50. **What happened:** restart the app: Home's **What happened** should still show the earlier lines. Settings › Privacy › **Until I quit**: after a restart it should start empty.
+51. **Look:** Settings › Look › Accent › **Your own**, drag the slider to light blue: the line under it should say the guard darkened it. **Contrast › High**: grey words should get brighter. The phone's buttons should take the same colour within a second.
+52. **Effects:** Settings › Effects › **Scene pictures on keys** on. Switch scenes in OBS: each scene key on the PC's Deck page should show a small picture of it. Tell me if OBS's CPU in Task Manager jumps when you switch.
 
 ## Tell me
 

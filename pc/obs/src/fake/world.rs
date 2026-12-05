@@ -843,7 +843,13 @@ impl World {
                     return Reply::not_found("source");
                 }
                 self.screenshots.push(name.clone());
-                let image = format!("data:image/png;base64,{}", picture(&name));
+                let image = match data["imageFormat"].as_str() {
+                    Some("ppm") => format!(
+                        "data:image/x-portable-pixmap;base64,{}",
+                        super::picture::picture_ppm(&name)
+                    ),
+                    _ => format!("data:image/png;base64,{}", picture(&name)),
+                };
                 Reply::data(json!({"imageData": image}))
             }
             "SetInputSettings" => match self.input(data) {

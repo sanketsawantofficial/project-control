@@ -2,6 +2,13 @@
 
 A short log of what we decided and why, newest first. When a decision changes, add a line here and update the matching doc in the same pull request.
 
+## 5 December 2026: Look and Effects finished (modules 73 and 74)
+
+- **Hardware acceleration stays off**, shown as a locked row. The PC window keeps Slint's software renderer (the rebuild's rule): on the owner's low-end laptop the graphics card belongs to the game and OBS. Revisit only if a measurement says the window is slow.
+- **Scene pictures on keys** ask OBS for a PPM picture 160 pixels wide (a format built into OBS's Qt), read by a few lines of our own (`pc/core/src/ppm.rs`): no image library added. One picture each time a scene goes on air, never a stream of them; off to start with; never on the mini deck.
+- **Your own accent** is a hue between 175 and 335 degrees (never red, green or the warning's amber). The guard steps it darker until white words read at 4.5 to 1 on every fill and links at 7 to 1 on every look.
+- **Phones take the accent and contrast** in the deck message (`look`), already through the guard; their background stays Midnight. On by default, since Violet is Midnight's own accent.
+
 ## 4 December 2026: Settings, templates and Panic's choices (modules 46, 65, 68)
 
 - **Start with Windows** uses Windows' own per-user Run list through `reg.exe` (no admin, no new package), and starts the app with `--tray`: phones and Ctrl+Alt+P work at once, no window. Off to start with.

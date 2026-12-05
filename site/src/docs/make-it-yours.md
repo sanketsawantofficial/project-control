@@ -28,7 +28,7 @@ While you're live, if the phone's battery is at 20% or less and it isn't chargin
 
 These are saved on that phone only, so a second phone can look different. Unpairing keeps them, except the name.
 
-Coming soon: themes beyond Midnight.
+When the PC's **Settings › Look › Use on phones too** is on (it is to start with), phones take the PC's accent colour and contrast. The background stays Midnight.
 
 ## The bottom bar
 
@@ -53,4 +53,4 @@ On the laptop, **Settings › Profile**: your name. Home greets you by it ("Good
 
 ## The PC window's look
 
-In the PC app, **Settings › Look** picks the window's colours: **Midnight**, **Graphite** or **Deep sea**, and an **Accent** for buttons and links: **Violet**, **Blue** or **Orchid**. Every look keeps its words easy to read, and red, green and yellow keep their meaning: live or muted, on, and a warning.
+In the PC app, **Settings › Look** picks the window's colours: **Midnight**, **Graphite** or **Deep sea**, and an **Accent** for buttons and links: **Violet**, **Blue** or **Orchid**. Every look keeps its words easy to read, and red, green and yellow keep their meaning: live or muted, on, and a warning. **Your own** gives a slider for any colour between teal and pink; if white words wouldn't read on it, the app darkens it a few steps and says so. **Contrast**: **High** makes the second words brighter and lines clearer, **Soft** calms them; every level stays readable.
