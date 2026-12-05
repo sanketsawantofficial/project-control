@@ -83,3 +83,54 @@ Fixes 1, 2, 4, 7 and 9 change no messages and can go in one batch. Fix 3 and 6 c
 4. Turn on Reduce motion (PC Settings) and Effects › Light (phone): everything still works, with no motion at all.
 
 Results go in `spikes/RESULTS.md`.
+
+## Part 2: research, and where the look should go (5 December 2026)
+
+The owner: "the user interface is okay, not good … recent technology like shadcn dashboards is professional: see the sidebar they use … similar apps use minimal-looking keys … we need a proper style with smooth animations." This part looks outward: what well-made tools do today, what fits this app, and what Slint and Compose can do. Sources are listed at the end; where a source couldn't be checked, it says so.
+
+### What the well-made tools do
+
+**Dashboards built on shadcn/ui** (the look the owner means). Their sidebar has three forms: a plain side panel, a *floating* one, and an *inset* one where the page sits as a rounded card inside the app's background. It collapses either off the screen or down to a strip of icons, with a toggle and a drag rail. Navigation is grouped under small labels, groups can fold, and the page open is marked by a soft filled row. The feel comes from restraint: neutral greys, one accent, thin edges, generous space, and the same small set of parts on every screen.
+
+**Linear** (often named as the reference for calm tools). Its 2024 redesign rebuilt "hierarchy, balance and density" from the base layers. Its 2026 refresh aimed for "a calmer, more consistent interface" that is easier to scan, under the rule "don't compete for attention you haven't earned". Its website cut back colour sharply. Its 2025 phone apps added a frosted material for depth, without copying Apple's glass refraction.
+
+**Phone control decks** (Stream Deck Mobile, Touch Portal, Macro Deck). No source compared their layouts directly; the reviews found only say Stream Deck Mobile leads on polish and copying its hardware's look, Touch Portal on flexibility, and Macro Deck on being free and open. What's common in their store pictures: the screen is almost all keys, keys are plain squares with an icon and a short label, and settings live off the deck screen. That matches finding 2 above (our phone spends 40% of the screen on chips).
+
+**Motion systems** (Material 3, Atlassian, others). Things that arrive use a *decelerating* curve (fast start, soft landing); things that leave use an *accelerating* one and are faster. Community token sets give Material 3's emphasised decelerate as `cubic-bezier(0.05, 0.7, 0.1, 1)` and accelerate as `cubic-bezier(0.3, 0, 0.8, 0.15)`; the official token page wasn't reachable, so check it before relying on the exact values. Durations are short for small things and longer only for large movement.
+
+### What this means for us
+
+| Area | Today | Direction |
+| --- | --- | --- |
+| **PC sidebar** | A flat column, grouped, with a status card on top | The *inset* form: the sidebar sits on the app's background and each page is a rounded card beside it. The status card shrinks to one line (a dot and "On air · OBS · 1 phone"). It folds to icons with a button (and below 1000 px wide by itself, as today), remembered |
+| **PC pages** | Many cards, each with a border and gradient, all the same weight | Fewer boxes: group by space and a quiet heading, keep cards for things you act on. One clear main action per page. Numbers in the live strip get more room, labels get quieter |
+| **Keys (both)** | Tall cards with an edge, icon, wrapped name and a state line; coloured edges when lit | *Minimal keys*: a flat square, a centred icon, one-line name under it, no edge until hovered or chosen. State as a small pill in the corner ("On air" red, "On" green) plus a lit edge only when live. Same key on PC and phone |
+| **Phone deck** | Three rows of chips, then keys | One row: the deck name (a tap opens the deck list), the page tabs, the sliders button. Keys fill the rest. Plan, Focus, Levels and Preview move into a "More" sheet |
+| **Colour** | Violet glow at the top, gradients on cards and buttons | Quieter: drop most gradients and the top glow (keep them for Neon Coast, where the mood is the point); colour mostly for state and the one main button |
+| **Motion** | Almost none | The plan in Part 1, with the curves above: decelerate to arrive, accelerate (and faster) to leave |
+| **Type** | IBM Plex, many sizes | Keep Plex; use only the five sizes in the style guide; tabular figures for live numbers |
+
+### Can our tools do it?
+
+- **Slint 1.19** (checked in its compiler source): animates any number or colour, including `opacity`, `transform-scale`, `transform-rotation`, position and size; takes `cubic-bezier(…)` curves and named ones (`ease-out-quart`, `ease-out-expo`, `ease-out-back`); `states` with `in` and `out` animations give different enter and leave motion. Enough for everything in the plan. The cost is the software renderer redrawing what moves: keep moving areas small and short, and measure CPU while live.
+- **Compose**: `AnimatedVisibility`, `AnimatedContent` and `animate*AsState` come with Compose foundation, which the phone already uses: no new package. Animations run on the graphics chip.
+- **The website**: CSS transitions, already in use; respect `prefers-reduced-motion`.
+
+### Proposed plan for next week
+
+| Day | Work | What you'll see |
+| --- | --- | --- |
+| 1 | The motion base: curve and duration tokens on all three, then dialogs, the wizard, toasts and the phone sheet animate; Back closes the sheet | Things slide and fade in instead of popping |
+| 2 | Minimal keys on the PC and phone, the same design; state pills | A cleaner, more modern deck |
+| 3 | The PC's inset sidebar that folds to icons; the one-line status; page change motion | The "professional dashboard" feel |
+| 4 | The phone deck's one-row top with a More sheet; key names that fit | More keys on screen, less clutter |
+| 5 | Calmer pages (Home without zeros, Settings that saves by itself with a jump list, a simpler first run); pictures in all looks; measure | A release to test |
+
+Each day ends with all checks run and new pictures, and one release at the end of the week. Before day 2 and day 3, a picture of the new key and sidebar goes to the owner for a yes, since they change the look the most.
+
+### Sources
+
+- shadcn/ui sidebar: <https://ui.shadcn.com/docs/components/sidebar>, dashboard block: <https://ui.shadcn.com/blocks/dashboard>
+- Linear: <https://linear.app/blog/how-we-redesigned-the-linear-ui>, <https://linear.app/now/behind-the-latest-design-refresh>, <https://linear.app/changelog/2026-03-12-ui-refresh>, <https://linear.app/changelog/2025-10-16-mobile-app-redesign>
+- Phone control decks: <https://www.elgato.com/us/en/explorer/products/stream-deck/virtual-stream-deck-and-stream-deck-mobile-what-are-the-differences/>, <https://docs.technotim.com/posts/touchportal-vs-streamdeck/>, <https://alternativeto.net/software/elgato-stream-deck-mobile>
+- Motion: <https://camoa.github.io/dev-guides/css/css-craft/motion-design-tokens>, <https://atlassian.design/foundations/motion/applying-motion>, <https://m1.material.io/motion/duration-easing.html>
