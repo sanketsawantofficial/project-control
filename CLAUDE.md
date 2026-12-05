@@ -102,7 +102,7 @@ cd site && npm ci && npm run check && npm run build
 
 The tests run with the internet blocked (`--allow-hosts` in `pyproject.toml`): a test may talk to this computer only. GitHub Actions runs the same checks only on pull requests into `main` (owner, 28 November 2026), to save the free build minutes of a private repository: run every check above yourself before pushing to `develop`, and send work to `main` in batches rather than after each module.
 
-In cloud sessions, `scripts/cloud-setup.sh` (run by the SessionStart hook in `.claude/settings.json`) installs `requirements-dev.txt` into `.venv` and puts it first on PATH. If a package is missing, run `.venv/bin/python -m pip install -r requirements-dev.txt`.
+In cloud sessions, `scripts/cloud-setup.sh` (run by the SessionStart hook in `.claude/settings.json`) installs `requirements-dev.txt` into `.venv` and puts it first on PATH, with Gradle 9.9.1 (`/opt/gradle-9.9.1/bin`) ahead of the image's older Gradle, which the Android plugin refuses. If a package is missing, run `.venv/bin/python -m pip install -r requirements-dev.txt`.
 
 ## Testing on real hardware
 

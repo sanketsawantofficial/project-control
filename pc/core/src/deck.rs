@@ -318,7 +318,70 @@ pub struct Profile {
     pub hide_tabs: Vec<String>,
 }
 
+/// One tab on the phone's strip: a deck page, or a page the app adds (Sounds, Chat).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Tab {
+    Page(usize),
+    Extra(&'static str),
+}
+
 impl Profile {
+    /// Every tab in order, hidden ones included: `tab_order`'s "page" takes the deck's
+    /// next page; pages and extras it leaves out follow, pages first.
+    pub fn tabs(&self) -> Vec<Tab> {
+        let mut strip = Vec::new();
+        let mut next = 0;
+        for token in &self.tab_order {
+            if token == "page" {
+                if next < self.pages.len() {
+                    strip.push(Tab::Page(next));
+                    next += 1;
+                }
+            } else if let Some(extra) = EXTRA_TABS.iter().find(|e| **e == token) {
+                if !strip.contains(&Tab::Extra(extra)) {
+                    strip.push(Tab::Extra(extra));
+                }
+            }
+        }
+        strip.extend((next..self.pages.len()).map(Tab::Page));
+        for extra in EXTRA_TABS {
+            if !strip.contains(&Tab::Extra(extra)) {
+                strip.push(Tab::Extra(extra));
+            }
+        }
+        strip
+    }
+
+    /// Move one tab earlier (`by` = -1) or later (+1). Two pages swap places in the
+    /// deck itself; anything else changes `tab_order`. Says where the tab went.
+    pub fn move_tab(&mut self, at: usize, by: isize) -> Option<usize> {
+        let mut strip = self.tabs();
+        let to = at.checked_add_signed(by).filter(|to| *to < strip.len())?;
+        if at >= strip.len() {
+            return None;
+        }
+        match (strip[at], strip[to]) {
+            (Tab::Page(a), Tab::Page(b)) => self.pages.swap(a, b),
+            _ => strip.swap(at, to),
+        }
+        self.tab_order = strip
+            .iter()
+            .map(|tab| match tab {
+                Tab::Page(_) => "page".to_string(),
+                Tab::Extra(name) => name.to_string(),
+            })
+            .collect();
+        Some(to)
+    }
+
+    /// Show or hide Sounds or Chat on this deck's phones.
+    pub fn toggle_tab(&mut self, name: &str) {
+        if let Some(at) = self.hide_tabs.iter().position(|tab| tab == name) {
+            self.hide_tabs.remove(at);
+        } else if EXTRA_TABS.contains(&name) {
+            self.hide_tabs.push(name.to_string());
+        }
+    }
     /// Every key of this deck that runs something: folders' keys, pinned keys and
     /// two-way keys' second jobs included.
     pub fn every_key(&self) -> Vec<&Key> {

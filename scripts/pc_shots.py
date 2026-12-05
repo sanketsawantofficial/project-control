@@ -35,6 +35,7 @@ KEEP = {
     "deck-steps": "Deck: a key with two steps",
     "deck-folder": "Deck: inside a folder key",
     "deck-find": "Deck: Find a key",
+    "deck-tabs": "Deck, editing: Sounds moved among the pages with ‹ and ›",
     "phones-pair": "Phones: adding a phone with the QR code",
     "phones-question": "Phones: pairing without the camera, by matching numbers",
     "phones-two": "Phones: two paired phones",

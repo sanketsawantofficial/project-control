@@ -11,6 +11,7 @@ use slint::{
 };
 
 use deck_core::actions::{action_type, PACKS};
+use deck_core::deck::Tab;
 
 use crate::editor::{self, Editor};
 use crate::engine::Engine;
@@ -208,6 +209,8 @@ struct Desk {
     picked: bool,
     /// OBS's names the editor's fields last offered.
     names: crate::view::ObsNames,
+    /// Sounds or Chat shown in the keys' place: "", "sounds" or "chat".
+    extra: &'static str,
 }
 
 thread_local! {
@@ -272,6 +275,35 @@ fn deck_model(view: &View, desk: &mut Desk) -> DeckModel {
     };
     let step = desk.editor.as_ref().map(|e| e.step).unwrap_or(0);
     let keys = &pages[page].keys;
+    // The phone's strip; inside a folder, only the folder's pages
+    let strip: Vec<Tab> = if folder_name.is_some() {
+        desk.extra = "";
+        (0..pages.len()).map(Tab::Page).collect()
+    } else {
+        profile.tabs()
+    };
+    let tab = strip
+        .iter()
+        .position(|t| match t {
+            Tab::Extra(name) => *name == desk.extra,
+            Tab::Page(index) => desk.extra.is_empty() && *index == page,
+        })
+        .unwrap_or(0);
+    let tab_items: Vec<TabItem> = strip
+        .iter()
+        .map(|t| match t {
+            Tab::Page(index) => TabItem {
+                name: pages[*index].name.as_str().into(),
+                kind: "page".into(),
+                hidden: false,
+            },
+            Tab::Extra(name) => TabItem {
+                name: if *name == "sounds" { "Sounds" } else { "Chat" }.into(),
+                kind: (*name).into(),
+                hidden: profile.hide_tabs.iter().any(|h| h == name),
+            },
+        })
+        .collect();
     let tiles: Vec<KeyTile> = words::tiles(keys, view)
         .into_iter()
         .map(|tile| KeyTile {
@@ -357,6 +389,17 @@ fn deck_model(view: &View, desk: &mut Desk) -> DeckModel {
         in_use: deck == settings.active,
         pages: model(pages.iter().map(|p| p.name.as_str().into()).collect()),
         page: page as i32,
+        tabs: model(tab_items),
+        tab: tab as i32,
+        extra: desk.extra.into(),
+        sound_count: view.sounds.iter().filter(|s| !s.hidden).count() as i32,
+        has_chat: [
+            &settings.chat_twitch,
+            &settings.chat_youtube,
+            &settings.chat_kick,
+        ]
+        .iter()
+        .any(|c| !c.trim().is_empty()),
         keys: model(tiles),
         editing: desk.editor.is_some(),
         changed: desk.editor.as_ref().is_some_and(Editor::changed),
@@ -1770,6 +1813,7 @@ fn connect_deck(window: &AppWindow, engine: &Engine) {
     window.on_page_picked(move |index| {
         DESK.with(|desk| {
             let mut desk = desk.borrow_mut();
+            desk.extra = "";
             match desk.editor.as_mut() {
                 Some(editor) => editor.open_page(index as usize),
                 None => desk.page = index as usize,
@@ -2197,6 +2241,60 @@ fn connect_deck(window: &AppWindow, engine: &Engine) {
         }
     });
     window.on_remove_page(on(|window| edit(window, true, Editor::remove_page)));
+    let weak = window.as_weak();
+    window.on_tab_picked(move |index| {
+        let Some(window) = weak.upgrade() else {
+            return;
+        };
+        DESK.with(|desk| {
+            let mut desk = desk.borrow_mut();
+            let in_folder = desk.editor.as_ref().is_some_and(|e| e.folder.is_some());
+            let strip = match &desk.editor {
+                _ if in_folder => Vec::new(),
+                Some(editor) => editor.profile().tabs(),
+                None => LATEST.with(|latest| {
+                    let latest = latest.borrow();
+                    latest
+                        .settings
+                        .profiles
+                        .get(desk.deck)
+                        .map(deck_core::deck::Profile::tabs)
+                        .unwrap_or_default()
+                }),
+            };
+            let picked = if in_folder {
+                Some(Tab::Page(index as usize))
+            } else {
+                strip.get(index as usize).copied()
+            };
+            match picked {
+                Some(Tab::Extra(name)) => desk.extra = name,
+                Some(Tab::Page(page)) => {
+                    desk.extra = "";
+                    match desk.editor.as_mut() {
+                        Some(editor) => editor.open_page(page),
+                        None => desk.page = page,
+                    }
+                }
+                None => {}
+            }
+        });
+        redraw_deck(&window, true);
+    });
+    let weak = window.as_weak();
+    window.on_move_tab(move |index, by| {
+        if let Some(window) = weak.upgrade() {
+            edit(&window, true, |editor| {
+                editor.move_tab(index as usize, by as isize)
+            });
+        }
+    });
+    let weak = window.as_weak();
+    window.on_toggle_tab(move |name| {
+        if let Some(window) = weak.upgrade() {
+            edit(&window, true, |editor| editor.toggle_tab(&name));
+        }
+    });
     window.on_add_deck(on(|window| edit(window, true, Editor::add_deck)));
     let weak = window.as_weak();
     window.on_add_deck_from(move |id, name| {

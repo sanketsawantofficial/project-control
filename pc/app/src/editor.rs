@@ -803,6 +803,36 @@ impl Editor {
         Ok(())
     }
 
+    /// Move one of the phone's tabs (a page, Sounds or Chat) earlier or later. Inside a
+    /// folder there are only the folder's pages, and they don't move.
+    pub fn move_tab(&mut self, at: usize, by: isize) -> Result<(), String> {
+        if self.folder.is_some() {
+            return Err("A folder's pages keep their order".into());
+        }
+        let strip = self.profile().tabs();
+        let moved = self
+            .profile_mut()
+            .move_tab(at, by)
+            .ok_or("That tab is already at the end")?;
+        // Two pages swapped: the page open follows its keys
+        if let (Some(deck::Tab::Page(a)), Some(deck::Tab::Page(b))) =
+            (strip.get(at), strip.get(moved))
+        {
+            if self.page == *a {
+                self.page = *b;
+            } else if self.page == *b {
+                self.page = *a;
+            }
+        }
+        Ok(())
+    }
+
+    /// Show or hide Sounds or Chat on this deck's phones.
+    pub fn toggle_tab(&mut self, name: &str) -> Result<(), String> {
+        self.profile_mut().toggle_tab(name);
+        Ok(())
+    }
+
     pub fn rename_page(&mut self, name: &str) -> Result<(), String> {
         let name = clean(name, "page")?;
         self.page_mut().name = name;

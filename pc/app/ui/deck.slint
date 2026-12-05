@@ -57,6 +57,15 @@ export struct FieldItem {
     hint: string,
 }
 
+// One tab of the phone's strip: a page, Sounds or Chat
+export struct TabItem {
+    name: string,
+    // "page", "sounds" or "chat"
+    kind: string,
+    // Hidden on this deck's phones (Sounds and Chat only)
+    hidden: bool,
+}
+
 export struct DeckModel {
     decks: [string],
     deck: int,
@@ -64,6 +73,15 @@ export struct DeckModel {
     in-use: bool,
     pages: [string],
     page: int,
+    // The phone's strip: pages with Sounds and Chat among them (a folder: its pages)
+    tabs: [TabItem],
+    // The tab shown
+    tab: int,
+    // Sounds or Chat shown in the keys' place: "", "sounds" or "chat"
+    extra: string,
+    // How many sounds the phones get, and whether any chat channel is set
+    sound-count: int,
+    has-chat: bool,
     keys: [KeyTile],
     editing: bool,
     changed: bool,
@@ -272,7 +290,7 @@ component KeyGrid {
         border-radius: 14px;
         border-width: 1px;
         border-color: add-touch.has-hover ? Theme.link : Theme.line-2;
-        background: add-touch.has-hover ? #1D1A2A : transparent;
+        background: add-touch.has-hover ? Theme.hover : transparent;
         accessible-role: button;
         accessible-label: "Add a key";
         accessible-action-default => { root.add(); }
@@ -317,7 +335,7 @@ component Tabs {
             height: 34px;
             width: tab-text.preferred-width + 28px;
             border-radius: 8px;
-            background: index == root.current ? Theme.nav-on : (tab-touch.has-hover ? #1D1A2A : transparent);
+            background: index == root.current ? Theme.nav-on : (tab-touch.has-hover ? Theme.hover : transparent);
             border-width: index == root.current ? 1px : 0px;
             border-color: Theme.line-2;
             accessible-role: tab;
@@ -335,6 +353,90 @@ component Tabs {
             tab-touch := TouchArea {
                 mouse-cursor: pointer;
                 clicked => { root.picked(index); }
+            }
+        }
+    }
+}
+
+// A small arrow on a tab
+component Arrow {
+    in property <string> path;
+    in property <string> label;
+    callback clicked;
+    width: 26px;
+    accessible-role: button;
+    accessible-label: root.label;
+    accessible-action-default => { root.clicked(); }
+    Rectangle {
+        y: (parent.height - 26px) / 2;
+        height: 26px;
+        border-radius: 6px;
+        background: arrow-touch.has-hover ? Theme.surface-3 : transparent;
+        Icon {
+            path: root.path;
+            size: 14px;
+            color: arrow-touch.has-hover ? Theme.text : Theme.text-3;
+        }
+        arrow-touch := TouchArea {
+            mouse-cursor: pointer;
+            clicked => { root.clicked(); }
+        }
+    }
+}
+
+// The phone's tabs as the phone shows them. While editing, ‹ and › move a tab.
+component TabStrip {
+    in property <[TabItem]> items;
+    in property <int> current;
+    in property <bool> editing;
+    callback picked(int);
+    callback moved(int, int);
+    accessible-role: tab-list;
+    accessible-label: "Pages on the phone";
+    HorizontalLayout {
+        spacing: 4px;
+        alignment: start;
+        for item[index] in root.items: Rectangle {
+            height: 36px;
+            border-radius: 8px;
+            background: index == root.current ? Theme.nav-on : (tab-touch.has-hover ? Theme.hover : transparent);
+            border-width: index == root.current ? 1px : 0px;
+            border-color: Theme.line-2;
+            accessible-role: tab;
+            accessible-label: item.name + (item.hidden ? ", hidden on phones" : "");
+            accessible-item-selected: index == root.current;
+            accessible-action-default => { root.picked(index); }
+            tab-touch := TouchArea {
+                mouse-cursor: pointer;
+                clicked => { root.picked(index); }
+            }
+            HorizontalLayout {
+                padding-left: root.editing && index > 0 ? 4px : 14px;
+                padding-right: root.editing && index < root.items.length - 1 ? 4px : 14px;
+                spacing: 6px;
+                if root.editing && index > 0: Arrow {
+                    path: "M15 6l-6 6 6 6";
+                    label: "Move " + item.name + " left";
+                    clicked => { root.moved(index, -1); }
+                }
+                if item.kind != "page": Icon {
+                    y: (parent.height - self.height) / 2;
+                    path: item.hidden ? Icons.hide : (item.kind == "chat" ? Icons.chat : Icons.sound);
+                    size: 15px;
+                    color: index == root.current ? Theme.text : Theme.text-3;
+                }
+                Text {
+                    text: item.name;
+                    font-size: 13.5px;
+                    font-weight: index == root.current ? 600 : 500;
+                    color: item.hidden ? Theme.text-3 : (index == root.current ? Theme.text : Theme.text-2);
+                    vertical-alignment: center;
+                }
+                if root.editing && index < root.items.length - 1: Arrow {
+                    path: "M9 6l6 6-6 6";
+                    label: "Move " + item.name + " right";
+                    clicked => { root.moved(index, 1); }
+                }
             }
         }
     }
@@ -945,7 +1047,7 @@ component Library inherits Card {
             for item in root.model.library: Rectangle {
                 height: 46px;
                 border-radius: 8px;
-                background: item-touch.has-hover ? #1D1A2A : transparent;
+                background: item-touch.has-hover ? Theme.hover : transparent;
                 accessible-role: button;
                 accessible-label: item.label + ", " + item.group;
                 accessible-action-default => { root.pick(item.id); }
@@ -987,6 +1089,77 @@ component Library inherits Card {
     }
 }
 
+// Sounds or Chat on the Deck page: the PC has no chat of its own, so this says what
+// the phone shows here and where it is set
+component ExtraTab inherits Rectangle {
+    in property <DeckModel> model;
+    callback toggle;
+    callback go(string);
+    property <bool> sounds: root.model.extra == "sounds";
+    property <bool> hidden: root.model.tabs[root.model.tab].hidden;
+    border-radius: 14px;
+    border-width: 1px;
+    border-color: Theme.line;
+    background: Theme.surface-1;
+    HorizontalLayout {
+        padding: 22px;
+        spacing: 18px;
+        Rectangle {
+            width: 56px;
+            height: 56px;
+            border-radius: 14px;
+            background: Theme.accent-soft;
+            Icon {
+                path: root.sounds ? Icons.sound : Icons.chat;
+                size: 26px;
+                color: Theme.text;
+            }
+        }
+        VerticalLayout {
+            spacing: 6px;
+            alignment: start;
+            Text {
+                text: root.sounds ? "Sounds on the phone" : "Chat on the phone";
+                font-size: 17px;
+                font-weight: 600;
+                color: Theme.text;
+            }
+            Text {
+                text: root.hidden ? "Hidden on this deck's phones. Show it to put the tab back."
+                    : root.sounds ? (root.model.sound-count == 0 ? "Phones show your sounds here as big buttons. No sounds yet: add them on the Sounds page."
+                        : "Phones show your " + root.model.sound-count + (root.model.sound-count == 1 ? " sound" : " sounds") + " here as big buttons, in this tab's place.")
+                    : (root.model.has-chat ? "Phones show Twitch, YouTube and Kick chat here. The phone reads it itself; it never passes through this PC."
+                        : "No chat channel yet. Add your channel names in Settings, and phones show the chat here.");
+                font-size: 13.5px;
+                color: Theme.text-2;
+                wrap: word-wrap;
+            }
+            HorizontalLayout {
+                spacing: 8px;
+                alignment: start;
+                padding-top: 6px;
+                Button {
+                    compact: true;
+                    text: root.sounds ? "Open Sounds" : "Chat channels";
+                    clicked => { root.go(root.sounds ? "sounds" : "settings"); }
+                }
+                if root.model.editing: Button {
+                    compact: true;
+                    text: root.hidden ? "Show on phones" : "Hide on phones";
+                    icon: Icons.hide;
+                    clicked => { root.toggle(); }
+                }
+            }
+            if root.model.editing: Text {
+                text: "Use ‹ and › on the tabs to move it. Phones get the new order when you save.";
+                font-size: 12.5px;
+                color: Theme.text-3;
+                wrap: word-wrap;
+            }
+        }
+    }
+}
+
 export component DeckScreen inherits Rectangle {
     in property <DeckModel> model;
     // Live now (from OBS, while live) or Work now (the mic, the deck, the phones)
@@ -1003,6 +1176,13 @@ export component DeckScreen inherits Rectangle {
     // Viewing
     callback deck-picked(int);
     callback page-picked(int);
+    // A tab of the strip: a page, or Sounds or Chat in the keys' place
+    callback tab-picked(int);
+    callback move-tab(int, int);
+    // "sounds" or "chat": shown or hidden on this deck's phones
+    callback toggle-tab(string);
+    // Another page of the app: "sounds" or "settings"
+    callback go(string);
     callback key-clicked(int);
     callback use-deck();
     callback edit();
@@ -1526,14 +1706,15 @@ export component DeckScreen inherits Rectangle {
                 }
             }
 
-            // Pages
-            if root.model.pages.length > 1 || root.model.editing: HorizontalLayout {
+            // The phone's tabs: pages, Sounds and Chat, in the phone's order
+            HorizontalLayout {
                 spacing: 12px;
-                Tabs {
-                    label: "Pages";
-                    items: root.model.pages;
-                    current: root.model.page;
-                    picked(index) => { root.page-picked(index); }
+                TabStrip {
+                    items: root.model.tabs;
+                    current: root.model.tab;
+                    editing: root.model.editing;
+                    picked(index) => { root.tab-picked(index); }
+                    moved(index, by) => { root.move-tab(index, by); }
                 }
                 Rectangle { }
                 if root.model.editing: VerticalLayout {
@@ -1546,7 +1727,7 @@ export component DeckScreen inherits Rectangle {
                     }
                 }
             }
-            if root.model.editing: HorizontalLayout {
+            if root.model.editing && root.model.extra == "": HorizontalLayout {
                 spacing: 8px;
                 page-field := LineEdit {
                     horizontal-stretch: 1;
@@ -1567,8 +1748,15 @@ export component DeckScreen inherits Rectangle {
                 }
             }
 
+            // Sounds or Chat: what the phone shows in this tab
+            if root.model.extra != "": ExtraTab {
+                model: root.model;
+                toggle => { root.toggle-tab(root.model.extra); }
+                go(page) => { root.go(page); }
+            }
+
             // The keys, and the editor beside them
-            HorizontalLayout {
+            if root.model.extra == "": HorizontalLayout {
                 spacing: 20px;
                 VerticalLayout {
                     horizontal-stretch: 1;

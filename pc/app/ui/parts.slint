@@ -273,10 +273,20 @@ export component NavItem {
     forward-focus: focus;
     Rectangle {
         border-radius: 8px;
-        background: root.selected ? Theme.nav-on : (touch.has-hover ? #1D1A2A : transparent);
+        background: root.selected ? Theme.nav-on : (touch.has-hover ? Theme.hover : transparent);
         drop-shadow-offset-y: root.selected ? 1px : 0px;
         drop-shadow-blur: root.selected ? 2px : 0px;
         drop-shadow-color: #00000080;
+        // The page open: a short accent bar at the left edge
+        Rectangle {
+            x: 0;
+            y: (parent.height - self.height) / 2;
+            width: 3px;
+            height: root.selected ? 18px : 0px;
+            border-radius: 2px;
+            background: Theme.accent-hi;
+            animate height { duration: 120ms; easing: ease-out; }
+        }
         HorizontalLayout {
             padding-left: root.narrow ? 0px : 12px;
             padding-right: root.narrow ? 0px : 12px;

@@ -149,11 +149,22 @@ export struct Side {
     phones-ok: bool,
 }
 
+// A small heading over a group of the sidebar's pages
+component NavGroup inherits Text {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.6px;
+    color: Theme.text-3;
+    height: 28px;
+    vertical-alignment: bottom;
+    accessible-role: none;
+}
+
 component StatusCard inherits Rectangle {
     in property <Side> side;
     border-radius: 12px;
     border-width: 1px;
-    border-color: #2E2A40;
+    border-color: Theme.line-2;
     background: Theme.card-raised;
     accessible-role: AccessibleRole.text;
     accessible-label: root.side.chip + ". " + root.side.obs + ". " + root.side.phones + ".";
@@ -912,6 +923,11 @@ export component AppWindow inherits Window {
     in-out property <int> counting;
     // The command palette (Ctrl+K)
     in-out property <bool> palette-open;
+    function open-palette() {
+        root.palette-picked = -1;
+        root.palette-find("");
+        root.palette-open = true;
+    }
     in property <[PaletteItem]> palette-items;
     in-out property <int> palette-picked;
     callback palette-find(string);
@@ -1009,6 +1025,9 @@ export component AppWindow inherits Window {
     in property <[string]> phone-signs;
     callback deck-picked(int);
     callback page-picked(int);
+    callback tab-picked(int);
+    callback move-tab(int, int);
+    callback toggle-tab(string);
     callback key-clicked(int);
     callback use-shown-deck();
     callback edit-deck();
@@ -1163,9 +1182,7 @@ export component AppWindow inherits Window {
         height: root.height;
         key-pressed(event) => {
             if (event.modifiers.control && (event.text == "k" || event.text == "K")) {
-                root.palette-picked = -1;
-                root.palette-find("");
-                root.palette-open = true;
+                root.open-palette();
                 return accept;
             }
             return reject;
@@ -1188,6 +1205,32 @@ export component AppWindow inherits Window {
                 padding-top: 14px;
                 padding-bottom: 14px;
                 spacing: 12px;
+                // The name, so the window says whose it is
+                HorizontalLayout {
+                    spacing: 10px;
+                    alignment: root.narrow ? center : start;
+                    height: 32px;
+                    Rectangle {
+                        y: (parent.height - self.height) / 2;
+                        width: 28px;
+                        height: 28px;
+                        border-radius: 8px;
+                        background: @linear-gradient(140deg, Theme.accent-hi 0%, Theme.accent-lo 100%);
+                        Icon {
+                            path: Icons.deck;
+                            size: 16px;
+                            color: #FFFFFF;
+                        }
+                    }
+                    if !root.narrow: Text {
+                        text: root.app-name;
+                        font-size: 15px;
+                        font-weight: 700;
+                        color: Theme.text;
+                        vertical-alignment: center;
+                        overflow: elide;
+                    }
+                }
                 if !root.narrow: StatusCard {
                     side: root.side;
                 }
@@ -1200,8 +1243,56 @@ export component AppWindow inherits Window {
                         tint: root.side.tone == "live" ? Theme.live : root.side.obs-ok ? Theme.ok : Theme.text-3;
                     }
                 }
+                // Find anything: the command palette, for those who don't know Ctrl+K
+                find := Rectangle {
+                    height: 36px;
+                    border-radius: 8px;
+                    border-width: 1px;
+                    border-color: Theme.line;
+                    background: find-touch.has-hover ? Theme.hover : transparent;
+                    accessible-role: button;
+                    accessible-label: "Find anything, Ctrl+K";
+                    accessible-action-default => { root.open-palette(); }
+                    find-touch := TouchArea {
+                        mouse-cursor: pointer;
+                        clicked => { root.open-palette(); }
+                    }
+                    HorizontalLayout {
+                        padding-left: root.narrow ? 0px : 10px;
+                        padding-right: root.narrow ? 0px : 8px;
+                        spacing: 8px;
+                        alignment: root.narrow ? center : stretch;
+                        Icon {
+                            y: (parent.height - self.height) / 2;
+                            path: "M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14z M20 20l-4-4";
+                            size: 16px;
+                            color: Theme.text-3;
+                        }
+                        if !root.narrow: Text {
+                            text: "Find anything";
+                            font-size: 13px;
+                            color: Theme.text-3;
+                            vertical-alignment: center;
+                            horizontal-stretch: 1;
+                        }
+                        if !root.narrow: Rectangle {
+                            y: (parent.height - self.height) / 2;
+                            width: key-hint.preferred-width + 10px;
+                            height: 20px;
+                            border-radius: 5px;
+                            background: Theme.surface-2;
+                            key-hint := Text {
+                                text: "Ctrl K";
+                                font-size: 11px;
+                                font-family: Theme.mono;
+                                color: Theme.text-3;
+                            }
+                        }
+                    }
+                }
                 VerticalLayout {
                     spacing: 2px;
+                    if !root.narrow: NavGroup { text: "Stream"; }
                     NavItem {
                         label: "Home";
                         icon: Icons.home;
@@ -1217,11 +1308,11 @@ export component AppWindow inherits Window {
                         clicked => { root.page = "deck"; }
                     }
                     NavItem {
-                        label: "Phones";
-                        icon: Icons.phone;
+                        label: "Sounds";
+                        icon: Icons.sound;
                         narrow: root.narrow;
-                        selected: root.page == "phones";
-                        clicked => { root.page = "phones"; }
+                        selected: root.page == "sounds";
+                        clicked => { root.page = "sounds"; }
                     }
                     NavItem {
                         label: "Routines";
@@ -1230,12 +1321,14 @@ export component AppWindow inherits Window {
                         selected: root.page == "routines";
                         clicked => { root.page = "routines"; }
                     }
+                    if !root.narrow: NavGroup { text: "Set up"; }
+                    if root.narrow: Rectangle { height: 10px; }
                     NavItem {
-                        label: "Sounds";
-                        icon: Icons.sound;
+                        label: "Phones";
+                        icon: Icons.phone;
                         narrow: root.narrow;
-                        selected: root.page == "sounds";
-                        clicked => { root.page = "sounds"; }
+                        selected: root.page == "phones";
+                        clicked => { root.page = "phones"; }
                     }
                     NavItem {
                         label: "Settings";
@@ -1348,6 +1441,10 @@ export component AppWindow inherits Window {
                 clock: root.clock;
                 deck-picked(index) => { root.deck-picked(index); }
                 page-picked(index) => { root.page-picked(index); }
+                tab-picked(index) => { root.tab-picked(index); }
+                move-tab(index, by) => { root.move-tab(index, by); }
+                toggle-tab(name) => { root.toggle-tab(name); }
+                go(page) => { root.page = page; }
                 key-clicked(index) => { root.key-clicked(index); }
                 use-deck => { root.use-shown-deck(); }
                 edit => { root.edit-deck(); }

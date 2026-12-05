@@ -24,6 +24,10 @@ data class Deck(
     val youtube: String? = null,
     /** The Kick channel whose chat the phone shows. */
     val kick: String? = null,
+    /** Where Sounds and Chat sit among the pages, as set on the PC: "page" is the next page. */
+    val tabOrder: List<String> = emptyList(),
+    /** Sounds or Chat hidden on the PC for this deck's phones. */
+    val hideTabs: Set<String> = emptySet(),
 )
 
 data class Page(val id: String, val name: String, val keys: List<Key>)
@@ -78,8 +82,13 @@ fun readDeck(message: JsonObject): Deck? {
         twitch = (message["chat"] as? JsonObject)?.text("twitch")?.let { dev.projectcontrol.deck.chat.twitchChannel(it) },
         youtube = (message["chat"] as? JsonObject)?.text("youtube")?.trim()?.takeIf { dev.projectcontrol.deck.chat.youtubeTarget(it) != null },
         kick = (message["chat"] as? JsonObject)?.text("kick")?.let { dev.projectcontrol.deck.chat.kickChannel(it) },
+        tabOrder = words((message["tabs"] as? JsonObject)?.get("order")).take(200),
+        hideTabs = words((message["tabs"] as? JsonObject)?.get("hide")).toSet(),
     )
 }
+
+private fun words(value: Any?): List<String> =
+    (value as? JsonArray).orEmpty().mapNotNull { (it as? JsonPrimitive)?.contentOrNull }
 
 private fun pagesOf(value: Any?): List<Page> = (value as? JsonArray).orEmpty().mapNotNull { item ->
     val page = item as? JsonObject ?: return@mapNotNull null

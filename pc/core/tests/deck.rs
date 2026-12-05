@@ -4,7 +4,9 @@
 
 use std::path::{Path, PathBuf};
 
-use deck_core::deck::{self, laptop_only_changes, parse, Action, Body, Hours, Key, Settings};
+use deck_core::deck::{
+    self, laptop_only_changes, parse, Action, Body, Hours, Key, Page, Profile, Settings, Tab,
+};
 use deck_core::store::{self, LoadError};
 use serde_json::{json, Value};
 
@@ -959,4 +961,98 @@ fn a_picked_picture_is_made_key_sized_and_kept_by_the_app() {
     assert!(pictures::add_file(&folder, &text).is_err());
     assert_eq!(pictures::png(&folder, "../photo"), None);
     std::fs::remove_dir_all(folder).unwrap();
+}
+
+// The tab strip: pages with Sounds and Chat among them
+
+fn three_pages() -> Profile {
+    Profile::new(
+        "Streaming",
+        vec![
+            Page::new("Main", Vec::new()),
+            Page::new("Vertical", Vec::new()),
+            Page::new("Talk", Vec::new()),
+        ],
+    )
+}
+
+#[test]
+fn tabs_put_sounds_and_chat_after_the_pages_at_first() {
+    let profile = three_pages();
+    assert_eq!(
+        profile.tabs(),
+        vec![
+            Tab::Page(0),
+            Tab::Page(1),
+            Tab::Page(2),
+            Tab::Extra("sounds"),
+            Tab::Extra("chat")
+        ]
+    );
+}
+
+#[test]
+fn tabs_follow_the_order_and_keep_pages_left_out() {
+    let mut profile = three_pages();
+    profile.tab_order = vec!["chat".into(), "page".into(), "sounds".into()];
+    assert_eq!(
+        profile.tabs(),
+        vec![
+            Tab::Extra("chat"),
+            Tab::Page(0),
+            Tab::Extra("sounds"),
+            Tab::Page(1),
+            Tab::Page(2)
+        ]
+    );
+}
+
+#[test]
+fn moving_sounds_earlier_passes_a_page() {
+    let mut profile = three_pages();
+    assert_eq!(profile.move_tab(3, -1), Some(2));
+    assert_eq!(profile.tabs()[2], Tab::Extra("sounds"));
+    assert_eq!(profile.tabs()[3], Tab::Page(2));
+    assert_eq!(profile.pages[2].name, "Talk");
+}
+
+#[test]
+fn moving_a_page_past_a_page_swaps_them_in_the_deck() {
+    let mut profile = three_pages();
+    assert_eq!(profile.move_tab(0, 1), Some(1));
+    assert_eq!(profile.pages[0].name, "Vertical");
+    assert_eq!(profile.pages[1].name, "Main");
+}
+
+#[test]
+fn a_tab_never_moves_off_the_ends() {
+    let mut profile = three_pages();
+    assert_eq!(profile.move_tab(0, -1), None);
+    assert_eq!(profile.move_tab(4, 1), None);
+    assert_eq!(profile.move_tab(9, -1), None);
+    assert!(profile.tab_order.is_empty());
+}
+
+#[test]
+fn the_order_survives_saving_and_reading() {
+    let mut profile = three_pages();
+    profile.move_tab(4, -1);
+    profile.toggle_tab("sounds");
+    let settings = Settings {
+        profiles: vec![profile.clone()],
+        ..Settings::default()
+    };
+    let read = read(&settings.to_json());
+    assert_eq!(read.profiles[0].tabs(), profile.tabs());
+    assert_eq!(read.profiles[0].hide_tabs, vec!["sounds".to_string()]);
+}
+
+#[test]
+fn only_sounds_and_chat_can_be_hidden() {
+    let mut profile = three_pages();
+    profile.toggle_tab("chat");
+    profile.toggle_tab("page");
+    assert_eq!(profile.hide_tabs, vec!["chat".to_string()]);
+    profile.toggle_tab("chat");
+    assert!(profile.hide_tabs.is_empty());
 }

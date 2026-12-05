@@ -383,6 +383,15 @@ fn main() {
     // Find a key
     camera.window.invoke_find_key("rec".into());
     camera.shoot("deck-find", &engine.snapshot(), 1280, 800);
+    camera.window.invoke_find_key("".into());
+    // Sounds and Chat among the pages: a second page, then Sounds moved before it
+    camera.window.invoke_add_page();
+    let sounds = slint::Model::iter(&camera.window.get_deck().tabs)
+        .position(|tab| tab.kind == "sounds")
+        .expect("a Sounds tab") as i32;
+    camera.window.invoke_move_tab(sounds, -1);
+    camera.window.invoke_tab_picked(sounds - 1);
+    camera.shoot("deck-tabs", &engine.snapshot(), 1280, 800);
     camera.window.invoke_cancel_edit();
     camera.window.invoke_find_key("".into());
     camera.window.set_page("home".into());

@@ -100,7 +100,7 @@ export component MiniDeck inherits Window {
     // Dragging the handle: how far, in logical pixels; and when it's let go
     callback drag(length, length);
     callback dropped();
-    callback close();
+    callback put-away();
     title: "Mini deck";
     no-frame: true;
     always-on-top: true;
@@ -158,7 +158,7 @@ export component MiniDeck inherits Window {
                     vertical-alignment: center;
                 }
                 close-touch := TouchArea {
-                    clicked => { root.close(); }
+                    clicked => { root.put-away(); }
                 }
             }
         }
