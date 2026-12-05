@@ -647,7 +647,7 @@ fun BottomSheet(title: String, onClose: () -> Unit, content: @Composable () -> U
         val tall = maxHeight * 0.85f
         Box(
             Modifier.fillMaxSize()
-                .background(Color(0x99000000))
+                .background(Midnight.scrim)
                 .clickable(role = Role.Button, onClickLabel = closeWords, onClick = onClose),
         )
         Column(

@@ -20,4 +20,17 @@ class LookTest {
         assertEquals(MidnightBase.link, Midnight.link)
         assertEquals(MidnightBase.text2, Midnight.text2)
     }
+
+    @Test
+    fun aDarkLookBringsItsSurfacesAndAHalfSentSetIsIgnored() {
+        val all = """"bg":"#071A22","surface1":"#0D2833","surface2":"#123440","surface3":"#18414F","line2":"#24505E","text":"#F0F7F9","text2":"#A9DDE6","text3":"#86BCC6""""
+        Midnight.follow(look("""{"accent":"#CF2269","contrast":"normal","surfaces":{$all}}"""))
+        assertEquals(Midnight.colour(kotlinx.serialization.json.JsonPrimitive("#071A22")), Midnight.bg)
+        assertEquals(Midnight.colour(kotlinx.serialization.json.JsonPrimitive("#A9DDE6")), Midnight.text2)
+        Midnight.follow(look("""{"contrast":"normal","surfaces":{"bg":"#071A22"}}"""))
+        assertEquals(MidnightBase.bg, Midnight.bg)
+        assertEquals(MidnightBase.surface2, Midnight.surface2)
+        Midnight.follow(null)
+        assertEquals(MidnightBase.bg, Midnight.bg)
+    }
 }
