@@ -79,5 +79,13 @@ mod windows_laptop {
         fn fetch_text(&self, url: &str) -> Option<String> {
             deck_system::startup::fetch_text(url)
         }
+
+        fn installed_apps(&self) -> Vec<deck_core::laptop::InstalledApp> {
+            deck_core::laptop::apps_in(&win::start_menu_folders())
+        }
+
+        fn program_of_shortcut(&self, path: &str) -> Option<String> {
+            win::program_of_shortcut(path)
+        }
     }
 }

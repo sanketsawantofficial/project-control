@@ -44,6 +44,16 @@ A key for Teams, Zoom, Meet, PowerPoint or Slack brings that app to the front, t
 
 The app presses keys only when you tap one. It never watches your keyboard, and nothing you type or see leaves your laptop.
 
+## Keys that open an app or game
+
+An app key does one of three things. Pick it under **What should the key do?**
+
+- **Open it**: starts the app. If it's open already, it comes to the front instead, so you never get a second copy.
+- **Open it, then switch scene**: the same, then it waits for the app's window (up to a minute) and puts the scene you picked on air. If the window doesn't come, or you press Panic, the scene stays as it is.
+- **Bring it to the front**: only if it's open. It never starts the app.
+
+The app finds the window by the program's file name (like `spotify.exe`), which Windows reads from the Start menu's shortcut when you pick the app. Some games start through a launcher that names no program: those keys can only **Open it**. Only this laptop can make keys that open apps; a phone never can. We never close apps for you.
+
 ## Without OBS
 
 A deck with no OBS keys (Meetings, Work…) doesn't need OBS at all. In **Settings › OBS Studio**, turn **Use OBS** off and the app never looks for it. See [Use it for work](work.html).

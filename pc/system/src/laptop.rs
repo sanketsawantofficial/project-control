@@ -239,3 +239,56 @@ pub fn copy_text(text: &str) -> Result<(), String> {
         done
     }
 }
+
+/// The Start menu's folders: everyone's, then this user's.
+pub fn start_menu_folders() -> Vec<std::path::PathBuf> {
+    ["ProgramData", "APPDATA"]
+        .iter()
+        .filter_map(std::env::var_os)
+        .map(|root| {
+            std::path::PathBuf::from(root)
+                .join("Microsoft")
+                .join("Windows")
+                .join("Start Menu")
+                .join("Programs")
+        })
+        .collect()
+}
+
+/// The program a shortcut (.lnk) starts, like "spotify.exe", as Windows reads it. `None`
+/// for anything else, or a shortcut that names no program.
+pub fn program_of_shortcut(path: &str) -> Option<String> {
+    use windows::core::Interface;
+    use windows::Win32::System::Com::{
+        CoCreateInstance, CoInitializeEx, CoUninitialize, IPersistFile, CLSCTX_INPROC_SERVER,
+        COINIT_APARTMENTTHREADED, STGM_READ,
+    };
+    use windows::Win32::UI::Shell::{IShellLinkW, ShellLink};
+
+    if !path.to_lowercase().ends_with(".lnk") {
+        return None;
+    }
+    let mut target = [0u16; 1024];
+    // SAFETY: COM for this thread, undone below; a buffer of ours with its true size.
+    let read = unsafe {
+        let started = CoInitializeEx(None, COINIT_APARTMENTTHREADED).is_ok();
+        let read = (|| -> windows::core::Result<()> {
+            let link: IShellLinkW = CoCreateInstance(&ShellLink, None, CLSCTX_INPROC_SERVER)?;
+            let file: IPersistFile = link.cast()?;
+            file.Load(&HSTRING::from(path), STGM_READ)?;
+            link.GetPath(&mut target, std::ptr::null_mut(), 0)
+        })();
+        if started {
+            CoUninitialize();
+        }
+        read
+    };
+    read.ok()?;
+    let end = target.iter().position(|&c| c == 0).unwrap_or(target.len());
+    let program = String::from_utf16_lossy(&target[..end]);
+    let name = std::path::Path::new(&program)
+        .file_name()?
+        .to_string_lossy()
+        .to_lowercase();
+    name.ends_with(".exe").then_some(name)
+}

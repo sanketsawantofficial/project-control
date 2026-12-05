@@ -890,3 +890,47 @@ fn the_mini_deck_and_where_it_was_left_are_kept() {
     odd["miniDeckAt"] = json!(["a", 3]);
     assert_eq!(read(&odd).mini_deck_at, None);
 }
+
+#[test]
+fn the_start_menu_lists_apps_once_each_without_uninstallers() {
+    use deck_core::laptop::apps_in;
+    let root = std::env::temp_dir().join(format!("deck-start-menu-{}", deck::new_id()));
+    let games = root.join("Games");
+    std::fs::create_dir_all(&games).unwrap();
+    for file in [
+        root.join("Spotify.lnk"),
+        root.join("Uninstall Spotify.lnk"),
+        root.join("notes.txt"),
+        games.join("Skyline Racer.url"),
+        games.join("spotify.lnk"),
+    ] {
+        std::fs::write(file, b"").unwrap();
+    }
+    let names: Vec<String> = apps_in(&[root.clone(), root.join("missing")])
+        .into_iter()
+        .map(|app| app.name)
+        .collect();
+    assert_eq!(names, ["Skyline Racer", "Spotify"]);
+    std::fs::remove_dir_all(root).unwrap();
+}
+
+#[test]
+fn an_app_key_that_finds_a_window_must_know_its_program() {
+    use deck_core::deck::app_problem;
+    let open = Action::new("app", &[("path", r"C:\Music.lnk")]);
+    assert_eq!(app_problem(&open), None, "keys from before modes just open");
+    let front = Action::new("app", &[("path", r"C:\Music.lnk"), ("mode", "front")]);
+    assert!(app_problem(&front).is_some());
+    let key = Key::new(
+        "x",
+        Action::new("app", &[("path", "a.exe"), ("mode", "fly")]),
+    );
+    let wrong = Settings {
+        profiles: vec![deck_core::deck::Profile::new(
+            "A",
+            vec![deck_core::deck::Page::new("P", vec![key])],
+        )],
+        ..Settings::default()
+    };
+    assert!(deck::parse(&wrong.to_json()).is_err());
+}

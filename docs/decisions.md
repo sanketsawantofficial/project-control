@@ -2,6 +2,13 @@
 
 A short log of what we decided and why, newest first. When a decision changes, add a line here and update the matching doc in the same pull request.
 
+## 5 December 2026: app and game keys (module 75)
+
+- **Open it** now brings an open app to the front instead of starting a second copy. Keys made before have no mode and work this way too.
+- **An app key finds its window by the program's file name** (like `racer.exe`), read by Windows from the Start menu's shortcut when the app is picked, or the program file's own name. When neither is known, Bring it to the front and Open it then switch scene can't be saved: the key never guesses which window is the app's.
+- **Open it, then switch scene** waits up to 60 seconds for the window and switches only once Windows lists it. Panic stops the wait; the scene then stays as it is.
+- **The list of apps and games** is the Start menu's shortcuts, read on this PC when the editor opens; nothing is sent anywhere. No "played yesterday": that would mean reading Windows' usage history.
+
 ## 5 December 2026: Look and Effects finished (modules 73 and 74)
 
 - **Hardware acceleration stays off**, shown as a locked row. The PC window keeps Slint's software renderer (the rebuild's rule): on the owner's low-end laptop the graphics card belongs to the game and OBS. Revisit only if a measurement says the window is slow.

@@ -14,7 +14,7 @@ use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use base64::Engine;
 use serde_json::{json, Map, Value};
 
-use crate::actions::{action_type, FieldKind, MAX_WAIT_SECONDS, MEDIA_KEYS};
+use crate::actions::{action_type, FieldKind, APP_MODES, MAX_WAIT_SECONDS, MEDIA_KEYS};
 
 /// 3: version 2 with an id on every deck, page and key.
 pub const VERSION: u64 = 3;
@@ -1713,10 +1713,31 @@ fn action_from(raw: Option<&Value>, at: &str, reader: &mut Reader) -> Option<Act
             extra.join(", ")
         ));
     }
-    (reader.problems.len() == before).then(|| Action {
+    let action = Action {
         id: id.to_string(),
         fields,
-    })
+    };
+    if let Some(problem) = app_problem(&action) {
+        reader.problem(format!("{at}: {problem}"));
+    }
+    (reader.problems.len() == before).then_some(action)
+}
+
+/// An app key that brings its program to the front must know the program, and one that
+/// switches scene must name the scene: never a guess at either.
+pub fn app_problem(action: &Action) -> Option<&'static str> {
+    if action.id != "app" {
+        return None;
+    }
+    let mode = action.field("mode").unwrap_or("open");
+    let program = action.field("program").unwrap_or_default();
+    if mode != "open" && program.trim().is_empty() {
+        return Some("the key can't tell which window is this app's. Pick the app again from the list or with Browse….");
+    }
+    if mode == "scene" && action.field("scene").unwrap_or_default().trim().is_empty() {
+        return Some("pick the scene to put on air.");
+    }
+    None
 }
 
 /// A number the way Python's "g" format writes it: 3, 1.5, 0.1.
@@ -1739,6 +1760,9 @@ fn field_problem(kind: FieldKind, value: &Value) -> Option<String> {
         FieldKind::Cut if text != "cut" => Some("the only transition here is \"cut\".".into()),
         FieldKind::Sign if !DESK_SIGNS.contains(&text) => {
             Some(format!("must be one of {}.", DESK_SIGNS.join(", ")))
+        }
+        FieldKind::AppMode if !APP_MODES.contains(&text) => {
+            Some(format!("must be one of {}.", APP_MODES.join(", ")))
         }
         FieldKind::Media if !MEDIA_KEYS.contains(&text) => {
             Some(format!("must be one of {}.", MEDIA_KEYS.join(", ")))

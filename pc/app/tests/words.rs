@@ -837,3 +837,40 @@ fn homes_last_stream_card_shows_its_scenes_moments_and_counts() {
     assert_eq!(ticks, [(200, "mark"), (500, "catch")]);
     assert_eq!(home.last_counts, ["0 clips", "1 mark", "1 Mic Guard catch"]);
 }
+
+#[test]
+fn an_app_key_offers_the_start_menu_and_shows_its_scene_only_when_switching() {
+    use deck_app::words::{fields, APP_PICK};
+    use deck_core::laptop::InstalledApp;
+    let mut view = deck_app::view::View::default();
+    let open = Action::new("app", &[("path", r"C:\Apps\Spotify.exe")]);
+    let names: Vec<String> = fields(&open, &view).into_iter().map(|f| f.name).collect();
+    assert_eq!(names, ["path", "mode"], "no list yet, no scene");
+    view.apps = vec![InstalledApp {
+        name: "Spotify".into(),
+        path: r"C:\Start\Spotify.lnk".into(),
+    }];
+    let shown = fields(&open, &view);
+    assert_eq!(shown[0].name, APP_PICK);
+    assert_eq!(shown[0].choices, ["Spotify"]);
+    let mode = shown.iter().find(|f| f.name == "mode").unwrap();
+    assert_eq!(mode.value, "Open it");
+    let switching = Action::new(
+        "app",
+        &[
+            ("path", "x.lnk"),
+            ("mode", "scene"),
+            ("program", "x.exe"),
+            ("scene", "Gameplay"),
+        ],
+    );
+    let names: Vec<String> = fields(&switching, &view)
+        .into_iter()
+        .map(|f| f.name)
+        .collect();
+    assert_eq!(
+        names,
+        [APP_PICK, "path", "mode", "scene"],
+        "the program stays hidden"
+    );
+}

@@ -65,7 +65,14 @@ pub enum FieldKind {
     Routine,
     /// One of the desk signs, [`crate::deck::DESK_SIGNS`].
     Sign,
+    /// What an app key does: one of [`APP_MODES`].
+    AppMode,
 }
+
+/// What an app key does. "open" (also when the key has no mode, as keys made before
+/// 0.61.0): bring it to the front if it's open, else start it. "scene": the same, then
+/// wait for its window and put a scene on air. "front": only if it's open; never starts it.
+pub const APP_MODES: [&str; 3] = ["open", "scene", "front"];
 
 /// One field of an action.
 #[derive(Debug)]

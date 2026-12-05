@@ -81,6 +81,7 @@ What to try on your laptop and phone, and what to tell me. About 30 minutes.
 50. **What happened:** restart the app: Home's **What happened** should still show the earlier lines. Settings › Privacy › **Until I quit**: after a restart it should start empty.
 51. **Look:** Settings › Look › Accent › **Your own**, drag the slider to light blue: the line under it should say the guard darkened it. **Contrast › High**: grey words should get brighter. The phone's buttons should take the same colour within a second.
 52. **Effects:** Settings › Effects › **Scene pictures on keys** on. Switch scenes in OBS: each scene key on the PC's Deck page should show a small picture of it. Tell me if OBS's CPU in Task Manager jumps when you switch.
+53. **Apps and games:** Edit deck › add **Open an app**. Under **Apps and games on this PC**, pick an app you use (Spotify, Discord): the key should take its name. **Try this key** with the app closed: it should open. Press it again: no second copy, the app should come to the front. Change it to **Bring it to the front**, close the app, press it: the phone should say it isn't open, and nothing should start. Then pick a game, **Open it, then switch scene**, pick your gameplay scene: press it with the game closed: OBS should switch only once the game's window shows. Tell me if a game's key said it can't tell which window is the game's.
 
 ## Tell me
 

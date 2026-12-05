@@ -8,6 +8,7 @@ use deck_core::deck::{Action, Key, PhoneJob, DESK_SIGNS};
 use deck_core::precheck::Check;
 use serde_json::Value;
 
+use crate::editor::APP_MODE_WORDS;
 use crate::engine::seen_words_at;
 use crate::view::View;
 
@@ -928,7 +929,22 @@ pub fn fields(action: &Action, view: &View) -> Vec<FieldWords> {
     let Some(kind) = action_type(&action.id) else {
         return Vec::new();
     };
-    crate::editor::visible_fields(kind)
+    let mode = action.field("mode").unwrap_or("open");
+    let mut shown: Vec<FieldWords> = Vec::new();
+    if action.id == "app" && !view.apps.is_empty() {
+        // The Start menu's apps and games: picking one fills in the path below
+        shown.push(FieldWords {
+            name: APP_PICK.to_string(),
+            label: "Apps and games on this PC".to_string(),
+            kind: "choice",
+            value: String::new(),
+            choices: view.apps.iter().map(|app| app.name.clone()).collect(),
+            required: false,
+            hint: "From your Start menu. Nothing is sent anywhere.".to_string(),
+        });
+    }
+    let fields = crate::editor::visible_fields(kind)
+        .filter(|field| action.id != "app" || field.name != "scene" || mode == "scene")
         .map(|field| {
             let value = action.field(field.name).unwrap_or_default().to_string();
             let with_value = |mut list: Vec<String>| {
@@ -978,6 +994,18 @@ pub fn fields(action: &Action, view: &View) -> Vec<FieldWords> {
                 FieldKind::File => ("path", Vec::new(), "A sound file on this PC"),
                 FieldKind::Text => ("text", Vec::new(), "The words to type"),
                 FieldKind::Hidden => ("text", Vec::new(), ""),
+                FieldKind::AppMode => (
+                    "choice",
+                    APP_MODE_WORDS
+                        .iter()
+                        .map(|(_, words)| words.to_string())
+                        .collect(),
+                    match mode {
+                        "front" => "Only if it's open. Never starts it.",
+                        "scene" => "Opens it, waits for its window, then switches scene.",
+                        _ => "Starts it. If it's open already, brings it to the front.",
+                    },
+                ),
                 FieldKind::Routine => (
                     "choice",
                     with_value(
@@ -994,6 +1022,14 @@ pub fn fields(action: &Action, view: &View) -> Vec<FieldWords> {
                     },
                 ),
             };
+            let value = if field.kind == FieldKind::AppMode {
+                APP_MODE_WORDS
+                    .iter()
+                    .find(|(id, _)| *id == mode)
+                    .map_or(value, |(_, words)| words.to_string())
+            } else {
+                value
+            };
             FieldWords {
                 name: field.name.to_string(),
                 label: field.label.to_string(),
@@ -1003,9 +1039,14 @@ pub fn fields(action: &Action, view: &View) -> Vec<FieldWords> {
                 required: field.required,
                 hint: hint.to_string(),
             }
-        })
-        .collect()
+        });
+    shown.extend(fields);
+    shown
 }
+
+/// The editor's list of the Start menu's apps: not a field of the key, but picking from
+/// it fills in the app's path.
+pub const APP_PICK: &str = "pick-app";
 
 /// The strip every screen shows while the app is in a mode: practice on the stand-in.
 pub fn mode(view: &View) -> String {

@@ -683,6 +683,15 @@ impl Editor {
         Ok(())
     }
 
+    /// An app or game for an app key, from the list or Browse…: its path, a name for a
+    /// new key, and its program (worked out by Windows for a shortcut) so the key can
+    /// find its window. A program file is its own program.
+    pub fn set_app(&mut self, path: &str, program: Option<&str>) -> Result<(), String> {
+        self.set_path("path", path)?;
+        let program = deck_core::runner::program_of(path, program.unwrap_or_default());
+        self.set_field("program", &program)
+    }
+
     /// The action shown in the editor now (its step, in its job), by id.
     pub fn shown_action(&self) -> Option<&str> {
         self.doing()?
@@ -716,7 +725,16 @@ pub(crate) fn set_field_of(
             return Err(format!("\"{}\" has no {name}", kind.label));
         }
         let value = value.trim();
+        // What an app key does: the editor shows words, the deck keeps the id
+        let value = match kind.fields.iter().find(|field| field.name == name) {
+            Some(field) if field.kind == FieldKind::AppMode => app_mode_id(value),
+            _ => value,
+        };
         action.fields.retain(|(field, _)| field != name);
+        if action.id == "app" && name == "path" {
+            // A program found for the old app would find the wrong window
+            action.fields.retain(|(field, _)| field != "program");
+        }
         if !value.is_empty() {
             // In the order the action lists its fields, as the deck file keeps them
             let at = kind
@@ -1002,6 +1020,20 @@ pub fn pack_name(pack: &str) -> &'static str {
 }
 
 /// The fields a person fills in for an action: never OBS's own hidden ids.
+/// What an app key can do, in the editor's words, by id ([`deck_core::actions::APP_MODES`]).
+pub const APP_MODE_WORDS: [(&str, &str); 3] = [
+    ("open", "Open it"),
+    ("scene", "Open it, then switch scene"),
+    ("front", "Bring it to the front"),
+];
+
+fn app_mode_id(words: &str) -> &str {
+    APP_MODE_WORDS
+        .iter()
+        .find(|(id, said)| *said == words || *id == words)
+        .map_or(words, |(id, _)| id)
+}
+
 pub fn visible_fields(
     kind: &ActionType,
 ) -> impl Iterator<Item = &'static deck_core::actions::Field> {

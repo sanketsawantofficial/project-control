@@ -957,6 +957,23 @@ impl Engine {
         });
     }
 
+    /// The Start menu's apps and games, for an app key's list. Read on this PC only.
+    pub fn fetch_apps(&self) {
+        let engine = self.clone();
+        self.inner.runtime.spawn(async move {
+            let laptop = engine.inner.laptop.clone();
+            let apps = tokio::task::spawn_blocking(move || laptop.installed_apps())
+                .await
+                .unwrap_or_default();
+            engine.change_view(|view| view.apps = apps);
+        });
+    }
+
+    /// The program a shortcut starts, as Windows reads it, for an app key.
+    pub fn program_of_shortcut(&self, path: &str) -> Option<String> {
+        self.inner.laptop.program_of_shortcut(path)
+    }
+
     pub fn use_deck(&self, name: &str) {
         self.send(json!({"type": "profile", "name": name}));
     }

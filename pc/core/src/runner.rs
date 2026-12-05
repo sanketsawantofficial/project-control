@@ -22,6 +22,11 @@ pub const VOLUME_STEP_DB: f64 = 3.0;
 /// How long a key waits for OBS before saying it didn't answer.
 pub const TIMEOUT: Duration = Duration::from_secs(2);
 const CUT_KIND: &str = "cut_transition";
+/// How long "Open it, then switch scene" waits for the app's window: a game can take a
+/// while to start on an old laptop.
+pub const WINDOW_WAIT: Duration = Duration::from_secs(60);
+/// How often it looks for the window meanwhile.
+const WINDOW_LOOK: Duration = Duration::from_millis(500);
 
 /// The answer to one press: whether it worked, and a short message for the phone.
 #[derive(Clone, Debug, PartialEq)]
@@ -102,6 +107,9 @@ pub struct Runner {
     /// The stream's bytes sent and duration (ms) at the last look, by OBS's own count:
     /// sending speed is the change between two looks.
     sent: Mutex<Option<(u64, u64)>>,
+    /// How long an app key waits for its window, and the bell Panic rings to stop it.
+    window_wait: Mutex<Duration>,
+    stop_waiting: Notify,
 }
 
 impl Runner {
@@ -126,6 +134,8 @@ impl Runner {
             vertical: Mutex::new(None),
             clip_saved: Arc::new(Notify::new()),
             sent: Mutex::new(None),
+            window_wait: Mutex::new(WINDOW_WAIT),
+            stop_waiting: Notify::new(),
         }
     }
 
@@ -260,8 +270,15 @@ impl Runner {
         outcome
     }
 
-    /// Panic: the key running its steps stops before its next one.
+    /// How long an app key waits for its window (shorter in tests).
+    pub fn set_window_wait(&self, wait: Duration) {
+        *lock(&self.window_wait) = wait;
+    }
+
+    /// Panic: the key running its steps stops before its next one, and an app key
+    /// waiting for its window stops waiting (its scene stays as it is).
     pub fn stop_steps(&self) {
+        self.stop_waiting.notify_waiters();
         if let Some((_, stop)) = lock(&self.running).as_ref() {
             let _ = stop.send(true);
         }
@@ -277,6 +294,9 @@ impl Runner {
         }
         if id.starts_with("vertical.") {
             return self.vertical(action).await;
+        }
+        if id == "app" {
+            return self.app(action).await;
         }
         if kind.pack != "obs" {
             return self.on_the_pc(action, kind);
@@ -559,6 +579,74 @@ impl Runner {
         }
     }
 
+    /// An app key: bring the app to the front, or start it, and maybe then put a scene on
+    /// air once its window is there. Only what Windows reports counts as open.
+    async fn app(&self, action: &Action) -> Step {
+        let field = |name: &str| action.field(name).unwrap_or_default().trim().to_string();
+        let (path, mode, scene) = (field("path"), field("mode"), field("scene"));
+        let program = program_of(&path, &field("program"));
+        let name = app_name(&path);
+        let laptop = &self.laptop;
+        if mode == "scene" && !self.has_obs() {
+            return Ok(Outcome::failed("OBS is closed"));
+        }
+        let in_front = !program.is_empty()
+            && laptop
+                .focus_app(&[program.as_str()])
+                .map_err(Fail::Laptop)?;
+        if mode == "front" {
+            return Ok(if program.is_empty() {
+                Outcome::failed("This key doesn't know the app's program. Pick the app again.")
+            } else if in_front {
+                Outcome::done(format!("{name} is in front"))
+            } else {
+                Outcome::failed(format!("{name} isn't open"))
+            });
+        }
+        if !in_front {
+            laptop.open_app(&path).map_err(Fail::Laptop)?;
+        }
+        if mode != "scene" {
+            return Ok(Outcome::done(if in_front {
+                format!("{name} is in front")
+            } else {
+                format!("Opened {name}")
+            }));
+        }
+        if !in_front && !self.window_of(&program).await {
+            return Ok(Outcome::failed(format!(
+                "{name}'s window didn't open, so the scene stays as it is"
+            )));
+        }
+        self.call("SetCurrentProgramScene", json!({ "sceneName": scene }))
+            .await?;
+        Ok(Outcome::done(format!("{name} is up. {scene} is on air")))
+    }
+
+    /// Wait until Windows lists the program's window: false after [`WINDOW_WAIT`], or at
+    /// once when Panic is pressed.
+    async fn window_of(&self, program: &str) -> bool {
+        let wait = *lock(&self.window_wait);
+        let started = tokio::time::Instant::now();
+        let stopped = self.stop_waiting.notified();
+        tokio::pin!(stopped);
+        stopped.as_mut().enable(); // listen first, so Panic can't slip past
+        loop {
+            let open = self.laptop.running_apps();
+            if open.iter().any(|app| app.eq_ignore_ascii_case(program)) {
+                return true;
+            }
+            let left = wait.saturating_sub(started.elapsed());
+            if left.is_zero() {
+                return false;
+            }
+            tokio::select! {
+                _ = tokio::time::sleep(WINDOW_LOOK.min(left)) => {}
+                _ = stopped.as_mut() => return false,
+            }
+        }
+    }
+
     /// Something the PC itself does: a sound, a media key, a shortcut, a program...
     fn on_the_pc(&self, action: &Action, kind: &ActionType) -> Step {
         let field = |name: &str| action.field(name).unwrap_or_default().to_string();
@@ -580,7 +668,7 @@ impl Runner {
                 laptop.hotkey(&field("keys")),
                 format!("Pressed {}", field("keys")),
             ),
-            "app" | "folder" | "file" => done(
+            "folder" | "file" => done(
                 laptop.open_app(&field("path")),
                 format!("Opened {}", file_name(&field("path"))),
             ),
@@ -1243,6 +1331,29 @@ fn db_words(db: f64) -> String {
 }
 
 /// The last part of a Windows or other path: "C:\Sounds\horn.wav" is "horn.wav".
+/// The program an app key looks for: the one worked out when the key was made, or a
+/// plain program's own file name ("spotify.exe"). Empty when neither is known.
+pub fn program_of(path: &str, program: &str) -> String {
+    if !program.trim().is_empty() {
+        return program.trim().to_lowercase();
+    }
+    let name = file_name(path.trim()).to_lowercase();
+    if name.ends_with(".exe") {
+        name
+    } else {
+        String::new()
+    }
+}
+
+/// "Spotify" for C:\Apps\Spotify.exe or a Start menu shortcut named Spotify.lnk.
+fn app_name(path: &str) -> String {
+    let name = file_name(path.trim());
+    match name.rsplit_once('.') {
+        Some((stem, _)) if !stem.is_empty() => stem.to_string(),
+        _ => name,
+    }
+}
+
 fn file_name(path: &str) -> String {
     let name = path.rsplit(['\\', '/']).next().unwrap_or_default();
     if name.is_empty() {

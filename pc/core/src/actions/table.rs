@@ -490,7 +490,7 @@ pub static ACTIONS: &[ActionType] = &[
         pack: "laptop",
         label: "Open an app",
         icon: "app",
-        fields: &[Field { name: "path", kind: Path, label: "App on this laptop", required: true }],
+        fields: &[Field { name: "path", kind: Path, label: "App on this laptop", required: true }, Field { name: "mode", kind: AppMode, label: "What should the key do?", required: false }, Field { name: "scene", kind: Scene, label: "Then put on air", required: false }, Field { name: "program", kind: Hidden, label: "Its program", required: false }],
         laptop_only: true,
         panic: false,
         needs_obs: false,
