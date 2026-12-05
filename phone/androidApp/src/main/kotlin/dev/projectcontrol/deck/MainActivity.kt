@@ -279,7 +279,7 @@ class MainActivity : ComponentActivity() {
                 DeckScreen(
                     deck, phone.state,
                     onPress = { tapped(); phone.press(it) }, onSlot = { key, slot -> tapped(); phone.press(key, slot) },
-                    onPanic = { tapped(); phone.panicTapped() }, onUndo = { tapped(); phone.undo() }, toast = phone.toast,
+                    onPanic = { tapped(); phone.panicTapped() }, onUndo = { tapped(); phone.undo() }, toast = phone.toast, toastHoldable = phone.toast != null && phone.toast == phone.holdableToast,
                     alerts = phone.alerts, onMeantIt = phone::meantIt,
                     onGuardUnmute = phone::guardUnmute, onGuardPause = phone::guardPause, onMicSettings = phone::micSettings, onGuardResume = phone::guardResume,
                     clockAt = ::clockAt,

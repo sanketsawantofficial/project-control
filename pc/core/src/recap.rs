@@ -299,3 +299,132 @@ pub fn load_all(folder: &std::path::Path, now: i64) -> Vec<Recap> {
     kept.sort_by_key(|recap| std::cmp::Reverse(recap.started));
     kept
 }
+
+/// After the stream › Make it a key: something the stream did that the deck in use has
+/// no key for. `fields` go into the new key's one action.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Suggestion {
+    pub label: String,
+    pub action: &'static str,
+    pub fields: Vec<(String, String)>,
+    /// Why, in plain words: "You put Just chatting on air 3 times".
+    pub why: String,
+}
+
+/// The most it suggests at once.
+pub const MAX_SUGGESTIONS: usize = 3;
+
+/// What's worth a key, from what OBS said happened: a scene put on air at least twice,
+/// clips saved, marks. Only what the deck in use doesn't have a key for already.
+pub fn make_it_a_key(recap: &Recap, settings: &crate::deck::Settings) -> Vec<Suggestion> {
+    let keys = settings.profile().every_key();
+    let has = |action: &str, name: Option<&str>| {
+        keys.iter().flat_map(|key| key.steps()).any(|step| {
+            step.id == action && name.is_none_or(|name| step.field("name") == Some(name))
+        })
+    };
+    let mut found = Vec::new();
+    let mut counted: Vec<(&str, usize)> = Vec::new();
+    for (index, scene) in recap.scenes.iter().enumerate() {
+        if index == 0 || scene.name.is_empty() {
+            continue; // the first is where the stream started, not a switch
+        }
+        match counted.iter_mut().find(|(name, _)| *name == scene.name) {
+            Some((_, times)) => *times += 1,
+            None => counted.push((scene.name.as_str(), 1)),
+        }
+    }
+    counted.sort_by_key(|seen| std::cmp::Reverse(seen.1));
+    for (name, times) in counted {
+        if times >= 2 && !has("scene", Some(name)) {
+            found.push(Suggestion {
+                label: name.chars().take(crate::deck::MAX_LABEL).collect(),
+                action: "scene",
+                fields: vec![("name".into(), name.to_string())],
+                why: format!("You put {name} on air {times} times"),
+            });
+        }
+    }
+    if !recap.clips.is_empty() && !has("replay.save", None) {
+        let clips = recap.clips.len();
+        found.push(Suggestion {
+            label: "Save a clip".into(),
+            action: "replay.save",
+            fields: Vec::new(),
+            why: if clips == 1 {
+                "You saved a clip".into()
+            } else {
+                format!("You saved {clips} clips")
+            },
+        });
+    }
+    if !has("chapter.add", None) {
+        found.push(Suggestion {
+            label: "Mark".into(),
+            action: "chapter.add",
+            fields: Vec::new(),
+            why: if recap.marks.is_empty() {
+                "A mark while live becomes a YouTube chapter".into()
+            } else {
+                "Your marks came from chat: a key is one tap".into()
+            },
+        });
+    }
+    found.truncate(MAX_SUGGESTIONS);
+    found
+}
+
+#[cfg(test)]
+mod make_it_a_key_tests {
+    use super::*;
+    use crate::deck::{Action, Key, Page, Profile, Settings};
+
+    fn settings(keys: Vec<Key>) -> Settings {
+        Settings {
+            profiles: vec![Profile::new("Streaming", vec![Page::new("Main", keys)])],
+            ..Settings::default()
+        }
+    }
+
+    fn stream() -> Recap {
+        let mut recap = Recap::new(1_000);
+        for (at, name) in [
+            (0, "Starting soon"),
+            (60, "Gaming"),
+            (600, "Chatting"),
+            (700, "Gaming"),
+            (900, "Chatting"),
+        ] {
+            recap.scene(1_000 + at, name);
+        }
+        recap.clip(1_300, "C:/clips/a.mkv");
+        recap
+    }
+
+    #[test]
+    fn it_suggests_scenes_used_twice_clips_and_marks() {
+        let found = make_it_a_key(&stream(), &settings(Vec::new()));
+        let labels: Vec<&str> = found.iter().map(|s| s.label.as_str()).collect();
+        assert_eq!(
+            labels,
+            vec!["Gaming", "Chatting", "Save a clip"],
+            "three at most"
+        );
+        assert_eq!(found[1].why, "You put Chatting on air 2 times");
+        assert_eq!(
+            found[1].fields,
+            vec![("name".to_string(), "Chatting".to_string())]
+        );
+    }
+
+    #[test]
+    fn nothing_the_deck_already_has() {
+        let keys = vec![
+            Key::new("Chat", Action::new("scene", &[("name", "Chatting")])),
+            Key::new("Game", Action::new("scene", &[("name", "Gaming")])),
+            Key::new("Clip", Action::new("replay.save", &[])),
+            Key::new("Mark", Action::new("chapter.add", &[])),
+        ];
+        assert!(make_it_a_key(&stream(), &settings(keys)).is_empty());
+    }
+}

@@ -111,6 +111,14 @@ fun CheckScreen(
         }
         val safe = safeFixes(problems)
         if (safe >= 2) Button(t("Fix the safe ones") + " ($safe)", Midnight.accent, Color.White, onFixSafe)
+        // Your note from After the stream › Next time: never folded away
+        notesIn(passed).forEach { note ->
+            BasicText(
+                note,
+                Modifier.background(Midnight.surface1, RoundedCornerShape(14.dp)).padding(14.dp),
+                style = TextStyle(color = Midnight.text, fontSize = 16.sp, lineHeight = 22.sp),
+            )
+        }
         if (passed.isNotEmpty()) {
             val label = t("Checks passed") + ": ${passed.size}" + if (showPassed) "  ▲" else "  ▼"
             Box(
@@ -178,3 +186,9 @@ private fun Big(title: String, words: String, back: Color, front: Color, action:
         Button(action, Midnight.surface2, Midnight.text, onAction)
     }
 }
+
+/** How the PC starts the note from After the stream › Next time, in the check's passed lines. */
+const val NOTE_FROM_LAST_TIME = "Your note from last time: "
+
+/** The person's own notes among the passed lines: shown as they wrote them, never folded. */
+fun notesIn(passed: List<String>): List<String> = passed.filter { it.startsWith(NOTE_FROM_LAST_TIME) }

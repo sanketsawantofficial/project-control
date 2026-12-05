@@ -630,6 +630,7 @@ fn settings_model(view: &View) -> SettingsModel {
             .into(),
         alert_clips: settings.alert_clips,
         mini_deck: settings.mini_deck,
+        mini_see_through: settings.mini_see_through,
         mic_light: crate::mic_light::words_for(&crate::mic_light::SHOW_WORDS, &settings.mic_light)
             .into(),
         mic_light_at: crate::mic_light::words_for(
@@ -1060,6 +1061,17 @@ fn show_after(window: &AppWindow, view: &View) {
         catches: model(moment_rows(&after.catches)),
         streams: model(after.streams.iter().map(|s| s.as_str().into()).collect()),
         chosen: after.chosen as i32,
+        make: model(
+            after
+                .make
+                .iter()
+                .map(|m| MakeRow {
+                    label: m.label.as_str().into(),
+                    why: m.why.as_str().into(),
+                })
+                .collect(),
+        ),
+        next_time: after.next_time.as_str().into(),
     });
     AFTER_SHOWN.with(|shown| *shown.borrow_mut() = Some(after));
 }
@@ -1096,6 +1108,20 @@ fn connect_after(window: &AppWindow, engine: &Engine) {
             doing.copy_chapters(started);
         }
     });
+    let doing = engine.clone();
+    window.on_after_make_key(move |index| {
+        let made = AFTER_SHOWN.with(|shown| {
+            shown
+                .borrow()
+                .as_ref()
+                .and_then(|a| a.make.get(index.max(0) as usize).cloned())
+        });
+        if let Some(made) = made {
+            doing.make_key(&made);
+        }
+    });
+    let doing = engine.clone();
+    window.on_after_next_time(move |note| doing.set_next_time(&note));
     let doing = engine.clone();
     window.on_after_show_clip(move |index| {
         let started = AFTER_SHOWN.with(|shown| shown.borrow().as_ref().map(|a| a.started));
@@ -1295,6 +1321,8 @@ fn connect_settings(window: &AppWindow, engine: &Engine) {
             doing.use_deck(name);
         } else if let Some(key) = id.strip_prefix("key:") {
             doing.press(key);
+        } else if let Some(key) = id.strip_prefix("snippet:") {
+            doing.copy_snippet(key);
         } else if let Some(scene) = id.strip_prefix("scene:") {
             doing.show_scene(scene);
         } else if let Some(sound) = id.strip_prefix("sound:") {
@@ -1409,6 +1437,13 @@ fn connect_settings(window: &AppWindow, engine: &Engine) {
     window.on_set_mini_deck(move |on| {
         change_setting(&doing, |s| {
             s.mini_deck = on;
+            Ok(())
+        })
+    });
+    let doing = engine.clone();
+    window.on_set_mini_see_through(move |on| {
+        change_setting(&doing, |s| {
+            s.mini_see_through = on;
             Ok(())
         })
     });

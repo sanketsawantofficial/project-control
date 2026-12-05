@@ -147,4 +147,63 @@
       }
     });
   }
+
+  // Try it here: a pretend deck. It changes this page only; nothing is sent anywhere.
+  var tryBox = document.getElementById('try');
+  if (tryBox) {
+    tryBox.hidden = false;
+    var pretend = {scene: 'Gaming', muted: false, hidden: false};
+    var bit = function (id) { return document.getElementById(id); };
+    var draw = function () {
+      var keys = tryBox.querySelectorAll('[data-try="scene"]');
+      for (var k = 0; k < keys.length; k++) {
+        var on = keys[k].getAttribute('data-scene') === pretend.scene;
+        keys[k].setAttribute('aria-pressed', on ? 'true' : 'false');
+        keys[k].querySelector('small').textContent = on ? 'On air' : 'Scene';
+      }
+      tryBox.querySelector('.try-key[data-try="mic"]').setAttribute('aria-pressed', pretend.muted ? 'true' : 'false');
+      bit('try-mic').textContent = pretend.muted ? 'Muted' : 'On';
+      tryBox.querySelector('[data-try="panic"]').setAttribute('aria-pressed', pretend.hidden ? 'true' : 'false');
+      bit('try-panic').textContent = pretend.hidden ? 'Bring back' : 'Hide everything';
+      tryBox.classList.toggle('hidden-all', pretend.hidden);
+      bit('try-line').textContent = pretend.hidden ? 'Live · Everything hidden' : 'Live · Scene: ' + pretend.scene;
+      if (!pretend.muted) { bit('try-banner').hidden = true; }
+    };
+    tryBox.addEventListener('click', function (event) {
+      var key = event.target.closest('[data-try]');
+      if (!key) { return; }
+      var what = key.getAttribute('data-try');
+      if (what === 'scene' && !pretend.hidden) { pretend.scene = key.getAttribute('data-scene'); }
+      if (what === 'mic') { pretend.muted = !pretend.muted; }
+      if (what === 'panic') { pretend.hidden = !pretend.hidden; }
+      if (what === 'clip') {
+        bit('try-clip').textContent = 'Saved';
+        setTimeout(function () { bit('try-clip').textContent = 'Replay'; }, 1500);
+      }
+      draw();
+      if (what === 'talk') {
+        if (pretend.muted) { bit('try-banner').hidden = false; } else { bit('try-line').textContent = 'Mic is on: they hear you'; }
+      }
+    });
+  }
+
+  // Did this help (docs pages): posts the page's name and the answer only when pressed.
+  var helped = document.querySelector('form.helped');
+  if (helped) {
+    var thank = function (words) {
+      helped.classList.add('done');
+      document.getElementById('helped-q').textContent = typeof words === 'string' ? words : 'Thanks: that helps us fix the help pages.';
+    };
+    if (/[?&]thanks/.test(location.search)) { thank(); }
+    helped.addEventListener('submit', function (event) {
+      var pressed = event.submitter;
+      if (!pressed || !window.fetch) { return; }
+      event.preventDefault();
+      var body = new URLSearchParams(new FormData(helped));
+      body.set('answer', pressed.value);
+      fetch('/', {method: 'POST', headers: {'Content-Type': 'application/x-www-form-urlencoded'}, body: body.toString()})
+        .then(function (answer) { thank(answer.ok ? null : "Couldn't send it. No harm done."); },
+          function () { thank("Couldn't send it. No harm done."); });
+    });
+  }
 }());

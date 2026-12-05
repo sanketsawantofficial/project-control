@@ -89,6 +89,8 @@ const val KEY_GAP = 10
 
 /** The top line: what's on air and whether OBS is there, in words. */
 fun statusWords(state: JsonObject?): String {
+    // A deck for work only never looks for OBS: no word about it
+    if ((state?.get("usesObs") as? JsonPrimitive)?.booleanOrNull == false) return "Your PC is connected"
     if (state == null || (state["obs"] as? JsonPrimitive)?.contentOrNull != "connected") return "OBS is closed"
     val scene = (state["scene"] as? JsonPrimitive)?.contentOrNull.orEmpty()
     val live = (state["live"] as? JsonPrimitive)?.booleanOrNull == true
@@ -111,6 +113,9 @@ fun DeckScreen(
     onUndo: () -> Unit = {},
     /** The PC's last answer ("Hidden. Tap Undo to bring it back."), shown until the next. */
     toast: String? = null,
+    /** The PC said this note's tap worked, and it isn't Panic's or Undo's: it may wait
+     *  while live. Failures, Panic, Undo and the phone's own cues always show. */
+    toastHoldable: Boolean = false,
     /** Mic Guard's warnings now, by kind ("mic_guard", "silent_mic"), in the PC's words. */
     alerts: Map<String, String> = emptyMap(),
     onMeantIt: () -> Unit = {},
@@ -225,6 +230,8 @@ fun DeckScreen(
     /** Clock or Helper, the PC's whole-screen jobs; Deck goes back to the keys. */
     jobScreen: String? = null,
     onJobScreen: (String?) -> Unit = {},
+    /** The page open at first: "plan", "focus", "sounds", "look" or "levels" (the website's pictures). */
+    opensOn: String? = null,
 ) {
     var showChat by remember { mutableStateOf(false) }
     // The PC gave this phone a job: chat opens for Chat and closes for the others, once
@@ -232,8 +239,8 @@ fun DeckScreen(
     androidx.compose.runtime.LaunchedEffect(jobChat) {
         jobChat?.let { showChat = it; onJobChatTaken() }
     }
-    var showPlan by remember { mutableStateOf(false) }
-    var showFocus by remember { mutableStateOf(false) }
+    var showPlan by remember { mutableStateOf(opensOn == "plan") }
+    var showFocus by remember { mutableStateOf(opensOn == "focus") }
     // Done? takes the deck's place: Preview's pictures stop, as when its page closes
     LaunchedEffect(focusAsk) { if (focusAsk && previewOpen) onPreview(false) }
     if (deskSign != null) {
@@ -257,9 +264,19 @@ fun DeckScreen(
         ) { onJobScreen(null) }
         return
     }
-    var showSounds by remember { mutableStateOf(false) }
-    var showLook by remember { mutableStateOf(false) }
-    var showLevels by remember { mutableStateOf(false) }
+    var showSounds by remember { mutableStateOf(opensOn == "sounds") }
+    var showLook by remember { mutableStateOf(opensOn == "look") }
+    var showLevels by remember { mutableStateOf(opensOn == "levels") }
+    // Hold pop-ups while live: the last note waits for the stream to end
+    val liveNow = (state?.get("live") as? JsonPrimitive)?.booleanOrNull == true
+    var heldNote by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(toast, liveNow, options.holdPopups) {
+        if (options.holdPopups && liveNow && toastHoldable && !toast.isNullOrBlank()) heldNote = toast
+        if (!liveNow && heldNote != null) {
+            kotlinx.coroutines.delay(8_000)
+            heldNote = null
+        }
+    }
     var dialStep by remember { mutableStateOf(DialStep.Normal) }
     // A folder key opens its own pages here; Back returns to the deck
     var folder by remember(deck.id) { mutableStateOf<Key?>(null) }
@@ -412,6 +429,7 @@ fun DeckScreen(
                 onUnmute = if (kind == "mic_guard") onGuardUnmute else null,
                 onPause = onGuardPause,
                 onMicSettings = if (kind == "silent_mic") onMicSettings else null,
+                meter = options.liveLevels,
             )
         }
         val pausedUntil = (state?.get("guardPausedUntil") as? JsonPrimitive)?.longOrNull?.let(clockAt)
@@ -442,7 +460,7 @@ fun DeckScreen(
         } else if (previewOpen) {
             PreviewPage(
                 state, programPicture, previewPicture, onPreviewFirst, onPutInPreview, onAir,
-                Modifier.weight(1f).padding(vertical = 8.dp), onTransition,
+                Modifier.weight(1f).padding(vertical = 8.dp), onTransition, pictures = options.scenePictures,
             )
         } else if (showChat && !beside) {
             ChatPage(
@@ -510,8 +528,9 @@ fun DeckScreen(
         if (battery != null) {
             BasicText(t(battery), modifier = Modifier.padding(bottom = 4.dp), style = TextStyle(color = Midnight.liveText, fontSize = 14.sp))
         }
-        if (!toast.isNullOrBlank()) {
-            BasicText(t(toast), modifier = Modifier.padding(bottom = 8.dp), style = TextStyle(color = Midnight.text2, fontSize = 14.sp))
+        val note = noteToShow(toast, heldNote, liveNow, options.holdPopups && toastHoldable)
+        if (!note.isNullOrBlank()) {
+            BasicText(t(note), modifier = Modifier.padding(bottom = 8.dp), style = TextStyle(color = Midnight.text2, fontSize = 14.sp))
         }
         if (tourStep != null) TourCard(tourStep, onTourNext, onTourSkip)
         if (!side) BottomBar(deck, state, canUndo, press, onMic, onUndo, onPanic, rail = false, panicLeft = panicLeft, pins = barKeys(deck, pageLayout))
@@ -732,6 +751,9 @@ private fun ThisPhone(
         ScreenOn.entries.forEach { each -> Chip(each.words, each == options.screenOn) { onOptions(options.copy(screenOn = each)) } }
     }
     Switch("Dim after a minute without a tap", options.dim) { onOptions(options.copy(dim = it)) }
+    Switch("Hold pop-ups while live", options.holdPopups) { onOptions(options.copy(holdPopups = it)) }
+    Switch("Scene pictures on Preview", options.scenePictures) { onOptions(options.copy(scenePictures = it)) }
+    Switch("Live levels in Mic Guard's warning", options.liveLevels) { onOptions(options.copy(liveLevels = it)) }
     BasicText(t("This phone's name on the PC"), modifier = Modifier.padding(top = 8.dp), style = TextStyle(color = Midnight.text2, fontSize = 13.sp))
     var name by remember(phoneName) { mutableStateOf(phoneName) }
     Row(Modifier.padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -885,17 +907,12 @@ internal fun KeyTile(
         if (key.icon.isNotEmpty() || key.color.isNotEmpty()) {
             Icon(key.icon.ifEmpty { "app" }, keyColour(key.color) ?: Midnight.text2, if (height >= 96) 22.dp else 18.dp)
         }
-        BasicText(
-            key.label,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-            style = TextStyle(color = Midnight.text, fontSize = 16.sp, fontWeight = FontWeight.Medium),
-        )
+        KeyLabel(key.label)
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             if (dot != Color.Transparent) Box(Modifier.size(8.dp).background(dot, CircleShape))
             val big = isNumberKey(key.kind) && words != "OBS is closed"
             BasicText(
-                said, maxLines = 1,
+                said, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 style = if (big) TextStyle(color = Midnight.text, fontSize = 20.sp, fontWeight = FontWeight.SemiBold) else TextStyle(color = Midnight.text2, fontSize = 12.sp),
             )
         }
@@ -924,7 +941,7 @@ fun voiceWords(db: Float?, talkingLine: Float = -40f): String = when {
 
 /** A warning in words, on Panic's red so it can't be missed, with what can be done now. */
 @Composable
-internal fun AlertBanner(words: String, onMeantIt: (() -> Unit)?, onUnmute: (() -> Unit)?, onPause: () -> Unit, onMicSettings: (() -> Unit)? = null) {
+internal fun AlertBanner(words: String, onMeantIt: (() -> Unit)?, onUnmute: (() -> Unit)?, onPause: () -> Unit, onMicSettings: (() -> Unit)? = null, meter: Boolean = true) {
     val guard = LocalGuardNow.current
     val silent = onMicSettings != null
     val call = onUnmute != null && guard.app != null
@@ -968,7 +985,7 @@ internal fun AlertBanner(words: String, onMeantIt: (() -> Unit)?, onUnmute: (() 
             if (listening) t("Listening…") else shown,
             style = TextStyle(color = if (silent) Midnight.text else Midnight.liveText, fontSize = 15.sp, fontWeight = FontWeight.Medium),
         )
-        if (onUnmute != null && guard.db != null) VoiceMeter(guard.db)
+        if (meter && onUnmute != null && guard.db != null) VoiceMeter(guard.db)
         if (silent && !listening) {
             listOf("Is the mic cable in?", "Is the right mic picked in OBS?").forEachIndexed { at, check ->
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -980,7 +997,12 @@ internal fun AlertBanner(words: String, onMeantIt: (() -> Unit)?, onUnmute: (() 
         if (silent && listening) {
             BasicText(t("Say something. Waiting for OBS to hear your mic."), style = TextStyle(color = Midnight.text2, fontSize = 14.sp))
         }
-        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        // Every answer in sight, on two lines if the phone is narrow: none hidden off the side
+        @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+        androidx.compose.foundation.layout.FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
             if (onUnmute != null) {
                 val label = if (call) t("Unmute in") + " " + guard.app else t("Unmute")
                 AlertButton(if (unmuting) t("Unmuting…") else label, Midnight.accent) {
@@ -1081,3 +1103,30 @@ private fun slotWords(key: Key): String = listOfNotNull(
     key.doubleTap?.let { t("Two taps") + ": " + it },
     key.shift?.let { t("Shift") + ": " + it },
 ).joinToString(", ")
+
+/**
+ * A key's label: 16 sp, two lines at most. A word too long for the key ("Gameplay" on a
+ * narrow phone) makes the label smaller, down to 11 sp, rather than break inside the word.
+ */
+@Composable
+private fun KeyLabel(label: String) {
+    androidx.compose.foundation.layout.BoxWithConstraints {
+        val measurer = androidx.compose.ui.text.rememberTextMeasurer()
+        val style = TextStyle(color = Midnight.text, fontSize = 16.sp, fontWeight = FontWeight.Medium)
+        val room = constraints.maxWidth
+        val (size, fits) = remember(label, room) {
+            val longest = label.split(' ').maxByOrNull { it.length }.orEmpty()
+            val wide = measurer.measure(longest, style, maxLines = 1, softWrap = false).size.width
+            val needed = if (wide <= room || wide == 0) 16f else 16f * room / wide
+            needed.coerceAtLeast(11f) to (needed >= 11f)
+        }
+        // Still too long at 11 sp: one line ending in "…", never a word cut in two
+        BasicText(
+            label,
+            maxLines = if (fits) 2 else 1,
+            softWrap = fits,
+            overflow = TextOverflow.Ellipsis,
+            style = style.copy(fontSize = size.sp),
+        )
+    }
+}

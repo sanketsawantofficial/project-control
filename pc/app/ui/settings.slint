@@ -67,6 +67,7 @@ export struct SettingsModel {
     alert-clips: bool,
     mic-light: string,
     mini-deck: bool,
+    mini-see-through: bool,
     mic-light-at: string,
     desktop: string,
     mute-desktop: bool,
@@ -315,6 +316,7 @@ export component SettingsScreen inherits Rectangle {
     callback set-alert-clips(bool);
     callback set-mic-light(string);
     callback set-mini-deck(bool);
+    callback set-mini-see-through(bool);
     callback set-mic-light-at(string);
     callback set-countdown(string);
     callback set-effects(string);
@@ -1036,6 +1038,16 @@ export component SettingsScreen inherits Rectangle {
                         label: "Show the mini deck";
                         on: root.model.mini-deck;
                         toggled(on) => { root.set-mini-deck(on); }
+                    }
+                }
+                Line { }
+                Row {
+                    label: "See-through";
+                    hint: "The mini deck lets your game show through it a little. Clicks between its keys always go to the game";
+                    Switch {
+                        label: "Make the mini deck see-through";
+                        on: root.model.mini-see-through;
+                        toggled(on) => { root.set-mini-see-through(on); }
                     }
                 }
                 Line { }

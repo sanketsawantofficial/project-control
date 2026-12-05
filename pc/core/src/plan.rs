@@ -160,6 +160,15 @@ pub fn left_words(left: i64) -> String {
     }
 }
 
+/// The short clock a key shows: "4:12", or "Over 0:30" past its time.
+pub fn key_clock(left: i64) -> String {
+    if left > 0 {
+        clock(left as u64)
+    } else {
+        format!("Over {}", clock(left.unsigned_abs()))
+    }
+}
+
 /// Seconds left of something that lasts `length` and started at `since` (rounded up,
 /// so a fresh 5 minutes reads 5:00).
 pub fn seconds_left(length: Duration, since: Instant, now: Instant) -> i64 {
@@ -188,8 +197,9 @@ pub fn plan_key_words(plan: &[Part], run: Option<&Run>, now: Instant) -> (String
         run.since,
         now,
     );
+    // The time first: on a small key the part's name is what gets cut
     (
-        format!("{}: {}", part.name, left_words(left)),
+        format!("{} · {}", key_clock(left), part.name),
         if left > 0 { "on" } else { "over" },
     )
 }
@@ -202,7 +212,7 @@ pub fn break_key_words(brb: &Break, now: Instant) -> (String, &'static str) {
         -(now.duration_since(brb.until).as_secs() as i64)
     };
     (
-        format!("Break: {}", left_words(left)),
+        format!("Break {}", key_clock(left)),
         if left > 0 { "on" } else { "over" },
     )
 }
@@ -264,25 +274,22 @@ mod tests {
         };
         assert_eq!(
             plan_key_words(&plan, Some(&run), now),
-            ("Intro: 5:00 left".into(), "on")
+            ("5:00 · Intro".into(), "on")
         );
         let later = now + Duration::from_secs(5 * 60 + 30);
         assert_eq!(
             plan_key_words(&plan, Some(&run), later),
-            ("Intro: Over by 0:30".into(), "over")
+            ("Over 0:30 · Intro".into(), "over")
         );
         let brb = Break {
             key: "k".into(),
             until: now + Duration::from_secs(252),
             back_to: "Main".into(),
         };
-        assert_eq!(
-            break_key_words(&brb, now),
-            ("Break: 4:12 left".into(), "on")
-        );
+        assert_eq!(break_key_words(&brb, now), ("Break 4:12".into(), "on"));
         assert_eq!(
             break_key_words(&brb, now + Duration::from_secs(262)),
-            ("Break: Over by 0:10".into(), "over")
+            ("Break Over 0:10".into(), "over")
         );
         let scenes = ["Main".to_string(), "Be Right Back".to_string()];
         assert_eq!(

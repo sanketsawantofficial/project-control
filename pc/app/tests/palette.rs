@@ -153,3 +153,35 @@ fn nothing_typed_shows_panic_then_the_last_picks() {
         "typing searches everything as usual"
     );
 }
+
+#[test]
+fn snippets_apps_and_work_keys_are_named_by_kind() {
+    let mut base = view(false, false);
+    let keys = vec![
+        Key::new(
+            "Sign-off",
+            Action::new("text", &[("text", "Thanks, {day}")]),
+        ),
+        Key::new("Zoom", Action::new("app", &[("path", "zoom.exe")])),
+        Key::new("Copy", Action::new("work.copy", &[])),
+        Key::new("Call mute", Action::new("meet.mute", &[])),
+        Key::new("Every mic", Action::new("mic.all.toggle", &[])),
+    ];
+    base.settings = Arc::new(Settings {
+        profiles: vec![Profile::new("Work", vec![Page::new("Desk", keys)])],
+        ..Settings::default()
+    });
+    let all = palette::everything(&base);
+    let kind = |label: &str| all.iter().find(|i| i.label == label).map(|i| i.kind);
+    assert_eq!(kind("Copy snippet: Sign-off"), Some("Snippet"));
+    assert!(
+        all.iter().any(|i| i.id.starts_with("snippet:")),
+        "a snippet is copied, not pressed"
+    );
+    assert_eq!(kind("Open app: Zoom"), Some("App"));
+    assert_eq!(kind("Copy"), Some("Work"));
+    assert_eq!(kind("Call mute"), Some("Work"));
+    assert_eq!(kind("Every mic"), Some("Work"));
+    let found = palette::find(&base, "snippet", &[]);
+    assert_eq!(labels(&found), vec!["Copy snippet: Sign-off"]);
+}

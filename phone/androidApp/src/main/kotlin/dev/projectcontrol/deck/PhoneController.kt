@@ -73,7 +73,12 @@ class PhoneController(
     var state: JsonObject? by mutableStateOf(null)
         private set
     var toast: String? by mutableStateOf(null)
+    /** The last note that may wait while live (Look › Hold pop-ups while live): a PC's
+     *  answer that says it worked, never Panic's or Undo's, never a failure. */
+    var holdableToast: String? by mutableStateOf(null)
         private set
+    /** Messages whose answers always show: Panic and Undo. */
+    private val safetyIds = mutableSetOf<String>()
     var alerts: Map<String, String> by mutableStateOf(emptyMap())
         private set
     var sounds: List<dev.projectcontrol.deck.ui.BoardSound> by mutableStateOf(emptyList())
@@ -313,7 +318,8 @@ class PhoneController(
     private val tick = Runnable { countDown() }
 
     private val main = Handler(Looper.getMainLooper())
-    private var connection: Connection? = null
+    // Snapshot state, so the home screen widget hears when the link goes
+    private var connection: Connection? by mutableStateOf(null)
     private var nextId = 1
 
     /** The window is on screen. Work only the window shows (Preview's pictures, number
@@ -628,6 +634,10 @@ class PhoneController(
     private val pictureTick = object : Runnable {
         override fun run() {
             if (!previewOpen || !windowShown) return
+            if (!options.scenePictures) { // Look › This phone: no pictures asked for
+                main.postDelayed(this, 2000)
+                return
+            }
             val now = android.os.SystemClock.elapsedRealtime()
             if (now - askedAt > 5000) {
                 askedAt = now
@@ -965,6 +975,7 @@ class PhoneController(
             toast = "Waiting for PC"
             return false
         }
+        if ((message["type"] as? JsonPrimitive)?.contentOrNull in setOf("panic", "undo")) safetyIds += id
         if (answer != null) answers[id] = answer
         return true
     }
@@ -1104,8 +1115,12 @@ class PhoneController(
                         .mapNotNull { (it as? JsonPrimitive)?.contentOrNull }
                     checkOpen = true
                 }
-                toast = (message["toast"] as? JsonPrimitive)?.contentOrNull
+                val said = (message["toast"] as? JsonPrimitive)?.contentOrNull
                     ?: (message["text"] as? JsonPrimitive)?.contentOrNull
+                val safety = (message["id"] as? JsonPrimitive)?.contentOrNull?.let { safetyIds.remove(it) } == true
+                val worked = (message["ok"] as? JsonPrimitive)?.booleanOrNull == true
+                holdableToast = if (worked && !safety) said else null
+                toast = said
             }
         }
     }

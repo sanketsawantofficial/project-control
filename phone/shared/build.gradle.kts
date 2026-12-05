@@ -38,6 +38,9 @@ kotlin {
             implementation(kotlin("test"))
             implementation(libs.serialization.json)
         }
+        // Pictures of the screens for the website (scripts/phone_shots), drawn on this
+        // computer: Skia's Linux library, for the tests only, never in the app
+        jvmTest.dependencies { implementation(libs.skiko.linux) }
     }
 }
 
@@ -47,5 +50,6 @@ tasks.named<Test>("jvmTest") {
     inputs.dir(vectors)
     systemProperty("deck.vectors", vectors.absolutePath)
     // The real PC link with nothing behind it (pc/link/examples/stand_in_pc.rs)
+    systemProperty("deck.shots", System.getProperty("deck.shots") ?: "")
     systemProperty("deck.standInPc", rootProject.file("../pc/target/debug/examples/stand_in_pc").absolutePath)
 }

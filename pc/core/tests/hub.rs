@@ -657,6 +657,26 @@ async fn all_good_means_nothing_held_back() {
 }
 
 #[tokio::test]
+async fn the_note_from_last_time_shows_in_the_check_and_holds_nothing_back() {
+    let r = rig().await;
+    let mut settings = r.hub.settings();
+    settings.next_time = "Charge the phone first".into();
+    r.hub.change_settings(settings.clone());
+    let checks = r.hub.check(false);
+    assert_eq!(problem_ids(&checks), Vec::<&str>::new());
+    let note = checks.iter().find(|c| c.id == "note").expect("the note");
+    assert_eq!(
+        note.words,
+        "Your note from last time: Charge the phone first"
+    );
+    // Kept in the deck file
+    let data = settings.to_json();
+    assert_eq!(data["nextTime"], "Charge the phone first");
+    let again = deck_core::deck::parse(&data).unwrap().settings;
+    assert_eq!(again.next_time, "Charge the phone first");
+}
+
+#[tokio::test]
 async fn low_recording_space_is_named_before_mic_guard() {
     let mut r = rig().await;
     r.hub.change_settings(with_go_live_and_clip(&r, true));
@@ -1758,7 +1778,7 @@ async fn the_show_plan_runs_on_the_pc_and_its_key_says_the_part() {
     assert_eq!(r.fake.world().current_scene, "Starting soon");
     let state = r.hub.state_message();
     assert_eq!(state["planRun"]["index"], 0);
-    assert_eq!(state["keyWords"][&next]["text"], "Intro: 5:00 left");
+    assert_eq!(state["keyWords"][&next]["text"], "5:00 · Intro");
     assert_eq!(state["keyWords"][&next]["tone"], "on");
     // Next from a phone, then past the last part: the plan is done
     let (ack, _) = r.ask(json!({"type": "plan_next"})).await;
@@ -1794,7 +1814,7 @@ async fn a_break_key_puts_brb_on_air_counts_down_and_comes_back() {
     assert_eq!(r.fake.world().current_scene, "BRB");
     let state = r.hub.state_message();
     assert_eq!(state["breakFrom"], "Gameplay");
-    assert_eq!(state["keyWords"][&brb]["text"], "Break: 5:00 left");
+    assert_eq!(state["keyWords"][&brb]["text"], "Break 5:00");
     // Pressed again: back to the scene that was on air
     r.settle().await;
     let (ack, _) = r.press("Break").await;

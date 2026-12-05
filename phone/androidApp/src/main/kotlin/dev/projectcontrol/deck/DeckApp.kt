@@ -7,6 +7,8 @@ import android.content.Context
 import android.os.Build
 import android.os.VibrationEffect
 import android.os.Vibrator
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.launch
 
 class DeckApp : Application() {
     val phone: PhoneController by lazy { PhoneController(PairingStore(this), PcFinder(this), ::buzz, ::about) }
@@ -39,6 +41,18 @@ class DeckApp : Application() {
             put("app", kotlinx.serialization.json.JsonPrimitive(BuildConfig.VERSION_NAME))
             put("weak", kotlinx.serialization.json.JsonPrimitive(weak))
             put("reduced", kotlinx.serialization.json.JsonPrimitive(reduced))
+        }
+    }
+
+    override fun onCreate() {
+        super.onCreate()
+        // The home screen widget follows what the PC confirms: redrawn only when its words
+        // change, and at once when the app starts (a killed app leaves its last picture)
+        DeckWidget.refresh(this)
+        kotlinx.coroutines.MainScope().launch {
+            androidx.compose.runtime.snapshotFlow {
+                dev.projectcontrol.deck.ui.widgetLook(phone.connected, phone.state, phone.alerts.values.firstOrNull()) to phone.language
+            }.distinctUntilChanged().collect { DeckWidget.refresh(this@DeckApp) }
         }
     }
 

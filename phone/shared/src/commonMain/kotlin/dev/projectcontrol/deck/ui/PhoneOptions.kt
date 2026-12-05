@@ -1,6 +1,7 @@
 // This phone's own choices in Look (modules 49 and 55): buzz on a tap, upright only, the
 // phone's own bars hidden, when the screen stays on, dim when idle, and the battery
-// warning. Kept on the phone; the PC never sees them.
+// warning, and the Effects switches: hold pop-ups while live, scene pictures, live levels.
+// Kept on the phone; the PC never sees them.
 package dev.projectcontrol.deck.ui
 
 /** Keep the screen on: while connected to the PC (the first choice), only while live,
@@ -17,7 +18,23 @@ data class PhoneOptions(
     val screenOn: ScreenOn = ScreenOn.Connected,
     /** Dim when idle: the screen goes dark after a minute without a tap; a tap brings it back. */
     val dim: Boolean = false,
+    /** Hold pop-ups while live: the deck's notes wait until the stream ends. Safety
+     *  (Mic Guard, Panic) and a key's own state always show. */
+    val holdPopups: Boolean = false,
+    /** Scene pictures on the Preview page: off, the phone asks the PC for none. */
+    val scenePictures: Boolean = true,
+    /** Live levels: the moving voice meter in Mic Guard's warning (its words stay). */
+    val liveLevels: Boolean = true,
 )
+
+/** The note to show now. `hold`: the person asked and this note may wait (it worked, and
+ *  isn't Panic's or Undo's); then it's held while live. Once the stream ends, the last
+ *  one held shows, until a new one comes. */
+fun noteToShow(toast: String?, held: String?, live: Boolean, hold: Boolean): String? = when {
+    hold && live -> null
+    !toast.isNullOrBlank() -> toast
+    else -> held?.let { "While live: $it" }
+}
 
 /** A minute with no tap, then dim. */
 const val DIM_AFTER_MS = 60_000L
@@ -47,6 +64,9 @@ fun encodeOptions(options: PhoneOptions): String = buildList {
     if (options.upright) add("upright")
     if (options.hideBars) add("hideBars")
     if (options.dim) add("dim")
+    if (options.holdPopups) add("holdPopups")
+    if (!options.scenePictures) add("noPictures")
+    if (!options.liveLevels) add("noLevels")
     add("screen=${options.screenOn.name}")
 }.joinToString(",")
 
@@ -58,6 +78,9 @@ fun decodeOptions(text: String?): PhoneOptions {
         upright = "upright" in parts,
         hideBars = "hideBars" in parts,
         dim = "dim" in parts,
+        holdPopups = "holdPopups" in parts,
+        scenePictures = "noPictures" !in parts,
+        liveLevels = "noLevels" !in parts,
         screenOn = ScreenOn.entries.firstOrNull { it.name == screen } ?: ScreenOn.Connected,
     )
 }

@@ -11,6 +11,38 @@ pub const KEYS: usize = 6;
 /// Its size, in logical pixels: a handle on top, then the keys.
 pub const SIZE: (i32, i32) = (348, 196);
 const MARGIN: i32 = 16;
+/// Its layout in float.slint, in logical pixels: padding, the handle's height, spacing.
+const PAD: f32 = 8.0;
+const HANDLE: f32 = 28.0;
+const GAP: f32 = 6.0;
+/// How opaque it is with See-through on: 180 of 255.
+pub const SEE_THROUGH: u8 = 180;
+
+/// The parts of the mini deck that take clicks, in logical pixels (x, y, width, height):
+/// the top strip with its handle and ×, and each key. Clicks in the gaps between keys go
+/// to the game underneath. With no keys, the whole window (it says how to add some).
+pub fn shape(keys: usize) -> Vec<(f32, f32, f32, f32)> {
+    let (width, height) = (SIZE.0 as f32, SIZE.1 as f32);
+    if keys == 0 {
+        return vec![(0.0, 0.0, width, height)];
+    }
+    let mut parts = vec![(0.0, 0.0, width, PAD + HANDLE + GAP / 2.0)];
+    let rows = keys.min(KEYS).div_ceil(3);
+    let inner = width - 2.0 * PAD;
+    let key_width = (inner - 2.0 * GAP) / 3.0;
+    let top = PAD + HANDLE + GAP;
+    let key_height = (height - top - PAD - GAP * (rows as f32 - 1.0)) / rows as f32;
+    for index in 0..keys.min(KEYS) {
+        let (col, row) = ((index % 3) as f32, (index / 3) as f32);
+        parts.push((
+            PAD + col * (key_width + GAP),
+            top + row * (key_height + GAP),
+            key_width,
+            key_height,
+        ));
+    }
+    parts
+}
 
 /// The keys it shows: the first six of the deck in use's first page that run something.
 /// A folder opens its own keys on the Deck page and the phone, so it's left out.

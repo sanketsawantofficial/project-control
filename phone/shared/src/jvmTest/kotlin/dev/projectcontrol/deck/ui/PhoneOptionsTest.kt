@@ -50,4 +50,18 @@ class PhoneOptionsTest {
         assertEquals("Desk phone", phoneNameToSend("  Desk phone "))
         assertNull(phoneNameToSend("   "))
     }
+
+    @Test
+    fun effectsSwitchesAreKeptAndNotesWaitWhileLive() {
+        val off = PhoneOptions(holdPopups = true, scenePictures = false, liveLevels = false)
+        assertEquals(off, decodeOptions(encodeOptions(off)))
+        val first = decodeOptions(null)
+        assertEquals(false, first.holdPopups)
+        assertEquals(true, first.scenePictures, "pictures and levels are on at first")
+        assertEquals(true, first.liveLevels)
+        assertEquals(null, noteToShow("Clip saved", null, live = true, hold = true))
+        assertEquals("Clip saved", noteToShow("Clip saved", null, live = true, hold = false))
+        assertEquals("While live: Clip saved", noteToShow(null, "Clip saved", live = false, hold = true))
+        assertEquals("Scene: Gaming", noteToShow("Scene: Gaming", "Clip saved", live = false, hold = true))
+    }
 }

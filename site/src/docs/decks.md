@@ -2,7 +2,7 @@
 
 A **deck** is a set of pages of keys for one job: streaming, meetings, work, presenting. Make as many as you like. Your phone always shows the one in use.
 
-![Your decks on the phone](../img/decks.jpg)
+![Your decks on the phone](../img/meetings.jpg)
 
 ## Your first deck
 

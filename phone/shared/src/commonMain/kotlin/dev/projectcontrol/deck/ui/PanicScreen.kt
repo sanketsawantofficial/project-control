@@ -29,7 +29,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
@@ -120,7 +120,8 @@ fun PanicSheet(
                         BasicText(status, style = TextStyle(color = colour, fontSize = 14.sp))
                     }
                     if (line.ok && !line.back) {
-                        Column(Modifier.widthIn(min = 120.dp)) { Button("Bring back", Midnight.surface3, Midnight.text) { onBringBack(line.item) } }
+                        // A set width: the button fills only it, never the words beside it
+                        Column(Modifier.width(136.dp)) { Button("Bring back", Midnight.surface3, Midnight.text) { onBringBack(line.item) } }
                     }
                 }
                 if (!line.ok && line.problem != null) {

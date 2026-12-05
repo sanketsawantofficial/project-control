@@ -34,6 +34,17 @@
             android:name=".LinkService"
             android:exported="false"
             android:foregroundServiceType="connectedDevice" />
+        <!-- The home screen widget: redrawn by the app, never on a timer -->
+        <receiver
+            android:name=".DeckWidget"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/deck_widget" />
+        </receiver>
         <!-- Quick Settings tiles, Android 7 and newer -->
         <service
             android:name=".PanicTile"
