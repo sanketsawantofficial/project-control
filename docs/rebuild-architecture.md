@@ -112,6 +112,11 @@ Once a phone is signed in, the hub turns its messages into OBS work and answers,
 | Phone | `transition` (`name`) | `ack` and `state` with `transition` and `transitions`: OBS's transition to on air, only one OBS lists |
 | PC | `sounds` (`sounds`: each `id`, `name`, `group`) | the board as phones see it: sounds kept off the phones left out, never a file or a path. A `sound` tap within 600 ms of the same one plays once |
 | PC | `key_picture` (`id`: 16 hex digits, `png`: base64) | A key's own picture (`icon` is `picture:<id>`), 96 px at most: to a phone as it connects, and to every phone when a deck shows one it hasn't had. Never a path; until it arrives the key shows its usual icon |
+| Phone | `plan` (`parts`: each `name`, `minutes` 1 to 240, `scene` or none; at most 30) | `ack`, and every phone gets the `deck` again with `plan`: the show plan, kept in the deck file |
+| Phone | `plan_start`, `plan_next`, `plan_stop` | `ack` (`Now: Intro`, `The show plan is done`) and `state`: `plan_start` and `plan_next` put the part's scene on air when OBS has it |
+| Phone | `break` | `ack` and `state`: ends a break key's break, putting back the scene that was on air; fails when no break runs |
+| Phone | `mark` | `ack`: a mark for After the stream (and a chapter when OBS records one), only while live |
+| PC | `state` carries `planRun` (`index`, `for`: ms since the part began), `breakFrom` and `breakLeft` (ms) while a break runs, and `keyWords` (`{keyId: {text, tone}}`, `tone` `on` or `over`) for show plan and break keys; sent once a second while either runs |
 | Phone | `sound_test` (`on`) | `ack` and `state` with `soundTest`: Test mode, board sounds to the streamer's headphones only (OBS monitor only); kept in memory, so a restart puts sounds back on stream |
 | Phone | `preview_first` (`on`), `preview_scene` (`scene`), `on_air` | `ack` and `state`: Studio Mode on or off, a scene into Preview (only with Studio Mode on and a scene OBS has), Preview out on air with OBS's transition |
 | Phone | `scene` (`scene`) | `ack` and `state`: the show plan's Next puts a scene OBS has on air; refused for a scene OBS doesn't have |

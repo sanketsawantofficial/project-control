@@ -113,6 +113,17 @@ fun keyState(key: Key, state: JsonObject?): Pair<String, Tone> {
     if (key.kind == "group") return "Folder" to Tone.Neutral
     if (key.kind == "steps") return "${key.steps} steps" to Tone.Neutral
     if (key.kind == "none") return "" to Tone.Neutral
+    // The show's clocks, as the PC counts them: a plan key's part, a break's time left
+    ((state?.get("keyWords") as? JsonObject)?.get(key.id) as? JsonObject)?.let { said ->
+        val text = said.text("text")
+        if (text != null) {
+            return text to when (said.text("tone")) {
+                "on" -> Tone.Ok
+                "over" -> Tone.Live
+                else -> Tone.Neutral
+            }
+        }
+    }
     val connected = state?.text("obs") == "connected"
     if (key.needsObs && !connected) return "OBS is closed" to Tone.Off
     state ?: return "" to Tone.Neutral

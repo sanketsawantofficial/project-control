@@ -582,7 +582,30 @@ fn settings_model(view: &View) -> SettingsModel {
         .filter(|name| !name.is_empty())
         .collect();
     let level = view.mic_level;
+    let mut plan_scenes = vec![SharedString::from(NO_SCENE)];
+    plan_scenes.extend(
+        view.names
+            .scenes
+            .iter()
+            .map(|s| SharedString::from(s.as_str())),
+    );
+    for part in &settings.plan {
+        if !part.scene.is_empty() && !view.names.scenes.contains(&part.scene) {
+            plan_scenes.push(part.scene.as_str().into());
+        }
+    }
+    let plan: Vec<PlanRow> = settings
+        .plan
+        .iter()
+        .map(|part| PlanRow {
+            name: part.name.as_str().into(),
+            minutes: part.minutes.to_string().into(),
+            scene: part.scene.as_str().into(),
+        })
+        .collect();
     SettingsModel {
+        plan: model(plan),
+        plan_scenes: model(plan_scenes),
         name: settings.me_name.as_str().into(),
         me_color: settings.me_color.as_str().into(),
         chat_twitch: settings.chat_twitch.as_str().into(),
@@ -1437,6 +1460,23 @@ fn connect_settings(window: &AppWindow, engine: &Engine) {
         change_setting(&doing, |s| {
             setup::remove_panic_step(s, index as usize);
             Ok(())
+        })
+    });
+    let doing = engine.clone();
+    window.on_plan_add(move || change_setting(&doing, |s| deck_core::plan::add_part(&mut s.plan)));
+    let doing = engine.clone();
+    window.on_plan_remove(move |index| {
+        change_setting(&doing, |s| {
+            if (index as usize) < s.plan.len() {
+                s.plan.remove(index as usize);
+            }
+            Ok(())
+        })
+    });
+    let doing = engine.clone();
+    window.on_plan_change(move |index, field, value| {
+        change_setting(&doing, |s| {
+            deck_core::plan::change_part(&mut s.plan, index as usize, &field, &value)
         })
     });
     let doing = engine.clone();

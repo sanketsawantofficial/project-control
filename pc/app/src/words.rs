@@ -831,6 +831,15 @@ pub fn key_state(key: &Key, view: &View) -> (String, &'static str) {
         return (String::new(), "neutral");
     };
     let state = &view.state;
+    // The show's clocks, as the PC counts them: a plan key's part, a break's time left
+    if let Some(words) = state["keyWords"][&key.id]["text"].as_str() {
+        let tone = match state["keyWords"][&key.id]["tone"].as_str() {
+            Some("on") => "ok",
+            Some("over") => "live",
+            _ => "neutral",
+        };
+        return (words.to_string(), tone);
+    }
     let connected = state["obs"] == "connected";
     if action_type(&action.id).is_some_and(|kind| kind.needs_obs) && !connected {
         return ("OBS is closed".into(), "off");
@@ -992,6 +1001,7 @@ pub fn fields(action: &Action, view: &View) -> Vec<FieldWords> {
                     "Cut straight away, not the usual transition",
                 ),
                 FieldKind::Seconds => ("text", Vec::new(), "Seconds, up to 30"),
+                FieldKind::Minutes => ("text", Vec::new(), "Whole minutes, up to 120"),
                 FieldKind::Keys => ("text", Vec::new(), "Like ctrl+shift+m"),
                 FieldKind::Url => ("text", Vec::new(), "A web address"),
                 FieldKind::Path => ("path", Vec::new(), "A program, file or folder on this PC"),

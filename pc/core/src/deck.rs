@@ -95,6 +95,11 @@ impl Action {
         self.id == "routine.run"
     }
 
+    /// Works on a key of its own only ([`crate::actions::KEY_ONLY`]).
+    pub fn key_only(&self) -> bool {
+        crate::actions::KEY_ONLY.contains(&self.id.as_str())
+    }
+
     fn step_only(&self) -> bool {
         action_type(&self.id).is_some_and(|kind| kind.step_only)
     }
@@ -459,6 +464,8 @@ pub struct Settings {
     pub mini_deck_at: Option<(i32, i32)>,
     /// When this happens, run these steps (module 76). Made on this PC only.
     pub routines: Vec<crate::routines::Routine>,
+    /// The show plan (module 52): made on the PC or a phone, the same for every phone.
+    pub plan: Vec<crate::plan::Part>,
     /// What each paired phone opens on, by phone id. A phone not listed shows the deck.
     pub phone_jobs: BTreeMap<String, PhoneJob>,
 }
@@ -559,6 +566,7 @@ impl Default for Settings {
             mini_deck: false,
             mini_deck_at: None,
             routines: Vec::new(),
+            plan: Vec::new(),
             phone_jobs: BTreeMap::new(),
         }
     }
@@ -628,6 +636,10 @@ impl Settings {
         if !self.routines.is_empty() {
             let list: Vec<Value> = self.routines.iter().map(|r| r.to_json()).collect();
             data.insert("routines".into(), Value::Array(list));
+        }
+        if !self.plan.is_empty() {
+            let parts: Vec<Value> = self.plan.iter().map(|p| p.to_json()).collect();
+            data.insert("plan".into(), Value::Array(parts));
         }
         if self.mic_light != "off" {
             data.insert("micLight".into(), json!(self.mic_light));
@@ -964,6 +976,7 @@ pub fn parse(data: &Value) -> Result<Parsed, SettingsError> {
         alert_obs: data.get("alertObs") != Some(&json!(false)),
         alert_clips: data.get("alertClips") != Some(&json!(false)),
         routines: routines(data.get("routines"), &mut reader),
+        plan: crate::plan::read(data.get("plan")),
         on_close: match data.get("onClose").and_then(Value::as_str) {
             Some(choice @ ("tray" | "quit")) => choice.to_string(),
             _ => "ask".to_string(),
@@ -1486,9 +1499,14 @@ fn read_steps(raw: &Value, at: &str, reader: &mut Reader) -> Vec<Action> {
         return Vec::new();
     }
     let steps: Vec<Action> = steps.into_iter().flatten().collect();
-    if steps.iter().any(Action::runs_routine) {
+    if steps.len() > 1 && steps.iter().any(Action::key_only) {
         reader.problem(format!(
-            "{at}: Run a routine works on a key of its own, not as one of several steps."
+            "{at}: {} works on a key of its own, not as one of several steps.",
+            steps
+                .iter()
+                .find(|s| s.key_only())
+                .and_then(|s| action_type(&s.id))
+                .map_or("That", |k| k.label)
         ));
         return Vec::new();
     }
@@ -1576,8 +1594,7 @@ fn routines(raw: Option<&Value>, reader: &mut Reader) -> Vec<crate::routines::Ro
                 })
                 .collect::<Option<_>>()?;
             // A routine never starts another: no loops, and one set of steps at a time
-            if steps.is_empty() || steps.len() > MAX_STEPS || steps.iter().any(Action::runs_routine)
-            {
+            if steps.is_empty() || steps.len() > MAX_STEPS || steps.iter().any(Action::key_only) {
                 return None;
             }
             let id = item
@@ -1760,6 +1777,15 @@ fn field_problem(kind: FieldKind, value: &Value) -> Option<String> {
         FieldKind::Cut if text != "cut" => Some("the only transition here is \"cut\".".into()),
         FieldKind::Sign if !DESK_SIGNS.contains(&text) => {
             Some(format!("must be one of {}.", DESK_SIGNS.join(", ")))
+        }
+        FieldKind::Minutes => {
+            let minutes = text.trim().parse::<u32>().unwrap_or(0);
+            (!(1..=crate::actions::MAX_BREAK_MINUTES).contains(&minutes)).then(|| {
+                format!(
+                    "must be whole minutes from 1 to {}.",
+                    crate::actions::MAX_BREAK_MINUTES
+                )
+            })
         }
         FieldKind::AppMode if !APP_MODES.contains(&text) => {
             Some(format!("must be one of {}.", APP_MODES.join(", ")))

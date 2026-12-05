@@ -154,6 +154,9 @@ impl RoutineEditor {
         if kind.id == "routine.run" {
             return Err("A routine can't start another routine".into());
         }
+        if deck_core::actions::KEY_ONLY.contains(&kind.id) {
+            return Err("That one works on a key of its own".into());
+        }
         if self.draft.steps.len() >= MAX_STEPS {
             return Err(format!("A routine runs {MAX_STEPS} steps at most"));
         }

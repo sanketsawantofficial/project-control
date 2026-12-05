@@ -298,6 +298,9 @@ impl Runner {
         if id == "app" {
             return self.app(action).await;
         }
+        if matches!(id, "plan.next" | "break.timer") {
+            return Ok(Outcome::failed("This key works on its own, not as a step"));
+        }
         if kind.pack != "obs" {
             return self.on_the_pc(action, kind);
         }

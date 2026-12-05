@@ -67,7 +67,16 @@ pub enum FieldKind {
     Sign,
     /// What an app key does: one of [`APP_MODES`].
     AppMode,
+    /// Whole minutes, 1 to [`MAX_BREAK_MINUTES`].
+    Minutes,
 }
+
+/// A break timer runs for at most this many minutes.
+pub const MAX_BREAK_MINUTES: u32 = 120;
+
+/// Keys that work on their own only, never as a step of a key or a routine: the PC keeps
+/// what they count (a routine, the show plan, a break).
+pub const KEY_ONLY: [&str; 3] = ["routine.run", "plan.next", "break.timer"];
 
 /// What an app key does. "open" (also when the key has no mode, as keys made before
 /// 0.61.0): bring it to the front if it's open, else start it. "scene": the same, then

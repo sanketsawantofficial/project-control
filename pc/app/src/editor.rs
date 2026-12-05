@@ -401,6 +401,10 @@ impl Editor {
             if kind.id == "routine.run" || steps.iter().any(Action::runs_routine) {
                 return Err("Run a routine works on a key of its own".into());
             }
+            if deck_core::actions::KEY_ONLY.contains(&kind.id) || steps.iter().any(Action::key_only)
+            {
+                return Err("That one works on a key of its own".into());
+            }
             steps.push(Action::new(kind.id, &[]));
             last = steps.len() - 1;
             key.second = None;
@@ -1016,7 +1020,7 @@ fn actions_matching(words: &str, pack: &str, steps: bool) -> Vec<&'static Action
     ACTIONS
         .iter()
         .filter(|kind| steps || !kind.step_only)
-        .filter(|kind| !steps || kind.id != "routine.run") // a key of its own only
+        .filter(|kind| !steps || !deck_core::actions::KEY_ONLY.contains(&kind.id)) // keys of their own only
         .filter(|kind| pack.is_empty() || kind.pack == pack)
         .filter(|kind| {
             words.is_empty()

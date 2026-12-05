@@ -71,6 +71,7 @@ fun ChatPage(
     onHide: (ChatLine) -> Unit,
     onUndoHide: () -> Unit,
     modifier: Modifier,
+    onMark: () -> Unit = {},
 ) {
     var filter by remember { mutableStateOf(ChatFilter.All) }
     var quiet by remember { mutableStateOf(false) }
@@ -118,6 +119,7 @@ fun ChatPage(
                 BasicText(hold.name, modifier = Modifier.weight(1f), maxLines = 1, style = TextStyle(color = Midnight.text2, fontSize = 13.sp))
                 Pill(t("Pin"), false) { onPin(hold); held = null }
                 Pill(t("Hide"), false) { onHide(hold); held = null; justHid = true }
+                Pill(t("Mark"), false) { onMark(); held = null }
                 Pill(t("Cancel"), false) { held = null }
             }
         } else if (justHid && hidden.isNotEmpty()) {

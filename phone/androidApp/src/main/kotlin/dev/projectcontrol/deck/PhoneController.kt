@@ -22,6 +22,8 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.intOrNull
+import kotlinx.serialization.json.longOrNull
 import kotlinx.serialization.json.put
 
 sealed interface Screen {
@@ -593,6 +595,9 @@ class PhoneController(
     /** Panic's sheet: the stream ends only after the bar filled (held), as OBS confirms. */
     fun endStream() = send(buildJsonObject { put("type", "quick"); put("what", "end_stream") })
 
+    /** Mark the moment from chat: a mark in After the stream (and a chapter, when OBS records one). */
+    fun markFromChat() = send(buildJsonObject { put("type", "mark") })
+
     fun closePanic() {
         panicOpen = false
         panicItems = null
@@ -807,30 +812,58 @@ class PhoneController(
         focus = null
     }
 
+    /** The plan lives on the PC (0.62.0), so every phone and plan key agrees. */
     fun changePlan(parts: List<dev.projectcontrol.deck.ui.Part>) {
         plan = parts
         store.plan = dev.projectcontrol.deck.ui.encodePlan(parts)
+        sendPlan(parts)
+    }
+
+    private fun sendPlan(parts: List<dev.projectcontrol.deck.ui.Part>) {
+        val json = kotlinx.serialization.json.Json.parseToJsonElement(dev.projectcontrol.deck.ui.encodePlan(parts))
+        send(buildJsonObject { put("type", "plan"); put("parts", json) })
+    }
+
+    /** The PC's plan, from the deck. A plan made on this phone before the PC kept one goes to the PC once. */
+    private fun followPlan(parts: kotlinx.serialization.json.JsonArray?) {
+        val fromPc = dev.projectcontrol.deck.ui.decodePlan(parts?.toString())
+        if (fromPc.isEmpty() && plan.isNotEmpty() && !store.planSent) {
+            store.planSent = true
+            sendPlan(plan)
+            return
+        }
+        store.planSent = true
+        plan = fromPc
+        store.plan = dev.projectcontrol.deck.ui.encodePlan(fromPc)
+    }
+
+    /** The part the PC says runs, timed on this phone's clock from how long it has run. */
+    private fun followPlanRun(run: JsonObject?) {
+        val index = (run?.get("index") as? JsonPrimitive)?.intOrNull
+        val gone = (run?.get("for") as? JsonPrimitive)?.longOrNull
+        if (index == null || gone == null) {
+            planRun = null
+            return
+        }
+        val startedAt = android.os.SystemClock.elapsedRealtime() - gone
+        val before = planRun
+        // The same part: keep the start it had, unless the PC's says otherwise by more than a moment
+        if (before == null || before.index != index || kotlin.math.abs(before.startedAt - startedAt) > 1500) {
+            planRun = dev.projectcontrol.deck.ui.PlanRun(index, startedAt)
+        }
     }
 
     fun startPlan() {
         if (plan.isEmpty()) return
-        planRun = dev.projectcontrol.deck.ui.PlanRun(0, android.os.SystemClock.elapsedRealtime())
-        plan[0].scene?.let(::putSceneOnAir)
-        keepTicking()
+        send(buildJsonObject { put("type", "plan_start") })
     }
 
     fun nextPart() {
-        val run = planRun ?: return
-        val next = run.index + 1
-        if (next >= plan.size) return stopPlan()
-        planRun = dev.projectcontrol.deck.ui.PlanRun(next, android.os.SystemClock.elapsedRealtime())
-        plan[next].scene?.let(::putSceneOnAir)
-        keepTicking()
+        send(buildJsonObject { put("type", "plan_next") })
     }
 
     fun stopPlan() {
-        planRun = null
-        keepTicking()
+        send(buildJsonObject { put("type", "plan_stop") })
     }
 
     fun chooseReminder(every: Int) {
@@ -843,21 +876,27 @@ class PhoneController(
     /** Preview's transition: OBS's own list; shown chosen once OBS says it changed. */
     fun chooseTransition(name: String) = send(buildJsonObject { put("type", "transition"); put("name", name) })
 
-    /** Break: the scene on air before it, so I'm back can put it back. */
-    var breakFrom: String? by mutableStateOf(null)
-        private set
+    /** Break: the scene on air before it, so I'm back can put it back. A break key's
+     *  break is the PC's: its scene comes from the state. */
+    private var ownBreakFrom: String? by mutableStateOf(null)
+    val breakFrom: String?
+        get() = (state?.get("breakFrom") as? JsonPrimitive)?.contentOrNull ?: ownBreakFrom
 
     fun planBreak() {
         val brb = dev.projectcontrol.deck.ui.breakScene(dev.projectcontrol.deck.ui.obsScenes(state)) ?: return
         val onAir = (state?.get("scene") as? JsonPrimitive)?.contentOrNull ?: return
         if (onAir == brb) return
-        breakFrom = onAir
+        ownBreakFrom = onAir
         putSceneOnAir(brb)
     }
 
     fun planBack() {
-        breakFrom?.let(::putSceneOnAir)
-        breakFrom = null
+        if ((state?.get("breakFrom") as? JsonPrimitive)?.contentOrNull != null) {
+            send(buildJsonObject { put("type", "break") })
+        } else {
+            ownBreakFrom?.let(::putSceneOnAir)
+        }
+        ownBreakFrom = null
     }
 
     /** The plan's scene goes on air through OBS; the deck shows it once OBS says so. */
@@ -985,9 +1024,11 @@ class PhoneController(
                 panicAskFirst = (message["panicAskFirst"] as? JsonPrimitive)?.contentOrNull == "true"
                 dev.projectcontrol.deck.ui.Midnight.follow(message["look"] as? JsonObject)
                 if (windowShown) followChat(deck?.twitch, deck?.youtube, deck?.kick)
+                followPlan(message["plan"] as? kotlinx.serialization.json.JsonArray)
             }
             "state" -> {
                 state = message
+                followPlanRun(message["planRun"] as? JsonObject)
                 keepNumbersComing()
                 keepTicking()
                 val live = dev.projectcontrol.deck.ui.onAir(message, false) || dev.projectcontrol.deck.ui.onAir(message, true)

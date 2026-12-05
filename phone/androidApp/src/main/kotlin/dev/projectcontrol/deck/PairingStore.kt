@@ -110,6 +110,11 @@ class PairingStore(context: Context) {
         get() = prefs.getBoolean("tourDone", false)
         set(value) = prefs.edit().putBoolean("tourDone", value).apply()
 
+    /** Whether this phone's own plan went to the PC (the PC keeps it from 0.62.0). */
+    var planSent: Boolean
+        get() = prefs.getBoolean("planSent", false)
+        set(value) = prefs.edit().putBoolean("planSent", value).apply()
+
     /** The show plan made on this phone, as JSON. */
     var plan: String?
         get() = prefs.getString("plan", null)

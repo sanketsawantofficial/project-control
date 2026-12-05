@@ -15,6 +15,13 @@ export struct HotkeyRow {
     place: string,
 }
 
+// One part of the show plan, as the Settings page edits it
+export struct PlanRow {
+    name: string,
+    minutes: string,
+    scene: string,
+}
+
 export struct SettingsModel {
     name: string,
     me-color: string,
@@ -91,6 +98,9 @@ export struct SettingsModel {
     incoming-check: [string],
     // Copies of the deck file, newest first: "4 Dec 2026, 21:30 · automatic"
     backups: [string],
+    // The show plan: its parts, and the scene choices (the first is no scene)
+    plan: [PlanRow],
+    plan-scenes: [string],
 }
 
 // An on/off switch, with its word beside it: never colour alone
@@ -318,6 +328,10 @@ export component SettingsScreen inherits Rectangle {
     callback set-look-on-phones(bool);
     callback set-mute-desktop(bool);
     callback remove-step(int);
+    callback plan-add();
+    callback plan-remove(int);
+    // A part's index, "name", "minutes" or "scene", and the new value
+    callback plan-change(int, string, string);
     callback guard-on(bool);
     callback guard-source(string);
     callback silent(string);
@@ -759,6 +773,63 @@ export component SettingsScreen inherits Rectangle {
                         model: ["Off", "3 seconds", "5 seconds", "10 seconds"];
                         current-value: root.model.countdown;
                         selected(value) => { root.set-countdown(value); }
+                    }
+                }
+            }
+
+            Section {
+                title: "Show plan";
+                note: "Kept on this PC, shown on every phone";
+                icon: "M12 7v5l3 2 M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z";
+                Note {
+                    text: "The parts of your show, in order. A Show plan: next part key, or Next on the phone's Plan, starts the next part and puts its scene on air. Keys and phones show the time left.";
+                }
+                for part[index] in root.model.plan: VerticalLayout {
+                    Line { }
+                    HorizontalLayout {
+                        spacing: 8px;
+                        padding-top: 6px;
+                        padding-bottom: 6px;
+                        LineEdit {
+                            accessible-label: "Part " + (index + 1) + " name";
+                            text: part.name;
+                            accepted(text) => { root.plan-change(index, "name", text); }
+                            changed has-focus => { if !self.has-focus && self.text != part.name { root.plan-change(index, "name", self.text); } }
+                        }
+                        LineEdit {
+                            width: 64px;
+                            accessible-label: "Part " + (index + 1) + " minutes";
+                            input-type: number;
+                            text: part.minutes;
+                            accepted(text) => { root.plan-change(index, "minutes", text); }
+                            changed has-focus => { if !self.has-focus && self.text != part.minutes { root.plan-change(index, "minutes", self.text); } }
+                        }
+                        Text {
+                            text: "min";
+                            color: Theme.text-2;
+                            vertical-alignment: center;
+                        }
+                        ComboBox {
+                            width: 180px;
+                            model: root.model.plan-scenes;
+                            current-value: part.scene == "" ? root.model.plan-scenes[0] : part.scene;
+                            selected(value) => { root.plan-change(index, "scene", value == root.model.plan-scenes[0] ? "" : value); }
+                        }
+                        Button {
+                            compact: true;
+                            text: "Remove";
+                            clicked => { root.plan-remove(index); }
+                        }
+                    }
+                }
+                Line { }
+                HorizontalLayout {
+                    alignment: start;
+                    padding-top: 6px;
+                    Button {
+                        compact: true;
+                        text: root.model.plan.length == 0 ? "Make a plan" : "Add part";
+                        clicked => { root.plan-add(); }
                     }
                 }
             }
