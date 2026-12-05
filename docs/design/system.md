@@ -1,99 +1,154 @@
-# Design system
+# Style guide
 
-One set of rules for the phone, the laptop app and the website, so the three look like one product. The code is `project_control/ui/phone/design.css`. The phone page and the laptop window load it at `/design.css`, and the website build copies it. Brand colours and voice are in [brand.md](../brand.md); this page says how they are used.
+One set of rules for the PC app, the phone app and the website, so the three feel like one product. This page says what the code does today; when the code changes, this page changes in the same pull request. Colours by value are in [build-guide.md](build-guide.md) (section 3); brand words and voice in [brand.md](../brand.md).
 
-## Principles we follow
+Where each platform keeps its tokens:
 
-From Apple's Human Interface Guidelines and the Laws of UX (Yablonski, lawsofux.com):
-
-| Principle | What it means here |
-| --- | --- |
-| **Clarity, deference** (Apple) | The content is the keys, the chat and your sounds. Chrome stays quiet: one accent colour, flat surfaces, no decoration that competes with a key's state |
-| **Consistency** (Apple), **Jakob's law** | A button, a tile, a sheet and a toggle look and behave the same on every screen and every surface. We use patterns people know from their phone's Settings: grouped lists, segmented controls, switches, bottom sheets |
-| **Safe areas** (Apple) | Nothing sits under the phone's status bar, notch, rounded corners or home indicator: every edge uses `env(safe-area-inset-*)` |
-| **44 pt targets** (Apple), **Fitts's law** | Every tap target is at least 44 px; the most used ones (keys, Mic, Panic) are much bigger and sit where the thumb rests |
-| **Hick's law**, **Miller's law** | Few choices at a time: settings are grouped (at most about seven rows per group), the most used first; rare and risky things go last |
-| **Doherty threshold** (400 ms) | Every tap answers within 300 ms (brand rule). Anything that takes longer shows a skeleton shimmer, never a blank screen |
-| **Von Restorff** | Only what matters stands out: red for live, on air, muted and Panic; green for on; amber for warnings; violet for the one action. Everything else is neutral |
-| **Aesthetic-usability** | A calm, finished look makes the app feel easier and more trustworthy, which matters for a new brand |
-| **Tesler's law** | The app carries the complexity: OBS's address and password are found by themselves, decks come from OBS's scenes, setup is a wizard |
-| **Peak-end** | The end of a task gets a clear, short confirmation ("Clip saved", "Paired") |
-
-## Tokens
-
-Three layers: raw colours (the brand palette), **semantic tokens** that components use, and themes that only change semantic tokens. A component never names a raw colour.
-
-| Token | Meaning |
-| --- | --- |
-| `--bg`, `--bg-2`, `--sunken` | The page behind everything; the sheet behind; fields, tracks and segmented backgrounds |
-| `--glow-top`, `--glow-a`, `--glow-b` | The soft glow at the top of each screen; each theme's own glows |
-| `--surface-1`, `--surface-2`, `--surface-3` | Cards and tiles, a raised tile, a pressed or selected tile |
-| `--key-top`, `--key-bottom` | A key's soft gradient |
-| `--line`, `--line-2`, `--line-strong` | Hairlines and card edges; key edges; edges that must stay visible (3.2:1 on the background) |
-| `--text`, `--text-2`, `--text-3` | Main text, secondary text, hints |
-| `--accent`, `--accent-hi`, `--accent-lo`, `--accent-text` | The main action (violet), its top and bottom, and words on it |
-| `--accent-soft`, `--accent-line`, `--accent-glow` | Selected fill and edge; the main button's glow |
-| `--live`, `--live-text`, `--live-soft`, `--live-line` | Live, on air and muted: the dot, red words, red fills, red edges |
-| `--ok`, `--ok-text`, `--ok-soft`, `--ok-line` | On, ready, saved (not live) |
-| `--danger`, `--danger-text`, `--danger-fill`, `--danger-soft`, `--panic` | The same red, for risky buttons; Panic and End stream only |
-| `--warn`, `--warn-text`, `--warn-soft` | Check this |
-| `--safety`, `--safety-soft` | Notes about the free-forever safety net |
-| `--brand`, `--brand-strong` | Brand moments only, never a state; the deeper one can carry white words |
-| `--link` | Links and Back |
-| `--focus` | The keyboard focus ring |
-| `--space-1` … `--space-8` | 4, 8, 12, 16, 20, 24, 32, 48 px |
-| `--radius-s`, `--radius-m`, `--radius-l`, `--radius-pill` | 10, 14, 20 px, round |
-| `--text-xs` … `--text-xl` | 12, 14, 16, 20, 28 px |
-| `--shadow-1`, `--shadow-2` | A raised tile; a sheet or popup |
-| `--speed`, `--ease` | 160 ms, one easing curve for all motion |
-
-**Themes:** Dark (the start), Light, Midnight, Neon Sunset, Forest. A theme is a class on `<body>` (`theme-light`…) that changes semantic tokens only. Green, red and yellow keep their meaning in every theme. **High contrast** raises lines and secondary text.
-
-## Components
-
-| Component | Class | Rules |
+| Platform | File | Names look like |
 | --- | --- | --- |
-| Button | `.btn` + `.btn-primary`, `.btn-secondary`, `.btn-plain`, `.btn-danger`; `.btn-s`, `.btn-l` | One primary button per view. 44 px tall (36 px for `.btn-s` on the laptop only). Words say what happens: "Add sounds", never "OK" |
-| Tile | `.tile` | The one shape for keys, sounds, decks, feature cards: `--surface-1`, `--radius-l`, a `--line` edge, `--shadow-1` when raised. A selected tile gets `--surface-3` and a ring |
-| Card | `.card` | A group of related things on the laptop and website. `--radius-l`, `--space-5` padding |
-| Grouped list | `.group` with `.row` | Settings, Look, choices: rows of 52 px, a label on the left, a control on the right, a hint under the group |
-| Segmented control | `.seg` | Two to four short choices that change at once. Selected = raised surface |
-| Toggle | `.toggle` | On/off that applies at once. Never a tick box for a setting |
-| Sheet | `.sheet` | A bottom sheet on the phone, a centred panel on the laptop. Title, content, one primary action at the bottom; a handle on the phone |
-| Toast | `.toast` | One line, bottom, 2.5 s: what happened. Red only for a failure |
-| Badge | `.badge` | A count or a short word on a tab |
-| Skeleton | `.skeleton` | A grey shape with a soft shimmer where content is coming; no shimmer with reduced motion |
-| Field | `.field` | A label above, the box, a hint below; 44 px tall |
+| PC app (Slint) | `pc/app/ui/theme.slint`, the looks in `pc/core/src/looks.rs` | `Theme.surface-1`, `Theme.radius-m`, `Theme.calm` |
+| Phone app (Compose) | `phone/shared/.../ui/Midnight.kt` (colours), `Tokens.kt` (sizes) | `Midnight.surface1`, `Radius.m`, `Space.x4` |
+| Website (CSS) | `site/public/design.css` | `var(--surface-1)`, `var(--radius-m)`, `var(--space-4)` |
 
-**Icons:** outline, 24 px grid, 1.8 px stroke, round ends (Lucide style), from one set (`icons.js`). 20 px in lists and buttons, 24 px on keys. The same action has the same icon everywhere.
+`tests/test_apps.py` fails if Midnight's colours differ between the three.
 
-## Patterns
+## Principles
 
-- **Order by use.** The most used thing first: on the phone, keys, then Sounds, then Chat; in Look, how the deck looks, then what this phone does, then the rest. On the laptop, Home, Deck, Sounds… and Settings grouped from everyday to rare.
-- **Setup is a wizard.** First run: what you'll use it for, OBS, your phone, done. Each step has one question, a Back and a Continue, and a progress dot.
-- **Loading:** a skeleton of the real layout until the first data arrives; never an empty page or a spinner alone.
-- **Empty states** say what will be here and the one action that fills it.
-- **Risky actions** (Start over, Delete, Forget phones) are red, last in their group, and ask once with the exact consequence.
-- **Motion:** 160 ms, one curve; none with reduced motion or Old-phone mode.
+1. **The content leads.** Keys, chat and sounds are what people came for. Everything around them is quiet: flat surfaces, one accent colour, no decoration that competes with a key's state.
+2. **State is never guessed and never colour alone.** A key shows "On air" only after OBS confirms it, and red always comes with a word or an icon.
+3. **One way to do a thing.** A button, a field, a tab and a panel look and behave the same on every screen and every platform.
+4. **The easy path is the default.** Sensible settings out of the box; the rare and risky things go last, behind one clear question.
+5. **Calm motion.** Short, soft movement that shows where something came from. It never delays a tap, and it stops completely with Reduce motion or Light effects.
+6. **Light on old hardware.** No blur, no video, no heavy shadows; the PC window draws in software.
 
-## Feedback: toasts and dialogs
+## Colour
 
-Every action answers, and the answer looks the same everywhere (owner, 22 November 2026: "like a React toast").
+Three layers: the raw values of a look, the **meaning tokens** every part uses, and the looks, which change only the values. A part never names a raw colour. The only fixed colours are the white behind a QR code (scanners need it) and Slint's badge on the website.
 
-| Type | Looks | When |
+| Meaning | PC | Phone | Website |
+| --- | --- | --- | --- |
+| Page behind everything | `bg` | `bg` | `--bg` |
+| Cards, a raised card, pressed or chosen | `surface-1`, `surface-2`, `surface-3` | `surface1`, `surface2`, `surface3` | `--surface-1` … `-3` |
+| Edges: hairline, key edge, edge that must show | `line`, `line-2`, `line-strong` | `line2` | `--line`, `--line-2`, `--line-strong` |
+| Words: main, second, hint | `text`, `text-2`, `text-3` | `text`, `text2`, `text3` | `--text`, `--text-2`, `--text-3` |
+| The one main action | `accent`, `accent-hi`, `accent-lo`, `accent-soft` | `accent` | `--accent` … |
+| Links and Back | `link`, `link-hover` | `link` | `--link` |
+| Live, on air, muted | `live`, `live-text`, `live-soft`, `live-line` | `live`, `liveText`, `liveLine` | `--live` … |
+| On, ready, saved | `ok`, `ok-text`, `ok-line` | `ok`, `okText`, `okLine` | `--ok` … |
+| Check this | `warn`, `warn-text` | — | `--warn` … |
+| Behind a dialog or sheet; a dialog; shadows | `scrim`, `dialog`, `shadow`, `shadow-soft` | `scrim` | `--shadow-1`, `--shadow-2` |
+| Keyboard focus | `focus` | — | `--focus` |
+
+Rules:
+
+- **Red, green and amber keep their meaning in every look**: red is live, on air, muted and Panic; green is on; amber is a warning. No key colour may be red, green or yellow.
+- **Words reach 4.5:1** against the surfaces they sit on, edges that must show 3:1, links 7:1. `pc/app/tests/looks.rs` and `tests/test_contrast.py` check every look.
+- **One accent per screen** is the rule for the main button. A second important action is a plain button.
+
+## The looks
+
+Chosen in Settings › Look on the PC. With "Use on phones too" on, phones take the accent and contrast, and a dark look's surfaces.
+
+| Look | Feel | On phones |
 | --- | --- | --- |
-| **Success** | green stripe, white check in a green circle | Something you did worked: "Key saved", "Backed up", "Sounds stopped" |
-| **Error** | red stripe, cross | It didn't work, and why, in plain words. Stays longer (about 5 s); tap to close |
-| **Warning** | amber stripe, ! | Worth knowing before it bites: "Unpin one first" |
-| **Info** | blue stripe, i | News the app gives by itself, tips, "Still trying…" |
+| **Midnight** | Deep violet-black, the start | Yes (the phone's own) |
+| **Graphite** | Neutral grey | Surfaces and accent |
+| **Deep sea** | Dark blue | Surfaces and accent |
+| **Daylight** | Light grey and white, for bright rooms. Status words go darker so they still read, links are worked out per accent | Accent only; the phone stays dark |
+| **Neon Coast** | A special look: dark teal with a sunset-pink accent, for evening streams. Picking it picks its accent, Coast pink; any accent can be chosen after | Surfaces and accent |
 
-- In code: `toast(text, true)` is an error, `toast(text, false)` (the answer to something done) a success, `toast(text)` or `toast(text, null, 'info')` news.
-- One toast at a time; the newest replaces the last. Bottom centre on the phone, bottom right on the laptop.
-- Words always say it; the colour and icon only help.
+A new special look is a set: its own surfaces and, if it needs one, its own accent. It must pass the same contrast tests, keep red, green and amber, and use an original name, never another game's or brand's.
 
-**Dialogs** replace the browser's own confirm and prompt boxes (`ask()` in desktop.js):
+**Contrast** (Soft, Normal, High) moves the second and hint words closer to or further from the main words, on every look.
 
-- A title that asks ("Delete this backup?"), one line on what happens, then **Cancel** and the action, named for what it does ("Delete", "Restore", "Quit"), never "OK" alone.
-- The action is red when it deletes, with a bin icon; amber for a change that can be undone; blue to type a name.
-- Enter answers, Esc or a click outside cancels, and focus goes back where it was.
-- Ask only before something that can't be undone or loses work. Everything else just happens, with a success toast.
+## Type
+
+| Use | Size | Weight |
+| --- | --- | --- |
+| Screen title | 28 px (PC), 26 sp (phone) | 600 |
+| Section and dialog title | 18–20 px | 600 |
+| Card title, key name | 15 px | 600 |
+| Body | 13–14 px (PC), 14–15 sp (phone), 16 px (website) | 400 |
+| Hint, small label | 12–13 px | 400–500 |
+| Numbers that change (timers, kbps) | Mono | 600 |
+
+Fonts: IBM Plex Sans and Mono in the PC app (they ship with it), the device's own fonts on the phone and the website (no font download). Sentence case everywhere, never all capitals. A line of body text stays under about 80 characters.
+
+## Spacing
+
+A 4 px grid: every gap and padding is a step of it.
+
+| Step | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Size | 4 | 8 | 12 | 16 | 20 | 24 | 32 | 48 |
+| PC | `space-1` | `space-2` | … | | | | `space-7` | `space-8` |
+| Phone | `Space.x1` | `Space.x2` | … | | | | `Space.x7` | `Space.x8` |
+| Website | `--space-1` | `--space-2` | … | | | | `--space-7` | `--space-8` |
+
+- Inside a card: 16 px; between cards: 16 px; around a screen: 32 px on the PC, 16 dp on the phone.
+- Related things sit closer than unrelated things: a label is 4–8 px from its field, a group 16–24 px from the next.
+
+## Corners
+
+| Size | Value | For |
+| --- | --- | --- |
+| Small (`radius-s`, `Radius.s`, `--radius-s`) | 10 | Buttons, fields, chips, tabs |
+| Medium (`radius-m`, `Radius.m`, `--radius-m`) | 14 | Keys, cards, list rows |
+| Large (`radius-l`, `Radius.l`, `--radius-l`) | 18 | Dialogs, sheets, big panels |
+| Round | half the height | Dots, switches, pills |
+
+## Motion
+
+| Token | PC | Website | Used for |
+| --- | --- | --- | --- |
+| Quick | `Theme.quick`, 120 ms | `--speed`, 160 ms | Hover and press: a background, a border |
+| Calm | `Theme.calm`, 200 ms | — | Something that moves: the key panel sliding in, the keys making room |
+
+- One easing everywhere: ease-out (things arrive fast and settle).
+- **Reduce motion** and **Light effects** turn every duration to 0 on the PC; `prefers-reduced-motion` does the same on the website.
+- Motion never delays a tap's answer: the action runs at once; the motion only follows.
+
+## Icons
+
+- Outline, on a 24 px grid, a 1.8 px line with **round ends and round joins** (the Lucide style), on all three platforms.
+- 18–20 px in lists and buttons, 24 px on keys.
+- The same action has the same icon everywhere. An icon alone always has a name for screen readers.
+
+## Parts
+
+| Part | Rules |
+| --- | --- |
+| **Button** | Primary (the accent, one per view), plain (a surface), and a link button. At least 44 px tall to tap (36 px compact on the PC only). Words say what happens: "Save deck", never "OK" |
+| **Field** | A label above, the box, a hint below. 36–44 px tall |
+| **Tabs** | A row of chips; the chosen one is raised with an edge. In edit mode, ‹ and › move a tab |
+| **Chip** | A short choice that changes at once (Tapped, Long pressed…). Chosen: the accent fill |
+| **Card** | A group of related things: surface-1 with a soft fall, a hairline edge, medium corners, 16 px inside |
+| **Key** | Medium corners, at least 96 px tall (56 px in Small and List). Its state is a word under the name, and a line on top when lit |
+| **Side panel (PC)** | Opens from the right when you pick a key in Edit deck. A title, **Done**, and its own scrolling. The keys make room for it when they fit; on a small window it slides over them. Esc or Done closes it |
+| **Sheet (phone)** | Rises from the bottom over a dimmed screen. A handle, a title, Close, its own scrolling. A tap on the dim part closes it |
+| **Dialog** | Asks one question before something that can't be undone. Cancel and an action named for what it does ("Remove", "Forget"). Esc cancels |
+| **Toast** | One line about what just happened, at the bottom. Red only for a failure |
+
+## Words
+
+From [brand.md](../brand.md):
+
+- Plain words a 12-year-old understands. Say what happens, not how it works: "Phones get the deck when you save", not "Synchronises the configuration".
+- Talk to the person ("your phone"), short sentences, no jargon, no exclamation marks.
+- A button names its action; an error says what went wrong and what to do next.
+- The product is a "control deck", its grid of keys a "deck". The name comes from `APP_NAME`, never typed.
+
+## Accessibility
+
+- Tap targets at least 44 px; keys much bigger.
+- Never colour alone: every state has a word or an icon.
+- Every control has a name for screen readers (`accessible-label` on the PC, `contentDescription` on the phone, `aria-label` on the website).
+- Everything works from the keyboard on the PC and the website, with a visible focus ring.
+- Reduce motion is honoured on all three.
+
+## Adding a screen
+
+1. Use the parts above; don't draw a new kind of button or card.
+2. Use tokens only: no raw colour, corner or gap.
+3. Check it in Midnight, Daylight and Neon Coast (`python scripts/pc_shots.py` takes those pictures).
+4. Words: read them aloud. If a step needs explaining, the screen is wrong, not the words.
