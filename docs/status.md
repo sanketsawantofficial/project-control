@@ -16,6 +16,7 @@ Version on the website: see the footer of the download page. Every update raises
 
 ## What's left
 
+- **Smoother and easier:** a study of what to fix is in `docs/design/ux-study.md` (motion for dialogs, pages and the sheet; a shorter top on the phone deck; Settings that really saves by itself; a simpler first run). Building it is next, after your week of testing.
 - **Try it on your laptop and phone:** `docs/try-the-app.md`, about 30 minutes. Tell me what worked and what didn't.
 - **Then:** every design screen is built. What's left is checking on your hardware: the phone on your Asus at its real size, the home screen widget, the mini deck over a game, and the panel inside OBS. GitHub's checks are waiting on its billing: once that's fixed, the release goes to the download site.
 
