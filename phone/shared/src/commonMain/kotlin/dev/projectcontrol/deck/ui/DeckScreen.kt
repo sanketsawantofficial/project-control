@@ -89,6 +89,8 @@ const val KEY_GAP = 10
 
 /** The top line: what's on air and whether OBS is there, in words. */
 fun statusWords(state: JsonObject?): String {
+    // A deck for work only never looks for OBS: no word about it
+    if ((state?.get("usesObs") as? JsonPrimitive)?.booleanOrNull == false) return "Your PC is connected"
     if (state == null || (state["obs"] as? JsonPrimitive)?.contentOrNull != "connected") return "OBS is closed"
     val scene = (state["scene"] as? JsonPrimitive)?.contentOrNull.orEmpty()
     val live = (state["live"] as? JsonPrimitive)?.booleanOrNull == true
@@ -225,6 +227,8 @@ fun DeckScreen(
     /** Clock or Helper, the PC's whole-screen jobs; Deck goes back to the keys. */
     jobScreen: String? = null,
     onJobScreen: (String?) -> Unit = {},
+    /** The page open at first: "plan", "focus", "sounds", "look" or "levels" (the website's pictures). */
+    opensOn: String? = null,
 ) {
     var showChat by remember { mutableStateOf(false) }
     // The PC gave this phone a job: chat opens for Chat and closes for the others, once
@@ -232,8 +236,8 @@ fun DeckScreen(
     androidx.compose.runtime.LaunchedEffect(jobChat) {
         jobChat?.let { showChat = it; onJobChatTaken() }
     }
-    var showPlan by remember { mutableStateOf(false) }
-    var showFocus by remember { mutableStateOf(false) }
+    var showPlan by remember { mutableStateOf(opensOn == "plan") }
+    var showFocus by remember { mutableStateOf(opensOn == "focus") }
     // Done? takes the deck's place: Preview's pictures stop, as when its page closes
     LaunchedEffect(focusAsk) { if (focusAsk && previewOpen) onPreview(false) }
     if (deskSign != null) {
@@ -257,9 +261,9 @@ fun DeckScreen(
         ) { onJobScreen(null) }
         return
     }
-    var showSounds by remember { mutableStateOf(false) }
-    var showLook by remember { mutableStateOf(false) }
-    var showLevels by remember { mutableStateOf(false) }
+    var showSounds by remember { mutableStateOf(opensOn == "sounds") }
+    var showLook by remember { mutableStateOf(opensOn == "look") }
+    var showLevels by remember { mutableStateOf(opensOn == "levels") }
     var dialStep by remember { mutableStateOf(DialStep.Normal) }
     // A folder key opens its own pages here; Back returns to the deck
     var folder by remember(deck.id) { mutableStateOf<Key?>(null) }

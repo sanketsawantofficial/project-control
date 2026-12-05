@@ -16,9 +16,13 @@
 
 ## Levels
 
+![Levels on the phone: your mic and desktop sound, each with a dial](../img/levels.jpg)
+
 Tap **Levels** for your mic and desktop sound. Each has **−**, **+**, **Mute** and a dial: drag along it and the phone ticks once a step; let go and the new level goes to OBS. Pick the step: **Fine** (1%), **Normal** (5%) or **Fast** (10%). The number changes only once OBS confirms it.
 
 ## Show plan and timers
+
+![The show plan on the phone: the part running, its time left, and Next](../img/plan.jpg)
 
 Tap **Plan** at the top. **Add a part** for each part of your show, with its name, its minutes (**−** and **+**) and, if you like, the scene it goes on air with. **Start the show** and the big clock counts down the part. The phone buzzes at one minute left and when time's up; after that it shows **Over by …** in red. **Next** goes to the next part and puts its scene on air (the deck shows it once OBS says so); on the last part it says **Done**. While the show runs, the Plan button shows the time left.
 

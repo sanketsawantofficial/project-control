@@ -47,16 +47,32 @@ class PhoneShots {
         ),
     )!!
 
+    /** Another deck in use: its name and its one page of keys, as (label, icon, kind, colour). */
+    private fun deckOf(name: String, keys: List<List<String>>, extra: String = "", obs: Boolean = false): dev.projectcontrol.deck.model.Deck {
+        val items = keys.mapIndexed { i, (label, icon, kind, colour) ->
+            """{"id": "x$i", "label": "$label", "icon": "$icon", "kind": "$kind", "color": "$colour"$extra}"""
+        }.joinToString(",")
+        return readDeck(
+            json(
+                """{"type": "deck", "id": "d2", "profile": "$name", "profiles": ["Streaming", "Meetings", "Work"], "panic": $obs, "usesObs": $obs,
+                 "pages": [{"id": "p1", "name": "$name", "keys": [$items]}], "bar": []}""",
+            ),
+        )!!
+    }
+
     private val live = json(
         """
         {"type": "state", "obs": "connected", "live": true, "scene": "Gameplay", "mic": "on", "micName": "Mic/Aux",
          "scenes": ["Starting soon", "Gameplay", "Just chatting", "BRB"], "recording": true,
+         "levels": [{"which": "mic", "name": "Mic/Aux", "muted": false, "volume": 82}, {"which": "desktop", "name": "Desktop Audio", "muted": false, "volume": 45}],
          "keyWords": {"k6": {"text": "42:10 · Ranked games", "tone": "on"}}}
         """,
     )
 
-    /** 360 x 760 dp at 2x: an ordinary phone. The small check uses 360 x 640 (build guide, section 10). */
-    private fun shoot(name: String, high: Int = 760, content: @Composable () -> Unit) {
+    /** 360 x 740 dp at 2x: an ordinary phone. The small check uses 360 x 640 (build guide, section 10). */
+    private val noObs = json("""{"type": "state", "obs": "closed", "usesObs": false}""")
+
+    private fun shoot(name: String, high: Int = 740, content: @Composable () -> Unit) {
         if (folder.isEmpty()) return
         val scene = ImageComposeScene(720, high * 2, Density(2f), content = content)
         try {
@@ -134,6 +150,63 @@ class PhoneShots {
                     {}, {}, {}, {}, {}, androidx.compose.ui.Modifier.weight(1f),
                 )
             }
+        }
+        val sounds = listOf("Airhorn", "Drumroll", "Applause", "Sad trombone", "Wow", "Boo").mapIndexed { i, name ->
+            dev.projectcontrol.deck.ui.BoardSound("s$i", name)
+        }
+        shoot("phone-sounds") { DeckScreen(deck, live, onPress = {}, onPanic = {}, sounds = sounds, opensOn = "sounds") }
+        shoot("phone-look") { DeckScreen(deck, live, onPress = {}, onPanic = {}, opensOn = "look") }
+        shoot("phone-levels") { DeckScreen(deck, live, onPress = {}, onPanic = {}, opensOn = "levels") }
+        shoot("phone-focus") { DeckScreen(deck, live, onPress = {}, onPanic = {}, opensOn = "focus") }
+        val meetings = deckOf(
+            "Meetings",
+            listOf(
+                listOf("Mute", "mic", "app.keys", "purple"), listOf("Camera", "camera", "app.keys", "indigo"),
+                listOf("Raise hand", "hand", "app.keys", "teal"), listOf("Share screen", "screen", "app.keys", ""),
+                listOf("Leave call", "door", "app.keys", "orange"), listOf("Busy sign", "sign", "sign.set", ""),
+                listOf("Push to talk", "mic", "mic.push_to_talk", ""), listOf("Notes", "app", "app", "sand"),
+            ),
+        )
+        shoot("phone-meetings") { DeckScreen(meetings, noObs, onPress = {}, onPanic = {}) }
+        val work = deckOf(
+            "Work",
+            listOf(
+                listOf("Snap left", "window", "window.left", ""), listOf("Snap right", "window", "window.right", ""),
+                listOf("Next desktop", "screen", "window.desktop", ""), listOf("Play / pause", "play", "media.play", "teal"),
+                listOf("Email sign-off", "type", "type.text", "purple"), listOf("Lock PC", "lock", "lock", "orange"),
+                listOf("Calculator", "app", "app", ""), listOf("Volume up", "volume", "media.volume_up", ""),
+            ),
+        )
+        shoot("phone-work") { DeckScreen(work, noObs, onPress = {}, onPanic = {}) }
+        val vertical = deckOf(
+            "Vertical",
+            listOf(
+                listOf("V: Gameplay", "vertical", "vertical.scene", "purple"), listOf("V: Just chatting", "vertical", "vertical.scene", ""),
+                listOf("V: Go live", "live", "vertical.stream.start", ""), listOf("V: Save clip", "clip", "vertical.replay.save", "teal"),
+                listOf("V: Record", "record", "vertical.record.toggle", ""), listOf("Gameplay", "scene", "scene", ""),
+            ),
+            extra = ""","needsObs": true""",
+            obs = true,
+        )
+        shoot("phone-vertical") { DeckScreen(vertical, live, onPress = {}, onPanic = {}) }
+        shoot("phone-hindi") {
+            androidx.compose.runtime.CompositionLocalProvider(dev.projectcontrol.deck.ui.LocalLanguage provides dev.projectcontrol.deck.ui.Language.Hindi) {
+                DeckScreen(deck, live, onPress = {}, onPanic = {}, language = dev.projectcontrol.deck.ui.Language.Hindi)
+            }
+        }
+        val picture = { colour: Long ->
+            val image = androidx.compose.ui.graphics.ImageBitmap(320, 180)
+            androidx.compose.ui.graphics.Canvas(image).drawRect(
+                0f, 0f, 320f, 180f,
+                androidx.compose.ui.graphics.Paint().apply { color = androidx.compose.ui.graphics.Color(colour) },
+            )
+            image
+        }
+        shoot("phone-preview") {
+            DeckScreen(
+                deck, live, onPress = {}, onPanic = {}, previewOpen = true,
+                programPicture = "Gameplay" to picture(0xFF3B2F6B), previewPicture = "Just chatting" to picture(0xFF1F4D57),
+            )
         }
         shoot("phone-list") { DeckScreen(deck, live, onPress = {}, onPanic = {}, keySize = dev.projectcontrol.deck.ui.KeySize.List) }
         // Small phones (module 59): the smallest the app supports, each key size

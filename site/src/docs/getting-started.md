@@ -26,7 +26,7 @@ Start **{{APP_NAME}}** from the Start menu. Had the first {{APP_NAME}} app? It f
 
 Its window then opens on **Home**: whether you're live, the scene on air, and big **Panic** and **Undo** buttons.
 
-![Home in the laptop app](../img/app-home.jpg)
+![Home in the laptop app](../img/pc/home-live.jpg)
 
 The app opens in a window of its own, with its own icon on the taskbar. Close it and it asks: **Keep running** (your phone, Mic Guard and the Panic shortcut keep working, and the window opens again from the tray or the Start menu) or **Quit**. Tick **Remember my choice** and it stops asking; change it under **Settings › Closing the window**.
 

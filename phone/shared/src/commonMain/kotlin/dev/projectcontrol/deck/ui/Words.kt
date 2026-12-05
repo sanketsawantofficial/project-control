@@ -130,6 +130,7 @@ private val HINDI = mapOf(
     "new" to "नए",
     "Pinned" to "पिन किया",
     "Mark" to "निशान लगाएँ",
+    "Your PC is connected" to "आपका PC जुड़ा है",
     "Pin" to "पिन करें",
     "Unpin" to "पिन हटाएँ",
     "Hidden on this phone" to "इस फ़ोन पर छिपाया",
