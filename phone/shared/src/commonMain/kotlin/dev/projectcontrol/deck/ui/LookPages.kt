@@ -178,7 +178,7 @@ fun PagesEditor(strip: List<Tab>, layout: PageLayout, onLayout: (PageLayout) -> 
             val hidden = tab.id in layout.hidden
             val name = tabName(tab)
             Row(
-                Modifier.background(Midnight.surface1, RoundedCornerShape(10.dp)).padding(horizontal = 8.dp),
+                Modifier.background(Midnight.surface1, RoundedCornerShape(Radius.s)).padding(horizontal = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
@@ -203,7 +203,7 @@ fun BarEditor(deck: Deck, layout: PageLayout, onLayout: (PageLayout) -> Unit) {
         barChoices(deck).forEach { key ->
             val on = key.id in pinned
             Row(
-                Modifier.background(Midnight.surface1, RoundedCornerShape(10.dp)).padding(horizontal = 8.dp),
+                Modifier.background(Midnight.surface1, RoundedCornerShape(Radius.s)).padding(horizontal = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
@@ -228,7 +228,7 @@ private fun SmallButton(words: String, label: String?, onClick: () -> Unit) {
         style = TextStyle(color = Midnight.text, fontSize = 15.sp),
         modifier = Modifier
             .then(if (label != null) Modifier.semantics { contentDescription = label } else Modifier)
-            .background(Midnight.surface3, RoundedCornerShape(8.dp))
+            .background(Midnight.surface3, RoundedCornerShape(Radius.s))
             .clickable(role = Role.Button, onClick = onClick)
             .padding(horizontal = 14.dp, vertical = 12.dp),
     )

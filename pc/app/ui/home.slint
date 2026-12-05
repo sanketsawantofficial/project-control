@@ -165,7 +165,7 @@ component LastStreamCard inherits Card {
 export component StatTile inherits Rectangle {
     in property <Stat> stat;
     in property <string> value-override;
-    border-radius: 14px;
+    border-radius: Theme.radius-m;
     border-width: 1px;
     border-color: root.stat.tone == "live" ? Theme.live-line : Theme.line;
     background: Theme.card;
@@ -410,7 +410,7 @@ component PhoneLine {
         Rectangle {
             width: 30px;
             height: 44px;
-            border-radius: 8px;
+            border-radius: Theme.radius-s;
             border-width: 2px;
             border-color: Theme.line-2;
             background: Theme.bg;
@@ -499,7 +499,7 @@ component LogLine {
             width: 28px;
             height: 28px;
             y: (parent.height - self.height) / 2;
-            border-radius: 14px;
+            border-radius: Theme.radius-m;
             border-width: 1px;
             border-color: root.item.tone == "ok" ? Theme.ok-line : root.item.tone == "live" ? Theme.live-line : root.item.tone == "warn" ? Theme.warn-line : Theme.line-2;
             background: root.item.tone == "ok" ? Theme.ok-soft : root.item.tone == "live" ? Theme.live-soft : root.item.tone == "warn" ? Theme.warn-soft : Theme.surface-2;
@@ -553,7 +553,7 @@ component DeckLine {
     accessible-label: root.deck.name + ", " + root.deck.detail + (root.deck.in-use ? ", in use" : "");
     accessible-action-default => { root.clicked(); }
     Rectangle {
-        border-radius: 10px;
+        border-radius: Theme.radius-s;
         background: touch.has-hover ? Theme.hover : transparent;
         HorizontalLayout {
             padding-left: 6px;

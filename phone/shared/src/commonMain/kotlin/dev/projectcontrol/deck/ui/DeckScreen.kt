@@ -323,7 +323,7 @@ fun DeckScreen(
             val lookWords = t("Look and this phone")
             Box(
                 Modifier.size(48.dp)
-                    .background(if (showLook) Midnight.surface3 else Midnight.surface1, RoundedCornerShape(12.dp))
+                    .background(if (showLook) Midnight.surface3 else Midnight.surface1, RoundedCornerShape(Radius.m))
                     .clickable(role = Role.Button) { showLook = !showLook }
                     .semantics { contentDescription = lookWords },
                 contentAlignment = Alignment.Center,
@@ -419,7 +419,7 @@ fun DeckScreen(
             val words = "${t("Mic Guard paused until")} $pausedUntil"
             Row(
                 Modifier.fillMaxWidth().padding(top = 8.dp)
-                    .background(Midnight.surface2, RoundedCornerShape(12.dp))
+                    .background(Midnight.surface2, RoundedCornerShape(Radius.m))
                     .semantics { contentDescription = words }
                     .padding(horizontal = 12.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -485,7 +485,7 @@ fun DeckScreen(
         val soundTest = soundTestOn(state)
         if (showSounds && soundTest) {
             Row(
-                Modifier.fillMaxWidth().padding(top = 8.dp).background(Midnight.surface2, RoundedCornerShape(12.dp)).padding(horizontal = 12.dp, vertical = 6.dp),
+                Modifier.fillMaxWidth().padding(top = 8.dp).background(Midnight.surface2, RoundedCornerShape(Radius.m)).padding(horizontal = 12.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 BasicText(t("Test mode: only you hear sounds"), modifier = Modifier.weight(1f), style = TextStyle(color = Midnight.text, fontSize = 14.sp))
@@ -518,7 +518,7 @@ fun DeckScreen(
         if (!side) BottomBar(deck, state, canUndo, press, onMic, onUndo, onPanic, rail = false, panicLeft = panicLeft, pins = barKeys(deck, pageLayout))
     }
     if (side) BottomBar(deck, state, canUndo, press, onMic, onUndo, onPanic, rail = true, pins = barKeys(deck, pageLayout))
-    if (beside) Column(Modifier.width(SIDE_PANEL_WIDTH.dp).fillMaxHeight().background(Midnight.surface1, RoundedCornerShape(16.dp)).padding(12.dp)) {
+    if (beside) Column(Modifier.width(SIDE_PANEL_WIDTH.dp).fillMaxHeight().background(Midnight.surface1, RoundedCornerShape(Radius.l)).padding(12.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             if (hasChat) Chip("Chat", panel == SidePanel.Chat) { panel = SidePanel.Chat }
             Chip("Work", panel == SidePanel.Work) { panel = SidePanel.Work }
@@ -543,7 +543,7 @@ fun DeckScreen(
                             if (key.hold) key.label + " · " + t("Hold to use") else key.label,
                             style = TextStyle(color = Midnight.text, fontSize = 14.sp, fontWeight = FontWeight.Medium),
                             modifier = Modifier.heightIn(min = 48.dp)
-                                .background(Midnight.surface2, RoundedCornerShape(10.dp))
+                                .background(Midnight.surface2, RoundedCornerShape(Radius.s))
                                 .then(
                                     if (key.hold) Modifier.pointerInput(key.id) { detectTapGestures(onLongPress = { press(key) }) }
                                     else Modifier.clickable(role = Role.Button) { press(key) },
@@ -564,7 +564,7 @@ fun DeckScreen(
                             overflow = TextOverflow.Ellipsis,
                             style = TextStyle(color = Midnight.text, fontSize = 15.sp),
                             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
-                                .background(Midnight.surface2, RoundedCornerShape(10.dp))
+                                .background(Midnight.surface2, RoundedCornerShape(Radius.s))
                                 .clickable(role = Role.Button) { press(key) }
                                 .padding(horizontal = 12.dp, vertical = 14.dp),
                         )
@@ -624,8 +624,8 @@ private fun TabChip(tab: Tab, chosen: Boolean, onClick: () -> Unit) {
     Row(
         Modifier
             .heightIn(min = 44.dp)
-            .background(if (chosen) Midnight.surface3 else Midnight.surface1, RoundedCornerShape(10.dp))
-            .then(if (chosen) Modifier.border(1.dp, Midnight.line2, RoundedCornerShape(10.dp)) else Modifier)
+            .background(if (chosen) Midnight.surface3 else Midnight.surface1, RoundedCornerShape(Radius.s))
+            .then(if (chosen) Modifier.border(1.dp, Midnight.line2, RoundedCornerShape(Radius.s)) else Modifier)
             .clickable(role = Role.Tab, onClick = onClick)
             .padding(horizontal = 14.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -777,7 +777,7 @@ private fun BarButton(
     Column(
         modifier
             .heightIn(min = 56.dp)
-            .background(back, RoundedCornerShape(14.dp))
+            .background(back, RoundedCornerShape(Radius.m))
             .semantics { role = Role.Button; contentDescription = said }
             .clickable { onClick() }
             .padding(horizontal = 6.dp, vertical = 8.dp),
@@ -838,7 +838,7 @@ private fun ThisPhone(
         androidx.compose.foundation.text.BasicTextField(
             name,
             { name = it.take(40) },
-            modifier = Modifier.weight(1f).background(Midnight.surface2, RoundedCornerShape(8.dp)).padding(10.dp),
+            modifier = Modifier.weight(1f).background(Midnight.surface2, RoundedCornerShape(Radius.s)).padding(10.dp),
             singleLine = true,
             textStyle = TextStyle(color = Midnight.text, fontSize = 15.sp),
             cursorBrush = androidx.compose.ui.graphics.SolidColor(Midnight.accent),
@@ -865,7 +865,7 @@ private fun Chip(words: String, chosen: Boolean, own: Boolean = false, onClick: 
         style = TextStyle(color = if (chosen) Midnight.text else Midnight.text2, fontSize = 14.sp),
         modifier = Modifier
             .heightIn(min = 44.dp)
-            .background(if (chosen) Midnight.surface3 else Midnight.surface1, RoundedCornerShape(10.dp))
+            .background(if (chosen) Midnight.surface3 else Midnight.surface1, RoundedCornerShape(Radius.s))
             .clickable(role = Role.Button, onClick = onClick)
             .padding(horizontal = 14.dp, vertical = 12.dp),
     )
@@ -874,7 +874,7 @@ private fun Chip(words: String, chosen: Boolean, own: Boolean = false, onClick: 
 /** A sound's volume in steps of 10, and its mute, in words: OBS's confirmed values only. */
 @Composable
 private fun LevelRow(level: LevelView, onVolume: (String, Int) -> Unit, onMute: (String, Boolean) -> Unit, step: Int = 10, onTick: () -> Unit = {}) {
-    Column(Modifier.fillMaxWidth().padding(top = 8.dp).background(Midnight.surface1, RoundedCornerShape(12.dp)).padding(8.dp)) {
+    Column(Modifier.fillMaxWidth().padding(top = 8.dp).background(Midnight.surface1, RoundedCornerShape(Radius.m)).padding(8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             BasicText(
                 "${level.name}: ${if (level.muted) t("Muted") else "${level.volume}%"}",
@@ -975,8 +975,8 @@ internal fun KeyTile(
             .heightIn(min = height.dp)
             .fillMaxWidth()
             .graphicsLayer { scaleX = dip; scaleY = dip }
-            .background(Midnight.surface1, RoundedCornerShape(14.dp))
-            .border(1.dp, line, RoundedCornerShape(14.dp))
+            .background(Midnight.surface1, RoundedCornerShape(Radius.m))
+            .border(1.dp, line, RoundedCornerShape(Radius.m))
             .semantics { contentDescription = listOf(key.label, said, slotSaid).filter { it.isNotEmpty() }.joinToString(", ") }
             .then(press)
             .padding(12.dp),
@@ -1047,7 +1047,7 @@ internal fun AlertBanner(words: String, onMeantIt: (() -> Unit)?, onUnmute: (() 
         Modifier
             .fillMaxWidth()
             .padding(top = 8.dp)
-            .background(if (silent) Midnight.surface2 else Midnight.liveLine, RoundedCornerShape(12.dp))
+            .background(if (silent) Midnight.surface2 else Midnight.liveLine, RoundedCornerShape(Radius.m))
             .semantics { contentDescription = shown }
             .padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -1056,7 +1056,7 @@ internal fun AlertBanner(words: String, onMeantIt: (() -> Unit)?, onUnmute: (() 
             BasicText(
                 if (didntWork) t("Didn't work") else t("In a call") + " · " + guard.app,
                 style = TextStyle(color = Midnight.text, fontSize = 13.sp, fontWeight = FontWeight.Medium),
-                modifier = Modifier.background(Midnight.surface3, RoundedCornerShape(10.dp)).padding(horizontal = 10.dp, vertical = 4.dp),
+                modifier = Modifier.background(Midnight.surface3, RoundedCornerShape(Radius.s)).padding(horizontal = 10.dp, vertical = 4.dp),
             )
         }
         BasicText(
@@ -1130,7 +1130,7 @@ private fun AlertButton(words: String, background: Color, onClick: () -> Unit) {
         style = TextStyle(color = Midnight.text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold),
         modifier = Modifier
             .heightIn(min = 44.dp)
-            .background(background, RoundedCornerShape(10.dp))
+            .background(background, RoundedCornerShape(Radius.s))
             .clickable(role = Role.Button) { onClick() }
             .padding(horizontal = 12.dp, vertical = 12.dp),
     )
@@ -1142,7 +1142,7 @@ private fun SoundTile(name: String, status: String?, height: Int, onPlay: () -> 
         Modifier
             .heightIn(min = height.dp)
             .fillMaxWidth()
-            .background(Midnight.surface2, RoundedCornerShape(14.dp))
+            .background(Midnight.surface2, RoundedCornerShape(Radius.m))
             .semantics { contentDescription = "Play $name" }
             .clickable(role = Role.Button, onClick = onPlay)
             .padding(12.dp),

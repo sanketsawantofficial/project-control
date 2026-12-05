@@ -58,7 +58,7 @@ internal fun Button(words: String, back: Color, front: Color, onClick: () -> Uni
         Modifier
             .fillMaxWidth()
             .heightIn(min = 52.dp)
-            .background(back, RoundedCornerShape(14.dp))
+            .background(back, RoundedCornerShape(Radius.m))
             .clickable(role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {

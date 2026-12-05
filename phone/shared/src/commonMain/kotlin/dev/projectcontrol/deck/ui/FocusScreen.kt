@@ -103,7 +103,7 @@ private fun SignFollows(on: Boolean, onChange: (Boolean) -> Unit) {
         BasicText(
             t(if (on) "On" else "Off"),
             style = TextStyle(color = if (on) Midnight.bg else Midnight.text2, fontSize = 14.sp, fontWeight = FontWeight.Medium),
-            modifier = Modifier.background(if (on) Midnight.accent else Midnight.surface3, RoundedCornerShape(12.dp)).padding(horizontal = 12.dp, vertical = 6.dp),
+            modifier = Modifier.background(if (on) Midnight.accent else Midnight.surface3, RoundedCornerShape(Radius.m)).padding(horizontal = 12.dp, vertical = 6.dp),
         )
     }
 }
@@ -116,7 +116,7 @@ private fun FocusButton(words: String, main: Boolean, onClick: () -> Unit) {
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 52.dp)
-            .background(if (main) Midnight.accent else Midnight.surface3, RoundedCornerShape(12.dp))
+            .background(if (main) Midnight.accent else Midnight.surface3, RoundedCornerShape(Radius.m))
             .clickable(role = Role.Button, onClick = onClick)
             .padding(16.dp),
     )

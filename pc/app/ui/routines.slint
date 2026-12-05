@@ -53,7 +53,7 @@ component RoutineLine inherits Rectangle {
     callback try-it();
     callback turn(bool);
     min-height: 64px;
-    border-radius: 10px;
+    border-radius: Theme.radius-s;
     background: touch.has-hover ? Theme.surface-2 : transparent;
     touch := TouchArea {
         clicked => { root.edit(); }
@@ -246,7 +246,7 @@ component RoutineEditorCard inherits Card {
         }
         for step[i] in root.draft.steps: Rectangle {
             min-height: 40px;
-            border-radius: 8px;
+            border-radius: Theme.radius-s;
             border-width: 1px;
             border-color: i == root.draft.step ? Theme.accent : Theme.line;
             background: i == root.draft.step ? Theme.surface-2 : transparent;

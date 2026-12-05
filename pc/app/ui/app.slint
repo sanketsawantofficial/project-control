@@ -47,7 +47,7 @@ component CommandPalette inherits Rectangle {
         x: (root.width - self.width) / 2;
         width: min(560px, root.width - 48px);
         height: box.preferred-height;
-        border-radius: 16px;
+        border-radius: Theme.radius-l;
         border-width: 1px;
         border-color: Theme.line-2;
         background: Theme.dialog;
@@ -98,7 +98,7 @@ component CommandPalette inherits Rectangle {
                 }
                 for line[index] in root.items: Rectangle {
                     height: 40px;
-                    border-radius: 10px;
+                    border-radius: Theme.radius-s;
                     background: index == root.picked ? Theme.surface-3 : (pick.has-hover ? Theme.surface-2 : transparent);
                     accessible-role: button;
                     accessible-label: line.label + ", " + line.kind;
@@ -162,7 +162,7 @@ component NavGroup inherits Text {
 
 component StatusCard inherits Rectangle {
     in property <Side> side;
-    border-radius: 12px;
+    border-radius: Theme.radius-m;
     border-width: 1px;
     border-color: Theme.line-2;
     background: Theme.card-raised;
@@ -234,7 +234,7 @@ component GoLiveDialog inherits Rectangle {
     panel := Rectangle {
         width: min(460px, root.width - 48px);
         height: box.preferred-height;
-        border-radius: 16px;
+        border-radius: Theme.radius-l;
         border-width: 1px;
         border-color: Theme.line-2;
         background: Theme.dialog;
@@ -298,7 +298,7 @@ component CloseDialog inherits Rectangle {
     Rectangle {
         width: min(460px, root.width - 48px);
         height: close-box.preferred-height;
-        border-radius: 16px;
+        border-radius: Theme.radius-l;
         border-width: 1px;
         border-color: Theme.line-2;
         background: Theme.dialog;
@@ -364,7 +364,7 @@ component CountingDialog inherits Rectangle {
     Rectangle {
         width: min(360px, root.width - 48px);
         height: count-box.preferred-height;
-        border-radius: 16px;
+        border-radius: Theme.radius-l;
         border-width: 1px;
         border-color: Theme.line-2;
         background: Theme.dialog;
@@ -407,7 +407,7 @@ component SetupCard inherits Rectangle {
     in property <string> text;
     in property <bool> ok;
     in property <bool> waiting;
-    border-radius: 12px;
+    border-radius: Theme.radius-m;
     border-width: 1px;
     border-color: root.ok ? Theme.ok-line : Theme.line-2;
     background: root.ok ? Theme.ok-soft : Theme.surface-1;
@@ -420,7 +420,7 @@ component SetupCard inherits Rectangle {
             width: 28px;
             height: 28px;
             y: 2px;
-            border-radius: 14px;
+            border-radius: Theme.radius-m;
             background: root.ok ? Theme.ok : Theme.accent-soft;
             Icon {
                 path: root.ok ? Icons.check : root.waiting ? Icons.info : Icons.alert;
@@ -484,7 +484,7 @@ component FirstRun inherits Rectangle {
     Rectangle {
         width: min(600px, root.width - 48px);
         height: min(box.preferred-height, root.height - 48px);
-        border-radius: 16px;
+        border-radius: Theme.radius-l;
         border-width: 1px;
         border-color: Theme.accent-line;
         background: Theme.dialog;
@@ -639,7 +639,7 @@ component FirstRun inherits Rectangle {
                     if root.settings.phones == 0 && root.pairing: Rectangle {
                         width: 176px;
                         height: 176px;
-                        border-radius: 12px;
+                        border-radius: Theme.radius-m;
                         background: #FFFFFF;
                         accessible-role: image;
                         accessible-label: "QR code to pair a phone with this PC";
@@ -673,7 +673,7 @@ component FirstRun inherits Rectangle {
                     spacing: 8px;
                     for card in root.starting-decks: Rectangle {
                         property <bool> on: card.name == root.deck-now;
-                        border-radius: 12px;
+                        border-radius: Theme.radius-m;
                         border-width: 1px;
                         border-color: self.on ? Theme.link : Theme.line-2;
                         background: self.on ? Theme.accent-soft : Theme.surface-1;
@@ -821,7 +821,7 @@ component PairQuestion inherits Rectangle {
     panel := Rectangle {
         width: min(440px, root.width - 48px);
         height: box.preferred-height;
-        border-radius: 16px;
+        border-radius: Theme.radius-l;
         border-width: 1px;
         border-color: Theme.accent-line;
         background: Theme.dialog;
@@ -1219,7 +1219,7 @@ export component AppWindow inherits Window {
                         y: (parent.height - self.height) / 2;
                         width: 28px;
                         height: 28px;
-                        border-radius: 8px;
+                        border-radius: Theme.radius-s;
                         background: @linear-gradient(140deg, Theme.accent-hi 0%, Theme.accent-lo 100%);
                         Icon {
                             path: Icons.deck;
@@ -1251,7 +1251,7 @@ export component AppWindow inherits Window {
                 // Find anything: the command palette, for those who don't know Ctrl+K
                 find := Rectangle {
                     height: 36px;
-                    border-radius: 8px;
+                    border-radius: Theme.radius-s;
                     border-width: 1px;
                     border-color: Theme.line;
                     background: find-touch.has-hover ? Theme.hover : transparent;

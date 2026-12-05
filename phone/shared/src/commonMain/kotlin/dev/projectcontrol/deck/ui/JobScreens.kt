@@ -172,7 +172,7 @@ private fun JobButton(words: String, back: Color, front: Color, onClick: () -> U
         words,
         style = TextStyle(color = front, fontSize = if (big) 24.sp else 16.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center),
         modifier = Modifier.fillMaxWidth().heightIn(min = if (big) 96.dp else 48.dp)
-            .background(back, RoundedCornerShape(14.dp))
+            .background(back, RoundedCornerShape(Radius.m))
             .clickable(role = Role.Button, onClick = onClick)
             .padding(vertical = if (big) 32.dp else 14.dp),
     )

@@ -51,7 +51,7 @@ component MiniKey {
     accessible-label: root.key.label + (root.key.state != "" ? ", " + root.key.state : "");
     accessible-action-default => { root.clicked(); }
     Rectangle {
-        border-radius: 10px;
+        border-radius: Theme.radius-s;
         border-width: 1px;
         border-color: root.key.tone == "live" ? Theme.live-line : Theme.line-2;
         background: touch.pressed ? Theme.surface-3 : touch.has-hover ? Theme.surface-2 : Theme.surface-2;

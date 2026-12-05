@@ -46,7 +46,7 @@ component PhoneCard inherits Card {
         Rectangle {
             width: 44px;
             height: 44px;
-            border-radius: 12px;
+            border-radius: Theme.radius-m;
             border-width: 1px;
             border-color: root.phone.connected ? Theme.ok-line : Theme.line-2;
             background: root.phone.connected ? Theme.ok-soft : Theme.surface-2;
@@ -277,7 +277,7 @@ component PhoneCard inherits Card {
     }
 
     if root.asking: Rectangle {
-        border-radius: 10px;
+        border-radius: Theme.radius-s;
         border-width: 1px;
         border-color: Theme.live-line;
         background: Theme.live-soft;
@@ -325,7 +325,7 @@ component PairPanel inherits Rectangle {
     in property <string> app-name;
     in property <string> where;
     callback close();
-    border-radius: 16px;
+    border-radius: Theme.radius-l;
     border-width: 1px;
     border-color: Theme.accent-line;
     background: Theme.card-raised;
@@ -361,7 +361,7 @@ component PairPanel inherits Rectangle {
             Rectangle {
                 width: 232px;
                 height: 232px;
-                border-radius: 14px;
+                border-radius: Theme.radius-m;
                 background: #FFFFFF;
                 accessible-role: image;
                 accessible-label: "QR code to pair a phone with this PC";
@@ -375,7 +375,7 @@ component PairPanel inherits Rectangle {
         }
         // Words, not colour: the code is a key to the deck while it lasts
         Rectangle {
-            border-radius: 10px;
+            border-radius: Theme.radius-s;
             border-width: 1px;
             border-color: Theme.warn-line;
             background: Theme.warn-soft;
@@ -506,7 +506,7 @@ export component PhonesScreen inherits Rectangle {
                     alignment: start;
                     if root.phones.length == 0: Rectangle {
                         height: 120px;
-                        border-radius: 16px;
+                        border-radius: Theme.radius-l;
                         border-width: 1px;
                         border-color: Theme.line-2;
                         VerticalLayout {
