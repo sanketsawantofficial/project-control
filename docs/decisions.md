@@ -2,6 +2,11 @@
 
 A short log of what we decided and why, newest first. When a decision changes, add a line here and update the matching doc in the same pull request.
 
+## 5 December 2026: branches and replies
+
+- **Owner: "for development put dev branch, all feature, theme, module branches we will put in dev and dev will merge in main".** Every branch starts from `develop` and merges back into it; only `develop` merges into `main` (CLAUDE.md, How we work).
+- **The "Next: Max / Next: Normal" last line is gone** (owner: "remove totally, I don't need this any more"). Replies are plain.
+
 ## 5 December 2026: a style guide, two new looks, the key editor as a side panel, Slint's notice on the website (0.66.0)
 
 - **Owner: "make proper theme guide for all platforms … like Apple have style guide".** `docs/design/system.md` is rewritten as one style guide for the PC, the phone and the website: principles, colour tokens by meaning with their name on each platform, the looks, type, a 4 px spacing scale, three corner sizes (10, 14, 18 px), motion, icons, parts, words and accessibility. It describes what the code does; the old page described the Python app.
@@ -431,7 +436,7 @@ A short log of what we decided and why, newest first. When a decision changes, a
 - **The bar:** up to 4 pinned keys plus Panic (was 2), Panic at the end each phone chooses.
 - **Chat stays read only.** Pin and hide work on that phone only and clear after the stream.
 - **New rules:** the stream key never leaves the PC (phones see the service name only); the desk sign never shows meeting names; Test mode always shows a banner; Hindi uses the phone's own font.
-- **How we build:** one module per screen, 38 to 82 in [modules.md](modules.md), base first (38 to 41). Every reply ends with **Next: Max** or **Next: Normal** for the next step (owner, 27 November 2026), so heavy steps get the most effort and simple ones save credits.
+- **How we build:** one module per screen, 38 to 82 in [modules.md](modules.md), base first (38 to 41). Until 5 December 2026 every reply ended with **Next: Max** or **Next: Normal** (owner, 27 November 2026); the owner dropped it then.
 
 ## 22 November 2026: version 0.21.0, feedback that looks the part, bulk edit, a new theme
 
