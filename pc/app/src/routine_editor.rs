@@ -154,6 +154,9 @@ impl RoutineEditor {
         if kind.id == "routine.run" {
             return Err("A routine can't start another routine".into());
         }
+        if deck_core::actions::KEY_ONLY.contains(&kind.id) {
+            return Err("That one works on a key of its own".into());
+        }
         if self.draft.steps.len() >= MAX_STEPS {
             return Err(format!("A routine runs {MAX_STEPS} steps at most"));
         }
@@ -190,6 +193,13 @@ impl RoutineEditor {
             self.draft.steps = steps;
         }
         done
+    }
+
+    /// An app step's app, from the list or Browse…, with the program it starts.
+    pub fn set_step_app(&mut self, path: &str, program: Option<&str>) -> Result<(), String> {
+        self.set_field("path", path)?;
+        let program = deck_core::runner::program_of(path, program.unwrap_or_default());
+        self.set_field("program", &program)
     }
 
     /// The routine as it would be saved, or what's wrong with it, in plain words.

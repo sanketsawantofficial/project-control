@@ -190,6 +190,8 @@ struct Inner {
     toasts: AtomicU64,
     /// The QR code's ticket shown now, and when it was made.
     pairing: Mutex<Option<(String, Instant)>>,
+    /// Favourites' counts: kept here, and in the view for the window to show.
+    usage: Arc<Mutex<deck_core::usage::Usage>>,
     tasks: Mutex<Vec<JoinHandle<()>>>,
     /// The PC on the home network, while announced.
     announcer: Mutex<Option<Announcer>>,
@@ -326,6 +328,8 @@ impl Engine {
         let sounds = options.folder.join("sounds");
         deck_core::sounds::bring_over(&options.shared.join("sounds"), &sounds);
         hub.set_sounds(deck_core::sounds::Library::open(&sounds));
+        // Key pictures: kept in the app's folder, sent to phones once each
+        hub.set_pictures(options.folder.clone());
 
         // The link to the phones
         let identity = Identity::load_or_make(&options.folder)?;
@@ -360,6 +364,10 @@ impl Engine {
             import: offer.as_ref().map(offer_of),
             problem,
             recaps: recap::load_all(&options.folder.join(recap::FOLDER), now()),
+            usage: Arc::new(deck_core::usage::read(
+                &std::fs::read_to_string(options.folder.join(deck_core::usage::FILE))
+                    .unwrap_or_default(),
+            )),
             log: load_log(&options.folder, settings_days, now()),
             link: LinkView {
                 port: link.port(),
@@ -369,6 +377,7 @@ impl Engine {
             },
             ..View::default()
         };
+        let usage = Arc::new(Mutex::new((*view.usage).clone()));
         let (view, _) = watch::channel(view);
         let (stop, _) = watch::channel(false);
         let engine = Engine {
@@ -395,6 +404,7 @@ impl Engine {
                 next_id: AtomicU64::new(0),
                 toasts: AtomicU64::new(0),
                 pairing: Mutex::new(None),
+                usage,
                 tasks: Mutex::new(Vec::new()),
                 announcer: Mutex::new(announcer),
                 watching_level: AtomicBool::new(false),
@@ -418,6 +428,7 @@ impl Engine {
             tokio::spawn(engine.clone().ping_phones()),
             tokio::spawn(engine.clone().switch_decks_by_themselves()),
             tokio::spawn(engine.clone().check_for_updates()),
+            tokio::spawn(engine.clone().follow_scene_pictures()),
         ];
         {
             let starting = engine.clone();
@@ -431,6 +442,13 @@ impl Engine {
         }
         lock(&engine.inner.tasks).extend(tasks);
         engine.refresh_sounds();
+        // Recent runs from before the app last quit
+        if let Ok(text) =
+            std::fs::read_to_string(engine.folder().join(deck_core::routines::RUNS_FILE))
+        {
+            let runs = deck_core::routines::read_runs(&text);
+            engine.change_view(|view| view.runs = runs);
+        }
         Ok(engine)
     }
 
@@ -673,6 +691,54 @@ impl Engine {
         });
     }
 
+    /// Scene pictures on keys, only while turned on: one small picture of the scene on
+    /// air each time OBS puts a new one on air (never a stream of them). Turned off, the
+    /// pictures go and OBS is asked for none.
+    async fn follow_scene_pictures(self) {
+        let mut stop = self.inner.stop.subscribe();
+        let mut taken: Option<String> = None;
+        loop {
+            tokio::select! {
+                _ = tokio::time::sleep(self.inner.stats_every.min(Duration::from_secs(1))) => {}
+                _ = stop.changed() => return,
+            }
+            if !self.inner.hub.settings().scene_pictures {
+                if taken.take().is_some() || !self.inner.view.borrow().scene_pictures.is_empty() {
+                    self.change_view(|view| view.scene_pictures.clear());
+                }
+                continue;
+            }
+            let scene = self.inner.view.borrow().state["scene"]
+                .as_str()
+                .unwrap_or_default()
+                .to_string();
+            if scene.is_empty() || taken.as_deref() == Some(scene.as_str()) {
+                continue;
+            }
+            let request = json!({
+                "sourceName": scene,
+                "imageFormat": "ppm",
+                "imageWidth": deck_core::ppm::KEY_PICTURE_WIDTH,
+            });
+            let Ok(reply) = self
+                .inner
+                .runner
+                .call_obs("GetSourceScreenshot", request)
+                .await
+            else {
+                continue; // OBS closed or busy: try on the next scene change
+            };
+            taken = Some(scene.clone());
+            if let Some(picture) =
+                deck_core::ppm::from_obs(reply["imageData"].as_str().unwrap_or_default())
+            {
+                self.change_view(|view| {
+                    view.scene_pictures.insert(scene, Arc::new(picture));
+                });
+            }
+        }
+    }
+
     /// The update check, only while turned on in Settings: once at start and once a day,
     /// one plain request for the website's version number. Nothing about you is sent,
     /// and nothing is downloaded: Home says a newer version is ready, with Download.
@@ -848,7 +914,16 @@ impl Engine {
             ok,
             text: text.to_string(),
         };
-        self.change_view(|view| deck_core::routines::remember(&mut view.runs, run));
+        let mut runs = Vec::new();
+        self.change_view(|view| {
+            deck_core::routines::remember(&mut view.runs, run);
+            runs = view.runs.clone();
+        });
+        // Kept in their own file, so Recent runs outlast a restart
+        let _ = std::fs::write(
+            self.folder().join(deck_core::routines::RUNS_FILE),
+            deck_core::routines::write_runs(&runs),
+        );
     }
 
     pub fn panic(&self) {
@@ -859,10 +934,106 @@ impl Engine {
         self.send(json!({"type": "undo"}));
     }
 
-    /// Press a key of the deck in use, as if on a phone ("Try this key").
+    /// Press a key of the deck in use, as if on a phone: the Deck page, Ctrl+K and the
+    /// mini deck. Counted for favourites like a phone's press.
     pub fn press(&self, key: &str) {
         let deck = self.inner.hub.deck_message()["id"].clone();
         self.send(json!({"type": "press", "deck": deck, "key": key}));
+    }
+
+    /// Try this key, from the editor: runs it, never counted for favourites.
+    pub fn try_key(&self, key: &str) {
+        let deck = self.inner.hub.deck_message()["id"].clone();
+        self.send(json!({"type": "press", "deck": deck, "key": key, "try": true}));
+    }
+
+    /// The day number for favourites' counts (days since 1970, by the PC's clock).
+    fn today() -> i64 {
+        now().div_euclid(86_400)
+    }
+
+    /// A press that worked: counted on this PC, unless Suggest my favourites is off.
+    /// The phone already has its answer; the count and its file are written off to the
+    /// side, so a tap never waits for the disk.
+    fn count_press(&self, deck: &str, key: &str) {
+        if self.inner.view.borrow().settings.suggestions_off {
+            return;
+        }
+        let (deck, key) = (deck.to_string(), key.to_string());
+        self.change_usage(move |usage| usage.record(&deck, &key, Self::today()));
+    }
+
+    /// Change the counts, then save and show them, off the caller's path. One change at
+    /// a time, so the file always holds the latest counts.
+    fn change_usage(&self, change: impl FnOnce(&mut deck_core::usage::Usage) + Send + 'static) {
+        let engine = self.clone();
+        self.inner.runtime.spawn_blocking(move || {
+            let mut usage = lock(&engine.inner.usage);
+            change(&mut usage);
+            let _ = std::fs::write(
+                engine.folder().join(deck_core::usage::FILE),
+                deck_core::usage::write(&usage),
+            );
+            // Shown while still held, so a Forget the counts can't be undone by a late write
+            let shown = Arc::new(usage.clone());
+            engine.change_view(|view| view.usage = shown);
+        });
+    }
+
+    /// What the Deck page may suggest now: never while live, never while turned off.
+    pub fn favourites(&self) -> Option<deck_core::usage::Favourites> {
+        let view = self.snapshot();
+        if view.settings.suggestions_off || view.settings.profiles.is_empty() {
+            return None;
+        }
+        view.usage.suggest(
+            view.settings.profile(),
+            Self::today(),
+            view.state["live"] == true,
+        )
+    }
+
+    /// Move them: the favourites go to the front of the deck's first page.
+    pub fn move_favourites(&self) {
+        let Some(found) = self.favourites() else {
+            return;
+        };
+        let mut settings = (*self.snapshot().settings).clone();
+        let Some(profile) = settings.profiles.iter_mut().find(|p| p.id == found.deck) else {
+            return;
+        };
+        let ids: Vec<String> = found.keys.iter().map(|(id, _)| id.clone()).collect();
+        deck_core::usage::move_to_front(profile, &ids);
+        match self.save_settings(settings) {
+            Ok(()) => self.toast(true, "Your favourites are first now, on every phone."),
+            Err(problem) => self.toast(false, problem),
+        }
+    }
+
+    /// Not now: no suggestions for 14 days.
+    pub fn favourites_not_now(&self) {
+        self.change_usage(|usage| usage.not_now(Self::today()));
+    }
+
+    /// Settings › Forget the counts: the file goes, and every count with it.
+    pub fn forget_counts(&self) {
+        let file = self.folder().join(deck_core::usage::FILE);
+        {
+            let mut usage = lock(&self.inner.usage);
+            match std::fs::remove_file(&file) {
+                Ok(()) => {}
+                Err(error) if error.kind() == io::ErrorKind::NotFound => {}
+                Err(error) => {
+                    return self.toast(false, format!("Couldn't forget the counts: {error}"))
+                }
+            }
+            *usage = deck_core::usage::Usage::default();
+            self.change_view(|view| view.usage = Arc::new(deck_core::usage::Usage::default()));
+        }
+        self.toast(
+            true,
+            "Forgotten. Nothing is counted until you press a key again.",
+        );
     }
 
     /// Put a scene on air, as a scene key would (OBS's own list only: the hub checks).
@@ -908,6 +1079,35 @@ impl Engine {
         });
     }
 
+    /// The Start menu's apps and games, for an app key's list. Read on this PC only.
+    pub fn fetch_apps(&self) {
+        let engine = self.clone();
+        self.inner.runtime.spawn(async move {
+            let laptop = engine.inner.laptop.clone();
+            let apps = tokio::task::spawn_blocking(move || laptop.installed_apps())
+                .await
+                .unwrap_or_default();
+            engine.change_view(|view| view.apps = apps);
+        });
+    }
+
+    /// A picture the person picked, made key-sized and kept: the key's new icon.
+    pub fn add_picture(&self, file: &Path) -> Result<String, String> {
+        deck_core::pictures::add_file(self.folder(), file)
+    }
+
+    /// The program's own icon, kept as a key picture: the app key's icon. `None` when
+    /// Windows has none for it.
+    pub fn program_icon(&self, path: &str) -> Option<String> {
+        let (width, height, rgba) = self.inner.laptop.program_icon(path)?;
+        deck_core::pictures::add_pixels(self.folder(), width, height, rgba).ok()
+    }
+
+    /// The program a shortcut starts, as Windows reads it, for an app key.
+    pub fn program_of_shortcut(&self, path: &str) -> Option<String> {
+        self.inner.laptop.program_of_shortcut(path)
+    }
+
     pub fn use_deck(&self, name: &str) {
         self.send(json!({"type": "profile", "name": name}));
     }
@@ -933,6 +1133,7 @@ impl Engine {
                 }
                 Outgoing::Settings(settings) => self.saved_by_phone(*settings),
                 Outgoing::Recap(recap) => self.keep_recap(*recap),
+                Outgoing::Pressed(deck, key) => self.count_press(&deck, &key),
                 Outgoing::To(phone, message) if message["pressed"].is_string() => {
                     self.tapped(&phone, &message);
                     let _ = phones.send(Outgoing::To(phone, message));
@@ -1097,6 +1298,78 @@ impl Engine {
             }
         });
         Ok(())
+    }
+
+    /// Put a snippet key's words on the clipboard, with {date}, {time} and {day} filled
+    /// in (the command palette: its window is in front, so typing would land in it).
+    pub fn copy_snippet(&self, key: &str) {
+        let text = self
+            .inner
+            .view
+            .borrow()
+            .settings
+            .profile()
+            .every_key()
+            .into_iter()
+            .find(|found| found.id == key)
+            .and_then(|found| match &found.body {
+                deck_core::deck::Body::Steps(steps) => steps
+                    .iter()
+                    .find(|step| step.id == "text")
+                    .and_then(|step| step.field("text"))
+                    .map(str::to_string),
+                deck_core::deck::Body::Folder(_) => None,
+            });
+        let Some(text) = text else {
+            return self.toast(false, "That key isn't on this deck any more");
+        };
+        let filled = deck_core::runner::fill_in(&text, chrono::Local::now());
+        match self.inner.laptop.copy_text(&filled) {
+            Ok(()) => self.toast(true, "Snippet copied. Paste it with Ctrl+V."),
+            Err(problem) => self.toast(false, problem),
+        }
+    }
+
+    /// After the stream › Make it a key: add the key to the first page of the deck in
+    /// use with room for it.
+    pub fn make_key(&self, made: &deck_core::recap::Suggestion) {
+        let fields: Vec<(&str, &str)> = made
+            .fields
+            .iter()
+            .map(|(name, value)| (name.as_str(), value.as_str()))
+            .collect();
+        let key = deck_core::deck::Key::new(
+            &made.label,
+            deck_core::deck::Action::new(made.action, &fields),
+        );
+        let mut settings = (*self.snapshot().settings).clone();
+        let active = settings.active.min(settings.profiles.len() - 1);
+        let room = settings.profiles[active]
+            .pages
+            .iter_mut()
+            .find(|page| page.keys.len() < deck_core::deck::MAX_KEYS_PER_PAGE);
+        let Some(page) = room else {
+            return self.toast(
+                false,
+                "This deck is full. Make room on the Deck page first.",
+            );
+        };
+        let page_name = page.name.clone();
+        page.keys.push(key);
+        match self.save_settings(settings) {
+            Ok(()) => self.toast(true, format!("Added {} to {page_name}.", made.label)),
+            Err(problem) => self.toast(false, problem),
+        }
+    }
+
+    /// After the stream › Next time: keep the note for the next check (empty clears it).
+    pub fn set_next_time(&self, note: &str) {
+        let note: String = note
+            .trim()
+            .chars()
+            .take(deck_core::deck::NOTE_MAX)
+            .collect();
+        self.change_settings(|settings| settings.next_time = note);
     }
 
     /// Put a stream's chapters on the clipboard, for the video's description.
@@ -1364,6 +1637,12 @@ impl Engine {
         self.hide_pairing();
         self.forget_all_phones();
         self.change_view(|view| view.log.clear());
+        {
+            let mut usage = lock(&self.inner.usage);
+            *usage = deck_core::usage::Usage::default();
+            let _ = std::fs::remove_file(self.folder().join(deck_core::usage::FILE));
+            self.change_view(|view| view.usage = Arc::new(deck_core::usage::Usage::default()));
+        }
         self.log("Started over", "A fresh deck, and no phones", "neutral");
         Ok(())
     }

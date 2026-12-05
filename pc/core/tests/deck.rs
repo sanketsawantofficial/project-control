@@ -890,3 +890,73 @@ fn the_mini_deck_and_where_it_was_left_are_kept() {
     odd["miniDeckAt"] = json!(["a", 3]);
     assert_eq!(read(&odd).mini_deck_at, None);
 }
+
+#[test]
+fn the_start_menu_lists_apps_once_each_without_uninstallers() {
+    use deck_core::laptop::apps_in;
+    let root = std::env::temp_dir().join(format!("deck-start-menu-{}", deck::new_id()));
+    let games = root.join("Games");
+    std::fs::create_dir_all(&games).unwrap();
+    for file in [
+        root.join("Spotify.lnk"),
+        root.join("Uninstall Spotify.lnk"),
+        root.join("notes.txt"),
+        games.join("Skyline Racer.url"),
+        games.join("spotify.lnk"),
+    ] {
+        std::fs::write(file, b"").unwrap();
+    }
+    let names: Vec<String> = apps_in(&[root.clone(), root.join("missing")])
+        .into_iter()
+        .map(|app| app.name)
+        .collect();
+    assert_eq!(names, ["Skyline Racer", "Spotify"]);
+    std::fs::remove_dir_all(root).unwrap();
+}
+
+#[test]
+fn an_app_key_that_finds_a_window_must_know_its_program() {
+    use deck_core::deck::app_problem;
+    let open = Action::new("app", &[("path", r"C:\Music.lnk")]);
+    assert_eq!(app_problem(&open), None, "keys from before modes just open");
+    let front = Action::new("app", &[("path", r"C:\Music.lnk"), ("mode", "front")]);
+    assert!(app_problem(&front).is_some());
+    let key = Key::new(
+        "x",
+        Action::new("app", &[("path", "a.exe"), ("mode", "fly")]),
+    );
+    let wrong = Settings {
+        profiles: vec![deck_core::deck::Profile::new(
+            "A",
+            vec![deck_core::deck::Page::new("P", vec![key])],
+        )],
+        ..Settings::default()
+    };
+    assert!(deck::parse(&wrong.to_json()).is_err());
+}
+
+#[test]
+fn a_picked_picture_is_made_key_sized_and_kept_by_the_app() {
+    use deck_core::pictures;
+    let folder = std::env::temp_dir().join(format!("deck-pictures-{}", deck::new_id()));
+    std::fs::create_dir_all(&folder).unwrap();
+    let big = folder.join("photo.png");
+    image::RgbaImage::from_pixel(400, 200, image::Rgba([200, 40, 90, 255]))
+        .save(&big)
+        .unwrap();
+    let icon = pictures::add_file(&folder, &big).unwrap();
+    let id = pictures::id_of(&icon).expect("a picture id").to_string();
+    std::fs::remove_file(&big).unwrap(); // the original can go: the key keeps its copy
+    let (width, height, rgba) = pictures::pixels(&folder, &id).unwrap();
+    assert_eq!((width, height), (96, 48), "fits the key, keeps its shape");
+    assert_eq!(&rgba[..4], &[200, 40, 90, 255]);
+    // The same picture twice is kept once
+    let again = pictures::add_pixels(&folder, 96, 48, rgba).unwrap();
+    assert_eq!(again, icon);
+    // Not a picture
+    let text = folder.join("notes.png");
+    std::fs::write(&text, "hello").unwrap();
+    assert!(pictures::add_file(&folder, &text).is_err());
+    assert_eq!(pictures::png(&folder, "../photo"), None);
+    std::fs::remove_dir_all(folder).unwrap();
+}

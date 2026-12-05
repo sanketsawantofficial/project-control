@@ -16,11 +16,17 @@ Tap **Look** at the top of the deck.
 - **Tally light**: pick a scene, and this phone becomes a tally for it: a full screen that says **On air** (red) while the scene is on air and you're live, **REC** while it's on air and you're only recording, **Ready** (green) while it's the next scene in OBS's Studio Mode, and **Off air** otherwise. If the phone can't reach your PC it says **NO LINK**, never Off air. Good for a phone on a stand by your camera. **Tally off** gives you the deck back.
 - **Desk sign**: the phone faces the room and says **In a meeting**, **Focus**, **Free** or **Back soon**, in big words. Tap another to change it; **Desk sign off** gives you the deck back. It only ever shows those words, never a meeting's name. On the tally light and the desk sign the buttons fade after 3 seconds, so the screen shows only the light or the words; tap anywhere to see them again.
 
+![The deck in Hindi: the app's own words change, your key names stay](../img/hindi.jpg)
+
+
 - **Buzz when I tap**: a light tick under your finger on every key and bar tap. **Off** at the start.
 - **Lock to upright**: the deck never turns on its side, however you hold the phone.
 - **Hide the phone's bars**: the clock at the top and the back buttons at the bottom slide away, so the keys get the whole screen. Swipe in from the edge to see them for a moment.
 - **Keep the screen on**: **While connected** (the start) keeps the screen lit while the phone is connected to your PC, like a real control deck. **While live** only while you're streaming, as OBS says. **Phone's setting** lets your phone's own screen timeout decide.
 - **Dim after a minute without a tap**: the screen goes dark to save the battery. The first tap only wakes it, so it never presses a key by accident. It never dims over a warning from Mic Guard, Panic or the check, nor on a tally light or desk sign.
+- **Hold pop-ups while live**: the line under the keys waits until the stream ends when it only says something worked (like "Clip saved"). Anything that didn't work, Panic, Undo, Mic Guard, your show plan's reminders and each key's own state always show.
+- **Scene pictures on Preview**: **Off** stops the Preview page asking your PC for pictures, to save the phone's battery and your Wi-Fi.
+- **Live levels in Mic Guard's warning**: **Off** hides the moving voice meter; the words stay.
 - **This phone's name on the PC**: type a new name and tap **Rename**. Your PC's **Phones** page shows it at once. Each phone's name is used once.
 - **Unpair this phone**: asks first, then your PC lets this phone go and the phone forgets your PC. To use it again, scan the QR code again.
 
@@ -28,7 +34,7 @@ While you're live, if the phone's battery is at 20% or less and it isn't chargin
 
 These are saved on that phone only, so a second phone can look different. Unpairing keeps them, except the name.
 
-Coming soon: themes beyond Midnight.
+When the PC's **Settings › Look › Use on phones too** is on (it is to start with), phones take the PC's accent colour and contrast. The background stays Midnight.
 
 ## The bottom bar
 
@@ -43,7 +49,7 @@ At the bottom of every page, the same buttons, always in the same place:
 
 In the laptop app, **Deck › Edit deck**, click a key and pick its **Colour**: Lilac, Sky, Mint, Tangerine, Bubblegum or Sand, or none. The phone shows the key's icon in that colour. Green, red and yellow aren't offered: on the deck they mean *on*, *muted* and *warning*.
 
-Each key's icon follows what it does, unless you pick one: **Choose an icon** under **Icon**, from the built-in set, in groups: **Stream**, **Sound**, **Apps**, **Layout** and **Work**. **Auto** goes back to the action's own. Your own pictures are coming soon.
+Each key's icon follows what it does, unless you pick one: **Choose an icon** under **Icon**, from the built-in set, in groups: **Stream**, **Sound**, **Apps**, **Layout** and **Work**. **Auto** goes back to the action's own. **Your own picture…** takes a PNG or JPEG: the app makes a small copy and keeps it, so you can move or delete the original. A key that opens an app takes the program's own icon. Phones get each picture once; decks you share don't carry them, so on another PC the key shows its usual icon.
 
 Press **Save deck**, and every phone shows the new look at once.
 
@@ -53,4 +59,4 @@ On the laptop, **Settings › Profile**: your name. Home greets you by it ("Good
 
 ## The PC window's look
 
-In the PC app, **Settings › Look** picks the window's colours: **Midnight**, **Graphite** or **Deep sea**, and an **Accent** for buttons and links: **Violet**, **Blue** or **Orchid**. Every look keeps its words easy to read, and red, green and yellow keep their meaning: live or muted, on, and a warning.
+In the PC app, **Settings › Look** picks the window's colours: **Midnight**, **Graphite** or **Deep sea**, and an **Accent** for buttons and links: **Violet**, **Blue** or **Orchid**. Every look keeps its words easy to read, and red, green and yellow keep their meaning: live or muted, on, and a warning. **Your own** gives a slider for any colour between teal and pink; if white words wouldn't read on it, the app darkens it a few steps and says so. **Contrast**: **High** makes the second words brighter and lines clearer, **Soft** calms them; every level stays readable.

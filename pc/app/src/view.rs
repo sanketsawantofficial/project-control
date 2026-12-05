@@ -47,6 +47,8 @@ pub struct View {
     pub stream: Option<StreamStats>,
     /// OBS's scene and source names, for the deck editor to offer.
     pub names: ObsNames,
+    /// The Start menu's apps and games, for an app key (read when the editor opens).
+    pub apps: Vec<deck_core::laptop::InstalledApp>,
     /// The mic's level in dB, while Settings shows its meter ("Try it"): a number only.
     pub mic_level: Option<f64>,
     /// After the stream: the streams of the last 7 days, newest first (this PC only).
@@ -61,6 +63,11 @@ pub struct View {
     pub starts_with_windows: bool,
     /// A newer version on the website, once the update check (off unless turned on) saw it.
     pub update: Option<String>,
+    /// Scene pictures on keys (Settings › Effects): each scene's last picture from OBS,
+    /// taken when it went on air. Empty while turned off.
+    /// How many times each key was pressed, per deck (favourites; this PC only).
+    pub usage: Arc<deck_core::usage::Usage>,
+    pub scene_pictures: std::collections::BTreeMap<String, std::sync::Arc<deck_core::ppm::Picture>>,
 }
 
 /// A key tapped on a phone during first run, as this PC answered it: never a guess.

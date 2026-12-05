@@ -22,4 +22,6 @@ YouTube needs the first chapter at 00:00, three or more chapters, and each at le
 
 - **Clips** show once OBS says it saved the replay, with the time in the stream. **Show** opens the clip's folder with the clip picked.
 - **What Mic Guard caught**: each time it warned you while live (talking while muted, or a silent mic).
+- **Make it a key**: if you put the same scene on air twice or more, saved clips or marked moments without a key for it, the page offers a key for each (three at most). **Make it a key** adds it to the first page of the deck in use.
+- **Next time**: type a note for your next stream ("charge the phone first") and press **Keep**. The check before going live shows it. Empty the box and press Keep to clear it.
 - Everything stays on this PC, for 7 days. Nothing is sent anywhere.

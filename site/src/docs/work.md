@@ -36,6 +36,8 @@ Let the Meetings deck come up when Teams or Zoom comes to the front, and go back
 
 ## Focus ring
 
+![Focus on the phone: 25 or 50 minutes, and the desk sign that follows it](../img/focus.jpg)
+
 Tap **Focus** at the top of the phone's deck, then **Focus · 25 min** or **Focus · 50 min**. A ring counts down your block, and the Focus button shows the time left. When the block ends the phone asks **Done?**, quietly (no sound, no buzz): **Take a 5-minute break**, **Another block**, or **Finish**. A break just ends by itself. It all runs on the phone.
 
 **Desk sign follows focus**, under the Focus buttons, is off at first. Turn it on and a phone whose job is Desk sign shows **Focus** while a block runs and **Free** when it ends or you stop it.

@@ -9,7 +9,11 @@ pub mod laptop;
 pub mod levels;
 pub mod link;
 pub mod live;
+pub mod looks;
 pub mod micguard;
+pub mod pictures;
+pub mod plan;
+pub mod ppm;
 pub mod precheck;
 pub mod recap;
 pub mod routines;
@@ -17,6 +21,7 @@ pub mod runner;
 pub mod share;
 pub mod sounds;
 pub mod store;
+pub mod usage;
 
 /// The product's name. Never written anywhere else in the code.
 pub const APP_NAME: &str = env!("DECK_APP_NAME");

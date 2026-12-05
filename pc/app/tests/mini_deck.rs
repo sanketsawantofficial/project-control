@@ -51,3 +51,41 @@ fn it_opens_where_it_was_left_if_that_screen_is_still_there() {
         (1920 - 522 - 24, 1040 - 294 - 24)
     );
 }
+
+#[test]
+fn clicks_go_through_the_gaps_between_its_keys() {
+    use deck_app::mini_deck::{shape, SIZE};
+    let (width, height) = (SIZE.0 as f32, SIZE.1 as f32);
+    // No keys: the whole window takes clicks (it says how to add some)
+    assert_eq!(shape(0), vec![(0.0, 0.0, width, height)]);
+    let six = shape(6);
+    assert_eq!(six.len(), 7, "the top strip and six keys");
+    let inside = |x: f32, y: f32| {
+        six.iter()
+            .any(|&(px, py, w, h)| x >= px && x < px + w && y >= py && y < py + h)
+    };
+    let keys = &six[1..];
+    for pair in keys.windows(2) {
+        let (a, b) = (pair[0], pair[1]);
+        if a.1 == b.1 {
+            // Between two keys of a row: a gap of 6 px that takes no clicks
+            let gap = a.0 + a.2 + 3.0;
+            assert!(
+                !inside(gap, a.1 + a.3 / 2.0),
+                "the gap at {gap} lets clicks through"
+            );
+        }
+    }
+    for &(x, y, w, h) in keys {
+        assert!(
+            w >= 96.0 && h >= 56.0,
+            "keys stay big enough to hit: {w}x{h}"
+        );
+        assert!(x + w <= width && y + h <= height, "inside the window");
+    }
+    // Between the two rows
+    let below = keys[0].1 + keys[0].3 + 3.0;
+    assert!(!inside(keys[0].0 + 10.0, below));
+    // Three keys: one row, as tall as the space
+    assert_eq!(shape(3).len(), 4);
+}

@@ -28,6 +28,8 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::sync::{Arc, Mutex, MutexGuard, Weak};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
+use base64::engine::general_purpose::STANDARD as B64;
+use base64::Engine;
 use deck_obs::Event;
 use serde_json::{json, Map, Value};
 use tokio::sync::mpsc;
@@ -54,6 +56,9 @@ pub enum Outgoing {
     /// The stream's recap changed (After the stream): the app keeps it on this PC.
     /// Never sent to a phone.
     Recap(Box<Recap>),
+    /// A real press worked (a phone, the Deck page, Ctrl+K or the mini deck; never Try
+    /// this key): the app counts it for favourites (deck id, key id). Never sent to a phone.
+    Pressed(String, String),
 }
 
 struct State {
@@ -93,6 +98,10 @@ struct State {
     /// Push to talk held down, by phone: the mute that runs when it's let go, or when
     /// that phone's link drops (a lost phone never leaves the mic on).
     talking: BTreeMap<String, Action>,
+    /// The show plan's part and a break, counted here so every phone and key agrees.
+    show: crate::plan::Show,
+    /// A tick a second runs while the show counts, so keys' words stay true.
+    ticking: bool,
 }
 
 /// The push to talk action: unmutes while held, mutes when let go.
@@ -154,6 +163,9 @@ struct Inner {
     state: Mutex<State>,
     /// The sound board, once the app has opened it (`set_sounds`).
     sounds: Mutex<Option<crate::sounds::Library>>,
+    /// The app's own folder, where key pictures are kept (`set_pictures`), and the
+    /// pictures every phone has had since it connected.
+    pictures: Mutex<(Option<std::path::PathBuf>, BTreeSet<String>)>,
     runner: Arc<Runner>,
     out: mpsc::UnboundedSender<Outgoing>,
 }
@@ -194,10 +206,13 @@ impl Hub {
             sound_test: false,
             recap: None,
             talking: BTreeMap::new(),
+            show: Default::default(),
+            ticking: false,
         };
         let inner = Arc::new(Inner {
             state: Mutex::new(state),
             sounds: Mutex::new(None),
+            pictures: Mutex::new((None, BTreeSet::new())),
             runner,
             out,
         });
@@ -215,6 +230,46 @@ impl Hub {
                 .collect()
         }));
         (Hub { inner }, receiver)
+    }
+
+    /// Where key pictures are kept: the app's own folder. Phones then get each picture
+    /// their deck shows, once.
+    pub fn set_pictures(&self, folder: std::path::PathBuf) {
+        self.inner
+            .pictures
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .0 = Some(folder);
+        self.send_pictures(None);
+    }
+
+    /// The pictures the deck in use shows, each as a `picture` message: to one phone
+    /// that just connected (all of them), or to every phone (only ones not sent yet).
+    fn send_pictures(&self, phone: Option<&str>) {
+        let ids = pictures_shown(&self.state().settings);
+        let messages: Vec<Value> = {
+            let mut pictures = self
+                .inner
+                .pictures
+                .lock()
+                .unwrap_or_else(|e| e.into_inner());
+            let Some(folder) = pictures.0.clone() else {
+                return;
+            };
+            ids.into_iter()
+                .filter(|id| phone.is_some() || pictures.1.insert(id.clone()))
+                .filter_map(|id| {
+                    let png = crate::pictures::png(&folder, &id)?;
+                    Some(json!({"type": "key_picture", "id": id, "png": B64.encode(png)}))
+                })
+                .collect()
+        };
+        for message in messages {
+            self.send(match phone {
+                Some(phone) => Outgoing::To(phone.to_string(), message),
+                None => Outgoing::All(message),
+            });
+        }
     }
 
     /// Open the sound board; every phone hears its list.
@@ -817,6 +872,7 @@ impl Hub {
         if let Some(sounds) = self.sounds_message() {
             self.send(Outgoing::To(phone.to_string(), sounds));
         }
+        self.send_pictures(Some(phone));
         for alert in alerts {
             self.send(Outgoing::To(phone.to_string(), alert));
         }
@@ -846,12 +902,21 @@ impl Hub {
             if let Some(live) = state.live.as_mut() {
                 live.retune(settings.mic_guard.clone());
             }
+            if state
+                .show
+                .run
+                .as_ref()
+                .is_some_and(|run| run.index >= settings.plan.len())
+            {
+                state.show.run = None;
+            }
             state.settings = settings;
             state.deck_id = new_id();
             state.second.clear();
             deck_message(&state)
         };
         self.send(Outgoing::All(deck));
+        self.send_pictures(None);
         self.send_state();
         for (phone, job) in jobs {
             self.send(Outgoing::To(phone, job));
@@ -890,8 +955,23 @@ impl Hub {
                 find_key(self.settings().profile(), key_id).map(|key| key.label.clone())
             })
             .flatten();
+        // Favourites: a press that worked, counted only once its answer is on its way,
+        // so counting never slows a tap
+        let mut counted: Option<(String, String)> = None;
         let outcome = match message["type"].as_str().unwrap_or_default() {
-            "press" => self.press(phone, message, &id).await,
+            "press" => {
+                let outcome = self.press(phone, message, &id).await;
+                // Push to talk's let go is the same press: counted once, when held
+                if outcome.ok && message["try"] != json!(true) && message["ptt"] != json!("up") {
+                    let key = message["key"].as_str().unwrap_or_default();
+                    let state = self.state();
+                    let profile = state.settings.profile();
+                    counted = find_key(profile, key)
+                        .filter(|key| crate::usage::counts(key))
+                        .map(|key| (profile.id.clone(), key.id.clone()));
+                }
+                outcome
+            }
             "panic" => {
                 let (steps, mic) = {
                     let state = self.state();
@@ -1041,6 +1121,20 @@ impl Hub {
                 return;
             }
             "desk_sign" => self.set_desk_sign(message["sign"].as_str().unwrap_or_default()),
+            "plan" => self.set_plan(crate::plan::read(message.get("parts"))),
+            "mark" => {
+                let steps = [Action::new("chapter.add", &[])];
+                if !self.streaming() {
+                    Outcome::failed("Not live: a mark needs a stream")
+                } else {
+                    let outcome = self.inner.runner.run(&steps[0], false).await;
+                    self.mark_moments(&steps, outcome)
+                }
+            }
+            "plan_start" => self.plan_start().await,
+            "plan_next" => self.plan_next().await,
+            "plan_stop" => self.plan_stop(),
+            "break" => self.break_toggle("", None).await,
             "on_air" => {
                 let outcome = self
                     .inner
@@ -1073,6 +1167,9 @@ impl Hub {
             ack["items"] = json!(items); // Panic's sheet: each step, as OBS answered it
         }
         self.send(Outgoing::To(phone.to_string(), ack));
+        if let Some((deck, key)) = counted {
+            self.send(Outgoing::Pressed(deck, key));
+        }
     }
 
     /// The Preview page's picture: what's on air, or what's in Preview with Preview
@@ -1193,10 +1290,37 @@ impl Hub {
                 }),
                 _ => Outcome::done("Not live"),
             }
+        } else if steps.len() == 1 && steps[0].id == "plan.next" {
+            self.plan_next().await
+        } else if steps.len() == 1 && steps[0].id == "break.timer" {
+            let minutes = steps[0]
+                .field("minutes")
+                .and_then(|m| m.trim().parse().ok());
+            let scene = steps[0].field("scene").filter(|s| !s.is_empty());
+            self.break_toggle(&key.id, Some((minutes.unwrap_or(5), scene)))
+                .await
         } else if steps.len() == 1 && steps[0].runs_routine() {
             let name = steps[0].field("name").unwrap_or_default();
-            match self.settings().routines.iter().find(|r| r.name == name) {
-                Some(routine) => self.run_routine(&routine.id).await,
+            let routine = self
+                .settings()
+                .routines
+                .into_iter()
+                .find(|r| r.name == name);
+            match routine {
+                Some(routine) => {
+                    // The key shows "Step 2 of 4" as the routine runs, like a key's own steps
+                    let out = self.inner.out.clone();
+                    let (phone, id) = (phone.to_string(), id.clone());
+                    self.routine_with(&routine.id, move |step, of, wait| {
+                        let mut news =
+                            json!({"type": "progress", "id": id, "step": step, "of": of});
+                        if wait > 0.0 {
+                            news["wait"] = json!(wait);
+                        }
+                        let _ = out.send(Outgoing::To(phone.clone(), news));
+                    })
+                    .await
+                }
                 None => Outcome::failed("That routine isn't there any more."),
             }
         } else if steps.len() > 1 {
@@ -1460,13 +1584,17 @@ impl Hub {
     /// OBS, Panic stops it before its next step, and it doesn't start while other steps
     /// run. The outcome says where it stopped and why.
     pub async fn run_routine(&self, id: &str) -> Outcome {
+        self.routine_with(id, |_, _, _| {}).await
+    }
+
+    async fn routine_with(&self, id: &str, on_step: impl FnMut(usize, usize, f64)) -> Outcome {
         let Some(routine) = self.settings().routines.into_iter().find(|r| r.id == id) else {
             return Outcome::failed("That routine isn't there any more.");
         };
         let outcome = self
             .inner
             .runner
-            .run_steps(&routine.name, &routine.steps, |_, _, _| {})
+            .run_steps(&routine.name, &routine.steps, on_step)
             .await;
         let outcome = self.mark_moments(&routine.steps, outcome);
         if outcome.ok {
@@ -1474,6 +1602,170 @@ impl Hub {
         } else {
             outcome
         }
+    }
+
+    /// A new show plan, from a phone or the PC's Settings: kept in the deck file.
+    pub fn set_plan(&self, plan: Vec<crate::plan::Part>) -> Outcome {
+        let mut settings = self.settings();
+        if settings.plan == plan {
+            return Outcome::done("Plan saved");
+        }
+        settings.plan = plan;
+        self.change_and_save(settings);
+        Outcome::done("Plan saved")
+    }
+
+    /// Start the show plan from its first part.
+    pub async fn plan_start(&self) -> Outcome {
+        self.state().show.run = None;
+        self.plan_next().await
+    }
+
+    /// The plan's next part (or its first, when it isn't running), with its scene on
+    /// air. After the last part the plan stops.
+    pub async fn plan_next(&self) -> Outcome {
+        let plan = self.settings().plan;
+        if plan.is_empty() {
+            return Outcome::failed("Make a show plan first: Settings, Show plan");
+        }
+        let next = self
+            .state()
+            .show
+            .run
+            .as_ref()
+            .map_or(0, |run| run.index + 1);
+        let Some(part) = plan.get(next).cloned() else {
+            self.state().show.run = None;
+            self.send_state();
+            return Outcome::done("The show plan is done");
+        };
+        self.state().show.run = Some(crate::plan::Run {
+            index: next,
+            since: Instant::now(),
+        });
+        let mut outcome = Outcome::done(format!("Now: {}", part.name));
+        if !part.scene.is_empty() {
+            let known = self
+                .state()
+                .live
+                .as_ref()
+                .map(|live| live.state().scenes.contains(&part.scene));
+            let switched = match known {
+                None => Outcome::failed("OBS is closed, so the scene stays as it is"),
+                Some(false) => Outcome::failed(format!("{} isn't in OBS any more", part.scene)),
+                Some(true) => {
+                    let action = Action::new("scene", &[("name", &part.scene)]);
+                    self.inner.runner.run(&action, false).await
+                }
+            };
+            if !switched.ok {
+                outcome = Outcome::failed(format!("Now: {}. {}", part.name, switched.text));
+            }
+        }
+        self.send_state();
+        self.keep_ticking();
+        outcome
+    }
+
+    /// Stop the show plan's clock.
+    pub fn plan_stop(&self) -> Outcome {
+        self.state().show.run = None;
+        self.send_state();
+        Outcome::done("Plan stopped")
+    }
+
+    /// A break: puts the break scene on air and counts down; the next press (or the
+    /// phone's Back) brings back the scene that was on air. `start` is the key's minutes
+    /// and scene; without it (the phone's Back) a break only ends.
+    async fn break_toggle(&self, key: &str, start: Option<(u32, Option<&str>)>) -> Outcome {
+        let running = self.state().show.brb.clone();
+        if let Some(brb) = running {
+            let action = Action::new("scene", &[("name", &brb.back_to)]);
+            let outcome = self.inner.runner.run(&action, false).await;
+            if outcome.ok {
+                self.state().show.brb = None;
+                self.send_state();
+                return Outcome::done(format!("Back to {}", brb.back_to));
+            }
+            return outcome;
+        }
+        let Some((minutes, scene)) = start else {
+            return Outcome::failed("No break is running");
+        };
+        let (on_air, scene) = {
+            let state = self.state();
+            let Some(live) = state.live.as_ref() else {
+                return Outcome::failed("OBS is closed");
+            };
+            let live = live.state();
+            let scene = match scene {
+                Some(name) if live.scenes.iter().any(|s| s == name) => name.to_string(),
+                Some(name) => return Outcome::failed(format!("{name} isn't in OBS any more")),
+                None => match crate::plan::break_scene(&live.scenes) {
+                    Some(name) => name.clone(),
+                    None => {
+                        return Outcome::failed(
+                            "Add a scene named BRB in OBS, or pick the break scene on the key",
+                        )
+                    }
+                },
+            };
+            (live.scene.clone(), scene)
+        };
+        if on_air == scene {
+            return Outcome::failed(format!("{scene} is already on air"));
+        }
+        let minutes = minutes.clamp(1, crate::actions::MAX_BREAK_MINUTES);
+        let outcome = self
+            .inner
+            .runner
+            .run(&Action::new("scene", &[("name", &scene)]), false)
+            .await;
+        if !outcome.ok {
+            return outcome;
+        }
+        self.state().show.brb = Some(crate::plan::Break {
+            key: key.to_string(),
+            until: Instant::now() + Duration::from_secs(minutes as u64 * 60),
+            back_to: on_air,
+        });
+        self.send_state();
+        self.keep_ticking();
+        Outcome::done(format!("Break: {minutes} min"))
+    }
+
+    /// While the show counts, everyone hears the state once a second, so keys' words
+    /// ("Intro: 4:12 left") stay true. Stops by itself once nothing counts.
+    fn keep_ticking(&self) {
+        {
+            let mut state = self.state();
+            if state.ticking || !state.show.ticking() {
+                return;
+            }
+            state.ticking = true;
+        }
+        let Ok(runtime) = tokio::runtime::Handle::try_current() else {
+            self.state().ticking = false;
+            return;
+        };
+        let hub = Arc::downgrade(&self.inner);
+        runtime.spawn(async move {
+            loop {
+                tokio::time::sleep(Duration::from_secs(1)).await;
+                let Some(inner) = hub.upgrade() else { return };
+                let hub = Hub { inner };
+                let still = {
+                    let mut state = hub.state();
+                    let still = state.show.ticking();
+                    state.ticking = still;
+                    still
+                };
+                hub.send_state();
+                if !still {
+                    return;
+                }
+            }
+        });
     }
 
     /// Clips saved this stream, from the stream's recap: only while OBS says it's live.
@@ -1511,6 +1803,7 @@ impl Hub {
             (deck_message(&state), state.settings.clone())
         };
         self.send(Outgoing::All(deck));
+        self.send_pictures(None);
         self.send_state();
         self.send(Outgoing::Settings(Box::new(settings))); // the PC keeps the deck in use
         Outcome::done(format!("Showing {name}"))
@@ -1698,7 +1991,48 @@ fn state_message(state: &State, runner: &Runner) -> Value {
         .map(|d| d.as_secs())
         .unwrap_or(0);
     message["now"] = json!(now);
+    show_words(state, &mut message);
     message
+}
+
+/// The show's clocks: the plan's part ("planRun", with ms since it began, so a phone
+/// counts on its own clock), a break, and what each plan or break key says ("keyWords").
+fn show_words(state: &State, message: &mut Value) {
+    let now = Instant::now();
+    let show = &state.show;
+    if let Some(run) = &show.run {
+        message["planRun"] = json!({
+            "index": run.index,
+            "for": now.saturating_duration_since(run.since).as_millis() as u64,
+        });
+    }
+    if let Some(brb) = &show.brb {
+        message["breakFrom"] = json!(brb.back_to);
+        message["breakLeft"] = json!(brb.until.saturating_duration_since(now).as_millis() as u64);
+    }
+    let mut words = Map::new();
+    let profile = state.settings.profile();
+    for key in all_keys(profile) {
+        let [step] = key.steps() else { continue };
+        let said = match step.id.as_str() {
+            "plan.next" => Some(crate::plan::plan_key_words(
+                &state.settings.plan,
+                show.run.as_ref(),
+                now,
+            )),
+            "break.timer" => show
+                .brb
+                .as_ref()
+                .map(|brb| crate::plan::break_key_words(brb, now)),
+            _ => None,
+        };
+        if let Some((text, tone)) = said {
+            words.insert(key.id.clone(), json!({"text": text, "tone": tone}));
+        }
+    }
+    if !words.is_empty() {
+        message["keyWords"] = Value::Object(words);
+    }
 }
 
 fn paused_left(state: &State) -> Option<u64> {
@@ -1785,6 +2119,7 @@ fn deck_message(state: &State) -> Value {
         "profiles": settings.profiles.iter().map(|p| p.name.as_str()).collect::<Vec<_>>(),
         "pages": pages,
         "bar": profile.bar.iter().map(key_info).collect::<Vec<_>>(),
+        "plan": settings.plan.iter().map(crate::plan::Part::to_json).collect::<Vec<_>>(),
         "showBar": profile.show_bar,
         "tabs": {"order": profile.tab_order, "hide": profile.hide_tabs},
         "me": {"name": settings.me_name, "color": settings.me_color},
@@ -1795,11 +2130,46 @@ fn deck_message(state: &State) -> Value {
         "chat": {"twitch": settings.chat_twitch, "youtube": settings.chat_youtube, "kick": settings.chat_kick},
         // Any key for the vertical canvas: then the phone shows the vertical stream too
         "vertical": vertical,
+        // Settings › Look on phones too: the accent and link, after the contrast guard
+        "look": phone_look(settings),
     })
+}
+
+/// The pictures the deck in use shows on its keys (folders, the bar, second taps too).
+fn pictures_shown(settings: &Settings) -> BTreeSet<String> {
+    fn add(key: &Key, ids: &mut BTreeSet<String>) {
+        if let Some(id) = crate::pictures::id_of(&key.icon) {
+            ids.insert(id.to_string());
+        }
+        if let Some(second) = &key.second {
+            add(second, ids);
+        }
+        if let Body::Folder(pages) = &key.body {
+            for key in pages.iter().flat_map(|page| &page.keys) {
+                add(key, ids);
+            }
+        }
+    }
+    let profile = settings.profile();
+    let mut ids = BTreeSet::new();
+    for key in profile
+        .pages
+        .iter()
+        .flat_map(|p| &p.keys)
+        .chain(&profile.bar)
+    {
+        add(key, &mut ids);
+    }
+    ids
 }
 
 /// The key with this id on a deck: its pages, its folders' pages, its bottom bar.
 fn find_key<'a>(profile: &'a crate::deck::Profile, id: &str) -> Option<&'a Key> {
+    all_keys(profile).into_iter().find(|key| key.id == id)
+}
+
+/// Every key of a deck: its pages, its folders' pages and its bar.
+fn all_keys(profile: &crate::deck::Profile) -> Vec<&Key> {
     let mut keys: Vec<&Key> = Vec::new();
     for page in &profile.pages {
         for key in &page.keys {
@@ -1810,7 +2180,7 @@ fn find_key<'a>(profile: &'a crate::deck::Profile, id: &str) -> Option<&'a Key> 
         }
     }
     keys.extend(&profile.bar);
-    keys.into_iter().find(|key| key.id == id)
+    keys
 }
 
 /// What the phone needs to draw a key: never what it runs.
@@ -1916,4 +2286,18 @@ fn target(action: &Action) -> Value {
         "mute" | "unmute" | "mute.toggle" | PUSH_TO_TALK => json!({"source": field("source")}),
         _ => Value::Object(Map::new()),
     }
+}
+
+/// The PC's accent, link and contrast for the phones, as "#RRGGBB"; null when the person
+/// keeps the phones on Midnight's own colours.
+fn phone_look(settings: &Settings) -> Value {
+    if !settings.look_on_phones {
+        return Value::Null;
+    }
+    let (accent, _) = crate::looks::accent_for(&settings.accent, settings.accent_hue);
+    json!({
+        "accent": format!("#{:06X}", accent.accent),
+        "link": format!("#{:06X}", accent.link),
+        "contrast": settings.contrast,
+    })
 }

@@ -95,6 +95,7 @@ Once a phone is signed in, the hub turns its messages into OBS work and answers,
 | From | Message | Answer |
 | --- | --- | --- |
 | Phone | `press` (`id`, `deck`, `key`, `checked`, and `slot`: `long_press`, `double_tap` or `shift` for a key's other jobs; none for a tap. A slot the key doesn't have fails, never runs the tap instead. A push to talk key sends `ptt`: `down` when held, `up` when let go; a plain tap fails, and a phone whose link drops while holding is muted) | `progress` (`step`, `of`, `wait`) for keys with steps, then `ack` (`id`, `ok`, `toast`, `check`, `pressed`: the key's label, for first run's Try it on the PC) |
+| PC | `deck` carries `look`: `accent` and `link` as `#RRGGBB` (through the PC's contrast guard) and `contrast` (`soft`, `normal`, `high`), or null when Settings › Look › Use on phones too is off |
 | Phone | `panic`, `undo` | `ack`, then `state` with `canUndo`. `panic` may carry `only`: `mic`, `camera`, `scene` or `sound`, to run just that part of Panic's own steps (`panic_only` in `pc/core/src/hub.rs`); never a new step. A part Panic doesn't do is refused in words |
 | Phone | `mic_guard` (`answer`: `meant_it`) | `ack`, then `alert_clear` to every phone |
 | Phone | `mic_guard` (`answer`: `unmute`) | Unmutes the mic Mic Guard watches (Windows' mic with OBS closed). The `ack` is ok only once OBS says the mic is on; otherwise "Didn't work". OBS's change clears the alert |
@@ -110,6 +111,12 @@ Once a phone is signed in, the hub turns its messages into OBS work and answers,
 | Phone | `picture` (`which`: `program` or `preview`) | `ack` with `scene` and `image` (a 320-wide JPEG data URL from `GetSourceScreenshot`), to that phone only. The Preview page asks about every 2 s while open, never two at once, and its answers never toast |
 | Phone | `transition` (`name`) | `ack` and `state` with `transition` and `transitions`: OBS's transition to on air, only one OBS lists |
 | PC | `sounds` (`sounds`: each `id`, `name`, `group`) | the board as phones see it: sounds kept off the phones left out, never a file or a path. A `sound` tap within 600 ms of the same one plays once |
+| PC | `key_picture` (`id`: 16 hex digits, `png`: base64) | A key's own picture (`icon` is `picture:<id>`), 96 px at most: to a phone as it connects, and to every phone when a deck shows one it hasn't had. Never a path; until it arrives the key shows its usual icon |
+| Phone | `plan` (`parts`: each `name`, `minutes` 1 to 240, `scene` or none; at most 30) | `ack`, and every phone gets the `deck` again with `plan`: the show plan, kept in the deck file |
+| Phone | `plan_start`, `plan_next`, `plan_stop` | `ack` (`Now: Intro`, `The show plan is done`) and `state`: `plan_start` and `plan_next` put the part's scene on air when OBS has it |
+| Phone | `break` | `ack` and `state`: ends a break key's break, putting back the scene that was on air; fails when no break runs |
+| Phone | `mark` | `ack`: a mark for After the stream (and a chapter when OBS records one), only while live |
+| PC | `state` carries `planRun` (`index`, `for`: ms since the part began), `breakFrom` and `breakLeft` (ms) while a break runs, and `keyWords` (`{keyId: {text, tone}}`, `tone` `on` or `over`) for show plan and break keys; sent once a second while either runs |
 | Phone | `sound_test` (`on`) | `ack` and `state` with `soundTest`: Test mode, board sounds to the streamer's headphones only (OBS monitor only); kept in memory, so a restart puts sounds back on stream |
 | Phone | `preview_first` (`on`), `preview_scene` (`scene`), `on_air` | `ack` and `state`: Studio Mode on or off, a scene into Preview (only with Studio Mode on and a scene OBS has), Preview out on air with OBS's transition |
 | Phone | `scene` (`scene`) | `ack` and `state`: the show plan's Next puts a scene OBS has on air; refused for a scene OBS doesn't have |
@@ -259,6 +266,7 @@ Built in step R2b (`pc/core`: `deck.rs`, `store.rs`, `actions.rs`).
 
 - **Where:** `%APPDATA%\project-control\pc\deck.json`. The current app keeps its own files in `%APPDATA%\project-control\`, so the two never touch each other's.
 - **The deck file** is the current app's settings file (version 2) plus one thing, version 3: every deck, page and key has its own random id, not a position. Moving a key never breaks a phone's view, an Undo or the favourites count.
+- **Favourites' counts** (`pc/core/src/usage.rs`, 0.64.0) live in their own file, `usage.json`, beside `deck.json`: per deck and per key id, how many times it was pressed and the day of the last press, nothing else. Never in the deck file, so never in a backup or a shared deck. The hub sends a count only after the phone's answer; the engine writes the file off to the side, one change at a time. Settings › Privacy › Forget the counts and Start over delete it.
   - A missing or broken id is given a new one, and so is the second of two keys with the same id (a copy made by hand). The file is then saved, so ids never change from one start to the next.
 - **Every value is checked as the current app checks it**, with the same words for each problem, so a deck that loads in one loads in the other.
 - **Files are written whole or not at all** (a temporary file, then a rename). A broken file is moved aside with the time in its name, never deleted; a file from a newer app is left alone. Backups you can restore come with the screens (R3).

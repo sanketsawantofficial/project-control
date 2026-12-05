@@ -423,6 +423,66 @@ async fn the_window_presses_a_key_as_a_phone_would() {
 }
 
 #[tokio::test]
+async fn presses_count_for_favourites_but_try_this_key_and_scenes_never_do() {
+    let fake = FakeObs::start().await.unwrap();
+    let (folder, shared) = folders();
+    store::save(&folder.join(store::DECK_FILE), &streaming_deck()).unwrap();
+    let engine = Engine::start(options(&folder, &shared, at(&fake)))
+        .await
+        .unwrap();
+    connected(&engine).await;
+    let keys = engine.hub().settings().profiles[0].pages[0].keys.clone();
+    let (scene, mic) = (keys[0].id.clone(), keys[1].id.clone());
+    let deck = engine.hub().deck_message()["id"].clone();
+    let press =
+        |key: &str, trying: bool| json!({"type": "press", "deck": deck, "key": key, "try": trying});
+    let counted = |engine: &Engine| -> u32 {
+        engine
+            .snapshot()
+            .usage
+            .decks
+            .values()
+            .map(|d| d.total())
+            .sum()
+    };
+    // The count is written off to the side, after the answer: wait for it
+    let counts = |wanted: u32| {
+        let engine = engine.clone();
+        async move {
+            until(&engine, "the count", |view| {
+                view.usage.decks.values().map(|d| d.total()).sum::<u32>() == wanted
+            })
+            .await;
+        }
+    };
+    let ack = engine.request(press(&mic, false)).await;
+    assert_eq!(ack["ok"], true, "{ack}");
+    counts(1).await;
+    let ack = engine.request(press(&mic, true)).await;
+    assert_eq!(ack["ok"], true, "{ack}");
+    let ack = engine.request(press(&scene, false)).await;
+    assert_eq!(ack["ok"], true, "{ack}");
+    // One more real press: the count goes to 2, so Try and the scene key added nothing
+    engine.request(press(&mic, false)).await;
+    counts(2).await;
+    let file = folder.join(deck_core::usage::FILE);
+    let text = std::fs::read_to_string(&file).unwrap();
+    assert!(
+        text.contains(&mic) && !text.contains("Mic"),
+        "ids and counts only: {text}"
+    );
+    // Turned off: nothing more is counted
+    engine.change_settings(|s| s.suggestions_off = true);
+    engine.request(press(&mic, false)).await;
+    tokio::time::sleep(Duration::from_millis(200)).await;
+    assert_eq!(counted(&engine), 2, "nothing counted while turned off");
+    engine.forget_counts();
+    assert!(!file.exists(), "Forget the counts deletes the file");
+    assert_eq!(counted(&engine), 0);
+    engine.stop();
+}
+
+#[tokio::test]
 async fn the_check_and_its_fixes_work_from_the_pc() {
     let fake = FakeObs::start().await.unwrap();
     let (folder, shared) = folders();
@@ -1380,5 +1440,128 @@ async fn what_happened_is_kept_for_the_days_picked_and_gone_when_until_i_quit() 
         .log
         .iter()
         .all(|line| line.at >= restarted));
+    engine.stop();
+}
+
+#[tokio::test]
+async fn scene_pictures_are_taken_only_when_turned_on_and_a_scene_goes_on_air() {
+    let (folder, shared) = folders();
+    let fake = FakeObs::start().await.unwrap();
+    let engine = Engine::start(options(&folder, &shared, at(&fake)))
+        .await
+        .unwrap();
+    connected(&engine).await;
+    tokio::time::sleep(Duration::from_millis(300)).await;
+    assert!(
+        fake.world().screenshots.is_empty(),
+        "off: OBS is asked for none"
+    );
+
+    engine.change_settings(|s| s.scene_pictures = true);
+    let view = until(&engine, "a picture", |view| !view.scene_pictures.is_empty()).await;
+    let scene = view.state["scene"].as_str().unwrap().to_string();
+    let picture = &view.scene_pictures[&scene];
+    assert!(
+        picture.width > 0 && picture.rgb.len() == (picture.width * picture.height * 3) as usize
+    );
+    let asked = fake.world().screenshots.len();
+    tokio::time::sleep(Duration::from_millis(300)).await;
+    assert_eq!(
+        fake.world().screenshots.len(),
+        asked,
+        "one picture per scene change"
+    );
+
+    engine.change_settings(|s| s.scene_pictures = false);
+    until(&engine, "no pictures", |view| {
+        view.scene_pictures.is_empty()
+    })
+    .await;
+    engine.stop();
+}
+
+// The command palette's snippets: copied with today's fill-ins, never typed into our window
+
+#[tokio::test]
+async fn a_snippet_from_the_palette_is_copied_with_its_fill_ins() {
+    let fake = FakeObs::start().await.unwrap();
+    let (folder, shared) = folders();
+    std::fs::create_dir_all(&folder).unwrap();
+    let mut deck = streaming_deck();
+    deck.profiles[0].pages[0].keys.push(Key::new(
+        "Sign-off",
+        Action::new("text", &[("text", "Bye, see you {day}")]),
+    ));
+    store::save(&folder.join(store::DECK_FILE), &deck).unwrap();
+    let laptop = Arc::new(FakeLaptop::new());
+    let mut opts = options(&folder, &shared, at(&fake));
+    opts.laptop = laptop.clone();
+    let engine = Engine::start(opts).await.unwrap();
+    let view = connected(&engine).await;
+    let key = view.settings.profiles[0].pages[0]
+        .keys
+        .last()
+        .unwrap()
+        .id
+        .clone();
+    engine.copy_snippet(&key);
+    let calls = laptop.calls();
+    let copied: Vec<_> = calls
+        .iter()
+        .filter(|(call, _)| call == "copy_text")
+        .collect();
+    assert_eq!(copied.len(), 1);
+    assert!(copied[0].1.starts_with("Bye, see you "), "{}", copied[0].1);
+    assert!(!copied[0].1.contains("{day}"), "filled in");
+    assert!(
+        !calls.iter().any(|(call, _)| call == "type_text"),
+        "never typed"
+    );
+    engine.copy_snippet("gone");
+    assert_eq!(
+        laptop
+            .calls()
+            .iter()
+            .filter(|(call, _)| call == "copy_text")
+            .count(),
+        1
+    );
+    engine.stop();
+}
+
+#[tokio::test]
+async fn make_it_a_key_adds_it_to_the_deck_in_use_and_next_time_is_kept() {
+    let fake = FakeObs::start().await.unwrap();
+    let (folder, shared) = folders();
+    std::fs::create_dir_all(&folder).unwrap();
+    store::save(&folder.join(store::DECK_FILE), &streaming_deck()).unwrap();
+    let engine = Engine::start(options(&folder, &shared, at(&fake)))
+        .await
+        .unwrap();
+    let view = connected(&engine).await;
+    let before = view.settings.profile().every_key().len();
+    engine.make_key(&deck_core::recap::Suggestion {
+        label: "Chatting".into(),
+        action: "scene",
+        fields: vec![("name".into(), "Chatting".into())],
+        why: "You put Chatting on air 2 times".into(),
+    });
+    engine.set_next_time("  Charge the phone first  ");
+    let view = engine.snapshot();
+    let keys = view.settings.profile().every_key();
+    assert_eq!(keys.len(), before + 1);
+    let made = keys.last().unwrap();
+    assert_eq!(made.label, "Chatting");
+    assert_eq!(made.steps()[0].field("name"), Some("Chatting"));
+    assert_eq!(view.settings.next_time, "Charge the phone first");
+    engine.stop();
+    // Saved: still there after a restart
+    let engine = Engine::start(options(&folder, &shared, at(&fake)))
+        .await
+        .unwrap();
+    assert_eq!(
+        engine.snapshot().settings.next_time,
+        "Charge the phone first"
+    );
     engine.stop();
 }

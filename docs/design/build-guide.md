@@ -44,7 +44,7 @@ Midnight replaces the grey-and-blue look. What each colour means stays the same,
 | `--sunken` | new | #0E0C17 | Fields, tracks, segmented backgrounds |
 | `--line` | white 8% | #262233 | Card edges |
 | `--line-2` | new | #332F45 | Key edges |
-| `--line-strong` | #636366 | #635E7A | Busy key edge, fields, edges that must stay visible (3.2:1; the canvas's #4E4964 was only 2.3:1) |
+| `--line-strong` | #636366 | #6B6681 | Busy key edge, fields, edges that must stay visible (3 to 1 or more on every card, 0.64.0; first #635E7A, which fell to 2.98 on cards) |
 | `--text` | #F2F2F7 | #F0EEF8 | Main text |
 | `--text-2` | #A1A1A6 | #ACA7C0 | Secondary text |
 | `--text-3` | #8E8E93 | #918BA8 | Hints, 12 px at least |

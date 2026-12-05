@@ -1,0 +1,325 @@
+//! The show plan (module 52), kept on the PC so every phone and every key sees the same
+//! plan and the same part running: its parts, each with a name, minutes and maybe a scene.
+
+use std::time::{Duration, Instant};
+
+use serde_json::{json, Value};
+
+/// A plan has at most this many parts.
+pub const MAX_PARTS: usize = 30;
+/// A part lasts 1 to this many minutes.
+pub const MAX_MINUTES: u32 = 240;
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Part {
+    pub name: String,
+    pub minutes: u32,
+    /// The scene Next puts on air when this part starts; empty for none.
+    pub scene: String,
+}
+
+impl Part {
+    pub fn to_json(&self) -> Value {
+        let mut part = json!({"name": self.name, "minutes": self.minutes});
+        if !self.scene.is_empty() {
+            part["scene"] = json!(self.scene);
+        }
+        part
+    }
+}
+
+/// A plan as a deck file or a phone sends it: bad parts are left out, never guessed at.
+/// Names are cut to 40 characters, minutes kept between 1 and 240.
+pub fn read(raw: Option<&Value>) -> Vec<Part> {
+    raw.and_then(Value::as_array)
+        .map(|parts| {
+            parts
+                .iter()
+                .filter_map(|part| {
+                    let name: String = part
+                        .get("name")?
+                        .as_str()?
+                        .trim()
+                        .chars()
+                        .take(40)
+                        .collect();
+                    let minutes =
+                        part.get("minutes")?.as_u64()?.clamp(1, MAX_MINUTES as u64) as u32;
+                    let scene = part
+                        .get("scene")
+                        .and_then(Value::as_str)
+                        .unwrap_or_default()
+                        .trim()
+                        .chars()
+                        .take(200)
+                        .collect();
+                    (!name.is_empty()).then_some(Part {
+                        name,
+                        minutes,
+                        scene,
+                    })
+                })
+                .take(MAX_PARTS)
+                .collect()
+        })
+        .unwrap_or_default()
+}
+
+/// Add a part at the end: "Part 3", 5 minutes, no scene.
+pub fn add_part(plan: &mut Vec<Part>) -> Result<(), String> {
+    if plan.len() >= MAX_PARTS {
+        return Err(format!("A plan has {MAX_PARTS} parts at most"));
+    }
+    plan.push(Part {
+        name: format!("Part {}", plan.len() + 1),
+        minutes: 5,
+        scene: String::new(),
+    });
+    Ok(())
+}
+
+/// Change one part's name, minutes or scene, as typed on the PC.
+pub fn change_part(
+    plan: &mut [Part],
+    index: usize,
+    field: &str,
+    value: &str,
+) -> Result<(), String> {
+    let part = plan
+        .get_mut(index)
+        .ok_or("That part isn't there any more")?;
+    match field {
+        "name" => {
+            let name: String = value.trim().chars().take(40).collect();
+            if name.is_empty() {
+                return Err("A part needs a name".into());
+            }
+            part.name = name;
+        }
+        "minutes" => {
+            let minutes = value
+                .trim()
+                .parse::<u32>()
+                .ok()
+                .filter(|m| (1..=MAX_MINUTES).contains(m));
+            part.minutes =
+                minutes.ok_or(format!("Minutes: a whole number from 1 to {MAX_MINUTES}"))?;
+        }
+        "scene" => part.scene = value.trim().chars().take(200).collect(),
+        _ => return Err("That isn't part of a part".into()),
+    }
+    Ok(())
+}
+
+/// "4:05" or "1:02:00".
+pub fn clock(seconds: u64) -> String {
+    let (h, m, s) = (seconds / 3600, seconds / 60 % 60, seconds % 60);
+    if h > 0 {
+        format!("{h}:{m:02}:{s:02}")
+    } else {
+        format!("{m}:{s:02}")
+    }
+}
+
+/// The part running now, and since when.
+#[derive(Clone, Debug)]
+pub struct Run {
+    pub index: usize,
+    pub since: Instant,
+}
+
+/// A break running now: the key that started it, when it ends, and the scene to come
+/// back to.
+#[derive(Clone, Debug)]
+pub struct Break {
+    pub key: String,
+    pub until: Instant,
+    pub back_to: String,
+}
+
+/// What the PC counts for the show: the plan's part and a break.
+#[derive(Clone, Debug, Default)]
+pub struct Show {
+    pub run: Option<Run>,
+    pub brb: Option<Break>,
+}
+
+impl Show {
+    /// Whether keys' words change by the second.
+    pub fn ticking(&self) -> bool {
+        self.run.is_some() || self.brb.is_some()
+    }
+}
+
+/// Seconds left (below zero: over) as words: "4:12 left" or "Over by 0:30".
+pub fn left_words(left: i64) -> String {
+    if left > 0 {
+        format!("{} left", clock(left as u64))
+    } else {
+        format!("Over by {}", clock(left.unsigned_abs()))
+    }
+}
+
+/// The short clock a key shows: "4:12", or "Over 0:30" past its time.
+pub fn key_clock(left: i64) -> String {
+    if left > 0 {
+        clock(left as u64)
+    } else {
+        format!("Over {}", clock(left.unsigned_abs()))
+    }
+}
+
+/// Seconds left of something that lasts `length` and started at `since` (rounded up,
+/// so a fresh 5 minutes reads 5:00).
+pub fn seconds_left(length: Duration, since: Instant, now: Instant) -> i64 {
+    let gone = now.saturating_duration_since(since).as_millis() as i64;
+    let left = length.as_millis() as i64 - gone;
+    if left > 0 {
+        (left + 999) / 1000
+    } else {
+        left / 1000
+    }
+}
+
+/// What a show plan key says, and its tone ("" plain, "on" counting, "over" past its time).
+pub fn plan_key_words(plan: &[Part], run: Option<&Run>, now: Instant) -> (String, &'static str) {
+    let Some(first) = plan.first() else {
+        return ("No plan yet".into(), "");
+    };
+    let Some(run) = run else {
+        return (format!("Start: {}", first.name), "");
+    };
+    let Some(part) = plan.get(run.index) else {
+        return ("Plan done".into(), "");
+    };
+    let left = seconds_left(
+        Duration::from_secs(part.minutes as u64 * 60),
+        run.since,
+        now,
+    );
+    // The time first: on a small key the part's name is what gets cut
+    (
+        format!("{} · {}", key_clock(left), part.name),
+        if left > 0 { "on" } else { "over" },
+    )
+}
+
+/// What a break key says while its break runs.
+pub fn break_key_words(brb: &Break, now: Instant) -> (String, &'static str) {
+    let left = if now < brb.until {
+        seconds_left(brb.until - now, now, now)
+    } else {
+        -(now.duration_since(brb.until).as_secs() as i64)
+    };
+    (
+        format!("Break {}", key_clock(left)),
+        if left > 0 { "on" } else { "over" },
+    )
+}
+
+/// The first OBS scene that looks like a break scene: BRB, Break, Be right back.
+pub fn break_scene(scenes: &[String]) -> Option<&String> {
+    scenes.iter().find(|scene| {
+        let name = scene.to_lowercase();
+        name.contains("brb") || name.contains("break") || name.contains("be right back")
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn bad_parts_are_left_out_and_numbers_kept_in_range() {
+        let parts = read(Some(&json!([
+            {"name": " Intro ", "minutes": 5, "scene": "Starting soon"},
+            {"name": "", "minutes": 5},
+            {"name": "Q&A", "minutes": 999},
+            {"name": "Outro"},
+            "nonsense"
+        ])));
+        assert_eq!(
+            parts,
+            [
+                Part {
+                    name: "Intro".into(),
+                    minutes: 5,
+                    scene: "Starting soon".into()
+                },
+                Part {
+                    name: "Q&A".into(),
+                    minutes: 240,
+                    scene: String::new()
+                },
+            ]
+        );
+        assert_eq!(clock(245), "4:05");
+        assert_eq!(clock(3720), "1:02:00");
+    }
+
+    #[test]
+    fn keys_say_the_part_and_time_left() {
+        let plan = read(Some(
+            &json!([{"name": "Intro", "minutes": 5}, {"name": "Games", "minutes": 60}]),
+        ));
+        let now = Instant::now();
+        assert_eq!(plan_key_words(&[], None, now), ("No plan yet".into(), ""));
+        assert_eq!(
+            plan_key_words(&plan, None, now),
+            ("Start: Intro".into(), "")
+        );
+        let run = Run {
+            index: 0,
+            since: now,
+        };
+        assert_eq!(
+            plan_key_words(&plan, Some(&run), now),
+            ("5:00 · Intro".into(), "on")
+        );
+        let later = now + Duration::from_secs(5 * 60 + 30);
+        assert_eq!(
+            plan_key_words(&plan, Some(&run), later),
+            ("Over 0:30 · Intro".into(), "over")
+        );
+        let brb = Break {
+            key: "k".into(),
+            until: now + Duration::from_secs(252),
+            back_to: "Main".into(),
+        };
+        assert_eq!(break_key_words(&brb, now), ("Break 4:12".into(), "on"));
+        assert_eq!(
+            break_key_words(&brb, now + Duration::from_secs(262)),
+            ("Break Over 0:10".into(), "over")
+        );
+        let scenes = ["Main".to_string(), "Be Right Back".to_string()];
+        assert_eq!(
+            break_scene(&scenes).map(String::as_str),
+            Some("Be Right Back")
+        );
+    }
+
+    #[test]
+    fn parts_are_added_and_changed_within_limits() {
+        let mut plan = Vec::new();
+        add_part(&mut plan).unwrap();
+        assert_eq!(plan[0].name, "Part 1");
+        change_part(&mut plan, 0, "name", " Intro ").unwrap();
+        change_part(&mut plan, 0, "minutes", "12").unwrap();
+        change_part(&mut plan, 0, "scene", "Starting soon").unwrap();
+        assert_eq!(
+            plan[0],
+            Part {
+                name: "Intro".into(),
+                minutes: 12,
+                scene: "Starting soon".into()
+            }
+        );
+        assert!(change_part(&mut plan, 0, "minutes", "0").is_err());
+        assert!(change_part(&mut plan, 0, "name", "  ").is_err());
+        assert!(change_part(&mut plan, 3, "name", "x").is_err());
+        for _ in 1..MAX_PARTS {
+            add_part(&mut plan).unwrap();
+        }
+        assert!(add_part(&mut plan).is_err());
+    }
+}

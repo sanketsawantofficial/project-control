@@ -26,7 +26,7 @@ Start **{{APP_NAME}}** from the Start menu. Had the first {{APP_NAME}} app? It f
 
 Its window then opens on **Home**: whether you're live, the scene on air, and big **Panic** and **Undo** buttons.
 
-![Home in the laptop app](../img/app-home.jpg)
+![Home in the laptop app](../img/pc/home-live.jpg)
 
 The app opens in a window of its own, with its own icon on the taskbar. Close it and it asks: **Keep running** (your phone, Mic Guard and the Panic shortcut keep working, and the window opens again from the tray or the Start menu) or **Quit**. Tick **Remember my choice** and it stops asking; change it under **Settings › Closing the window**.
 
@@ -34,7 +34,7 @@ To stop everything, press **Quit** at the foot of the sidebar, or **Settings ›
 
 ## Find anything: Ctrl+K
 
-With the window in front, press **Ctrl+K** and type a few letters: a key, a scene, a routine, a sound, a deck or a page. **Enter** runs the highlighted line; the arrow keys move it; **Esc** closes. Panic and Undo are there too. With nothing typed, Panic comes first, then your last three picks, marked **Recent** (kept until the app quits). With nothing typed, Enter does nothing, so a stray key press can't hide your stream.
+With the window in front, press **Ctrl+K** and type a few letters: a key, a scene, a routine, a sound, a deck or a page. App keys show as **Open app**, and work and call keys are marked **Work**. A Type text key shows as **Copy snippet**: it goes on the clipboard with today's date filled in, ready for **Ctrl+V**, because typing it would land in the app's own window. **Enter** runs the highlighted line; the arrow keys move it; **Esc** closes. Panic and Undo are there too. With nothing typed, Panic comes first, then your last three picks, marked **Recent** (kept until the app quits). With nothing typed, Enter does nothing, so a stray key press can't hide your stream.
 
 Ctrl+K works only inside the window: the app still doesn't watch your keyboard anywhere else.
 

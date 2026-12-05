@@ -14,6 +14,7 @@ class StatusTest {
     fun theTopLineSaysWhatOBSConfirmed() {
         assertEquals("OBS is closed", statusWords(null))
         assertEquals("OBS is closed", statusWords(state("""{"obs":"closed","live":true}""")))
+        assertEquals("Your PC is connected", statusWords(state("""{"obs":"closed","usesObs":false}""")))
         assertEquals("On air: Gameplay", statusWords(state("""{"obs":"connected","live":true,"scene":"Gameplay"}""")))
         assertEquals("Off air: BRB", statusWords(state("""{"obs":"connected","live":false,"scene":"BRB"}""")))
     }

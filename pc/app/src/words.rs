@@ -8,6 +8,7 @@ use deck_core::deck::{Action, Key, PhoneJob, DESK_SIGNS};
 use deck_core::precheck::Check;
 use serde_json::Value;
 
+use crate::editor::APP_MODE_WORDS;
 use crate::engine::seen_words_at;
 use crate::view::View;
 
@@ -239,6 +240,7 @@ fn check_label(id: &str) -> &'static str {
         "scene" => "Scene",
         "replay" => "Replay buffer",
         "micguard" => "Mic Guard",
+        "note" => "Your note",
         _ => "Check",
     }
 }
@@ -796,6 +798,10 @@ pub struct KeyTileWords {
     /// The key's own colour, if it has one.
     pub color: Option<(u8, u8, u8)>,
     pub folder: bool,
+    /// A scene key's scene, when its picture is shown (Settings › Effects).
+    pub picture: Option<std::sync::Arc<deck_core::ppm::Picture>>,
+    /// The key's own picture (yours, or its program's icon), by id, in place of the icon.
+    pub own_picture: Option<String>,
 }
 
 /// A key colour's look (brand.md: lilac, sky, mint, tangerine, bubblegum, sand). Never
@@ -826,6 +832,15 @@ pub fn key_state(key: &Key, view: &View) -> (String, &'static str) {
         return (String::new(), "neutral");
     };
     let state = &view.state;
+    // The show's clocks, as the PC counts them: a plan key's part, a break's time left
+    if let Some(words) = state["keyWords"][&key.id]["text"].as_str() {
+        let tone = match state["keyWords"][&key.id]["tone"].as_str() {
+            Some("on") => "ok",
+            Some("over") => "live",
+            _ => "neutral",
+        };
+        return (words.to_string(), tone);
+    }
     let connected = state["obs"] == "connected";
     if action_type(&action.id).is_some_and(|kind| kind.needs_obs) && !connected {
         return ("OBS is closed".into(), "off");
@@ -871,7 +886,8 @@ fn source_muted(action: &Action, state: &Value) -> Option<bool> {
 pub fn tiles(keys: &[Key], view: &View) -> Vec<KeyTileWords> {
     keys.iter()
         .map(|key| {
-            let icon_name = if !key.icon.is_empty() {
+            let own_picture = deck_core::pictures::id_of(&key.icon).map(str::to_string);
+            let icon_name = if !key.icon.is_empty() && own_picture.is_none() {
                 key.icon.as_str()
             } else if key.is_folder() {
                 "folder"
@@ -885,7 +901,16 @@ pub fn tiles(keys: &[Key], view: &View) -> Vec<KeyTileWords> {
                     .unwrap_or("app")
             };
             let (state, tone) = key_state(key, view);
+            let picture = match key.steps() {
+                [only] if only.id == "scene" => only
+                    .field("name")
+                    .and_then(|scene| view.scene_pictures.get(scene))
+                    .cloned(),
+                _ => None,
+            };
             KeyTileWords {
+                picture,
+                own_picture,
                 id: key.id.clone(),
                 label: key.label.clone(),
                 icon: crate::icons::icon(icon_name),
@@ -918,7 +943,22 @@ pub fn fields(action: &Action, view: &View) -> Vec<FieldWords> {
     let Some(kind) = action_type(&action.id) else {
         return Vec::new();
     };
-    crate::editor::visible_fields(kind)
+    let mode = action.field("mode").unwrap_or("open");
+    let mut shown: Vec<FieldWords> = Vec::new();
+    if action.id == "app" && !view.apps.is_empty() {
+        // The Start menu's apps and games: picking one fills in the path below
+        shown.push(FieldWords {
+            name: APP_PICK.to_string(),
+            label: "Apps and games on this PC".to_string(),
+            kind: "choice",
+            value: String::new(),
+            choices: view.apps.iter().map(|app| app.name.clone()).collect(),
+            required: false,
+            hint: "From your Start menu. Nothing is sent anywhere.".to_string(),
+        });
+    }
+    let fields = crate::editor::visible_fields(kind)
+        .filter(|field| action.id != "app" || field.name != "scene" || mode == "scene")
         .map(|field| {
             let value = action.field(field.name).unwrap_or_default().to_string();
             let with_value = |mut list: Vec<String>| {
@@ -962,12 +1002,25 @@ pub fn fields(action: &Action, view: &View) -> Vec<FieldWords> {
                     "Cut straight away, not the usual transition",
                 ),
                 FieldKind::Seconds => ("text", Vec::new(), "Seconds, up to 30"),
+                FieldKind::Minutes => ("text", Vec::new(), "Whole minutes, up to 120"),
                 FieldKind::Keys => ("text", Vec::new(), "Like ctrl+shift+m"),
                 FieldKind::Url => ("text", Vec::new(), "A web address"),
                 FieldKind::Path => ("path", Vec::new(), "A program, file or folder on this PC"),
                 FieldKind::File => ("path", Vec::new(), "A sound file on this PC"),
                 FieldKind::Text => ("text", Vec::new(), "The words to type"),
                 FieldKind::Hidden => ("text", Vec::new(), ""),
+                FieldKind::AppMode => (
+                    "choice",
+                    APP_MODE_WORDS
+                        .iter()
+                        .map(|(_, words)| words.to_string())
+                        .collect(),
+                    match mode {
+                        "front" => "Only if it's open. Never starts it.",
+                        "scene" => "Opens it, waits for its window, then switches scene.",
+                        _ => "Starts it. If it's open already, brings it to the front.",
+                    },
+                ),
                 FieldKind::Routine => (
                     "choice",
                     with_value(
@@ -984,6 +1037,14 @@ pub fn fields(action: &Action, view: &View) -> Vec<FieldWords> {
                     },
                 ),
             };
+            let value = if field.kind == FieldKind::AppMode {
+                APP_MODE_WORDS
+                    .iter()
+                    .find(|(id, _)| *id == mode)
+                    .map_or(value, |(_, words)| words.to_string())
+            } else {
+                value
+            };
             FieldWords {
                 name: field.name.to_string(),
                 label: field.label.to_string(),
@@ -993,9 +1054,14 @@ pub fn fields(action: &Action, view: &View) -> Vec<FieldWords> {
                 required: field.required,
                 hint: hint.to_string(),
             }
-        })
-        .collect()
+        });
+    shown.extend(fields);
+    shown
 }
+
+/// The editor's list of the Start menu's apps: not a field of the key, but picking from
+/// it fills in the app's path.
+pub const APP_PICK: &str = "pick-app";
 
 /// The strip every screen shows while the app is in a mode: practice on the stand-in.
 pub fn mode(view: &View) -> String {
@@ -1215,6 +1281,10 @@ pub struct AfterWords {
     /// The streams kept, for the picker: "Today, 9:30 PM".
     pub streams: Vec<String>,
     pub chosen: usize,
+    /// Make it a key: what the deck in use has no key for yet.
+    pub make: Vec<deck_core::recap::Suggestion>,
+    /// Next time: the note the check before going live shows.
+    pub next_time: String,
 }
 
 fn day_and_time(at: i64, now: DateTime<Local>) -> String {
@@ -1297,6 +1367,8 @@ pub fn after(view: &View, chosen: usize, now: DateTime<Local>) -> AfterWords {
             .map(|kept| day_and_time(kept.started, now))
             .collect(),
         chosen,
+        make: deck_core::recap::make_it_a_key(recap, &view.settings),
+        next_time: view.settings.next_time.clone(),
     }
 }
 
@@ -1372,5 +1444,15 @@ pub fn log_keep_days(words: &str) -> u32 {
         "Until I quit" => 0,
         "1 day" => 1,
         _ => 7,
+    }
+}
+
+/// Settings › Forget the counts: how much is counted, in plain words.
+pub fn counted(usage: &deck_core::usage::Usage) -> String {
+    let presses: u32 = usage.decks.values().map(|deck| deck.total()).sum();
+    match presses {
+        0 => "Nothing counted".into(),
+        1 => "1 press counted, on this PC only".into(),
+        n => format!("{n} presses counted, on this PC only"),
     }
 }

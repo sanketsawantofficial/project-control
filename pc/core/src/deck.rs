@@ -14,7 +14,7 @@ use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use base64::Engine;
 use serde_json::{json, Map, Value};
 
-use crate::actions::{action_type, FieldKind, MAX_WAIT_SECONDS, MEDIA_KEYS};
+use crate::actions::{action_type, FieldKind, APP_MODES, MAX_WAIT_SECONDS, MEDIA_KEYS};
 
 /// 3: version 2 with an id on every deck, page and key.
 pub const VERSION: u64 = 3;
@@ -93,6 +93,11 @@ impl Action {
     /// Run a routine: a key of its own, never a step of a routine.
     pub fn runs_routine(&self) -> bool {
         self.id == "routine.run"
+    }
+
+    /// Works on a key of its own only ([`crate::actions::KEY_ONLY`]).
+    pub fn key_only(&self) -> bool {
+        crate::actions::KEY_ONLY.contains(&self.id.as_str())
     }
 
     fn step_only(&self) -> bool {
@@ -396,6 +401,9 @@ impl Default for MicGuard {
     }
 }
 
+/// The longest After the stream › Next time note, in characters.
+pub const NOTE_MAX: usize = 200;
+
 /// Everything in the deck file.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Settings {
@@ -417,8 +425,15 @@ pub struct Settings {
     pub me_color: String,
     /// The sound board plays on the speakers, not into OBS.
     pub sounds_on_laptop: bool,
+    /// Settings › Effects: small pictures of OBS's scenes on scene keys in the PC
+    /// window, taken when a scene goes on air (off: no pictures asked of OBS).
+    pub scene_pictures: bool,
+    /// Settings › Effects: nothing slides or moves in the PC window.
+    pub reduce_motion: bool,
     /// Ask the website for a newer version (off unless turned on).
     pub check_updates: bool,
+    /// After the stream › Next time: a note the check before going live shows.
+    pub next_time: String,
     /// The phone asks "Hide the stream now?" before Panic (off: one tap hides).
     pub panic_ask_first: bool,
     /// Seconds counted down on the PC before the stream starts (0: none).
@@ -431,6 +446,12 @@ pub struct Settings {
     /// picked. Only ids the app knows are kept; the app falls back to Midnight otherwise.
     pub look: String,
     pub accent: String,
+    /// "soft", "normal" or "high": how strongly words and lines stand out.
+    pub contrast: String,
+    /// The hue of "Your own" accent (accent "custom"), in degrees.
+    pub accent_hue: u16,
+    /// Settings › Look: phones take the accent and contrast too.
+    pub look_on_phones: bool,
     /// While live, a tray pop-up when OBS stops answering (on unless turned off).
     pub alert_obs: bool,
     /// While live and the window is closed, a tray pop-up when OBS saves a clip; clicking
@@ -446,8 +467,15 @@ pub struct Settings {
     /// The mini deck (module 77): shown or not, and where it was left (physical pixels).
     pub mini_deck: bool,
     pub mini_deck_at: Option<(i32, i32)>,
+    /// Settings › On top of your games › See-through: the mini deck lets the game show
+    /// through it a little.
+    pub mini_see_through: bool,
+    /// Settings › Privacy › Suggest my favourites turned off: no presses are counted.
+    pub suggestions_off: bool,
     /// When this happens, run these steps (module 76). Made on this PC only.
     pub routines: Vec<crate::routines::Routine>,
+    /// The show plan (module 52): made on the PC or a phone, the same for every phone.
+    pub plan: Vec<crate::plan::Part>,
     /// What each paired phone opens on, by phone id. A phone not listed shows the deck.
     pub phone_jobs: BTreeMap<String, PhoneJob>,
 }
@@ -528,13 +556,19 @@ impl Default for Settings {
             me_name: String::new(),
             me_color: String::new(),
             sounds_on_laptop: false,
+            scene_pictures: false,
+            reduce_motion: false,
             check_updates: false,
+            next_time: String::new(),
             panic_ask_first: false,
             countdown: 0,
             log_days: 7,
             effects: "auto".into(),
             look: "midnight".into(),
             accent: "violet".into(),
+            contrast: "normal".into(),
+            accent_hue: 260,
+            look_on_phones: true,
             alert_obs: true,
             alert_clips: true,
             on_close: "ask".into(),
@@ -542,7 +576,10 @@ impl Default for Settings {
             mic_light_at: "top-right".into(),
             mini_deck: false,
             mini_deck_at: None,
+            mini_see_through: false,
+            suggestions_off: false,
             routines: Vec::new(),
+            plan: Vec::new(),
             phone_jobs: BTreeMap::new(),
         }
     }
@@ -585,8 +622,17 @@ impl Settings {
         if self.sounds_on_laptop {
             data.insert("soundsOnLaptop".into(), json!(true));
         }
+        if self.scene_pictures {
+            data.insert("scenePictures".into(), json!(true));
+        }
+        if self.reduce_motion {
+            data.insert("reduceMotion".into(), json!(true));
+        }
         if self.check_updates {
             data.insert("checkUpdates".into(), json!(true));
+        }
+        if !self.next_time.trim().is_empty() {
+            data.insert("nextTime".into(), json!(self.next_time.trim()));
         }
         if self.panic_ask_first {
             data.insert("panicAskFirst".into(), json!(true));
@@ -607,11 +653,21 @@ impl Settings {
             let list: Vec<Value> = self.routines.iter().map(|r| r.to_json()).collect();
             data.insert("routines".into(), Value::Array(list));
         }
+        if !self.plan.is_empty() {
+            let parts: Vec<Value> = self.plan.iter().map(|p| p.to_json()).collect();
+            data.insert("plan".into(), Value::Array(parts));
+        }
         if self.mic_light != "off" {
             data.insert("micLight".into(), json!(self.mic_light));
         }
         if self.mini_deck {
             data.insert("miniDeck".into(), json!(true));
+        }
+        if self.mini_see_through {
+            data.insert("miniSeeThrough".into(), json!(true));
+        }
+        if self.suggestions_off {
+            data.insert("suggestionsOff".into(), json!(true));
         }
         if let Some((x, y)) = self.mini_deck_at {
             data.insert("miniDeckAt".into(), json!([x, y]));
@@ -635,6 +691,15 @@ impl Settings {
         }
         if self.accent != "violet" {
             data.insert("accent".into(), json!(self.accent));
+        }
+        if self.contrast != "normal" {
+            data.insert("contrast".into(), json!(self.contrast));
+        }
+        if !self.look_on_phones {
+            data.insert("lookOnPhones".into(), json!(false));
+        }
+        if self.accent_hue != 260 {
+            data.insert("accentHue".into(), json!(self.accent_hue));
         }
         if self.effects != "auto" {
             data.insert("effects".into(), json!(self.effects));
@@ -894,7 +959,14 @@ pub fn parse(data: &Value) -> Result<Parsed, SettingsError> {
         me_name,
         me_color: text(me, "color"),
         sounds_on_laptop: data.get("soundsOnLaptop") == Some(&json!(true)),
+        scene_pictures: data.get("scenePictures") == Some(&json!(true)),
+        reduce_motion: data.get("reduceMotion") == Some(&json!(true)),
         check_updates: data.get("checkUpdates") == Some(&json!(true)),
+        next_time: data
+            .get("nextTime")
+            .and_then(Value::as_str)
+            .map(|note| note.chars().take(NOTE_MAX).collect())
+            .unwrap_or_default(),
         panic_ask_first: data.get("panicAskFirst") == Some(&json!(true)),
         countdown: data
             .get("countdown")
@@ -911,9 +983,19 @@ pub fn parse(data: &Value) -> Result<Parsed, SettingsError> {
             _ => "midnight".to_string(),
         },
         accent: match data.get("accent").and_then(Value::as_str) {
-            Some(accent @ ("blue" | "orchid")) => accent.to_string(),
+            Some(accent @ ("blue" | "orchid" | "custom")) => accent.to_string(),
             _ => "violet".to_string(),
         },
+        contrast: match data.get("contrast").and_then(Value::as_str) {
+            Some(level @ ("soft" | "high")) => level.to_string(),
+            _ => "normal".to_string(),
+        },
+        look_on_phones: data.get("lookOnPhones") != Some(&json!(false)),
+        accent_hue: data
+            .get("accentHue")
+            .and_then(Value::as_u64)
+            .filter(|hue| (175..=335).contains(hue))
+            .unwrap_or(260) as u16,
         effects: match data.get("effects").and_then(Value::as_str) {
             Some(choice @ ("full" | "light")) => choice.to_string(),
             _ => "auto".to_string(),
@@ -921,6 +1003,7 @@ pub fn parse(data: &Value) -> Result<Parsed, SettingsError> {
         alert_obs: data.get("alertObs") != Some(&json!(false)),
         alert_clips: data.get("alertClips") != Some(&json!(false)),
         routines: routines(data.get("routines"), &mut reader),
+        plan: crate::plan::read(data.get("plan")),
         on_close: match data.get("onClose").and_then(Value::as_str) {
             Some(choice @ ("tray" | "quit")) => choice.to_string(),
             _ => "ask".to_string(),
@@ -930,6 +1013,8 @@ pub fn parse(data: &Value) -> Result<Parsed, SettingsError> {
             _ => "off".to_string(),
         },
         mini_deck: data.get("miniDeck") == Some(&json!(true)),
+        mini_see_through: data.get("miniSeeThrough") == Some(&json!(true)),
+        suggestions_off: data.get("suggestionsOff") == Some(&json!(true)),
         mini_deck_at: data
             .get("miniDeckAt")
             .and_then(Value::as_array)
@@ -1443,9 +1528,14 @@ fn read_steps(raw: &Value, at: &str, reader: &mut Reader) -> Vec<Action> {
         return Vec::new();
     }
     let steps: Vec<Action> = steps.into_iter().flatten().collect();
-    if steps.iter().any(Action::runs_routine) {
+    if steps.len() > 1 && steps.iter().any(Action::key_only) {
         reader.problem(format!(
-            "{at}: Run a routine works on a key of its own, not as one of several steps."
+            "{at}: {} works on a key of its own, not as one of several steps.",
+            steps
+                .iter()
+                .find(|s| s.key_only())
+                .and_then(|s| action_type(&s.id))
+                .map_or("That", |k| k.label)
         ));
         return Vec::new();
     }
@@ -1533,8 +1623,7 @@ fn routines(raw: Option<&Value>, reader: &mut Reader) -> Vec<crate::routines::Ro
                 })
                 .collect::<Option<_>>()?;
             // A routine never starts another: no loops, and one set of steps at a time
-            if steps.is_empty() || steps.len() > MAX_STEPS || steps.iter().any(Action::runs_routine)
-            {
+            if steps.is_empty() || steps.len() > MAX_STEPS || steps.iter().any(Action::key_only) {
                 return None;
             }
             let id = item
@@ -1670,10 +1759,31 @@ fn action_from(raw: Option<&Value>, at: &str, reader: &mut Reader) -> Option<Act
             extra.join(", ")
         ));
     }
-    (reader.problems.len() == before).then(|| Action {
+    let action = Action {
         id: id.to_string(),
         fields,
-    })
+    };
+    if let Some(problem) = app_problem(&action) {
+        reader.problem(format!("{at}: {problem}"));
+    }
+    (reader.problems.len() == before).then_some(action)
+}
+
+/// An app key that brings its program to the front must know the program, and one that
+/// switches scene must name the scene: never a guess at either.
+pub fn app_problem(action: &Action) -> Option<&'static str> {
+    if action.id != "app" {
+        return None;
+    }
+    let mode = action.field("mode").unwrap_or("open");
+    let program = action.field("program").unwrap_or_default();
+    if mode != "open" && program.trim().is_empty() {
+        return Some("the key can't tell which window is this app's. Pick the app again from the list or with Browse….");
+    }
+    if mode == "scene" && action.field("scene").unwrap_or_default().trim().is_empty() {
+        return Some("pick the scene to put on air.");
+    }
+    None
 }
 
 /// A number the way Python's "g" format writes it: 3, 1.5, 0.1.
@@ -1696,6 +1806,18 @@ fn field_problem(kind: FieldKind, value: &Value) -> Option<String> {
         FieldKind::Cut if text != "cut" => Some("the only transition here is \"cut\".".into()),
         FieldKind::Sign if !DESK_SIGNS.contains(&text) => {
             Some(format!("must be one of {}.", DESK_SIGNS.join(", ")))
+        }
+        FieldKind::Minutes => {
+            let minutes = text.trim().parse::<u32>().unwrap_or(0);
+            (!(1..=crate::actions::MAX_BREAK_MINUTES).contains(&minutes)).then(|| {
+                format!(
+                    "must be whole minutes from 1 to {}.",
+                    crate::actions::MAX_BREAK_MINUTES
+                )
+            })
+        }
+        FieldKind::AppMode if !APP_MODES.contains(&text) => {
+            Some(format!("must be one of {}.", APP_MODES.join(", ")))
         }
         FieldKind::Media if !MEDIA_KEYS.contains(&text) => {
             Some(format!("must be one of {}.", MEDIA_KEYS.join(", ")))

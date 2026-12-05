@@ -76,3 +76,90 @@ fn unknown_choices_fall_back_to_midnight_and_violet() {
     assert_eq!(accent_id("Blue"), "blue");
     assert_eq!(look_id("Nope"), "midnight");
 }
+
+#[test]
+fn every_contrast_level_passes_the_same_guard() {
+    use deck_app::looks::with_contrast;
+    for base in LOOKS {
+        for level in ["soft", "normal", "high"] {
+            let look = with_contrast(base, level);
+            for surface in [look.bg, look.surface_1, look.card.0] {
+                assert!(contrast(look.text, surface) >= 12.0, "{} {level}", base.id);
+                assert!(contrast(look.text_2, surface) >= 7.0, "{} {level}", base.id);
+                assert!(contrast(look.text_3, surface) >= 4.5, "{} {level}", base.id);
+            }
+        }
+        let (normal, high) = (with_contrast(base, "normal"), with_contrast(base, "high"));
+        assert!(contrast(high.text_2, high.bg) > contrast(normal.text_2, normal.bg));
+    }
+}
+
+#[test]
+fn your_own_accent_is_darkened_until_white_reads_and_never_red_or_green() {
+    use deck_app::looks::{accent_for, own_accent, OWN_HUES};
+    let mut darkened = 0;
+    let mut hue = OWN_HUES.0;
+    while hue <= OWN_HUES.1 {
+        let (accent, guard) = own_accent(hue);
+        for fill in [accent.accent, accent.hi, accent.lo, accent.primary_hover.0] {
+            assert!(contrast(0xFFFFFF, fill) >= 4.5, "white on hue {hue}");
+        }
+        for look in LOOKS {
+            assert!(contrast(accent.link, look.bg) >= 7.0, "link at hue {hue}");
+        }
+        let h = hue_of(accent.accent);
+        assert!(
+            !(90.0..=170.0).contains(&h) && (20.0..=340.0).contains(&h),
+            "{hue}"
+        );
+        darkened += usize::from(guard);
+        hue += 5.0;
+    }
+    assert!(darkened > 0, "a light hue like cyan needs the guard");
+    // Out of range is pulled back in; the three named ones stay as they are
+    assert_eq!(own_accent(10.0).0.accent, own_accent(OWN_HUES.0).0.accent);
+    assert_eq!(accent_for("blue", 200).0.id, "blue");
+    assert_eq!(accent_for("custom", 200).0.name, "Your own");
+    assert_eq!(accent_id("Your own"), "custom");
+}
+
+fn hue_of(rgb: u32) -> f64 {
+    hue(rgb)
+}
+
+#[test]
+fn edges_the_selected_row_and_hovered_buttons_stay_readable() {
+    for look in LOOKS {
+        // A switch's outline and a drop box's edge sit on cards: 3 to 1 (build guide, 10)
+        for (surface, name) in [
+            (look.bg, "bg"),
+            (look.surface_1, "surface-1"),
+            (look.surface_2, "surface-2"),
+            (look.card.0, "card"),
+            (look.card.1, "card"),
+            (look.card_raised.0, "raised card"),
+        ] {
+            let ratio = contrast(look.line_strong, surface);
+            assert!(
+                ratio >= 3.0,
+                "{} strong line on {name}: {ratio:.2}",
+                look.id
+            );
+        }
+        // The sidebar's selected row holds its hint words
+        for fill in [look.nav_on.0, look.nav_on.1] {
+            let ratio = contrast(look.text_3, fill);
+            assert!(
+                ratio >= 4.5,
+                "{} text-3 on the selected row: {ratio:.2}",
+                look.id
+            );
+        }
+    }
+    for accent in ACCENTS {
+        for fill in [accent.primary_hover.0, accent.primary_hover.1] {
+            let ratio = contrast(0xFFFFFF, fill);
+            assert!(ratio >= 4.5, "white on {} hovered: {ratio:.2}", accent.id);
+        }
+    }
+}

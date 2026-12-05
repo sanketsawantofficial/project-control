@@ -2,6 +2,55 @@
 
 A short log of what we decided and why, newest first. When a decision changes, add a line here and update the matching doc in the same pull request.
 
+## 5 December 2026: favourites, the contrast test and every screen size (0.64.0)
+
+- **Favourites are back, as the 21 November decisions set them.** The PC counts how many times each key was pressed and the day of the last press, per deck, nothing else, in its own file (`usage.json`) beside the settings file: never in the settings file, so never in a backup or a shared deck. Counted: a press that worked, from a phone, the Deck page, Ctrl+K or the mini deck. Never counted: **Try this key**, scene keys, Panic, Undo, routines. The Deck page asks **Put your favourites first?** only after 14 days and 30 presses on the deck, with at least two keys pressed 5 times or more, never while live; **Move them** puts up to four at the front of the first page, each swapping places with the key that was there (so a full page never overflows); **Not now** rests it 14 days. **Settings › Privacy › Suggest my favourites** (on to start with) stops the counting; **Forget the counts** deletes the file; Start over deletes it too. Counting never slows a tap: the hub sends the count after the phone's answer, and the PC writes the file off to the side. Push to talk counts once per hold. Why now: the privacy page already promised Forget the counts, and the app didn't have it.
+- **The contrast test** reads the colour files both apps are built from (`tests/test_contrast.py`), and the Rust looks test checks every look and accent: words 4.5 to 1 on every surface, icons, status colours and edges 3 to 1. It found three misses, fixed in the colours, not by loosening the test: the strong edge line (a switch's outline, a drop box) was 2.98 to 1 on cards, now #6B6681 (and lighter in Graphite and Deep sea); the dimmest words on the sidebar's selected row were 4.498 to 1, the row now #292539; white words on a hovered main button were 3.99 to 1, so a hovered button now goes darker instead of lighter, in every accent.
+- **Every screen size is measured on the phone** (`EverySizeTest`): 360 × 640, 390 × 844, 430 × 932, 844 × 390 and 1180 × 820, each key size, then 200% text, then Hindi. Every key is laid out and measured: 96 dp tall or more at Large and Medium, 56 dp at Small and List, and inside the screen's width. It uses Compose's test library, in the tests only (Apache-2.0). The PC's Deck page is pictured at 960 × 600, 1280 × 800 and 1920 × 1080.
+- **Not done here, and not claimed:** the owner's measurements on the laptop and the Asus, the Hindi words checked by a Hindi speaker, and screens 59 and 78 on real hardware. The owner's "all working fine" on 5 December was on the download site's build, 0.59.0, since 0.63.0 can't reach `main` until GitHub's billing is fixed.
+
+## 5 December 2026: batch 10, the website and the last part-built screens
+
+- **Did this help uses Netlify Forms**, the only thing on the website that sends anything. Pressing Yes or No sends the help page's name and the answer; nothing is sent unless pressed, and no cookie is set. Netlify keeps each answer with the request's internet address and browser type, as it does for any form: the privacy policy and the note under the buttons say so. The site's `form-action` rule went from `'none'` to `'self'` so the form can post to the site itself. The privacy policy and the help page's table say so. The owner turns on form detection once in Netlify (`docs/website.md`).
+- **Try it here is a pretend deck in the browser**, in the one small script the site already loads. It sends nothing and names no number.
+- **A snippet from Ctrl+K is copied, not typed.** The palette lives in the PC app's own window, so typing would land there. It says "Snippet copied. Paste it with Ctrl+V."
+- **Hold pop-ups while live holds only good news**: a PC answer that says it worked. Failures, Panic's and Undo's answers, Mic Guard and the show plan's cues always show.
+- **Make it a key suggests only from what OBS said happened** (scenes put on air twice or more, clips saved, marks), and only what the deck in use has no key for, three at most. **Next time** is one note, shown as a passed line in the check before going live, so it never holds anyone back.
+- **The home screen widget shows only what the PC confirmed.** Without the link it says Not connected and offers only Open. The app redraws it when its words change and when it starts. One gap is left on purpose: if Android closes the app by force mid-stream, the widget keeps its last picture until Android's next redraw (every 30 minutes, Android's shortest) or a tap on it, which redraws it and answers Not connected. Panic is never on it.
+- **The mini deck's gaps let clicks through** with a Windows window region (only the top strip and the keys take clicks), and See-through is the whole window at 180 of 255.
+- **Phone pictures for the website are drawn from the app's own screens** on Linux (Skia's Linux library, a test-only package under Apache-2.0), so they always match the app.
+
+## 5 December 2026: the show plan lives on the PC (modules 52, 60, 76)
+
+- **The PC keeps the show plan and its clock**, in the deck file as `plan`. Before, each phone kept its own, so two phones (or a key) could disagree on the part. A phone made plan goes to the PC once; after that every phone follows the PC's.
+- **Phones count down on their own clock.** The PC sends how long the part has run (`planRun.for`, in ms), never a time of day, so a phone's clock being off doesn't matter. The buzz at one minute and at zero stays the phone's.
+- **Plan and break keys get their words from the PC** (`keyWords` in the state), sent once a second only while a plan or a break runs, then not at all. That keeps the PC's work small on an old laptop.
+- **A break key finds its scene by name** (BRB, Break, Be right back) unless one is picked on the key, and comes back to the scene that was on air. It works on a key of its own only, like Run a routine and Show plan: next part.
+- **Recent runs are kept in their own file** (`recent-runs.json`, the last 20), never in the deck file, so a shared deck never carries them.
+- **Mark from chat** adds the same mark as a Mark key (and a chapter when OBS records one); it never sends the chat line anywhere.
+
+## 5 December 2026: your own pictures on keys (module 71)
+
+- **Pictures are copied, never pointed at.** A picked PNG or JPEG (or a program's icon) is made 96 pixels at most and kept in the app's own folder; the key names it as `picture:` and 16 hex digits from its hash. Moving or deleting the original never breaks the key, and a deck or a phone can only name pictures this PC already made, never a file.
+- **The `image` package** (MIT or Apache-2.0) does the reading and shrinking, with size limits set before it reads. It was already in the app through Slint, so no new package came in.
+- **Phones get each picture once**, as its own `key_picture` message (a few KB), never inside the deck message. Until it arrives, or on an older phone app, the key shows its usual icon.
+- **Shared decks don't carry pictures.** On another PC the key shows its usual icon.
+- **An app key takes its program's icon** when it has no icon of its own; an icon the person picked is never replaced.
+
+## 5 December 2026: app and game keys (module 75)
+
+- **Open it** now brings an open app to the front instead of starting a second copy. Keys made before have no mode and work this way too.
+- **An app key finds its window by the program's file name** (like `racer.exe`), read by Windows from the Start menu's shortcut when the app is picked, or the program file's own name. When neither is known, Bring it to the front and Open it then switch scene can't be saved: the key never guesses which window is the app's.
+- **Open it, then switch scene** waits up to 60 seconds for the window and switches only once Windows lists it. Panic stops the wait; the scene then stays as it is.
+- **The list of apps and games** is the Start menu's shortcuts, read on this PC when the editor opens; nothing is sent anywhere. No "played yesterday": that would mean reading Windows' usage history.
+
+## 5 December 2026: Look and Effects finished (modules 73 and 74)
+
+- **Hardware acceleration stays off**, shown as a locked row. The PC window keeps Slint's software renderer (the rebuild's rule): on the owner's low-end laptop the graphics card belongs to the game and OBS. Revisit only if a measurement says the window is slow.
+- **Scene pictures on keys** ask OBS for a PPM picture 160 pixels wide (a format built into OBS's Qt), read by a few lines of our own (`pc/core/src/ppm.rs`): no image library added. One picture each time a scene goes on air, never a stream of them; off to start with; never on the mini deck.
+- **Your own accent** is a hue between 175 and 335 degrees (never red, green or the warning's amber). The guard steps it darker until white words read at 4.5 to 1 on every fill and links at 7 to 1 on every look.
+- **Phones take the accent and contrast** in the deck message (`look`), already through the guard; their background stays Midnight. On by default, since Violet is Midnight's own accent.
+
 ## 4 December 2026: Settings, templates and Panic's choices (modules 46, 65, 68)
 
 - **Start with Windows** uses Windows' own per-user Run list through `reg.exe` (no admin, no new package), and starts the app with `--tray`: phones and Ctrl+Alt+P work at once, no window. Off to start with.

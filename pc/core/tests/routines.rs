@@ -368,3 +368,18 @@ fn a_routine_key_stands_alone_and_a_routine_never_starts_another() {
     assert!(settings.routines.is_empty());
     assert!(changed);
 }
+
+#[test]
+fn recent_runs_are_kept_and_read_back() {
+    let run = deck_core::routines::Run {
+        name: "Start the day".into(),
+        why: "At 09:00".into(),
+        at: 1_800_000_000,
+        ok: false,
+        text: "Step 2 of 4: OBS didn't answer in time".into(),
+    };
+    let text = deck_core::routines::write_runs(std::slice::from_ref(&run));
+    assert_eq!(deck_core::routines::read_runs(&text), [run]);
+    assert!(deck_core::routines::read_runs("not json").is_empty());
+    assert!(deck_core::routines::read_runs("[{\"name\": 3}]").is_empty());
+}

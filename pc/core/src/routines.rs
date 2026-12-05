@@ -17,7 +17,7 @@ use crate::deck::Action;
 /// At most this many steps in one routine, and routines on one PC.
 pub const MAX_STEPS: usize = 20;
 pub const MAX_ROUTINES: usize = 50;
-/// How many runs Recent runs keeps (in memory only).
+/// How many runs Recent runs keeps (in its own file, so they outlast a restart).
 pub const RECENT_RUNS: usize = 20;
 
 /// What starts a routine.
@@ -335,6 +335,44 @@ pub struct Run {
     pub ok: bool,
     /// "Done", "Step 2 of 4: OBS didn't answer in time", "Waiting: you're live".
     pub text: String,
+}
+
+/// The file, in the app's folder, that keeps Recent runs.
+pub const RUNS_FILE: &str = "recent-runs.json";
+
+impl Run {
+    pub fn to_json(&self) -> serde_json::Value {
+        serde_json::json!({"name": self.name, "why": self.why, "at": self.at, "ok": self.ok, "text": self.text})
+    }
+}
+
+/// Recent runs as kept in [`RUNS_FILE`]: lines that don't read are left out.
+pub fn read_runs(text: &str) -> Vec<Run> {
+    let Ok(serde_json::Value::Array(items)) = serde_json::from_str::<serde_json::Value>(text)
+    else {
+        return Vec::new();
+    };
+    let words = |item: &serde_json::Value, name: &str| -> Option<String> {
+        Some(item.get(name)?.as_str()?.chars().take(200).collect())
+    };
+    items
+        .iter()
+        .filter_map(|item| {
+            Some(Run {
+                name: words(item, "name")?,
+                why: words(item, "why")?,
+                at: item.get("at")?.as_i64()?,
+                ok: item.get("ok")?.as_bool()?,
+                text: words(item, "text")?,
+            })
+        })
+        .take(RECENT_RUNS)
+        .collect()
+}
+
+/// Recent runs, for [`RUNS_FILE`].
+pub fn write_runs(runs: &[Run]) -> String {
+    serde_json::Value::Array(runs.iter().map(Run::to_json).collect()).to_string()
 }
 
 /// Recent runs, newest first, the last [`RECENT_RUNS`] only.

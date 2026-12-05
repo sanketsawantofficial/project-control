@@ -495,3 +495,84 @@ fn a_key_you_hold_never_goes_on_the_bar() {
     assert!(editor.pin().unwrap_err().contains("hold"));
     assert!(editor.bar().is_empty());
 }
+
+// App keys (module 75)
+
+#[test]
+fn an_app_from_the_list_is_named_and_knows_its_program() {
+    let mut editor = Editor::new(deck());
+    editor.add_key("app").unwrap();
+    let link = r"C:\ProgramData\Microsoft\Windows\Start Menu\Programs\Skyline Racer.lnk";
+    editor.set_app(link, Some("racer.exe")).unwrap();
+    let key = editor.selected().unwrap();
+    assert_eq!(key.label, "Skyline Racer");
+    assert_eq!(
+        key.steps()[0],
+        Action::new("app", &[("path", link), ("program", "racer.exe")])
+    );
+    // A program file is its own program; a typed path forgets the old one
+    editor.set_app(r"C:\Apps\Spotify.exe", None).unwrap();
+    assert_eq!(
+        editor.selected().unwrap().steps()[0].field("program"),
+        Some("spotify.exe")
+    );
+    editor.set_field("path", r"C:\Apps\Other.lnk").unwrap();
+    assert_eq!(editor.selected().unwrap().steps()[0].field("program"), None);
+}
+
+#[test]
+fn an_app_key_keeps_its_mode_as_an_id_and_says_what_it_needs() {
+    let mut editor = Editor::new(deck());
+    editor.add_key("app").unwrap();
+    editor.set_field("path", r"C:\Games\Racer.lnk").unwrap();
+    editor.set_field("mode", "Bring it to the front").unwrap();
+    assert_eq!(
+        editor.selected().unwrap().steps()[0].field("mode"),
+        Some("front")
+    );
+    let problems = editor.check().unwrap_err();
+    assert!(
+        problems.iter().any(|p| p.contains("Pick the app again")),
+        "no program, no guess: {problems:?}"
+    );
+    editor
+        .set_app(r"C:\Games\Racer.lnk", Some("racer.exe"))
+        .unwrap();
+    editor
+        .set_field("mode", "Open it, then switch scene")
+        .unwrap();
+    let problems = editor.check().unwrap_err();
+    assert!(
+        problems.iter().any(|p| p.contains("scene to put on air")),
+        "{problems:?}"
+    );
+    editor.set_field("scene", "Gameplay").unwrap();
+    assert!(editor.check().is_ok());
+    // Keys made before there were modes just open
+    editor.set_field("mode", "").unwrap();
+    editor.set_field("scene", "").unwrap();
+    assert!(editor.check().is_ok());
+}
+
+#[test]
+fn a_key_takes_its_programs_icon_unless_it_has_its_own() {
+    let mut editor = Editor::new(deck());
+    editor.add_key("app").unwrap();
+    editor.set_app(r"C:\Apps\Spotify.exe", None).unwrap();
+    editor
+        .use_program_icon(Some("picture:0123456789abcdef"))
+        .unwrap();
+    assert_eq!(editor.selected().unwrap().icon, "picture:0123456789abcdef");
+    // Another app replaces the program's icon, but never one the person chose
+    editor
+        .use_program_icon(Some("picture:fedcba9876543210"))
+        .unwrap();
+    assert_eq!(editor.selected().unwrap().icon, "picture:fedcba9876543210");
+    editor.set_icon("mic").unwrap();
+    editor
+        .use_program_icon(Some("picture:0123456789abcdef"))
+        .unwrap();
+    assert_eq!(editor.selected().unwrap().icon, "mic");
+    assert!(editor.set_icon("picture:../../x").is_err());
+    assert!(editor.check().is_ok());
+}

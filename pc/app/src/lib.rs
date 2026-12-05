@@ -8,7 +8,7 @@ pub mod floats;
 pub mod icon_groups;
 pub mod icons;
 pub mod laptop;
-pub mod looks;
+pub use deck_core::looks;
 pub mod mic_light;
 pub mod mini_deck;
 pub mod network;

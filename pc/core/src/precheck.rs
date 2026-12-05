@@ -156,6 +156,13 @@ pub fn before_live(
             Some(true) => Check::passed("replay", "The replay buffer is on: Clip will save."),
         });
     }
+    let note = settings.next_time.trim();
+    if !note.is_empty() {
+        checks.push(Check::passed(
+            "note",
+            format!("Your note from last time: {note}"),
+        ));
+    }
     checks.push(if settings.mic_guard.on {
         Check::passed("micguard", "Mic Guard is on.")
     } else {

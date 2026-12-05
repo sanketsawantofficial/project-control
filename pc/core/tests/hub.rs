@@ -240,7 +240,10 @@ async fn a_new_phone_gets_the_deck_and_the_state() {
                 assert_eq!(phone, PHONE);
                 v["type"].as_str().unwrap()
             }
-            Outgoing::All(_) | Outgoing::Settings(_) | Outgoing::Recap(_) => {
+            Outgoing::All(_)
+            | Outgoing::Settings(_)
+            | Outgoing::Recap(_)
+            | Outgoing::Pressed(..) => {
                 panic!("a welcome is for one phone")
             }
         })
@@ -657,6 +660,26 @@ async fn all_good_means_nothing_held_back() {
 }
 
 #[tokio::test]
+async fn the_note_from_last_time_shows_in_the_check_and_holds_nothing_back() {
+    let r = rig().await;
+    let mut settings = r.hub.settings();
+    settings.next_time = "Charge the phone first".into();
+    r.hub.change_settings(settings.clone());
+    let checks = r.hub.check(false);
+    assert_eq!(problem_ids(&checks), Vec::<&str>::new());
+    let note = checks.iter().find(|c| c.id == "note").expect("the note");
+    assert_eq!(
+        note.words,
+        "Your note from last time: Charge the phone first"
+    );
+    // Kept in the deck file
+    let data = settings.to_json();
+    assert_eq!(data["nextTime"], "Charge the phone first");
+    let again = deck_core::deck::parse(&data).unwrap().settings;
+    assert_eq!(again.next_time, "Charge the phone first");
+}
+
+#[tokio::test]
 async fn low_recording_space_is_named_before_mic_guard() {
     let mut r = rig().await;
     r.hub.change_settings(with_go_live_and_clip(&r, true));
@@ -1039,7 +1062,7 @@ fn messages(out: &mut mpsc::UnboundedReceiver<Outgoing>) -> Vec<Value> {
     while let Ok(message) = out.try_recv() {
         match message {
             Outgoing::All(value) | Outgoing::To(_, value) => all.push(value),
-            Outgoing::Settings(_) | Outgoing::Recap(_) => {}
+            Outgoing::Settings(_) | Outgoing::Recap(_) | Outgoing::Pressed(..) => {}
         }
     }
     all
@@ -1653,5 +1676,229 @@ fn panic_asked_first_does_only_the_part_picked_and_never_a_new_step() {
     assert_eq!(
         deck_core::hub::quick_action("end_stream"),
         Some("stream.stop")
+    );
+}
+
+#[tokio::test]
+async fn phones_take_the_pcs_accent_and_contrast_unless_turned_off() {
+    let mut r = rig().await;
+    let deck = r.hub.deck_message();
+    assert_eq!(deck["look"]["accent"], "#6B4EF6", "Violet to start with");
+    assert_eq!(deck["look"]["contrast"], "normal");
+    let mut settings = r.hub.settings();
+    settings.accent = "custom".into();
+    settings.accent_hue = 200;
+    settings.contrast = "high".into();
+    r.hub.change_settings(settings.clone());
+    let sent = r.drain();
+    let decks: Vec<&Value> = sent
+        .iter()
+        .filter_map(|m| match m {
+            Outgoing::All(v) if v["type"] == "deck" => Some(v),
+            _ => None,
+        })
+        .collect();
+    assert!(!decks.is_empty(), "phones hear the new look at once");
+    let look = &decks[0]["look"];
+    let accent =
+        u32::from_str_radix(look["accent"].as_str().unwrap().trim_start_matches('#'), 16).unwrap();
+    assert!(
+        deck_core::looks::contrast(0xFFFFFF, accent) >= 4.5,
+        "after the guard"
+    );
+    assert_eq!(look["contrast"], "high");
+    settings.look_on_phones = false;
+    r.hub.change_settings(settings);
+    assert!(r.hub.deck_message()["look"].is_null());
+}
+
+#[tokio::test]
+async fn phones_get_each_key_picture_once_and_never_by_path() {
+    let folder =
+        std::env::temp_dir().join(format!("deck-hub-pictures-{}", deck_core::deck::new_id()));
+    let icon = deck_core::pictures::add_pixels(&folder, 2, 2, [9, 9, 9, 255].repeat(4)).unwrap();
+    let id = icon.trim_start_matches("picture:").to_string();
+    let mut settings = settings();
+    settings.profiles[0].pages[0].keys[0].icon = icon.clone();
+    let runner = Arc::new(Runner::new(None, Arc::new(FakeLaptop::new())));
+    let (hub, mut out) = Hub::new(settings.clone(), runner);
+    hub.set_pictures(folder.clone());
+    let pictures = |sent: &[Value]| -> Vec<String> {
+        sent.iter()
+            .filter(|m| m["type"] == "key_picture")
+            .map(|m| m["id"].as_str().unwrap().to_string())
+            .collect()
+    };
+    assert_eq!(pictures(&messages(&mut out)), std::slice::from_ref(&id));
+    // A phone that connects gets it; a deck change doesn't send it again
+    hub.welcome("phone-1");
+    let sent = messages(&mut out);
+    assert_eq!(pictures(&sent), std::slice::from_ref(&id));
+    let png = sent.iter().find(|m| m["type"] == "key_picture").unwrap()["png"].clone();
+    assert!(png.as_str().unwrap().len() > 20);
+    hub.change_settings(settings.clone());
+    assert!(pictures(&messages(&mut out)).is_empty());
+    // A key naming something that isn't a picture id sends nothing
+    settings.profiles[0].pages[0].keys[1].icon = "picture:../../secret".into();
+    hub.change_settings(settings);
+    assert!(pictures(&messages(&mut out)).is_empty());
+    std::fs::remove_dir_all(folder).unwrap();
+}
+
+#[tokio::test]
+async fn the_show_plan_runs_on_the_pc_and_its_key_says_the_part() {
+    let mut r = rig().await;
+    let mut settings = r.hub.settings();
+    settings.profiles[0].pages[0]
+        .keys
+        .push(key("Next part", Action::new("plan.next", &[])));
+    r.hub.change_settings(settings);
+    r.drain();
+    let next = r.key_id("Next part");
+    // No plan yet: the key says so, and a press says how to make one
+    assert_eq!(
+        r.hub.state_message()["keyWords"][&next]["text"],
+        "No plan yet"
+    );
+    let (ack, _) = r.press("Next part").await;
+    assert_eq!(ack["ok"], false);
+    // A phone sends its plan: kept in the deck, and the deck carries it
+    let parts = json!([
+        {"name": "Intro", "minutes": 5, "scene": "Starting soon"},
+        {"name": "Games", "minutes": 60, "scene": "Gameplay"}
+    ]);
+    let (ack, _) = r.ask(json!({"type": "plan", "parts": parts})).await;
+    assert_eq!(ack["ok"], true, "{ack}");
+    assert_eq!(r.hub.settings().plan.len(), 2);
+    assert_eq!(r.hub.deck_message()["plan"][1]["name"], "Games");
+    assert_eq!(
+        r.hub.state_message()["keyWords"][&next]["text"],
+        "Start: Intro"
+    );
+    // The key starts the plan with the first part's scene on air
+    let (ack, _) = r.press("Next part").await;
+    assert_eq!(ack["toast"], "Now: Intro", "{ack}");
+    assert_eq!(r.fake.world().current_scene, "Starting soon");
+    let state = r.hub.state_message();
+    assert_eq!(state["planRun"]["index"], 0);
+    assert_eq!(state["keyWords"][&next]["text"], "5:00 · Intro");
+    assert_eq!(state["keyWords"][&next]["tone"], "on");
+    // Next from a phone, then past the last part: the plan is done
+    let (ack, _) = r.ask(json!({"type": "plan_next"})).await;
+    assert_eq!(ack["toast"], "Now: Games");
+    assert_eq!(r.fake.world().current_scene, "Gameplay");
+    let (ack, _) = r.ask(json!({"type": "plan_next"})).await;
+    assert_eq!(ack["toast"], "The show plan is done");
+    assert!(r.hub.state_message().get("planRun").is_none());
+    // Start again, then stop
+    r.ask(json!({"type": "plan_start"})).await;
+    assert_eq!(r.hub.state_message()["planRun"]["index"], 0);
+    r.ask(json!({"type": "plan_stop"})).await;
+    assert!(r.hub.state_message().get("planRun").is_none());
+}
+
+#[tokio::test]
+async fn a_break_key_puts_brb_on_air_counts_down_and_comes_back() {
+    let mut r = rig().await;
+    let mut settings = r.hub.settings();
+    settings.profiles[0].pages[0].keys.push(key(
+        "Break",
+        Action::new("break.timer", &[("minutes", "5")]),
+    ));
+    r.hub.change_settings(settings);
+    r.drain();
+    let brb = r.key_id("Break");
+    r.press("Gameplay").await;
+    assert_eq!(r.fake.world().current_scene, "Gameplay");
+    r.settle().await;
+    // The break scene, found by its name, goes on air; the key counts down
+    let (ack, _) = r.press("Break").await;
+    assert_eq!(ack["toast"], "Break: 5 min", "{ack}");
+    assert_eq!(r.fake.world().current_scene, "BRB");
+    let state = r.hub.state_message();
+    assert_eq!(state["breakFrom"], "Gameplay");
+    assert_eq!(state["keyWords"][&brb]["text"], "Break 5:00");
+    // Pressed again: back to the scene that was on air
+    r.settle().await;
+    let (ack, _) = r.press("Break").await;
+    assert_eq!(ack["toast"], "Back to Gameplay", "{ack}");
+    assert_eq!(r.fake.world().current_scene, "Gameplay");
+    assert!(r.hub.state_message().get("keyWords").is_none());
+    // The phone's Back ends a break too; without one it says so
+    let (ack, _) = r.ask(json!({"type": "break"})).await;
+    assert_eq!(ack["ok"], false);
+}
+
+#[tokio::test]
+async fn a_routine_key_tells_the_phone_each_step() {
+    use deck_core::routines::{Routine, When};
+    let mut r = rig().await;
+    let mut settings = r.hub.settings();
+    settings.routines = vec![Routine {
+        id: "r1".into(),
+        name: "Two things".into(),
+        on: true,
+        when: When::KeyOnly,
+        steps: vec![
+            Action::new("record.start", &[]),
+            Action::new("record.stop", &[]),
+        ],
+        waits_while_live: false,
+    }];
+    settings.profiles[0].pages[0].keys.push(key(
+        "Both",
+        Action::new("routine.run", &[("name", "Two things")]),
+    ));
+    r.hub.change_settings(settings);
+    r.drain();
+    let (ack, sent) = r.press("Both").await;
+    assert_eq!(ack["ok"], true, "{ack}");
+    let steps: Vec<(u64, u64)> = sent
+        .iter()
+        .filter_map(|m| match m {
+            Outgoing::To(_, v) if v["type"] == "progress" => {
+                Some((v["step"].as_u64()?, v["of"].as_u64()?))
+            }
+            _ => None,
+        })
+        .collect();
+    assert_eq!(steps, [(1, 2), (2, 2)]);
+}
+
+#[tokio::test]
+async fn mark_from_chat_needs_a_stream() {
+    let mut r = rig().await;
+    let (ack, _) = r.ask(json!({"type": "mark"})).await;
+    assert_eq!(ack["ok"], false);
+    assert_eq!(ack["toast"], "Not live: a mark needs a stream");
+}
+
+// Favourites: a press is counted only after the phone has its answer
+
+#[tokio::test]
+async fn a_press_is_counted_after_its_answer_and_scenes_never() {
+    let mut r = rig().await;
+    let (ack, sent) = r.press("Mic").await;
+    assert_eq!(ack["ok"], true, "{ack}");
+    let answered = sent
+        .iter()
+        .position(|m| matches!(m, Outgoing::To(_, v) if v["type"] == "ack"))
+        .unwrap();
+    let counted = sent
+        .iter()
+        .position(|m| matches!(m, Outgoing::Pressed(..)))
+        .expect("the press is counted");
+    assert!(answered < counted, "the answer goes first");
+    let (_, sent) = r.press("Gameplay").await;
+    assert!(
+        !sent.iter().any(|m| matches!(m, Outgoing::Pressed(..))),
+        "scene keys never count"
+    );
+    let message =
+        json!({"type": "press", "deck": r.deck_id(), "key": r.key_id("Mic"), "try": true});
+    let (_, sent) = r.ask(message).await;
+    assert!(
+        !sent.iter().any(|m| matches!(m, Outgoing::Pressed(..))),
+        "Try this key never counts"
     );
 }

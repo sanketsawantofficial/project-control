@@ -283,6 +283,18 @@ fn deck_model(view: &View, desk: &mut Desk) -> DeckModel {
             has_color: tile.color.is_some(),
             color: colour(tile.color),
             folder: tile.folder,
+            has_picture: tile.picture.is_some(),
+            picture: tile
+                .picture
+                .as_deref()
+                .map(picture_image)
+                .unwrap_or_default(),
+            has_own_picture: tile.own_picture.as_deref().and_then(own_picture).is_some(),
+            own_picture: tile
+                .own_picture
+                .as_deref()
+                .and_then(own_picture)
+                .unwrap_or_default(),
         })
         .collect();
     let key = selected.and_then(|index| keys.get(index));
@@ -353,6 +365,7 @@ fn deck_model(view: &View, desk: &mut Desk) -> DeckModel {
         key_label: key.map(|k| k.label.as_str()).unwrap_or_default().into(),
         key_color: key.map(|k| k.color.as_str()).unwrap_or_default().into(),
         key_icon: key.map(|k| k.icon.as_str()).unwrap_or_default().into(),
+        key_icon_own: key.is_some_and(|k| deck_core::pictures::id_of(&k.icon).is_some()),
         templates: model(if desk.editor.is_some() {
             let found = found(view);
             crate::templates::TEMPLATES
@@ -420,6 +433,7 @@ fn deck_model(view: &View, desk: &mut Desk) -> DeckModel {
             && deck == settings.active
             && key.is_some_and(|k| !k.is_folder()),
         found: model(desk.found.iter().map(|s| s.words.as_str().into()).collect()),
+        favourites: favourites_words(view, deck == settings.active).into(),
         fields: model(fields),
         library_open: desk.library_open,
         adding: desk.adding,
@@ -537,6 +551,22 @@ fn sound_sources(view: &View) -> (String, String) {
 }
 
 /// The Settings screen's model, from the settings in use and OBS's own names.
+/// The Deck page's suggestion, for the deck in use only (the one the counts are for).
+fn favourites_words(view: &View, in_use: bool) -> String {
+    if !in_use || view.settings.suggestions_off || view.settings.profiles.is_empty() {
+        return String::new();
+    }
+    let today = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_secs() as i64)
+        .unwrap_or(0)
+        .div_euclid(86_400);
+    view.usage
+        .suggest(view.settings.profile(), today, view.state["live"] == true)
+        .map(|found| found.why)
+        .unwrap_or_default()
+}
+
 fn settings_model(view: &View) -> SettingsModel {
     let settings = &view.settings;
     let (mic, desktop) = sound_sources(view);
@@ -569,7 +599,30 @@ fn settings_model(view: &View) -> SettingsModel {
         .filter(|name| !name.is_empty())
         .collect();
     let level = view.mic_level;
+    let mut plan_scenes = vec![SharedString::from(NO_SCENE)];
+    plan_scenes.extend(
+        view.names
+            .scenes
+            .iter()
+            .map(|s| SharedString::from(s.as_str())),
+    );
+    for part in &settings.plan {
+        if !part.scene.is_empty() && !view.names.scenes.contains(&part.scene) {
+            plan_scenes.push(part.scene.as_str().into());
+        }
+    }
+    let plan: Vec<PlanRow> = settings
+        .plan
+        .iter()
+        .map(|part| PlanRow {
+            name: part.name.as_str().into(),
+            minutes: part.minutes.to_string().into(),
+            scene: part.scene.as_str().into(),
+        })
+        .collect();
     SettingsModel {
+        plan: model(plan),
+        plan_scenes: model(plan_scenes),
         name: settings.me_name.as_str().into(),
         me_color: settings.me_color.as_str().into(),
         chat_twitch: settings.chat_twitch.as_str().into(),
@@ -594,6 +647,9 @@ fn settings_model(view: &View) -> SettingsModel {
             .into(),
         alert_clips: settings.alert_clips,
         mini_deck: settings.mini_deck,
+        mini_see_through: settings.mini_see_through,
+        suggestions: !settings.suggestions_off,
+        counted: words::counted(&view.usage).into(),
         mic_light: crate::mic_light::words_for(&crate::mic_light::SHOW_WORDS, &settings.mic_light)
             .into(),
         mic_light_at: crate::mic_light::words_for(
@@ -605,8 +661,22 @@ fn settings_model(view: &View) -> SettingsModel {
         effects: words::effects_words(&settings.effects).into(),
         on_close: words::close_words(&settings.on_close).into(),
         effects_note: words::effects_note(&settings.effects, pc_asks_light()).into(),
+        scene_pictures: settings.scene_pictures,
+        reduce_motion: settings.reduce_motion,
         look: crate::looks::look(&settings.look).name.into(),
-        accent: crate::looks::accent(&settings.accent).name.into(),
+        accent: crate::looks::accent_for(&settings.accent, settings.accent_hue)
+            .0
+            .name
+            .into(),
+        contrast: crate::looks::contrast_words(&settings.contrast).into(),
+        look_on_phones: settings.look_on_phones,
+        accent_hue: f32::from(settings.accent_hue),
+        guard_note: if crate::looks::accent_for(&settings.accent, settings.accent_hue).1 {
+            "The guard darkened your accent a few steps, so white words on it stay readable"
+        } else {
+            "White words on it are readable"
+        }
+        .into(),
         looks: model(
             crate::looks::LOOKS
                 .iter()
@@ -617,6 +687,7 @@ fn settings_model(view: &View) -> SettingsModel {
             crate::looks::ACCENTS
                 .iter()
                 .map(|accent| accent.name.into())
+                .chain(std::iter::once("Your own".into()))
                 .collect(),
         ),
         hotkeys: model(
@@ -849,7 +920,10 @@ pub fn show(window: &AppWindow, view: &View) {
         &view.settings.effects,
         pc_asks_light(),
     ));
-    paint(window, &view.settings.look, &view.settings.accent);
+    window
+        .global::<Theme>()
+        .set_still(view.settings.reduce_motion);
+    paint(window, &view.settings);
     window.set_sounds(sounds_model(view));
     show_after(window, view);
     show_routines(window, view);
@@ -1006,6 +1080,17 @@ fn show_after(window: &AppWindow, view: &View) {
         catches: model(moment_rows(&after.catches)),
         streams: model(after.streams.iter().map(|s| s.as_str().into()).collect()),
         chosen: after.chosen as i32,
+        make: model(
+            after
+                .make
+                .iter()
+                .map(|m| MakeRow {
+                    label: m.label.as_str().into(),
+                    why: m.why.as_str().into(),
+                })
+                .collect(),
+        ),
+        next_time: after.next_time.as_str().into(),
     });
     AFTER_SHOWN.with(|shown| *shown.borrow_mut() = Some(after));
 }
@@ -1042,6 +1127,20 @@ fn connect_after(window: &AppWindow, engine: &Engine) {
             doing.copy_chapters(started);
         }
     });
+    let doing = engine.clone();
+    window.on_after_make_key(move |index| {
+        let made = AFTER_SHOWN.with(|shown| {
+            shown
+                .borrow()
+                .as_ref()
+                .and_then(|a| a.make.get(index.max(0) as usize).cloned())
+        });
+        if let Some(made) = made {
+            doing.make_key(&made);
+        }
+    });
+    let doing = engine.clone();
+    window.on_after_next_time(move |note| doing.set_next_time(&note));
     let doing = engine.clone();
     window.on_after_show_clip(move |index| {
         let started = AFTER_SHOWN.with(|shown| shown.borrow().as_ref().map(|a| a.started));
@@ -1138,6 +1237,7 @@ fn connect_sounds(window: &AppWindow, engine: &Engine) {
 }
 
 fn connect_settings(window: &AppWindow, engine: &Engine) {
+    PICTURES.with(|pictures| pictures.borrow_mut().0 = engine.folder().to_path_buf());
     let file = engine.folder().join(deck_core::store::DECK_FILE);
     FILE.with(|shown| *shown.borrow_mut() = file.display().to_string());
     let panel = crate::panel::key_in(engine.folder())
@@ -1240,6 +1340,8 @@ fn connect_settings(window: &AppWindow, engine: &Engine) {
             doing.use_deck(name);
         } else if let Some(key) = id.strip_prefix("key:") {
             doing.press(key);
+        } else if let Some(key) = id.strip_prefix("snippet:") {
+            doing.copy_snippet(key);
         } else if let Some(scene) = id.strip_prefix("scene:") {
             doing.show_scene(scene);
         } else if let Some(sound) = id.strip_prefix("sound:") {
@@ -1259,6 +1361,42 @@ fn connect_settings(window: &AppWindow, engine: &Engine) {
     window.on_set_accent(move |name| {
         change_setting(&doing, |s| {
             s.accent = crate::looks::accent_id(&name).to_string();
+            Ok(())
+        })
+    });
+    let doing = engine.clone();
+    window.on_set_scene_pictures(move |on| {
+        change_setting(&doing, |s| {
+            s.scene_pictures = on;
+            Ok(())
+        })
+    });
+    let doing = engine.clone();
+    window.on_set_reduce_motion(move |on| {
+        change_setting(&doing, |s| {
+            s.reduce_motion = on;
+            Ok(())
+        })
+    });
+    let doing = engine.clone();
+    window.on_set_look_on_phones(move |on| {
+        change_setting(&doing, |s| {
+            s.look_on_phones = on;
+            Ok(())
+        })
+    });
+    let doing = engine.clone();
+    window.on_set_contrast(move |words| {
+        change_setting(&doing, |s| {
+            s.contrast = crate::looks::contrast_level(&words).to_string();
+            Ok(())
+        })
+    });
+    let doing = engine.clone();
+    window.on_set_accent_hue(move |hue| {
+        let hue = hue.round().clamp(175.0, 335.0) as u16;
+        change_setting(&doing, |s| {
+            s.accent_hue = hue;
             Ok(())
         })
     });
@@ -1322,6 +1460,26 @@ fn connect_settings(window: &AppWindow, engine: &Engine) {
         })
     });
     let doing = engine.clone();
+    window.on_set_suggestions(move |on| {
+        change_setting(&doing, |s| {
+            s.suggestions_off = !on;
+            Ok(())
+        })
+    });
+    let doing = engine.clone();
+    window.on_forget_counts(move || doing.forget_counts());
+    let doing = engine.clone();
+    window.on_favourites_move(move || doing.move_favourites());
+    let doing = engine.clone();
+    window.on_favourites_not_now(move || doing.favourites_not_now());
+    let doing = engine.clone();
+    window.on_set_mini_see_through(move |on| {
+        change_setting(&doing, |s| {
+            s.mini_see_through = on;
+            Ok(())
+        })
+    });
+    let doing = engine.clone();
     window.on_set_mic_light(move |words| {
         change_setting(&doing, |s| {
             s.mic_light = crate::mic_light::id_for(&crate::mic_light::SHOW_WORDS, &words).into();
@@ -1369,6 +1527,23 @@ fn connect_settings(window: &AppWindow, engine: &Engine) {
         change_setting(&doing, |s| {
             setup::remove_panic_step(s, index as usize);
             Ok(())
+        })
+    });
+    let doing = engine.clone();
+    window.on_plan_add(move || change_setting(&doing, |s| deck_core::plan::add_part(&mut s.plan)));
+    let doing = engine.clone();
+    window.on_plan_remove(move |index| {
+        change_setting(&doing, |s| {
+            if (index as usize) < s.plan.len() {
+                s.plan.remove(index as usize);
+            }
+            Ok(())
+        })
+    });
+    let doing = engine.clone();
+    window.on_plan_change(move |index, field, value| {
+        change_setting(&doing, |s| {
+            deck_core::plan::change_part(&mut s.plan, index as usize, &field, &value)
         })
     });
     let doing = engine.clone();
@@ -1670,6 +1845,7 @@ fn connect_deck(window: &AppWindow, engine: &Engine) {
             desk.problems.clear();
         });
         doing.fetch_names(); // OBS's scenes and sources, for the fields
+        doing.fetch_apps(); // the Start menu's apps, for app keys
         if let Some(window) = weak.upgrade() {
             redraw_deck(&window, true);
         }
@@ -1841,7 +2017,7 @@ fn connect_deck(window: &AppWindow, engine: &Engine) {
             return;
         }
         if let Some(key) = model.keys.row_data(model.selected as usize) {
-            doing.press(&key.id);
+            doing.try_key(&key.id);
         }
     });
     let weak = window.as_weak();
@@ -1908,6 +2084,7 @@ fn connect_deck(window: &AppWindow, engine: &Engine) {
         }
     });
     let weak = window.as_weak();
+    let doing = engine.clone();
     window.on_browse_field(move |name| {
         let Some(window) = weak.upgrade() else {
             return;
@@ -1931,11 +2108,20 @@ fn connect_deck(window: &AppWindow, engine: &Engine) {
             };
             if let Some(path) = picked {
                 let path = path.display().to_string();
-                edit(&window, true, |editor| editor.set_path(&name, &path));
+                if action.as_deref() == Some("app") {
+                    let program = doing.program_of_shortcut(&path);
+                    let icon = doing.program_icon(&path);
+                    edit(&window, true, |editor| {
+                        editor.set_app(&path, program.as_deref())?;
+                        editor.use_program_icon(icon.as_deref())
+                    });
+                } else {
+                    edit(&window, true, |editor| editor.set_path(&name, &path));
+                }
             }
         }
         #[cfg(not(windows))]
-        let _ = (&window, action, name);
+        let _ = (&window, action, name, &doing);
     });
     let weak = window.as_weak();
     window.on_icon_group(move |group| {
@@ -1945,15 +2131,52 @@ fn connect_deck(window: &AppWindow, engine: &Engine) {
         }
     });
     let weak = window.as_weak();
+    let doing = engine.clone();
     window.on_set_icon(move |name| {
-        if let Some(window) = weak.upgrade() {
-            edit(&window, true, |editor| editor.set_icon(&name));
+        let Some(window) = weak.upgrade() else {
+            return;
+        };
+        if name == "own-picture" {
+            #[cfg(windows)]
+            if let Some(file) = rfd::FileDialog::new()
+                .add_filter("Pictures", &["png", "jpg", "jpeg"])
+                .pick_file()
+            {
+                match doing.add_picture(&file) {
+                    Ok(icon) => edit(&window, true, |editor| editor.set_icon(&icon)),
+                    Err(problem) => edit(&window, true, |_| Err(problem)),
+                }
+            }
+            #[cfg(not(windows))]
+            let _ = &doing;
+            return;
         }
+        edit(&window, true, |editor| editor.set_icon(&name));
     });
     let weak = window.as_weak();
+    let doing = engine.clone();
     window.on_set_field(move |name, value| {
         if let Some(window) = weak.upgrade() {
-            edit(&window, false, |editor| editor.set_field(&name, &value));
+            if name == words::APP_PICK {
+                // An app from the Start menu's list: its shortcut, and the program it starts
+                let picked = LATEST.with(|latest| {
+                    let view = latest.borrow();
+                    let app = view.apps.iter().find(|app| app.name == value.as_str());
+                    app.map(|app| app.path.clone())
+                });
+                if let Some(path) = picked {
+                    let program = doing.program_of_shortcut(&path);
+                    let icon = doing.program_icon(&path);
+                    edit(&window, true, |editor| {
+                        editor.set_app(&path, program.as_deref())?;
+                        editor.use_program_icon(icon.as_deref())
+                    });
+                }
+                return;
+            }
+            // A new mode shows or hides the scene to switch to
+            let whole = name == "mode";
+            edit(&window, whole, |editor| editor.set_field(&name, &value));
         }
     });
     let weak = window.as_weak();
@@ -2017,9 +2240,10 @@ fn connect_deck(window: &AppWindow, engine: &Engine) {
 }
 
 /// Settings › Look: the window's surfaces, text and accent. Red, green and yellow stay.
-fn paint(window: &AppWindow, look: &str, accent: &str) {
+fn paint(window: &AppWindow, settings: &deck_core::deck::Settings) {
     use crate::looks::Rgb;
-    let (look, accent) = (crate::looks::look(look), crate::looks::accent(accent));
+    let look = crate::looks::with_contrast(crate::looks::look(&settings.look), &settings.contrast);
+    let (accent, _) = crate::looks::accent_for(&settings.accent, settings.accent_hue);
     let rgb = |c: Rgb| slint::Color::from_argb_encoded(0xFF00_0000 | c);
     let theme = window.global::<Theme>();
     theme.set_bg(rgb(look.bg));
@@ -2327,9 +2551,30 @@ fn connect_routines(window: &AppWindow, engine: &Engine) {
         e.remove_step();
         Ok(())
     });
-    on_edit!(on_routine_field, |e, name, value| e
-        .set_field(&name, &value));
     let weak = window.as_weak();
+    let doing = engine.clone();
+    window.on_routine_field(move |name, value| {
+        let Some(window) = weak.upgrade() else {
+            return;
+        };
+        if name == words::APP_PICK {
+            let picked = LATEST.with(|latest| {
+                let view = latest.borrow();
+                let app = view.apps.iter().find(|app| app.name == value.as_str());
+                app.map(|app| app.path.clone())
+            });
+            if let Some(path) = picked {
+                let program = doing.program_of_shortcut(&path);
+                edit_routine(&window, |editor| {
+                    editor.set_step_app(&path, program.as_deref())
+                });
+            }
+            return;
+        }
+        edit_routine(&window, |editor| editor.set_field(&name, &value));
+    });
+    let weak = window.as_weak();
+    let doing = engine.clone();
     window.on_routine_browse(move |name| {
         let Some(window) = weak.upgrade() else {
             return;
@@ -2356,11 +2601,18 @@ fn connect_routines(window: &AppWindow, engine: &Engine) {
             };
             if let Some(path) = picked {
                 let path = path.display().to_string();
-                edit_routine(&window, |editor| editor.set_field(&name, &path));
+                if action.as_deref() == Some("app") {
+                    let program = doing.program_of_shortcut(&path);
+                    edit_routine(&window, |editor| {
+                        editor.set_step_app(&path, program.as_deref())
+                    });
+                } else {
+                    edit_routine(&window, |editor| editor.set_field(&name, &path));
+                }
             }
         }
         #[cfg(not(windows))]
-        let _ = (&window, name);
+        let _ = (&window, name, &doing);
     });
     let weak = window.as_weak();
     let doing = engine.clone();
@@ -2437,4 +2689,40 @@ fn connect_routines(window: &AppWindow, engine: &Engine) {
             redraw_routines(&window);
         }
     });
+}
+
+thread_local! {
+    /// The app's folder, where key pictures are kept, and the ones already read.
+    static PICTURES: RefCell<(std::path::PathBuf, std::collections::HashMap<String, Option<slint::Image>>)> =
+        RefCell::new(Default::default());
+}
+
+/// A key's own picture, as the window draws it; `None` if it isn't on this PC (a deck
+/// shared from another PC): then the key shows its usual icon.
+pub fn own_picture(id: &str) -> Option<slint::Image> {
+    PICTURES.with(|pictures| {
+        let mut pictures = pictures.borrow_mut();
+        let folder = pictures.0.clone();
+        pictures
+            .1
+            .entry(id.to_string())
+            .or_insert_with(|| {
+                let (width, height, rgba) = deck_core::pictures::pixels(&folder, id)?;
+                let buffer = slint::SharedPixelBuffer::<slint::Rgba8Pixel>::clone_from_slice(
+                    &rgba, width, height,
+                );
+                Some(slint::Image::from_rgba8(buffer))
+            })
+            .clone()
+    })
+}
+
+/// A scene's picture for a key, as the window draws it.
+fn picture_image(picture: &deck_core::ppm::Picture) -> slint::Image {
+    let buffer = slint::SharedPixelBuffer::<slint::Rgb8Pixel>::clone_from_slice(
+        &picture.rgb,
+        picture.width,
+        picture.height,
+    );
+    slint::Image::from_rgb8(buffer)
 }

@@ -49,6 +49,88 @@ pub trait Laptop: Send + Sync {
     fn fetch_text(&self, _url: &str) -> Option<String> {
         None
     }
+    /// The apps and games in this PC's Start menu, for "Add an app or game". Read on
+    /// this PC only; nothing is sent anywhere.
+    fn installed_apps(&self) -> Vec<InstalledApp> {
+        Vec::new()
+    }
+    /// The program a Start menu shortcut starts, like "spotify.exe", so its key can
+    /// find its window. `None` when Windows can't tell (a game opened by its launcher).
+    fn program_of_shortcut(&self, _path: &str) -> Option<String> {
+        None
+    }
+    /// A program's (or shortcut's) own icon, as Windows shows it: width, height and
+    /// RGBA pixels. `None` when there's none.
+    fn program_icon(&self, _path: &str) -> Option<(u32, u32, Vec<u8>)> {
+        None
+    }
+}
+
+/// An app or game in the Start menu: its name, and the shortcut that opens it.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct InstalledApp {
+    pub name: String,
+    pub path: String,
+}
+
+/// Start menu entries that aren't apps to open from a key.
+const NOT_APPS: [&str; 8] = [
+    "uninstall",
+    "help",
+    "read me",
+    "readme",
+    "manual",
+    "documentation",
+    "website",
+    "license",
+];
+
+/// The apps and games in these Start menu folders (and their folders, a few deep):
+/// every shortcut, named as the Start menu names it, once each, in a-to-z order.
+pub fn apps_in(folders: &[std::path::PathBuf]) -> Vec<InstalledApp> {
+    fn walk(folder: &std::path::Path, depth: usize, found: &mut Vec<InstalledApp>) {
+        let Ok(entries) = std::fs::read_dir(folder) else {
+            return;
+        };
+        for entry in entries.flatten() {
+            let path = entry.path();
+            if path.is_dir() {
+                if depth < 3 {
+                    walk(&path, depth + 1, found);
+                }
+                continue;
+            }
+            let is_link = path
+                .extension()
+                .is_some_and(|e| e.eq_ignore_ascii_case("lnk") || e.eq_ignore_ascii_case("url"));
+            let name = path
+                .file_stem()
+                .map(|s| s.to_string_lossy().trim().to_string())
+                .unwrap_or_default();
+            let lower = name.to_lowercase();
+            if is_link && !name.is_empty() && !NOT_APPS.iter().any(|word| lower.contains(word)) {
+                found.push(InstalledApp {
+                    name,
+                    path: path.display().to_string(),
+                });
+            }
+        }
+    }
+    let depth = |path: &str| std::path::Path::new(path).components().count();
+    let mut found = Vec::new();
+    for folder in folders {
+        walk(folder, 0, &mut found);
+    }
+    found.sort_by(|a, b| {
+        a.name
+            .to_lowercase()
+            .cmp(&b.name.to_lowercase())
+            // Of two with one name, the one nearer the top of the Start menu
+            .then(depth(&a.path).cmp(&depth(&b.path)))
+            .then(a.path.cmp(&b.path))
+    });
+    found.dedup_by(|a, b| a.name.eq_ignore_ascii_case(&b.name));
+    found
 }
 
 /// Remembers what it was asked to do. Tests make a call fail with [`FakeLaptop::fail`].
@@ -69,6 +151,9 @@ struct FakeState {
     starts_with_windows: bool,
     /// What the website says, for the update check; `None`: no answer.
     web: Option<String>,
+    apps: Vec<InstalledApp>,
+    /// Shortcut path, and the program it starts.
+    shortcuts: Vec<(String, String)>,
 }
 
 impl FakeLaptop {
@@ -113,6 +198,24 @@ impl FakeLaptop {
     /// Windows' mic mute; `None` for a PC with no microphone.
     pub fn set_mic(&self, muted: Option<bool>) {
         self.state().mic_muted = muted;
+    }
+
+    /// The Start menu's apps.
+    pub fn set_installed_apps(&self, apps: &[(&str, &str)]) {
+        self.state().apps = apps
+            .iter()
+            .map(|(name, path)| InstalledApp {
+                name: name.to_string(),
+                path: path.to_string(),
+            })
+            .collect();
+    }
+
+    /// The program a shortcut starts.
+    pub fn set_shortcut(&self, path: &str, program: &str) {
+        self.state()
+            .shortcuts
+            .push((path.to_string(), program.to_string()));
     }
 
     fn call(&self, name: &str, value: &str) -> Result<(), String> {
@@ -211,6 +314,23 @@ impl Laptop for FakeLaptop {
     fn fetch_text(&self, url: &str) -> Option<String> {
         self.state().calls.push(("fetch".into(), url.into()));
         self.state().web.clone()
+    }
+
+    fn installed_apps(&self) -> Vec<InstalledApp> {
+        self.state().apps.clone()
+    }
+
+    fn program_icon(&self, path: &str) -> Option<(u32, u32, Vec<u8>)> {
+        // A plain 2 by 2 icon for any program it knows
+        let state = self.state();
+        let known = state.apps.iter().any(|app| app.path == path) || path.ends_with(".exe");
+        known.then(|| (2, 2, [40, 120, 220, 255].repeat(4)))
+    }
+
+    fn program_of_shortcut(&self, path: &str) -> Option<String> {
+        let state = self.state();
+        let found = state.shortcuts.iter().find(|(link, _)| link == path);
+        found.map(|(_, program)| program.clone())
     }
 }
 

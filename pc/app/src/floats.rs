@@ -55,6 +55,8 @@ pub struct Floats {
     mini_quiet: Cell<bool>,
     /// Where the mini deck is, while it's dragged: saved when it's let go.
     mini_at: Rc<Cell<(i32, i32)>>,
+    /// The shape and opacity Windows was last given: (keys, scale × 100, see-through).
+    mini_shaped: Cell<Option<(usize, i32, bool)>>,
 }
 
 impl Floats {
@@ -67,6 +69,7 @@ impl Floats {
             mini: RefCell::default(),
             mini_quiet: Cell::default(),
             mini_at: Rc::default(),
+            mini_shaped: Cell::default(),
         }
     }
 
@@ -150,6 +153,19 @@ impl Floats {
                 has_color: tile.color.is_some(),
                 color: crate::ui::colour(tile.color),
                 folder: tile.folder,
+                // The mini deck stays light: no pictures on top of a game
+                has_picture: false,
+                picture: Default::default(),
+                has_own_picture: tile
+                    .own_picture
+                    .as_deref()
+                    .and_then(crate::ui::own_picture)
+                    .is_some(),
+                own_picture: tile
+                    .own_picture
+                    .as_deref()
+                    .and_then(crate::ui::own_picture)
+                    .unwrap_or_default(),
             })
             .collect();
         mini.set_keys(std::rc::Rc::new(slint::VecModel::from(tiles)).into());
@@ -169,6 +185,32 @@ impl Floats {
         if !self.mini_quiet.get() {
             self.mini_quiet
                 .set(deck_system::float::keep_quiet(handle(window), false));
+        }
+        // Clicks go through the gaps between keys; See-through lets the game show
+        let scale = window.scale_factor();
+        let now = (
+            keys.len(),
+            (scale * 100.0).round() as i32,
+            view.settings.mini_see_through,
+        );
+        if self.mini_quiet.get() && self.mini_shaped.get() != Some(now) {
+            let parts: Vec<(i32, i32, i32, i32)> = mini_deck::shape(keys.len())
+                .into_iter()
+                .map(|(x, y, w, h)| {
+                    (
+                        (x * scale).floor() as i32,
+                        (y * scale).floor() as i32,
+                        (w * scale).ceil() as i32,
+                        (h * scale).ceil() as i32,
+                    )
+                })
+                .collect();
+            let alpha = if now.2 { mini_deck::SEE_THROUGH } else { 255 };
+            let shaped = deck_system::float::shape(handle(window), &parts);
+            let faded = deck_system::float::opacity(handle(window), alpha);
+            if shaped && faded {
+                self.mini_shaped.set(Some(now));
+            }
         }
     }
 

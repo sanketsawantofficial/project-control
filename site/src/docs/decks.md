@@ -2,7 +2,7 @@
 
 A **deck** is a set of pages of keys for one job: streaming, meetings, work, presenting. Make as many as you like. Your phone always shows the one in use.
 
-![Your decks on the phone](../img/decks.jpg)
+![Your decks on the phone](../img/meetings.jpg)
 
 ## Your first deck
 
@@ -16,6 +16,12 @@ The first time the laptop app opens, it offers to bring your decks over from the
 - **On the laptop:** **Deck**, click the deck's name at the top, then **Use this deck**.
 
 Every phone switches together, because the laptop keeps which deck is in use. **Panic** is the same on every deck: safety doesn't change with the job.
+
+## Your favourites first
+
+After two weeks with a deck, and at least 30 presses on it, the **Deck** page may ask **Put your favourites first?** It names the keys you press most (each at least 5 times; scene keys, Panic, Undo and **Try this key** never count). **Move them** puts them at the front of the first page, on the PC and every phone: each swaps places with the key that was there, so no page gets more keys. **Not now** rests every suggestion for 14 days. It never asks while you're live, and it never moves a key by itself.
+
+The counts are how many times each key was pressed and the day of the last press, in a file on this PC only. **Settings › Privacy › Suggest my favourites** turns the counting off; **Forget the counts** deletes the file.
 
 ## Decks that come up by themselves
 
@@ -43,6 +49,16 @@ A key for Teams, Zoom, Meet, PowerPoint or Slack brings that app to the front, t
 - The keys are each app's standard shortcuts. If you changed a shortcut inside the app, change the key too, or use **Press a shortcut** to set your own.
 
 The app presses keys only when you tap one. It never watches your keyboard, and nothing you type or see leaves your laptop.
+
+## Keys that open an app or game
+
+An app key does one of three things. Pick it under **What should the key do?**
+
+- **Open it**: starts the app. If it's open already, it comes to the front instead, so you never get a second copy.
+- **Open it, then switch scene**: the same, then it waits for the app's window (up to a minute) and puts the scene you picked on air. If the window doesn't come, or you press Panic, the scene stays as it is.
+- **Bring it to the front**: only if it's open. It never starts the app.
+
+The app finds the window by the program's file name (like `spotify.exe`), which Windows reads from the Start menu's shortcut when you pick the app. Some games start through a launcher that names no program: those keys can only **Open it**. Only this laptop can make keys that open apps; a phone never can. We never close apps for you.
 
 ## Without OBS
 

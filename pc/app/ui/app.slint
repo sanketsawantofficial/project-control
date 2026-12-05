@@ -1,7 +1,7 @@
 // The PC app's window: the sidebar, the screens, and the answers to what was done.
 // Everything it shows comes from the engine (pc/app/src/ui.rs); it never guesses.
 import { SoundsScreen, SoundsModel, SoundRow } from "sounds.slint";
-import { AfterScreen, AfterModel, MarkRow, MomentRow } from "after.slint";
+import { AfterScreen, AfterModel, MarkRow, MomentRow, MakeRow } from "after.slint";
 export { MicLight, MiniDeck } from "float.slint";
 import { RoutinesScreen, RoutinesModel, RoutineRow, RunRow, RoutineDraft } from "routines.slint";
 import "fonts/IBMPlexSans-Regular.ttf";
@@ -975,6 +975,8 @@ export component AppWindow inherits Window {
     callback after-rename(int, string);
     callback after-copy();
     callback after-show-clip(int);
+    callback after-make-key(int);
+    callback after-next-time(string);
     callback after-choose(int);
     callback sound-add();
     callback sound-play(string);
@@ -1049,6 +1051,8 @@ export component AppWindow inherits Window {
     callback try-key();
     callback find-key(string);
     callback find-pick(int);
+    callback favourites-move();
+    callback favourites-not-now();
     callback remove-deck();
     // Settings
     callback settings-shown(bool);
@@ -1070,6 +1074,9 @@ export component AppWindow inherits Window {
     callback set-alert-clips(bool);
     callback set-mic-light(string);
     callback set-mini-deck(bool);
+    callback set-mini-see-through(bool);
+    callback set-suggestions(bool);
+    callback forget-counts();
     callback set-mic-light-at(string);
     callback set-on-close(string);
     // Closing the window asks first (module 69)
@@ -1077,10 +1084,18 @@ export component AppWindow inherits Window {
     callback close-answer(bool, bool);
     callback set-countdown(string);
     callback set-effects(string);
+    callback set-scene-pictures(bool);
+    callback set-reduce-motion(bool);
     callback set-look(string);
     callback set-accent(string);
+    callback set-contrast(string);
+    callback set-accent-hue(float);
+    callback set-look-on-phones(bool);
     callback set-mute-desktop(bool);
     callback remove-step(int);
+    callback plan-add();
+    callback plan-remove(int);
+    callback plan-change(int, string, string);
     callback guard-on(bool);
     callback guard-source(string);
     callback silent(string);
@@ -1297,6 +1312,8 @@ export component AppWindow inherits Window {
                 }
                 rename(index, name) => { root.after-rename(index, name); }
                 copy => { root.after-copy(); }
+                make-key(index) => { root.after-make-key(index); }
+                next-time(note) => { root.after-next-time(note); }
                 show-clip(index) => { root.after-show-clip(index); }
             }
             if root.page == "routines": RoutinesScreen {
@@ -1374,6 +1391,8 @@ export component AppWindow inherits Window {
                 try-key => { root.try-key(); }
                 find(words) => { root.find-key(words); }
                 find-pick(index) => { root.find-pick(index); }
+                favourites-move => { root.favourites-move(); }
+                favourites-not-now => { root.favourites-not-now(); }
             }
             if root.page == "phones": PhonesScreen {
                 vertical-stretch: 1;
@@ -1414,14 +1433,25 @@ export component AppWindow inherits Window {
                 set-alert-clips(on) => { root.set-alert-clips(on); }
                 set-mic-light(words) => { root.set-mic-light(words); }
                 set-mini-deck(on) => { root.set-mini-deck(on); }
+                set-mini-see-through(on) => { root.set-mini-see-through(on); }
+                set-suggestions(on) => { root.set-suggestions(on); }
+                forget-counts => { root.forget-counts(); }
                 set-mic-light-at(words) => { root.set-mic-light-at(words); }
                 set-on-close(value) => { root.set-on-close(value); }
                 set-countdown(words) => { root.set-countdown(words); }
                 set-effects(words) => { root.set-effects(words); }
+                set-scene-pictures(on) => { root.set-scene-pictures(on); }
+                set-reduce-motion(on) => { root.set-reduce-motion(on); }
                 set-look(name) => { root.set-look(name); }
                 set-accent(name) => { root.set-accent(name); }
+                set-contrast(value) => { root.set-contrast(value); }
+                set-accent-hue(hue) => { root.set-accent-hue(hue); }
+                set-look-on-phones(on) => { root.set-look-on-phones(on); }
                 set-mute-desktop(on) => { root.set-mute-desktop(on); }
                 remove-step(index) => { root.remove-step(index); }
+                plan-add => { root.plan-add(); }
+                plan-remove(index) => { root.plan-remove(index); }
+                plan-change(index, field, value) => { root.plan-change(index, field, value); }
                 guard-on(on) => { root.guard-on(on); }
                 guard-source(name) => { root.guard-source(name); }
                 silent(words) => { root.silent(words); }

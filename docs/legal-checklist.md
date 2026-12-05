@@ -68,6 +68,7 @@ The apps ([rebuild.md](rebuild.md)); a test fails if one of their packages has n
 | rfd | PC | MIT | Windows' own file picker, for adding a sound (Windows only; brings windows-sys, raw-window-handle: MIT or Apache-2.0) |
 | windows | PC | MIT or Apache-2.0 | Windows' own calls (shortcuts, later the tray and the mic), Windows only |
 | mdns-sd | PC | Apache-2.0 OR MIT | Announces the PC on the home network (`_ctrldeck._tcp`), for pairing without the camera |
+| image | PC app | MIT OR Apache-2.0 | Makes your own key pictures and programs' icons key-sized (PNG and JPEG only). Already in the app through Slint; brings png, zune-jpeg, zune-core, moxcms, byteorder-lite, bytemuck, num-traits (each MIT, Apache-2.0, BSD-3-Clause, Zlib or Unlicense, at our choice): no new package in Cargo.lock |
 | png | PC, pictures only | MIT OR Apache-2.0 | Saves the window's pictures (`examples/shots.rs`); never in the app |
 | IBM Plex Sans and Mono (fonts) | PC | SIL Open Font License 1.1 | The window's type: 5 weights cut down to Latin, with `OFL.txt` beside them in `pc/app/ui/fonts/` |
 | org.jetbrains.compose.runtime:runtime | Phone | Apache-2.0 | Compose |
@@ -75,6 +76,8 @@ The apps ([rebuild.md](rebuild.md)); a test fails if one of their packages has n
 | org.jetbrains.compose.ui:ui | Phone | Apache-2.0 | Drawing and touch |
 | androidx.activity:activity-compose | Phone | Apache-2.0 | Shows Compose in the Android app |
 | androidx.core:core | Phone | Apache-2.0 | 1.18.0, already under activity-compose. Hides the phone's bars for Look › Hide the phone's bars; named on its own so its version is fixed |
+| org.jetbrains.compose.ui:ui-test | Phone, tests only | Apache-2.0 | Same version as Compose. Lays out the screens at every size in the jvm tests (`EverySizeTest`). Never in the Android app |
+| org.jetbrains.skiko:skiko-awt-runtime-linux-x64 | Phone, tests only | Apache-2.0 | 0.150.2. Skia's Linux library, so `scripts/phone_shots.py` can draw the app's own screens for the website. Never in the Android app |
 | com.journeyapps:zxing-android-embedded | Phone | Apache-2.0 | Scanning the PC's QR code (4.3.0, without its newer zxing core) |
 | com.google.zxing:core | Phone | Apache-2.0 | Reading the QR code (3.3.0, the last that runs on Android 6) |
 | com.squareup.okhttp3:okhttp | Phone | Apache-2.0 | The encrypted WebSocket to the PC, its certificate pinned (4.12.0) |

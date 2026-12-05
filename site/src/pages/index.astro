@@ -52,7 +52,7 @@ import { build, buildLine, niceDate, size } from "../lib/build";
         </a>
         <a class="dl" id="dl-android" href={build.files.apk.url} download>
           <svg class="dl-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/></svg>
-          <span class="dl-text"><b>Android app</b><small>Optional · Android 6+ · {size(build.files.apk)}</small></span>
+          <span class="dl-text"><b>Android app</b><small>Android 6 or newer · {size(build.files.apk)}</small></span>
         </a>
       </div>
       <p class="smartscreen">Windows may say it protected your PC: this free early build isn't signed yet. Choose <b>More info</b>, then <b>Run anyway</b>.</p>
@@ -189,6 +189,26 @@ import { build, buildLine, niceDate, size } from "../lib/build";
   </section>
 
   <!-- On your phone: a carousel of real screens -->
+  <!-- Try it here: a pretend deck, drawn by site.js; nothing is sent anywhere -->
+  <section class="wrap reveal center try" id="try" hidden>
+    <p class="eyebrow">Try it here</p>
+    <h2>Tap a key.</h2>
+    <p class="section-lead">A pretend deck in your browser. Nothing is sent anywhere.</p>
+    <div class="try-phone">
+      <p class="try-status" aria-live="polite"><span class="try-dot" aria-hidden="true"></span><span id="try-line">Live · Scene: Gaming</span></p>
+      <div class="try-banner" id="try-banner" role="alert" hidden><b>You're muted.</b> You started talking. <button type="button" data-try="mic">Unmute</button></div>
+      <div class="try-keys">
+        <button type="button" class="try-key" data-try="scene" data-scene="Starting soon" aria-pressed="false">Starting soon<small>Scene</small></button>
+        <button type="button" class="try-key" data-try="scene" data-scene="Gaming" aria-pressed="true">Gaming<small>On air</small></button>
+        <button type="button" class="try-key" data-try="scene" data-scene="Be right back" aria-pressed="false">Be right back<small>Scene</small></button>
+        <button type="button" class="try-key" data-try="mic" aria-pressed="false">Mic<small id="try-mic">On</small></button>
+        <button type="button" class="try-key" data-try="clip">Save a clip<small id="try-clip">Replay</small></button>
+        <button type="button" class="try-key panic" data-try="panic" aria-pressed="false">Panic<small id="try-panic">Hide everything</small></button>
+      </div>
+      <button type="button" class="try-talk" data-try="talk">Pretend to talk</button>
+    </div>
+  </section>
+
   <section class="reveal" id="look">
     <div class="wrap">
       <p class="eyebrow">On your phone</p>
@@ -482,7 +502,19 @@ import { build, buildLine, niceDate, size } from "../lib/build";
         </details>
         <details>
           <summary>Which phones work?</summary>
-          <ul><li>Android phones with Chrome, on the same Wi-Fi as the laptop: an old one is fine. The optional Android app adds full screen and a stronger buzz. iPhone hasn't been tested yet.</li></ul>
+          <ul><li>Android 6 or newer, with our free Android app, on the same Wi-Fi as the PC: an old phone is fine. iPhone isn't ready yet.</li></ul>
+        </details>
+        <details>
+          <summary>Will it slow my stream?</summary>
+          <ul><li>It only sends commands to OBS, like a click in OBS would. Your video never goes through it, and if the app stops, the stream carries on.</li></ul>
+        </details>
+        <details>
+          <summary>Does it record my voice?</summary>
+          <ul><li>No. Mic Guard reads how loud your mic is, nothing else, and nothing is saved. Nothing leaves your PC and phone. <a href="docs/privacy.html">What goes where</a></li></ul>
+        </details>
+        <details>
+          <summary>What if the phone dies mid-stream?</summary>
+          <ul><li>Nothing happens to the stream. Keys stop until the phone is back; the PC app's mini deck and its shortcut keys keep working.</li></ul>
         </details>
         <details>
           <summary>The phone can't connect</summary>

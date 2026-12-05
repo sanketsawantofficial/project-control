@@ -20,13 +20,13 @@ Tick **Not for streaming** for a routine that shouldn't run while you're live. I
 ## Run, pause and stop
 
 - **Try it now** runs a routine straight away. So does **Ctrl+K** in the PC app: type its name.
-- A key can run one too: in the key editor pick **Work · Run a routine** and choose the routine. It's a key of its own, not one of several steps, and a routine can't start another routine. Like a key that opens a program, it's made on the PC only: the phone can press it but never make one. How it went shows on the key, not in Recent runs.
+- A key can run one too: in the key editor pick **Work · Run a routine** and choose the routine. It's a key of its own, not one of several steps, and a routine can't start another routine. Like a key that opens a program, it's made on the PC only: the phone can press it but never make one. As it runs, the key shows **Step 2 of 4**; how it went shows on the key, not in Recent runs.
 - The switch beside a routine turns it off and on. A key still runs a routine that's switched off.
 - **Panic** stops a routine before its next step. Only one set of steps runs at a time: a routine that's due while a key's steps are running doesn't start, and Recent runs says so.
 
 ## Recent runs
 
-**Recent runs** lists the last 20: what started each one, and how it went. A run that stopped says at which step and why, like "Step 2 of 3: OBS didn't answer in time". The list is kept until the app quits.
+**Recent runs** lists the last 20: what started each one, and how it went. A run that stopped says at which step and why, like "Step 2 of 3: OBS didn't answer in time". The list stays after the app quits, in its own file on this PC.
 
 ## Good to know
 
