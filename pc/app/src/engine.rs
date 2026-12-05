@@ -1225,6 +1225,48 @@ impl Engine {
         }
     }
 
+    /// After the stream › Make it a key: add the key to the first page of the deck in
+    /// use with room for it.
+    pub fn make_key(&self, made: &deck_core::recap::Suggestion) {
+        let fields: Vec<(&str, &str)> = made
+            .fields
+            .iter()
+            .map(|(name, value)| (name.as_str(), value.as_str()))
+            .collect();
+        let key = deck_core::deck::Key::new(
+            &made.label,
+            deck_core::deck::Action::new(made.action, &fields),
+        );
+        let mut settings = (*self.snapshot().settings).clone();
+        let active = settings.active.min(settings.profiles.len() - 1);
+        let room = settings.profiles[active]
+            .pages
+            .iter_mut()
+            .find(|page| page.keys.len() < deck_core::deck::MAX_KEYS_PER_PAGE);
+        let Some(page) = room else {
+            return self.toast(
+                false,
+                "This deck is full. Make room on the Deck page first.",
+            );
+        };
+        let page_name = page.name.clone();
+        page.keys.push(key);
+        match self.save_settings(settings) {
+            Ok(()) => self.toast(true, format!("Added {} to {page_name}.", made.label)),
+            Err(problem) => self.toast(false, problem),
+        }
+    }
+
+    /// After the stream › Next time: keep the note for the next check (empty clears it).
+    pub fn set_next_time(&self, note: &str) {
+        let note: String = note
+            .trim()
+            .chars()
+            .take(deck_core::deck::NOTE_MAX)
+            .collect();
+        self.change_settings(|settings| settings.next_time = note);
+    }
+
     /// Put a stream's chapters on the clipboard, for the video's description.
     pub fn copy_chapters(&self, started: i64) {
         let found = self

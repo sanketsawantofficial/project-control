@@ -401,6 +401,9 @@ impl Default for MicGuard {
     }
 }
 
+/// The longest After the stream › Next time note, in characters.
+pub const NOTE_MAX: usize = 200;
+
 /// Everything in the deck file.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Settings {
@@ -429,6 +432,8 @@ pub struct Settings {
     pub reduce_motion: bool,
     /// Ask the website for a newer version (off unless turned on).
     pub check_updates: bool,
+    /// After the stream › Next time: a note the check before going live shows.
+    pub next_time: String,
     /// The phone asks "Hide the stream now?" before Panic (off: one tap hides).
     pub panic_ask_first: bool,
     /// Seconds counted down on the PC before the stream starts (0: none).
@@ -549,6 +554,7 @@ impl Default for Settings {
             scene_pictures: false,
             reduce_motion: false,
             check_updates: false,
+            next_time: String::new(),
             panic_ask_first: false,
             countdown: 0,
             log_days: 7,
@@ -617,6 +623,9 @@ impl Settings {
         }
         if self.check_updates {
             data.insert("checkUpdates".into(), json!(true));
+        }
+        if !self.next_time.trim().is_empty() {
+            data.insert("nextTime".into(), json!(self.next_time.trim()));
         }
         if self.panic_ask_first {
             data.insert("panicAskFirst".into(), json!(true));
@@ -940,6 +949,11 @@ pub fn parse(data: &Value) -> Result<Parsed, SettingsError> {
         scene_pictures: data.get("scenePictures") == Some(&json!(true)),
         reduce_motion: data.get("reduceMotion") == Some(&json!(true)),
         check_updates: data.get("checkUpdates") == Some(&json!(true)),
+        next_time: data
+            .get("nextTime")
+            .and_then(Value::as_str)
+            .map(|note| note.chars().take(NOTE_MAX).collect())
+            .unwrap_or_default(),
         panic_ask_first: data.get("panicAskFirst") == Some(&json!(true)),
         countdown: data
             .get("countdown")

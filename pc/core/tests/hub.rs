@@ -657,6 +657,26 @@ async fn all_good_means_nothing_held_back() {
 }
 
 #[tokio::test]
+async fn the_note_from_last_time_shows_in_the_check_and_holds_nothing_back() {
+    let r = rig().await;
+    let mut settings = r.hub.settings();
+    settings.next_time = "Charge the phone first".into();
+    r.hub.change_settings(settings.clone());
+    let checks = r.hub.check(false);
+    assert_eq!(problem_ids(&checks), Vec::<&str>::new());
+    let note = checks.iter().find(|c| c.id == "note").expect("the note");
+    assert_eq!(
+        note.words,
+        "Your note from last time: Charge the phone first"
+    );
+    // Kept in the deck file
+    let data = settings.to_json();
+    assert_eq!(data["nextTime"], "Charge the phone first");
+    let again = deck_core::deck::parse(&data).unwrap().settings;
+    assert_eq!(again.next_time, "Charge the phone first");
+}
+
+#[tokio::test]
 async fn low_recording_space_is_named_before_mic_guard() {
     let mut r = rig().await;
     r.hub.change_settings(with_go_live_and_clip(&r, true));

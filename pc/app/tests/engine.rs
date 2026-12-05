@@ -1468,3 +1468,40 @@ async fn a_snippet_from_the_palette_is_copied_with_its_fill_ins() {
     );
     engine.stop();
 }
+
+#[tokio::test]
+async fn make_it_a_key_adds_it_to_the_deck_in_use_and_next_time_is_kept() {
+    let fake = FakeObs::start().await.unwrap();
+    let (folder, shared) = folders();
+    std::fs::create_dir_all(&folder).unwrap();
+    store::save(&folder.join(store::DECK_FILE), &streaming_deck()).unwrap();
+    let engine = Engine::start(options(&folder, &shared, at(&fake)))
+        .await
+        .unwrap();
+    let view = connected(&engine).await;
+    let before = view.settings.profile().every_key().len();
+    engine.make_key(&deck_core::recap::Suggestion {
+        label: "Chatting".into(),
+        action: "scene",
+        fields: vec![("name".into(), "Chatting".into())],
+        why: "You put Chatting on air 2 times".into(),
+    });
+    engine.set_next_time("  Charge the phone first  ");
+    let view = engine.snapshot();
+    let keys = view.settings.profile().every_key();
+    assert_eq!(keys.len(), before + 1);
+    let made = keys.last().unwrap();
+    assert_eq!(made.label, "Chatting");
+    assert_eq!(made.steps()[0].field("name"), Some("Chatting"));
+    assert_eq!(view.settings.next_time, "Charge the phone first");
+    engine.stop();
+    // Saved: still there after a restart
+    let engine = Engine::start(options(&folder, &shared, at(&fake)))
+        .await
+        .unwrap();
+    assert_eq!(
+        engine.snapshot().settings.next_time,
+        "Charge the phone first"
+    );
+    engine.stop();
+}

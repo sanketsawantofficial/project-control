@@ -1280,6 +1280,10 @@ pub struct AfterWords {
     /// The streams kept, for the picker: "Today, 9:30 PM".
     pub streams: Vec<String>,
     pub chosen: usize,
+    /// Make it a key: what the deck in use has no key for yet.
+    pub make: Vec<deck_core::recap::Suggestion>,
+    /// Next time: the note the check before going live shows.
+    pub next_time: String,
 }
 
 fn day_and_time(at: i64, now: DateTime<Local>) -> String {
@@ -1362,6 +1366,8 @@ pub fn after(view: &View, chosen: usize, now: DateTime<Local>) -> AfterWords {
             .map(|kept| day_and_time(kept.started, now))
             .collect(),
         chosen,
+        make: deck_core::recap::make_it_a_key(recap, &view.settings),
+        next_time: view.settings.next_time.clone(),
     }
 }
 

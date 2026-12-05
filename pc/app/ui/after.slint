@@ -16,6 +16,11 @@ export struct MomentRow {
     name: string,
 }
 
+export struct MakeRow {
+    label: string,
+    why: string,
+}
+
 export struct AfterModel {
     empty: bool,
     live: bool,
@@ -28,6 +33,8 @@ export struct AfterModel {
     catches: [MomentRow],
     streams: [string],
     chosen: int,
+    make: [MakeRow],
+    next-time: string,
 }
 
 component MomentLine {
@@ -147,6 +154,8 @@ export component AfterScreen inherits Rectangle {
     callback copy();
     // Open a clip's folder, with the clip picked
     callback show-clip(int);
+    callback make-key(int);
+    callback next-time(string);
     accessible-role: main;
     accessible-label: "After the stream";
 
@@ -325,6 +334,67 @@ export component AfterScreen inherits Rectangle {
                                 item: catch;
                                 icon: Icons.mic-off;
                                 tint: Theme.live;
+                            }
+                        }
+                    }
+                    if root.model.make.length > 0: Card {
+                        VerticalLayout {
+                            spacing: 8px;
+                            CardTitle {
+                                text: "Make it a key";
+                            }
+                            for made[index] in root.model.make: HorizontalLayout {
+                                spacing: 10px;
+                                VerticalLayout {
+                                    horizontal-stretch: 1;
+                                    alignment: center;
+                                    Text {
+                                        text: made.label;
+                                        font-size: 13.5px;
+                                        font-weight: 600;
+                                        color: Theme.text;
+                                        overflow: elide;
+                                    }
+                                    Text {
+                                        text: made.why;
+                                        font-size: 12.5px;
+                                        color: Theme.text-2;
+                                        wrap: word-wrap;
+                                    }
+                                }
+                                Button {
+                                    text: "Make it a key";
+                                    clicked => { root.make-key(index); }
+                                }
+                            }
+                        }
+                    }
+                    Card {
+                        VerticalLayout {
+                            spacing: 8px;
+                            CardTitle {
+                                text: "Next time";
+                            }
+                            Text {
+                                text: "A note for your next stream. The check before going live shows it.";
+                                font-size: 12.5px;
+                                color: Theme.text-2;
+                                wrap: word-wrap;
+                            }
+                            HorizontalLayout {
+                                spacing: 8px;
+                                note-box := LineEdit {
+                                    horizontal-stretch: 1;
+                                    min-height: 40px;
+                                    text: root.model.next-time;
+                                    placeholder-text: "Like: charge the phone first";
+                                    accessible-label: "Note for next time";
+                                    accepted(words) => { root.next-time(words); }
+                                }
+                                Button {
+                                    text: "Keep";
+                                    clicked => { root.next-time(note-box.text); }
+                                }
                             }
                         }
                     }

@@ -1060,6 +1060,17 @@ fn show_after(window: &AppWindow, view: &View) {
         catches: model(moment_rows(&after.catches)),
         streams: model(after.streams.iter().map(|s| s.as_str().into()).collect()),
         chosen: after.chosen as i32,
+        make: model(
+            after
+                .make
+                .iter()
+                .map(|m| MakeRow {
+                    label: m.label.as_str().into(),
+                    why: m.why.as_str().into(),
+                })
+                .collect(),
+        ),
+        next_time: after.next_time.as_str().into(),
     });
     AFTER_SHOWN.with(|shown| *shown.borrow_mut() = Some(after));
 }
@@ -1096,6 +1107,20 @@ fn connect_after(window: &AppWindow, engine: &Engine) {
             doing.copy_chapters(started);
         }
     });
+    let doing = engine.clone();
+    window.on_after_make_key(move |index| {
+        let made = AFTER_SHOWN.with(|shown| {
+            shown
+                .borrow()
+                .as_ref()
+                .and_then(|a| a.make.get(index.max(0) as usize).cloned())
+        });
+        if let Some(made) = made {
+            doing.make_key(&made);
+        }
+    });
+    let doing = engine.clone();
+    window.on_after_next_time(move |note| doing.set_next_time(&note));
     let doing = engine.clone();
     window.on_after_show_clip(move |index| {
         let started = AFTER_SHOWN.with(|shown| shown.borrow().as_ref().map(|a| a.started));

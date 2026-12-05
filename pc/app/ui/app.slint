@@ -1,7 +1,7 @@
 // The PC app's window: the sidebar, the screens, and the answers to what was done.
 // Everything it shows comes from the engine (pc/app/src/ui.rs); it never guesses.
 import { SoundsScreen, SoundsModel, SoundRow } from "sounds.slint";
-import { AfterScreen, AfterModel, MarkRow, MomentRow } from "after.slint";
+import { AfterScreen, AfterModel, MarkRow, MomentRow, MakeRow } from "after.slint";
 export { MicLight, MiniDeck } from "float.slint";
 import { RoutinesScreen, RoutinesModel, RoutineRow, RunRow, RoutineDraft } from "routines.slint";
 import "fonts/IBMPlexSans-Regular.ttf";
@@ -975,6 +975,8 @@ export component AppWindow inherits Window {
     callback after-rename(int, string);
     callback after-copy();
     callback after-show-clip(int);
+    callback after-make-key(int);
+    callback after-next-time(string);
     callback after-choose(int);
     callback sound-add();
     callback sound-play(string);
@@ -1305,6 +1307,8 @@ export component AppWindow inherits Window {
                 }
                 rename(index, name) => { root.after-rename(index, name); }
                 copy => { root.after-copy(); }
+                make-key(index) => { root.after-make-key(index); }
+                next-time(note) => { root.after-next-time(note); }
                 show-clip(index) => { root.after-show-clip(index); }
             }
             if root.page == "routines": RoutinesScreen {
