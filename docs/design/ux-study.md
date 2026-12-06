@@ -134,3 +134,100 @@ Each day ends with all checks run and new pictures, and one release at the end o
 - Linear: <https://linear.app/blog/how-we-redesigned-the-linear-ui>, <https://linear.app/now/behind-the-latest-design-refresh>, <https://linear.app/changelog/2026-03-12-ui-refresh>, <https://linear.app/changelog/2025-10-16-mobile-app-redesign>
 - Phone control decks (Elgato's page first): <https://www.elgato.com/us/en/explorer/products/stream-deck/virtual-stream-deck-and-stream-deck-mobile-what-are-the-differences/>, <https://docs.technotim.com/posts/touchportal-vs-streamdeck/>, <https://alternativeto.net/software/elgato-stream-deck-mobile>
 - Motion: <https://camoa.github.io/dev-guides/css/css-craft/motion-design-tokens>, <https://atlassian.design/foundations/motion/applying-motion>, <https://m1.material.io/motion/duration-easing.html>
+
+## Part 3: the owner's layout (6 December 2026)
+
+The owner's own design for the phone deck, the keys, the PC's page strip, a Gaming deck, the phone's bar on the PC, and drag and drop. Words in quotes are the owner's. Each item says what it changes and what it needs; nothing here is built yet.
+
+### The phone deck: five bands
+
+Upright, top to bottom:
+
+| Band | What's in it |
+| --- | --- |
+| 1. Header | Profile picture, profile name, a gap, the deck picker ("Streaming ▾", "Work ▾", "Gaming ▾"), the settings button (the sliders sheet) |
+| 2. Strip | Every tab in one sliding row: the deck's pages (Main, Vertical…), Chat, Sounds, Plan (timers), Focus, Levels, Preview. It scrolls sideways and wraps round ("rotating and loop"); the order is set on the PC with ‹ › or drag |
+| 3. Keys | The deck's keys, as big as the space allows, in a proper grid (columns from the key size: Large 2, Medium 3, Small 4; List one a row) |
+| 4. Page dots | One dot per page, the current one filled. Swipe the keys left or right to go to the next or last page; the dots follow. Tapping a dot jumps there |
+| 5. Footer | The bar: Mic, up to two pinned keys, Undo, Panic |
+
+On its side (landscape), the same five as columns, left to right: header and strip in a narrow column, keys in the middle, dots under the keys, the bar as a column on the right (Panic at the bottom corner, as today).
+
+What it replaces: today's three rows of chips. Plan, Focus, Levels and Preview stop being separate buttons and become tabs in the strip; the deck picker moves into the header.
+
+Needs:
+- **Profile picture** is new: picked on the PC (Settings › Profile), shrunk to 96 × 96 on the PC (the `image` package already does this for key pictures), sent once in the deck message. A message change. No picture: the first letter of the name in a circle.
+- **Swiping pages**: Compose's `HorizontalPager` (in Compose foundation, already used: no new package). Swiping never runs a key; a swipe that starts on a key cancels its tap.
+- **Looping strip**: a sideways scroll that wraps round. With few tabs it doesn't loop (nothing to wrap).
+
+### Keys that look made, not random
+
+Today a key is a tall card with an edge and a gradient, the icon top left, the name below (often wrapping), the state in small type. On the PC, keys of different kinds look unrelated ("random").
+
+The new key, the same on PC and phone:
+- A square with medium corners, a flat fill a step above the page, no edge at rest.
+- The **icon centred and large** (about 40% of the key), in the key's colour if it has one.
+- The **name under it, one line**, shrinking one step before it is cut; never wrapping.
+- **State as a small pill** in the top corner ("On air", "On", "Muted"), red, green or amber with its word. A live key also gets a thin coloured edge.
+- **Pressed:** dips to 97% and darkens, at once. **Waiting:** the pill says "Switching…" after 150 ms (the rule we have).
+- **Kinds by icon, not by shape:** scenes, sounds, mic, apps and folders share one shape; a folder adds a small corner mark.
+
+### More icons, in better groups
+
+Today: 60 icons in 5 groups (Stream, Sound, Apps, Layout, Work; `pc/app/src/icon_groups.rs`). Proposed: about 150 in 9 groups, drawn in the same style (outline, 1.8 line, round ends), each checked at 24 px:
+
+| Group | Adds, for example |
+| --- | --- |
+| Scenes and sources | Camera, screen, window, game, browser, image, text, webcam off, picture in picture |
+| Stream and record | Go live, end, pause, replay, clip, marker, chapter |
+| Sound | Every mic and speaker state, music next/back, ducking, soundboard |
+| Chat and community | Chat, poll, raid, shout-out, follow, subscribe, gift, emote only, slow mode |
+| Gaming | Controller, trophy, skull, crosshair, map, timer, restart, save |
+| Apps | Browser, folder, file, terminal, calculator, mail, calendar |
+| Meetings and work | Camera off, raise hand, leave, share screen, lock, focus, coffee |
+| Arrows and layout | Next, back, up, down, page, grid, folder in, folder out |
+| Status and signs | Check, cross, warning, info, heart, star, fire, flag |
+
+The icons are our own drawings in the Lucide style (as now), never copied art. Names stay plain words, so search ("mic", "camera") finds them.
+
+### The PC page strip: one chip per page
+
+The owner: "[ ‹ , page name, edit icon (rename), eye icon (hide on mobile), › ]". In Edit deck each page chip becomes:
+
+`‹  Main  ✎  👁  ›`
+
+- **‹ ›** move it (as today).
+- **✎** renames it in place: the name becomes a field; Enter keeps, Esc cancels. The separate rename bar under the strip goes.
+- **👁** shows or hides the page on phones (crossed out when hidden; the PC still shows it, dimmed). Never all hidden.
+- The same chip for the deck strip (Streaming, Meetings, Work, Gaming), with ✎ and a delete in its menu.
+- Sounds and Chat get the same chip, without ✎.
+
+### A Gaming deck
+
+A new template beside Streaming, Meetings and Work: scenes (Gameplay, BRB, Starting soon), Mic, Save clip, Mark this moment, Replay, Sounds, Chat, and keys for the game's own shortcuts left to fill. It joins the deck picker on the phone.
+
+### The phone's bar, on the PC's Deck page
+
+Under the keys on the PC's Deck page, a **Bar** section shows the phone's footer as it will look: Mic, the pinned keys, Undo, Panic. In Edit deck:
+- **+** adds a key to the bar (up to two, as today), by picking or by dragging a key down onto it.
+- A **pencil on Panic's corner** opens the side panel for Panic: what it hides and mutes and which side of the phone it sits on: today's Settings › Panic rows and the phone's Panic side, moved to where Panic is. Panic stays free and always on the bar.
+
+### Drag and drop
+
+- **Keys (PC):** in Edit deck, drag a key to a new place; the others move aside (calm motion). Drag onto a folder to put it in; onto the bar to pin it. Slint 1.19 has `DragArea` and `DropArea`, so no new package. ‹ › and Earlier/Later stay for the keyboard.
+- **Keys (phone):** a long press lifts the key in Edit; drag to reorder. Off while live.
+- **Sounds and routines:** the same drag on their lists to change the order. "Earlier" and "Later" stay for the keyboard and screen readers.
+
+### Order to build
+
+| Step | Work | Why this order |
+| --- | --- | --- |
+| 1 | The new key on PC and phone, and the motion base | Everything else is drawn with it |
+| 2 | The phone deck's five bands, page dots and swipe | The biggest change people feel |
+| 3 | The PC page chip (‹ name ✎ 👁 ›) and deck chips | Removes the rename bar; small |
+| 4 | The Bar section with Panic's pencil and side panel | Uses the side panel from 0.66.0 |
+| 5 | Drag and drop for keys, sounds and routines | Needs the new key first |
+| 6 | The Gaming deck and the larger icon set | Content, not structure |
+| 7 | Profile picture (a message change) | Needs a decision on size and storage first |
+
+A picture of steps 1 and 2 goes to the owner before they're built across every screen.
