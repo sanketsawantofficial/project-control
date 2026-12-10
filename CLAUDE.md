@@ -25,6 +25,12 @@ One module or screen at a time, four steps each: basics, design, doc, code (owne
 - Name a branch for what it holds: `module/<name>`, `feature/<name>` or `theme/<name>`. A cloud session's own `claude/...` branch is renamed to one of these before it is merged.
 - After a merge, delete the branch. Never leave old branches behind.
 
+How each piece of work is done (owner, 10 December 2026), in full in `docs/plan.md`:
+
+- Research first: how well-made tools handle it, and the standard (WCAG 2.2 AA, Nielsen's heuristics, Material 3, Fluent 2). Then build it whole, walk the real flow with screenshots, and run `npm run check:changed` before calling it done.
+- A new request that arrives during work goes into the Inbox in `docs/plan.md`; finish the step in hand first.
+- Credits are expensive: read only the docs a task needs, use `npm run check:changed` (one line per step, a log only on failure), and do one plan step per batch.
+
 Replies are plain: no fixed last line (the owner dropped "Next: Max / Next: Normal" on 5 December 2026).
 
 ## Read before changing things
@@ -94,6 +100,7 @@ The blueprint, the clickable design canvas and the deck are claude.ai artifacts 
 
 ```bash
 npm test                  # the docs and what the apps share (Node 22, no packages)
+npm run check             # every check below, one line each; npm run check:changed for only what changed
 ```
 
 The apps (Gradle 9.9.1 and the Android SDK, with `ANDROID_HOME` set, for the phone app):

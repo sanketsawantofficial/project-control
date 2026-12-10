@@ -61,19 +61,21 @@ async function download(asset) {
   return Buffer.from(await answer.arrayBuffer());
 }
 
-async function recentChanges() {
-  const answer = await fetch(`${api}/repos/${repo}/pulls?state=closed&base=main&sort=updated&direction=desc&per_page=30`, { headers });
-  if (!answer.ok) return [];
-  return (await answer.json())
-    .filter((pr) => pr.merged_at)
-    .sort((a, b) => b.merged_at.localeCompare(a.merged_at))
-    .slice(0, 6)
-    .map((pr) => ({ title: pr.title.replace(/\s*\(module \d+\)\s*$/, "").trim(), date: pr.merged_at.slice(0, 10) }));
+// What's new, in users' words: the release notes at the top of docs/status.md
+// ("0.66.0: **A new look.** More words…"). They live in the repo, so every build has them.
+function releaseNotes(text, count = 4) {
+  return [...text.matchAll(/^(\d+\.\d+\.\d+): \*\*(.+?)\*\*(.*)$/gm)].slice(0, count).map(([, version, title, rest]) => {
+    const plain = rest.replace(/\*\*/g, "").replace(/\[([^\]]+)\]\([^)]+\)/g, "$1").replace(/`/g, "");
+    // A bold heading is either a sentence of its own or the start of one: keep the words joined
+    const first = plain.match(/^.*?[.!?](?=\s|$)/)?.[0] ?? plain;
+    const short = first.length > 200 ? `${first.slice(0, 197).trimEnd()}…` : first;
+    return { version, title, text: /^[\s:;,]/.test(short) ? short : ` ${short}` };
+  });
 }
 
 const files = {};
 let published = "";
-let changes = [];
+const changes = releaseNotes(readFileSync(new URL("../docs/status.md", root), "utf8"));
 if (token) {
   const found = await waitForRelease();
   published = found.published_at ?? "";
@@ -89,7 +91,6 @@ if (token) {
     files[kind] = { url: `downloads/${file}`, size: data.length, sha256 };
     console.log(`Fetched ${file} (${data.length} bytes)`);
   }
-  changes = await recentChanges();
 } else {
   for (const [kind, file] of Object.entries(wanted)) {
     files[kind] = { url: `https://github.com/${repo}/releases/download/test-build/${file}`, size: 0 };

@@ -14,7 +14,7 @@ export const build = data as {
   siteUrl: string;
   published: string;
   files: { setup: Download; apk: Download };
-  changes: { title: string; date: string }[];
+  changes: { version: string; title: string; text: string }[];
   apkQr: string;
   /** The owner's Studio, behind the footer logo */
   owner: string;
