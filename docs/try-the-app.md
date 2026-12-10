@@ -113,6 +113,7 @@ What to try on your laptop and phone, and what to tell me. About 30 minutes.
     8. Press close: it should ask Keep running or Quit, as before.
     9. Right-click the bar's empty space: Windows' window menu should open.
     If the bar won't move, resize or snap: Settings › The window › **Use Windows' title bar** brings Windows' own bar back.
+73. **Your phone on the PC:** Deck page: your keys should show inside a phone, three across. Press **On its side**: three rows. Compare with your real phone held both ways and tell me what differs.
 
 ## Tell me
 
