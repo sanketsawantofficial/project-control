@@ -560,6 +560,8 @@ pub struct Settings {
     /// How keys are drawn (plan 4.5): "soft" (a gentle fall of their colour, the default),
     /// "solid" (one flat tone) or "outline" (a thin line on the background).
     pub key_style: String,
+    /// The PC's sidebar folded to icons (plan 6.3), kept after a restart.
+    pub sidebar_folded: bool,
     /// Settings › Look: phones take the accent and contrast too.
     pub look_on_phones: bool,
     /// While live, a tray pop-up when OBS stops answering (on unless turned off).
@@ -680,6 +682,7 @@ impl Default for Settings {
             contrast: "normal".into(),
             accent_hue: 260,
             key_style: "soft".into(),
+            sidebar_folded: false,
             look_on_phones: true,
             alert_obs: true,
             alert_clips: true,
@@ -815,6 +818,9 @@ impl Settings {
         }
         if self.key_style != "soft" {
             data.insert("keyStyle".into(), json!(self.key_style));
+        }
+        if self.sidebar_folded {
+            data.insert("sidebarFolded".into(), json!(true));
         }
         if self.accent_hue != 260 {
             data.insert("accentHue".into(), json!(self.accent_hue));
@@ -1124,6 +1130,7 @@ pub fn parse(data: &Value) -> Result<Parsed, SettingsError> {
             _ => "normal".to_string(),
         },
         look_on_phones: data.get("lookOnPhones") != Some(&json!(false)),
+        sidebar_folded: data.get("sidebarFolded") == Some(&json!(true)),
         key_style: match data.get("keyStyle").and_then(Value::as_str) {
             Some(style @ ("solid" | "outline")) => style.to_string(),
             _ => "soft".to_string(),

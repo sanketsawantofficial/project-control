@@ -875,6 +875,7 @@ pub fn show(window: &AppWindow, view: &View) {
     let now = Local::now();
     let home = words::home(view, now);
     window.set_side(side_model(&words::side(view)));
+    window.set_folded(view.settings.sidebar_folded);
     if let Some(on_air) = home.stats.first() {
         window.set_clock(on_air.value.as_str().into());
     }
@@ -1439,6 +1440,13 @@ fn connect_settings(window: &AppWindow, engine: &Engine) {
     window.on_set_look_on_phones(move |on| {
         change_setting(&doing, |s| {
             s.look_on_phones = on;
+            Ok(())
+        })
+    });
+    let doing = engine.clone();
+    window.on_toggle_fold(move || {
+        change_setting(&doing, |s| {
+            s.sidebar_folded = !s.sidebar_folded;
             Ok(())
         })
     });

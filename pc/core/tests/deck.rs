@@ -877,6 +877,18 @@ fn the_mic_light_is_off_in_the_top_right_unless_set() {
 }
 
 #[test]
+fn a_folded_sidebar_is_kept_and_open_is_not_written() {
+    let settings = read(&with_key(json!({"do": "replay.save"})));
+    assert!(!settings.sidebar_folded);
+    assert!(settings.to_json().get("sidebarFolded").is_none());
+    let mut folded = settings.clone();
+    folded.sidebar_folded = true;
+    let data = folded.to_json();
+    assert_eq!(data["sidebarFolded"], true);
+    assert!(read(&data).sidebar_folded);
+}
+
+#[test]
 fn the_mini_deck_and_where_it_was_left_are_kept() {
     let settings = read(&with_key(json!({"do": "replay.save"})));
     assert!(!settings.mini_deck);

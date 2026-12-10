@@ -363,6 +363,10 @@ fn main() {
     // The sizes the build guide asks for (section 10): a small laptop and a big screen
     camera.shoot("deck-small", &engine.snapshot(), 960, 600);
     camera.shoot("deck-large", &engine.snapshot(), 1920, 1080);
+    // The sidebar folded to its icons (plan 6.3)
+    let mut folded = engine.snapshot();
+    std::sync::Arc::make_mut(&mut folded.settings).sidebar_folded = true;
+    camera.shoot("deck-folded", &folded, 1280, 800);
     camera.window.invoke_edit_deck();
     wait(&engine, "OBS's names", |view| !view.names.scenes.is_empty());
     camera.window.invoke_key_clicked(1);
