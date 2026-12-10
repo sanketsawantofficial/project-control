@@ -889,6 +889,18 @@ fn a_folded_sidebar_is_kept_and_open_is_not_written() {
 }
 
 #[test]
+fn windows_own_title_bar_is_kept_and_the_apps_bar_is_not_written() {
+    let settings = read(&with_key(json!({"do": "replay.save"})));
+    assert!(!settings.windows_bar);
+    assert!(settings.to_json().get("windowsBar").is_none());
+    let mut plain = settings.clone();
+    plain.windows_bar = true;
+    let data = plain.to_json();
+    assert_eq!(data["windowsBar"], true);
+    assert!(read(&data).windows_bar);
+}
+
+#[test]
 fn the_mini_deck_and_where_it_was_left_are_kept() {
     let settings = read(&with_key(json!({"do": "replay.save"})));
     assert!(!settings.mini_deck);

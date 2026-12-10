@@ -34,7 +34,7 @@ fn quietly<T>(make: impl FnOnce() -> T) -> T {
 }
 
 /// The window's HWND on Windows, once it exists; 0 before, or elsewhere.
-fn handle(window: &slint::Window) -> isize {
+pub(crate) fn handle(window: &slint::Window) -> isize {
     window
         .with_winit_window(|winit| match winit.window_handle().map(|h| h.as_raw()) {
             Ok(RawWindowHandle::Win32(win32)) => win32.hwnd.get(),

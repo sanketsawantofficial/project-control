@@ -562,6 +562,9 @@ pub struct Settings {
     pub key_style: String,
     /// The PC's sidebar folded to icons (plan 6.3), kept after a restart.
     pub sidebar_folded: bool,
+    /// Windows' own title bar instead of the app's (plan 6.6): a way back if the
+    /// app's bar gives trouble on some PC. Off: the app's bar.
+    pub windows_bar: bool,
     /// Settings › Look: phones take the accent and contrast too.
     pub look_on_phones: bool,
     /// While live, a tray pop-up when OBS stops answering (on unless turned off).
@@ -683,6 +686,7 @@ impl Default for Settings {
             accent_hue: 260,
             key_style: "soft".into(),
             sidebar_folded: false,
+            windows_bar: false,
             look_on_phones: true,
             alert_obs: true,
             alert_clips: true,
@@ -818,6 +822,9 @@ impl Settings {
         }
         if self.key_style != "soft" {
             data.insert("keyStyle".into(), json!(self.key_style));
+        }
+        if self.windows_bar {
+            data.insert("windowsBar".into(), json!(true));
         }
         if self.sidebar_folded {
             data.insert("sidebarFolded".into(), json!(true));
@@ -1131,6 +1138,7 @@ pub fn parse(data: &Value) -> Result<Parsed, SettingsError> {
         },
         look_on_phones: data.get("lookOnPhones") != Some(&json!(false)),
         sidebar_folded: data.get("sidebarFolded") == Some(&json!(true)),
+        windows_bar: data.get("windowsBar") == Some(&json!(true)),
         key_style: match data.get("keyStyle").and_then(Value::as_str) {
             Some(style @ ("solid" | "outline")) => style.to_string(),
             _ => "soft".to_string(),

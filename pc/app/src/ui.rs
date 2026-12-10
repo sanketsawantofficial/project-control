@@ -729,6 +729,7 @@ fn settings_model(view: &View) -> SettingsModel {
         contrast: crate::looks::contrast_words(&settings.contrast).into(),
         key_style: crate::looks::key_style_words(&settings.key_style).into(),
         look_on_phones: settings.look_on_phones,
+        windows_bar: settings.windows_bar,
         accent_hue: f32::from(settings.accent_hue),
         guard_note: if crate::looks::accent_for(&settings.accent, settings.accent_hue).1 {
             "The guard darkened your accent a few steps, so white words on it stay readable"
@@ -851,6 +852,64 @@ pub fn remember_close(engine: &Engine, choice: &str) {
 }
 
 /// The window, made once with what never changes.
+/// Where the top bar's parts are now (plan 6.6), for Windows to know which of it is the
+/// caption; none while Windows' own title bar is on.
+pub fn bar_shape(window: &AppWindow) -> Option<deck_system::frame::Bar> {
+    if !window.get_own_bar() {
+        return None;
+    }
+    let bar = window.global::<Bar>();
+    let button = bar.get_button();
+    let buttons = window.get_bar_buttons_x();
+    let search = window.get_bar_search_x();
+    Some(deck_system::frame::Bar {
+        height: bar.get_height(),
+        controls: vec![
+            (bar.get_fold_from(), bar.get_fold_to()),
+            (search, search + window.get_bar_search_w()),
+            (buttons, buttons + button),
+            (buttons + 2.0 * button, buttons + 3.0 * button),
+        ],
+        maximize: Some((buttons + button, buttons + 2.0 * button)),
+    })
+}
+
+/// Hand the top bar to Windows once the window exists, and again whenever Windows makes
+/// the window anew (after it was closed to the tray). Keep the timer for the app's life.
+pub fn keep_bar(window: &AppWindow) -> slint::Timer {
+    let shown = window.as_weak();
+    let given = std::cell::Cell::new(0isize);
+    let timer = slint::Timer::default();
+    timer.start(
+        slint::TimerMode::Repeated,
+        std::time::Duration::from_millis(500),
+        move || {
+            let Some(window) = shown.upgrade() else {
+                return;
+            };
+            let handle = crate::floats::handle(window.window());
+            if handle == 0 || handle == given.get() {
+                return;
+            }
+            let asking = window.as_weak();
+            let hovering = window.as_weak();
+            let taken = deck_system::frame::take_over(
+                handle,
+                move || asking.upgrade().and_then(|window| bar_shape(&window)),
+                move |on| {
+                    if let Some(window) = hovering.upgrade() {
+                        window.set_max_hover(on);
+                    }
+                },
+            );
+            if taken {
+                given.set(handle);
+            }
+        },
+    );
+    timer
+}
+
 pub fn window() -> Result<AppWindow, slint::PlatformError> {
     let window = AppWindow::new()?;
     window.set_app_name(deck_core::APP_NAME.into());
@@ -876,6 +935,7 @@ pub fn show(window: &AppWindow, view: &View) {
     let home = words::home(view, now);
     window.set_side(side_model(&words::side(view)));
     window.set_folded(view.settings.sidebar_folded);
+    window.set_own_bar(!view.settings.windows_bar);
     if let Some(on_air) = home.stats.first() {
         window.set_clock(on_air.value.as_str().into());
     }
@@ -1440,6 +1500,52 @@ fn connect_settings(window: &AppWindow, engine: &Engine) {
     window.on_set_look_on_phones(move |on| {
         change_setting(&doing, |s| {
             s.look_on_phones = on;
+            Ok(())
+        })
+    });
+    // The window's own buttons in the top bar (plan 6.6): the same as Windows' own
+    let shown = window.as_weak();
+    window.on_minimize_window(move || {
+        if let Some(window) = shown.upgrade() {
+            window.window().set_minimized(true);
+        }
+    });
+    let shown = window.as_weak();
+    window.on_toggle_maximize(move || {
+        if let Some(window) = shown.upgrade() {
+            let now = window.window().is_maximized();
+            window.window().set_maximized(!now);
+            window.set_maximized(!now);
+        }
+    });
+    let shown = window.as_weak();
+    window.on_window_resized(move || {
+        if let Some(window) = shown.upgrade() {
+            window.set_maximized(window.window().is_maximized());
+        }
+    });
+    // Close asks the same as Windows' close: keep running in the tray, or quit (module 69)
+    let shown = window.as_weak();
+    window.on_close_window(move || {
+        if let Some(window) = shown.upgrade() {
+            window
+                .window()
+                .dispatch_event(slint::platform::WindowEvent::CloseRequested);
+        }
+    });
+    let shown = window.as_weak();
+    window.on_drag_window(move || {
+        use slint::winit_030::WinitWindowAccessor;
+        if let Some(window) = shown.upgrade() {
+            window.window().with_winit_window(|winit| {
+                let _ = winit.drag_window();
+            });
+        }
+    });
+    let doing = engine.clone();
+    window.on_set_windows_bar(move |on| {
+        change_setting(&doing, |s| {
+            s.windows_bar = on;
             Ok(())
         })
     });

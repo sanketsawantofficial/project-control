@@ -102,6 +102,17 @@ What to try on your laptop and phone, and what to tell me. About 30 minutes.
 69. **Looks on the phone:** Settings › Look › **Use on phones too** on. Pick **Neon Coast**: within a few seconds the phone should turn dark teal with pink buttons. Pick **Daylight**: the PC goes light, the phone stays dark. Pick **Midnight** to go back.
 70. **Key panel:** Deck › **Edit deck**, click a key. A panel should slide in from the right. Say whether it covers any keys at your laptop's size, and whether **Done** and Esc close it.
 71. **Slint badge:** on the download website, the small Slint badge should be at the very bottom; clicking it opens the licences page at **Made with Slint**. The PC app's **About** no longer shows it.
+72. **The app's own top bar:** the window has no Windows title bar now; the bar at the top holds the sidebar button, **Find anything**, the on-air chip, then minimise, maximise and close. Try each, and tell me which fails:
+    1. Drag the bar's empty space: the window moves.
+    2. Double-click it: the window maximises; again: it comes back.
+    3. Drag the bar to the screen's left or right edge: it snaps to half the screen.
+    4. Hold the mouse on the maximise button (Windows 11): Snap layouts should appear.
+    5. Resize from each edge and each corner.
+    6. Maximise at 125% and 150% display scaling (Windows Settings › Display › Scale): the bar and buttons stay sharp and in place.
+    7. With two screens, move it to the other one and maximise there.
+    8. Press close: it should ask Keep running or Quit, as before.
+    9. Right-click the bar's empty space: Windows' window menu should open.
+    If the bar won't move, resize or snap: Settings › The window › **Use Windows' title bar** brings Windows' own bar back.
 
 ## Tell me
 
