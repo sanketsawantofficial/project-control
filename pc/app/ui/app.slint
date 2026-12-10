@@ -31,6 +31,9 @@ export struct PaletteItem {
 // arrows). With nothing typed nothing is picked, so a stray Enter never runs Panic.
 // Inside the window only; Esc closes it.
 component CommandPalette inherits Rectangle {
+    // Comes in with a short fade (plan 4.6); at once with Reduce motion or Light effects
+    opacity: 0;
+    animate opacity { duration: Theme.calm; easing: cubic-bezier(0.05, 0.7, 0.1, 1.0); }
     in property <[PaletteItem]> items;
     in-out property <int> picked;
     callback find(string);
@@ -41,7 +44,10 @@ component CommandPalette inherits Rectangle {
     TouchArea {
         clicked => { root.close(); }
     }
-    init => { typed.focus(); }
+    init => {
+        self.opacity = 1;
+        typed.focus();
+    }
     Rectangle {
         y: 96px;
         x: (root.width - self.width) / 2;
@@ -213,6 +219,10 @@ component StatusCard inherits Rectangle {
 
 // "Go live with 1 thing to check?": the person's call, after seeing the check
 component GoLiveDialog inherits Rectangle {
+    // Comes in with a short fade (plan 4.6); at once with Reduce motion or Light effects
+    opacity: 0;
+    init => { self.opacity = 1; }
+    animate opacity { duration: Theme.calm; easing: cubic-bezier(0.05, 0.7, 0.1, 1.0); }
     in property <HomeModel> model;
     callback cancel();
     callback go();
@@ -277,6 +287,10 @@ component GoLiveDialog inherits Rectangle {
 
 // Closing the window (module 69): keep running in the tray, or quit. Remembered if asked.
 component CloseDialog inherits Rectangle {
+    // Comes in with a short fade (plan 4.6); at once with Reduce motion or Light effects
+    opacity: 0;
+    init => { self.opacity = 1; }
+    animate opacity { duration: Theme.calm; easing: cubic-bezier(0.05, 0.7, 0.1, 1.0); }
     in property <string> app-name;
     callback answer(bool, bool);
     callback cancel();
@@ -347,6 +361,10 @@ component CloseDialog inherits Rectangle {
 
 // The countdown before the stream starts, with Cancel (Settings › Count down first)
 component CountingDialog inherits Rectangle {
+    // Comes in with a short fade (plan 4.6); at once with Reduce motion or Light effects
+    opacity: 0;
+    init => { self.opacity = 1; }
+    animate opacity { duration: Theme.calm; easing: cubic-bezier(0.05, 0.7, 0.1, 1.0); }
     in property <int> left;
     callback cancel();
     background: Theme.scrim;
@@ -782,6 +800,10 @@ component FirstRun inherits Rectangle {
 
 // "Pair Old tablet?": both screens show the same six digits, and only Yes pairs
 component PairQuestion inherits Rectangle {
+    // Comes in with a short fade (plan 4.6); at once with Reduce motion or Light effects
+    opacity: 0;
+    init => { self.opacity = 1; }
+    animate opacity { duration: Theme.calm; easing: cubic-bezier(0.05, 0.7, 0.1, 1.0); }
     in property <string> phone;
     in property <string> code;
     callback answer(bool);
@@ -1344,6 +1366,10 @@ export component AppWindow inherits Window {
                 }
             }
             if root.page == "home": HomeScreen {
+                // Comes in with a short fade (plan 4.6); at once with Reduce motion or Light effects
+                opacity: 0;
+                init => { self.opacity = 1; }
+                animate opacity { duration: Theme.calm; easing: cubic-bezier(0.05, 0.7, 0.1, 1.0); }
                 vertical-stretch: 1;
                 model: root.home;
                 clock: root.clock;
@@ -1369,6 +1395,10 @@ export component AppWindow inherits Window {
                 }
             }
             if root.page == "after": AfterScreen {
+                // Comes in with a short fade (plan 4.6); at once with Reduce motion or Light effects
+                opacity: 0;
+                init => { self.opacity = 1; }
+                animate opacity { duration: Theme.calm; easing: cubic-bezier(0.05, 0.7, 0.1, 1.0); }
                 vertical-stretch: 1;
                 model: root.after;
                 back => { root.page = "home"; }
@@ -1383,6 +1413,10 @@ export component AppWindow inherits Window {
                 show-clip(index) => { root.after-show-clip(index); }
             }
             if root.page == "routines": RoutinesScreen {
+                // Comes in with a short fade (plan 4.6); at once with Reduce motion or Light effects
+                opacity: 0;
+                init => { self.opacity = 1; }
+                animate opacity { duration: Theme.calm; easing: cubic-bezier(0.05, 0.7, 0.1, 1.0); }
                 vertical-stretch: 1;
                 model: root.routines;
                 library-words: root.routine-steps;
@@ -1407,6 +1441,10 @@ export component AppWindow inherits Window {
                 delete => { root.routine-delete(); }
             }
             if root.page == "deck": DeckScreen {
+                // Comes in with a short fade (plan 4.6); at once with Reduce motion or Light effects
+                opacity: 0;
+                init => { self.opacity = 1; }
+                animate opacity { duration: Theme.calm; easing: cubic-bezier(0.05, 0.7, 0.1, 1.0); }
                 vertical-stretch: 1;
                 model: root.deck;
                 now: root.home.live ? root.home.stats : root.home.work;
@@ -1465,6 +1503,9 @@ export component AppWindow inherits Window {
                 favourites-not-now => { root.favourites-not-now(); }
             }
             if root.page == "phones": PhonesScreen {
+                // Comes in with a short fade (plan 4.6); at once with Reduce motion or Light effects
+                opacity: 0;
+                animate opacity { duration: Theme.calm; easing: cubic-bezier(0.05, 0.7, 0.1, 1.0); }
                 vertical-stretch: 1;
                 phones: root.phones;
                 pairing: root.pairing;
@@ -1480,9 +1521,16 @@ export component AppWindow inherits Window {
                 scenes: root.phone-scenes;
                 signs: root.phone-signs;
                 set-job(id, job, part) => { root.set-phone-job(id, job, part); }
-                init => { root.phones-shown(); }
+                init => {
+                    self.opacity = 1;
+                    root.phones-shown();
+                }
             }
             if root.page == "settings": SettingsScreen {
+                // Comes in with a short fade (plan 4.6); at once with Reduce motion or Light effects
+                opacity: 0;
+                init => { self.opacity = 1; }
+                animate opacity { duration: Theme.calm; easing: cubic-bezier(0.05, 0.7, 0.1, 1.0); }
                 vertical-stretch: 1;
                 model: root.settings;
                 version: root.version;
@@ -1539,6 +1587,10 @@ export component AppWindow inherits Window {
                 open-about => { root.page = "about"; }
             }
             if root.page == "sounds": SoundsScreen {
+                // Comes in with a short fade (plan 4.6); at once with Reduce motion or Light effects
+                opacity: 0;
+                init => { self.opacity = 1; }
+                animate opacity { duration: Theme.calm; easing: cubic-bezier(0.05, 0.7, 0.1, 1.0); }
                 vertical-stretch: 1;
                 model: root.sounds;
                 add => { root.sound-add(); }
@@ -1557,6 +1609,10 @@ export component AppWindow inherits Window {
                 duck(on) => { root.sounds-duck(on); }
             }
             if root.page == "about": AboutScreen {
+                // Comes in with a short fade (plan 4.6); at once with Reduce motion or Light effects
+                opacity: 0;
+                init => { self.opacity = 1; }
+                animate opacity { duration: Theme.calm; easing: cubic-bezier(0.05, 0.7, 0.1, 1.0); }
                 vertical-stretch: 1;
                 app-name: root.app-name;
                 version: root.version;
@@ -1568,6 +1624,10 @@ export component AppWindow inherits Window {
     }
 
     if root.toast-shown: Toast {
+        // Comes in with a short fade (plan 4.6); at once with Reduce motion or Light effects
+        opacity: 0;
+        init => { self.opacity = 1; }
+        animate opacity { duration: Theme.calm; easing: cubic-bezier(0.05, 0.7, 0.1, 1.0); }
         x: (root.width - self.width) / 2 + (root.narrow ? 38px : 116px);
         y: root.height - self.height - 24px;
         text: root.toast-text;
