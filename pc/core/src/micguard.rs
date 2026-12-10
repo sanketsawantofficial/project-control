@@ -1,5 +1,4 @@
-//! Mic Guard's thinking, with no microphone and no OBS in sight (the twin of
-//! project_control/core/micguard.py).
+//! Mic Guard's thinking, with no microphone and no OBS in sight.
 //!
 //! It is fed one level reading at a time (OBS sends 20 a second) and decides whether a
 //! person is talking. Nothing is recorded: a reading is a single number, and readings

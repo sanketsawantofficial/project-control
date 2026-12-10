@@ -1,5 +1,5 @@
 //! Programs with windows: which one is in front, which are open, and bringing one to
-//! the front, as the current app does (`project_control/system/win/laptop.py`).
+//! the front.
 
 /// Of the windows listed front to back as (program, title), the one the first matching
 /// target names. A target is "zoom.exe", or "chrome.exe|Meet" for a title with "Meet".

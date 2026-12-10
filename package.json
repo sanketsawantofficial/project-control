@@ -9,6 +9,7 @@
     "test": "node --import ./tests/no-internet.mjs --test \"tests/**/*.test.mjs\"",
     "check": "node scripts/check-all.mjs",
     "check:changed": "node scripts/check-all.mjs --changed",
+    "ship": "node scripts/ship.mjs",
     "vectors": "node scripts/link-vectors.mjs",
     "pc-shots": "node scripts/pc-shots.mjs",
     "phone-shots": "node scripts/phone-shots.mjs"

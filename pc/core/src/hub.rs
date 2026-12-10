@@ -1,5 +1,4 @@
-//! The hub: what phones and the PC say to each other once a phone is signed in (the
-//! twin of project_control/core/hub.py, in the new link's words).
+//! The hub: what phones and the PC say to each other once a phone is signed in.
 //!
 //! It holds the deck, the live state and the runner, and turns each phone message into
 //! OBS work and answers, and each OBS event into news for the phones. It never holds

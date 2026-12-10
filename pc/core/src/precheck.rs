@@ -1,4 +1,4 @@
-//! The check before going live (the twin of `project_control/core/precheck.py`): what
+//! The check before going live: what
 //! would embarrass you on stream, said before it does.
 //!
 //! It reads only what the live state already follows: nothing new is asked of OBS, so

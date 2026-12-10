@@ -1,6 +1,5 @@
-//! The sound board: the person's own sounds, played on stream from a phone, as the current
-//! app does it (`project_control/core/sounds.py`), in the same file format, so the current
-//! app's sounds can come over. The files stay on this PC: nothing is bundled, nothing is
+//! The sound board: the person's own sounds, played on stream from a phone, in the first
+//! app's file format, so its sounds come over. The files stay on this PC: nothing is bundled, nothing is
 //! uploaded, and a phone only ever sees a sound's id and name.
 //!
 //! Playing goes into OBS: one media source named after the app, put in the scene on air

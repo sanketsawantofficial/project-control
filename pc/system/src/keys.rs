@@ -83,8 +83,7 @@ mod tests {
     }
 }
 
-/// Windows' virtual-key codes for the names a key's shortcut can use, as the current app
-/// reads them (`project_control/system/laptop.py`): "ctrl+shift+m", "alt+tab", "f9".
+/// Windows' virtual-key codes for the names a key's shortcut can use: "ctrl+shift+m", "alt+tab", "f9".
 const NAMED: [(&str, u32); 42] = [
     ("ctrl", 0x11),
     ("control", 0x11),

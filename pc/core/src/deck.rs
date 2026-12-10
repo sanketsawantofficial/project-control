@@ -2,7 +2,7 @@
 //! settings. Every value is checked when the file is read, so the rest of the app
 //! never meets a half-made key, and every problem is named with where it is.
 //!
-//! The shape is the current app's (project_control/core/settings.py, version 2) with
+//! The shape is the first app's (version 2) with
 //! one addition, version 3: every deck, page and key has its own id, so moving a key
 //! never breaks Undo, the favourites count or a phone's view. Versions 1 and 2 read
 //! as they are and get their ids, which is how the current app's decks come over.

@@ -1,5 +1,5 @@
 //! Runs keys against one OBS connection and the PC itself: every action, keys with
-//! several steps, Panic in one go, and Undo (the twin of project_control/core/actions.py).
+//! several steps, Panic in one go, and Undo.
 //!
 //! Every word a key answers with comes from what OBS (or Windows) confirmed, never
 //! from what was asked.

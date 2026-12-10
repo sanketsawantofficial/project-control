@@ -101,6 +101,7 @@ The blueprint, the clickable design canvas and the deck are claude.ai artifacts 
 ```bash
 npm test                  # the docs and what the apps share (Node 22, no packages)
 npm run check             # every check below, one line each; npm run check:changed for only what changed
+npm run ship -- feature/x "Title" "What changed"   # checks, commits, pull request into develop, merge, clean up
 ```
 
 The apps (Gradle 9.9.1 and the Android SDK, with `ANDROID_HOME` set, for the phone app):
