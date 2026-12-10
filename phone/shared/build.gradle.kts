@@ -34,6 +34,8 @@ kotlin {
         }
         jvmMain.get().dependsOn(jvmAndroidMain)
         androidMain.get().dependsOn(jvmAndroidMain)
+        // Back closes a sheet first (plan 4.6): the same activity-compose the app uses
+        androidMain.dependencies { implementation(libs.activity.compose) }
         commonTest.dependencies {
             implementation(kotlin("test"))
             implementation(libs.serialization.json)
