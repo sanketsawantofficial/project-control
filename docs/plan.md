@@ -2,7 +2,7 @@
 
 Everything the owner asked for, once each, in the order we build it. Every item has a number (phase.item) that stays the same, so "do 4.2" always means the same thing. New wishes get the next free number in the phase they belong to; the Inbox at the end records who asked and when.
 
-**Now:** 1.6. **Next:** phase 2.
+**Now:** 2.2. **Next:** 2.3, then phase 3.
 
 Status words: **Done** (with the release), **Now**, **Next**, **To do**, **Waits** (on the owner or a decision).
 
@@ -22,7 +22,7 @@ A wish that arrives during an item goes into the Inbox; the item in hand is fini
 - `develop` goes into `main` only for a large batch, or when the owner asks. That pull request runs GitHub's checks and builds the downloads, and it raises `VERSION`.
 - GitHub's checks run only on pull requests into `main`; a second push cancels the run before it; the Windows build runs once to check and once to make the download, which is the minimum for an installer that's tested.
 
-- **Focus (owner, 10 Dec):** the Windows app, the Android app and the website. Anything for Linux waits. The website changes only with a major release, not after each item; the apps are done properly first.
+- **Focus (owner, 10 Dec):** the Windows app, the Android app and the website. Anything for Linux, iPhone or Mac waits until after a major release: the owner and the testers use the Windows app. The website changes only with a major release, not after each item; the apps are done properly first.
 
 ## Phase 1: how we work
 
@@ -33,7 +33,7 @@ A wish that arrives during an item goes into the Inbox; the item in hand is fini
 | 1.3 | No Python left: checks and scripts in Node | Done (0.66.1) |
 | 1.4 | One plan (this page) with fixed numbers; work into `develop`, `main` only for large batches or when asked | Done (0.67.0) |
 | 1.5 | Less to read each session: `decisions.md` keeps the open decisions at the top and the entries since the rebuild (27 November); the first app's entries moved to `decisions-archive.md` (1,038 lines down to 484) | Done (0.67.0) |
-| 1.6 | Old docs: `architecture.md` describes the first app; `rebuild.md` and `remaining.md` are finished lists. Fold what still holds into `rebuild-architecture.md` and `status.md`, remove the rest | Now |
+| 1.6 | Old docs: `architecture.md` now describes today's apps (the first app's stack, phone page and JavaScript signing are gone); `remaining.md`, a finished list, is removed and its three open items are 8.4 to 8.6. `rebuild.md` stays: its rules and checks still hold | Done (0.67.0) |
 
 ## Phase 2: clear out the old code
 
@@ -102,6 +102,9 @@ The base every screen is drawn with, so it comes before the layouts. Pictures go
 | --- | --- | --- |
 | 8.1 | `develop` into `main` once GitHub's billing lets checks run (0.67.0 is waiting in that pull request) | Waits: GitHub billing |
 | 8.2 | The owner tries it on the laptop and phone (`docs/try-the-app.md`); fixes go in first | Waits: owner |
+| 8.4 | Two design screens need a look on real hardware: small phones (module 59) on the Asus, and the panel inside OBS at 220 px wide (module 78) | Waits: owner |
+| 8.5 | Measured on the laptop and the Asus: CPU and memory while streaming, tap to OBS, Panic to hidden (`spikes/RESULTS.md`) | Waits: owner |
+| 8.6 | The Hindi words checked by a Hindi speaker | Waits: owner |
 | 8.3 | After each release, on real hardware: motion is smooth; under 2% CPU while switching pages during a test stream; no stutter on the Asus; everything works with Reduce motion and Effects › Light. Results in `spikes/RESULTS.md` | Each release |
 
 The motion and UX details behind phases 4 to 7 are in [the UX study](design/ux-study.md).
@@ -126,5 +129,5 @@ The owner's wishes, oldest first, and the item each became.
 | 10 Dec | Keys like a minimal icon pack, and a choice of key background | 4.4, 4.5 |
 | 10 Dec | Both apps look old: modern at every size and rotation, every kind of phone, tablet and PC window | 4.2 |
 | 10 Dec | Merge our top bar with the Windows title bar; full screen on the phone, for more room | 6.6, 5.4 |
-| 10 Dec | Focus on Windows, the phone and the website; Linux later; the website updates only with major releases | Where work goes on GitHub |
+| 10 Dec | Focus on Windows (the owner and testers use it), the phone and the website; other platforms after a major release; the website updates only with major releases | Where work goes on GitHub |
 | 10 Dec | One numbered plan, no repeats; work into `develop`, `main` only for large batches or when asked; better productivity | 1.4, Where work goes on GitHub |
