@@ -13,3 +13,10 @@ test("a change picks the parts it needs, and the repo's own checks always run", 
 test("every part has at least one step", () => {
   for (const [name, part] of Object.entries(PARTS)) assert.ok(part.steps.length > 0, name);
 });
+
+import { goodBranch } from "../scripts/ship.mjs";
+
+test("ship takes only branch names the rules allow", () => {
+  for (const ok of ["feature/one-plan", "module/deck-bands", "theme/amoled-black"]) assert.ok(goodBranch(ok), ok);
+  for (const bad of ["main", "develop", "claude/great-cerf", "feature/Big", "feature/", "fix/x"]) assert.ok(!goodBranch(bad), bad);
+});

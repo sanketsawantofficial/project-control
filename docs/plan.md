@@ -2,7 +2,7 @@
 
 Everything the owner asked for, once each, in the order we build it. Every item has a number (phase.item) that stays the same, so "do 4.2" always means the same thing. New wishes get the next free number in the phase they belong to; the Inbox at the end records who asked and when.
 
-**Now:** 2.2. **Next:** 2.3, then phase 3.
+**Now:** 4.2. **Next:** 4.3, 4.4. Phase 3 (the website) goes with the next major release.
 
 Status words: **Done** (with the release), **Now**, **Next**, **To do**, **Waits** (on the owner or a decision).
 
@@ -34,14 +34,15 @@ A wish that arrives during an item goes into the Inbox; the item in hand is fini
 | 1.4 | One plan (this page) with fixed numbers; work into `develop`, `main` only for large batches or when asked | Done (0.67.0) |
 | 1.5 | Less to read each session: `decisions.md` keeps the open decisions at the top and the entries since the rebuild (27 November); the first app's entries moved to `decisions-archive.md` (1,038 lines down to 484) | Done (0.67.0) |
 | 1.6 | Old docs: `architecture.md` now describes today's apps (the first app's stack, phone page and JavaScript signing are gone); `remaining.md`, a finished list, is removed and its open items are 8.4, 8.5 and L.1. `rebuild.md` stays: its rules and checks still hold | Done (0.67.0) |
+| 1.7 | **One command to send work into `develop`:** `npm run ship -- <branch> "<title>" "<what changed>"` checks what changed, commits, pushes, opens and merges the pull request, and returns to `develop` with the branch deleted; it stops before committing if a check fails | Done (0.67.0) |
 
 ## Phase 2: clear out the old code
 
 | # | Item | Status |
 | --- | --- | --- |
 | 2.1 | The Version check no longer falls back to the first app's file; the install guide's old note | Done (0.67.0) |
-| 2.2 | Unused files: website styles and scripts no page uses, old wireframes in the Studio, pictures no doc shows; each checked with a search before it goes | To do |
-| 2.3 | 18 code comments in `pc/` that point at the first app's files: say what the code does instead | To do |
+| 2.2 | Unused files: checked every website file, Studio page and picture; all are used (the picture scripts and the Studio list them by name), so nothing went | Done (0.67.0) |
+| 2.3 | 18 code comments in `pc/` that pointed at the first app's files now say what the code does; four Cargo files wrongly said the version came from a Python file | Done (0.67.0) |
 | 2.4 | The installer's removal of the first app: remove once the owner's laptop no longer has it | Waits: owner |
 
 ## Phase 3: the website
@@ -62,7 +63,7 @@ The base every screen is drawn with, so it comes before the layouts. Pictures go
 | # | Item | Status |
 | --- | --- | --- |
 | 4.1 | AMOLED Black, the default look: pure black, neutral grey cards, soft white words, no glow; paired phones follow; every look kept after a restart | Done (0.67.0) |
-| 4.2 | **Every size and rotation:** research Material 3 size classes (compact under 600 dp, medium 600 to 840, expanded over 840), Fluent 2 breakpoints, and how Elgato's and Loupedeck's apps, Discord, Spotify and Linear adapt. Then a size table both apps follow: keys per row, bands or columns, text size. Test pictures at 320×568, 360×800, 393×873, 412×915 and 480×1000, each in landscape, a foldable (673×841), a tablet (800×1280), and the PC from 800×600 to 3440×1440 | Next after phase 3 |
+| 4.2 | **Every size and rotation:** research Material 3 size classes (compact under 600 dp, medium 600 to 840, expanded over 840), Fluent 2 breakpoints, and how Elgato's and Loupedeck's apps, Discord, Spotify and Linear adapt. Then a size table both apps follow: keys per row, bands or columns, text size. Test pictures at 320×568, 360×800, 393×873, 412×915 and 480×1000, each in landscape, a foldable (673×841), a tablet (800×1280), and the PC from 800×600 to 3440×1440 | Now |
 | 4.3 | **A minimal look:** fewer borders, boxes and colours; more space; one accent; quiet type. Research Fluent 2, Material 3, Linear, Things | To do |
 | 4.4 | **The new minimal key**, the same on PC and phone: soft rounded square, a thin line icon, names that shrink before they wrap. **Scene keys** show only the scene name, centred, small semibold, no icon. **On air** is a red dot and a frame, not words (shape and colour; screen readers still hear "On air"). Short states become indicators or icons everywhere | To do |
 | 4.5 | **Key style setting:** soft gradient (one colour fading lighter at the top, like a minimal icon pack), solid, plain black, or outline only | To do |
@@ -142,4 +143,5 @@ The owner's wishes, oldest first, and the item each became.
 | 10 Dec | Merge our top bar with the Windows title bar; full screen on the phone, for more room | 6.6, 5.4 |
 | 10 Dec | Focus on Windows (the owner and testers use it), the phone and the website; other platforms after a major release; the website updates only with major releases | Where work goes on GitHub |
 | 10 Dec | Hindi isn't important now; keep a list of everything we'll do later, and focus on development, credits, quality and quantity | L.1 to L.5 |
+| 10 Dec | Make repeated work quicker, to save credits | 1.7 |
 | 10 Dec | One numbered plan, no repeats; work into `develop`, `main` only for large batches or when asked; better productivity | 1.4, Where work goes on GitHub |

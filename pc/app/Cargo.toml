@@ -1,6 +1,6 @@
 [package]
 name = "deck-app"
-# The product's version comes from project_control/__init__.py (via deck-core)
+# The product's version comes from product.toml (via deck-core)
 version = "0.0.0"
 edition.workspace = true
 publish.workspace = true

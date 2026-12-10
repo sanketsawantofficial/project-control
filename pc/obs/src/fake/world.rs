@@ -1,5 +1,5 @@
 //! What the stand-in OBS remembers, and how it answers each request: as real OBS
-//! does, refusals and events included. The twin of project_control/obs/fake.py.
+//! does, refusals and events included.
 
 use std::collections::HashMap;
 use std::time::Duration;
