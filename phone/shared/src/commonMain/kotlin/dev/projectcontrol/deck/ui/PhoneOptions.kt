@@ -25,6 +25,9 @@ data class PhoneOptions(
     val scenePictures: Boolean = true,
     /** Live levels: the moving voice meter in Mic Guard's warning (its words stay). */
     val liveLevels: Boolean = true,
+    /** Words on the bar: off, the bar shows icons and colours only (the minimal look, owner
+     *  10 December 2026); screen readers hear the words either way. */
+    val barWords: Boolean = false,
 )
 
 /** The note to show now. `hold`: the person asked and this note may wait (it worked, and
@@ -67,6 +70,7 @@ fun encodeOptions(options: PhoneOptions): String = buildList {
     if (options.holdPopups) add("holdPopups")
     if (!options.scenePictures) add("noPictures")
     if (!options.liveLevels) add("noLevels")
+    if (options.barWords) add("barWords")
     add("screen=${options.screenOn.name}")
 }.joinToString(",")
 
@@ -81,6 +85,7 @@ fun decodeOptions(text: String?): PhoneOptions {
         holdPopups = "holdPopups" in parts,
         scenePictures = "noPictures" !in parts,
         liveLevels = "noLevels" !in parts,
+        barWords = "barWords" in parts,
         screenOn = ScreenOn.entries.firstOrNull { it.name == screen } ?: ScreenOn.Connected,
     )
 }

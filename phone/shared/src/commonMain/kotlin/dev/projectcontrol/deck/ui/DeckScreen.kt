@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
@@ -538,9 +539,9 @@ fun DeckScreen(
             BasicText(t(note), modifier = Modifier.padding(bottom = 8.dp), style = TextStyle(color = Midnight.text2, fontSize = 14.sp))
         }
         if (tourStep != null) TourCard(tourStep, onTourNext, onTourSkip)
-        if (!side) BottomBar(deck, state, canUndo, press, onMic, onUndo, onPanic, rail = false, panicLeft = panicLeft, pins = barKeys(deck, pageLayout))
+        if (!side) BottomBar(deck, state, canUndo, press, onMic, onUndo, onPanic, rail = false, panicLeft = panicLeft, pins = barKeys(deck, pageLayout), showWords = options.barWords)
     }
-    if (side) BottomBar(deck, state, canUndo, press, onMic, onUndo, onPanic, rail = true, pins = barKeys(deck, pageLayout))
+    if (side) BottomBar(deck, state, canUndo, press, onMic, onUndo, onPanic, rail = true, pins = barKeys(deck, pageLayout), showWords = options.barWords)
     if (beside) Column(Modifier.width(SIDE_PANEL_WIDTH.dp).fillMaxHeight().background(Midnight.surface1, RoundedCornerShape(Radius.l)).padding(12.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             if (hasChat) Chip("Chat", panel == SidePanel.Chat) { panel = SidePanel.Chat }
@@ -748,6 +749,7 @@ private fun BottomBar(
     rail: Boolean,
     panicLeft: Boolean = false,
     pins: List<Key> = deck.bar.take(2),
+    showWords: Boolean = false,
 ) {
     val connected = (state?.get("obs") as? JsonPrimitive)?.contentOrNull == "connected"
     val micName = (state?.get("micName") as? JsonPrimitive)?.contentOrNull
@@ -756,32 +758,36 @@ private fun BottomBar(
     // on its side), or first when the person chose the left
     val inOrder = buildList<Pair<Float, @Composable (Modifier) -> Unit>> {
         if (connected && micName != null) {
-            val words = t(if (micMuted) "Mic muted" else "Mic on")
-            add(1f to { m -> BarButton(words, if (micMuted) "soundOff" else "mic", if (micMuted) Midnight.liveLine else Midnight.surface2, Midnight.text, m, onMic) })
+            val said = t(if (micMuted) "Mic muted" else "Mic on")
+            add(1f to { m -> BarButton(said, if (micMuted) "soundOff" else "mic", if (micMuted) Midnight.liveLine else Midnight.surface2, Midnight.text, m, onMic, showWords = showWords) })
         }
         pins.forEach { key ->
             val (words, _) = keyState(key, state)
             val said = listOf(key.label, t(words)).filter { it.isNotEmpty() }.joinToString(", ")
-            add(1f to { m -> BarButton(key.label, key.icon.ifEmpty { "app" }, Midnight.surface2, keyColour(key.color) ?: Midnight.text, m, { onPress(key) }, said) })
+            add(1f to { m -> BarButton(key.label, key.icon.ifEmpty { "app" }, Midnight.surface2, keyColour(key.color) ?: Midnight.text, m, { onPress(key) }, said, showWords) })
         }
-        if (canUndo) add(1f to { m -> BarButton(t("Undo"), "undo", Midnight.surface3, Midnight.text, m, onUndo, t("Undo Panic")) })
+        if (canUndo) add(1f to { m -> BarButton(t("Undo"), "undo", Midnight.surface3, Midnight.text, m, onUndo, t("Undo Panic"), showWords) })
         if (deck.hasPanic) {
-            add(1.4f to { m -> BarButton(t("Panic"), "eyeOff", Midnight.live, Color.White, m, onPanic, t("Panic: hide the stream")) })
+            add(2f to { m -> BarButton(t("Panic"), "eyeOff", Midnight.live, Color.White, m, onPanic, t("Panic: hide the stream"), showWords) })
         }
     }
     val buttons = barOrder(inOrder, panicLeft && !rail)
     if (buttons.isEmpty()) return
+    // Sizes from a rule, not shares (owner, 10 December 2026): every small button is one
+    // square (56 dp, with words 72 wide); Panic, the one that matters most, fills the rest
+    val square = if (showWords) 72.dp else 56.dp
+    val fills = { share: Float -> share > 1f }
     if (rail) {
-        Column(Modifier.width(96.dp).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            buttons.forEach { (share, button) -> button(Modifier.weight(share).fillMaxWidth()) }
+        Column(Modifier.width(square + 8.dp).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            buttons.forEach { (share, button) -> button(if (fills(share)) Modifier.weight(1f).fillMaxWidth() else Modifier.fillMaxWidth().height(56.dp)) }
         }
     } else {
         Row(
-            Modifier.fillMaxWidth().padding(top = 4.dp),
+            Modifier.fillMaxWidth().padding(top = 4.dp).height(56.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            buttons.forEach { (share, button) -> button(Modifier.weight(share)) }
+            buttons.forEach { (share, button) -> button(if (fills(share)) Modifier.weight(1f).fillMaxHeight() else Modifier.width(square).fillMaxHeight()) }
         }
         Spacer(Modifier.size(4.dp))
     }
@@ -796,6 +802,7 @@ private fun BarButton(
     modifier: Modifier,
     onClick: () -> Unit,
     said: String = words,
+    showWords: Boolean = false,
 ) {
     Column(
         modifier
@@ -807,8 +814,8 @@ private fun BarButton(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
-        Icon(icon, front, 20.dp)
-        BasicText(words, maxLines = 1, overflow = TextOverflow.Ellipsis, style = TextStyle(color = front, fontSize = 13.sp, fontWeight = FontWeight.SemiBold))
+        Icon(icon, front, if (showWords) 20.dp else 24.dp)
+        if (showWords) BasicText(words, maxLines = 1, overflow = TextOverflow.Ellipsis, style = TextStyle(color = front, fontSize = 12.sp, fontWeight = FontWeight.SemiBold))
     }
 }
 
@@ -847,6 +854,7 @@ private fun ThisPhone(
     Switch("Buzz when I tap", options.buzz) { onOptions(options.copy(buzz = it)) }
     Switch("Lock to upright", options.upright) { onOptions(options.copy(upright = it)) }
     Switch("Hide the phone's bars (swipe from the edge to see them)", options.hideBars) { onOptions(options.copy(hideBars = it)) }
+    Switch("Words on the bar", options.barWords) { onOptions(options.copy(barWords = it)) }
     BasicText(t("Keep the screen on"), modifier = Modifier.padding(top = 8.dp), style = TextStyle(color = Midnight.text2, fontSize = 13.sp))
     Row(Modifier.padding(top = 4.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         ScreenOn.entries.forEach { each -> Chip(each.words, each == options.screenOn) { onOptions(options.copy(screenOn = each)) } }

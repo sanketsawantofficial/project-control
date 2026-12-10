@@ -64,7 +64,7 @@ The base every screen is drawn with, so it comes before the layouts. Pictures go
 | --- | --- | --- |
 | 4.1 | AMOLED Black, the default look: pure black, neutral grey cards, soft white words, no glow; paired phones follow; every look kept after a restart | Done (0.67.0) |
 | 4.2 | **Every size and rotation:** research (Material 3 size classes, Fluent 2, Elgato's and Touch Portal's phone decks, Discord, Spotify, Linear) and the size table both apps follow are in [design/sizes.md](design/sizes.md); pictures at seven sizes, upright and on their side (`PhoneShots.everySize`). First fix built: one line on top, tools behind More, the deck name picks the deck; a phone on its side shows two full rows of keys instead of one half-cut row | Done (0.67.0) |
-| 4.3 | **A minimal look:** fewer borders, boxes and colours; more space; one accent; quiet type. Research Fluent 2, Material 3, Linear, Things | To do |
+| 4.3 | **A minimal look:** icons, indicators and colour by default, words only where a name is needed (owner, 10 Dec); fewer borders and boxes; more space; one accent; quiet type; every size from a rule, never a share. Research Fluent 2, Material 3, Linear, Things. Done so far (0.67.0): the phone's bar, icon squares of 56 dp with Panic filling the rest, words off by default (Look › This phone › Words on the bar), screen readers still hear every name | Now, part done |
 | 4.4 | **The new minimal key**, the same on PC and phone: soft rounded square, a thin line icon, names that shrink before they wrap. **Scene keys** show only the scene name, centred, small semibold, no icon. **On air** is a red dot and a frame, not words (shape and colour; screen readers still hear "On air"). Short states become indicators or icons everywhere | To do |
 | 4.5 | **Key style setting:** soft gradient (one colour fading lighter at the top, like a minimal icon pack), solid, plain black, or outline only | To do |
 | 4.6 | **Motion:** curve and duration tokens on all three; dialogs, the first-run wizard, toasts and the phone's sheet slide and fade; Back closes the sheet; pages slide; the PC key dips when pressed. Off with Reduce motion | To do |
@@ -144,5 +144,7 @@ The owner's wishes, oldest first, and the item each became.
 | 10 Dec | Focus on Windows (the owner and testers use it), the phone and the website; other platforms after a major release; the website updates only with major releases | Where work goes on GitHub |
 | 10 Dec | Hindi isn't important now; keep a list of everything we'll do later, and focus on development, credits, quality and quantity | L.1 to L.5 |
 | 10 Dec | Make repeated work quicker, to save credits | 1.7 |
+| 10 Dec | The bar's buttons have random sizes; proper icons; minimal by default: words off, show things with icons, indicators and colour | 4.3, 4.4 |
+| 10 Dec | The overall look and feel isn't good yet: study how it should look and improve it | Phase 4 (4.3 to 4.6) |
 | 10 Dec | Tools, decks and pages in one scrollable, looping row on the phone; the same row on the PC, with hide and edit icons in Edit deck | 5.1, 6.1 |
 | 10 Dec | One numbered plan, no repeats; work into `develop`, `main` only for large batches or when asked; better productivity | 1.4, Where work goes on GitHub |

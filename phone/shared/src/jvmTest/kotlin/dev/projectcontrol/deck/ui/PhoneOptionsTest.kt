@@ -38,7 +38,7 @@ class PhoneOptionsTest {
 
     @Test
     fun optionsComeBackAsSaved() {
-        val all = PhoneOptions(buzz = true, upright = true, hideBars = true, screenOn = ScreenOn.Live, dim = true)
+        val all = PhoneOptions(buzz = true, upright = true, hideBars = true, screenOn = ScreenOn.Live, dim = true, barWords = true)
         assertEquals(all, decodeOptions(encodeOptions(all)))
         assertEquals(PhoneOptions(), decodeOptions(encodeOptions(PhoneOptions())))
         assertEquals(PhoneOptions(), decodeOptions(null), "nothing saved: the first choices")
