@@ -367,6 +367,10 @@ fn main() {
     let mut folded = engine.snapshot();
     std::sync::Arc::make_mut(&mut folded.settings).sidebar_folded = true;
     camera.shoot("deck-folded", &folded, 1280, 800);
+    // Panic's side panel, opened from the Deck page (plan 6.7)
+    camera.window.set_panel("panic".into());
+    camera.shoot("deck-panic-panel", &engine.snapshot(), 1280, 800);
+    camera.window.set_panel("".into());
     camera.window.invoke_edit_deck();
     wait(&engine, "OBS's names", |view| !view.names.scenes.is_empty());
     camera.window.invoke_key_clicked(1);

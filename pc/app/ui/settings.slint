@@ -314,6 +314,83 @@ component Section inherits Rectangle {
     }
 }
 
+// What Panic does (module 41): in Settings, and in the side panel the Deck page's pencil
+// opens (plan 6.7), so the two never differ
+export component PanicSettings inherits VerticalLayout {
+    in property <SettingsModel> model;
+    callback set-safe-scene(string);
+    callback set-mute-mic(bool);
+    callback set-mute-desktop(bool);
+    callback remove-step(int);
+    callback set-ask-first(bool);
+    spacing: 0px;
+        Row {
+            label: "Safe scene";
+            hint: "Panic cuts here at once";
+            ComboBox {
+                width: 200px;
+                model: root.model.scenes;
+                current-value: root.model.safe-scene;
+                selected(value) => { root.set-safe-scene(value); }
+            }
+        }
+        Line { }
+        Row {
+            label: "Mute the mic";
+            hint: root.model.mic != "" ? root.model.mic : "OBS's own mic, when OBS is open";
+            Switch {
+                label: "Mute the mic on Panic";
+                on: root.model.mute-mic;
+                toggled(on) => { root.set-mute-mic(on); }
+            }
+        }
+        if root.model.desktop != "": Line { }
+        if root.model.desktop != "": Row {
+            label: "Mute desktop sound";
+            hint: root.model.desktop;
+            Switch {
+                label: "Mute desktop sound on Panic";
+                on: root.model.mute-desktop;
+                toggled(on) => { root.set-mute-desktop(on); }
+            }
+        }
+        for step in root.model.other-steps: VerticalLayout {
+            Line { }
+            Row {
+                label: step.words;
+                hint: "Also on Panic";
+                Button {
+                    compact: true;
+                    text: "Remove";
+                    clicked => { root.remove-step(step.index); }
+                }
+            }
+        }
+        Line { }
+        Row {
+            label: "Ask first on phones";
+            hint: "Off: one tap hides. On: the phone asks \"Hide the stream now?\" first";
+            Switch {
+                label: "Ask first on phones";
+                on: root.model.ask-first;
+                toggled(on) => { root.set-ask-first(on); }
+            }
+        }
+        Line { }
+        Row {
+            label: "Undo";
+            hint: "Puts back exactly what Panic changed";
+            Text {
+                text: "On Home and on phones";
+                font-size: 13px;
+                color: Theme.text-2;
+            }
+        }
+        Note {
+            text: "Panic only sends commands to OBS. If this app stops, your stream carries on as it is.";
+        }
+}
+
 export component SettingsScreen inherits Rectangle {
     in property <SettingsModel> model;
     in property <string> version;
@@ -710,70 +787,13 @@ export component SettingsScreen inherits Rectangle {
                 title: "Panic";
                 note: "Free, always";
                 icon: "M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z M9 12l2 2 4-4";
-                Row {
-                    label: "Safe scene";
-                    hint: "Panic cuts here at once";
-                    ComboBox {
-                        width: 240px;
-                        model: root.model.scenes;
-                        current-value: root.model.safe-scene;
-                        selected(value) => { root.set-safe-scene(value); }
-                    }
-                }
-                Line { }
-                Row {
-                    label: "Mute the mic";
-                    hint: root.model.mic != "" ? root.model.mic : "OBS's own mic, when OBS is open";
-                    Switch {
-                        label: "Mute the mic on Panic";
-                        on: root.model.mute-mic;
-                        toggled(on) => { root.set-mute-mic(on); }
-                    }
-                }
-                if root.model.desktop != "": Line { }
-                if root.model.desktop != "": Row {
-                    label: "Mute desktop sound";
-                    hint: root.model.desktop;
-                    Switch {
-                        label: "Mute desktop sound on Panic";
-                        on: root.model.mute-desktop;
-                        toggled(on) => { root.set-mute-desktop(on); }
-                    }
-                }
-                for step in root.model.other-steps: VerticalLayout {
-                    Line { }
-                    Row {
-                        label: step.words;
-                        hint: "Also on Panic";
-                        Button {
-                            compact: true;
-                            text: "Remove";
-                            clicked => { root.remove-step(step.index); }
-                        }
-                    }
-                }
-                Line { }
-                Row {
-                    label: "Ask first on phones";
-                    hint: "Off: one tap hides. On: the phone asks \"Hide the stream now?\" first";
-                    Switch {
-                        label: "Ask first on phones";
-                        on: root.model.ask-first;
-                        toggled(on) => { root.set-ask-first(on); }
-                    }
-                }
-                Line { }
-                Row {
-                    label: "Undo";
-                    hint: "Puts back exactly what Panic changed";
-                    Text {
-                        text: "On Home and on phones";
-                        font-size: 13px;
-                        color: Theme.text-2;
-                    }
-                }
-                Note {
-                    text: "Panic only sends commands to OBS. If this app stops, your stream carries on as it is.";
+                PanicSettings {
+                    model: root.model;
+                    set-safe-scene(value) => { root.set-safe-scene(value); }
+                    set-mute-mic(on) => { root.set-mute-mic(on); }
+                    set-mute-desktop(on) => { root.set-mute-desktop(on); }
+                    remove-step(index) => { root.remove-step(index); }
+                    set-ask-first(on) => { root.set-ask-first(on); }
                 }
             }
 
