@@ -153,17 +153,24 @@ export struct Side {
     obs-ok: bool,
     phones: string,
     phones-ok: bool,
+    phones-online: int,
 }
 
 // A small heading over a group of the sidebar's pages
-component NavGroup inherits Text {
-    font-size: 11px;
-    font-weight: 600;
-    letter-spacing: 0.6px;
-    color: Theme.text-3;
-    height: 28px;
-    vertical-alignment: bottom;
+component NavGroup inherits Rectangle {
+    in property <string> text;
+    // Lined up with the names under it, with room above to set the group apart
+    height: 36px;
     accessible-role: none;
+    Text {
+        x: 12px;
+        y: parent.height - self.height - 6px;
+        text: root.text;
+        font-size: 11.5px;
+        font-weight: 600;
+        letter-spacing: 0.4px;
+        color: Theme.text-3;
+    }
 }
 
 // The status in one line (plan 6.3): on air or not, then OBS and phones as small marks
@@ -1494,10 +1501,11 @@ export component AppWindow inherits Window {
                 spacing: 12px;
                 VerticalLayout {
                     spacing: 2px;
-                    if !root.narrow: NavGroup { text: "Stream"; }
                     NavItem {
                         label: "Home";
                         icon: Icons.home;
+                        // Something in the check to see to before going live
+                        alert: root.side.obs-ok && root.home.check-done < root.home.check-total;
                         narrow: root.narrow;
                         selected: root.page == "home";
                         clicked => { root.page = "home"; }
@@ -1528,6 +1536,8 @@ export component AppWindow inherits Window {
                     NavItem {
                         label: "Phones";
                         icon: Icons.phone;
+                        badge: root.side.phones-online > 0 ? root.side.phones-online : "";
+                        badge-ok: true;
                         narrow: root.narrow;
                         selected: root.page == "phones";
                         clicked => { root.page = "phones"; }
