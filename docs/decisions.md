@@ -268,7 +268,7 @@ Decisions up to 22 November 2026, from the first app, are in [decisions-archive.
 
 ## 4 December 2026: version 0.42.0, the first app's features come back
 
-- **Owner, 4 December 2026: "go ahead with all things … we want all in".** Everything in [remaining.md](remaining.md) is built in batches, each released to `main` when it is checked. This one brings back the first Python app's features that the decks still stored but never used.
+- **Owner, 4 December 2026: "go ahead with all things … we want all in".** Everything in `remaining.md` (removed 10 December 2026, when all of it was built; Git keeps it) is built in batches, each released to `main` when it is checked. This one brings back the first Python app's features that the decks still stored but never used.
 - **The phone shows key colours and icons, and the bottom bar** (Mic from OBS, up to two pinned keys, Undo, Panic). The icons are one list, the same on the PC and the phone; a test keeps them equal.
 - **Decks come up by themselves** again: a program in front (its file name only), going live (one live deck), working hours. Live wins over working hours. Set in Edit deck › Comes up by itself.
 - **Decks in files and backups** in Settings: save the deck in use or every deck; adding a file shows what's in it and the keys to look at first (programs, websites, typing) before anything is added; a deck from a file never comes up by itself while live. Backups: one by itself each day (the last 7 kept), your own with Back up now, and Restore asks first and backs up the decks in use before it.

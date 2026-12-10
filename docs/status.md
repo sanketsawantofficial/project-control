@@ -8,7 +8,7 @@ The short version, for the owner. Updated with every release.
 | --- | --- |
 | 🧱 Building the free app (36 modules, 4 steps each; module 33 removed) | **100%** |
 | 🦀 The rebuild: PC app in Rust, phone app in Kotlin, website in Astro (6 steps) | **100%**: all 6 steps done. The PC app (Home, Deck and its editor, Phones, Settings, Sounds, Windows keys, tray, installer, the panel inside OBS, first run), Mic Guard through OBS and through Windows, the phone app (pairing, deck, Panic and Undo, Mic Guard, the check, Levels, Look, Sounds, tally light, Twitch, YouTube and Kick chat, Hindi), the website with your Studio |
-| 🎨 The final designs, built screen by screen (45 modules, 38 to 82) | **43 of 45 done** (about 98%). All 10 batches are built: [remaining.md](remaining.md). The last two only need a look on your hardware with 0.63.0 or newer: small phones (59) on your Asus, and the panel inside OBS at 220 px wide (78). The features of the first Python app: **12 of 12** back (favourites in 0.64.0) |
+| 🎨 The final designs, built screen by screen (45 modules, 38 to 82) | **43 of 45 done** (about 98%). All 10 batches are built. The last two only need a look on your hardware with 0.63.0 or newer: small phones (59) on your Asus, and the panel inside OBS at 220 px wide (78). The features of the first Python app: **12 of 12** back (favourites in 0.64.0) |
 | 🧪 Tried on the owner's laptop and phone | **Early**: the app ran, the phone connected |
 | 💳 Accounts and payments | On hold by choice, after a free beta |
 
@@ -16,7 +16,8 @@ Version on the website: see the footer of the download page. Every update raises
 
 ## What's left
 
-- **Smoother and easier:** the next steps, in order, are in [plan.md](plan.md) (motion, the new key, the phone deck's five bands, the page chip, drag and drop, calmer pages). Your new wishes go into its Inbox. **Step 1, the motion base, is built** (waiting for the next release): dialogs, the first-run wizard and toasts fade and grow in on the PC, the phone's Look sheet slides up, and the phone's Back button closes it.
+- **Everything still to do, numbered:** [plan.md](plan.md).
+- **Smoother and easier:** the next steps, in order, are in [plan.md](plan.md) (motion, the new key, the phone deck's five bands, the page chip, drag and drop, calmer pages). Your new wishes go into its Inbox. **The first half of motion (4.6) is built** (in the next release): dialogs, the first-run wizard and toasts fade and grow in on the PC, the phone's Look sheet slides up, and the phone's Back button closes it.
 - **Try it on your laptop and phone:** `docs/try-the-app.md`, about 30 minutes. Tell me what worked and what didn't.
 - **Then:** every design screen is built. What's left is checking on your hardware: the phone on your Asus at its real size, the home screen widget, the mini deck over a game, and the panel inside OBS. GitHub's checks are waiting on its billing: once that's fixed, the release goes to the download site.
 

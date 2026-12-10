@@ -9,14 +9,13 @@ Three laws shape everything below:
 3. **Never listen in.** Mic Guard reads a level meter, never the sound itself. The app never watches the keyboard.
 
 ```
-Phone: web page in Chrome (no install)   or   Android app (the same page in a thin shell)
-   |  Wi-Fi (QR code)   or   USB cable (stage 4)
+Phone app (Kotlin, Android 6 and newer)
+   |  encrypted link (TLS) over home Wi-Fi, paired with a QR code
    v
-Laptop app (Python 3.11+, asyncio)
-   |- aiohttp: serves the phone page + one WebSocket "live link"
+PC app (Rust, Slint window, Windows 10 and 11)
    |- OBS link: obs-websocket v5 (built into OBS, port 4455), our own small client
    |- Windows: per-app volume, media keys, shortcuts, tray icon
-   '- settings.json (one file, easy to back up)
+   '- the settings file (one file, easy to back up)
 
 Later, Pro only: a licence key, checked without any login
 Later, if users ask: open-source OBS plugin
@@ -24,22 +23,7 @@ Later, if users ask: open-source OBS plugin
 
 Works with OBS Studio 30 or newer on Windows 10 (22H2) and 11. We claim only what we test.
 
-## Stack
-
-| Part | Choice | Why |
-| --- | --- | --- |
-| Laptop app | Python 3.11+ with asyncio; we bundle Python, users never install it | Light, quick to build, good Windows libraries |
-| Phone page | Plain HTML, CSS and JavaScript | Opens fast on old phones and old Chrome |
-| Phone app | A thin Android shell around the same page, built in GitHub Actions | Same screens; adds what a page can't do; no Android Studio on the old laptop |
-| Web + live link | aiohttp | HTTP and WebSocket in one small dependency |
-| OBS | Our own client on aiohttp's WebSocket, about 150 lines | No extra library. The popular one, obsws-python, is GPL and would force our whole app to be GPL |
-| Mic level | The meter OBS already sends; Windows' own meter (pycaw) as the fallback | OBS reports the level even while the mic is muted, so we never open the mic |
-| Per-app volume | pycaw | Windows audio sessions |
-| Music keys, shortcuts, Panic shortcut | Windows calls directly (`SendInput`, `RegisterHotKey`) | We press keys and register named shortcuts. No library that can watch every key press |
-| Tray icon | Our own small wrapper around the Windows tray | The only thing on screen while streaming |
-| Setup and editor | A page served to the laptop only, shown in the app's own window: pywebview on Microsoft WebView2 (part of Windows), in its own small process (`system/appwindow.py`). Edge in app mode if that can't start | The deck never waits on the window; closing the window asks keep running or quit |
-| Packaging | MSIX through the Microsoft Store, for testers too | Signed by Microsoft, so no antivirus or SmartScreen scare |
-| Owner test builds | A Setup.exe (Inno Setup; per-user, Start menu, uninstaller) and the same app as a zip: Python's official embeddable package, the app and its packages, and a Start file (`scripts/build_windows.py`); an APK built by Gradle. Both from GitHub Actions on every push to `main`, in the release "Latest test build" | No installer and no packing tool, so nothing GPL; unsigned, so Windows and Android warn before installing |
+How the apps are built, part by part, and the encrypted link in full: [rebuild-architecture.md](rebuild-architecture.md). This page keeps the rules and formats that both apps follow.
 
 ## Mic Guard
 
@@ -66,7 +50,7 @@ The phone's first message is a `join` naming its phone ID, then presses. Each is
 {"m": "{\"v\":1,\"type\":\"press\",\"n\":41,\"c\":\"…\",\"key\":\"main.4\",\"how\":\"tap\"}", "sig": "…"}
 ```
 
-`sig` is HMAC-SHA256 of `m`'s exact text with the phone's pairing secret. Signing the text, not the parsed fields, means the phone's JavaScript and the laptop's Python never have to agree on key order. Code: `project_control/link/protocol.py` (laptop) and `project_control/ui/phone/sign.js` (phone).
+`sig` is HMAC-SHA256 of `m`'s exact text with the phone's pairing secret. Signing the text, not the parsed fields, means the phone's Kotlin and the PC's Rust never have to agree on key order. Code: `project_control/link/protocol.py` (laptop) and `project_control/ui/phone/sign.js` (phone).
 
 The laptop answers every press, sends state when it changes, and sends alerts when needed:
 
@@ -80,7 +64,6 @@ The laptop answers every press, sends state when it changes, and sends alerts wh
 - `state` is sent in full when a phone connects, then only when something changes. The phone runs the clock itself from `liveSince`, so nothing is sent every second.
 - `{"v": 1, "type": "tick"}` goes to each phone every 10 seconds. A phone that hears nothing for 25 seconds knows the Wi-Fi dropped (even when the link never closed cleanly), dims its keys, says so and reconnects.
 - Each message is numbered (`n`), carries the connection's challenge (`c`), and is signed (`sig`) with the secret from pairing. `n` must rise within a connection, and the challenge is new for every connection, so a copied or replayed message is refused.
-- A page opened over plain `http://` on the home network gets no built-in crypto from Chrome, so the phone page carries its own small SHA-256 (`sign.js`, about 6 KB). A test runs it in Node against the laptop's checks.
 - If `v` doesn't match, the phone says "Update your laptop app" (or "Update the app") instead of breaking.
 
 What the phone sends (all signed): `join`, `golive` (start the stream after seeing the check), `fix` (`what`: `unmute`, `replay` or `micguard`), `press` (`key` as "page.index", "page.index.folderPage.index" inside a folder, or "b.index" for a key pinned to the bottom bar, plus the `deck` id so a stale deck is refused), `panic`, `undo`, `mic` (the bar's Mic button), `level` (the Deck's Levels: `which` is `mic` or `desktop`, never a source's name, with `volume` 0 to 100 where OBS's own fader sits, or `mute` true or false; sent at most about 7 times a second while a slider moves), `mic_guard` (`answer`: `unmute` or `meant_it`), `opened`. What the laptop sends: `hello`, `deck` (labels, icons and kinds only; never what a laptop key runs; `bar`: up to two pinned keys, shown after Mic), `state` (with `canUndo`, the laptop's clock `now`, and `levels`: the mic and desktop audio as OBS confirmed them, each `which`, `name`, `muted` and `volume` 0 to 100 on OBS's fader scale, `core/levels.py`), `progress` (to the phone that pressed a key with several steps: `n`, `step`, `of`, and `wait` in seconds during a wait), `toast` (`text`: something the laptop did by itself, like switching decks), `ack` (with `check`, the problems still to fix, when a key that starts the stream was held back for the check before going live, and after a `fix`), `alert`, `alert_clear`, `refused`. Code: `project_control/core/hub.py` and `project_control/web/server.py`; the page is `project_control/ui/phone/`.
@@ -164,16 +147,16 @@ We defend against other people on the same Wi-Fi (a flatmate, a hostel network) 
 - The QR code carries a one-time secret that never travels over the network. A phone paired with a typed code must be approved on the laptop.
 - Every press is signed with that secret and numbered, so another device can't fake or replay one.
 - The phone can press keys. It can't create or change keys that run programs, shortcuts or websites; that happens on the laptop only.
-- The setup and editor pages answer only on the laptop itself and need a token that the tray icon hands over. Every request is checked for the right Host and Origin, so a web page can't reach in.
+- The OBS panel's page answers only on the PC itself (127.0.0.1) and checks every request's Host and Origin, so a web page can't reach in.
 - Key labels, scene names and chat are always shown as plain text, never as HTML.
 - The OBS password stays on the laptop. We read it from OBS's own settings when connecting and keep no copy. The phone never sees it.
 - Twitch and other tokens go in Windows Credential Manager.
 - At most 20 presses a second per phone, so a stuck screen can't flood OBS. At most 24 phone links at once, and at most 1000 messages waiting for one phone.
-- Every message type and every laptop window action is tested with hostile values (`tests/test_hostile_input.py`): always an answer, never a crash.
+- Every message type and every laptop window action is tested with hostile values (`pc/app/tests/panel.rs` and the link's tests): always an answer, never a crash.
 - Paired phones are listed on the Setup page and can be removed with one click; a removed phone is disconnected at once.
 - On Windows, Ctrl+Alt+P is Panic and Ctrl+Alt+U is Undo, from any window. The app registers these two shortcuts with Windows and never sees any other key.
 - Settings and paired phones live in `%APPDATA%\project-control` on Windows (not named after the product, so a rename keeps them).
-- Honest limit: plain Wi-Fi can't stop a skilled attacker who tampers with the network itself. On shared Wi-Fi, use the Android app (encrypted link) or a USB cable.
+- Every message travels inside the encrypted link, both ways, and the phone trusts only its PC's certificate, so nobody on the Wi-Fi can read or fake one.
 
 ## When things go wrong
 
@@ -203,21 +186,12 @@ The connection doctor checks the common causes in order: remote control off in O
 | Mic Guard | Alert within 4 s of starting to talk while muted (3 s of talking, then under 1 s to reach the phone); no false alarm in 20 minutes of fan and keyboard noise | 20 tries, then the noise test |
 | First run | First key press within 3 minutes for 8 of 10 new people (aim: 2 minutes) | Timed, with nobody helping |
 
-## Phone page on old phones
-
-- Write for Chrome 95, the last Chrome for Android 5, until `spikes/RESULTS.md` tells us the real phone. Anything newer needs a fallback.
-- Fonts: two weights of the brand font, cut down to the characters we use, under 60 KB in total. The phone's own font is the fallback, and is what Hindi uses.
-- No animations in old-phone mode; the mic meter refreshes at most 10 times a second and only while visible.
-- A plain web page can't keep the screen on. The page points to the Android app or to Android's "Stay awake" setting.
-
 ## Phone app
 
-- One screen holding a WebView that loads the same page from the laptop. All screens stay in the page, so the app rarely needs an update.
-- Anything only the app can do goes through one small `bridge` object in the page, with a plain-browser fallback for each call.
-- Extras: keeps the screen on, scans the QR code, finds the laptop on the network, full screen, buzzes for Mic Guard.
-- Encrypted link: the laptop makes its own certificate, the QR code carries its fingerprint, and the app refuses any other. Planned for stage 3.
+- Kotlin with Compose; Android 6 (API 23) and newer. Crypto from Android's own libraries.
+- Extras: keeps the screen on, scans the QR code, finds the PC on the network, buzzes for Mic Guard.
 - Built and signed in GitHub Actions. The signing key never goes in the repository.
-- Supports Android as old as the test phone allows. Android 17 and newer ask the user before an app may reach the local network; we request that when it applies.
+- Android 17 and newer ask the user before an app may reach the local network; we request that when it applies.
 - It sells nothing and links to no payment page, because of Google Play's billing rules.
 
 ## Ways to connect
