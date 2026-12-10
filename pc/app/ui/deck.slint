@@ -1880,7 +1880,9 @@ export component DeckScreen inherits Rectangle {
                 }
             }
 
-            if root.model.editing && !root.asking-deck: Card {
+            // The phone's bar (plan 6.2), drawn as the phone shows it: the mic, your pins, and
+            // Panic filling the rest. The pencil on Panic opens what Panic does.
+            if !root.asking-deck && root.model.extra == "": Card {
                 VerticalLayout {
                     padding: 14px;
                     spacing: 10px;
@@ -1890,27 +1892,89 @@ export component DeckScreen inherits Rectangle {
                         font-weight: 600;
                         color: Theme.text;
                     }
-                    Text {
-                        text: root.model.bar.length == 0 ? "Mic, Undo and Panic are always there. Pin up to two keys beside them: pick a key, then Pin to the phone's bar." : "Mic, Undo and Panic are always there, with these beside them. A pin is a copy: pin a key again after changing it.";
+                    HorizontalLayout {
+                        spacing: 8px;
+                        height: 56px;
+                        accessible-role: list;
+                        accessible-label: "The phone's bar";
+                        Rectangle {
+                            width: 56px;
+                            border-radius: Theme.radius-m;
+                            background: Theme.surface-2;
+                            accessible-role: text;
+                            accessible-label: "Mic";
+                            Icon { path: Icons.mic; size: 22px; color: Theme.text; }
+                        }
+                        for name[index] in root.model.bar: Rectangle {
+                            border-radius: Theme.radius-m;
+                            background: Theme.surface-2;
+                            width: pin-row.preferred-width;
+                            accessible-role: text;
+                            accessible-label: name + ", pinned";
+                            pin-row := HorizontalLayout {
+                                padding-left: 14px;
+                                padding-right: root.model.editing ? 6px : 14px;
+                                spacing: 4px;
+                                Text {
+                                    text: name;
+                                    font-size: 13.5px;
+                                    font-weight: 500;
+                                    color: Theme.text;
+                                    vertical-alignment: center;
+                                }
+                                if root.model.editing: Arrow {
+                                    path: Icons.close;
+                                    label: "Unpin " + name;
+                                    clicked => { root.unpin(index); }
+                                }
+                            }
+                        }
+                        Rectangle {
+                            horizontal-stretch: 1;
+                            border-radius: Theme.radius-m;
+                            background: Theme.live;
+                            accessible-role: text;
+                            accessible-label: "Panic: hides the stream";
+                            HorizontalLayout {
+                                alignment: center;
+                                spacing: 8px;
+                                Icon {
+                                    y: (parent.height - self.height) / 2;
+                                    path: Icons.hide;
+                                    size: 22px;
+                                    color: #FFFFFF;
+                                }
+                                Text {
+                                    text: "Panic";
+                                    font-size: 14px;
+                                    font-weight: 600;
+                                    color: #FFFFFF;
+                                    vertical-alignment: center;
+                                }
+                            }
+                            Rectangle {
+                                x: parent.width - 44px;
+                                y: (parent.height - 36px) / 2;
+                                width: 36px;
+                                height: 36px;
+                                border-radius: Theme.radius-s;
+                                background: panic-pen.has-hover ? #FFFFFF33 : #FFFFFF1A;
+                                accessible-role: button;
+                                accessible-label: "Change what Panic does";
+                                accessible-action-default => { root.go("settings"); }
+                                Icon { path: Icons.pencil; size: 16px; color: #FFFFFF; }
+                                panic-pen := TouchArea {
+                                    mouse-cursor: pointer;
+                                    clicked => { root.go("settings"); }
+                                }
+                            }
+                        }
+                    }
+                    if root.model.editing: Text {
+                        text: root.model.bar-full ? "Two keys are pinned, the most the bar holds. A pin is a copy: pin a key again after changing it." : "Pin up to two keys beside the mic: pick a key, then Pin to the phone's bar. Undo shows here after Panic.";
                         font-size: 12.5px;
                         color: Theme.text-2;
                         wrap: word-wrap;
-                    }
-                    for name[index] in root.model.bar: HorizontalLayout {
-                        spacing: 8px;
-                        Text {
-                            text: name;
-                            font-size: 13.5px;
-                            color: Theme.text;
-                            vertical-alignment: center;
-                            horizontal-stretch: 1;
-                        }
-                        Button {
-                            compact: true;
-                            text: "Unpin";
-                            description: "Takes " + name + " off the phone's bar";
-                            clicked => { root.unpin(index); }
-                        }
                     }
                 }
             }
