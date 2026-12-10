@@ -1040,7 +1040,7 @@ private fun ThisPhone(
     }
     Switch("Buzz when I tap", options.buzz) { onOptions(options.copy(buzz = it)) }
     Switch("Lock to upright", options.upright) { onOptions(options.copy(upright = it)) }
-    Switch("Hide the phone's bars (swipe from the edge to see them)", options.hideBars) { onOptions(options.copy(hideBars = it)) }
+    Switch("Full screen (swipe from the edge to see the phone's bars)", options.hideBars) { onOptions(options.copy(hideBars = it)) }
     Switch("Show words on keys and the bar", options.barWords) { onOptions(options.copy(barWords = it)) }
     BasicText(t("Keep the screen on"), modifier = Modifier.padding(top = 8.dp), style = TextStyle(color = Midnight.text2, fontSize = 13.sp))
     Row(Modifier.padding(top = 4.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {

@@ -303,7 +303,7 @@ private val HINDI = mapOf(
     // Look › This phone (modules 49 and 55)
     "Buzz when I tap" to "टैप पर कंपन",
     "Lock to upright" to "सीधा ही रखें",
-    "Hide the phone's bars (swipe from the edge to see them)" to "फ़ोन की पट्टियाँ छिपाएँ (देखने के लिए किनारे से स्वाइप करें)",
+    "Full screen (swipe from the edge to see the phone's bars)" to "पूरी स्क्रीन (फ़ोन की पट्टियाँ देखने के लिए किनारे से स्वाइप करें)",
     "Keep the screen on" to "स्क्रीन चालू रखें",
     "While connected" to "जुड़े रहने तक",
     "While live" to "लाइव रहने तक",

@@ -46,6 +46,14 @@ class PhoneOptionsTest {
     }
 
     @Test
+    fun theDeckIsFullScreenUnlessTurnedOff() {
+        assertTrue(PhoneOptions().hideBars)
+        assertTrue(decodeOptions("buzz,screen=Live").hideBars, "phones that saved before keep the new default")
+        val off = PhoneOptions(hideBars = false)
+        assertEquals(off, decodeOptions(encodeOptions(off)))
+    }
+
+    @Test
     fun aNameIsTrimmedAndNeverEmpty() {
         assertEquals("Desk phone", phoneNameToSend("  Desk phone "))
         assertNull(phoneNameToSend("   "))
