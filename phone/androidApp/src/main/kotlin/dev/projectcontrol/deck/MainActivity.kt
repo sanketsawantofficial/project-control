@@ -123,9 +123,11 @@ class MainActivity : ComponentActivity() {
                 android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
             }
         }
-        androidx.compose.runtime.LaunchedEffect(options.hideBars) {
+        // Full screen while the deck is open (plan 5.4); pairing and setup keep the bars
+        val fullScreen = options.hideBars && connected
+        androidx.compose.runtime.LaunchedEffect(fullScreen) {
             val bars = androidx.core.view.WindowCompat.getInsetsController(window, window.decorView)
-            if (options.hideBars) {
+            if (fullScreen) {
                 bars.systemBarsBehavior = androidx.core.view.WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
                 bars.hide(androidx.core.view.WindowInsetsCompat.Type.systemBars())
             } else {

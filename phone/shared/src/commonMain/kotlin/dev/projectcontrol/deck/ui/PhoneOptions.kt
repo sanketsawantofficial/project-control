@@ -13,8 +13,9 @@ data class PhoneOptions(
     val buzz: Boolean = false,
     /** Lock to upright: the deck never turns on its side. */
     val upright: Boolean = false,
-    /** Hide the phone's bars: the clock and the back buttons slide away; a swipe brings them back. */
-    val hideBars: Boolean = false,
+    /** Full screen (plan 5.4, on from the start): the clock and the back buttons slide away
+     *  while the deck is open; a swipe from the edge brings them back for a moment. */
+    val hideBars: Boolean = true,
     val screenOn: ScreenOn = ScreenOn.Connected,
     /** Dim when idle: the screen goes dark after a minute without a tap; a tap brings it back. */
     val dim: Boolean = false,
@@ -65,7 +66,7 @@ fun batteryWords(percent: Int?, charging: Boolean, live: Boolean): String? =
 fun encodeOptions(options: PhoneOptions): String = buildList {
     if (options.buzz) add("buzz")
     if (options.upright) add("upright")
-    if (options.hideBars) add("hideBars")
+    if (!options.hideBars) add("showBars")
     if (options.dim) add("dim")
     if (options.holdPopups) add("holdPopups")
     if (!options.scenePictures) add("noPictures")
@@ -80,7 +81,7 @@ fun decodeOptions(text: String?): PhoneOptions {
     return PhoneOptions(
         buzz = "buzz" in parts,
         upright = "upright" in parts,
-        hideBars = "hideBars" in parts,
+        hideBars = "showBars" !in parts,
         dim = "dim" in parts,
         holdPopups = "holdPopups" in parts,
         scenePictures = "noPictures" !in parts,
