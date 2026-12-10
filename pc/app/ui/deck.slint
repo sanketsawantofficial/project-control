@@ -1291,8 +1291,9 @@ export component DeckScreen inherits Rectangle {
         content-height: page.preferred-height;
         page := VerticalLayout {
             width: sv.visible-width;
-            padding-left: 32px;
-            padding-right: 32px;
+            // From the window, not the scroll area: the key panel changes that one
+            padding-left: root.dock-open ? Theme.margin(root.width) : Theme.side(root.width);
+            padding-right: root.dock-open ? Theme.margin(root.width) : Theme.side(root.width);
             padding-top: 28px;
             padding-bottom: 32px;
             spacing: 16px;

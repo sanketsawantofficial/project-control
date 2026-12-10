@@ -370,8 +370,8 @@ export component SettingsScreen inherits Rectangle {
         content-height: page.preferred-height;
         page := VerticalLayout {
             width: min(sv.visible-width, 960px);
-            padding-left: 32px;
-            padding-right: 32px;
+            padding-left: Theme.margin(sv.visible-width);
+            padding-right: Theme.margin(sv.visible-width);
             padding-top: 28px;
             padding-bottom: 40px;
             spacing: 16px;

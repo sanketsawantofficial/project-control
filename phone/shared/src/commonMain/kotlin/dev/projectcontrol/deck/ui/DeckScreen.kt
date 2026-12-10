@@ -45,6 +45,8 @@ import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.offset
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.Brush
@@ -321,7 +323,7 @@ fun DeckScreen(
     val hasChat = deck.twitch != null || deck.youtube != null || deck.kick != null
     androidx.compose.runtime.CompositionLocalProvider(LocalShowWords provides options.barWords) {
     Box(Modifier.fillMaxSize().background(Midnight.bg)) {
-    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding().padding(12.dp)) {
+    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding().windowMargin()) {
     val side = onItsSide(maxWidth.value.toInt(), maxHeight.value.toInt())
     // A tablet 900 wide or more keeps chat, or the work panel, beside the keys
     val wide = maxWidth.value.toInt()
@@ -675,6 +677,18 @@ private fun TabChip(tab: Tab, chosen: Boolean, onClick: () -> Unit) {
         if (tab is Tab.Extra) Icon(if (tab.id == CHAT_TAB) "chat" else "sound", if (chosen) Midnight.text else Midnight.text2, 18.dp)
         BasicText(name, style = TextStyle(color = if (chosen) Midnight.text else Midnight.text2, fontSize = 14.sp, fontWeight = if (chosen) FontWeight.Medium else FontWeight.Normal))
     }
+}
+
+/**
+ * The screen's margins (Material 3; plan 4.7): 16 dp at the sides on a phone, 24 dp on a
+ * tablet or an open foldable; 12 dp top and bottom, so a phone on its side keeps its rows.
+ */
+fun Modifier.windowMargin(): Modifier = this.layout { measurable, constraints ->
+    val roomy = constraints.maxWidth.toDp() >= 600.dp && constraints.maxHeight.toDp() >= 480.dp
+    val side = (if (roomy) 24.dp else 16.dp).roundToPx()
+    val top = 12.dp.roundToPx()
+    val placeable = measurable.measure(constraints.offset(-2 * side, -2 * top))
+    layout(placeable.width + 2 * side, placeable.height + 2 * top) { placeable.place(side, top) }
 }
 
 /**
