@@ -482,10 +482,16 @@ fun DeckScreen(
                 chat, mentionNames(deck.twitch, deck.youtube, deck.kick), chatPinned, chatHidden,
                 onChatPin, onChatHide, onChatUndoHide, Modifier.weight(1f).padding(vertical = 8.dp), onChatMark,
             )
-        } else LazyVerticalGrid(
-            columns = (if (side) sideColumns(keySize) else tabletColumns(wide, keySize) ?: phoneColumns(wide, keySize))
-                ?.let { GridCells.Fixed(it) } ?: GridCells.Adaptive(minSize = keySize.columnWidth.dp),
-            modifier = Modifier.weight(1f).padding(vertical = 8.dp),
+        } else androidx.compose.foundation.layout.BoxWithConstraints(Modifier.weight(1f).padding(vertical = 8.dp)) {
+        val fixed = if (side) sideColumns(keySize) else tabletColumns(wide, keySize) ?: phoneColumns(wide, keySize)
+        // Keys grow to fill the height the page leaves them (plan 5.1)
+        val across = fixed ?: columnsFor(maxWidth.value.toInt(), keySize)
+        val count = if (showSounds) 0 else page?.keys.orEmpty().size
+        val keyHeight = if (keySize == KeySize.List) keySize.height
+            else fillHeight(maxHeight.value.toInt(), (count + across - 1) / across, keySize.height, (maxWidth.value.toInt() - KEY_GAP * (across - 1)) / across)
+        LazyVerticalGrid(
+            columns = fixed?.let { GridCells.Fixed(it) } ?: GridCells.Adaptive(minSize = keySize.columnWidth.dp),
+            modifier = Modifier.fillMaxSize(),
             horizontalArrangement = Arrangement.spacedBy(KEY_GAP.dp),
             verticalArrangement = Arrangement.spacedBy(KEY_GAP.dp),
         ) {
@@ -508,12 +514,13 @@ fun DeckScreen(
             } else {
                 items(page?.keys.orEmpty(), key = { it.id }) { key ->
                     if (shiftOn && key.shift != null) {
-                        KeyTile(shifted(key), null, { shiftOn = false; onSlot(key, SHIFT) }, keySize.height, null, keyWords[key.id])
+                        KeyTile(shifted(key), null, { shiftOn = false; onSlot(key, SHIFT) }, keyHeight, null, keyWords[key.id])
                     } else {
-                        KeyTile(key, state, { shiftOn = false; press(it) }, keySize.height, numbers, keyWords[key.id]) { k, slot -> shiftOn = false; onSlot(k, slot) }
+                        KeyTile(key, state, { shiftOn = false; press(it) }, keyHeight, numbers, keyWords[key.id]) { k, slot -> shiftOn = false; onSlot(k, slot) }
                     }
                 }
             }
+        }
         }
         val soundTest = soundTestOn(state)
         if (showSounds && soundTest) {
@@ -798,6 +805,17 @@ fun tabletColumns(width: Int, size: KeySize): Int? = when {
     width >= 900 -> 6
     width >= 600 -> 5
     else -> null
+}
+
+/**
+ * How tall keys are when they fill the page (plan 5.1): the rows share the height, never
+ * below the size's own minimum (so a full page still scrolls) and never taller than 1.6
+ * times a key's width, so a page of three keys doesn't turn into three tall bars.
+ */
+fun fillHeight(available: Int, rows: Int, min: Int, keyWidth: Int): Int {
+    if (rows <= 0) return min
+    val share = (available - KEY_GAP * (rows - 1)) / rows
+    return maxOf(min, minOf(share, keyWidth * 8 / 5))
 }
 
 /**
