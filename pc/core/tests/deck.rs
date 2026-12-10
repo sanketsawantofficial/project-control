@@ -821,9 +821,14 @@ fn the_look_and_accent_are_kept_and_unknown_ones_dropped() {
     let settings = read(&data);
     assert_eq!(
         (settings.look.as_str(), settings.accent.as_str()),
-        ("midnight", "violet")
+        ("amoled", "violet")
     );
     assert!(settings.to_json().get("look").is_none());
+    // Every look survives a save and a restart, the default included
+    for look in deck_core::looks::LOOKS {
+        data["look"] = json!(look.id);
+        assert_eq!(read(&read(&data).to_json()).look, look.id);
+    }
 }
 
 #[test]
