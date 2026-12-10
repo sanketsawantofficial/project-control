@@ -57,6 +57,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -274,14 +275,10 @@ fun DeckScreen(
     }
     var showSounds by remember { mutableStateOf(opensOn == "sounds") }
     var showLook by remember { mutableStateOf(opensOn == "look") }
-    var showMore by remember { mutableStateOf(false) }
-    var showDecks by remember { mutableStateOf(false) }
     var showLevels by remember { mutableStateOf(opensOn == "levels") }
     // Back closes what you opened, the top one first; a page this phone opens on stays
     val openedByYou = listOf(
         showLook to { showLook = false },
-        showDecks to { showDecks = false },
-        showMore to { showMore = false },
         (showLevels && opensOn != "levels") to { showLevels = false },
         (showPlan && opensOn != "plan") to { showPlan = false },
         (showFocus && opensOn != "focus") to { showFocus = false },
@@ -340,10 +337,31 @@ fun DeckScreen(
         val tabs = if (open != null) open.pages.map { Tab.OfPage(it) } else shownTabs(strip, pageLayout)
         val pages = tabs.filterIsInstance<Tab.OfPage>().map { it.page }
         val page = pages.getOrNull(pageIndex) ?: pages.firstOrNull()
+        // The one row (plan 5.1): the tools as icons, then the pages, then the decks, each
+        // group apart from the next; a folder shows only its pages
+        val obsOpen = (state?.get("obs") as? JsonPrimitive)?.contentOrNull == "connected"
+        val planWords = planRun?.let { leftWords(partLeft(plan, it, clock)) }
+        val focusWords = focus?.let { leftWords(focusLeft(it, clock).coerceAtLeast(0)) } ?: if (focusAsk) t("Done?") else null
+        val manyDecks = deck.decks.size > 1 && open == null
+        val tools = buildList<@Composable () -> Unit> {
+            if (open != null) return@buildList
+            if (obsOpen || previewOpen) add { ToolChip("eye", "Preview", previewOpen) { onPreview(!previewOpen); showChat = false } }
+            if (planWords == null) add { ToolChip("list", "Plan", showPlan) { showPlan = !showPlan; if (showPlan) { showChat = false; showFocus = false; onPreview(false) } } }
+            if (focusWords == null && !workBeside) add {
+                ToolChip("hourglass", "Focus", showFocus) {
+                    showFocus = !showFocus
+                    if (showFocus) { showPlan = false; showChat = false; onPreview(false) }
+                }
+            }
+            if (levelsOf(state).isNotEmpty()) add { ToolChip("gauge", "Levels", showLevels) { showLevels = !showLevels } }
+        }
+        val hasRow = tools.isNotEmpty() || tabs.size > 1 || manyDecks
         val tabStrip: @Composable (Modifier) -> Unit = { modifier ->
             val chatShown = showChat && !beside
-            Row(modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                tabs.forEach { tab ->
+            Row(modifier.horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                tools.forEach { it() }
+                if (tools.isNotEmpty() && (tabs.size > 1 || manyDecks)) RowGap()
+                if (tabs.size > 1) tabs.forEach { tab ->
                     val chosen = when (tab.id) {
                         CHAT_TAB -> chatShown
                         SOUNDS_TAB -> showSounds && !chatShown
@@ -358,36 +376,29 @@ fun DeckScreen(
                         if (tab is Tab.OfPage) pageIndex = pages.indexOf(tab.page).coerceAtLeast(0)
                     }
                 }
+                if (manyDecks) {
+                    if (tabs.size > 1) RowGap()
+                    deck.decks.forEach { each -> DeckChip(each, each == deck.name) { if (each != deck.name) onUseDeck(each) } }
+                }
             }
         }
         // One line on top (plan 4.2): the deck's name opens the deck picker, More opens the
         // tools, and on its side the tabs join the same line, so the keys get the height.
-        val obsOpen = (state?.get("obs") as? JsonPrimitive)?.contentOrNull == "connected"
-        val planWords = planRun?.let { leftWords(partLeft(plan, it, clock)) }
-        val focusWords = focus?.let { leftWords(focusLeft(it, clock).coerceAtLeast(0)) } ?: if (focusAsk) t("Done?") else null
-        val manyDecks = deck.decks.size > 1
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            val pickWords = t("Pick a deck")
             Column(
-                (if (side) Modifier.widthIn(max = 200.dp) else Modifier.weight(1f))
-                    .heightIn(min = 44.dp)
-                    .then(if (manyDecks) Modifier.clickable(role = Role.Button) { showDecks = !showDecks }.semantics { contentDescription = "${deck.name}. $pickWords" } else Modifier),
+                (if (side) Modifier.widthIn(max = 200.dp) else Modifier.weight(1f)).heightIn(min = 44.dp),
                 verticalArrangement = Arrangement.Center,
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    BasicText(deck.name, maxLines = 1, style = TextStyle(color = Midnight.text, fontSize = if (side) 17.sp else 20.sp, fontWeight = FontWeight.SemiBold))
-                    if (manyDecks) Icon("down", Midnight.text2, size = 18.dp)
-                }
+                BasicText(deck.name, maxLines = 1, style = TextStyle(color = Midnight.text, fontSize = if (side) 17.sp else 20.sp, fontWeight = FontWeight.SemiBold))
                 BasicText(t(statusWords(state)), maxLines = 1, style = TextStyle(color = Midnight.text2, fontSize = if (side) 12.sp else 14.sp))
             }
-            if (side && tabs.size > 1) tabStrip(Modifier.weight(1f))
+            if (side && hasRow) tabStrip(Modifier.weight(1f))
             // A running plan or focus timer stays in sight: it's live
             if (planWords != null) Chip(planWords, showPlan, own = true) { showPlan = !showPlan; if (showPlan) { showChat = false; showFocus = false; onPreview(false) } }
             if (focusWords != null && !workBeside) Chip(focusWords, showFocus, own = true) {
                 showFocus = !showFocus
                 if (showFocus) { showPlan = false; showChat = false; onPreview(false) }
             }
-            Chip("More", showMore) { showMore = !showMore }
             // Look, pages and this phone: a sheet from the bottom, out of the keys' way
             val lookWords = t("Look and this phone")
             Box(
@@ -397,32 +408,6 @@ fun DeckScreen(
                     .semantics { contentDescription = lookWords },
                 contentAlignment = Alignment.Center,
             ) { Icon("sliders", Midnight.text) }
-        }
-        if (showMore) Row(
-            Modifier.padding(top = 6.dp).horizontalScroll(rememberScrollState()),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            if (obsOpen || previewOpen) Chip("Preview", previewOpen) { onPreview(!previewOpen); showChat = false }
-            if (planWords == null) Chip("Plan", showPlan) { showPlan = !showPlan; if (showPlan) { showChat = false; showFocus = false; onPreview(false) } }
-            if (focusWords == null && !workBeside) Chip("Focus", showFocus) {
-                showFocus = !showFocus
-                if (showFocus) { showPlan = false; showChat = false; onPreview(false) }
-            }
-            if (levelsOf(state).isNotEmpty()) {
-                Chip(if (showLevels) "Hide levels" else "Levels", showLevels) { showLevels = !showLevels }
-            }
-        }
-        if (manyDecks && showDecks) {
-            Row(Modifier.padding(top = 8.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                deck.decks.forEach { each -> Chip(each, each == deck.name, own = true) { showDecks = false; if (each != deck.name) onUseDeck(each) } }
-            }
-        }
-        if (showLevels) Column(Modifier.heightIn(max = 300.dp).verticalScroll(rememberScrollState())) {
-            Row(Modifier.padding(top = 8.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                DialStep.entries.forEach { each -> Chip(each.words, each == dialStep) { dialStep = each } }
-            }
-            for (level in levelsOf(state)) LevelRow(level, onVolume, onMute, dialStep.step, onTick)
         }
         // Numbers are asked for only while a key showing one is on screen
         val focusHere = (showFocus || focusAsk) && !workBeside
@@ -437,7 +422,13 @@ fun DeckScreen(
                 BasicText(open.label, style = TextStyle(color = Midnight.text, fontSize = 16.sp, fontWeight = FontWeight.Medium))
             }
         }
-        if (!side && tabs.size > 1) tabStrip(Modifier.padding(vertical = 8.dp))
+        if (!side && hasRow) tabStrip(Modifier.padding(vertical = 8.dp))
+        if (showLevels) Column(Modifier.heightIn(max = 300.dp).verticalScroll(rememberScrollState())) {
+            Row(Modifier.padding(top = 8.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                DialStep.entries.forEach { each -> Chip(each.words, each == dialStep) { dialStep = each } }
+            }
+            for (level in levelsOf(state)) LevelRow(level, onVolume, onMute, dialStep.step, onTick)
+        }
         val hasShift = page?.keys.orEmpty().any { it.shift != null }
         if (!hasShift) shiftOn = false
         if (hasShift && !showSounds) {
@@ -659,6 +650,44 @@ fun DeckScreen(
     }
     }
 }
+
+/** A tool in the one row: its icon alone, its name for screen readers; chosen is a fill and an edge. */
+@Composable
+private fun ToolChip(icon: String, words: String, chosen: Boolean, onClick: () -> Unit) {
+    val said = t(words)
+    Box(
+        Modifier
+            .size(44.dp)
+            .background(if (chosen) Midnight.surface3 else Midnight.surface1, RoundedCornerShape(Radius.s))
+            .then(if (chosen) Modifier.border(1.dp, Midnight.line2, RoundedCornerShape(Radius.s)) else Modifier)
+            .clickable(role = Role.Button, onClick = onClick)
+            .semantics { contentDescription = said; selected = chosen },
+        contentAlignment = Alignment.Center,
+    ) { Icon(icon, if (chosen) Midnight.text else Midnight.text2, 20.dp) }
+}
+
+/** A deck in the one row: its name, with a small deck mark so it reads apart from the pages. */
+@Composable
+private fun DeckChip(name: String, chosen: Boolean, onClick: () -> Unit) {
+    Row(
+        Modifier
+            .heightIn(min = 44.dp)
+            .background(if (chosen) Midnight.surface3 else Midnight.surface1, RoundedCornerShape(Radius.s))
+            .then(if (chosen) Modifier.border(1.dp, Midnight.line2, RoundedCornerShape(Radius.s)) else Modifier)
+            .clickable(role = Role.Button, onClick = onClick)
+            .semantics { selected = chosen }
+            .padding(horizontal = 14.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Icon("grid", if (chosen) Midnight.text else Midnight.text2, 18.dp)
+        BasicText(name, maxLines = 1, style = TextStyle(color = if (chosen) Midnight.text else Midnight.text2, fontSize = 14.sp, fontWeight = if (chosen) FontWeight.Medium else FontWeight.Normal))
+    }
+}
+
+/** The gap between the row's groups: a short line. */
+@Composable
+private fun RowGap() = Box(Modifier.size(width = 1.dp, height = 24.dp).background(Midnight.line2))
 
 /** One tab of the strip: Sounds and Chat carry their icon, so they read apart from pages. */
 @Composable
