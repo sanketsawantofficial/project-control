@@ -344,43 +344,6 @@ component KeyGrid {
 }
 
 // A row of choices: one picked. Decks, and a deck's pages.
-component Tabs {
-    in property <[string]> items;
-    in property <int> current;
-    in property <string> label;
-    callback picked(int);
-    accessible-role: tab-list;
-    accessible-label: root.label;
-    HorizontalLayout {
-        spacing: 4px;
-        alignment: start;
-        for item[index] in root.items: Rectangle {
-            height: 34px;
-            width: tab-text.preferred-width + 28px;
-            border-radius: Theme.radius-s;
-            background: index == root.current ? Theme.nav-on : (tab-touch.has-hover ? Theme.hover : transparent);
-            border-width: index == root.current ? 1px : 0px;
-            border-color: Theme.line-2;
-            accessible-role: tab;
-            accessible-label: item;
-            accessible-item-selected: index == root.current;
-            accessible-action-default => { root.picked(index); }
-            tab-text := Text {
-                text: item;
-                font-size: 13.5px;
-                font-weight: index == root.current ? 600 : 500;
-                color: index == root.current ? Theme.text : Theme.text-2;
-                horizontal-alignment: center;
-                vertical-alignment: center;
-            }
-            tab-touch := TouchArea {
-                mouse-cursor: pointer;
-                clicked => { root.picked(index); }
-            }
-        }
-    }
-}
-
 // A small arrow on a tab
 component Arrow {
     in property <string> path;
@@ -407,6 +370,60 @@ component Arrow {
     }
 }
 
+component Tabs {
+    in property <[string]> items;
+    in property <int> current;
+    in property <string> label;
+    in property <bool> editing;
+    callback picked(int);
+    callback rename-asked;
+    accessible-role: tab-list;
+    accessible-label: root.label;
+    HorizontalLayout {
+        spacing: 4px;
+        alignment: start;
+        for item[index] in root.items: Rectangle {
+            height: 36px;
+            border-radius: Theme.radius-s;
+            background: index == root.current ? Theme.nav-on : (tab-touch.has-hover ? Theme.hover : transparent);
+            border-width: index == root.current ? 1px : 0px;
+            border-color: Theme.line-2;
+            accessible-role: tab;
+            accessible-label: item;
+            accessible-item-selected: index == root.current;
+            accessible-action-default => { root.picked(index); }
+            tab-touch := TouchArea {
+                mouse-cursor: pointer;
+                clicked => { root.picked(index); }
+            }
+            HorizontalLayout {
+                padding-left: 12px;
+                padding-right: root.editing && index == root.current ? 4px : 14px;
+                spacing: 6px;
+                // A deck, apart from the pages: a small deck mark
+                Icon {
+                    y: (parent.height - self.height) / 2;
+                    path: Icons.deck;
+                    size: 14px;
+                    color: index == root.current ? Theme.text : Theme.text-3;
+                }
+                Text {
+                    text: item;
+                    font-size: 13.5px;
+                    font-weight: index == root.current ? 600 : 500;
+                    color: index == root.current ? Theme.text : Theme.text-2;
+                    vertical-alignment: center;
+                }
+                if root.editing && index == root.current: Arrow {
+                    path: Icons.pencil;
+                    label: "Rename or remove " + item;
+                    clicked => { root.rename-asked(); }
+                }
+            }
+        }
+    }
+}
+
 // The phone's tabs as the phone shows them. While editing, ‹ and › move a tab.
 component TabStrip {
     in property <[TabItem]> items;
@@ -414,6 +431,9 @@ component TabStrip {
     in property <bool> editing;
     callback picked(int);
     callback moved(int, int);
+    // "sounds" or "chat": shown or hidden on phones
+    callback toggled(string);
+    callback rename-asked;
     accessible-role: tab-list;
     accessible-label: "Pages on the phone";
     HorizontalLayout {
@@ -455,6 +475,16 @@ component TabStrip {
                     font-weight: index == root.current ? 600 : 500;
                     color: item.hidden ? Theme.text-3 : (index == root.current ? Theme.text : Theme.text-2);
                     vertical-alignment: center;
+                }
+                if root.editing && item.kind != "page": Arrow {
+                    path: item.hidden ? Icons.hide : Icons.eye;
+                    label: (item.hidden ? "Show " : "Hide ") + item.name + " on phones";
+                    clicked => { root.toggled(item.kind); }
+                }
+                if root.editing && item.kind == "page" && index == root.current: Arrow {
+                    path: Icons.pencil;
+                    label: "Rename or remove " + item.name;
+                    clicked => { root.rename-asked(); }
                 }
                 if root.editing && index < root.items.length - 1: Arrow {
                     path: "M9 6l6 6-6 6";
@@ -1261,6 +1291,9 @@ export component DeckScreen inherits Rectangle {
     callback favourites-move();
     callback favourites-not-now();
     property <bool> asking-deck;
+    // The pencil on a page or deck chip opens its name and Remove (plan 6.1)
+    property <bool> renaming-page;
+    property <bool> renaming-deck;
     // The key panel: on the right, the full height, while a key or the actions are open
     property <bool> dock-open: root.model.editing && (root.model.library-open || root.model.selected >= 0);
     property <length> dock-width: min(420px, root.width * 0.42);
@@ -1440,16 +1473,52 @@ export component DeckScreen inherits Rectangle {
                 }
             }
 
-            // Decks
+            // The one row (plan 6.1), as on the phone: the pages (with Sounds and Chat), a
+            // short line, then the decks; it scrolls sideways when it's wider than the page
             HorizontalLayout {
                 spacing: 12px;
-                Tabs {
-                    label: "Decks";
-                    items: root.model.decks;
-                    current: root.model.deck;
-                    picked(index) => { root.deck-picked(index); }
+                Flickable {
+                    height: 40px;
+                    horizontal-stretch: 1;
+                    viewport-width: max(self.width, one-row.preferred-width);
+                    one-row := HorizontalLayout {
+                        spacing: 10px;
+                        alignment: start;
+                        TabStrip {
+                            items: root.model.tabs;
+                            current: root.model.tab;
+                            // A folder's pages keep their order: no arrows there
+                            editing: root.model.editing && !root.model.in-folder;
+                            picked(index) => { root.tab-picked(index); }
+                            moved(index, by) => { root.move-tab(index, by); }
+                            toggled(kind) => { root.toggle-tab(kind); }
+                            rename-asked => { root.renaming-page = !root.renaming-page; }
+                        }
+                        if !root.model.in-folder: Rectangle {
+                            width: 1px;
+                            height: 22px;
+                            y: (parent.height - self.height) / 2;
+                            background: Theme.line-2;
+                        }
+                        if !root.model.in-folder: Tabs {
+                            label: "Decks";
+                            items: root.model.decks;
+                            current: root.model.deck;
+                            editing: root.model.editing;
+                            picked(index) => { root.deck-picked(index); }
+                            rename-asked => { root.renaming-deck = !root.renaming-deck; }
+                        }
+                    }
                 }
-                Rectangle { }
+                if root.model.editing && !root.model.in-folder: VerticalLayout {
+                    alignment: center;
+                    Button {
+                        compact: true;
+                        text: "New page";
+                        icon: "M12 5v14 M5 12h14";
+                        clicked => { root.add-page(); }
+                    }
+                }
                 if root.model.editing: VerticalLayout {
                     alignment: center;
                     Button {
@@ -1572,10 +1641,10 @@ export component DeckScreen inherits Rectangle {
                     }
                 }
             }
-            if !root.model.editing: HorizontalLayout {
+            if !root.model.editing && !root.model.in-use: HorizontalLayout {
                 spacing: 12px;
                 Text {
-                    text: root.model.in-use ? "On your phones now. Click a key to run it, as a phone would." : "This deck isn't on your phones now.";
+                    text: "This deck isn't on your phones now.";
                     font-size: 13.5px;
                     color: Theme.text-2;
                     vertical-alignment: center;
@@ -1592,7 +1661,7 @@ export component DeckScreen inherits Rectangle {
                     }
                 }
             }
-            if root.model.editing && !root.asking-deck: HorizontalLayout {
+            if root.model.editing && !root.asking-deck && root.renaming-deck: HorizontalLayout {
                 spacing: 8px;
                 deck-field := LineEdit {
                     horizontal-stretch: 1;
@@ -1603,7 +1672,10 @@ export component DeckScreen inherits Rectangle {
                 Button {
                     compact: true;
                     text: "Rename deck";
-                    clicked => { root.rename-deck(deck-field.text); }
+                    clicked => {
+                        root.rename-deck(deck-field.text);
+                        root.renaming-deck = false;
+                    }
                 }
                 Button {
                     compact: true;
@@ -1749,29 +1821,7 @@ export component DeckScreen inherits Rectangle {
                 }
             }
 
-            // The phone's tabs: pages, Sounds and Chat, in the phone's order
-            HorizontalLayout {
-                spacing: 12px;
-                TabStrip {
-                    items: root.model.tabs;
-                    current: root.model.tab;
-                    // A folder's pages keep their order: no arrows there
-                    editing: root.model.editing && !root.model.in-folder;
-                    picked(index) => { root.tab-picked(index); }
-                    moved(index, by) => { root.move-tab(index, by); }
-                }
-                Rectangle { }
-                if root.model.editing: VerticalLayout {
-                    alignment: center;
-                    Button {
-                        compact: true;
-                        text: "New page";
-                        icon: "M12 5v14 M5 12h14";
-                        clicked => { root.add-page(); }
-                    }
-                }
-            }
-            if root.model.editing && root.model.extra == "": HorizontalLayout {
+            if root.model.editing && root.model.extra == "" && root.renaming-page: HorizontalLayout {
                 spacing: 8px;
                 page-field := LineEdit {
                     horizontal-stretch: 1;
@@ -1782,7 +1832,10 @@ export component DeckScreen inherits Rectangle {
                 Button {
                     compact: true;
                     text: "Rename page";
-                    clicked => { root.rename-page(page-field.text); }
+                    clicked => {
+                        root.rename-page(page-field.text);
+                        root.renaming-page = false;
+                    }
                 }
                 Button {
                     compact: true;
