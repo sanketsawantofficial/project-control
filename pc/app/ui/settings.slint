@@ -238,20 +238,23 @@ component Line inherits Rectangle {
     background: Theme.line;
 }
 
+// A line of help under a section's rows: quiet words, no box (a box inside a card is one
+// box too many, plan 4.3). A warning keeps its amber box, so it still stands out.
 component Note inherits Rectangle {
     in property <string> text;
     in property <string> tone: "safety";
+    property <bool> warn: root.tone == "warn";
     border-radius: Theme.radius-s;
-    border-width: 1px;
-    border-color: root.tone == "warn" ? Theme.warn-line : Theme.accent-line;
-    background: root.tone == "warn" ? Theme.warn-soft : Theme.safety-soft;
-    height: note-text.preferred-height + 20px;
+    border-width: root.warn ? 1px : 0px;
+    border-color: Theme.warn-line;
+    background: root.warn ? Theme.warn-soft : transparent;
+    height: note-text.preferred-height + (root.warn ? 20px : 12px);
     note-text := Text {
-        x: 12px;
-        width: parent.width - 24px;
+        x: root.warn ? 12px : 0px;
+        width: parent.width - (root.warn ? 24px : 0px);
         text: root.text;
         font-size: 12.5px;
-        color: root.tone == "warn" ? Theme.warn-text : Theme.safety;
+        color: root.warn ? Theme.warn-text : Theme.text-3;
         wrap: word-wrap;
     }
 }
@@ -277,7 +280,7 @@ component Section inherits Rectangle {
                 y: (parent.height - self.height) / 2;
                 path: root.icon;
                 size: 20px;
-                color: Theme.link;
+                color: Theme.text-2;
             }
             Text {
                 text: root.title;
