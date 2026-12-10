@@ -16,9 +16,9 @@ import { HomeScreen, HomeModel, Stat, CheckRow, CheckLine, PhoneRow, DeckRow, Lo
 import { AboutScreen } from "about.slint";
 import { PhonesScreen, PhoneItem } from "phones.slint";
 import { DeckScreen, DeckModel, KeyTile, IconChoice, TemplateCard, LibraryItem, FieldItem } from "deck.slint";
-import { SettingsScreen, SettingsModel, StepItem, HotkeyRow } from "settings.slint";
+import { SettingsScreen, SettingsModel, UseChoice, StepItem, HotkeyRow } from "settings.slint";
 
-export { HomeModel, Stat, CheckRow, PhoneRow, DeckRow, LogRow, StretchRow, TickRow, PhoneItem, DeckModel, KeyTile, IconChoice, TemplateCard, LibraryItem, FieldItem, SettingsModel, StepItem, HotkeyRow, SoundsModel, SoundRow, Theme }
+export { HomeModel, Stat, CheckRow, PhoneRow, DeckRow, LogRow, StretchRow, TickRow, PhoneItem, DeckModel, KeyTile, IconChoice, TemplateCard, LibraryItem, FieldItem, SettingsModel, UseChoice, StepItem, HotkeyRow, SoundsModel, SoundRow, Theme }
 
 // One line of the command palette (pc/app/src/palette.rs)
 export struct PaletteItem {
@@ -476,12 +476,14 @@ component FirstRun inherits Rectangle {
     in property <string> try-text;
     in property <bool> tried;
     in property <bool> tried-ok;
-    // 0: OBS, 1: your phone, 2: a starting deck, 3: try it (after the decks' offer)
+    // 0: what it's for (and OBS, for streaming), 1: your phone, 2: a starting deck, 3: try it
     in-out property <int> step;
     property <bool> finding;
     property <bool> by-hand;
-    property <bool> obs-ok: !root.settings.uses-obs || root.settings.obs-connected;
+    property <bool> obs-ok: !root.settings.streaming || root.settings.obs-connected;
+    property <bool> picked: root.settings.picked-any;
     callback use-obs(bool);
+    callback toggle-use(string);
     callback look-for-obs();
     callback set-safe-scene(string);
     callback show-pairing();
@@ -516,7 +518,7 @@ component FirstRun inherits Rectangle {
                 // Where you are: four steps, each named, done ones ticked
                 HorizontalLayout {
                     spacing: 6px;
-                    for name[index] in ["Connect OBS", "Pair your phone", "Starting deck", "Try it"]: Rectangle {
+                    for name[index] in ["What it's for", "Pair your phone", "Starting deck", "Try it"]: Rectangle {
                         height: 26px;
                         border-radius: 13px;
                         background: index == root.step ? Theme.accent-soft : transparent;
@@ -542,20 +544,47 @@ component FirstRun inherits Rectangle {
                         color: Theme.text-3;
                     }
                     Text {
-                        text: root.step == 0 ? "Connect OBS Studio" : root.step == 1 ? "Pair your phone" : root.step == 2 ? "Pick a starting deck" : "Try it";
+                        text: root.step == 0 ? "What's it for?" : root.step == 1 ? "Pair your phone" : root.step == 2 ? "Pick a starting deck" : "Try it";
                         font-size: 20px;
                         font-weight: 600;
                         color: Theme.text;
                     }
                     Text {
-                        text: root.step == 0 ? "We'll find OBS on this PC. It takes one click." : root.step == 1 ? "Any Android phone with Android 6 or newer." : root.step == 2 ? "A ready set of keys. Change anything later." : "Your first real tap: the phone runs your deck.";
+                        text: root.step == 0 ? "Pick one or more. The deck works without OBS; Streaming adds it. Change this any time." : root.step == 1 ? "Any Android phone with Android 6 or newer." : root.step == 2 ? "A ready set of keys. Change anything later." : "Your first real tap: the phone runs your deck.";
                         font-size: 13.5px;
                         color: Theme.text-2;
                         wrap: word-wrap;
                     }
                 }
-                // 1. Connect OBS Studio: Find it for me, or I don't use OBS
-                if root.step == 0: VerticalLayout {
+                // 1. What it's for; with Streaming, OBS Studio: Find it for me
+                if root.step == 0: HorizontalLayout {
+                    spacing: 8px;
+                    for choice in root.settings.uses: Rectangle {
+                        height: 44px;
+                        horizontal-stretch: 1;
+                        border-radius: Theme.radius-s;
+                        border-width: 1px;
+                        border-color: choice.on ? Theme.link : Theme.line-2;
+                        background: choice.on ? Theme.accent-soft : use-touch.has-hover ? Theme.hover : Theme.surface-1;
+                        accessible-role: checkbox;
+                        accessible-checked: choice.on;
+                        accessible-label: choice.name;
+                        accessible-action-default => { root.toggle-use(choice.id); }
+                        use-touch := TouchArea {
+                            mouse-cursor: pointer;
+                            clicked => { root.toggle-use(choice.id); }
+                        }
+                        Text {
+                            text: (choice.on ? "✓ " : "") + choice.name;
+                            font-size: 13px;
+                            font-weight: 600;
+                            color: choice.on ? Theme.link : Theme.text-2;
+                            horizontal-alignment: center;
+                            vertical-alignment: center;
+                        }
+                    }
+                }
+                if root.step == 0 && root.settings.streaming: VerticalLayout {
                     spacing: 12px;
                     SetupCard {
                         ok: root.settings.uses-obs && root.settings.obs-connected;
@@ -573,10 +602,6 @@ component FirstRun inherits Rectangle {
                                 root.finding = true;
                                 root.look-for-obs();
                             }
-                        }
-                        Button {
-                            text: root.settings.uses-obs ? "I don't use OBS" : "I use OBS after all";
-                            clicked => { root.use-obs(!root.settings.uses-obs); }
                         }
                         Rectangle { }
                         if root.settings.uses-obs && !root.settings.obs-connected: Button {
@@ -765,7 +790,7 @@ component FirstRun inherits Rectangle {
                     }
                     if root.step < 3: Button {
                         kind: "primary";
-                        enabled: root.step == 0 ? root.obs-ok : root.step == 1 ? root.settings.phones > 0 : root.deck-now != "";
+                        enabled: root.step == 0 ? root.picked && root.obs-ok : root.step == 1 ? root.settings.phones > 0 : root.deck-now != "";
                         text: root.step == 0 ? "Next: pair a phone" : root.step == 1 ? "Next: pick a deck" : "Next: try it";
                         clicked => {
                             root.step += 1;
@@ -783,7 +808,7 @@ component FirstRun inherits Rectangle {
                             root.step = 2;
                         }
                     }
-                    if root.step == 0 && !root.obs-ok: Button {
+                    if root.step == 0 && root.picked && !root.obs-ok: Button {
                         text: "Later";
                         clicked => { root.step = 1; root.show-pairing(); }
                     }
@@ -1098,6 +1123,7 @@ export component AppWindow inherits Window {
     callback set-accent(string);
     callback set-contrast(string);
     callback set-key-style(string);
+    callback toggle-use(string);
     callback set-accent-hue(float);
     callback set-look-on-phones(bool);
     callback set-mute-desktop(bool);
@@ -1648,6 +1674,7 @@ export component AppWindow inherits Window {
         tried: root.tried;
         tried-ok: root.tried-ok;
         use-obs(on) => { root.use-obs(on); }
+        toggle-use(id) => { root.toggle-use(id); }
         look-for-obs => { root.look-for-obs(); }
         set-safe-scene(name) => { root.set-safe-scene(name); }
         show-pairing => { root.add-phone(); }

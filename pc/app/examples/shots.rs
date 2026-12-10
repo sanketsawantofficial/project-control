@@ -517,6 +517,16 @@ fn main() {
     // Starting over brings the first run back
     engine.start_over().expect("started over");
     camera.shoot("first-run", &engine.snapshot(), 1280, 800);
+    // What it's for: Gaming and Streaming; Streaming brings OBS's part in
+    engine.change_settings(|s| {
+        deck_core::deck::toggle_use(s, "gaming");
+        deck_core::deck::toggle_use(s, "streaming");
+    });
+    wait(&engine, "the uses", |view| view.settings.uses.len() == 2);
+    camera.shoot("first-run-uses", &engine.snapshot(), 1280, 800);
+    // The starting decks, the ones for Gaming and Streaming first
+    camera.window.set_first_run_step(2);
+    camera.shoot("first-run-decks", &engine.snapshot(), 1280, 800);
 
     runtime.block_on(async move { drop(phone.next().await) });
     engine.stop();

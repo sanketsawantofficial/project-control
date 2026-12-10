@@ -677,6 +677,18 @@ fn settings_model(view: &View) -> SettingsModel {
         obs_words: view.obs.words.as_str().into(),
         obs_connected: view.obs.connected,
         uses_obs: settings.use_obs,
+        uses: model(
+            deck_core::deck::USES
+                .iter()
+                .map(|id| UseChoice {
+                    id: (*id).into(),
+                    name: deck_core::deck::use_name(id).into(),
+                    on: settings.uses.iter().any(|u| u == id),
+                })
+                .collect(),
+        ),
+        picked_any: !settings.uses.is_empty(),
+        streaming: settings.uses.iter().any(|u| u == "streaming"),
         safe_scene: safe.unwrap_or_else(|| NO_SCENE.into()).into(),
         scenes: model(scenes),
         mute_mic: !mic.is_empty() && setup::panic_mutes(settings, &mic),
@@ -928,8 +940,8 @@ pub fn show(window: &AppWindow, view: &View) {
     if !view.settings.welcomed {
         let found = found(view);
         window.set_starting_decks(model(
-            crate::templates::TEMPLATES
-                .iter()
+            crate::templates::for_uses(&view.settings.uses)
+                .into_iter()
                 .filter(|template| template.id != "blank")
                 .map(|template| TemplateCard {
                     id: template.id.into(),
@@ -1315,6 +1327,13 @@ fn connect_settings(window: &AppWindow, engine: &Engine) {
     let doing = engine.clone();
     window.on_set_chat(move |site, text| {
         change_setting(&doing, |s| setup::set_chat(s, &site, &text));
+    });
+    let doing = engine.clone();
+    window.on_toggle_use(move |id| {
+        change_setting(&doing, |s| {
+            deck_core::deck::toggle_use(s, &id);
+            Ok(())
+        })
     });
     let doing = engine.clone();
     window.on_use_obs(move |on| {

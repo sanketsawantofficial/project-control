@@ -467,6 +467,47 @@ impl Default for MicGuard {
 /// The longest After the stream › Next time note, in characters.
 pub const NOTE_MAX: usize = 200;
 
+/// What a deck can be for (the first run's question, plan 9.2), in the order it asks.
+pub const USES: [&str; 6] = [
+    "work",
+    "editing",
+    "streaming",
+    "gaming",
+    "everyday",
+    "presenting",
+];
+
+/// A use in words.
+pub fn use_name(id: &str) -> &'static str {
+    match id {
+        "work" => "Work",
+        "editing" => "Editing",
+        "streaming" => "Streaming",
+        "gaming" => "Gaming",
+        "everyday" => "Everyday",
+        _ => "Presenting",
+    }
+}
+
+/// Picks or unpicks a use, keeping [`USES`]'s order; OBS follows Streaming.
+pub fn toggle_use(settings: &mut Settings, id: &str) {
+    if !USES.contains(&id) {
+        return;
+    }
+    let mut picked: Vec<&str> = settings.uses.iter().map(String::as_str).collect();
+    if let Some(at) = picked.iter().position(|u| *u == id) {
+        picked.remove(at);
+    } else {
+        picked.push(id);
+    }
+    settings.uses = USES
+        .iter()
+        .filter(|u| picked.contains(u))
+        .map(|u| u.to_string())
+        .collect();
+    settings.use_obs = settings.uses.iter().any(|u| u == "streaming");
+}
+
 /// Everything in the deck file.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Settings {
@@ -478,6 +519,9 @@ pub struct Settings {
     pub mic_guard: MicGuard,
     /// The "What will you use it for?" question was answered.
     pub welcomed: bool,
+    /// What the deck is for, picked at the first run (plan 9.2): any of [`USES`], in that
+    /// order. Streaming among them turns OBS on; without it the app never looks for OBS.
+    pub uses: Vec<String>,
     /// Off: a control deck for work only; the app never looks for OBS.
     pub use_obs: bool,
     pub chat_twitch: String,
@@ -615,6 +659,7 @@ impl Default for Settings {
             panic: Vec::new(),
             mic_guard: MicGuard::default(),
             welcomed: false,
+            uses: Vec::new(),
             use_obs: true,
             chat_twitch: String::new(),
             chat_youtube: String::new(),
@@ -677,6 +722,9 @@ impl Settings {
         data.insert("version".into(), json!(VERSION));
         data.insert("activeProfile".into(), json!(self.profile().name));
         data.insert("welcomed".into(), json!(self.welcomed));
+        if !self.uses.is_empty() {
+            data.insert("uses".into(), json!(self.uses));
+        }
         if !self.use_obs {
             data.insert("useObs".into(), json!(false)); // written only when turned off
         }
@@ -958,6 +1006,17 @@ pub fn parse(data: &Value) -> Result<Parsed, SettingsError> {
     let panic = panic(data.get("panic").unwrap_or(&json!([])), &mut reader);
     let mic_guard = mic_guard(data.get("micGuard").unwrap_or(&json!({})), &mut reader);
     let welcomed = boolean(data.get("welcomed"), false, "welcomed", &mut reader);
+    // Known uses only, in their own order, each once
+    let picked: Vec<&str> = data
+        .get("uses")
+        .and_then(Value::as_array)
+        .map(|list| list.iter().filter_map(Value::as_str).collect())
+        .unwrap_or_default();
+    let uses: Vec<String> = USES
+        .iter()
+        .filter(|choice| picked.contains(choice))
+        .map(|choice| choice.to_string())
+        .collect();
     let use_obs = boolean(data.get("useObs"), true, "useObs", &mut reader);
     let empty = Map::new();
     let chat = match data.get("chat") {
@@ -1022,6 +1081,7 @@ pub fn parse(data: &Value) -> Result<Parsed, SettingsError> {
         panic,
         mic_guard,
         welcomed,
+        uses,
         use_obs,
         chat_twitch: text(chat, "twitch"),
         chat_youtube: text(chat, "youtube"),

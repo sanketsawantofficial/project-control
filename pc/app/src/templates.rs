@@ -16,6 +16,8 @@ pub struct Template {
     scenes: bool,
     /// Needs OBS Studio: hidden by New deck's "Only decks that work without OBS".
     pub obs: bool,
+    /// What it's for (deck_core::deck::USES): the first run offers these first.
+    pub uses: &'static [&'static str],
 }
 
 /// What OBS has, so keys point at real scenes and the real mic.
@@ -42,6 +44,7 @@ pub static TEMPLATES: &[Template] = &[
         )],
         scenes: true,
         obs: true,
+        uses: &["streaming"],
     },
     Template {
         id: "meetings",
@@ -76,6 +79,7 @@ pub static TEMPLATES: &[Template] = &[
         ],
         scenes: false,
         obs: false,
+        uses: &["work"],
     },
     Template {
         id: "work",
@@ -96,6 +100,7 @@ pub static TEMPLATES: &[Template] = &[
         )],
         scenes: false,
         obs: false,
+        uses: &["work", "everyday"],
     },
     Template {
         id: "presenting",
@@ -113,6 +118,7 @@ pub static TEMPLATES: &[Template] = &[
         )],
         scenes: false,
         obs: false,
+        uses: &["presenting", "work"],
     },
     Template {
         id: "editing",
@@ -131,6 +137,49 @@ pub static TEMPLATES: &[Template] = &[
         )],
         scenes: false,
         obs: false,
+        uses: &["editing"],
+    },
+    Template {
+        id: "gaming",
+        name: "Gaming",
+        line: "Discord mute and deafen, your mic, screenshots and music",
+        pages: &[(
+            "Main",
+            &[
+                "discord.mute",
+                "discord.deafen",
+                "mic.all.toggle",
+                "work.screenshot",
+                "media:play_pause",
+                "media:volume_down",
+                "media:volume_up",
+            ],
+        )],
+        scenes: false,
+        obs: false,
+        uses: &["gaming"],
+    },
+    Template {
+        id: "everyday",
+        name: "Everyday",
+        line: "Music, volume, screenshots, your files and lock",
+        pages: &[(
+            "Main",
+            &[
+                "media:play_pause",
+                "media:previous",
+                "media:next",
+                "media:volume_down",
+                "media:volume_up",
+                "media:volume_mute",
+                "work.screenshot",
+                "work.explorer",
+                "lock",
+            ],
+        )],
+        scenes: false,
+        obs: false,
+        uses: &["everyday"],
     },
     Template {
         id: "blank",
@@ -139,8 +188,17 @@ pub static TEMPLATES: &[Template] = &[
         pages: &[("Main", &[])],
         scenes: false,
         obs: false,
+        uses: &[],
     },
 ];
+
+/// The templates for the uses picked first, then the rest, each in its own order.
+pub fn for_uses(uses: &[String]) -> Vec<&'static Template> {
+    let fits = |template: &Template| template.uses.iter().any(|u| uses.iter().any(|p| p == u));
+    let mut list: Vec<&'static Template> = TEMPLATES.iter().filter(|t| fits(t)).collect();
+    list.extend(TEMPLATES.iter().filter(|t| !fits(t)));
+    list
+}
 
 /// The template with this id.
 pub fn template(id: &str) -> Option<&'static Template> {
@@ -178,18 +236,29 @@ impl Template {
 }
 
 fn key(id: &str, found: &Found) -> Option<Key> {
+    // "media:next": a music key with its key picked
+    let (id, media) = match id.split_once(':') {
+        Some((id, value)) => (id, Some(value)),
+        None => (id, None),
+    };
     let kind = action_type(id)?;
     let mut fields: Vec<(&str, &str)> = Vec::new();
     for field in kind.fields.iter().filter(|field| field.required) {
-        match (field.name, &found.mic) {
-            ("source", Some(mic)) => fields.push(("source", mic.as_str())),
+        match (field.name, &found.mic, media) {
+            ("source", Some(mic), _) => fields.push(("source", mic.as_str())),
+            ("key", _, Some(value)) => fields.push(("key", value)),
             _ => return None,
         }
     }
-    let label = if id == "mute.toggle" {
-        "Mic"
-    } else {
-        kind.label
+    let label = match (id, media) {
+        ("mute.toggle", _) => "Mic",
+        (_, Some("play_pause")) => "Play/pause",
+        (_, Some("next")) => "Next track",
+        (_, Some("previous")) => "Previous track",
+        (_, Some("volume_up")) => "Volume up",
+        (_, Some("volume_down")) => "Volume down",
+        (_, Some("volume_mute")) => "Sound on/off",
+        _ => kind.label,
     };
     Some(Key::new(label, Action::new(kind.id, &fields)))
 }
