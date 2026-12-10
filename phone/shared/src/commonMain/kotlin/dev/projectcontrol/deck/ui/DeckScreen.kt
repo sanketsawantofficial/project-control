@@ -11,6 +11,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -461,6 +462,7 @@ fun DeckScreen(
                 AlertButton(t("Turn on now"), Midnight.surface3, onGuardResume)
             }
         }
+        val swipeable = pages.size > 1 && !showSounds && !(showChat && !beside) && !previewOpen && !showPlan && !focusHere
         if (focusHere) {
             FocusPage(
                 focus, clock, focusAsk, onFocus, onFocusBreak,
@@ -482,7 +484,18 @@ fun DeckScreen(
                 chat, mentionNames(deck.twitch, deck.youtube, deck.kick), chatPinned, chatHidden,
                 onChatPin, onChatHide, onChatUndoHide, Modifier.weight(1f).padding(vertical = 8.dp), onChatMark,
             )
-        } else androidx.compose.foundation.layout.BoxWithConstraints(Modifier.weight(1f).padding(vertical = 8.dp)) {
+        } else androidx.compose.foundation.layout.BoxWithConstraints(
+            Modifier.weight(1f).padding(vertical = 8.dp).then(
+                // A swipe sideways turns the page (plan 5.1); taps and the grid's own scroll are untouched
+                if (swipeable) Modifier.pointerInput(pages.size, pageIndex) {
+                    var moved = 0f
+                    detectHorizontalDragGestures(
+                        onDragStart = { moved = 0f },
+                        onDragEnd = { pageIndex = turnPage(pageIndex, pages.size, moved / density) },
+                    ) { _, amount -> moved += amount }
+                } else Modifier,
+            ),
+        ) {
         val fixed = if (side) sideColumns(keySize) else tabletColumns(wide, keySize) ?: phoneColumns(wide, keySize)
         // Keys grow to fill the height the page leaves them (plan 5.1)
         val across = fixed ?: columnsFor(maxWidth.value.toInt(), keySize)
@@ -522,6 +535,8 @@ fun DeckScreen(
             }
         }
         }
+        // Where you are among the pages: the one you're on is a longer, filled mark
+        if (swipeable) PageDots(pages.size, pageIndex.coerceIn(0, pages.size - 1))
         val soundTest = soundTestOn(state)
         if (showSounds && soundTest) {
             Row(
@@ -689,6 +704,29 @@ private fun DeckChip(name: String, chosen: Boolean, onClick: () -> Unit) {
     ) {
         Icon("grid", if (chosen) Midnight.text else Midnight.text2, 18.dp)
         BasicText(name, maxLines = 1, style = TextStyle(color = if (chosen) Midnight.text else Midnight.text2, fontSize = 14.sp, fontWeight = if (chosen) FontWeight.Medium else FontWeight.Normal))
+    }
+}
+
+/** The page a sideways swipe of `moved` dp leads to: 48 dp or more turns one page, never past the ends. */
+fun turnPage(page: Int, pages: Int, moved: Float): Int = when {
+    moved <= -48f -> (page + 1).coerceAtMost(pages - 1)
+    moved >= 48f -> (page - 1).coerceAtLeast(0)
+    else -> page
+}
+
+/** Page dots: a long filled mark for this page, rings for the others (shape, not colour alone). */
+@Composable
+private fun PageDots(count: Int, current: Int) {
+    val said = "${t("Page")} ${current + 1} / $count"
+    Row(
+        Modifier.fillMaxWidth().padding(bottom = 6.dp).semantics { contentDescription = said },
+        horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        repeat(count) { i ->
+            if (i == current) Box(Modifier.size(width = 18.dp, height = 6.dp).background(Midnight.text, CircleShape))
+            else Box(Modifier.size(6.dp).border(1.dp, Midnight.text3, CircleShape))
+        }
     }
 }
 
