@@ -147,3 +147,15 @@ test("every package of the apps has a licence row", () => {
     assert.ok(rows.has(name), `${name} is used by an app but has no row in docs/legal-checklist.md. Check its licence, and what it brings with it, first.`);
   }
 });
+
+test("the phone's own look is the PC's AMOLED Black", () => {
+  const block = read("pc", "core", "src", "looks.rs").split('id: "amoled"')[1].split("Look {")[0];
+  const rust = (name) => block.match(new RegExp(`\\b${name}: 0x([0-9A-F]{6}),`))?.[1];
+  const kotlin = Object.fromEntries(
+    [...read("phone/shared/src/commonMain/kotlin/dev/projectcontrol/deck/ui/PhoneLook.kt").matchAll(/val (\w+) = Color\(0xFF([0-9A-Fa-f]{6})\)/g)].map(
+      ([, name, value]) => [name, value.toUpperCase()],
+    ),
+  );
+  const names = { bg: "bg", surface1: "surface_1", surface2: "surface_2", surface3: "surface_3", line2: "line_2", text: "text", text2: "text_2", text3: "text_3" };
+  for (const [kt, rs] of Object.entries(names)) assert.equal(kotlin[kt], rust(rs), `${kt}`);
+});

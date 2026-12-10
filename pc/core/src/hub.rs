@@ -2299,10 +2299,11 @@ fn phone_look(settings: &Settings) -> Value {
         "link": format!("#{:06X}", accent.link),
         "contrast": settings.contrast,
     });
-    // A dark look's surfaces and words go to the phone too. A light look stays on the PC:
-    // the phone is a deck in a dim room, and its keys are drawn for dark surfaces.
+    // A dark look's surfaces and words go to the phone too, Midnight's included (the phone's
+    // own look is AMOLED Black). A light look stays on the PC: the phone is a deck in a dim
+    // room, and its keys are drawn for dark surfaces.
     let chosen = crate::looks::look(&settings.look);
-    if !chosen.day && chosen.id != "midnight" {
+    if !chosen.day {
         let hex = |c: crate::looks::Rgb| format!("#{c:06X}");
         look["surfaces"] = json!({
             "bg": hex(chosen.bg),

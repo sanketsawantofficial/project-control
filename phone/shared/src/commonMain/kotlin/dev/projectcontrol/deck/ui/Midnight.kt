@@ -13,21 +13,21 @@ import kotlinx.serialization.json.contentOrNull
 
 object Midnight {
     // These follow the PC's Settings › Look when it shares it: the accent and contrast,
-    // and a dark look's surfaces (Graphite, Deep sea, Neon Coast)
-    var bg by mutableStateOf(MidnightBase.bg)
-    var surface1 by mutableStateOf(MidnightBase.surface1)
-    var surface2 by mutableStateOf(MidnightBase.surface2)
-    var surface3 by mutableStateOf(MidnightBase.surface3)
-    var line2 by mutableStateOf(MidnightBase.line2)
-    var text by mutableStateOf(MidnightBase.text)
-    var text2 by mutableStateOf(MidnightBase.text2)
-    var text3 by mutableStateOf(MidnightBase.text3)
+    // and a dark look's surfaces. Without them, the phone's own: AMOLED Black (PhoneLook)
+    var bg by mutableStateOf(PhoneLook.bg)
+    var surface1 by mutableStateOf(PhoneLook.surface1)
+    var surface2 by mutableStateOf(PhoneLook.surface2)
+    var surface3 by mutableStateOf(PhoneLook.surface3)
+    var line2 by mutableStateOf(PhoneLook.line2)
+    var text by mutableStateOf(PhoneLook.text)
+    var text2 by mutableStateOf(PhoneLook.text2)
+    var text3 by mutableStateOf(PhoneLook.text3)
     var accent by mutableStateOf(MidnightBase.accent)
     var link by mutableStateOf(MidnightBase.link)
 
     /**
      * The PC's look (the deck message's `look`): its accent and link, already through the
-     * PC's contrast guard, and its contrast. Null puts Midnight's own colours back.
+     * PC's contrast guard, and its contrast. Null puts the phone's own look back.
      */
     fun follow(look: JsonObject?) {
         val accentSent = look?.let { colour(it["accent"]) }
@@ -35,19 +35,19 @@ object Midnight {
         val contrast = (look?.get("contrast") as? JsonPrimitive)?.contentOrNull ?: "normal"
         accent = accentSent ?: MidnightBase.accent
         link = linkSent ?: MidnightBase.link
-        // A dark look's surfaces, all or none: a half-sent set falls back to Midnight
+        // A dark look's surfaces, all or none: a half-sent set falls back to the phone's own
         val sent = look?.get("surfaces") as? JsonObject
         val names = listOf("bg", "surface1", "surface2", "surface3", "line2", "text", "text2", "text3")
         val got = names.map { colour(sent?.get(it)) }
         val set = if (got.all { it != null }) got.map { it!! } else null
-        bg = set?.get(0) ?: MidnightBase.bg
-        surface1 = set?.get(1) ?: MidnightBase.surface1
-        surface2 = set?.get(2) ?: MidnightBase.surface2
-        surface3 = set?.get(3) ?: MidnightBase.surface3
-        line2 = set?.get(4) ?: MidnightBase.line2
-        val baseText = set?.get(5) ?: MidnightBase.text
-        val baseText2 = set?.get(6) ?: MidnightBase.text2
-        val baseText3 = set?.get(7) ?: MidnightBase.text3
+        bg = set?.get(0) ?: PhoneLook.bg
+        surface1 = set?.get(1) ?: PhoneLook.surface1
+        surface2 = set?.get(2) ?: PhoneLook.surface2
+        surface3 = set?.get(3) ?: PhoneLook.surface3
+        line2 = set?.get(4) ?: PhoneLook.line2
+        val baseText = set?.get(5) ?: PhoneLook.text
+        val baseText2 = set?.get(6) ?: PhoneLook.text2
+        val baseText3 = set?.get(7) ?: PhoneLook.text3
         when (contrast) {
             "high" -> {
                 text = baseText
@@ -83,7 +83,7 @@ object Midnight {
     val okLine = Color(0xFF1D5840)
 }
 
-/** Midnight's own values for the colours above that can follow the PC. */
+/** Midnight's values (design.css): the accent and link the phone starts with. */
 object MidnightBase {
     val bg = Color(0xFF0A0912)
     val surface1 = Color(0xFF15131F)

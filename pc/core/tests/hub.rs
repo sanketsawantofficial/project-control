@@ -1713,9 +1713,10 @@ async fn phones_take_the_pcs_accent_and_contrast_unless_turned_off() {
     );
     settings.look = "midnight".into();
     r.hub.change_settings(settings.clone());
-    assert!(
-        r.hub.deck_message()["look"].get("surfaces").is_none(),
-        "Midnight: the phone's own"
+    assert_eq!(
+        r.hub.deck_message()["look"]["surfaces"]["bg"],
+        "#0A0912",
+        "Midnight goes to the phone too: the phone's own look is AMOLED Black"
     );
     // A dark look takes its surfaces to the phone; a light one stays on the PC
     settings.look = "neon-coast".into();
