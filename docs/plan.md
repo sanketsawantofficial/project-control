@@ -45,7 +45,8 @@ A wish that arrives during an item goes into the Inbox; the item in hand is fini
 | 2.1 | The Version check no longer falls back to the first app's file; the install guide's old note | Done (0.67.0) |
 | 2.2 | Unused files: checked every website file, Studio page and picture; all are used (the picture scripts and the Studio list them by name), so nothing went | Done (0.67.0) |
 | 2.3 | 18 code comments in `pc/` that pointed at the first app's files now say what the code does; four Cargo files wrongly said the version came from a Python file | Done (0.67.0) |
-| 2.4 | The installer's removal of the first app: remove once the owner's laptop no longer has it | Waits: owner |
+| 2.4 | The installer no longer removes the first app (the owner's laptop is past it); its release note says so | Done (0.67.0) |
+| 2.5 | The PC app's offer, on first start, to bring decks and sounds over from the first app: the code, its screen and its tests go | Now |
 
 ## Phase 3: the website
 
@@ -162,6 +163,7 @@ The owner's wishes, oldest first, and the item each became.
 | 10 Dec | Make repeated work quicker, to save credits | 1.7 |
 | 10 Dec | The bar's buttons have random sizes; proper icons; minimal by default: words off, show things with icons, indicators and colour | 4.3, 4.4 |
 | 10 Dec | The overall look and feel isn't good yet: study how it should look and improve it | Phase 4 (4.3 to 4.6) |
+| 10 Dec | Do 2.4 and everything else one by one, without waiting | 2.4, 2.5, then the order of phases |
 | 10 Dec | A proper end to the PC sidebar | 6.3 |
 | 10 Dec | Not an OBS app and not only streaming: control for work, editing, streaming, gaming and fun; all key types, macros, templates, many apps, as people use them worldwide | Phase 9 |
 | 10 Dec | Tools, decks and pages in one scrollable, looping row on the phone; the same row on the PC, with hide and edit icons in Edit deck | 5.1, 6.1 |
