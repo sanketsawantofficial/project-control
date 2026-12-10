@@ -275,6 +275,18 @@ fun DeckScreen(
     var showMore by remember { mutableStateOf(false) }
     var showDecks by remember { mutableStateOf(false) }
     var showLevels by remember { mutableStateOf(opensOn == "levels") }
+    // Back closes what you opened, the top one first; a page this phone opens on stays
+    val openedByYou = listOf(
+        showLook to { showLook = false },
+        showDecks to { showDecks = false },
+        showMore to { showMore = false },
+        (showLevels && opensOn != "levels") to { showLevels = false },
+        (showPlan && opensOn != "plan") to { showPlan = false },
+        (showFocus && opensOn != "focus") to { showFocus = false },
+        (showSounds && opensOn != "sounds") to { showSounds = false },
+        showChat to { showChat = false },
+    ).firstOrNull { it.first }?.second
+    CloseOnBack(openedByYou != null) { openedByYou?.invoke() }
     // Hold pop-ups while live: the last note waits for the stream to end
     val liveNow = (state?.get("live") as? JsonPrimitive)?.booleanOrNull == true
     var heldNote by remember { mutableStateOf<String?>(null) }
@@ -672,15 +684,25 @@ private fun TabChip(tab: Tab, chosen: Boolean, onClick: () -> Unit) {
 @Composable
 fun BottomSheet(title: String, onClose: () -> Unit, content: @Composable () -> Unit) {
     val closeWords = t("Close")
+    // It rises and fades in (Material 3's emphasized decelerate, 300 ms); at once with
+    // Effects off
+    val moving = LocalEffects.current
+    val shown = remember { androidx.compose.animation.core.Animatable(if (moving) 0f else 1f) }
+    LaunchedEffect(Unit) {
+        shown.animateTo(1f, androidx.compose.animation.core.tween(300, easing = androidx.compose.animation.core.CubicBezierEasing(0.05f, 0.7f, 0.1f, 1f)))
+    }
     androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
         val tall = maxHeight * 0.85f
+        val rise = with(androidx.compose.ui.platform.LocalDensity.current) { 48.dp.toPx() }
         Box(
             Modifier.fillMaxSize()
+                .graphicsLayer { alpha = shown.value }
                 .background(Midnight.scrim)
                 .clickable(role = Role.Button, onClickLabel = closeWords, onClick = onClose),
         )
         Column(
             Modifier.align(Alignment.BottomCenter).fillMaxWidth()
+                .graphicsLayer { alpha = shown.value; translationY = (1f - shown.value) * rise }
                 .widthIn(max = 640.dp)
                 .heightIn(max = tall)
                 .background(Midnight.surface2, RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp))
