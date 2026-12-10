@@ -99,13 +99,17 @@ A 4 px grid: new gaps and padding use its steps. Some older screens still have o
 
 ## Motion
 
-| Token | PC | Website | Used for |
-| --- | --- | --- | --- |
-| Quick | `Theme.quick`, 120 ms | `--speed`, 160 ms | Hover and press: a background, a border |
-| Calm | `Theme.calm`, 200 ms | — | Something that moves: the key panel sliding in, the keys making room |
+| Token | PC | Phone | Website | Used for |
+| --- | --- | --- | --- | --- |
+| Quick | `Theme.quick`, 120 ms | `Motion.QUICK` | `--quick` (hover: `--speed`, 160 ms) | A colour change, and anything leaving |
+| Calm | `Theme.calm`, 200 ms | `Motion.CALM` | `--calm` | Something that arrives or moves: a dialog, the wizard, a toast, a sheet, the key panel |
+| Arrive | `cubic-bezier(0.05, 0.7, 0.1, 1)` | `Motion.arrive` | `--ease-arrive` | Things coming in: fast, then a soft landing |
+| Leave | `cubic-bezier(0.3, 0, 0.8, 0.15)` | `Motion.leave` | `--ease-leave` | Things going: start slowly, speed away |
 
-- One easing everywhere: ease-out (things arrive fast and settle).
-- **Reduce motion** and **Light effects** turn every duration to 0 on the PC; `prefers-reduced-motion` does the same on the website.
+- Things arrive over calm with Arrive and leave over quick with Leave, so leaving is a little faster. Hover and small colour changes keep ease-out.
+- A dialog or the wizard: the dim fades in and the box grows from 96%. On the PC it closes at once for now (Slint removes it in one frame); the website's closes at once too. A toast rises 12 px and fades in, then sinks and fades out. The phone's sheet slides up from the bottom, and the phone's Back closes it.
+- Never animated: Panic, live numbers, and anything that would delay a tap's answer.
+- **Reduce motion** and **Light effects** turn every duration to 0 on the PC, **Effects › Light** and the phone's own "remove animations" on the phone; `prefers-reduced-motion` does the same on the website.
 - Motion never delays a tap's answer: the action runs at once; the motion only follows.
 
 ## Icons

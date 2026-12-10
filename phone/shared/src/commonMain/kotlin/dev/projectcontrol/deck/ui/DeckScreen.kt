@@ -575,7 +575,7 @@ fun DeckScreen(
     }
     }
     }
-    if (showLook) BottomSheet(t("Look and this phone"), onClose = { showLook = false }) {
+    BottomSheet(showLook, t("Look and this phone"), onClose = { showLook = false }) {
         val strip = pcTabs(deck, deck.pages, hasChat && !besideNow)
         Row(Modifier.padding(top = 8.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             KeySize.entries.forEach { size -> Chip(size.words, size == keySize) { onKeySize(size) } }
@@ -638,11 +638,34 @@ private fun TabChip(tab: Tab, chosen: Boolean, onClick: () -> Unit) {
 
 /**
  * A sheet that rises from the bottom over a dimmed screen: a handle, a title with Close,
- * and its own scrolling. A tap on the dimmed part closes it too.
+ * and its own scrolling. A tap on the dimmed part, Close or the phone's Back closes it.
+ * It slides up and the dim fades in over calm, and leaves faster (Motion); at once with
+ * Effects › Light.
  */
 @Composable
-fun BottomSheet(title: String, onClose: () -> Unit, content: @Composable () -> Unit) {
+fun BottomSheet(visible: Boolean, title: String, onClose: () -> Unit, content: @Composable () -> Unit) {
+    LocalBack.current(visible, onClose)
+    val moving = LocalEffects.current
+    androidx.compose.animation.AnimatedVisibility(
+        visible = visible,
+        enter = if (moving) androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(Motion.CALM, easing = Motion.arrive)) else androidx.compose.animation.EnterTransition.None,
+        exit = if (moving) androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(Motion.QUICK, easing = Motion.leave)) else androidx.compose.animation.ExitTransition.None,
+    ) {
+        SheetBody(title, onClose, moving, content)
+    }
+}
+
+@Composable
+private fun androidx.compose.animation.AnimatedVisibilityScope.SheetBody(title: String, onClose: () -> Unit, moving: Boolean, content: @Composable () -> Unit) {
     val closeWords = t("Close")
+    val slide = if (moving) {
+        Modifier.animateEnterExit(
+            enter = androidx.compose.animation.slideInVertically(androidx.compose.animation.core.tween(Motion.CALM, easing = Motion.arrive)) { it },
+            exit = androidx.compose.animation.slideOutVertically(androidx.compose.animation.core.tween(Motion.QUICK, easing = Motion.leave)) { it },
+        )
+    } else {
+        Modifier
+    }
     androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
         val tall = maxHeight * 0.85f
         Box(
@@ -651,7 +674,7 @@ fun BottomSheet(title: String, onClose: () -> Unit, content: @Composable () -> U
                 .clickable(role = Role.Button, onClickLabel = closeWords, onClick = onClose),
         )
         Column(
-            Modifier.align(Alignment.BottomCenter).fillMaxWidth()
+            Modifier.align(Alignment.BottomCenter).then(slide).fillMaxWidth()
                 .widthIn(max = 640.dp)
                 .heightIn(max = tall)
                 .background(Midnight.surface2, RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp))

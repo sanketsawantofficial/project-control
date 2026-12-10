@@ -37,12 +37,22 @@ component CommandPalette inherits Rectangle {
     callback run(string);
     callback close();
     background: Theme.scrim;
+    // Arrives (docs/design/ux-study.md, motion plan): the dim fades in and the box
+    // grows from 96%, over calm; at once with Reduce motion or Light effects
+    property <bool> shown;
+    opacity: root.shown ? 1 : 0;
+    animate opacity { duration: Theme.calm; easing: cubic-bezier(0.05, 0.7, 0.1, 1); }
     accessible-role: none;
     TouchArea {
         clicked => { root.close(); }
     }
-    init => { typed.focus(); }
+    init => {
+        root.shown = true;
+        typed.focus();
+    }
     Rectangle {
+        transform-scale: root.shown ? 1 : 0.96;
+        animate transform-scale { duration: Theme.calm; easing: cubic-bezier(0.05, 0.7, 0.1, 1); }
         y: 96px;
         x: (root.width - self.width) / 2;
         width: min(560px, root.width - 48px);
@@ -217,6 +227,12 @@ component GoLiveDialog inherits Rectangle {
     callback cancel();
     callback go();
     background: Theme.scrim;
+    // Arrives (docs/design/ux-study.md, motion plan): the dim fades in and the box
+    // grows from 96%, over calm; at once with Reduce motion or Light effects
+    property <bool> shown;
+    opacity: root.shown ? 1 : 0;
+    animate opacity { duration: Theme.calm; easing: cubic-bezier(0.05, 0.7, 0.1, 1); }
+    init => { root.shown = true; }
     accessible-role: none;
     // Clicks outside the dialog close it, as Esc does
     TouchArea {
@@ -232,6 +248,8 @@ component GoLiveDialog inherits Rectangle {
         }
     }
     panel := Rectangle {
+        transform-scale: root.shown ? 1 : 0.96;
+        animate transform-scale { duration: Theme.calm; easing: cubic-bezier(0.05, 0.7, 0.1, 1); }
         width: min(460px, root.width - 48px);
         height: box.preferred-height;
         border-radius: Theme.radius-l;
@@ -282,6 +300,12 @@ component CloseDialog inherits Rectangle {
     callback cancel();
     property <bool> remember;
     background: Theme.scrim;
+    // Arrives (docs/design/ux-study.md, motion plan): the dim fades in and the box
+    // grows from 96%, over calm; at once with Reduce motion or Light effects
+    property <bool> shown;
+    opacity: root.shown ? 1 : 0;
+    animate opacity { duration: Theme.calm; easing: cubic-bezier(0.05, 0.7, 0.1, 1); }
+    init => { root.shown = true; }
     accessible-role: none;
     TouchArea {
         clicked => { root.cancel(); }
@@ -296,6 +320,8 @@ component CloseDialog inherits Rectangle {
         }
     }
     Rectangle {
+        transform-scale: root.shown ? 1 : 0.96;
+        animate transform-scale { duration: Theme.calm; easing: cubic-bezier(0.05, 0.7, 0.1, 1); }
         width: min(460px, root.width - 48px);
         height: close-box.preferred-height;
         border-radius: Theme.radius-l;
@@ -350,6 +376,12 @@ component CountingDialog inherits Rectangle {
     in property <int> left;
     callback cancel();
     background: Theme.scrim;
+    // Arrives (docs/design/ux-study.md, motion plan): the dim fades in and the box
+    // grows from 96%, over calm; at once with Reduce motion or Light effects
+    property <bool> shown;
+    opacity: root.shown ? 1 : 0;
+    animate opacity { duration: Theme.calm; easing: cubic-bezier(0.05, 0.7, 0.1, 1); }
+    init => { root.shown = true; }
     accessible-role: none;
     TouchArea { }
     FocusScope {
@@ -362,6 +394,8 @@ component CountingDialog inherits Rectangle {
         }
     }
     Rectangle {
+        transform-scale: root.shown ? 1 : 0.96;
+        animate transform-scale { duration: Theme.calm; easing: cubic-bezier(0.05, 0.7, 0.1, 1); }
         width: min(360px, root.width - 48px);
         height: count-box.preferred-height;
         border-radius: Theme.radius-l;
@@ -475,6 +509,12 @@ component FirstRun inherits Rectangle {
     callback go(string);
     callback done();
     background: Theme.scrim;
+    // Arrives (docs/design/ux-study.md, motion plan): the dim fades in and the box
+    // grows from 96%, over calm; at once with Reduce motion or Light effects
+    property <bool> shown;
+    opacity: root.shown ? 1 : 0;
+    animate opacity { duration: Theme.calm; easing: cubic-bezier(0.05, 0.7, 0.1, 1); }
+    init => { root.shown = true; }
     TouchArea { }
     Timer {
         interval: 8s;
@@ -482,6 +522,8 @@ component FirstRun inherits Rectangle {
         triggered => { root.finding = false; }
     }
     Rectangle {
+        transform-scale: root.shown ? 1 : 0.96;
+        animate transform-scale { duration: Theme.calm; easing: cubic-bezier(0.05, 0.7, 0.1, 1); }
         width: min(600px, root.width - 48px);
         height: min(box.preferred-height, root.height - 48px);
         border-radius: Theme.radius-l;
@@ -817,8 +859,16 @@ component PairQuestion inherits Rectangle {
     in property <string> code;
     callback answer(bool);
     background: Theme.scrim;
+    // Arrives (docs/design/ux-study.md, motion plan): the dim fades in and the box
+    // grows from 96%, over calm; at once with Reduce motion or Light effects
+    property <bool> shown;
+    opacity: root.shown ? 1 : 0;
+    animate opacity { duration: Theme.calm; easing: cubic-bezier(0.05, 0.7, 0.1, 1); }
+    init => { root.shown = true; }
     TouchArea { }
     panel := Rectangle {
+        transform-scale: root.shown ? 1 : 0.96;
+        animate transform-scale { duration: Theme.calm; easing: cubic-bezier(0.05, 0.7, 0.1, 1); }
         width: min(440px, root.width - 48px);
         height: box.preferred-height;
         border-radius: Theme.radius-l;
@@ -1598,9 +1648,17 @@ export component AppWindow inherits Window {
 
     }
 
-    if root.toast-shown: Toast {
+    // A toast rises 12 px and fades in over calm, then sinks and fades out over quick (ux-study,
+    // motion plan). It stays in the window so it can fade out, but only counts while seen.
+    Toast {
         x: (root.width - self.width) / 2 + (root.narrow ? 38px : 116px);
-        y: root.height - self.height - 24px;
+        y: root.height - self.height - (root.toast-shown ? 24px : 12px);
+        opacity: root.toast-shown ? 1 : 0;
+        visible: root.toast-shown || self.opacity > 0;
+        animate y, opacity {
+            duration: root.toast-shown ? Theme.calm : Theme.quick;
+            easing: root.toast-shown ? cubic-bezier(0.05, 0.7, 0.1, 1) : cubic-bezier(0.3, 0, 0.8, 0.15);
+        }
         text: root.toast-text;
         ok: root.toast-ok;
     }

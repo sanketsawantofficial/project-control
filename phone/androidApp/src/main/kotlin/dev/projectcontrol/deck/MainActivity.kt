@@ -186,6 +186,8 @@ class MainActivity : ComponentActivity() {
             dev.projectcontrol.deck.ui.LocalLanguage provides phone.language,
             androidx.compose.ui.platform.LocalDensity provides scaled,
             dev.projectcontrol.deck.ui.LocalEffects provides moving,
+            // Back closes an open sheet first; with none open it does what it always did
+            dev.projectcontrol.deck.ui.LocalBack provides { enabled, onBack -> androidx.activity.compose.BackHandler(enabled, onBack) },
             dev.projectcontrol.deck.ui.LocalGuardNow provides dev.projectcontrol.deck.ui.GuardNow(phone.guardApp, phone.voiceDb, phone::quietOnPurpose),
         ) {
             Screens()

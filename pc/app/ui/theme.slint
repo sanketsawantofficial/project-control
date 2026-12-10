@@ -14,6 +14,12 @@ export global Theme {
     // motion or Light effects
     out property <duration> quick: still || light ? 0ms : 120ms;
     out property <duration> calm: still || light ? 0ms : 200ms;
+    // Two curves, written out where they're used (Slint can't share an easing in a
+    // global yet): things that arrive slow down as they land, over calm,
+    //   arrive = cubic-bezier(0.05, 0.7, 0.1, 1)
+    // and things that leave speed up, over quick, so leaving is a little faster:
+    //   leave = cubic-bezier(0.3, 0, 0.8, 0.15)
+    // The same values are on the phone (Motion.kt) and the website (--ease-arrive).
     // Space and shape: a 4 px grid, three corner sizes
     out property <length> space-1: 4px;
     out property <length> space-2: 8px;

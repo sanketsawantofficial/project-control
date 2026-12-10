@@ -90,6 +90,12 @@
   --shadow-2: 0 12px 40px rgba(0, 0, 0, .5);
   --speed: .16s;
   --ease: cubic-bezier(.2, .8, .2, 1);
+  /* Motion (docs/design/system.md): the same as the PC (Theme.calm, Theme.quick) and the
+     phone (Motion.kt). Arrive over calm and land softly; leave over quick, speeding away. */
+  --calm: .2s;
+  --quick: .12s;
+  --ease-arrive: cubic-bezier(.05, .7, .1, 1);
+  --ease-leave: cubic-bezier(.3, 0, .8, .15);
 
   /* The old names, kept so every older rule follows the theme */
   --ink: var(--bg);
@@ -545,9 +551,9 @@ b, strong { font-weight: 650; }
   opacity: 0;
   visibility: hidden;
   transform: translate(-50%, 12px);
-  transition: opacity .18s ease, transform .18s ease, visibility 0s linear .18s;
+  transition: opacity var(--quick) var(--ease-leave), transform var(--quick) var(--ease-leave), visibility 0s linear var(--quick);
 }
-.toast.show { opacity: 1; visibility: visible; transform: translate(-50%, 0); pointer-events: auto; transition: opacity .18s ease, transform .18s ease; }
+.toast.show { opacity: 1; visibility: visible; transform: translate(-50%, 0); pointer-events: auto; transition: opacity var(--calm) var(--ease-arrive), transform var(--calm) var(--ease-arrive); }
 .toast-icon { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; border-radius: 50%; background: var(--tone-soft, var(--accent-soft)); box-shadow: inset 0 0 0 1px var(--tone-line, var(--accent-line)); color: var(--tone, var(--link)); }
 .toast-icon svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
 .toast.success { --tone: var(--ok-text); --tone-soft: var(--ok-soft); --tone-line: var(--ok-line); }
@@ -570,7 +576,7 @@ b, strong { font-weight: 650; }
   background: var(--scrim);
   -webkit-backdrop-filter: blur(4px);
   backdrop-filter: blur(4px);
-  animation: dialog-fade .15s ease-out;
+  animation: dialog-fade var(--calm) var(--ease-arrive);
 }
 .dialog {
   width: 100%;
@@ -581,7 +587,7 @@ b, strong { font-weight: 650; }
   background: var(--surface-1);
   color: var(--text);
   box-shadow: var(--shadow-2);
-  animation: dialog-rise .18s ease-out;
+  animation: dialog-rise var(--calm) var(--ease-arrive);
 }
 .dialog-head { display: flex; align-items: flex-start; gap: var(--space-3); }
 .dialog-icon { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 12px; background: var(--accent-soft); color: var(--link); }
@@ -594,7 +600,7 @@ b, strong { font-weight: 650; }
 .dialog-buttons { display: flex; justify-content: flex-end; gap: var(--space-2); margin-top: var(--space-5); }
 .dialog-buttons .btn { min-width: 104px; }
 @keyframes dialog-fade { from { opacity: 0; } }
-@keyframes dialog-rise { from { opacity: 0; transform: translateY(8px) scale(.98); } }
+@keyframes dialog-rise { from { opacity: 0; transform: scale(.96); } }
 @media (prefers-reduced-motion: reduce) { .dialog-scrim, .dialog { animation: none; } }
 
 /* ---------- Key states (docs/design/build-guide.md, section 5) ----------

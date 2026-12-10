@@ -8,8 +8,8 @@ The details of each fix are in [the UX study](design/ux-study.md). New wishes fr
 
 | # | Step | Where | Size | Status |
 | --- | --- | --- | --- | --- |
-| 1 | **Motion base:** curve and duration tokens on PC, phone and website; dialogs, the first-run wizard, toasts and the phone's sheet slide and fade in; Back closes the phone's sheet | PC, phone | Small | Next |
-| 2 | **Page change motion** on both apps; the PC key dips when pressed | PC, phone | Small | To do |
+| 1 | **Motion base:** curve and duration tokens on PC, phone and website; dialogs, the first-run wizard, toasts and the phone's sheet slide and fade in; Back closes the phone's sheet. On the PC, dialogs still close at once (Slint removes them in one frame) | PC, phone | Small | Done (on develop) |
+| 2 | **Page change motion** on both apps; the PC key dips when pressed | PC, phone | Small | Next |
 | 3 | **The new minimal key** on PC and phone, the same design, with state pills; key names shrink before they wrap and the state keeps its own line. A picture goes to the owner for a yes first | PC, phone | Medium | To do |
 | 4 | **The phone deck's five bands:** header (picture, name, deck picker, settings), a looping tab strip, big keys, page dots with swipe, the footer bar; columns in landscape. A picture to the owner first | Phone | Large | To do |
 | 5 | **The PC page chip** `‹ name ✎ 👁 ›`: rename, hide on phones and move in one place; the same for deck chips | PC | Small | To do |
