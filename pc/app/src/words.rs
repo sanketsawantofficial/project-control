@@ -24,6 +24,8 @@ pub struct SideWords {
     pub obs_ok: bool,
     pub phones: String,
     pub phones_ok: bool,
+    /// How many phones are online now: the sidebar's count beside Phones
+    pub phones_online: usize,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -154,6 +156,7 @@ pub fn side(view: &View) -> SideWords {
         obs_ok: view.obs.connected,
         phones,
         phones_ok: online > 0,
+        phones_online: online,
     }
 }
 

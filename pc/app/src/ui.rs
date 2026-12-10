@@ -45,6 +45,7 @@ fn side_model(side: &SideWords) -> Side {
         obs_ok: side.obs_ok,
         phones: side.phones.as_str().into(),
         phones_ok: side.phones_ok,
+        phones_online: side.phones_online as i32,
     }
 }
 
