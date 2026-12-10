@@ -1193,6 +1193,8 @@ export component DeckScreen inherits Rectangle {
     in property <DeckModel> model;
     // Live now (from OBS, while live) or Work now (the mic, the deck, the phones)
     in property <[Stat]> now;
+    // The numbers above are OBS's, while live on a deck that streams
+    in property <bool> now-live;
     in property <bool> live;
     // Time on air, ticking while live
     in property <string> clock;
@@ -1390,7 +1392,7 @@ export component DeckScreen inherits Rectangle {
             if !root.model.editing && root.now.length > 0: VerticalLayout {
                 spacing: 8px;
                 Text {
-                    text: root.live ? "Live now" : "Work now";
+                    text: root.now-live ? "Live now" : "Work now";
                     font-size: 13px;
                     font-weight: 600;
                     color: Theme.text-2;

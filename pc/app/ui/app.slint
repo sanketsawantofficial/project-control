@@ -1473,7 +1473,8 @@ export component AppWindow inherits Window {
                 animate opacity { duration: Theme.calm; easing: cubic-bezier(0.05, 0.7, 0.1, 1.0); }
                 vertical-stretch: 1;
                 model: root.deck;
-                now: root.home.live ? root.home.stats : root.home.work;
+                now: root.home.stats.length > 0 ? root.home.stats : root.home.work;
+                now-live: root.home.stats.length > 0;
                 live: root.home.live;
                 clock: root.clock;
                 deck-picked(index) => { root.deck-picked(index); }
