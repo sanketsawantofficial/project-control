@@ -715,6 +715,7 @@ fn settings_model(view: &View) -> SettingsModel {
             .name
             .into(),
         contrast: crate::looks::contrast_words(&settings.contrast).into(),
+        key_style: crate::looks::key_style_words(&settings.key_style).into(),
         look_on_phones: settings.look_on_phones,
         accent_hue: f32::from(settings.accent_hue),
         guard_note: if crate::looks::accent_for(&settings.accent, settings.accent_hue).1 {
@@ -962,7 +963,7 @@ pub fn show(window: &AppWindow, view: &View) {
     window
         .global::<Theme>()
         .set_still(view.settings.reduce_motion);
-    paint(window, &view.settings);
+    paint(&window.global::<Theme>(), &view.settings);
     window.set_sounds(sounds_model(view));
     show_after(window, view);
     show_routines(window, view);
@@ -1419,6 +1420,13 @@ fn connect_settings(window: &AppWindow, engine: &Engine) {
     window.on_set_look_on_phones(move |on| {
         change_setting(&doing, |s| {
             s.look_on_phones = on;
+            Ok(())
+        })
+    });
+    let doing = engine.clone();
+    window.on_set_key_style(move |words| {
+        change_setting(&doing, |s| {
+            s.key_style = crate::looks::key_style_level(&words).to_string();
             Ok(())
         })
     });
@@ -2332,12 +2340,13 @@ fn connect_deck(window: &AppWindow, engine: &Engine) {
 }
 
 /// Settings › Look: the window's surfaces, text and accent. Red, green and yellow stay.
-fn paint(window: &AppWindow, settings: &deck_core::deck::Settings) {
+/// The mini deck's window takes the same look (it has a Theme of its own).
+pub fn paint(theme: &Theme, settings: &deck_core::deck::Settings) {
     use crate::looks::Rgb;
     let look = crate::looks::with_contrast(crate::looks::look(&settings.look), &settings.contrast);
     let (accent, _) = crate::looks::accent_for(&settings.accent, settings.accent_hue);
     let rgb = |c: Rgb| slint::Color::from_argb_encoded(0xFF00_0000 | c);
-    let theme = window.global::<Theme>();
+    theme.set_key_style(settings.key_style.as_str().into());
     theme.set_bg(rgb(look.bg));
     theme.set_surface_1(rgb(look.surface_1));
     theme.set_surface_2(rgb(look.surface_2));

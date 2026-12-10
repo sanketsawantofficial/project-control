@@ -170,10 +170,11 @@ component KeyTileView {
     accessible-label: root.key.label + (root.key.state != "" ? ", " + root.key.state : "") + (root.key.hold ? ", hold to use" : "");
     accessible-action-default => { root.clicked(); }
     Rectangle {
+        property <bool> outline: Theme.key-style == "outline";
         border-radius: Theme.radius-m;
-        border-width: root.selected || root.live ? 2px : 0px;
-        border-color: root.selected ? Theme.link : Theme.live;
-        background: touch.has-hover ? Theme.key-hover : Theme.key;
+        border-width: root.selected || root.live ? 2px : self.outline ? 1px : 0px;
+        border-color: root.selected ? Theme.link : root.live ? Theme.live : Theme.line-2;
+        background: self.outline ? (touch.has-hover ? Theme.hover : transparent) : touch.has-hover ? Theme.key-hover : Theme.key;
         animate background { duration: Theme.quick; }
         opacity: root.key.tone == "off" ? 0.6 : 1.0;
         clip: true;
@@ -187,6 +188,12 @@ component KeyTileView {
         }
         if root.key.has-picture: Rectangle {
             background: @linear-gradient(180deg, #0A091260 0%, #0A0912E6 70%);
+        }
+        // Soft keys: a gentle fall of the key's colour, or a faint light from the top
+        if Theme.key-style == "soft" && !root.key.has-picture: Rectangle {
+            background: root.key.has-color
+                ? @linear-gradient(160deg, root.key.color.with-alpha(0.26) 0%, root.key.color.with-alpha(0.06) 100%)
+                : @linear-gradient(180deg, #FFFFFF12 0%, #FFFFFF00 100%);
         }
         // Held to use: a small hand, top left
         if root.key.hold: Icon {

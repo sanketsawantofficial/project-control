@@ -64,6 +64,8 @@ export global Theme {
     // Cards and tiles: a soft fall from top to bottom, never moving
     // A thin line round cards; off for AMOLED Black (cards stand apart by tone)
     in-out property <bool> card-outline: true;
+    // How keys are drawn (Settings › Look › Keys): "soft", "solid" or "outline"
+    in-out property <string> key-style: "soft";
     in-out property <color> card-top: #181523;
     in-out property <color> card-bottom: #13111D;
     out property <brush> card: @linear-gradient(180deg, card-top 0%, card-bottom 100%);

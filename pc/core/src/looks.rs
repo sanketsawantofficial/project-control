@@ -478,6 +478,25 @@ pub fn accent_for(id: &str, hue: u16) -> (Accent, bool) {
     }
 }
 
+/// Key styles in words, for Settings, and back (plan 4.5).
+pub const KEY_STYLES: [&str; 3] = ["Soft", "Solid", "Outline"];
+
+pub fn key_style_words(style: &str) -> &'static str {
+    match style {
+        "solid" => "Solid",
+        "outline" => "Outline",
+        _ => "Soft",
+    }
+}
+
+pub fn key_style_level(words: &str) -> &'static str {
+    match words {
+        "Solid" => "solid",
+        "Outline" => "outline",
+        _ => "soft",
+    }
+}
+
 /// Contrast in words, for Settings, and back.
 pub fn contrast_words(level: &str) -> &'static str {
     match level {

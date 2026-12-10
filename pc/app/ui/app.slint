@@ -1075,6 +1075,7 @@ export component AppWindow inherits Window {
     callback set-look(string);
     callback set-accent(string);
     callback set-contrast(string);
+    callback set-key-style(string);
     callback set-accent-hue(float);
     callback set-look-on-phones(bool);
     callback set-mute-desktop(bool);
@@ -1514,6 +1515,7 @@ export component AppWindow inherits Window {
                 set-look(name) => { root.set-look(name); }
                 set-accent(name) => { root.set-accent(name); }
                 set-contrast(value) => { root.set-contrast(value); }
+                set-key-style(value) => { root.set-key-style(value); }
                 set-accent-hue(hue) => { root.set-accent-hue(hue); }
                 set-look-on-phones(on) => { root.set-look-on-phones(on); }
                 set-mute-desktop(on) => { root.set-mute-desktop(on); }

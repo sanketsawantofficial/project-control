@@ -32,6 +32,8 @@ export const KEEP = [
   ["deck-steps", "Deck: a key with two steps"],
   ["deck-folder", "Deck: inside a folder key"],
   ["deck-find", "Deck: Find a key"],
+  ["deck-solid", "Keys in the Solid style"],
+  ["deck-outline", "Keys in the Outline style"],
   ["look-daylight", "Daylight, the light look: Home"],
   ["look-daylight-deck", "Daylight: the Deck page"],
   ["look-neon-coast", "Neon Coast, the special look: Home"],

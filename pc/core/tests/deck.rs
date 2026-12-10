@@ -818,6 +818,21 @@ fn the_look_and_accent_are_kept_and_unknown_ones_dropped() {
 }
 
 #[test]
+fn keys_are_soft_unless_another_style_is_picked() {
+    let settings = read(&with_key(json!({"do": "replay.save"})));
+    assert_eq!(settings.key_style, "soft");
+    assert!(settings.to_json().get("keyStyle").is_none());
+    for style in ["solid", "outline"] {
+        let mut kept = settings.clone();
+        kept.key_style = style.into();
+        assert_eq!(read(&kept.to_json()).key_style, style);
+    }
+    let mut data = settings.to_json();
+    data["keyStyle"] = json!("sparkly");
+    assert_eq!(read(&data).key_style, "soft", "an unknown style falls back");
+}
+
+#[test]
 fn closing_the_window_asks_unless_remembered() {
     let settings = read(&with_key(json!({"do": "replay.save"})));
     assert_eq!(settings.on_close, "ask");
