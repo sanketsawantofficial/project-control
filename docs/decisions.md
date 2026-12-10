@@ -2,6 +2,12 @@
 
 A short log of what we decided and why, newest first. When a decision changes, add a line here and update the matching doc in the same pull request.
 
+## 10 December 2026: AMOLED Black is the default look
+
+- **Owner (two dashboard pictures): "I like that clean look and AMOLED black; add that theme as default, apart from dark."** AMOLED Black (`amoled` in `pc/core/src/looks.rs`) is first in the list and the default. How the best true-black themes do it: a #000 background so OLED pixels switch off; raised surfaces in neutral greys stepping up like Apple's dark system colours, so edges show without borders; soft white words (#F5F5F7), since pure white glares on black; no tinted glow. The contrast guard checks every pair (its strong outline was raised to pass 3 to 1).
+- Midnight, Graphite, Deep sea, Daylight and Neon Coast stay. A setup that never picked a look moves to AMOLED Black, since the default was never saved; a picked look is kept.
+- Fixed with it: Daylight and Neon Coast were dropped when the settings were read back, so they reset to Midnight after a restart. Every known look is kept now, and a test proves it for each.
+
 ## 10 December 2026: research first, one list, one command
 
 - **Owner: "first check the industry standard, then do the thing properly, and check it; don't just do work and walk away."** Every step now follows the five points at the top of `docs/plan.md`: research (WCAG 2.2 AA, Nielsen, Material 3, Fluent 2), build it whole, walk the flow, check, mark done.
