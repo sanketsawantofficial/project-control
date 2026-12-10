@@ -197,6 +197,24 @@ fn live_shows_obs_figures_or_says_it_waits_for_them() {
 }
 
 #[test]
+fn a_deck_without_obs_keys_keeps_its_work_numbers_while_live() {
+    let mut view = off_air();
+    view.state = json!({"type": "state", "obs": "connected", "live": true, "scene": "Gameplay", "mic": "on", "canUndo": false});
+    let mut settings = (*view.settings).clone();
+    let profile = deck_app::templates::template("work")
+        .unwrap()
+        .pages(&deck_app::templates::Found::default());
+    settings.profiles = vec![deck_core::deck::Profile::new("Work", profile)];
+    view.settings = std::sync::Arc::new(settings);
+    let home = words::home(&view, evening());
+    assert!(
+        home.stats.is_empty(),
+        "OBS's numbers only on a deck that streams"
+    );
+    assert!(!home.work.is_empty(), "the work numbers stay");
+}
+
+#[test]
 fn with_obs_closed_it_says_so_and_waits() {
     let mut view = off_air();
     view.obs = ObsView {

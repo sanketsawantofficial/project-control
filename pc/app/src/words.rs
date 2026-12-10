@@ -337,8 +337,17 @@ pub fn home(view: &View, now: DateTime<Local>) -> HomeWords {
         )
     };
 
+    // OBS's live numbers only on a deck that streams (plan 9.2): one with a key that needs
+    // OBS. A work or gaming deck keeps its own numbers while OBS happens to be live.
+    let streams = view
+        .settings
+        .profile()
+        .every_key()
+        .iter()
+        .flat_map(|key| key.steps())
+        .any(|step| action_type(&step.id).is_some_and(|kind| kind.needs_obs));
     let mut stats = Vec::new();
-    if live {
+    if live && streams {
         let since = state["liveSince"].as_i64();
         let scene = state["scene"].as_str().unwrap_or_default();
         stats.push(StatWords {
@@ -402,7 +411,11 @@ pub fn home(view: &View, now: DateTime<Local>) -> HomeWords {
         });
     }
 
-    let work = if live { Vec::new() } else { work_now(view) };
+    let work = if live && streams {
+        Vec::new()
+    } else {
+        work_now(view)
+    };
 
     let mut phones: Vec<_> = view.phones.iter().collect();
     phones.sort_by_key(|phone| (!phone.connected, -phone.seen));
