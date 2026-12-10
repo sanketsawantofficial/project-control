@@ -20,12 +20,12 @@ The owner tests from the download website, so work goes to `main` in batches of 
 
 One module or screen at a time, four steps each: basics, design, doc, code (owner, 20 November 2026). The list of modules and where each stands is `docs/modules.md`; update it in the same pull request as the work. Branches (owner, 5 December 2026):
 
-- `main` is what the owner downloads. Only `develop` merges into it, by pull request, in batches, with `VERSION` raised.
+- `main` is what the owner downloads. Only `develop` merges into it, by pull request, with `VERSION` raised, and only for a large batch or when the owner asks (owner, 10 December 2026): GitHub's build minutes are limited.
 - `develop` is the working branch. Every feature, module or theme branch starts from `develop` and merges back into `develop` by pull request, never straight into `main`.
 - Name a branch for what it holds: `module/<name>`, `feature/<name>` or `theme/<name>`. A cloud session's own `claude/...` branch is renamed to one of these before it is merged.
 - After a merge, delete the branch. Never leave old branches behind.
 
-How each piece of work is done (owner, 10 December 2026), in full in `docs/plan.md`:
+How each piece of work is done (owner, 10 December 2026), in full in `docs/plan.md`, the one numbered list of everything to build ("do 4.2" means its item 4.2; its first lines say what's Now and Next):
 
 - Research first: how well-made tools handle it, and the standard (WCAG 2.2 AA, Nielsen's heuristics, Material 3, Fluent 2). Then build it whole, walk the real flow with screenshots, and run `npm run check:changed` before calling it done.
 - A new request that arrives during work goes into the Inbox in `docs/plan.md`; finish the step in hand first.
@@ -43,7 +43,7 @@ Replies are plain: no fixed last line (the owner dropped "Next: Max / Next: Norm
 | Prices, fees, licences, running costs | `docs/business.md` |
 | The name, words we use, colours, type, voice, UI rules | `docs/brand.md` |
 | Legal must-dos; the licence of every package | `docs/legal-checklist.md` |
-| What we decided and why; open decisions | `docs/decisions.md` |
+| What we decided and why; open decisions (older ones in `docs/decisions-archive.md`) | `docs/decisions.md` |
 | Every module, its four steps and where it stands | `docs/modules.md` |
 | Everything the app will do (streaming and work), and its status | `docs/feature-map.md` |
 | The final designs for code: colours, shared parts, key states, sizes, words, tests, flows | `docs/design/build-guide.md` |
