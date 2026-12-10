@@ -4,6 +4,7 @@
 pub mod apps;
 pub mod effects;
 pub mod float;
+pub mod frame;
 pub mod keys;
 pub mod mic;
 pub mod tray;

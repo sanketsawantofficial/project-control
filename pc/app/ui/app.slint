@@ -143,7 +143,7 @@ component CommandPalette inherits Rectangle {
     }
 }
 
-// The status at the top of the sidebar
+// The status in the top bar
 export struct Side {
     // "On air", "Off air", "No OBS"
     chip: string,
@@ -170,7 +170,6 @@ component NavGroup inherits Text {
 // with a dot each; the words stay for screen readers
 component StatusCard inherits Rectangle {
     in property <Side> side;
-    height: 36px;
     border-radius: Theme.radius-s;
     background: Theme.card-raised;
     accessible-role: AccessibleRole.text;
@@ -203,6 +202,212 @@ component StatusCard inherits Rectangle {
             Icon { y: (parent.height - self.height) / 2; path: Icons.phone; size: 14px; color: Theme.text-2; }
             Dot { y: (parent.height - self.height) / 2; tint: root.side.phones-ok ? Theme.ok : Theme.text-3; }
         }
+    }
+}
+
+// The bar across the top of the window (plan 6.6), in place of Windows' title bar: the
+// sidebar's fold button and the name, search in the middle, the on-air chip, then
+// minimise, maximise and close as Windows draws them (46 px wide, the full bar tall).
+// Its empty space moves the window: Windows is told so (deck-system's frame).
+export global Bar {
+    out property <length> height: 48px;
+    out property <length> button: 46px;
+    out property <length> fold-from: 8px;
+    out property <length> fold-to: 48px;
+    out property <length> chip-width: 168px;
+    out property <length> search-max: 480px;
+}
+
+component WindowButton inherits Rectangle {
+    in property <string> path;
+    in property <string> label;
+    in property <bool> danger;
+    // The mouse is on it: from Slint, or from Windows for the maximise button
+    in property <bool> hot;
+    callback clicked();
+    property <bool> lit: touch.has-hover || root.hot;
+    width: Bar.button;
+    height: Bar.height;
+    // Windows' own close red, with a white mark (Windows 11 caption buttons)
+    background: root.danger && root.lit ? (touch.pressed ? #C42B1CE6 : #C42B1C) : root.lit ? (touch.pressed ? Theme.surface-3 : Theme.hover) : transparent;
+    accessible-role: button;
+    accessible-label: root.label;
+    accessible-action-default => { root.clicked(); }
+    Icon {
+        path: root.path;
+        size: 16px;
+        stroke: 1.2px;
+        color: root.danger && root.lit ? #FFFFFF : Theme.text;
+    }
+    touch := TouchArea {
+        clicked => { root.clicked(); }
+    }
+}
+
+component TopBar inherits Rectangle {
+    in property <Side> side;
+    in property <string> app-name;
+    in property <bool> narrow;
+    in property <bool> own-bar;
+    in property <bool> maximized;
+    in property <bool> max-hover;
+    in property <length> buttons-x;
+    in property <length> search-x;
+    in property <length> search-w;
+    callback fold();
+    callback find();
+    callback minimize();
+    callback maximize();
+    callback close();
+    callback drag();
+    height: Bar.height;
+    background: Theme.sidebar;
+    // The empty space: double-click maximises; a drag moves the window. On Windows,
+    // Windows does both itself (the caption), so this is for elsewhere.
+    property <bool> dragging;
+    TouchArea {
+        double-clicked => { root.maximize(); }
+        pointer-event(event) => {
+            if event.kind == PointerEventKind.up {
+                root.dragging = false;
+            }
+        }
+        moved => {
+            if self.pressed && !root.dragging && (abs(self.mouse-x - self.pressed-x) > 4px || abs(self.mouse-y - self.pressed-y) > 4px) {
+                root.dragging = true;
+                root.drag();
+            }
+        }
+    }
+    // The sidebar's fold button: folds it to icons, or opens it
+    Rectangle {
+        x: Bar.fold-from;
+        y: (parent.height - self.height) / 2;
+        width: Bar.fold-to - Bar.fold-from;
+        height: 40px;
+        border-radius: Theme.radius-s;
+        background: fold-touch.has-hover ? Theme.hover : transparent;
+        accessible-role: button;
+        accessible-label: root.narrow ? "Open the sidebar" : "Fold the sidebar to icons";
+        accessible-action-default => { root.fold(); }
+        Icon {
+            path: "M4 5h16v14H4z M9 5v14";
+            size: 18px;
+            color: Theme.text-2;
+        }
+        fold-touch := TouchArea {
+            mouse-cursor: pointer;
+            clicked => { root.fold(); }
+        }
+    }
+    // The name, so the window says whose it is
+    HorizontalLayout {
+        x: Bar.fold-to + 8px;
+        height: parent.height;
+        spacing: 10px;
+        Rectangle {
+            y: (parent.height - self.height) / 2;
+            width: 24px;
+            height: 24px;
+            border-radius: 7px;
+            background: @linear-gradient(140deg, Theme.accent-hi 0%, Theme.accent-lo 100%);
+            Icon {
+                path: Icons.deck;
+                size: 14px;
+                color: #FFFFFF;
+            }
+        }
+        Text {
+            text: root.app-name;
+            font-size: 13.5px;
+            font-weight: 600;
+            color: Theme.text;
+            vertical-alignment: center;
+        }
+    }
+    // Find anything: the command palette, for those who don't know Ctrl+K
+    Rectangle {
+        x: root.search-x;
+        y: (parent.height - self.height) / 2;
+        width: root.search-w;
+        height: 34px;
+        border-radius: Theme.radius-s;
+        border-width: 1px;
+        border-color: find-touch.has-hover ? Theme.line-2 : Theme.line;
+        background: find-touch.has-hover ? Theme.hover : Theme.surface-1;
+        accessible-role: button;
+        accessible-label: "Find anything, Ctrl+K";
+        accessible-action-default => { root.find(); }
+        find-touch := TouchArea {
+            mouse-cursor: pointer;
+            clicked => { root.find(); }
+        }
+        HorizontalLayout {
+            padding-left: 12px;
+            padding-right: 8px;
+            spacing: 8px;
+            Icon {
+                y: (parent.height - self.height) / 2;
+                path: "M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14z M20 20l-4-4";
+                size: 16px;
+                color: Theme.text-3;
+            }
+            Text {
+                text: "Find anything";
+                font-size: 13px;
+                color: Theme.text-3;
+                vertical-alignment: center;
+                horizontal-stretch: 1;
+                overflow: elide;
+            }
+            Rectangle {
+                y: (parent.height - self.height) / 2;
+                width: key-hint.preferred-width + 10px;
+                height: 20px;
+                border-radius: 5px;
+                background: Theme.surface-2;
+                key-hint := Text {
+                    text: "Ctrl K";
+                    font-size: 11px;
+                    font-family: Theme.mono;
+                    color: Theme.text-3;
+                }
+            }
+        }
+    }
+    // On air or not, then OBS and phones
+    StatusCard {
+        x: root.buttons-x - 12px - self.width;
+        y: (parent.height - self.height) / 2;
+        width: Bar.chip-width;
+        height: 32px;
+        side: root.side;
+    }
+    if root.own-bar: WindowButton {
+        x: root.buttons-x;
+        label: "Minimise";
+        path: "M6 12h12";
+        clicked => { root.minimize(); }
+    }
+    if root.own-bar: WindowButton {
+        x: root.buttons-x + Bar.button;
+        label: root.maximized ? "Restore" : "Maximise";
+        path: root.maximized ? "M8 9h9v9H8z M10 6h8v8" : "M7 7h10v10H7z";
+        hot: root.max-hover;
+        clicked => { root.maximize(); }
+    }
+    if root.own-bar: WindowButton {
+        x: root.buttons-x + 2 * Bar.button;
+        label: "Close";
+        danger: true;
+        path: "M7 7l10 10 M17 7L7 17";
+        clicked => { root.close(); }
+    }
+    // Its edge
+    Rectangle {
+        y: parent.height - 1px;
+        height: 1px;
+        background: Theme.line;
     }
 }
 
@@ -957,10 +1162,37 @@ export component AppWindow inherits Window {
     in-out property <int> palette-picked;
     callback palette-find(string);
     callback palette-run(string);
-    // Folded by hand (kept in settings), or by itself on a narrow window
+    // Folded by hand (kept in settings); a narrow window folds by itself, and the
+    // fold button opens it there for a while
     in property <bool> folded;
     callback toggle-fold();
-    property <bool> narrow: root.width < 1100px || root.folded;
+    property <bool> open-small;
+    property <bool> narrow: root.width < 1100px ? !root.open-small : root.folded;
+    function fold() {
+        if root.width < 1100px {
+            root.open-small = !root.open-small;
+        } else {
+            root.toggle-fold();
+        }
+    }
+    // The app's own bar instead of Windows' (plan 6.6); Settings can bring Windows' back
+    in property <bool> own-bar: true;
+    in property <bool> maximized;
+    // The mouse is on the maximise button: Windows tells the app (deck-system's frame)
+    in property <bool> max-hover;
+    callback minimize-window();
+    callback toggle-maximize();
+    callback close-window();
+    callback drag-window();
+    callback window-resized();
+    changed width => { root.window-resized(); }
+    changed height => { root.window-resized(); }
+    // Where the bar's parts are, for Windows to know what is the caption
+    out property <length> bar-buttons-x: root.own-bar ? root.width - 3 * Bar.button : root.width;
+    property <length> bar-chip-x: root.bar-buttons-x - 12px - Bar.chip-width;
+    property <length> bar-name-end: Bar.fold-to + 8px + 24px + 10px + 150px;
+    out property <length> bar-search-w: max(0px, min(Bar.search-max, 2 * min(root.width / 2 - root.bar-name-end - 16px, root.bar-chip-x - 16px - root.width / 2)));
+    out property <length> bar-search-x: (root.width - root.bar-search-w) / 2;
 
     callback panic();
     callback undo();
@@ -1138,6 +1370,7 @@ export component AppWindow inherits Window {
     callback toggle-use(string);
     callback set-accent-hue(float);
     callback set-look-on-phones(bool);
+    callback set-windows-bar(bool);
     callback set-mute-desktop(bool);
     callback remove-step(int);
     callback plan-add();
@@ -1158,6 +1391,7 @@ export component AppWindow inherits Window {
     callback restore(int);
 
     title: root.app-name;
+    no-frame: root.own-bar;
     min-width: 960px;
     min-height: 600px;
     preferred-width: 1280px;
@@ -1220,12 +1454,32 @@ export component AppWindow inherits Window {
             }
             return reject;
         }
-    HorizontalLayout {
-        // Placed, so the window's size never comes from what it holds
+    TopBar {
         x: 0;
         y: 0;
         width: root.width;
-        height: root.height;
+        side: root.side;
+        app-name: root.app-name;
+        narrow: root.narrow;
+        own-bar: root.own-bar;
+        maximized: root.maximized;
+        max-hover: root.max-hover;
+        buttons-x: root.bar-buttons-x;
+        search-x: root.bar-search-x;
+        search-w: root.bar-search-w;
+        fold => { root.fold(); }
+        find => { root.open-palette(); }
+        minimize => { root.minimize-window(); }
+        maximize => { root.toggle-maximize(); }
+        close => { root.close-window(); }
+        drag => { root.drag-window(); }
+    }
+    HorizontalLayout {
+        // Placed, so the window's size never comes from what it holds
+        x: 0;
+        y: Bar.height;
+        width: root.width;
+        height: root.height - Bar.height;
         // The sidebar
         Rectangle {
             width: root.narrow ? 76px : 232px;
@@ -1238,91 +1492,6 @@ export component AppWindow inherits Window {
                 padding-top: 14px;
                 padding-bottom: 14px;
                 spacing: 12px;
-                // The name, so the window says whose it is
-                HorizontalLayout {
-                    spacing: 10px;
-                    alignment: root.narrow ? center : start;
-                    height: 32px;
-                    Rectangle {
-                        y: (parent.height - self.height) / 2;
-                        width: 28px;
-                        height: 28px;
-                        border-radius: Theme.radius-s;
-                        background: @linear-gradient(140deg, Theme.accent-hi 0%, Theme.accent-lo 100%);
-                        Icon {
-                            path: Icons.deck;
-                            size: 16px;
-                            color: #FFFFFF;
-                        }
-                    }
-                    if !root.narrow: Text {
-                        text: root.app-name;
-                        font-size: 15px;
-                        font-weight: 700;
-                        color: Theme.text;
-                        vertical-alignment: center;
-                        overflow: elide;
-                    }
-                }
-                if !root.narrow: StatusCard {
-                    side: root.side;
-                }
-                if root.narrow: Rectangle {
-                    height: 40px;
-                    accessible-role: AccessibleRole.text;
-                    accessible-label: root.side.chip + ". " + root.side.obs;
-                    Dot {
-                        size: 12px;
-                        tint: root.side.tone == "live" ? Theme.live : root.side.obs-ok ? Theme.ok : Theme.text-3;
-                    }
-                }
-                // Find anything: the command palette, for those who don't know Ctrl+K
-                find := Rectangle {
-                    height: 36px;
-                    border-radius: Theme.radius-s;
-                    border-width: 1px;
-                    border-color: Theme.line;
-                    background: find-touch.has-hover ? Theme.hover : transparent;
-                    accessible-role: button;
-                    accessible-label: "Find anything, Ctrl+K";
-                    accessible-action-default => { root.open-palette(); }
-                    find-touch := TouchArea {
-                        mouse-cursor: pointer;
-                        clicked => { root.open-palette(); }
-                    }
-                    HorizontalLayout {
-                        padding-left: root.narrow ? 0px : 10px;
-                        padding-right: root.narrow ? 0px : 8px;
-                        spacing: 8px;
-                        alignment: root.narrow ? center : stretch;
-                        Icon {
-                            y: (parent.height - self.height) / 2;
-                            path: "M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14z M20 20l-4-4";
-                            size: 16px;
-                            color: Theme.text-3;
-                        }
-                        if !root.narrow: Text {
-                            text: "Find anything";
-                            font-size: 13px;
-                            color: Theme.text-3;
-                            vertical-alignment: center;
-                            horizontal-stretch: 1;
-                        }
-                        if !root.narrow: Rectangle {
-                            y: (parent.height - self.height) / 2;
-                            width: key-hint.preferred-width + 10px;
-                            height: 20px;
-                            border-radius: 5px;
-                            background: Theme.surface-2;
-                            key-hint := Text {
-                                text: "Ctrl K";
-                                font-size: 11px;
-                                font-family: Theme.mono;
-                                color: Theme.text-3;
-                            }
-                        }
-                    }
-                }
                 VerticalLayout {
                     spacing: 2px;
                     if !root.narrow: NavGroup { text: "Stream"; }
@@ -1366,7 +1535,7 @@ export component AppWindow inherits Window {
                 }
                 Rectangle { }
                 // The end of the sidebar (plan 6.3): Settings and About together, then the
-                // version and the fold button on one line
+                // version; the fold button is in the top bar (plan 6.6)
                 VerticalLayout {
                     spacing: 2px;
                     NavItem {
@@ -1383,35 +1552,13 @@ export component AppWindow inherits Window {
                         selected: root.page == "about";
                         clicked => { root.page = "about"; }
                     }
-                    HorizontalLayout {
-                        height: 36px;
-                        padding-left: root.narrow ? 0px : 12px;
-                        alignment: root.narrow ? center : stretch;
-                        if !root.narrow: Text {
-                            text: "Version " + root.version;
-                            font-size: 11.5px;
-                            color: Theme.text-3;
-                            vertical-alignment: center;
-                            horizontal-stretch: 1;
-                        }
-                        // A narrow window folds by itself: no button then
-                        if root.width >= 1100px: Rectangle {
-                            width: 36px;
-                            border-radius: Theme.radius-s;
-                            background: fold-touch.has-hover ? Theme.hover : transparent;
-                            accessible-role: button;
-                            accessible-label: root.narrow ? "Open the sidebar" : "Fold the sidebar to icons";
-                            accessible-action-default => { root.toggle-fold(); }
-                            Icon {
-                                path: root.narrow ? "M13 6l6 6-6 6 M5 6l6 6-6 6" : "M11 6l-6 6 6 6 M19 6l-6 6 6 6";
-                                size: 16px;
-                                color: Theme.text-3;
-                            }
-                            fold-touch := TouchArea {
-                                mouse-cursor: pointer;
-                                clicked => { root.toggle-fold(); }
-                            }
-                        }
+                    if !root.narrow: Text {
+                        height: 32px;
+                        x: 12px;
+                        text: "Version " + root.version;
+                        font-size: 11.5px;
+                        color: Theme.text-3;
+                        vertical-alignment: center;
                     }
                 }
             }
@@ -1640,6 +1787,7 @@ export component AppWindow inherits Window {
                 set-key-style(value) => { root.set-key-style(value); }
                 set-accent-hue(hue) => { root.set-accent-hue(hue); }
                 set-look-on-phones(on) => { root.set-look-on-phones(on); }
+                set-windows-bar(on) => { root.set-windows-bar(on); }
                 set-mute-desktop(on) => { root.set-mute-desktop(on); }
                 remove-step(index) => { root.remove-step(index); }
                 plan-add => { root.plan-add(); }

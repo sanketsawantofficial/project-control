@@ -65,6 +65,7 @@ export struct SettingsModel {
     // What the contrast guard did to it
     guard-note: string,
     look-on-phones: bool,
+    windows-bar: bool,
     // Every shortcut: the keys, what they do, where they work
     hotkeys: [HotkeyRow],
     // While live, a tray pop-up when OBS stops answering
@@ -349,6 +350,7 @@ export component SettingsScreen inherits Rectangle {
     callback set-key-style(string);
     callback set-accent-hue(float);
     callback set-look-on-phones(bool);
+    callback set-windows-bar(bool);
     callback set-mute-desktop(bool);
     callback remove-step(int);
     callback plan-add();
@@ -387,7 +389,7 @@ export component SettingsScreen inherits Rectangle {
 
     // The jump list (plan 6.4), as VS Code and Windows Settings do: every section by
     // name, the one in view marked. Beside the page when there is room, else a menu.
-    property <[string]> titles: ["Profile", "Chat on your phone", "OBS Studio", "Panic", "Mic Guard", "Before you go live", "Show plan", "Security", "Decks in files and backups", "Alerts by the clock", "On top of your games", "Shortcuts", "Closing the window", "Starting and updates", "Effects", "Look", "Privacy", "About", "Remove and reset"];
+    property <[string]> titles: ["Profile", "Chat on your phone", "OBS Studio", "Panic", "Mic Guard", "Before you go live", "Show plan", "Security", "Decks in files and backups", "Alerts by the clock", "On top of your games", "Shortcuts", "The window", "Starting and updates", "Effects", "Look", "Privacy", "About", "Remove and reset"];
     property <[length]> tops: [s0.y, s1.y, s2.y, s3.y, s4.y, s5.y, s6.y, s7.y, s8.y, s9.y, s10.y, s11.y, s12.y, s13.y, s14.y, s15.y, s16.y, s17.y, s18.y];
     property <bool> side-list: root.width >= 1000px;
     property <length> scrolled: -sv.content-y;
@@ -1262,7 +1264,7 @@ export component SettingsScreen inherits Rectangle {
             }
 
             s12 := Section {
-                title: "Closing the window";
+                title: "The window";
                 note: "OBS and the stream carry on either way";
                 icon: "M18 6L6 18 M6 6l12 12";
                 Row {
@@ -1273,6 +1275,16 @@ export component SettingsScreen inherits Rectangle {
                         model: ["Ask me", "Keep running", "Quit"];
                         current-value: root.model.on-close;
                         selected(value) => { root.set-on-close(value); }
+                    }
+                }
+                Line { }
+                Row {
+                    label: "Use Windows' title bar";
+                    hint: "Windows' own bar at the top instead of the app's. Only if the app's bar won't move, resize or snap the window on this PC.";
+                    Switch {
+                        label: "Use Windows' title bar";
+                        on: root.model.windows-bar;
+                        toggled(on) => { root.set-windows-bar(on); }
                     }
                 }
             }

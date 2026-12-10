@@ -19,6 +19,12 @@ From the review of 15 November 2026; on hold until there is a working product (C
 
 Decisions up to 22 November 2026, from the first app, are in [decisions-archive.md](decisions-archive.md).
 
+## 10 December 2026: the app's own top bar (plan 6.6)
+
+- The window has no Windows title bar; the app's bar across the top holds the sidebar's fold button and the name, Find anything (moved from the sidebar), the on-air chip (moved from the sidebar), then minimise, maximise and close at Windows' own size (46 px wide, 48 tall; close turns Windows' red). The fold button left the bottom of the sidebar (6.3) for the bar; below 1100 px it opens the folded sidebar for a while.
+- Windows still moves, snaps, maximises and resizes the window: the app answers Windows' hit test (WM_NCHITTEST) for the bar, as VS Code, Windows Terminal and Chromium do. The bar's empty space is the caption, the maximise button is Windows' maximise button (Snap layouts on Windows 11), and a 6 px band round the edge resizes. The decision is a tested function (`deck-system`'s `frame::hit`); the Windows part is a small subclass, type-checked for Windows here but first run on the laptop.
+- Settings › The window › **Use Windows' title bar** brings Windows' own bar back, in case the app's bar misbehaves on some PC.
+
 ## 10 December 2026: three across upright, three rows on its side; the dock
 
 The owner: "on vertical there should be 3 colums and on horizontal there should be 3 rows like that make square size", and "painc and mic btn should be in square and that should be in dock". On the phone, keys are square and sized from the screen: upright three across (four at Small), on its side three rows with as many across as fit. On its side that makes keys smaller than 96 dp on most phones, so the 96 dp floor for Large and Medium now applies upright only; on its side keys are at least 56 dp. The mic, pinned keys and Panic are equal squares in one rounded dock, centred under the keys (at the bottom of the right edge on its side); the PC's Deck page draws the bar the same way. This replaces the entry below on Panic's size.
