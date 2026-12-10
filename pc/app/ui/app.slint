@@ -11,7 +11,7 @@ import "fonts/IBMPlexMono-Medium.ttf";
 import "fonts/IBMPlexMono-SemiBold.ttf";
 import { Palette, LineEdit, ComboBox, CheckBox } from "std-widgets.slint";
 import { Theme, Icons } from "theme.slint";
-import { Icon, Dot, Chip, Button, NavItem, Toast, ModeStrip } from "parts.slint";
+import { Icon, Dot, Chip, Button, LinkButton, NavItem, Toast, ModeStrip } from "parts.slint";
 import { HomeScreen, HomeModel, Stat, CheckRow, CheckLine, PhoneRow, DeckRow, LogRow, StretchRow, TickRow } from "home.slint";
 import { AboutScreen } from "about.slint";
 import { PhonesScreen, PhoneItem } from "phones.slint";
@@ -471,6 +471,9 @@ component FirstRun inherits Rectangle {
     property <bool> by-hand;
     property <bool> obs-ok: !root.settings.streaming || root.settings.obs-connected;
     property <bool> picked: root.settings.picked-any;
+    // Three choices in sight per step (plan 6.5): the rest wait behind "More"
+    property <bool> more-uses;
+    property <bool> all-decks;
     callback use-obs(bool);
     callback toggle-use(string);
     callback look-for-obs();
@@ -527,10 +530,21 @@ component FirstRun inherits Rectangle {
                 }
                 VerticalLayout {
                     spacing: 4px;
-                    Text {
-                        text: "Step " + (root.step + 1) + " of 4";
-                        font-size: 12px;
-                        color: Theme.text-3;
+                    HorizontalLayout {
+                        Text {
+                            text: "Step " + (root.step + 1) + " of 4";
+                            font-size: 12px;
+                            color: Theme.text-3;
+                            vertical-alignment: center;
+                            horizontal-stretch: 1;
+                        }
+                        LinkButton {
+                            text: "Skip setup";
+                            clicked => {
+                                root.hide-pairing();
+                                root.done();
+                            }
+                        }
                     }
                     Text {
                         text: root.step == 0 ? "What's it for?" : root.step == 1 ? "Pair your phone" : root.step == 2 ? "Pick a starting deck" : "Try it";
@@ -539,18 +553,24 @@ component FirstRun inherits Rectangle {
                         color: Theme.text;
                     }
                     Text {
-                        text: root.step == 0 ? "Pick one or more. The deck works without OBS; Streaming adds it. Change this any time." : root.step == 1 ? "Any Android phone with Android 6 or newer." : root.step == 2 ? "A ready set of keys. Change anything later." : "Your first real tap: the phone runs your deck.";
+                        text: root.step == 0 ? "Pick one or more. Change it any time." : root.step == 1 ? "Any Android phone with Android 6 or newer." : root.step == 2 ? "A ready set of keys. Change anything later." : "Your first real tap: the phone runs your deck.";
                         font-size: 13.5px;
                         color: Theme.text-2;
                         wrap: word-wrap;
                     }
                 }
                 // 1. What it's for; with Streaming, OBS Studio: Find it for me
-                if root.step == 0: HorizontalLayout {
-                    spacing: 8px;
-                    for choice in root.settings.uses: Rectangle {
-                        height: 44px;
-                        horizontal-stretch: 1;
+                // Equal tiles, three to a row: Work, Streaming, Gaming; More adds a second row
+                if root.step == 0: Rectangle {
+                    property <length> tile: (self.width - 16px) / 3;
+                    height: root.more-uses ? 104px : 48px;
+                    for choice[index] in root.settings.uses: Rectangle {
+                        property <int> slot: root.more-uses ? index : choice.id == "work" ? 0 : choice.id == "streaming" ? 1 : choice.id == "gaming" ? 2 : -1;
+                        visible: self.slot >= 0;
+                        x: mod(max(self.slot, 0), 3) * (parent.tile + 8px);
+                        y: floor(max(self.slot, 0) / 3) * 56px;
+                        width: parent.tile;
+                        height: 48px;
                         border-radius: Theme.radius-s;
                         border-width: 1px;
                         border-color: choice.on ? Theme.link : Theme.line-2;
@@ -573,6 +593,13 @@ component FirstRun inherits Rectangle {
                         }
                     }
                 }
+                if root.step == 0 && !root.more-uses: HorizontalLayout {
+                    alignment: start;
+                    LinkButton {
+                        text: "More: editing, everyday, presenting";
+                        clicked => { root.more-uses = true; }
+                    }
+                }
                 if root.step == 0 && root.settings.streaming: VerticalLayout {
                     spacing: 12px;
                     SetupCard {
@@ -592,11 +619,14 @@ component FirstRun inherits Rectangle {
                                 root.look-for-obs();
                             }
                         }
-                        Rectangle { }
-                        if root.settings.uses-obs && !root.settings.obs-connected: Button {
-                            text: root.by-hand ? "Hide the steps" : "Do it by hand instead";
-                            clicked => { root.by-hand = !root.by-hand; }
+                        if root.settings.uses-obs && !root.settings.obs-connected: VerticalLayout {
+                            alignment: center;
+                            LinkButton {
+                                text: root.by-hand ? "Hide the steps" : "Do it by hand";
+                                clicked => { root.by-hand = !root.by-hand; }
+                            }
                         }
+                        Rectangle { }
                     }
                     if root.by-hand && root.settings.uses-obs && !root.settings.obs-connected: VerticalLayout {
                         spacing: 6px;
@@ -671,52 +701,58 @@ component FirstRun inherits Rectangle {
                 }
                 // 3. Pick a starting deck: a template fills your deck
                 if root.step == 2: VerticalLayout {
-                    spacing: 8px;
-                    for card in root.starting-decks: Rectangle {
-                        property <bool> on: card.name == root.deck-now;
-                        border-radius: Theme.radius-m;
-                        border-width: 1px;
-                        border-color: self.on ? Theme.link : Theme.line-2;
-                        background: self.on ? Theme.accent-soft : Theme.surface-1;
-                        accessible-role: button;
-                        accessible-label: card.name + ": " + card.line + (self.on ? ", picked" : "");
-                        accessible-action-default => { root.pick-deck(card.id); }
-                        TouchArea {
-                            mouse-cursor: pointer;
-                            clicked => { root.pick-deck(card.id); }
+                    spacing: 0px;
+                    for card[index] in root.starting-decks: VerticalLayout {
+                        if root.all-decks || index < 3 || card.name == root.deck-now: VerticalLayout {
+                            padding-bottom: 8px;
+                            Rectangle {
+                                property <bool> on: card.name == root.deck-now;
+                                border-radius: Theme.radius-m;
+                                border-width: 1px;
+                                border-color: self.on ? Theme.link : Theme.line-2;
+                                background: self.on ? Theme.accent-soft : Theme.surface-1;
+                                accessible-role: button;
+                                accessible-label: card.name + ": " + card.line + (self.on ? ", picked" : "");
+                                accessible-action-default => { root.pick-deck(card.id); }
+                                TouchArea {
+                                    mouse-cursor: pointer;
+                                    clicked => { root.pick-deck(card.id); }
+                                }
+                                HorizontalLayout {
+                                    padding: 12px;
+                                    spacing: 10px;
+                                    VerticalLayout {
+                                        spacing: 2px;
+                                        horizontal-stretch: 1;
+                                        Text {
+                                            text: card.name;
+                                            font-size: 14px;
+                                            font-weight: 600;
+                                            color: Theme.text;
+                                        }
+                                        Text {
+                                            text: card.line;
+                                            font-size: 12.5px;
+                                            color: Theme.text-2;
+                                            wrap: word-wrap;
+                                        }
+                                    }
+                                    if parent.on: Text {
+                                        text: "✓ Picked";
+                                        font-size: 12px;
+                                        font-weight: 600;
+                                        color: Theme.link;
+                                        vertical-alignment: center;
+                                    }
+                                }
+                            }
                         }
-                        HorizontalLayout {
-                            padding: 12px;
-                            spacing: 10px;
-                            VerticalLayout {
-                                spacing: 2px;
-                                horizontal-stretch: 1;
-                                Text {
-                                    text: card.name;
-                                    font-size: 14px;
-                                    font-weight: 600;
-                                    color: Theme.text;
-                                }
-                                Text {
-                                    text: card.line;
-                                    font-size: 12.5px;
-                                    color: Theme.text-2;
-                                    wrap: word-wrap;
-                                }
-                                if card.preview != "": Text {
-                                    text: card.preview;
-                                    font-size: 11.5px;
-                                    color: Theme.text-3;
-                                    wrap: word-wrap;
-                                }
-                            }
-                            if parent.on: Text {
-                                text: "✓ Picked";
-                                font-size: 12px;
-                                font-weight: 600;
-                                color: Theme.link;
-                                vertical-alignment: center;
-                            }
+                    }
+                    if !root.all-decks && root.starting-decks.length > 3: HorizontalLayout {
+                        alignment: start;
+                        LinkButton {
+                            text: "See all " + root.starting-decks.length + " decks";
+                            clicked => { root.all-decks = true; }
                         }
                     }
                 }
@@ -738,7 +774,6 @@ component FirstRun inherits Rectangle {
                     for next in [
                         { label: "Turn on Mic Guard: talking while muted", page: "settings", go: "Open" },
                         { label: "Add your first sound", page: "sounds", go: "Add" },
-                        { label: "Change your keys", page: "deck", go: "Edit" },
                     ]: HorizontalLayout {
                         spacing: 8px;
                         Text {
@@ -756,16 +791,9 @@ component FirstRun inherits Rectangle {
                         }
                     }
                 }
+                // Two buttons at most: Back, and the one way on
                 HorizontalLayout {
                     spacing: 8px;
-                    Button {
-                        text: "Skip setup for now";
-                        clicked => {
-                            root.hide-pairing();
-                            root.done();
-                        }
-                    }
-                    Rectangle { }
                     if root.step > 0: Button {
                         text: "Back";
                         clicked => {
@@ -777,10 +805,13 @@ component FirstRun inherits Rectangle {
                             }
                         }
                     }
+                    Rectangle { }
                     if root.step < 3: Button {
-                        kind: "primary";
-                        enabled: root.step == 0 ? root.picked && root.obs-ok : root.step == 1 ? root.settings.phones > 0 : root.deck-now != "";
-                        text: root.step == 0 ? "Next: pair a phone" : root.step == 1 ? "Next: pick a deck" : "Next: try it";
+                        // Pairing and OBS can wait: the way on says so instead of a second button
+                        property <bool> later: (root.step == 0 && !root.obs-ok) || (root.step == 1 && root.settings.phones == 0);
+                        kind: self.later ? "secondary" : "primary";
+                        enabled: root.step == 0 ? root.picked : root.step == 1 ? true : root.deck-now != "";
+                        text: root.step == 0 ? (self.later ? "OBS later: pair a phone" : "Next: pair a phone") : root.step == 1 ? (self.later ? "Pair later: pick a deck" : "Next: pick a deck") : "Next: try it";
                         clicked => {
                             root.step += 1;
                             if root.step == 1 && root.settings.phones == 0 {
@@ -789,17 +820,6 @@ component FirstRun inherits Rectangle {
                                 root.hide-pairing();
                             }
                         }
-                    }
-                    if root.step == 1 && root.settings.phones == 0: Button {
-                        text: "Pair later";
-                        clicked => {
-                            root.hide-pairing();
-                            root.step = 2;
-                        }
-                    }
-                    if root.step == 0 && root.picked && !root.obs-ok: Button {
-                        text: "Later";
-                        clicked => { root.step = 1; root.show-pairing(); }
                     }
                     if root.step == 3: Button {
                         kind: root.tried ? "primary" : "secondary";

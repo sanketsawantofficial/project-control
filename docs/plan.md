@@ -2,7 +2,7 @@
 
 Everything the owner asked for, once each, in the order we build it. Every item has a number (phase.item) that stays the same, so "do 4.2" always means the same thing. New wishes get the next free number in the phase they belong to; the Inbox at the end records who asked and when.
 
-**Now:** 6.5. **Next:** 6.6. Phase 3 (the website) goes with the next major release.
+**Now:** 6.6. **Next:** 6.7. Phase 3 (the website) goes with the next major release.
 
 **Order of phases:** 1, 2, 4, 9, 5, 6, 7; 3 with the next major release; 8 when the owner tries it.
 
@@ -92,7 +92,7 @@ The base every screen is drawn with, so it comes before the layouts. Pictures go
 | 6.2 | The Bar section on the Deck page, with a pencil on Panic that opens its side panel | Done: the Deck page shows the phone's bar as phones draw it (the mic, your pins, Panic filling the rest), in view and in Edit deck; while editing each pin has × to unpin; the pencil on Panic opens Settings (its own side panel comes with 6.7) |
 | 6.3 | The inset sidebar that folds to icons, and a one-line status. **A proper end to the sidebar** (owner, 10 Dec): Settings, About and the fold button sit together at the bottom, with the version; no empty gap above About | Done |
 | 6.4 | Calmer pages: Settings saves by itself with a jump list; Home hides zeros and shows Last stream only after one; waiting buttons say "Saving…" | Done |
-| 6.5 | A simpler first run: three choices per step at most | To do |
+| 6.5 | A simpler first run: three choices per step at most | Done: three uses in sight (Work, Streaming, Gaming; More shows the rest), three starting decks (See all shows the rest, without the long key lists), Skip setup as a link, and two buttons at most at the bottom: Back and the way on, which says "OBS later" or "Pair later" when that can wait; Try it offers two next things |
 | 6.6 | **One top bar:** the app's own bar replaces the Windows title bar, so the window has more room. It must keep what Windows users expect: drag to move, double-click to maximise, Snap layouts on the maximise button (Windows 11), the minimise, maximise and close buttons at the right size, and a thin edge to resize. Research how VS Code, Discord, Spotify and Windows Terminal do it. **In it, left to right** (owner, 10 Dec): the sidebar fold button, the search box (Find anything, moved out of the sidebar), the on-air chip (moved out of the sidebar), then minimise, maximise and close | To do |
 | 6.7 | **Side panels (docks):** settings and edits open in a panel beside the page, not a new page, so you see the deck while you change it; the sidebar used fully (sections, the fold, quick switches); Panic's pencil on the Deck page opens Panic's settings in a panel | To do |
 | 6.8 | **The phone on the PC** (owner, 10 Dec): the Deck page shows the keys as the phone lays them out, the same fixed columns and rows (three across upright, three rows on its side) and the same pages, inside a phone-shaped preview with the dock, as other deck apps show their device; upright and on its side | To do |
