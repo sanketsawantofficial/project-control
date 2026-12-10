@@ -33,4 +33,15 @@ class LookTest {
         Midnight.follow(null)
         assertEquals(PhoneLook.bg, Midnight.bg)
     }
+
+    @Test
+    fun keysTakeThePcsStyleAndAnUnknownOneIsSoft() {
+        Midnight.follow(look("""{"contrast":"normal","keyStyle":"outline"}"""))
+        assertEquals("outline", Midnight.keyStyle)
+        Midnight.follow(look("""{"contrast":"normal","keyStyle":"sparkly"}"""))
+        assertEquals("soft", Midnight.keyStyle)
+        Midnight.follow(look("""{"contrast":"normal","keyStyle":"solid"}"""))
+        Midnight.follow(null)
+        assertEquals("soft", Midnight.keyStyle, "the phone's own: soft")
+    }
 }
