@@ -53,6 +53,8 @@ data class Key(
     /** What a tap does while Shift is on, by name, with its icon. */
     val shift: String? = null,
     val shiftIcon: String = "",
+    /** The icon says it all (plan 5.6): the key shows it alone unless Show words is on. */
+    val iconOnly: Boolean = false,
 )
 
 /** The slot names a press sends, as the PC knows them. */
@@ -114,6 +116,7 @@ private fun keysOf(value: Any?): List<Key> = (value as? JsonArray).orEmpty().map
         doubleTap = ((key["slots"] as? JsonObject)?.get(DOUBLE_TAP) as? JsonObject)?.text("label"),
         shift = ((key["slots"] as? JsonObject)?.get(SHIFT) as? JsonObject)?.text("label"),
         shiftIcon = ((key["slots"] as? JsonObject)?.get(SHIFT) as? JsonObject)?.text("icon").orEmpty(),
+        iconOnly = key.flag("iconOnly"),
     )
 }
 
@@ -179,7 +182,7 @@ private fun JsonObject.flag(name: String): Boolean = (this[name] as? JsonPrimiti
  */
 fun shifted(key: Key): Key =
     if (key.shift == null) key
-    else key.copy(label = key.shift, icon = key.shiftIcon, kind = "shift", scene = null, source = null, longPress = null, doubleTap = null, hold = false, steps = 0)
+    else key.copy(label = key.shift, icon = key.shiftIcon, kind = "shift", scene = null, source = null, longPress = null, doubleTap = null, hold = false, steps = 0, iconOnly = false)
 
 /** What the PC says this phone opens on (module 67). Its keys stay one tap away. */
 sealed interface PhoneJob {

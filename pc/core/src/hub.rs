@@ -2263,9 +2263,51 @@ fn key_kind(key: &Key) -> Value {
             if let (Value::Object(info), Value::Object(target)) = (&mut info, target(action)) {
                 info.extend(target);
             }
+            if icon_alone(action) && !icon.is_empty() {
+                info["iconOnly"] = json!(true);
+            }
             info
         }
     }
+}
+
+/// Actions whose icon everyone reads the same way (plan 5.6): go live, record, clip, mark,
+/// mic, camera, hand, copy, undo… Anything else keeps its name on the key.
+const ICON_SAYS_IT: &[&str] = &[
+    "stream.start",
+    "stream.stop",
+    "record.toggle",
+    "record.start",
+    "record.stop",
+    "record.pause.toggle",
+    "replay.save",
+    "chapter.add",
+    "virtualcam.toggle",
+    "mic.all.toggle",
+    "mic.all.mute",
+    "mic.all.unmute",
+    "work.find",
+    "work.screenshot",
+    "work.snap_left",
+    "work.snap_right",
+    "work.maximize",
+    "present.next",
+    "present.previous",
+];
+const ICON_SAYS_IT_ENDS: &[&str] = &[
+    ".mute", ".camera", ".hand", ".leave", ".deafen", ".play", ".undo", ".redo", ".save",
+    ".marker", ".split", ".copy", ".paste", ".cut",
+];
+
+/// A key whose icon says it all (plan 5.6): a well-known action that needs nothing picked
+/// (no scene, source, app or keys), so its name adds nothing the icon can't say. Phones
+/// still read the name aloud, and Show words brings it back.
+pub fn icon_alone(action: &Action) -> bool {
+    let known = ICON_SAYS_IT.contains(&action.id.as_str())
+        || ICON_SAYS_IT_ENDS.iter().any(|end| action.id.ends_with(end));
+    known
+        && action_type(&action.id)
+            .is_some_and(|kind| kind.fields.iter().all(|field| !field.required))
 }
 
 fn needs_obs(action: &Action) -> bool {

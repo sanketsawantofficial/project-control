@@ -1923,3 +1923,33 @@ async fn a_press_is_counted_after_its_answer_and_scenes_never() {
         "Try this key never counts"
     );
 }
+
+#[test]
+fn a_key_that_needs_nothing_picked_shows_its_icon_alone() {
+    use deck_core::hub::icon_alone;
+    let alone = |id: &str| icon_alone(&Action::new(id, &[]));
+    // Clear on their own: they need nothing picked
+    for id in [
+        "stream.start",
+        "record.toggle",
+        "replay.save",
+        "chapter.add",
+        "work.copy",
+        "zoom.mute",
+    ] {
+        assert!(alone(id), "{id} should show its icon alone");
+    }
+    // Their name says which one: a scene, a source, an app, keys, or what a number counts
+    for id in [
+        "scene",
+        "mute.toggle",
+        "app",
+        "website",
+        "hotkey",
+        "text",
+        "number.live",
+        "sound",
+    ] {
+        assert!(!alone(id), "{id} keeps its name");
+    }
+}
