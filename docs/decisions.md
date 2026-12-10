@@ -19,6 +19,11 @@ From the review of 15 November 2026; on hold until there is a working product (C
 
 Decisions up to 22 November 2026, from the first app, are in [decisions-archive.md](decisions-archive.md).
 
+## 10 December 2026: a wish during work is one Inbox row, nothing more
+
+- **Owner (said twice): "you stop your current work and start on what I'm saying."** A wish that arrives mid-step gets one Inbox row in `docs/plan.md` with the plan item it belongs to, and no research or code until the plan reaches it. The step in hand is finished and shipped first (CLAUDE.md, plan rule).
+- **Owner: "do it one step at a time."** Big items ship in small parts, each with checks, pictures and its plan row.
+
 ## 10 December 2026: a control deck for everything; OBS is one app
 
 - **Owner: "OBS isn't the primary thing; streaming isn't primary either. This is a controlling app: work, editing, streaming, gaming, fun; all types of keys, macros, proper templates, many apps, the way people use them worldwide."** Plan phase 9 (9.1 to 9.7), after the new look (phase 4). Much is already built (meetings, editing shortcuts, presenting, Discord, Slack, media, apps, multi-step keys); what's missing is that the PC app's Home and Deck pages lead with OBS. 9.2 changes that and the product's words.
