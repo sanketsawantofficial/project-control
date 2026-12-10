@@ -66,7 +66,7 @@ export component Chip inherits Rectangle {
         Text {
             text: root.text;
             vertical-alignment: center;
-            font-size: root.small ? 11.5px : 12.5px;
+            font-size: root.small ? 11.5px * Theme.text-scale : 12.5px * Theme.text-scale;
             font-weight: 600;
             color: root.tone == "ok" ? Theme.ok-text : root.tone == "live" ? Theme.live-text : root.tone == "warn" ? Theme.warn-text : root.tone == "accent" ? Theme.link : #C9C5D8;
         }
@@ -119,7 +119,7 @@ export component LinkButton {
     horizontal-stretch: 0;
     label := Text {
         text: root.text;
-        font-size: 13.5px;
+        font-size: 13.5px * Theme.text-scale;
         font-weight: 600;
         color: touch.has-hover ? Theme.link-hover : Theme.link;
         vertical-alignment: center;
@@ -158,7 +158,7 @@ export component CardTitle {
         spacing: 12px;
         Text {
             text: root.text;
-            font-size: 15px;
+            font-size: 15px * Theme.text-scale;
             font-weight: 600;
             color: Theme.text;
             vertical-alignment: center;
@@ -227,7 +227,7 @@ export component Button {
             Text {
                 text: root.text;
                 color: root.ink;
-                font-size: root.compact ? 13.5px : 14px;
+                font-size: root.compact ? 13.5px * Theme.text-scale : 14px * Theme.text-scale;
                 font-weight: 600;
                 vertical-alignment: center;
             }
@@ -321,7 +321,7 @@ export component NavItem {
             }
             if !root.narrow: Text {
                 text: root.label;
-                font-size: 14px;
+                font-size: 14px * Theme.text-scale;
                 font-weight: root.selected ? 600 : 500;
                 color: root.selected ? Theme.text : Theme.text-2;
                 vertical-alignment: center;
@@ -344,7 +344,7 @@ export component NavItem {
                 background: root.badge-ok ? Theme.ok-soft : Theme.surface-2;
                 count := Text {
                     text: root.badge;
-                    font-size: 11.5px;
+                    font-size: 11.5px * Theme.text-scale;
                     font-weight: 600;
                     color: root.badge-ok ? Theme.ok-text : Theme.text-2;
                 }
@@ -423,7 +423,7 @@ export component Ring {
     Text {
         text: root.done + "/" + root.total;
         font-family: Theme.mono;
-        font-size: 14px;
+        font-size: 14px * Theme.text-scale;
         font-weight: 600;
         color: Theme.text;
         horizontal-alignment: center;
@@ -461,7 +461,7 @@ export component Toast inherits Rectangle {
         Text {
             text: root.text;
             color: Theme.text;
-            font-size: 13.5px;
+            font-size: 13.5px * Theme.text-scale;
             font-weight: 600;
             vertical-alignment: center;
             overflow: elide;
@@ -496,7 +496,7 @@ export component ModeStrip inherits Rectangle {
         Text {
             text: root.text;
             color: root.tone == "warn" ? Theme.warn-text : Theme.safety;
-            font-size: 13.5px;
+            font-size: 13.5px * Theme.text-scale;
             font-weight: 500;
             vertical-alignment: center;
             wrap: word-wrap;

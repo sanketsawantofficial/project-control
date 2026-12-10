@@ -78,13 +78,13 @@ export component SoundsScreen inherits Rectangle {
                     spacing: 4px;
                     Text {
                         text: "Sounds";
-                        font-size: 28px;
+                        font-size: 28px * Theme.text-scale;
                         font-weight: 600;
                         color: Theme.text;
                     }
                     Text {
                         text: "Your own sounds, played from your phone. " + root.model.where + ". The files stay on this PC.";
-                        font-size: 14.5px;
+                        font-size: 14.5px * Theme.text-scale;
                         color: Theme.text-2;
                         wrap: word-wrap;
                     }
@@ -102,7 +102,7 @@ export component SoundsScreen inherits Rectangle {
                     spacing: 10px;
                     Text {
                         text: "All sounds: " + root.model.master + "%";
-                        font-size: 15px;
+                        font-size: 15px * Theme.text-scale;
                         font-weight: 600;
                         color: Theme.text;
                         vertical-alignment: center;
@@ -124,7 +124,7 @@ export component SoundsScreen inherits Rectangle {
                             Text { text: "Play both"; font-size: 15px; font-weight: 600; color: Theme.text; }
                             Text {
                                 text: root.model.both ? "A sound tapped while another plays joins it" : "A sound tapped while another plays stops the first";
-                                font-size: 13px;
+                                font-size: 13px * Theme.text-scale;
                                 color: Theme.text-2;
                                 wrap: word-wrap;
                             }
@@ -138,7 +138,7 @@ export component SoundsScreen inherits Rectangle {
                             Text { text: "Quieter music while a sound plays"; font-size: 15px; font-weight: 600; color: Theme.text; }
                             Text {
                                 text: "OBS's desktop sound goes down while a sound plays, and back after";
-                                font-size: 13px;
+                                font-size: 13px * Theme.text-scale;
                                 color: Theme.text-2;
                                 wrap: word-wrap;
                             }
@@ -149,7 +149,7 @@ export component SoundsScreen inherits Rectangle {
                         spacing: 10px;
                         Text {
                             text: "Show as";
-                            font-size: 15px;
+                            font-size: 15px * Theme.text-scale;
                             font-weight: 600;
                             color: Theme.text;
                             vertical-alignment: center;
@@ -163,7 +163,7 @@ export component SoundsScreen inherits Rectangle {
 
             if root.model.rows.length == 0: Text {
                 text: "No sounds yet. Add an MP3 or WAV file of your own (up to 15 MB).";
-                font-size: 14px;
+                font-size: 14px * Theme.text-scale;
                 color: Theme.text-2;
                 wrap: word-wrap;
             }
@@ -191,7 +191,7 @@ export component SoundsScreen inherits Rectangle {
                         alignment: center;
                         Text {
                             text: row.name;
-                            font-size: 15px;
+                            font-size: 15px * Theme.text-scale;
                             font-weight: 600;
                             color: Theme.text;
                             horizontal-alignment: center;
@@ -199,7 +199,7 @@ export component SoundsScreen inherits Rectangle {
                         }
                         Text {
                             text: row.group == "" ? row.volume + "%" : row.group + " · " + row.volume + "%";
-                            font-size: 12.5px;
+                            font-size: 12.5px * Theme.text-scale;
                             color: Theme.text-2;
                             horizontal-alignment: center;
                             overflow: elide;
@@ -220,20 +220,20 @@ export component SoundsScreen inherits Rectangle {
                                 alignment: center;
                                 Text {
                                     text: row.name;
-                                    font-size: 15px;
+                                    font-size: 15px * Theme.text-scale;
                                     color: Theme.text;
                                     overflow: elide;
                                 }
                                 if row.group != "" || !row.shown || row.fade || row.length != "Whole sound" || row.start != "0.0": Text {
                                     text: (row.group != "" ? row.group + " · " : "") + (row.shown ? "" : "Not on phones · ") + (row.fade ? "Fades · " : "") + (row.start != "0.0" ? "From " + row.start + " s · " : "") + row.length;
-                                    font-size: 12.5px;
+                                    font-size: 12.5px * Theme.text-scale;
                                     color: Theme.text-2;
                                     overflow: elide;
                                 }
                             }
                             Text {
                                 text: row.volume + "%";
-                                font-size: 14px;
+                                font-size: 14px * Theme.text-scale;
                                 color: Theme.text-2;
                                 vertical-alignment: center;
                             }

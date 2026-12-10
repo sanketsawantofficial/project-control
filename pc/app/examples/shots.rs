@@ -514,6 +514,16 @@ fn main() {
     camera.shoot("settings", &engine.snapshot(), 1280, 800);
     camera.shoot("settings-small", &engine.snapshot(), 960, 600);
     camera.shoot("settings-all", &engine.snapshot(), 1280, 3300);
+    // Modules switched off put their settings away; larger text (plan 6.9)
+    let mut trimmed = engine.snapshot();
+    {
+        let settings = std::sync::Arc::make_mut(&mut trimmed.settings);
+        settings.hidden_modules = ["chat", "plan", "alerts", "games", "shortcuts"]
+            .map(String::from)
+            .to_vec();
+        settings.text_size = 110;
+    }
+    camera.shoot("settings-modules-off", &trimmed, 1280, 4700);
     camera.window.set_page("home".into());
     slint::platform::update_timers_and_animations();
     fake.stop_meters();

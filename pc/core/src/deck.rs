@@ -468,6 +468,12 @@ impl Default for MicGuard {
 pub const NOTE_MAX: usize = 200;
 
 /// What a deck can be for (the first run's question, plan 9.2), in the order it asks.
+/// Settings › Look › Text size's steps, in percent (plan 6.9).
+pub const TEXT_SIZES: [u16; 4] = [90, 100, 110, 120];
+
+/// Settings' modules that a switch can put away (plan 6.9).
+pub const MODULES: [&str; 5] = ["chat", "plan", "alerts", "games", "shortcuts"];
+
 pub const USES: [&str; 6] = [
     "work",
     "editing",
@@ -565,6 +571,11 @@ pub struct Settings {
     /// Windows' own title bar instead of the app's (plan 6.6): a way back if the
     /// app's bar gives trouble on some PC. Off: the app's bar.
     pub windows_bar: bool,
+    /// Settings › Look › Text size (plan 6.9), in percent: 90, 100 (the default), 110, 120.
+    pub text_size: u16,
+    /// Settings' modules switched off (plan 6.9): their settings are put away. "chat",
+    /// "plan", "alerts", "games", "shortcuts"; OBS and Mic Guard have their own switches.
+    pub hidden_modules: Vec<String>,
     /// Settings › Look: phones take the accent and contrast too.
     pub look_on_phones: bool,
     /// While live, a tray pop-up when OBS stops answering (on unless turned off).
@@ -687,6 +698,8 @@ impl Default for Settings {
             key_style: "soft".into(),
             sidebar_folded: false,
             windows_bar: false,
+            text_size: 100,
+            hidden_modules: Vec::new(),
             look_on_phones: true,
             alert_obs: true,
             alert_clips: true,
@@ -825,6 +838,12 @@ impl Settings {
         }
         if self.windows_bar {
             data.insert("windowsBar".into(), json!(true));
+        }
+        if self.text_size != 100 {
+            data.insert("textSize".into(), json!(self.text_size));
+        }
+        if !self.hidden_modules.is_empty() {
+            data.insert("hiddenModules".into(), json!(self.hidden_modules));
         }
         if self.sidebar_folded {
             data.insert("sidebarFolded".into(), json!(true));
@@ -1139,6 +1158,23 @@ pub fn parse(data: &Value) -> Result<Parsed, SettingsError> {
         look_on_phones: data.get("lookOnPhones") != Some(&json!(false)),
         sidebar_folded: data.get("sidebarFolded") == Some(&json!(true)),
         windows_bar: data.get("windowsBar") == Some(&json!(true)),
+        text_size: data
+            .get("textSize")
+            .and_then(Value::as_u64)
+            .filter(|size| TEXT_SIZES.contains(&(*size as u16)))
+            .unwrap_or(100) as u16,
+        hidden_modules: data
+            .get("hiddenModules")
+            .and_then(Value::as_array)
+            .map(|names| {
+                names
+                    .iter()
+                    .filter_map(Value::as_str)
+                    .filter(|name| MODULES.contains(name))
+                    .map(str::to_string)
+                    .collect()
+            })
+            .unwrap_or_default(),
         key_style: match data.get("keyStyle").and_then(Value::as_str) {
             Some(style @ ("solid" | "outline")) => style.to_string(),
             _ => "soft".to_string(),

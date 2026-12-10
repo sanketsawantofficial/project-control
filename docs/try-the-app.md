@@ -114,6 +114,7 @@ What to try on your laptop and phone, and what to tell me. About 30 minutes.
     9. Right-click the bar's empty space: Windows' window menu should open.
     If the bar won't move, resize or snap: Settings › The window › **Use Windows' title bar** brings Windows' own bar back.
 73. **Your phone on the PC:** Deck page: your keys should show inside a phone, three across. Press **On its side**: three rows. Compare with your real phone held both ways and tell me what differs.
+74. **Settings by what you use:** Settings › What you use: switch **Chat** off. Its section and its line in **Jump to** should go; switch it on and they come back. In **Look**, click a look card, an accent dot, and move **Text size** to Larger: does every page's text grow, and does anything get cut off?
 
 ## Tell me
 

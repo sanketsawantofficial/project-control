@@ -889,6 +889,31 @@ fn a_folded_sidebar_is_kept_and_open_is_not_written() {
 }
 
 #[test]
+fn text_size_and_put_away_modules_are_kept_and_odd_ones_dropped() {
+    let settings = read(&with_key(json!({"do": "replay.save"})));
+    assert_eq!(settings.text_size, 100);
+    assert!(settings.hidden_modules.is_empty());
+    assert!(settings.to_json().get("textSize").is_none());
+    let mut bigger = settings.clone();
+    bigger.text_size = 120;
+    bigger.hidden_modules = vec!["chat".into(), "games".into()];
+    let data = bigger.to_json();
+    let back = read(&data);
+    assert_eq!(back.text_size, 120);
+    assert_eq!(back.hidden_modules, ["chat", "games"]);
+    let mut odd = data.clone();
+    odd["textSize"] = json!(500);
+    odd["hiddenModules"] = json!(["chat", "obs", 3]);
+    let back = read(&odd);
+    assert_eq!(back.text_size, 100, "only the steps");
+    assert_eq!(
+        back.hidden_modules,
+        ["chat"],
+        "only modules that can be put away"
+    );
+}
+
+#[test]
 fn windows_own_title_bar_is_kept_and_the_apps_bar_is_not_written() {
     let settings = read(&with_key(json!({"do": "replay.save"})));
     assert!(!settings.windows_bar);

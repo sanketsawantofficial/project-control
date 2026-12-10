@@ -107,7 +107,7 @@ component LastStreamCard inherits Card {
     }
     Text {
         text: root.model.last-when;
-        font-size: 12.5px;
+        font-size: 12.5px * Theme.text-scale;
         color: Theme.text-2;
     }
     if root.model.stretches.length > 0: Rectangle {
@@ -146,7 +146,7 @@ component LastStreamCard inherits Card {
             }
             Text {
                 text: stretch.scene + " " + stretch.length;
-                font-size: 12px;
+                font-size: 12px * Theme.text-scale;
                 color: Theme.text-2;
                 overflow: elide;
             }
@@ -187,7 +187,7 @@ export component StatTile inherits Rectangle {
             }
             Text {
                 text: root.stat.label;
-                font-size: 12.5px;
+                font-size: 12.5px * Theme.text-scale;
                 font-weight: 600;
                 color: Theme.text-2;
             }
@@ -195,14 +195,14 @@ export component StatTile inherits Rectangle {
         Text {
             text: root.value-override != "" ? root.value-override : root.stat.value;
             font-family: Theme.mono;
-            font-size: 26px;
+            font-size: 26px * Theme.text-scale;
             font-weight: 600;
             color: Theme.text;
             overflow: elide;
         }
         Text {
             text: root.stat.sub;
-            font-size: 12px;
+            font-size: 12px * Theme.text-scale;
             color: Theme.text-3;
             overflow: elide;
         }
@@ -237,13 +237,13 @@ export component CheckLine {
             spacing: 1px;
             Text {
                 text: root.item.label;
-                font-size: 13.5px;
+                font-size: 13.5px * Theme.text-scale;
                 font-weight: 600;
                 color: Theme.text;
             }
             Text {
                 text: root.item.words;
-                font-size: 12px;
+                font-size: 12px * Theme.text-scale;
                 color: root.item.ok ? Theme.text-3 : Theme.warn-text;
                 wrap: word-wrap;
             }
@@ -278,13 +278,13 @@ component CheckCard inherits Card {
             horizontal-stretch: 1;
             Text {
                 text: root.model.check-title;
-                font-size: 17px;
+                font-size: 17px * Theme.text-scale;
                 font-weight: 600;
                 color: Theme.text;
             }
             Text {
                 text: root.model.check-summary;
-                font-size: 13.5px;
+                font-size: 13.5px * Theme.text-scale;
                 color: root.model.check-done >= root.model.check-total ? Theme.ok-text : Theme.text-2;
                 wrap: word-wrap;
             }
@@ -334,7 +334,7 @@ component MicCard inherits Card {
     HorizontalLayout {
         Text {
             text: "Mic";
-            font-size: 15px;
+            font-size: 15px * Theme.text-scale;
             font-weight: 600;
             color: Theme.text;
             horizontal-stretch: 1;
@@ -347,7 +347,7 @@ component MicCard inherits Card {
     }
     Text {
         text: root.model.mic == "none" ? (root.model.obs-connected ? "OBS has no mic set up." : "Shown when OBS is open.") : root.model.mic-name;
-        font-size: 13px;
+        font-size: 13px * Theme.text-scale;
         color: Theme.text-2;
         overflow: elide;
     }
@@ -371,7 +371,7 @@ component MicCard inherits Card {
         }
         Text {
             text: root.model.hears ? "Hears you" : "Quiet";
-            font-size: 12px;
+            font-size: 12px * Theme.text-scale;
             color: root.model.hears ? Theme.ok-text : Theme.text-3;
             width: 70px;
         }
@@ -393,13 +393,13 @@ component MicCard inherits Card {
             horizontal-stretch: 1;
             Text {
                 text: !root.model.mic-guard ? "Mic Guard is off" : root.model.obs-connected ? "Mic Guard is watching" : "Mic Guard is watching Windows' mic";
-                font-size: 13.5px;
+                font-size: 13.5px * Theme.text-scale;
                 font-weight: 600;
                 color: Theme.text;
             }
             Text {
                 text: !root.model.mic-guard ? "It tells you when you talk while muted" : root.model.obs-connected ? "Reads a sound level only" : "It watches again when OBS opens";
-                font-size: 12px;
+                font-size: 12px * Theme.text-scale;
                 color: Theme.text-3;
                 wrap: word-wrap;
             }
@@ -441,7 +441,7 @@ component PhoneLine {
             horizontal-stretch: 1;
             Text {
                 text: root.phone.name;
-                font-size: 14px;
+                font-size: 14px * Theme.text-scale;
                 font-weight: 600;
                 color: Theme.text;
                 overflow: elide;
@@ -470,7 +470,7 @@ component PhonesCard inherits Card {
         spacing: 8px;
         Text {
             text: "No phone paired yet. Pair one to press your keys from it.";
-            font-size: 13px;
+            font-size: 13px * Theme.text-scale;
             color: Theme.text-2;
             wrap: word-wrap;
         }
@@ -489,7 +489,7 @@ component PhonesCard inherits Card {
     }
     if root.model.more-phones != "": Text {
         text: root.model.more-phones;
-        font-size: 12.5px;
+        font-size: 12.5px * Theme.text-scale;
         color: Theme.text-3;
     }
 }
@@ -505,7 +505,7 @@ component LogLine {
             width: 64px;
             text: root.item.time;
             font-family: Theme.mono;
-            font-size: 12px;
+            font-size: 12px * Theme.text-scale;
             font-weight: 500;
             color: Theme.text-3;
             vertical-alignment: center;
@@ -528,14 +528,14 @@ component LogLine {
             horizontal-stretch: 1;
             Text {
                 text: root.item.what;
-                font-size: 13.5px;
+                font-size: 13.5px * Theme.text-scale;
                 font-weight: 600;
                 color: Theme.text;
                 overflow: elide;
             }
             if root.item.who != "": Text {
                 text: root.item.who;
-                font-size: 12px;
+                font-size: 12px * Theme.text-scale;
                 color: Theme.text-3;
                 overflow: elide;
             }
@@ -551,7 +551,7 @@ component LogCard inherits Card {
     }
     if root.model.log.length == 0: Text {
         text: "Nothing yet. OBS coming and going, Panic, Mic Guard and phones show here.";
-        font-size: 12.5px;
+        font-size: 12.5px * Theme.text-scale;
         color: Theme.text-3;
         wrap: word-wrap;
     }
@@ -594,14 +594,14 @@ component DeckLine {
                 horizontal-stretch: 1;
                 Text {
                     text: root.deck.name;
-                    font-size: 14px;
+                    font-size: 14px * Theme.text-scale;
                     font-weight: 600;
                     color: Theme.text;
                     overflow: elide;
                 }
                 Text {
                     text: root.deck.detail;
-                    font-size: 12px;
+                    font-size: 12px * Theme.text-scale;
                     color: Theme.text-3;
                     overflow: elide;
                 }
@@ -673,7 +673,7 @@ export component HomeScreen inherits Rectangle {
                     horizontal-stretch: 1;
                     Text {
                         text: root.model.greeting;
-                        font-size: 28px;
+                        font-size: 28px * Theme.text-scale;
                         font-weight: 600;
                         letter-spacing: -0.4px;
                         color: Theme.text;
@@ -681,7 +681,7 @@ export component HomeScreen inherits Rectangle {
                     }
                     Text {
                         text: root.model.headline;
-                        font-size: 14.5px;
+                        font-size: 14.5px * Theme.text-scale;
                         color: Theme.text-2;
                         wrap: word-wrap;
                     }
