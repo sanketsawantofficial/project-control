@@ -2,7 +2,7 @@
 
 Everything the owner asked for, once each, in the order we build it. Every item has a number (phase.item) that stays the same, so "do 4.2" always means the same thing. New wishes get the next free number in the phase they belong to; the Inbox at the end records who asked and when.
 
-**Now:** 5.2 (the bar as a slimmer rail on its side). **Next:** phase 6 (6.1). Phase 3 (the website) goes with the next major release.
+**Now:** phase 6 (6.1). **Next:** 6.2, 6.3. Phase 3 (the website) goes with the next major release.
 
 **Order of phases:** 1, 2, 4, 9, 5, 6, 7; 3 with the next major release; 8 when the owner tries it.
 
@@ -78,7 +78,7 @@ The base every screen is drawn with, so it comes before the layouts. Pictures go
 | # | Item | Status |
 | --- | --- | --- |
 | 5.1 | **Five bands:** header (picture, name, settings), **one row** that holds the tools (Preview, Plan, Focus, Levels), the decks and the pages together, scrolls sideways and loops round (owner, 10 Dec), big keys that fill the height, page dots with swipe, the footer bar with Panic | Done: one row on the phone holds the tools as icons (Preview, Plan, Focus, Levels), the pages (with Sounds and Chat) and the decks, each group apart by a short line, and loops round when it is wider than the screen (screen readers hear each chip once); More and the deck picker are gone; keys fill the height (never under their minimum, never taller than 1.6 times their width); a sideways swipe turns the page, with page dots under the keys. Waits: the profile picture (5.3) |
-| 5.2 | **Landscape that works:** two full rows of keys, nothing cut off (done in 4.2, 0.67.0); keys fill the height (5.1); still to do: the bar as a slimmer rail | Part |
+| 5.2 | **Landscape that works:** two full rows of keys, nothing cut off (done in 4.2, 0.67.0); keys fill the height (5.1); still to do: the bar as a slimmer rail | Done: two full rows on its side (4.2), keys fill the height (5.1), and the bar is a slim rail one button (56 dp) wide |
 | 5.3 | Profile picture in the header: needs a decision on size and where it's kept | Waits: decision |
 | 5.4 | **Full screen:** the phone's status and navigation bars hide while the deck is open, a swipe from the edge shows them for a moment (Android's immersive mode); keys stay clear of the camera cut-out; a setting turns it off | Done: full screen is on from the start (Look › This phone › Full screen turns it off); the bars hide only while the deck is open (pairing keeps them), a swipe from the edge shows them for a moment, and keys stay inside the safe area clear of the camera cut-out. Check on the Asus: the bars hide, and come back with a swipe |
 | 5.5 | **Fewer pop-ups on the phone:** a note shows only when it tells you something you can't see on the key (a failure, a held safety warning); a key that answers with its own light needs no note; notes never sit over the keys you tap next (Material 3 snackbar rules) | Done: a tap that worked answers on its key (its light, or Done for a moment on a key without one), never in a note; On air needs no note; a note (a failure, a timer, Waiting for PC) takes the deck's top line for 4 s and goes by itself, so nothing moves and nothing sits over the keys (before, notes never went away) |
