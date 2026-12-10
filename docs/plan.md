@@ -2,7 +2,7 @@
 
 Everything the owner asked for, once each, in the order we build it. Every item has a number (phase.item) that stays the same, so "do 4.2" always means the same thing. New wishes get the next free number in the phase they belong to; the Inbox at the end records who asked and when.
 
-**Now:** phase 6 (6.1). **Next:** 6.2, 6.3. Phase 3 (the website) goes with the next major release.
+**Now:** 6.2. **Next:** 6.3. Phase 3 (the website) goes with the next major release.
 
 **Order of phases:** 1, 2, 4, 9, 5, 6, 7; 3 with the next major release; 8 when the owner tries it.
 
@@ -88,7 +88,7 @@ The base every screen is drawn with, so it comes before the layouts. Pictures go
 
 | # | Item | Status |
 | --- | --- | --- |
-| 6.1 | **The same one row on the PC** (tools, decks, pages), scrolling; in Edit deck each chip gets an **eye** (hide on phones) and a **pencil** (rename) icon, and ‹ › to move it (owner, 10 Dec) | To do |
+| 6.1 | **The same one row on the PC** (tools, decks, pages), scrolling; in Edit deck each chip gets an **eye** (hide on phones) and a **pencil** (rename) icon, and ‹ › to move it (owner, 10 Dec) | Done: the Deck page has one row as on the phone, the pages (with Sounds and Chat), a short line, then the decks (each with a deck mark), scrolling sideways when wide; in Edit deck Sounds and Chat carry an eye (hide or show on phones), the page and deck you are on carry a pencil that opens their name and Remove, and ‹ › move tabs; the line "On your phones now…" is gone (only "This deck isn't on your phones now" shows) |
 | 6.2 | The Bar section on the Deck page, with a pencil on Panic that opens its side panel | To do |
 | 6.3 | The inset sidebar that folds to icons, and a one-line status. **A proper end to the sidebar** (owner, 10 Dec): Settings, About and the fold button sit together at the bottom, with the version; no empty gap above About | To do |
 | 6.4 | Calmer pages: Settings saves by itself with a jump list; Home hides zeros and shows Last stream only after one; waiting buttons say "Saving…" | To do |
