@@ -43,7 +43,7 @@ Replies are plain: no fixed last line (the owner dropped "Next: Max / Next: Norm
 | Prices, fees, licences, running costs | `docs/business.md` |
 | The name, words we use, colours, type, voice, UI rules | `docs/brand.md` |
 | Legal must-dos; the licence of every package | `docs/legal-checklist.md` |
-| What we decided and why; open decisions | `docs/decisions.md` |
+| What we decided and why; open decisions (older ones in `docs/decisions-archive.md`) | `docs/decisions.md` |
 | Every module, its four steps and where it stands | `docs/modules.md` |
 | Everything the app will do (streaming and work), and its status | `docs/feature-map.md` |
 | The final designs for code: colours, shared parts, key states, sizes, words, tests, flows | `docs/design/build-guide.md` |
