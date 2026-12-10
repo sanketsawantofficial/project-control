@@ -162,6 +162,9 @@ component KeyTileView {
     in property <KeyTile> key;
     in property <bool> selected;
     in property <bool> editing;
+    // A phone-sized key (the phone preview): smaller words and icon, as the phone shrinks
+    // names before they wrap
+    in property <bool> compact;
     callback clicked;
     property <bool> live: root.key.tone == "live";
     property <bool> lit: root.live || root.key.tone == "ok";
@@ -227,14 +230,14 @@ component KeyTileView {
             color: Theme.text-3;
         }
         VerticalLayout {
-            padding: 12px;
-            spacing: 6px;
+            padding: root.compact ? 6px : 12px;
+            spacing: root.compact ? 4px : 6px;
             alignment: center;
             if !root.key.scene && !root.key.has-own-picture: HorizontalLayout {
                 alignment: center;
                 Icon {
                     path: root.key.icon;
-                    size: 28px;
+                    size: root.compact ? 22px : 28px;
                     color: root.key.has-color ? root.key.color : Theme.text;
                 }
             }
@@ -256,13 +259,13 @@ component KeyTileView {
             }
             Text {
                 text: root.key.label;
-                font-size: root.key.scene ? 14.5px : 13px;
+                font-size: root.compact ? (root.key.scene ? 11.5px : 10.5px) : root.key.scene ? 14.5px : 13px;
                 font-weight: root.key.scene ? 600 : 500;
                 color: root.key.scene ? Theme.text : Theme.text-2;
                 horizontal-alignment: center;
                 wrap: word-wrap;
                 overflow: elide;
-                max-height: root.key.scene ? 44px : 36px;
+                max-height: root.compact ? 30px : root.key.scene ? 44px : 36px;
             }
             if root.key.words: Text {
                 text: root.key.state;
@@ -346,6 +349,144 @@ component KeyGrid {
 
 // A row of choices: one picked. Decks, and a deck's pages.
 // A small arrow on a tab
+// The phone on the PC (plan 6.8): the deck as a phone lays it out, in a phone's frame, so
+// you see how it looks there. Upright: three keys across; on its side: three rows (owner,
+// 10 December 2026). The page's keys that don't fit wait below, as on the phone, where
+// they scroll. The dock under the keys: the mic, your pins, Panic.
+component PhonePreview {
+    in property <[KeyTile]> keys;
+    in property <[string]> pages;
+    in property <int> page;
+    in property <string> deck-name;
+    in property <[string]> bar;
+    in property <bool> sideways;
+    callback clicked(int);
+    // The phone's screen, and its bezel round it
+    property <length> bezel: 10px;
+    property <length> long-side: 540px;
+    property <length> short-side: 270px;
+    property <length> gap: 8px;
+    property <length> pad: 12px;
+    property <length> head: 84px;
+    property <length> dock: 64px;
+    width: root.sideways ? root.long-side : root.short-side;
+    height: root.sideways ? root.short-side : root.long-side;
+    accessible-role: groupbox;
+    accessible-label: "Your deck as a phone shows it" + (root.sideways ? ", on its side" : ", upright");
+    // The grid's room, on the screen
+    property <length> screen-w: root.width - 2 * root.bezel;
+    property <length> screen-h: root.height - 2 * root.bezel;
+    property <length> grid-w: root.screen-w - 2 * root.pad - (root.sideways ? root.dock + root.gap : 0px);
+    property <length> grid-h: root.screen-h - root.head - (root.sideways ? root.pad : root.dock + 2 * root.pad);
+    property <length> key: root.sideways ? (root.grid-h - 2 * root.gap) / 3 : (root.grid-w - 2 * root.gap) / 3;
+    property <int> across: root.sideways ? max(1, floor((root.grid-w + root.gap) / (root.key + root.gap))) : 3;
+    property <int> down: root.sideways ? 3 : max(1, floor((root.grid-h + root.gap) / (root.key + root.gap)));
+    property <int> fits: root.across * root.down;
+    // The frame
+    Rectangle {
+        border-radius: 34px;
+        background: Theme.surface-2;
+        border-width: 1px;
+        border-color: Theme.line-2;
+        drop-shadow-offset-y: 16px;
+        drop-shadow-blur: Theme.light ? 0px : 32px;
+        drop-shadow-color: Theme.shadow-soft;
+    }
+    // The screen
+    Rectangle {
+        x: root.bezel;
+        y: root.bezel;
+        width: root.screen-w;
+        height: root.screen-h;
+        border-radius: 26px;
+        background: Theme.bg;
+        clip: true;
+        // The deck's name, then the row of pages
+        VerticalLayout {
+            x: root.pad;
+            y: 10px;
+            width: parent.width - 2 * root.pad;
+            height: root.head - 10px;
+            spacing: 8px;
+            Text {
+                text: root.deck-name;
+                font-size: 14px;
+                font-weight: 600;
+                color: Theme.text;
+                overflow: elide;
+            }
+            HorizontalLayout {
+                spacing: 6px;
+                alignment: start;
+                for name[index] in root.pages: Rectangle {
+                    height: 24px;
+                    width: chip.preferred-width + 18px;
+                    border-radius: 12px;
+                    background: index == root.page ? Theme.accent-soft : Theme.surface-1;
+                    chip := Text {
+                        text: name;
+                        font-size: 11px;
+                        font-weight: index == root.page ? 600 : 500;
+                        color: index == root.page ? Theme.link : Theme.text-2;
+                    }
+                }
+            }
+        }
+        // The keys that fit; the rest wait below, as on the phone
+        for key[index] in root.keys: KeyTileView {
+            visible: index < root.fits;
+            x: root.pad + mod(index, root.across) * (root.key + root.gap);
+            y: root.head + floor(index / root.across) * (root.key + root.gap);
+            width: root.key;
+            height: root.key;
+            key: key;
+            compact: true;
+            clicked => { root.clicked(index); }
+        }
+        if root.keys.length > root.fits: Text {
+            x: root.pad;
+            y: root.head + root.down * (root.key + root.gap) - 4px;
+            width: root.grid-w;
+            text: "+" + (root.keys.length - root.fits) + " more: scroll down on the phone";
+            font-size: 11px;
+            color: Theme.text-3;
+            horizontal-alignment: center;
+        }
+        // The dock: under the keys upright, at the side when on its side
+        Rectangle {
+            property <length> square: 40px;
+            property <int> count: 2 + root.bar.length;
+            x: root.sideways ? parent.width - root.pad - self.width : (parent.width - self.width) / 2;
+            y: root.sideways ? parent.height - root.pad - self.height : parent.height - root.pad - self.height;
+            width: root.sideways ? self.square + 12px : self.count * self.square + (self.count - 1) * 6px + 12px;
+            height: root.sideways ? self.count * self.square + (self.count - 1) * 6px + 12px : self.square + 12px;
+            border-radius: 16px;
+            background: Theme.surface-1;
+            accessible-role: list;
+            accessible-label: "The dock: the mic, " + (root.bar.length > 0 ? root.bar.length + " pinned keys, " : "") + "Panic";
+            for item[index] in root.bar.length + 2: Rectangle {
+                x: root.sideways ? 6px : 6px + index * (parent.square + 6px);
+                y: root.sideways ? 6px + index * (parent.square + 6px) : 6px;
+                width: parent.square;
+                height: parent.square;
+                border-radius: 11px;
+                background: index == root.bar.length + 1 ? Theme.live : Theme.surface-3;
+                if index == 0: Icon { path: Icons.mic; size: 18px; color: Theme.text; }
+                if index == root.bar.length + 1: Icon { path: Icons.hide; size: 18px; color: #FFFFFF; }
+                if index > 0 && index <= root.bar.length: Text {
+                    text: root.bar[index - 1];
+                    width: parent.width - 6px;
+                    font-size: 8.5px;
+                    font-weight: 600;
+                    color: Theme.text;
+                    horizontal-alignment: center;
+                    overflow: elide;
+                }
+            }
+        }
+    }
+}
+
 component Arrow {
     in property <string> path;
     in property <string> label;
@@ -1246,6 +1387,8 @@ export component DeckScreen inherits Rectangle {
     // Another page of the app: "sounds" or "settings"
     callback go(string);
     callback key-clicked(int);
+    // The phone preview: upright, or on its side
+    property <bool> sideways;
     callback use-deck();
     callback edit();
     // Editing
@@ -1853,8 +1996,93 @@ export component DeckScreen inherits Rectangle {
                 go(page) => { root.go(page); }
             }
 
-            // The keys, and the editor beside them
-            if root.model.extra == "": HorizontalLayout {
+            // Not editing: the deck as the phone shows it (plan 6.8), and how to read it
+            if root.model.extra == "" && !root.model.editing: HorizontalLayout {
+                spacing: 32px;
+                alignment: start;
+                PhonePreview {
+                    keys: root.model.keys;
+                    pages: root.model.pages;
+                    page: root.model.page;
+                    deck-name: root.model.deck-name;
+                    bar: root.model.bar;
+                    sideways: root.sideways;
+                    clicked(index) => { root.key-clicked(index); }
+                }
+                VerticalLayout {
+                    alignment: start;
+                    spacing: 14px;
+                    max-width: 320px;
+                    Text {
+                        text: "On your phone";
+                        font-size: 17px;
+                        font-weight: 600;
+                        color: Theme.text;
+                    }
+                    Text {
+                        text: root.sideways ? "On its side the phone shows three rows of keys, as many across as fit, with the dock at the side." : "Upright the phone shows three keys across. More keys than fit scroll down; swipe sideways for the next page.";
+                        font-size: 13px;
+                        color: Theme.text-2;
+                        wrap: word-wrap;
+                    }
+                    // Upright or on its side
+                    HorizontalLayout {
+                        alignment: start;
+                        Rectangle {
+                            border-radius: Theme.radius-s;
+                            background: Theme.surface-1;
+                            border-width: 1px;
+                            border-color: Theme.line;
+                            width: turn-row.preferred-width;
+                            height: 40px;
+                            accessible-role: list;
+                            accessible-label: "How the phone is held";
+                            turn-row := HorizontalLayout {
+                                padding: 3px;
+                                spacing: 2px;
+                                for choice[index] in ["Upright", "On its side"]: Rectangle {
+                                    property <bool> on: (index == 1) == root.sideways;
+                                    width: turn-text.preferred-width + 28px;
+                                    border-radius: Theme.radius-s - 3px;
+                                    background: self.on ? Theme.surface-3 : turn-touch.has-hover ? Theme.hover : transparent;
+                                    accessible-role: tab;
+                                    accessible-label: choice;
+                                    accessible-item-selected: self.on;
+                                    accessible-action-default => { root.sideways = index == 1; }
+                                    turn-text := Text {
+                                        text: choice;
+                                        font-size: 13px;
+                                        font-weight: parent.on ? 600 : 500;
+                                        color: parent.on ? Theme.text : Theme.text-2;
+                                    }
+                                    turn-touch := TouchArea {
+                                        mouse-cursor: pointer;
+                                        clicked => { root.sideways = index == 1; }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    Text {
+                        text: "The dock under the keys: the mic, the keys you pin (Edit deck, then Pin to the phone's bar), and Panic.";
+                        font-size: 13px;
+                        color: Theme.text-2;
+                        wrap: word-wrap;
+                    }
+                    HorizontalLayout {
+                        alignment: start;
+                        Button {
+                            compact: true;
+                            text: "What Panic does";
+                            icon: Icons.pencil;
+                            clicked => { root.go("settings"); }
+                        }
+                    }
+                }
+            }
+
+            // Editing: the keys, and the editor beside them
+            if root.model.extra == "" && root.model.editing: HorizontalLayout {
                 spacing: 20px;
                 VerticalLayout {
                     horizontal-stretch: 1;
@@ -1883,7 +2111,7 @@ export component DeckScreen inherits Rectangle {
 
             // The phone's bar (plan 6.2), drawn as the phone shows it: the mic, your pins, and
             // Panic filling the rest. The pencil on Panic opens what Panic does.
-            if !root.asking-deck && root.model.extra == "": Card {
+            if !root.asking-deck && root.model.extra == "" && root.model.editing: Card {
                 VerticalLayout {
                     padding: 14px;
                     spacing: 10px;
