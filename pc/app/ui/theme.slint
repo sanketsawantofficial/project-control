@@ -4,6 +4,9 @@
 // never changes red, green or yellow.
 
 export global Theme {
+    // Settings › Look › Text size (plan 6.9): every word in the window grows or shrinks
+    // by this; 1.0 is the default, steps at 0.9, 1.1 and 1.2
+    in-out property <float> text-scale: 1.0;
     // Light effects (Settings › Effects): no glow, no big shadows, nothing moves
     in-out property <bool> light: false;
     // Reduce motion (Settings › Effects): changes happen at once, nothing slides

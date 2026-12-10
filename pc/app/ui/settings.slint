@@ -29,6 +29,31 @@ export struct UseChoice {
     on: bool,
 }
 
+// A look as a small picture of a window in its colours (plan 6.9)
+export struct LookCard {
+    name: string,
+    bg: color,
+    side: color,
+    card: color,
+    text: color,
+    muted: color,
+}
+
+// An accent as a dot of its colour
+export struct AccentDot {
+    name: string,
+    tint: color,
+}
+
+// A module of Settings with its big switch (plan 6.9)
+export struct ModuleCard {
+    id: string,
+    name: string,
+    line: string,
+    icon: string,
+    on: bool,
+}
+
 export struct SettingsModel {
     name: string,
     me-color: string,
@@ -65,6 +90,19 @@ export struct SettingsModel {
     // What the contrast guard did to it
     guard-note: string,
     look-on-phones: bool,
+    look-cards: [LookCard],
+    accent-dots: [AccentDot],
+    // Text size in percent: 90, 100, 110 or 120
+    text-size: int,
+    modules: [ModuleCard],
+    // Whether each module's settings show (off: put away by its switch)
+    show-obs: bool,
+    show-guard: bool,
+    show-chat: bool,
+    show-plan: bool,
+    show-alerts: bool,
+    show-games: bool,
+    show-shortcuts: bool,
     windows-bar: bool,
     // Every shortcut: the keys, what they do, where they work
     hotkeys: [HotkeyRow],
@@ -139,7 +177,7 @@ export component Switch {
         alignment: end;
         Text {
             text: root.on ? "On" : "Off";
-            font-size: 13px;
+            font-size: 13px * Theme.text-scale;
             font-weight: 600;
             color: root.on ? Theme.ok-text : Theme.text-2;
             vertical-alignment: center;
@@ -205,14 +243,14 @@ component Row {
             horizontal-stretch: 1;
             Text {
                 text: root.label;
-                font-size: 14px;
+                font-size: 14px * Theme.text-scale;
                 font-weight: 600;
                 color: Theme.text;
                 wrap: word-wrap;
             }
             if root.hint != "": Text {
                 text: root.hint;
-                font-size: 12.5px;
+                font-size: 12.5px * Theme.text-scale;
                 color: Theme.text-3;
                 wrap: word-wrap;
             }
@@ -238,7 +276,7 @@ component Lock inherits Row {
         }
         Text {
             text: root.value;
-            font-size: 13px;
+            font-size: 13px * Theme.text-scale;
             font-weight: 600;
             color: Theme.ok-text;
             vertical-alignment: center;
@@ -266,16 +304,23 @@ component Note inherits Rectangle {
         x: root.warn ? 12px : 0px;
         width: parent.width - (root.warn ? 24px : 0px);
         text: root.text;
-        font-size: 12.5px;
+        font-size: 12.5px * Theme.text-scale;
         color: root.warn ? Theme.warn-text : Theme.text-3;
         wrap: word-wrap;
     }
 }
 
-component Section inherits Rectangle {
+// A section of Settings: a card with its name, and the gap after it. A module switched
+// off puts its section away (plan 6.9): no card and no gap, so the page closes up.
+component Section inherits VerticalLayout {
     in property <string> title;
     in property <string> note;
     in property <string> icon;
+    in property <bool> shown: true;
+    padding-bottom: root.shown ? 16px : 0px;
+    height: root.shown ? card.preferred-height + 16px : 0px;
+    card := Rectangle {
+    visible: root.shown;
     border-radius: Theme.radius-l;
     border-width: Theme.card-outline ? 1px : 0px;
     border-color: Theme.line;
@@ -297,7 +342,7 @@ component Section inherits Rectangle {
             }
             Text {
                 text: root.title;
-                font-size: 17px;
+                font-size: 17px * Theme.text-scale;
                 font-weight: 600;
                 color: Theme.text;
                 vertical-alignment: center;
@@ -305,12 +350,174 @@ component Section inherits Rectangle {
             }
             if root.note != "": Text {
                 text: root.note;
-                font-size: 12px;
+                font-size: 12px * Theme.text-scale;
                 color: Theme.text-3;
                 vertical-alignment: center;
             }
         }
         @children
+    }
+    }
+}
+
+// A module's tile: its icon, name, one line and the big switch (plan 6.9)
+component ModuleTile inherits Rectangle {
+    in property <ModuleCard> card;
+    callback toggled(bool);
+    height: 72px;
+    border-radius: Theme.radius-m;
+    border-width: 1px;
+    border-color: root.card.on ? Theme.accent-line : Theme.line;
+    background: root.card.on ? Theme.accent-soft : Theme.surface-2;
+    HorizontalLayout {
+        padding-left: 14px;
+        padding-right: 12px;
+        spacing: 12px;
+        Rectangle {
+            width: 36px;
+            height: 36px;
+            y: (parent.height - self.height) / 2;
+            border-radius: Theme.radius-s;
+            background: Theme.surface-3;
+            Icon {
+                path: root.card.icon;
+                size: 20px;
+                color: root.card.on ? Theme.link : Theme.text-2;
+            }
+        }
+        VerticalLayout {
+            alignment: center;
+            spacing: 2px;
+            horizontal-stretch: 1;
+            Text {
+                text: root.card.name;
+                font-size: 14px * Theme.text-scale;
+                font-weight: 600;
+                color: Theme.text;
+                overflow: elide;
+            }
+            Text {
+                text: root.card.line;
+                font-size: 12px * Theme.text-scale;
+                color: Theme.text-2;
+                overflow: elide;
+            }
+        }
+        Switch {
+            y: (parent.height - self.height) / 2;
+            label: root.card.name;
+            on: root.card.on;
+            toggled(on) => { root.toggled(on); }
+        }
+    }
+}
+
+// A look as a small window in its own colours; the picked one ringed with a tick (plan 6.9)
+component LookTile inherits Rectangle {
+    in property <LookCard> look;
+    in property <bool> picked;
+    callback pick();
+    height: 112px;
+    border-radius: Theme.radius-m;
+    border-width: root.picked ? 2px : 1px;
+    border-color: root.picked ? Theme.accent : (touch.has-hover ? Theme.line-strong : Theme.line);
+    background: Theme.surface-2;
+    accessible-role: AccessibleRole.radio-button;
+    accessible-label: root.look.name;
+    accessible-checkable: true;
+    accessible-checked: root.picked;
+    accessible-action-default => { root.pick(); }
+    Rectangle {
+        x: 8px;
+        y: 8px;
+        width: parent.width - 16px;
+        height: 64px;
+        border-radius: Theme.radius-s;
+        background: root.look.bg;
+        clip: true;
+        Rectangle {
+            x: 0px;
+            width: 26%;
+            height: parent.height;
+            background: root.look.side;
+            Rectangle { x: 6px; y: 10px; width: parent.width - 12px; height: 4px; border-radius: 2px; background: root.look.muted; }
+            Rectangle { x: 6px; y: 20px; width: parent.width - 16px; height: 4px; border-radius: 2px; background: root.look.muted; opacity: 0.6; }
+            Rectangle { x: 6px; y: 30px; width: parent.width - 14px; height: 4px; border-radius: 2px; background: root.look.muted; opacity: 0.6; }
+        }
+        Rectangle {
+            x: parent.width * 0.26 + 8px;
+            y: 10px;
+            width: parent.width * 0.74 - 16px;
+            height: parent.height - 20px;
+            border-radius: 4px;
+            background: root.look.card;
+            Rectangle { x: 8px; y: 9px; width: 46%; height: 5px; border-radius: 2px; background: root.look.text; }
+            Rectangle { x: 8px; y: 20px; width: 64%; height: 4px; border-radius: 2px; background: root.look.muted; }
+            Rectangle { x: 8px; y: 30px; width: 22%; height: 8px; border-radius: 3px; background: Theme.accent; }
+        }
+    }
+    HorizontalLayout {
+        x: 12px;
+        y: 78px;
+        width: parent.width - 24px;
+        height: 28px;
+        spacing: 6px;
+        Text {
+            text: root.look.name;
+            font-size: 13px * Theme.text-scale;
+            font-weight: root.picked ? 600 : 400;
+            color: Theme.text;
+            vertical-alignment: center;
+            overflow: elide;
+            horizontal-stretch: 1;
+        }
+        if root.picked: Icon {
+            y: (parent.height - self.height) / 2;
+            path: Icons.check;
+            size: 16px;
+            color: Theme.link;
+        }
+    }
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.pick(); }
+    }
+}
+
+// An accent as a round dot; the picked one ringed, with a tick on it (plan 6.9)
+component AccentChoice inherits Rectangle {
+    in property <string> name;
+    in property <brush> tint;
+    in property <bool> picked;
+    callback pick();
+    width: 44px;
+    height: 44px;
+    accessible-role: AccessibleRole.radio-button;
+    accessible-label: root.name;
+    accessible-checkable: true;
+    accessible-checked: root.picked;
+    accessible-action-default => { root.pick(); }
+    Rectangle {
+        width: 40px;
+        height: 40px;
+        border-radius: 20px;
+        border-width: root.picked ? 2px : (touch.has-hover ? 1px : 0px);
+        border-color: root.picked ? Theme.text : Theme.line-strong;
+        Rectangle {
+            width: 30px;
+            height: 30px;
+            border-radius: 15px;
+            background: root.tint;
+            if root.picked: Icon {
+                path: Icons.check;
+                size: 16px;
+                color: #FFFFFF;
+            }
+        }
+    }
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.pick(); }
     }
 }
 
@@ -382,7 +589,7 @@ export component PanicSettings inherits VerticalLayout {
             hint: "Puts back exactly what Panic changed";
             Text {
                 text: "On Home and on phones";
-                font-size: 13px;
+                font-size: 13px * Theme.text-scale;
                 color: Theme.text-2;
             }
         }
@@ -427,6 +634,9 @@ export component SettingsScreen inherits Rectangle {
     callback set-key-style(string);
     callback set-accent-hue(float);
     callback set-look-on-phones(bool);
+    callback set-text-size(int);
+    // A module's id and its switch
+    callback set-module(string, bool);
     callback set-windows-bar(bool);
     callback set-mute-desktop(bool);
     callback remove-step(int);
@@ -466,8 +676,12 @@ export component SettingsScreen inherits Rectangle {
 
     // The jump list (plan 6.4), as VS Code and Windows Settings do: every section by
     // name, the one in view marked. Beside the page when there is room, else a menu.
-    property <[string]> titles: ["Profile", "Chat on your phone", "OBS Studio", "Panic", "Mic Guard", "Before you go live", "Show plan", "Security", "Decks in files and backups", "Alerts by the clock", "On top of your games", "Shortcuts", "The window", "Starting and updates", "Effects", "Look", "Privacy", "About", "Remove and reset"];
-    property <[length]> tops: [s0.y, s1.y, s2.y, s3.y, s4.y, s5.y, s6.y, s7.y, s8.y, s9.y, s10.y, s11.y, s12.y, s13.y, s14.y, s15.y, s16.y, s17.y, s18.y];
+    property <[string]> titles: ["What you use", "Profile", "Chat on your phone", "OBS Studio", "Panic", "Mic Guard", "Before you go live", "Show plan", "Security", "Decks in files and backups", "Alerts by the clock", "On top of your games", "Shortcuts", "The window", "Starting and updates", "Effects", "Look", "Privacy", "About", "Remove and reset"];
+    property <[length]> tops: [sm.y, s0.y, s1.y, s2.y, s3.y, s4.y, s5.y, s6.y, s7.y, s8.y, s9.y, s10.y, s11.y, s12.y, s13.y, s14.y, s15.y, s16.y, s17.y, s18.y];
+    // A module switched off puts its section, and its line in the jump list, away
+    property <[bool]> shown: [true, true, root.model.show-chat, root.model.show-obs, true, root.model.show-guard, root.model.show-obs, root.model.show-plan, true, true, root.model.show-alerts, root.model.show-games, root.model.show-shortcuts, true, true, true, true, true, true, true];
+    property <[int]> slots: [0, 1, 1 + 1, 1 + 1 + (root.model.show-chat ? 1 : 0), 1 + 1 + (root.model.show-chat ? 1 : 0) + (root.model.show-obs ? 1 : 0), 1 + 1 + (root.model.show-chat ? 1 : 0) + (root.model.show-obs ? 1 : 0) + 1, 1 + 1 + (root.model.show-chat ? 1 : 0) + (root.model.show-obs ? 1 : 0) + 1 + (root.model.show-guard ? 1 : 0), 1 + 1 + (root.model.show-chat ? 1 : 0) + (root.model.show-obs ? 1 : 0) + 1 + (root.model.show-guard ? 1 : 0) + (root.model.show-obs ? 1 : 0), 1 + 1 + (root.model.show-chat ? 1 : 0) + (root.model.show-obs ? 1 : 0) + 1 + (root.model.show-guard ? 1 : 0) + (root.model.show-obs ? 1 : 0) + (root.model.show-plan ? 1 : 0), 1 + 1 + (root.model.show-chat ? 1 : 0) + (root.model.show-obs ? 1 : 0) + 1 + (root.model.show-guard ? 1 : 0) + (root.model.show-obs ? 1 : 0) + (root.model.show-plan ? 1 : 0) + 1, 1 + 1 + (root.model.show-chat ? 1 : 0) + (root.model.show-obs ? 1 : 0) + 1 + (root.model.show-guard ? 1 : 0) + (root.model.show-obs ? 1 : 0) + (root.model.show-plan ? 1 : 0) + 1 + 1, 1 + 1 + (root.model.show-chat ? 1 : 0) + (root.model.show-obs ? 1 : 0) + 1 + (root.model.show-guard ? 1 : 0) + (root.model.show-obs ? 1 : 0) + (root.model.show-plan ? 1 : 0) + 1 + 1 + (root.model.show-alerts ? 1 : 0), 1 + 1 + (root.model.show-chat ? 1 : 0) + (root.model.show-obs ? 1 : 0) + 1 + (root.model.show-guard ? 1 : 0) + (root.model.show-obs ? 1 : 0) + (root.model.show-plan ? 1 : 0) + 1 + 1 + (root.model.show-alerts ? 1 : 0) + (root.model.show-games ? 1 : 0), 1 + 1 + (root.model.show-chat ? 1 : 0) + (root.model.show-obs ? 1 : 0) + 1 + (root.model.show-guard ? 1 : 0) + (root.model.show-obs ? 1 : 0) + (root.model.show-plan ? 1 : 0) + 1 + 1 + (root.model.show-alerts ? 1 : 0) + (root.model.show-games ? 1 : 0) + (root.model.show-shortcuts ? 1 : 0), 1 + 1 + (root.model.show-chat ? 1 : 0) + (root.model.show-obs ? 1 : 0) + 1 + (root.model.show-guard ? 1 : 0) + (root.model.show-obs ? 1 : 0) + (root.model.show-plan ? 1 : 0) + 1 + 1 + (root.model.show-alerts ? 1 : 0) + (root.model.show-games ? 1 : 0) + (root.model.show-shortcuts ? 1 : 0) + 1, 1 + 1 + (root.model.show-chat ? 1 : 0) + (root.model.show-obs ? 1 : 0) + 1 + (root.model.show-guard ? 1 : 0) + (root.model.show-obs ? 1 : 0) + (root.model.show-plan ? 1 : 0) + 1 + 1 + (root.model.show-alerts ? 1 : 0) + (root.model.show-games ? 1 : 0) + (root.model.show-shortcuts ? 1 : 0) + 1 + 1, 1 + 1 + (root.model.show-chat ? 1 : 0) + (root.model.show-obs ? 1 : 0) + 1 + (root.model.show-guard ? 1 : 0) + (root.model.show-obs ? 1 : 0) + (root.model.show-plan ? 1 : 0) + 1 + 1 + (root.model.show-alerts ? 1 : 0) + (root.model.show-games ? 1 : 0) + (root.model.show-shortcuts ? 1 : 0) + 1 + 1 + 1, 1 + 1 + (root.model.show-chat ? 1 : 0) + (root.model.show-obs ? 1 : 0) + 1 + (root.model.show-guard ? 1 : 0) + (root.model.show-obs ? 1 : 0) + (root.model.show-plan ? 1 : 0) + 1 + 1 + (root.model.show-alerts ? 1 : 0) + (root.model.show-games ? 1 : 0) + (root.model.show-shortcuts ? 1 : 0) + 1 + 1 + 1 + 1, 1 + 1 + (root.model.show-chat ? 1 : 0) + (root.model.show-obs ? 1 : 0) + 1 + (root.model.show-guard ? 1 : 0) + (root.model.show-obs ? 1 : 0) + (root.model.show-plan ? 1 : 0) + 1 + 1 + (root.model.show-alerts ? 1 : 0) + (root.model.show-games ? 1 : 0) + (root.model.show-shortcuts ? 1 : 0) + 1 + 1 + 1 + 1 + 1, 1 + 1 + (root.model.show-chat ? 1 : 0) + (root.model.show-obs ? 1 : 0) + 1 + (root.model.show-guard ? 1 : 0) + (root.model.show-obs ? 1 : 0) + (root.model.show-plan ? 1 : 0) + 1 + 1 + (root.model.show-alerts ? 1 : 0) + (root.model.show-games ? 1 : 0) + (root.model.show-shortcuts ? 1 : 0) + 1 + 1 + 1 + 1 + 1 + 1];
+    property <int> size-step: root.model.text-size <= 90 ? 0 : root.model.text-size <= 100 ? 1 : root.model.text-size <= 110 ? 2 : 3;
     property <bool> side-list: root.width >= 1000px;
     property <length> scrolled: -sv.content-y;
     property <length> furthest: max(0px, page.preferred-height - sv.visible-height);
@@ -497,11 +711,11 @@ export component SettingsScreen inherits Rectangle {
                 padding-right: 8px;
                 padding-top: 104px;
                 padding-bottom: 24px;
-                spacing: 2px;
+                spacing: 0px;
                 alignment: start;
                 Text {
                     text: "Jump to";
-                    font-size: 12px;
+                    font-size: 12px * Theme.text-scale;
                     font-weight: 600;
                     color: Theme.text-3;
                     height: 26px;
@@ -509,7 +723,8 @@ export component SettingsScreen inherits Rectangle {
                 }
                 for title[index] in root.titles: Rectangle {
                     property <bool> here: root.in-view(index);
-                    height: 32px;
+                    height: root.shown[index] ? 34px : 0px;
+                    visible: root.shown[index];
                     border-radius: Theme.radius-s;
                     background: jump-touch.has-hover ? Theme.hover : transparent;
                     accessible-role: AccessibleRole.button;
@@ -527,7 +742,7 @@ export component SettingsScreen inherits Rectangle {
                         x: 12px;
                         width: parent.width - 16px;
                         text: title;
-                        font-size: 13px;
+                        font-size: 13px * Theme.text-scale;
                         font-weight: parent.here ? 600 : 400;
                         color: parent.here ? Theme.text : Theme.text-2;
                         vertical-alignment: center;
@@ -552,25 +767,26 @@ export component SettingsScreen inherits Rectangle {
             padding-left: root.side-list ? 8px : Theme.margin(sv.visible-width);
             padding-right: Theme.margin(sv.visible-width);
             padding-top: 28px;
-            padding-bottom: 40px;
-            spacing: 16px;
+            padding-bottom: 24px;
+            spacing: 0px;
             alignment: start;
 
             HorizontalLayout {
                 spacing: 12px;
+                padding-bottom: 20px;
                 VerticalLayout {
                     spacing: 4px;
                     horizontal-stretch: 1;
                     Text {
                         text: "Settings";
-                        font-size: 28px;
+                        font-size: 28px * Theme.text-scale;
                         font-weight: 600;
                         letter-spacing: -0.4px;
                         color: Theme.text;
                     }
                     Text {
                         text: "Each change saves by itself.";
-                        font-size: 14.5px;
+                        font-size: 14.5px * Theme.text-scale;
                         color: Theme.text-2;
                     }
                 }
@@ -600,8 +816,9 @@ export component SettingsScreen inherits Rectangle {
                                 padding: 8px;
                                 spacing: 2px;
                                 for title[index] in root.titles: Rectangle {
-                                    row: index / 2;
-                                    col: mod(index, 2);
+                                    row: root.slots[index] / 2;
+                                    col: mod(root.slots[index], 2);
+                                    visible: root.shown[index];
                                     height: 32px;
                                     border-radius: Theme.radius-s;
                                     background: menu-touch.has-hover ? Theme.hover : transparent;
@@ -612,7 +829,7 @@ export component SettingsScreen inherits Rectangle {
                                         x: 10px;
                                         width: parent.width - 14px;
                                         text: title;
-                                        font-size: 13px;
+                                        font-size: 13px * Theme.text-scale;
                                         font-weight: root.in-view(index) ? 600 : 400;
                                         color: root.in-view(index) ? Theme.text : Theme.text-2;
                                         vertical-alignment: center;
@@ -623,6 +840,31 @@ export component SettingsScreen inherits Rectangle {
                                         clicked => { root.jump(index); }
                                     }
                                 }
+                            }
+                        }
+                    }
+                }
+            }
+
+            sm := Section {
+                title: "What you use";
+                note: "Switch one off to put its settings away";
+                icon: Icons.deck;
+                GridLayout {
+                    padding-top: 8px;
+                    padding-bottom: 4px;
+                    spacing: 10px;
+                    for card[index] in root.model.modules: ModuleTile {
+                        row: index / 2;
+                        col: mod(index, 2);
+                        card: card;
+                        toggled(on) => {
+                            if card.id == "obs" {
+                                root.use-obs(on);
+                            } else if card.id == "guard" {
+                                root.guard-on(on);
+                            } else {
+                                root.set-module(card.id, on);
                             }
                         }
                     }
@@ -648,6 +890,7 @@ export component SettingsScreen inherits Rectangle {
             }
 
             s1 := Section {
+                shown: root.model.show-chat;
                 title: "Chat on your phone";
                 note: "Read only, no account";
                 icon: "M4 5h16v11H9l-5 4z";
@@ -695,6 +938,7 @@ export component SettingsScreen inherits Rectangle {
             }
 
             s2 := Section {
+                shown: root.model.show-obs;
                 title: "OBS Studio";
                 icon: "M5 4h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z M8 20h8 M12 16v4";
                 Row {
@@ -798,6 +1042,7 @@ export component SettingsScreen inherits Rectangle {
             }
 
             s4 := Section {
+                shown: root.model.show-guard;
                 title: "Mic Guard";
                 note: "Free, always";
                 icon: "M12 3a3 3 0 0 1 3 3v6a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3z M5 11a7 7 0 0 0 14 0 M12 18v3";
@@ -850,7 +1095,7 @@ export component SettingsScreen inherits Rectangle {
                     spacing: 8px;
                     Text {
                         text: "How loud counts as talking";
-                        font-size: 14px;
+                        font-size: 14px * Theme.text-scale;
                         font-weight: 600;
                         color: Theme.text;
                     }
@@ -858,7 +1103,7 @@ export component SettingsScreen inherits Rectangle {
                         spacing: 12px;
                         Text {
                             text: "Quiet voice";
-                            font-size: 12.5px;
+                            font-size: 12.5px * Theme.text-scale;
                             color: Theme.text-3;
                             vertical-alignment: center;
                         }
@@ -872,7 +1117,7 @@ export component SettingsScreen inherits Rectangle {
                         }
                         Text {
                             text: "Loud voice";
-                            font-size: 12.5px;
+                            font-size: 12.5px * Theme.text-scale;
                             color: Theme.text-3;
                             vertical-alignment: center;
                         }
@@ -886,14 +1131,14 @@ export component SettingsScreen inherits Rectangle {
                     HorizontalLayout {
                         Text {
                             text: "Try it: say something";
-                            font-size: 14px;
+                            font-size: 14px * Theme.text-scale;
                             font-weight: 600;
                             color: Theme.text;
                             horizontal-stretch: 1;
                         }
                         Text {
                             text: !root.model.level-shown ? "Open OBS to try it" : root.model.hears ? "Hears you" : "Quiet";
-                            font-size: 13px;
+                            font-size: 13px * Theme.text-scale;
                             font-weight: 600;
                             color: root.model.hears ? Theme.ok-text : Theme.text-3;
                             accessible-role: AccessibleRole.text;
@@ -921,7 +1166,7 @@ export component SettingsScreen inherits Rectangle {
                     }
                     Text {
                         text: "If the bar passes the line when you talk, Mic Guard is set.";
-                        font-size: 12.5px;
+                        font-size: 12.5px * Theme.text-scale;
                         color: Theme.text-3;
                         wrap: word-wrap;
                     }
@@ -938,6 +1183,7 @@ export component SettingsScreen inherits Rectangle {
             }
 
             s5 := Section {
+                shown: root.model.show-obs;
                 title: "Before you go live";
                 note: "Free, always";
                 icon: "M9 11l3 3 8-8 M20 12v6a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h9";
@@ -959,6 +1205,7 @@ export component SettingsScreen inherits Rectangle {
             }
 
             s6 := Section {
+                shown: root.model.show-plan;
                 title: "Show plan";
                 note: "Kept on this PC, shown on every phone";
                 icon: "M12 7v5l3 2 M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z";
@@ -1070,26 +1317,26 @@ export component SettingsScreen inherits Rectangle {
                         spacing: 6px;
                         Text {
                             text: "In this file";
-                            font-size: 13.5px;
+                            font-size: 13.5px * Theme.text-scale;
                             font-weight: 600;
                             color: Theme.text;
                         }
                         for line in root.model.incoming: Text {
                             text: line;
-                            font-size: 13px;
+                            font-size: 13px * Theme.text-scale;
                             color: Theme.text-2;
                             wrap: word-wrap;
                         }
                         if root.model.incoming-check.length > 0: Text {
                             text: "Look at these keys first. They open programs or websites, or type and press keys on this PC:";
-                            font-size: 13px;
+                            font-size: 13px * Theme.text-scale;
                             font-weight: 600;
                             color: Theme.warn-text;
                             wrap: word-wrap;
                         }
                         for line in root.model.incoming-check: Text {
                             text: "• " + line;
-                            font-size: 13px;
+                            font-size: 13px * Theme.text-scale;
                             color: Theme.text-2;
                             wrap: word-wrap;
                         }
@@ -1122,7 +1369,7 @@ export component SettingsScreen inherits Rectangle {
                 }
                 if root.model.backups.length == 0: Text {
                     text: "No backups yet";
-                    font-size: 12.5px;
+                    font-size: 12.5px * Theme.text-scale;
                     color: Theme.text-3;
                 }
                 for label[index] in root.model.backups: VerticalLayout {
@@ -1144,7 +1391,7 @@ export component SettingsScreen inherits Rectangle {
                             spacing: 8px;
                             Text {
                                 text: "Go back to " + label + "? Your decks now are backed up first.";
-                                font-size: 13.5px;
+                                font-size: 13.5px * Theme.text-scale;
                                 font-weight: 600;
                                 color: Theme.live-text;
                                 vertical-alignment: center;
@@ -1171,6 +1418,7 @@ export component SettingsScreen inherits Rectangle {
             }
 
             s9 := Section {
+                shown: root.model.show-alerts;
                 title: "Alerts by the clock";
                 note: "Silent: OBS could broadcast a sound";
                 icon: "M6 16V11a6 6 0 0 1 12 0v5l2 2H4z M10 20h4";
@@ -1207,6 +1455,7 @@ export component SettingsScreen inherits Rectangle {
             }
 
             s10 := Section {
+                shown: root.model.show-games;
                 title: "On top of your games";
                 note: "Never takes the focus from a game";
                 icon: "M12 3a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3z M5 11a7 7 0 0 0 14 0 M12 18v3";
@@ -1254,6 +1503,7 @@ export component SettingsScreen inherits Rectangle {
             }
 
             s11 := Section {
+                shown: root.model.show-shortcuts;
                 title: "Shortcuts";
                 note: "Only these keys: the app never watches your keyboard";
                 icon: "M3 6h18v12H3z M7 10h.01 M11 10h.01 M15 10h.01 M7 14h10";
@@ -1273,7 +1523,7 @@ export component SettingsScreen inherits Rectangle {
                             padding-bottom: 6px;
                             Text {
                                 text: hotkey.keys;
-                                font-size: 13px;
+                                font-size: 13px * Theme.text-scale;
                                 font-weight: 600;
                                 color: Theme.text;
                                 horizontal-alignment: center;
@@ -1389,25 +1639,48 @@ export component SettingsScreen inherits Rectangle {
                 title: "Look";
                 note: "Red, green and yellow keep their meaning in every look";
                 icon: "M12 3a9 9 0 1 0 0 18c1.1 0 2-.9 2-2 0-.5-.2-1-.5-1.3-.3-.4-.5-.8-.5-1.3 0-1.1.9-2 2-2h2.4A4.6 4.6 0 0 0 21 9.8C21 6 17 3 12 3z M7.5 11.5h.01 M10 7.5h.01 M14.5 7.5h.01";
-                Row {
-                    label: "Look";
-                    hint: "The PC window's colours";
-                    ComboBox {
-                        width: 160px;
-                        model: root.model.looks;
-                        current-value: root.model.look;
-                        selected(value) => { root.set-look(value); }
+                Text {
+                    text: "The PC window's colours";
+                    font-size: 13px * Theme.text-scale;
+                    color: Theme.text-2;
+                    height: 28px;
+                    vertical-alignment: center;
+                }
+                looks := Rectangle {
+                    property <int> across: self.width >= 600px ? 3 : 2;
+                    property <length> tile: (self.width - (self.across - 1) * 12px) / self.across;
+                    height: ceil(root.model.look-cards.length / self.across) * 124px - 12px;
+                    accessible-role: AccessibleRole.list;
+                    accessible-label: "Look";
+                    for look[index] in root.model.look-cards: LookTile {
+                        x: mod(index, looks.across) * (looks.tile + 12px);
+                        y: floor(index / looks.across) * 124px;
+                        width: looks.tile;
+                        look: look;
+                        picked: look.name == root.model.look;
+                        pick => { root.set-look(look.name); }
                     }
                 }
+                Rectangle { height: 12px; }
                 Line { }
                 Row {
                     label: "Accent";
-                    hint: "Buttons, links and the key you picked";
-                    ComboBox {
-                        width: 160px;
-                        model: root.model.accents;
-                        current-value: root.model.accent;
-                        selected(value) => { root.set-accent(value); }
+                    hint: "Buttons, links and the key you picked: " + root.model.accent;
+                    HorizontalLayout {
+                        spacing: 4px;
+                        alignment: end;
+                        for dot in root.model.accent-dots: AccentChoice {
+                            name: dot.name;
+                            tint: dot.tint;
+                            picked: dot.name == root.model.accent;
+                            pick => { root.set-accent(dot.name); }
+                        }
+                        AccentChoice {
+                            name: "Your own";
+                            tint: @linear-gradient(135deg, #2F8CFF 0%, #8A5CFF 50%, #E0559C 100%);
+                            picked: root.model.accent == "Your own";
+                            pick => { root.set-accent("Your own"); }
+                        }
                     }
                 }
                 if root.model.accent == "Your own": Line { }
@@ -1421,6 +1694,37 @@ export component SettingsScreen inherits Rectangle {
                         value: root.model.accent-hue;
                         accessible-label: "Your own colour";
                         released(hue) => { root.set-accent-hue(hue); }
+                    }
+                }
+                Line { }
+                Row {
+                    label: "Text size";
+                    hint: ["Small", "Default", "Large", "Larger"][root.size-step] + ": " + root.model.text-size + "%";
+                    HorizontalLayout {
+                        spacing: 10px;
+                        alignment: end;
+                        Text {
+                            text: "A";
+                            font-size: 12px;
+                            color: Theme.text-2;
+                            vertical-alignment: center;
+                        }
+                        Slider {
+                            width: 180px;
+                            minimum: 0;
+                            maximum: 3;
+                            step: 1;
+                            value: root.size-step;
+                            accessible-label: "Text size";
+                            released(step) => { root.set-text-size([90, 100, 110, 120][round(step)]); }
+                        }
+                        Text {
+                            text: "A";
+                            font-size: 20px;
+                            font-weight: 600;
+                            color: Theme.text-2;
+                            vertical-alignment: center;
+                        }
                     }
                 }
                 Line { }
@@ -1547,7 +1851,7 @@ export component SettingsScreen inherits Rectangle {
                         spacing: 8px;
                         Text {
                             text: "Remove every phone? They stop working at once.";
-                            font-size: 13.5px;
+                            font-size: 13.5px * Theme.text-scale;
                             font-weight: 600;
                             color: Theme.live-text;
                             vertical-alignment: center;
@@ -1590,7 +1894,7 @@ export component SettingsScreen inherits Rectangle {
                         spacing: 8px;
                         Text {
                             text: "Start over? Your decks and phones on this PC go. This can't be undone.";
-                            font-size: 13.5px;
+                            font-size: 13.5px * Theme.text-scale;
                             font-weight: 600;
                             color: Theme.live-text;
                             vertical-alignment: center;

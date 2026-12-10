@@ -98,7 +98,7 @@ component CommandPalette inherits Rectangle {
                 if root.items.length == 0: Text {
                     text: "Nothing matches. Try fewer letters.";
                     color: Theme.text-2;
-                    font-size: 13px;
+                    font-size: 13px * Theme.text-scale;
                     height: 40px;
                     vertical-alignment: center;
                 }
@@ -119,7 +119,7 @@ component CommandPalette inherits Rectangle {
                         Text {
                             text: line.label;
                             color: Theme.text;
-                            font-size: 14px;
+                            font-size: 14px * Theme.text-scale;
                             vertical-alignment: center;
                             overflow: elide;
                             horizontal-stretch: 1;
@@ -127,7 +127,7 @@ component CommandPalette inherits Rectangle {
                         Text {
                             text: line.kind;
                             color: Theme.text-3;
-                            font-size: 12px;
+                            font-size: 12px * Theme.text-scale;
                             vertical-alignment: center;
                         }
                     }
@@ -135,7 +135,7 @@ component CommandPalette inherits Rectangle {
                 Text {
                     text: "Enter runs the highlighted line. Esc closes.";
                     color: Theme.text-3;
-                    font-size: 11.5px;
+                    font-size: 11.5px * Theme.text-scale;
                     horizontal-alignment: right;
                 }
             }
@@ -166,7 +166,7 @@ component NavGroup inherits Rectangle {
         x: 12px;
         y: parent.height - self.height - 6px;
         text: root.text;
-        font-size: 11.5px;
+        font-size: 11.5px * Theme.text-scale;
         font-weight: 600;
         letter-spacing: 0.4px;
         color: Theme.text-3;
@@ -192,7 +192,7 @@ component StatusCard inherits Rectangle {
         }
         Text {
             text: root.side.chip;
-            font-size: 12.5px;
+            font-size: 12.5px * Theme.text-scale;
             font-weight: 600;
             color: root.side.tone == "live" ? Theme.live-text : Theme.text;
             vertical-alignment: center;
@@ -256,13 +256,13 @@ component SidePanel inherits Rectangle {
                     spacing: 2px;
                     Text {
                         text: root.title;
-                        font-size: 18px;
+                        font-size: 18px * Theme.text-scale;
                         font-weight: 600;
                         color: Theme.text;
                     }
                     if root.note != "": Text {
                         text: root.note;
-                        font-size: 12.5px;
+                        font-size: 12.5px * Theme.text-scale;
                         color: Theme.text-3;
                     }
                 }
@@ -438,7 +438,7 @@ component TopBar inherits Rectangle {
         }
         Text {
             text: root.app-name;
-            font-size: 13.5px;
+            font-size: 13.5px * Theme.text-scale;
             font-weight: 600;
             color: Theme.text;
             vertical-alignment: center;
@@ -473,7 +473,7 @@ component TopBar inherits Rectangle {
             }
             Text {
                 text: "Find anything";
-                font-size: 13px;
+                font-size: 13px * Theme.text-scale;
                 color: Theme.text-3;
                 vertical-alignment: center;
                 horizontal-stretch: 1;
@@ -487,7 +487,7 @@ component TopBar inherits Rectangle {
                 background: Theme.surface-2;
                 key-hint := Text {
                     text: "Ctrl K";
-                    font-size: 11px;
+                    font-size: 11px * Theme.text-scale;
                     font-family: Theme.mono;
                     color: Theme.text-3;
                 }
@@ -572,7 +572,7 @@ component GoLiveDialog inherits Rectangle {
             spacing: 14px;
             Text {
                 text: root.model.check-total - root.model.check-done == 1 ? "Go live with 1 thing to check?" : "Go live with " + (root.model.check-total - root.model.check-done) + " things to check?";
-                font-size: 18px;
+                font-size: 18px * Theme.text-scale;
                 font-weight: 600;
                 color: Theme.text;
                 wrap: word-wrap;
@@ -640,14 +640,14 @@ component CloseDialog inherits Rectangle {
             spacing: 14px;
             Text {
                 text: "Keep " + root.app-name + " running?";
-                font-size: 18px;
+                font-size: 18px * Theme.text-scale;
                 font-weight: 600;
                 color: Theme.text;
                 wrap: word-wrap;
             }
             Text {
                 text: "Keep running: your phones, Panic (Ctrl+Alt+P) and Mic Guard keep working from the tray. Quit stops them. OBS and the stream carry on either way.";
-                font-size: 13.5px;
+                font-size: 13.5px * Theme.text-scale;
                 color: Theme.text-2;
                 wrap: word-wrap;
             }
@@ -708,13 +708,13 @@ component CountingDialog inherits Rectangle {
             Text {
                 text: "Going live in";
                 horizontal-alignment: center;
-                font-size: 15px;
+                font-size: 15px * Theme.text-scale;
                 color: Theme.text-2;
             }
             Text {
                 text: root.left;
                 horizontal-alignment: center;
-                font-size: 64px;
+                font-size: 64px * Theme.text-scale;
                 font-weight: 700;
                 color: Theme.text;
                 accessible-role: none;
@@ -764,14 +764,14 @@ component SetupCard inherits Rectangle {
             horizontal-stretch: 1;
             Text {
                 text: root.title;
-                font-size: 14px;
+                font-size: 14px * Theme.text-scale;
                 font-weight: 600;
                 color: root.ok ? Theme.ok-text : Theme.text;
                 wrap: word-wrap;
             }
             Text {
                 text: root.text;
-                font-size: 12.5px;
+                font-size: 12.5px * Theme.text-scale;
                 color: Theme.text-2;
                 wrap: word-wrap;
             }
@@ -844,7 +844,7 @@ component FirstRun inherits Rectangle {
                         accessible-label: "Step " + (index + 1) + " of 4: " + name + (index < root.step ? ", done" : index == root.step ? ", now" : "");
                         Text {
                             text: (index < root.step ? "✓ " : "") + name;
-                            font-size: 11.5px;
+                            font-size: 11.5px * Theme.text-scale;
                             font-weight: 600;
                             color: index == root.step ? Theme.link : Theme.text-3;
                             horizontal-alignment: center;
@@ -857,7 +857,7 @@ component FirstRun inherits Rectangle {
                     HorizontalLayout {
                         Text {
                             text: "Step " + (root.step + 1) + " of 4";
-                            font-size: 12px;
+                            font-size: 12px * Theme.text-scale;
                             color: Theme.text-3;
                             vertical-alignment: center;
                             horizontal-stretch: 1;
@@ -872,13 +872,13 @@ component FirstRun inherits Rectangle {
                     }
                     Text {
                         text: root.step == 0 ? "What's it for?" : root.step == 1 ? "Pair your phone" : root.step == 2 ? "Pick a starting deck" : "Try it";
-                        font-size: 20px;
+                        font-size: 20px * Theme.text-scale;
                         font-weight: 600;
                         color: Theme.text;
                     }
                     Text {
                         text: root.step == 0 ? "Pick one or more. Change it any time." : root.step == 1 ? "Any Android phone with Android 6 or newer." : root.step == 2 ? "A ready set of keys. Change anything later." : "Your first real tap: the phone runs your deck.";
-                        font-size: 13.5px;
+                        font-size: 13.5px * Theme.text-scale;
                         color: Theme.text-2;
                         wrap: word-wrap;
                     }
@@ -909,7 +909,7 @@ component FirstRun inherits Rectangle {
                         }
                         Text {
                             text: (choice.on ? "✓ " : "") + choice.name;
-                            font-size: 13px;
+                            font-size: 13px * Theme.text-scale;
                             font-weight: 600;
                             color: choice.on ? Theme.link : Theme.text-2;
                             horizontal-alignment: center;
@@ -960,13 +960,13 @@ component FirstRun inherits Rectangle {
                             "Come back here and press Find it for me.",
                         ]: Text {
                             text: (index + 1) + ". " + line;
-                            font-size: 13px;
+                            font-size: 13px * Theme.text-scale;
                             color: Theme.text;
                             wrap: word-wrap;
                         }
                         Text {
                             text: "We read OBS's own settings file on this PC to find the password. Nothing leaves your PC.";
-                            font-size: 12px;
+                            font-size: 12px * Theme.text-scale;
                             color: Theme.text-3;
                             wrap: word-wrap;
                         }
@@ -976,7 +976,7 @@ component FirstRun inherits Rectangle {
                         spacing: 10px;
                         Text {
                             text: "Panic cuts to";
-                            font-size: 13.5px;
+                            font-size: 13.5px * Theme.text-scale;
                             color: Theme.text;
                             vertical-alignment: center;
                         }
@@ -1017,7 +1017,7 @@ component FirstRun inherits Rectangle {
                         }
                         if root.settings.phones == 0: Text {
                             text: "Open the phone app and tap Pair, then point the phone at this code. It joins over your own Wi-Fi. Don't show the code on stream.";
-                            font-size: 13px;
+                            font-size: 13px * Theme.text-scale;
                             color: Theme.text-2;
                             wrap: word-wrap;
                         }
@@ -1050,20 +1050,20 @@ component FirstRun inherits Rectangle {
                                         horizontal-stretch: 1;
                                         Text {
                                             text: card.name;
-                                            font-size: 14px;
+                                            font-size: 14px * Theme.text-scale;
                                             font-weight: 600;
                                             color: Theme.text;
                                         }
                                         Text {
                                             text: card.line;
-                                            font-size: 12.5px;
+                                            font-size: 12.5px * Theme.text-scale;
                                             color: Theme.text-2;
                                             wrap: word-wrap;
                                         }
                                     }
                                     if parent.on: Text {
                                         text: "✓ Picked";
-                                        font-size: 12px;
+                                        font-size: 12px * Theme.text-scale;
                                         font-weight: 600;
                                         color: Theme.link;
                                         vertical-alignment: center;
@@ -1091,7 +1091,7 @@ component FirstRun inherits Rectangle {
                     }
                     Text {
                         text: "Next, if you like";
-                        font-size: 12px;
+                        font-size: 12px * Theme.text-scale;
                         font-weight: 600;
                         color: Theme.text-3;
                     }
@@ -1102,7 +1102,7 @@ component FirstRun inherits Rectangle {
                         spacing: 8px;
                         Text {
                             text: next.label;
-                            font-size: 13px;
+                            font-size: 13px * Theme.text-scale;
                             color: Theme.text;
                             vertical-alignment: center;
                             horizontal-stretch: 1;
@@ -1184,21 +1184,21 @@ component PairQuestion inherits Rectangle {
             spacing: 14px;
             Text {
                 text: "Pair " + root.phone + "?";
-                font-size: 18px;
+                font-size: 18px * Theme.text-scale;
                 font-weight: 600;
                 color: Theme.text;
                 wrap: word-wrap;
             }
             Text {
                 text: "Choose Yes only if your phone shows the same number. Anyone on your Wi-Fi could be asking.";
-                font-size: 13.5px;
+                font-size: 13.5px * Theme.text-scale;
                 color: Theme.text-2;
                 wrap: word-wrap;
             }
             Text {
                 text: root.code;
                 font-family: Theme.mono;
-                font-size: 40px;
+                font-size: 40px * Theme.text-scale;
                 font-weight: 600;
                 letter-spacing: 4px;
                 color: Theme.text;
@@ -1492,6 +1492,8 @@ export component AppWindow inherits Window {
     callback set-accent-hue(float);
     callback set-look-on-phones(bool);
     callback set-windows-bar(bool);
+    callback set-text-size(int);
+    callback set-module(string, bool);
     callback set-mute-desktop(bool);
     callback remove-step(int);
     callback plan-add();
@@ -1519,7 +1521,7 @@ export component AppWindow inherits Window {
     preferred-height: 800px;
     background: Theme.bg;
     default-font-family: Theme.sans;
-    default-font-size: 14px;
+    default-font-size: 14px * Theme.text-scale;
     init => {
         Palette.color-scheme = Theme.day ? ColorScheme.light : ColorScheme.dark;
     }
@@ -1678,13 +1680,13 @@ export component AppWindow inherits Window {
                             horizontal-stretch: 1;
                             Text {
                                 text: "Mic Guard";
-                                font-size: 13px;
+                                font-size: 13px * Theme.text-scale;
                                 font-weight: 600;
                                 color: Theme.text;
                             }
                             Text {
                                 text: root.settings.guard-on ? "Watching" : "Off";
-                                font-size: 11.5px;
+                                font-size: 11.5px * Theme.text-scale;
                                 color: Theme.text-3;
                             }
                         }
@@ -1720,7 +1722,7 @@ export component AppWindow inherits Window {
                         height: 32px;
                         x: 12px;
                         text: "Version " + root.version;
-                        font-size: 11.5px;
+                        font-size: 11.5px * Theme.text-scale;
                         color: Theme.text-3;
                         vertical-alignment: center;
                     }
@@ -1958,6 +1960,8 @@ export component AppWindow inherits Window {
                 set-accent-hue(hue) => { root.set-accent-hue(hue); }
                 set-look-on-phones(on) => { root.set-look-on-phones(on); }
                 set-windows-bar(on) => { root.set-windows-bar(on); }
+                set-text-size(size) => { root.set-text-size(size); }
+                set-module(id, on) => { root.set-module(id, on); }
                 set-mute-desktop(on) => { root.set-mute-desktop(on); }
                 remove-step(index) => { root.remove-step(index); }
                 plan-add => { root.plan-add(); }
