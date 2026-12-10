@@ -482,11 +482,7 @@ import { build, buildLine, niceDate, size } from "../lib/build";
     <div>
       <p class="eyebrow">What's new</p>
       <h2>Fresh updates.</h2>
-      {build.changes.length ? (
-        <ul class="changes">{build.changes.map((c) => <li><time datetime={c.date}>{niceDate(c.date)}</time><span>{c.title}</span></li>)}</ul>
-      ) : (
-        <p class="muted">The list of changes appears once the site can read GitHub.</p>
-      )}
+      <ul class="changes">{build.changes.map((c) => <li><span class="ver">{c.version}</span><span><b>{c.title}</b>{c.text}</span></li>)}</ul>
     </div>
     <div>
       <p class="eyebrow">Help</p>

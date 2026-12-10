@@ -59,6 +59,36 @@ pub struct Accent {
 }
 
 pub static LOOKS: &[Look] = &[
+    // AMOLED Black, the default (owner, 10 December 2026): a pure black background that
+    // turns OLED pixels off, neutral grey cards that step up without borders, soft white
+    // words (pure white glares on black), and no glow.
+    Look {
+        id: "amoled",
+        name: "AMOLED Black",
+        bg: 0x000000,
+        surface_1: 0x0F0F10,
+        surface_2: 0x161618,
+        surface_3: 0x1F1F22,
+        sunken: 0x050506,
+        line: 0x1C1C1F,
+        line_2: 0x2A2A2E,
+        line_strong: 0x6E6E76,
+        text: 0xF5F5F7,
+        text_2: 0xA1A1A8,
+        text_3: 0x8E8E96,
+        glow_top: 0x000000,
+        card: (0x111113, 0x0D0D0E),
+        card_raised: (0x18181B, 0x141416),
+        button: (0x1F1F22, 0x1A1A1D),
+        button_hover: (0x28282C, 0x222226),
+        sidebar: (0x000000, 0x000000),
+        nav_on: (0x1F1F22, 0x1C1C1F),
+        day: false,
+        live_text: DARK_STATUS.0,
+        ok_text: DARK_STATUS.1,
+        warn_text: DARK_STATUS.2,
+        accent: None,
+    },
     Look {
         id: "midnight",
         name: "Midnight",
@@ -261,7 +291,10 @@ pub fn link_for(look: &Look, accent: &Accent) -> Rgb {
     link
 }
 
-/// The look with this id, or Midnight.
+/// The look with this id, or the default (the first, AMOLED Black).
+/// The look a new install starts with.
+pub const DEFAULT_LOOK: &str = "amoled";
+
 pub fn look(id: &str) -> &'static Look {
     LOOKS.iter().find(|look| look.id == id).unwrap_or(&LOOKS[0])
 }

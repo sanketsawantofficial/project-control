@@ -23,6 +23,4 @@ jobs:
       - name: This change raises the version
         run: |
           git fetch --no-tags origin main
-          on_main=$(git show origin/main:product.toml 2>/dev/null || git show origin/main:project_control/__init__.py)
-          on_main=$(echo "$on_main" | sed -n 's/^\(VERSION\|__version__\) = "\(.*\)"/\2/p')
-          node scripts/version-check.mjs "$on_main"
+          node scripts/version-check.mjs "$(git show origin/main:product.toml)"

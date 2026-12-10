@@ -505,8 +505,8 @@ pub struct Settings {
     pub log_days: u32,
     /// The PC window's effects: "auto" (Light on a PC that asks for it), "full" or "light".
     pub effects: String,
-    /// The PC window's look and accent (Settings › Look): "midnight" and "violet" unless
-    /// picked. Only ids the app knows are kept; the app falls back to Midnight otherwise.
+    /// The PC window's look and accent (Settings › Look): "amoled" and "violet" unless
+    /// picked. Only ids the app knows are kept; the app falls back to the default otherwise.
     pub look: String,
     pub accent: String,
     /// "soft", "normal" or "high": how strongly words and lines stand out.
@@ -627,7 +627,7 @@ impl Default for Settings {
             countdown: 0,
             log_days: 7,
             effects: "auto".into(),
-            look: "midnight".into(),
+            look: crate::looks::DEFAULT_LOOK.into(),
             accent: "violet".into(),
             contrast: "normal".into(),
             accent_hue: 260,
@@ -749,7 +749,7 @@ impl Settings {
                 .collect();
             data.insert("phoneJobs".into(), Value::Object(jobs));
         }
-        if self.look != "midnight" {
+        if self.look != crate::looks::DEFAULT_LOOK {
             data.insert("look".into(), json!(self.look));
         }
         if self.accent != "violet" {
@@ -1041,10 +1041,13 @@ pub fn parse(data: &Value) -> Result<Parsed, SettingsError> {
             .and_then(Value::as_u64)
             .filter(|days| LOG_DAYS.contains(&(*days as u32)))
             .unwrap_or(7) as u32,
-        look: match data.get("look").and_then(Value::as_str) {
-            Some(look @ ("graphite" | "deep-sea")) => look.to_string(),
-            _ => "midnight".to_string(),
-        },
+        // Any look the app knows is kept (Daylight and Neon Coast were dropped before)
+        look: data
+            .get("look")
+            .and_then(Value::as_str)
+            .filter(|id| crate::looks::LOOKS.iter().any(|look| look.id == *id))
+            .unwrap_or(crate::looks::DEFAULT_LOOK)
+            .to_string(),
         accent: match data.get("accent").and_then(Value::as_str) {
             Some(accent @ ("blue" | "orchid" | "custom")) => accent.to_string(),
             _ => "violet".to_string(),
