@@ -163,7 +163,7 @@ component NavGroup inherits Text {
 component StatusCard inherits Rectangle {
     in property <Side> side;
     border-radius: Theme.radius-m;
-    border-width: 1px;
+    border-width: Theme.card-outline ? 1px : 0px;
     border-color: Theme.line-2;
     background: Theme.card-raised;
     accessible-role: AccessibleRole.text;

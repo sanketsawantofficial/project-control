@@ -2344,6 +2344,7 @@ fn paint(window: &AppWindow, settings: &deck_core::deck::Settings) {
     theme.set_surface_3(rgb(look.surface_3));
     theme.set_sunken(rgb(look.sunken));
     theme.set_line(rgb(look.line));
+    theme.set_card_outline(look.card_outline);
     theme.set_line_2(rgb(look.line_2));
     theme.set_line_strong(rgb(look.line_strong));
     theme.set_text(rgb(look.text));
