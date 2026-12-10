@@ -268,6 +268,8 @@ fun DeckScreen(
     }
     var showSounds by remember { mutableStateOf(opensOn == "sounds") }
     var showLook by remember { mutableStateOf(opensOn == "look") }
+    var showMore by remember { mutableStateOf(false) }
+    var showDecks by remember { mutableStateOf(false) }
     var showLevels by remember { mutableStateOf(opensOn == "levels") }
     // Hold pop-ups while live: the last note waits for the stream to end
     val liveNow = (state?.get("live") as? JsonPrimitive)?.booleanOrNull == true
@@ -314,71 +316,14 @@ fun DeckScreen(
     val workBeside = beside && panel == SidePanel.Work
     Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
     Column(Modifier.weight(1f).fillMaxHeight()) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                BasicText(deck.name, style = TextStyle(color = Midnight.text, fontSize = 20.sp, fontWeight = FontWeight.SemiBold))
-                BasicText(t(statusWords(state)), style = TextStyle(color = Midnight.text2, fontSize = 14.sp))
-            }
-            // Look, pages and this phone: a sheet from the bottom, out of the keys' way
-            val lookWords = t("Look and this phone")
-            Box(
-                Modifier.size(48.dp)
-                    .background(if (showLook) Midnight.surface3 else Midnight.surface1, RoundedCornerShape(Radius.m))
-                    .clickable(role = Role.Button) { showLook = !showLook }
-                    .semantics { contentDescription = lookWords },
-                contentAlignment = Alignment.Center,
-            ) { Icon("sliders", Midnight.text) }
-        }
-        Row(
-            Modifier.padding(top = 6.dp).horizontalScroll(rememberScrollState()),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            val obsOpen = (state?.get("obs") as? JsonPrimitive)?.contentOrNull == "connected"
-            if (obsOpen || previewOpen) Chip("Preview", previewOpen) { onPreview(!previewOpen); showChat = false }
-            val planWords = planRun?.let { leftWords(partLeft(plan, it, clock)) }
-            Chip(planWords ?: "Plan", showPlan, own = planWords != null) { showPlan = !showPlan; if (showPlan) { showChat = false; showFocus = false; onPreview(false) } }
-            val focusWords = focus?.let { leftWords(focusLeft(it, clock).coerceAtLeast(0)) } ?: if (focusAsk) t("Done?") else null
-            if (!workBeside) Chip(focusWords ?: "Focus", showFocus, own = focusWords != null) {
-                showFocus = !showFocus
-                if (showFocus) { showPlan = false; showChat = false; onPreview(false) }
-            }
-            if (levelsOf(state).isNotEmpty()) {
-                Chip(if (showLevels) "Hide levels" else "Levels", showLevels) { showLevels = !showLevels }
-            }
-        }
-        if (deck.decks.size > 1) {
-            Row(Modifier.padding(top = 8.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                deck.decks.forEach { each -> Chip(each, each == deck.name, own = true) { if (each != deck.name) onUseDeck(each) } }
-            }
-        }
-        if (showLevels) Column(Modifier.heightIn(max = 300.dp).verticalScroll(rememberScrollState())) {
-            Row(Modifier.padding(top = 8.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                DialStep.entries.forEach { each -> Chip(each.words, each == dialStep) { dialStep = each } }
-            }
-            for (level in levelsOf(state)) LevelRow(level, onVolume, onMute, dialStep.step, onTick)
-        }
         val open = folder
         // The strip: pages with Sounds and Chat among them (a folder: only its pages)
         val tabs = if (open != null) open.pages.map { Tab.OfPage(it) } else shownTabs(strip, pageLayout)
         val pages = tabs.filterIsInstance<Tab.OfPage>().map { it.page }
         val page = pages.getOrNull(pageIndex) ?: pages.firstOrNull()
-        // Numbers are asked for only while a key showing one is on screen
-        val focusHere = (showFocus || focusAsk) && !workBeside
-        val wantNumbers = !(showChat && !beside) && !previewOpen && !showPlan && !focusHere && wantsNumbers(page?.keys.orEmpty())
-        androidx.compose.runtime.DisposableEffect(wantNumbers) {
-            onWantNumbers(wantNumbers)
-            onDispose { onWantNumbers(false) }
-        }
-        if (open != null) {
-            Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Chip("Back", false) { folder = null; pageIndex = 0 }
-                BasicText(open.label, style = TextStyle(color = Midnight.text, fontSize = 16.sp, fontWeight = FontWeight.Medium))
-            }
-        }
-        if (tabs.size > 1) {
+        val tabStrip: @Composable (Modifier) -> Unit = { modifier ->
             val chatShown = showChat && !beside
-            Row(Modifier.padding(vertical = 8.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 tabs.forEach { tab ->
                     val chosen = when (tab.id) {
                         CHAT_TAB -> chatShown
@@ -396,6 +341,84 @@ fun DeckScreen(
                 }
             }
         }
+        // One line on top (plan 4.2): the deck's name opens the deck picker, More opens the
+        // tools, and on its side the tabs join the same line, so the keys get the height.
+        val obsOpen = (state?.get("obs") as? JsonPrimitive)?.contentOrNull == "connected"
+        val planWords = planRun?.let { leftWords(partLeft(plan, it, clock)) }
+        val focusWords = focus?.let { leftWords(focusLeft(it, clock).coerceAtLeast(0)) } ?: if (focusAsk) t("Done?") else null
+        val manyDecks = deck.decks.size > 1
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            val pickWords = t("Pick a deck")
+            Column(
+                (if (side) Modifier.widthIn(max = 200.dp) else Modifier.weight(1f))
+                    .heightIn(min = 44.dp)
+                    .then(if (manyDecks) Modifier.clickable(role = Role.Button) { showDecks = !showDecks }.semantics { contentDescription = "${deck.name}. $pickWords" } else Modifier),
+                verticalArrangement = Arrangement.Center,
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    BasicText(deck.name, maxLines = 1, style = TextStyle(color = Midnight.text, fontSize = if (side) 17.sp else 20.sp, fontWeight = FontWeight.SemiBold))
+                    if (manyDecks) Icon("down", Midnight.text2, size = 18.dp)
+                }
+                BasicText(t(statusWords(state)), maxLines = 1, style = TextStyle(color = Midnight.text2, fontSize = if (side) 12.sp else 14.sp))
+            }
+            if (side && tabs.size > 1) tabStrip(Modifier.weight(1f))
+            // A running plan or focus timer stays in sight: it's live
+            if (planWords != null) Chip(planWords, showPlan, own = true) { showPlan = !showPlan; if (showPlan) { showChat = false; showFocus = false; onPreview(false) } }
+            if (focusWords != null && !workBeside) Chip(focusWords, showFocus, own = true) {
+                showFocus = !showFocus
+                if (showFocus) { showPlan = false; showChat = false; onPreview(false) }
+            }
+            Chip("More", showMore) { showMore = !showMore }
+            // Look, pages and this phone: a sheet from the bottom, out of the keys' way
+            val lookWords = t("Look and this phone")
+            Box(
+                Modifier.size(48.dp)
+                    .background(if (showLook) Midnight.surface3 else Midnight.surface1, RoundedCornerShape(Radius.m))
+                    .clickable(role = Role.Button) { showLook = !showLook }
+                    .semantics { contentDescription = lookWords },
+                contentAlignment = Alignment.Center,
+            ) { Icon("sliders", Midnight.text) }
+        }
+        if (showMore) Row(
+            Modifier.padding(top = 6.dp).horizontalScroll(rememberScrollState()),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            if (obsOpen || previewOpen) Chip("Preview", previewOpen) { onPreview(!previewOpen); showChat = false }
+            if (planWords == null) Chip("Plan", showPlan) { showPlan = !showPlan; if (showPlan) { showChat = false; showFocus = false; onPreview(false) } }
+            if (focusWords == null && !workBeside) Chip("Focus", showFocus) {
+                showFocus = !showFocus
+                if (showFocus) { showPlan = false; showChat = false; onPreview(false) }
+            }
+            if (levelsOf(state).isNotEmpty()) {
+                Chip(if (showLevels) "Hide levels" else "Levels", showLevels) { showLevels = !showLevels }
+            }
+        }
+        if (manyDecks && showDecks) {
+            Row(Modifier.padding(top = 8.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                deck.decks.forEach { each -> Chip(each, each == deck.name, own = true) { showDecks = false; if (each != deck.name) onUseDeck(each) } }
+            }
+        }
+        if (showLevels) Column(Modifier.heightIn(max = 300.dp).verticalScroll(rememberScrollState())) {
+            Row(Modifier.padding(top = 8.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                DialStep.entries.forEach { each -> Chip(each.words, each == dialStep) { dialStep = each } }
+            }
+            for (level in levelsOf(state)) LevelRow(level, onVolume, onMute, dialStep.step, onTick)
+        }
+        // Numbers are asked for only while a key showing one is on screen
+        val focusHere = (showFocus || focusAsk) && !workBeside
+        val wantNumbers = !(showChat && !beside) && !previewOpen && !showPlan && !focusHere && wantsNumbers(page?.keys.orEmpty())
+        androidx.compose.runtime.DisposableEffect(wantNumbers) {
+            onWantNumbers(wantNumbers)
+            onDispose { onWantNumbers(false) }
+        }
+        if (open != null) {
+            Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Chip("Back", false) { folder = null; pageIndex = 0 }
+                BasicText(open.label, style = TextStyle(color = Midnight.text, fontSize = 16.sp, fontWeight = FontWeight.Medium))
+            }
+        }
+        if (!side && tabs.size > 1) tabStrip(Modifier.padding(vertical = 8.dp))
         val hasShift = page?.keys.orEmpty().any { it.shift != null }
         if (!hasShift) shiftOn = false
         if (hasShift && !showSounds) {

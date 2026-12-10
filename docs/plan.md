@@ -2,7 +2,7 @@
 
 Everything the owner asked for, once each, in the order we build it. Every item has a number (phase.item) that stays the same, so "do 4.2" always means the same thing. New wishes get the next free number in the phase they belong to; the Inbox at the end records who asked and when.
 
-**Now:** 4.2. **Next:** 4.3, 4.4. Phase 3 (the website) goes with the next major release.
+**Now:** 4.3. **Next:** 4.4, 4.5. Phase 3 (the website) goes with the next major release.
 
 Status words: **Done** (with the release), **Now**, **Next**, **To do**, **Waits** (on the owner or a decision).
 
@@ -63,7 +63,7 @@ The base every screen is drawn with, so it comes before the layouts. Pictures go
 | # | Item | Status |
 | --- | --- | --- |
 | 4.1 | AMOLED Black, the default look: pure black, neutral grey cards, soft white words, no glow; paired phones follow; every look kept after a restart | Done (0.67.0) |
-| 4.2 | **Every size and rotation:** research Material 3 size classes (compact under 600 dp, medium 600 to 840, expanded over 840), Fluent 2 breakpoints, and how Elgato's and Loupedeck's apps, Discord, Spotify and Linear adapt. Then a size table both apps follow: keys per row, bands or columns, text size. Test pictures at 320×568, 360×800, 393×873, 412×915 and 480×1000, each in landscape, a foldable (673×841), a tablet (800×1280), and the PC from 800×600 to 3440×1440 | Now |
+| 4.2 | **Every size and rotation:** research (Material 3 size classes, Fluent 2, Elgato's and Touch Portal's phone decks, Discord, Spotify, Linear) and the size table both apps follow are in [design/sizes.md](design/sizes.md); pictures at seven sizes, upright and on their side (`PhoneShots.everySize`). First fix built: one line on top, tools behind More, the deck name picks the deck; a phone on its side shows two full rows of keys instead of one half-cut row | Done (0.67.0) |
 | 4.3 | **A minimal look:** fewer borders, boxes and colours; more space; one accent; quiet type. Research Fluent 2, Material 3, Linear, Things | To do |
 | 4.4 | **The new minimal key**, the same on PC and phone: soft rounded square, a thin line icon, names that shrink before they wrap. **Scene keys** show only the scene name, centred, small semibold, no icon. **On air** is a red dot and a frame, not words (shape and colour; screen readers still hear "On air"). Short states become indicators or icons everywhere | To do |
 | 4.5 | **Key style setting:** soft gradient (one colour fading lighter at the top, like a minimal icon pack), solid, plain black, or outline only | To do |
@@ -73,8 +73,8 @@ The base every screen is drawn with, so it comes before the layouts. Pictures go
 
 | # | Item | Status |
 | --- | --- | --- |
-| 5.1 | **Five bands:** header (picture, name, deck picker, settings), a looping tab strip, big keys, page dots with swipe, the footer bar with Panic | To do |
-| 5.2 | **Landscape that works:** the bands become columns, at least two full rows of keys, nothing cut off (owner: "only one row, half visible") | To do |
+| 5.1 | **Five bands:** header (picture, name, settings), **one row** that holds the tools (Preview, Plan, Focus, Levels), the decks and the pages together, scrolls sideways and loops round (owner, 10 Dec), big keys that fill the height, page dots with swipe, the footer bar with Panic | Next |
+| 5.2 | **Landscape that works:** two full rows of keys, nothing cut off (done in 4.2, 0.67.0); still to do: keys grow to fill the height, the bar as a slimmer rail | Part |
 | 5.3 | Profile picture in the header: needs a decision on size and where it's kept | Waits: decision |
 | 5.4 | **Full screen:** the phone's status and navigation bars hide while the deck is open, a swipe from the edge shows them for a moment (Android's immersive mode); keys stay clear of the camera cut-out; a setting turns it off | To do |
 
@@ -82,7 +82,7 @@ The base every screen is drawn with, so it comes before the layouts. Pictures go
 
 | # | Item | Status |
 | --- | --- | --- |
-| 6.1 | The page chip `‹ name ✎ 👁 ›` (rename, hide on phones, move) and the same for deck chips | To do |
+| 6.1 | **The same one row on the PC** (tools, decks, pages), scrolling; in Edit deck each chip gets an **eye** (hide on phones) and a **pencil** (rename) icon, and ‹ › to move it (owner, 10 Dec) | To do |
 | 6.2 | The Bar section on the Deck page, with a pencil on Panic that opens its side panel | To do |
 | 6.3 | The inset sidebar that folds to icons, and a one-line status | To do |
 | 6.4 | Calmer pages: Settings saves by itself with a jump list; Home hides zeros and shows Last stream only after one; waiting buttons say "Saving…" | To do |
@@ -144,4 +144,5 @@ The owner's wishes, oldest first, and the item each became.
 | 10 Dec | Focus on Windows (the owner and testers use it), the phone and the website; other platforms after a major release; the website updates only with major releases | Where work goes on GitHub |
 | 10 Dec | Hindi isn't important now; keep a list of everything we'll do later, and focus on development, credits, quality and quantity | L.1 to L.5 |
 | 10 Dec | Make repeated work quicker, to save credits | 1.7 |
+| 10 Dec | Tools, decks and pages in one scrollable, looping row on the phone; the same row on the PC, with hide and edit icons in Edit deck | 5.1, 6.1 |
 | 10 Dec | One numbered plan, no repeats; work into `develop`, `main` only for large batches or when asked; better productivity | 1.4, Where work goes on GitHub |

@@ -72,9 +72,9 @@ class PhoneShots {
     /** 360 x 740 dp at 2x: an ordinary phone. The small check uses 360 x 640 (build guide, section 10). */
     private val noObs = json("""{"type": "state", "obs": "closed", "usesObs": false}""")
 
-    private fun shoot(name: String, high: Int = 740, content: @Composable () -> Unit) {
+    private fun shoot(name: String, high: Int = 740, wide: Int = 360, content: @Composable () -> Unit) {
         if (folder.isEmpty()) return
-        val scene = ImageComposeScene(720, high * 2, Density(2f), content = content)
+        val scene = ImageComposeScene(wide * 2, high * 2, Density(2f), content = content)
         try {
             scene.render(0) // effects run after the first frame
             val image = scene.render(1_000_000_000)
@@ -83,6 +83,21 @@ class PhoneShots {
             File(folder, "$name.png").writeBytes(png)
         } finally {
             scene.close()
+        }
+    }
+
+    /** Phones, a foldable and a tablet, upright and on their side (plan 4.2), in dp. */
+    private val sizes = listOf(
+        "small" to (320 to 568), "normal" to (360 to 800), "pixel" to (393 to 873),
+        "large" to (412 to 915), "tall" to (480 to 1000), "fold" to (673 to 841), "tablet" to (800 to 1280),
+    )
+
+    @Test
+    fun everySize() {
+        for ((name, size) in sizes) {
+            val (w, h) = size
+            shoot("size-$name", high = h, wide = w) { DeckScreen(deck, live, onPress = {}, onPanic = {}) }
+            shoot("size-$name-side", high = w, wide = h) { DeckScreen(deck, live, onPress = {}, onPanic = {}) }
         }
     }
 
