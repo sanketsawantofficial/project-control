@@ -16,9 +16,11 @@ Version on the website: see the footer of the download page. Every update raises
 
 ## What's left
 
-- **Smoother and easier:** a study of what to fix is in `docs/design/ux-study.md` (motion for dialogs, pages and the sheet; a shorter top on the phone deck; Settings that really saves by itself; a simpler first run). Building it is next, after your week of testing.
+- **Smoother and easier:** the next steps, in order, are in [plan.md](plan.md) (motion, the new key, the phone deck's five bands, the page chip, drag and drop, calmer pages). Your new wishes go into its Inbox. Building starts after your week of testing.
 - **Try it on your laptop and phone:** `docs/try-the-app.md`, about 30 minutes. Tell me what worked and what didn't.
 - **Then:** every design screen is built. What's left is checking on your hardware: the phone on your Asus at its real size, the home screen widget, the mini deck over a game, and the panel inside OBS. GitHub's checks are waiting on its billing: once that's fixed, the release goes to the download site.
+
+0.66.1: **No Python left in the repo.** The repo's checks and scripts now run on Node; nothing in the apps changed. The next steps are in [plan.md](plan.md).
 
 0.66.0: **A new look and a style guide.** Two new looks in **Settings › Look**: **Daylight** (light, for bright rooms) and **Neon Coast** (dark teal with a sunset-pink accent, a special look of our own). Phones take a dark look's colours too. In **Edit deck**, picking a key opens its editor as a **panel from the right**; **Done** or Esc closes it. Buttons and keys change softly on hover (off with Reduce motion or Light effects). Corners and gaps are the same on the PC, the phone and the website. The **Slint notice** left the About screen: its badge now sits, small, at the bottom of the download page and on the licences page, which lists today's parts. The rules for all three are in `docs/design/system.md`.
 
