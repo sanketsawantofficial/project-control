@@ -965,7 +965,8 @@ private fun BottomBar(
     val square = if (showWords) 72.dp else 56.dp
     val fills = { share: Float -> share > 1f }
     if (rail) {
-        Column(Modifier.width(square + 8.dp).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        // On its side the bar is a slim rail (plan 5.2): one square wide, no wider than its buttons
+        Column(Modifier.width(square).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             buttons.forEach { (share, button) -> button(if (fills(share)) Modifier.weight(1f).fillMaxWidth() else Modifier.fillMaxWidth().height(56.dp)) }
         }
     } else {
