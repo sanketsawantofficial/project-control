@@ -43,9 +43,9 @@ fun PairScreen(
         Modifier.fillMaxSize().background(Midnight.bg).safeDrawingPadding().padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        BasicText(name, style = TextStyle(color = Midnight.text2, fontSize = 15.sp))
-        BasicText(t(title), style = TextStyle(color = Midnight.text, fontSize = 26.sp, fontWeight = FontWeight.SemiBold))
-        BasicText(t(words), style = TextStyle(color = Midnight.text2, fontSize = 16.sp, lineHeight = 24.sp))
+        BasicText(name, style = TextStyle(color = Midnight.text2, fontSize = Type.bodyL))
+        BasicText(t(title), style = TextStyle(color = Midnight.text, fontSize = Type.titleL, fontWeight = FontWeight.SemiBold))
+        BasicText(t(words), style = TextStyle(color = Midnight.text2, fontSize = Type.bodyL, lineHeight = 24.sp))
         if (action != null) Button(action, Midnight.accent, Color.White, onAction)
         if (second != null) Button(second, Midnight.surface2, Midnight.text, onSecond)
         if (third != null) Button(third, Color.Transparent, Midnight.text2, onThird)
@@ -62,7 +62,7 @@ internal fun Button(words: String, back: Color, front: Color, onClick: () -> Uni
             .clickable(role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        BasicText(t(words), style = TextStyle(color = front, fontSize = 17.sp, fontWeight = FontWeight.SemiBold))
+        BasicText(t(words), style = TextStyle(color = front, fontSize = Type.subtitle, fontWeight = FontWeight.SemiBold))
     }
 }
 
@@ -73,8 +73,8 @@ fun ChoiceScreen(name: String, title: String, options: List<String>, onPick: (In
         Modifier.fillMaxSize().background(Midnight.bg).safeDrawingPadding().padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        BasicText(name, style = TextStyle(color = Midnight.text2, fontSize = 15.sp))
-        BasicText(t(title), style = TextStyle(color = Midnight.text, fontSize = 26.sp, fontWeight = FontWeight.SemiBold))
+        BasicText(name, style = TextStyle(color = Midnight.text2, fontSize = Type.bodyL))
+        BasicText(t(title), style = TextStyle(color = Midnight.text, fontSize = Type.titleL, fontWeight = FontWeight.SemiBold))
         options.forEachIndexed { index, option -> Button(option, Midnight.surface2, Midnight.text) { onPick(index) } }
     }
 }

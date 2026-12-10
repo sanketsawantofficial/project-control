@@ -18,6 +18,17 @@ export global Theme {
     // in (with Material 3's emphasized-decelerate curve: cubic-bezier(0.05, 0.7, 0.1, 1.0))
     out property <duration> quick: still || light ? 0ms : 120ms;
     out property <duration> calm: still || light ? 0ms : 200ms;
+    // Type (plan 4.11, docs/design/tokens.json): one scale for every word in the window,
+    // grown or shrunk by Text size. Bigger numbers (a timer, a level) stay as they are
+    out property <length> type-caption: 12px * text-scale;
+    out property <length> type-label: 13px * text-scale;
+    out property <length> type-body: 14px * text-scale;
+    out property <length> type-body-l: 16px * text-scale;
+    out property <length> type-subtitle: 18px * text-scale;
+    out property <length> type-title-s: 20px * text-scale;
+    out property <length> type-title: 24px * text-scale;
+    out property <length> type-title-l: 28px * text-scale;
+    out property <length> type-display: 40px * text-scale;
     // Space and shape: a 4 px grid, three corner sizes
     out property <length> space-1: 4px;
     out property <length> space-2: 8px;

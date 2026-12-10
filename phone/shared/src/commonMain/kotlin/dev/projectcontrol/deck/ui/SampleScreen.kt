@@ -49,11 +49,11 @@ fun SampleScreen(name: String, onPair: () -> Unit) {
         Modifier.fillMaxSize().background(Midnight.bg).safeDrawingPadding().verticalScroll(rememberScrollState()).padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        BasicText(name, style = TextStyle(color = Midnight.text2, fontSize = 15.sp))
-        BasicText(t("A look around"), style = TextStyle(color = Midnight.text, fontSize = 26.sp, fontWeight = FontWeight.SemiBold))
+        BasicText(name, style = TextStyle(color = Midnight.text2, fontSize = Type.bodyL))
+        BasicText(t("A look around"), style = TextStyle(color = Midnight.text, fontSize = Type.titleL, fontWeight = FontWeight.SemiBold))
         BasicText(
             t("Your keys show here once the phone is paired. These are an example: they do nothing."),
-            style = TextStyle(color = Midnight.text2, fontSize = 16.sp, lineHeight = 24.sp),
+            style = TextStyle(color = Midnight.text2, fontSize = Type.bodyL, lineHeight = 24.sp),
         )
         sampleKeys().chunked(2).forEach { row ->
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -67,7 +67,7 @@ fun SampleScreen(name: String, onPair: () -> Unit) {
             BasicText(
                 t(SAMPLE_TAPPED),
                 Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-                style = TextStyle(color = Midnight.text, fontSize = 15.sp),
+                style = TextStyle(color = Midnight.text, fontSize = Type.bodyL),
             )
         }
         Button("Pair with your PC", Midnight.accent, Color.White, onPair)

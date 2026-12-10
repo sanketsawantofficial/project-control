@@ -59,13 +59,13 @@ component MomentLine {
             min-width: 64px;
             vertical-alignment: center;
             font-family: "IBM Plex Mono";
-            font-size: 13px * Theme.text-scale;
+            font-size: Theme.type-label;
             color: Theme.text-2;
         }
         Text {
             text: root.item.name;
             vertical-alignment: center;
-            font-size: 14px * Theme.text-scale;
+            font-size: Theme.type-body;
             color: Theme.text;
             overflow: elide;
             horizontal-stretch: 1;
@@ -92,21 +92,21 @@ component MarkLine {
             min-width: 72px;
             vertical-alignment: center;
             font-family: "IBM Plex Mono";
-            font-size: 13px * Theme.text-scale;
+            font-size: Theme.type-label;
             color: Theme.text-2;
         }
         if !root.editing: Text {
             text: root.mark.name;
             horizontal-stretch: 1;
             vertical-alignment: center;
-            font-size: 14px * Theme.text-scale;
+            font-size: Theme.type-body;
             color: Theme.text;
             overflow: elide;
         }
         if !root.editing: Text {
             text: root.mark.from;
             vertical-alignment: center;
-            font-size: 12px * Theme.text-scale;
+            font-size: Theme.type-caption;
             color: Theme.text-3;
         }
         if !root.editing: Button {
@@ -184,13 +184,13 @@ export component AfterScreen inherits Rectangle {
                     spacing: 2px;
                     Text {
                         text: "After the stream";
-                        font-size: 24px * Theme.text-scale;
+                        font-size: Theme.type-title;
                         font-weight: 600;
                         color: Theme.text;
                     }
                     Text {
                         text: root.model.empty ? "Nothing kept yet. Your next stream's marks, clips and Mic Guard catches show here." : root.model.title;
-                        font-size: 13.5px * Theme.text-scale;
+                        font-size: Theme.type-body;
                         color: Theme.text-2;
                         wrap: word-wrap;
                     }
@@ -224,7 +224,7 @@ export component AfterScreen inherits Rectangle {
                         }
                         if root.model.marks.length == 0: Text {
                             text: "No marks this stream. A Mark this moment key adds one while you're live, timed from when OBS went live.";
-                            font-size: 13px * Theme.text-scale;
+                            font-size: Theme.type-label;
                             color: Theme.text-3;
                             wrap: word-wrap;
                         }
@@ -238,7 +238,7 @@ export component AfterScreen inherits Rectangle {
                         }
                         Text {
                             text: "Paste into your YouTube description";
-                            font-size: 12.5px * Theme.text-scale;
+                            font-size: Theme.type-label;
                             font-weight: 600;
                             color: Theme.text-2;
                         }
@@ -253,7 +253,7 @@ export component AfterScreen inherits Rectangle {
                                 Text {
                                     text: root.model.chapters == "" ? "No chapters yet" : root.model.chapters;
                                     font-family: "IBM Plex Mono";
-                                    font-size: 13px * Theme.text-scale;
+                                    font-size: Theme.type-label;
                                     color: root.model.chapters == "" ? Theme.text-3 : Theme.text;
                                     wrap: word-wrap;
                                 }
@@ -268,7 +268,7 @@ export component AfterScreen inherits Rectangle {
                             }
                             Text {
                                 text: note;
-                                font-size: 12.5px * Theme.text-scale;
+                                font-size: Theme.type-label;
                                 color: Theme.text-2;
                                 wrap: word-wrap;
                                 horizontal-stretch: 1;
@@ -286,7 +286,7 @@ export component AfterScreen inherits Rectangle {
                             Text {
                                 text: "YouTube needs the first at 00:00, three or more chapters, each at least 10 seconds long.";
                                 vertical-alignment: center;
-                                font-size: 12.5px * Theme.text-scale;
+                                font-size: Theme.type-label;
                                 color: Theme.text-3;
                                 wrap: word-wrap;
                                 horizontal-stretch: 1;
@@ -306,7 +306,7 @@ export component AfterScreen inherits Rectangle {
                             }
                             if root.model.clips.length == 0: Text {
                                 text: "No clips. Clips show once OBS says it saved the replay.";
-                                font-size: 13px * Theme.text-scale;
+                                font-size: Theme.type-label;
                                 color: Theme.text-3;
                                 wrap: word-wrap;
                             }
@@ -326,7 +326,7 @@ export component AfterScreen inherits Rectangle {
                             }
                             if root.model.catches.length == 0: Text {
                                 text: "Nothing. Mic Guard didn't need to warn you.";
-                                font-size: 13px * Theme.text-scale;
+                                font-size: Theme.type-label;
                                 color: Theme.text-3;
                                 wrap: word-wrap;
                             }
@@ -350,14 +350,14 @@ export component AfterScreen inherits Rectangle {
                                     alignment: center;
                                     Text {
                                         text: made.label;
-                                        font-size: 13.5px * Theme.text-scale;
+                                        font-size: Theme.type-body;
                                         font-weight: 600;
                                         color: Theme.text;
                                         overflow: elide;
                                     }
                                     Text {
                                         text: made.why;
-                                        font-size: 12.5px * Theme.text-scale;
+                                        font-size: Theme.type-label;
                                         color: Theme.text-2;
                                         wrap: word-wrap;
                                     }
@@ -377,7 +377,7 @@ export component AfterScreen inherits Rectangle {
                             }
                             Text {
                                 text: "A note for your next stream. The check before going live shows it.";
-                                font-size: 12.5px * Theme.text-scale;
+                                font-size: Theme.type-label;
                                 color: Theme.text-2;
                                 wrap: word-wrap;
                             }

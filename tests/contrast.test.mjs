@@ -78,3 +78,10 @@ test("the phone and the PC use the same Midnight", () => {
     ok: "ok", okText: "ok-text", text: "text", text2: "text-2", text3: "text-3", accent: "accent", link: "link" };
   for (const [phone, pc] of Object.entries(same)) assert.equal(PHONE[phone], PC[pc], `phone ${phone} ${PHONE[phone]}, PC ${pc} ${PC[pc]}`);
 });
+
+// Body text aims higher (plan 4.11): the main and second words reach WCAG AAA, 7 to 1,
+// on the surfaces body text sits on; hints and status words keep AA above
+test("body words reach AAA on the PC and the phone", () => {
+  reaches(PC, ["text", "text-2"], ["bg", "surface-1", "surface-2", "card-top", "card-bottom"], 7);
+  reaches(PHONE, ["text", "text2"], ["bg", "surface1", "surface2"], 7);
+});

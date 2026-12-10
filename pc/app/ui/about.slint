@@ -22,13 +22,13 @@ component Promise {
             horizontal-stretch: 1;
             Text {
                 text: root.title;
-                font-size: 14px * Theme.text-scale;
+                font-size: Theme.type-body;
                 font-weight: 600;
                 color: Theme.text;
             }
             Text {
                 text: root.words;
-                font-size: 13px * Theme.text-scale;
+                font-size: Theme.type-label;
                 color: Theme.text-2;
                 wrap: word-wrap;
             }
@@ -59,14 +59,14 @@ export component AboutScreen inherits Rectangle {
                 spacing: 4px;
                 Text {
                     text: root.app-name;
-                    font-size: 28px * Theme.text-scale;
+                    font-size: Theme.type-title-l;
                     font-weight: 600;
                     letter-spacing: -0.4px;
                     color: Theme.text;
                 }
                 Text {
                     text: "Version " + root.version + ". A control deck for streaming and work, with a safety net. Works with OBS Studio.";
-                    font-size: 14.5px * Theme.text-scale;
+                    font-size: Theme.type-body;
                     color: Theme.text-2;
                     wrap: word-wrap;
                 }
@@ -75,7 +75,7 @@ export component AboutScreen inherits Rectangle {
             Card {
                 Text {
                     text: "What it promises";
-                    font-size: 15px * Theme.text-scale;
+                    font-size: Theme.type-body-l;
                     font-weight: 600;
                     color: Theme.text;
                 }
@@ -104,13 +104,13 @@ export component AboutScreen inherits Rectangle {
             Card {
                 Text {
                     text: "Made with";
-                    font-size: 15px * Theme.text-scale;
+                    font-size: Theme.type-body-l;
                     font-weight: 600;
                     color: Theme.text;
                 }
                 Text {
                     text: "IBM Plex fonts and Slint, with other open-source parts. Every part, and its licence, is listed on " + root.website + ".";
-                    font-size: 13px * Theme.text-scale;
+                    font-size: Theme.type-label;
                     color: Theme.text-2;
                     wrap: word-wrap;
                 }

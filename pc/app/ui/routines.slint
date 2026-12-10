@@ -70,7 +70,7 @@ component RoutineLine inherits Rectangle {
                 alignment: start;
                 Text {
                     text: root.item.name;
-                    font-size: 14.5px * Theme.text-scale;
+                    font-size: Theme.type-body;
                     font-weight: 600;
                     color: Theme.text;
                     overflow: elide;
@@ -86,7 +86,7 @@ component RoutineLine inherits Rectangle {
             }
             Text {
                 text: root.item.when + " · " + root.item.steps;
-                font-size: 12.5px * Theme.text-scale;
+                font-size: Theme.type-label;
                 color: Theme.text-2;
                 overflow: elide;
             }
@@ -121,7 +121,7 @@ component RunLine {
             min-width: 64px;
             vertical-alignment: center;
             font-family: "IBM Plex Mono";
-            font-size: 12.5px * Theme.text-scale;
+            font-size: Theme.type-label;
             color: Theme.text-2;
         }
         VerticalLayout {
@@ -129,13 +129,13 @@ component RunLine {
             alignment: center;
             Text {
                 text: root.run.name + ": " + root.run.text;
-                font-size: 13.5px * Theme.text-scale;
+                font-size: Theme.type-body;
                 color: Theme.text;
                 wrap: word-wrap;
             }
             Text {
                 text: root.run.why;
-                font-size: 12px * Theme.text-scale;
+                font-size: Theme.type-caption;
                 color: Theme.text-3;
                 wrap: word-wrap;
             }
@@ -172,7 +172,7 @@ component RoutineEditorCard inherits Card {
         }
         Text {
             text: "Name";
-            font-size: 12.5px * Theme.text-scale;
+            font-size: Theme.type-label;
             font-weight: 600;
             color: Theme.text-2;
         }
@@ -183,7 +183,7 @@ component RoutineEditorCard inherits Card {
         }
         Text {
             text: "When";
-            font-size: 12.5px * Theme.text-scale;
+            font-size: Theme.type-label;
             font-weight: 600;
             color: Theme.text-2;
         }
@@ -218,7 +218,7 @@ component RoutineEditorCard inherits Card {
             }
             Text {
                 text: "Its file name, as Task Manager shows it. Only the name is read, never a window.";
-                font-size: 12px * Theme.text-scale;
+                font-size: Theme.type-caption;
                 color: Theme.text-3;
                 wrap: word-wrap;
             }
@@ -234,13 +234,13 @@ component RoutineEditorCard inherits Card {
         }
         Text {
             text: "Then";
-            font-size: 12.5px * Theme.text-scale;
+            font-size: Theme.type-label;
             font-weight: 600;
             color: Theme.text-2;
         }
         if root.draft.steps.length == 0: Text {
             text: "No steps yet. Each step waits for OBS to say it's done before the next.";
-            font-size: 13px * Theme.text-scale;
+            font-size: Theme.type-label;
             color: Theme.text-3;
             wrap: word-wrap;
         }
@@ -260,7 +260,7 @@ component RoutineEditorCard inherits Card {
                 Text {
                     text: (i + 1) + ". " + step;
                     vertical-alignment: center;
-                    font-size: 13.5px * Theme.text-scale;
+                    font-size: Theme.type-body;
                     color: Theme.text;
                     horizontal-stretch: 1;
                     overflow: elide;
@@ -310,7 +310,7 @@ component RoutineEditorCard inherits Card {
             }
             Text {
                 text: problem;
-                font-size: 12.5px * Theme.text-scale;
+                font-size: Theme.type-label;
                 color: Theme.text-2;
                 wrap: word-wrap;
                 horizontal-stretch: 1;
@@ -381,13 +381,13 @@ export component RoutinesScreen inherits Rectangle {
                     spacing: 2px;
                     Text {
                         text: "Routines";
-                        font-size: 24px * Theme.text-scale;
+                        font-size: Theme.type-title;
                         font-weight: 600;
                         color: Theme.text;
                     }
                     Text {
                         text: "When this happens, do these steps. Each step waits for OBS; Panic stops a routine.";
-                        font-size: 13.5px * Theme.text-scale;
+                        font-size: Theme.type-body;
                         color: Theme.text-2;
                         wrap: word-wrap;
                     }
@@ -415,7 +415,7 @@ export component RoutinesScreen inherits Rectangle {
                             }
                             if root.model.routines.length == 0: Text {
                                 text: "None yet. New routine makes one: say When, then add its steps.";
-                                font-size: 13px * Theme.text-scale;
+                                font-size: Theme.type-label;
                                 color: Theme.text-3;
                                 wrap: word-wrap;
                             }
@@ -459,7 +459,7 @@ export component RoutinesScreen inherits Rectangle {
                         }
                         if root.model.runs.length == 0: Text {
                             text: "Nothing ran yet. Each run shows here: what started it and how it went.";
-                            font-size: 13px * Theme.text-scale;
+                            font-size: Theme.type-label;
                             color: Theme.text-3;
                             wrap: word-wrap;
                         }
@@ -468,7 +468,7 @@ export component RoutinesScreen inherits Rectangle {
                         }
                         Text {
                             text: "Kept until the app quits.";
-                            font-size: 12px * Theme.text-scale;
+                            font-size: Theme.type-caption;
                             color: Theme.text-3;
                         }
                     }

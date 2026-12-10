@@ -19,6 +19,13 @@ From the review of 15 November 2026; on hold until there is a working product (C
 
 Decisions up to 22 November 2026, from the first app, are in [decisions-archive.md](decisions-archive.md).
 
+## 10 December 2026: one token list (plan 4.11)
+
+- `docs/design/tokens.json` is the one list of spacing, corners, type sizes and motion for the PC app, the phone and the website; a test fails if any of them differs.
+- One type scale, 12, 13, 14, 16, 18, 20, 24, 28 and 40: the in-between sizes (11.5, 12.5, 13.5, 14.5, 15, 17, 22, 26) moved to the nearest step, mostly up a little. Card titles and key names are 16 (were 15), section titles 18 (were 17).
+- The website's quick motion is 120 ms like the apps (was 160 ms).
+- Body text (the main and second words) is checked at WCAG AAA, 7:1; hints and status words stay at AA.
+
 ## 10 December 2026: the app's own top bar (plan 6.6)
 
 - The window has no Windows title bar; the app's bar across the top holds the sidebar's fold button and the name, Find anything (moved from the sidebar), the on-air chip (moved from the sidebar), then minimise, maximise and close at Windows' own size (46 px wide, 48 tall; close turns Windows' red). The fold button left the bottom of the sidebar (6.3) for the bar; below 1100 px it opens the folded sidebar for a while.

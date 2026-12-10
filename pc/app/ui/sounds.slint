@@ -78,13 +78,13 @@ export component SoundsScreen inherits Rectangle {
                     spacing: 4px;
                     Text {
                         text: "Sounds";
-                        font-size: 28px * Theme.text-scale;
+                        font-size: Theme.type-title-l;
                         font-weight: 600;
                         color: Theme.text;
                     }
                     Text {
                         text: "Your own sounds, played from your phone. " + root.model.where + ". The files stay on this PC.";
-                        font-size: 14.5px * Theme.text-scale;
+                        font-size: Theme.type-body;
                         color: Theme.text-2;
                         wrap: word-wrap;
                     }
@@ -102,7 +102,7 @@ export component SoundsScreen inherits Rectangle {
                     spacing: 10px;
                     Text {
                         text: "All sounds: " + root.model.master + "%";
-                        font-size: 15px * Theme.text-scale;
+                        font-size: Theme.type-body-l;
                         font-weight: 600;
                         color: Theme.text;
                         vertical-alignment: center;
@@ -121,10 +121,10 @@ export component SoundsScreen inherits Rectangle {
                         spacing: 10px;
                         VerticalLayout {
                             horizontal-stretch: 1;
-                            Text { text: "Play both"; font-size: 15px; font-weight: 600; color: Theme.text; }
+                            Text { text: "Play both"; font-size: Theme.type-body-l; font-weight: 600; color: Theme.text; }
                             Text {
                                 text: root.model.both ? "A sound tapped while another plays joins it" : "A sound tapped while another plays stops the first";
-                                font-size: 13px * Theme.text-scale;
+                                font-size: Theme.type-label;
                                 color: Theme.text-2;
                                 wrap: word-wrap;
                             }
@@ -135,10 +135,10 @@ export component SoundsScreen inherits Rectangle {
                         spacing: 10px;
                         VerticalLayout {
                             horizontal-stretch: 1;
-                            Text { text: "Quieter music while a sound plays"; font-size: 15px; font-weight: 600; color: Theme.text; }
+                            Text { text: "Quieter music while a sound plays"; font-size: Theme.type-body-l; font-weight: 600; color: Theme.text; }
                             Text {
                                 text: "OBS's desktop sound goes down while a sound plays, and back after";
-                                font-size: 13px * Theme.text-scale;
+                                font-size: Theme.type-label;
                                 color: Theme.text-2;
                                 wrap: word-wrap;
                             }
@@ -149,7 +149,7 @@ export component SoundsScreen inherits Rectangle {
                         spacing: 10px;
                         Text {
                             text: "Show as";
-                            font-size: 15px * Theme.text-scale;
+                            font-size: Theme.type-body-l;
                             font-weight: 600;
                             color: Theme.text;
                             vertical-alignment: center;
@@ -163,7 +163,7 @@ export component SoundsScreen inherits Rectangle {
 
             if root.model.rows.length == 0: Text {
                 text: "No sounds yet. Add an MP3 or WAV file of your own (up to 15 MB).";
-                font-size: 14px * Theme.text-scale;
+                font-size: Theme.type-body;
                 color: Theme.text-2;
                 wrap: word-wrap;
             }
@@ -191,7 +191,7 @@ export component SoundsScreen inherits Rectangle {
                         alignment: center;
                         Text {
                             text: row.name;
-                            font-size: 15px * Theme.text-scale;
+                            font-size: Theme.type-body-l;
                             font-weight: 600;
                             color: Theme.text;
                             horizontal-alignment: center;
@@ -199,7 +199,7 @@ export component SoundsScreen inherits Rectangle {
                         }
                         Text {
                             text: row.group == "" ? row.volume + "%" : row.group + " · " + row.volume + "%";
-                            font-size: 12.5px * Theme.text-scale;
+                            font-size: Theme.type-label;
                             color: Theme.text-2;
                             horizontal-alignment: center;
                             overflow: elide;
@@ -220,20 +220,20 @@ export component SoundsScreen inherits Rectangle {
                                 alignment: center;
                                 Text {
                                     text: row.name;
-                                    font-size: 15px * Theme.text-scale;
+                                    font-size: Theme.type-body-l;
                                     color: Theme.text;
                                     overflow: elide;
                                 }
                                 if row.group != "" || !row.shown || row.fade || row.length != "Whole sound" || row.start != "0.0": Text {
                                     text: (row.group != "" ? row.group + " · " : "") + (row.shown ? "" : "Not on phones · ") + (row.fade ? "Fades · " : "") + (row.start != "0.0" ? "From " + row.start + " s · " : "") + row.length;
-                                    font-size: 12.5px * Theme.text-scale;
+                                    font-size: Theme.type-label;
                                     color: Theme.text-2;
                                     overflow: elide;
                                 }
                             }
                             Text {
                                 text: row.volume + "%";
-                                font-size: 14px * Theme.text-scale;
+                                font-size: Theme.type-body;
                                 color: Theme.text-2;
                                 vertical-alignment: center;
                             }
@@ -252,7 +252,7 @@ export component SoundsScreen inherits Rectangle {
                             spacing: 10px;
                             HorizontalLayout {
                                 spacing: 10px;
-                                Text { text: "Group"; font-size: 14px; color: Theme.text; vertical-alignment: center; width: 110px; }
+                                Text { text: "Group"; font-size: Theme.type-body; color: Theme.text; vertical-alignment: center; width: 110px; }
                                 LineEdit {
                                     width: 220px;
                                     text: row.group;
@@ -260,21 +260,21 @@ export component SoundsScreen inherits Rectangle {
                                     accessible-label: "Group for " + row.name;
                                     accepted(text) => { root.group(row.id, text); }
                                 }
-                                Text { text: "Press Enter to keep it"; font-size: 12.5px; color: Theme.text-2; vertical-alignment: center; }
+                                Text { text: "Press Enter to keep it"; font-size: Theme.type-label; color: Theme.text-2; vertical-alignment: center; }
                             }
                             HorizontalLayout {
                                 spacing: 10px;
-                                Text { text: "On phones"; font-size: 14px; color: Theme.text; vertical-alignment: center; horizontal-stretch: 1; }
+                                Text { text: "On phones"; font-size: Theme.type-body; color: Theme.text; vertical-alignment: center; horizontal-stretch: 1; }
                                 Switch { on: row.shown; label: "Show " + row.name + " on phones"; toggled(on) => { root.shown(row.id, on); } }
                             }
                             HorizontalLayout {
                                 spacing: 10px;
-                                Text { text: "Fade in and out"; font-size: 14px; color: Theme.text; vertical-alignment: center; horizontal-stretch: 1; }
+                                Text { text: "Fade in and out"; font-size: Theme.type-body; color: Theme.text; vertical-alignment: center; horizontal-stretch: 1; }
                                 Switch { on: row.fade; label: "Fade " + row.name + " in and out"; toggled(on) => { root.fade(row.id, on); } }
                             }
                             HorizontalLayout {
                                 spacing: 10px;
-                                Text { text: "Starts at " + row.start + " s"; font-size: 14px; color: Theme.text; vertical-alignment: center; horizontal-stretch: 1; }
+                                Text { text: "Starts at " + row.start + " s"; font-size: Theme.type-body; color: Theme.text; vertical-alignment: center; horizontal-stretch: 1; }
                                 Button { text: "−1 s"; compact: true; description: "Start 1 second sooner"; clicked => { root.trim-start(row.id, -1000); } }
                                 Button { text: "−0.1"; compact: true; description: "Start a tenth of a second sooner"; clicked => { root.trim-start(row.id, -100); } }
                                 Button { text: "+0.1"; compact: true; description: "Start a tenth of a second later"; clicked => { root.trim-start(row.id, 100); } }
@@ -282,7 +282,7 @@ export component SoundsScreen inherits Rectangle {
                             }
                             HorizontalLayout {
                                 spacing: 10px;
-                                Text { text: "Plays for: " + row.length; font-size: 14px; color: Theme.text; vertical-alignment: center; horizontal-stretch: 1; }
+                                Text { text: "Plays for: " + row.length; font-size: Theme.type-body; color: Theme.text; vertical-alignment: center; horizontal-stretch: 1; }
                                 Button { text: "Shorter"; compact: true; description: "Play it for less time"; clicked => { root.length(row.id, -1); } }
                                 Button { text: "Longer"; compact: true; description: "Play it for more time"; clicked => { root.length(row.id, 1); } }
                             }

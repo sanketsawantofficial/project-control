@@ -46,9 +46,9 @@ fun TourCard(step: Int, onNext: () -> Unit, onSkip: () -> Unit) {
     ) {
         BasicText(
             t(title) + "  ·  ${step + 1}/${TOUR.size}",
-            style = TextStyle(color = Midnight.text, fontSize = 16.sp, fontWeight = FontWeight.SemiBold),
+            style = TextStyle(color = Midnight.text, fontSize = Type.bodyL, fontWeight = FontWeight.SemiBold),
         )
-        BasicText(t(words), style = TextStyle(color = Midnight.text2, fontSize = 14.sp))
+        BasicText(t(words), style = TextStyle(color = Midnight.text2, fontSize = Type.body))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
             TourButton(t("Skip"), false, onSkip)
             TourButton(t(if (nextTourStep(step) == null) "Done" else "Next"), true, onNext)
@@ -60,7 +60,7 @@ fun TourCard(step: Int, onNext: () -> Unit, onSkip: () -> Unit) {
 private fun TourButton(words: String, main: Boolean, onClick: () -> Unit) {
     BasicText(
         words,
-        style = TextStyle(color = if (main) Midnight.bg else Midnight.text, fontSize = 14.sp, fontWeight = FontWeight.Medium),
+        style = TextStyle(color = if (main) Midnight.bg else Midnight.text, fontSize = Type.body, fontWeight = FontWeight.Medium),
         modifier = Modifier
             .heightIn(min = 44.dp)
             .background(if (main) Midnight.accent else Midnight.surface3, RoundedCornerShape(Radius.s))
