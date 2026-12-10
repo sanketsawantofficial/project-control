@@ -390,12 +390,12 @@ export component SettingsScreen inherits Rectangle {
     property <[string]> titles: ["Profile", "Chat on your phone", "OBS Studio", "Panic", "Mic Guard", "Before you go live", "Show plan", "Security", "Decks in files and backups", "Alerts by the clock", "On top of your games", "Shortcuts", "Closing the window", "Starting and updates", "Effects", "Look", "Privacy", "About", "Remove and reset"];
     property <[length]> tops: [s0.y, s1.y, s2.y, s3.y, s4.y, s5.y, s6.y, s7.y, s8.y, s9.y, s10.y, s11.y, s12.y, s13.y, s14.y, s15.y, s16.y, s17.y, s18.y];
     property <bool> side-list: root.width >= 1000px;
-    property <length> scrolled: -sv.viewport-y;
+    property <length> scrolled: -sv.content-y;
     property <length> furthest: max(0px, page.preferred-height - sv.visible-height);
     property <int> picked: -1;
     function jump(index: int) {
         root.picked = index;
-        sv.viewport-y = -min(root.furthest, max(0px, root.tops[index] - 16px));
+        sv.content-y = -min(root.furthest, max(0px, root.tops[index] - 16px));
     }
     function in-view(index: int) -> bool {
         if root.picked >= 0 && root.scrolled >= root.furthest - 1px {
@@ -412,7 +412,7 @@ export component SettingsScreen inherits Rectangle {
         accessible-role: AccessibleRole.list;
         accessible-label: "Jump to a section";
         Flickable {
-            viewport-height: jumps.preferred-height;
+            content-height: jumps.preferred-height;
             jumps := VerticalLayout {
                 padding-left: Theme.margin(root.width) - 8px;
                 padding-right: 8px;
