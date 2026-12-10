@@ -2,7 +2,7 @@
 
 Everything the owner asked for, once each, in the order we build it. Every item has a number (phase.item) that stays the same, so "do 4.2" always means the same thing. New wishes get the next free number in the phase they belong to; the Inbox at the end records who asked and when.
 
-**Now:** 9.1. **Next:** 9.2, then phase 5. Phase 3 (the website) goes with the next major release.
+**Now:** 9.2. **Next:** phase 5 (5.1, 5.6). Phase 3 (the website) goes with the next major release.
 
 **Order of phases:** 1, 2, 4, 9, 5, 6, 7; 3 with the next major release; 8 when the owner tries it.
 
@@ -82,6 +82,7 @@ The base every screen is drawn with, so it comes before the layouts. Pictures go
 | 5.3 | Profile picture in the header: needs a decision on size and where it's kept | Waits: decision |
 | 5.4 | **Full screen:** the phone's status and navigation bars hide while the deck is open, a swipe from the edge shows them for a moment (Android's immersive mode); keys stay clear of the camera cut-out; a setting turns it off | To do |
 | 5.5 | **Fewer pop-ups on the phone:** a note shows only when it tells you something you can't see on the key (a failure, a held safety warning); a key that answers with its own light needs no note; notes never sit over the keys you tap next (Material 3 snackbar rules) | To do |
+| 5.6 | **Three keys a row, icons first:** a phone upright shows three keys across by default (two only when the keys would drop under 96 dp); a key with a clear icon (clip, go live, record, mic, mark…) shows the icon alone, its name only with Show words and always to screen readers; scenes, text and keys without a meaningful icon keep their name | To do |
 
 ## Phase 6: the PC app's pages
 
@@ -109,7 +110,7 @@ The owner (10 Dec): it is a control app for work, editing, streaming, gaming and
 
 | # | Item | Status |
 | --- | --- | --- |
-| 9.1 | **Research:** what the leading control decks offer and how people use them (Elgato Stream Deck and its plugin store, Touch Portal, Logitech's MX Creative Console and Loupedeck, Razer's Stream Controller, Macro Deck, Deckboard, Bitfocus Companion), compared with our feature map; the gaps, in order of how many people need them | Next after phase 4 |
+| 9.1 | **Research:** what the leading control decks offer and how people use them (Elgato Stream Deck and its plugin store, Touch Portal, Logitech's MX Creative Console and Loupedeck, Razer's Stream Controller, Macro Deck, Deckboard, Bitfocus Companion), compared with our feature map; the gaps, in order of how many people need them | Done: [control-decks.md](design/control-decks.md) |
 | 9.2 | **OBS stops being first:** first run asks what the deck is for (work, editing, streaming, gaming, everyday, presenting) and needs no OBS; Home and the Deck page show OBS's live numbers only on a streaming deck; the product's words in `product.md` and CLAUDE.md say "control deck" first | To do |
 | 9.3 | **Templates:** a gallery of ready decks with a preview and one-tap add: editing apps (Premiere Pro, DaVinci Resolve, CapCut, Photoshop), office (Excel, Word, PowerPoint, Teams), gaming (Discord, clips), everyday (media, volume), each in the deck file format so adding one needs no new code | To do |
 | 9.4 | **Macros:** keys that run steps built in the editor: key presses (down, up, together), text, waits, repeat, and conditions on what's open. No recorder: the app never watches the keyboard (CLAUDE.md) | To do |
@@ -173,6 +174,7 @@ The owner's wishes, oldest first, and the item each became.
 | 10 Dec | Padding and margins: screens feel filled edge to edge | 4.7 |
 | 10 Dec | Docks (side panels) for settings and changes; use the sidebar better | 6.7 |
 | 10 Dec | Phone toasts pop up between taps: only when needed | 5.5 |
+| 10 Dec | Proper icons for clip, go live and the rest; three keys a row; no words where they aren't needed | 5.6 (the icons themselves: 4.4, done on develop) |
 | 10 Dec | A proper end to the PC sidebar | 6.3 |
 | 10 Dec | Not an OBS app and not only streaming: control for work, editing, streaming, gaming and fun; all key types, macros, templates, many apps, as people use them worldwide | Phase 9 |
 | 10 Dec | Tools, decks and pages in one scrollable, looping row on the phone; the same row on the PC, with hide and edit icons in Edit deck | 5.1, 6.1 |
