@@ -485,23 +485,6 @@ fn fields_offer_obs_names_and_keep_one_obs_does_not_list() {
 }
 
 #[test]
-fn the_first_runs_offer_names_the_decks_and_keys() {
-    use deck_app::view::ImportOffer;
-    use deck_app::words::import_offer;
-    let one = import_offer(&ImportOffer {
-        decks: vec!["Streaming".into()],
-        keys: 1,
-    });
-    assert!(one.starts_with("The earlier version of the app has 1 deck (Streaming), with 1 key."));
-    let two = import_offer(&ImportOffer {
-        decks: vec!["Streaming".into(), "Work".into()],
-        keys: 12,
-    });
-    assert!(two.contains("2 decks (Streaming, Work), with 12 keys"));
-    assert!(two.contains("isn't changed"));
-}
-
-#[test]
 fn a_paused_mic_guard_says_when_it_comes_back() {
     let mut view = off_air();
     let mut settings = (*view.settings).clone();

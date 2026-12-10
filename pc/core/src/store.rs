@@ -13,12 +13,10 @@ use crate::deck::{self, Settings, SettingsError};
 
 /// The folder both apps share, named in product.toml (DATA_FOLDER).
 pub const DATA_FOLDER: &str = env!("DECK_DATA_FOLDER");
-/// The PC app's own files go in this folder inside it, apart from the first Python app's.
+/// The PC app's own files go in this folder inside it.
 pub const APP_FOLDER: &str = "pc";
 /// The deck file's name.
 pub const DECK_FILE: &str = "deck.json";
-/// The first Python app's settings file, which this app reads once and never changes.
-pub const CURRENT_APP_FILE: &str = "settings.json";
 
 /// The shared folder: `%APPDATA%\<DATA_FOLDER>` on Windows, `~/.config/<DATA_FOLDER>`
 /// elsewhere.
@@ -151,18 +149,6 @@ pub fn write_whole_file(path: &Path, bytes: &[u8]) -> io::Result<()> {
         return Err(error);
     }
     Ok(())
-}
-
-/// The current app's decks and settings, read once from its own file in the shared
-/// folder, with fresh ids. The file itself is never changed. `None` if there is none.
-pub fn import_current_app(shared: &Path) -> Result<Option<Settings>, SettingsError> {
-    let path = shared.join(CURRENT_APP_FILE);
-    let bytes = match fs::read(&path) {
-        Ok(bytes) => bytes,
-        Err(_) => return Ok(None),
-    };
-    let (parsed, _) = read(&bytes)?;
-    Ok(Some(parsed.settings))
 }
 
 /// How many automatic backups are kept (one a day, the newest).

@@ -31,8 +31,7 @@ use tokio::task::JoinHandle;
 
 use crate::network;
 use crate::view::{
-    Asking, ImportOffer, LinkView, LogEntry, ObsView, PhoneHealth, PhoneView, StreamStats, Toast,
-    View,
+    Asking, LinkView, LogEntry, ObsView, PhoneHealth, PhoneView, StreamStats, Toast, View,
 };
 
 /// The window's own name on the hub: its answers come back to it, not to a phone. (A
@@ -121,8 +120,6 @@ pub enum ObsChoice {
 pub struct Options {
     /// The app's own folder: the deck, the PC's certificate, the paired phones.
     pub folder: PathBuf,
-    /// The current app's folder, read once to bring its decks over. Never written.
-    pub shared: PathBuf,
     pub obs: ObsChoice,
     /// The phones' port; `None`: 8780, or the next free one.
     pub port: Option<u16>,
@@ -142,7 +139,6 @@ impl Options {
     pub fn for_this_pc(laptop: Arc<dyn Laptop>) -> Options {
         Options {
             folder: store::app_folder(),
-            shared: store::shared_folder(),
             obs: ObsChoice::ThisPc {
                 port: None,
                 password: None,
@@ -167,7 +163,6 @@ struct Inner {
     link: Arc<Link>,
     view: watch::Sender<View>,
     folder: PathBuf,
-    shared: PathBuf,
     deck_path: PathBuf,
     /// False when the deck file came from a newer app: it is never written over.
     writable: AtomicBool,
@@ -182,8 +177,6 @@ struct Inner {
     /// Wakes the OBS loop at once: a password was typed, or "use OBS" changed.
     obs_wake: Notify,
     stop: watch::Sender<bool>,
-    /// The current app's decks, offered on first start until the person answers.
-    import: Mutex<Option<Settings>>,
     /// The window's own requests waiting for their answers.
     answers: Mutex<HashMap<u64, oneshot::Sender<Value>>>,
     next_id: AtomicU64,
@@ -285,11 +278,10 @@ impl Engine {
     pub async fn start(options: Options) -> io::Result<Engine> {
         std::fs::create_dir_all(&options.folder)?;
 
-        // The deck, or on first start the offer to bring the current app's decks over
+        // The deck
         let deck_path = options.folder.join(store::DECK_FILE);
-        let first_start = !deck_path.exists();
         let mut writable = true;
-        let (settings, mut problem) = match store::load(&deck_path) {
+        let (settings, problem) = match store::load(&deck_path) {
             Ok(loaded) => (loaded.settings, loaded.problem),
             Err(LoadError::TooNew) => {
                 writable = false;
@@ -302,18 +294,6 @@ impl Engine {
                 (Settings::default(), Some(words))
             }
         };
-        let mut offer = None;
-        if first_start {
-            match store::import_current_app(&options.shared) {
-                Ok(found) => offer = found,
-                Err(error) => {
-                    problem = Some(format!(
-                        "Your decks in the earlier version of the app couldn't be read, so none were brought over: {error}"
-                    ))
-                }
-            }
-        }
-
         // The hub, and the stand-in OBS if that's the choice
         let runner = Arc::new(Runner::new(None, options.laptop.clone()));
         let (hub, out) = Hub::new(settings.clone(), runner.clone());
@@ -323,10 +303,8 @@ impl Engine {
         };
         hub.set_practice(stand_in.is_some());
 
-        // The sound board: the person's own sounds, kept in the app's folder; the
-        // current app's come over once, copied
+        // The sound board: the person's own sounds, kept in the app's folder
         let sounds = options.folder.join("sounds");
-        deck_core::sounds::bring_over(&options.shared.join("sounds"), &sounds);
         hub.set_sounds(deck_core::sounds::Library::open(&sounds));
         // Key pictures: kept in the app's folder, sent to phones once each
         hub.set_pictures(options.folder.clone());
@@ -361,7 +339,6 @@ impl Engine {
             state: hub.state_message(),
             check: hub.check(false),
             settings: Arc::new(settings),
-            import: offer.as_ref().map(offer_of),
             problem,
             recaps: recap::load_all(&options.folder.join(recap::FOLDER), now()),
             usage: Arc::new(deck_core::usage::read(
@@ -388,7 +365,6 @@ impl Engine {
                 link: link.clone(),
                 view,
                 folder: options.folder,
-                shared: options.shared,
                 deck_path,
                 writable: AtomicBool::new(writable),
                 runtime: Handle::current(),
@@ -399,7 +375,6 @@ impl Engine {
                 obs: Mutex::new(None),
                 obs_wake: Notify::new(),
                 stop,
-                import: Mutex::new(offer),
                 answers: Mutex::new(HashMap::new()),
                 next_id: AtomicU64::new(0),
                 toasts: AtomicU64::new(0),
@@ -1520,29 +1495,6 @@ impl Engine {
         }
     }
 
-    /// The first start's question: bring the current app's decks over, or start fresh.
-    /// Either way the answer is saved, so it is asked only once.
-    pub fn answer_import(&self, bring_over: bool) -> Result<(), String> {
-        let offered = lock(&self.inner.import).take();
-        let settings = match (bring_over, offered) {
-            (true, Some(settings)) => settings,
-            (true, None) => return Err("There are no decks to bring over".into()),
-            (false, _) => self.inner.hub.settings(),
-        };
-        self.save_settings(settings)?;
-        self.change_view(|view| view.import = None);
-        if bring_over {
-            let decks = self.inner.hub.settings().profiles.len();
-            let words = if decks == 1 {
-                "Your deck is here".to_string()
-            } else {
-                format!("Your {decks} decks are here")
-            };
-            self.toast(true, words);
-        }
-        Ok(())
-    }
-
     // Phones
 
     fn refresh_phones(&self) {
@@ -2002,7 +1954,7 @@ impl Engine {
     }
 
     /// Passwords to try, in order: given when the app started, OBS's own file, typed
-    /// on this PC, typed in the current app. A stale one never locks OBS out.
+    /// on this PC. A stale one never locks OBS out.
     fn passwords(&self, given: Option<String>, found: Option<String>) -> Vec<Option<String>> {
         let typed = |folder: &Path| {
             std::fs::read_to_string(folder.join(PASSWORD_FILE))
@@ -2011,14 +1963,9 @@ impl Engine {
                 .filter(|text| text.len() <= 200 && !text.chars().any(char::is_control))
         };
         let mut all: Vec<String> = Vec::new();
-        for password in [
-            given,
-            found,
-            typed(&self.inner.folder),
-            typed(&self.inner.shared),
-        ]
-        .into_iter()
-        .flatten()
+        for password in [given, found, typed(&self.inner.folder)]
+            .into_iter()
+            .flatten()
         {
             if !password.is_empty() && !all.contains(&password) {
                 all.push(password);
@@ -2375,14 +2322,6 @@ pub fn duration_words(seconds: i64) -> String {
         (0, minutes) => format!("{minutes} min"),
         (hours, 0) => format!("{hours} h"),
         (hours, minutes) => format!("{hours} h {minutes} min"),
-    }
-}
-
-/// What the first start offers to bring over, in words for the screen.
-fn offer_of(settings: &Settings) -> ImportOffer {
-    ImportOffer {
-        decks: settings.profiles.iter().map(|p| p.name.clone()).collect(),
-        keys: settings.every_key().len(),
     }
 }
 

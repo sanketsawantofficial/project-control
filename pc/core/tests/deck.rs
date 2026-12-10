@@ -704,20 +704,6 @@ fn an_older_file_is_kept_as_a_backup_and_saved_with_ids() {
 }
 
 #[test]
-fn the_current_apps_file_is_read_and_never_changed() {
-    let folder = Folder::new("import");
-    assert!(store::import_current_app(&folder.0).unwrap().is_none());
-    let path = folder.file("settings.json");
-    let text =
-        std::fs::read_to_string(format!("{ROOT}/tests/vectors/decks/current-app.json")).unwrap();
-    std::fs::write(&path, &text).unwrap();
-    let imported = store::import_current_app(&folder.0).unwrap().unwrap();
-    assert_eq!(imported.profiles.len(), 9);
-    assert_eq!(std::fs::read_to_string(&path).unwrap(), text);
-    assert_eq!(folder.names(), ["settings.json"]);
-}
-
-#[test]
 fn the_new_app_keeps_its_files_apart_from_the_current_one() {
     let folder = store::app_folder();
     assert!(folder.ends_with(Path::new(store::DATA_FOLDER).join(store::APP_FOLDER)));

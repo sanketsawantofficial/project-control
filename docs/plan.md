@@ -2,7 +2,7 @@
 
 Everything the owner asked for, once each, in the order we build it. Every item has a number (phase.item) that stays the same, so "do 4.2" always means the same thing. New wishes get the next free number in the phase they belong to; the Inbox at the end records who asked and when.
 
-**Now:** 4.4 on the PC, once the owner says yes to the phone's key. **Next:** 4.5, 4.6. Phase 3 (the website) goes with the next major release.
+**Now:** 4.4 on the PC. **Next:** 4.5, 4.6. Phase 3 (the website) goes with the next major release.
 
 **Order of phases:** 1, 2, 4, 9, 5, 6, 7; 3 with the next major release; 8 when the owner tries it.
 
@@ -46,7 +46,7 @@ A wish that arrives during an item goes into the Inbox; the item in hand is fini
 | 2.2 | Unused files: checked every website file, Studio page and picture; all are used (the picture scripts and the Studio list them by name), so nothing went | Done (0.67.0) |
 | 2.3 | 18 code comments in `pc/` that pointed at the first app's files now say what the code does; four Cargo files wrongly said the version came from a Python file | Done (0.67.0) |
 | 2.4 | The installer no longer removes the first app (the owner's laptop is past it); its release note says so | Done (0.67.0) |
-| 2.5 | The PC app's offer, on first start, to bring decks and sounds over from the first app: the code, its screen and its tests go | Now |
+| 2.5 | The PC app's offer to bring decks and sounds over from the first app is gone: the code, the first-run screen, the old app's typed OBS password, and their tests. Decks in the old file format still load (a worked example checks it) | Done (0.67.0) |
 
 ## Phase 3: the website
 

@@ -18,10 +18,6 @@ use deck_obs::{FakeObs, FakeOptions};
 use serde_json::{json, Value};
 
 const MIC: &str = "Mic/Aux";
-const CURRENT_APP: &str = concat!(
-    env!("CARGO_MANIFEST_DIR"),
-    "/../../tests/vectors/decks/current-app.json"
-);
 
 /// A new empty folder: the app's own, with the current app's beside it.
 fn folders() -> (PathBuf, PathBuf) {
@@ -38,10 +34,9 @@ fn folders() -> (PathBuf, PathBuf) {
     (folder, shared)
 }
 
-fn options(folder: &Path, shared: &Path, obs: ObsChoice) -> Options {
+fn options(folder: &Path, _shared: &Path, obs: ObsChoice) -> Options {
     Options {
         folder: folder.to_path_buf(),
-        shared: shared.to_path_buf(),
         obs,
         port: Some(0),
         laptop: Arc::new(FakeLaptop::new()),
@@ -246,60 +241,6 @@ async fn a_deck_for_work_only_never_looks_for_obs() {
 }
 
 // The deck on disk
-
-#[tokio::test]
-async fn first_start_offers_the_current_apps_decks_and_never_changes_its_file() {
-    let fake = FakeObs::start().await.unwrap();
-    let (folder, shared) = folders();
-    let original = std::fs::read(CURRENT_APP).unwrap();
-    std::fs::write(shared.join(store::CURRENT_APP_FILE), &original).unwrap();
-    let engine = Engine::start(options(&folder, &shared, at(&fake)))
-        .await
-        .unwrap();
-    let offer = engine.snapshot().import.expect("an offer");
-    assert_eq!(offer.decks.len(), 9);
-    assert!(offer.keys > 20, "{offer:?}");
-
-    engine.answer_import(true).unwrap();
-    let view = engine.snapshot();
-    assert!(view.import.is_none());
-    assert_eq!(view.settings.profiles.len(), 9);
-    assert_eq!(view.toast.unwrap().text, "Your 9 decks are here");
-    assert!(folder.join(store::DECK_FILE).exists());
-    assert_eq!(
-        std::fs::read(shared.join(store::CURRENT_APP_FILE)).unwrap(),
-        original,
-        "the current app's file is read, never written"
-    );
-    engine.stop();
-
-    // Asked once only
-    let engine = Engine::start(options(&folder, &shared, at(&fake)))
-        .await
-        .unwrap();
-    assert!(engine.snapshot().import.is_none());
-    assert_eq!(engine.hub().settings().profiles.len(), 9);
-    engine.stop();
-}
-
-#[tokio::test]
-async fn starting_fresh_is_remembered_too() {
-    let fake = FakeObs::start().await.unwrap();
-    let (folder, shared) = folders();
-    std::fs::copy(CURRENT_APP, shared.join(store::CURRENT_APP_FILE)).unwrap();
-    let engine = Engine::start(options(&folder, &shared, at(&fake)))
-        .await
-        .unwrap();
-    assert!(engine.snapshot().import.is_some());
-    engine.answer_import(false).unwrap();
-    engine.stop();
-    let engine = Engine::start(options(&folder, &shared, at(&fake)))
-        .await
-        .unwrap();
-    assert!(engine.snapshot().import.is_none());
-    assert_eq!(engine.hub().settings().profiles.len(), 1);
-    engine.stop();
-}
 
 #[tokio::test]
 async fn a_deck_file_from_a_newer_app_is_left_alone() {
