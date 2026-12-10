@@ -34,8 +34,6 @@ pub struct View {
     pub asking: Option<Asking>,
     /// The decks and settings in use.
     pub settings: Arc<Settings>,
-    /// On first start: the current app's decks, offered until the person answers.
-    pub import: Option<ImportOffer>,
     /// The latest answer to something done from the window ("Hidden. Tap Undo…").
     pub toast: Option<Toast>,
     pub link: LinkView,
@@ -154,14 +152,6 @@ pub struct Asking {
     pub name: String,
     /// The six digits both screens show.
     pub code: String,
-}
-
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct ImportOffer {
-    /// The decks' names, in order.
-    pub decks: Vec<String>,
-    /// Every key that runs something, in all of them.
-    pub keys: usize,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]

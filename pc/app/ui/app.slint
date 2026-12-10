@@ -399,8 +399,7 @@ component CountingDialog inherits Rectangle {
     }
 }
 
-// First run, as the PC-Setup board: bring the current app's decks over (when there
-// are any), then four steps: Connect OBS Studio, Pair your phone, Pick a starting
+// First run, as the PC-Setup board: four steps: Connect OBS Studio, Pair your phone, Pick a starting
 // deck, Try it (your first real tap). Each step says what it found; OBS is optional.
 component SetupCard inherits Rectangle {
     in property <string> title;
@@ -450,7 +449,6 @@ component SetupCard inherits Rectangle {
 }
 
 component FirstRun inherits Rectangle {
-    in property <string> import-words;
     in property <SettingsModel> settings;
     in property <bool> pairing;
     in property <image> qr;
@@ -465,7 +463,6 @@ component FirstRun inherits Rectangle {
     property <bool> finding;
     property <bool> by-hand;
     property <bool> obs-ok: !root.settings.uses-obs || root.settings.obs-connected;
-    callback answer-import(bool);
     callback use-obs(bool);
     callback look-for-obs();
     callback set-safe-scene(string);
@@ -492,39 +489,11 @@ component FirstRun inherits Rectangle {
         drop-shadow-blur: Theme.light ? 0px : 48px;
         drop-shadow-color: Theme.shadow;
         accessible-role: groupbox;
-        accessible-label: root.import-words != "" ? "Bring your decks over?" : "Step " + (root.step + 1) + " of 4";
+        accessible-label: "Step " + (root.step + 1) + " of 4";
         box := VerticalLayout {
             padding: 24px;
             spacing: 14px;
-            if root.import-words != "": VerticalLayout {
-                spacing: 14px;
-                Text {
-                    text: "Bring your decks over?";
-                    font-size: 18px;
-                    font-weight: 600;
-                    color: Theme.text;
-                }
-                Text {
-                    text: root.import-words;
-                    font-size: 13.5px;
-                    color: Theme.text-2;
-                    wrap: word-wrap;
-                }
-                HorizontalLayout {
-                    spacing: 8px;
-                    alignment: end;
-                    Button {
-                        text: "Start fresh";
-                        clicked => { root.answer-import(false); }
-                    }
-                    Button {
-                        kind: "primary";
-                        text: "Bring them over";
-                        clicked => { root.answer-import(true); }
-                    }
-                }
-            }
-            if root.import-words == "": VerticalLayout {
+            VerticalLayout {
                 spacing: 14px;
                 // Where you are: four steps, each named, done ones ticked
                 HorizontalLayout {
@@ -1010,8 +979,6 @@ export component AppWindow inherits Window {
     callback sounds-duck(bool);
     // First run: shown until the welcome is answered, and while decks wait to come over
     in property <bool> first-run;
-    in property <string> import-words;
-    callback answer-import(bool);
     callback first-run-done();
     callback close-pairing();
     callback answer-pairing(bool);
@@ -1609,7 +1576,6 @@ export component AppWindow inherits Window {
         width: root.width;
         height: root.height;
         step <=> root.first-run-step;
-        import-words: root.import-words;
         settings: root.settings;
         pairing: root.pairing;
         qr: root.pair-qr;
@@ -1619,7 +1585,6 @@ export component AppWindow inherits Window {
         try-text: root.try-text;
         tried: root.tried;
         tried-ok: root.tried-ok;
-        answer-import(yes) => { root.answer-import(yes); }
         use-obs(on) => { root.use-obs(on); }
         look-for-obs => { root.look-for-obs(); }
         set-safe-scene(name) => { root.set-safe-scene(name); }

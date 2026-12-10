@@ -920,7 +920,7 @@ pub fn show(window: &AppWindow, view: &View) {
         }
     }
     window.set_problem(view.problem.clone().unwrap_or_default().into());
-    window.set_first_run(!view.settings.welcomed || view.import.is_some());
+    window.set_first_run(!view.settings.welcomed);
     if !view.settings.welcomed {
         let found = found(view);
         window.set_starting_decks(model(
@@ -950,13 +950,6 @@ pub fn show(window: &AppWindow, view: &View) {
         window.set_tried(view.first_tap.is_some());
         window.set_tried_ok(view.first_tap.as_ref().is_some_and(|tap| tap.ok));
     }
-    window.set_import_words(
-        view.import
-            .as_ref()
-            .map(words::import_offer)
-            .unwrap_or_default()
-            .into(),
-    );
     window.set_settings(settings_model(view));
     window.set_countdown(view.settings.countdown as i32);
     window.global::<Theme>().set_light(words::effects_light(
@@ -1014,12 +1007,6 @@ pub fn connect(window: &AppWindow, engine: &Engine) {
     window.on_fix(move |what| doing.fix(&what));
     let doing = engine.clone();
     window.on_use_deck(move |name| doing.use_deck(&name));
-    let doing = engine.clone();
-    window.on_answer_import(move |yes| {
-        if let Err(problem) = doing.answer_import(yes) {
-            doing.tell(false, problem);
-        }
-    });
     let doing = engine.clone();
     window.on_first_run_done(move || {
         change_setting(&doing, |settings| {

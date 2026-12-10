@@ -181,7 +181,6 @@ fn main() {
     .expect("the counts");
     let options = Options {
         folder: data.join("pc"),
-        shared: data.clone(),
         obs: ObsChoice::At {
             url: fake.url(),
             password: None,
