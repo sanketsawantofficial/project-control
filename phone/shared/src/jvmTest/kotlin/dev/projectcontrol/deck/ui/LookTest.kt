@@ -13,12 +13,12 @@ class LookTest {
     fun thePhoneTakesThePcsAccentAndContrastAndGoesBackWithout() {
         Midnight.follow(look("""{"accent":"#2F62E0","link":"#9DB8FF","contrast":"high"}"""))
         assertEquals(Midnight.colour(kotlinx.serialization.json.JsonPrimitive("#2F62E0")), Midnight.accent)
-        assertNotEquals(MidnightBase.text2, Midnight.text2)
+        assertNotEquals(PhoneLook.text2, Midnight.text2)
         Midnight.follow(look("""{"accent":"red","contrast":"normal"}"""))
         assertEquals(MidnightBase.accent, Midnight.accent, "not a colour: Midnight's own")
         Midnight.follow(null)
         assertEquals(MidnightBase.link, Midnight.link)
-        assertEquals(MidnightBase.text2, Midnight.text2)
+        assertEquals(PhoneLook.text2, Midnight.text2, "back to the phone's own look, AMOLED Black")
     }
 
     @Test
@@ -28,9 +28,9 @@ class LookTest {
         assertEquals(Midnight.colour(kotlinx.serialization.json.JsonPrimitive("#071A22")), Midnight.bg)
         assertEquals(Midnight.colour(kotlinx.serialization.json.JsonPrimitive("#A9DDE6")), Midnight.text2)
         Midnight.follow(look("""{"contrast":"normal","surfaces":{"bg":"#071A22"}}"""))
-        assertEquals(MidnightBase.bg, Midnight.bg)
-        assertEquals(MidnightBase.surface2, Midnight.surface2)
+        assertEquals(PhoneLook.bg, Midnight.bg)
+        assertEquals(PhoneLook.surface2, Midnight.surface2)
         Midnight.follow(null)
-        assertEquals(MidnightBase.bg, Midnight.bg)
+        assertEquals(PhoneLook.bg, Midnight.bg)
     }
 }
