@@ -304,6 +304,7 @@ fun DeckScreen(
     // Whether chat sits beside the keys (a tablet): the sheet's list then leaves it out
     var besideNow by remember { mutableStateOf(false) }
     val hasChat = deck.twitch != null || deck.youtube != null || deck.kick != null
+    androidx.compose.runtime.CompositionLocalProvider(LocalShowWords provides options.barWords) {
     Box(Modifier.fillMaxSize().background(Midnight.bg)) {
     androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding().padding(12.dp)) {
     val side = onItsSide(maxWidth.value.toInt(), maxHeight.value.toInt())
@@ -639,6 +640,7 @@ fun DeckScreen(
         ThisPhone(options, onOptions, phoneName, onRename, onUnpair)
     }
     }
+    }
 }
 
 /** One tab of the strip: Sounds and Chat carry their icon, so they read apart from pages. */
@@ -854,7 +856,7 @@ private fun ThisPhone(
     Switch("Buzz when I tap", options.buzz) { onOptions(options.copy(buzz = it)) }
     Switch("Lock to upright", options.upright) { onOptions(options.copy(upright = it)) }
     Switch("Hide the phone's bars (swipe from the edge to see them)", options.hideBars) { onOptions(options.copy(hideBars = it)) }
-    Switch("Words on the bar", options.barWords) { onOptions(options.copy(barWords = it)) }
+    Switch("Show words on keys and the bar", options.barWords) { onOptions(options.copy(barWords = it)) }
     BasicText(t("Keep the screen on"), modifier = Modifier.padding(top = 8.dp), style = TextStyle(color = Midnight.text2, fontSize = 13.sp))
     Row(Modifier.padding(top = 4.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         ScreenOn.entries.forEach { each -> Chip(each.words, each == options.screenOn) { onOptions(options.copy(screenOn = each)) } }
@@ -938,11 +940,11 @@ internal fun KeyTile(
     } else {
         keyState(key, state)
     }
-    val (line, dot) = when (tone) {
-        Tone.Live -> Midnight.liveLine to Midnight.live
-        Tone.Ok -> Midnight.okLine to Midnight.ok
-        Tone.Off -> Midnight.line2 to Midnight.text3
-        Tone.Neutral -> Midnight.line2 to Color.Transparent
+    val dot = when (tone) {
+        Tone.Live -> Midnight.live
+        Tone.Ok -> Midnight.ok
+        Tone.Off -> Midnight.text3
+        Tone.Neutral -> Color.Transparent
     }
     val said = t(if (key.hold) "$words Hold to use".trim() else words)
     // Full effects: a key dips a little while pressed; Light and reduced motion keep it still
@@ -1001,28 +1003,45 @@ internal fun KeyTile(
     } else {
         Modifier.clickable(interactionSource = touch, indication = androidx.compose.foundation.LocalIndication.current, role = Role.Button) { onPress(key) }
     }
-    Column(
+    // The minimal key (plan 4.3 and 4.4): no outline; icon over name, centred; a state is an
+    // indicator, not words: on air a red dot and a red frame, on a filled green dot, off a
+    // hollow circle (shape and colour, never colour alone). Words come back with Show words,
+    // and screen readers hear them always.
+    val showWords = LocalShowWords.current
+    val scene = key.kind == "scene"
+    val big = isNumberKey(key.kind) && words != "OBS is closed"
+    val wordsHere = big || waiting != null || (showWords && said.isNotEmpty())
+    val frame = if (tone == Tone.Live) Midnight.live else Color.Transparent
+    Box(
         Modifier
             .heightIn(min = height.dp)
             .fillMaxWidth()
             .graphicsLayer { scaleX = dip; scaleY = dip }
-            .background(Midnight.surface1, RoundedCornerShape(Radius.m))
-            .border(1.dp, line, RoundedCornerShape(Radius.m))
+            .background(Midnight.surface2, RoundedCornerShape(Radius.l))
+            .border(2.dp, frame, RoundedCornerShape(Radius.l))
             .semantics { contentDescription = listOf(key.label, said, slotSaid).filter { it.isNotEmpty() }.joinToString(", ") }
             .then(press)
-            .padding(12.dp),
-        verticalArrangement = Arrangement.SpaceBetween,
+            .padding(10.dp),
     ) {
-        if (key.icon.isNotEmpty() || key.color.isNotEmpty()) {
-            Icon(key.icon.ifEmpty { "app" }, keyColour(key.color) ?: Midnight.text2, if (height >= 96) 22.dp else 18.dp)
+        // The state, top right: filled for on and live, a ring for off
+        when (tone) {
+            Tone.Live, Tone.Ok -> Box(Modifier.align(Alignment.TopEnd).size(10.dp).background(dot, CircleShape))
+            Tone.Off -> Box(Modifier.align(Alignment.TopEnd).size(10.dp).border(1.5.dp, Midnight.text3, CircleShape))
+            Tone.Neutral -> {}
         }
-        KeyLabel(key.label)
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            if (dot != Color.Transparent) Box(Modifier.size(8.dp).background(dot, CircleShape))
-            val big = isNumberKey(key.kind) && words != "OBS is closed"
-            BasicText(
+        if (key.hold) Icon("hand", Midnight.text3, 14.dp, Modifier.align(Alignment.TopStart))
+        Column(
+            Modifier.align(Alignment.Center).fillMaxWidth(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            if (!scene && (key.icon.isNotEmpty() || key.color.isNotEmpty())) {
+                Icon(key.icon.ifEmpty { "app" }, keyColour(key.color) ?: Midnight.text, if (height >= 96) 28.dp else 20.dp)
+            }
+            KeyLabel(key.label, centred = true, strong = scene)
+            if (wordsHere) BasicText(
                 said, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                style = if (big) TextStyle(color = Midnight.text, fontSize = 20.sp, fontWeight = FontWeight.SemiBold) else TextStyle(color = Midnight.text2, fontSize = 12.sp),
+                style = if (big) TextStyle(color = Midnight.text, fontSize = 20.sp, fontWeight = FontWeight.SemiBold) else TextStyle(color = Midnight.text2, fontSize = 12.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center),
             )
         }
     }
@@ -1218,10 +1237,15 @@ private fun slotWords(key: Key): String = listOfNotNull(
  * narrow phone) makes the label smaller, down to 11 sp, rather than break inside the word.
  */
 @Composable
-private fun KeyLabel(label: String) {
-    androidx.compose.foundation.layout.BoxWithConstraints {
+private fun KeyLabel(label: String, centred: Boolean = false, strong: Boolean = false) {
+    androidx.compose.foundation.layout.BoxWithConstraints(contentAlignment = if (centred) Alignment.Center else Alignment.TopStart) {
         val measurer = androidx.compose.ui.text.rememberTextMeasurer()
-        val style = TextStyle(color = Midnight.text, fontSize = 16.sp, fontWeight = FontWeight.Medium)
+        val style = TextStyle(
+            color = Midnight.text,
+            fontSize = 16.sp,
+            fontWeight = if (strong) FontWeight.SemiBold else FontWeight.Medium,
+            textAlign = if (centred) androidx.compose.ui.text.style.TextAlign.Center else androidx.compose.ui.text.style.TextAlign.Start,
+        )
         val room = constraints.maxWidth
         val (size, fits) = remember(label, room) {
             val longest = label.split(' ').maxByOrNull { it.length }.orEmpty()
