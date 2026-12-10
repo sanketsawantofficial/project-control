@@ -465,12 +465,13 @@ fn main() {
         camera.window.set_page("deck".into());
         camera.shoot(&format!("{name}-deck"), &engine.snapshot(), 1280, 800);
     }
+    // Back to the default look for the rest
     engine.change_settings(|s| {
-        s.look = "midnight".into();
+        s.look = deck_core::looks::DEFAULT_LOOK.into();
         s.accent = "violet".into();
     });
-    wait(&engine, "Midnight again", |view| {
-        view.settings.look == "midnight"
+    wait(&engine, "the default look again", |view| {
+        view.settings.look == deck_core::looks::DEFAULT_LOOK
     });
     camera.window.set_page("home".into());
 

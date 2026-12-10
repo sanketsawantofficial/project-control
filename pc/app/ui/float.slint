@@ -1,6 +1,7 @@
 // Windows that float on top (module 77). They never take the focus: see
 // pc/app/src/floats.rs and pc/system/src/float.rs.
 import { Theme } from "theme.slint";
+import { Icon } from "parts.slint";
 import { KeyTile } from "deck.slint";
 
 // The mic light: a dot and a word, red only with the word Muted, never colour alone.
@@ -42,44 +43,60 @@ export component MicLight inherits Window {
     }
 }
 
-// One key of the mini deck: its name and its state, both in words; a line on top when lit
+// One key of the mini deck, drawn like the Deck page's (plan 4.4): the icon over the name, a
+// scene key's name alone, and the state as a dot (red with a red frame on air, green for on,
+// a hollow ring for off). Numbers and clocks keep their words.
 component MiniKey {
     in property <KeyTile> key;
     callback clicked;
-    property <bool> lit: root.key.tone == "live" || root.key.tone == "ok";
+    property <bool> live: root.key.tone == "live";
+    property <bool> lit: root.live || root.key.tone == "ok";
+    property <bool> marked: root.key.state != "" && root.key.tone != "neutral";
     accessible-role: button;
-    accessible-label: root.key.label + (root.key.state != "" ? ", " + root.key.state : "");
+    accessible-label: root.key.label + (root.key.state != "" ? ", " + root.key.state : "") + (root.key.hold ? ", hold to use" : "");
     accessible-action-default => { root.clicked(); }
     Rectangle {
         border-radius: Theme.radius-s;
-        border-width: 1px;
-        border-color: root.key.tone == "live" ? Theme.live-line : Theme.line-2;
-        background: touch.pressed ? Theme.surface-3 : touch.has-hover ? Theme.surface-2 : Theme.surface-2;
+        border-width: root.live ? 2px : 0px;
+        border-color: Theme.live;
+        background: touch.pressed ? Theme.surface-3 : Theme.surface-2;
         opacity: root.key.tone == "off" ? 0.6 : 1.0;
         clip: true;
-        if root.lit || root.key.has-color: Rectangle {
-            y: 0;
-            height: 3px;
-            background: root.key.tone == "live" ? Theme.live : root.key.tone == "ok" ? Theme.ok : root.key.color;
+        if root.marked: Rectangle {
+            x: parent.width - 14px;
+            y: 8px;
+            width: 6px;
+            height: 6px;
+            border-radius: 3px;
+            background: root.lit ? (root.live ? Theme.live : Theme.ok) : transparent;
+            border-width: root.lit ? 0px : 1.5px;
+            border-color: Theme.text-3;
         }
         VerticalLayout {
-            padding: 8px;
-            padding-top: 10px;
-            spacing: 2px;
+            padding: 6px;
+            spacing: 3px;
             alignment: center;
+            if !root.key.scene: HorizontalLayout {
+                alignment: center;
+                Icon {
+                    path: root.key.icon;
+                    size: 18px;
+                    color: root.key.has-color ? root.key.color : Theme.text;
+                }
+            }
             Text {
                 text: root.key.label;
-                font-size: 13px;
-                font-weight: 600;
-                color: Theme.text;
+                font-size: root.key.scene ? 12.5px : 11.5px;
+                font-weight: root.key.scene ? 600 : 500;
+                color: root.key.scene ? Theme.text : Theme.text-2;
                 overflow: elide;
                 horizontal-alignment: center;
             }
-            if root.key.state != "": Text {
+            if root.key.words: Text {
                 text: root.key.state;
                 font-size: 11px;
-                font-weight: 500;
-                color: root.key.tone == "live" ? Theme.live-text : root.key.tone == "ok" ? Theme.ok-text : Theme.text-3;
+                font-weight: 600;
+                color: root.key.tone == "live" ? Theme.live-text : root.key.tone == "ok" ? Theme.ok-text : Theme.text-2;
                 overflow: elide;
                 horizontal-alignment: center;
             }
