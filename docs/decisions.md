@@ -19,6 +19,12 @@ From the review of 15 November 2026; on hold until there is a working product (C
 
 Decisions up to 22 November 2026, from the first app, are in [decisions-archive.md](decisions-archive.md).
 
+## 10 December 2026: a control deck for everything; OBS is one app
+
+- **Owner: "OBS isn't the primary thing; streaming isn't primary either. This is a controlling app: work, editing, streaming, gaming, fun; all types of keys, macros, proper templates, many apps, the way people use them worldwide."** Plan phase 9 (9.1 to 9.7), after the new look (phase 4). Much is already built (meetings, editing shortcuts, presenting, Discord, Slack, media, apps, multi-step keys); what's missing is that the PC app's Home and Deck pages lead with OBS. 9.2 changes that and the product's words.
+- Macros are built step by step in the editor, never recorded: the app never watches the keyboard (CLAUDE.md, privacy).
+- Safety (Panic, Mic Guard, the check before live) stays free and stays where streaming is used.
+
 ## 10 December 2026: a Later list; Hindi waits
 
 - **Owner: "the Hindi thing is not important; mention everything we're not doing today but will do in future; focus on development, credits, quality and quantity."** `docs/plan.md` has a **Later** section (L.1 to L.5): Hindi for new words and its check, other platforms, pricing and accounts, the open decisions, an OBS plugin. Today's Hindi stays on the phone; a word with no translation already shows in English, so new screens need no Hindi work.

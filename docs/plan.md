@@ -4,6 +4,8 @@ Everything the owner asked for, once each, in the order we build it. Every item 
 
 **Now:** 4.3. **Next:** 4.4, 4.5. Phase 3 (the website) goes with the next major release.
 
+**Order of phases:** 1, 2, 4, 9, 5, 6, 7; 3 with the next major release; 8 when the owner tries it.
+
 Status words: **Done** (with the release), **Now**, **Next**, **To do**, **Waits** (on the owner or a decision).
 
 ## How every item is done
@@ -84,7 +86,7 @@ The base every screen is drawn with, so it comes before the layouts. Pictures go
 | --- | --- | --- |
 | 6.1 | **The same one row on the PC** (tools, decks, pages), scrolling; in Edit deck each chip gets an **eye** (hide on phones) and a **pencil** (rename) icon, and ‹ › to move it (owner, 10 Dec) | To do |
 | 6.2 | The Bar section on the Deck page, with a pencil on Panic that opens its side panel | To do |
-| 6.3 | The inset sidebar that folds to icons, and a one-line status | To do |
+| 6.3 | The inset sidebar that folds to icons, and a one-line status. **A proper end to the sidebar** (owner, 10 Dec): Settings, About and the fold button sit together at the bottom, with the version; no empty gap above About | To do |
 | 6.4 | Calmer pages: Settings saves by itself with a jump list; Home hides zeros and shows Last stream only after one; waiting buttons say "Saving…" | To do |
 | 6.5 | A simpler first run: three choices per step at most | To do |
 | 6.6 | **One top bar:** the app's own bar replaces the Windows title bar, so the window has more room. It must keep what Windows users expect: drag to move, double-click to maximise, Snap layouts on the maximise button (Windows 11), the minimise, maximise and close buttons at the right size, and a thin edge to resize. Research how VS Code, Discord, Spotify and Windows Terminal do it | To do |
@@ -96,6 +98,20 @@ The base every screen is drawn with, so it comes before the layouts. Pictures go
 | 7.1 | Drag and drop for keys, sounds and routines | To do |
 | 7.2 | App keys show the app's own logo: the PC reads the program's icon and sends it to the phone; the name stays for screen readers | To do |
 | 7.3 | The Gaming deck, and about 150 icons in 9 groups | To do |
+
+## Phase 9: a control deck for everything, not only OBS
+
+The owner (10 Dec): it is a control app for work, editing, streaming, gaming and fun; OBS is one app among many and streaming is one use among many. Every key type, macros, good templates, and many apps, as people use them all over the world.
+
+| # | Item | Status |
+| --- | --- | --- |
+| 9.1 | **Research:** what the leading control decks offer and how people use them (Elgato Stream Deck and its plugin store, Touch Portal, Logitech's MX Creative Console and Loupedeck, Razer's Stream Controller, Macro Deck, Deckboard, Bitfocus Companion), compared with our feature map; the gaps, in order of how many people need them | Next after phase 4 |
+| 9.2 | **OBS stops being first:** first run asks what the deck is for (work, editing, streaming, gaming, everyday, presenting) and needs no OBS; Home and the Deck page show OBS's live numbers only on a streaming deck; the product's words in `product.md` and CLAUDE.md say "control deck" first | To do |
+| 9.3 | **Templates:** a gallery of ready decks with a preview and one-tap add: editing apps (Premiere Pro, DaVinci Resolve, CapCut, Photoshop), office (Excel, Word, PowerPoint, Teams), gaming (Discord, clips), everyday (media, volume), each in the deck file format so adding one needs no new code | To do |
+| 9.4 | **Macros:** keys that run steps built in the editor: key presses (down, up, together), text, waits, repeat, and conditions on what's open. No recorder: the app never watches the keyboard (CLAUDE.md) | To do |
+| 9.5 | **More key types:** timer and counter on the key, tap and hold, multi-state keys, per-app volume and the sound output device, window actions, text snippets with the date | To do |
+| 9.6 | **Other streaming apps** beside OBS (Streamlabs Desktop, Meld Studio, vMix), each only where it has a local control API, tested against a stand-in like FakeObs | To do |
+| 9.7 | **Apps on this PC or home network, with no account:** VoiceMeeter, Elgato and Philips Hue lights, Home Assistant, Spotify through media keys; an integration shape so each is one small part | To do |
 
 ## Phase 8: release and try
 
@@ -146,5 +162,7 @@ The owner's wishes, oldest first, and the item each became.
 | 10 Dec | Make repeated work quicker, to save credits | 1.7 |
 | 10 Dec | The bar's buttons have random sizes; proper icons; minimal by default: words off, show things with icons, indicators and colour | 4.3, 4.4 |
 | 10 Dec | The overall look and feel isn't good yet: study how it should look and improve it | Phase 4 (4.3 to 4.6) |
+| 10 Dec | A proper end to the PC sidebar | 6.3 |
+| 10 Dec | Not an OBS app and not only streaming: control for work, editing, streaming, gaming and fun; all key types, macros, templates, many apps, as people use them worldwide | Phase 9 |
 | 10 Dec | Tools, decks and pages in one scrollable, looping row on the phone; the same row on the PC, with hide and edit icons in Edit deck | 5.1, 6.1 |
 | 10 Dec | One numbered plan, no repeats; work into `develop`, `main` only for large batches or when asked; better productivity | 1.4, Where work goes on GitHub |
