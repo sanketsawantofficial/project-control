@@ -34,3 +34,12 @@ gradle -p phone :shared:jvmTest --tests '*PhoneShots*everySize*' --rerun -Ddeck.
 
 - **One line on top** (0.67.0): the tool chips (Preview, Plan, Focus, Levels) moved behind **More**; a running plan or focus timer stays on the line; the deck's name opens the deck picker; on its side the tabs join the same line. A phone on its side went from one half-cut row of keys to two full rows.
 - Still to come: keys that grow to fill a tall phone (5.1), full screen (5.4), the PC's folding sidebar (6.3).
+
+## Margins and width (plan 4.7)
+
+| Where | Rule |
+| --- | --- |
+| PC page margins | 16 px under 640, 24 under 1008, 32 under 1440, 40 above (Fluent 2 breakpoints); `Theme.margin(width)` |
+| PC page width | Content stops at 1240 px and centres past it (`Theme.side(width)`); Settings stays left at 960 |
+| PC page gaps | 16 px between a page's blocks (the 4 px scale: 4, 8, 12, 16, 24, 32, 48) |
+| Phone margins | 16 dp at the sides; 24 dp when the screen is 600 dp wide and 480 dp tall (Material 3 medium and expanded); 12 dp top and bottom (`windowMargin()`) |

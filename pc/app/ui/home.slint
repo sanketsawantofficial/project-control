@@ -644,11 +644,11 @@ export component HomeScreen inherits Rectangle {
         content-height: page.preferred-height;
         page := VerticalLayout {
             width: sv.visible-width;
-            padding-left: 32px;
-            padding-right: 32px;
+            padding-left: Theme.side(sv.visible-width);
+            padding-right: Theme.side(sv.visible-width);
             padding-top: 28px;
             padding-bottom: 32px;
-            spacing: 18px;
+            spacing: 16px;
 
             // The heading, and the actions that matter most
             HorizontalLayout {

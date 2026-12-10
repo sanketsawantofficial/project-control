@@ -24,6 +24,16 @@ export global Theme {
     out property <length> space-6: 24px;
     out property <length> space-7: 32px;
     out property <length> space-8: 48px;
+    // A page's margins grow with the window (Fluent 2's breakpoints, Material 3's margins;
+    // plan 4.7), and its content stops at page-max: past it the page sits centred, so a
+    // wide screen gets room to breathe instead of stretched cards
+    out property <length> page-max: 1240px;
+    public pure function margin(width: length) -> length {
+        return width < 640px ? 16px : width < 1008px ? 24px : width < 1440px ? 32px : 40px;
+    }
+    public pure function side(width: length) -> length {
+        return max(self.margin(width), (width - self.page-max) / 2);
+    }
     out property <length> radius-s: 10px;
     out property <length> radius-m: 14px;
     out property <length> radius-l: 18px;
