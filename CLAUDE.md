@@ -88,7 +88,7 @@ The blueprint, the clickable design canvas and the deck are claude.ai artifacts 
 - OBS through obs-websocket v5 with our own small client (`pc/obs`); no OBS library. Test OBS code against the stand-in OBS in `pc/obs` (FakeObs); when the app needs a new OBS request, teach the stand-in the same request first.
 - Put every Windows-only API (audio, media keys, tray, hotkeys) behind a small interface with a fake, so tests run on Linux (`pc/system`).
 - Security: sign and number every message from a phone; show labels, scene names and chat as plain text, never as HTML; the phone can never create a key that runs a program, shortcut or website.
-- UI: keys at least 96 px tall at the Large and Medium sizes (Small and List are the owner's choice for more keys: at least 56 px), tap targets at least 44 px, never colour alone, every tap answers within 300 ms. Words follow the voice table in `docs/brand.md`.
+- UI: square keys; on a phone three across upright and three rows on its side (owner, 10 December 2026); keys at least 96 px tall at the Large and Medium sizes upright (on a phone on its side, and at Small and List, at least 56 px), tap targets at least 44 px, never colour alone, every tap answers within 300 ms. Words follow the voice table in `docs/brand.md`.
 - Small pull requests from a branch; `main` stays working.
 - The apps ([rebuild.md](docs/rebuild.md)):
   - **PC app:** Rust, `cargo fmt` and `cargo clippy -D warnings` clean; Slint with the software renderer; no `unsafe` outside the Windows parts, which sit behind interfaces with fakes as above.

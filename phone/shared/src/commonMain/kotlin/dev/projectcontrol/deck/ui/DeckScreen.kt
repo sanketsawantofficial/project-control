@@ -510,14 +510,24 @@ fun DeckScreen(
                 } else Modifier,
             ),
         ) {
-        val fixed = if (side) sideColumns(keySize) else tabletColumns(wide, keySize) ?: phoneColumns(wide, keySize)
-        // Keys grow to fill the height the page leaves them (plan 5.1)
-        val across = fixed ?: columnsFor(maxWidth.value.toInt(), keySize)
-        val count = if (showSounds) 0 else page?.keys.orEmpty().size
-        val keyHeight = if (keySize == KeySize.List) keySize.height
-            else fillHeight(maxHeight.value.toInt(), (count + across - 1) / across, keySize.height, (maxWidth.value.toInt() - KEY_GAP * (across - 1)) / across)
+        // Square keys sized from the screen (owner, 10 December 2026): upright, three across
+        // (four at Small); on its side, three rows, with as many across as fit
+        val inner = maxWidth.value.toInt()
+        val list = keySize == KeySize.List
+        val sideSize = if (side && !list) sideKey(maxHeight.value.toInt()) else null
+        val fixed = if (side) null else tabletColumns(wide, keySize) ?: phoneColumns(wide, keySize)
+        val across = fixed ?: columnsFor(inner, keySize)
+        val keyHeight = when {
+            list -> keySize.height
+            sideSize != null -> sideSize
+            else -> (inner - KEY_GAP * (across - 1)) / across
+        }
         LazyVerticalGrid(
-            columns = fixed?.let { GridCells.Fixed(it) } ?: GridCells.Adaptive(minSize = keySize.columnWidth.dp),
+            columns = when {
+                sideSize != null -> GridCells.FixedSize(sideSize.dp)
+                fixed != null -> GridCells.Fixed(fixed)
+                else -> GridCells.Adaptive(minSize = keySize.columnWidth.dp)
+            },
             modifier = Modifier.fillMaxSize(),
             horizontalArrangement = Arrangement.spacedBy(KEY_GAP.dp),
             verticalArrangement = Arrangement.spacedBy(KEY_GAP.dp),
@@ -895,33 +905,22 @@ fun tabletColumns(width: Int, size: KeySize): Int? = when {
     else -> null
 }
 
-/**
- * How tall keys are when they fill the page (plan 5.1): the rows share the height, never
- * below the size's own minimum (so a full page still scrolls) and never taller than wide:
- * keys stay square, like an icon pack (owner, 10 December 2026).
- */
-fun fillHeight(available: Int, rows: Int, min: Int, keyWidth: Int): Int {
-    if (rows <= 0) return min
-    val share = (available - KEY_GAP * (rows - 1)) / rows
-    return maxOf(min, minOf(share, keyWidth))
-}
+/** On its side: three rows of square keys share the height (owner, 10 December 2026), never under 56 dp. */
+fun sideKey(height: Int): Int = maxOf(56, (height - 2 * KEY_GAP) / 3)
 
 /**
  * A phone upright (plan 5.6): three keys across at Large and Medium, two only when three
- * would be narrower than 96 dp; Small and List keep their own. `width` is inside the margins.
+ * would be narrower than 96 dp; four at Small (three under 56 dp); List keeps its rows. `width` is inside the margins.
  */
 fun phoneColumns(width: Int, size: KeySize): Int? = when {
-    size != KeySize.Large && size != KeySize.Medium -> null
-    width >= 600 -> null
+    width >= 600 || size == KeySize.List -> null
+    size == KeySize.Small -> if ((width - 3 * KEY_GAP) / 4 >= 56) 4 else 3
     (width - 2 * KEY_GAP) / 3 >= 96 -> 3
     else -> 2
 }
 
 /** On its side: wider than tall, and short enough that the bar would eat the keys. */
 fun onItsSide(width: Int, height: Int): Boolean = width > height && height < 600
-
-/** On its side, keys sit 5 across (two rows on a phone); List and Small keep their own. */
-fun sideColumns(size: KeySize): Int? = if (size == KeySize.Large || size == KeySize.Medium) 5 else null
 
 /** The bar: the mic, up to two pinned keys, Undo after Panic, and Panic always at the end. */
 @Composable
@@ -960,36 +959,23 @@ private fun BottomBar(
     }
     val buttons = barOrder(inOrder, panicLeft && !rail)
     if (buttons.isEmpty()) return
-    // Sizes from a rule, not shares (owner, 10 December 2026): every small button is one
-    // square (56 dp, with words 72 wide); Panic is two squares at the end, never a long bar
-    val square = if (showWords) 72.dp else 56.dp
-    val fills = { share: Float -> share > 1f }
+    // The dock (owner, 10 December 2026): the mic, your pins and Panic as equal squares in
+    // one rounded tray, centred under the keys (on its side, at the bottom of the right edge),
+    // so the keys get the room. Panic stands out by its red, its icon and its place at the end.
+    val square = if (showWords) 64.dp else 52.dp
+    val tray = Modifier.background(Midnight.surface1, RoundedCornerShape(Radius.l)).padding(6.dp)
     if (rail) {
-        // On its side the bar is a slim rail (plan 5.2): one square wide, no wider than its buttons
-        Column(Modifier.width(square).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            buttons.forEach { (share, button) ->
-                if (fills(share)) {
-                    Spacer(Modifier.weight(1f))
-                    button(Modifier.fillMaxWidth().height(56.dp * 2 + 8.dp))
-                } else button(Modifier.fillMaxWidth().height(56.dp))
+        Column(Modifier.fillMaxHeight(), verticalArrangement = Arrangement.Bottom) {
+            Column(tray, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                buttons.forEach { (_, button) -> button(Modifier.size(square)) }
             }
         }
     } else {
-        Row(
-            Modifier.fillMaxWidth().padding(top = 4.dp).height(56.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            buttons.forEach { (share, button) ->
-                if (fills(share)) {
-                    // Panic sits at the far end (or the near end, if chosen), the rest at the other
-                    if (button !== buttons.first().second) Spacer(Modifier.weight(1f))
-                    button(Modifier.width(square * 2 + 8.dp).fillMaxHeight())
-                    if (button === buttons.first().second) Spacer(Modifier.weight(1f))
-                } else button(Modifier.width(square).fillMaxHeight())
+        Box(Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 4.dp), contentAlignment = Alignment.Center) {
+            Row(tray, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                buttons.forEach { (_, button) -> button(Modifier.size(square)) }
             }
         }
-        Spacer(Modifier.size(4.dp))
     }
 }
 
@@ -1006,7 +992,6 @@ private fun BarButton(
 ) {
     Column(
         modifier
-            .heightIn(min = 56.dp)
             .background(back, RoundedCornerShape(Radius.m))
             .semantics { role = Role.Button; contentDescription = said }
             .clickable { onClick() }
@@ -1241,7 +1226,7 @@ internal fun KeyTile(
             .border(if (tone == Tone.Live) 2.dp else 1.dp, frame, shape)
             .semantics { contentDescription = listOf(key.label, said, slotSaid).filter { it.isNotEmpty() }.joinToString(", ") }
             .then(press)
-            .padding(10.dp),
+            .padding(if (height < 96) 6.dp else 10.dp),
     ) {
         // The state, top right: filled for on and live, a ring for off
         when (tone) {
@@ -1260,7 +1245,7 @@ internal fun KeyTile(
             if (!scene && (key.icon.isNotEmpty() || key.color.isNotEmpty())) {
                 Icon(key.icon.ifEmpty { "app" }, keyColour(key.color) ?: Midnight.text, if (alone) (if (height >= 96) 36.dp else 26.dp) else if (height >= 96) 28.dp else 20.dp)
             }
-            if (!alone) KeyLabel(key.label, centred = true, strong = scene)
+            if (!alone) KeyLabel(key.label, centred = true, strong = scene, small = height < 96)
             if (wordsHere) BasicText(
                 said, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 style = if (big) TextStyle(color = Midnight.text, fontSize = 20.sp, fontWeight = FontWeight.SemiBold) else TextStyle(color = Midnight.text2, fontSize = 12.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center),
@@ -1459,12 +1444,15 @@ private fun slotWords(key: Key): String = listOfNotNull(
  * narrow phone) makes the label smaller, down to 11 sp, rather than break inside the word.
  */
 @Composable
-private fun KeyLabel(label: String, centred: Boolean = false, strong: Boolean = false) {
+private fun KeyLabel(label: String, centred: Boolean = false, strong: Boolean = false, small: Boolean = false) {
+    // Small keys (the phone's default, owner 10 December 2026) start at 13 sp and may go to 10
+    val base = if (small) 13f else 16f
+    val least = if (small) 10f else 11f
     androidx.compose.foundation.layout.BoxWithConstraints(contentAlignment = if (centred) Alignment.Center else Alignment.TopStart) {
         val measurer = androidx.compose.ui.text.rememberTextMeasurer()
         val style = TextStyle(
             color = Midnight.text,
-            fontSize = 16.sp,
+            fontSize = base.sp,
             fontWeight = if (strong) FontWeight.SemiBold else FontWeight.Medium,
             textAlign = if (centred) androidx.compose.ui.text.style.TextAlign.Center else androidx.compose.ui.text.style.TextAlign.Start,
         )
@@ -1472,8 +1460,8 @@ private fun KeyLabel(label: String, centred: Boolean = false, strong: Boolean = 
         val (size, fits) = remember(label, room) {
             val longest = label.split(' ').maxByOrNull { it.length }.orEmpty()
             val wide = measurer.measure(longest, style, maxLines = 1, softWrap = false).size.width
-            val needed = if (wide <= room || wide == 0) 16f else 16f * room / wide
-            needed.coerceAtLeast(11f) to (needed >= 11f)
+            val needed = if (wide <= room || wide == 0) base else base * room / wide
+            needed.coerceAtLeast(least) to (needed >= least)
         }
         // Still too long at 11 sp: one line ending in "…", never a word cut in two
         BasicText(

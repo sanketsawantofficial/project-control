@@ -1893,84 +1893,69 @@ export component DeckScreen inherits Rectangle {
                         font-weight: 600;
                         color: Theme.text;
                     }
+                    // The dock, as phones draw it: equal squares in one tray; Panic red, at the end
                     HorizontalLayout {
-                        spacing: 8px;
-                        height: 56px;
-                        accessible-role: list;
-                        accessible-label: "The phone's bar";
+                        spacing: 12px;
+                        alignment: start;
                         Rectangle {
-                            width: 56px;
-                            border-radius: Theme.radius-m;
+                            border-radius: Theme.radius-l;
                             background: Theme.surface-2;
-                            accessible-role: text;
-                            accessible-label: "Mic";
-                            Icon { path: Icons.mic; size: 22px; color: Theme.text; }
-                        }
-                        for name[index] in root.model.bar: Rectangle {
-                            border-radius: Theme.radius-m;
-                            background: Theme.surface-2;
-                            width: pin-row.preferred-width;
-                            accessible-role: text;
-                            accessible-label: name + ", pinned";
-                            pin-row := HorizontalLayout {
-                                padding-left: 14px;
-                                padding-right: root.model.editing ? 6px : 14px;
-                                spacing: 4px;
-                                Text {
-                                    text: name;
-                                    font-size: 13.5px;
-                                    font-weight: 500;
-                                    color: Theme.text;
-                                    vertical-alignment: center;
+                            width: dock-row.preferred-width;
+                            height: 64px;
+                            accessible-role: list;
+                            accessible-label: "The phone's bar";
+                            dock-row := HorizontalLayout {
+                                padding: 6px;
+                                spacing: 6px;
+                                Rectangle {
+                                    width: 52px;
+                                    border-radius: Theme.radius-m;
+                                    background: Theme.surface-3;
+                                    accessible-role: text;
+                                    accessible-label: "Mic";
+                                    Icon { path: Icons.mic; size: 22px; color: Theme.text; }
                                 }
-                                if root.model.editing: Arrow {
-                                    path: Icons.close;
-                                    label: "Unpin " + name;
-                                    clicked => { root.unpin(index); }
+                                for name[index] in root.model.bar: Rectangle {
+                                    border-radius: Theme.radius-m;
+                                    background: Theme.surface-3;
+                                    width: pin-row.preferred-width;
+                                    accessible-role: text;
+                                    accessible-label: name + ", pinned";
+                                    pin-row := HorizontalLayout {
+                                        padding-left: 12px;
+                                        padding-right: root.model.editing ? 4px : 12px;
+                                        spacing: 4px;
+                                        Text {
+                                            text: name;
+                                            font-size: 12.5px;
+                                            font-weight: 500;
+                                            color: Theme.text;
+                                            vertical-alignment: center;
+                                        }
+                                        if root.model.editing: Arrow {
+                                            path: Icons.close;
+                                            label: "Unpin " + name;
+                                            clicked => { root.unpin(index); }
+                                        }
+                                    }
+                                }
+                                Rectangle {
+                                    width: 52px;
+                                    border-radius: Theme.radius-m;
+                                    background: Theme.live;
+                                    accessible-role: text;
+                                    accessible-label: "Panic: hides the stream";
+                                    Icon { path: Icons.hide; size: 22px; color: #FFFFFF; }
                                 }
                             }
                         }
-                        // Panic: two squares wide at the end, not a long bar
-                        Rectangle { horizontal-stretch: 1; }
-                        Rectangle {
-                            width: 156px;
-                            border-radius: Theme.radius-m;
-                            background: Theme.live;
-                            accessible-role: text;
-                            accessible-label: "Panic: hides the stream";
-                            HorizontalLayout {
-                                padding-left: 14px;
-                                spacing: 8px;
-                                alignment: start;
-                                Icon {
-                                    y: (parent.height - self.height) / 2;
-                                    path: Icons.hide;
-                                    size: 22px;
-                                    color: #FFFFFF;
-                                }
-                                Text {
-                                    text: "Panic";
-                                    font-size: 14px;
-                                    font-weight: 600;
-                                    color: #FFFFFF;
-                                    vertical-alignment: center;
-                                }
-                            }
-                            Rectangle {
-                                x: parent.width - 44px;
-                                y: (parent.height - 36px) / 2;
-                                width: 36px;
-                                height: 36px;
-                                border-radius: Theme.radius-s;
-                                background: panic-pen.has-hover ? #FFFFFF33 : #FFFFFF1A;
-                                accessible-role: button;
-                                accessible-label: "Change what Panic does";
-                                accessible-action-default => { root.go("settings"); }
-                                Icon { path: Icons.pencil; size: 16px; color: #FFFFFF; }
-                                panic-pen := TouchArea {
-                                    mouse-cursor: pointer;
-                                    clicked => { root.go("settings"); }
-                                }
+                        VerticalLayout {
+                            alignment: center;
+                            Button {
+                                compact: true;
+                                text: "What Panic does";
+                                icon: Icons.pencil;
+                                clicked => { root.go("settings"); }
                             }
                         }
                     }
