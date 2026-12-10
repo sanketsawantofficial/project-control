@@ -77,7 +77,7 @@ export component Chip inherits Rectangle {
 export component Card inherits Rectangle {
     in property <length> pad: 16px;
     border-radius: Theme.radius-l;
-    border-width: 1px;
+    border-width: Theme.card-outline ? 1px : 0px;
     border-color: Theme.line;
     background: Theme.card;
     clip: true;

@@ -261,7 +261,7 @@ component Section inherits Rectangle {
     in property <string> note;
     in property <string> icon;
     border-radius: Theme.radius-l;
-    border-width: 1px;
+    border-width: Theme.card-outline ? 1px : 0px;
     border-color: Theme.line;
     background: Theme.card;
     accessible-role: groupbox;

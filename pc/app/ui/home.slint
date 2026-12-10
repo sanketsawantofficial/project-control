@@ -166,7 +166,7 @@ export component StatTile inherits Rectangle {
     in property <Stat> stat;
     in property <string> value-override;
     border-radius: Theme.radius-m;
-    border-width: 1px;
+    border-width: root.stat.tone == "live" || Theme.card-outline ? 1px : 0px;
     border-color: root.stat.tone == "live" ? Theme.live-line : Theme.line;
     background: Theme.card;
     min-width: 150px;
