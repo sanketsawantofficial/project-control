@@ -1953,3 +1953,30 @@ fn a_key_that_needs_nothing_picked_shows_its_icon_alone() {
         assert!(!alone(id), "{id} keeps its name");
     }
 }
+
+#[tokio::test]
+async fn only_a_key_as_the_app_made_it_and_alone_with_its_icon_shows_the_icon_alone() {
+    let mut r = rig().await;
+    let mut settings = r.hub.settings();
+    let mut own_icon = key("Save a clip", Action::new("replay.save", &[]));
+    own_icon.icon = "star".into();
+    settings.profiles[0].pages[0].keys = vec![
+        key("Go live", Action::new("stream.start", &[])),
+        key("Clip for TikTok", Action::new("replay.save", &[])),
+        own_icon,
+        key("Teams: mute on/off", Action::new("teams.mute", &[])),
+        key("Zoom: mute on/off", Action::new("zoom.mute", &[])),
+    ];
+    r.hub.change_settings(settings);
+    r.drain();
+    let deck = r.hub.deck_message();
+    let keys = deck["pages"][0]["keys"].as_array().unwrap();
+    let alone = |i: usize| keys[i]["iconOnly"] == true;
+    assert!(alone(0), "Go live, as the app made it");
+    assert!(!alone(1), "a name of your own shows");
+    assert!(!alone(2), "an icon of your own keeps its name");
+    assert!(
+        !alone(3) && !alone(4),
+        "two mic keys on one page keep their names"
+    );
+}

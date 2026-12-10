@@ -2093,7 +2093,7 @@ fn deck_message(state: &State) -> Value {
     let pages: Vec<Value> = profile
         .pages
         .iter()
-        .map(|page| json!({"id": page.id, "name": page.name, "keys": page.keys.iter().map(key_info).collect::<Vec<_>>()}))
+        .map(|page| json!({"id": page.id, "name": page.name, "keys": page_keys(&page.keys)}))
         .collect();
     let vertical = settings
         .profile()
@@ -2183,6 +2183,22 @@ fn all_keys(profile: &crate::deck::Profile) -> Vec<&Key> {
 }
 
 /// What the phone needs to draw a key: never what it runs.
+/// A page's keys for the phones. Two keys with the same icon on one page (Teams mute and
+/// Zoom mute) both keep their names: an icon alone would make them look the same.
+fn page_keys(keys: &[Key]) -> Vec<Value> {
+    let mut infos: Vec<Value> = keys.iter().map(key_info).collect();
+    let icons: Vec<Value> = infos.iter().map(|info| info["icon"].clone()).collect();
+    for info in infos.iter_mut() {
+        let twins = icons.iter().filter(|icon| **icon == info["icon"]).count();
+        if twins > 1 {
+            if let Value::Object(info) = info {
+                info.remove("iconOnly");
+            }
+        }
+    }
+    infos
+}
+
 fn key_info(key: &Key) -> Value {
     let mut info = key_kind(key);
     if !key.color.is_empty() {
@@ -2192,6 +2208,10 @@ fn key_info(key: &Key) -> Value {
         // Two-way: the phone shows what the next tap does
         let other = key_kind(second);
         info["second"] = json!({"label": other["label"], "icon": other["icon"]});
+        // Its name says which way the next tap goes
+        if let Value::Object(info) = &mut info {
+            info.remove("iconOnly");
+        }
         info["needsObs"] = json!(info["needsObs"] == true || other["needsObs"] == true);
     }
     // The other jobs: that they're there, and their names, never what they run
@@ -2217,7 +2237,9 @@ fn key_kind(key: &Key) -> Value {
         Body::Folder(pages) => {
             let pages: Vec<Value> = pages
                 .iter()
-                .map(|page| json!({"id": page.id, "name": page.name, "keys": page.keys.iter().map(key_info).collect::<Vec<_>>()}))
+                .map(
+                    |page| json!({"id": page.id, "name": page.name, "keys": page_keys(&page.keys)}),
+                )
                 .collect();
             json!({
                 "id": key.id,
@@ -2263,7 +2285,12 @@ fn key_kind(key: &Key) -> Value {
             if let (Value::Object(info), Value::Object(target)) = (&mut info, target(action)) {
                 info.extend(target);
             }
-            if icon_alone(action) && !icon.is_empty() {
+            // Only a key as the app made it: a name or icon of your own always shows
+            let own_name = !key.label.is_empty()
+                && action_type(&action.id).is_some_and(|kind| kind.label != key.label);
+            let own_icon = !key.icon.is_empty()
+                && action_type(&action.id).is_some_and(|kind| kind.icon != key.icon);
+            if icon_alone(action) && !icon.is_empty() && !own_name && !own_icon {
                 info["iconOnly"] = json!(true);
             }
             info
