@@ -79,6 +79,16 @@ class PhoneController(
         private set
     /** Messages whose answers always show: Panic and Undo. */
     private val safetyIds = mutableSetOf<String>()
+    /** Key taps waiting for their answer: a tap that worked answers on the key, never in a note. */
+    private val tapIds = mutableSetOf<String>()
+
+    /** A note (plan 5.5): it shows in the deck's top line for 4 s, then goes by itself. */
+    private fun note(words: String?) {
+        toast = words
+        main.removeCallbacks(clearNote)
+        if (words != null) main.postDelayed(clearNote, dev.projectcontrol.deck.ui.NOTE_FOR)
+    }
+    private val clearNote = Runnable { toast = null }
     var alerts: Map<String, String> by mutableStateOf(emptyMap())
         private set
     var sounds: List<dev.projectcontrol.deck.ui.BoardSound> by mutableStateOf(emptyList())
@@ -741,8 +751,8 @@ class PhoneController(
                     dev.projectcontrol.deck.ui.partLeft(plan, run, now),
                 )
                 when (cue) {
-                    dev.projectcontrol.deck.ui.Cue.OneMinute -> { buzz(); toast = "1 minute left" }
-                    dev.projectcontrol.deck.ui.Cue.TimeUp -> { buzz(); toast = "Time's up" }
+                    dev.projectcontrol.deck.ui.Cue.OneMinute -> { buzz(); note("1 minute left") }
+                    dev.projectcontrol.deck.ui.Cue.TimeUp -> { buzz(); note("Time's up") }
                     null -> {}
                 }
             }
@@ -755,7 +765,7 @@ class PhoneController(
             }
             if (dev.projectcontrol.deck.ui.reminderBetween(remindingSince, reminder, before, now)) {
                 buzz()
-                toast = "Reminder"
+                note("Reminder")
             }
             planTicking = needsTicks()
             if (planTicking) main.postDelayed(this, 1000)
@@ -972,10 +982,11 @@ class PhoneController(
         val id = (nextId++).toString()
         val withId = JsonObject(message + ("id" to JsonPrimitive(id)))
         if (connection?.send(withId) != true) {
-            toast = "Waiting for PC"
+            note("Waiting for PC")
             return false
         }
         if ((message["type"] as? JsonPrimitive)?.contentOrNull in setOf("panic", "undo")) safetyIds += id
+        if ((message["type"] as? JsonPrimitive)?.contentOrNull == "press") tapIds += id
         if (answer != null) answers[id] = answer
         return true
     }
@@ -1050,8 +1061,7 @@ class PhoneController(
                 wasLive = live
                 // On air only once OBS says the stream started
                 if (goLive == dev.projectcontrol.deck.ui.GoLive.Starting && dev.projectcontrol.deck.ui.onAir(message, checkVertical)) {
-                    closeCheck()
-                    toast = "On air"
+                    closeCheck() // the top line and the keys' red frames say it's on air: no note
                 }
             }
             "key_picture" -> dev.projectcontrol.deck.ui.KeyPictures.add(
@@ -1119,8 +1129,11 @@ class PhoneController(
                     ?: (message["text"] as? JsonPrimitive)?.contentOrNull
                 val safety = (message["id"] as? JsonPrimitive)?.contentOrNull?.let { safetyIds.remove(it) } == true
                 val worked = (message["ok"] as? JsonPrimitive)?.booleanOrNull == true
+                val tap = (message["id"] as? JsonPrimitive)?.contentOrNull?.let { tapIds.remove(it) } == true
+                // A tap that worked shows on the key (its light, or Done): no note over the deck
+                if (tap && worked) return
                 holdableToast = if (worked && !safety) said else null
-                toast = said
+                note(said)
             }
         }
     }

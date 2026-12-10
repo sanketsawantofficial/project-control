@@ -52,3 +52,24 @@ class KeyPressTest {
         assertEquals("Working…", pendingWord(key("hotkey"), ""))
     }
 }
+
+class FewerNotesTest {
+    private fun key(kind: String) = dev.projectcontrol.deck.model.Key("k", "K", "", kind, needsObs = false, hold = false)
+
+    @Test
+    fun aKeyWithoutALightSaysDoneForAMomentThenStops() {
+        val tap = KeyPress(key("replay.save"), at = 0, before = "", answer = Answer.Done, answeredAt = 200)
+        assertEquals("Done", pressWords(tap, 300, ""))
+        assertFalse(pressOver(tap, 300, ""))
+        assertNull(pressWords(tap, 200 + DONE_FOR, ""))
+        assertTrue(pressOver(tap, 200 + DONE_FOR, ""))
+    }
+
+    @Test
+    fun aKeyWithALightWaitsForObsNeverForOurDone() {
+        for (kind in listOf("scene", "mute.toggle", "record.toggle", "stream.start")) {
+            val tap = KeyPress(key(kind), at = 0, before = "", answer = Answer.Done, answeredAt = 200)
+            assertNull(pressWords(tap, 300, ""), kind)
+        }
+    }
+}
