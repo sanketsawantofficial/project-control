@@ -22,12 +22,23 @@ export struct PlanRow {
     scene: string,
 }
 
+// One answer to the first run's "What's it for?" (plan 9.2)
+export struct UseChoice {
+    id: string,
+    name: string,
+    on: bool,
+}
+
 export struct SettingsModel {
     name: string,
     me-color: string,
     obs-words: string,
     obs-connected: bool,
     uses-obs: bool,
+    // What the deck is for, and whether Streaming is among them
+    uses: [UseChoice],
+    picked-any: bool,
+    streaming: bool,
     safe-scene: string,
     scenes: [string],
     mic: string,

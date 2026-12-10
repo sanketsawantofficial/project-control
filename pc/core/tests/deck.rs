@@ -1062,3 +1062,26 @@ fn only_sounds_and_chat_can_be_hidden() {
     profile.toggle_tab("chat");
     assert!(profile.hide_tabs.is_empty());
 }
+
+#[test]
+fn what_the_deck_is_for_is_kept_in_order_and_obs_follows_streaming() {
+    let mut settings = read(&with_key(json!({"do": "replay.save"})));
+    assert!(settings.uses.is_empty());
+    deck_core::deck::toggle_use(&mut settings, "gaming");
+    deck_core::deck::toggle_use(&mut settings, "work");
+    deck_core::deck::toggle_use(&mut settings, "nonsense");
+    assert_eq!(settings.uses, ["work", "gaming"], "the question's order");
+    assert!(
+        !settings.use_obs,
+        "no streaming: the app never looks for OBS"
+    );
+    deck_core::deck::toggle_use(&mut settings, "streaming");
+    assert!(settings.use_obs);
+    let back = read(&settings.to_json());
+    assert_eq!(back.uses, ["work", "streaming", "gaming"]);
+    deck_core::deck::toggle_use(&mut settings, "streaming");
+    assert!(!settings.use_obs);
+    let mut data = settings.to_json();
+    data["uses"] = json!(["gaming", "gaming", "bowling"]);
+    assert_eq!(read(&data).uses, ["gaming"]);
+}

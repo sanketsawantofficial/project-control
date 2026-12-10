@@ -47,6 +47,8 @@ export const KEEP = [
   ["sounds", "Sounds: the person's own sound board"],
   ["about", "About"],
   ["first-run", "First run: the welcome"],
+  ["first-run-uses", "First run: Gaming and Streaming picked; Streaming adds OBS"],
+  ["first-run-decks", "First run: the starting decks for what you picked, first"],
 ];
 
 const tool = convert();
