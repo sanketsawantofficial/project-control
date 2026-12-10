@@ -153,6 +153,9 @@ impl Floats {
                 has_color: tile.color.is_some(),
                 color: crate::ui::colour(tile.color),
                 folder: tile.folder,
+                scene: tile.scene,
+                hold: tile.hold,
+                words: tile.words,
                 // The mini deck stays light: no pictures on top of a game
                 has_picture: false,
                 picture: Default::default(),

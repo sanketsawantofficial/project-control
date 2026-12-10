@@ -30,9 +30,9 @@ class EverySizeTest {
             {"type": "deck", "id": "d1", "profile": "Streaming", "profiles": ["Streaming", "Work"], "panic": true,
              "pages": [{"id": "p1", "name": "Scenes", "keys": [
                {"id": "k1", "label": "Starting soon", "icon": "scene", "kind": "scene", "scene": "Starting soon", "needsObs": true},
-               {"id": "k2", "label": "Gameplay", "icon": "game", "kind": "scene", "scene": "Gameplay", "needsObs": true},
+               {"id": "k2", "label": "Gameplay", "icon": "gamepad", "kind": "scene", "scene": "Gameplay", "needsObs": true},
                {"id": "k3", "label": "Mic", "icon": "mic", "kind": "mute.toggle", "source": "Mic/Aux", "needsObs": true},
-               {"id": "k4", "label": "Save clip", "icon": "clip", "kind": "replay.save", "needsObs": true},
+               {"id": "k4", "label": "Save clip", "icon": "scissors", "kind": "replay.save", "needsObs": true},
                {"id": "k5", "label": "Record", "icon": "record", "kind": "record.toggle", "needsObs": true}
              ]}], "bar": []}
             """,

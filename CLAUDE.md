@@ -28,7 +28,7 @@ One module or screen at a time, four steps each: basics, design, doc, code (owne
 How each piece of work is done (owner, 10 December 2026), in full in `docs/plan.md`, the one numbered list of everything to build ("do 4.2" means its item 4.2; its first lines say what's Now and Next):
 
 - Research first: how well-made tools handle it, and the standard (WCAG 2.2 AA, Nielsen's heuristics, Material 3, Fluent 2). Then build it whole, walk the real flow with screenshots, and run `npm run check:changed` before calling it done.
-- A new request that arrives during work goes into the Inbox in `docs/plan.md`; finish the step in hand first.
+- A new request that arrives during work (owner, 10 December 2026, said twice): write one Inbox row in `docs/plan.md` with the plan item it belongs to, say so in one line, and go straight back to the step in hand. Never start on it, research it or change code for it until the plan reaches its item; finish and ship the step in hand first.
 - Credits are expensive: read only the docs a task needs, use `npm run check:changed` (one line per step, a log only on failure), and do one plan step per batch.
 
 Replies are plain: no fixed last line (the owner dropped "Next: Max / Next: Normal" on 5 December 2026).

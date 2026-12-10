@@ -16,6 +16,12 @@ export struct KeyTile {
     has-color: bool,
     color: color,
     folder: bool,
+    // A scene key: the name alone, centred and semibold
+    scene: bool,
+    // Held to use: a hand in the corner
+    hold: bool,
+    // The state in words under the name (a number or a clock); every other state is a dot
+    words: bool,
     // The scene's picture from OBS (Settings › Effects › Scene pictures on keys)
     has-picture: bool,
     picture: image,
@@ -148,26 +154,28 @@ export struct DeckModel {
     bar-full: bool,
 }
 
-// One key, as the phone draws it: the icon at the top, the name and its state below
+// One key, as the phone draws it (plan 4.4): a soft square, the icon over the name, centred.
+// A scene key shows its name alone. The state is an indicator, not words: on air a red dot
+// and a red frame, on a filled green dot, off a hollow ring (shape and colour, never colour
+// alone); the state's words stay in the accessible label. Only numbers and clocks show words.
 component KeyTileView {
     in property <KeyTile> key;
     in property <bool> selected;
     in property <bool> editing;
     callback clicked;
-    property <bool> lit: root.key.tone == "live" || root.key.tone == "ok";
+    property <bool> live: root.key.tone == "live";
+    property <bool> lit: root.live || root.key.tone == "ok";
+    property <bool> marked: root.key.state != "" && root.key.tone != "neutral";
     accessible-role: button;
-    accessible-label: root.key.label + (root.key.state != "" ? ", " + root.key.state : "");
+    accessible-label: root.key.label + (root.key.state != "" ? ", " + root.key.state : "") + (root.key.hold ? ", hold to use" : "");
     accessible-action-default => { root.clicked(); }
     Rectangle {
         border-radius: Theme.radius-m;
-        border-width: root.selected ? 2px : 1px;
-        border-color: root.selected ? Theme.link : root.key.tone == "live" ? Theme.live-line : Theme.line-2;
+        border-width: root.selected || root.live ? 2px : 0px;
+        border-color: root.selected ? Theme.link : Theme.live;
         background: touch.has-hover ? Theme.key-hover : Theme.key;
         animate background { duration: Theme.quick; }
         opacity: root.key.tone == "off" ? 0.6 : 1.0;
-        drop-shadow-offset-y: 1px;
-        drop-shadow-blur: 2px;
-        drop-shadow-color: Theme.shadow-soft;
         clip: true;
         // The scene's picture, darkened so the words stay readable
         if root.key.has-picture: Image {
@@ -180,35 +188,51 @@ component KeyTileView {
         if root.key.has-picture: Rectangle {
             background: @linear-gradient(180deg, #0A091260 0%, #0A0912E6 70%);
         }
-        // A lit key: a line across the top in its state's colour
-        if root.lit: Rectangle {
-            y: 0;
-            height: 3px;
-            background: root.key.tone == "live" ? Theme.live : Theme.ok;
+        // Held to use: a small hand, top left
+        if root.key.hold: Icon {
+            x: 10px;
+            y: 10px;
+            path: "M8 13V6a1.5 1.5 0 0 1 3 0v5 M11 11V4.5a1.5 1.5 0 0 1 3 0V11 M14 11V6a1.5 1.5 0 0 1 3 0v7 M17 12a1.5 1.5 0 0 1 3 0v2a7 7 0 0 1-7 7h-1a7 7 0 0 1-6-3.4L4 14a1.5 1.5 0 0 1 2.6-1.5L8 14";
+            size: 14px;
+            color: Theme.text-3;
         }
-        // A key's own colour: a short stripe on top
-        if !root.lit && root.key.has-color: Rectangle {
-            x: 14px;
-            y: 0;
-            width: parent.width - 28px;
-            height: 3px;
-            border-radius: 2px;
-            background: root.key.color;
+        // The state: filled when on or on air, a hollow ring when off
+        if root.marked: Rectangle {
+            x: parent.width - 20px;
+            y: 12px;
+            width: 8px;
+            height: 8px;
+            border-radius: 4px;
+            background: root.lit ? (root.live ? Theme.live : Theme.ok) : transparent;
+            border-width: root.lit ? 0px : 1.5px;
+            border-color: Theme.text-3;
+        }
+        // A folder: a small arrow, top right
+        if root.key.folder: Icon {
+            x: parent.width - 24px;
+            y: 8px;
+            path: "M9 6l6 6-6 6";
+            size: 16px;
+            color: Theme.text-3;
         }
         VerticalLayout {
             padding: 12px;
-            padding-top: 14px;
-            spacing: 4px;
-            HorizontalLayout {
-                if !root.key.has-own-picture: Icon {
+            spacing: 6px;
+            alignment: center;
+            if !root.key.scene && !root.key.has-own-picture: HorizontalLayout {
+                alignment: center;
+                Icon {
                     path: root.key.icon;
-                    size: 22px;
-                    color: root.key.has-color ? root.key.color : Theme.text-2;
+                    size: 28px;
+                    color: root.key.has-color ? root.key.color : Theme.text;
                 }
-                if root.key.has-own-picture: Rectangle {
-                    width: 28px;
-                    height: 28px;
-                    border-radius: 7px;
+            }
+            if !root.key.scene && root.key.has-own-picture: HorizontalLayout {
+                alignment: center;
+                Rectangle {
+                    width: 32px;
+                    height: 32px;
+                    border-radius: 8px;
                     clip: true;
                     Image {
                         width: parent.width;
@@ -218,37 +242,24 @@ component KeyTileView {
                         accessible-role: none;
                     }
                 }
-                Rectangle { }
-                if root.key.folder: Icon {
-                    path: "M9 6l6 6-6 6";
-                    size: 18px;
-                    color: Theme.text-3;
-                }
             }
-            Rectangle { }
             Text {
                 text: root.key.label;
-                font-size: 14px;
-                font-weight: 600;
-                color: Theme.text;
+                font-size: root.key.scene ? 14.5px : 13px;
+                font-weight: root.key.scene ? 600 : 500;
+                color: root.key.scene ? Theme.text : Theme.text-2;
+                horizontal-alignment: center;
+                wrap: word-wrap;
                 overflow: elide;
+                max-height: root.key.scene ? 44px : 36px;
             }
-            HorizontalLayout {
-                spacing: 6px;
-                height: 16px;
-                if root.key.state != "": Dot {
-                    y: (parent.height - self.height) / 2;
-                    size: 6px;
-                    tint: root.key.tone == "live" ? Theme.live : root.key.tone == "ok" ? Theme.ok : Theme.text-3;
-                }
-                Text {
-                    text: root.key.state;
-                    font-size: 12px;
-                    font-weight: 500;
-                    color: root.key.tone == "live" ? Theme.live-text : root.key.tone == "ok" ? Theme.ok-text : Theme.text-3;
-                    overflow: elide;
-                    vertical-alignment: center;
-                }
+            if root.key.words: Text {
+                text: root.key.state;
+                font-size: 12px;
+                font-weight: 600;
+                color: root.key.tone == "live" ? Theme.live-text : root.key.tone == "ok" ? Theme.ok-text : Theme.text-2;
+                horizontal-alignment: center;
+                overflow: elide;
             }
         }
     }

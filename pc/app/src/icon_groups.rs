@@ -9,7 +9,7 @@ pub static GROUPS: &[(&str, &[&str])] = &[
         "Stream",
         &[
             "scene", "stream", "record", "camera", "studio", "vertical", "screenshot",
-            "scissors", "flag", "eye", "eyeOff", "filter", "present", "blank", "stop",
+            "scissors", "flag", "eye", "eyeOff", "filter", "present", "blank", "stop", "streamOff", "upload", "gauge", "sign",
         ],
     ),
     (
@@ -23,18 +23,18 @@ pub static GROUPS: &[(&str, &[&str])] = &[
         "Apps",
         &[
             "app", "window", "tab", "globe", "file", "folder", "keyboard", "chat", "emoji",
-            "text", "search", "share",
+            "text", "search", "share", "pointer", "move", "transform", "deselect", "magnet", "gamepad",
         ],
     ),
     (
         "Layout",
-        &["grid", "left", "right", "next", "previous", "down", "switch", "pin", "plus"],
+        &["grid", "left", "right", "next", "previous", "down", "switch", "pin", "plus", "snapLeft", "snapRight", "maximize", "fit", "screens", "desktop"],
     ),
     (
         "Work",
         &[
             "clock", "lock", "hand", "leave", "check", "edit", "copy", "paste", "save", "trash",
-            "undo", "redo", "shield", "steps",
+            "undo", "redo", "shield", "steps", "coffee", "hourglass", "list",
         ],
     ),
 ];

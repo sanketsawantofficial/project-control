@@ -802,6 +802,13 @@ pub struct KeyTileWords {
     pub picture: Option<std::sync::Arc<deck_core::ppm::Picture>>,
     /// The key's own picture (yours, or its program's icon), by id, in place of the icon.
     pub own_picture: Option<String>,
+    /// A scene key: its name alone, centred and strong, with no icon.
+    pub scene: bool,
+    /// Held to use: a small hand in the corner.
+    pub hold: bool,
+    /// Its state in words under the name: only a number or a clock (the minimal key shows
+    /// every other state as a dot).
+    pub words: bool,
 }
 
 /// A key colour's look (brand.md: lilac, sky, mint, tangerine, bubblegum, sand). Never
@@ -901,6 +908,12 @@ pub fn tiles(keys: &[Key], view: &View) -> Vec<KeyTileWords> {
                     .unwrap_or("app")
             };
             let (state, tone) = key_state(key, view);
+            let first = key.steps().first().map(|action| action.id.as_str());
+            let scene = key.steps().len() == 1 && first == Some("scene");
+            let words = !state.is_empty()
+                && tone != "off"
+                && (view.state["keyWords"][&key.id]["text"].is_string()
+                    || first.is_some_and(|id| id.starts_with("number.")));
             let picture = match key.steps() {
                 [only] if only.id == "scene" => only
                     .field("name")
@@ -918,6 +931,9 @@ pub fn tiles(keys: &[Key], view: &View) -> Vec<KeyTileWords> {
                 tone,
                 color: key_colour(&key.color),
                 folder: key.is_folder(),
+                scene,
+                hold: key.holds(),
+                words,
             }
         })
         .collect()
