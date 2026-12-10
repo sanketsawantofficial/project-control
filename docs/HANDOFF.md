@@ -98,6 +98,7 @@ KreZ Control (said "Crazy Control") turns a spare Android phone into a stream co
 | 5 Dec | A theme guide for all platforms like big brands; light, dark and a special look like Discord's GTA 6 theme; the key editor as a right-side dock; slow effects, spacing, rounded icons; Slint's notice on the website not the app, small, on a legal page; easy words | 0.66.0: `docs/design/system.md` is the style guide for all three; Daylight and Neon Coast looks (an original special look); corner and spacing tokens on the PC and the phone; the key editor slides in from the right; soft hover; Slint's badge in the download page footer and on the licences page, AboutSlint gone ([decisions.md](decisions.md)) |
 | 5 Dec | Smooth animations; a deep study of what isn't right for users | `docs/design/ux-study.md`: findings from every screen picture and the code (8 animated properties on the PC, 3 on the phone), a motion plan with durations and its CPU cost, and 9 fixes in order. Nothing built yet |
 | 10 Dec | Python was removed, so why Python checks? Remove them | The repo's checks and scripts are Node now, no packages: `npm test` (96 checks, each proved to fail when broken), `scripts/*.mjs`; no `pyproject.toml`, `requirements-dev.txt` or `.venv` ([decisions.md](decisions.md)) |
+| 10 Dec | Do what's left, and keep a step-by-step plan for new wishes | Released as 0.66.1; [plan.md](plan.md) has the steps and an Inbox for the owner's wishes |
 
 ## What was done
 
@@ -126,22 +127,15 @@ KreZ Control (said "Crazy Control") turns a spare Android phone into a stream co
 
 ## Where things stand
 
-- All tests pass on Linux and on GitHub (`python -m pytest` prints the count).
-- Stage 1 is waiting on the owner: run the three tests on the laptop, paste the RESULTS blocks back.
-- `spikes/RESULTS.md` is empty until then. No number may be quoted in public until it is filled in.
+- The rebuild is done (0.41.0) and every design screen is built (0.66.x). The apps are the Rust PC app (`pc/`), the Kotlin phone app (`phone/`) and the Astro website (`site/`).
+- The repo's own checks are Node (`npm test`); each app has its own checks (CLAUDE.md, Commands). No Python is left.
+- `spikes/RESULTS.md` holds what was measured on the owner's laptop and phone. No number goes public without a line there.
 
 ## What to do next
 
-Work module by module: [modules.md](modules.md) has the order and each module's state.
-
-**The rebuild comes first (27 November 2026):** follow [rebuild.md](rebuild.md) step by step. New screens and features are built in the new apps, not in the current one, which stays on the download page until the switch.
-
-1. **Wait for the owner's stage 1 results.** When they arrive, copy them into `spikes/RESULTS.md` and check them against the targets in [architecture.md](architecture.md#speed-targets).
-2. **If a result fails**, change the plan before building more (the "What each stage must prove" table in [roadmap.md](roadmap.md)). The likely ones: Mic Guard thresholds on a real mic, tap speed under a game, the phone's Chrome version.
-3. **The owner tries the app** with [try-the-app.md](try-the-app.md). Fix what they report. The Windows parts (`project_control/system/win/`) have never run, so expect fixes there first.
-4. **Then what stage 2 still lacks:** an editor for keys and Panic on the laptop, and a first-run tour that leads to **Check my mic** (it exists in Setup since 20 Nov; until a streamer runs it, Mic Guard uses the -40 dB guess).
-5. **Not now, by the owner's choice (20 Nov):** pricing, Pro, accounts, backend, the name search and the store developer accounts ([roadmap.md](roadmap.md#start-early-waits-that-cant-be-rushed) lists them). They come back after the owner has used and tested the free app.
-6. **Update the screens.** The design canvas still says "Deckhand" and other old things; [design/README.md](design/README.md) lists what is out of date.
+1. **The owner tries the app** with [try-the-app.md](try-the-app.md). Fix what they report first.
+2. **Then the steps in [plan.md](plan.md), in order:** motion, the new key, the phone deck's five bands, the page chip, drag and drop, calmer pages. New wishes from the owner go into its Inbox and get a step.
+3. **Not now, by the owner's choice (20 Nov):** pricing, Pro, accounts, backend, the name search and the store developer accounts ([roadmap.md](roadmap.md#start-early-waits-that-cant-be-rushed) lists them).
 
 ## Still open, on hold by the owner's choice
 
@@ -155,7 +149,6 @@ Licence (public source or not), licence keys, yearly plan, continuity promise. L
 | --- | --- | --- |
 | The Windows laptop with OBS 30 or newer | Already have | Where the app runs and gets tested |
 | The old Asus phone on the same Wi-Fi | Already have | Where the deck runs |
-| Python 3.13 (Microsoft Store) | Free | Runs the app and the tests |
 | A GitHub account with this repository | Free | Where the code lives; Claude works on it from the browser |
 | A Claude account with Claude Code | Your plan | Claude writes the code |
 | About 2 hours a day, and one test stream every two weeks | Time | Only real hardware shows real problems |
@@ -168,18 +161,18 @@ Later, not now: a free Microsoft developer account (stage 3), a Google Play acco
 
 | Part | Written in | Runs on |
 | --- | --- | --- |
-| Laptop app | Python, with aiohttp for the web server | The Windows laptop |
-| Phone page | Plain HTML, CSS and JavaScript, no framework | The phone's Chrome |
-| Android app (stage 3) | Kotlin, a thin shell around the same page, built on GitHub | The phone |
-| Tests | pytest, against a pretend OBS | Linux and GitHub |
+| PC app | Rust, with Slint for the window | The Windows laptop |
+| Phone app | Kotlin, with Compose | The Android phone (6.0 and newer) |
+| Website and the owner's Studio | Astro and TypeScript | Netlify |
+| Tests | Rust and Kotlin tests against a stand-in OBS; Node for the docs and what the apps share | Linux and GitHub |
 
 The owner doesn't write code. Claude writes it, the tests check it, and the owner runs it on the real laptop and phone and reports what happened.
 
 ## How to work on this project
 
 - Read [CLAUDE.md](../CLAUDE.md) first: the rules that don't bend live there.
-- Check before you push: `python -m pytest`, then `ruff check . && ruff format --check .`
-- Work on a branch and open a pull request into `main`; keep `main` working.
+- Check before you push: `npm test`, then the apps' checks in CLAUDE.md (Commands).
+- Work on a `feature/`, `module/` or `theme/` branch from `develop` and open a pull request into `develop`; `develop` goes into `main` in batches, with `VERSION` raised.
 - When a decision changes, update the matching doc and add a line to [decisions.md](decisions.md) in the same pull request.
 - Anything that needs OBS, a mic or the phone: write numbered steps for the owner and record the answers in `spikes/RESULTS.md`.
-- The repository is still called `project-control` and the code folder `project_control`. That is on purpose: users never see them.
+- The repository is still called `project-control`. That is on purpose: users never see it.
