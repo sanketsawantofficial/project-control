@@ -16,7 +16,7 @@ import { HomeScreen, HomeModel, Stat, CheckRow, CheckLine, PhoneRow, DeckRow, Lo
 import { AboutScreen } from "about.slint";
 import { PhonesScreen, PhoneItem } from "phones.slint";
 import { DeckScreen, DeckModel, KeyTile, IconChoice, TemplateCard, LibraryItem, FieldItem } from "deck.slint";
-import { SettingsScreen, SettingsModel, UseChoice, StepItem, HotkeyRow } from "settings.slint";
+import { SettingsScreen, SettingsModel, UseChoice, StepItem, HotkeyRow, PanicSettings, Switch } from "settings.slint";
 
 export { HomeModel, Stat, CheckRow, PhoneRow, DeckRow, LogRow, StretchRow, TickRow, PhoneItem, DeckModel, KeyTile, IconChoice, TemplateCard, LibraryItem, FieldItem, SettingsModel, UseChoice, StepItem, HotkeyRow, SoundsModel, SoundRow, Theme }
 
@@ -208,6 +208,118 @@ component StatusCard inherits Rectangle {
             spacing: 3px;
             Icon { y: (parent.height - self.height) / 2; path: Icons.phone; size: 14px; color: Theme.text-2; }
             Dot { y: (parent.height - self.height) / 2; tint: root.side.phones-ok ? Theme.ok : Theme.text-3; }
+        }
+    }
+}
+
+// A side panel (plan 6.7): settings open beside the page, not instead of it, so you see
+// the deck while you change them. A header with the name and a close button, then the
+// settings; Esc or the close button puts it away. Fluent 2's drawer, at the right.
+component SidePanel inherits Rectangle {
+    in property <string> title;
+    in property <string> note;
+    callback close();
+    callback open-settings();
+    width: 400px;
+    background: Theme.surface-1;
+    drop-shadow-offset-x: -8px;
+    drop-shadow-blur: Theme.light ? 0px : 24px;
+    drop-shadow-color: Theme.shadow-soft;
+    accessible-role: groupbox;
+    accessible-label: root.title;
+    // Its edge
+    Rectangle {
+        x: 0;
+        width: 1px;
+        background: Theme.line;
+    }
+    TouchArea { }
+    FocusScope {
+        init => { self.focus(); }
+        key-pressed(event) => {
+            if event.text == Key.Escape {
+                root.close();
+                return accept;
+            }
+            return reject;
+        }
+        VerticalLayout {
+            padding-left: 1px;
+            HorizontalLayout {
+                padding-left: 24px;
+                padding-right: 12px;
+                padding-top: 16px;
+                padding-bottom: 12px;
+                spacing: 8px;
+                VerticalLayout {
+                    horizontal-stretch: 1;
+                    spacing: 2px;
+                    Text {
+                        text: root.title;
+                        font-size: 18px;
+                        font-weight: 600;
+                        color: Theme.text;
+                    }
+                    if root.note != "": Text {
+                        text: root.note;
+                        font-size: 12.5px;
+                        color: Theme.text-3;
+                    }
+                }
+                Rectangle {
+                    width: 40px;
+                    height: 40px;
+                    border-radius: Theme.radius-s;
+                    background: close-touch.has-hover ? Theme.hover : transparent;
+                    accessible-role: button;
+                    accessible-label: "Close " + root.title;
+                    accessible-action-default => { root.close(); }
+                    Icon {
+                        path: Icons.close;
+                        size: 18px;
+                        color: Theme.text-2;
+                    }
+                    close-touch := TouchArea {
+                        mouse-cursor: pointer;
+                        clicked => { root.close(); }
+                    }
+                }
+            }
+            Rectangle {
+                height: 1px;
+                background: Theme.line;
+            }
+            VerticalLayout {
+                padding-left: 24px;
+                padding-right: 24px;
+                padding-top: 8px;
+                padding-bottom: 16px;
+                vertical-stretch: 1;
+                alignment: start;
+                @children
+            }
+            Rectangle {
+                height: 1px;
+                background: Theme.line;
+            }
+            HorizontalLayout {
+                height: 72px;
+                padding: 16px;
+                padding-left: 24px;
+                spacing: 8px;
+                Button {
+                    compact: true;
+                    text: "All settings";
+                    clicked => { root.open-settings(); }
+                }
+                Rectangle { }
+                Button {
+                    compact: true;
+                    kind: "primary";
+                    text: "Done";
+                    clicked => { root.close(); }
+                }
+            }
         }
     }
 }
@@ -1182,6 +1294,8 @@ export component AppWindow inherits Window {
             root.toggle-fold();
         }
     }
+    // The side panel open beside the page (plan 6.7): "" or "panic"
+    in-out property <string> panel;
     // The app's own bar instead of Windows' (plan 6.6); Settings can bring Windows' back
     in property <bool> own-bar: true;
     in property <bool> maximized;
@@ -1544,6 +1658,46 @@ export component AppWindow inherits Window {
                     }
                 }
                 Rectangle { }
+                // A quick switch (plan 6.7): Mic Guard on or off without opening Settings
+                if !root.narrow: Rectangle {
+                    height: 48px;
+                    border-radius: Theme.radius-s;
+                    background: Theme.surface-1;
+                    HorizontalLayout {
+                        padding-left: 12px;
+                        padding-right: 10px;
+                        spacing: 10px;
+                        Icon {
+                            y: (parent.height - self.height) / 2;
+                            path: Icons.shield;
+                            size: 18px;
+                            color: root.settings.guard-on ? Theme.ok-text : Theme.text-3;
+                        }
+                        VerticalLayout {
+                            alignment: center;
+                            horizontal-stretch: 1;
+                            Text {
+                                text: "Mic Guard";
+                                font-size: 13px;
+                                font-weight: 600;
+                                color: Theme.text;
+                            }
+                            Text {
+                                text: root.settings.guard-on ? "Watching" : "Off";
+                                font-size: 11.5px;
+                                color: Theme.text-3;
+                            }
+                        }
+                        VerticalLayout {
+                            alignment: center;
+                            Switch {
+                                label: "Mic Guard";
+                                on: root.settings.guard-on;
+                                toggled(on) => { root.guard-on(on); }
+                            }
+                        }
+                    }
+                }
                 // The end of the sidebar (plan 6.3): Settings and About together, then the
                 // version; the fold button is in the top bar (plan 6.6)
                 VerticalLayout {
@@ -1686,7 +1840,13 @@ export component AppWindow inherits Window {
                 tab-picked(index) => { root.tab-picked(index); }
                 move-tab(index, by) => { root.move-tab(index, by); }
                 toggle-tab(name) => { root.toggle-tab(name); }
-                go(page) => { root.page = page; }
+                go(page) => {
+                    if page == "panic" {
+                        root.panel = "panic";
+                    } else {
+                        root.page = page;
+                    }
+                }
                 key-clicked(index) => { root.key-clicked(index); }
                 use-deck => { root.use-shown-deck(); }
                 edit => { root.edit-deck(); }
@@ -1853,6 +2013,27 @@ export component AppWindow inherits Window {
         }
     }
 
+    }
+
+    if root.panel == "panic": SidePanel {
+        x: root.width - self.width;
+        y: Bar.height;
+        height: root.height - Bar.height;
+        title: "Panic";
+        note: "Free, always. Ctrl+Alt+P on this PC.";
+        close => { root.panel = ""; }
+        open-settings => {
+            root.panel = "";
+            root.page = "settings";
+        }
+        PanicSettings {
+            model: root.settings;
+            set-safe-scene(value) => { root.set-safe-scene(value); }
+            set-mute-mic(on) => { root.set-mute-mic(on); }
+            set-mute-desktop(on) => { root.set-mute-desktop(on); }
+            remove-step(index) => { root.remove-step(index); }
+            set-ask-first(on) => { root.set-ask-first(on); }
+        }
     }
 
     if root.toast-shown: Toast {

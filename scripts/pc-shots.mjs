@@ -28,6 +28,7 @@ export const KEEP = [
   ["deck-small", "Deck in a 960 x 600 window"],
   ["deck-large", "Deck on a 1920 x 1080 screen"],
   ["deck-folded", "Deck with the sidebar folded to icons"],
+  ["deck-panic-panel", "Panic's side panel beside the Deck page"],
   ["deck-edit", "Deck: editing a key"],
   ["deck-library", "Deck: picking what a key does"],
   ["deck-steps", "Deck: a key with two steps"],
