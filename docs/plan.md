@@ -95,6 +95,7 @@ The base every screen is drawn with, so it comes before the layouts. Pictures go
 | 6.5 | A simpler first run: three choices per step at most | To do |
 | 6.6 | **One top bar:** the app's own bar replaces the Windows title bar, so the window has more room. It must keep what Windows users expect: drag to move, double-click to maximise, Snap layouts on the maximise button (Windows 11), the minimise, maximise and close buttons at the right size, and a thin edge to resize. Research how VS Code, Discord, Spotify and Windows Terminal do it | To do |
 | 6.7 | **Side panels (docks):** settings and edits open in a panel beside the page, not a new page, so you see the deck while you change it; the sidebar used fully (sections, the fold, quick switches); Panic's pencil on the Deck page opens Panic's settings in a panel | To do |
+| 6.8 | **The phone on the PC** (owner, 10 Dec): the Deck page shows the keys as the phone lays them out, the same fixed columns and rows (three across upright, three rows on its side) and the same pages, inside a phone-shaped preview with the dock, as other deck apps show their device; upright and on its side | To do |
 
 ## Phase 7: features
 
@@ -179,3 +180,4 @@ The owner's wishes, oldest first, and the item each became.
 | 10 Dec | Not an OBS app and not only streaming: control for work, editing, streaming, gaming and fun; all key types, macros, templates, many apps, as people use them worldwide | Phase 9 |
 | 10 Dec | Tools, decks and pages in one scrollable, looping row on the phone; the same row on the PC, with hide and edit icons in Edit deck | 5.1, 6.1 |
 | 10 Dec | One numbered plan, no repeats; work into `develop`, `main` only for large batches or when asked; better productivity | 1.4, Where work goes on GitHub |
+| 10 Dec | The PC shows the keys in the phone's fixed columns and rows, in a phone preview, as other deck apps do | 6.8 |
