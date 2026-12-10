@@ -19,6 +19,10 @@ From the review of 15 November 2026; on hold until there is a working product (C
 
 Decisions up to 22 November 2026, from the first app, are in [decisions-archive.md](decisions-archive.md).
 
+## 10 December 2026: three across upright, three rows on its side; the dock
+
+The owner: "on vertical there should be 3 colums and on horizontal there should be 3 rows like that make square size", and "painc and mic btn should be in square and that should be in dock". On the phone, keys are square and sized from the screen: upright three across (four at Small), on its side three rows with as many across as fit. On its side that makes keys smaller than 96 dp on most phones, so the 96 dp floor for Large and Medium now applies upright only; on its side keys are at least 56 dp. The mic, pinned keys and Panic are equal squares in one rounded dock, centred under the keys (at the bottom of the right edge on its side); the PC's Deck page draws the bar the same way. This replaces the entry below on Panic's size.
+
 ## 10 December 2026: square keys, and Panic two squares wide
 
 The owner: "use square key what is this wired shape and also that panic btn what is that long". Keys on the phone and the PC are square, like an icon pack: on the phone they grow to fill the page only until they are square (before, up to 1.6 times taller than wide); on the PC they are 120 px squares (before, 150 by 112). Panic is two squares at the end of the phone's bar (the bottom of the rail on its side) and on the Deck page's bar, not a bar filling all the room left. Polish matters as much as features.

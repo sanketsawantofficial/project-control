@@ -28,7 +28,7 @@ class ThreeAcrossTest {
         assertEquals(3, phoneColumns(inside, KeySize.Large))
         assertEquals(3, phoneColumns(inside, KeySize.Medium))
         // Small and List keep their own; tablets have theirs
-        assertEquals(null, phoneColumns(inside, KeySize.Small))
+        assertEquals(4, phoneColumns(inside, KeySize.Small))
         assertEquals(null, phoneColumns(700, KeySize.Large))
     }
 
@@ -58,20 +58,13 @@ class ThreeAcrossTest {
     }
 }
 
-class FillTheHeightTest {
+class ThreeRowsOnItsSideTest {
     @Test
-    fun keysShareTheHeightButNeverDropUnderTheirMinimum() {
-        // Nine keys, three rows, 330 dp: each row gets (330 - 20) / 3 = 103, square at 102 wide
-        assertEquals(100, fillHeight(320, 3, 96, 102))
-        assertEquals(102, fillHeight(500, 3, 96, 102))
-        // A full page that doesn't fit keeps the minimum and scrolls
-        assertEquals(96, fillHeight(300, 6, 96, 102))
-    }
-
-    @Test
-    fun keysStaySquareNeverTallBars() {
-        assertEquals(102, fillHeight(500, 1, 96, 102))
-        assertEquals(96, fillHeight(500, 0, 96, 102))
+    fun onItsSideThreeRowsOfSquareKeysShareTheHeight() {
+        // 260 dp for the keys: (260 - 20) / 3 = 80 dp squares
+        assertEquals(80, sideKey(260))
+        // Never under 56 dp: a short screen scrolls instead
+        assertEquals(56, sideKey(150))
     }
 }
 
