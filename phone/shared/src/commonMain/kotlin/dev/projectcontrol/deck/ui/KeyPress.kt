@@ -26,6 +26,23 @@ const val DIDNT_WORK_AFTER = 2000L
 const val BACK_AFTER = 3000L
 /** How long a refused tap says Didn't work. */
 const val FAILED_FOR = 1500L
+/** How long a key with no light of its own says Done after its tap worked (plan 5.5). */
+const val DONE_FOR = 800L
+/** How long a note stays in the deck's top line. */
+const val NOTE_FOR = 4000L
+
+/**
+ * Whether a key shows what OBS confirms (a scene on air, a muted mic, a recording, a
+ * number): its tap is answered by OBS's state, never by our Done (never guess).
+ */
+fun hasLight(key: Key): Boolean {
+    val kind = key.kind
+    return kind == "scene" || kind == "vertical.scene" || kind == "mute" || kind == "unmute" || kind == "mute.toggle" ||
+        kind == dev.projectcontrol.deck.model.PUSH_TO_TALK || kind == "show" || kind == "hide" || kind == "show.toggle" ||
+        kind == "filter.toggle" || kind == "virtualcam.toggle" || kind == "studio.toggle" ||
+        listOf("record.", "stream.", "vertical.stream.", "vertical.record.", "mic.all.", "number.").any { kind.startsWith(it) } ||
+        kind == "group" || kind == "steps"
+}
 
 /** What a key says while its tap waits for OBS. */
 fun pendingWord(key: Key, before: String): String = when (key.kind) {
@@ -42,7 +59,8 @@ fun pendingWord(key: Key, before: String): String = when (key.kind) {
 fun pressWords(press: KeyPress, now: Long, current: String): String? {
     if (current != press.before) return null // OBS said something changed: that wins
     return when (press.answer) {
-        Answer.Done -> null
+        // A key with a light shows the new state; one without says Done for a moment
+        Answer.Done -> if (!hasLight(press.key) && now < press.answeredAt + DONE_FOR) "Done" else null
         Answer.Failed -> if (now < press.answeredAt + FAILED_FOR) "Didn't work" else null
         Answer.Waiting -> {
             val waited = now - press.at
@@ -59,6 +77,6 @@ fun pressWords(press: KeyPress, now: Long, current: String): String? {
 /** A tap is over once it can't say anything more. */
 fun pressOver(press: KeyPress, now: Long, current: String): Boolean =
     current != press.before ||
-        press.answer == Answer.Done ||
+        (press.answer == Answer.Done && (hasLight(press.key) || now >= press.answeredAt + DONE_FOR)) ||
         (press.answer == Answer.Failed && now >= press.answeredAt + FAILED_FOR) ||
         (press.answer == Answer.Waiting && now >= press.at + BACK_AFTER)

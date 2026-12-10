@@ -57,6 +57,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
@@ -384,6 +385,7 @@ fun DeckScreen(
                 }
             }
         }
+        val note = noteToShow(toast, heldNote, liveNow, options.holdPopups && toastHoldable)
         // One line on top (plan 4.2 and 5.1): the deck's name and Look; on its side the one
         // row joins the same line, so the keys get the height.
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -392,7 +394,18 @@ fun DeckScreen(
                 verticalArrangement = Arrangement.Center,
             ) {
                 BasicText(deck.name, maxLines = 1, style = TextStyle(color = Midnight.text, fontSize = if (side) 17.sp else 20.sp, fontWeight = FontWeight.SemiBold))
-                BasicText(t(statusWords(state)), maxLines = 1, style = TextStyle(color = Midnight.text2, fontSize = if (side) 12.sp else 14.sp))
+                // A note takes the status line for a moment (plan 5.5): never over the keys, and
+                // nothing moves; screen readers hear it as it comes
+                if (note.isNullOrBlank()) {
+                    BasicText(t(statusWords(state)), maxLines = 1, style = TextStyle(color = Midnight.text2, fontSize = if (side) 12.sp else 14.sp))
+                } else {
+                    val said = t(note)
+                    BasicText(
+                        said, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.semantics { contentDescription = said; liveRegion = androidx.compose.ui.semantics.LiveRegionMode.Polite },
+                        style = TextStyle(color = Midnight.text, fontSize = if (side) 12.sp else 14.sp, fontWeight = FontWeight.Medium),
+                    )
+                }
             }
             if (side && hasRow) tabStrip(Modifier.weight(1f))
             // A running plan or focus timer stays in sight: it's live
@@ -565,10 +578,6 @@ fun DeckScreen(
         }
         if (battery != null) {
             BasicText(t(battery), modifier = Modifier.padding(bottom = 4.dp), style = TextStyle(color = Midnight.liveText, fontSize = 14.sp))
-        }
-        val note = noteToShow(toast, heldNote, liveNow, options.holdPopups && toastHoldable)
-        if (!note.isNullOrBlank()) {
-            BasicText(t(note), modifier = Modifier.padding(bottom = 8.dp), style = TextStyle(color = Midnight.text2, fontSize = 14.sp))
         }
         if (tourStep != null) TourCard(tourStep, onTourNext, onTourSkip)
         if (!side) BottomBar(deck, state, canUndo, press, onMic, onUndo, onPanic, rail = false, panicLeft = panicLeft, pins = barKeys(deck, pageLayout), showWords = options.barWords)
@@ -1110,7 +1119,11 @@ internal fun KeyTile(
     onSlot: (Key, String) -> Unit = { _, _ -> },
 ) {
     val (words, tone) = if (waiting != null) {
-        waiting to (if (waiting == "Didn't work") Tone.Off else Tone.Neutral)
+        waiting to when (waiting) {
+            "Didn't work" -> Tone.Off
+            "Done" -> Tone.Ok
+            else -> Tone.Neutral
+        }
     } else if (isNumberKey(key.kind) && (state?.get("obs") as? JsonPrimitive)?.contentOrNull == "connected") {
         numberWords(key.kind, numbers) to Tone.Neutral
     } else {

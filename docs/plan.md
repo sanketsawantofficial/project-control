@@ -2,7 +2,7 @@
 
 Everything the owner asked for, once each, in the order we build it. Every item has a number (phase.item) that stays the same, so "do 4.2" always means the same thing. New wishes get the next free number in the phase they belong to; the Inbox at the end records who asked and when.
 
-**Now:** 5.5. **Next:** 5.2, 5.4. Phase 3 (the website) goes with the next major release.
+**Now:** 5.4. **Next:** 5.2. Phase 3 (the website) goes with the next major release.
 
 **Order of phases:** 1, 2, 4, 9, 5, 6, 7; 3 with the next major release; 8 when the owner tries it.
 
@@ -81,7 +81,7 @@ The base every screen is drawn with, so it comes before the layouts. Pictures go
 | 5.2 | **Landscape that works:** two full rows of keys, nothing cut off (done in 4.2, 0.67.0); keys fill the height (5.1); still to do: the bar as a slimmer rail | Part |
 | 5.3 | Profile picture in the header: needs a decision on size and where it's kept | Waits: decision |
 | 5.4 | **Full screen:** the phone's status and navigation bars hide while the deck is open, a swipe from the edge shows them for a moment (Android's immersive mode); keys stay clear of the camera cut-out; a setting turns it off | To do |
-| 5.5 | **Fewer pop-ups on the phone:** a note shows only when it tells you something you can't see on the key (a failure, a held safety warning); a key that answers with its own light needs no note; notes never sit over the keys you tap next (Material 3 snackbar rules) | To do |
+| 5.5 | **Fewer pop-ups on the phone:** a note shows only when it tells you something you can't see on the key (a failure, a held safety warning); a key that answers with its own light needs no note; notes never sit over the keys you tap next (Material 3 snackbar rules) | Done: a tap that worked answers on its key (its light, or Done for a moment on a key without one), never in a note; On air needs no note; a note (a failure, a timer, Waiting for PC) takes the deck's top line for 4 s and goes by itself, so nothing moves and nothing sits over the keys (before, notes never went away) |
 | 5.6 | **Three keys a row, icons first:** a phone upright shows three keys across by default (two only when the keys would drop under 96 dp); a key with a clear icon (clip, go live, record, mic, mark…) shows the icon alone, its name only with Show words and always to screen readers; scenes, text and keys without a meaningful icon keep their name | Done: upright phones show three keys across at Large and Medium (two only under 96 dp a key); the PC marks well-known actions (go live, record, clip, mark, mic, camera, hand, copy, undo…) that need nothing picked (only as the app made them: your own name or icon always shows, and two keys with one icon on a page keep their names), and the phone shows those as the icon alone, a size up; Show words brings names back, screen readers always hear them |
 
 ## Phase 6: the PC app's pages

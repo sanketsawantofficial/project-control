@@ -246,6 +246,10 @@ class PhoneShots {
         shoot("small-guard", high = 640) {
             DeckScreen(deck, live, onPress = {}, onPanic = {}, alerts = mapOf("mic_guard" to "You're talking, but your mic is muted"))
         }
+        // Fewer pop-ups (plan 5.5): a note in the top line, a key that worked says Done
+        shoot("small-note", high = 640) {
+            DeckScreen(deck, live, onPress = {}, onPanic = {}, toast = "OBS said no: the replay buffer is off", keyWords = mapOf("k5" to "Done"))
+        }
         shoot("small-big-text", high = 640) { DeckScreen(deck, live, onPress = {}, onPanic = {}, textSize = 200) }
     }
 }
