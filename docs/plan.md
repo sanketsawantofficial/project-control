@@ -77,6 +77,7 @@ The base every screen is drawn with, so it comes before the layouts. Pictures go
 | 4.9 | **Tooltips and info buttons** (owner, 10 Dec): a tooltip on every icon-only button and every major control, and an (i) beside major settings that explains it in one or two plain lines; basic things get none | To do |
 | 4.10 | **Standard form controls** (owner, 10 Dec): text boxes, radio buttons, checkboxes, switches, drop-downs, sliders, file and date pickers drawn to one professional standard (Fluent 2 on the PC, Material 3 on the phone, the same on the website): sizes, focus ring, error and disabled states, labels | To do |
 | 4.11 | **One design system for all three** (owner, 10 Dec): the same spacing, margins, padding, type sizes, corner roundness and colours in the PC app, the phone app and the website, from one token list; every text and icon colour at least WCAG AA (AAA for body text where it can be), checked by a test | To do |
+| 4.12 | **Logo and app icons** (owner, 10 Dec): a new KreZ mark, drawn from scratch in the style of the owner's sample (a bold, geometric K whose strokes sweep like a Z, white on black); the sample is a watermarked stock logo, so it is a reference for the style only and is never traced or copied. From the one mark: the PC app's icon (.ico at every Windows size, the window, taskbar, tray and installer), the Android launcher icon (adaptive, with a monochrome layer), the website's favicon and header | To do |
 
 ## Phase 5: the phone deck
 
@@ -190,3 +191,4 @@ The owner's wishes, oldest first, and the item each became.
 | 10 Dec | Settings by module with big switches, showing only what is on; looks as picture boxes | 6.9 |
 | 10 Dec | One top bar: fold button, search, on-air chip, then the window buttons; search and on air leave the sidebar | 6.6 |
 | 10 Dec | Dialogs with a header, close ×, content and named buttons; tooltips and info buttons for major things; standard professional form controls; one design system (spacing, type, contrast AA/AAA, roundness) across both apps and the website; clean shared code (constants, enums, functions, components) | 4.8, 4.9, 4.10, 4.11, 2.6 |
+| 10 Dec | A new logo in the style of a sample (a sweeping K and Z), and proper app icons for the PC and phone apps | 4.12 |
