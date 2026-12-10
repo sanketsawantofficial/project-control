@@ -1,89 +1,127 @@
-# The plan, step by step
+# The plan
 
-What we build next, in order. One step at a time: each step ends with every check run, new pictures, and a line here marked done. A few steps go to `main` together as one release for the owner to try.
+Everything the owner asked for, once each, in the order we build it. Every item has a number (phase.item) that stays the same, so "do 4.2" always means the same thing. New wishes get the next free number in the phase they belong to; the Inbox at the end records who asked and when.
 
-The details of each fix are in [the UX study](design/ux-study.md). New wishes from the owner go into **Inbox** first, then get a place in the steps.
+**Now:** 1.5. **Next:** 1.6, then phase 2.
 
-## How every step is done
+Status words: **Done** (with the release), **Now**, **Next**, **To do**, **Waits** (on the owner or a decision).
 
-1. **Research first.** Check how well-made tools handle the same thing, and the standard that covers it: WCAG 2.2 AA (contrast, focus, targets, reduced motion), Nielsen's 10 usability heuristics, Material 3 on the phone, Fluent 2 on the PC. Write the source in the step's notes.
-2. **Build it whole:** every state (empty, loading, error, offline), every look, phone and PC.
+## How every item is done
+
+1. **Research first:** how well-made tools handle it, and the standard that covers it (WCAG 2.2 AA, Nielsen's 10 heuristics, Material 3 on the phone, Fluent 2 on the PC). The sources go in the item's notes or in `docs/design/`.
+2. **Build it whole:** every state (empty, loading, error, offline), every look, every size.
 3. **Walk the real flow** with screenshots, not only the screen that changed.
-4. **Check:** `npm run check:changed` (one line per step), then new pictures if a screen changed.
-5. **Mark it done here**, with the release it went out in.
+4. **Check:** `npm run check:changed`; new pictures if a screen changed.
+5. **Mark it Done here**, with the release it went out in.
 
-New wishes that arrive during a step go into the Inbox; the step in hand is finished first.
+A wish that arrives during an item goes into the Inbox; the item in hand is finished first.
 
-## Clean-up first: old code and the old stack
+## Where work goes on GitHub
 
-Small steps, one at a time, each checked before the next.
+- Every item goes into `develop` by pull request, checked on the computer that made it. That costs no GitHub minutes.
+- `develop` goes into `main` only for a large batch, or when the owner asks. That pull request runs GitHub's checks and builds the downloads, and it raises `VERSION`.
+- GitHub's checks run only on pull requests into `main`; a second push cancels the run before it; the Windows build runs once to check and once to make the download, which is the minimum for an installer that's tested.
 
-| # | Step | Status |
+## Phase 1: how we work
+
+| # | Item | Status |
 | --- | --- | --- |
-| C1 | **One command for every check** (`npm run check`, `npm run check:changed`): one line per step, the log only when a step fails | Done |
-| C2 | **Leftovers of the first (Python) app in tools:** the Version check's fallback to `project_control/__init__.py`; the install guide's note | Done |
-| C3 | **The installer's removal of the first app:** keep until the owner's laptop no longer has it, then remove from `installer/pc-setup.iss` and the release notes | Waits on the owner |
-| C4 | **Old docs:** `architecture.md` describes the first app; `rebuild.md` and `remaining.md` are finished lists. Fold what still holds into `rebuild-architecture.md` and `status.md`, and remove the rest | To do |
-| C5 | **`decisions.md` is over 1,000 lines:** keep the last month, move older entries to `docs/decisions-archive.md` so a session reads less | To do |
-| C6 | **Unused files:** website styles and scripts no page uses, old wireframes in the Studio, pictures no doc shows; each checked with a search before it goes | To do |
-| C7 | **Code comments that point at the first app's files** (18 in `pc/`): reword to say what the code does | To do |
+| 1.1 | One command for every check: `npm run check`, and `npm run check:changed` for only what a change touches. One line per step, the log only when a step fails | Done (0.67.0) |
+| 1.2 | The rules above: research first, build whole, walk the flow, check; new wishes into the Inbox | Done (0.67.0) |
+| 1.3 | No Python left: checks and scripts in Node | Done (0.66.1) |
+| 1.4 | One plan (this page) with fixed numbers; work into `develop`, `main` only for large batches or when asked | Done (0.67.0) |
+| 1.5 | Less to read each session: `decisions.md` (over 1,000 lines) keeps the last month, older entries move to `decisions-archive.md` | Now |
+| 1.6 | Old docs: `architecture.md` describes the first app; `rebuild.md` and `remaining.md` are finished lists. Fold what still holds into `rebuild-architecture.md` and `status.md`, remove the rest | Next |
 
-## The website: flaws found (10 December 2026)
+## Phase 2: clear out the old code
 
-| # | Flaw | Standard | Status |
-| --- | --- | --- | --- |
-| W1 | **What's new** showed a placeholder ("appears once the site can read GitHub") whenever the build had no GitHub access, and pull request titles otherwise. Now it shows the last four release notes from `status.md`, in users' words | Nielsen 1 (status) and 2 (the user's language) | Done |
-| W2 | Sections fade in on scroll: checked; they show without the script and with Reduce motion | WCAG 2.3.3 | Fine |
-| W3 | The hero badge wraps awkwardly on a phone ("Works with OBS Studio, or / without") | Material 3 type, no orphans | To do |
-| W4 | The home page is about 13,600 px tall on a phone: 11 sections. Well-made landing pages keep 5 to 7 and move the rest to Docs | Nielsen 8 (minimalist design) | To do |
-| W5 | "A new name, so here is exactly what it does and doesn't do" reads awkwardly | Voice table in `brand.md` | To do |
-| W6 | Walk the whole journey: website → download → Windows warning → install → first run → pair → first tap → OBS closed → phone lost, with a screenshot at each step | Nielsen 3, 5, 9 | To do |
+| # | Item | Status |
+| --- | --- | --- |
+| 2.1 | The Version check no longer falls back to the first app's file; the install guide's old note | Done (0.67.0) |
+| 2.2 | Unused files: website styles and scripts no page uses, old wireframes in the Studio, pictures no doc shows; each checked with a search before it goes | To do |
+| 2.3 | 18 code comments in `pc/` that point at the first app's files: say what the code does instead | To do |
+| 2.4 | The installer's removal of the first app: remove once the owner's laptop no longer has it | Waits: owner |
 
-## Steps
+## Phase 3: the website
 
-| # | Step | Where | Size | Status |
-| --- | --- | --- | --- | --- |
-| 1 | **Motion base:** curve and duration tokens on PC, phone and website; dialogs, the first-run wizard, toasts and the phone's sheet slide and fade in; Back closes the phone's sheet | PC, phone | Small | Next |
-| 2 | **Page change motion** on both apps; the PC key dips when pressed | PC, phone | Small | To do |
-| 3 | **The new minimal key** on PC and phone, the same design, with state pills; key names shrink before they wrap. **Scene keys** show only the scene name, centred, small semibold, no icon; **on air** is a red dot and a frame, not words (shape and colour, never colour alone; screen readers still hear "On air"). Short states become indicators or icons across both apps (owner, 10 Dec). A picture goes to the owner for a yes first **Key style** setting (owner, 10 Dec): soft gradient (rounded square, one colour fading lighter at the top, thin white line icon, like a minimal icon pack), solid, plain black, or outline only. | PC, phone | Medium | To do |
-| 4 | **The phone deck's five bands:** header (picture, name, deck picker, settings), a looping tab strip, big keys, page dots with swipe, the footer bar; columns in landscape, so landscape shows at least two full rows of keys with nothing cut off (owner, 10 Dec). A picture to the owner first | Phone | Large | To do, first among the app steps |
-| 5 | **The PC page chip** `‹ name ✎ 👁 ›`: rename, hide on phones and move in one place; the same for deck chips | PC | Small | To do |
-| 6 | **The Bar section** on the PC's Deck page, with a pencil on Panic that opens its side panel | PC | Small | To do |
-| 7 | **Drag and drop** for keys, sounds and routines | PC, phone | Medium | To do |
-| 8 | **Calmer pages:** Settings saves by itself (no Save buttons) with a jump list of groups; Home hides zeros and shows Last stream only after a stream; buttons that wait say "Looking…" or "Saving…" | PC | Medium | To do |
-| 9 | **A simpler first run:** three choices per step at most | PC | Medium | To do |
-| 10 | **The Gaming deck** and about 150 icons in 9 groups | PC, phone | Medium | To do |
-| 11 | **The inset sidebar** that folds to icons, and a one-line status | PC | Medium | To do |
-| 12 | **Profile picture** in the phone header: needs a decision on size and where it is kept | PC, phone | Small | Needs a decision |
-| 13 | **A minimal look:** fewer borders, boxes and colours; more space; one accent; quiet type. Research first (Fluent 2, Material 3, Linear, Things), a picture to the owner before it's built | PC, phone, website | Medium | To do |
-| 14 | **App keys show the app's own logo:** the PC reads the icon from the program file and sends it to the phone as a small picture; the key shows the logo only, the name stays for screen readers. Research first (how Elgato and Loupedeck do it) | PC, phone | Medium | To do |
-| 15 | **Every size and rotation, both apps:** research (Material 3 window size classes: compact under 600 dp, medium 600 to 840, expanded over 840; Fluent 2 breakpoints; how Elgato and Loupedeck apps, Discord, Spotify and Linear adapt), then a size table the deck follows: keys per row, bands or columns, text size. Test shots at 320×568, 360×800, 393×873, 412×915, 480×1000 (tall), landscape of each, a foldable (673×841) and a tablet (800×1280); the PC at 800×600 up to 3440×1440. A picture to the owner first | PC, phone | Large | To do, first among the app steps |
+| # | Item | Status |
+| --- | --- | --- |
+| 3.1 | What's new shows the last four release notes in users' words, never a placeholder | Done (0.67.0) |
+| 3.2 | Sections that fade in on scroll show without the script and with Reduce motion (checked) | Done |
+| 3.3 | The hero badge wraps badly on a phone ("Works with OBS Studio, or / without") | To do |
+| 3.4 | The home page is about 13,600 px tall on a phone (11 sections): keep 5 to 7, move the rest to Docs | To do |
+| 3.5 | Awkward words: "A new name, so here is exactly what it does and doesn't do" | To do |
+| 3.6 | Walk the whole journey with a screenshot at each step: website → download → Windows warning → install → first run → pair → first tap → OBS closed → phone lost | To do |
 
-Steps 1 and 2 change no messages and go together. Steps 3 and 4 change the look most, so a picture goes to the owner before they're built everywhere.
+## Phase 4: the new look, both apps
+
+The base every screen is drawn with, so it comes before the layouts. Pictures go to the owner for a yes before 4.3 and 4.4 are built everywhere.
+
+| # | Item | Status |
+| --- | --- | --- |
+| 4.1 | AMOLED Black, the default look: pure black, neutral grey cards, soft white words, no glow; paired phones follow; every look kept after a restart | Done (0.67.0) |
+| 4.2 | **Every size and rotation:** research Material 3 size classes (compact under 600 dp, medium 600 to 840, expanded over 840), Fluent 2 breakpoints, and how Elgato's and Loupedeck's apps, Discord, Spotify and Linear adapt. Then a size table both apps follow: keys per row, bands or columns, text size. Test pictures at 320×568, 360×800, 393×873, 412×915 and 480×1000, each in landscape, a foldable (673×841), a tablet (800×1280), and the PC from 800×600 to 3440×1440 | Next after phase 3 |
+| 4.3 | **A minimal look:** fewer borders, boxes and colours; more space; one accent; quiet type. Research Fluent 2, Material 3, Linear, Things | To do |
+| 4.4 | **The new minimal key**, the same on PC and phone: soft rounded square, a thin line icon, names that shrink before they wrap. **Scene keys** show only the scene name, centred, small semibold, no icon. **On air** is a red dot and a frame, not words (shape and colour; screen readers still hear "On air"). Short states become indicators or icons everywhere | To do |
+| 4.5 | **Key style setting:** soft gradient (one colour fading lighter at the top, like a minimal icon pack), solid, plain black, or outline only | To do |
+| 4.6 | **Motion:** curve and duration tokens on all three; dialogs, the first-run wizard, toasts and the phone's sheet slide and fade; Back closes the sheet; pages slide; the PC key dips when pressed. Off with Reduce motion | To do |
+
+## Phase 5: the phone deck
+
+| # | Item | Status |
+| --- | --- | --- |
+| 5.1 | **Five bands:** header (picture, name, deck picker, settings), a looping tab strip, big keys, page dots with swipe, the footer bar with Panic | To do |
+| 5.2 | **Landscape that works:** the bands become columns, at least two full rows of keys, nothing cut off (owner: "only one row, half visible") | To do |
+| 5.3 | Profile picture in the header: needs a decision on size and where it's kept | Waits: decision |
+| 5.4 | **Full screen:** the phone's status and navigation bars hide while the deck is open, a swipe from the edge shows them for a moment (Android's immersive mode); keys stay clear of the camera cut-out; a setting turns it off | To do |
+
+## Phase 6: the PC app's pages
+
+| # | Item | Status |
+| --- | --- | --- |
+| 6.1 | The page chip `‹ name ✎ 👁 ›` (rename, hide on phones, move) and the same for deck chips | To do |
+| 6.2 | The Bar section on the Deck page, with a pencil on Panic that opens its side panel | To do |
+| 6.3 | The inset sidebar that folds to icons, and a one-line status | To do |
+| 6.4 | Calmer pages: Settings saves by itself with a jump list; Home hides zeros and shows Last stream only after one; waiting buttons say "Saving…" | To do |
+| 6.5 | A simpler first run: three choices per step at most | To do |
+| 6.6 | **One top bar:** the app's own bar replaces the Windows title bar, so the window has more room. It must keep what Windows users expect: drag to move, double-click to maximise, Snap layouts on the maximise button (Windows 11), the minimise, maximise and close buttons at the right size, and a thin edge to resize. Research how VS Code, Discord, Spotify and Windows Terminal do it | To do |
+
+## Phase 7: features
+
+| # | Item | Status |
+| --- | --- | --- |
+| 7.1 | Drag and drop for keys, sounds and routines | To do |
+| 7.2 | App keys show the app's own logo: the PC reads the program's icon and sends it to the phone; the name stays for screen readers | To do |
+| 7.3 | The Gaming deck, and about 150 icons in 9 groups | To do |
+
+## Phase 8: release and try
+
+| # | Item | Status |
+| --- | --- | --- |
+| 8.1 | `develop` into `main` once GitHub's billing lets checks run (0.67.0 is waiting in that pull request) | Waits: GitHub billing |
+| 8.2 | The owner tries it on the laptop and phone (`docs/try-the-app.md`); fixes go in first | Waits: owner |
+| 8.3 | After each release, on real hardware: motion is smooth; under 2% CPU while switching pages during a test stream; no stutter on the Asus; everything works with Reduce motion and Effects › Light. Results in `spikes/RESULTS.md` | Each release |
+
+The motion and UX details behind phases 4 to 7 are in [the UX study](design/ux-study.md).
 
 ## Inbox
 
-The owner's new wishes, newest last. Each gets a number in **Steps** once it's understood.
+The owner's wishes, oldest first, and the item each became.
 
-| Date | Wish | Goes to step |
+| Date | Wish | Item |
 | --- | --- | --- |
-| 10 Dec | Research the standard first, then do the work fully and check it end to end; top-level design and interaction; fix the flaws across the apps and website | How every step is done; W1 to W6; steps 1 to 12 |
-| 10 Dec | Save credits; plan better; optimise the setup | C1, How every step is done, C5 |
-| 10 Dec | Remove old code and old-stack leftovers, step by step | C2 to C7 |
-| 10 Dec | A new wish during work goes on the list; finish what's in hand first | How every step is done |
-| 10 Dec | The phone app in landscape is hardly usable: the top takes too much space, and only one row of keys shows, half cut off. Fix every rotation | Step 4 (the five bands become columns in landscape), done first among the app steps |
-| 10 Dec | A minimal look and setup: fewer lines, boxes and colours; calm screens | Steps 3, 8, 9, 11, and a minimal default look (new step 13) |
-| 10 Dec | A key that opens an app shows only that app's logo | New step 14 |
-| 10 Dec | A scene key shows just the scene name, centred, small and semibold, no icon; on air is an indicator, not words. Show states with indicators and icons instead of full text | Step 3 |
-| 10 Dec | AMOLED black as the default look, beside the dark ones (clean, like a car dashboard) | Done in 0.67.0 |
-| 10 Dec | Keys like a minimal icon pack: soft rounded squares, a gentle gradient of one colour, a thin white line icon. Let users pick the key background (solid, soft gradient, plain black, outline) | Step 3, plus a key style setting |
-| 10 Dec | Both apps look old: study how top brands and designers build apps like this, and make both modern at every size and rotation: small, normal, tall and wide phones, foldables, tablets, small and ultra-wide PC windows | New step 15, before steps 3 and 4 |
-
-## Checked on real hardware after each release
-
-1. Dialogs, the wizard, the Look sheet and the key panel open and close smoothly, never slowly.
-2. During a test stream, the app stays under 2% CPU in Task Manager while switching pages.
-3. On the Asus, switching tabs and opening the sheet while chat scrolls doesn't stutter.
-4. With Reduce motion (PC) and Effects › Light (phone), everything works with no motion.
-
-Results go in `spikes/RESULTS.md`.
+| 6 Dec | The phone deck in five bands, new keys, more icons, the page chip, a Gaming deck, the Bar with Panic's pencil, drag and drop | 5.1, 4.4, 7.3, 6.1, 6.2, 7.1 |
+| 10 Dec | Remove the Python checks | 1.3 |
+| 10 Dec | Research the standard first, do the work fully and check it; top-level design; fix the flaws in the apps and website | How every item is done; phase 3 |
+| 10 Dec | Save credits, plan better, improve the setup | 1.1, 1.4, 1.5, 1.6 |
+| 10 Dec | Remove old code and old-stack leftovers, step by step | Phase 2 |
+| 10 Dec | A wish during work goes on the list; finish what's in hand | How every item is done |
+| 10 Dec | Landscape on the phone is hardly usable: one row of keys, half visible | 5.2 |
+| 10 Dec | A minimal look and setup | 4.3 |
+| 10 Dec | A key that opens an app shows only the app's logo | 7.2 |
+| 10 Dec | Scene keys: just the name, centred; on air as an indicator; indicators and icons instead of full text | 4.4 |
+| 10 Dec | AMOLED black as the default look, beside the dark ones | 4.1 |
+| 10 Dec | Keys like a minimal icon pack, and a choice of key background | 4.4, 4.5 |
+| 10 Dec | Both apps look old: modern at every size and rotation, every kind of phone, tablet and PC window | 4.2 |
+| 10 Dec | Merge our top bar with the Windows title bar; full screen on the phone, for more room | 6.6, 5.4 |
+| 10 Dec | One numbered plan, no repeats; work into `develop`, `main` only for large batches or when asked; better productivity | 1.4, Where work goes on GitHub |

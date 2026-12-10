@@ -2,6 +2,11 @@
 
 A short log of what we decided and why, newest first. When a decision changes, add a line here and update the matching doc in the same pull request.
 
+## 10 December 2026: one numbered plan; main only for large batches
+
+- **Owner: "make a proper arrangement so we don't repeat things; proper numbering; main only for major batches or when I say, since GitHub builds are limited."** `docs/plan.md` is now one list in eight phases with fixed numbers (1.1, 4.2…), each wish once, and an Inbox that maps every wish to its item. Work goes into `develop`; `develop` goes into `main` only for a large batch or when the owner asks.
+- GitHub's setup was checked and is already lean: checks only on pull requests into `main`, a second push cancels the first run. Checking the Windows code from Linux was tried and doesn't work (its C parts need Microsoft's tools), so the Windows build stays in the check, where it also installs and uninstalls the app.
+
 ## 10 December 2026: AMOLED Black is the default look
 
 - **Owner (two dashboard pictures): "I like that clean look and AMOLED black; add that theme as default, apart from dark."** AMOLED Black (`amoled` in `pc/core/src/looks.rs`) is first in the list and the default. How the best true-black themes do it: a #000 background so OLED pixels switch off; raised surfaces in neutral greys stepping up like Apple's dark system colours, so edges show without borders; soft white words (#F5F5F7), since pure white glares on black; no tinted glow. The contrast guard checks every pair (its strong outline was raised to pass 3 to 1).
