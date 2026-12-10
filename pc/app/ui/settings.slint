@@ -371,112 +371,243 @@ export component SettingsScreen inherits Rectangle {
     callback back-up-now();
     callback restore(int);
     property <int> asking-restore: -1;
+    // Look again now and Use it wait for OBS: they say so until OBS answers (plan 6.4)
+    property <bool> looking;
+    property <bool> obs-now: root.model.obs-connected;
+    changed obs-now => { root.looking = false; }
+    Timer {
+        interval: 8s;
+        running: root.looking;
+        triggered => { root.looking = false; }
+    }
     property <bool> asking-phones;
     property <bool> asking-start;
     accessible-role: main;
     accessible-label: "Settings";
 
+    // The jump list (plan 6.4), as VS Code and Windows Settings do: every section by
+    // name, the one in view marked. Beside the page when there is room, else a menu.
+    property <[string]> titles: ["Profile", "Chat on your phone", "OBS Studio", "Panic", "Mic Guard", "Before you go live", "Show plan", "Security", "Decks in files and backups", "Alerts by the clock", "On top of your games", "Shortcuts", "Closing the window", "Starting and updates", "Effects", "Look", "Privacy", "About", "Remove and reset"];
+    property <[length]> tops: [s0.y, s1.y, s2.y, s3.y, s4.y, s5.y, s6.y, s7.y, s8.y, s9.y, s10.y, s11.y, s12.y, s13.y, s14.y, s15.y, s16.y, s17.y, s18.y];
+    property <bool> side-list: root.width >= 1000px;
+    property <length> scrolled: -sv.viewport-y;
+    property <length> furthest: max(0px, page.preferred-height - sv.visible-height);
+    property <int> picked: -1;
+    function jump(index: int) {
+        root.picked = index;
+        sv.viewport-y = -min(root.furthest, max(0px, root.tops[index] - 16px));
+    }
+    function in-view(index: int) -> bool {
+        if root.picked >= 0 && root.scrolled >= root.furthest - 1px {
+            return index == root.picked;
+        }
+        return (index == 0 || root.tops[index] <= root.scrolled + 120px)
+            && (index == root.titles.length - 1 || root.tops[index + 1] > root.scrolled + 120px);
+    }
+
+    if root.side-list: Rectangle {
+        x: 0px;
+        width: 208px;
+        height: root.height;
+        accessible-role: AccessibleRole.list;
+        accessible-label: "Jump to a section";
+        Flickable {
+            viewport-height: jumps.preferred-height;
+            jumps := VerticalLayout {
+                padding-left: Theme.margin(root.width) - 8px;
+                padding-right: 8px;
+                padding-top: 104px;
+                padding-bottom: 24px;
+                spacing: 2px;
+                alignment: start;
+                Text {
+                    text: "Jump to";
+                    font-size: 12px;
+                    font-weight: 600;
+                    color: Theme.text-3;
+                    height: 26px;
+                    vertical-alignment: center;
+                }
+                for title[index] in root.titles: Rectangle {
+                    property <bool> here: root.in-view(index);
+                    height: 32px;
+                    border-radius: Theme.radius-s;
+                    background: jump-touch.has-hover ? Theme.hover : transparent;
+                    accessible-role: AccessibleRole.button;
+                    accessible-label: title;
+                    accessible-item-selected: self.here;
+                    accessible-action-default => { root.jump(index); }
+                    Rectangle {
+                        x: 0px;
+                        width: 3px;
+                        height: 16px;
+                        border-radius: 1.5px;
+                        background: parent.here ? Theme.accent : transparent;
+                    }
+                    Text {
+                        x: 12px;
+                        width: parent.width - 16px;
+                        text: title;
+                        font-size: 13px;
+                        font-weight: parent.here ? 600 : 400;
+                        color: parent.here ? Theme.text : Theme.text-2;
+                        vertical-alignment: center;
+                        overflow: elide;
+                    }
+                    jump-touch := TouchArea {
+                        mouse-cursor: pointer;
+                        clicked => { root.jump(index); }
+                    }
+                }
+            }
+        }
+    }
+
     sv := ScrollView {
+        x: root.side-list ? 208px : 0px;
+        width: root.width - self.x;
         content-width: self.visible-width;
         content-height: page.preferred-height;
         page := VerticalLayout {
             width: min(sv.visible-width, 960px);
-            padding-left: Theme.margin(sv.visible-width);
+            padding-left: root.side-list ? 8px : Theme.margin(sv.visible-width);
             padding-right: Theme.margin(sv.visible-width);
             padding-top: 28px;
             padding-bottom: 40px;
             spacing: 16px;
             alignment: start;
 
-            VerticalLayout {
-                spacing: 4px;
-                Text {
-                    text: "Settings";
-                    font-size: 28px;
-                    font-weight: 600;
-                    letter-spacing: -0.4px;
-                    color: Theme.text;
+            HorizontalLayout {
+                spacing: 12px;
+                VerticalLayout {
+                    spacing: 4px;
+                    horizontal-stretch: 1;
+                    Text {
+                        text: "Settings";
+                        font-size: 28px;
+                        font-weight: 600;
+                        letter-spacing: -0.4px;
+                        color: Theme.text;
+                    }
+                    Text {
+                        text: "Each change saves by itself.";
+                        font-size: 14.5px;
+                        color: Theme.text-2;
+                    }
                 }
-                Text {
-                    text: "Each change saves by itself.";
-                    font-size: 14.5px;
-                    color: Theme.text-2;
+                if !root.side-list: VerticalLayout {
+                    alignment: center;
+                    jump-button := Button {
+                        compact: true;
+                        text: "Jump to";
+                        icon: Icons.settings;
+                        description: "Every section of Settings, to jump to one";
+                        clicked => { jump-menu.show(); }
+                    }
+                    jump-menu := PopupWindow {
+                        x: jump-button.x + jump-button.width - 440px;
+                        y: jump-button.y + jump-button.height + 6px;
+                        width: 440px;
+                        Rectangle {
+                            border-radius: Theme.radius-m;
+                            border-width: 1px;
+                            border-color: Theme.line-2;
+                            background: Theme.surface-1;
+                            drop-shadow-blur: 24px;
+                            drop-shadow-color: #00000066;
+                            accessible-role: AccessibleRole.list;
+                            accessible-label: "Jump to a section";
+                            GridLayout {
+                                padding: 8px;
+                                spacing: 2px;
+                                for title[index] in root.titles: Rectangle {
+                                    row: index / 2;
+                                    col: mod(index, 2);
+                                    height: 32px;
+                                    border-radius: Theme.radius-s;
+                                    background: menu-touch.has-hover ? Theme.hover : transparent;
+                                    accessible-role: AccessibleRole.button;
+                                    accessible-label: title;
+                                    accessible-action-default => { root.jump(index); }
+                                    Text {
+                                        x: 10px;
+                                        width: parent.width - 14px;
+                                        text: title;
+                                        font-size: 13px;
+                                        font-weight: root.in-view(index) ? 600 : 400;
+                                        color: root.in-view(index) ? Theme.text : Theme.text-2;
+                                        vertical-alignment: center;
+                                        overflow: elide;
+                                    }
+                                    menu-touch := TouchArea {
+                                        mouse-cursor: pointer;
+                                        clicked => { root.jump(index); }
+                                    }
+                                }
+                            }
+                        }
+                    }
                 }
             }
 
-            Section {
+            s0 := Section {
                 title: "Profile";
                 note: "Shown on your phones";
                 icon: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8z M4 21a8 8 0 0 1 16 0";
                 Row {
                     label: "Your name";
                     hint: "Home greets you by it. Leave it empty for none.";
-                    name-field := LineEdit {
+                    LineEdit {
                         width: 260px;
                         text: root.model.name;
                         accessible-label: "Your name";
                         accepted(text) => { root.set-name(text); }
-                    }
-                }
-                HorizontalLayout {
-                    alignment: end;
-                    Button {
-                        compact: true;
-                        text: "Save name";
-                        clicked => { root.set-name(name-field.text); }
+                        // Saved when the box is left, as every other setting (plan 6.4)
+                        changed has-focus => { if !self.has-focus && self.text != root.model.name { root.set-name(self.text); } }
                     }
                 }
             }
 
-            Section {
+            s1 := Section {
                 title: "Chat on your phone";
                 note: "Read only, no account";
                 icon: "M4 5h16v11H9l-5 4z";
                 Row {
                     label: "Twitch";
                     hint: "Your channel's name";
-                    twitch-field := LineEdit {
+                    LineEdit {
                         width: 260px;
                         text: root.model.chat-twitch;
                         placeholder-text: "channel name";
                         accessible-label: "Twitch channel";
                         accepted(text) => { root.set-chat("twitch", text); }
+                        changed has-focus => { if !self.has-focus && self.text != root.model.chat-twitch { root.set-chat("twitch", self.text); } }
                     }
                 }
                 Line { }
                 Row {
                     label: "YouTube";
                     hint: "Your @handle, or the stream's link";
-                    youtube-field := LineEdit {
+                    LineEdit {
                         width: 260px;
                         text: root.model.chat-youtube;
                         placeholder-text: "@handle";
                         accessible-label: "YouTube channel or stream link";
                         accepted(text) => { root.set-chat("youtube", text); }
+                        changed has-focus => { if !self.has-focus && self.text != root.model.chat-youtube { root.set-chat("youtube", self.text); } }
                     }
                 }
                 Line { }
                 Row {
                     label: "Kick";
                     hint: "Your channel's name";
-                    kick-field := LineEdit {
+                    LineEdit {
                         width: 260px;
                         text: root.model.chat-kick;
                         placeholder-text: "channel name";
                         accessible-label: "Kick channel";
                         accepted(text) => { root.set-chat("kick", text); }
-                    }
-                }
-                HorizontalLayout {
-                    alignment: end;
-                    Button {
-                        compact: true;
-                        text: "Save chats";
-                        clicked => {
-                            root.set-chat("twitch", twitch-field.text);
-                            root.set-chat("youtube", youtube-field.text);
-                            root.set-chat("kick", kick-field.text);
-                        }
+                        changed has-focus => { if !self.has-focus && self.text != root.model.chat-kick { root.set-chat("kick", self.text); } }
                     }
                 }
                 Note {
@@ -484,7 +615,7 @@ export component SettingsScreen inherits Rectangle {
                 }
             }
 
-            Section {
+            s2 := Section {
                 title: "OBS Studio";
                 icon: "M5 4h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z M8 20h8 M12 16v4";
                 Row {
@@ -502,9 +633,12 @@ export component SettingsScreen inherits Rectangle {
                     hint: root.model.obs-words;
                     Button {
                         compact: true;
-                        text: "Look again now";
-                        enabled: root.model.uses-obs;
-                        clicked => { root.look-for-obs(); }
+                        text: root.looking ? "Looking…" : "Look again now";
+                        enabled: root.model.uses-obs && !root.looking;
+                        clicked => {
+                            root.looking = true;
+                            root.look-for-obs();
+                        }
                     }
                 }
                 Line { }
@@ -548,8 +682,10 @@ export component SettingsScreen inherits Rectangle {
                         }
                         Button {
                             compact: true;
-                            text: "Use it";
+                            text: root.looking ? "Trying…" : "Use it";
+                            enabled: !root.looking;
                             clicked => {
+                                root.looking = true;
                                 root.set-password(password.text);
                                 password.text = "";
                             }
@@ -568,7 +704,7 @@ export component SettingsScreen inherits Rectangle {
                 }
             }
 
-            Section {
+            s3 := Section {
                 title: "Panic";
                 note: "Free, always";
                 icon: "M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z M9 12l2 2 4-4";
@@ -639,7 +775,7 @@ export component SettingsScreen inherits Rectangle {
                 }
             }
 
-            Section {
+            s4 := Section {
                 title: "Mic Guard";
                 note: "Free, always";
                 icon: "M12 3a3 3 0 0 1 3 3v6a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3z M5 11a7 7 0 0 0 14 0 M12 18v3";
@@ -779,7 +915,7 @@ export component SettingsScreen inherits Rectangle {
                 }
             }
 
-            Section {
+            s5 := Section {
                 title: "Before you go live";
                 note: "Free, always";
                 icon: "M9 11l3 3 8-8 M20 12v6a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h9";
@@ -800,7 +936,7 @@ export component SettingsScreen inherits Rectangle {
                 }
             }
 
-            Section {
+            s6 := Section {
                 title: "Show plan";
                 note: "Kept on this PC, shown on every phone";
                 icon: "M12 7v5l3 2 M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z";
@@ -857,7 +993,7 @@ export component SettingsScreen inherits Rectangle {
                 }
             }
 
-            Section {
+            s7 := Section {
                 title: "Security";
                 icon: "M7 11V8a5 5 0 0 1 10 0v3 M6 11h12a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-8a1 1 0 0 1 1-1z";
                 Lock {
@@ -871,7 +1007,7 @@ export component SettingsScreen inherits Rectangle {
                 }
             }
 
-            Section {
+            s8 := Section {
                 title: "Decks in files and backups";
                 note: "Files stay on this PC";
                 icon: "M4 4h11l5 5v11H4z M8 4v5h7 M8 20v-6h8v6";
@@ -1012,7 +1148,7 @@ export component SettingsScreen inherits Rectangle {
                 }
             }
 
-            Section {
+            s9 := Section {
                 title: "Alerts by the clock";
                 note: "Silent: OBS could broadcast a sound";
                 icon: "M6 16V11a6 6 0 0 1 12 0v5l2 2H4z M10 20h4";
@@ -1048,7 +1184,7 @@ export component SettingsScreen inherits Rectangle {
                 }
             }
 
-            Section {
+            s10 := Section {
                 title: "On top of your games";
                 note: "Never takes the focus from a game";
                 icon: "M12 3a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3z M5 11a7 7 0 0 0 14 0 M12 18v3";
@@ -1095,7 +1231,7 @@ export component SettingsScreen inherits Rectangle {
                 }
             }
 
-            Section {
+            s11 := Section {
                 title: "Shortcuts";
                 note: "Only these keys: the app never watches your keyboard";
                 icon: "M3 6h18v12H3z M7 10h.01 M11 10h.01 M15 10h.01 M7 14h10";
@@ -1125,7 +1261,7 @@ export component SettingsScreen inherits Rectangle {
                 }
             }
 
-            Section {
+            s12 := Section {
                 title: "Closing the window";
                 note: "OBS and the stream carry on either way";
                 icon: "M18 6L6 18 M6 6l12 12";
@@ -1141,7 +1277,7 @@ export component SettingsScreen inherits Rectangle {
                 }
             }
 
-            Section {
+            s13 := Section {
                 title: "Starting and updates";
                 note: "Both off until you turn them on";
                 icon: "M12 3v9 M7 7a7 7 0 1 0 10 0";
@@ -1175,7 +1311,7 @@ export component SettingsScreen inherits Rectangle {
                 }
             }
 
-            Section {
+            s14 := Section {
                 title: "Effects";
                 note: "Light is kinder to an old PC";
                 icon: "M12 3v3 M12 18v3 M3 12h3 M18 12h3 M5.6 5.6l2.1 2.1 M16.3 16.3l2.1 2.1 M5.6 18.4l2.1-2.1 M16.3 7.7l2.1-2.1";
@@ -1217,7 +1353,7 @@ export component SettingsScreen inherits Rectangle {
                 }
             }
 
-            Section {
+            s15 := Section {
                 title: "Look";
                 note: "Red, green and yellow keep their meaning in every look";
                 icon: "M12 3a9 9 0 1 0 0 18c1.1 0 2-.9 2-2 0-.5-.2-1-.5-1.3-.3-.4-.5-.8-.5-1.3 0-1.1.9-2 2-2h2.4A4.6 4.6 0 0 0 21 9.8C21 6 17 3 12 3z M7.5 11.5h.01 M10 7.5h.01 M14.5 7.5h.01";
@@ -1289,7 +1425,7 @@ export component SettingsScreen inherits Rectangle {
                 }
             }
 
-            Section {
+            s16 := Section {
                 title: "Privacy";
                 note: "Nothing leaves your PC and phones";
                 icon: "M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z";
@@ -1342,7 +1478,7 @@ export component SettingsScreen inherits Rectangle {
                 }
             }
 
-            Section {
+            s17 := Section {
                 title: "About";
                 note: "Version " + root.version;
                 icon: Icons.info;
@@ -1355,7 +1491,7 @@ export component SettingsScreen inherits Rectangle {
                 }
             }
 
-            Section {
+            s18 := Section {
                 title: "Remove and reset";
                 note: "Asks before it does anything";
                 icon: "M20 11a8 8 0 1 0-2.3 5.7 M20 4v7h-7";
