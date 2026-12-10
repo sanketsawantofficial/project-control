@@ -19,6 +19,10 @@ From the review of 15 November 2026; on hold until there is a working product (C
 
 Decisions up to 22 November 2026, from the first app, are in [decisions-archive.md](decisions-archive.md).
 
+## 10 December 2026: a Later list; Hindi waits
+
+- **Owner: "the Hindi thing is not important; mention everything we're not doing today but will do in future; focus on development, credits, quality and quantity."** `docs/plan.md` has a **Later** section (L.1 to L.5): Hindi for new words and its check, other platforms, pricing and accounts, the open decisions, an OBS plugin. Today's Hindi stays on the phone; a word with no translation already shows in English, so new screens need no Hindi work.
+
 ## 10 December 2026: one numbered plan; main only for large batches
 
 - **Owner: "make a proper arrangement so we don't repeat things; proper numbering; main only for major batches or when I say, since GitHub builds are limited."** `docs/plan.md` is now one list in eight phases with fixed numbers (1.1, 4.2…), each wish once, and an Inbox that maps every wish to its item. Work goes into `develop`; `develop` goes into `main` only for a large batch or when the owner asks.
