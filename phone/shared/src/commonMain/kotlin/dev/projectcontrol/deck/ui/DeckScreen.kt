@@ -54,6 +54,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.onLongClick
@@ -359,7 +360,7 @@ fun DeckScreen(
         val hasRow = tools.isNotEmpty() || tabs.size > 1 || manyDecks
         val tabStrip: @Composable (Modifier) -> Unit = { modifier ->
             val chatShown = showChat && !beside
-            Row(modifier.horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            LoopRow(modifier) {
                 tools.forEach { it() }
                 if (tools.isNotEmpty() && (tabs.size > 1 || manyDecks)) RowGap()
                 if (tabs.size > 1) tabs.forEach { tab ->
@@ -383,8 +384,8 @@ fun DeckScreen(
                 }
             }
         }
-        // One line on top (plan 4.2): the deck's name opens the deck picker, More opens the
-        // tools, and on its side the tabs join the same line, so the keys get the height.
+        // One line on top (plan 4.2 and 5.1): the deck's name and Look; on its side the one
+        // row joins the same line, so the keys get the height.
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Column(
                 (if (side) Modifier.widthIn(max = 200.dp) else Modifier.weight(1f)).heightIn(min = 44.dp),
@@ -727,6 +728,46 @@ private fun PageDots(count: Int, current: Int) {
             if (i == current) Box(Modifier.size(width = 18.dp, height = 6.dp).background(Midnight.text, CircleShape))
             else Box(Modifier.size(6.dp).border(1.dp, Midnight.text3, CircleShape))
         }
+    }
+}
+
+/**
+ * The one row (plan 5.1): when it's wider than the screen it loops round, so the end leads
+ * back to the start in either direction; when it fits it sits still and shows once. The
+ * copies on either side are hidden from screen readers, which hear every chip once.
+ */
+@Composable
+private fun LoopRow(modifier: Modifier, content: @Composable () -> Unit) {
+    val gap = 8.dp
+    androidx.compose.ui.layout.SubcomposeLayout(modifier) { constraints ->
+        val once = subcompose("measure") {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(gap)) { content() }
+        }.map { it.measure(constraints.copy(minWidth = 0, maxWidth = androidx.compose.ui.unit.Constraints.Infinity)) }
+        val wide = once.maxOfOrNull { it.width } ?: 0
+        val loops = wide > constraints.maxWidth
+        val shown = subcompose("shown") {
+            if (!loops) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(gap)) { content() }
+            } else {
+                val lap = wide + gap.roundToPx()
+                val scroll = rememberScrollState(lap)
+                // Keep to the middle copy: a lap either way lands on the same chips
+                LaunchedEffect(lap) {
+                    androidx.compose.runtime.snapshotFlow { scroll.value }.collect { at ->
+                        if (at < lap / 2) scroll.dispatchRawDelta(lap.toFloat())
+                        else if (at > lap * 3 / 2) scroll.dispatchRawDelta(-lap.toFloat())
+                    }
+                }
+                Row(Modifier.horizontalScroll(scroll), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(gap)) {
+                    Row(Modifier.clearAndSetSemantics {}, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(gap)) { content() }
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(gap)) { content() }
+                    Row(Modifier.clearAndSetSemantics {}, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(gap)) { content() }
+                }
+            }
+        }.map { it.measure(constraints.copy(minWidth = 0)) }
+        val w = shown.maxOfOrNull { it.width } ?: 0
+        val h = shown.maxOfOrNull { it.height } ?: 0
+        layout(w, h) { shown.forEach { it.place(0, 0) } }
     }
 }
 

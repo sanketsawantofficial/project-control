@@ -2,7 +2,7 @@
 
 Everything the owner asked for, once each, in the order we build it. Every item has a number (phase.item) that stays the same, so "do 4.2" always means the same thing. New wishes get the next free number in the phase they belong to; the Inbox at the end records who asked and when.
 
-**Now:** 5.1. **Next:** 5.2, 5.4, 5.5. Phase 3 (the website) goes with the next major release.
+**Now:** 5.5. **Next:** 5.2, 5.4. Phase 3 (the website) goes with the next major release.
 
 **Order of phases:** 1, 2, 4, 9, 5, 6, 7; 3 with the next major release; 8 when the owner tries it.
 
@@ -77,7 +77,7 @@ The base every screen is drawn with, so it comes before the layouts. Pictures go
 
 | # | Item | Status |
 | --- | --- | --- |
-| 5.1 | **Five bands:** header (picture, name, settings), **one row** that holds the tools (Preview, Plan, Focus, Levels), the decks and the pages together, scrolls sideways and loops round (owner, 10 Dec), big keys that fill the height, page dots with swipe, the footer bar with Panic | Part: the one row on the phone holds the tools as icons (Preview, Plan, Focus, Levels), the pages (with Sounds and Chat) and the decks, each group apart by a short line; More and the deck picker are gone; a running plan or focus timer stays in the header; Levels opens under the row; on its side the row joins the header line. Keys fill the height the page leaves them (never under their minimum, never taller than 1.6 times their width). A sideways swipe of 48 dp turns the page, and page dots (a long filled mark for this page, rings for the others) sit under the keys. Left: the loop |
+| 5.1 | **Five bands:** header (picture, name, settings), **one row** that holds the tools (Preview, Plan, Focus, Levels), the decks and the pages together, scrolls sideways and loops round (owner, 10 Dec), big keys that fill the height, page dots with swipe, the footer bar with Panic | Done: one row on the phone holds the tools as icons (Preview, Plan, Focus, Levels), the pages (with Sounds and Chat) and the decks, each group apart by a short line, and loops round when it is wider than the screen (screen readers hear each chip once); More and the deck picker are gone; keys fill the height (never under their minimum, never taller than 1.6 times their width); a sideways swipe turns the page, with page dots under the keys. Waits: the profile picture (5.3) |
 | 5.2 | **Landscape that works:** two full rows of keys, nothing cut off (done in 4.2, 0.67.0); keys fill the height (5.1); still to do: the bar as a slimmer rail | Part |
 | 5.3 | Profile picture in the header: needs a decision on size and where it's kept | Waits: decision |
 | 5.4 | **Full screen:** the phone's status and navigation bars hide while the deck is open, a swipe from the edge shows them for a moment (Android's immersive mode); keys stay clear of the camera cut-out; a setting turns it off | To do |
