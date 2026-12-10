@@ -1,6 +1,6 @@
 # KreZ Control
 
-A Windows app and an Android app that turn a spare Android phone into a control deck for streaming and work (OBS Studio, meetings, everyday shortcuts), with a safety net that catches mistakes (talking while muted, forgetting the replay buffer) before viewers do. The product is called "KreZ Control" (said "Crazy Control"), the owner's choice on 20 November 2026 (it replaced "KreZ Pad" and "EZ Dock"). The repository (`project-control`) keeps the old working name; users never see it. The name and version live in `product.toml`.
+A Windows app and an Android app that turn a spare Android phone into a control deck for everything on the laptop: work, editing, streaming, gaming and everyday shortcuts. OBS Studio is one app it works with, not the centre (owner, 10 December 2026, plan 9.2). A safety net catches mistakes (talking while muted, forgetting the replay buffer) before anyone sees them. The product is called "KreZ Control" (said "Crazy Control"), the owner's choice on 20 November 2026 (it replaced "KreZ Pad" and "EZ Dock"). The repository (`project-control`) keeps the old working name; users never see it. The name and version live in `product.toml`.
 
 **New here? Read `docs/HANDOFF.md` first:** what the owner asked for, what was done, and what comes next.
 
