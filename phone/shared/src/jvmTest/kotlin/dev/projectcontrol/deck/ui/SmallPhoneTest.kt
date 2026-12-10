@@ -61,15 +61,16 @@ class ThreeAcrossTest {
 class FillTheHeightTest {
     @Test
     fun keysShareTheHeightButNeverDropUnderTheirMinimum() {
-        // Nine keys, three rows, 500 dp: each row gets (500 - 20) / 3 = 160
-        assertEquals(160, fillHeight(500, 3, 96, 102))
+        // Nine keys, three rows, 330 dp: each row gets (330 - 20) / 3 = 103, square at 102 wide
+        assertEquals(100, fillHeight(320, 3, 96, 102))
+        assertEquals(102, fillHeight(500, 3, 96, 102))
         // A full page that doesn't fit keeps the minimum and scrolls
         assertEquals(96, fillHeight(300, 6, 96, 102))
     }
 
     @Test
-    fun aFewKeysDontTurnIntoTallBars() {
-        assertEquals(102 * 8 / 5, fillHeight(500, 1, 96, 102))
+    fun keysStaySquareNeverTallBars() {
+        assertEquals(102, fillHeight(500, 1, 96, 102))
         assertEquals(96, fillHeight(500, 0, 96, 102))
     }
 }

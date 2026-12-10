@@ -19,6 +19,10 @@ From the review of 15 November 2026; on hold until there is a working product (C
 
 Decisions up to 22 November 2026, from the first app, are in [decisions-archive.md](decisions-archive.md).
 
+## 10 December 2026: square keys, and Panic two squares wide
+
+The owner: "use square key what is this wired shape and also that panic btn what is that long". Keys on the phone and the PC are square, like an icon pack: on the phone they grow to fill the page only until they are square (before, up to 1.6 times taller than wide); on the PC they are 120 px squares (before, 150 by 112). Panic is two squares at the end of the phone's bar (the bottom of the rail on its side) and on the Deck page's bar, not a bar filling all the room left. Polish matters as much as features.
+
 ## 10 December 2026: a wish during work is one Inbox row, nothing more
 
 - **Owner (said twice): "you stop your current work and start on what I'm saying."** A wish that arrives mid-step gets one Inbox row in `docs/plan.md` with the plan item it belongs to, and no research or code until the plan reaches it. The step in hand is finished and shipped first (CLAUDE.md, plan rule).

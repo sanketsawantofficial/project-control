@@ -897,13 +897,13 @@ fun tabletColumns(width: Int, size: KeySize): Int? = when {
 
 /**
  * How tall keys are when they fill the page (plan 5.1): the rows share the height, never
- * below the size's own minimum (so a full page still scrolls) and never taller than 1.6
- * times a key's width, so a page of three keys doesn't turn into three tall bars.
+ * below the size's own minimum (so a full page still scrolls) and never taller than wide:
+ * keys stay square, like an icon pack (owner, 10 December 2026).
  */
 fun fillHeight(available: Int, rows: Int, min: Int, keyWidth: Int): Int {
     if (rows <= 0) return min
     val share = (available - KEY_GAP * (rows - 1)) / rows
-    return maxOf(min, minOf(share, keyWidth * 8 / 5))
+    return maxOf(min, minOf(share, keyWidth))
 }
 
 /**
@@ -961,13 +961,18 @@ private fun BottomBar(
     val buttons = barOrder(inOrder, panicLeft && !rail)
     if (buttons.isEmpty()) return
     // Sizes from a rule, not shares (owner, 10 December 2026): every small button is one
-    // square (56 dp, with words 72 wide); Panic, the one that matters most, fills the rest
+    // square (56 dp, with words 72 wide); Panic is two squares at the end, never a long bar
     val square = if (showWords) 72.dp else 56.dp
     val fills = { share: Float -> share > 1f }
     if (rail) {
         // On its side the bar is a slim rail (plan 5.2): one square wide, no wider than its buttons
         Column(Modifier.width(square).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            buttons.forEach { (share, button) -> button(if (fills(share)) Modifier.weight(1f).fillMaxWidth() else Modifier.fillMaxWidth().height(56.dp)) }
+            buttons.forEach { (share, button) ->
+                if (fills(share)) {
+                    Spacer(Modifier.weight(1f))
+                    button(Modifier.fillMaxWidth().height(56.dp * 2 + 8.dp))
+                } else button(Modifier.fillMaxWidth().height(56.dp))
+            }
         }
     } else {
         Row(
@@ -975,7 +980,14 @@ private fun BottomBar(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            buttons.forEach { (share, button) -> button(if (fills(share)) Modifier.weight(1f).fillMaxHeight() else Modifier.width(square).fillMaxHeight()) }
+            buttons.forEach { (share, button) ->
+                if (fills(share)) {
+                    // Panic sits at the far end (or the near end, if chosen), the rest at the other
+                    if (button !== buttons.first().second) Spacer(Modifier.weight(1f))
+                    button(Modifier.width(square * 2 + 8.dp).fillMaxHeight())
+                    if (button === buttons.first().second) Spacer(Modifier.weight(1f))
+                } else button(Modifier.width(square).fillMaxHeight())
+            }
         }
         Spacer(Modifier.size(4.dp))
     }

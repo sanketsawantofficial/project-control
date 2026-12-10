@@ -287,8 +287,9 @@ component KeyGrid {
     in property <int> selected: -1;
     callback clicked(int);
     callback add();
-    property <length> tile-width: 150px;
-    property <length> tile-height: 112px;
+    // Square keys, like an icon pack (owner, 10 December 2026)
+    property <length> tile-width: 120px;
+    property <length> tile-height: 120px;
     property <length> gap: 12px;
     property <int> columns: max(1, floor((root.width + root.gap) / (root.tile-width + root.gap)));
     property <int> count: root.keys.length + (root.editing ? 1 : 0);
@@ -1929,15 +1930,18 @@ export component DeckScreen inherits Rectangle {
                                 }
                             }
                         }
+                        // Panic: two squares wide at the end, not a long bar
+                        Rectangle { horizontal-stretch: 1; }
                         Rectangle {
-                            horizontal-stretch: 1;
+                            width: 156px;
                             border-radius: Theme.radius-m;
                             background: Theme.live;
                             accessible-role: text;
                             accessible-label: "Panic: hides the stream";
                             HorizontalLayout {
-                                alignment: center;
+                                padding-left: 14px;
                                 spacing: 8px;
+                                alignment: start;
                                 Icon {
                                     y: (parent.height - self.height) / 2;
                                     path: Icons.hide;
