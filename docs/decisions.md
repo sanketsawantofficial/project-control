@@ -2,6 +2,13 @@
 
 A short log of what we decided and why, newest first. When a decision changes, add a line here and update the matching doc in the same pull request.
 
+## 10 December 2026: research first, one list, one command
+
+- **Owner: "first check the industry standard, then do the thing properly, and check it; don't just do work and walk away."** Every step now follows the five points at the top of `docs/plan.md`: research (WCAG 2.2 AA, Nielsen, Material 3, Fluent 2), build it whole, walk the flow, check, mark done.
+- **Owner: "if I tell you something during a task, add it to the to-do and carry on."** New wishes go into the Inbox in `docs/plan.md`.
+- **Owner: "save tokens, plan better, remove old code step by step."** `npm run check` runs every check and prints one line each (the log only on failure); `--changed` runs only what a change touches. The clean-up is steps C1 to C7 in the plan.
+- **What's new on the website** now shows the release notes from `status.md` instead of pull request titles, so it never shows a placeholder.
+
 ## 10 December 2026: no Python in the repo
 
 - **Owner: "Python we already removed, then why 111 Python checks? We have to remove them."** The first app left on 3 December, but the repo's own checks and build helpers were still Python. They are now Node, which the website already needs, with no packages:
