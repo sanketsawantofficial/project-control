@@ -108,7 +108,10 @@ impl Camera {
         self.adapter.window().set_size(size);
         ui::show(&self.window, view);
         ui::tick(&self.window, view);
-        // Ten seconds on: a toast from earlier has gone, as it would have
+        // A first frame makes the parts that just came in (a page, a dialog), whose fade
+        // starts as they are made; ten seconds on, the fades are done and a toast from
+        // earlier has gone, as they would have
+        let _ = self.window.window().take_snapshot();
         slint::platform::update_timers_and_animations();
         self.clock.set(self.clock.get() + Duration::from_secs(10));
         slint::platform::update_timers_and_animations();

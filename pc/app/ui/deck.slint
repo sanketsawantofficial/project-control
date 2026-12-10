@@ -195,6 +195,10 @@ component KeyTileView {
                 ? @linear-gradient(160deg, root.key.color.with-alpha(0.26) 0%, root.key.color.with-alpha(0.06) 100%)
                 : @linear-gradient(180deg, #FFFFFF12 0%, #FFFFFF00 100%);
         }
+        // Pressed: a brief tint over the key (Material 3's pressed state layer)
+        if touch.pressed: Rectangle {
+            background: Theme.day ? #0000001F : #FFFFFF1F;
+        }
         // Held to use: a small hand, top left
         if root.key.hold: Icon {
             x: 10px;
