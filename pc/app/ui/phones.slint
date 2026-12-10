@@ -62,14 +62,14 @@ component PhoneCard inherits Card {
             horizontal-stretch: 1;
             Text {
                 text: root.phone.name;
-                font-size: 15px * Theme.text-scale;
+                font-size: Theme.type-body-l;
                 font-weight: 600;
                 color: Theme.text;
                 overflow: elide;
             }
             Text {
                 text: root.phone.meta != "" ? root.phone.meta + " · " + root.phone.detail : root.phone.detail;
-                font-size: 12px * Theme.text-scale;
+                font-size: Theme.type-caption;
                 color: Theme.text-3;
             }
         }
@@ -93,7 +93,7 @@ component PhoneCard inherits Card {
     }
     if root.phone.connected && root.phone.warn != "": Text {
         text: root.phone.warn;
-        font-size: 12.5px * Theme.text-scale;
+        font-size: Theme.type-label;
         color: Theme.warn-text;
         wrap: word-wrap;
     }
@@ -103,7 +103,7 @@ component PhoneCard inherits Card {
         alignment: start;
         Text {
             text: "Opens on";
-            font-size: 12.5px * Theme.text-scale;
+            font-size: Theme.type-label;
             font-weight: 600;
             color: Theme.text-2;
             vertical-alignment: center;
@@ -152,7 +152,7 @@ component PhoneCard inherits Card {
             : root.phone.job == "clock" ? "Stream time, show plan timers and breaks, in big numbers."
             : root.phone.job == "helper" ? "Only Mic Guard's warnings and Panic. Nothing else to press by mistake."
             : "Keys, pages and the bar.";
-        font-size: 12.5px * Theme.text-scale;
+        font-size: Theme.type-label;
         color: Theme.text-2;
         wrap: word-wrap;
     }
@@ -161,7 +161,7 @@ component PhoneCard inherits Card {
         alignment: start;
         Text {
             text: "Lights up when this is on air:";
-            font-size: 12.5px * Theme.text-scale;
+            font-size: Theme.type-label;
             color: Theme.text-2;
             vertical-alignment: center;
         }
@@ -189,7 +189,7 @@ component PhoneCard inherits Card {
         alignment: start;
         Text {
             text: "Effects";
-            font-size: 12.5px * Theme.text-scale;
+            font-size: Theme.type-label;
             font-weight: 600;
             color: Theme.text-2;
             vertical-alignment: center;
@@ -203,7 +203,7 @@ component PhoneCard inherits Card {
         }
         if root.phone.effects-note != "": Text {
             text: root.phone.effects-note;
-            font-size: 12.5px * Theme.text-scale;
+            font-size: Theme.type-label;
             color: Theme.text-2;
             vertical-alignment: center;
         }
@@ -269,7 +269,7 @@ component PhoneCard inherits Card {
         }
         if root.problem != "": Text {
             text: root.problem;
-            font-size: 12.5px * Theme.text-scale;
+            font-size: Theme.type-label;
             color: Theme.live-text;
             accessible-role: AccessibleRole.text;
             accessible-live-region: assertive;
@@ -289,7 +289,7 @@ component PhoneCard inherits Card {
             spacing: 8px;
             Text {
                 text: "Remove " + root.phone.name + "? It stops working at once.";
-                font-size: 13.5px * Theme.text-scale;
+                font-size: Theme.type-body;
                 font-weight: 600;
                 color: Theme.live-text;
                 vertical-alignment: center;
@@ -337,7 +337,7 @@ component PairPanel inherits Rectangle {
         HorizontalLayout {
             Text {
                 text: "Add a phone";
-                font-size: 17px * Theme.text-scale;
+                font-size: Theme.type-subtitle;
                 font-weight: 600;
                 color: Theme.text;
                 vertical-alignment: center;
@@ -352,7 +352,7 @@ component PairPanel inherits Rectangle {
         }
         Text {
             text: "Open the " + root.app-name + " app on your phone, tap Pair, and point it at this code.";
-            font-size: 13.5px * Theme.text-scale;
+            font-size: Theme.type-body;
             color: Theme.text-2;
             wrap: word-wrap;
         }
@@ -391,7 +391,7 @@ component PairPanel inherits Rectangle {
                 }
                 Text {
                     text: "Don't show this on stream. Anyone who scans it in the next 5 minutes can pair.";
-                    font-size: 12.5px * Theme.text-scale;
+                    font-size: Theme.type-label;
                     color: Theme.warn-text;
                     wrap: word-wrap;
                     horizontal-stretch: 1;
@@ -410,7 +410,7 @@ component PairPanel inherits Rectangle {
             }
             Text {
                 text: "Waiting for a phone…";
-                font-size: 13.5px * Theme.text-scale;
+                font-size: Theme.type-body;
                 font-weight: 600;
                 color: Theme.link;
                 accessible-role: AccessibleRole.text;
@@ -422,13 +422,13 @@ component PairPanel inherits Rectangle {
         }
         Text {
             text: "No camera? On the phone, choose Pair without the camera. When both screens show the same six digits, choose Yes here.";
-            font-size: 12.5px * Theme.text-scale;
+            font-size: Theme.type-label;
             color: Theme.text-3;
             wrap: word-wrap;
         }
         Text {
             text: root.where;
-            font-size: 12px * Theme.text-scale;
+            font-size: Theme.type-caption;
             font-family: Theme.mono;
             color: Theme.text-3;
             wrap: word-wrap;
@@ -475,14 +475,14 @@ export component PhonesScreen inherits Rectangle {
                     horizontal-stretch: 1;
                     Text {
                         text: "Phones and tablets";
-                        font-size: 28px * Theme.text-scale;
+                        font-size: Theme.type-title-l;
                         font-weight: 600;
                         letter-spacing: -0.4px;
                         color: Theme.text;
                     }
                     Text {
                         text: "Each phone you pair can press your keys. Remove one and it stops at once.";
-                        font-size: 14.5px * Theme.text-scale;
+                        font-size: Theme.type-body;
                         color: Theme.text-2;
                         wrap: word-wrap;
                     }
@@ -514,14 +514,14 @@ export component PhonesScreen inherits Rectangle {
                             spacing: 4px;
                             Text {
                                 text: "No phones yet";
-                                font-size: 15px * Theme.text-scale;
+                                font-size: Theme.type-body-l;
                                 font-weight: 600;
                                 color: Theme.text;
                                 horizontal-alignment: center;
                             }
                             Text {
                                 text: "Add a phone to press your keys from it.";
-                                font-size: 13.5px * Theme.text-scale;
+                                font-size: Theme.type-body;
                                 color: Theme.text-2;
                                 horizontal-alignment: center;
                             }

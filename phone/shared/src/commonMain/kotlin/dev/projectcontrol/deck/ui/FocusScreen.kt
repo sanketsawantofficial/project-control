@@ -57,8 +57,8 @@ fun FocusPage(
 ) {
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
         if (askDone) {
-            BasicText(t("Done?"), style = TextStyle(color = Midnight.text, fontSize = 24.sp, fontWeight = FontWeight.SemiBold))
-            BasicText(t("Your block is over."), style = TextStyle(color = Midnight.text2, fontSize = 15.sp))
+            BasicText(t("Done?"), style = TextStyle(color = Midnight.text, fontSize = Type.title, fontWeight = FontWeight.SemiBold))
+            BasicText(t("Your block is over."), style = TextStyle(color = Midnight.text2, fontSize = Type.bodyL))
             FocusButton(t("Take a 5-minute break"), true, onBreak)
             FOCUS_BLOCKS.forEach { minutes -> FocusButton(t("Another block") + " · $minutes min", false) { onStart(minutes) } }
             FocusButton(t("Finish"), false, onStop)
@@ -72,13 +72,13 @@ fun FocusPage(
                     drawArc(if (run.isBreak) Midnight.ok else Midnight.accent, -90f, 360f * fraction, false, style = stroke)
                 }
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    BasicText(t(if (run.isBreak) "Break" else "Focus"), style = TextStyle(color = Midnight.text2, fontSize = 15.sp))
-                    BasicText(leftWords(left.coerceAtLeast(0)), style = TextStyle(color = Midnight.text, fontSize = 36.sp, fontWeight = FontWeight.Bold))
+                    BasicText(t(if (run.isBreak) "Break" else "Focus"), style = TextStyle(color = Midnight.text2, fontSize = Type.bodyL))
+                    BasicText(leftWords(left.coerceAtLeast(0)), style = TextStyle(color = Midnight.text, fontSize = Type.display, fontWeight = FontWeight.Bold))
                 }
             }
             FocusButton(t("Stop"), false, onStop)
         } else {
-            BasicText(t("Focus: a ring counts down your block; when it ends it asks Done?, quietly."), style = TextStyle(color = Midnight.text2, fontSize = 15.sp))
+            BasicText(t("Focus: a ring counts down your block; when it ends it asks Done?, quietly."), style = TextStyle(color = Midnight.text2, fontSize = Type.bodyL))
             FOCUS_BLOCKS.forEach { minutes -> FocusButton(t("Focus") + " · $minutes min", minutes == FOCUS_BLOCKS.first()) { onStart(minutes) } }
             SignFollows(signFollows, onSignFollows)
         }
@@ -97,12 +97,12 @@ private fun SignFollows(on: Boolean, onChange: (Boolean) -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
-            BasicText(t("Desk sign follows focus"), style = TextStyle(color = Midnight.text, fontSize = 16.sp))
-            BasicText(t("Focus while a block runs, Free after it."), style = TextStyle(color = Midnight.text2, fontSize = 13.sp))
+            BasicText(t("Desk sign follows focus"), style = TextStyle(color = Midnight.text, fontSize = Type.bodyL))
+            BasicText(t("Focus while a block runs, Free after it."), style = TextStyle(color = Midnight.text2, fontSize = Type.label))
         }
         BasicText(
             t(if (on) "On" else "Off"),
-            style = TextStyle(color = if (on) Midnight.bg else Midnight.text2, fontSize = 14.sp, fontWeight = FontWeight.Medium),
+            style = TextStyle(color = if (on) Midnight.bg else Midnight.text2, fontSize = Type.body, fontWeight = FontWeight.Medium),
             modifier = Modifier.background(if (on) Midnight.accent else Midnight.surface3, RoundedCornerShape(Radius.m)).padding(horizontal = 12.dp, vertical = 6.dp),
         )
     }
@@ -112,7 +112,7 @@ private fun SignFollows(on: Boolean, onChange: (Boolean) -> Unit) {
 private fun FocusButton(words: String, main: Boolean, onClick: () -> Unit) {
     BasicText(
         words,
-        style = TextStyle(color = if (main) Midnight.bg else Midnight.text, fontSize = 16.sp, fontWeight = FontWeight.Medium),
+        style = TextStyle(color = if (main) Midnight.bg else Midnight.text, fontSize = Type.bodyL, fontWeight = FontWeight.Medium),
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 52.dp)

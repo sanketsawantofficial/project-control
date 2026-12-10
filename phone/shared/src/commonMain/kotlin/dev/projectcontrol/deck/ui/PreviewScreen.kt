@@ -83,7 +83,7 @@ fun PreviewPage(
     val onAirScene = (state?.get("scene") as? JsonPrimitive)?.contentOrNull.orEmpty()
     Column(modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            BasicText(t("Preview first"), modifier = Modifier.weight(1f), style = TextStyle(color = Midnight.text, fontSize = 15.sp))
+            BasicText(t("Preview first"), modifier = Modifier.weight(1f), style = TextStyle(color = Midnight.text, fontSize = Type.bodyL))
             Pill(t("Off"), !studio) { if (studio) onPreviewFirst(false) }
             Pill(t("On"), studio) { if (!studio) onPreviewFirst(true) }
         }
@@ -101,7 +101,7 @@ fun PreviewPage(
             }
             BasicText(
                 t("On air") + " →",
-                style = TextStyle(color = Midnight.text, fontSize = 18.sp, fontWeight = FontWeight.Bold),
+                style = TextStyle(color = Midnight.text, fontSize = Type.subtitle, fontWeight = FontWeight.Bold),
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(min = 56.dp)
@@ -112,7 +112,7 @@ fun PreviewPage(
             val transitions = obsTransitions(state)
             if (transitions.size > 1) {
                 val current = obsTransition(state)
-                BasicText(t("Transition"), style = TextStyle(color = Midnight.text2, fontSize = 13.sp))
+                BasicText(t("Transition"), style = TextStyle(color = Midnight.text2, fontSize = Type.label))
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     items(transitions.size) { index ->
                         val each = transitions[index]
@@ -124,7 +124,7 @@ fun PreviewPage(
         Picture(t("On air") + ": " + onAirScene, program?.takeIf { it.first == onAirScene }?.second, live = true, pictures)
         BasicText(
             t(if (pictures) "A small picture about every 2 seconds, only while this page is open. It stays on your Wi-Fi." else "Scene pictures are off: Look › This phone."),
-            style = TextStyle(color = Midnight.text3, fontSize = 12.sp),
+            style = TextStyle(color = Midnight.text3, fontSize = Type.caption),
         )
     }
 }
@@ -132,7 +132,7 @@ fun PreviewPage(
 @Composable
 private fun Picture(title: String, image: ImageBitmap?, live: Boolean, pictures: Boolean = true) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        BasicText(title, style = TextStyle(color = if (live) Midnight.liveText else Midnight.text2, fontSize = 13.sp, fontWeight = FontWeight.Medium))
+        BasicText(title, style = TextStyle(color = if (live) Midnight.liveText else Midnight.text2, fontSize = Type.label, fontWeight = FontWeight.Medium))
         if (pictures) Box(
             Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(RoundedCornerShape(Radius.s)).background(Midnight.surface2),
             contentAlignment = Alignment.Center,
@@ -140,7 +140,7 @@ private fun Picture(title: String, image: ImageBitmap?, live: Boolean, pictures:
             if (image != null) {
                 Image(image, contentDescription = title, modifier = Modifier.fillMaxWidth(), contentScale = ContentScale.Fit)
             } else {
-                BasicText(t("Waiting for a picture…"), style = TextStyle(color = Midnight.text3, fontSize = 13.sp))
+                BasicText(t("Waiting for a picture…"), style = TextStyle(color = Midnight.text3, fontSize = Type.label))
             }
         }
     }
@@ -150,7 +150,7 @@ private fun Picture(title: String, image: ImageBitmap?, live: Boolean, pictures:
 private fun Pill(words: String, chosen: Boolean, onClick: () -> Unit) {
     BasicText(
         words,
-        style = TextStyle(color = if (chosen) Midnight.bg else Midnight.text, fontSize = 14.sp, fontWeight = FontWeight.Medium),
+        style = TextStyle(color = if (chosen) Midnight.bg else Midnight.text, fontSize = Type.body, fontWeight = FontWeight.Medium),
         modifier = Modifier
             .background(if (chosen) Midnight.accent else Midnight.surface3, RoundedCornerShape(20.dp))
             .clickable(role = Role.Button, onClick = onClick)

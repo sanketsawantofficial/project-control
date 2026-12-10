@@ -123,7 +123,7 @@ fun PlanPage(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                BasicText(t("On a break") + (brb?.let { ": $it" } ?: ""), modifier = Modifier.weight(1f), style = TextStyle(color = Midnight.text, fontSize = 15.sp))
+                BasicText(t("On a break") + (brb?.let { ": $it" } ?: ""), modifier = Modifier.weight(1f), style = TextStyle(color = Midnight.text, fontSize = Type.bodyL))
                 PlanButton(t("I'm back"), true, Modifier, onBack)
             }
         } else if (brb != null) {
@@ -136,14 +136,14 @@ fun PlanPage(
                 Modifier.fillMaxWidth().background(if (left > 0) Midnight.surface2 else Midnight.liveLine, RoundedCornerShape(Radius.m)).padding(14.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
-                BasicText("${run.index + 1}/${plan.size}  " + (part?.name ?: ""), style = TextStyle(color = Midnight.text2, fontSize = 14.sp))
+                BasicText("${run.index + 1}/${plan.size}  " + (part?.name ?: ""), style = TextStyle(color = Midnight.text2, fontSize = Type.body))
                 BasicText(
                     if (left > 0) leftWords(left) else t("Over by") + " " + leftWords(left).removePrefix("Over by "),
                     modifier = Modifier.semantics { contentDescription = leftWords(left) },
-                    style = TextStyle(color = if (left > 0) Midnight.text else Midnight.liveText, fontSize = 40.sp, fontWeight = FontWeight.Bold),
+                    style = TextStyle(color = if (left > 0) Midnight.text else Midnight.liveText, fontSize = Type.display, fontWeight = FontWeight.Bold),
                 )
                 plan.getOrNull(run.index + 1)?.let { following ->
-                    BasicText(t("Next") + ": " + following.name + (following.scene?.let { " → $it" } ?: ""), style = TextStyle(color = Midnight.text2, fontSize = 14.sp))
+                    BasicText(t("Next") + ": " + following.name + (following.scene?.let { " → $it" } ?: ""), style = TextStyle(color = Midnight.text2, fontSize = Type.body))
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -158,7 +158,7 @@ fun PlanPage(
                 if (plan.isNotEmpty()) PlanButton(t("Start the show"), true, Modifier.weight(1f), onStart)
             }
         }
-        BasicText(t("Reminder: a buzz every few minutes"), style = TextStyle(color = Midnight.text2, fontSize = 13.sp))
+        BasicText(t("Reminder: a buzz every few minutes"), style = TextStyle(color = Midnight.text2, fontSize = Type.label))
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             REMINDERS.forEach { every ->
                 PlanButton(if (every == 0) t("Off") else "$every min", every == reminder, Modifier) { onReminder(every) }
@@ -176,11 +176,11 @@ private fun PartRow(part: Part, scenes: List<String>, onChange: (Part) -> Unit, 
                 { onChange(part.copy(name = it.take(40))) },
                 modifier = Modifier.weight(1f).background(Midnight.surface2, RoundedCornerShape(Radius.s)).padding(10.dp),
                 singleLine = true,
-                textStyle = TextStyle(color = Midnight.text, fontSize = 15.sp),
+                textStyle = TextStyle(color = Midnight.text, fontSize = Type.bodyL),
                 cursorBrush = SolidColor(Midnight.accent),
             )
             PlanButton("−", false, Modifier) { onChange(part.copy(minutes = (part.minutes - 1).coerceAtLeast(1))) }
-            BasicText("${part.minutes} min", style = TextStyle(color = Midnight.text, fontSize = 15.sp))
+            BasicText("${part.minutes} min", style = TextStyle(color = Midnight.text, fontSize = Type.bodyL))
             PlanButton("+", false, Modifier) { onChange(part.copy(minutes = (part.minutes + 1).coerceAtMost(240))) }
             PlanButton("✕", false, Modifier.semantics { contentDescription = "Remove" }, onRemove)
         }
@@ -197,7 +197,7 @@ private fun PartRow(part: Part, scenes: List<String>, onChange: (Part) -> Unit, 
 private fun PlanButton(words: String, main: Boolean, modifier: Modifier, onClick: () -> Unit) {
     BasicText(
         words,
-        style = TextStyle(color = if (main) Midnight.bg else Midnight.text, fontSize = 15.sp, fontWeight = FontWeight.Medium),
+        style = TextStyle(color = if (main) Midnight.bg else Midnight.text, fontSize = Type.bodyL, fontWeight = FontWeight.Medium),
         modifier = modifier
             .heightIn(min = 44.dp)
             .background(if (main) Midnight.accent else Midnight.surface3, RoundedCornerShape(Radius.s))

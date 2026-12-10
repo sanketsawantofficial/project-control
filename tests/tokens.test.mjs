@@ -1,0 +1,79 @@
+// One design system for all three (plan 4.11): docs/design/tokens.json is the one list of
+// spacing, corners, type sizes and motion, and the PC app, the phone app and the website
+// must carry exactly those values. Words are sized only from the type scale.
+import assert from "node:assert/strict";
+import { readdirSync } from "node:fs";
+import { join } from "node:path";
+import { test } from "node:test";
+import { ROOT, read } from "./lib.mjs";
+
+const TOKENS = JSON.parse(read("docs", "design", "tokens.json"));
+const THEME = read("pc", "app", "ui", "theme.slint");
+const PHONE = read("phone/shared/src/commonMain/kotlin/dev/projectcontrol/deck/ui/Tokens.kt");
+const SITE = read("site", "public", "design.css");
+const camel = (name) => name.replace(/-(\w)/g, (_, c) => c.toUpperCase());
+
+/** The number a pattern finds in a file, or a failure naming what is missing. */
+function value(text, pattern, what) {
+  const found = text.match(pattern);
+  assert.ok(found, `${what} is missing`);
+  return Number(found[1]);
+}
+
+test("the PC, the phone and the website share the spacing steps", () => {
+  for (const [step, size] of Object.entries(TOKENS.space)) {
+    assert.equal(value(THEME, new RegExp(`property <length> space-${step}: (\\d+)px;`), `PC space-${step}`), size);
+    assert.equal(value(PHONE, new RegExp(`val x${step} = (\\d+)\\.dp`), `phone Space.x${step}`), size);
+    assert.equal(value(SITE, new RegExp(`--space-${step}: (\\d+)px;`), `site --space-${step}`), size);
+  }
+});
+
+test("the three share the corner sizes", () => {
+  for (const [name, size] of Object.entries(TOKENS.radius)) {
+    assert.equal(value(THEME, new RegExp(`property <length> radius-${name}: (\\d+)px;`), `PC radius-${name}`), size);
+    assert.equal(value(PHONE, new RegExp(`object Radius \\{[^}]*val ${name} = (\\d+)\\.dp`), `phone Radius.${name}`), size);
+    assert.equal(value(SITE, new RegExp(`--radius-${name}: (\\d+)px;`), `site --radius-${name}`), size);
+  }
+});
+
+test("the three share the type scale", () => {
+  for (const [name, size] of Object.entries(TOKENS.type)) {
+    assert.equal(value(THEME, new RegExp(`property <length> type-${name}: (\\d+)px \\* text-scale;`), `PC type-${name}`), size);
+    assert.equal(value(PHONE, new RegExp(`object Type \\{[^}]*val ${camel(name)} = (\\d+)\\.sp`), `phone Type.${camel(name)}`), size);
+    assert.equal(value(SITE, new RegExp(`--type-${name}: (\\d+)px;`), `site --type-${name}`), size);
+  }
+});
+
+test("the three share the motion", () => {
+  assert.equal(value(THEME, /quick: still \|\| light \? 0ms : (\d+)ms;/, "PC quick"), TOKENS.motion.quick);
+  assert.equal(value(THEME, /calm: still \|\| light \? 0ms : (\d+)ms;/, "PC calm"), TOKENS.motion.calm);
+  assert.equal(value(PHONE, /QUICK = (\d+)/, "phone Motion.QUICK"), TOKENS.motion.quick);
+  assert.equal(value(PHONE, /CALM = (\d+)/, "phone Motion.CALM"), TOKENS.motion.calm);
+  assert.equal(value(SITE, /--speed: \.(\d+)s;/, "site --speed") * 10, TOKENS.motion.quick);
+  assert.equal(value(SITE, /--calm: \.(\d+)s;/, "site --calm") * 100, TOKENS.motion.calm);
+});
+
+// Numbers bigger than the scale (a countdown, a level, a tally) may set their own size
+const BIG = TOKENS.type.display;
+
+test("the PC window sizes its words from the type scale", () => {
+  const folder = join(ROOT, "pc", "app", "ui");
+  const raw = [];
+  for (const file of readdirSync(folder).filter((f) => f.endsWith(".slint") && f !== "theme.slint")) {
+    for (const [line, size] of read("pc", "app", "ui", file).matchAll(/font-size: ([0-9.]+)px[^;]*;/g)) {
+      // The over-game mini deck (float.slint) and the A to A of Text size keep fixed sizes
+      if (Number(size) < BIG && file !== "float.slint" && !/^font-size: (12|20)px;$/.test(line)) raw.push(`${file}: ${line}`);
+    }
+  }
+  assert.deepEqual(raw, [], "use a Theme.type-… size");
+});
+
+test("the phone sizes its words from the type scale", () => {
+  const folder = join(ROOT, "phone/shared/src/commonMain/kotlin/dev/projectcontrol/deck/ui");
+  const raw = [];
+  for (const file of readdirSync(folder).filter((f) => f.endsWith(".kt") && f !== "Tokens.kt")) {
+    const text = read("phone/shared/src/commonMain/kotlin/dev/projectcontrol/deck/ui", file);
+    for (const [line, size] of text.matchAll(/fontSize = (?:if \([^)]*\) )?(\d+)\.sp/g)) if (Number(size) < BIG) raw.push(`${file}: ${line}`);
+  }
+  assert.deepEqual(raw, [], "use a Type.… size");
+});

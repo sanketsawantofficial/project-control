@@ -97,15 +97,15 @@ fun CheckScreen(
         Modifier.fillMaxSize().background(Midnight.bg).safeDrawingPadding().verticalScroll(rememberScrollState()).padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        BasicText(name, style = TextStyle(color = Midnight.text2, fontSize = 15.sp))
+        BasicText(name, style = TextStyle(color = Midnight.text2, fontSize = Type.bodyL))
         val title = if (problems.isEmpty()) t("All clear") else t("Before you go live")
-        BasicText(title, style = TextStyle(color = Midnight.text, fontSize = 26.sp, fontWeight = FontWeight.SemiBold))
+        BasicText(title, style = TextStyle(color = Midnight.text, fontSize = Type.titleL, fontWeight = FontWeight.SemiBold))
         problems.forEachIndexed { index, problem ->
             Column(
                 Modifier.background(Midnight.surface1, RoundedCornerShape(Radius.m)).padding(14.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                BasicText("! " + t(problem.words), style = TextStyle(color = Midnight.liveText, fontSize = 16.sp, lineHeight = 22.sp))
+                BasicText("! " + t(problem.words), style = TextStyle(color = Midnight.liveText, fontSize = Type.bodyL, lineHeight = 22.sp))
                 if (problem.fixWords != null) Button(problem.fixWords, Midnight.surface3, Midnight.text) { onFix(index) }
             }
         }
@@ -116,7 +116,7 @@ fun CheckScreen(
             BasicText(
                 note,
                 Modifier.background(Midnight.surface1, RoundedCornerShape(Radius.m)).padding(14.dp),
-                style = TextStyle(color = Midnight.text, fontSize = 16.sp, lineHeight = 22.sp),
+                style = TextStyle(color = Midnight.text, fontSize = Type.bodyL, lineHeight = 22.sp),
             )
         }
         if (passed.isNotEmpty()) {
@@ -125,17 +125,17 @@ fun CheckScreen(
                 Modifier.heightIn(min = 44.dp).clickable(role = Role.Button) { showPassed = !showPassed },
                 contentAlignment = Alignment.CenterStart,
             ) {
-                BasicText("✓ $label", style = TextStyle(color = Midnight.okText, fontSize = 15.sp))
+                BasicText("✓ $label", style = TextStyle(color = Midnight.okText, fontSize = Type.bodyL))
             }
             if (showPassed) passed.forEach { words ->
-                BasicText("✓ " + t(words), style = TextStyle(color = Midnight.text2, fontSize = 15.sp, lineHeight = 21.sp))
+                BasicText("✓ " + t(words), style = TextStyle(color = Midnight.text2, fontSize = Type.bodyL, lineHeight = 21.sp))
             }
         }
         BasicText(
             t("Windows pop-ups: turn on Do not disturb so they don't show on stream."),
-            style = TextStyle(color = Midnight.text3, fontSize = 14.sp, lineHeight = 20.sp),
+            style = TextStyle(color = Midnight.text3, fontSize = Type.body, lineHeight = 20.sp),
         )
-        BasicText(t("Count down"), style = TextStyle(color = Midnight.text2, fontSize = 14.sp))
+        BasicText(t("Count down"), style = TextStyle(color = Midnight.text2, fontSize = Type.body))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             COUNTDOWNS.forEach { seconds ->
                 val chosen = seconds == countdown
@@ -149,7 +149,7 @@ fun CheckScreen(
                 ) {
                     BasicText(
                         if (chosen) "✓ $words" else words,
-                        style = TextStyle(color = if (chosen) Color.White else Midnight.text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold),
+                        style = TextStyle(color = if (chosen) Color.White else Midnight.text, fontSize = Type.bodyL, fontWeight = FontWeight.SemiBold),
                     )
                 }
             }
@@ -169,7 +169,7 @@ private fun Counting(left: Int, onCancel: () -> Unit) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
-        BasicText(going, style = TextStyle(color = Midnight.text2, fontSize = 20.sp))
+        BasicText(going, style = TextStyle(color = Midnight.text2, fontSize = Type.titleS))
         BasicText("$left", style = TextStyle(color = Midnight.text, fontSize = 120.sp, fontWeight = FontWeight.Bold))
         Box(Modifier.padding(top = 32.dp)) { Button("Cancel", Midnight.surface2, Midnight.text, onCancel) }
     }
@@ -181,8 +181,8 @@ private fun Big(title: String, words: String, back: Color, front: Color, action:
         Modifier.fillMaxSize().background(back).safeDrawingPadding().padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
     ) {
-        BasicText(title, style = TextStyle(color = front, fontSize = 26.sp, fontWeight = FontWeight.SemiBold))
-        BasicText(words, style = TextStyle(color = Midnight.text2, fontSize = 16.sp, lineHeight = 22.sp))
+        BasicText(title, style = TextStyle(color = front, fontSize = Type.titleL, fontWeight = FontWeight.SemiBold))
+        BasicText(words, style = TextStyle(color = Midnight.text2, fontSize = Type.bodyL, lineHeight = 22.sp))
         Button(action, Midnight.surface2, Midnight.text, onAction)
     }
 }

@@ -185,7 +185,7 @@ fun PagesEditor(strip: List<Tab>, layout: PageLayout, onLayout: (PageLayout) -> 
                 BasicText(
                     name + if (hidden) " (" + t("hidden") + ")" else "",
                     modifier = Modifier.weight(1f),
-                    style = TextStyle(color = if (hidden) Midnight.text3 else Midnight.text, fontSize = 15.sp),
+                    style = TextStyle(color = if (hidden) Midnight.text3 else Midnight.text, fontSize = Type.bodyL),
                 )
                 if (index > 0) SmallButton("‹", t("Earlier") + ": " + name) { onLayout(moveTab(strip, layout, tab.id, -1)) }
                 if (index < ordered.lastIndex) SmallButton("›", t("Later") + ": " + name) { onLayout(moveTab(strip, layout, tab.id, 1)) }
@@ -210,7 +210,7 @@ fun BarEditor(deck: Deck, layout: PageLayout, onLayout: (PageLayout) -> Unit) {
                 BasicText(
                     key.label + if (on) " (" + t("on the bar") + ")" else "",
                     modifier = Modifier.weight(1f),
-                    style = TextStyle(color = Midnight.text, fontSize = 15.sp),
+                    style = TextStyle(color = Midnight.text, fontSize = Type.bodyL),
                 )
                 if (on || pinned.size < BAR_PINS) {
                     SmallButton(if (on) t("Unpin") else t("Pin"), null) { onLayout(toggleBarPin(deck, layout, key.id)) }
@@ -225,7 +225,7 @@ fun BarEditor(deck: Deck, layout: PageLayout, onLayout: (PageLayout) -> Unit) {
 private fun SmallButton(words: String, label: String?, onClick: () -> Unit) {
     BasicText(
         words,
-        style = TextStyle(color = Midnight.text, fontSize = 15.sp),
+        style = TextStyle(color = Midnight.text, fontSize = Type.bodyL),
         modifier = Modifier
             .then(if (label != null) Modifier.semantics { contentDescription = label } else Modifier)
             .background(Midnight.surface3, RoundedCornerShape(Radius.s))

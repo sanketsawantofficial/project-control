@@ -2,13 +2,15 @@
 
 One set of rules for the PC app, the phone app and the website, so the three feel like one product. This page says what the code does today; when the code changes, this page changes in the same pull request. Colours by value are in [build-guide.md](build-guide.md) (section 3); brand words and voice in [brand.md](../brand.md).
 
+**The one token list is [tokens.json](tokens.json)** (plan 4.11): spacing, corners, the type scale, motion, the smallest tap target and the contrast targets. `tests/tokens.test.mjs` fails if the PC, the phone or the website carries a different value, or if a word in either app is sized by a raw number instead of the scale.
+
 Where each platform keeps its tokens:
 
 | Platform | File | Names look like |
 | --- | --- | --- |
-| PC app (Slint) | `pc/app/ui/theme.slint`, the looks in `pc/core/src/looks.rs` | `Theme.surface-1`, `Theme.radius-m`, `Theme.calm` |
-| Phone app (Compose) | `phone/shared/.../ui/Midnight.kt` (colours), `Tokens.kt` (sizes) | `Midnight.surface1`, `Radius.m`, `Space.x4` |
-| Website (CSS) | `site/public/design.css` | `var(--surface-1)`, `var(--radius-m)`, `var(--space-4)` |
+| PC app (Slint) | `pc/app/ui/theme.slint`, the looks in `pc/core/src/looks.rs` | `Theme.surface-1`, `Theme.radius-m`, `Theme.type-body`, `Theme.calm` |
+| Phone app (Compose) | `phone/shared/.../ui/Midnight.kt` (colours), `Tokens.kt` (sizes) | `Midnight.surface1`, `Radius.m`, `Space.x4`, `Type.body`, `Motion.QUICK` |
+| Website (CSS) | `site/public/design.css` | `var(--surface-1)`, `var(--radius-m)`, `var(--space-4)`, `var(--type-body)` |
 
 `tests/apps.test.mjs` fails if Midnight's colours differ between the three.
 
@@ -42,7 +44,7 @@ Three layers: the raw values of a look, the **meaning tokens** every part uses, 
 Rules:
 
 - **Red, green and amber keep their meaning in every look**: red is live, on air, muted and Panic; green is on; amber is a warning. No key colour may be red, green or yellow.
-- **Words reach 4.5:1** against the surfaces they sit on, edges that must show 3:1, links 7:1. `pc/app/tests/looks.rs` and `tests/test_contrast.py` check every look.
+- **Words reach 4.5:1** (WCAG AA) against the surfaces they sit on, edges that must show 3:1, links 7:1. **Body text reaches 7:1** (AAA): the main and second words on the page and on cards. `pc/app/tests/looks.rs` and `tests/contrast.test.mjs` check every look.
 - **One accent per screen** is the rule for the main button. A second important action is a plain button.
 
 ## The looks
@@ -63,14 +65,21 @@ A new special look is a set: its own surfaces and, if it needs one, its own acce
 
 ## Type
 
-| Use | Size | Weight |
-| --- | --- | --- |
-| Screen title | 28 px (PC), 26 sp (phone) | 600 |
-| Section and dialog title | 18–20 px | 600 |
-| Card title, key name | 15 px | 600 |
-| Body | 13–14 px (PC), 14–15 sp (phone), 16 px (website) | 400 |
-| Hint, small label | 12–13 px | 400–500 |
-| Numbers that change (timers, kbps) | Mono | 600 |
+One scale on all three (plan 4.11). The PC's sizes grow and shrink with Settings › Look › Text size (90 to 120%).
+
+| Token | Size | Use | Weight |
+| --- | --- | --- | --- |
+| `caption` | 12 | Hints, small labels, chips | 400–500 |
+| `label` | 13 | A setting's hint, a list's second line | 400 |
+| `body` | 14 | Body on the PC | 400 |
+| `body-l` | 16 | Card titles, key names; body on the phone and the website | 600 / 400 |
+| `subtitle` | 18 | Section titles | 600 |
+| `title-s` | 20 | Dialog titles, the phone's deck name | 600 |
+| `title` | 24 | Big numbers on cards | 600 |
+| `title-l` | 28 | Screen titles | 600 |
+| `display` | 40 | Timers and counts | 700 |
+
+PC `Theme.type-body`, phone `Type.body` (`Type.bodyL`, `Type.titleS`…), website `var(--type-body)`. Bigger numbers (a countdown, a tally) set their own size. Numbers that change (timers, kbps) use the mono font.
 
 Fonts: IBM Plex Sans and Mono in the PC app (they ship with it), the device's own fonts on the phone and the website (no font download). Sentence case everywhere, never all capitals. A line of body text stays under about 80 characters.
 
@@ -101,8 +110,8 @@ A 4 px grid: new gaps and padding use its steps. Some older screens still have o
 
 | Token | PC | Website | Used for |
 | --- | --- | --- | --- |
-| Quick | `Theme.quick`, 120 ms | `--speed`, 160 ms | Hover and press: a background, a border |
-| Calm | `Theme.calm`, 200 ms | — | Something that moves: the key panel sliding in, the keys making room |
+| Quick | `Theme.quick`, 120 ms | `--speed`, 120 ms | Hover and press: a background, a border |
+| Calm | `Theme.calm`, 200 ms | `--calm`, 200 ms | Something that moves: the key panel sliding in, the keys making room |
 
 - One easing everywhere: ease-out (things arrive fast and settle).
 - **Reduce motion** and **Light effects** turn every duration to 0 on the PC; `prefers-reduced-motion` does the same on the website.

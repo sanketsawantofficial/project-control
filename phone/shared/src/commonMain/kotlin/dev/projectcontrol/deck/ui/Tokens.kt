@@ -1,8 +1,9 @@
-// The shared sizes (docs/design/system.md): the same steps as the PC window's Theme
-// (pc/app/ui/theme.slint) and the website (site/public/design.css).
+// The shared sizes (docs/design/tokens.json, plan 4.11): the same steps as the PC window's
+// Theme (pc/app/ui/theme.slint) and the website (site/public/design.css).
 package dev.projectcontrol.deck.ui
 
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 
 /** Corners: small for chips and fields, medium for keys and cards, large for sheets and dialogs. */
 object Radius {
@@ -22,3 +23,25 @@ object Space {
     val x7 = 32.dp
     val x8 = 48.dp
 }
+
+/** Type: one scale for every word (plan 4.11). Bigger numbers (a timer, a level) stay as they are. */
+object Type {
+    val caption = 12.sp
+    val label = 13.sp
+    val body = 14.sp
+    val bodyL = 16.sp
+    val subtitle = 18.sp
+    val titleS = 20.sp
+    val title = 24.sp
+    val titleL = 28.sp
+    val display = 40.sp
+}
+
+/** Motion in milliseconds: quick for a press, calm for something that comes in. */
+object Motion {
+    const val QUICK = 120
+    const val CALM = 200
+}
+
+/** The smallest tap target. */
+val TapTarget = 44.dp
