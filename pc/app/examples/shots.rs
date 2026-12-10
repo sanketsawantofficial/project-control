@@ -465,6 +465,22 @@ fn main() {
         camera.window.set_page("deck".into());
         camera.shoot(&format!("{name}-deck"), &engine.snapshot(), 1280, 800);
     }
+    // The key styles (Settings › Look › Keys), in the default look
+    engine.change_settings(|s| s.look = deck_core::looks::DEFAULT_LOOK.into());
+    for style in ["solid", "outline"] {
+        engine.change_settings(|s| s.key_style = style.into());
+        wait(&engine, "the key style", |view| {
+            view.settings.key_style == style
+        });
+        camera.window.set_page("deck".into());
+        camera.window.invoke_tab_picked(0);
+        camera.shoot(&format!("deck-{style}"), &engine.snapshot(), 1280, 800);
+    }
+    engine.change_settings(|s| s.key_style = "soft".into());
+    wait(&engine, "soft keys again", |view| {
+        view.settings.key_style == "soft"
+    });
+
     // Back to the default look for the rest
     engine.change_settings(|s| {
         s.look = deck_core::looks::DEFAULT_LOOK.into();

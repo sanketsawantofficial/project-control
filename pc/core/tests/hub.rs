@@ -1707,6 +1707,7 @@ async fn phones_take_the_pcs_accent_and_contrast_unless_turned_off() {
         "after the guard"
     );
     assert_eq!(look["contrast"], "high");
+    assert_eq!(look["keyStyle"], "soft", "phones draw keys the PC's way");
     assert_eq!(
         look["surfaces"]["bg"], "#000000",
         "the default, AMOLED Black, turns the phone black"

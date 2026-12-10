@@ -513,6 +513,9 @@ pub struct Settings {
     pub contrast: String,
     /// The hue of "Your own" accent (accent "custom"), in degrees.
     pub accent_hue: u16,
+    /// How keys are drawn (plan 4.5): "soft" (a gentle fall of their colour, the default),
+    /// "solid" (one flat tone) or "outline" (a thin line on the background).
+    pub key_style: String,
     /// Settings › Look: phones take the accent and contrast too.
     pub look_on_phones: bool,
     /// While live, a tray pop-up when OBS stops answering (on unless turned off).
@@ -631,6 +634,7 @@ impl Default for Settings {
             accent: "violet".into(),
             contrast: "normal".into(),
             accent_hue: 260,
+            key_style: "soft".into(),
             look_on_phones: true,
             alert_obs: true,
             alert_clips: true,
@@ -760,6 +764,9 @@ impl Settings {
         }
         if !self.look_on_phones {
             data.insert("lookOnPhones".into(), json!(false));
+        }
+        if self.key_style != "soft" {
+            data.insert("keyStyle".into(), json!(self.key_style));
         }
         if self.accent_hue != 260 {
             data.insert("accentHue".into(), json!(self.accent_hue));
@@ -1057,6 +1064,10 @@ pub fn parse(data: &Value) -> Result<Parsed, SettingsError> {
             _ => "normal".to_string(),
         },
         look_on_phones: data.get("lookOnPhones") != Some(&json!(false)),
+        key_style: match data.get("keyStyle").and_then(Value::as_str) {
+            Some(style @ ("solid" | "outline")) => style.to_string(),
+            _ => "soft".to_string(),
+        },
         accent_hue: data
             .get("accentHue")
             .and_then(Value::as_u64)

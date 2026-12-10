@@ -141,6 +141,7 @@ impl Floats {
             }
             return;
         }
+        crate::ui::paint(&mini.global::<crate::ui::Theme>(), &view.settings);
         let keys = mini_deck::keys(view);
         let tiles: Vec<KeyTile> = crate::words::tiles(&keys, view)
             .into_iter()

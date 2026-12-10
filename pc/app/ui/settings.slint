@@ -48,6 +48,7 @@ export struct SettingsModel {
     accents: [string],
     // "Soft", "Normal" or "High"
     contrast: string,
+    key-style: string,
     // "Your own" accent's hue, 175 to 335
     accent-hue: float,
     // What the contrast guard did to it
@@ -334,6 +335,7 @@ export component SettingsScreen inherits Rectangle {
     callback set-look(string);
     callback set-accent(string);
     callback set-contrast(string);
+    callback set-key-style(string);
     callback set-accent-hue(float);
     callback set-look-on-phones(bool);
     callback set-mute-desktop(bool);
@@ -1255,8 +1257,19 @@ export component SettingsScreen inherits Rectangle {
                 }
                 Line { }
                 Row {
+                    label: "Keys";
+                    hint: "Soft: a gentle fall of the key's colour. Solid: one flat tone. Outline: a thin line on the background";
+                    ComboBox {
+                        width: 160px;
+                        model: ["Soft", "Solid", "Outline"];
+                        current-value: root.model.key-style;
+                        selected(value) => { root.set-key-style(value); }
+                    }
+                }
+                Line { }
+                Row {
                     label: "Use on phones too";
-                    hint: "Phones take the accent and contrast. Their background stays Midnight";
+                    hint: "Phones take the look, accent, contrast and key style. A light look stays on the PC";
                     Switch {
                         label: "Use on phones too";
                         on: root.model.look-on-phones;

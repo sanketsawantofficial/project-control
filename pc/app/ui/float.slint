@@ -56,12 +56,18 @@ component MiniKey {
     accessible-label: root.key.label + (root.key.state != "" ? ", " + root.key.state : "") + (root.key.hold ? ", hold to use" : "");
     accessible-action-default => { root.clicked(); }
     Rectangle {
+        property <bool> outline: Theme.key-style == "outline";
         border-radius: Theme.radius-s;
-        border-width: root.live ? 2px : 0px;
-        border-color: Theme.live;
-        background: touch.pressed ? Theme.surface-3 : Theme.surface-2;
+        border-width: root.live ? 2px : self.outline ? 1px : 0px;
+        border-color: root.live ? Theme.live : Theme.line-2;
+        background: touch.pressed ? Theme.surface-3 : self.outline ? Theme.surface-1 : Theme.surface-2;
         opacity: root.key.tone == "off" ? 0.6 : 1.0;
         clip: true;
+        if Theme.key-style == "soft": Rectangle {
+            background: root.key.has-color
+                ? @linear-gradient(160deg, root.key.color.with-alpha(0.26) 0%, root.key.color.with-alpha(0.06) 100%)
+                : @linear-gradient(180deg, #FFFFFF12 0%, #FFFFFF00 100%);
+        }
         if root.marked: Rectangle {
             x: parent.width - 14px;
             y: 8px;

@@ -70,7 +70,18 @@ function ship(branch, title, body) {
   const number = step("Pull request", () =>
     sh("gh", ["api", `repos/${REPO}/pulls`, "-f", `title=${title}`, "-f", `head=${branch}`, "-f", `base=${BASE}`, "-f", `body=${body}${extra("ship-pr")}`, "--jq", ".number"], { quiet: true }),
   );
-  step(`Merge #${number}`, () => sh("gh", ["api", "-X", "PUT", `repos/${REPO}/pulls/${number}/merge`, "-f", "merge_method=merge", "--jq", ".merged"], { quiet: true }));
+  // GitHub needs a moment to work out whether a new pull request merges: until then it
+  // answers "Base branch was modified" (or 405), so wait and try again
+  step(`Merge #${number}`, () => {
+    for (let tries = 1; ; tries++) {
+      try {
+        return sh("gh", ["api", "-X", "PUT", `repos/${REPO}/pulls/${number}/merge`, "-f", "merge_method=merge", "--jq", ".merged"], { quiet: true });
+      } catch (error) {
+        if (tries === 5 || !/Base branch was modified|405|not mergeable/i.test(error.message)) throw error;
+        spawnSync(process.platform === "win32" ? "timeout" : "sleep", [String(2 * tries)]);
+      }
+    }
+  });
   step("Back to develop", () => {
     sh("git", ["checkout", "-q", BASE]);
     sh("git", ["pull", "-q", "origin", BASE]);
