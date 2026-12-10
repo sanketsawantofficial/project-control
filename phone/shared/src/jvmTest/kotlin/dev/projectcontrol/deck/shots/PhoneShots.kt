@@ -101,6 +101,18 @@ class PhoneShots {
         }
     }
 
+    /** The key styles the PC can pick (plan 4.5): Soft is phone-deck; these are the others. */
+    @Test
+    fun keyStyles() {
+        for (style in listOf("solid", "outline")) {
+            dev.projectcontrol.deck.ui.Midnight.follow(
+                kotlinx.serialization.json.Json.parseToJsonElement("""{"contrast":"normal","keyStyle":"$style"}""") as kotlinx.serialization.json.JsonObject,
+            )
+            shoot("small-keys-$style") { DeckScreen(deck, live, onPress = {}, onPanic = {}) }
+        }
+        dev.projectcontrol.deck.ui.Midnight.follow(null)
+    }
+
     @Test
     fun screens() {
         shoot("phone-deck") { DeckScreen(deck, live, onPress = {}, onPanic = {}) }

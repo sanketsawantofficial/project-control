@@ -24,6 +24,8 @@ object Midnight {
     var text3 by mutableStateOf(PhoneLook.text3)
     var accent by mutableStateOf(MidnightBase.accent)
     var link by mutableStateOf(MidnightBase.link)
+    /** How keys are drawn (the PC's Settings › Look › Keys): "soft", "solid" or "outline". */
+    var keyStyle by mutableStateOf("soft")
 
     /**
      * The PC's look (the deck message's `look`): its accent and link, already through the
@@ -33,6 +35,10 @@ object Midnight {
         val accentSent = look?.let { colour(it["accent"]) }
         val linkSent = look?.let { colour(it["link"]) }
         val contrast = (look?.get("contrast") as? JsonPrimitive)?.contentOrNull ?: "normal"
+        keyStyle = when (val style = (look?.get("keyStyle") as? JsonPrimitive)?.contentOrNull) {
+            "solid", "outline" -> style
+            else -> "soft"
+        }
         accent = accentSent ?: MidnightBase.accent
         link = linkSent ?: MidnightBase.link
         // A dark look's surfaces, all or none: a half-sent set falls back to the phone's own

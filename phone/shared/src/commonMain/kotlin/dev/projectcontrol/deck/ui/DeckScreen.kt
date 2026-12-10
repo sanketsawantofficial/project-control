@@ -45,6 +45,9 @@ import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.Role
@@ -1011,14 +1014,32 @@ internal fun KeyTile(
     val scene = key.kind == "scene"
     val big = isNumberKey(key.kind) && words != "OBS is closed"
     val wordsHere = big || waiting != null || (showWords && said.isNotEmpty())
-    val frame = if (tone == Tone.Live) Midnight.live else Color.Transparent
+    // The key style the PC picked (plan 4.5): soft, a gentle fall of the key's colour (or a
+    // faint light from the top); solid, one flat tone; outline, a thin edge on the background
+    val style = Midnight.keyStyle
+    val shape = RoundedCornerShape(Radius.l)
+    val own = keyColour(key.color)
+    val fill: Brush = when (style) {
+        "outline" -> SolidColor(Color.Transparent)
+        "solid" -> SolidColor(Midnight.surface2)
+        else -> if (own != null) {
+            Brush.linearGradient(listOf(lerp(Midnight.surface2, own, 0.26f), lerp(Midnight.surface2, own, 0.06f)))
+        } else {
+            Brush.verticalGradient(listOf(lerp(Midnight.surface2, Color.White, 0.07f), Midnight.surface2))
+        }
+    }
+    val frame = when {
+        tone == Tone.Live -> Midnight.live
+        style == "outline" -> Midnight.line2
+        else -> Color.Transparent
+    }
     Box(
         Modifier
             .heightIn(min = height.dp)
             .fillMaxWidth()
             .graphicsLayer { scaleX = dip; scaleY = dip }
-            .background(Midnight.surface2, RoundedCornerShape(Radius.l))
-            .border(2.dp, frame, RoundedCornerShape(Radius.l))
+            .background(fill, shape)
+            .border(if (tone == Tone.Live) 2.dp else 1.dp, frame, shape)
             .semantics { contentDescription = listOf(key.label, said, slotSaid).filter { it.isNotEmpty() }.joinToString(", ") }
             .then(press)
             .padding(10.dp),
