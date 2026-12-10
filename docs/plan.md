@@ -2,7 +2,7 @@
 
 Everything the owner asked for, once each, in the order we build it. Every item has a number (phase.item) that stays the same, so "do 4.2" always means the same thing. New wishes get the next free number in the phase they belong to; the Inbox at the end records who asked and when.
 
-**Now:** 4.3. **Next:** 4.4, 4.5. Phase 3 (the website) goes with the next major release.
+**Now:** 4.4 on the PC, once the owner says yes to the phone's key. **Next:** 4.5, 4.6. Phase 3 (the website) goes with the next major release.
 
 **Order of phases:** 1, 2, 4, 9, 5, 6, 7; 3 with the next major release; 8 when the owner tries it.
 
@@ -67,7 +67,7 @@ The base every screen is drawn with, so it comes before the layouts. Pictures go
 | 4.1 | AMOLED Black, the default look: pure black, neutral grey cards, soft white words, no glow; paired phones follow; every look kept after a restart | Done (0.67.0) |
 | 4.2 | **Every size and rotation:** research (Material 3 size classes, Fluent 2, Elgato's and Touch Portal's phone decks, Discord, Spotify, Linear) and the size table both apps follow are in [design/sizes.md](design/sizes.md); pictures at seven sizes, upright and on their side (`PhoneShots.everySize`). First fix built: one line on top, tools behind More, the deck name picks the deck; a phone on its side shows two full rows of keys instead of one half-cut row | Done (0.67.0) |
 | 4.3 | **A minimal look:** icons, indicators and colour by default, words only where a name is needed (owner, 10 Dec); fewer borders and boxes; more space; one accent; quiet type; every size from a rule, never a share. Research Fluent 2, Material 3, Linear, Things. Done so far (0.67.0): the phone's bar, icon squares of 56 dp with Panic filling the rest, words off by default (Look › This phone › Words on the bar), screen readers still hear every name | Now, part done |
-| 4.4 | **The new minimal key**, the same on PC and phone: soft rounded square, a thin line icon, names that shrink before they wrap. **Scene keys** show only the scene name, centred, small semibold, no icon. **On air** is a red dot and a frame, not words (shape and colour; screen readers still hear "On air"). Short states become indicators or icons everywhere | To do |
+| 4.4 | **The new minimal key**, the same on PC and phone: soft rounded square, no outline, icon over name, centred; names shrink before they wrap. **Scene keys** show only the scene name, centred, semibold, no icon. **On air** is a red dot and a red frame; on a filled green dot; off a hollow ring (shape and colour; screen readers still hear the words). Hold keys show a small hand. **Phone done (0.67.0); the PC waits for the owner's yes on the phone's picture** | Part: phone done |
 | 4.5 | **Key style setting:** soft gradient (one colour fading lighter at the top, like a minimal icon pack), solid, plain black, or outline only | To do |
 | 4.6 | **Motion:** curve and duration tokens on all three; dialogs, the first-run wizard, toasts and the phone's sheet slide and fade; Back closes the sheet; pages slide; the PC key dips when pressed. Off with Reduce motion | To do |
 
