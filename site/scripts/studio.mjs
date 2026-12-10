@@ -35,7 +35,7 @@ const PAGES = [
 ];
 const DOC_IDS = Object.fromEntries(PAGES.filter((p) => p[3].endsWith(".md")).map((p) => [p[3], p[0]]));
 
-// The PC app's pictures (docs/design/pc/, made by scripts/pc_shots.py), in order
+// The PC app's pictures (docs/design/pc/, made by scripts/pc-shots.mjs), in order
 const NEW_PC_SHOTS = [
   ["home-check", "PC app: Home, off air, the check finds two things"],
   ["home-go-live", "PC app: Go live with things to check"],
@@ -97,7 +97,7 @@ function screensPage(docs) {
     .join("");
   return (
     "<h1>Screens</h1><p>The PC app, drawn by the app itself against a stand-in OBS and " +
-    "phone (<code>scripts/pc_shots.py</code>).</p>" +
+    "phone (<code>npm run pc-shots</code>).</p>" +
     `<div class="shots">${newPc}</div>` +
     (old
       ? "<h2>The first design canvas</h2><p>From before the plan review: kept for reference; " +

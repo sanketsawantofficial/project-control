@@ -48,7 +48,7 @@ kotlin {
     }
 }
 
-// The worked examples Python, Rust and Kotlin must all agree on
+// The worked examples Node, Rust and Kotlin must all agree on
 val vectors = rootProject.file("../tests/vectors")
 tasks.named<Test>("jvmTest") {
     inputs.dir(vectors)

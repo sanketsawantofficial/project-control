@@ -1,0 +1,12 @@
+{
+  "private": true,
+  "description": "The repo's own checks and scripts. The apps have their own builds: pc/ (Cargo), phone/ (Gradle), site/ (npm).",
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "test": "node --import ./tests/no-internet.mjs --test \"tests/**/*.test.mjs\"",
+    "vectors": "node scripts/link-vectors.mjs",
+    "pc-shots": "node scripts/pc-shots.mjs",
+    "phone-shots": "node scripts/phone-shots.mjs"
+  }
+}

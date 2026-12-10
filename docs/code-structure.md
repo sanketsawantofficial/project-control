@@ -8,8 +8,8 @@ Three apps, three folders, and a few shared helpers. How the parts talk to each 
 | `phone/` | The phone app (Android now, iPhone later) | Kotlin, with Compose Multiplatform |
 | `site/` | The download website and the owner's private Studio | TypeScript, with Astro |
 | `installer/` | `pc-setup.iss`, which makes the PC app's Setup.exe | Inno Setup |
-| `scripts/` | The name and version for every build, the version check, the app pictures, the link's worked examples, cloud-session setup | Python, shell |
-| `tests/` | Checks of the docs and of what the three apps share; `tests/vectors/` holds worked examples Rust and Kotlin both check | Python |
+| `scripts/` | The name and version for every build, the version check, the app pictures, the link's worked examples, cloud-session setup | JavaScript (Node), shell |
+| `tests/` | Checks of the docs and of what the three apps share (`npm test`); `tests/vectors/` holds worked examples Node, Rust and Kotlin all check | JavaScript (Node) |
 | `spikes/` | `RESULTS.md`: what was measured on the owner's laptop and phone | |
 | `docs/` | Plans, decisions, the style guide (`design/system.md`), the app pictures (`design/pc`, `design/phone`) | Markdown |
 
@@ -42,7 +42,7 @@ A Rust workspace. Each crate has one job, and only `system` touches Windows.
 
 | Workflow | When | What |
 | --- | --- | --- |
-| `checks.yml` | Pull requests into `main` | Python tests and lint |
+| `checks.yml` | Pull requests into `main` | The repo's checks: `npm test` (Node, no packages) |
 | `apps.yml` | Pull requests into `main` | Builds and tests the PC app, the phone app and the website |
 | `version.yml` | Pull requests into `main` | Fails unless `VERSION` in `product.toml` went up |
 | `builds.yml` | Every change to `main` | Builds Setup.exe and the Android app and replaces the "Latest test build" release, which the website serves |

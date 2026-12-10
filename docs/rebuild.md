@@ -20,7 +20,7 @@ The owner's decisions (27 November 2026):
   - every message both ways is encrypted, and the phone trusts only its own PC;
   - pairing is by QR code, or by matching numbers on both screens.
 
-  `tests/vectors/` holds worked examples that Python, Rust and Kotlin must all agree on.
+  `tests/vectors/` holds worked examples that Node, Rust and Kotlin must all agree on (Python until 10 December 2026).
 - **Decks carry over.** On first start, the new PC app offers to bring over the current app's decks and settings, without changing the old file. Phones pair again once.
 - **The final designs go straight into the apps** ([design/build-guide.md](design/build-guide.md)).
   - Modules 42 to 82 move into steps R3 to R5.
@@ -67,4 +67,4 @@ Everything under "Rules that don't bend" in CLAUDE.md still holds. On top:
 | PC app | `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings`, `cargo test` in `pc/` | The same on Linux; the app built and started on Windows |
 | Phone app | `gradle -p phone :shared:jvmTest :androidApp:assembleRelease` (Gradle 9.9.1, `ANDROID_HOME` set) | The same |
 | Website | `npm ci`, `npm run check`, `npm run build` in `site/` | The same |
-| The current app | `python -m pytest`, `ruff` | The same, until R6 |
+| The repo's own checks | `npm test` at the top (Node; Python until 10 December 2026) | The same |

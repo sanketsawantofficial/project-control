@@ -4,7 +4,7 @@
 //! (docs/rebuild-architecture.md, "The link"). Each time the phone connects, it proves
 //! it holds that secret by signing the PC's fresh challenge: HMAC-SHA256 of the exact
 //! text (UTF-8), in base64url without padding. The worked examples in
-//! tests/vectors/signing.json must hold in Python, Rust and Kotlin alike.
+//! tests/vectors/signing.json must hold in Node, Rust and Kotlin alike.
 
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use base64::Engine;

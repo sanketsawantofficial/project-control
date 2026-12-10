@@ -61,10 +61,10 @@ cd site && npm ci && npm run check && npm run build
 ```
 
 ```bash
-python -m pytest && ruff check . && ruff format --check .
+npm test
 ```
 
-The Python tests check the docs and that the three apps agree with each other (colours, messages, the name).
+`npm test` (at the top, Node 22, no packages) checks the docs and that the three apps agree with each other: colours, icons, the link's worked examples, a licence row for every package, and the product name in one place. It can't reach the internet.
 
 ## Licences
 

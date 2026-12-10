@@ -1,5 +1,5 @@
 //! The arithmetic of pairing and signing in, with no network in sight. The worked
-//! examples in tests/vectors/pairing.json (made by Python from the spec) must hold.
+//! examples in tests/vectors/pairing.json (made from the spec by scripts/link-vectors.mjs) must hold.
 //!
 //! - **The pairing number.** The phone picks a nonce and sends only its hash (the
 //!   commit). The PC then sends its own nonce, and only then does the phone reveal

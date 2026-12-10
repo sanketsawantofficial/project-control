@@ -1,5 +1,5 @@
 // The one list of key icons. The phone has the same list in
-// phone/shared/.../ui/Icons.kt; tests/test_apps.py fails if the two differ.
+// phone/shared/.../ui/Icons.kt; tests/apps.test.mjs fails if the two differ.
 
 //! The outline icons keys show, on a 24-unit grid, drawn with round 1.8 px lines:
 //! the same set as the phone's.

@@ -17,12 +17,9 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v5
-      - uses: actions/setup-python@v6
+      - uses: actions/setup-node@v5
         with:
-          python-version: "3.13"
-          cache: pip
-          cache-dependency-path: requirements*.txt
-      - run: python -m pip install -r requirements-dev.txt
-      - run: ruff check .
-      - run: ruff format --check .
-      - run: python -m pytest
+          node-version: "22.23.5"
+      # The repo's own checks: the docs, and what the three apps share. Node's built-in
+      # test runner, no packages; tests/no-internet.mjs blocks the network.
+      - run: npm test

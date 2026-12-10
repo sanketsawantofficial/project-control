@@ -37,9 +37,9 @@ jobs:
         shell: pwsh
         run: |
           choco install innosetup -y --no-progress | Out-Null
-          $name = python scripts/product.py name
-          $version = python scripts/product.py version
-          $slug = python scripts/product.py slug
+          $name = node scripts/product.mjs name
+          $version = node scripts/product.mjs version
+          $slug = node scripts/product.mjs slug
           $source = Join-Path $env:RUNNER_TEMP "pc-app"
           New-Item -ItemType Directory -Force $source, dist/out | Out-Null
           Copy-Item pc/target/release/deck-app.exe $source
@@ -71,8 +71,8 @@ jobs:
       - run: gradle -p phone :androidApp:assembleRelease --no-daemon
       - name: Put it aside for the publish job
         run: |
-          slug=$(python3 scripts/product.py slug)
-          version=$(python3 scripts/product.py version)
+          slug=$(node scripts/product.mjs slug)
+          version=$(node scripts/product.mjs version)
           mkdir -p dist/out
           cp phone/androidApp/build/outputs/apk/release/androidApp-release.apk "dist/out/$slug-android-$version.apk"
           ls -l dist/out
@@ -111,7 +111,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           # build-info.json lets the website show which build it serves.
-          python3 -c "import json, datetime, os; json.dump({'build': os.environ['GITHUB_RUN_NUMBER'], 'commit': os.environ['GITHUB_SHA'], 'date': datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%MZ')}, open('dist/out/build-info.json', 'w'))"
+          node -e "require('fs').writeFileSync('dist/out/build-info.json', JSON.stringify({build: process.env.GITHUB_RUN_NUMBER, commit: process.env.GITHUB_SHA, date: new Date().toISOString().slice(0, 16) + 'Z'}))"
           if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
             gh release create "$GITHUB_REF_NAME" dist/out/* --title "$GITHUB_REF_NAME" --notes-file .github/release-notes.md
           else

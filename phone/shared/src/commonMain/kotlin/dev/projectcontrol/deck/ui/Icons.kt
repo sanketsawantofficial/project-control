@@ -1,5 +1,5 @@
 // The outline icons keys show, on a 24-unit grid, drawn with round 1.8-unit lines: the
-// same list as the PC app's (pc/app/src/icons.rs). tests/test_apps.py fails if they differ.
+// same list as the PC app's (pc/app/src/icons.rs). tests/apps.test.mjs fails if they differ.
 package dev.projectcontrol.deck.ui
 
 import androidx.compose.foundation.Canvas

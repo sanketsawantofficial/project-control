@@ -10,7 +10,7 @@ Where each platform keeps its tokens:
 | Phone app (Compose) | `phone/shared/.../ui/Midnight.kt` (colours), `Tokens.kt` (sizes) | `Midnight.surface1`, `Radius.m`, `Space.x4` |
 | Website (CSS) | `site/public/design.css` | `var(--surface-1)`, `var(--radius-m)`, `var(--space-4)` |
 
-`tests/test_apps.py` fails if Midnight's colours differ between the three.
+`tests/apps.test.mjs` fails if Midnight's colours differ between the three.
 
 ## Principles
 
@@ -150,5 +150,5 @@ From [brand.md](../brand.md):
 
 1. Use the parts above; don't draw a new kind of button or card.
 2. Use tokens only: no raw colour, corner or gap.
-3. Check it in Midnight, Daylight and Neon Coast (`python scripts/pc_shots.py` takes those pictures).
+3. Check it in Midnight, Daylight and Neon Coast (`npm run pc-shots` takes those pictures).
 4. Words: read them aloud. If a step needs explaining, the screen is wrong, not the words.

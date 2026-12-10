@@ -1,6 +1,6 @@
 // The phone's half of pairing and signing in, as docs/rebuild-architecture.md ("The link,
 // as built") and the PC (pc/link/src/pairing.rs) do it. Checked against
-// tests/vectors/pairing.json, which Python made from the spec.
+// tests/vectors/pairing.json, which scripts/link-vectors.mjs made from the spec.
 package dev.projectcontrol.deck.link
 
 import kotlin.io.encoding.Base64

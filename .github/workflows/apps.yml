@@ -13,7 +13,7 @@ on:
       - "site/**"
       - "tests/vectors/**"
       - "product.toml"
-      - "scripts/product.py"
+      - "scripts/product.mjs"
       - ".github/workflows/apps.yml"
   workflow_dispatch:
 
@@ -70,9 +70,9 @@ jobs:
         working-directory: .
         run: |
           choco install innosetup -y --no-progress | Out-Null
-          $name = python scripts/product.py name
-          $version = python scripts/product.py version
-          $slug = python scripts/product.py slug
+          $name = node scripts/product.mjs name
+          $version = node scripts/product.mjs version
+          $slug = node scripts/product.mjs slug
           $source = Join-Path $env:RUNNER_TEMP "pc-app"
           New-Item -ItemType Directory -Force $source | Out-Null
           Copy-Item pc/target/release/deck-app.exe $source

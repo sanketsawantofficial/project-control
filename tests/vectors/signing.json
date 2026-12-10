@@ -1,5 +1,5 @@
 {
-  "about": "HMAC-SHA256 of the text's UTF-8 bytes, keyed with the base64url secret, in base64url without padding. Made by project_control/link/protocol.py; Rust (pc/) and Kotlin (phone/) must give the same.",
+  "about": "HMAC-SHA256 of the text's UTF-8 bytes, keyed with the base64url secret, in base64url without padding. First made by the first app's signing code; Node (tests/apps.test.mjs), Rust (pc/) and Kotlin (phone/) must give the same.",
   "cases": [
     {
       "secret": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
