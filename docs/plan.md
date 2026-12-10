@@ -2,7 +2,7 @@
 
 Everything the owner asked for, once each, in the order we build it. Every item has a number (phase.item) that stays the same, so "do 4.2" always means the same thing. New wishes get the next free number in the phase they belong to; the Inbox at the end records who asked and when.
 
-**Now:** 6.7. **Next:** 6.8. Phase 3 (the website) goes with the next major release.
+**Now:** 6.8. **Next:** 6.7, 6.9, 4.11, 4.13, 5.7, 4.8, 4.10, 4.9, 4.12, 2.6, then phases 7 and 9 (owner, 10 Dec: the whole list, without stopping). Phase 3 (the website) goes with the next major release.
 
 **Order of phases:** 1, 2, 4, 9, 5, 6, 7; 3 with the next major release; 8 when the owner tries it.
 
@@ -78,6 +78,7 @@ The base every screen is drawn with, so it comes before the layouts. Pictures go
 | 4.10 | **Standard form controls** (owner, 10 Dec): text boxes, radio buttons, checkboxes, switches, drop-downs, sliders, file and date pickers drawn to one professional standard (Fluent 2 on the PC, Material 3 on the phone, the same on the website): sizes, focus ring, error and disabled states, labels. **As the owner's sample (10 Dec):** label above the box, a rounded dark field with a bright accent focus ring, a drop-down list in a raised panel with the row under the mouse lit, tags as coloured chips with ×, a box with a fixed prefix (https://), steppers with units, a segmented control, checkboxes (empty, ticked, part), switches with a word beside them, an icon toggle, a slider, a full-width main button | To do |
 | 4.11 | **One design system for all three** (owner, 10 Dec): the same spacing, margins, padding, type sizes, corner roundness and colours in the PC app, the phone app and the website, from one token list; every text and icon colour at least WCAG AA (AAA for body text where it can be), checked by a test | To do |
 | 4.12 | **Logo and app icons** (owner, 10 Dec): a new KreZ mark, drawn from scratch in the style of the owner's sample (a bold, geometric K whose strokes sweep like a Z, white on black); the sample is a watermarked stock logo, so it is a reference for the style only and is never traced or copied. From the one mark: the PC app's icon (.ico at every Windows size, the window, taskbar, tray and installer), the Android launcher icon (adaptive, with a monochrome layer), the website's favicon and header | To do |
+| 4.13 | **White space** (owner, 10 Dec): both apps get room to breathe: more padding inside cards and panels, bigger gaps between sections and groups, more line spacing, fewer things per row; drawn from 4.11's spacing scale | To do |
 
 ## Phase 5: the phone deck
 
@@ -89,6 +90,7 @@ The base every screen is drawn with, so it comes before the layouts. Pictures go
 | 5.4 | **Full screen:** the phone's status and navigation bars hide while the deck is open, a swipe from the edge shows them for a moment (Android's immersive mode); keys stay clear of the camera cut-out; a setting turns it off | Done: full screen is on from the start (Look › This phone › Full screen turns it off); the bars hide only while the deck is open (pairing keeps them), a swipe from the edge shows them for a moment, and keys stay inside the safe area clear of the camera cut-out. Check on the Asus: the bars hide, and come back with a swipe |
 | 5.5 | **Fewer pop-ups on the phone:** a note shows only when it tells you something you can't see on the key (a failure, a held safety warning); a key that answers with its own light needs no note; notes never sit over the keys you tap next (Material 3 snackbar rules) | Done: a tap that worked answers on its key (its light, or Done for a moment on a key without one), never in a note; On air needs no note; a note (a failure, a timer, Waiting for PC) takes the deck's top line for 4 s and goes by itself, so nothing moves and nothing sits over the keys (before, notes never went away) |
 | 5.6 | **Three keys a row, icons first:** a phone upright shows three keys across by default (two only when the keys would drop under 96 dp); a key with a clear icon (clip, go live, record, mic, mark…) shows the icon alone, its name only with Show words and always to screen readers; scenes, text and keys without a meaningful icon keep their name | Done: upright phones show three keys across at Large and Medium (two only under 96 dp a key); the PC marks well-known actions (go live, record, clip, mark, mic, camera, hand, copy, undo…) that need nothing picked (only as the app made them: your own name or icon always shows, and two keys with one icon on a page keep their names), and the phone shows those as the icon alone, a size up; Show words brings names back, screen readers always hear them |
+| 5.7 | **The phone's look and feel** (owner, 10 Dec): every phone screen (pairing, the deck, the sheet, Look, Levels, Preview, Plan, chat) redrawn with 4.11's tokens and 4.13's white space, so it feels as finished as the PC app | To do |
 
 ## Phase 6: the PC app's pages
 
@@ -194,3 +196,4 @@ The owner's wishes, oldest first, and the item each became.
 | 10 Dec | A new logo in the style of a sample (a sweeping K and Z), and proper app icons for the PC and phone apps | 4.12 |
 | 10 Dec | Look like the sample: Light, Dark, Auto cards; accent colour dots; an A to A text size slider with steps at common sizes | 6.9 |
 | 10 Dec | Text boxes, drop-downs, checkboxes, switches, steppers and the rest like the sample sheet | 4.10 |
+| 10 Dec | Improve the phone's look and feel; white space in both apps; show the phone's layout on the PC; do the whole list without stopping | 5.7, 4.13, 6.8; the order below |
