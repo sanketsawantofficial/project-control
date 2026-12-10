@@ -315,6 +315,9 @@ fn deck_model(view: &View, desk: &mut Desk) -> DeckModel {
             has_color: tile.color.is_some(),
             color: colour(tile.color),
             folder: tile.folder,
+            scene: tile.scene,
+            hold: tile.hold,
+            words: tile.words,
             has_picture: tile.picture.is_some(),
             picture: tile
                 .picture

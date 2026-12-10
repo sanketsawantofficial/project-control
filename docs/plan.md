@@ -2,7 +2,7 @@
 
 Everything the owner asked for, once each, in the order we build it. Every item has a number (phase.item) that stays the same, so "do 4.2" always means the same thing. New wishes get the next free number in the phase they belong to; the Inbox at the end records who asked and when.
 
-**Now:** 4.4 on the PC. **Next:** 4.5, 4.6. Phase 3 (the website) goes with the next major release.
+**Now:** 4.3 (the rest). **Next:** 4.5, 4.6. Phase 3 (the website) goes with the next major release.
 
 **Order of phases:** 1, 2, 4, 9, 5, 6, 7; 3 with the next major release; 8 when the owner tries it.
 
@@ -16,7 +16,7 @@ Status words: **Done** (with the release), **Now**, **Next**, **To do**, **Waits
 4. **Check:** `npm run check:changed`; new pictures if a screen changed.
 5. **Mark it Done here**, with the release it went out in.
 
-A wish that arrives during an item goes into the Inbox; the item in hand is finished first.
+A wish that arrives during an item gets one Inbox row with its plan item, and nothing else: no research, no code, until the plan reaches that item. The item in hand is finished and shipped first.
 
 ## Where work goes on GitHub
 
@@ -68,7 +68,8 @@ The base every screen is drawn with, so it comes before the layouts. Pictures go
 | 4.1 | AMOLED Black, the default look: pure black, neutral grey cards, soft white words, no glow; paired phones follow; every look kept after a restart | Done (0.67.0) |
 | 4.2 | **Every size and rotation:** research (Material 3 size classes, Fluent 2, Elgato's and Touch Portal's phone decks, Discord, Spotify, Linear) and the size table both apps follow are in [design/sizes.md](design/sizes.md); pictures at seven sizes, upright and on their side (`PhoneShots.everySize`). First fix built: one line on top, tools behind More, the deck name picks the deck; a phone on its side shows two full rows of keys instead of one half-cut row | Done (0.67.0) |
 | 4.3 | **A minimal look:** icons, indicators and colour by default, words only where a name is needed (owner, 10 Dec); fewer borders and boxes; more space; one accent; quiet type; every size from a rule, never a share. Research Fluent 2, Material 3, Linear, Things. Done so far (0.67.0): the phone's bar, icon squares of 56 dp with Panic filling the rest, words off by default (Look › This phone › Words on the bar), screen readers still hear every name | Now, part done |
-| 4.4 | **The new minimal key**, the same on PC and phone: soft rounded square, no outline, icon over name, centred; names shrink before they wrap. **Scene keys** show only the scene name, centred, semibold, no icon. **On air** is a red dot and a red frame; on a filled green dot; off a hollow ring (shape and colour; screen readers still hear the words). Hold keys show a small hand. **Phone done (0.67.0); the PC waits for the owner's yes on the phone's picture** | Part: phone done |
+| 4.7 | **Spacing that breathes:** one spacing scale (4, 8, 12, 16, 24, 32, 48) used everywhere, page margins and section gaps sized to the window, content kept to a readable width on wide screens instead of filling every inch; checked on every PC page and phone screen | To do |
+| 4.4 | **The new minimal key**, the same on PC and phone: soft rounded square, no outline, icon over name, centred; names shrink before they wrap. **Scene keys** show only the scene name, centred, semibold, no icon. **On air** is a red dot and a red frame; on a filled green dot; off a hollow ring (shape and colour; screen readers still hear the words). Hold keys show a small hand. Every action has its own meaningful icon (19 new ones, the same in both apps: end stream, snap left and right, full size, other screen, selection, snapping, fit, move, transform, deselect, wait, break, plan, processor, sending speed, desk sign, game pad) | Done (0.67.0) |
 | 4.5 | **Key style setting:** soft gradient (one colour fading lighter at the top, like a minimal icon pack), solid, plain black, or outline only | To do |
 | 4.6 | **Motion:** curve and duration tokens on all three; dialogs, the first-run wizard, toasts and the phone's sheet slide and fade; Back closes the sheet; pages slide; the PC key dips when pressed. Off with Reduce motion | To do |
 
@@ -80,6 +81,7 @@ The base every screen is drawn with, so it comes before the layouts. Pictures go
 | 5.2 | **Landscape that works:** two full rows of keys, nothing cut off (done in 4.2, 0.67.0); still to do: keys grow to fill the height, the bar as a slimmer rail | Part |
 | 5.3 | Profile picture in the header: needs a decision on size and where it's kept | Waits: decision |
 | 5.4 | **Full screen:** the phone's status and navigation bars hide while the deck is open, a swipe from the edge shows them for a moment (Android's immersive mode); keys stay clear of the camera cut-out; a setting turns it off | To do |
+| 5.5 | **Fewer pop-ups on the phone:** a note shows only when it tells you something you can't see on the key (a failure, a held safety warning); a key that answers with its own light needs no note; notes never sit over the keys you tap next (Material 3 snackbar rules) | To do |
 
 ## Phase 6: the PC app's pages
 
@@ -91,6 +93,7 @@ The base every screen is drawn with, so it comes before the layouts. Pictures go
 | 6.4 | Calmer pages: Settings saves by itself with a jump list; Home hides zeros and shows Last stream only after one; waiting buttons say "Saving…" | To do |
 | 6.5 | A simpler first run: three choices per step at most | To do |
 | 6.6 | **One top bar:** the app's own bar replaces the Windows title bar, so the window has more room. It must keep what Windows users expect: drag to move, double-click to maximise, Snap layouts on the maximise button (Windows 11), the minimise, maximise and close buttons at the right size, and a thin edge to resize. Research how VS Code, Discord, Spotify and Windows Terminal do it | To do |
+| 6.7 | **Side panels (docks):** settings and edits open in a panel beside the page, not a new page, so you see the deck while you change it; the sidebar used fully (sections, the fold, quick switches) | To do |
 
 ## Phase 7: features
 
@@ -164,6 +167,12 @@ The owner's wishes, oldest first, and the item each became.
 | 10 Dec | The bar's buttons have random sizes; proper icons; minimal by default: words off, show things with icons, indicators and colour | 4.3, 4.4 |
 | 10 Dec | The overall look and feel isn't good yet: study how it should look and improve it | Phase 4 (4.3 to 4.6) |
 | 10 Dec | Do 2.4 and everything else one by one, without waiting | 2.4, 2.5, then the order of phases |
+| 10 Dec | Theme, look and feel top class | Phase 4 |
+| 10 Dec | Meaningful icons: the right icon for each thing | 4.4 (each action's own icon), 7.3 |
+| 10 Dec | Stop switching to new wishes mid-step; Inbox row only | 1.2 (rule tightened in CLAUDE.md) |
+| 10 Dec | Padding and margins: screens feel filled edge to edge | 4.7 |
+| 10 Dec | Docks (side panels) for settings and changes; use the sidebar better | 6.7 |
+| 10 Dec | Phone toasts pop up between taps: only when needed | 5.5 |
 | 10 Dec | A proper end to the PC sidebar | 6.3 |
 | 10 Dec | Not an OBS app and not only streaming: control for work, editing, streaming, gaming and fun; all key types, macros, templates, many apps, as people use them worldwide | Phase 9 |
 | 10 Dec | Tools, decks and pages in one scrollable, looping row on the phone; the same row on the PC, with hide and edit icons in Edit deck | 5.1, 6.1 |
