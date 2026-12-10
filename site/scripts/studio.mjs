@@ -19,6 +19,7 @@ const PAGES = [
   ["product", "Product", "Plan", "product.md"],
   ["roadmap", "Roadmap", "Plan", "roadmap.md"],
   ["decisions", "Decisions", "Plan", "decisions.md"],
+  ["decisions-archive", "Decisions (archive)", "Plan", "decisions-archive.md"],
   ["rebuild", "The rebuild", "Plan", "rebuild.md"],
   ["wireframes", "Wireframes", "Design", "fragment"],
   ["wireframes-text", "Wireframes (text)", "Design", "design/wireframes.md"],

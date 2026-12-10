@@ -2,7 +2,7 @@
 
 Everything the owner asked for, once each, in the order we build it. Every item has a number (phase.item) that stays the same, so "do 4.2" always means the same thing. New wishes get the next free number in the phase they belong to; the Inbox at the end records who asked and when.
 
-**Now:** 1.5. **Next:** 1.6, then phase 2.
+**Now:** 1.6. **Next:** phase 2.
 
 Status words: **Done** (with the release), **Now**, **Next**, **To do**, **Waits** (on the owner or a decision).
 
@@ -22,6 +22,8 @@ A wish that arrives during an item goes into the Inbox; the item in hand is fini
 - `develop` goes into `main` only for a large batch, or when the owner asks. That pull request runs GitHub's checks and builds the downloads, and it raises `VERSION`.
 - GitHub's checks run only on pull requests into `main`; a second push cancels the run before it; the Windows build runs once to check and once to make the download, which is the minimum for an installer that's tested.
 
+- **Focus (owner, 10 Dec):** the Windows app, the Android app and the website. Anything for Linux waits. The website changes only with a major release, not after each item; the apps are done properly first.
+
 ## Phase 1: how we work
 
 | # | Item | Status |
@@ -30,8 +32,8 @@ A wish that arrives during an item goes into the Inbox; the item in hand is fini
 | 1.2 | The rules above: research first, build whole, walk the flow, check; new wishes into the Inbox | Done (0.67.0) |
 | 1.3 | No Python left: checks and scripts in Node | Done (0.66.1) |
 | 1.4 | One plan (this page) with fixed numbers; work into `develop`, `main` only for large batches or when asked | Done (0.67.0) |
-| 1.5 | Less to read each session: `decisions.md` (over 1,000 lines) keeps the last month, older entries move to `decisions-archive.md` | Now |
-| 1.6 | Old docs: `architecture.md` describes the first app; `rebuild.md` and `remaining.md` are finished lists. Fold what still holds into `rebuild-architecture.md` and `status.md`, remove the rest | Next |
+| 1.5 | Less to read each session: `decisions.md` keeps the open decisions at the top and the entries since the rebuild (27 November); the first app's entries moved to `decisions-archive.md` (1,038 lines down to 484) | Done (0.67.0) |
+| 1.6 | Old docs: `architecture.md` describes the first app; `rebuild.md` and `remaining.md` are finished lists. Fold what still holds into `rebuild-architecture.md` and `status.md`, remove the rest | Now |
 
 ## Phase 2: clear out the old code
 
@@ -124,4 +126,5 @@ The owner's wishes, oldest first, and the item each became.
 | 10 Dec | Keys like a minimal icon pack, and a choice of key background | 4.4, 4.5 |
 | 10 Dec | Both apps look old: modern at every size and rotation, every kind of phone, tablet and PC window | 4.2 |
 | 10 Dec | Merge our top bar with the Windows title bar; full screen on the phone, for more room | 6.6, 5.4 |
+| 10 Dec | Focus on Windows, the phone and the website; Linux later; the website updates only with major releases | Where work goes on GitHub |
 | 10 Dec | One numbered plan, no repeats; work into `develop`, `main` only for large batches or when asked; better productivity | 1.4, Where work goes on GitHub |
