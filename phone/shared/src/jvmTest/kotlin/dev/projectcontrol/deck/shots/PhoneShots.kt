@@ -40,6 +40,9 @@ class PhoneShots {
                 {"id": "k7", "label": "Break", "icon": "clock", "kind": "break.timer", "needsObs": true, "color": "orange"},
                 {"id": "k8", "label": "Record", "icon": "record", "kind": "record.toggle", "needsObs": true, "iconOnly": true},
                 {"id": "k9", "label": "Go live", "icon": "stream", "kind": "stream.start", "needsObs": true, "hold": true, "iconOnly": true}
+              ]},
+              {"id": "p2", "name": "Work", "keys": [
+                {"id": "w1", "label": "Copy", "icon": "copy", "kind": "work.copy", "iconOnly": true}
               ]}
              ],
              "bar": [], "plan": [{"name": "Intro", "minutes": 5}, {"name": "Ranked games", "minutes": 60}]}

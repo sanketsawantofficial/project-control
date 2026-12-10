@@ -73,3 +73,14 @@ class FillTheHeightTest {
         assertEquals(96, fillHeight(500, 0, 96, 102))
     }
 }
+
+class SwipePagesTest {
+    @Test
+    fun aSwipeOf48DpOrMoreTurnsOnePageNeverPastTheEnds() {
+        assertEquals(1, turnPage(0, 3, -60f))
+        assertEquals(0, turnPage(1, 3, 60f))
+        assertEquals(2, turnPage(2, 3, -200f))
+        assertEquals(0, turnPage(0, 3, 200f))
+        assertEquals(1, turnPage(1, 3, -20f))
+    }
+}
