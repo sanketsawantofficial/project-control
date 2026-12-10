@@ -35,11 +35,11 @@ class PhoneShots {
                 {"id": "k2", "label": "Gameplay", "icon": "gamepad", "kind": "scene", "scene": "Gameplay", "needsObs": true, "color": "purple"},
                 {"id": "k3", "label": "Just chatting", "icon": "camera", "kind": "scene", "scene": "Just chatting", "needsObs": true},
                 {"id": "k4", "label": "Mic", "icon": "mic", "kind": "mute.toggle", "source": "Mic/Aux", "needsObs": true},
-                {"id": "k5", "label": "Save clip", "icon": "scissors", "kind": "replay.save", "needsObs": true, "color": "teal"},
+                {"id": "k5", "label": "Save clip", "icon": "scissors", "kind": "replay.save", "needsObs": true, "color": "teal", "iconOnly": true},
                 {"id": "k6", "label": "Next part", "icon": "clock", "kind": "plan.next"},
                 {"id": "k7", "label": "Break", "icon": "clock", "kind": "break.timer", "needsObs": true, "color": "orange"},
-                {"id": "k8", "label": "Record", "icon": "record", "kind": "record.toggle", "needsObs": true},
-                {"id": "k9", "label": "Go live", "icon": "stream", "kind": "stream.start", "needsObs": true, "hold": true}
+                {"id": "k8", "label": "Record", "icon": "record", "kind": "record.toggle", "needsObs": true, "iconOnly": true},
+                {"id": "k9", "label": "Go live", "icon": "stream", "kind": "stream.start", "needsObs": true, "hold": true, "iconOnly": true}
               ]}
              ],
              "bar": [], "plan": [{"name": "Intro", "minutes": 5}, {"name": "Ranked games", "minutes": 60}]}

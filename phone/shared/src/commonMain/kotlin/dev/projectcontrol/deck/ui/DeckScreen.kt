@@ -492,7 +492,7 @@ fun DeckScreen(
                 onChatPin, onChatHide, onChatUndoHide, Modifier.weight(1f).padding(vertical = 8.dp), onChatMark,
             )
         } else LazyVerticalGrid(
-            columns = (if (side) sideColumns(keySize) else tabletColumns(wide, keySize))
+            columns = (if (side) sideColumns(keySize) else tabletColumns(wide, keySize) ?: phoneColumns(wide, keySize))
                 ?.let { GridCells.Fixed(it) } ?: GridCells.Adaptive(minSize = keySize.columnWidth.dp),
             modifier = Modifier.weight(1f).padding(vertical = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(KEY_GAP.dp),
@@ -769,6 +769,17 @@ fun tabletColumns(width: Int, size: KeySize): Int? = when {
     width >= 900 -> 6
     width >= 600 -> 5
     else -> null
+}
+
+/**
+ * A phone upright (plan 5.6): three keys across at Large and Medium, two only when three
+ * would be narrower than 96 dp; Small and List keep their own. `width` is inside the margins.
+ */
+fun phoneColumns(width: Int, size: KeySize): Int? = when {
+    size != KeySize.Large && size != KeySize.Medium -> null
+    width >= 600 -> null
+    (width - 2 * KEY_GAP) / 3 >= 96 -> 3
+    else -> 2
 }
 
 /** On its side: wider than tall, and short enough that the bar would eat the keys. */
@@ -1092,10 +1103,12 @@ internal fun KeyTile(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
+            // A key whose icon says it all shows it alone, a size up (plan 5.6)
+            val alone = key.iconOnly && key.icon.isNotEmpty() && !showWords && !wordsHere
             if (!scene && (key.icon.isNotEmpty() || key.color.isNotEmpty())) {
-                Icon(key.icon.ifEmpty { "app" }, keyColour(key.color) ?: Midnight.text, if (height >= 96) 28.dp else 20.dp)
+                Icon(key.icon.ifEmpty { "app" }, keyColour(key.color) ?: Midnight.text, if (alone) (if (height >= 96) 36.dp else 26.dp) else if (height >= 96) 28.dp else 20.dp)
             }
-            KeyLabel(key.label, centred = true, strong = scene)
+            if (!alone) KeyLabel(key.label, centred = true, strong = scene)
             if (wordsHere) BasicText(
                 said, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 style = if (big) TextStyle(color = Midnight.text, fontSize = 20.sp, fontWeight = FontWeight.SemiBold) else TextStyle(color = Midnight.text2, fontSize = 12.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center),
