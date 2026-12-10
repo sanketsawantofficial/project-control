@@ -18,6 +18,8 @@ Who it's for: whoever writes the code, person or Claude. Every number here is a 
 
 ## 2. Where each part lives
 
+This table names the first app's files, kept as the design record; today's files are in [code-structure.md](../code-structure.md).
+
 | File | What it holds |
 | --- | --- |
 | `project_control/ui/phone/design.css` | Tokens, themes and shared parts for the phone page, the PC window and the website. The one source of colour. |
@@ -223,7 +225,7 @@ Safe in Chrome 95: grid, gap in flexbox, `clamp()`, `:focus-visible`, `aspect-ra
 - Empty, error and loading states are there.
 - Words match section 9 and the voice table in brand.md.
 - Phone page still under 300 KB.
-- Screenshots retaken (`python website/screenshots.py`), modules.md and status.md updated, version raised.
+- Pictures retaken (`npm run pc-shots`, `npm run phone-shots`), modules.md and status.md updated, version raised.
 
 ## 13. Flows from the final pass
 

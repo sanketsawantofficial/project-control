@@ -6,7 +6,7 @@ Every screen of the phone app, the PC app and the website, drawn in the design c
 
 ## Screens as built
 
-These are the design record now: the real screens, retaken by `python website/screenshots.py` whenever a screen changes, and shown on the website. They are in `website/src/img/`.
+These are the design record now: the real screens, retaken by `npm run pc-shots` and `npm run phone-shots` whenever a screen changes: the PC's in `docs/design/pc/`, the phone's in `site/public/img/` and `docs/design/phone/`.
 
 | File | Screen | Module |
 | --- | --- | --- |

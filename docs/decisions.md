@@ -2,6 +2,15 @@
 
 A short log of what we decided and why, newest first. When a decision changes, add a line here and update the matching doc in the same pull request.
 
+## 10 December 2026: no Python in the repo
+
+- **Owner: "Python we already removed, then why 111 Python checks? We have to remove them."** The first app left on 3 December, but the repo's own checks and build helpers were still Python. They are now Node, which the website already needs, with no packages:
+  - `npm test` at the top runs `tests/*.test.mjs` with Node's built-in test runner (96 checks: links, the timeline, brand words, the product name in one place, the three apps' colours and icons, the signing and pairing examples, contrast, the Slint badge, the version check, the network guard). `tests/no-internet.mjs` keeps the rule that a check may talk to this computer only.
+  - `scripts/product.mjs`, `version-check.mjs`, `link-vectors.mjs`, `pc-shots.mjs`, `phone-shots.mjs` replace the Python scripts. `link-vectors.mjs` writes `tests/vectors/pairing.json` byte for byte as the Python did, so Rust and Kotlin still answer to an implementation that isn't theirs (Node's crypto).
+  - The licence check now also reads the Windows-only Rust packages, which the Python one skipped.
+  - Each check was proved to fail by breaking what it guards: a link, a brand word, the name typed in code, a colour, the badge link, a licence row, a worked example, the roadmap total.
+  - Gone: `pyproject.toml`, `requirements-dev.txt`, ruff, the `.venv` in cloud sessions, and the first app's Python rows in the legal checklist (Git keeps them). Code comments that say which first-app file a part was ported from stay, as a record.
+
 ## 5 December 2026: branches and replies
 
 - **Owner: "for development put dev branch, all feature, theme, module branches we will put in dev and dev will merge in main".** Every branch starts from `develop` and merges back into it; only `develop` merges into `main` (CLAUDE.md, How we work).

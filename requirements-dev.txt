@@ -1,4 +1,0 @@
-# The checks' tools: the apps themselves are Rust, Kotlin and TypeScript.
-pytest>=8
-pytest-socket>=0.7   # blocks the internet during tests
-ruff>=0.6

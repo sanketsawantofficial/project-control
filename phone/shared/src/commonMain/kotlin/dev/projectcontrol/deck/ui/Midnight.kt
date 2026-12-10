@@ -1,5 +1,5 @@
 // The Midnight colours (docs/design/build-guide.md, 3), the same values as
-// the PC window. tests/test_contrast.py checks they agree and read.
+// the PC window. tests/contrast.test.mjs checks they agree and read.
 package dev.projectcontrol.deck.ui
 
 import androidx.compose.runtime.getValue

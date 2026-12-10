@@ -4,7 +4,7 @@ The owner asked for a deep study: "make animations smooth; lots of things are no
 
 ## How it was studied
 
-- **Every screen picture** in `docs/design/pc` and `docs/design/phone` (taken by `scripts/pc_shots.py` and `scripts/phone_shots.py`), read for what a first-time streamer sees and does.
+- **Every screen picture** in `docs/design/pc` and `docs/design/phone` (taken by `npm run pc-shots` and `npm run phone-shots`), read for what a first-time streamer sees and does.
 - **The code**, counted for motion: the PC window has 8 animated properties in total (`animate` in `pc/app/ui/*.slint`: hover fades, the key panel, a switch's knob, one height). The phone has 3 (`animateFloatAsState`: a key's press dip, Panic's fill). The website has its own transitions in `design.css` and `site.css`.
 - **The rules we already have:** the build guide's key states, the brand voice, the speed targets in CLAUDE.md, and the laws of UX already named in the old design pages (Hick: fewer choices at once; Fitts: big targets where the hand is; Doherty: an answer within about 400 ms; Jakob: work like the apps people know).
 

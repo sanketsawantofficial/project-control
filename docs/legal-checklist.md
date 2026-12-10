@@ -17,30 +17,9 @@ A checklist to review with a lawyer and a chartered accountant before the first 
 
 ## Third-party licences
 
-Every package in `requirements.txt` needs a row here; a test fails if one is missing.
+The first app's Python packages left with it on 3 December 2026 (Git history keeps their rows). Inno Setup (its own licence, which allows commercial use) builds Setup.exe; its installer program ships inside Setup.exe, the app does not use it.
 
-| Package | Licence | Used for |
-| --- | --- | --- |
-| aiohttp | Apache-2.0 | Web server, live link, OBS client |
-| qrcode | BSD | The pairing QR code |
-| comtypes | MIT | Windows audio, with pycaw |
-| pycaw | MIT | Per-app volume; fallback level meter |
-| pywebview | BSD-3-Clause | The app's own window on Windows (Microsoft WebView2, part of Windows) |
-| pythonnet | MIT | pywebview's bridge to WebView2 |
-| clr_loader | MIT | Under pythonnet |
-| proxy_tools, bottle | MIT | Small helpers pywebview needs |
-| cffi | MIT | Under clr_loader |
-| pycparser | BSD-3-Clause | Under cffi |
-| typing_extensions | PSF | Under pywebview |
-| zxing-android-embedded 4.3.0 (Android app) | Apache-2.0 | Scanning the laptop's QR code in the app |
-| ZXing core 3.3.0 (Android app) | Apache-2.0 | Reading the QR code, under the scanner |
-| androidx.core 1.0.2 and its small helpers: annotation, collection, lifecycle, versionedparcelable (Android app) | Apache-2.0 | The scanner asks for the camera through it |
-
-In the downloads: Python's embeddable package (PSF licence, its LICENSE.txt ships in the zip). The Android app uses only the ZXing libraries and androidx.core above; the Android Gradle plugin (Apache-2.0) only builds it. rcedit (MIT) puts the app's name and icon on its program file during the build and is not shipped. Inno Setup (its own licence, which allows commercial use) builds Setup.exe; its installer program ships inside Setup.exe, the app does not use it.
-
-The website's build (on Netlify, never in the app): qrcode (BSD), markdown (BSD-3-Clause), cryptography (Apache-2.0 or BSD-3-Clause).
-
-Test-only tools in `requirements-dev.txt` never ship with the app: pytest (MIT), pytest-asyncio (Apache-2.0), pytest-socket (MIT), ruff (MIT), playwright (Apache-2.0).
+The repo's own checks and scripts (`npm test` at the top, `scripts/*.mjs`) use Node's built-in test runner and modules only: no packages, nothing shipped.
 
 Fonts and icons: IBM Plex (SIL Open Font License), Lucide (ISC). Keep their notices.
 

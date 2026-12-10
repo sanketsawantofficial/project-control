@@ -16,7 +16,7 @@ A Windows app and an Android app that turn a spare Android phone into a control 
 
 ## How we work
 
-The owner tests from the download website, so work goes to `main` in batches of a few modules (owner, 28 November 2026; before, after every change): pull request from `develop`, wait for checks, merge. GitHub then rebuilds the release, and Netlify's build waits for that release before publishing, so the website always serves the newest build. Retake the PC app's pictures (`python scripts/pc_shots.py`) whenever a screen changes. Every pull request to `main` raises `VERSION` in `product.toml` (owner, 21 November 2026): the last number for fixes, the middle one for new features; the Version check fails otherwise. Keep `docs/status.md` ("Where we are", the first page of the owner's private Studio) up to date in the same pull request: progress and what's left, in plain words.
+The owner tests from the download website, so work goes to `main` in batches of a few modules (owner, 28 November 2026; before, after every change): pull request from `develop`, wait for checks, merge. GitHub then rebuilds the release, and Netlify's build waits for that release before publishing, so the website always serves the newest build. Retake the PC app's pictures (`npm run pc-shots`) whenever a screen changes, and the phone's (`npm run phone-shots`) when a phone screen does. Every pull request to `main` raises `VERSION` in `product.toml` (owner, 21 November 2026): the last number for fixes, the middle one for new features; the Version check fails otherwise. Keep `docs/status.md` ("Where we are", the first page of the owner's private Studio) up to date in the same pull request: progress and what's left, in plain words.
 
 One module or screen at a time, four steps each: basics, design, doc, code (owner, 20 November 2026). The list of modules and where each stands is `docs/modules.md`; update it in the same pull request as the work. Branches (owner, 5 December 2026):
 
@@ -68,11 +68,11 @@ The blueprint, the clickable design canvas and the deck are claude.ai artifacts 
 
 | Folder | What's in it |
 | --- | --- |
-| `scripts/` | `product.py` gives the builds the name, version and file-name slug; `version_check.py`; `pc_shots.py` takes the PC app's pictures; `link_vectors.py` writes the link's worked examples; `cloud-setup.sh` prepares cloud sessions |
+| `scripts/` | Node scripts, no packages: `product.mjs` gives the builds the name, version and file-name slug; `version-check.mjs`; `pc-shots.mjs` and `phone-shots.mjs` take the apps' pictures; `link-vectors.mjs` writes the link's worked examples; `cloud-setup.sh` prepares cloud sessions |
 | `installer/` | `pc-setup.iss`, the Inno Setup script for the PC app's Setup.exe |
-| `.github/workflows/` | `checks.yml` the Python checks; `apps.yml` builds and tests the three apps; `builds.yml` builds the downloads and publishes "Latest test build" from `main`; `version.yml` |
+| `.github/workflows/` | `checks.yml` the repo's checks (`npm test`); `apps.yml` builds and tests the three apps; `builds.yml` builds the downloads and publishes "Latest test build" from `main`; `version.yml` |
 | `spikes/` | `RESULTS.md`: what was measured on the owner's laptop and phone |
-| `tests/` | Python checks of the docs and of what the apps share. `tests/vectors/` holds worked examples that Rust and Kotlin both check |
+| `tests/` | The repo's checks (`*.test.mjs`, Node's built-in runner): the docs and what the apps share. `tests/vectors/` holds worked examples that Node, Rust and Kotlin all check |
 | `pc/` | The PC app, a Rust workspace: `core/` the brains (no Windows code, no window), `obs/` the OBS client and the stand-in OBS, `link/` the encrypted phone link, `system/` the Windows parts (the only `unsafe`), `app/` the engine that starts everything (tested without a window) and the Slint window. Rust's version is pinned in `rust-toolchain.toml` |
 | `phone/` | The phone app, Kotlin with Gradle: `shared/` the link and the screens (Android now, iPhone later), `androidApp/` the Android app. Every version in `gradle/libs.versions.toml` |
 | `site/` | The website, Astro and TypeScript: `src/pages/`, `src/styles/`, `scripts/prepare.mjs` (downloads), `scripts/studio.mjs` and `studio/` (the owner's encrypted Studio); `netlify.toml` at the top tells Netlify how to build it |
@@ -93,8 +93,7 @@ The blueprint, the clickable design canvas and the deck are claude.ai artifacts 
 ## Commands
 
 ```bash
-python -m pytest          # the docs and what the apps share
-ruff check . && ruff format --check .   # lint and formatting
+npm test                  # the docs and what the apps share (Node 22, no packages)
 ```
 
 The apps (Gradle 9.9.1 and the Android SDK, with `ANDROID_HOME` set, for the phone app):
@@ -105,9 +104,9 @@ gradle -p phone :shared:jvmTest :androidApp:assembleRelease
 cd site && npm ci && npm run check && npm run build
 ```
 
-The tests run with the internet blocked (`--allow-hosts` in `pyproject.toml`): a test may talk to this computer only. GitHub Actions runs the same checks only on pull requests into `main` (owner, 28 November 2026), to save the free build minutes of a private repository: run every check above yourself before pushing to `develop`, and send work to `main` in batches rather than after each module.
+The checks run with the internet blocked (`tests/no-internet.mjs`): a check may talk to this computer only. GitHub Actions runs the same checks only on pull requests into `main` (owner, 28 November 2026), to save the free build minutes of a private repository: run every check above yourself before pushing to `develop`, and send work to `main` in batches rather than after each module.
 
-In cloud sessions, `scripts/cloud-setup.sh` (run by the SessionStart hook in `.claude/settings.json`) installs `requirements-dev.txt` into `.venv` and puts it first on PATH, with Gradle 9.9.1 (`/opt/gradle-9.9.1/bin`) ahead of the image's older Gradle, which the Android plugin refuses. If a package is missing, run `.venv/bin/python -m pip install -r requirements-dev.txt`.
+In cloud sessions, `scripts/cloud-setup.sh` (run by the SessionStart hook in `.claude/settings.json`) puts Gradle 9.9.1 (`/opt/gradle-9.9.1/bin`) ahead of the image's older Gradle, which the Android plugin refuses. The repo has no Python (owner, 10 December 2026): its checks and scripts are Node.
 
 ## Testing on real hardware
 
