@@ -1,12 +1,14 @@
 # Product
 
-> **Direction, 20 November 2026 (owner):** OBS is one part, not the whole. The phone becomes a control deck for everything on the laptop: streaming, meetings, editing and everyday shortcuts, with pages you swipe through, keys that run several steps, profiles for different purposes, and import and export. The full list and its status: [feature-map.md](feature-map.md). The safety net, the privacy promises and "free first" don't change. The sections below describe the first, streaming-only release and stay true for it.
+**What it is:** a control deck for everything on your laptop. A spare phone (and the laptop's own window) becomes a deck of keys for work, editing, streaming, gaming and everyday shortcuts: apps, websites, keys, media, meetings, and OBS Studio as one app among them. Pages you swipe through, keys that run several steps, decks for each purpose, import and export. The full list and its status: [feature-map.md](feature-map.md).
 
-**Promise:** scan one code and your deck builds itself from OBS, then it quietly watches your back so you don't stream muted without knowing.
+**Promise:** pick what your deck is for and it builds itself, then it quietly watches your back: on a streaming deck, you never go live muted without knowing.
 
-**Built for:** a small streamer on a Windows laptop with weak graphics, OBS Studio, an old Android phone on the desk, not yet a Twitch Affiliate.
+**Built for:** anyone with a Windows laptop and a spare Android phone, old ones included. Streamers are one group of them: a small streamer on a laptop with weak graphics, OBS Studio and an old phone on the desk, not yet a Twitch Affiliate.
 
-**Three pillars:** quick setup · kind to old hardware · never stream muted.
+**Three pillars:** quick setup · kind to old hardware · catches mistakes before anyone sees them.
+
+> **History:** until 20 November 2026 the product was OBS-first; the owner made it a control deck for everything that day, and on 10 December 2026 (plan 9.2) the first run stopped needing OBS. The sections from "First version" down describe the first, streaming-only release and stay true for it. The safety net, the privacy promises and "free first" don't change.
 
 ## Our promises
 
