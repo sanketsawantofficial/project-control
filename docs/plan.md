@@ -21,7 +21,7 @@ Small steps, one at a time, each checked before the next.
 | # | Step | Status |
 | --- | --- | --- |
 | C1 | **One command for every check** (`npm run check`, `npm run check:changed`): one line per step, the log only when a step fails | Done |
-| C2 | **Leftovers of the first (Python) app in tools:** the Version check's fallback to `project_control/__init__.py`; the install guide's note | To do |
+| C2 | **Leftovers of the first (Python) app in tools:** the Version check's fallback to `project_control/__init__.py`; the install guide's note | Done |
 | C3 | **The installer's removal of the first app:** keep until the owner's laptop no longer has it, then remove from `installer/pc-setup.iss` and the release notes | Waits on the owner |
 | C4 | **Old docs:** `architecture.md` describes the first app; `rebuild.md` and `remaining.md` are finished lists. Fold what still holds into `rebuild-architecture.md` and `status.md`, and remove the rest | To do |
 | C5 | **`decisions.md` is over 1,000 lines:** keep the last month, move older entries to `docs/decisions-archive.md` so a session reads less | To do |
@@ -45,7 +45,7 @@ Small steps, one at a time, each checked before the next.
 | --- | --- | --- | --- | --- |
 | 1 | **Motion base:** curve and duration tokens on PC, phone and website; dialogs, the first-run wizard, toasts and the phone's sheet slide and fade in; Back closes the phone's sheet | PC, phone | Small | Next |
 | 2 | **Page change motion** on both apps; the PC key dips when pressed | PC, phone | Small | To do |
-| 3 | **The new minimal key** on PC and phone, the same design, with state pills; key names shrink before they wrap and the state keeps its own line. A picture goes to the owner for a yes first | PC, phone | Medium | To do |
+| 3 | **The new minimal key** on PC and phone, the same design, with state pills; key names shrink before they wrap. **Scene keys** show only the scene name, centred, small semibold, no icon; **on air** is a red dot and a frame, not words (shape and colour, never colour alone; screen readers still hear "On air"). Short states become indicators or icons across both apps (owner, 10 Dec). A picture goes to the owner for a yes first | PC, phone | Medium | To do |
 | 4 | **The phone deck's five bands:** header (picture, name, deck picker, settings), a looping tab strip, big keys, page dots with swipe, the footer bar; columns in landscape, so landscape shows at least two full rows of keys with nothing cut off (owner, 10 Dec). A picture to the owner first | Phone | Large | To do, first among the app steps |
 | 5 | **The PC page chip** `‹ name ✎ 👁 ›`: rename, hide on phones and move in one place; the same for deck chips | PC | Small | To do |
 | 6 | **The Bar section** on the PC's Deck page, with a pencil on Panic that opens its side panel | PC | Small | To do |
@@ -73,6 +73,7 @@ The owner's new wishes, newest last. Each gets a number in **Steps** once it's u
 | 10 Dec | The phone app in landscape is hardly usable: the top takes too much space, and only one row of keys shows, half cut off. Fix every rotation | Step 4 (the five bands become columns in landscape), done first among the app steps |
 | 10 Dec | A minimal look and setup: fewer lines, boxes and colours; calm screens | Steps 3, 8, 9, 11, and a minimal default look (new step 13) |
 | 10 Dec | A key that opens an app shows only that app's logo | New step 14 |
+| 10 Dec | A scene key shows just the scene name, centred, small and semibold, no icon; on air is an indicator, not words. Show states with indicators and icons instead of full text | Step 3 |
 
 ## Checked on real hardware after each release
 
