@@ -2,7 +2,7 @@
 
 Everything the owner asked for, once each, in the order we build it. Every item has a number (phase.item) that stays the same, so "do 4.2" always means the same thing. New wishes get the next free number in the phase they belong to; the Inbox at the end records who asked and when.
 
-**Now:** 6.4. **Next:** 6.5. Phase 3 (the website) goes with the next major release.
+**Now:** 6.5. **Next:** 6.6. Phase 3 (the website) goes with the next major release.
 
 **Order of phases:** 1, 2, 4, 9, 5, 6, 7; 3 with the next major release; 8 when the owner tries it.
 
@@ -91,7 +91,7 @@ The base every screen is drawn with, so it comes before the layouts. Pictures go
 | 6.1 | **The same one row on the PC** (tools, decks, pages), scrolling; in Edit deck each chip gets an **eye** (hide on phones) and a **pencil** (rename) icon, and ‹ › to move it (owner, 10 Dec) | Done: the Deck page has one row as on the phone, the pages (with Sounds and Chat), a short line, then the decks (each with a deck mark), scrolling sideways when wide; in Edit deck Sounds and Chat carry an eye (hide or show on phones), the page and deck you are on carry a pencil that opens their name and Remove, and ‹ › move tabs; the line "On your phones now…" is gone (only "This deck isn't on your phones now" shows) |
 | 6.2 | The Bar section on the Deck page, with a pencil on Panic that opens its side panel | Done: the Deck page shows the phone's bar as phones draw it (the mic, your pins, Panic filling the rest), in view and in Edit deck; while editing each pin has × to unpin; the pencil on Panic opens Settings (its own side panel comes with 6.7) |
 | 6.3 | The inset sidebar that folds to icons, and a one-line status. **A proper end to the sidebar** (owner, 10 Dec): Settings, About and the fold button sit together at the bottom, with the version; no empty gap above About | Done |
-| 6.4 | Calmer pages: Settings saves by itself with a jump list; Home hides zeros and shows Last stream only after one; waiting buttons say "Saving…" | To do |
+| 6.4 | Calmer pages: Settings saves by itself with a jump list; Home hides zeros and shows Last stream only after one; waiting buttons say "Saving…" | Done |
 | 6.5 | A simpler first run: three choices per step at most | To do |
 | 6.6 | **One top bar:** the app's own bar replaces the Windows title bar, so the window has more room. It must keep what Windows users expect: drag to move, double-click to maximise, Snap layouts on the maximise button (Windows 11), the minimise, maximise and close buttons at the right size, and a thin edge to resize. Research how VS Code, Discord, Spotify and Windows Terminal do it | To do |
 | 6.7 | **Side panels (docks):** settings and edits open in a panel beside the page, not a new page, so you see the deck while you change it; the sidebar used fully (sections, the fold, quick switches); Panic's pencil on the Deck page opens Panic's settings in a panel | To do |

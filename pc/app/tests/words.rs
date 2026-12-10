@@ -710,6 +710,16 @@ fn after_the_stream_says_what_a_stream_kept() {
 
     assert!(words::after(&View::default(), 0, now).empty);
     assert_eq!(words::home(&View::default(), now).last_stream, "");
+
+    // A stream still running is not a last stream: Home shows the one before it
+    let mut running = view.clone();
+    let mut live = running.recaps[0].clone();
+    live.ended = None;
+    running.recaps.insert(0, live);
+    assert_eq!(
+        words::home(&running, now).last_stream,
+        "9:30 PM · 2:14:08 · 1 clip, 2 marks"
+    );
 }
 
 #[test]
@@ -836,7 +846,16 @@ fn homes_last_stream_card_shows_its_scenes_moments_and_counts() {
     );
     let ticks: Vec<(u32, &str)> = home.ticks.iter().map(|t| (t.at, t.kind.as_str())).collect();
     assert_eq!(ticks, [(200, "mark"), (500, "catch")]);
-    assert_eq!(home.last_counts, ["0 clips", "1 mark", "1 Mic Guard catch"]);
+    assert_eq!(
+        home.last_counts,
+        ["1 mark", "1 Mic Guard catch"],
+        "no count of nothing"
+    );
+    assert!(
+        !home.last_stream.contains("0 clips"),
+        "{}",
+        home.last_stream
+    );
 }
 
 #[test]

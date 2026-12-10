@@ -254,6 +254,17 @@ export component CheckLine {
 component CheckCard inherits Card {
     in property <HomeModel> model;
     callback fix(string);
+    // A fix waits for OBS: the button says so until the check changes (plan 6.4)
+    property <bool> fixing;
+    property <string> fix-now: root.model.fix;
+    property <int> done-now: root.model.check-done;
+    changed fix-now => { root.fixing = false; }
+    changed done-now => { root.fixing = false; }
+    Timer {
+        interval: 6s;
+        running: root.fixing;
+        triggered => { root.fixing = false; }
+    }
     HorizontalLayout {
         spacing: 14px;
         Ring {
@@ -283,8 +294,12 @@ component CheckCard inherits Card {
             Button {
                 kind: "warn";
                 compact: true;
-                text: root.model.fix-words;
-                clicked => { root.fix(root.model.fix); }
+                text: root.fixing ? "Fixing…" : root.model.fix-words;
+                enabled: !root.fixing;
+                clicked => {
+                    root.fixing = true;
+                    root.fix(root.model.fix);
+                }
             }
         }
     }

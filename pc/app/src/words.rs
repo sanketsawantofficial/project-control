@@ -478,21 +478,28 @@ pub fn home(view: &View, now: DateTime<Local>) -> HomeWords {
         })
         .collect();
 
-    let last_stream = view
-        .recaps
-        .first()
+    // Home shows a last stream only once one has ended (plan 6.4): a stream still
+    // running is the Live now tiles, not a last stream
+    let recap = view.recaps.iter().find(|recap| recap.length().is_some());
+    let last_stream = recap
         .map(|recap| {
             let length = recap.length().map_or("live now".to_string(), clock);
-            format!(
-                "{} · {length} · {}, {}",
-                when(recap.started, now),
-                plural(recap.clips.len(), "clip", "clips"),
-                plural(recap.marks.len(), "mark", "marks")
-            )
+            let counts: Vec<String> = [
+                (recap.clips.len(), "clip", "clips"),
+                (recap.marks.len(), "mark", "marks"),
+            ]
+            .into_iter()
+            .filter(|(n, _, _)| *n > 0)
+            .map(|(n, one, many)| plural(n, one, many))
+            .collect();
+            let mut line = format!("{} · {length}", when(recap.started, now));
+            if !counts.is_empty() {
+                line = format!("{line} · {}", counts.join(", "));
+            }
+            line
         })
         .unwrap_or_default();
 
-    let recap = view.recaps.first();
     let length = recap
         .map(|recap| {
             recap
@@ -543,11 +550,25 @@ pub fn home(view: &View, now: DateTime<Local>) -> HomeWords {
         .unwrap_or_default();
     let last_counts = recap
         .map(|recap| {
-            vec![
-                plural(recap.clips.len(), "clip", "clips"),
-                plural(recap.marks.len(), "mark", "marks"),
-                plural(recap.catches.len(), "Mic Guard catch", "Mic Guard catches"),
+            // Counts of nothing are left out: "0 clips" is noise (plan 6.4)
+            [
+                (
+                    recap.clips.len(),
+                    plural(recap.clips.len(), "clip", "clips"),
+                ),
+                (
+                    recap.marks.len(),
+                    plural(recap.marks.len(), "mark", "marks"),
+                ),
+                (
+                    recap.catches.len(),
+                    plural(recap.catches.len(), "Mic Guard catch", "Mic Guard catches"),
+                ),
             ]
+            .into_iter()
+            .filter(|(n, _)| *n > 0)
+            .map(|(_, words)| words)
+            .collect()
         })
         .unwrap_or_default();
 
