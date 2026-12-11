@@ -24,6 +24,14 @@ mod windows_laptop {
             win::hotkey(keys)
         }
 
+        fn keys_down(&self, keys: &str) -> Result<(), String> {
+            win::keys_down(keys)
+        }
+
+        fn keys_up(&self, keys: &str) -> Result<(), String> {
+            win::keys_up(keys)
+        }
+
         fn open_app(&self, path: &str) -> Result<(), String> {
             win::open_app(path)
         }

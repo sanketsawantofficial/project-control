@@ -19,6 +19,10 @@ From the review of 15 November 2026; on hold until there is a working product (C
 
 Decisions up to 22 November 2026, from the first app, are in [decisions-archive.md](decisions-archive.md).
 
+## 11 December 2026: macros are steps, with no recorder (plan 9.4)
+
+A macro is a key's steps, built in the editor: four new steps join keys together, text and wait. **Hold keys down** and **Let keys go** press and release keys on their own; any key still held when the steps end (done, failed or stopped by Panic) is let go, last first, so no key is ever left down. **Repeat the steps above** runs the steps since the last Repeat again, 2 to 20 times in all. **Only if a program…** checks the program in front, or any open program, by its file name (zoom.exe); if it isn't there the key stops quietly, as done. No recorder: the app never watches the keyboard. Like other key presses, these run on the laptop only and a phone can't make them.
+
 ## 11 December 2026: ready decks are deck files (plan 9.3)
 
 The gallery's ready decks are deck files in `pc/app/gallery/` (the format Save to a file makes, with a heading and a line), built into the app by `build.rs`, so a new deck is a new file. They are read through the same checks as a deck file from anyone (fresh ids, known actions), and a test keeps out keys that start programs, open websites or files, or type: those stay the person's own. The starting decks that fill in OBS's scenes and mic stay in code (`templates.rs`).
