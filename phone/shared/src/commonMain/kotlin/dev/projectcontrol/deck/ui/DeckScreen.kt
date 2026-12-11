@@ -6,6 +6,7 @@ package dev.projectcontrol.deck.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
@@ -699,15 +700,26 @@ fun DeckScreen(
 @Composable
 private fun ToolChip(icon: String, words: String, chosen: Boolean, onClick: () -> Unit) {
     val said = t(words)
+    // A long press shows its name for a moment (plan 4.9), as Android does for icon buttons
+    var tip by remember { mutableStateOf(false) }
+    LaunchedEffect(tip) {
+        if (tip) {
+            kotlinx.coroutines.delay(1500)
+            tip = false
+        }
+    }
     Box(
         Modifier
             .size(44.dp)
             .background(if (chosen) Midnight.surface3 else Midnight.surface1, RoundedCornerShape(Radius.s))
             .then(if (chosen) Modifier.border(1.dp, Midnight.line2, RoundedCornerShape(Radius.s)) else Modifier)
-            .clickable(role = Role.Button, onClick = onClick)
+            .combinedClickable(role = Role.Button, onLongClick = { tip = true }, onClick = onClick)
             .semantics { contentDescription = said; selected = chosen },
         contentAlignment = Alignment.Center,
-    ) { Icon(icon, if (chosen) Midnight.text else Midnight.text2, 20.dp) }
+    ) {
+        Icon(icon, if (chosen) Midnight.text else Midnight.text2, 20.dp)
+        if (tip) TipPopup(said)
+    }
 }
 
 /** A deck in the one row: its name, with a small deck mark so it reads apart from the pages. */

@@ -25,6 +25,36 @@ export component Icon {
     }
 }
 
+// A tooltip's box (plan 4.9): a raised card with a short plain line, wrapped past 280 px.
+// Shown by Slint's own Tooltip after a short hover, never over the thing it explains.
+export component TipBox inherits Rectangle {
+    in property <string> text;
+    width: min(280px, measure.preferred-width + 20px);
+    height: tip-text.preferred-height + 14px;
+    border-radius: Theme.radius-s - 2px;
+    border-width: 1px;
+    border-color: Theme.line-2;
+    background: Theme.surface-3;
+    drop-shadow-offset-y: 4px;
+    drop-shadow-blur: Theme.light ? 0px : 12px;
+    drop-shadow-color: Theme.shadow-soft;
+    measure := Text {
+        visible: false;
+        text: root.text;
+        font-size: Theme.type-label;
+    }
+    tip-text := Text {
+        x: 10px;
+        width: parent.width - 20px;
+        text: root.text;
+        font-size: Theme.type-label;
+        color: Theme.text;
+        wrap: word-wrap;
+        vertical-alignment: center;
+    }
+}
+
+
 export component Dot inherits Rectangle {
     in property <brush> tint: Theme.text-3;
     in property <length> size: 7px;
@@ -228,7 +258,7 @@ export component Button {
             Text {
                 text: root.text;
                 color: root.ink;
-                font-size: root.compact ? 13.5px * Theme.text-scale : 14px * Theme.text-scale;
+                font-size: Theme.type-body;
                 font-weight: 600;
                 vertical-alignment: center;
             }
@@ -238,6 +268,10 @@ export component Button {
         enabled: root.enabled;
         mouse-cursor: root.enabled ? pointer : default;
         clicked => { root.clicked(); }
+    }
+    // What the button does, in a line, when the mouse rests on it (plan 4.9)
+    if root.description != "": Tooltip {
+        TipBox { text: root.description; }
     }
     focus := FocusScope {
         enabled: root.enabled;
@@ -355,6 +389,10 @@ export component NavItem {
     touch := TouchArea {
         mouse-cursor: pointer;
         clicked => { root.clicked(); }
+    }
+    // Folded to icons, the name comes back as a tooltip (plan 4.9)
+    if root.narrow: Tooltip {
+        TipBox { text: root.label + (root.badge != "" ? " (" + root.badge + ")" : ""); }
     }
     focus := FocusScope {
         focus-on-click: false;
@@ -525,6 +563,9 @@ export component CloseButton inherits Rectangle {
         mouse-cursor: pointer;
         clicked => { root.clicked(); }
     }
+    Tooltip {
+        TipBox { text: "Close (Esc)"; }
+    }
 }
 
 // Every pop-up (plan 4.8, Fluent 2's dialog): a header with the title and ×, the content,
@@ -650,5 +691,28 @@ export component Dialog inherits Rectangle {
                 }
             }
         }
+    }
+}
+
+// (i) beside a major setting: hover it for one or two plain lines on what it does; screen
+// readers hear the same words
+export component InfoButton inherits Rectangle {
+    in property <string> text;
+    in property <string> about;
+    width: 24px;
+    height: 24px;
+    border-radius: 12px;
+    background: info-touch.has-hover ? Theme.hover : transparent;
+    accessible-role: AccessibleRole.text;
+    accessible-label: "About " + root.about;
+    accessible-description: root.text;
+    Icon {
+        path: Icons.info;
+        size: 16px;
+        color: info-touch.has-hover ? Theme.link : Theme.text-3;
+    }
+    info-touch := TouchArea { mouse-cursor: help; }
+    Tooltip {
+        TipBox { text: root.text; }
     }
 }
