@@ -94,6 +94,7 @@ export struct SettingsModel {
     // What the contrast guard did to it
     guard-note: string,
     look-on-phones: bool,
+    glow: bool,
     look-cards: [LookCard],
     accent-dots: [AccentDot],
     // Text size in percent: 90, 100, 110 or 120
@@ -610,6 +611,7 @@ export component SettingsScreen inherits Rectangle {
     callback set-key-style(string);
     callback set-accent-hue(float);
     callback set-look-on-phones(bool);
+    callback set-glow(bool);
     callback set-text-size(int);
     // A module's id and its switch
     callback set-module(string, bool);
@@ -1485,7 +1487,7 @@ export component SettingsScreen inherits Rectangle {
                     vertical-alignment: center;
                 }
                 looks := Rectangle {
-                    property <int> across: self.width >= 600px ? 3 : 2;
+                    property <int> across: self.width >= 600px ? 4 : 2;
                     property <length> tile: (self.width - (self.across - 1) * 12px) / self.across;
                     height: ceil(root.model.look-cards.length / self.across) * 124px - 12px;
                     accessible-role: AccessibleRole.list;
@@ -1586,6 +1588,16 @@ export component SettingsScreen inherits Rectangle {
                         model: ["Soft", "Solid", "Outline"];
                         current-value: root.model.key-style;
                         selected(value) => { root.set-key-style(value); }
+                    }
+                }
+                Line { }
+                Row {
+                    label: "Background glow";
+                    hint: "A soft glow of your accent behind each page, for depth";
+                    Switch {
+                        label: "Background glow";
+                        on: root.model.glow;
+                        toggled(on) => { root.set-glow(on); }
                     }
                 }
                 Line { }

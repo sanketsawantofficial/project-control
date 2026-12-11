@@ -26,6 +26,8 @@ object Midnight {
     var link by mutableStateOf(MidnightBase.link)
     /** How keys are drawn (the PC's Settings › Look › Keys): "soft", "solid" or "outline". */
     var keyStyle by mutableStateOf("soft")
+    /** The PC's Settings › Look › Background glow: a soft accent light behind the deck. */
+    var glow by mutableStateOf(true)
 
     /**
      * The PC's look (the deck message's `look`): its accent and link, already through the
@@ -39,6 +41,7 @@ object Midnight {
             "solid", "outline" -> style
             else -> "soft"
         }
+        glow = (look?.get("glow") as? JsonPrimitive)?.contentOrNull != "false"
         accent = accentSent ?: MidnightBase.accent
         link = linkSent ?: MidnightBase.link
         // A dark look's surfaces, all or none: a half-sent set falls back to the phone's own
@@ -99,6 +102,6 @@ object MidnightBase {
     val text = Color(0xFFF0EEF8)
     val text2 = Color(0xFFACA7C0)
     val text3 = Color(0xFF918BA8)
-    val accent = Color(0xFF6B4EF6)
-    val link = Color(0xFFB3A4FF)
+    val accent = Color(0xFFB04A0C)
+    val link = Color(0xFFDBAE92)
 }

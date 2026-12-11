@@ -48,6 +48,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.unit.offset
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.graphics.lerp
@@ -328,6 +329,21 @@ fun DeckScreen(
     val hasChat = deck.twitch != null || deck.youtube != null || deck.kick != null
     androidx.compose.runtime.CompositionLocalProvider(LocalShowWords provides options.barWords) {
     Box(Modifier.fillMaxSize().background(Midnight.bg)) {
+    // The background glow (plan 5.12): the accent, faint, from the top centre; never a signal
+    if (Midnight.glow) {
+        val glowColour = Midnight.accent.copy(alpha = 0.18f)
+        Box(
+            Modifier.fillMaxSize().drawBehind {
+                drawRect(
+                    androidx.compose.ui.graphics.Brush.radialGradient(
+                        listOf(glowColour, androidx.compose.ui.graphics.Color.Transparent),
+                        center = androidx.compose.ui.geometry.Offset(size.width / 2, 0f),
+                        radius = size.width * 0.9f,
+                    ),
+                )
+            },
+        )
+    }
     androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding().windowMargin()) {
     val side = onItsSide(maxWidth.value.toInt(), maxHeight.value.toInt())
     // A tablet 900 wide or more keeps chat, or the work panel, beside the keys

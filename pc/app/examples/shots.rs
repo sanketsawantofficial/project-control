@@ -506,7 +506,7 @@ fn main() {
 
     // The light look and the special look
     for (look, accent, name) in [
-        ("daylight", "violet", "look-daylight"),
+        ("daylight", "orange", "look-daylight"),
         ("neon-coast", "coast-pink", "look-neon-coast"),
     ] {
         engine.change_settings(|s| {
@@ -538,7 +538,7 @@ fn main() {
     // Back to the default look for the rest
     engine.change_settings(|s| {
         s.look = deck_core::looks::DEFAULT_LOOK.into();
-        s.accent = "violet".into();
+        s.accent = "orange".into();
     });
     wait(&engine, "the default look again", |view| {
         view.settings.look == deck_core::looks::DEFAULT_LOOK

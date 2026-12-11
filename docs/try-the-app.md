@@ -137,6 +137,8 @@ What to try on your laptop and phone, and what to tell me. About 30 minutes.
 94. **The new top bar and Home:** the logo and name sit at the top of the sidebar; the bar shows the fold button, Find anything, the page name, the OBS chip and the window buttons. Drag the bar: does the window move? The sidebar has no Mic Guard switch. Home has no Panic, Go live or Your decks, and the check box is only as tall as its lines.
 95. **Vertical on air:** with a vertical stream, put a vertical scene on (by its key or in OBS). Does its key show the on-air mark on the phone and on the Deck page?
 96. **Panic, your way:** Settings › Panic › **Add a step**: pick **Vertical stream scene**, type your vertical safe scene, **Add**. Press Panic: does the vertical stream cut to it too?
+97. **The new look:** the window is black with the page on a rounded panel and a soft orange light at its top. The logo is an orange pixel KZ on black: on the window, the taskbar, the desktop shortcut and the phone's home screen (reinstall the phone app if the old icon stays).
+98. **Look tiles:** Settings › Look: pick **System**, then switch Windows between light and dark (Settings › Personalisation › Colours). Does the app follow within a few seconds? Try a few accents. Turn **Background glow** off: does the light go, on the PC and the phone?
 
 ## Tell me
 
