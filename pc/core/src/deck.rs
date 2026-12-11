@@ -644,6 +644,9 @@ pub struct Settings {
     pub plan: Vec<crate::plan::Part>,
     /// What each paired phone opens on, by phone id. A phone not listed shows the deck.
     pub phone_jobs: BTreeMap<String, PhoneJob>,
+    /// Where other apps are (plan 9.6): "vmix" → "127.0.0.1:8088", "streamlabs.token" →
+    /// its token. On this PC only: never in a deck file, a key or a phone.
+    pub connections: BTreeMap<String, String>,
 }
 
 /// A phone's job, picked on the PC (module 67): its keys, its chat, a tally light for one
@@ -753,6 +756,7 @@ impl Default for Settings {
             routines: Vec::new(),
             plan: Vec::new(),
             phone_jobs: BTreeMap::new(),
+            connections: BTreeMap::new(),
         }
     }
 }
@@ -860,6 +864,9 @@ impl Settings {
                 .map(|(phone, job)| (phone.clone(), job.to_json()))
                 .collect();
             data.insert("phoneJobs".into(), Value::Object(jobs));
+        }
+        if !self.connections.is_empty() {
+            data.insert("connections".into(), json!(self.connections));
         }
         if self.look != crate::looks::DEFAULT_LOOK {
             data.insert("look".into(), json!(self.look));
@@ -1262,6 +1269,17 @@ pub fn parse(data: &Value) -> Result<Parsed, SettingsError> {
             .map(|jobs| {
                 jobs.iter()
                     .filter_map(|(phone, job)| Some((phone.clone(), PhoneJob::from_json(job)?)))
+                    .collect()
+            })
+            .unwrap_or_default(),
+        connections: data
+            .get("connections")
+            .and_then(Value::as_object)
+            .map(|all| {
+                all.iter()
+                    .filter(|(name, _)| connection_name(name))
+                    .filter_map(|(name, at)| Some((name.clone(), at.as_str()?.to_string())))
+                    .filter(|(_, at)| at.len() <= 500)
                     .collect()
             })
             .unwrap_or_default(),
@@ -1774,9 +1792,21 @@ fn read_steps(raw: &Value, at: &str, reader: &mut Reader) -> Vec<Action> {
         ));
         return Vec::new();
     }
+    let waiting = wait_total(&steps);
+    if waiting > MAX_WAIT_TOTAL {
+        reader.problem(format!(
+            "{at}: at most {MAX_WAIT_TOTAL} seconds of waiting in one key."
+        ));
+        return Vec::new();
+    }
+    steps
+}
+
+/// Seconds of waiting in a set of steps, a Repeat counting the waits above it each time.
+fn wait_total(steps: &[Action]) -> f64 {
     // A Repeat step runs the waits above it (back to the last Repeat) again
     let (mut waiting, mut since_repeat) = (0.0, 0.0);
-    for step in &steps {
+    for step in steps {
         match step.id.as_str() {
             "wait" => {
                 since_repeat += step
@@ -1795,14 +1825,13 @@ fn read_steps(raw: &Value, at: &str, reader: &mut Reader) -> Vec<Action> {
             _ => {}
         }
     }
-    let waiting = waiting + since_repeat;
-    if waiting > MAX_WAIT_TOTAL {
-        reader.problem(format!(
-            "{at}: at most {MAX_WAIT_TOTAL} seconds of waiting in one key."
-        ));
-        return Vec::new();
-    }
-    steps
+    waiting + since_repeat
+}
+
+/// "vmix", or "streamlabs.token": an app there is, or its token.
+pub fn connection_name(name: &str) -> bool {
+    let app = name.strip_suffix(".token").unwrap_or(name);
+    deck_apps::app(app).is_some()
 }
 
 fn panic(raw: &Value, reader: &mut Reader) -> Vec<Action> {
@@ -1869,7 +1898,11 @@ fn routines(raw: Option<&Value>, reader: &mut Reader) -> Vec<crate::routines::Ro
                 })
                 .collect::<Option<_>>()?;
             // A routine never starts another: no loops, and one set of steps at a time
-            if steps.is_empty() || steps.len() > MAX_STEPS || steps.iter().any(Action::key_only) {
+            if steps.is_empty()
+                || steps.len() > MAX_STEPS
+                || steps.iter().any(Action::key_only)
+                || wait_total(&steps) > MAX_WAIT_TOTAL
+            {
                 return None;
             }
             let id = item
@@ -2070,6 +2103,9 @@ fn field_problem(kind: FieldKind, value: &Value) -> Option<String> {
         }
         FieldKind::Url if !text.starts_with("https://") && !text.starts_with("http://") => {
             Some("must start with https:// or http://.".into())
+        }
+        FieldKind::Name if text.chars().count() > 200 || text.chars().any(char::is_control) => {
+            Some("must be a short name.".into())
         }
         FieldKind::Times => {
             let times = text.trim().parse::<u32>().unwrap_or(0);

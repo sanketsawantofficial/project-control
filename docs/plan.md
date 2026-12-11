@@ -2,7 +2,7 @@
 
 Everything the owner asked for, once each, in the order we build it. Every item has a number (phase.item) that stays the same, so "do 4.2" always means the same thing. New wishes get the next free number in the phase they belong to; the Inbox at the end records who asked and when.
 
-**Now:** 9.6. **Next:** 9.7 (owner, 10 Dec: the whole list, without stopping). Phase 3 (the website) goes with the next major release.
+**Now:** 9.7 (owner, 10 Dec: the whole list, without stopping). Phase 3 (the website) goes with the next major release.
 
 **Order of phases:** 1, 2, 4, 9, 5, 6, 7; 3 with the next major release; 8 when the owner tries it.
 
@@ -125,7 +125,7 @@ The owner (10 Dec): it is a control app for work, editing, streaming, gaming and
 | 9.3 | **Templates:** a gallery of ready decks with a preview and one-tap add: editing apps (Premiere Pro, DaVinci Resolve, CapCut, Photoshop), office (Excel, Word, PowerPoint, Teams), gaming (Discord, clips), everyday (media, volume), each in the deck file format so adding one needs no new code | Done (0.67.0): New deck shows the starting decks, then 10 ready decks under Editing apps (Premiere Pro, DaVinci Resolve, CapCut, Photoshop, Audacity), Office (Excel and Word, PowerPoint, Teams), Gaming (Discord and clips) and Everyday (Music), each with its keys as a preview and Use. Each is a deck file in `pc/app/gallery/`: a new one is a new file |
 | 9.4 | **Macros:** keys that run steps built in the editor: key presses (down, up, together), text, waits, repeat, and conditions on what's open. No recorder: the app never watches the keyboard (CLAUDE.md) | Done: Hold keys down, Let keys go (held keys always let go at the end), Repeat the steps above (2 to 20), Only if a program is in front or open |
 | 9.5 | **More key types:** timer and counter on the key, tap and hold, multi-state keys, per-app volume and the sound output device, window actions, text snippets with the date | Done. New: Counter, Stopwatch and Countdown keys (counted on the key, long press resets), App volume up, down and mute (Windows' mixer, one program), Choose sound output (Windows 11's own list), Shrink window, Hide all windows, Close the window (hold). Already there: tap and hold (long press, two taps, Shift, and hold-to-use keys), two-way keys, snap and full-size windows, {date}, {time} and {day} in snippets. Not built: keys with three or more states, and setting the output device directly (Windows has no public way) |
-| 9.6 | **Other streaming apps** beside OBS (Streamlabs Desktop, Meld Studio, vMix), each only where it has a local control API, tested against a stand-in like FakeObs | To do |
+| 9.6 | **Other streaming apps** beside OBS (Streamlabs Desktop, Meld Studio, vMix), each only where it has a local control API, tested against a stand-in like FakeObs | Done: vMix (any function from its list, through its web API) and Streamlabs Desktop (scene, stream, recording, replay, through its remote control with its token), set up in Settings › Other streaming apps. Meld Studio: no public local API found, so none. Built on the shape 9.7 uses (`pc/apps`). Untested with the real apps |
 | 9.7 | **Apps on this PC or home network, with no account:** VoiceMeeter, Elgato and Philips Hue lights, Home Assistant, Spotify through media keys; an integration shape so each is one small part | To do |
 
 ## Phase 8: release and try

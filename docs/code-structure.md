@@ -21,6 +21,7 @@ A Rust workspace. Each crate has one job, and only `system` touches Windows.
 | --- | --- |
 | `core` | The brains: decks, keys and actions, Mic Guard, the check before going live, routines, sounds, looks, the hub that talks to phones. No window, no Windows code |
 | `obs` | A small OBS Studio client (obs-websocket v5) and FakeObs, the stand-in OBS every test uses |
+| `apps` | Other apps a key controls through their own local API (plan 9.6, 9.7): `Connection` (where an app is, from the PC's settings only, this PC or the home network), one module per app (its requests and answers), `http` and `ws` (the two ways in, with a time limit), and `fake` (a stand-in for each app on 127.0.0.1). A new app is one module, one row in `APPS`, one pack of actions, and a stand-in |
 | `link` | The encrypted link to phones: certificates, pairing, signing and numbering every message |
 | `system` | Windows: audio, keys, tray, file picker, floating windows. The only `unsafe` code, each part behind a small interface with a fake |
 | `app` | Starts everything (`engine.rs`, tested without a window), the ready decks (`gallery/*.json`, plan 9.3) and draws the window (`ui/*.slint`, colours and sizes in `ui/theme.slint`, text roles and shared parts in `ui/parts.slint`) |

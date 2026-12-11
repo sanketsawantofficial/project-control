@@ -1068,3 +1068,63 @@ async fn clock_keys_never_run_as_a_step() {
     let outcome = r.runner.run(&act("counter", &[]), false).await;
     assert!(!outcome.ok);
 }
+
+// Other streaming apps (plan 9.6)
+
+#[tokio::test]
+async fn a_vmix_key_runs_its_function_and_says_what_vmix_said() {
+    let r = rig().await;
+    let key = act(
+        "vmix.function",
+        &[("function", "Fade"), ("input", "Camera 1")],
+    );
+    assert_eq!(
+        r.runner.run(&key, false).await,
+        failed("Set up vMix in Settings › Other apps")
+    );
+    let vmix = deck_apps::fake::FakeVmix::start(&["Camera 1"]).await;
+    let mut at = std::collections::BTreeMap::new();
+    at.insert("vmix".to_string(), format!("127.0.0.1:{}", vmix.at.port));
+    r.runner.set_connections(at);
+    assert_eq!(r.runner.run(&key, false).await, done("vMix: Fade done"));
+    let wrong = act("vmix.function", &[("function", "Cut"), ("input", "Nope")]);
+    assert_eq!(
+        r.runner.run(&wrong, false).await,
+        failed("vMix said no: Input not found")
+    );
+    assert_eq!(vmix.asked()[0], "/api/?Function=Fade&Input=Camera%201");
+    // A closed vMix is named
+    let mut at = std::collections::BTreeMap::new();
+    at.insert("vmix".to_string(), "127.0.0.1:9".to_string());
+    r.runner.set_connections(at);
+    let closed = r.runner.run(&key, false).await;
+    assert!(closed.text.starts_with("vMix isn't open"), "{closed:?}");
+}
+
+#[tokio::test]
+async fn a_streamlabs_key_signs_in_with_the_pcs_token() {
+    let r = rig().await;
+    let fake = deck_apps::fake::FakeStreamlabs::start("secret", &["Game", "BRB"]).await;
+    let mut at = std::collections::BTreeMap::new();
+    at.insert(
+        "streamlabs".to_string(),
+        format!("127.0.0.1:{}", fake.at.port),
+    );
+    r.runner.set_connections(at.clone());
+    let scene = act("streamlabs.scene", &[("name", "BRB")]);
+    assert_eq!(
+        r.runner.run(&scene, false).await,
+        failed("Streamlabs Desktop needs its token")
+    );
+    at.insert("streamlabs.token".to_string(), "secret".to_string());
+    r.runner.set_connections(at);
+    assert_eq!(
+        r.runner.run(&scene, false).await,
+        done("BRB on air in Streamlabs")
+    );
+    let replay = r
+        .runner
+        .run(&act("streamlabs.replay.save", &[]), false)
+        .await;
+    assert_eq!(replay, done("Streamlabs saved a replay"));
+}
