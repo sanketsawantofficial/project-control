@@ -215,7 +215,7 @@ component Lock inherits Row {
         alignment: end;
         Icon {
             y: (parent.height - self.height) / 2;
-            path: "M7 11V8a5 5 0 0 1 10 0v3 M6 11h12v10H6z";
+            path: "M7 11L7 8A5 5 0 0 1 17 8L17 11 M8 11L16 11Q18 11 18 13L18 19Q18 21 16 21L8 21Q6 21 6 19L6 13Q6 11 8 11Z";
             size: 14px;
             color: Theme.ok-text;
         }
@@ -805,7 +805,7 @@ export component SettingsScreen inherits Rectangle {
             s0 := Section {
                 title: "Profile";
                 note: "Shown on your phones";
-                icon: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8z M4 21a8 8 0 0 1 16 0";
+                icon: "M12 12A4 4 0 1 0 12 4A4 4 0 0 0 12 12Z M4 21A8 8 0 0 1 20 21";
                 Row {
                     label: "Your name";
                     hint: "Home greets you by it. Leave it empty for none.";
@@ -824,7 +824,7 @@ export component SettingsScreen inherits Rectangle {
                 shown: root.model.show-chat;
                 title: "Chat on your phone";
                 note: "Read only, no account";
-                icon: "M4 5h16v11H9l-5 4z";
+                icon: "M6 5L18 5Q20 5 20 7L20 14Q20 16 18 16L11 16Q9 16 7.44 17.25L5.56 18.75Q4 20 4 18L4 7Q4 5 6 5Z";
                 Row {
                     label: "Twitch";
                     hint: "Your channel's name";
@@ -871,7 +871,7 @@ export component SettingsScreen inherits Rectangle {
             s2 := Section {
                 shown: root.model.show-obs;
                 title: "OBS Studio";
-                icon: "M5 4h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z M8 20h8 M12 16v4";
+                icon: "M5 4L19 4A2 2 0 0 1 21 6L21 14A2 2 0 0 1 19 16L5 16A2 2 0 0 1 3 14L3 6A2 2 0 0 1 5 4Z M8 20L16 20 M12 16L12 20";
                 Row {
                     label: "Use OBS";
                     info: "OBS Studio is the free app many people stream and record with. Off: the deck works without it, for work keys, sounds and shortcuts.";
@@ -964,7 +964,7 @@ export component SettingsScreen inherits Rectangle {
             sx := Section {
                 title: "Other apps";
                 note: "On this PC or your home network, never the internet";
-                icon: "M4 6h16v10H4z M8 20h8 M12 16v4";
+                icon: "M6 6L18 6Q20 6 20 8L20 14Q20 16 18 16L6 16Q4 16 4 14L4 8Q4 6 6 6Z M8 20L16 20 M12 16L12 20";
                 Row {
                     label: "vMix";
                     info: "Turn on vMix's web controller in vMix's Settings › Web. Its keys are in Edit deck › vMix.";
@@ -1052,7 +1052,7 @@ export component SettingsScreen inherits Rectangle {
             s3 := Section {
                 title: "Panic";
                 note: "Free, always";
-                icon: "M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z M9 12l2 2 4-4";
+                icon: "M13.87 3.7L18.13 5.3Q20 6 20 8L20 12C20 17 16.5 20 12 21C7.5 20 4 17 4 12L4 8Q4 6 5.87 5.3L10.13 3.7Q12 3 13.87 3.7Z M9 12L10 13Q11 14 12 13L15 10";
                 PanicSettings {
                     model: root.model;
                     set-safe-scene(value) => { root.set-safe-scene(value); }
@@ -1067,7 +1067,7 @@ export component SettingsScreen inherits Rectangle {
                 shown: root.model.show-guard;
                 title: "Mic Guard";
                 note: "Free, always";
-                icon: "M12 3a3 3 0 0 1 3 3v6a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3z M5 11a7 7 0 0 0 14 0 M12 18v3";
+                icon: "M12 3A3 3 0 0 1 15 6L15 12A3 3 0 0 1 9 12L9 6A3 3 0 0 1 12 3Z M5 11A7 7 0 0 0 19 11 M12 18L12 21";
                 Row {
                     label: "Mic Guard";
                     hint: "Warns you here and on your phone when you talk while muted, or your mic goes silent while live";
@@ -1199,7 +1199,7 @@ export component SettingsScreen inherits Rectangle {
                 shown: root.model.show-obs;
                 title: "Before you go live";
                 note: "Free, always";
-                icon: "M9 11l3 3 8-8 M20 12v6a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h9";
+                icon: "M9 11L10.59 12.59Q12 14 13.41 12.59L20 6 M20 12L20 18A2 2 0 0 1 18 20L6 20A2 2 0 0 1 4 18L4 6A2 2 0 0 1 6 4L15 4";
                 Lock {
                     label: "The check runs every time you go live";
                     hint: "A muted mic, the break scene on air or Mic Guard off are named first, with one-tap fixes. Going live anyway is your call.";
@@ -1222,7 +1222,7 @@ export component SettingsScreen inherits Rectangle {
                 shown: root.model.show-plan;
                 title: "Show plan";
                 note: "Kept on this PC, shown on every phone";
-                icon: "M12 7v5l3 2 M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z";
+                icon: "M12 7L12 10.2Q12 12 13.5 13L15 14 M21 12A9 9 0 1 1 3 12A9 9 0 0 1 21 12Z";
                 Note {
                     text: "The parts of your show, in order. A Show plan: next part key, or Next on the phone's Plan, starts the next part and puts its scene on air. Keys and phones show the time left.";
                 }
@@ -1278,7 +1278,7 @@ export component SettingsScreen inherits Rectangle {
 
             s7 := Section {
                 title: "Security";
-                icon: "M7 11V8a5 5 0 0 1 10 0v3 M6 11h12a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-8a1 1 0 0 1 1-1z";
+                icon: "M7 11L7 8A5 5 0 0 1 17 8L17 11 M6 11L18 11A1 1 0 0 1 19 12L19 20A1 1 0 0 1 18 21L6 21A1 1 0 0 1 5 20L5 12A1 1 0 0 1 6 11Z";
                 Lock {
                     label: "Encrypted link";
                     hint: "Only your paired phones can read or send. Each one checks it's this PC.";
@@ -1293,7 +1293,7 @@ export component SettingsScreen inherits Rectangle {
             s8 := Section {
                 title: "Decks in files and backups";
                 note: "Files stay on this PC";
-                icon: "M4 4h11l5 5v11H4z M8 4v5h7 M8 20v-6h8v6";
+                icon: "M6 4L13 4Q15 4 16.41 5.41L18.59 7.59Q20 9 20 11L20 18Q20 20 18 20L6 20Q4 20 4 18L4 6Q4 4 6 4Z M8 4L8 7Q8 9 10 9L15 9 M8 20L8 16Q8 14 10 14L14 14Q16 14 16 16L16 20";
                 Row {
                     label: "Save decks to a file";
                     info: "A file of your decks to keep as a copy or give to a friend. Phones and passwords are never in it.";
@@ -1430,7 +1430,7 @@ export component SettingsScreen inherits Rectangle {
                 shown: root.model.show-alerts;
                 title: "Alerts by the clock";
                 note: "Silent: OBS could broadcast a sound";
-                icon: "M6 16V11a6 6 0 0 1 12 0v5l2 2H4z M10 20h4";
+                icon: "M6 14.59L6 11A6 6 0 0 1 18 11L18 14.59Q18 16 19 17L19 17Q20 18 18.59 18L5.41 18Q4 18 5 17L5 17Q6 16 6 14.59Z M10 20L14 20";
                 Lock {
                     label: "Mic Guard";
                     hint: "Talking while muted, or a silent mic, pops up while the window is closed";
@@ -1467,7 +1467,7 @@ export component SettingsScreen inherits Rectangle {
                 shown: root.model.show-games;
                 title: "On top of your games";
                 note: "Never takes the focus from a game";
-                icon: "M12 3a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3z M5 11a7 7 0 0 0 14 0 M12 18v3";
+                icon: "M12 3A3 3 0 0 1 15 6L15 11A3 3 0 0 1 9 11L9 6A3 3 0 0 1 12 3Z M5 11A7 7 0 0 0 19 11 M12 18L12 21";
                 Row {
                     label: "Mini deck";
                     info: "A small deck that floats over your game, so you can press keys without leaving it. It never shows on stream.";
@@ -1516,7 +1516,7 @@ export component SettingsScreen inherits Rectangle {
                 shown: root.model.show-shortcuts;
                 title: "Shortcuts";
                 note: "Only these keys: the app never watches your keyboard";
-                icon: "M3 6h18v12H3z M7 10h.01 M11 10h.01 M15 10h.01 M7 14h10";
+                icon: "M5 6L19 6Q21 6 21 8L21 16Q21 18 19 18L5 18Q3 18 3 16L3 8Q3 6 5 6Z M7 10L7.01 10 M11 10L11.01 10 M15 10L15.01 10 M7 14L17 14";
                 for hotkey in root.model.hotkeys: Row {
                     label: hotkey.what;
                     hint: hotkey.place;
@@ -1546,7 +1546,7 @@ export component SettingsScreen inherits Rectangle {
             s12 := Section {
                 title: "The window";
                 note: "OBS and the stream carry on either way";
-                icon: "M18 6L6 18 M6 6l12 12";
+                icon: "M18 6L6 18 M6 6L18 18";
                 Row {
                     label: "When you close the window";
                     info: "Keep running hides the window in the tray, where phones, Panic and Mic Guard keep working. Quit stops them all.";
@@ -1574,7 +1574,7 @@ export component SettingsScreen inherits Rectangle {
             s13 := Section {
                 title: "Starting and updates";
                 note: "Both off until you turn them on";
-                icon: "M12 3v9 M7 7a7 7 0 1 0 10 0";
+                icon: "M12 3L12 12 M7 7A7 7 0 1 0 17 7";
                 Row {
                     label: "Start with Windows";
                     hint: "Opens in the tray when you sign in to Windows, so phones and Ctrl+Alt+P work at once";
@@ -1608,7 +1608,7 @@ export component SettingsScreen inherits Rectangle {
             s14 := Section {
                 title: "Effects";
                 note: "Light is kinder to an old PC";
-                icon: "M12 3v3 M12 18v3 M3 12h3 M18 12h3 M5.6 5.6l2.1 2.1 M16.3 16.3l2.1 2.1 M5.6 18.4l2.1-2.1 M16.3 7.7l2.1-2.1";
+                icon: "M12 3L12 6 M12 18L12 21 M3 12L6 12 M18 12L21 12 M5.6 5.6L7.7 7.7 M16.3 16.3L18.4 18.4 M5.6 18.4L7.7 16.3 M16.3 7.7L18.4 5.6";
                 Row {
                     label: "Effects";
                     info: "Glow, shadows and movement. Light turns them off to save your PC's power for the game and OBS. Auto picks for your PC.";
@@ -1651,7 +1651,7 @@ export component SettingsScreen inherits Rectangle {
             s15 := Section {
                 title: "Look";
                 note: "Red, green and yellow keep their meaning in every look";
-                icon: "M12 3a9 9 0 1 0 0 18c1.1 0 2-.9 2-2 0-.5-.2-1-.5-1.3-.3-.4-.5-.8-.5-1.3 0-1.1.9-2 2-2h2.4A4.6 4.6 0 0 0 21 9.8C21 6 17 3 12 3z M7.5 11.5h.01 M10 7.5h.01 M14.5 7.5h.01";
+                icon: "M12 3A9 9 0 1 0 12 21C13.1 21 14 20.1 14 19C14 18.5 13.8 18 13.5 17.7C13.2 17.3 13 16.9 13 16.4C13 15.3 13.9 14.4 15 14.4L17.4 14.4A4.6 4.6 0 0 0 21 9.8C21 6 17 3 12 3Z M7.5 11.5L7.51 11.5 M10 7.5L10.01 7.5 M14.5 7.5L14.51 7.5";
                 Label {
                     text: "The PC window's colours";
                     height: 28px;
@@ -1777,7 +1777,7 @@ export component SettingsScreen inherits Rectangle {
             s16 := Section {
                 title: "Privacy";
                 note: "Nothing leaves your PC and phones";
-                icon: "M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z";
+                icon: "M2 12S6 5 12 5S22 12 22 12S18 19 12 19S2 12 2 12Z M12 15A3 3 0 1 0 12 9A3 3 0 0 0 12 15Z";
                 Lock {
                     label: "Usage tracking";
                     hint: "Nothing about how you use the app leaves this PC";
@@ -1844,7 +1844,7 @@ export component SettingsScreen inherits Rectangle {
             s18 := Section {
                 title: "Remove and reset";
                 note: "Asks before it does anything";
-                icon: "M20 11a8 8 0 1 0-2.3 5.7 M20 4v7h-7";
+                icon: "M20 11A8 8 0 1 0 17.7 16.7 M20 4L20 9Q20 11 18 11L13 11";
                 if !root.asking-phones: Row {
                     label: "Remove every phone";
                     hint: root.model.phones == 1 ? "1 phone is paired. It must pair again." : root.model.phones + " phones are paired. Each must pair again.";

@@ -52,11 +52,11 @@ import Brand from "../components/Brand.astro";
         <p>Get the Windows installer. On a phone? Grab the Android app too: it keeps the screen on by itself.</p>
         <div class="downloads">
           <a class="dl primary" href={build.files.setup.url} download>
-            <svg class="dl-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11 M7 10l5 5 5-5 M5 20h14"/></svg>
+            <svg class="dl-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4L12 15 M7 10L10.59 13.59Q12 15 13.41 13.59L17 10 M5 20L19 20"/></svg>
             <span class="dl-text"><b>Windows installer</b><small>{size(build.files.setup)}</small></span>
           </a>
           <a class="dl" href={build.files.apk.url} download>
-            <svg class="dl-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/></svg>
+            <svg class="dl-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18L13 18"/></svg>
             <span class="dl-text"><b>Android app</b><small>Android 6 or newer · {size(build.files.apk)}</small></span>
           </a>
         </div>

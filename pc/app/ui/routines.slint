@@ -275,21 +275,21 @@ component RoutineEditorCard inherits Card {
                 }
                 if i == root.draft.step: Button {
                     compact: true;
-                    icon: "M12 19V5 M6 11l6-6 6 6";
+                    icon: "M12 19L12 5 M6 11L10.59 6.41Q12 5 13.41 6.41L18 11";
                     description: "Move this step earlier";
                     enabled: i > 0;
                     clicked => { root.move-step(-1); }
                 }
                 if i == root.draft.step: Button {
                     compact: true;
-                    icon: "M12 5v14 M6 13l6 6 6-6";
+                    icon: "M12 5L12 19 M6 13L10.59 17.59Q12 19 13.41 17.59L18 13";
                     description: "Move this step later";
                     enabled: i < root.draft.steps.length - 1;
                     clicked => { root.move-step(1); }
                 }
                 if i == root.draft.step: Button {
                     compact: true;
-                    icon: "M4 7h16 M10 11v6 M14 11v6 M6 7l1 13h10l1-13 M9 7V4h6v3";
+                    icon: "M4 7L20 7 M10 11L10 17 M14 11L14 17 M6 7L6.85 18.01Q7 20 9 20L15 20Q17 20 17.15 18.01L18 7 M9 7L9 5.5Q9 4 10.5 4L13.5 4Q15 4 15 5.5L15 7";
                     description: "Remove this step";
                     clicked => { root.remove-step(); }
                 }
@@ -401,7 +401,7 @@ export component RoutinesScreen inherits Rectangle {
                 Button {
                     text: "New routine";
                     kind: "primary";
-                    icon: "M12 5v14 M5 12h14";
+                    icon: "M12 5L12 19 M5 12L19 12";
                     clicked => { root.new-routine(); }
                 }
             }

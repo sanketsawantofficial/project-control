@@ -41,11 +41,11 @@ import Brand from "../components/Brand.astro";
 
       <div class="downloads">
         <a class="dl primary" id="dl-windows" href={build.files.setup.url} download>
-          <svg class="dl-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11 M7 10l5 5 5-5 M5 20h14"/></svg>
+          <svg class="dl-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4L12 15 M7 10L10.59 13.59Q12 15 13.41 13.59L17 10 M5 20L19 20"/></svg>
           <span class="dl-text"><b>Download for Windows</b><small>Windows 10 or 11 · {size(build.files.setup)}</small></span>
         </a>
         <a class="dl" id="dl-android" href={build.files.apk.url} download>
-          <svg class="dl-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/></svg>
+          <svg class="dl-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18L13 18"/></svg>
           <span class="dl-text"><b>Android app</b><small>Android 6 or newer · {size(build.files.apk)}</small></span>
         </a>
       </div>
@@ -80,10 +80,10 @@ import Brand from "../components/Brand.astro";
 
   <div class="wrap below-hero">
     <ul class="trust-strip">
-      <li><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9c-4.5-1-8-4-8-9V6z"/></svg>Safety free, forever</li>
-      <li><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 10V7a6 6 0 0 1 12 0v3 M12 14v3"/><rect x="4" y="10" width="16" height="11" rx="2"/></svg>No account, no tracking</li>
-      <li><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 9a15 15 0 0 1 20 0 M5 12.5a10 10 0 0 1 14 0 M8.5 16a5 5 0 0 1 7 0 M12 19.5h.01"/></svg>Stays on your Wi-Fi</li>
-      <li><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/></svg>The phone you already have</li>
+      <li><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M13.87 3.7L18.13 5.3Q20 6 20 8L20 12C20 17 16.5 20 12 21C7.5 20 4 17 4 12L4 8Q4 6 5.87 5.3L10.13 3.7Q12 3 13.87 3.7Z"/></svg>Safety free, forever</li>
+      <li><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 10L6 7A6 6 0 0 1 18 7L18 10 M12 14L12 17"/><rect x="4" y="10" width="16" height="11" rx="2"/></svg>No account, no tracking</li>
+      <li><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 9A15 15 0 0 1 22 9 M5 12.5A10 10 0 0 1 19 12.5 M8.5 16A5 5 0 0 1 15.5 16 M12 19.5L12.01 19.5"/></svg>Stays on your Wi-Fi</li>
+      <li><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18L13 18"/></svg>The phone you already have</li>
     </ul>
     {build.apkQr && (
       <div class="qr-card"><div class="qr" set:html={build.apkQr} /><p><b>On your phone?</b> Scan this with the camera to get the Android app.</p></div>
@@ -104,12 +104,12 @@ import Brand from "../components/Brand.astro";
         <p>Scenes, sources, recording, clips, meetings, apps and shortcuts on big keys. Keys can run several steps, switch two ways, or sit in folders.</p>
       </article>
       <article class="card value">
-        <span class="value-icon red"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9c-4.5-1-8-4-8-9V6z"/></svg></span>
+        <span class="value-icon red"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M13.87 3.7L18.13 5.3Q20 6 20 8L20 12C20 17 16.5 20 12 21C7.5 20 4 17 4 12L4 8Q4 6 5.87 5.3L10.13 3.7Q12 3 13.87 3.7Z"/></svg></span>
         <h3>A safety net that's always there</h3>
         <p><b>Panic</b> hides everything at once; <b>Undo</b> brings it back. <b>Mic Guard</b> turns your phone red when you talk while muted. A check before you go live.</p>
       </article>
       <article class="card value">
-        <span class="value-icon green"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h12a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H9l-5 4V7a2 2 0 0 1 2-2z"/></svg></span>
+        <span class="value-icon green"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5L18 5A2 2 0 0 1 20 7L20 14A2 2 0 0 1 18 16L11 16Q9 16 7.44 17.25L5.56 18.75Q4 20 4 18L4 7A2 2 0 0 1 6 5Z"/></svg></span>
         <h3>Your audience, close by</h3>
         <p>Twitch, YouTube and Kick chat on the phone in one list, with no account. Your own sounds on a sound board, played straight into OBS.</p>
       </article>
@@ -127,7 +127,7 @@ import Brand from "../components/Brand.astro";
           <svg class="doodle" viewBox="0 0 240 150" aria-hidden="true">
 <rect class="d-fill" x="52" y="22" width="136" height="86" rx="12"/><rect x="52" y="22" width="136" height="86" rx="12"/>
 <rect x="36" y="112" width="168" height="12" rx="6"/>
-<path class="d-accent" d="M120 44v32 M107 63l13 13 13-13 M104 92h32"/>
+<path class="d-accent" d="M120 44L120 76 M107 63L118.59 74.59Q120 76 121.41 74.59L133 63 M104 92L136 92"/>
           </svg>
         </div>
         <span class="how-num">1</span>
@@ -145,10 +145,10 @@ import Brand from "../components/Brand.astro";
 <rect class="d-thin" x="44" y="68" width="14" height="14" rx="3"/>
 <rect class="d-thin" x="72" y="70" width="9" height="9" rx="2"/>
 <rect class="d-fill" x="150" y="14" width="62" height="120" rx="16"/><rect x="150" y="14" width="62" height="120" rx="16"/>
-<path d="M172 122h18"/>
-<path class="d-thin" d="M162 50v-6a4 4 0 0 1 4-4h6 M190 40h6a4 4 0 0 1 4 4v6 M200 84v6a4 4 0 0 1-4 4h-6 M172 94h-6a4 4 0 0 1-4-4v-6"/>
-<path class="d-accent" d="M162 67h38"/>
-<path class="d-soft" d="M120 62c9-7 19-7 26 0"/>
+<path d="M172 122L190 122"/>
+<path class="d-thin" d="M162 50L162 44A4 4 0 0 1 166 40L172 40 M190 40L196 40A4 4 0 0 1 200 44L200 50 M200 84L200 90A4 4 0 0 1 196 94L190 94 M172 94L166 94A4 4 0 0 1 162 90L162 84"/>
+<path class="d-accent" d="M162 67L200 67"/>
+<path class="d-soft" d="M120 62C129 55 139 55 146 62"/>
           </svg>
         </div>
         <span class="how-num">2</span>
@@ -166,12 +166,12 @@ import Brand from "../components/Brand.astro";
 <rect class="d-greenfill" x="68" y="56" width="22" height="22" rx="6"/>
 <rect class="d-accent" x="68" y="56" width="22" height="22" rx="6"/>
 <circle class="d-accent d-thin" cx="79" cy="67" r="20" opacity=".5"/>
-<path class="d-soft" d="M112 78c14-12 28-14 40-8"/>
+<path class="d-soft" d="M112 78C126 66 140 64 152 70"/>
 <rect class="d-fill" x="156" y="46" width="74" height="50" rx="10"/><rect x="156" y="46" width="74" height="50" rx="10"/>
-<path d="M193 96v10 M181 108h24"/>
-<path class="d-thin" d="M166 86l13-11 9 7 8-6 14 10"/>
+<path d="M193 96L193 106 M181 108L205 108"/>
+<path class="d-thin" d="M166 86L177.47 76.29Q179 75 180.58 76.23L186.42 80.77Q188 82 189.6 80.8L194.4 77.2Q196 76 197.63 77.16L210 86"/>
 <circle class="d-greenfill" cx="226" cy="42" r="12"/>
-<path class="d-accent" d="M220 42l4 4 8-8"/>
+<path class="d-accent" d="M220 42L222.59 44.59Q224 46 225.41 44.59L232 38"/>
           </svg>
         </div>
         <span class="how-num">3</span>
@@ -209,8 +209,8 @@ import Brand from "../components/Brand.astro";
       <div class="section-head">
         <h2>Clear keys. Plain words.</h2>
         <div class="carousel-buttons">
-          <button class="btn btn-secondary round-btn" type="button" data-carousel="prev" aria-label="Previous screens"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
-          <button class="btn btn-secondary round-btn" type="button" data-carousel="next" aria-label="More screens"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+          <button class="btn btn-secondary round-btn" type="button" data-carousel="prev" aria-label="Previous screens"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5L9.41 10.59Q8 12 9.41 13.41L15 19"/></svg></button>
+          <button class="btn btn-secondary round-btn" type="button" data-carousel="next" aria-label="More screens"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5L14.59 10.59Q16 12 14.59 13.41L9 19"/></svg></button>
         </div>
       </div>
     </div>
@@ -274,16 +274,16 @@ import Brand from "../components/Brand.astro";
 <rect x="88" y="58" width="26" height="22" rx="6"/>
 <rect class="d-redfill" x="54" y="112" width="60" height="34" rx="10"/>
 <rect class="d-red" x="54" y="112" width="60" height="34" rx="10"/>
-<path class="d-red" d="M84 120l7 3v5c0 4-3 6-7 8-4-2-7-4-7-8v-5z"/>
-<path class="d-soft" d="M150 86c40-30 96-30 132-4"/>
-<path d="M272 73l12 9-14 5"/>
+<path class="d-red" d="M85.84 120.79L89.16 122.21Q91 123 91 125L91 128C91 132 88 134 84 136C80 134 77 132 77 128L77 125Q77 123 78.84 122.21L82.16 120.79Q84 120 85.84 120.79Z"/>
+<path class="d-soft" d="M150 86C190 56 246 56 282 82"/>
+<path d="M272 73L282.4 80.8Q284 82 282.12 82.67L270 87"/>
 <rect class="d-fill" x="300" y="28" width="200" height="120" rx="14"/><rect x="300" y="28" width="200" height="120" rx="14"/>
-<path class="d-dot" d="M314 42h.01 M322 42h.01 M330 42h.01"/>
-<path d="M368 84h48v22a16 16 0 0 1-16 16h-16a16 16 0 0 1-16-16z M416 90a8 8 0 0 1 0 16"/>
-<path class="d-soft" d="M382 66c-4 5 4 8 0 12 M400 64c-4 5 4 8 0 12"/>
-<path d="M456 98a4 4 0 0 1 8 0v10a4 4 0 0 1-8 0z M450 106a10 10 0 0 0 20 0 M460 116v6"/>
-<path class="d-red" d="M448 96l24 28"/>
-<path class="d-blue" d="M470 168c-90 9-230 9-320 0 M162 161l-12 7 12 7"/>
+<path class="d-dot" d="M314 42L314.01 42 M322 42L322.01 42 M330 42L330.01 42"/>
+<path d="M370 84L414 84Q416 84 416 86L416 106A16 16 0 0 1 400 122L384 122A16 16 0 0 1 368 106L368 86Q368 84 370 84Z M416 90A8 8 0 0 1 416 106"/>
+<path class="d-soft" d="M382 66C378 71 386 74 382 78 M400 64C396 69 404 72 400 76"/>
+<path d="M456 98A4 4 0 0 1 464 98L464 108A4 4 0 0 1 456 108Z M450 106A10 10 0 0 0 470 106 M460 116L460 122"/>
+<path class="d-red" d="M448 96L472 124"/>
+<path class="d-blue" d="M470 168C380 177 240 177 150 168 M162 161L151.73 166.99Q150 168 151.73 169.01L162 175"/>
           </svg>
         <span class="tag">Safety · free forever</span>
         <h3>Panic, and Undo</h3>
@@ -292,13 +292,13 @@ import Brand from "../components/Brand.astro";
       <article class="bento-tile red">
         <svg class="doodle" viewBox="0 0 320 150" aria-hidden="true">
 <rect x="14" y="40" width="62" height="32" rx="12"/>
-<path d="M30 72l-4 10 12-10"/>
-<path class="d-dot" d="M32 56h.01 M45 56h.01 M58 56h.01"/>
-<path class="d-soft" d="M88 62c6 6 6 18 0 24 M100 54c10 10 10 30 0 40"/>
+<path d="M30 72L26.74 80.14Q26 82 27.54 80.72L38 72"/>
+<path class="d-dot" d="M32 56L32.01 56 M45 56L45.01 56 M58 56L58.01 56"/>
+<path class="d-soft" d="M88 62C94 68 94 80 88 86 M100 54C110 64 110 84 100 94"/>
 <rect class="d-redfill" x="124" y="12" width="84" height="126" rx="18"/>
 <rect x="124" y="12" width="84" height="126" rx="18"/>
-<path d="M158 52a8 8 0 0 1 16 0v16a8 8 0 0 1-16 0z M150 66a16 16 0 0 0 32 0 M166 82v8 M156 126h20"/>
-<path class="d-red" d="M150 44l32 48 M112 52l-5 5 5 5-5 5 M220 52l5 5-5 5 5 5"/>
+<path d="M158 52A8 8 0 0 1 174 52L174 68A8 8 0 0 1 158 68Z M150 66A16 16 0 0 0 182 66 M166 82L166 90 M156 126L176 126"/>
+<path class="d-red" d="M150 44L182 92 M112 52L108.41 55.59Q107 57 108.41 58.41L110.59 60.59Q112 62 110.59 63.41L107 67 M220 52L223.59 55.59Q225 57 223.59 58.41L221.41 60.59Q220 62 221.41 63.41L225 67"/>
           </svg>
         <span class="tag">Safety · free forever</span>
         <h3>Mic Guard</h3>
@@ -307,17 +307,17 @@ import Brand from "../components/Brand.astro";
       <article class="bento-tile green">
         <svg class="doodle" viewBox="0 0 320 150" aria-hidden="true">
 <rect class="d-fill" x="24" y="14" width="172" height="34" rx="12"/><rect x="24" y="14" width="172" height="34" rx="12"/>
-<path d="M40 48l-4 9 13-9"/>
-<path class="d-purple d-dot" d="M42 31h.01"/>
-<path class="d-thin" d="M56 27h100 M56 37h60"/>
+<path d="M40 48L36.81 55.17Q36 57 37.64 55.86L49 48"/>
+<path class="d-purple d-dot" d="M42 31L42.01 31"/>
+<path class="d-thin" d="M56 27L156 27 M56 37L116 37"/>
 <rect class="d-fill" x="96" y="58" width="196" height="34" rx="12"/><rect x="96" y="58" width="196" height="34" rx="12"/>
-<path d="M274 92l4 9-13-9"/>
-<path class="d-red d-dot" d="M114 75h.01"/>
-<path class="d-thin" d="M128 71h126 M128 81h76"/>
+<path d="M274 92L277.19 99.17Q278 101 276.36 99.86L265 92"/>
+<path class="d-red d-dot" d="M114 75L114.01 75"/>
+<path class="d-thin" d="M128 71L254 71 M128 81L204 81"/>
 <rect class="d-fill" x="44" y="102" width="172" height="34" rx="12"/><rect x="44" y="102" width="172" height="34" rx="12"/>
-<path d="M60 136l-4 9 13-9"/>
-<path class="d-accent d-dot" d="M62 119h.01"/>
-<path class="d-thin" d="M76 115h106 M76 125h58"/>
+<path d="M60 136L56.81 143.17Q56 145 57.64 143.86L69 136"/>
+<path class="d-accent d-dot" d="M62 119L62.01 119"/>
+<path class="d-thin" d="M76 115L182 115 M76 125L134 125"/>
           </svg>
         <span class="tag">Your audience</span>
         <h3>Live chat, one list</h3>
@@ -332,9 +332,9 @@ import Brand from "../components/Brand.astro";
 <rect x="186" y="76" width="54" height="46" rx="12"/>
 <rect class="d-greenfill" x="124" y="76" width="54" height="46" rx="12"/>
 <rect class="d-accent" x="124" y="76" width="54" height="46" rx="12"/>
-<path class="d-accent" d="M147 110V88l13-4v20"/>
-<path class="d-accent d-dot" d="M144 110h.01 M157 106h.01"/>
-<path class="d-accent" d="M256 74c8 8 8 20 0 28 M270 66c14 14 14 34 0 48"/>
+<path class="d-accent" d="M147 110L147 90Q147 88 148.91 87.41L158.09 84.59Q160 84 160 86L160 104"/>
+<path class="d-accent d-dot" d="M144 110L144.01 110 M157 106L157.01 106"/>
+<path class="d-accent" d="M256 74C264 82 264 94 256 102 M270 66C284 80 284 100 270 114"/>
           </svg>
         <span class="tag">Your audience</span>
         <h3>Your own sound board</h3>
@@ -345,9 +345,9 @@ import Brand from "../components/Brand.astro";
 <rect class="d-fill" x="98" y="16" width="124" height="126" rx="16"/><rect x="98" y="16" width="124" height="126" rx="16"/>
 <rect class="d-fill" x="136" y="8" width="48" height="16" rx="6"/>
 <rect x="136" y="8" width="48" height="16" rx="6"/>
-<path class="d-accent" d="M116 46l6 6 10-10 M116 74l6 6 10-10 M116 126l6 6 10-10"/>
-<path class="d-thin" d="M144 48h60 M144 76h52 M144 128h56"/>
-<path class="d-amber" d="M124 92v9 M124 108h.01 M144 102h46"/>
+<path class="d-accent" d="M116 46L120.59 50.59Q122 52 123.41 50.59L132 42 M116 74L120.59 78.59Q122 80 123.41 78.59L132 70 M116 126L120.59 130.59Q122 132 123.41 130.59L132 122"/>
+<path class="d-thin" d="M144 48L204 48 M144 76L196 76 M144 128L200 128"/>
+<path class="d-amber" d="M124 92L124 101 M124 108L124.01 108 M144 102L190 102"/>
           </svg>
         <span class="tag">Safety · free forever</span>
         <h3>A check before you go live</h3>
@@ -360,13 +360,13 @@ import Brand from "../components/Brand.astro";
 <rect class="d-fill" x="218" y="44" width="72" height="60" rx="14"/><rect x="218" y="44" width="72" height="60" rx="14"/>
 <rect class="d-fill" x="318" y="44" width="72" height="60" rx="14"/><rect x="318" y="44" width="72" height="60" rx="14"/>
 <rect x="38" y="62" width="32" height="22" rx="4"/>
-<path d="M54 84v6 M46 90h16"/>
+<path d="M54 84L54 90 M46 90L62 90"/>
 <circle cx="154" cy="74" r="15"/>
-<path d="M154 66v8l6 4"/>
-<path d="M248 60a6 6 0 0 1 12 0v14a6 6 0 0 1-12 0z M242 72a12 12 0 0 0 24 0 M254 84v6"/>
-<path class="d-red" d="M340 62c-8 8-8 16 0 24 M368 62c8 8 8 16 0 24"/>
-<path class="d-red d-dot big" d="M354 74h.01"/>
-<path class="d-soft" d="M94 74h18 M194 74h18 M294 74h18"/>
+<path d="M154 66L154 72Q154 74 155.66 75.11L160 78"/>
+<path d="M248 60A6 6 0 0 1 260 60L260 74A6 6 0 0 1 248 74Z M242 72A12 12 0 0 0 266 72 M254 84L254 90"/>
+<path class="d-red" d="M340 62C332 70 332 78 340 86 M368 62C376 70 376 78 368 86"/>
+<path class="d-red d-dot big" d="M354 74L354.01 74"/>
+<path class="d-soft" d="M94 74L112 74 M194 74L212 74 M294 74L312 74"/>
           </svg>
         <span class="tag">Control</span>
         <h3>Keys with steps</h3>
@@ -381,17 +381,17 @@ import Brand from "../components/Brand.astro";
 <rect class="d-thin" x="44" y="72" width="52" height="26" rx="6"/>
 <rect class="d-thin" x="104" y="72" width="52" height="26" rx="6"/>
 <circle cx="70" cy="47" r="6"/>
-<path d="M60 62a10 6 0 0 1 20 0"/>
-<path class="d-soft" d="M196 70c20-16 44-16 62 0"/>
-<path d="M248 62l11 9-13 4"/>
+<path d="M60 62A10 6 0 0 1 80 62"/>
+<path class="d-soft" d="M196 70C216 54 240 54 258 70"/>
+<path d="M248 62L257.45 69.73Q259 71 257.09 71.59L246 75"/>
 <rect class="d-fill" x="282" y="14" width="76" height="126" rx="18"/><rect x="282" y="14" width="76" height="126" rx="18"/>
 <rect x="292" y="30" width="26" height="26" rx="7"/>
 <rect x="324" y="30" width="26" height="26" rx="7"/>
 <rect x="292" y="62" width="26" height="26" rx="7"/>
 <rect x="324" y="62" width="26" height="26" rx="7"/>
-<path class="d-thin" d="M302 38a3 3 0 0 1 6 0v7a3 3 0 0 1-6 0z M330 40h9v8h-9z M339 42l5-3v10l-5-3"/>
-<path class="d-purple" d="M300 80v-8 M305 80v-10 M310 80v-8"/>
-<path class="d-red" d="M330 78a7 5 0 0 1 14 0"/>
+<path class="d-thin" d="M302 38A3 3 0 0 1 308 38L308 45A3 3 0 0 1 302 45Z M332 40L337 40Q339 40 339 42L339 46Q339 48 337 48L332 48Q330 48 330 46L330 42Q330 40 332 40Z M339 42L342.29 40.03Q344 39 344 41L344 47Q344 49 342.29 47.97L339 46"/>
+<path class="d-purple" d="M300 80L300 72 M305 80L305 70 M310 80L310 72"/>
+<path class="d-red" d="M330 78A7 5 0 0 1 344 78"/>
           </svg>
         <span class="tag">Work, and every day</span>
         <h3>Decks that switch by themselves</h3>
@@ -399,12 +399,12 @@ import Brand from "../components/Brand.astro";
       </article>
     </div>
     <ul class="mini-features">
-      <li><span class="value-icon blue small"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8a1 1 0 0 1 1-1h6l2 2h8a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/></svg></span><div><b>Two-way keys and folders</b><span>One key for on and off; folders keep big decks tidy.</span></div></li>
+      <li><span class="value-icon blue small"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8A1 1 0 0 1 4 7L8.59 7Q10 7 11 8L11 8Q12 9 13.41 9L20 9A1 1 0 0 1 21 10L21 18A1 1 0 0 1 20 19L4 19A1 1 0 0 1 3 18Z"/></svg></span><div><b>Two-way keys and folders</b><span>One key for on and off; folders keep big decks tidy.</span></div></li>
       <li><span class="value-icon blue small"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="11" height="12" rx="2"/><rect x="17" y="4" width="4" height="16" rx="1.5"/></svg></span><div><b>Vertical streams</b><span>A vertical stream next to your main one, with its own keys.</span></div></li>
       <li><span class="value-icon green small"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="7" height="16" rx="2"/><rect x="14" y="4" width="7" height="16" rx="2"/></svg></span><div><b>Two phones, two jobs</b><span>An old phone reads chat; the other holds your keys.</span></div></li>
-      <li><span class="value-icon purple small"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="8" width="16" height="12" rx="2"/><path d="M9 8V6a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2 M4 13h16"/></svg></span><div><b>No OBS needed</b><span>Shortcuts, apps, websites and media keys work on their own.</span></div></li>
-      <li><span class="value-icon purple small"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 4v6h8V4 M8 14h8"/></svg></span><div><b>Backups and Find a key</b><span>Copies of your decks are kept; search finds any key.</span></div></li>
-      <li><span class="value-icon red small"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8 M12 17v4"/></svg></span><div><b>Never in your stream's path</b><span>It only sends commands. If it stops, your stream carries on.</span></div></li>
+      <li><span class="value-icon purple small"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="8" width="16" height="12" rx="2"/><path d="M9 8L9 6A1 1 0 0 1 10 5L14 5A1 1 0 0 1 15 6L15 8 M4 13L20 13"/></svg></span><div><b>No OBS needed</b><span>Shortcuts, apps, websites and media keys work on their own.</span></div></li>
+      <li><span class="value-icon purple small"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 4L8 8Q8 10 10 10L14 10Q16 10 16 8L16 4 M8 14L16 14"/></svg></span><div><b>Backups and Find a key</b><span>Copies of your decks are kept; search finds any key.</span></div></li>
+      <li><span class="value-icon red small"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21L16 21 M12 17L12 21"/></svg></span><div><b>Never in your stream's path</b><span>It only sends commands. If it stops, your stream carries on.</span></div></li>
     </ul>
     <p class="note-line"><a href="docs/index.html">See how each one works →</a></p>
   </section>
@@ -461,12 +461,12 @@ import Brand from "../components/Brand.astro";
     <p class="eyebrow">Why trust it</p>
     <h2>A new name, so here is exactly what it does and doesn't do.</h2>
     <div class="trust-grid">
-      <div class="trust-item"><span class="value-icon green small"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 10V7a6 6 0 0 1 12 0v3 M12 14v3"/><rect x="4" y="10" width="16" height="11" rx="2"/></svg></span><div><b>No account, no tracking</b><p>Nothing to sign up for. No trackers or ads, in the app or on this site.</p></div></div>
-      <div class="trust-item"><span class="value-icon green small"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 9a15 15 0 0 1 20 0 M5 12.5a10 10 0 0 1 14 0 M8.5 16a5 5 0 0 1 7 0 M12 19.5h.01"/></svg></span><div><b>Your things stay home</b><p>Audio, video, chat, sounds and decks stay on your laptop and phone. Mic Guard reads a sound level only; nothing is recorded.</p></div></div>
-      <div class="trust-item"><span class="value-icon green small"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8 M12 17v4"/></svg></span><div><b>Never in your stream's path</b><p>The app only sends commands to OBS. Close it, and your stream carries on.</p></div></div>
-      <div class="trust-item"><span class="value-icon green small"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg></span><div><b>It never guesses</b><p>A key lights up only after OBS confirms it. If OBS didn't do it, the key doesn't pretend.</p></div></div>
-      <div class="trust-item"><span class="value-icon green small"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9c-4.5-1-8-4-8-9V6z"/></svg></span><div><b>Locked to your phones</b><p>Every tap is signed, so nothing else on your Wi-Fi can press your keys. A phone can't add keys that run programs.</p></div></div>
-      <div class="trust-item"><span class="value-icon green small"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h12a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H9l-5 4V7a2 2 0 0 1 2-2z M8 9h8 M8 12h5"/></svg></span><div><b>Honest about what's measured</b><p>No speed or CPU numbers until we've measured them on real hardware. Every change is listed in What's new below.</p></div></div>
+      <div class="trust-item"><span class="value-icon green small"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 10L6 7A6 6 0 0 1 18 7L18 10 M12 14L12 17"/><rect x="4" y="10" width="16" height="11" rx="2"/></svg></span><div><b>No account, no tracking</b><p>Nothing to sign up for. No trackers or ads, in the app or on this site.</p></div></div>
+      <div class="trust-item"><span class="value-icon green small"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 9A15 15 0 0 1 22 9 M5 12.5A10 10 0 0 1 19 12.5 M8.5 16A5 5 0 0 1 15.5 16 M12 19.5L12.01 19.5"/></svg></span><div><b>Your things stay home</b><p>Audio, video, chat, sounds and decks stay on your laptop and phone. Mic Guard reads a sound level only; nothing is recorded.</p></div></div>
+      <div class="trust-item"><span class="value-icon green small"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21L16 21 M12 17L12 21"/></svg></span><div><b>Never in your stream's path</b><p>The app only sends commands to OBS. Close it, and your stream carries on.</p></div></div>
+      <div class="trust-item"><span class="value-icon green small"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6L10.41 15.59Q9 17 7.59 15.59L4 12"/></svg></span><div><b>It never guesses</b><p>A key lights up only after OBS confirms it. If OBS didn't do it, the key doesn't pretend.</p></div></div>
+      <div class="trust-item"><span class="value-icon green small"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M13.87 3.7L18.13 5.3Q20 6 20 8L20 12C20 17 16.5 20 12 21C7.5 20 4 17 4 12L4 8Q4 6 5.87 5.3L10.13 3.7Q12 3 13.87 3.7Z"/></svg></span><div><b>Locked to your phones</b><p>Every tap is signed, so nothing else on your Wi-Fi can press your keys. A phone can't add keys that run programs.</p></div></div>
+      <div class="trust-item"><span class="value-icon green small"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5L18 5A2 2 0 0 1 20 7L20 14A2 2 0 0 1 18 16L11 16Q9 16 7.44 17.25L5.56 18.75Q4 20 4 18L4 7A2 2 0 0 1 6 5Z M8 9L16 9 M8 12L13 12"/></svg></span><div><b>Honest about what's measured</b><p>No speed or CPU numbers until we've measured them on real hardware. Every change is listed in What's new below.</p></div></div>
     </div>
     <p class="note-line">This is an early, free test build. Windows may warn about it because it isn't signed yet: see <a href="#help">Quick answers</a>. <a href="docs/privacy.html">Read the privacy page →</a></p>
   </section>
@@ -537,7 +537,7 @@ import Brand from "../components/Brand.astro";
         <p class="muted">Free. No account. Works on the phone you already have.</p>
       </div>
       <a class="dl primary" href={build.files.setup.url} download>
-        <svg class="dl-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11 M7 10l5 5 5-5 M5 20h14"/></svg>
+        <svg class="dl-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4L12 15 M7 10L10.59 13.59Q12 15 13.41 13.59L17 10 M5 20L19 20"/></svg>
         <span class="dl-text"><b>Download for Windows</b><small>Free · {size(build.files.setup)}</small></span>
       </a>
     </div>
