@@ -34,7 +34,7 @@ fn quietly<T>(make: impl FnOnce() -> T) -> T {
 }
 
 /// The window's HWND on Windows, once it exists; 0 before, or elsewhere.
-fn handle(window: &slint::Window) -> isize {
+pub(crate) fn handle(window: &slint::Window) -> isize {
     window
         .with_winit_window(|winit| match winit.window_handle().map(|h| h.as_raw()) {
             Ok(RawWindowHandle::Win32(win32)) => win32.hwnd.get(),
@@ -141,6 +141,7 @@ impl Floats {
             }
             return;
         }
+        crate::ui::paint(&mini.global::<crate::ui::Theme>(), &view.settings);
         let keys = mini_deck::keys(view);
         let tiles: Vec<KeyTile> = crate::words::tiles(&keys, view)
             .into_iter()
@@ -153,6 +154,9 @@ impl Floats {
                 has_color: tile.color.is_some(),
                 color: crate::ui::colour(tile.color),
                 folder: tile.folder,
+                scene: tile.scene,
+                hold: tile.hold,
+                words: tile.words,
                 // The mini deck stays light: no pictures on top of a game
                 has_picture: false,
                 picture: Default::default(),

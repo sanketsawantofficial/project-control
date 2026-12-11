@@ -26,6 +26,9 @@ pub struct Look {
     /// Top and bottom of each soft fall
     pub card: (Rgb, Rgb),
     pub card_raised: (Rgb, Rgb),
+    /// A thin line round cards. Off for AMOLED Black, where cards stand apart by their
+    /// lighter tone alone (Material 3's tonal surfaces); inputs and controls keep theirs.
+    pub card_outline: bool,
     pub button: (Rgb, Rgb),
     pub button_hover: (Rgb, Rgb),
     pub sidebar: (Rgb, Rgb),
@@ -59,6 +62,37 @@ pub struct Accent {
 }
 
 pub static LOOKS: &[Look] = &[
+    // AMOLED Black, the default (owner, 10 December 2026): a pure black background that
+    // turns OLED pixels off, neutral grey cards that step up without borders, soft white
+    // words (pure white glares on black), and no glow.
+    Look {
+        id: "amoled",
+        name: "AMOLED Black",
+        bg: 0x000000,
+        surface_1: 0x0F0F10,
+        surface_2: 0x161618,
+        surface_3: 0x1F1F22,
+        sunken: 0x050506,
+        line: 0x1C1C1F,
+        line_2: 0x2A2A2E,
+        line_strong: 0x6E6E76,
+        text: 0xF5F5F7,
+        text_2: 0xA1A1A8,
+        text_3: 0x8E8E96,
+        glow_top: 0x000000,
+        card: (0x161618, 0x121214),
+        card_raised: (0x1C1C1F, 0x18181B),
+        card_outline: false,
+        button: (0x1F1F22, 0x1A1A1D),
+        button_hover: (0x28282C, 0x222226),
+        sidebar: (0x000000, 0x000000),
+        nav_on: (0x1F1F22, 0x1C1C1F),
+        day: false,
+        live_text: DARK_STATUS.0,
+        ok_text: DARK_STATUS.1,
+        warn_text: DARK_STATUS.2,
+        accent: None,
+    },
     Look {
         id: "midnight",
         name: "Midnight",
@@ -76,6 +110,7 @@ pub static LOOKS: &[Look] = &[
         glow_top: 0x1A1530,
         card: (0x181523, 0x13111D),
         card_raised: (0x1F1B2C, 0x191624),
+        card_outline: true,
         button: (0x28243A, 0x201C2E),
         button_hover: (0x2E2A42, 0x252136),
         sidebar: (0x15131F, 0x13111C),
@@ -103,6 +138,7 @@ pub static LOOKS: &[Look] = &[
         glow_top: 0x16181C,
         card: (0x191A1D, 0x141518),
         card_raised: (0x212226, 0x1B1C20),
+        card_outline: true,
         button: (0x2A2C31, 0x222428),
         button_hover: (0x313339, 0x292B30),
         sidebar: (0x17181B, 0x141518),
@@ -130,6 +166,7 @@ pub static LOOKS: &[Look] = &[
         glow_top: 0x122033,
         card: (0x121C29, 0x0E1721),
         card_raised: (0x192534, 0x152030),
+        card_outline: true,
         button: (0x212E3F, 0x1A2534),
         button_hover: (0x283648, 0x202C3C),
         sidebar: (0x101A26, 0x0E1721),
@@ -158,6 +195,7 @@ pub static LOOKS: &[Look] = &[
         glow_top: 0xE6E1FA,
         card: (0xFFFFFF, 0xFCFCFE),
         card_raised: (0xFFFFFF, 0xF8F8FB),
+        card_outline: true,
         button: (0xFFFFFF, 0xECECF1),
         button_hover: (0xF6F6F9, 0xE6E6EC),
         sidebar: (0xEBEBF0, 0xE6E6EC),
@@ -187,6 +225,7 @@ pub static LOOKS: &[Look] = &[
         glow_top: 0x3A1032,
         card: (0x0F2C38, 0x0B232D),
         card_raised: (0x14343F, 0x102C37),
+        card_outline: true,
         button: (0x18414F, 0x133743),
         button_hover: (0x1D4B5B, 0x17404E),
         sidebar: (0x0A2029, 0x081B23),
@@ -261,7 +300,10 @@ pub fn link_for(look: &Look, accent: &Accent) -> Rgb {
     link
 }
 
-/// The look with this id, or Midnight.
+/// The look with this id, or the default (the first, AMOLED Black).
+/// The look a new install starts with.
+pub const DEFAULT_LOOK: &str = "amoled";
+
 pub fn look(id: &str) -> &'static Look {
     LOOKS.iter().find(|look| look.id == id).unwrap_or(&LOOKS[0])
 }
@@ -433,6 +475,25 @@ pub fn accent_for(id: &str, hue: u16) -> (Accent, bool) {
         own_accent(f64::from(hue))
     } else {
         (*accent(id), false)
+    }
+}
+
+/// Key styles in words, for Settings, and back (plan 4.5).
+pub const KEY_STYLES: [&str; 3] = ["Soft", "Solid", "Outline"];
+
+pub fn key_style_words(style: &str) -> &'static str {
+    match style {
+        "solid" => "Solid",
+        "outline" => "Outline",
+        _ => "Soft",
+    }
+}
+
+pub fn key_style_level(words: &str) -> &'static str {
+    match words {
+        "Solid" => "solid",
+        "Outline" => "outline",
+        _ => "soft",
     }
 }
 

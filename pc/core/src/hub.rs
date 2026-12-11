@@ -1,5 +1,4 @@
-//! The hub: what phones and the PC say to each other once a phone is signed in (the
-//! twin of project_control/core/hub.py, in the new link's words).
+//! The hub: what phones and the PC say to each other once a phone is signed in.
 //!
 //! It holds the deck, the live state and the runner, and turns each phone message into
 //! OBS work and answers, and each OBS event into news for the phones. It never holds
@@ -183,6 +182,7 @@ impl Hub {
         runner: Arc<Runner>,
     ) -> (Hub, mpsc::UnboundedReceiver<Outgoing>) {
         let (out, receiver) = mpsc::unbounded_channel();
+        runner.set_connections(settings.connections.clone());
         let state = State {
             settings,
             deck_id: new_id(),
@@ -910,6 +910,17 @@ impl Hub {
             {
                 state.show.run = None;
             }
+            self.inner
+                .runner
+                .set_connections(settings.connections.clone());
+            // A deleted counter, stopwatch or countdown key stops counting
+            let kept: std::collections::HashSet<&str> = settings
+                .profiles
+                .iter()
+                .flat_map(all_keys)
+                .map(|key| key.id.as_str())
+                .collect();
+            state.show.clocks.retain(|id, _| kept.contains(id.as_str()));
             state.settings = settings;
             state.deck_id = new_id();
             state.second.clear();
@@ -1257,6 +1268,14 @@ impl Hub {
         let (key, second) = found;
         // A long press, two taps or Shift run their own job; only a tap flips a two-way key
         let slot = message["slot"].as_str();
+        // A counter, stopwatch or countdown: a tap counts, a long press with no job resets
+        if let [step] = key.steps() {
+            if crate::plan::CLOCK_KEYS.contains(&step.id.as_str())
+                && (slot.is_none() || (slot == Some(LONG_PRESS) && key.long_press.is_none()))
+            {
+                return self.key_clock(&key.id, &step.id, slot.is_some());
+            }
+        }
         let doing: &Key = match slot {
             Some(name) => match key.slot(name) {
                 Some(job) => job,
@@ -1734,6 +1753,23 @@ impl Hub {
         Outcome::done(format!("Break: {minutes} min"))
     }
 
+    /// A tap (or a reset) of a counter, stopwatch or countdown key.
+    fn key_clock(&self, key: &str, kind: &str, reset: bool) -> Outcome {
+        let said = {
+            let mut state = self.state();
+            let clock = state.show.clocks.entry(key.to_string()).or_default();
+            if reset {
+                *clock = crate::plan::KeyClock::default();
+                "Back to 0".to_string()
+            } else {
+                clock.tap(kind, Instant::now())
+            }
+        };
+        self.send_state();
+        self.keep_ticking();
+        Outcome::done(said)
+    }
+
     /// While the show counts, everyone hears the state once a second, so keys' words
     /// ("Intro: 4:12 left") stay true. Stops by itself once nothing counts.
     fn keep_ticking(&self) {
@@ -2024,6 +2060,14 @@ fn show_words(state: &State, message: &mut Value) {
                 .brb
                 .as_ref()
                 .map(|brb| crate::plan::break_key_words(brb, now)),
+            kind if crate::plan::CLOCK_KEYS.contains(&kind) => {
+                let minutes = step
+                    .field("minutes")
+                    .and_then(|m| m.parse().ok())
+                    .unwrap_or(5);
+                let clock = show.clocks.get(&key.id).cloned().unwrap_or_default();
+                Some(clock.words(kind, minutes, now))
+            }
             _ => None,
         };
         if let Some((text, tone)) = said {
@@ -2094,7 +2138,7 @@ fn deck_message(state: &State) -> Value {
     let pages: Vec<Value> = profile
         .pages
         .iter()
-        .map(|page| json!({"id": page.id, "name": page.name, "keys": page.keys.iter().map(key_info).collect::<Vec<_>>()}))
+        .map(|page| json!({"id": page.id, "name": page.name, "keys": page_keys(&page.keys)}))
         .collect();
     let vertical = settings
         .profile()
@@ -2122,7 +2166,8 @@ fn deck_message(state: &State) -> Value {
         "plan": settings.plan.iter().map(crate::plan::Part::to_json).collect::<Vec<_>>(),
         "showBar": profile.show_bar,
         "tabs": {"order": profile.tab_order, "hide": profile.hide_tabs},
-        "me": {"name": settings.me_name, "color": settings.me_color},
+        // The picture by its id only: the phone gets its pixels as a key picture
+        "me": {"name": settings.me_name, "color": settings.me_color, "picture": settings.me_picture},
         "panic": !settings.panic.is_empty(),
         "panicAskFirst": settings.panic_ask_first,
         "usesObs": settings.use_obs,
@@ -2160,6 +2205,10 @@ fn pictures_shown(settings: &Settings) -> BTreeSet<String> {
     {
         add(key, &mut ids);
     }
+    // The person's own picture (plan 5.3) travels the same way
+    if let Some(id) = crate::pictures::id_of(&settings.me_picture) {
+        ids.insert(id.to_string());
+    }
     ids
 }
 
@@ -2184,6 +2233,22 @@ fn all_keys(profile: &crate::deck::Profile) -> Vec<&Key> {
 }
 
 /// What the phone needs to draw a key: never what it runs.
+/// A page's keys for the phones. Two keys with the same icon on one page (Teams mute and
+/// Zoom mute) both keep their names: an icon alone would make them look the same.
+fn page_keys(keys: &[Key]) -> Vec<Value> {
+    let mut infos: Vec<Value> = keys.iter().map(key_info).collect();
+    let icons: Vec<Value> = infos.iter().map(|info| info["icon"].clone()).collect();
+    for info in infos.iter_mut() {
+        let twins = icons.iter().filter(|icon| **icon == info["icon"]).count();
+        if twins > 1 {
+            if let Value::Object(info) = info {
+                info.remove("iconOnly");
+            }
+        }
+    }
+    infos
+}
+
 fn key_info(key: &Key) -> Value {
     let mut info = key_kind(key);
     if !key.color.is_empty() {
@@ -2193,6 +2258,10 @@ fn key_info(key: &Key) -> Value {
         // Two-way: the phone shows what the next tap does
         let other = key_kind(second);
         info["second"] = json!({"label": other["label"], "icon": other["icon"]});
+        // Its name says which way the next tap goes
+        if let Value::Object(info) = &mut info {
+            info.remove("iconOnly");
+        }
         info["needsObs"] = json!(info["needsObs"] == true || other["needsObs"] == true);
     }
     // The other jobs: that they're there, and their names, never what they run
@@ -2207,6 +2276,13 @@ fn key_info(key: &Key) -> Value {
             info["needsObs"] = json!(info["needsObs"] == true || other["needsObs"] == true);
         }
     }
+    if key.long_press.is_none() {
+        if let [step] = key.steps() {
+            if crate::plan::CLOCK_KEYS.contains(&step.id.as_str()) && step.id != "countdown" {
+                slots.insert(LONG_PRESS.into(), json!({"label": "Reset", "icon": "undo"}));
+            }
+        }
+    }
     if !slots.is_empty() {
         info["slots"] = Value::Object(slots);
     }
@@ -2218,7 +2294,9 @@ fn key_kind(key: &Key) -> Value {
         Body::Folder(pages) => {
             let pages: Vec<Value> = pages
                 .iter()
-                .map(|page| json!({"id": page.id, "name": page.name, "keys": page.keys.iter().map(key_info).collect::<Vec<_>>()}))
+                .map(
+                    |page| json!({"id": page.id, "name": page.name, "keys": page_keys(&page.keys)}),
+                )
                 .collect();
             json!({
                 "id": key.id,
@@ -2264,9 +2342,61 @@ fn key_kind(key: &Key) -> Value {
             if let (Value::Object(info), Value::Object(target)) = (&mut info, target(action)) {
                 info.extend(target);
             }
+            // Only a key as the app made it: a name or icon of your own always shows
+            let own_name = !key.label.is_empty()
+                && action_type(&action.id).is_some_and(|kind| kind.label != key.label);
+            let own_icon = !key.icon.is_empty()
+                && action_type(&action.id).is_some_and(|kind| kind.icon != key.icon);
+            if icon_alone(action) && !icon.is_empty() && !own_name && !own_icon {
+                info["iconOnly"] = json!(true);
+            }
+            // An app key with its program's own icon shows the app's logo alone (plan 7.2);
+            // the name stays for screen readers, and Show words brings it back
+            if action.id == "app" && crate::pictures::id_of(&key.icon).is_some() {
+                info["iconOnly"] = json!(true);
+            }
             info
         }
     }
+}
+
+/// Actions whose icon everyone reads the same way (plan 5.6): go live, record, clip, mark,
+/// mic, camera, hand, copy, undo… Anything else keeps its name on the key.
+const ICON_SAYS_IT: &[&str] = &[
+    "stream.start",
+    "stream.stop",
+    "record.toggle",
+    "record.start",
+    "record.stop",
+    "record.pause.toggle",
+    "replay.save",
+    "chapter.add",
+    "virtualcam.toggle",
+    "mic.all.toggle",
+    "mic.all.mute",
+    "mic.all.unmute",
+    "work.find",
+    "work.screenshot",
+    "work.snap_left",
+    "work.snap_right",
+    "work.maximize",
+    "present.next",
+    "present.previous",
+];
+const ICON_SAYS_IT_ENDS: &[&str] = &[
+    ".mute", ".camera", ".hand", ".leave", ".deafen", ".play", ".undo", ".redo", ".save",
+    ".marker", ".split", ".copy", ".paste", ".cut",
+];
+
+/// A key whose icon says it all (plan 5.6): a well-known action that needs nothing picked
+/// (no scene, source, app or keys), so its name adds nothing the icon can't say. Phones
+/// still read the name aloud, and Show words brings it back.
+pub fn icon_alone(action: &Action) -> bool {
+    let known = ICON_SAYS_IT.contains(&action.id.as_str())
+        || ICON_SAYS_IT_ENDS.iter().any(|end| action.id.ends_with(end));
+    known
+        && action_type(&action.id)
+            .is_some_and(|kind| kind.fields.iter().all(|field| !field.required))
 }
 
 fn needs_obs(action: &Action) -> bool {
@@ -2299,11 +2429,13 @@ fn phone_look(settings: &Settings) -> Value {
         "accent": format!("#{:06X}", accent.accent),
         "link": format!("#{:06X}", accent.link),
         "contrast": settings.contrast,
+        "keyStyle": settings.key_style,
     });
-    // A dark look's surfaces and words go to the phone too. A light look stays on the PC:
-    // the phone is a deck in a dim room, and its keys are drawn for dark surfaces.
+    // A dark look's surfaces and words go to the phone too, Midnight's included (the phone's
+    // own look is AMOLED Black). A light look stays on the PC: the phone is a deck in a dim
+    // room, and its keys are drawn for dark surfaces.
     let chosen = crate::looks::look(&settings.look);
-    if !chosen.day && chosen.id != "midnight" {
+    if !chosen.day {
         let hex = |c: crate::looks::Rgb| format!("#{c:06X}");
         look["surfaces"] = json!({
             "bg": hex(chosen.bg),

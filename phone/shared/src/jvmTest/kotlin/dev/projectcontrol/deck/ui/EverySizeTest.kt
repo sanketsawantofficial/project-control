@@ -16,7 +16,7 @@ import kotlin.test.assertTrue
 
 /**
  * The build guide's sizes (section 10), each with every key size, then 200% text and
- * Hindi: every key keeps its height (96 dp at Large and Medium, 56 dp at Small and List)
+ * Hindi: every key keeps its height (96 dp at Large and Medium upright, 56 dp on its side and at Small and List)
  * and stays inside the screen's width. Measured from the laid-out screen, not worked out.
  */
 @OptIn(ExperimentalTestApi::class)
@@ -30,9 +30,9 @@ class EverySizeTest {
             {"type": "deck", "id": "d1", "profile": "Streaming", "profiles": ["Streaming", "Work"], "panic": true,
              "pages": [{"id": "p1", "name": "Scenes", "keys": [
                {"id": "k1", "label": "Starting soon", "icon": "scene", "kind": "scene", "scene": "Starting soon", "needsObs": true},
-               {"id": "k2", "label": "Gameplay", "icon": "game", "kind": "scene", "scene": "Gameplay", "needsObs": true},
+               {"id": "k2", "label": "Gameplay", "icon": "gamepad", "kind": "scene", "scene": "Gameplay", "needsObs": true},
                {"id": "k3", "label": "Mic", "icon": "mic", "kind": "mute.toggle", "source": "Mic/Aux", "needsObs": true},
-               {"id": "k4", "label": "Save clip", "icon": "clip", "kind": "replay.save", "needsObs": true},
+               {"id": "k4", "label": "Save clip", "icon": "scissors", "kind": "replay.save", "needsObs": true},
                {"id": "k5", "label": "Record", "icon": "record", "kind": "record.toggle", "needsObs": true}
              ]}], "bar": []}
             """,
@@ -56,7 +56,8 @@ class EverySizeTest {
                 }
             }
             waitForIdle()
-            val tall = if (size == KeySize.Large || size == KeySize.Medium) 96f else 56f
+            // On its side three rows share the height (owner, 10 December 2026): 56 dp there
+            val tall = if ((size == KeySize.Large || size == KeySize.Medium) && !onItsSide(width, height)) 96f else 56f
             val said = "$width x $height, ${size.name}, $text%, ${language.name}"
             var seen = 0
             for (label in labels) {

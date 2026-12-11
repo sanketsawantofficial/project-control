@@ -1,0 +1,96 @@
+{
+  "version": 2,
+  "kind": "decks",
+  "group": "Editing apps",
+  "about": "Brush, eraser, move, crop, layers and save in Photoshop",
+  "profiles": [
+    {
+      "name": "Photoshop",
+      "pages": [
+        {
+          "name": "Tools",
+          "keys": [
+            {
+              "label": "Brush",
+              "action": {
+                "do": "photoshop.brush"
+              }
+            },
+            {
+              "label": "Eraser",
+              "action": {
+                "do": "photoshop.eraser"
+              }
+            },
+            {
+              "label": "Move",
+              "action": {
+                "do": "photoshop.move"
+              }
+            },
+            {
+              "label": "Crop",
+              "action": {
+                "do": "photoshop.crop"
+              }
+            },
+            {
+              "label": "Transform",
+              "action": {
+                "do": "photoshop.transform"
+              }
+            },
+            {
+              "label": "New layer",
+              "action": {
+                "do": "photoshop.layer"
+              }
+            },
+            {
+              "label": "Duplicate",
+              "action": {
+                "do": "photoshop.duplicate"
+              }
+            },
+            {
+              "label": "Deselect",
+              "action": {
+                "do": "photoshop.deselect"
+              }
+            },
+            {
+              "label": "Fit on screen",
+              "action": {
+                "do": "photoshop.fit"
+              }
+            },
+            {
+              "label": "Undo",
+              "action": {
+                "do": "photoshop.undo"
+              }
+            },
+            {
+              "label": "Redo",
+              "action": {
+                "do": "photoshop.redo"
+              }
+            },
+            {
+              "label": "Save",
+              "action": {
+                "do": "photoshop.save"
+              }
+            },
+            {
+              "label": "Save as",
+              "action": {
+                "do": "photoshop.save_as"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

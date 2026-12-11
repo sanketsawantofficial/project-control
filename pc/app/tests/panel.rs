@@ -29,7 +29,6 @@ async fn start() -> (FakeObs, Engine, u16, PanelKey) {
     store::save(&shared.join("pc").join(store::DECK_FILE), &deck).unwrap();
     let engine = Engine::start(Options {
         folder: shared.join("pc"),
-        shared,
         obs: ObsChoice::At {
             url: fake.url(),
             password: None,

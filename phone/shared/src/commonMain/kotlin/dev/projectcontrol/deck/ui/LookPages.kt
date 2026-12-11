@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -66,6 +65,16 @@ fun toggleBarPin(deck: Deck, layout: PageLayout, id: String): PageLayout {
 
 /** The text sizes Look offers, in percent. */
 val TEXT_SIZES = listOf(100, 125, 150, 175, 200)
+
+/** A text size in words, for Look and for screen readers. */
+@androidx.compose.runtime.Composable
+fun textSizeWords(size: Int): String = when (size) {
+    100 -> t("Default")
+    125 -> t("Large")
+    150 -> t("Larger")
+    175 -> t("Very large")
+    else -> t("Largest")
+} + " · $size%"
 
 /** Sounds and Chat: pages the app adds to every deck, with ids no deck page has. */
 const val SOUNDS_TAB = "@sounds"
@@ -173,19 +182,19 @@ fun decodeLayouts(text: String?): Map<String, PageLayout> = runCatching {
 @Composable
 fun PagesEditor(strip: List<Tab>, layout: PageLayout, onLayout: (PageLayout) -> Unit) {
     val ordered = orderedTabs(strip, layout)
-    Column(Modifier.padding(top = 4.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Column(Modifier.padding(top = 4.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         ordered.forEachIndexed { index, tab ->
             val hidden = tab.id in layout.hidden
             val name = tabName(tab)
             Row(
-                Modifier.background(Midnight.surface1, RoundedCornerShape(Radius.s)).padding(horizontal = 8.dp),
+                Modifier.background(Midnight.surface1, Shapes.s).padding(horizontal = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 BasicText(
                     name + if (hidden) " (" + t("hidden") + ")" else "",
                     modifier = Modifier.weight(1f),
-                    style = TextStyle(color = if (hidden) Midnight.text3 else Midnight.text, fontSize = 15.sp),
+                    style = TextStyle(color = if (hidden) Midnight.text3 else Midnight.text, fontSize = Type.bodyL),
                 )
                 if (index > 0) SmallButton("‹", t("Earlier") + ": " + name) { onLayout(moveTab(strip, layout, tab.id, -1)) }
                 if (index < ordered.lastIndex) SmallButton("›", t("Later") + ": " + name) { onLayout(moveTab(strip, layout, tab.id, 1)) }
@@ -199,18 +208,18 @@ fun PagesEditor(strip: List<Tab>, layout: PageLayout, onLayout: (PageLayout) -> 
 @Composable
 fun BarEditor(deck: Deck, layout: PageLayout, onLayout: (PageLayout) -> Unit) {
     val pinned = barKeys(deck, layout).map { it.id }
-    Column(Modifier.padding(top = 4.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Column(Modifier.padding(top = 4.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         barChoices(deck).forEach { key ->
             val on = key.id in pinned
             Row(
-                Modifier.background(Midnight.surface1, RoundedCornerShape(Radius.s)).padding(horizontal = 8.dp),
+                Modifier.background(Midnight.surface1, Shapes.s).padding(horizontal = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 BasicText(
                     key.label + if (on) " (" + t("on the bar") + ")" else "",
                     modifier = Modifier.weight(1f),
-                    style = TextStyle(color = Midnight.text, fontSize = 15.sp),
+                    style = TextRole.bodyL,
                 )
                 if (on || pinned.size < BAR_PINS) {
                     SmallButton(if (on) t("Unpin") else t("Pin"), null) { onLayout(toggleBarPin(deck, layout, key.id)) }
@@ -225,11 +234,11 @@ fun BarEditor(deck: Deck, layout: PageLayout, onLayout: (PageLayout) -> Unit) {
 private fun SmallButton(words: String, label: String?, onClick: () -> Unit) {
     BasicText(
         words,
-        style = TextStyle(color = Midnight.text, fontSize = 15.sp),
+        style = TextRole.bodyL,
         modifier = Modifier
             .then(if (label != null) Modifier.semantics { contentDescription = label } else Modifier)
-            .background(Midnight.surface3, RoundedCornerShape(Radius.s))
+            .background(Midnight.surface3, Shapes.s)
             .clickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = 12.dp),
+            .padding(horizontal = 16.dp, vertical = 12.dp),
     )
 }

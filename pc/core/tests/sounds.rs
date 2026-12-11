@@ -4,7 +4,7 @@
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, Ordering};
 
-use deck_core::sounds::{bring_over, clean_volume, play_in_obs, source_name, stop_in_obs, Library};
+use deck_core::sounds::{clean_volume, play_in_obs, source_name, stop_in_obs, Library};
 use deck_obs::{Client, Events, FakeObs};
 
 fn folder() -> PathBuf {
@@ -48,6 +48,31 @@ fn sounds_are_added_changed_kept_and_removed() {
     library.remove(&horn.id).unwrap();
     assert!(Library::open(&dir).sounds.is_empty());
     assert!(!dir.join(&horn.file).exists());
+}
+
+#[test]
+fn a_sound_moves_to_a_new_place_and_stays_there() {
+    // Plan 7.1: drag a pad, or up and down in the list
+    let dir = folder();
+    let mut library = Library::open(&dir);
+    let ids: Vec<String> = ["Horn", "Drum", "Bell"]
+        .iter()
+        .map(|name| library.add(name, "a.mp3", b"ID3 fake").unwrap().id)
+        .collect();
+    library.move_to(&ids[0], 2).unwrap();
+    let names = |l: &Library| l.sounds.iter().map(|s| s.name.clone()).collect::<Vec<_>>();
+    assert_eq!(
+        names(&Library::open(&dir)),
+        ["Drum", "Bell", "Horn"],
+        "kept on disk"
+    );
+    library.move_to(&ids[0], 9).unwrap();
+    assert_eq!(
+        names(&library),
+        ["Drum", "Bell", "Horn"],
+        "past the end moves nothing"
+    );
+    assert!(library.move_to("gone", 0).is_err());
 }
 
 #[test]
@@ -129,21 +154,6 @@ async fn a_sound_plays_into_obs_through_one_source() {
             ("/sounds/clap.mp3".to_string(), "STOP".to_string()),
         ]
     );
-}
-
-#[test]
-fn the_current_apps_sounds_come_over_once_and_stay_where_they_were() {
-    let (old, new) = (folder(), folder());
-    let mut current = Library::open(&old);
-    let clap = current.add("Clap", "clap.wav", b"RIFF").unwrap();
-    assert_eq!(bring_over(&old, &new), 1);
-    assert_eq!(Library::open(&new).get(&clap.id).unwrap().name, "Clap");
-    assert!(
-        old.join(&clap.file).exists(),
-        "the current app's file stays"
-    );
-    current.add("Horn", "horn.wav", b"RIFF").unwrap();
-    assert_eq!(bring_over(&old, &new), 0, "only once");
 }
 
 #[tokio::test]

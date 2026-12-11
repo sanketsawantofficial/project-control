@@ -1,8 +1,9 @@
 // Phones (module 67, PC-Phones): the phones that can press your keys, and adding one
 // with the QR code or matching numbers. A phone you remove stops at once.
-import { ScrollView, LineEdit, ComboBox } from "std-widgets.slint";
+import { ScrollView } from "std-widgets.slint";
 import { Theme, Icons } from "theme.slint";
-import { Icon, Chip, Card, Button, LinkButton } from "parts.slint";
+import { TextField, Select } from "controls.slint";
+import { Icon, Chip, Card, Button, LinkButton, Heading, Caption, LabelStrong, Label, Subheading, Muted, Hint, PageTitle } from "parts.slint";
 
 export struct PhoneItem {
     id: string,
@@ -42,7 +43,7 @@ component PhoneCard inherits Card {
     property <string> problem;
 
     HorizontalLayout {
-        spacing: 14px;
+        spacing: 16px;
         Rectangle {
             width: 44px;
             height: 44px;
@@ -58,19 +59,14 @@ component PhoneCard inherits Card {
         }
         VerticalLayout {
             alignment: center;
-            spacing: 3px;
+            spacing: 4px;
             horizontal-stretch: 1;
-            Text {
+            Heading {
                 text: root.phone.name;
-                font-size: 15px;
-                font-weight: 600;
-                color: Theme.text;
                 overflow: elide;
             }
-            Text {
+            Caption {
                 text: root.phone.meta != "" ? root.phone.meta + " · " + root.phone.detail : root.phone.detail;
-                font-size: 12px;
-                color: Theme.text-3;
             }
         }
         VerticalLayout {
@@ -85,7 +81,7 @@ component PhoneCard inherits Card {
 
     // Its own news while connected: never a guess, only what it said
     if root.phone.connected && (root.phone.network != "" || root.phone.battery != "" || root.phone.answers != ""): HorizontalLayout {
-        spacing: 6px;
+        spacing: 8px;
         alignment: start;
         if root.phone.network != "": Chip { text: root.phone.network; tone: "ok"; }
         if root.phone.battery != "": Chip { text: root.phone.battery; tone: root.phone.battery-low ? "warn" : "ok"; }
@@ -93,19 +89,16 @@ component PhoneCard inherits Card {
     }
     if root.phone.connected && root.phone.warn != "": Text {
         text: root.phone.warn;
-        font-size: 12.5px;
+        font-size: Theme.type-label;
         color: Theme.warn-text;
         wrap: word-wrap;
     }
     // Its job: what it opens on. Its keys stay one tap away on the phone.
     if !root.editing && !root.asking: HorizontalLayout {
-        spacing: 6px;
+        spacing: 8px;
         alignment: start;
-        Text {
+        LabelStrong {
             text: "Opens on";
-            font-size: 12.5px;
-            font-weight: 600;
-            color: Theme.text-2;
             vertical-alignment: center;
         }
         Button {
@@ -145,27 +138,23 @@ component PhoneCard inherits Card {
             clicked => { root.set-job(root.phone.id, "helper", ""); }
         }
     }
-    if !root.editing && !root.asking: Text {
+    if !root.editing && !root.asking: Label {
         text: root.phone.job == "chat" ? "Chat only, with big text. Good for a tablet."
             : root.phone.job == "tally" ? "Red when the scene is on air, green when it's next in Studio Mode."
             : root.phone.job == "sign" ? "In a meeting, Focus, Free or Back soon, big enough to read across the room."
             : root.phone.job == "clock" ? "Stream time, show plan timers and breaks, in big numbers."
             : root.phone.job == "helper" ? "Only Mic Guard's warnings and Panic. Nothing else to press by mistake."
             : "Keys, pages and the bar.";
-        font-size: 12.5px;
-        color: Theme.text-2;
         wrap: word-wrap;
     }
     if !root.editing && !root.asking && root.phone.job == "tally": HorizontalLayout {
-        spacing: 6px;
+        spacing: 8px;
         alignment: start;
-        Text {
+        Label {
             text: "Lights up when this is on air:";
-            font-size: 12.5px;
-            color: Theme.text-2;
             vertical-alignment: center;
         }
-        ComboBox {
+        Select {
             width: 240px;
             model: root.scenes;
             current-value: root.phone.job-part;
@@ -174,7 +163,7 @@ component PhoneCard inherits Card {
         }
     }
     if !root.editing && !root.asking && root.phone.job == "sign": HorizontalLayout {
-        spacing: 6px;
+        spacing: 8px;
         alignment: start;
         for sign in root.signs: Button {
             compact: true;
@@ -185,13 +174,10 @@ component PhoneCard inherits Card {
     }
 
     if !root.editing && !root.asking && root.phone.connected && root.phone.effects != "": HorizontalLayout {
-        spacing: 6px;
+        spacing: 8px;
         alignment: start;
-        Text {
+        LabelStrong {
             text: "Effects";
-            font-size: 12.5px;
-            font-weight: 600;
-            color: Theme.text-2;
             vertical-alignment: center;
         }
         for e in ["Auto", "Full", "Light"]: Button {
@@ -201,10 +187,8 @@ component PhoneCard inherits Card {
             description: "Effects on " + root.phone.name + ": " + e;
             clicked => { root.set-effects(root.phone.id, e); }
         }
-        if root.phone.effects-note != "": Text {
+        if root.phone.effects-note != "": Label {
             text: root.phone.effects-note;
-            font-size: 12.5px;
-            color: Theme.text-2;
             vertical-alignment: center;
         }
     }
@@ -236,13 +220,13 @@ component PhoneCard inherits Card {
     }
 
     if root.editing: VerticalLayout {
-        spacing: 6px;
+        spacing: 8px;
         HorizontalLayout {
             spacing: 8px;
-            name := LineEdit {
+            name := TextField {
                 horizontal-stretch: 1;
                 text: root.phone.name;
-                accessible-label: "New name for " + root.phone.name;
+                label: "New name for " + root.phone.name;
                 accepted(text) => {
                     root.problem = root.rename(root.phone.id, text);
                     root.editing = root.problem != "";
@@ -269,7 +253,7 @@ component PhoneCard inherits Card {
         }
         if root.problem != "": Text {
             text: root.problem;
-            font-size: 12.5px;
+            font-size: Theme.type-label;
             color: Theme.live-text;
             accessible-role: AccessibleRole.text;
             accessible-live-region: assertive;
@@ -284,12 +268,12 @@ component PhoneCard inherits Card {
         accessible-role: groupbox;
         accessible-label: "Remove " + root.phone.name + "?";
         HorizontalLayout {
-            padding: 10px;
-            padding-left: 14px;
+            padding: 12px;
+            padding-left: 16px;
             spacing: 8px;
             Text {
                 text: "Remove " + root.phone.name + "? It stops working at once.";
-                font-size: 13.5px;
+                font-size: Theme.type-body;
                 font-weight: 600;
                 color: Theme.live-text;
                 vertical-alignment: center;
@@ -333,13 +317,10 @@ component PairPanel inherits Rectangle {
     accessible-label: "Add a phone";
     VerticalLayout {
         padding: 20px;
-        spacing: 14px;
+        spacing: 16px;
         HorizontalLayout {
-            Text {
+            Subheading {
                 text: "Add a phone";
-                font-size: 17px;
-                font-weight: 600;
-                color: Theme.text;
                 vertical-alignment: center;
                 horizontal-stretch: 1;
             }
@@ -350,10 +331,8 @@ component PairPanel inherits Rectangle {
                 clicked => { root.close(); }
             }
         }
-        Text {
+        Muted {
             text: "Open the " + root.app-name + " app on your phone, tap Pair, and point it at this code.";
-            font-size: 13.5px;
-            color: Theme.text-2;
             wrap: word-wrap;
         }
         HorizontalLayout {
@@ -362,7 +341,7 @@ component PairPanel inherits Rectangle {
                 width: 232px;
                 height: 232px;
                 border-radius: Theme.radius-m;
-                background: #FFFFFF;
+                background: Theme.on-solid;
                 accessible-role: image;
                 accessible-label: "QR code to pair a phone with this PC";
                 Image {
@@ -380,8 +359,8 @@ component PairPanel inherits Rectangle {
             border-color: Theme.warn-line;
             background: Theme.warn-soft;
             HorizontalLayout {
-                padding: 10px;
-                spacing: 10px;
+                padding: 12px;
+                spacing: 12px;
                 Icon {
                     y: 1px;
                     path: Icons.alert;
@@ -391,7 +370,7 @@ component PairPanel inherits Rectangle {
                 }
                 Text {
                     text: "Don't show this on stream. Anyone who scans it in the next 5 minutes can pair.";
-                    font-size: 12.5px;
+                    font-size: Theme.type-label;
                     color: Theme.warn-text;
                     wrap: word-wrap;
                     horizontal-stretch: 1;
@@ -405,12 +384,12 @@ component PairPanel inherits Rectangle {
                 width: 8px;
                 height: 8px;
                 y: (parent.height - self.height) / 2;
-                border-radius: 4px;
+                border-radius: self.height / 2;
                 background: Theme.link;
             }
             Text {
                 text: "Waiting for a phone…";
-                font-size: 13.5px;
+                font-size: Theme.type-body;
                 font-weight: 600;
                 color: Theme.link;
                 accessible-role: AccessibleRole.text;
@@ -420,17 +399,13 @@ component PairPanel inherits Rectangle {
             height: 1px;
             background: Theme.line;
         }
-        Text {
+        Hint {
             text: "No camera? On the phone, choose Pair without the camera. When both screens show the same six digits, choose Yes here.";
-            font-size: 12.5px;
-            color: Theme.text-3;
             wrap: word-wrap;
         }
-        Text {
+        Caption {
             text: root.where;
-            font-size: 12px;
             font-family: Theme.mono;
-            color: Theme.text-3;
             wrap: word-wrap;
         }
     }
@@ -461,11 +436,11 @@ export component PhonesScreen inherits Rectangle {
         content-height: page.preferred-height;
         page := VerticalLayout {
             width: sv.visible-width;
-            padding-left: 32px;
-            padding-right: 32px;
-            padding-top: 28px;
+            padding-left: Theme.side(sv.visible-width);
+            padding-right: Theme.side(sv.visible-width);
+            padding-top: 32px;
             padding-bottom: 32px;
-            spacing: 18px;
+            spacing: Theme.space-6;
             alignment: start;
 
             HorizontalLayout {
@@ -473,17 +448,12 @@ export component PhonesScreen inherits Rectangle {
                 VerticalLayout {
                     spacing: 4px;
                     horizontal-stretch: 1;
-                    Text {
+                    PageTitle {
                         text: "Phones and tablets";
-                        font-size: 28px;
-                        font-weight: 600;
                         letter-spacing: -0.4px;
-                        color: Theme.text;
                     }
-                    Text {
+                    Muted {
                         text: "Each phone you pair can press your keys. Remove one and it stops at once.";
-                        font-size: 14.5px;
-                        color: Theme.text-2;
                         wrap: word-wrap;
                     }
                 }
@@ -492,6 +462,7 @@ export component PhonesScreen inherits Rectangle {
                     Button {
                         kind: "primary";
                         text: "Add a phone";
+                        description: "Shows a QR code to scan with the phone app";
                         icon: Icons.phone;
                         clicked => { root.add-phone(); }
                     }
@@ -512,17 +483,12 @@ export component PhonesScreen inherits Rectangle {
                         VerticalLayout {
                             alignment: center;
                             spacing: 4px;
-                            Text {
+                            Heading {
                                 text: "No phones yet";
-                                font-size: 15px;
-                                font-weight: 600;
-                                color: Theme.text;
                                 horizontal-alignment: center;
                             }
-                            Text {
+                            Muted {
                                 text: "Add a phone to press your keys from it.";
-                                font-size: 13.5px;
-                                color: Theme.text-2;
                                 horizontal-alignment: center;
                             }
                         }

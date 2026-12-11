@@ -2,7 +2,7 @@
 //! settings. Every value is checked when the file is read, so the rest of the app
 //! never meets a half-made key, and every problem is named with where it is.
 //!
-//! The shape is the current app's (project_control/core/settings.py, version 2) with
+//! The shape is the first app's (version 2) with
 //! one addition, version 3: every deck, page and key has its own id, so moving a key
 //! never breaks Undo, the favourites count or a phone's view. Versions 1 and 2 read
 //! as they are and get their ids, which is how the current app's decks come over.
@@ -318,6 +318,46 @@ pub struct Profile {
     pub hide_tabs: Vec<String>,
 }
 
+/// App keys still on the plain app icon (plan 7.2), in every deck, page and folder, get
+/// their program's own icon from `icon_for` (the program's path in, a picture's icon out).
+/// True when any key changed. A key with an icon of its own is left alone.
+pub fn give_app_keys_their_icons(
+    profiles: &mut [Profile],
+    mut icon_for: impl FnMut(&str) -> Option<String>,
+) -> bool {
+    fn visit(key: &mut Key, icon_for: &mut dyn FnMut(&str) -> Option<String>) -> bool {
+        match &mut key.body {
+            Body::Folder(pages) => pages
+                .iter_mut()
+                .flat_map(|page| page.keys.iter_mut())
+                .fold(false, |changed, inner| visit(inner, icon_for) | changed),
+            Body::Steps(steps) => {
+                let plain = key.icon.is_empty() || key.icon == "app";
+                let path = match steps.as_slice() {
+                    [step] if step.id == "app" && plain => step.field("path").unwrap_or_default(),
+                    _ => return false,
+                };
+                match (!path.is_empty()).then(|| icon_for(path)).flatten() {
+                    Some(icon) => {
+                        key.icon = icon;
+                        true
+                    }
+                    None => false,
+                }
+            }
+        }
+    }
+    let mut changed = false;
+    for profile in profiles.iter_mut() {
+        for page in &mut profile.pages {
+            for k in &mut page.keys {
+                changed |= visit(k, &mut icon_for);
+            }
+        }
+    }
+    changed
+}
+
 /// One tab on the phone's strip: a deck page, or a page the app adds (Sounds, Chat).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Tab {
@@ -467,6 +507,59 @@ impl Default for MicGuard {
 /// The longest After the stream › Next time note, in characters.
 pub const NOTE_MAX: usize = 200;
 
+/// What a deck can be for (the first run's question, plan 9.2), in the order it asks.
+/// Settings › Look › Text size's steps, in percent (plan 6.9).
+pub const TEXT_SIZES: [u16; 4] = [90, 100, 110, 120];
+
+/// Settings' modules that a switch can put away (plan 6.9).
+/// The panels the Deck page can show beside the phone (plan 6.10), in the order drawn.
+pub const DECK_PANELS: [&str; 4] = ["mic", "sounds", "log", "check"];
+
+/// The panels shown at first: the mic and what happened.
+pub const DEFAULT_DECK_PANELS: [&str; 2] = ["mic", "log"];
+
+pub const MODULES: [&str; 5] = ["chat", "plan", "alerts", "games", "shortcuts"];
+
+pub const USES: [&str; 6] = [
+    "work",
+    "editing",
+    "streaming",
+    "gaming",
+    "everyday",
+    "presenting",
+];
+
+/// A use in words.
+pub fn use_name(id: &str) -> &'static str {
+    match id {
+        "work" => "Work",
+        "editing" => "Editing",
+        "streaming" => "Streaming",
+        "gaming" => "Gaming",
+        "everyday" => "Everyday",
+        _ => "Presenting",
+    }
+}
+
+/// Picks or unpicks a use, keeping [`USES`]'s order; OBS follows Streaming.
+pub fn toggle_use(settings: &mut Settings, id: &str) {
+    if !USES.contains(&id) {
+        return;
+    }
+    let mut picked: Vec<&str> = settings.uses.iter().map(String::as_str).collect();
+    if let Some(at) = picked.iter().position(|u| *u == id) {
+        picked.remove(at);
+    } else {
+        picked.push(id);
+    }
+    settings.uses = USES
+        .iter()
+        .filter(|u| picked.contains(u))
+        .map(|u| u.to_string())
+        .collect();
+    settings.use_obs = settings.uses.iter().any(|u| u == "streaming");
+}
+
 /// Everything in the deck file.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Settings {
@@ -478,14 +571,20 @@ pub struct Settings {
     pub mic_guard: MicGuard,
     /// The "What will you use it for?" question was answered.
     pub welcomed: bool,
+    /// What the deck is for, picked at the first run (plan 9.2): any of [`USES`], in that
+    /// order. Streaming among them turns OBS on; without it the app never looks for OBS.
+    pub uses: Vec<String>,
     /// Off: a control deck for work only; the app never looks for OBS.
     pub use_obs: bool,
     pub chat_twitch: String,
     pub chat_youtube: String,
     pub chat_kick: String,
-    /// The person's own name, for "Good evening, Sanket".
+    /// The person's own name, for "Good evening, Riya".
     pub me_name: String,
     pub me_color: String,
+    /// Settings › Profile: the person's own picture on their phones, as
+    /// "picture:<id>" (kept small in the app's own folder); empty for none.
+    pub me_picture: String,
     /// The sound board plays on the speakers, not into OBS.
     pub sounds_on_laptop: bool,
     /// Settings › Effects: small pictures of OBS's scenes on scene keys in the PC
@@ -505,14 +604,31 @@ pub struct Settings {
     pub log_days: u32,
     /// The PC window's effects: "auto" (Light on a PC that asks for it), "full" or "light".
     pub effects: String,
-    /// The PC window's look and accent (Settings › Look): "midnight" and "violet" unless
-    /// picked. Only ids the app knows are kept; the app falls back to Midnight otherwise.
+    /// The PC window's look and accent (Settings › Look): "amoled" and "violet" unless
+    /// picked. Only ids the app knows are kept; the app falls back to the default otherwise.
     pub look: String,
     pub accent: String,
     /// "soft", "normal" or "high": how strongly words and lines stand out.
     pub contrast: String,
     /// The hue of "Your own" accent (accent "custom"), in degrees.
     pub accent_hue: u16,
+    /// How keys are drawn (plan 4.5): "soft" (a gentle fall of their colour, the default),
+    /// "solid" (one flat tone) or "outline" (a thin line on the background).
+    pub key_style: String,
+    /// The PC's sidebar folded to icons (plan 6.3), kept after a restart.
+    pub sidebar_folded: bool,
+    /// The Deck page's panels beside the phone (plan 6.10), from DECK_PANELS.
+    pub deck_panels: Vec<String>,
+    /// The panels sit under the phone instead of beside it.
+    pub panels_below: bool,
+    /// Windows' own title bar instead of the app's (plan 6.6): a way back if the
+    /// app's bar gives trouble on some PC. Off: the app's bar.
+    pub windows_bar: bool,
+    /// Settings › Look › Text size (plan 6.9), in percent: 90, 100 (the default), 110, 120.
+    pub text_size: u16,
+    /// Settings' modules switched off (plan 6.9): their settings are put away. "chat",
+    /// "plan", "alerts", "games", "shortcuts"; OBS and Mic Guard have their own switches.
+    pub hidden_modules: Vec<String>,
     /// Settings › Look: phones take the accent and contrast too.
     pub look_on_phones: bool,
     /// While live, a tray pop-up when OBS stops answering (on unless turned off).
@@ -541,6 +657,9 @@ pub struct Settings {
     pub plan: Vec<crate::plan::Part>,
     /// What each paired phone opens on, by phone id. A phone not listed shows the deck.
     pub phone_jobs: BTreeMap<String, PhoneJob>,
+    /// Where other apps are (plan 9.6): "vmix" → "127.0.0.1:8088", "streamlabs.token" →
+    /// its token. On this PC only: never in a deck file, a key or a phone.
+    pub connections: BTreeMap<String, String>,
 }
 
 /// A phone's job, picked on the PC (module 67): its keys, its chat, a tally light for one
@@ -612,12 +731,14 @@ impl Default for Settings {
             panic: Vec::new(),
             mic_guard: MicGuard::default(),
             welcomed: false,
+            uses: Vec::new(),
             use_obs: true,
             chat_twitch: String::new(),
             chat_youtube: String::new(),
             chat_kick: String::new(),
             me_name: String::new(),
             me_color: String::new(),
+            me_picture: String::new(),
             sounds_on_laptop: false,
             scene_pictures: false,
             reduce_motion: false,
@@ -627,10 +748,20 @@ impl Default for Settings {
             countdown: 0,
             log_days: 7,
             effects: "auto".into(),
-            look: "midnight".into(),
+            look: crate::looks::DEFAULT_LOOK.into(),
             accent: "violet".into(),
             contrast: "normal".into(),
             accent_hue: 260,
+            key_style: "soft".into(),
+            sidebar_folded: false,
+            deck_panels: DEFAULT_DECK_PANELS
+                .iter()
+                .map(|name| name.to_string())
+                .collect(),
+            panels_below: false,
+            windows_bar: false,
+            text_size: 100,
+            hidden_modules: Vec::new(),
             look_on_phones: true,
             alert_obs: true,
             alert_clips: true,
@@ -644,6 +775,7 @@ impl Default for Settings {
             routines: Vec::new(),
             plan: Vec::new(),
             phone_jobs: BTreeMap::new(),
+            connections: BTreeMap::new(),
         }
     }
 }
@@ -673,14 +805,18 @@ impl Settings {
         data.insert("version".into(), json!(VERSION));
         data.insert("activeProfile".into(), json!(self.profile().name));
         data.insert("welcomed".into(), json!(self.welcomed));
+        if !self.uses.is_empty() {
+            data.insert("uses".into(), json!(self.uses));
+        }
         if !self.use_obs {
             data.insert("useObs".into(), json!(false)); // written only when turned off
         }
-        if !self.me_name.is_empty() {
-            data.insert(
-                "me".into(),
-                json!({"name": self.me_name, "color": self.me_color}),
-            );
+        if !self.me_name.is_empty() || !self.me_picture.is_empty() {
+            let mut me = json!({"name": self.me_name, "color": self.me_color});
+            if !self.me_picture.is_empty() {
+                me["picture"] = json!(self.me_picture);
+            }
+            data.insert("me".into(), me);
         }
         if self.sounds_on_laptop {
             data.insert("soundsOnLaptop".into(), json!(true));
@@ -749,7 +885,10 @@ impl Settings {
                 .collect();
             data.insert("phoneJobs".into(), Value::Object(jobs));
         }
-        if self.look != "midnight" {
+        if !self.connections.is_empty() {
+            data.insert("connections".into(), json!(self.connections));
+        }
+        if self.look != crate::looks::DEFAULT_LOOK {
             data.insert("look".into(), json!(self.look));
         }
         if self.accent != "violet" {
@@ -760,6 +899,27 @@ impl Settings {
         }
         if !self.look_on_phones {
             data.insert("lookOnPhones".into(), json!(false));
+        }
+        if self.key_style != "soft" {
+            data.insert("keyStyle".into(), json!(self.key_style));
+        }
+        if self.windows_bar {
+            data.insert("windowsBar".into(), json!(true));
+        }
+        if self.text_size != 100 {
+            data.insert("textSize".into(), json!(self.text_size));
+        }
+        if !self.hidden_modules.is_empty() {
+            data.insert("hiddenModules".into(), json!(self.hidden_modules));
+        }
+        if self.sidebar_folded {
+            data.insert("sidebarFolded".into(), json!(true));
+        }
+        if self.deck_panels != DEFAULT_DECK_PANELS {
+            data.insert("deckPanels".into(), json!(self.deck_panels));
+        }
+        if self.panels_below {
+            data.insert("panelsBelow".into(), json!(true));
         }
         if self.accent_hue != 260 {
             data.insert("accentHue".into(), json!(self.accent_hue));
@@ -951,6 +1111,17 @@ pub fn parse(data: &Value) -> Result<Parsed, SettingsError> {
     let panic = panic(data.get("panic").unwrap_or(&json!([])), &mut reader);
     let mic_guard = mic_guard(data.get("micGuard").unwrap_or(&json!({})), &mut reader);
     let welcomed = boolean(data.get("welcomed"), false, "welcomed", &mut reader);
+    // Known uses only, in their own order, each once
+    let picked: Vec<&str> = data
+        .get("uses")
+        .and_then(Value::as_array)
+        .map(|list| list.iter().filter_map(Value::as_str).collect())
+        .unwrap_or_default();
+    let uses: Vec<String> = USES
+        .iter()
+        .filter(|choice| picked.contains(choice))
+        .map(|choice| choice.to_string())
+        .collect();
     let use_obs = boolean(data.get("useObs"), true, "useObs", &mut reader);
     let empty = Map::new();
     let chat = match data.get("chat") {
@@ -1015,12 +1186,17 @@ pub fn parse(data: &Value) -> Result<Parsed, SettingsError> {
         panic,
         mic_guard,
         welcomed,
+        uses,
         use_obs,
         chat_twitch: text(chat, "twitch"),
         chat_youtube: text(chat, "youtube"),
         chat_kick: text(chat, "kick"),
         me_name,
         me_color: text(me, "color"),
+        // Only a picture this PC made; anything else is dropped, never followed
+        me_picture: Some(text(me, "picture"))
+            .filter(|icon| crate::pictures::id_of(icon).is_some())
+            .unwrap_or_default(),
         sounds_on_laptop: data.get("soundsOnLaptop") == Some(&json!(true)),
         scene_pictures: data.get("scenePictures") == Some(&json!(true)),
         reduce_motion: data.get("reduceMotion") == Some(&json!(true)),
@@ -1041,10 +1217,13 @@ pub fn parse(data: &Value) -> Result<Parsed, SettingsError> {
             .and_then(Value::as_u64)
             .filter(|days| LOG_DAYS.contains(&(*days as u32)))
             .unwrap_or(7) as u32,
-        look: match data.get("look").and_then(Value::as_str) {
-            Some(look @ ("graphite" | "deep-sea")) => look.to_string(),
-            _ => "midnight".to_string(),
-        },
+        // Any look the app knows is kept (Daylight and Neon Coast were dropped before)
+        look: data
+            .get("look")
+            .and_then(Value::as_str)
+            .filter(|id| crate::looks::LOOKS.iter().any(|look| look.id == *id))
+            .unwrap_or(crate::looks::DEFAULT_LOOK)
+            .to_string(),
         accent: match data.get("accent").and_then(Value::as_str) {
             Some(accent @ ("blue" | "orchid" | "custom")) => accent.to_string(),
             _ => "violet".to_string(),
@@ -1054,6 +1233,41 @@ pub fn parse(data: &Value) -> Result<Parsed, SettingsError> {
             _ => "normal".to_string(),
         },
         look_on_phones: data.get("lookOnPhones") != Some(&json!(false)),
+        sidebar_folded: data.get("sidebarFolded") == Some(&json!(true)),
+        deck_panels: match data.get("deckPanels").and_then(Value::as_array) {
+            Some(names) => DECK_PANELS
+                .iter()
+                .filter(|panel| names.iter().any(|name| name.as_str() == Some(**panel)))
+                .map(|panel| panel.to_string())
+                .collect(),
+            None => DEFAULT_DECK_PANELS
+                .iter()
+                .map(|name| name.to_string())
+                .collect(),
+        },
+        panels_below: data.get("panelsBelow") == Some(&json!(true)),
+        windows_bar: data.get("windowsBar") == Some(&json!(true)),
+        text_size: data
+            .get("textSize")
+            .and_then(Value::as_u64)
+            .filter(|size| TEXT_SIZES.contains(&(*size as u16)))
+            .unwrap_or(100) as u16,
+        hidden_modules: data
+            .get("hiddenModules")
+            .and_then(Value::as_array)
+            .map(|names| {
+                names
+                    .iter()
+                    .filter_map(Value::as_str)
+                    .filter(|name| MODULES.contains(name))
+                    .map(str::to_string)
+                    .collect()
+            })
+            .unwrap_or_default(),
+        key_style: match data.get("keyStyle").and_then(Value::as_str) {
+            Some(style @ ("solid" | "outline")) => style.to_string(),
+            _ => "soft".to_string(),
+        },
         accent_hue: data
             .get("accentHue")
             .and_then(Value::as_u64)
@@ -1097,6 +1311,17 @@ pub fn parse(data: &Value) -> Result<Parsed, SettingsError> {
             .map(|jobs| {
                 jobs.iter()
                     .filter_map(|(phone, job)| Some((phone.clone(), PhoneJob::from_json(job)?)))
+                    .collect()
+            })
+            .unwrap_or_default(),
+        connections: data
+            .get("connections")
+            .and_then(Value::as_object)
+            .map(|all| {
+                all.iter()
+                    .filter(|(name, _)| connection_name(name))
+                    .filter_map(|(name, at)| Some((name.clone(), at.as_str()?.to_string())))
+                    .filter(|(_, at)| at.len() <= 500)
                     .collect()
             })
             .unwrap_or_default(),
@@ -1565,7 +1790,8 @@ fn key_body(
     let here = format!("{at}.action");
     let action = action_from(raw.get("action"), &here, reader)?;
     if action.step_only() {
-        reader.problem(format!("{here}: a wait can only be one of several steps."));
+        let label = action_type(&action.id).map_or("That", |kind| kind.label);
+        reader.problem(format!("{here}: {label} can only be one of several steps."));
         return None;
     }
     Some(Body::Steps(vec![action]))
@@ -1608,11 +1834,7 @@ fn read_steps(raw: &Value, at: &str, reader: &mut Reader) -> Vec<Action> {
         ));
         return Vec::new();
     }
-    let waiting: f64 = steps
-        .iter()
-        .filter(|step| step.id == "wait")
-        .filter_map(|step| step.field("seconds")?.parse::<f64>().ok())
-        .sum();
+    let waiting = wait_total(&steps);
     if waiting > MAX_WAIT_TOTAL {
         reader.problem(format!(
             "{at}: at most {MAX_WAIT_TOTAL} seconds of waiting in one key."
@@ -1620,6 +1842,38 @@ fn read_steps(raw: &Value, at: &str, reader: &mut Reader) -> Vec<Action> {
         return Vec::new();
     }
     steps
+}
+
+/// Seconds of waiting in a set of steps, a Repeat counting the waits above it each time.
+fn wait_total(steps: &[Action]) -> f64 {
+    // A Repeat step runs the waits above it (back to the last Repeat) again
+    let (mut waiting, mut since_repeat) = (0.0, 0.0);
+    for step in steps {
+        match step.id.as_str() {
+            "wait" => {
+                since_repeat += step
+                    .field("seconds")
+                    .and_then(|s| s.parse::<f64>().ok())
+                    .unwrap_or(0.0)
+            }
+            "repeat" => {
+                let times = step
+                    .field("times")
+                    .and_then(|t| t.parse::<f64>().ok())
+                    .unwrap_or(1.0);
+                waiting += since_repeat * times;
+                since_repeat = 0.0;
+            }
+            _ => {}
+        }
+    }
+    waiting + since_repeat
+}
+
+/// "vmix", or "streamlabs.token": an app there is, or its token.
+pub fn connection_name(name: &str) -> bool {
+    let app = name.strip_suffix(".token").unwrap_or(name);
+    deck_apps::app(app).is_some()
 }
 
 fn panic(raw: &Value, reader: &mut Reader) -> Vec<Action> {
@@ -1686,7 +1940,11 @@ fn routines(raw: Option<&Value>, reader: &mut Reader) -> Vec<crate::routines::Ro
                 })
                 .collect::<Option<_>>()?;
             // A routine never starts another: no loops, and one set of steps at a time
-            if steps.is_empty() || steps.len() > MAX_STEPS || steps.iter().any(Action::key_only) {
+            if steps.is_empty()
+                || steps.len() > MAX_STEPS
+                || steps.iter().any(Action::key_only)
+                || wait_total(&steps) > MAX_WAIT_TOTAL
+            {
                 return None;
             }
             let id = item
@@ -1887,6 +2145,30 @@ fn field_problem(kind: FieldKind, value: &Value) -> Option<String> {
         }
         FieldKind::Url if !text.starts_with("https://") && !text.starts_with("http://") => {
             Some("must start with https:// or http://.".into())
+        }
+        FieldKind::Name if text.chars().count() > 200 || text.chars().any(char::is_control) => {
+            Some("must be a short name.".into())
+        }
+        FieldKind::Channel if !crate::actions::VOICEMEETER_CHANNELS.contains(&text) => {
+            Some("must be a channel, like Input 1 or Output 1.".into())
+        }
+        FieldKind::Times => {
+            let times = text.trim().parse::<u32>().unwrap_or(0);
+            (!(2..=crate::actions::MAX_REPEAT).contains(&times)).then(|| {
+                format!(
+                    "must be a whole number from 2 to {}.",
+                    crate::actions::MAX_REPEAT
+                )
+            })
+        }
+        FieldKind::When if !crate::actions::ONLY_IF.contains(&text) => Some(format!(
+            "must be one of {}.",
+            crate::actions::ONLY_IF.join(", ")
+        )),
+        FieldKind::Program
+            if text.contains(['/', '\\', ':']) || !text.to_lowercase().ends_with(".exe") =>
+        {
+            Some("must be a program's file name, like zoom.exe.".into())
         }
         FieldKind::Seconds => {
             let seconds = text.trim().parse::<f64>().unwrap_or(f64::NAN);

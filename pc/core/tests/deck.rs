@@ -704,20 +704,6 @@ fn an_older_file_is_kept_as_a_backup_and_saved_with_ids() {
 }
 
 #[test]
-fn the_current_apps_file_is_read_and_never_changed() {
-    let folder = Folder::new("import");
-    assert!(store::import_current_app(&folder.0).unwrap().is_none());
-    let path = folder.file("settings.json");
-    let text =
-        std::fs::read_to_string(format!("{ROOT}/tests/vectors/decks/current-app.json")).unwrap();
-    std::fs::write(&path, &text).unwrap();
-    let imported = store::import_current_app(&folder.0).unwrap().unwrap();
-    assert_eq!(imported.profiles.len(), 9);
-    assert_eq!(std::fs::read_to_string(&path).unwrap(), text);
-    assert_eq!(folder.names(), ["settings.json"]);
-}
-
-#[test]
 fn the_new_app_keeps_its_files_apart_from_the_current_one() {
     let folder = store::app_folder();
     assert!(folder.ends_with(Path::new(store::DATA_FOLDER).join(store::APP_FOLDER)));
@@ -821,9 +807,29 @@ fn the_look_and_accent_are_kept_and_unknown_ones_dropped() {
     let settings = read(&data);
     assert_eq!(
         (settings.look.as_str(), settings.accent.as_str()),
-        ("midnight", "violet")
+        ("amoled", "violet")
     );
     assert!(settings.to_json().get("look").is_none());
+    // Every look survives a save and a restart, the default included
+    for look in deck_core::looks::LOOKS {
+        data["look"] = json!(look.id);
+        assert_eq!(read(&read(&data).to_json()).look, look.id);
+    }
+}
+
+#[test]
+fn keys_are_soft_unless_another_style_is_picked() {
+    let settings = read(&with_key(json!({"do": "replay.save"})));
+    assert_eq!(settings.key_style, "soft");
+    assert!(settings.to_json().get("keyStyle").is_none());
+    for style in ["solid", "outline"] {
+        let mut kept = settings.clone();
+        kept.key_style = style.into();
+        assert_eq!(read(&kept.to_json()).key_style, style);
+    }
+    let mut data = settings.to_json();
+    data["keyStyle"] = json!("sparkly");
+    assert_eq!(read(&data).key_style, "soft", "an unknown style falls back");
 }
 
 #[test]
@@ -868,6 +874,76 @@ fn the_mic_light_is_off_in_the_top_right_unless_set() {
         (odd.mic_light.as_str(), odd.mic_light_at.as_str()),
         ("off", "top-right")
     );
+}
+
+#[test]
+fn a_folded_sidebar_is_kept_and_open_is_not_written() {
+    let settings = read(&with_key(json!({"do": "replay.save"})));
+    assert!(!settings.sidebar_folded);
+    assert!(settings.to_json().get("sidebarFolded").is_none());
+    let mut folded = settings.clone();
+    folded.sidebar_folded = true;
+    let data = folded.to_json();
+    assert_eq!(data["sidebarFolded"], true);
+    assert!(read(&data).sidebar_folded);
+}
+
+#[test]
+fn deck_panels_start_with_mic_and_log_and_choices_are_kept() {
+    // An older settings file, without panels: the default two, beside the phone
+    let settings = read(&with_key(json!({"do": "replay.save"})));
+    assert_eq!(settings.deck_panels, ["mic", "log"]);
+    assert!(!settings.panels_below);
+    assert!(settings.to_json().get("deckPanels").is_none());
+    // None at all is a choice, kept; odd names are dropped; the order is the page's
+    let mut data = settings.to_json();
+    data["deckPanels"] = json!([]);
+    assert!(read(&data).deck_panels.is_empty());
+    data["deckPanels"] = json!(["check", "web", "sounds"]);
+    data["panelsBelow"] = json!(true);
+    let chosen = read(&data);
+    assert_eq!(chosen.deck_panels, ["sounds", "check"]);
+    assert!(chosen.panels_below);
+    let again = chosen.to_json();
+    assert_eq!(again["deckPanels"], json!(["sounds", "check"]));
+    assert_eq!(again["panelsBelow"], true);
+}
+
+#[test]
+fn text_size_and_put_away_modules_are_kept_and_odd_ones_dropped() {
+    let settings = read(&with_key(json!({"do": "replay.save"})));
+    assert_eq!(settings.text_size, 100);
+    assert!(settings.hidden_modules.is_empty());
+    assert!(settings.to_json().get("textSize").is_none());
+    let mut bigger = settings.clone();
+    bigger.text_size = 120;
+    bigger.hidden_modules = vec!["chat".into(), "games".into()];
+    let data = bigger.to_json();
+    let back = read(&data);
+    assert_eq!(back.text_size, 120);
+    assert_eq!(back.hidden_modules, ["chat", "games"]);
+    let mut odd = data.clone();
+    odd["textSize"] = json!(500);
+    odd["hiddenModules"] = json!(["chat", "obs", 3]);
+    let back = read(&odd);
+    assert_eq!(back.text_size, 100, "only the steps");
+    assert_eq!(
+        back.hidden_modules,
+        ["chat"],
+        "only modules that can be put away"
+    );
+}
+
+#[test]
+fn windows_own_title_bar_is_kept_and_the_apps_bar_is_not_written() {
+    let settings = read(&with_key(json!({"do": "replay.save"})));
+    assert!(!settings.windows_bar);
+    assert!(settings.to_json().get("windowsBar").is_none());
+    let mut plain = settings.clone();
+    plain.windows_bar = true;
+    let data = plain.to_json();
+    assert_eq!(data["windowsBar"], true);
+    assert!(read(&data).windows_bar);
 }
 
 #[test]
@@ -1055,4 +1131,166 @@ fn only_sounds_and_chat_can_be_hidden() {
     assert_eq!(profile.hide_tabs, vec!["chat".to_string()]);
     profile.toggle_tab("chat");
     assert!(profile.hide_tabs.is_empty());
+}
+
+#[test]
+fn what_the_deck_is_for_is_kept_in_order_and_obs_follows_streaming() {
+    let mut settings = read(&with_key(json!({"do": "replay.save"})));
+    assert!(settings.uses.is_empty());
+    deck_core::deck::toggle_use(&mut settings, "gaming");
+    deck_core::deck::toggle_use(&mut settings, "work");
+    deck_core::deck::toggle_use(&mut settings, "nonsense");
+    assert_eq!(settings.uses, ["work", "gaming"], "the question's order");
+    assert!(
+        !settings.use_obs,
+        "no streaming: the app never looks for OBS"
+    );
+    deck_core::deck::toggle_use(&mut settings, "streaming");
+    assert!(settings.use_obs);
+    let back = read(&settings.to_json());
+    assert_eq!(back.uses, ["work", "streaming", "gaming"]);
+    deck_core::deck::toggle_use(&mut settings, "streaming");
+    assert!(!settings.use_obs);
+    let mut data = settings.to_json();
+    data["uses"] = json!(["gaming", "gaming", "bowling"]);
+    assert_eq!(read(&data).uses, ["gaming"]);
+}
+
+#[test]
+fn app_keys_on_the_plain_icon_get_their_programs_icon_once() {
+    // Plan 7.2: app keys made before keys had pictures, in folders too
+    let app = |label: &str, path: &str| Key::new(label, Action::new("app", &[("path", path)]));
+    let mut own = app("Mine", "C:\\mine.exe");
+    own.icon = "star".into();
+    let mut folder = Key::new("Apps", Action::new("app", &[]));
+    folder.body = Body::Folder(vec![Page::new("Inside", vec![app("OBS", "C:\\obs.exe")])]);
+    let mut profiles = vec![Profile::new(
+        "Work",
+        vec![Page::new(
+            "Main",
+            vec![
+                app("Spotify", "C:\\spotify.exe"),
+                own,
+                folder,
+                app("Unknown", "C:\\gone.exe"),
+            ],
+        )],
+    )];
+    let mut asked = Vec::new();
+    let changed = deck::give_app_keys_their_icons(&mut profiles, |path| {
+        asked.push(path.to_string());
+        (path != "C:\\gone.exe").then(|| format!("picture:{:016x}", path.len()))
+    });
+    assert!(changed);
+    assert_eq!(
+        asked,
+        ["C:\\spotify.exe", "C:\\obs.exe", "C:\\gone.exe"],
+        "never a key with its own icon"
+    );
+    let keys = &profiles[0].pages[0].keys;
+    assert!(keys[0].icon.starts_with("picture:"));
+    assert_eq!(keys[1].icon, "star");
+    let Body::Folder(pages) = &keys[2].body else {
+        panic!("a folder")
+    };
+    assert!(
+        pages[0].keys[0].icon.starts_with("picture:"),
+        "inside a folder too"
+    );
+    assert!(
+        keys[3].icon.is_empty(),
+        "no icon from Windows: left as it was"
+    );
+    // Run again: the keys with a logo are not asked about again
+    let mut again = Vec::new();
+    deck::give_app_keys_their_icons(&mut profiles, |path| {
+        again.push(path.to_string());
+        None
+    });
+    assert_eq!(again, ["C:\\gone.exe"]);
+}
+
+#[test]
+fn macro_steps_are_checked() {
+    let with_steps = |steps: Value| json!({"version": 1, "pages": [{"name": "Main", "keys": [{"label": "K", "steps": steps}]}]});
+    let good = with_steps(json!([
+        {"do": "only.if", "program": "zoom.exe", "when": "is in front"},
+        {"do": "keys.down", "keys": "shift"},
+        {"do": "hotkey", "keys": "a"},
+        {"do": "keys.up", "keys": "shift"},
+        {"do": "repeat", "times": "3"},
+    ]));
+    assert_eq!(first_key(&read(&good)).steps().len(), 5);
+    for (step, says) in [
+        (json!({"do": "repeat", "times": "1"}), "2 to 20"),
+        (json!({"do": "repeat", "times": "50"}), "2 to 20"),
+        (
+            json!({"do": "only.if", "program": "C:\\zoom.exe", "when": "is open"}),
+            "zoom.exe",
+        ),
+        (
+            json!({"do": "only.if", "program": "zoom", "when": "is open"}),
+            "zoom.exe",
+        ),
+        (
+            json!({"do": "only.if", "program": "zoom.exe", "when": "maybe"}),
+            "is in front",
+        ),
+    ] {
+        let found = problems(&with_steps(
+            json!([{"do": "hotkey", "keys": "a"}, step.clone()]),
+        ));
+        assert_eq!(found.len(), 1, "{step}: {found:?}");
+        assert!(found[0].contains(says), "{} should say {says}", found[0]);
+    }
+}
+
+#[test]
+fn a_macro_cannot_leave_a_key_held_or_wait_too_long() {
+    // A Hold keys down step alone would never let go, so it is refused
+    let found = problems(&with_key(json!({"do": "keys.down", "keys": "shift"})));
+    assert!(
+        found[0].contains("Hold keys down can only be one of several steps"),
+        "{found:?}"
+    );
+    let alone = json!({"version": 1, "pages": [{"name": "Main", "keys": [
+        {"label": "K", "steps": [{"do": "keys.down", "keys": "shift"}]}]}]});
+    assert!(problems(&alone)[0].contains("at least one step that does something"));
+    // A Repeat counts its waits each time round: 10 s × 7 is over the minute
+    let long = json!({"version": 1, "pages": [{"name": "Main", "keys": [{"label": "K", "steps": [
+        {"do": "hotkey", "keys": "a"}, {"do": "wait", "seconds": "10"}, {"do": "repeat", "times": "7"}]}]}]});
+    assert!(problems(&long)[0].contains("seconds of waiting"));
+}
+
+#[test]
+fn other_apps_stay_on_this_pc() {
+    let data = json!({"version": 1, "pages": [{"name": "Main", "keys": []}],
+        "connections": {"vmix": "127.0.0.1:8088", "streamlabs.token": "t0k", "evil": "x"}});
+    let settings = read(&data);
+    assert_eq!(settings.connections.len(), 2);
+    assert_eq!(settings.to_json()["connections"]["streamlabs.token"], "t0k");
+    // A deck file never carries them
+    let file = deck_core::share::export(&settings, None);
+    assert!(file.get("connections").is_none());
+}
+
+#[test]
+fn the_persons_picture_is_kept_only_when_it_names_a_picture_this_pc_made() {
+    let mut data = current_app_file();
+    data["me"] = json!({"name": "Riya", "color": "", "picture": "picture:0123456789abcdef"});
+    let settings = read(&data);
+    assert_eq!(settings.me_picture, "picture:0123456789abcdef");
+    assert_eq!(read(&settings.to_json()), settings);
+    // A picture with no name is still written
+    let mut alone = settings.clone();
+    alone.me_name.clear();
+    assert_eq!(read(&alone.to_json()).me_picture, alone.me_picture);
+    for bad in [
+        "C:/Users/me/face.png",
+        "picture:../secret",
+        "https://x.example/a.png",
+    ] {
+        data["me"]["picture"] = json!(bad);
+        assert_eq!(read(&data).me_picture, "", "{bad} is dropped");
+    }
 }

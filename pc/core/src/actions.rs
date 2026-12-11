@@ -20,9 +20,10 @@ pub const MEDIA_KEYS: [&str; 6] = [
 pub const MAX_WAIT_SECONDS: f64 = 30.0;
 
 /// The groups the editor shows actions in.
-pub const PACKS: [(&str, &str); 9] = [
+pub const PACKS: [(&str, &str); 15] = [
     ("obs", "OBS"),
     ("laptop", "This laptop"),
+    ("clocks", "Timers and counters"),
     ("work", "Work"),
     ("meetings", "Meetings"),
     ("present", "Presenting"),
@@ -30,6 +31,11 @@ pub const PACKS: [(&str, &str); 9] = [
     ("editing", "Editing"),
     ("vertical", "Vertical stream"),
     ("steps", "Steps"),
+    ("vmix", "vMix"),
+    ("streamlabs", "Streamlabs Desktop"),
+    ("voicemeeter", "VoiceMeeter"),
+    ("elgato", "Elgato light"),
+    ("homeassistant", "Home Assistant"),
 ];
 
 /// What a field holds, which says how it is checked and how the editor asks for it.
@@ -69,14 +75,42 @@ pub enum FieldKind {
     AppMode,
     /// Whole minutes, 1 to [`MAX_BREAK_MINUTES`].
     Minutes,
+    /// How many times a Repeat step runs the steps above it: 2 to [`MAX_REPEAT`].
+    Times,
+    /// A program by its file name, like "zoom.exe", for an Only if step.
+    Program,
+    /// When an Only if step goes on: one of [`ONLY_IF`].
+    When,
+    /// A short name in another app: a vMix function or input, a Streamlabs scene.
+    Name,
+    /// A VoiceMeeter channel: one of [`VOICEMEETER_CHANNELS`].
+    Channel,
 }
+
+/// VoiceMeeter's channels as a key names them: its inputs (strips) and outputs (buses).
+pub const VOICEMEETER_CHANNELS: [&str; 16] = [
+    "Input 1", "Input 2", "Input 3", "Input 4", "Input 5", "Input 6", "Input 7", "Input 8",
+    "Output 1", "Output 2", "Output 3", "Output 4", "Output 5", "Output 6", "Output 7", "Output 8",
+];
+
+/// A Repeat step (plan 9.4) runs the steps above it at most this many times in all.
+pub const MAX_REPEAT: u32 = 20;
+/// What an Only if step checks: the program is the one in front, or is open at all.
+pub const ONLY_IF: [&str; 2] = ["is in front", "is open"];
 
 /// A break timer runs for at most this many minutes.
 pub const MAX_BREAK_MINUTES: u32 = 120;
 
 /// Keys that work on their own only, never as a step of a key or a routine: the PC keeps
 /// what they count (a routine, the show plan, a break).
-pub const KEY_ONLY: [&str; 3] = ["routine.run", "plan.next", "break.timer"];
+pub const KEY_ONLY: [&str; 6] = [
+    "routine.run",
+    "plan.next",
+    "break.timer",
+    "counter",
+    "stopwatch",
+    "countdown",
+];
 
 /// What an app key does. "open" (also when the key has no mode, as keys made before
 /// 0.61.0): bring it to the front if it's open, else start it. "scene": the same, then

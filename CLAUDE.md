@@ -1,6 +1,6 @@
 # KreZ Control
 
-A Windows app and an Android app that turn a spare Android phone into a control deck for streaming and work (OBS Studio, meetings, everyday shortcuts), with a safety net that catches mistakes (talking while muted, forgetting the replay buffer) before viewers do. The product is called "KreZ Control" (said "Crazy Control"), the owner's choice on 20 November 2026 (it replaced "KreZ Pad" and "EZ Dock"). The repository (`project-control`) keeps the old working name; users never see it. The name and version live in `product.toml`.
+A Windows app and an Android app that turn a spare Android phone into a control deck for everything on the laptop: work, editing, streaming, gaming and everyday shortcuts. OBS Studio is one app it works with, not the centre (owner, 10 December 2026, plan 9.2). A safety net catches mistakes (talking while muted, forgetting the replay buffer) before anyone sees them. The product is called "KreZ Control" (said "Crazy Control"), the owner's choice on 20 November 2026 (it replaced "KreZ Pad" and "EZ Dock"). The repository (`project-control`) keeps the old working name; users never see it. The name and version live in `product.toml`.
 
 **New here? Read `docs/HANDOFF.md` first:** what the owner asked for, what was done, and what comes next.
 
@@ -16,11 +16,22 @@ A Windows app and an Android app that turn a spare Android phone into a control 
 
 ## How we work
 
-The owner tests from the download website, so work goes to `main` in batches of a few modules (owner, 28 November 2026; before, after every change): pull request from `develop`, wait for checks, merge. GitHub then rebuilds the release, and Netlify's build waits for that release before publishing, so the website always serves the newest build. Retake the PC app's pictures (`python scripts/pc_shots.py`) whenever a screen changes. Every pull request to `main` raises `VERSION` in `product.toml` (owner, 21 November 2026): the last number for fixes, the middle one for new features; the Version check fails otherwise. Keep `docs/status.md` ("Where we are", the first page of the owner's private Studio) up to date in the same pull request: progress and what's left, in plain words.
+The owner tests from the download website, so work goes to `main` in batches of a few modules (owner, 28 November 2026; before, after every change): pull request from `develop`, wait for checks, merge. GitHub then rebuilds the release, and Netlify's build waits for that release before publishing, so the website always serves the newest build. Retake the PC app's pictures (`npm run pc-shots`) whenever a screen changes, and the phone's (`npm run phone-shots`) when a phone screen does. Every pull request to `main` raises `VERSION` in `product.toml` (owner, 21 November 2026): the last number for fixes, the middle one for new features; the Version check fails otherwise. Keep `docs/status.md` ("Where we are", the first page of the owner's private Studio) up to date in the same pull request: progress and what's left, in plain words.
 
-End every reply with one last line: **Next: Max** or **Next: Normal**, for the next step, and what to send (owner, 27 November 2026). Max for the base and for risky parts (Panic, Mic Guard, pairing and signing, Windows-only parts, message changes); Normal for screens built from the shared parts, words, docs and the website.
+One module or screen at a time, four steps each: basics, design, doc, code (owner, 20 November 2026). The list of modules and where each stands is `docs/modules.md`; update it in the same pull request as the work. Branches (owner, 5 December 2026):
 
-One module or screen at a time, four steps each: basics, design, doc, code (owner, 20 November 2026). The list of modules and where each stands is `docs/modules.md`; update it in the same pull request as the work. Branches: `main` is what the owner downloads; `develop` is the working branch; each module gets a short branch off `develop` named `module/<name>`, merged by pull request, then deleted. Never leave old branches behind.
+- `main` is what the owner downloads. Only `develop` merges into it, by pull request, with `VERSION` raised, and only for a large batch or when the owner asks (owner, 10 December 2026): GitHub's build minutes are limited.
+- `develop` is the working branch. Every feature, module or theme branch starts from `develop` and merges back into `develop` by pull request, never straight into `main`.
+- Name a branch for what it holds: `module/<name>`, `feature/<name>` or `theme/<name>`. A cloud session's own `claude/...` branch is renamed to one of these before it is merged.
+- After a merge, delete the branch. Never leave old branches behind.
+
+How each piece of work is done (owner, 10 December 2026), in full in `docs/plan.md`, the one numbered list of everything to build ("do 4.2" means its item 4.2; its first lines say what's Now and Next):
+
+- Research first: how well-made tools handle it, and the standard (WCAG 2.2 AA, Nielsen's heuristics, Material 3, Fluent 2). Then build it whole, walk the real flow with screenshots, and run `npm run check:changed` before calling it done.
+- A new request that arrives during work (owner, 10 December 2026, said twice): write one Inbox row in `docs/plan.md` with the plan item it belongs to, say so in one line, and go straight back to the step in hand. Never start on it, research it or change code for it until the plan reaches its item; finish and ship the step in hand first.
+- Credits are expensive: read only the docs a task needs, use `npm run check:changed` (one line per step, a log only on failure), and do one plan step per batch.
+
+Replies are plain: no fixed last line (the owner dropped "Next: Max / Next: Normal" on 5 December 2026).
 
 ## Read before changing things
 
@@ -32,7 +43,7 @@ One module or screen at a time, four steps each: basics, design, doc, code (owne
 | Prices, fees, licences, running costs | `docs/business.md` |
 | The name, words we use, colours, type, voice, UI rules | `docs/brand.md` |
 | Legal must-dos; the licence of every package | `docs/legal-checklist.md` |
-| What we decided and why; open decisions | `docs/decisions.md` |
+| What we decided and why; open decisions (older ones in `docs/decisions-archive.md`) | `docs/decisions.md` |
 | Every module, its four steps and where it stands | `docs/modules.md` |
 | Everything the app will do (streaming and work), and its status | `docs/feature-map.md` |
 | The final designs for code: colours, shared parts, key states, sizes, words, tests, flows | `docs/design/build-guide.md` |
@@ -63,12 +74,12 @@ The blueprint, the clickable design canvas and the deck are claude.ai artifacts 
 
 | Folder | What's in it |
 | --- | --- |
-| `scripts/` | `product.py` gives the builds the name, version and file-name slug; `version_check.py`; `pc_shots.py` takes the PC app's pictures; `link_vectors.py` writes the link's worked examples; `cloud-setup.sh` prepares cloud sessions |
+| `scripts/` | Node scripts, no packages: `product.mjs` gives the builds the name, version and file-name slug; `version-check.mjs`; `pc-shots.mjs` and `phone-shots.mjs` take the apps' pictures; `link-vectors.mjs` writes the link's worked examples; `cloud-setup.sh` prepares cloud sessions |
 | `installer/` | `pc-setup.iss`, the Inno Setup script for the PC app's Setup.exe |
-| `.github/workflows/` | `checks.yml` the Python checks; `apps.yml` builds and tests the three apps; `builds.yml` builds the downloads and publishes "Latest test build" from `main`; `version.yml` |
+| `.github/workflows/` | `checks.yml` the repo's checks (`npm test`); `apps.yml` builds and tests the three apps; `builds.yml` builds the downloads and publishes "Latest test build" from `main`; `version.yml` |
 | `spikes/` | `RESULTS.md`: what was measured on the owner's laptop and phone |
-| `tests/` | Python checks of the docs and of what the apps share. `tests/vectors/` holds worked examples that Rust and Kotlin both check |
-| `pc/` | The PC app, a Rust workspace: `core/` the brains (no Windows code, no window), `obs/` the OBS client and the stand-in OBS, `link/` the encrypted phone link, `system/` the Windows parts (the only `unsafe`), `app/` the engine that starts everything (tested without a window) and the Slint window. Rust's version is pinned in `rust-toolchain.toml` |
+| `tests/` | The repo's checks (`*.test.mjs`, Node's built-in runner): the docs and what the apps share. `tests/vectors/` holds worked examples that Node, Rust and Kotlin all check |
+| `pc/` | The PC app, a Rust workspace: `core/` the brains (no Windows code, no window), `obs/` the OBS client and the stand-in OBS, `apps/` other apps through their local APIs (vMix, Streamlabs Desktop) with stand-ins, `link/` the encrypted phone link, `system/` the Windows parts (the only `unsafe`), `app/` the engine that starts everything (tested without a window) and the Slint window. Rust's version is pinned in `rust-toolchain.toml` |
 | `phone/` | The phone app, Kotlin with Gradle: `shared/` the link and the screens (Android now, iPhone later), `androidApp/` the Android app. Every version in `gradle/libs.versions.toml` |
 | `site/` | The website, Astro and TypeScript: `src/pages/`, `src/styles/`, `scripts/prepare.mjs` (downloads), `scripts/studio.mjs` and `studio/` (the owner's encrypted Studio); `netlify.toml` at the top tells Netlify how to build it |
 
@@ -77,7 +88,7 @@ The blueprint, the clickable design canvas and the deck are claude.ai artifacts 
 - OBS through obs-websocket v5 with our own small client (`pc/obs`); no OBS library. Test OBS code against the stand-in OBS in `pc/obs` (FakeObs); when the app needs a new OBS request, teach the stand-in the same request first.
 - Put every Windows-only API (audio, media keys, tray, hotkeys) behind a small interface with a fake, so tests run on Linux (`pc/system`).
 - Security: sign and number every message from a phone; show labels, scene names and chat as plain text, never as HTML; the phone can never create a key that runs a program, shortcut or website.
-- UI: keys at least 96 px tall at the Large and Medium sizes (Small and List are the owner's choice for more keys: at least 56 px), tap targets at least 44 px, never colour alone, every tap answers within 300 ms. Words follow the voice table in `docs/brand.md`.
+- UI: square keys; on a phone three across upright and three rows on its side (owner, 10 December 2026); keys at least 96 px tall at the Large and Medium sizes upright (on a phone on its side, and at Small and List, at least 56 px), tap targets at least 44 px, never colour alone, every tap answers within 300 ms. Words follow the voice table in `docs/brand.md`.
 - Small pull requests from a branch; `main` stays working.
 - The apps ([rebuild.md](docs/rebuild.md)):
   - **PC app:** Rust, `cargo fmt` and `cargo clippy -D warnings` clean; Slint with the software renderer; no `unsafe` outside the Windows parts, which sit behind interfaces with fakes as above.
@@ -88,8 +99,9 @@ The blueprint, the clickable design canvas and the deck are claude.ai artifacts 
 ## Commands
 
 ```bash
-python -m pytest          # the docs and what the apps share
-ruff check . && ruff format --check .   # lint and formatting
+npm test                  # the docs and what the apps share (Node 22, no packages)
+npm run check             # every check below, one line each; npm run check:changed for only what changed
+npm run ship -- feature/x "Title" "What changed"   # checks, commits, pull request into develop, merge, clean up
 ```
 
 The apps (Gradle 9.9.1 and the Android SDK, with `ANDROID_HOME` set, for the phone app):
@@ -100,9 +112,9 @@ gradle -p phone :shared:jvmTest :androidApp:assembleRelease
 cd site && npm ci && npm run check && npm run build
 ```
 
-The tests run with the internet blocked (`--allow-hosts` in `pyproject.toml`): a test may talk to this computer only. GitHub Actions runs the same checks only on pull requests into `main` (owner, 28 November 2026), to save the free build minutes of a private repository: run every check above yourself before pushing to `develop`, and send work to `main` in batches rather than after each module.
+The checks run with the internet blocked (`tests/no-internet.mjs`): a check may talk to this computer only. GitHub Actions runs the same checks only on pull requests into `main` (owner, 28 November 2026), to keep build runs few (the repository is public since 11 December 2026, so its minutes are free): run every check above yourself before pushing to `develop`, and send work to `main` in batches rather than after each module.
 
-In cloud sessions, `scripts/cloud-setup.sh` (run by the SessionStart hook in `.claude/settings.json`) installs `requirements-dev.txt` into `.venv` and puts it first on PATH, with Gradle 9.9.1 (`/opt/gradle-9.9.1/bin`) ahead of the image's older Gradle, which the Android plugin refuses. If a package is missing, run `.venv/bin/python -m pip install -r requirements-dev.txt`.
+In cloud sessions, `scripts/cloud-setup.sh` (run by the SessionStart hook in `.claude/settings.json`) puts Gradle 9.9.1 (`/opt/gradle-9.9.1/bin`) ahead of the image's older Gradle, which the Android plugin refuses. The repo has no Python (owner, 10 December 2026): its checks and scripts are Node.
 
 ## Testing on real hardware
 

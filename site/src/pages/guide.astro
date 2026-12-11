@@ -1,29 +1,22 @@
 ---
-// The install guide, nine steps with pictures (first written for the Python site).
+// The install guide: nine steps with pictures.
 import { build, buildLine, size } from "../lib/build";
+import PageHead from "../components/PageHead.astro";
+import Brand from "../components/Brand.astro";
 ---
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#0A0912">
-<title>Install guide · {build.name}</title>
-<meta name="description" content="Step by step, with pictures: install the stream controller, connect your phone, check your mic and add Panic to OBS.">
-<link rel="icon" href="logo.svg" type="image/svg+xml">
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="apple-touch-icon" href="icon-192.png">
-<link rel="stylesheet" href="design.css">
-<link rel="stylesheet" href="site.css">
+<PageHead title={`Install guide · ${build.name}`} description="Step by step, with pictures: install the stream controller, connect your phone, check your mic and add Panic to OBS." cover={false} />
 </head>
 <body class="guide-page">
 
 <nav class="top">
   <div class="wrap top-row">
-    <a class="brand" href="index.html"><img src="logo.svg" alt="" width="32" height="32"><span>{build.name}</span></a>
+    <Brand href="index.html" />
     <div class="top-links">
       <a class="keep" href="docs/index.html">Docs</a>
-      <a href="index.html#app">The app</a>
+      <a href="index.html#features">Features</a>
       <a href="index.html#help">Help</a>
       <a class="top-cta" href={build.files.setup.url} download>Download</a>
     </div>
@@ -33,7 +26,7 @@ import { build, buildLine, size } from "../lib/build";
 <header class="wrap guide-head">
   <p class="eyebrow">Install guide</p>
   <h1>From download to your first tap.</h1>
-  <p class="lead">Nine short steps with pictures. You need your Windows laptop with OBS Studio 30 or newer, and an Android phone on the same Wi-Fi. {buildLine}.</p>
+  <p class="lead">Nine short steps with pictures. You need a Windows laptop and an Android phone on the same Wi-Fi; to stream, OBS Studio 30 or newer. {buildLine}.</p>
 </header>
 
 <div class="wrap guide">
@@ -59,11 +52,11 @@ import { build, buildLine, size } from "../lib/build";
         <p>Get the Windows installer. On a phone? Grab the Android app too: it keeps the screen on by itself.</p>
         <div class="downloads">
           <a class="dl primary" href={build.files.setup.url} download>
-            <svg class="dl-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11 M7 10l5 5 5-5 M5 20h14"/></svg>
+            <svg class="dl-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4L12 15 M7 10L10.59 13.59Q12 15 13.41 13.59L17 10 M5 20L19 20"/></svg>
             <span class="dl-text"><b>Windows installer</b><small>{size(build.files.setup)}</small></span>
           </a>
           <a class="dl" href={build.files.apk.url} download>
-            <svg class="dl-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/></svg>
+            <svg class="dl-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18L13 18"/></svg>
             <span class="dl-text"><b>Android app</b><small>Android 6 or newer · {size(build.files.apk)}</small></span>
           </a>
         </div>
@@ -159,7 +152,7 @@ import { build, buildLine, size } from "../lib/build";
 </div>
 
 <footer class="wrap foot">
-  <div class="brand"><a class="quiet-link" href={build.owner} rel="nofollow" tabindex="-1" aria-hidden="true"><img src="logo.svg" alt="" width="24" height="24"></a><span>{build.name} {build.version}</span></div>
+  <Brand owner />
   <nav class="foot-links"><a href="index.html">Home</a><a href="docs/index.html">Docs</a><a href="index.html#new">What's new</a><a href="index.html#help">Help</a><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a></nav>
   <p>Works with OBS Studio. Not made by or affiliated with the OBS Project.</p>
 </footer>

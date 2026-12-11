@@ -1,5 +1,5 @@
 //! Windows' own mute for the default microphone, which every app hears: the "mute the mic
-//! everywhere" key, as the current app does it (`project_control/system/win/mic.py`).
+//! everywhere" key.
 //! Only the mute switch is read and set; no sound is.
 
 /// What a change asks for, given whether the mic is muted now.

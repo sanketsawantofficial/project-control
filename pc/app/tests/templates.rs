@@ -100,3 +100,33 @@ fn a_new_deck_takes_the_name_typed_and_only_streaming_needs_obs() {
         .collect();
     assert_eq!(need, ["streaming"]);
 }
+
+#[test]
+fn the_first_run_offers_the_decks_for_what_you_picked_first() {
+    let ids = |uses: &[&str]| -> Vec<&str> {
+        let uses: Vec<String> = uses.iter().map(|u| u.to_string()).collect();
+        deck_app::templates::for_uses(&uses)
+            .iter()
+            .map(|t| t.id)
+            .collect()
+    };
+    assert_eq!(ids(&["gaming"])[0], "gaming");
+    assert_eq!(
+        ids(&["everyday", "editing"])[..3],
+        ["work", "editing", "everyday"]
+    );
+    assert_eq!(ids(&[]).len(), TEMPLATES.len(), "every deck, none lost");
+}
+
+#[test]
+fn music_keys_in_a_template_have_their_key_and_name() {
+    let everyday = template("everyday").unwrap();
+    let pages = everyday.pages(&Found::default());
+    let next = pages[0]
+        .keys
+        .iter()
+        .find(|key| key.label == "Next track")
+        .expect("a Next track key");
+    assert_eq!(next.steps()[0].field("key"), Some("next"));
+    assert!(!everyday.obs);
+}

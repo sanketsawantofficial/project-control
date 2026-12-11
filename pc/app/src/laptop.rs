@@ -24,6 +24,14 @@ mod windows_laptop {
             win::hotkey(keys)
         }
 
+        fn keys_down(&self, keys: &str) -> Result<(), String> {
+            win::keys_down(keys)
+        }
+
+        fn keys_up(&self, keys: &str) -> Result<(), String> {
+            win::keys_up(keys)
+        }
+
         fn open_app(&self, path: &str) -> Result<(), String> {
             win::open_app(path)
         }
@@ -38,6 +46,14 @@ mod windows_laptop {
 
         fn lock(&self) -> Result<(), String> {
             win::lock()
+        }
+
+        fn voicemeeter(&self, channel: &str, change: &str) -> Result<f32, String> {
+            deck_system::voicemeeter::change(channel, change)
+        }
+
+        fn app_volume(&self, program: &str, change: &str) -> Result<Option<(u8, bool)>, String> {
+            deck_system::volume::app_volume(program, change)
         }
 
         fn mic_everywhere(&self, change: &str) -> Result<Option<bool>, String> {

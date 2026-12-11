@@ -197,6 +197,24 @@ fn live_shows_obs_figures_or_says_it_waits_for_them() {
 }
 
 #[test]
+fn a_deck_without_obs_keys_keeps_its_work_numbers_while_live() {
+    let mut view = off_air();
+    view.state = json!({"type": "state", "obs": "connected", "live": true, "scene": "Gameplay", "mic": "on", "canUndo": false});
+    let mut settings = (*view.settings).clone();
+    let profile = deck_app::templates::template("work")
+        .unwrap()
+        .pages(&deck_app::templates::Found::default());
+    settings.profiles = vec![deck_core::deck::Profile::new("Work", profile)];
+    view.settings = std::sync::Arc::new(settings);
+    let home = words::home(&view, evening());
+    assert!(
+        home.stats.is_empty(),
+        "OBS's numbers only on a deck that streams"
+    );
+    assert!(!home.work.is_empty(), "the work numbers stay");
+}
+
+#[test]
 fn with_obs_closed_it_says_so_and_waits() {
     let mut view = off_air();
     view.obs = ObsView {
@@ -485,23 +503,6 @@ fn fields_offer_obs_names_and_keep_one_obs_does_not_list() {
 }
 
 #[test]
-fn the_first_runs_offer_names_the_decks_and_keys() {
-    use deck_app::view::ImportOffer;
-    use deck_app::words::import_offer;
-    let one = import_offer(&ImportOffer {
-        decks: vec!["Streaming".into()],
-        keys: 1,
-    });
-    assert!(one.starts_with("The earlier version of the app has 1 deck (Streaming), with 1 key."));
-    let two = import_offer(&ImportOffer {
-        decks: vec!["Streaming".into(), "Work".into()],
-        keys: 12,
-    });
-    assert!(two.contains("2 decks (Streaming, Work), with 12 keys"));
-    assert!(two.contains("isn't changed"));
-}
-
-#[test]
 fn a_paused_mic_guard_says_when_it_comes_back() {
     let mut view = off_air();
     let mut settings = (*view.settings).clone();
@@ -709,6 +710,16 @@ fn after_the_stream_says_what_a_stream_kept() {
 
     assert!(words::after(&View::default(), 0, now).empty);
     assert_eq!(words::home(&View::default(), now).last_stream, "");
+
+    // A stream still running is not a last stream: Home shows the one before it
+    let mut running = view.clone();
+    let mut live = running.recaps[0].clone();
+    live.ended = None;
+    running.recaps.insert(0, live);
+    assert_eq!(
+        words::home(&running, now).last_stream,
+        "9:30 PM · 2:14:08 · 1 clip, 2 marks"
+    );
 }
 
 #[test]
@@ -835,7 +846,16 @@ fn homes_last_stream_card_shows_its_scenes_moments_and_counts() {
     );
     let ticks: Vec<(u32, &str)> = home.ticks.iter().map(|t| (t.at, t.kind.as_str())).collect();
     assert_eq!(ticks, [(200, "mark"), (500, "catch")]);
-    assert_eq!(home.last_counts, ["0 clips", "1 mark", "1 Mic Guard catch"]);
+    assert_eq!(
+        home.last_counts,
+        ["1 mark", "1 Mic Guard catch"],
+        "no count of nothing"
+    );
+    assert!(
+        !home.last_stream.contains("0 clips"),
+        "{}",
+        home.last_stream
+    );
 }
 
 #[test]

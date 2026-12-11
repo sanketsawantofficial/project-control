@@ -2,6 +2,64 @@
 // make a second version of one. Every state has a word; colour only helps.
 import { Theme, Icons } from "theme.slint";
 
+// Text roles (plan 2.6, docs/design/tokens.json "text"): the size, weight and colour
+// of each kind of words, defined once. Use these, not a Text with its own font-size.
+// A page's title
+export component PageTitle inherits Text {
+    font-size: Theme.type-title-l;
+    font-weight: 600;
+    color: Theme.text;
+}
+// A section's title
+export component Subheading inherits Text {
+    font-size: Theme.type-subtitle;
+    font-weight: 600;
+    color: Theme.text;
+}
+// A card's title
+export component Heading inherits Text {
+    font-size: Theme.type-body-l;
+    font-weight: 600;
+    color: Theme.text;
+}
+// A row's name
+export component Strong inherits Text {
+    font-size: Theme.type-body;
+    font-weight: 600;
+    color: Theme.text;
+}
+// Body words
+export component Body inherits Text {
+    font-size: Theme.type-body;
+    color: Theme.text;
+}
+// Words under a title
+export component Muted inherits Text {
+    font-size: Theme.type-body;
+    color: Theme.text-2;
+}
+// A group's name
+export component LabelStrong inherits Text {
+    font-size: Theme.type-label;
+    font-weight: 600;
+    color: Theme.text-2;
+}
+// Small words beside something
+export component Label inherits Text {
+    font-size: Theme.type-label;
+    color: Theme.text-2;
+}
+// A quiet hint
+export component Hint inherits Text {
+    font-size: Theme.type-label;
+    color: Theme.text-3;
+}
+// The smallest words
+export component Caption inherits Text {
+    font-size: Theme.type-caption;
+    color: Theme.text-3;
+}
+
 // An outline icon from Icons, drawn on its 24 px grid
 export component Icon {
     in property <string> path;
@@ -24,6 +82,36 @@ export component Icon {
         stroke-line-join: round;
     }
 }
+
+// A tooltip's box (plan 4.9): a raised card with a short plain line, wrapped past 280 px.
+// Shown by Slint's own Tooltip after a short hover, never over the thing it explains.
+export component TipBox inherits Rectangle {
+    in property <string> text;
+    width: min(280px, measure.preferred-width + 20px);
+    height: tip-text.preferred-height + 14px;
+    border-radius: Theme.radius-s - 2px;
+    border-width: 1px;
+    border-color: Theme.line-2;
+    background: Theme.surface-3;
+    drop-shadow-offset-y: 4px;
+    drop-shadow-blur: Theme.light ? 0px : 12px;
+    drop-shadow-color: Theme.shadow-soft;
+    measure := Text {
+        visible: false;
+        text: root.text;
+        font-size: Theme.type-label;
+    }
+    tip-text := Text {
+        x: 10px;
+        width: parent.width - 20px;
+        text: root.text;
+        font-size: Theme.type-label;
+        color: Theme.text;
+        wrap: word-wrap;
+        vertical-alignment: center;
+    }
+}
+
 
 export component Dot inherits Rectangle {
     in property <brush> tint: Theme.text-3;
@@ -66,7 +154,7 @@ export component Chip inherits Rectangle {
         Text {
             text: root.text;
             vertical-alignment: center;
-            font-size: root.small ? 11.5px : 12.5px;
+            font-size: root.small ? 11.5px * Theme.text-scale : 12.5px * Theme.text-scale;
             font-weight: 600;
             color: root.tone == "ok" ? Theme.ok-text : root.tone == "live" ? Theme.live-text : root.tone == "warn" ? Theme.warn-text : root.tone == "accent" ? Theme.link : #C9C5D8;
         }
@@ -75,9 +163,10 @@ export component Chip inherits Rectangle {
 
 // A card: the surface every group of facts sits on
 export component Card inherits Rectangle {
-    in property <length> pad: 16px;
+    // Room inside a card (plan 4.13): the spacing scale's step 5
+    in property <length> pad: Theme.space-5;
     border-radius: Theme.radius-l;
-    border-width: 1px;
+    border-width: Theme.card-outline ? 1px : 0px;
     border-color: Theme.line;
     background: Theme.card;
     clip: true;
@@ -119,7 +208,7 @@ export component LinkButton {
     horizontal-stretch: 0;
     label := Text {
         text: root.text;
-        font-size: 13.5px;
+        font-size: Theme.type-body;
         font-weight: 600;
         color: touch.has-hover ? Theme.link-hover : Theme.link;
         vertical-alignment: center;
@@ -156,11 +245,8 @@ export component CardTitle {
     min-height: 24px;
     HorizontalLayout {
         spacing: 12px;
-        Text {
+        Heading {
             text: root.text;
-            font-size: 15px;
-            font-weight: 600;
-            color: Theme.text;
             vertical-alignment: center;
             horizontal-stretch: 1;
             accessible-role: AccessibleRole.text;
@@ -184,7 +270,7 @@ export component Button {
     in property <bool> compact;
     callback clicked;
     property <bool> keyboard;
-    property <brush> ink: root.kind == "primary" || root.kind == "danger" ? #FFFFFF : root.kind == "warn" ? Theme.warn-text : Theme.text;
+    property <brush> ink: root.kind == "primary" || root.kind == "danger" ? Theme.on-solid : root.kind == "warn" ? Theme.warn-text : Theme.text;
     min-height: root.compact ? 36px : 40px;
     accessible-role: button;
     accessible-label: root.text;
@@ -227,7 +313,7 @@ export component Button {
             Text {
                 text: root.text;
                 color: root.ink;
-                font-size: root.compact ? 13.5px : 14px;
+                font-size: Theme.type-body;
                 font-weight: 600;
                 vertical-alignment: center;
             }
@@ -237,6 +323,10 @@ export component Button {
         enabled: root.enabled;
         mouse-cursor: root.enabled ? pointer : default;
         clicked => { root.clicked(); }
+    }
+    // What the button does, in a line, when the mouse rests on it (plan 4.9)
+    if root.description != "": Tooltip {
+        TipBox { text: root.description; }
     }
     focus := FocusScope {
         enabled: root.enabled;
@@ -264,55 +354,100 @@ export component NavItem {
     in property <string> icon;
     in property <bool> selected;
     in property <bool> narrow;
+    // A count beside the name (phones online); a dot on the icon when folded
+    in property <string> badge;
+    in property <bool> badge-ok;
+    // Something to see to: an amber dot, and said to screen readers
+    in property <bool> alert;
     callback clicked;
     property <bool> keyboard;
-    min-height: 40px;
+    height: 40px;
     accessible-role: tab;
-    accessible-label: root.label;
+    accessible-label: root.label + (root.badge != "" ? ", " + root.badge + " online" : "") + (root.alert ? ", something to check" : "");
     accessible-item-selected: root.selected;
     accessible-action-default => { root.clicked(); }
     forward-focus: focus;
+    // The page open: an accent-tinted pill, its icon in the accent, and a short bar at
+    // the left edge (never colour alone: the bar and the bolder name say it too)
     Rectangle {
+        x: root.narrow ? (parent.width - self.width) / 2 : 0px;
+        width: root.narrow ? 44px : parent.width;
         border-radius: Theme.radius-s;
-        background: root.selected ? Theme.nav-on : (touch.has-hover ? Theme.hover : transparent);
+        background: root.selected ? Theme.accent-soft : (touch.has-hover ? Theme.hover : transparent);
         animate background { duration: Theme.quick; }
-        drop-shadow-offset-y: root.selected ? 1px : 0px;
-        drop-shadow-blur: root.selected ? 2px : 0px;
-        drop-shadow-color: Theme.shadow-soft;
-        // The page open: a short accent bar at the left edge
         Rectangle {
-            x: 0;
+            x: root.narrow ? -10px : 0px;
             y: (parent.height - self.height) / 2;
             width: 3px;
             height: root.selected ? 18px : 0px;
-            border-radius: 2px;
+            border-radius: self.width / 2;
             background: Theme.accent-hi;
             animate height { duration: 120ms; easing: ease-out; }
         }
         HorizontalLayout {
             padding-left: root.narrow ? 0px : 12px;
-            padding-right: root.narrow ? 0px : 12px;
+            padding-right: root.narrow ? 0px : 10px;
             spacing: 12px;
-            alignment: root.narrow ? center : start;
-            Icon {
-                y: (parent.height - self.height) / 2;
-                path: root.icon;
-                size: 20px;
-                stroke: 1.75px;
-                color: root.selected ? Theme.text : Theme.text-2;
+            alignment: root.narrow ? center : stretch;
+            Rectangle {
+                width: 20px;
+                Icon {
+                    path: root.icon;
+                    size: 20px;
+                    stroke: 1.75px;
+                    color: root.selected ? Theme.link : Theme.text-2;
+                }
+                // Folded: the count or the alert as a dot on the icon
+                if root.narrow && (root.alert || root.badge != ""): Rectangle {
+                    x: 15px;
+                    y: parent.height / 2 - 12px;
+                    width: 8px;
+                    height: 8px;
+                    border-radius: self.height / 2;
+                    border-width: 1.5px;
+                    border-color: Theme.bg;
+                    background: root.alert ? Theme.warn : Theme.ok;
+                }
             }
             if !root.narrow: Text {
                 text: root.label;
-                font-size: 14.5px;
+                font-size: Theme.type-body;
                 font-weight: root.selected ? 600 : 500;
                 color: root.selected ? Theme.text : Theme.text-2;
                 vertical-alignment: center;
+                horizontal-stretch: 1;
+            }
+            if !root.narrow && root.alert: Rectangle {
+                width: 8px;
+                Rectangle {
+                    width: 8px;
+                    height: 8px;
+                    border-radius: self.height / 2;
+                    background: Theme.warn;
+                }
+            }
+            if !root.narrow && root.badge != "": Rectangle {
+                y: (parent.height - self.height) / 2;
+                height: 20px;
+                width: max(20px, count.preferred-width + 12px);
+                border-radius: self.height / 2;
+                background: root.badge-ok ? Theme.ok-soft : Theme.surface-2;
+                count := Text {
+                    text: root.badge;
+                    font-size: Theme.type-caption;
+                    font-weight: 600;
+                    color: root.badge-ok ? Theme.ok-text : Theme.text-2;
+                }
             }
         }
     }
     touch := TouchArea {
         mouse-cursor: pointer;
         clicked => { root.clicked(); }
+    }
+    // Folded to icons, the name comes back as a tooltip (plan 4.9)
+    if root.narrow: Tooltip {
+        TipBox { text: root.label + (root.badge != "" ? " (" + root.badge + ")" : ""); }
     }
     focus := FocusScope {
         focus-on-click: false;
@@ -379,12 +514,9 @@ export component Ring {
         stroke-width: 5px;
         stroke-line-cap: round;
     }
-    Text {
+    Strong {
         text: root.done + "/" + root.total;
         font-family: Theme.mono;
-        font-size: 14px;
-        font-weight: 600;
-        color: Theme.text;
         horizontal-alignment: center;
         vertical-alignment: center;
     }
@@ -407,9 +539,9 @@ export component Toast inherits Rectangle {
     accessible-label: root.text;
     accessible-live-region: root.ok ? polite : assertive;
     layout := HorizontalLayout {
-        padding-left: 14px;
+        padding-left: 16px;
         padding-right: 16px;
-        spacing: 10px;
+        spacing: 12px;
         Icon {
             y: (parent.height - self.height) / 2;
             path: root.ok ? Icons.check : Icons.alert;
@@ -417,11 +549,8 @@ export component Toast inherits Rectangle {
             size: 18px;
             stroke: 2px;
         }
-        Text {
+        Strong {
             text: root.text;
-            color: Theme.text;
-            font-size: 13.5px;
-            font-weight: 600;
             vertical-alignment: center;
             overflow: elide;
         }
@@ -445,7 +574,7 @@ export component ModeStrip inherits Rectangle {
         padding-right: 12px;
         padding-top: 8px;
         padding-bottom: 8px;
-        spacing: 10px;
+        spacing: 12px;
         Icon {
             y: (parent.height - self.height) / 2;
             path: root.tone == "warn" ? Icons.alert : Icons.practice;
@@ -455,10 +584,206 @@ export component ModeStrip inherits Rectangle {
         Text {
             text: root.text;
             color: root.tone == "warn" ? Theme.warn-text : Theme.safety;
-            font-size: 13.5px;
+            font-size: Theme.type-body;
             font-weight: 500;
             vertical-alignment: center;
             wrap: word-wrap;
+        }
+    }
+}
+
+// The × that closes a dialog or a panel (plan 4.8): 40 px, named for screen readers
+export component CloseButton inherits Rectangle {
+    in property <string> what;
+    callback clicked();
+    width: 40px;
+    height: 40px;
+    border-radius: Theme.radius-s;
+    background: touch.has-hover ? Theme.hover : transparent;
+    accessible-role: button;
+    accessible-label: "Close " + root.what;
+    accessible-action-default => { root.clicked(); }
+    Icon {
+        path: Icons.close;
+        size: 18px;
+        color: touch.has-hover ? Theme.text : Theme.text-2;
+    }
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+    Tooltip {
+        TipBox { text: "Close (Esc)"; }
+    }
+}
+
+// Every pop-up (plan 4.8, Fluent 2's dialog): a header with the title and ×, the content,
+// and a footer whose buttons say what they do, the main one last. Esc, × and the dimmed
+// area all mean the quiet answer (close); a dialog that must be answered sets closable
+// false and has no ×.
+export component Dialog inherits Rectangle {
+    in property <string> title;
+    in property <string> note;
+    in property <length> panel-width: 460px;
+    in property <bool> closable: true;
+    // The footer: the quiet answer, then the main one ("" leaves a button out)
+    in property <string> quiet-text;
+    in property <string> main-text;
+    in property <string> main-icon;
+    in property <string> main-kind: "primary";
+    in property <bool> accent-edge;
+    callback close();
+    callback quiet();
+    callback main();
+    // Comes in with a short fade (plan 4.6); at once with Reduce motion or Light effects
+    opacity: 0;
+    init => {
+        self.opacity = 1;
+        keys.focus();
+    }
+    animate opacity { duration: Theme.calm; easing: cubic-bezier(0.05, 0.7, 0.1, 1.0); }
+    background: Theme.scrim;
+    accessible-role: none;
+    TouchArea {
+        clicked => { if root.closable { root.close(); } }
+    }
+    keys := FocusScope {
+        key-pressed(event) => {
+            if event.text == Key.Escape && root.closable {
+                root.close();
+                return accept;
+            }
+            return reject;
+        }
+    }
+    Rectangle {
+        width: min(root.panel-width, root.width - 48px);
+        height: min(box.preferred-height, root.height - 48px);
+        border-radius: Theme.radius-l;
+        border-width: 1px;
+        border-color: root.accent-edge ? Theme.accent-line : Theme.line-2;
+        background: Theme.dialog;
+        clip: true;
+        drop-shadow-offset-y: 24px;
+        drop-shadow-blur: Theme.light ? 0px : 48px;
+        drop-shadow-color: Theme.shadow;
+        accessible-role: groupbox;
+        accessible-label: root.title;
+        TouchArea { }
+        box := VerticalLayout {
+            spacing: 0px;
+            HorizontalLayout {
+                padding-left: 24px;
+                padding-right: 12px;
+                padding-top: 16px;
+                padding-bottom: 4px;
+                spacing: 8px;
+                VerticalLayout {
+                    horizontal-stretch: 1;
+                    alignment: center;
+                    spacing: 2px;
+                    Text {
+                        text: root.title;
+                        font-size: Theme.type-title-s;
+                        font-weight: 600;
+                        color: Theme.text;
+                        wrap: word-wrap;
+                    }
+                    if root.note != "": Hint {
+                        text: root.note;
+                        wrap: word-wrap;
+                    }
+                }
+                if root.closable: VerticalLayout {
+                    alignment: start;
+                    CloseButton {
+                        what: root.title;
+                        clicked => { root.close(); }
+                    }
+                }
+            }
+            VerticalLayout {
+                padding-left: 24px;
+                padding-right: 24px;
+                padding-top: 12px;
+                padding-bottom: 24px;
+                spacing: 16px;
+                @children
+            }
+            if root.quiet-text != "" || root.main-text != "": Rectangle {
+                height: 72px;
+                background: Theme.surface-1;
+                Rectangle {
+                    y: 0;
+                    height: 1px;
+                    background: Theme.line;
+                }
+                HorizontalLayout {
+                    padding-left: 24px;
+                    padding-right: 24px;
+                    padding-top: 16px;
+                    padding-bottom: 16px;
+                    spacing: 12px;
+                    alignment: end;
+                    if root.quiet-text != "": Button {
+                        text: root.quiet-text;
+                        clicked => { root.quiet(); }
+                    }
+                    if root.main-text != "": Button {
+                        kind: root.main-kind;
+                        text: root.main-text;
+                        icon: root.main-icon;
+                        clicked => { root.main(); }
+                    }
+                }
+            }
+        }
+    }
+}
+
+// (i) beside a major setting: hover it for one or two plain lines on what it does; screen
+// readers hear the same words
+export component InfoButton inherits Rectangle {
+    in property <string> text;
+    in property <string> about;
+    width: 24px;
+    height: 24px;
+    border-radius: self.height / 2;
+    background: info-touch.has-hover ? Theme.hover : transparent;
+    accessible-role: AccessibleRole.text;
+    accessible-label: "About " + root.about;
+    accessible-description: root.text;
+    Icon {
+        path: Icons.info;
+        size: 16px;
+        color: info-touch.has-hover ? Theme.link : Theme.text-3;
+    }
+    info-touch := TouchArea { mouse-cursor: help; }
+    Tooltip {
+        TipBox { text: root.text; }
+    }
+}
+
+// The KreZ mark (plan 4.12, docs/design/logo/, scripts/logo.mjs): a bold K whose arm
+// sweeps like the top of a Z, white on its black tile in both themes.
+export component Mark {
+    in property <length> size: 24px;
+    width: root.size;
+    height: root.size;
+    accessible-role: image;
+    accessible-label: "Logo";
+    Rectangle {
+        border-radius: root.size * 14 / 64;
+        background: #0B0B0E;
+        border-width: 1px;
+        border-color: #FFFFFF24;
+        Path {
+            width: 100%;
+            height: 100%;
+            viewbox-width: 64;
+            viewbox-height: 64;
+            fill: #F4F4F8;
+            commands: "M13 12h11v40H13z M28 12h24v9L23 46.8V34.4L38 21H28z M29 36.7l8-7.1L52 52H39.3z";
         }
     }
 }

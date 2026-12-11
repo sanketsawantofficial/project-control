@@ -69,12 +69,13 @@ fn every_accent_keeps_white_words_and_links_readable_and_is_never_red_or_green()
 }
 
 #[test]
-fn unknown_choices_fall_back_to_midnight_and_violet() {
-    assert_eq!(look("pink").id, "midnight");
+fn unknown_choices_fall_back_to_amoled_black_and_violet() {
+    assert_eq!(look("pink").id, "amoled");
     assert_eq!(accent("red").id, "violet");
     assert_eq!(look_id("Graphite"), "graphite");
     assert_eq!(accent_id("Blue"), "blue");
-    assert_eq!(look_id("Nope"), "midnight");
+    assert_eq!(look_id("Nope"), "amoled");
+    assert_eq!(look("midnight").name, "Midnight");
 }
 
 #[test]
@@ -212,4 +213,22 @@ fn a_look_made_as_a_set_names_a_real_accent() {
         }
     }
     assert!(LOOKS.iter().any(|look| look.day), "a light look");
+}
+
+#[test]
+fn cards_without_an_outline_still_stand_apart_from_the_background() {
+    // AMOLED Black drops the line round cards, so the card's own tone must show, even on a
+    // cheap laptop screen that crushes near-blacks
+    for look in LOOKS.iter().filter(|look| !look.card_outline) {
+        assert!(
+            contrast(look.card.0, look.bg) >= 1.15,
+            "{} cards vanish into the background",
+            look.id
+        );
+        assert!(
+            contrast(look.card_raised.0, look.bg) >= 1.2,
+            "{} raised cards vanish into the background",
+            look.id
+        );
+    }
 }

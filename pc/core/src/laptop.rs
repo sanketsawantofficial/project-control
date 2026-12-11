@@ -4,6 +4,7 @@
 //!
 //! The app never watches the keyboard: these only send.
 
+use std::collections::BTreeMap;
 use std::sync::Mutex;
 
 /// The PC itself. Each call is quick; an `Err` is plain words for the phone.
@@ -11,6 +12,14 @@ pub trait Laptop: Send + Sync {
     fn play_sound(&self, file: &str) -> Result<(), String>;
     fn media(&self, key: &str) -> Result<(), String>;
     fn hotkey(&self, keys: &str) -> Result<(), String>;
+    /// Hold these keys down, in order ("ctrl+alt"), for a macro (plan 9.4).
+    fn keys_down(&self, _keys: &str) -> Result<(), String> {
+        Err("Holding keys works on Windows.".into())
+    }
+    /// Let them go, last first.
+    fn keys_up(&self, _keys: &str) -> Result<(), String> {
+        Err("Holding keys works on Windows.".into())
+    }
     fn open_app(&self, path: &str) -> Result<(), String>;
     fn open_website(&self, url: &str) -> Result<(), String>;
     fn type_text(&self, text: &str) -> Result<(), String>;
@@ -18,6 +27,17 @@ pub trait Laptop: Send + Sync {
     /// Windows' own mic mute for every app: "toggle", "mute" or "unmute". Gives what
     /// Windows reads back afterwards, or `None` when there is no microphone.
     fn mic_everywhere(&self, change: &str) -> Result<Option<bool>, String>;
+    /// A VoiceMeeter channel ("Strip[0]", "Bus[1]"): "mute" flips its mute, "up" or
+    /// "down" moves its gain 3 dB. Gives the value VoiceMeeter reads back (plan 9.7).
+    fn voicemeeter(&self, _channel: &str, _change: &str) -> Result<f32, String> {
+        Err("VoiceMeeter works on Windows.".into())
+    }
+    /// One program's own volume in Windows' mixer (plan 9.5): "up" or "down" a tenth,
+    /// or "mute" on/off, for every sound it plays. Gives its level (0 to 100) and
+    /// whether it is muted, as Windows reads them back, or `None` when it plays no sound.
+    fn app_volume(&self, _program: &str, _change: &str) -> Result<Option<(u8, bool)>, String> {
+        Err("App volume works on Windows.".into())
+    }
     /// Bring the first open program of `targets` to the front ("zoom.exe", or
     /// "chrome.exe|Meet" for a window whose title has "Meet"). False if none is open.
     fn focus_app(&self, targets: &[&str]) -> Result<bool, String>;
@@ -154,6 +174,10 @@ struct FakeState {
     apps: Vec<InstalledApp>,
     /// Shortcut path, and the program it starts.
     shortcuts: Vec<(String, String)>,
+    /// VoiceMeeter's channels, by name; `None`: VoiceMeeter isn't open.
+    voicemeeter: Option<BTreeMap<String, f32>>,
+    /// Programs playing sound: their level and mute.
+    app_levels: Vec<(String, u8, bool)>,
 }
 
 impl FakeLaptop {
@@ -184,6 +208,18 @@ impl FakeLaptop {
     /// Only these programs are open.
     pub fn set_open_apps(&self, apps: &[&str]) {
         self.state().open_apps = Some(apps.iter().map(|app| app.to_string()).collect());
+    }
+
+    /// VoiceMeeter is open, every channel unmuted at 0 dB.
+    pub fn open_voicemeeter(&self) {
+        self.state().voicemeeter = Some(BTreeMap::new());
+    }
+
+    /// This program plays sound at this level.
+    pub fn set_app_level(&self, program: &str, level: u8) {
+        self.state()
+            .app_levels
+            .push((program.to_string(), level, false));
     }
 
     pub fn set_front(&self, app: &str) {
@@ -241,6 +277,14 @@ impl Laptop for FakeLaptop {
         self.call("hotkey", keys)
     }
 
+    fn keys_down(&self, keys: &str) -> Result<(), String> {
+        self.call("keys_down", keys)
+    }
+
+    fn keys_up(&self, keys: &str) -> Result<(), String> {
+        self.call("keys_up", keys)
+    }
+
     fn open_app(&self, path: &str) -> Result<(), String> {
         self.call("open_app", path)
     }
@@ -255,6 +299,43 @@ impl Laptop for FakeLaptop {
 
     fn lock(&self) -> Result<(), String> {
         self.call("lock", "")
+    }
+
+    fn voicemeeter(&self, channel: &str, change: &str) -> Result<f32, String> {
+        self.call("voicemeeter", &format!("{channel} {change}"))?;
+        let mut state = self.state();
+        let Some(channels) = state.voicemeeter.as_mut() else {
+            return Err("VoiceMeeter isn't open".into());
+        };
+        let key = format!(
+            "{channel}.{}",
+            if change == "mute" { "Mute" } else { "Gain" }
+        );
+        let now = channels.entry(key).or_insert(0.0);
+        *now = match change {
+            "mute" => 1.0 - *now,
+            "up" => (*now + 3.0).min(12.0),
+            _ => (*now - 3.0).max(-60.0),
+        };
+        Ok(*now)
+    }
+
+    fn app_volume(&self, program: &str, change: &str) -> Result<Option<(u8, bool)>, String> {
+        self.call("app_volume", &format!("{program} {change}"))?;
+        let mut state = self.state();
+        let Some(app) = state
+            .app_levels
+            .iter_mut()
+            .find(|a| a.0.eq_ignore_ascii_case(program))
+        else {
+            return Ok(None);
+        };
+        match change {
+            "up" => app.1 = (app.1 + 10).min(100),
+            "down" => app.1 = app.1.saturating_sub(10),
+            _ => app.2 = !app.2,
+        }
+        Ok(Some((app.1, app.2)))
     }
 
     fn mic_everywhere(&self, change: &str) -> Result<Option<bool>, String> {

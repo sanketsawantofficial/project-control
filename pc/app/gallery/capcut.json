@@ -1,0 +1,60 @@
+{
+  "version": 2,
+  "kind": "decks",
+  "group": "Editing apps",
+  "about": "Play, split, delete, markers and export in CapCut",
+  "profiles": [
+    {
+      "name": "CapCut",
+      "pages": [
+        {
+          "name": "Edit",
+          "keys": [
+            {
+              "label": "Play/pause",
+              "action": {
+                "do": "capcut.play"
+              }
+            },
+            {
+              "label": "Split",
+              "action": {
+                "do": "capcut.split"
+              }
+            },
+            {
+              "label": "Delete",
+              "action": {
+                "do": "capcut.delete"
+              }
+            },
+            {
+              "label": "Marker",
+              "action": {
+                "do": "capcut.marker"
+              }
+            },
+            {
+              "label": "Undo",
+              "action": {
+                "do": "capcut.undo"
+              }
+            },
+            {
+              "label": "Redo",
+              "action": {
+                "do": "capcut.redo"
+              }
+            },
+            {
+              "label": "Export",
+              "action": {
+                "do": "capcut.export"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

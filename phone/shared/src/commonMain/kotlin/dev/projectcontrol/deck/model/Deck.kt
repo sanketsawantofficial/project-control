@@ -28,6 +28,12 @@ data class Deck(
     val tabOrder: List<String> = emptyList(),
     /** Sounds or Chat hidden on the PC for this deck's phones. */
     val hideTabs: Set<String> = emptySet(),
+    /** The person's name from the PC's Settings › Profile; empty for none. */
+    val meName: String = "",
+    /** One of the key colours, or empty: the circle behind their initial. */
+    val meColor: String = "",
+    /** Their own picture as "picture:<id>" (plan 5.3); its pixels come as a key picture. */
+    val mePicture: String = "",
 )
 
 data class Page(val id: String, val name: String, val keys: List<Key>)
@@ -53,6 +59,8 @@ data class Key(
     /** What a tap does while Shift is on, by name, with its icon. */
     val shift: String? = null,
     val shiftIcon: String = "",
+    /** The icon says it all (plan 5.6): the key shows it alone unless Show words is on. */
+    val iconOnly: Boolean = false,
 )
 
 /** The slot names a press sends, as the PC knows them. */
@@ -84,6 +92,10 @@ fun readDeck(message: JsonObject): Deck? {
         kick = (message["chat"] as? JsonObject)?.text("kick")?.let { dev.projectcontrol.deck.chat.kickChannel(it) },
         tabOrder = words((message["tabs"] as? JsonObject)?.get("order")).take(200),
         hideTabs = words((message["tabs"] as? JsonObject)?.get("hide")).toSet(),
+        meName = (message["me"] as? JsonObject)?.text("name").orEmpty().take(40),
+        meColor = (message["me"] as? JsonObject)?.text("color").orEmpty(),
+        mePicture = (message["me"] as? JsonObject)?.text("picture").orEmpty()
+            .takeIf { Regex("picture:[0-9a-f]{16}").matches(it) }.orEmpty(),
     )
 }
 
@@ -114,6 +126,7 @@ private fun keysOf(value: Any?): List<Key> = (value as? JsonArray).orEmpty().map
         doubleTap = ((key["slots"] as? JsonObject)?.get(DOUBLE_TAP) as? JsonObject)?.text("label"),
         shift = ((key["slots"] as? JsonObject)?.get(SHIFT) as? JsonObject)?.text("label"),
         shiftIcon = ((key["slots"] as? JsonObject)?.get(SHIFT) as? JsonObject)?.text("icon").orEmpty(),
+        iconOnly = key.flag("iconOnly"),
     )
 }
 
@@ -179,7 +192,7 @@ private fun JsonObject.flag(name: String): Boolean = (this[name] as? JsonPrimiti
  */
 fun shifted(key: Key): Key =
     if (key.shift == null) key
-    else key.copy(label = key.shift, icon = key.shiftIcon, kind = "shift", scene = null, source = null, longPress = null, doubleTap = null, hold = false, steps = 0)
+    else key.copy(label = key.shift, icon = key.shiftIcon, kind = "shift", scene = null, source = null, longPress = null, doubleTap = null, hold = false, steps = 0, iconOnly = false)
 
 /** What the PC says this phone opens on (module 67). Its keys stay one tap away. */
 sealed interface PhoneJob {

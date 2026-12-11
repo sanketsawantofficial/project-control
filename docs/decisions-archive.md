@@ -1,0 +1,584 @@
+# Decisions: the archive
+
+Decisions from 15 to 22 November 2026, when the first (Python) app was being built. Kept as a record; newer ones are in [decisions.md](decisions.md).
+
+## 22 November 2026: version 0.21.0, feedback that looks the part, bulk edit, a new theme
+
+- **The phone's own bars (Android app):** the app hid the status bar (clock) and navigation buttons by itself and left their space empty. Now they show, coloured to match, and **Look › Full screen** hides them on purpose (saved in the app). In a browser the switch shows greyed out: only the app can do it.
+- **Look › Bottom bar › Hidden:** this phone shows no bottom bar (Mic, Undo and Panic go with it), for a second phone that only shows chat. The laptop's per-deck bar setting stays as it was.
+- **Key editor:** **Save key** is the last button, blue, with a tick; the top button says **Save deck**, so the two saves can't be mixed up. Save key says what's next ("Press Save deck to send it to your phone").
+- **Feedback rules** (docs/design/system.md › Feedback): toasts by type (success, error, warning, info) with an icon and a coloured edge; the app's own dialogs replace every browser confirm and prompt box (titles that ask, the action named, red for delete). Tests answer the dialogs with a small helper.
+- **Bulk edit:** in Edit deck, **Select keys**, then colour, move to another page or delete them together.
+- **More editing keys:** DaVinci Resolve (blade, selection, snapping, zoom to fit, full-screen viewer, go to start, redo), Premiere Pro (razor, selection, ripple delete, snapping, zoom to sequence, render, redo), CapCut (marker, delete, export), Photoshop (eraser, crop, free transform, new layer, deselect, save as), and Audacity (record, play, split, undo, redo, export), each its app's default shortcut. New key names: backslash, slash, semicolon, brackets.
+- **Neon Coast theme:** pink and orange sunset over deep teal, cyan links. Asked for as a "GTA 6" theme; the name and look of that game belong to Rockstar, so the theme only shares the mood.
+- **Settings:** every setting a row (name left, control right on a wide window), the card's buttons last, on the right, under a line; even spacing between groups.
+
+## 22 November 2026: version 0.20.0, YouTube chat that works, a calmer Deck page
+
+- **YouTube chat stuck on "reconnecting":** tested against real YouTube streams this time. The app sent a bare browser name ("Mozilla/5.0"), and YouTube answers that with a near-empty page, so no chat was found. It now sends a full browser name (read 14 to 100 messages in 25 seconds from five live streams). It also follows the computer's proxy settings. The channel's Live tab now has a newer layout ("contentId" with a LIVE badge); both are read. **Every live stream on the channel is read** (up to 3), so a main and a vertical stream show together. "Chat is disabled for this live stream" now shows as **YouTube: chat is turned off for this stream**, instead of "reconnecting".
+- **Clicking a key on the Deck page runs it** (owner: "nothing happened"), the same as a tap on the phone; while editing, a click opens the key.
+- **Deck page, calmer:** using the deck shows the decks, the keys and **Pages on the phone**; Find a key, page tools, the bottom bar and Panic show while editing. Rename and Remove for a deck are icon buttons.
+- **Pages on the phone (owner: "where do Sounds and Chat come from? can't move or remove them"):** each deck keeps where Sounds and Chat sit among its pages (`tabOrder`, with `page` standing for the deck's next page) and which it hides (`hideTabs`). The phone marks them with their icons. A phone whose job is only Chat or only Sounds still shows that page.
+- **Icons for simple buttons:** Rename (pencil) and Remove/Delete (bin) are icon buttons with a tooltip and a spoken name; buttons whose meaning needs words (Restore, Unpin, Add page, Delete key) keep their words, with an icon in front. Removing a phone now asks first.
+- **Sounds page:** smaller tiles: play, name, rename and delete on one row, the volume under them.
+
+## 22 November 2026: version 0.19.0, owner's test notes
+
+- **Backups (owner: "it takes backups multiple times"):** one automatic backup, replaced as you work (still at most every half hour, so it holds the decks from before the latest round of changes), and the owner's own with **Back up now**, kept until deleted (up to 50). **Delete** on each. Restore makes the decks in use the automatic backup, so it can be undone. The old ten copies become one: the newest is kept.
+- **A sound replayed when OBS started:** OBS plays a media source's file whenever it loads it. The app now empties its sound source when OBS says the sound ended (unless a newer tap is playing), when Stop is pressed, and when it connects to OBS. The app now asks OBS for media events.
+- **YouTube chat during a vertical stream:** the app found streams only on the channel's `/live` page, which may not show a vertical (Shorts) stream, and looked once a minute. It now also reads the channel's Live tab (`/streams`) for any stream marked live, looks the moment OBS goes live (main or vertical), then every 15 seconds until it finds it.
+
+## 22 November 2026: version 0.18.0, a fresh-eyes audit and a livelier website
+
+- **Showing, not On air:** a scene key said "On air" while the top said "Off air". The scene viewers see now is **Showing**; "live" and "off air" mean streaming only.
+- **OBS's password in the window:** typed on Check connection, kept in `obs-password.txt` next to the app's other files on the laptop (OBS keeps the same password in its own file). Tried after OBS's own, so a stale one never locks OBS out. Never in Copy details or deck exports. No more command-line flags in fixes.
+- **Wi-Fi changes:** the app looks for a new home-network address every 30 seconds and listens there too; the QR code follows.
+- **Dropped Wi-Fi:** the laptop sends each phone a small `tick` every 10 seconds; 25 seconds of silence and the phone closes the link, dims its keys and reconnects.
+- **Few keys, bigger keys:** at Medium size, a page with 4 keys or fewer shows them two across and taller; 5 or 6 are taller.
+- **Website (owner, 22 Nov: "looks very basic, people can't be convinced"):** How it works and Features rebuilt as illustrated cards in one hand-drawn line style; Owner, same day: "overdone, and sharp corners". So: rounded corners in every drawing and website icon, matching the rest of the design; thinner, softer lines; no draw-in animation; doodles only in How it works and Features. "Set up in a minute" became "Three steps": a time we haven't measured.
+- **Not done yet:** a live mic level on the Mic Guard page (needs levels sent to the window), and the other ideas in the audit list.
+
+## 22 November 2026: version 0.17.0, legal pages and every screen size
+
+- **Privacy policy, terms of use and open-source licences** are on the website (`/privacy.html`, `/terms.html`, `/licenses.html`), written in plain words from `website/legal/*.md`. They say what the app really does: no account, no tracking, chat read from the platforms only when set up, update checks off unless turned on. Terms follow the laws of India. Linked from the website footer, the Docs footer and the laptop app's About.
+- **Contact address:** never in the code. The build reads `CONTACT_EMAIL` from Netlify; until it is set the pages say one will be added. With it, the build also writes `/.well-known/security.txt`.
+- **Not legal advice:** a lawyer reads them before anything is sold (stage 6). Listed in `docs/legal-checklist.md`.
+- **Screen sizes checked** at 320, 375, 768, 1024, 1366, 1920 and 2560 wide, in a real browser, for sideways scrolling and items off the edge. Fixed: the install guide's footer at 320 px; the website name wrapping on small phones; links under 44 px on touch screens; tablets now get bigger keys instead of empty space; the laptop app uses more width on very wide screens; tables in the Docs scroll on phones.
+
+## 22 November 2026: version 0.16.2, one alignment, and a bug and security audit
+
+- **Continuity:** Small keys centred their words while every other key, sound and tile is left-aligned; now every tile is left-aligned, icon above the words, at every size (owner).
+- **Every tap and click gets an answer:** a bug while handling a phone message used to leave the phone on "Still trying…" forever; it now answers "That didn't work. Try again." and the link stays up. A bug behind the laptop window now answers in words (`ok: false`), never silence, and the window's buttons handle a lost app or a strange answer instead of doing nothing; the QR, the 6-digit code and Check connection check the answer before using it.
+- **Nothing on disk can stop the app starting:** a damaged or unknown paired-phones file is kept aside (never deleted) and the app starts with no paired phones (they pair again: the safe way round); one broken phone entry is skipped. A damaged laptop key file gets a new key.
+- **Floods:** at most 24 phone links at once (more are turned away with 503, real phones still join); the messages waiting for one phone are capped at 1000, so a phone that stops reading can't grow the laptop's memory.
+- **Hostile input, tested:** every phone message type and every laptop window action is sent odd values (empty, huge, wrong types, paths, markup): always an answer, never a crash, and no deck invented or renamed. The QR picture is placed on the page only if it is an SVG.
+- **Checked and already right:** the server answers only its own addresses (no DNS rebinding), checks the Origin and a secret key compared in constant time, Setup opens on the laptop only, every phone message is signed, numbered, size- and rate-limited, the pairing secret leaves the address bar, names are placed as text (no HTML) everywhere, file names never come from a request, only three website pages can be opened, and the Android app loads only the paired laptop's pages, has no file access, and opens YouTube links only.
+
+## 22 November 2026: version 0.16.1, a screen-by-screen polish pass
+
+Every screen captured and checked (phone: pairing, deck, decks, Look, Sounds, Chat, light theme, List, Small with bigger text, on its side, live and muted; laptop: every page, Add a deck, Switch by itself, Settings to the bottom, light theme, a narrow window; website: home, install guide, docs on a laptop and a phone). Fixed:
+
+- **Phone:** Small keys with bigger text cut "Gameplay" and showed "On air" too big; "Everything" was cramped (now **All**); the sound board's Stop key had a blank-box icon (now a stop sign); the pairing page has the logo.
+- **Laptop:** Check connection used text marks (✔ ✘) instead of the app's line icons; tick boxes were tiny browser defaults (now 20 px in the accent colour, and a chosen program is highlighted); in a narrow window the version text sat squeezed beside the logo; Home was tinted green even off air (green now means live only); About now links to the website, the docs and the privacy page (only those three addresses can be opened).
+- **Website:** on a phone the docs list pushed every page's words far down (now **All docs pages** folds away, and opens when you search); docs cards said only "Use it" (each now says what the page is about); Docs stays in the phone's top bar.
+
+## 22 November 2026: version 0.16.0, the website on the same design system
+
+- **Same look as the app:** the website loads `design.css` (copied by the build) and its own `site.css` is rewritten on the tokens, without the layers left by earlier redesigns.
+- **Real phones:** every phone picture sits in a device frame with a status bar, camera dot and home bar, so nothing of the screenshot is cut by rounded corners.
+- **A carousel** of ten real phone screens (swipe, buttons, arrow keys, dots), each with a line on why it helps.
+- **What, how, who and why trust it:** what it is (control, safety, your audience); how it works (3 steps); features grouped by the job they do, each with why it helps; who it's for (new streamers, older laptops, calls and work, editors); why trust a new name: six plain facts the app keeps to (no account or trackers, your things stay home, never in the stream's path, never guesses, signed taps, only measured numbers), and the early-build status said out loud. No testimonials or numbers that weren't measured.
+
+## 22 November 2026: version 0.15.0, one design system for the phone and the laptop
+
+- **Owner:** the UI felt random and "common": different buttons, tiles, popups and colours from screen to screen, no safe areas, settings in no order, no loading states; follow real guidelines (Apple's, the laws of UX). Hindi stays as it is until launch.
+- **[design/system.md](design/system.md)** is the rulebook: principles from Apple's Human Interface Guidelines (clarity, consistency, safe areas, 44 pt targets, grouped lists) and the Laws of UX (Fitts, Hick, Miller, Jakob, Doherty 400 ms, von Restorff, aesthetic-usability, Tesler, peak-end); tokens; components; patterns.
+- **`ui/phone/design.css`**, served at `/design.css` to the phone page, the laptop window, the Setup page and the OBS panel: semantic tokens (surfaces, lines, text, accent, ok/danger/warn, space, radius, type, shadows, motion), the five themes as token sets only (no rule per component any more), high contrast, and shared components: button, tile/card, segmented control, toggle, grouped list, sheet, toast, badge, field, skeleton, empty state.
+- **Phone:** rebuilt on the tokens; every edge in the safe area (status bar, notch, rounded corners, home indicator, and the side bar when turned); loading shapes until the laptop answers; Look in three groups (Keys, Theme, This phone) with theme previews and toggles for on/off settings; one button style everywhere; pairing steps numbered.
+- **Laptop:** rebuilt on the same tokens (about a hundred hard-coded colours gone, so every theme works everywhere); loading shapes; Settings regrouped by use (Streaming, Your decks, You and look, App, Start over) with an index on the side; on/off settings are toggles; theme previews like the phone's.
+
+## 21 November 2026: version 0.14.1, no Audio page; plain volume sliders
+
+- **The phone's Audio page is gone** (owner: no audio controls in the app). OBS's volumes stay in OBS. The Volume up/down keys stay as keys. `core/mixer.py` and its messages were removed.
+- **Sounds volumes are a plain slider** that snaps in steps of 5, with the number beside it: no −5/+5 buttons (owner).
+
+## 21 November 2026: version 0.14.0, the phone page in Hindi
+
+- **Look › Language:** English or हिन्दी, per phone. `ui/phone/lang.js` holds the Hindi words; it swaps the page's English words as they appear (a MutationObserver), so `app.js` stays in English and a new word needs only a new line there. `<html lang>` follows.
+- **Never changed:** key names, scene names, source names and chat: the person's and viewers' own words.
+- Words kept as they are: OBS, YouTube, Twitch, Kick, Mic Guard (names). Hindi words chosen for short, everyday UI; the owner should read them and say what sounds wrong.
+- **Next for languages:** the laptop window and the website stay in English for now; more languages are a new block of words in `lang.js`.
+
+## 21 November 2026: version 0.13.0, two phones, two jobs, Kick chat
+
+- **Look › This phone shows:** Everything, Keys, Chat or Sounds, per phone (kept on the phone). Keys includes folders. The bottom bar (Mic, Undo, Panic) stays on every phone whatever its job: safety is never hidden.
+- A job with nothing to show (Chat with no chat set up, Sounds with no sounds) shows everything, so a phone is never blank.
+- **Kick chat** (same version): the laptop reads the channel's chat room id from Kick's public channel page (`kick.com/api/v2/channels/<name>`) and subscribes to Kick's public chat feed (Pusher), the same one the website uses, with no account; emotes become `:name:`; lines start with **KK** when more than one chat is on. Unofficial: Kick's site can turn such readers away (Cloudflare); the phone then says "Kick: can't connect" and the laptop keeps trying, slowly.
+
+## 21 November 2026: version 0.12.0, scene pictures, off unless chosen
+
+- **Off by default**, for low-end laptops and phones (owner: "low effort for pc and mobile"). **Look › Scene pictures on scene keys › On**, per phone.
+- **Only while asked for:** a phone with pictures on asks when it opens and every 30 s while its screen is on; when no phone has asked for 45 s, the laptop stops. Off sends "no more" at once.
+- **Light:** OBS makes one 192 × 108 JPEG at quality 40 every 1.5 s (`GetSourceScreenshot`), the deck's scenes in turn with the scene on air every other time; at most 24 scenes. Never in the stream's path: OBS reads its own picture, nothing is added to a scene.
+- **Safe:** only `data:image/jpeg` or `png`, under 60 KB, is sent; the phone checks the same before showing it.
+
+## 21 November 2026: version 0.11.0, "A new version is out", only if turned on
+
+- **Settings › Updates**, off by default (rule: no telemetry; nothing reaches the internet unless the person sets it up). When on, the app asks the download website for `version.json` at start and every 6 hours, with a plain client name and nothing about the person or laptop. Home shows "Version N is out" with **Get it**, which opens the website. Nothing downloads or installs by itself.
+- The website build writes `version.json` (its version and build number).
+
+## 21 November 2026: version 0.10.0, the Audio page (removed in 0.14.1)
+
+- **Volume sliders on the phone:** an **Audio** page after the keys while OBS is open: every OBS source with sound (not cameras or pictures, not the app's own sound board source), 12 at most, with a slider, **On/Muted**, and OBS's number in dB.
+- **Never guess:** the list and the numbers come from OBS (read at start, then OBS's events). A slider sends at most every 150 ms; the number changes when OBS says so.
+- **Never a boost:** the slider runs from silence to 0 dB, the source's own level. Its scale: 0 is silent, 1 to 100 is −60 dB to 0 dB.
+- **Light:** each slider step's answer needs no buzz or message; **Look › Audio page › Hide** removes the page for a quieter old phone.
+- **Bug found on the way:** a page coming or going (Audio, Chat) rebuilt the keys without their OBS state until the next change; they now redraw at once.
+
+## 21 November 2026: version 0.9.0, deck backups, find a key
+
+- **Backups:** before the settings are saved, the file as it was is copied to the `backups` folder, at most every half hour (one copy for a run of edits), plus one at start; the last 10 are kept, and an unchanged file isn't copied twice. Settings › Backups lists them (when, decks, keys) with **Restore**; the deck in use is backed up first, so a Restore can be undone. Only files of ours, by name, can be restored.
+- **Find a key:** a search box on the Deck page looks through every page and folder of the deck (name, scene, app, what the key does) and jumps to the key, lit up for a moment.
+
+## 21 November 2026: version 0.8.0, master volume, the add box, chat in bundles
+
+- **The add box:** the whole-page drop frame was replaced by a box at the end of the sounds grid, as the owner asked: **Add sounds** (click to pick, or drop files on it). While files are dragged it says **Drop to add** and lights up.
+- **Volumes:** a master volume (**All sounds**) and every sound's own volume, both in steps of 5 with the number (the −5/+5 buttons were removed in 0.14.1). A sound plays at its own volume times the master (kept in sounds.json). A master change reaches a sound already playing in OBS.
+- **OBS's own slider for the sound source** is set on every play, so it can't be the volume control; the page says to use the app's. Asked by the owner: they saw the OBS slider jump when a sound played.
+- **Chat in a raid:** the laptop sends new messages to the phones in bundles, at most twice a second and at most 50 a bundle (the newest; a phone opening chat later still gets the last 100). The phone adds a bundle of more than 5 without the slide-in, and jumps to the end. Normal chat keeps its gentle animation (owner: "basic animation is okay").
+
+## 21 November 2026: version 0.7.2, YouTube chat read by the laptop
+
+- **The YouTube chat box didn't work:** on the owner's phone it showed "net::ERR_BLOCKED_BY_RESPONSE". YouTube only lets its chat box sit inside pages on real websites, and the deck is on a home-network address (192.168…). That can't be fixed from our side.
+- **OBS doesn't help:** OBS can show chat in a dock or an overlay, but obs-websocket gives no way to read it.
+- **Now:** the laptop reads the stream's public chat page (the "Live chat" view, every message), as a browser does, with no account and no key, and sends each message to the phones as plain text, in the same list as Twitch. With both, each line starts with YT or TW (a word, not a colour). Super Chats show with their amount. It is unofficial: if YouTube changes its page it can stop until an update; **Open in YouTube** stays. The phone page no longer allows frames (`frame-src` removed).
+
+## 21 November 2026: version 0.7.1, downloads always published
+
+- **Downloads broke after 0.7.0:** GitHub left the new test build as a hidden draft (no tag), so the website found no release and its downloads stopped. The release step now waits after removing the old build, checks the new one is published, publishes it if not, and fails the run if it still isn't. The website build waits out a missing release (GitHub swapping old for new) for up to 10 minutes instead of failing at once.
+
+## 21 November 2026: version 0.7.0, sound board, icons-only bar, installable website
+
+- **Sound board:** the laptop's new Sounds page adds (pick or drop files: MP3, WAV, OGG, M4A, FLAC, 15 MB each, 60 at most), renames, sets the volume of, reorders and deletes the person's own sounds. They stay in the sounds folder next to the settings; phones get names only, never a file or a path. The phone gets a Sounds page to swipe to, with Stop.
+- **Into OBS, not desktop capture:** one media source named after the app goes into the scene on air the first time a sound plays there, set to "monitor and output", so viewers hear it and so does the streamer. No plugin, no virtual audio cable. Without OBS, or by choice (Sounds › Where sounds play), it plays on the laptop's speakers. Nothing is bundled: no meme or copyrighted sounds.
+- **Icons-only bottom bar:** Look › Bottom bar › Icons hides the words on Mic, Clip, Undo and Panic for a cleaner screen; each still has its name for screen readers.
+- **Installable website and home-screen phone page:** the website has a manifest and a small service worker (pages work offline; downloads and the Studio are never cached). The phone page has a manifest so "Add to home screen" opens it full screen; it is served over plain http on the home network, so it gets no service worker.
+
+## 21 November 2026: version 0.6.0, chat as a page, bottom bar per deck, themes, You
+
+- **Chat as a page:** the chat button is gone; Chat is the last page to swipe to (after Main, Vertical…), with a count of new messages on its tab. YouTube chat now shows inside the page: with a channel, the laptop looks at the channel's public live page every minute (no account, no key) and finds the stream's id; the page shows YouTube's own chat for it (`frame-src https://www.youtube.com` on the phone page). With Twitch and YouTube both, **Twitch | YouTube** switches.
+- **Discord, Teams, Zoom states:** asked to show muted or not. They don't tell other programs, so the keys can't know; showing a state would be guessing (rule: never guess). The docs say why and suggest a two-way key.
+- **Bottom bar:** per deck `showBar` (Automatic, Always show, Hide). Automatic: shown on decks with OBS keys or pinned keys, so Discord and work decks get the whole screen. The Gaming template hides it, keeps Clip as a key, and gets a **Cam** key for OBS's camera when added with OBS open. Pinned keys swap by dragging one onto the other.
+- **Themes:** Dark, Light, Midnight, Neon Sunset and Forest, on each phone (Look) and the laptop (Settings › You, kept in the window). Green on, red muted and yellow warning keep their meaning in every theme. "Neon Sunset" is a sunset neon look; another game's name isn't used.
+- **You:** `me` (name, colour) in the settings file. The laptop greets by time of day and shows a chip in the sidebar; the phone's round button shows the initials in the colour, and the sheet says "Hi, Riya".
+
+## 21 November 2026: version 0.5.5, an audit of every screen
+
+- **How:** a real browser opened every page of the laptop app (1366, 900 and 760 wide, the editor open), the phone page (320×640 to 800×1280, landscape, every key size), the OBS panel, and every website and Docs page (360, 768, 1280 wide), looking for errors, broken pictures and anything wider than the screen.
+- **Found and fixed:** the phone's scene line ran 8 px past the right edge on phones up to 420 px wide; the website's "A deck for every job" section made the page scroll sideways on phones. Everything else was clean.
+- **Cleared:** the first design canvas's 16 pictures (1.4 MB, still saying "Deckhand"; the real screens replaced them); about 5 KB of style rules nothing used any more (website and laptop app).
+- **Added:** link previews (title, words and picture) when the website is shared on WhatsApp, Discord or X; "No extra hardware" with the other promises; more real screens in the Studio; a brainstorm of ten next ideas on "Where we are".
+
+## 21 November 2026: version 0.5.4, a balanced website: line icons and doodles
+
+- **Asked:** the emoji version was hard to read and lost the professional look; use doodles and drawings, balanced, good enough to sell later.
+- **Decided:** no emoji. Line icons in the app's own style and colours (green for safety and trust, red for Panic and Mic Guard, blue for the rest); hand-drawn style drawings for the three steps (a laptop with a tick, a phone scanning, a finger tapping a key) with dashed doodle arrows; a hand-drawn green underline under "control deck". Features are cards again, each an icon tile, a title and one short line; phone pictures have a title and a line. The lead is one clear sentence again.
+
+## 21 November 2026: version 0.5.3, the Studio opens with "mango"
+
+- **Asked:** no Netlify setup for now: use "mango" as the Studio's passphrase.
+- **Decided:** the website build uses "mango" when Netlify has no `OWNER_PASSPHRASE`; one set on Netlify wins. The owner was told plainly: one short word is easy to guess, and the encrypted Studio file is on the public site, so the plans inside are only lightly protected until a longer passphrase is set.
+
+## 21 November 2026: version 0.5.2, a simpler website, "Where we are" in the Studio
+
+- **Website:** fewer words, more pictures: emoji badges under the download buttons, the three steps as big icons, the decks as emoji chips beside two phones, features as a grid of icons with two or three words each, phone pictures with one-line captions, five quick answers instead of ten. The two phones side by side keep their own heights (the first had an empty, stretched frame).
+- **Studio:** a first page, "Where we are" (`docs/status.md`): progress, what's left, ideas for later, where to look. Kept up to date with every release (CLAUDE.md).
+
+## 21 November 2026: version 0.5.1, README with pictures, a website redesign
+
+- **README:** short, sectioned (in one minute, download, set up in 3 steps, features by area with the real screens, privacy, progress, how it works), pictures from `website/src/img/`.
+- **Website:** a glass top bar that tightens on scroll, a drifting glow in the hero, "at a glance" cards (7 ready-made decks, 0 accounts, free safety, nothing goes online), a gliding strip of everything it does, sections that rise into view (still for reduced motion and without JavaScript), cards that lift on hover, a footer with columns.
+- **YouTube chat from OBS:** asked; not possible. OBS shows YouTube chat in its own dock after signing in to YouTube there, but obs-websocket doesn't pass chat on. The phone's YouTube chat button opens the same page.
+
+## 21 November 2026: version 0.5.0, live chat with no account
+
+- **Asked:** streamers use their phone to read chat; it should be free and need nothing (no YouTube account or API key). Smooth scrolling.
+- **Decided:** Twitch chat is read anonymously, the way anyone can watch a channel's chat (Twitch's chat server over a WebSocket, a "justinfan" name, read-only), by the laptop, and passed to the phones as plain text. This replaces "Twitch chat waits for accounts" for reading; writing in chat, markers and anything else with an account still wait. YouTube can't be read without its account-based API, so the phone opens YouTube's own chat page (from a stream link, or the channel's live page from "@name"). Kick stays later.
+- **Phone:** a chat button in the header with a count of new messages; chat over the keys with the bottom bar still there; it glides to new messages and stays put while the person reads back, with **New messages ↓**. Bigger text applies.
+- **Privacy:** chat goes from Twitch to this laptop and the person's phones only; nothing is kept after the app closes. The Android app opens YouTube links only.
+
+## 21 November 2026: version 0.4.0, the phone's own name, Try it
+
+- **Checked against everything the owner asked in this chat;** two gaps closed:
+- **The phone's own name:** the Android app now sends the name the person gave the phone (Settings › About phone; Android's `device_name`, readable without a permission on Android 7.1+), and its model separately. A phone saved earlier under its model gets the owner's name; a name typed on the laptop stays. A browser still sends the model only.
+- **Try it:** the key panel in the editor runs the key being changed, on the laptop, before saving. Checked like a settings-file key; not counted as a favourite.
+
+## 21 November 2026: version 0.3.0, two-way keys, editing apps, every module written up
+
+- **Two-way keys (module 17):** a key with one action can hold a second job (`second` in the settings file): taps take turns. The laptop counts the turns, per deck, and tells every phone (`second` in the state message), so the phone shows the job the next tap does, with "Then: …" under it. A failed tap keeps its turn. The second job is an action or steps, never a folder or another two-way key; it counts for every safety check like any key.
+- **Editing apps (module 23):** an Editing template and an "Editing" group in the editor for DaVinci Resolve, Premiere Pro, CapCut and Photoshop, using each app's default shortcuts (they were held back because shortcuts can be changed; the hint now says to use Press a shortcut if so). Untested in each app.
+- **Write-ups:** the design and doc steps of modules 2, 3, 4, 5, 7, 10, 18 and 23, from the screens as built; `docs/design/README.md` lists the real screens as the design record, and the OBS panel has its own picture.
+- **README:** the website link, what it does today, progress and what's left.
+
+## 21 November 2026: version 0.2.0, mic everywhere, working hours, no black screen
+
+- **Mic everywhere (module 18):** keys for Windows' own microphone mute (on/off, mute, unmute) through pycaw, for calls, games and OBS at once. The key says what Windows reads back afterwards, never what was asked. Only the mute switch is touched: never a level or any audio. On the Everyday template's Laptop page. Untested on the owner's laptop.
+- **Working hours (module 26):** a deck can come up on chosen days between two times (this laptop's clock; past midnight works). It comes up when they start and the deck from before comes back when they end, unless the person changed decks; never while live. In the settings file: `switchWhen.hours` with `days`, `from`, `to`.
+- **Android app, laptop off:** it opened to a black screen while the laptop app wasn't running. Now it looks for the laptop first (2.5 s), shows "Connecting…" or "Can't reach your laptop" with what to do, keeps looking by itself, and a page that hasn't loaded in 10 s goes back to that screen.
+- **Adding decks from a file** dropped their bottom-bar keys; it keeps them now (switching rules stay per laptop, as before).
+
+## 21 November 2026: version 0.1.0, work without OBS, start over, the app's own name
+
+- **Window froze at its first start:** pywebview hands the page every public part of the window's helper object, and walks into public attributes. The helper held the window itself in a public attribute, so the first page load crawled the whole window and its Windows controls. Everything but the four calls the page may make is private now, and a test checks it. The icon is set with a posted message, which never waits.
+- **The app's own name in Task Manager:** the Windows build adds `KreZ Control.exe`, a copy of Python's windowless program with the app's name, icon and version (rcedit, MIT, build tool only). The installer's shortcuts and the window use it.
+- **Green leaf:** the window goes into Windows' efficiency mode (EcoQoS and low priority) while it's in the background, and back to full speed when used. The deck process itself never does: when OBS keeps a weak laptop busy, a low-priority deck could make Panic late.
+- **Sidebar:** one list, most used first: Home, Deck, Mic Guard, In OBS, Phones, Settings, Check connection, About.
+- **Work without OBS:** `useObs` in the settings file (written only when off). Off: the app never looks for OBS, OBS pages leave the sidebar, the tour skips OBS steps. Picking only work decks at the first question turns it off; adding a Streaming deck turns it on. A new install no longer builds a Streaming deck before the first question is answered (the stand-in OBS still does, for practice).
+- **Start over:** Settings › Start over. Copies the settings to `before-start-over/` first; can also forget phones and key counts.
+- **Versions:** every pull request to `main` raises the version: the last number for fixes, the middle one for new features. The Version check fails otherwise. This update is 0.1.0.
+- **Website:** a "No OBS? Still useful." section, new feature cards (bottom bar, drag and drop, key sizes), Settings and bottom-bar pictures, list and small key pictures, and more help answers. New Docs pages: "Use it for work", "Settings and quitting".
+
+## 21 November 2026: a window of its own, and an easy Quit
+
+- **Asked:** quitting meant finding the tray in the taskbar's hidden icons; and a standalone app, not a browser window.
+- **Decided, window:** the app opens in its own window: pywebview (BSD-3-Clause) on Microsoft WebView2, which Windows 10 and 11 already have, with our name and icon on the taskbar. It runs as its own small process, so the deck never waits on the window and a window crash never stops the deck. If pywebview or WebView2 can't start, the Edge app window opens as before. A second open brings the window to the front instead of opening another.
+- **Decided, quitting:** **Quit** at the foot of the sidebar and on Settings stops the whole app (phone link, Mic Guard, tray); the stream carries on. Closing the window asks **Keep running** or **Quit**, with **Remember my choice**; Settings › Quit changes the answer.
+- **New packages, all checked:** pywebview, pythonnet (MIT), clr_loader (MIT), proxy_tools (MIT), bottle (MIT), cffi (MIT), pycparser (BSD-3-Clause), typing_extensions (PSF). proxy_tools is published as source only: the Windows build turns that exact version into a package first.
+- **Light on old hardware:** WebView2 is the same engine as the Edge window it replaces. The 100 MB target is for the app itself; the window is closed while streaming, as before. Measure it on the owner's laptop.
+
+## 21 November 2026: the bottom bar holds your favourite keys
+
+- **Asked:** a Mic tile repeats the Mic button on the bottom bar; Clip belongs on the bar too. Think about the experience.
+- **Decided:** a deck can pin up to two of its own keys to the phone's bottom bar: Mic, pins, Undo, Panic. Panic stays last, on the side the person chose. The bar is the same on every page, so pinned keys are always one tap away. A new Streaming deck (from OBS or the template) has no Mic tile and pins **Clip**; the Gaming template pins Clip too. Existing decks are not changed: their Mic tiles stay until the person removes them.
+- **How to pin:** in the deck editor, drag a key onto "Bottom bar on the phone", or press **Pin to the bottom bar** in its panel. **Unpin** puts it back on the page. A folder can't be pinned. The phone never pins: like every edit, it happens on the laptop.
+- **Settings file:** each deck's `bar`, a list of up to two keys; the phone presses one as `b.0` or `b.1`.
+
+## 21 November 2026: QR scanner fix, a Settings page, drag and drop, key sizes, a richer look
+
+- **QR scanner:** it closed the moment it opened. The scanner screen asks for the camera through `androidx.core`, which the build had left out. `androidx.core` 1.0.2 (Apache-2.0) is now in the app, and the Android build checks the APK holds every class the scanner needs.
+- **Sidebar:** the things used every day come first: Home, Deck, Mic Guard, In OBS. Then Phones, Settings, Check connection, About. (Later the same day the owner asked for one list in this order, without two parts.)
+- **Settings page:** saving decks to a file and adding decks from a file moved here from the Deck page, along with Suggestions (on/off, Forget the counts) and Show the tour again.
+- **Suggestions are rare:** they need at least 30 presses on a deck, and each favourite at least 5. Scene keys never count, since you press them all stream long and their order follows OBS. **Not now** rests every suggestion for 14 days; before, a new set of counts brought the card back at once. None show while live.
+- **Drag and drop:** while editing, drag a key to a new place, or onto another page's tab. ← and → stay for keyboards.
+- **Key sizes on the phone:** Large (2 across), Medium (3 across, the start; before it was 2), Small (4 across) and List (one a row). The owner found the keys too big. Large and Medium keep the 96 px rule. Small and List go down to 56 px, still past the 44 px tap target. Brand and CLAUDE.md say so.
+- **Look:** same colours, more depth: soft gradients on keys, cards and the background, a glow on keys that are on, and lit primary buttons. High contrast stays flat black and white.
+
+## 21 November 2026: phone names
+
+- **Asked:** two phones both saved as "Phone" and got mixed up; use the phone's own name if possible.
+- **Decided:** names are unique on the laptop: a taken name gets " 2", " 3" and so on (case does not matter). When a phone connects it sends its model; the Android app reads Android's maker and model, and a browser reads the model from Chrome's user agent. The model replaces only a default name ("Phone", "Phone 2"); a name typed on the laptop stays. **Rename** on the Phones page sets any name up to 40 characters.
+- **Why the model, not the owner's name for the phone:** Android lets an app read the user-set device name only with extra permissions, and a web page cannot read it at all. The model is free to read and needs no permission. It leaves the home network only as far as the laptop.
+
+## 21 November 2026: scanning in the Android app, and opening it from a camera scan
+
+The owner: a camera scan opens the browser, not the app; add a scanner, and open the app if it's installed, the browser if not.
+
+| Choice | Why |
+| --- | --- |
+| ZXing (zxing-android-embedded 4.3.0, core 3.3.0), Apache-2.0 | Open, small, works without Google services on old phones; core 3.3.0 keeps Android 5 |
+| The QR code stays a normal web link | It must keep working with no app at all |
+| On Android, the page offers "Open in the app" through Chrome's intent link with a browser fallback | Chrome opens the app if it's installed and comes back to the browser if not, with no guessing |
+| The app's own link scheme (`deckpair://`), not web links | No other website or link can ever open in the app |
+| The app accepts only home-network addresses (10.x, 172.16–31.x, 192.168.x, 127.x) | A link from elsewhere can't point the app at a stranger's server |
+| Nothing connects in the browser until the person picks app or browser | One phone, one connection |
+
+## 21 November 2026: the first-run tour
+
+| Choice | Why |
+| --- | --- |
+| The tour points at the real controls on the real pages, not pictures | People learn where things are by seeing them |
+| Five steps, skippable, once per laptop, replayable from About | Short enough to finish; never in the way twice |
+| The phone's tips show only the lines that apply to that deck | A one-deck, one-page phone doesn't need "swipe" or "tap the deck's name" |
+
+## 21 November 2026: favourites
+
+| Choice | Why |
+| --- | --- |
+| Count presses per key and the day of the last one, nothing else | Enough for "favourites" and "quiet keys"; no timeline of the person's day |
+| Kept in usage.json on the laptop; "Forget the counts" in About | The privacy promise; the person can wipe it |
+| Suggestions only, applied on a click; "Not now" remembered | The deck is the person's; the app asks first (feature map, personal rules) |
+| Wait for two pressed keys, and for two weeks of the deck in use, before suggesting | No suggestions from too little to go on |
+
+## 21 November 2026: decks that switch by themselves
+
+| Choice | Why |
+| --- | --- |
+| Off by default; turned on per deck, by ticking programs | People choose what the app looks at |
+| Only the program's file name is read, never window titles | Titles hold document names, chat and more; the privacy promise covers them. So browser tabs (Meet, Slides) can't trigger a switch |
+| Edge-triggered: a switch happens when the program in front changes | A deck picked by hand must stay picked |
+| One live deck; the deck from before comes back when the stream ends, unless the person changed it | Going live shouldn't cost the deck you were using |
+| Looked at every 1.5 s, only while some deck names a program | Light on old laptops; nothing runs for people who don't use it |
+| The editor saves to the deck it was editing | A deck switching by itself must never put edits into the wrong deck |
+
+## 20 November 2026: every scene, vertical streams, a UI pass
+
+The owner: "I have more than 10 scenes and only the first 8 are there"; "people do vertical streams now"; "make the UI better, some elements are not in the right places".
+
+| Choice | Why |
+| --- | --- |
+| No limit on scene keys: up to 9 scenes share the first page with Mic, Cam and Clip; more get "Scenes" pages and a "Controls" page | The old limit of 8 dropped scenes silently; scenes are the keys streamers use most |
+| Scenes added to OBS later are offered, not added by themselves ("Add them", "Not these") | The deck is the person's: some scenes live inside others and never need a key |
+| Vertical streams through the Aitum Vertical plugin's own obs-websocket requests, taken from its source | It's how most OBS streamers stream vertically; OBS's own canvas support in obs-websocket is partial (OBS 32.1 notes) and couldn't be checked from here |
+| A vertical scene switch is confirmed by asking the plugin, and a clip by its "saved" event | The plugin answers "success" whatever happened; the phone must never guess |
+| The vertical status shows only on a deck with vertical keys | People who don't stream vertically never see it |
+| A phone on its side puts the bar on the right | Landscape left keys about one row; now they get the height |
+| The app window opens at 1100×700 | 1180×800 didn't fit a 1366×768 laptop screen |
+
+## 20 November 2026: the check before going live
+
+| Choice | Why |
+| --- | --- |
+| The check happens when a key starts the stream, not as a separate screen to remember | It catches the mistake at the moment it matters, which is the product's promise |
+| It holds the stream back and shows the problems; **Go live anyway** is always there | Safety, but the streamer decides; a false alarm must never stop a stream |
+| It reads only what the app already follows from OBS | Instant on an old laptop, and no new access to anything |
+| A key with steps is checked at its stream step | A "Go live" key that unmutes first shouldn't be stopped for a muted mic |
+| Free forever, with Panic and Mic Guard | CLAUDE.md: safety is never paywalled |
+
+## 20 November 2026: make it yours
+
+| Choice | Why |
+| --- | --- |
+| How the deck looks is kept on each phone, not in the settings file | Two phones (or a phone and a tablet) want different sizes; nothing to sync |
+| Key size is a choice of three, by keys across (three, two, one), not a slider | Simple to pick on a small screen; every size keeps keys at least 96 px tall |
+| Key colours are six decoration colours; never green, red or yellow | Those mean on, muted and warning on the deck (brand.md); a key's own colour must never be read as a state |
+| A key's colour shows on its icon and a thin top stripe, not its border | The border ring is how a key says it's on or muted |
+| "Automatic" icons follow what the key does; a chosen icon stays | Picking an icon once shouldn't be undone by changing the action |
+| Mic Guard's warning always buzzes, even with "Buzz on a tap" off | Safety stays on |
+
+## 20 November 2026: folders, and decks from scratch
+
+| Choice | Why |
+| --- | --- |
+| Folders are one level deep: never a folder inside a folder | Never more than one tap from home on a small, old phone |
+| Opening a folder happens on the phone alone; nothing is sent | Instant, and it works the same while the laptop is busy |
+| **Back** is the first key on every folder page, and the phone's own Back button closes a folder | A big target where the thumb already is; Back does what people expect |
+| An "empty deck" template (**My deck**) can be added as often as wanted | People who build their own decks shouldn't have to delete a ready-made one first |
+
+## 20 November 2026: sharing decks as files
+
+| Choice | Why |
+| --- | --- |
+| A decks file holds decks only, never Panic, Mic Guard or phones | Safety settings and pairings belong to one laptop; a shared file must never carry them |
+| Adding always shows a preview first, and names keys that open apps, files or websites, type text or press shortcuts chosen by the file | A file from someone else could hold a key that runs a program; the person decides with that in front of them |
+| Fixed controls (Teams: mute, Lock) aren't in that list | They name nothing to open or type; listing dozens of them would hide the ones that matter |
+| Clashing names get a number ("Meetings 2"); an unused empty deck makes way; the phone keeps its deck | Nothing the person has is replaced, and a stream in progress isn't disturbed |
+| Saving happens in the app window as a download; adding is the laptop only, never the phone | The phone can never create a key that runs a program |
+
+## 20 November 2026: keys with several steps
+
+| Choice | Why |
+| --- | --- |
+| Steps run one after another, each after OBS or the laptop says the last one is done; the first failure stops the rest | "Never guess": a later step never runs on top of one that didn't happen |
+| Panic stops a key that's still running its steps | A "Go live" key must never unmute a mic that Panic just muted |
+| One key runs its steps at a time; other keys, Panic and Undo still work meanwhile | Two routines interleaving would be impossible to follow |
+| A wait is a step type (0.1 to 30 s, 60 s in a key), never a whole key | Waits exist to space steps; a key that only waits does nothing |
+| The phone hears "Step 2 of 4" from the laptop as each starts; a wait isn't reported as slow | A long routine shouldn't look stuck, or say "Still trying…" while it waits on purpose |
+| A key that ends the stream in any step must be held | The same protection as End stream |
+
+## 20 November 2026: lots of micro controls; decks for every job; smoother screens
+
+The owner: we're not only about OBS; we're making a brand with lots of micro controls, easy to use but detailed, with a smooth UI.
+
+| Choice | Why |
+| --- | --- |
+| A micro control is one entry in the action registry: a fixed shortcut, the app window it needs in front, and whether it must be held. 45 of them for work, Slack, Teams, Zoom, Meet, slides and Discord | Each new control is one line; the editor, phone icons and checks follow by themselves |
+| App keys bring the app's window to the front (program name, or the browser tab's title for Meet and Slides), then press the app's standard shortcut. No app open: nothing is pressed, and the phone says so | Teams and Zoom only listen when they're in front; pressing keys into the wrong window could do harm |
+| Leave a call needs a hold, like End stream | One slip must never end a call |
+| Discord keys don't change the window; the docs say to add the keys in Discord's Keybinds | Bringing Discord forward would pull you out of a fullscreen game |
+| Editing-app keys wait | Their shortcuts change between versions and settings; they ship once tested with each app |
+| Decks (profiles) are shared by all phones; one Panic for all decks | The laptop keeps one deck in use; safety doesn't change with the job |
+| "What will you use it for?" shows once, also for people who already have a deck, with their deck marked "Already one of your decks" | Existing users find the new decks; nothing they have is replaced |
+| A deck with no OBS keys never mentions OBS; the Mic/Undo/Panic bar shows on an OBS deck or while OBS is open | Someone who never streams shouldn't see OBS warnings; a streamer on a Meetings deck keeps Panic |
+| Phone: pages swipe (CSS scroll snap), the screen never scrolls as a whole, press and hold feedback, sliding sheet and messages; all motion off when the phone asks for less | Feels like an app on an old phone, with nothing heavier than CSS |
+
+## 20 November 2026: personal, not one size fits all; a private Studio for the owner
+
+The owner: people use it for streaming, work, day to day and more, each in their own way, so make it personal and dynamic. And give the owner a private place on the website for plans, wireframes, screens and branding.
+
+| Choice | Why |
+| --- | --- |
+| Starting points are template files in a catalogue (Streaming, Meetings, Work, Everyday, Editing, Presenting, Gaming, more later) | A new kind of user is one data file, not new code |
+| Personal in layers: you tell it, it looks at installed apps (opt-in), it learns favourites (on the laptop), it follows what you're doing (opt-in), you shape how it looks | Each step is useful alone, and each can be switched off and cleared |
+| Personal data never leaves the laptop and phone; app names only, never contents or keystrokes | The privacy promises apply to personal features too |
+| The owner's Studio is encrypted with AES-256-GCM (key from the passphrase by PBKDF2, 400,000 rounds), unlisted, not indexed, and reached only through the footer logo | Netlify's own password protection needs a paid plan; encryption keeps it private on the free plan even if someone finds the address |
+| The public site shows only what's coming in plain words; internal plans stay in the Studio | Normal visitors see what matters to them |
+
+## 20 November 2026: a control deck for streaming and work
+
+The owner widened the product: not only OBS, but a deck for streaming, meetings, editing and everyday work, with swipeable pages, folders, multi-step keys, profiles, Teams/Slack/copy-paste style keys, import/export and a docs section.
+
+| Choice | Why |
+| --- | --- |
+| Everything is planned in [feature-map.md](feature-map.md), with wireframes in [design/wireframes.md](design/wireframes.md); modules 15 to 21 build it | One list of what exists, what's next and what waits |
+| An action registry first (module 15): each action type defined once and used by the editor, the runner, the phone and the settings checks | So adding the next hundred actions is one file each, not edits in five places |
+| Settings version 2 (profiles → pages → keys) converts version 1 files by itself and keeps a backup | Nobody loses a deck |
+| Meeting apps through their own keyboard shortcuts, after bringing their window to the front | Works with Teams, Zoom, Meet and Discord without accounts, and reads nothing from the call |
+| Anything that needs an account or an online service (Slack status, Twitch chat, Spotify, smart lights) waits | The owner's "code first, no accounts or backend yet" |
+| Words: "control deck" for the product in general; "stream controller" where the page is about streaming | The product now does more than streaming; still never "Stream Deck" (Elgato's mark) |
+
+## 20 November 2026: practice mode can't be missed; Check connection
+
+The owner's first real test: the phone connected and its screens changed, but nothing happened in OBS. The likeliest cause is the Start menu's "try without OBS" entry: it runs a stand-in OBS, so keys light up while the real OBS hears nothing. Now practice mode shows a yellow banner on the phone, in the app window and in the OBS panel. And a **Check connection** page in the app window tests each link in order (real OBS, OBS's settings, remote control, password, a live test, phone, home network, Windows' Public/Private Wi-Fi) with a plain fix for each, and **Copy details** for a report without any password.
+
+## 20 November 2026: a proper app window
+
+The owner: "when I open the app it opens a website; I want a proper app." The laptop app now opens its own window: Microsoft Edge in app mode, which every Windows 10 and 11 PC has, so no new package and nothing GPL. It shows a real app screen (module 6 in [modules.md](modules.md)) instead of the Setup page. Closing it leaves the deck running in the tray; the Start menu icon or the tray brings it back. A native toolkit or pywebview was the alternative: more to install and test for the same Edge engine underneath.
+
+## 20 November 2026: the name is KreZ Control
+
+The owner renamed the product "KreZ Control", said "Crazy Control", replacing "KreZ Pad". Only `APP_NAME` changed in the code; the downloads, the website and every screen follow it. Settings stay where they were, because their folder isn't named after the product. Download file names change with the name (`KreZ-Control-setup-…`). Not yet checked: the five name checks in [brand.md](brand.md#name).
+
+## 20 November 2026: module by module, one branch, a download website
+
+The owner asked to build one module or screen at a time (basics, design, doc, code), to keep one clearly named working branch, and for a download page on Netlify.
+
+| Choice | Why |
+| --- | --- |
+| `docs/modules.md` lists every module with its four steps and where it stands | One place to see what is done and what comes next |
+| `develop` is the working branch; each module gets a short `module/<name>` branch, deleted after merging | Few branches, each with an obvious name |
+| The website's build fetches the downloads with a read-only token and Netlify serves them | The repository is private, so GitHub's own download links don't work for visitors. Making it public is the open-source decision, still on hold |
+| A new release asks Netlify to rebuild (a build hook in GitHub's secrets) | The page always has the newest files without anyone pressing a button |
+| No analytics, cookies, outside fonts or scripts on the website | The privacy promise applies to the website too |
+
+## 20 November 2026: a real installer
+
+The owner asked for an easy, exe-style install. The release now has a Setup.exe made with Inno Setup (its licence allows closed, commercial apps; only its small installer program goes into Setup.exe).
+
+| Choice | Why |
+| --- | --- |
+| Installs for the current Windows user, no admin password | Fewer prompts; works on a locked-down PC |
+| Start menu shortcut, optional desktop icon, optional "start with Windows", uninstaller in Settings › Apps | What people expect from a Windows app |
+| Starts with no black window (pythonw); messages go to `app.log` in the settings folder | A window that must stay open confuses people, and closing it would stop the deck |
+| Starting it twice opens Setup instead of a second copy | Clicking the icon again is the natural way to find Setup |
+| Each build installs, starts and uninstalls itself on a Windows machine in GitHub Actions before release | A broken installer never reaches the owner |
+| Still unsigned: Windows shows "protected your PC" once | Only a code-signing certificate (paid) or the Microsoft Store removes that. The Store stays the plan (stage 3) |
+
+## 20 November 2026: downloads on GitHub, an OBS panel instead of a plugin, the first design
+
+The owner asked for downloads of the PC app, the phone app and an OBS plugin on GitHub, and for Claude to design the screens.
+
+| Choice | Why |
+| --- | --- |
+| Every push to `main` replaces the release "Latest test build" (a Windows zip and an Android APK); a tag like `v0.1.0` makes a named release | One link that always has the newest build |
+| No OBS plugin. Instead, a panel inside OBS: Docks › Custom Browser Docks with an address from Setup | Everything a plugin would add here works without one, because remote control is built into OBS. A plugin would have to be GPL in its own public repository and rebuilt for each OBS release (15 November decision) |
+| The Windows build is Python's official embeddable package plus a Start file, not an .exe | No compiler and no GPL packing tool; easy to rebuild. The Store's MSIX still comes in stage 3 |
+| The Android app is Java with no libraries, a WebView around the same page | Nothing to licence, smallest app. The plan said Kotlin; Java needs no extra plugin for 300 lines |
+| The Android test builds are signed with a throwaway key kept in the repository (`android/test-signing.p12`) | So each new build installs over the last. Google Play builds will use a secret key that never enters the repository |
+| The app's minimum Android is 5.0 | The owner's old phone isn't recorded yet; Android 5 is as far back as the WebView we need goes |
+| The laptop key for Setup and the panel is kept in a file | The panel's address in OBS keeps working after a restart |
+| Design: our own outline icons on every key, a "Rec" mark, cards on Setup, the logo as a drawn icon (`project_control/system/icon.py`, `ui/phone/logo.svg`) | Never colour alone: every key says what it is in a picture and a word. No icon library to licence |
+| A yellow warning while live with the replay buffer off | One of the two mistakes the product promises to catch: "Clip" would save nothing |
+
+## 20 November 2026: the first usable deck, written
+
+The owner asked for all the code now, to test later. Stage 2's app is written and tested against the stand-in OBS and a real Chromium: `python -m project_control` (add `--fake-obs` to try it without OBS).
+
+| Choice | Why |
+| --- | --- |
+| The phone's fixed bar is Mic, Undo, Panic | Mic and Panic in the same place on every screen; Undo sits next to Panic, where a mistaken Panic is fixed |
+| Keys that don't need OBS (sounds, music, shortcuts, apps, websites) still work while OBS is closed | They don't depend on OBS; greying them out would be guessing wrong |
+| Mic Guard starts at -40 dB until it is measured | Stage 1's test 3 gives the real number; until then this is a starting guess, stored in the settings file as `thresholdDb` |
+| Panic on the laptop is Ctrl+Alt+P, Undo Ctrl+Alt+U | Panic must work without Wi-Fi or the phone. If another app holds a shortcut, the app says so |
+| The QR warning: "Don't show this window on stream" | Anyone who scans the code can press the streamer's keys |
+| No ElevenLabs for now | The owner offered it. Nothing in stage 2 needs a generated sound: alerts buzz the phone and never play on the laptop. If starter sounds come in stage 4, they would be made once by us and shipped as files, never fetched by the app, and only if the account's plan allows commercial use |
+
+Not tested yet, because they need Windows: the tray icon, the two shortcuts, sounds, music keys, shortcut keys and opening apps (`project_control/system/win/`). The owner's steps are in [try-the-app.md](try-the-app.md).
+
+## 20 November 2026: code first, everything else after the owner has used it
+
+The owner's direction: work only on the project code for now. Build every feature free, the owner uses and tests it, and only then decide pricing, which features are Pro, accounts, and any backend. Until then, the slow waits (name search, Microsoft and Google developer accounts) are not started and not raised; they come back when there is something to put in a store.
+
+## 20 November 2026: keys, Panic and Undo
+
+`project_control/core/actions.py` runs every key type, Panic and Undo, and answers only after OBS confirms.
+
+| Choice | Why |
+| --- | --- |
+| Panic steps are limited to scene, mute, unmute, hide and show; no toggles | Panic must end in the same place every time, and Undo must know exactly what to put back |
+| Panic learns what is on first (two quick requests), then sends every step in one batch | Undo needs the "before"; one batch hides everything together |
+| A step that fails doesn't stop the rest; the answer names what failed | Hiding most things beats hiding nothing |
+| The Cut is found by its kind, not its name, and the streamer's own transition is put back after the switch | OBS translates "Cut" into the user's language |
+| Shown or hidden acts on the live scene unless the key names a scene | That's what is on screen when the streamer presses it |
+
+To check on real OBS in stage 2: that putting the transition back right after a Cut doesn't change the Cut, and the time from Panic to fully hidden (target under 300 ms).
+
+## 20 November 2026: the name is KreZ Pad, for now
+
+The owner chose "KreZ Pad" as the name for now, replacing "EZ Dock". It is set in `APP_NAME`; nothing else in the code carries the name (the phone's signing code was renamed `PhoneSign` so it doesn't either). No name check has been run on it yet: the five checks in [brand.md](brand.md#name) and a lawyer's view still come before any money is spent on the name.
+
+## 20 November 2026: the settings file
+
+| Choice | Why |
+| --- | --- |
+| Toggle actions (`mute.toggle`, `show.toggle`, `record.toggle`) next to plain on and off | A key usually flips; Panic needs a step that always mutes or hides, whatever the state |
+| No `stream.toggle` | Ending a stream is a hold-to-end key of its own; one tap must never end a stream by surprise |
+| Panic takes OBS steps only (narrowed later the same day to scene, mute, unmute, hide and show) | They all fit in one OBS batch with a Cut, so everything hides at once; a sound or a hotkey can't |
+| A broken file is moved aside, not fixed or deleted | The streamer keeps their work, and the app still starts |
+| A newer file is left untouched | Going back to an older version must never wipe a deck |
+| Every problem is listed with its place in the file | One bad key shouldn't take several restarts to find |
+
+## 20 November 2026: how phone messages are signed
+
+Stage 2 started with the one part that needs no hardware numbers: signed, numbered phone messages. The stage 1 tap test checks the pairing code once and then trusts the connection; the real app can't.
+
+| Choice | Why |
+| --- | --- |
+| The phone sends each message as text inside an envelope, `{"m": "<message>", "sig": "…"}`, and signs that exact text | JavaScript and Python would otherwise have to write the same JSON character for character before signing |
+| HMAC-SHA256, written out in plain JavaScript (`sign.js`) | Chrome only gives web pages its crypto on `https://` or `localhost`; ours is `http://` on the home network |
+| A fresh random challenge per connection, carried in every message, plus a rising number | A recorded message can't be replayed in the same connection or a later one, and the laptop needn't remember numbers between runs |
+| One secret per phone, in its own file | Removing one phone locks out only that phone; a shared layout never carries secrets |
+| More than 20 presses a second is refused without closing the connection | A stuck screen can't flood OBS, and the phone stays connected |
+
+## 16 November 2026: the name is EZ Dock
+
+The owner chose "EZ Dock". It is set in `APP_NAME`, and every screen and script picks it up from there. The repository and the code folder keep the old working name, Project Control, because users never see them and renaming them would only break links.
+
+A first look found EZ DOCK registered in the US for floating boat docks and dock design, which is a different business, and no live registration for software. That is better than "Deckhand" did. It is still only a first look: the five checks in [brand.md](brand.md#name) and a lawyer's view come before any money is spent on the name.
+
+## 16 November 2026: start building under the working name
+
+The owner's call: stop deciding and start building. The product is called "Project Control" in `APP_NAME` until a real name is chosen. The name, public source, licence keys, yearly plan and continuity promise stay open in the table further down, and nobody needs to decide them before there is a working product. The rule against GPL and LGPL packages stays, because it keeps the licence choice open.
+
+Stage 1 was written the same day. Choices made while writing it:
+
+| Choice | Why |
+| --- | --- |
+| The three test scripts sit on real, tested parts (`project_control/`), not throwaway code | The OBS client and Mic Guard's logic carry straight into stage 2 |
+| A stand-in OBS ships with the code (`--fake-obs`) | Tests run on any computer, and anyone can try the phone page without OBS. It later becomes the demo mode |
+| The QR code's secret sits after the `#` in the address | That part of an address is never sent over the network when the page loads |
+| A typed 6-digit code works as well, and locks after 10 wrong tries | Old phone cameras often can't read QR codes |
+| Tap speed is reported two ways: measured (finger down until the phone knows) and estimated (finger down until OBS confirms) | The phone's and laptop's clocks can't be compared, so the second number is half the travel time plus OBS's own part |
+| "Talking" is 1.5 seconds of steady sound within the last 3 seconds | In tests it catches speech in about 2 seconds and ignores typing and a single cough. The real mic may need other numbers; test 3 will tell |
+| The Mic Guard test mutes the mic in OBS itself and puts it back | Every try starts from the same state. It warns the owner not to run it while streaming |
+| The test page tries two ways of keeping the phone screen on | If either works on the old phone, the web page gets it for free; if not, the Android app does it in stage 3 |
+
+## 15 November 2026: full review of the plan
+
+Every doc, every screen and the timeline sheet were checked, and each claim was tested against today's facts. The plan was sound. Five findings changed it.
+
+### What we found
+
+1. **A library in our list would have forced the whole app to be open source.** `obsws-python` is GPL-3.0-only ([PyPI](https://pypi.org/project/obsws-python/)); shipping it inside a closed app isn't allowed. `pynput` and `pystray` are LGPL, which is awkward inside a Store package. All three are replaced.
+2. **"Deckhand" is taken for software in the US.** DECKHAND is a registered trademark in classes 9 and 42, owned by Real Time Data Pty Ltd, who sell an app called [Deckhand Pro](https://apps.apple.com/app/deckhand-pro/id1494982202). This comes from a [trademark database](https://markinton.com/trademark/deckhand-88914917) (registration 6629861); confirm it on the USPTO's own search before acting. The three backup names each showed existing uses too.
+3. **Mic Guard doesn't need the microphone.** OBS already reports a mic's level while it is muted ([OBS source](https://github.com/obsproject/obs-websocket/blob/master/src/utils/Obs_VolumeMeter.cpp), lines 78–89). We read that number, so the app never opens the mic, and no OBS plugin is needed for it.
+4. **Real streamers came too late.** The old plan built for 80 days before anyone else touched it. The 14-day Google Play test and the store reviews were also left to the end, where they would have blocked the launch.
+5. **Some promises contradicted each other.** "Never stream muted" and "safety stays free", yet the silent-mic warning was Pro. "No tracking", yet two release gates needed tracking. Mic Guard was "within 1 second" in one doc and "3 seconds" on the screens.
+
+### What changed
+
+| What | Before | Now | Why |
+| --- | --- | --- | --- |
+| OBS library | obsws-python | Our own small client on aiohttp | Finding 1; also one less dependency |
+| Shortcuts and music keys | pynput | Direct Windows calls that only send keys | Finding 1; pynput can watch every key press, which we promise never to do |
+| Tray icon | pystray | Our own small wrapper | Finding 1 |
+| Mic Guard's source | The Windows microphone | OBS's own meter; Windows' meter as fallback | Finding 3 |
+| Silent-mic warning | Pro | Free | It is safety |
+| Mic Guard timing | Within 1 s | After about 3 s of steady talking; no false alarm in 20 minutes of noise | A cough isn't talking; false alarms get safety features switched off |
+| Phone app | A "helper" in stage 4 | A real Android app in stage 3, with the same screens | The owner asked for app support; it fixes screen-off, typing addresses and shared Wi-Fi |
+| First outside testers | Day 81 | 3–5 streamers by day 43 | Finding 4 |
+| Slow waits | At the end | Started early, running in the background | Finding 4 |
+| OBS plugin | Stage 4 | Later, only if people get stuck | Its three benefits now come without it; C++ upkeep for every OBS release |
+| Bluetooth backup | Stage 4 | Dropped | Android 9+ only, sends keys blind. Panic on the laptop keyboard and USB cover the need |
+| Panic | Phone only | Phone, tray and a laptop keyboard shortcut | Safety can't depend on Wi-Fi |
+| Login | Email login and our own licence server | Licence keys, no login at all | Less to build, no personal data held |
+| Testers' download | A zip from this private repository | A private Microsoft Store link | Testers can't reach a private repository; unsigned downloads trigger Windows warnings |
+| Security | Pairing code | Signed presses; the phone can't create keys that run programs; editor reachable from the laptop only | Other people on shared Wi-Fi, and web pages in a browser |
+| Messages | No version, no reply to a press | Version, a reply to every press, state only on change | "Never guess"; fewer messages on old phones |
+| Release gates | 99.5% crash-free sessions | Store and Play health reports, a 3-hour soak test | Finding 5 |
+| Speed target | Under 150 ms | Half under 150 ms, 95 of 100 under 300 ms, with a game running | An idle laptop hides the problem |
+| First run | "Under 2 minutes" | Gate: 8 of 10 new people within 3 minutes; aim 2 | Say only what we measure |
+| OBS version | 28 or newer | 30 or newer | We test 30, 31 and 32 |
+| Words | "stream deck", "co-pilot" for our product | "stream controller", "deck", "safety net" | One is Corsair's trademark, the other suggests Microsoft's AI |
+| Kick | Pro feature | Later | Kick's official chat events need a public server, which would break our privacy promise |
+| Money maths | Kept 86–93% of a sale | 70–80% in India and Europe once tax is inside the price | Prices must include tax there |
+| Estimate | 120 days (110–141) | 110 days (94–138); plan on 130 | Plugin, Bluetooth and login removed; early testers and the Store added |
+
+Stale facts corrected: Android developer verification has started (30 September 2026); Lemon Squeezy is being folded into Stripe; the rupee is near ₹94 to the dollar, not ₹88.
+
+### Open: the owner decides
+
+Moved to the top of [decisions.md](decisions.md#open-the-owner-decides), where it is kept up to date.
+
+### Checked and kept
+
+Python and asyncio; plain HTML with no build step; one settings file; QR pairing; Panic with Undo; hold-to-end stream; editing as its own mode; the colour meanings and the tally dot (every text pair passes contrast); the free-forever safety rule; the merchant-of-record approach; India pricing; two-week loops.

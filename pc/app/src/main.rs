@@ -59,11 +59,19 @@ fn main() -> Result<(), slint::PlatformError> {
             if deck_app::floats::making_quiet() {
                 attributes.with_active(false)
             } else {
+                // The main window draws its own bar (plan 6.6): keep Windows' shadow
+                #[cfg(windows)]
+                let attributes = {
+                    use slint::winit_030::winit::platform::windows::WindowAttributesExtWindows;
+                    attributes.with_undecorated_shadow(true)
+                };
                 attributes
             }
         })
         .select()?;
     let window = ui::window()?;
+    // The top bar moves, snaps and resizes the window as Windows' own does (plan 6.6)
+    let _bar = ui::keep_bar(&window);
 
     // The engine runs on two small threads; the window keeps the main one
     let runtime = tokio::runtime::Builder::new_multi_thread()

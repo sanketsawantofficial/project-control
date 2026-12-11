@@ -62,7 +62,7 @@ fun Dial(value: Int, step: Int, label: String, onTick: () -> Unit, onSet: (Int) 
     ) {
         BasicText(
             target?.let { "→ $it%" } ?: "‹  ${t("Drag")}  ›",
-            style = TextStyle(color = if (target != null) Midnight.text else Midnight.text3, fontSize = 14.sp),
+            style = TextStyle(color = if (target != null) Midnight.text else Midnight.text3, fontSize = Type.body),
         )
     }
 }

@@ -2,7 +2,7 @@
 // within reach. Everything on it is what OBS and the phones confirmed.
 import { ScrollView } from "std-widgets.slint";
 import { Theme, Icons } from "theme.slint";
-import { Icon, Dot, Chip, Card, CardTitle, Button, LinkButton, Ring } from "parts.slint";
+import { Icon, Dot, Chip, Card, CardTitle, Button, LinkButton, Ring, Label, LabelStrong, Caption, Strong, Subheading, Heading, Hint, PageTitle, Muted } from "parts.slint";
 
 export struct StretchRow {
     scene: string,
@@ -105,10 +105,8 @@ component LastStreamCard inherits Card {
         link: "After the stream";
         link-clicked => { root.after(); }
     }
-    Text {
+    Label {
         text: root.model.last-when;
-        font-size: 12.5px;
-        color: Theme.text-2;
     }
     if root.model.stretches.length > 0: Rectangle {
         height: 30px;
@@ -119,7 +117,7 @@ component LastStreamCard inherits Card {
             y: 0px;
             width: 2px;
             height: 10px;
-            border-radius: 1px;
+            border-radius: self.width / 2;
             background: tick.kind == "catch" ? Theme.live : tick.kind == "clip" ? Theme.ok : Theme.link;
         }
         bar := HorizontalLayout {
@@ -128,25 +126,25 @@ component LastStreamCard inherits Card {
             spacing: 2px;
             for stretch[index] in root.model.stretches: Rectangle {
                 horizontal-stretch: max(stretch.share, 0.005);
-                border-radius: 3px;
+                border-radius: Theme.radius-xs;
                 background: root.tints[mod(index, 5)];
             }
         }
     }
     if root.model.stretches.length > 0: HorizontalLayout {
-        spacing: 14px;
+        spacing: 16px;
         for stretch[index] in root.model.stretches: HorizontalLayout {
-            spacing: 6px;
+            spacing: 8px;
             Rectangle {
                 width: 8px;
                 height: 8px;
                 y: (parent.height - self.height) / 2;
-                border-radius: 2px;
+                border-radius: Theme.radius-xs;
                 background: root.tints[mod(index, 5)];
             }
             Text {
                 text: stretch.scene + " " + stretch.length;
-                font-size: 12px;
+                font-size: Theme.type-caption;
                 color: Theme.text-2;
                 overflow: elide;
             }
@@ -166,7 +164,7 @@ export component StatTile inherits Rectangle {
     in property <Stat> stat;
     in property <string> value-override;
     border-radius: Theme.radius-m;
-    border-width: 1px;
+    border-width: root.stat.tone == "live" || Theme.card-outline ? 1px : 0px;
     border-color: root.stat.tone == "live" ? Theme.live-line : Theme.line;
     background: Theme.card;
     min-width: 150px;
@@ -175,9 +173,9 @@ export component StatTile inherits Rectangle {
     VerticalLayout {
         padding-left: 16px;
         padding-right: 16px;
-        padding-top: 14px;
-        padding-bottom: 14px;
-        spacing: 6px;
+        padding-top: 16px;
+        padding-bottom: 16px;
+        spacing: 8px;
         HorizontalLayout {
             spacing: 8px;
             alignment: start;
@@ -185,25 +183,20 @@ export component StatTile inherits Rectangle {
                 y: (parent.height - self.height) / 2;
                 tint: root.stat.tone == "live" ? Theme.live : root.stat.tone == "ok" ? Theme.ok : root.stat.tone == "warn" ? Theme.warn : Theme.link;
             }
-            Text {
+            LabelStrong {
                 text: root.stat.label;
-                font-size: 12.5px;
-                font-weight: 600;
-                color: Theme.text-2;
             }
         }
         Text {
             text: root.value-override != "" ? root.value-override : root.stat.value;
             font-family: Theme.mono;
-            font-size: 26px;
+            font-size: Theme.type-title;
             font-weight: 600;
             color: Theme.text;
             overflow: elide;
         }
-        Text {
+        Caption {
             text: root.stat.sub;
-            font-size: 12px;
-            color: Theme.text-3;
             overflow: elide;
         }
     }
@@ -215,13 +208,13 @@ export component CheckLine {
     accessible-role: AccessibleRole.text;
     accessible-label: root.item.label + ": " + root.item.words;
     HorizontalLayout {
-        spacing: 10px;
+        spacing: 12px;
         alignment: start;
         Rectangle {
             width: 26px;
             height: 26px;
             y: (parent.height - self.height) / 2;
-            border-radius: 13px;
+            border-radius: self.height / 2;
             border-width: 1px;
             border-color: root.item.ok ? Theme.ok-line : Theme.warn-line;
             background: root.item.ok ? Theme.ok-soft : Theme.warn-soft;
@@ -235,15 +228,12 @@ export component CheckLine {
         VerticalLayout {
             alignment: center;
             spacing: 1px;
-            Text {
+            Strong {
                 text: root.item.label;
-                font-size: 13.5px;
-                font-weight: 600;
-                color: Theme.text;
             }
             Text {
                 text: root.item.words;
-                font-size: 12px;
+                font-size: Theme.type-caption;
                 color: root.item.ok ? Theme.text-3 : Theme.warn-text;
                 wrap: word-wrap;
             }
@@ -251,11 +241,22 @@ export component CheckLine {
     }
 }
 
-component CheckCard inherits Card {
+export component CheckCard inherits Card {
     in property <HomeModel> model;
     callback fix(string);
+    // A fix waits for OBS: the button says so until the check changes (plan 6.4)
+    property <bool> fixing;
+    property <string> fix-now: root.model.fix;
+    property <int> done-now: root.model.check-done;
+    changed fix-now => { root.fixing = false; }
+    changed done-now => { root.fixing = false; }
+    Timer {
+        interval: 6s;
+        running: root.fixing;
+        triggered => { root.fixing = false; }
+    }
     HorizontalLayout {
-        spacing: 14px;
+        spacing: 16px;
         Ring {
             y: (parent.height - self.height) / 2;
             done: root.model.check-done;
@@ -263,17 +264,14 @@ component CheckCard inherits Card {
         }
         VerticalLayout {
             alignment: center;
-            spacing: 3px;
+            spacing: 4px;
             horizontal-stretch: 1;
-            Text {
+            Subheading {
                 text: root.model.check-title;
-                font-size: 17px;
-                font-weight: 600;
-                color: Theme.text;
             }
             Text {
                 text: root.model.check-summary;
-                font-size: 13.5px;
+                font-size: Theme.type-body;
                 color: root.model.check-done >= root.model.check-total ? Theme.ok-text : Theme.text-2;
                 wrap: word-wrap;
             }
@@ -283,8 +281,12 @@ component CheckCard inherits Card {
             Button {
                 kind: "warn";
                 compact: true;
-                text: root.model.fix-words;
-                clicked => { root.fix(root.model.fix); }
+                text: root.fixing ? "Fixing…" : root.model.fix-words;
+                enabled: !root.fixing;
+                clicked => {
+                    root.fixing = true;
+                    root.fix(root.model.fix);
+                }
             }
         }
     }
@@ -296,7 +298,7 @@ component CheckCard inherits Card {
         spacing: 16px;
         VerticalLayout {
             horizontal-stretch: 1;
-            spacing: 6px;
+            spacing: 8px;
             alignment: start;
             for row in root.model.checks-left: CheckLine {
                 item: row;
@@ -304,7 +306,7 @@ component CheckCard inherits Card {
         }
         VerticalLayout {
             horizontal-stretch: 1;
-            spacing: 6px;
+            spacing: 8px;
             alignment: start;
             for row in root.model.checks-right: CheckLine {
                 item: row;
@@ -313,15 +315,12 @@ component CheckCard inherits Card {
     }
 }
 
-component MicCard inherits Card {
+export component MicCard inherits Card {
     in property <HomeModel> model;
     callback fix(string);
     HorizontalLayout {
-        Text {
+        Heading {
             text: "Mic";
-            font-size: 15px;
-            font-weight: 600;
-            color: Theme.text;
             horizontal-stretch: 1;
             vertical-alignment: center;
         }
@@ -330,10 +329,8 @@ component MicCard inherits Card {
             tone: root.model.mic == "on" ? "ok" : root.model.mic == "muted" ? "live" : "neutral";
         }
     }
-    Text {
+    Label {
         text: root.model.mic == "none" ? (root.model.obs-connected ? "OBS has no mic set up." : "Shown when OBS is open.") : root.model.mic-name;
-        font-size: 13px;
-        color: Theme.text-2;
         overflow: elide;
     }
     // The mic's level: a number only, read while Home is open
@@ -345,18 +342,18 @@ component MicCard inherits Card {
             height: 6px;
             y: (parent.height - self.height) / 2;
             horizontal-stretch: 1;
-            border-radius: 3px;
+            border-radius: self.height / 2;
             background: Theme.surface-3;
             Rectangle {
                 x: 0;
                 width: parent.width * root.model.level;
-                border-radius: 3px;
+                border-radius: Theme.radius-xs;
                 background: root.model.hears ? Theme.ok : Theme.text-3;
             }
         }
         Text {
             text: root.model.hears ? "Hears you" : "Quiet";
-            font-size: 12px;
+            font-size: Theme.type-caption;
             color: root.model.hears ? Theme.ok-text : Theme.text-3;
             width: 70px;
         }
@@ -366,7 +363,7 @@ component MicCard inherits Card {
         background: Theme.line;
     }
     HorizontalLayout {
-        spacing: 10px;
+        spacing: 12px;
         Icon {
             y: 2px;
             path: Icons.shield;
@@ -376,16 +373,11 @@ component MicCard inherits Card {
         VerticalLayout {
             spacing: 1px;
             horizontal-stretch: 1;
-            Text {
+            Strong {
                 text: !root.model.mic-guard ? "Mic Guard is off" : root.model.obs-connected ? "Mic Guard is watching" : "Mic Guard is watching Windows' mic";
-                font-size: 13.5px;
-                font-weight: 600;
-                color: Theme.text;
             }
-            Text {
+            Caption {
                 text: !root.model.mic-guard ? "It tells you when you talk while muted" : root.model.obs-connected ? "Reads a sound level only" : "It watches again when OBS opens";
-                font-size: 12px;
-                color: Theme.text-3;
                 wrap: word-wrap;
             }
         }
@@ -424,11 +416,8 @@ component PhoneLine {
             alignment: center;
             spacing: 4px;
             horizontal-stretch: 1;
-            Text {
+            Strong {
                 text: root.phone.name;
-                font-size: 14px;
-                font-weight: 600;
-                color: Theme.text;
                 overflow: elide;
             }
             HorizontalLayout {
@@ -453,10 +442,8 @@ component PhonesCard inherits Card {
     }
     if root.model.phones.length == 0: VerticalLayout {
         spacing: 8px;
-        Text {
+        Label {
             text: "No phone paired yet. Pair one to press your keys from it.";
-            font-size: 13px;
-            color: Theme.text-2;
             wrap: word-wrap;
         }
         HorizontalLayout {
@@ -464,6 +451,7 @@ component PhonesCard inherits Card {
             Button {
                 compact: true;
                 text: "Add a phone";
+                description: "Shows a QR code to scan with the phone app";
                 icon: Icons.phone;
                 clicked => { root.add-phone(); }
             }
@@ -472,10 +460,8 @@ component PhonesCard inherits Card {
     for phone in root.model.phones: PhoneLine {
         phone: phone;
     }
-    if root.model.more-phones != "": Text {
+    if root.model.more-phones != "": Hint {
         text: root.model.more-phones;
-        font-size: 12.5px;
-        color: Theme.text-3;
     }
 }
 
@@ -490,7 +476,7 @@ component LogLine {
             width: 64px;
             text: root.item.time;
             font-family: Theme.mono;
-            font-size: 12px;
+            font-size: Theme.type-caption;
             font-weight: 500;
             color: Theme.text-3;
             vertical-alignment: center;
@@ -511,33 +497,26 @@ component LogLine {
             alignment: center;
             spacing: 1px;
             horizontal-stretch: 1;
-            Text {
+            Strong {
                 text: root.item.what;
-                font-size: 13.5px;
-                font-weight: 600;
-                color: Theme.text;
                 overflow: elide;
             }
-            if root.item.who != "": Text {
+            if root.item.who != "": Caption {
                 text: root.item.who;
-                font-size: 12px;
-                color: Theme.text-3;
                 overflow: elide;
             }
         }
     }
 }
 
-component LogCard inherits Card {
+export component LogCard inherits Card {
     in property <HomeModel> model;
     callback after();
     CardTitle {
         text: "What happened";
     }
-    if root.model.log.length == 0: Text {
+    if root.model.log.length == 0: Hint {
         text: "Nothing yet. OBS coming and going, Panic, Mic Guard and phones show here.";
-        font-size: 12.5px;
-        color: Theme.text-3;
         wrap: word-wrap;
     }
     for row in root.model.log: LogLine {
@@ -556,14 +535,14 @@ component DeckLine {
         border-radius: Theme.radius-s;
         background: touch.has-hover ? Theme.hover : transparent;
         HorizontalLayout {
-            padding-left: 6px;
-            padding-right: 6px;
+            padding-left: 8px;
+            padding-right: 8px;
             spacing: 12px;
             Rectangle {
                 width: 34px;
                 height: 28px;
                 y: (parent.height - self.height) / 2;
-                border-radius: 6px;
+                border-radius: Theme.radius-xs;
                 border-width: 1px;
                 border-color: Theme.surface-3;
                 background: Theme.bg;
@@ -577,17 +556,12 @@ component DeckLine {
                 alignment: center;
                 spacing: 1px;
                 horizontal-stretch: 1;
-                Text {
+                Strong {
                     text: root.deck.name;
-                    font-size: 14px;
-                    font-weight: 600;
-                    color: Theme.text;
                     overflow: elide;
                 }
-                Text {
+                Caption {
                     text: root.deck.detail;
-                    font-size: 12px;
-                    color: Theme.text-3;
                     overflow: elide;
                 }
             }
@@ -644,11 +618,11 @@ export component HomeScreen inherits Rectangle {
         content-height: page.preferred-height;
         page := VerticalLayout {
             width: sv.visible-width;
-            padding-left: 32px;
-            padding-right: 32px;
-            padding-top: 28px;
+            padding-left: Theme.side(sv.visible-width);
+            padding-right: Theme.side(sv.visible-width);
+            padding-top: 32px;
             padding-bottom: 32px;
-            spacing: 18px;
+            spacing: Theme.space-6;
 
             // The heading, and the actions that matter most
             HorizontalLayout {
@@ -656,23 +630,18 @@ export component HomeScreen inherits Rectangle {
                 VerticalLayout {
                     spacing: 4px;
                     horizontal-stretch: 1;
-                    Text {
+                    PageTitle {
                         text: root.model.greeting;
-                        font-size: 28px;
-                        font-weight: 600;
                         letter-spacing: -0.4px;
-                        color: Theme.text;
                         accessible-role: AccessibleRole.text;
                     }
-                    Text {
+                    Muted {
                         text: root.model.headline;
-                        font-size: 14.5px;
-                        color: Theme.text-2;
                         wrap: word-wrap;
                     }
                 }
                 HorizontalLayout {
-                    spacing: 10px;
+                    spacing: 12px;
                     alignment: end;
                     if root.model.can-undo: VerticalLayout {
                         alignment: center;

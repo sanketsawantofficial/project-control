@@ -1,8 +1,9 @@
 // Settings (module 68, PC-Settings): each change saves by itself. Panic, Mic Guard and
 // the check before going live are free, always.
-import { ScrollView, LineEdit, ComboBox, Slider } from "std-widgets.slint";
+import { ScrollView, Slider } from "std-widgets.slint";
 import { Theme, Icons } from "theme.slint";
-import { Icon, Dot, Chip, Button, LinkButton } from "parts.slint";
+import { TextField, Select, Switch } from "controls.slint";
+import { Icon, Dot, Chip, Button, LinkButton, InfoButton, Strong, Hint, Subheading, Caption, Label, PageTitle, Muted } from "parts.slint";
 
 export struct StepItem {
     index: int,
@@ -22,12 +23,51 @@ export struct PlanRow {
     scene: string,
 }
 
+// One answer to the first run's "What's it for?" (plan 9.2)
+export struct UseChoice {
+    id: string,
+    name: string,
+    on: bool,
+}
+
+// A look as a small picture of a window in its colours (plan 6.9)
+export struct LookCard {
+    name: string,
+    bg: color,
+    side: color,
+    card: color,
+    text: color,
+    muted: color,
+}
+
+// An accent as a dot of its colour
+export struct AccentDot {
+    name: string,
+    tint: color,
+}
+
+// A module of Settings with its big switch (plan 6.9)
+export struct ModuleCard {
+    id: string,
+    name: string,
+    line: string,
+    icon: string,
+    on: bool,
+}
+
 export struct SettingsModel {
     name: string,
     me-color: string,
+    // Settings › Profile: the person's own picture on their phones (plan 5.3)
+    has-picture: bool,
+    picture: image,
     obs-words: string,
     obs-connected: bool,
     uses-obs: bool,
+    // What the deck is for, and whether Streaming is among them
+    uses: [UseChoice],
+    picked-any: bool,
+    streaming: bool,
     safe-scene: string,
     scenes: [string],
     mic: string,
@@ -48,11 +88,26 @@ export struct SettingsModel {
     accents: [string],
     // "Soft", "Normal" or "High"
     contrast: string,
+    key-style: string,
     // "Your own" accent's hue, 175 to 335
     accent-hue: float,
     // What the contrast guard did to it
     guard-note: string,
     look-on-phones: bool,
+    look-cards: [LookCard],
+    accent-dots: [AccentDot],
+    // Text size in percent: 90, 100, 110 or 120
+    text-size: int,
+    modules: [ModuleCard],
+    // Whether each module's settings show (off: put away by its switch)
+    show-obs: bool,
+    show-guard: bool,
+    show-chat: bool,
+    show-plan: bool,
+    show-alerts: bool,
+    show-games: bool,
+    show-shortcuts: bool,
+    windows-bar: bool,
     // Every shortcut: the keys, what they do, where they work
     hotkeys: [HotkeyRow],
     // While live, a tray pop-up when OBS stops answering
@@ -96,6 +151,13 @@ export struct SettingsModel {
     chat-twitch: string,
     chat-youtube: string,
     chat-kick: string,
+    // Other streaming apps (plan 9.6): where each is; on this PC only
+    vmix-at: string,
+    streamlabs-at: string,
+    streamlabs-token: string,
+    elgato-at: string,
+    homeassistant-at: string,
+    homeassistant-token: string,
     // Decks read from a file, waiting for Add decks: one line per deck
     incoming: [string],
     // Keys in those decks to look at first: they run programs, type or press keys
@@ -107,100 +169,37 @@ export struct SettingsModel {
     plan-scenes: [string],
 }
 
-// An on/off switch, with its word beside it: never colour alone
-export component Switch {
-    in property <bool> on;
-    in property <string> label;
-    callback toggled(bool);
-    property <bool> keyboard;
-    min-width: 92px;
-    height: 32px;
-    accessible-role: switch;
-    accessible-label: root.label;
-    accessible-checkable: true;
-    accessible-checked: root.on;
-    accessible-action-default => { root.toggled(!root.on); }
-    forward-focus: focus;
-    HorizontalLayout {
-        spacing: 10px;
-        alignment: end;
-        Text {
-            text: root.on ? "On" : "Off";
-            font-size: 13px;
-            font-weight: 600;
-            color: root.on ? Theme.ok-text : Theme.text-2;
-            vertical-alignment: center;
-        }
-        Rectangle {
-            width: 44px;
-            height: 24px;
-            y: (parent.height - self.height) / 2;
-            border-radius: 12px;
-            border-width: root.on ? 0px : 1px;
-            border-color: Theme.line-strong;
-            background: root.on ? Theme.accent : Theme.surface-3;
-            Rectangle {
-                width: 18px;
-                height: 18px;
-                y: 3px;
-                x: root.on ? parent.width - self.width - 3px : 3px;
-                border-radius: 9px;
-                background: root.on ? #FFFFFF : Theme.text-2;
-                animate x { duration: Theme.light || Theme.still ? 0ms : 120ms; }
-            }
-            Rectangle {
-                x: -3px;
-                y: -3px;
-                width: parent.width + 6px;
-                height: parent.height + 6px;
-                border-radius: 15px;
-                border-width: focus.has-focus && root.keyboard ? 2px : 0px;
-                border-color: Theme.focus;
-            }
-        }
-    }
-    TouchArea {
-        mouse-cursor: pointer;
-        clicked => { root.toggled(!root.on); }
-    }
-    focus := FocusScope {
-        focus-on-click: false;
-        focus-gained(reason) => { root.keyboard = reason == FocusReason.tab-navigation; }
-        focus-lost => { root.keyboard = false; }
-        key-pressed(event) => {
-            if (event.text == Key.Return || event.text == " ") {
-                root.toggled(!root.on);
-                return accept;
-            }
-            return reject;
-        }
-    }
-}
 
 // One setting: what it is on the left, how to change it on the right
 component Row {
     in property <string> label;
     in property <string> hint;
-    min-height: 56px;
+    // One or two lines more, behind (i) (plan 4.9): only for the bigger settings
+    in property <string> info;
+    min-height: 64px;
     HorizontalLayout {
-        padding-top: 10px;
-        padding-bottom: 10px;
+        padding-top: 16px;
+        padding-bottom: 16px;
         spacing: 16px;
         VerticalLayout {
             alignment: center;
             spacing: 2px;
             horizontal-stretch: 1;
-            Text {
-                text: root.label;
-                font-size: 14px;
-                font-weight: 600;
-                color: Theme.text;
-                wrap: word-wrap;
+            HorizontalLayout {
+                spacing: 6px;
+                alignment: start;
+                Strong {
+                    text: root.label;
+                    wrap: word-wrap;
+                    vertical-alignment: center;
+                }
+                if root.info != "": InfoButton {
+                    about: root.label;
+                    text: root.info;
+                }
             }
-            if root.hint != "": Text {
+            if root.hint != "": Hint {
                 text: root.hint;
-                font-size: 12.5px;
-                color: Theme.text-3;
                 wrap: word-wrap;
             }
         }
@@ -215,17 +214,17 @@ component Row {
 component Lock inherits Row {
     in property <string> value: "Always";
     HorizontalLayout {
-        spacing: 6px;
+        spacing: 8px;
         alignment: end;
         Icon {
             y: (parent.height - self.height) / 2;
-            path: "M7 11V8a5 5 0 0 1 10 0v3 M6 11h12v10H6z";
+            path: "M7 11L7 8A5 5 0 0 1 17 8L17 11 M8 11L16 11Q18 11 18 13L18 19Q18 21 16 21L8 21Q6 21 6 19L6 13Q6 11 8 11Z";
             size: 14px;
             color: Theme.ok-text;
         }
         Text {
             text: root.value;
-            font-size: 13px;
+            font-size: Theme.type-label;
             font-weight: 600;
             color: Theme.ok-text;
             vertical-alignment: center;
@@ -238,64 +237,303 @@ component Line inherits Rectangle {
     background: Theme.line;
 }
 
+// A line of help under a section's rows: quiet words, no box (a box inside a card is one
+// box too many, plan 4.3). A warning keeps its amber box, so it still stands out.
 component Note inherits Rectangle {
     in property <string> text;
     in property <string> tone: "safety";
+    property <bool> warn: root.tone == "warn";
     border-radius: Theme.radius-s;
-    border-width: 1px;
-    border-color: root.tone == "warn" ? Theme.warn-line : Theme.accent-line;
-    background: root.tone == "warn" ? Theme.warn-soft : Theme.safety-soft;
-    height: note-text.preferred-height + 20px;
+    border-width: root.warn ? 1px : 0px;
+    border-color: Theme.warn-line;
+    background: root.warn ? Theme.warn-soft : transparent;
+    height: note-text.preferred-height + (root.warn ? 20px : 12px);
     note-text := Text {
-        x: 12px;
-        width: parent.width - 24px;
+        x: root.warn ? 12px : 0px;
+        width: parent.width - (root.warn ? 24px : 0px);
         text: root.text;
-        font-size: 12.5px;
-        color: root.tone == "warn" ? Theme.warn-text : Theme.safety;
+        font-size: Theme.type-label;
+        color: root.warn ? Theme.warn-text : Theme.text-3;
         wrap: word-wrap;
     }
 }
 
-component Section inherits Rectangle {
+// A section of Settings: a card with its name, and the gap after it. A module switched
+// off puts its section away (plan 6.9): no card and no gap, so the page closes up.
+component Section inherits VerticalLayout {
     in property <string> title;
     in property <string> note;
     in property <string> icon;
+    in property <bool> shown: true;
+    padding-bottom: root.shown ? Theme.space-6 : 0px;
+    height: root.shown ? card.preferred-height + Theme.space-6 : 0px;
+    card := Rectangle {
+    visible: root.shown;
     border-radius: Theme.radius-l;
-    border-width: 1px;
+    border-width: Theme.card-outline ? 1px : 0px;
     border-color: Theme.line;
     background: Theme.card;
     accessible-role: groupbox;
     accessible-label: root.title;
     VerticalLayout {
-        padding: 18px;
-        padding-top: 16px;
+        padding: Theme.space-6;
+        padding-top: Theme.space-5;
         spacing: 0px;
         HorizontalLayout {
-            spacing: 10px;
-            padding-bottom: 6px;
+            spacing: 12px;
+            padding-bottom: 8px;
             Icon {
                 y: (parent.height - self.height) / 2;
                 path: root.icon;
                 size: 20px;
-                color: Theme.link;
+                color: Theme.text-2;
             }
-            Text {
+            Subheading {
                 text: root.title;
-                font-size: 17px;
-                font-weight: 600;
-                color: Theme.text;
                 vertical-alignment: center;
                 horizontal-stretch: 1;
             }
-            if root.note != "": Text {
+            if root.note != "": Caption {
                 text: root.note;
-                font-size: 12px;
-                color: Theme.text-3;
                 vertical-alignment: center;
             }
         }
         @children
     }
+    }
+}
+
+// A module's tile: its icon, name, one line and the big switch (plan 6.9)
+component ModuleTile inherits Rectangle {
+    in property <ModuleCard> card;
+    callback toggled(bool);
+    height: 72px;
+    border-radius: Theme.radius-m;
+    border-width: 1px;
+    border-color: root.card.on ? Theme.accent-line : Theme.line;
+    background: root.card.on ? Theme.accent-soft : Theme.surface-2;
+    HorizontalLayout {
+        padding-left: 16px;
+        padding-right: 12px;
+        spacing: 12px;
+        Rectangle {
+            width: 36px;
+            height: 36px;
+            y: (parent.height - self.height) / 2;
+            border-radius: Theme.radius-s;
+            background: Theme.surface-3;
+            Icon {
+                path: root.card.icon;
+                size: 20px;
+                color: root.card.on ? Theme.link : Theme.text-2;
+            }
+        }
+        VerticalLayout {
+            alignment: center;
+            spacing: 2px;
+            horizontal-stretch: 1;
+            Strong {
+                text: root.card.name;
+                overflow: elide;
+            }
+            Text {
+                text: root.card.line;
+                font-size: Theme.type-caption;
+                color: Theme.text-2;
+                overflow: elide;
+            }
+        }
+        Switch {
+            y: (parent.height - self.height) / 2;
+            label: root.card.name;
+            on: root.card.on;
+            toggled(on) => { root.toggled(on); }
+        }
+    }
+}
+
+// A look as a small window in its own colours; the picked one ringed with a tick (plan 6.9)
+component LookTile inherits Rectangle {
+    in property <LookCard> look;
+    in property <bool> picked;
+    callback pick();
+    height: 112px;
+    border-radius: Theme.radius-m;
+    border-width: root.picked ? 2px : 1px;
+    border-color: root.picked ? Theme.accent : (touch.has-hover ? Theme.line-strong : Theme.line);
+    background: Theme.surface-2;
+    accessible-role: AccessibleRole.radio-button;
+    accessible-label: root.look.name;
+    accessible-checkable: true;
+    accessible-checked: root.picked;
+    accessible-action-default => { root.pick(); }
+    Rectangle {
+        x: 8px;
+        y: 8px;
+        width: parent.width - 16px;
+        height: 64px;
+        border-radius: Theme.radius-s;
+        background: root.look.bg;
+        clip: true;
+        Rectangle {
+            x: 0px;
+            width: 26%;
+            height: parent.height;
+            background: root.look.side;
+            Rectangle { x: 6px; y: 10px; width: parent.width - 12px; height: 4px; border-radius: self.height / 2; background: root.look.muted; }
+            Rectangle { x: 6px; y: 20px; width: parent.width - 16px; height: 4px; border-radius: self.height / 2; background: root.look.muted; opacity: 0.6; }
+            Rectangle { x: 6px; y: 30px; width: parent.width - 14px; height: 4px; border-radius: self.height / 2; background: root.look.muted; opacity: 0.6; }
+        }
+        Rectangle {
+            x: parent.width * 0.26 + 8px;
+            y: 10px;
+            width: parent.width * 0.74 - 16px;
+            height: parent.height - 20px;
+            border-radius: Theme.radius-xs;
+            background: root.look.card;
+            Rectangle { x: 8px; y: 9px; width: 46%; height: 5px; border-radius: Theme.radius-xs; background: root.look.text; }
+            Rectangle { x: 8px; y: 20px; width: 64%; height: 4px; border-radius: self.height / 2; background: root.look.muted; }
+            Rectangle { x: 8px; y: 30px; width: 22%; height: 8px; border-radius: Theme.radius-xs; background: Theme.accent; }
+        }
+    }
+    HorizontalLayout {
+        x: 12px;
+        y: 78px;
+        width: parent.width - 24px;
+        height: 28px;
+        spacing: 8px;
+        Text {
+            text: root.look.name;
+            font-size: Theme.type-label;
+            font-weight: root.picked ? 600 : 400;
+            color: Theme.text;
+            vertical-alignment: center;
+            overflow: elide;
+            horizontal-stretch: 1;
+        }
+        if root.picked: Icon {
+            y: (parent.height - self.height) / 2;
+            path: Icons.check;
+            size: 16px;
+            color: Theme.link;
+        }
+    }
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.pick(); }
+    }
+}
+
+// An accent as a round dot; the picked one ringed, with a tick on it (plan 6.9)
+component AccentChoice inherits Rectangle {
+    in property <string> name;
+    in property <brush> tint;
+    in property <bool> picked;
+    callback pick();
+    width: 44px;
+    height: 44px;
+    accessible-role: AccessibleRole.radio-button;
+    accessible-label: root.name;
+    accessible-checkable: true;
+    accessible-checked: root.picked;
+    accessible-action-default => { root.pick(); }
+    Rectangle {
+        width: 40px;
+        height: 40px;
+        border-radius: self.height / 2;
+        border-width: root.picked ? 2px : (touch.has-hover ? 1px : 0px);
+        border-color: root.picked ? Theme.text : Theme.line-strong;
+        Rectangle {
+            width: 30px;
+            height: 30px;
+            border-radius: self.height / 2;
+            background: root.tint;
+            if root.picked: Icon {
+                path: Icons.check;
+                size: 16px;
+                color: Theme.on-solid;
+            }
+        }
+    }
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.pick(); }
+    }
+}
+
+// What Panic does (module 41): in Settings, and in the side panel the Deck page's pencil
+// opens (plan 6.7), so the two never differ
+export component PanicSettings inherits VerticalLayout {
+    in property <SettingsModel> model;
+    callback set-safe-scene(string);
+    callback set-mute-mic(bool);
+    callback set-mute-desktop(bool);
+    callback remove-step(int);
+    callback set-ask-first(bool);
+    spacing: 0px;
+        Row {
+            label: "Safe scene";
+            hint: "Panic cuts here at once";
+            Select {
+                width: 200px;
+                model: root.model.scenes;
+                current-value: root.model.safe-scene;
+                selected(value) => { root.set-safe-scene(value); }
+            }
+        }
+        Line { }
+        Row {
+            label: "Mute the mic";
+            hint: root.model.mic != "" ? root.model.mic : "OBS's own mic, when OBS is open";
+            Switch {
+                label: "Mute the mic on Panic";
+                on: root.model.mute-mic;
+                toggled(on) => { root.set-mute-mic(on); }
+            }
+        }
+        if root.model.desktop != "": Line { }
+        if root.model.desktop != "": Row {
+            label: "Mute desktop sound";
+            hint: root.model.desktop;
+            Switch {
+                label: "Mute desktop sound on Panic";
+                on: root.model.mute-desktop;
+                toggled(on) => { root.set-mute-desktop(on); }
+            }
+        }
+        for step in root.model.other-steps: VerticalLayout {
+            Line { }
+            Row {
+                label: step.words;
+                hint: "Also on Panic";
+                Button {
+                    compact: true;
+                    text: "Remove";
+                    clicked => { root.remove-step(step.index); }
+                }
+            }
+        }
+        Line { }
+        Row {
+            label: "Ask first on phones";
+            hint: "Off: one tap hides. On: the phone asks \"Hide the stream now?\" first";
+            Switch {
+                label: "Ask first on phones";
+                on: root.model.ask-first;
+                toggled(on) => { root.set-ask-first(on); }
+            }
+        }
+        Line { }
+        Row {
+            label: "Undo";
+            hint: "Puts back exactly what Panic changed";
+            Label {
+                text: "On Home and on phones";
+            }
+        }
+        Note {
+            text: "Panic only sends commands to OBS. If this app stops, your stream carries on as it is.";
+        }
 }
 
 export component SettingsScreen inherits Rectangle {
@@ -303,8 +541,11 @@ export component SettingsScreen inherits Rectangle {
     in property <string> version;
     callback set-name(string);
     callback set-me-color(string);
+    callback pick-picture();
+    callback remove-picture();
     // "twitch", "youtube" or "kick", and what was typed
     callback set-chat(string, string);
+    callback set-connection(string, string);
     callback use-obs(bool);
     callback look-for-obs();
     callback set-password(string);
@@ -331,8 +572,13 @@ export component SettingsScreen inherits Rectangle {
     callback set-look(string);
     callback set-accent(string);
     callback set-contrast(string);
+    callback set-key-style(string);
     callback set-accent-hue(float);
     callback set-look-on-phones(bool);
+    callback set-text-size(int);
+    // A module's id and its switch
+    callback set-module(string, bool);
+    callback set-windows-bar(bool);
     callback set-mute-desktop(bool);
     callback remove-step(int);
     callback plan-add();
@@ -355,112 +601,311 @@ export component SettingsScreen inherits Rectangle {
     callback back-up-now();
     callback restore(int);
     property <int> asking-restore: -1;
+    // Look again now and Use it wait for OBS: they say so until OBS answers (plan 6.4)
+    property <bool> looking;
+    property <bool> obs-now: root.model.obs-connected;
+    changed obs-now => { root.looking = false; }
+    Timer {
+        interval: 8s;
+        running: root.looking;
+        triggered => { root.looking = false; }
+    }
     property <bool> asking-phones;
     property <bool> asking-start;
     accessible-role: main;
     accessible-label: "Settings";
 
+    // The jump list (plan 6.4), as VS Code and Windows Settings do: every section by
+    // name, the one in view marked. Beside the page when there is room, else a menu.
+    property <[string]> titles: ["What you use", "Profile", "Chat on your phone", "OBS Studio", "Other apps", "Panic", "Mic Guard", "Before you go live", "Show plan", "Alerts by the clock", "On top of your games", "Shortcuts", "Look", "Privacy", "About", "Security", "Decks in files and backups", "The window", "Starting and updates", "Effects", "Remove and reset"];
+    property <[length]> tops: [sm.y, s0.y, s1.y, s2.y, sx.y, s3.y, s4.y, s5.y, s6.y, s9.y, s10.y, s11.y, s15.y, s16.y, s17.y, s7.y, s8.y, s12.y, s13.y, s14.y, s18.y];
+    // A module switched off puts its section, and its line in the jump list, away
+    property <[bool]> shown: [true, true, root.model.show-chat, root.model.show-obs, true, true, root.model.show-guard, root.model.show-obs, root.model.show-plan, root.model.show-alerts, root.model.show-games, root.model.show-shortcuts, true, true, true, true, true, true, true, true, true];
+    property <[int]> slots: [0, 1, 1 + 1, 1 + 1 + (root.model.show-chat ? 1 : 0), 1 + 1 + (root.model.show-chat ? 1 : 0) + (root.model.show-obs ? 1 : 0), 1 + 1 + (root.model.show-chat ? 1 : 0) + (root.model.show-obs ? 1 : 0) + 1, 1 + 1 + (root.model.show-chat ? 1 : 0) + (root.model.show-obs ? 1 : 0) + 1 + 1, 1 + 1 + (root.model.show-chat ? 1 : 0) + (root.model.show-obs ? 1 : 0) + 1 + 1 + (root.model.show-guard ? 1 : 0), 1 + 1 + (root.model.show-chat ? 1 : 0) + (root.model.show-obs ? 1 : 0) + 1 + 1 + (root.model.show-guard ? 1 : 0) + (root.model.show-obs ? 1 : 0), 1 + 1 + (root.model.show-chat ? 1 : 0) + (root.model.show-obs ? 1 : 0) + 1 + 1 + (root.model.show-guard ? 1 : 0) + (root.model.show-obs ? 1 : 0) + (root.model.show-plan ? 1 : 0), 1 + 1 + (root.model.show-chat ? 1 : 0) + (root.model.show-obs ? 1 : 0) + 1 + 1 + (root.model.show-guard ? 1 : 0) + (root.model.show-obs ? 1 : 0) + (root.model.show-plan ? 1 : 0) + (root.model.show-alerts ? 1 : 0), 1 + 1 + (root.model.show-chat ? 1 : 0) + (root.model.show-obs ? 1 : 0) + 1 + 1 + (root.model.show-guard ? 1 : 0) + (root.model.show-obs ? 1 : 0) + (root.model.show-plan ? 1 : 0) + (root.model.show-alerts ? 1 : 0) + (root.model.show-games ? 1 : 0), 1 + 1 + (root.model.show-chat ? 1 : 0) + (root.model.show-obs ? 1 : 0) + 1 + 1 + (root.model.show-guard ? 1 : 0) + (root.model.show-obs ? 1 : 0) + (root.model.show-plan ? 1 : 0) + (root.model.show-alerts ? 1 : 0) + (root.model.show-games ? 1 : 0) + (root.model.show-shortcuts ? 1 : 0), 1 + 1 + (root.model.show-chat ? 1 : 0) + (root.model.show-obs ? 1 : 0) + 1 + 1 + (root.model.show-guard ? 1 : 0) + (root.model.show-obs ? 1 : 0) + (root.model.show-plan ? 1 : 0) + (root.model.show-alerts ? 1 : 0) + (root.model.show-games ? 1 : 0) + (root.model.show-shortcuts ? 1 : 0) + 1, 1 + 1 + (root.model.show-chat ? 1 : 0) + (root.model.show-obs ? 1 : 0) + 1 + 1 + (root.model.show-guard ? 1 : 0) + (root.model.show-obs ? 1 : 0) + (root.model.show-plan ? 1 : 0) + (root.model.show-alerts ? 1 : 0) + (root.model.show-games ? 1 : 0) + (root.model.show-shortcuts ? 1 : 0) + 1 + 1, 1 + 1 + (root.model.show-chat ? 1 : 0) + (root.model.show-obs ? 1 : 0) + 1 + 1 + (root.model.show-guard ? 1 : 0) + (root.model.show-obs ? 1 : 0) + (root.model.show-plan ? 1 : 0) + (root.model.show-alerts ? 1 : 0) + (root.model.show-games ? 1 : 0) + (root.model.show-shortcuts ? 1 : 0) + 1 + 1 + 1, 1 + 1 + (root.model.show-chat ? 1 : 0) + (root.model.show-obs ? 1 : 0) + 1 + 1 + (root.model.show-guard ? 1 : 0) + (root.model.show-obs ? 1 : 0) + (root.model.show-plan ? 1 : 0) + (root.model.show-alerts ? 1 : 0) + (root.model.show-games ? 1 : 0) + (root.model.show-shortcuts ? 1 : 0) + 1 + 1 + 1 + 1, 1 + 1 + (root.model.show-chat ? 1 : 0) + (root.model.show-obs ? 1 : 0) + 1 + 1 + (root.model.show-guard ? 1 : 0) + (root.model.show-obs ? 1 : 0) + (root.model.show-plan ? 1 : 0) + (root.model.show-alerts ? 1 : 0) + (root.model.show-games ? 1 : 0) + (root.model.show-shortcuts ? 1 : 0) + 1 + 1 + 1 + 1 + 1, 1 + 1 + (root.model.show-chat ? 1 : 0) + (root.model.show-obs ? 1 : 0) + 1 + 1 + (root.model.show-guard ? 1 : 0) + (root.model.show-obs ? 1 : 0) + (root.model.show-plan ? 1 : 0) + (root.model.show-alerts ? 1 : 0) + (root.model.show-games ? 1 : 0) + (root.model.show-shortcuts ? 1 : 0) + 1 + 1 + 1 + 1 + 1 + 1, 1 + 1 + (root.model.show-chat ? 1 : 0) + (root.model.show-obs ? 1 : 0) + 1 + 1 + (root.model.show-guard ? 1 : 0) + (root.model.show-obs ? 1 : 0) + (root.model.show-plan ? 1 : 0) + (root.model.show-alerts ? 1 : 0) + (root.model.show-games ? 1 : 0) + (root.model.show-shortcuts ? 1 : 0) + 1 + 1 + 1 + 1 + 1 + 1 + 1, 1 + 1 + (root.model.show-chat ? 1 : 0) + (root.model.show-obs ? 1 : 0) + 1 + 1 + (root.model.show-guard ? 1 : 0) + (root.model.show-obs ? 1 : 0) + (root.model.show-plan ? 1 : 0) + (root.model.show-alerts ? 1 : 0) + (root.model.show-games ? 1 : 0) + (root.model.show-shortcuts ? 1 : 0) + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1];
+    property <int> size-step: root.model.text-size <= 90 ? 0 : root.model.text-size <= 100 ? 1 : root.model.text-size <= 110 ? 2 : 3;
+    property <bool> side-list: root.width >= 1000px;
+    property <length> scrolled: -sv.content-y;
+    property <length> furthest: max(0px, page.preferred-height - sv.visible-height);
+    property <int> picked: -1;
+    // Under the fold from Security on (plan 6.11): Jump to opens it first
+    in-out property <bool> more;
+    property <int> first-folded: 15;
+    function jump(index: int) {
+        if index >= root.first-folded {
+            root.more = true;
+        }
+        root.picked = index;
+        sv.content-y = -min(root.furthest, max(0px, root.tops[index] - 16px));
+    }
+    function in-view(index: int) -> bool {
+        if root.picked >= 0 && root.scrolled >= root.furthest - 1px {
+            return index == root.picked;
+        }
+        return (index == 0 || root.tops[index] <= root.scrolled + 120px)
+            && (index == root.titles.length - 1 || root.tops[index + 1] > root.scrolled + 120px);
+    }
+
+    if root.side-list: Rectangle {
+        x: 0px;
+        width: 208px;
+        height: root.height;
+        accessible-role: AccessibleRole.list;
+        accessible-label: "Jump to a section";
+        Flickable {
+            content-height: jumps.preferred-height;
+            jumps := VerticalLayout {
+                padding-left: Theme.margin(root.width) - 8px;
+                padding-right: 8px;
+                padding-top: 104px;
+                padding-bottom: 24px;
+                spacing: 0px;
+                alignment: start;
+                Text {
+                    text: "Jump to";
+                    font-size: Theme.type-caption;
+                    font-weight: 600;
+                    color: Theme.text-3;
+                    height: 26px;
+                    vertical-alignment: center;
+                }
+                for title[index] in root.titles: Rectangle {
+                    property <bool> here: root.in-view(index);
+                    height: root.shown[index] ? 34px : 0px;
+                    visible: root.shown[index];
+                    border-radius: Theme.radius-s;
+                    background: jump-touch.has-hover ? Theme.hover : transparent;
+                    accessible-role: AccessibleRole.button;
+                    accessible-label: title;
+                    accessible-item-selected: self.here;
+                    accessible-action-default => { root.jump(index); }
+                    Rectangle {
+                        x: 0px;
+                        width: 3px;
+                        height: 16px;
+                        border-radius: self.width / 2;
+                        background: parent.here ? Theme.accent : transparent;
+                    }
+                    Text {
+                        x: 12px;
+                        width: parent.width - 16px;
+                        text: title;
+                        font-size: Theme.type-label;
+                        font-weight: parent.here ? 600 : 400;
+                        color: parent.here ? Theme.text : Theme.text-2;
+                        vertical-alignment: center;
+                        overflow: elide;
+                    }
+                    jump-touch := TouchArea {
+                        mouse-cursor: pointer;
+                        clicked => { root.jump(index); }
+                    }
+                }
+            }
+        }
+    }
+
     sv := ScrollView {
+        x: root.side-list ? 208px : 0px;
+        width: root.width - self.x;
         content-width: self.visible-width;
         content-height: page.preferred-height;
         page := VerticalLayout {
             width: min(sv.visible-width, 960px);
-            padding-left: 32px;
-            padding-right: 32px;
-            padding-top: 28px;
-            padding-bottom: 40px;
-            spacing: 16px;
+            padding-left: root.side-list ? 8px : Theme.margin(sv.visible-width);
+            padding-right: Theme.margin(sv.visible-width);
+            padding-top: 32px;
+            padding-bottom: 24px;
+            spacing: 0px;
             alignment: start;
 
-            VerticalLayout {
-                spacing: 4px;
-                Text {
-                    text: "Settings";
-                    font-size: 28px;
-                    font-weight: 600;
-                    letter-spacing: -0.4px;
-                    color: Theme.text;
+            HorizontalLayout {
+                spacing: 12px;
+                padding-bottom: 20px;
+                VerticalLayout {
+                    spacing: 4px;
+                    horizontal-stretch: 1;
+                    PageTitle {
+                        text: "Settings";
+                        letter-spacing: -0.4px;
+                    }
+                    Muted {
+                        text: "Each change saves by itself.";
+                    }
                 }
-                Text {
-                    text: "Each change saves by itself.";
-                    font-size: 14.5px;
-                    color: Theme.text-2;
+                if !root.side-list: VerticalLayout {
+                    alignment: center;
+                    jump-button := Button {
+                        compact: true;
+                        text: "Jump to";
+                        icon: Icons.settings;
+                        description: "Every section of Settings, to jump to one";
+                        clicked => { jump-menu.show(); }
+                    }
+                    jump-menu := PopupWindow {
+                        x: jump-button.x + jump-button.width - 440px;
+                        y: jump-button.y + jump-button.height + 6px;
+                        width: 440px;
+                        Rectangle {
+                            border-radius: Theme.radius-m;
+                            border-width: 1px;
+                            border-color: Theme.line-2;
+                            background: Theme.surface-1;
+                            drop-shadow-blur: 24px;
+                            drop-shadow-color: Theme.shadow;
+                            accessible-role: AccessibleRole.list;
+                            accessible-label: "Jump to a section";
+                            GridLayout {
+                                padding: 8px;
+                                spacing: 2px;
+                                for title[index] in root.titles: Rectangle {
+                                    row: root.slots[index] / 2;
+                                    col: mod(root.slots[index], 2);
+                                    visible: root.shown[index];
+                                    height: 32px;
+                                    border-radius: Theme.radius-s;
+                                    background: menu-touch.has-hover ? Theme.hover : transparent;
+                                    accessible-role: AccessibleRole.button;
+                                    accessible-label: title;
+                                    accessible-action-default => { root.jump(index); }
+                                    Text {
+                                        x: 10px;
+                                        width: parent.width - 14px;
+                                        text: title;
+                                        font-size: Theme.type-label;
+                                        font-weight: root.in-view(index) ? 600 : 400;
+                                        color: root.in-view(index) ? Theme.text : Theme.text-2;
+                                        vertical-alignment: center;
+                                        overflow: elide;
+                                    }
+                                    menu-touch := TouchArea {
+                                        mouse-cursor: pointer;
+                                        clicked => { root.jump(index); }
+                                    }
+                                }
+                            }
+                        }
+                    }
                 }
             }
 
-            Section {
+            sm := Section {
+                title: "What you use";
+                note: "Switch one off to put its settings away";
+                icon: Icons.deck;
+                GridLayout {
+                    padding-top: 8px;
+                    padding-bottom: 4px;
+                    spacing: 12px;
+                    for card[index] in root.model.modules: ModuleTile {
+                        row: index / 2;
+                        col: mod(index, 2);
+                        card: card;
+                        toggled(on) => {
+                            if card.id == "obs" {
+                                root.use-obs(on);
+                            } else if card.id == "guard" {
+                                root.guard-on(on);
+                            } else {
+                                root.set-module(card.id, on);
+                            }
+                        }
+                    }
+                }
+            }
+
+            s0 := Section {
                 title: "Profile";
                 note: "Shown on your phones";
-                icon: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8z M4 21a8 8 0 0 1 16 0";
+                icon: "M12 12A4 4 0 1 0 12 4A4 4 0 0 0 12 12Z M4 21A8 8 0 0 1 20 21";
                 Row {
                     label: "Your name";
                     hint: "Home greets you by it. Leave it empty for none.";
-                    name-field := LineEdit {
+                    TextField {
                         width: 260px;
                         text: root.model.name;
-                        accessible-label: "Your name";
+                        label: "Your name";
                         accepted(text) => { root.set-name(text); }
+                        // Saved when the box is left, as every other setting (plan 6.4)
+                        changed has-focus => { if !self.has-focus && self.text != root.model.name { root.set-name(self.text); } }
                     }
                 }
-                HorizontalLayout {
-                    alignment: end;
-                    Button {
-                        compact: true;
-                        text: "Save name";
-                        clicked => { root.set-name(name-field.text); }
+                Line { }
+                Row {
+                    label: "Your picture";
+                    hint: root.model.has-picture ? "Shown round on your phones, beside the deck's name" : "A PNG or JPEG, made small. It stays on this PC and your phones.";
+                    HorizontalLayout {
+                        spacing: 8px;
+                        alignment: end;
+                        if root.model.has-picture: Rectangle {
+                            width: 40px;
+                            height: 40px;
+                            y: (parent.height - self.height) / 2;
+                            border-radius: self.height / 2;
+                            clip: true;
+                            background: Theme.surface-2;
+                            Image {
+                                width: parent.width;
+                                height: parent.height;
+                                source: root.model.picture;
+                                image-fit: cover;
+                                accessible-role: none;
+                            }
+                        }
+                        Button {
+                            compact: true;
+                            text: root.model.has-picture ? "Change…" : "Choose a picture…";
+                            clicked => { root.pick-picture(); }
+                        }
+                        if root.model.has-picture: Button {
+                            compact: true;
+                            text: "Remove";
+                            clicked => { root.remove-picture(); }
+                        }
                     }
                 }
             }
 
-            Section {
+            s1 := Section {
+                shown: root.model.show-chat;
                 title: "Chat on your phone";
                 note: "Read only, no account";
-                icon: "M4 5h16v11H9l-5 4z";
+                icon: "M6 5L18 5Q20 5 20 7L20 14Q20 16 18 16L11 16Q9 16 7.44 17.25L5.56 18.75Q4 20 4 18L4 7Q4 5 6 5Z";
                 Row {
                     label: "Twitch";
                     hint: "Your channel's name";
-                    twitch-field := LineEdit {
+                    TextField {
                         width: 260px;
                         text: root.model.chat-twitch;
                         placeholder-text: "channel name";
-                        accessible-label: "Twitch channel";
+                        label: "Twitch channel";
                         accepted(text) => { root.set-chat("twitch", text); }
+                        changed has-focus => { if !self.has-focus && self.text != root.model.chat-twitch { root.set-chat("twitch", self.text); } }
                     }
                 }
                 Line { }
                 Row {
                     label: "YouTube";
                     hint: "Your @handle, or the stream's link";
-                    youtube-field := LineEdit {
+                    TextField {
                         width: 260px;
                         text: root.model.chat-youtube;
                         placeholder-text: "@handle";
-                        accessible-label: "YouTube channel or stream link";
+                        label: "YouTube channel or stream link";
                         accepted(text) => { root.set-chat("youtube", text); }
+                        changed has-focus => { if !self.has-focus && self.text != root.model.chat-youtube { root.set-chat("youtube", self.text); } }
                     }
                 }
                 Line { }
                 Row {
                     label: "Kick";
                     hint: "Your channel's name";
-                    kick-field := LineEdit {
+                    TextField {
                         width: 260px;
                         text: root.model.chat-kick;
                         placeholder-text: "channel name";
-                        accessible-label: "Kick channel";
+                        label: "Kick channel";
                         accepted(text) => { root.set-chat("kick", text); }
-                    }
-                }
-                HorizontalLayout {
-                    alignment: end;
-                    Button {
-                        compact: true;
-                        text: "Save chats";
-                        clicked => {
-                            root.set-chat("twitch", twitch-field.text);
-                            root.set-chat("youtube", youtube-field.text);
-                            root.set-chat("kick", kick-field.text);
-                        }
+                        changed has-focus => { if !self.has-focus && self.text != root.model.chat-kick { root.set-chat("kick", self.text); } }
                     }
                 }
                 Note {
@@ -468,11 +913,13 @@ export component SettingsScreen inherits Rectangle {
                 }
             }
 
-            Section {
+            s2 := Section {
+                shown: root.model.show-obs;
                 title: "OBS Studio";
-                icon: "M5 4h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z M8 20h8 M12 16v4";
+                icon: "M5 4L19 4A2 2 0 0 1 21 6L21 14A2 2 0 0 1 19 16L5 16A2 2 0 0 1 3 14L3 6A2 2 0 0 1 5 4Z M8 20L16 20 M12 16L12 20";
                 Row {
                     label: "Use OBS";
+                    info: "OBS Studio is the free app many people stream and record with. Off: the deck works without it, for work keys, sounds and shortcuts.";
                     hint: "Off for a deck for work only: the app never looks for OBS.";
                     Switch {
                         label: "Use OBS";
@@ -486,18 +933,22 @@ export component SettingsScreen inherits Rectangle {
                     hint: root.model.obs-words;
                     Button {
                         compact: true;
-                        text: "Look again now";
-                        enabled: root.model.uses-obs;
-                        clicked => { root.look-for-obs(); }
+                        text: root.looking ? "Looking…" : "Look again now";
+                        enabled: root.model.uses-obs && !root.looking;
+                        clicked => {
+                            root.looking = true;
+                            root.look-for-obs();
+                        }
                     }
                 }
                 Line { }
                 Row {
                     label: "Panel inside OBS";
+                    info: "Puts Panic and your keys inside OBS's own window, as a dock. Anyone with this address on this PC can press them, so don't show it on stream.";
                     hint: "In OBS: Docks, Custom Browser Docks, paste this address. Keep it private: it can run Panic.";
                     HorizontalLayout {
                         spacing: 8px;
-                        panel-field := LineEdit {
+                        panel-field := TextField {
                             read-only: true;
                             text: root.model.panel;
                             width: 200px;
@@ -517,14 +968,15 @@ export component SettingsScreen inherits Rectangle {
                 Line { }
                 Row {
                     label: "OBS's password";
+                    info: "OBS keeps a password for apps that control it. The app reads it from OBS's settings file by itself; type it here only if that fails.";
                     hint: "Only if OBS's own settings file can't be read. Kept on this PC only.";
                     HorizontalLayout {
                         spacing: 8px;
-                        password := LineEdit {
+                        password := TextField {
                             width: 200px;
                             input-type: InputType.password;
                             placeholder-text: "From OBS's settings";
-                            accessible-label: "OBS's password";
+                            label: "OBS's password";
                             accepted(text) => {
                                 root.set-password(text);
                                 self.text = "";
@@ -532,8 +984,10 @@ export component SettingsScreen inherits Rectangle {
                         }
                         Button {
                             compact: true;
-                            text: "Use it";
+                            text: root.looking ? "Trying…" : "Use it";
+                            enabled: !root.looking;
                             clicked => {
+                                root.looking = true;
                                 root.set-password(password.text);
                                 password.text = "";
                             }
@@ -552,81 +1006,113 @@ export component SettingsScreen inherits Rectangle {
                 }
             }
 
-            Section {
-                title: "Panic";
-                note: "Free, always";
-                icon: "M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z M9 12l2 2 4-4";
+            sx := Section {
+                title: "Other apps";
+                note: "On this PC or your home network, never the internet";
+                icon: "M6 6L18 6Q20 6 20 8L20 14Q20 16 18 16L6 16Q4 16 4 14L4 8Q4 6 6 6Z M8 20L16 20 M12 16L12 20";
                 Row {
-                    label: "Safe scene";
-                    hint: "Panic cuts here at once";
-                    ComboBox {
-                        width: 240px;
-                        model: root.model.scenes;
-                        current-value: root.model.safe-scene;
-                        selected(value) => { root.set-safe-scene(value); }
+                    label: "vMix";
+                    info: "Turn on vMix's web controller in vMix's Settings › Web. Its keys are in Edit deck › vMix.";
+                    hint: "Where vMix is: blank for off, 127.0.0.1 for this PC.";
+                    TextField {
+                        width: 260px;
+                        text: root.model.vmix-at;
+                        placeholder-text: "127.0.0.1:8088";
+                        label: "Where vMix is";
+                        accepted(text) => { root.set-connection("vmix", text); }
+                        changed has-focus => { if !self.has-focus && self.text != root.model.vmix-at { root.set-connection("vmix", self.text); } }
                     }
                 }
                 Line { }
                 Row {
-                    label: "Mute the mic";
-                    hint: root.model.mic != "" ? root.model.mic : "OBS's own mic, when OBS is open";
-                    Switch {
-                        label: "Mute the mic on Panic";
-                        on: root.model.mute-mic;
-                        toggled(on) => { root.set-mute-mic(on); }
+                    label: "Streamlabs Desktop";
+                    hint: "Where it is: blank for off, 127.0.0.1 for this PC.";
+                    TextField {
+                        width: 260px;
+                        text: root.model.streamlabs-at;
+                        placeholder-text: "127.0.0.1:59650";
+                        label: "Where Streamlabs Desktop is";
+                        accepted(text) => { root.set-connection("streamlabs", text); }
+                        changed has-focus => { if !self.has-focus && self.text != root.model.streamlabs-at { root.set-connection("streamlabs", self.text); } }
                     }
                 }
-                if root.model.desktop != "": Line { }
-                if root.model.desktop != "": Row {
-                    label: "Mute desktop sound";
-                    hint: root.model.desktop;
-                    Switch {
-                        label: "Mute desktop sound on Panic";
-                        on: root.model.mute-desktop;
-                        toggled(on) => { root.set-mute-desktop(on); }
-                    }
-                }
-                for step in root.model.other-steps: VerticalLayout {
-                    Line { }
-                    Row {
-                        label: step.words;
-                        hint: "Also on Panic";
-                        Button {
-                            compact: true;
-                            text: "Remove";
-                            clicked => { root.remove-step(step.index); }
-                        }
+                Row {
+                    label: "Its token";
+                    info: "In Streamlabs Desktop: Settings › Remote Control, the QR code, then Show details. The token stays on this PC; phones never get it.";
+                    hint: "From its Remote Control settings.";
+                    TextField {
+                        width: 260px;
+                        text: root.model.streamlabs-token;
+                        input-type: InputType.password;
+                        label: "Streamlabs token";
+                        accepted(text) => { root.set-connection("streamlabs.token", text); }
+                        changed has-focus => { if !self.has-focus && self.text != root.model.streamlabs-token { root.set-connection("streamlabs.token", self.text); } }
                     }
                 }
                 Line { }
                 Row {
-                    label: "Ask first on phones";
-                    hint: "Off: one tap hides. On: the phone asks \"Hide the stream now?\" first";
-                    Switch {
-                        label: "Ask first on phones";
-                        on: root.model.ask-first;
-                        toggled(on) => { root.set-ask-first(on); }
+                    label: "Elgato light";
+                    info: "A Key Light, Key Light Air or Ring Light. Its address is in Elgato's Control Center, under the light's settings.";
+                    hint: "Its address on your network: blank for off.";
+                    TextField {
+                        width: 260px;
+                        text: root.model.elgato-at;
+                        placeholder-text: "192.168.1.20";
+                        label: "Where the Elgato light is";
+                        accepted(text) => { root.set-connection("elgato", text); }
+                        changed has-focus => { if !self.has-focus && self.text != root.model.elgato-at { root.set-connection("elgato", self.text); } }
                     }
                 }
                 Line { }
                 Row {
-                    label: "Undo";
-                    hint: "Puts back exactly what Panic changed";
-                    Text {
-                        text: "On Home and on phones";
-                        font-size: 13px;
-                        color: Theme.text-2;
+                    label: "Home Assistant";
+                    hint: "Where it is: blank for off.";
+                    TextField {
+                        width: 260px;
+                        text: root.model.homeassistant-at;
+                        placeholder-text: "192.168.1.10:8123";
+                        label: "Where Home Assistant is";
+                        accepted(text) => { root.set-connection("homeassistant", text); }
+                        changed has-focus => { if !self.has-focus && self.text != root.model.homeassistant-at { root.set-connection("homeassistant", self.text); } }
+                    }
+                }
+                Row {
+                    label: "Its token";
+                    info: "In Home Assistant: your Profile, Security, Long-lived access tokens, Create token. It stays on this PC; phones never get it.";
+                    hint: "A long-lived access token.";
+                    TextField {
+                        width: 260px;
+                        text: root.model.homeassistant-token;
+                        input-type: InputType.password;
+                        label: "Home Assistant token";
+                        accepted(text) => { root.set-connection("homeassistant.token", text); }
+                        changed has-focus => { if !self.has-focus && self.text != root.model.homeassistant-token { root.set-connection("homeassistant.token", self.text); } }
                     }
                 }
                 Note {
-                    text: "Panic only sends commands to OBS. If this app stops, your stream carries on as it is.";
+                    text: "Keys only send each app a command, and say what it answered. VoiceMeeter needs nothing here: it only has to be open. Meld Studio and Philips Hue aren't here yet.";
                 }
             }
 
-            Section {
+            s3 := Section {
+                title: "Panic";
+                note: "Free, always";
+                icon: "M13.87 3.7L18.13 5.3Q20 6 20 8L20 12C20 17 16.5 20 12 21C7.5 20 4 17 4 12L4 8Q4 6 5.87 5.3L10.13 3.7Q12 3 13.87 3.7Z M9 12L10 13Q11 14 12 13L15 10";
+                PanicSettings {
+                    model: root.model;
+                    set-safe-scene(value) => { root.set-safe-scene(value); }
+                    set-mute-mic(on) => { root.set-mute-mic(on); }
+                    set-mute-desktop(on) => { root.set-mute-desktop(on); }
+                    remove-step(index) => { root.remove-step(index); }
+                    set-ask-first(on) => { root.set-ask-first(on); }
+                }
+            }
+
+            s4 := Section {
+                shown: root.model.show-guard;
                 title: "Mic Guard";
                 note: "Free, always";
-                icon: "M12 3a3 3 0 0 1 3 3v6a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3z M5 11a7 7 0 0 0 14 0 M12 18v3";
+                icon: "M12 3A3 3 0 0 1 15 6L15 12A3 3 0 0 1 9 12L9 6A3 3 0 0 1 12 3Z M5 11A7 7 0 0 0 19 11 M12 18L12 21";
                 Row {
                     label: "Mic Guard";
                     hint: "Warns you here and on your phone when you talk while muted, or your mic goes silent while live";
@@ -639,8 +1125,9 @@ export component SettingsScreen inherits Rectangle {
                 Line { }
                 Row {
                     label: "Mic to watch";
+                    info: "The mic Mic Guard listens to. Pick the one you talk into; it reads only how loud it is, never what you say.";
                     hint: "From OBS";
-                    ComboBox {
+                    Select {
                         width: 240px;
                         model: root.model.sources;
                         current-value: root.model.guard-source;
@@ -650,8 +1137,9 @@ export component SettingsScreen inherits Rectangle {
                 Line { }
                 Row {
                     label: "Talking while muted for";
+                    info: "How long you must talk into a muted mic before Mic Guard warns you. Shorter warns sooner; longer ignores a cough.";
                     hint: "Before it warns you";
-                    ComboBox {
+                    Select {
                         width: 160px;
                         model: root.model.talk-choices;
                         current-value: root.model.talk;
@@ -661,8 +1149,9 @@ export component SettingsScreen inherits Rectangle {
                 Line { }
                 Row {
                     label: "Silent while live for";
+                    info: "How long your mic can be silent while you're live before Mic Guard asks if it's working.";
                     hint: "Before it warns you";
-                    ComboBox {
+                    Select {
                         width: 160px;
                         model: root.model.silent-choices;
                         current-value: root.model.silent;
@@ -671,21 +1160,16 @@ export component SettingsScreen inherits Rectangle {
                 }
                 Line { }
                 VerticalLayout {
-                    padding-top: 10px;
-                    padding-bottom: 10px;
+                    padding-top: 12px;
+                    padding-bottom: 12px;
                     spacing: 8px;
-                    Text {
+                    Strong {
                         text: "How loud counts as talking";
-                        font-size: 14px;
-                        font-weight: 600;
-                        color: Theme.text;
                     }
                     HorizontalLayout {
                         spacing: 12px;
-                        Text {
+                        Hint {
                             text: "Quiet voice";
-                            font-size: 12.5px;
-                            color: Theme.text-3;
                             vertical-alignment: center;
                         }
                         Slider {
@@ -696,30 +1180,25 @@ export component SettingsScreen inherits Rectangle {
                             accessible-label: "How loud counts as talking";
                             released(value) => { root.threshold(value); }
                         }
-                        Text {
+                        Hint {
                             text: "Loud voice";
-                            font-size: 12.5px;
-                            color: Theme.text-3;
                             vertical-alignment: center;
                         }
                     }
                 }
                 Line { }
                 VerticalLayout {
-                    padding-top: 10px;
-                    padding-bottom: 10px;
+                    padding-top: 12px;
+                    padding-bottom: 12px;
                     spacing: 8px;
                     HorizontalLayout {
-                        Text {
+                        Strong {
                             text: "Try it: say something";
-                            font-size: 14px;
-                            font-weight: 600;
-                            color: Theme.text;
                             horizontal-stretch: 1;
                         }
                         Text {
                             text: !root.model.level-shown ? "Open OBS to try it" : root.model.hears ? "Hears you" : "Quiet";
-                            font-size: 13px;
+                            font-size: Theme.type-label;
                             font-weight: 600;
                             color: root.model.hears ? Theme.ok-text : Theme.text-3;
                             accessible-role: AccessibleRole.text;
@@ -728,12 +1207,12 @@ export component SettingsScreen inherits Rectangle {
                     }
                     Rectangle {
                         height: 10px;
-                        border-radius: 5px;
+                        border-radius: self.height / 2;
                         background: Theme.surface-3;
                         Rectangle {
                             x: 0;
                             width: parent.width * root.model.level;
-                            border-radius: 5px;
+                            border-radius: self.height / 2;
                             background: root.model.hears ? Theme.ok : Theme.text-3;
                         }
                         // Where talking starts
@@ -745,10 +1224,8 @@ export component SettingsScreen inherits Rectangle {
                             background: Theme.link;
                         }
                     }
-                    Text {
+                    Hint {
                         text: "If the bar passes the line when you talk, Mic Guard is set.";
-                        font-size: 12.5px;
-                        color: Theme.text-3;
                         wrap: word-wrap;
                     }
                 }
@@ -763,10 +1240,11 @@ export component SettingsScreen inherits Rectangle {
                 }
             }
 
-            Section {
+            s5 := Section {
+                shown: root.model.show-obs;
                 title: "Before you go live";
                 note: "Free, always";
-                icon: "M9 11l3 3 8-8 M20 12v6a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h9";
+                icon: "M9 11L10.59 12.59Q12 14 13.41 12.59L20 6 M20 12L20 18A2 2 0 0 1 18 20L6 20A2 2 0 0 1 4 18L4 6A2 2 0 0 1 6 4L15 4";
                 Lock {
                     label: "The check runs every time you go live";
                     hint: "A muted mic, the break scene on air or Mic Guard off are named first, with one-tap fixes. Going live anyway is your call.";
@@ -774,8 +1252,9 @@ export component SettingsScreen inherits Rectangle {
                 Line { }
                 Row {
                     label: "Count down first";
+                    info: "Go live waits a few seconds, with Cancel, so you can get ready before the stream starts.";
                     hint: "Go live here counts down, with Cancel, before the stream starts";
-                    ComboBox {
+                    Select {
                         width: 160px;
                         model: ["Off", "3 seconds", "5 seconds", "10 seconds"];
                         current-value: root.model.countdown;
@@ -784,10 +1263,11 @@ export component SettingsScreen inherits Rectangle {
                 }
             }
 
-            Section {
+            s6 := Section {
+                shown: root.model.show-plan;
                 title: "Show plan";
                 note: "Kept on this PC, shown on every phone";
-                icon: "M12 7v5l3 2 M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z";
+                icon: "M12 7L12 10.2Q12 12 13.5 13L15 14 M21 12A9 9 0 1 1 3 12A9 9 0 0 1 21 12Z";
                 Note {
                     text: "The parts of your show, in order. A Show plan: next part key, or Next on the phone's Plan, starts the next part and puts its scene on air. Keys and phones show the time left.";
                 }
@@ -795,17 +1275,17 @@ export component SettingsScreen inherits Rectangle {
                     Line { }
                     HorizontalLayout {
                         spacing: 8px;
-                        padding-top: 6px;
-                        padding-bottom: 6px;
-                        LineEdit {
-                            accessible-label: "Part " + (index + 1) + " name";
+                        padding-top: 8px;
+                        padding-bottom: 8px;
+                        TextField {
+                            label: "Part " + (index + 1) + " name";
                             text: part.name;
                             accepted(text) => { root.plan-change(index, "name", text); }
                             changed has-focus => { if !self.has-focus && self.text != part.name { root.plan-change(index, "name", self.text); } }
                         }
-                        LineEdit {
+                        TextField {
                             width: 64px;
-                            accessible-label: "Part " + (index + 1) + " minutes";
+                            label: "Part " + (index + 1) + " minutes";
                             input-type: number;
                             text: part.minutes;
                             accepted(text) => { root.plan-change(index, "minutes", text); }
@@ -816,7 +1296,7 @@ export component SettingsScreen inherits Rectangle {
                             color: Theme.text-2;
                             vertical-alignment: center;
                         }
-                        ComboBox {
+                        Select {
                             width: 180px;
                             model: root.model.plan-scenes;
                             current-value: part.scene == "" ? root.model.plan-scenes[0] : part.scene;
@@ -832,7 +1312,7 @@ export component SettingsScreen inherits Rectangle {
                 Line { }
                 HorizontalLayout {
                     alignment: start;
-                    padding-top: 6px;
+                    padding-top: 8px;
                     Button {
                         compact: true;
                         text: root.model.plan.length == 0 ? "Make a plan" : "Add part";
@@ -841,165 +1321,11 @@ export component SettingsScreen inherits Rectangle {
                 }
             }
 
-            Section {
-                title: "Security";
-                icon: "M7 11V8a5 5 0 0 1 10 0v3 M6 11h12a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-8a1 1 0 0 1 1-1z";
-                Lock {
-                    label: "Encrypted link";
-                    hint: "Only your paired phones can read or send. Each one checks it's this PC.";
-                }
-                Line { }
-                Lock {
-                    label: "Phones can't add risky keys";
-                    hint: "No key made on a phone can open a program, shortcut or website";
-                }
-            }
-
-            Section {
-                title: "Decks in files and backups";
-                note: "Files stay on this PC";
-                icon: "M4 4h11l5 5v11H4z M8 4v5h7 M8 20v-6h8v6";
-                Row {
-                    label: "Save decks to a file";
-                    hint: "To keep, or to give to a friend. Pages, keys and looks go; phones and passwords don't.";
-                    HorizontalLayout {
-                        spacing: 8px;
-                        Button {
-                            compact: true;
-                            text: "The deck in use";
-                            clicked => { root.save-decks(false); }
-                        }
-                        Button {
-                            compact: true;
-                            text: "Every deck";
-                            clicked => { root.save-decks(true); }
-                        }
-                    }
-                }
-                Line { }
-                if root.model.incoming.length == 0: Row {
-                    label: "Add decks from a file";
-                    hint: "You see what's in it before anything is added. Your decks stay as they are.";
-                    Button {
-                        compact: true;
-                        text: "Choose a file…";
-                        clicked => { root.open-decks(); }
-                    }
-                }
-                if root.model.incoming.length > 0: Rectangle {
-                    border-radius: Theme.radius-s;
-                    border-width: 1px;
-                    border-color: Theme.line-strong;
-                    background: Theme.surface-2;
-                    VerticalLayout {
-                        padding: 12px;
-                        spacing: 6px;
-                        Text {
-                            text: "In this file";
-                            font-size: 13.5px;
-                            font-weight: 600;
-                            color: Theme.text;
-                        }
-                        for line in root.model.incoming: Text {
-                            text: line;
-                            font-size: 13px;
-                            color: Theme.text-2;
-                            wrap: word-wrap;
-                        }
-                        if root.model.incoming-check.length > 0: Text {
-                            text: "Look at these keys first. They open programs or websites, or type and press keys on this PC:";
-                            font-size: 13px;
-                            font-weight: 600;
-                            color: Theme.warn-text;
-                            wrap: word-wrap;
-                        }
-                        for line in root.model.incoming-check: Text {
-                            text: "• " + line;
-                            font-size: 13px;
-                            color: Theme.text-2;
-                            wrap: word-wrap;
-                        }
-                        HorizontalLayout {
-                            alignment: end;
-                            spacing: 8px;
-                            Button {
-                                compact: true;
-                                text: "Cancel";
-                                clicked => { root.drop-incoming(); }
-                            }
-                            Button {
-                                compact: true;
-                                kind: "primary";
-                                text: "Add decks";
-                                clicked => { root.add-incoming(); }
-                            }
-                        }
-                    }
-                }
-                Line { }
-                Row {
-                    label: "Backups";
-                    hint: "A copy is made once a day by itself (the last 7 are kept), and before every Restore.";
-                    Button {
-                        compact: true;
-                        text: "Back up now";
-                        clicked => { root.back-up-now(); }
-                    }
-                }
-                if root.model.backups.length == 0: Text {
-                    text: "No backups yet";
-                    font-size: 12.5px;
-                    color: Theme.text-3;
-                }
-                for label[index] in root.model.backups: VerticalLayout {
-                    if root.asking-restore != index: Row {
-                        label: label;
-                        Button {
-                            compact: true;
-                            text: "Restore…";
-                            clicked => { root.asking-restore = index; }
-                        }
-                    }
-                    if root.asking-restore == index: Rectangle {
-                        border-radius: Theme.radius-s;
-                        border-width: 1px;
-                        border-color: Theme.live-line;
-                        background: Theme.live-soft;
-                        HorizontalLayout {
-                            padding: 10px;
-                            spacing: 8px;
-                            Text {
-                                text: "Go back to " + label + "? Your decks now are backed up first.";
-                                font-size: 13.5px;
-                                font-weight: 600;
-                                color: Theme.live-text;
-                                vertical-alignment: center;
-                                horizontal-stretch: 1;
-                                wrap: word-wrap;
-                            }
-                            Button {
-                                compact: true;
-                                text: "Keep decks";
-                                clicked => { root.asking-restore = -1; }
-                            }
-                            Button {
-                                compact: true;
-                                kind: "danger";
-                                text: "Restore";
-                                clicked => {
-                                    root.asking-restore = -1;
-                                    root.restore(index);
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-
-            Section {
+            s9 := Section {
+                shown: root.model.show-alerts;
                 title: "Alerts by the clock";
                 note: "Silent: OBS could broadcast a sound";
-                icon: "M6 16V11a6 6 0 0 1 12 0v5l2 2H4z M10 20h4";
+                icon: "M6 14.59L6 11A6 6 0 0 1 18 11L18 14.59Q18 16 19 17L19 17Q20 18 18.59 18L5.41 18Q4 18 5 17L5 17Q6 16 6 14.59Z M10 20L14 20";
                 Lock {
                     label: "Mic Guard";
                     hint: "Talking while muted, or a silent mic, pops up while the window is closed";
@@ -1032,12 +1358,14 @@ export component SettingsScreen inherits Rectangle {
                 }
             }
 
-            Section {
+            s10 := Section {
+                shown: root.model.show-games;
                 title: "On top of your games";
                 note: "Never takes the focus from a game";
-                icon: "M12 3a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3z M5 11a7 7 0 0 0 14 0 M12 18v3";
+                icon: "M12 3A3 3 0 0 1 15 6L15 11A3 3 0 0 1 9 11L9 6A3 3 0 0 1 12 3Z M5 11A7 7 0 0 0 19 11 M12 18L12 21";
                 Row {
                     label: "Mini deck";
+                    info: "A small deck that floats over your game, so you can press keys without leaving it. It never shows on stream.";
                     hint: "Six keys of the deck in use, on top. Ctrl+Alt+K from any app. Drag its top to move it";
                     Switch {
                         label: "Show the mini deck";
@@ -1059,7 +1387,7 @@ export component SettingsScreen inherits Rectangle {
                 Row {
                     label: "Show the mic light";
                     hint: "A small light on top of everything: Muted in red when OBS says so. Clicks go through it";
-                    ComboBox {
+                    Select {
                         width: 180px;
                         model: ["Off", "Always", "Only while muted"];
                         current-value: root.model.mic-light;
@@ -1070,7 +1398,7 @@ export component SettingsScreen inherits Rectangle {
                 Row {
                     label: "Corner";
                     hint: "Of your main screen, for the mic light. A game in exclusive full screen hides both: use borderless or windowed";
-                    ComboBox {
+                    Select {
                         width: 180px;
                         model: ["Top right", "Top left", "Bottom right", "Bottom left"];
                         current-value: root.model.mic-light-at;
@@ -1079,10 +1407,11 @@ export component SettingsScreen inherits Rectangle {
                 }
             }
 
-            Section {
+            s11 := Section {
+                shown: root.model.show-shortcuts;
                 title: "Shortcuts";
                 note: "Only these keys: the app never watches your keyboard";
-                icon: "M3 6h18v12H3z M7 10h.01 M11 10h.01 M15 10h.01 M7 14h10";
+                icon: "M5 6L19 6Q21 6 21 8L21 16Q21 18 19 18L5 18Q3 18 3 16L3 8Q3 6 5 6Z M7 10L7.01 10 M11 10L11.01 10 M15 10L15.01 10 M7 14L17 14";
                 for hotkey in root.model.hotkeys: Row {
                     label: hotkey.what;
                     hint: hotkey.place;
@@ -1093,13 +1422,13 @@ export component SettingsScreen inherits Rectangle {
                         background: Theme.surface-2;
                         min-width: 120px;
                         HorizontalLayout {
-                            padding-left: 10px;
-                            padding-right: 10px;
-                            padding-top: 6px;
-                            padding-bottom: 6px;
+                            padding-left: 12px;
+                            padding-right: 12px;
+                            padding-top: 8px;
+                            padding-bottom: 8px;
                             Text {
                                 text: hotkey.keys;
-                                font-size: 13px;
+                                font-size: Theme.type-label;
                                 font-weight: 600;
                                 color: Theme.text;
                                 horizontal-alignment: center;
@@ -1109,26 +1438,405 @@ export component SettingsScreen inherits Rectangle {
                 }
             }
 
-            Section {
-                title: "Closing the window";
+            s15 := Section {
+                title: "Look";
+                note: "Red, green and yellow keep their meaning in every look";
+                icon: "M12 3A9 9 0 1 0 12 21C13.1 21 14 20.1 14 19C14 18.5 13.8 18 13.5 17.7C13.2 17.3 13 16.9 13 16.4C13 15.3 13.9 14.4 15 14.4L17.4 14.4A4.6 4.6 0 0 0 21 9.8C21 6 17 3 12 3Z M7.5 11.5L7.51 11.5 M10 7.5L10.01 7.5 M14.5 7.5L14.51 7.5";
+                Label {
+                    text: "The PC window's colours";
+                    height: 28px;
+                    vertical-alignment: center;
+                }
+                looks := Rectangle {
+                    property <int> across: self.width >= 600px ? 3 : 2;
+                    property <length> tile: (self.width - (self.across - 1) * 12px) / self.across;
+                    height: ceil(root.model.look-cards.length / self.across) * 124px - 12px;
+                    accessible-role: AccessibleRole.list;
+                    accessible-label: "Look";
+                    for look[index] in root.model.look-cards: LookTile {
+                        x: mod(index, looks.across) * (looks.tile + 12px);
+                        y: floor(index / looks.across) * 124px;
+                        width: looks.tile;
+                        look: look;
+                        picked: look.name == root.model.look;
+                        pick => { root.set-look(look.name); }
+                    }
+                }
+                Rectangle { height: 12px; }
+                Line { }
+                Row {
+                    label: "Accent";
+                    hint: "Buttons, links and the key you picked: " + root.model.accent;
+                    HorizontalLayout {
+                        spacing: 4px;
+                        alignment: end;
+                        for dot in root.model.accent-dots: AccentChoice {
+                            name: dot.name;
+                            tint: dot.tint;
+                            picked: dot.name == root.model.accent;
+                            pick => { root.set-accent(dot.name); }
+                        }
+                        AccentChoice {
+                            name: "Your own";
+                            tint: Theme.any-hue;
+                            picked: root.model.accent == "Your own";
+                            pick => { root.set-accent("Your own"); }
+                        }
+                    }
+                }
+                if root.model.accent == "Your own": Line { }
+                if root.model.accent == "Your own": Row {
+                    label: "Your own colour";
+                    hint: root.model.guard-note;
+                    Slider {
+                        width: 160px;
+                        minimum: 175;
+                        maximum: 335;
+                        value: root.model.accent-hue;
+                        accessible-label: "Your own colour";
+                        released(hue) => { root.set-accent-hue(hue); }
+                    }
+                }
+                Line { }
+                Row {
+                    label: "Text size";
+                    info: "Makes every word in this window bigger or smaller. Each phone has its own text size in its Look sheet.";
+                    hint: ["Small", "Default", "Large", "Larger"][root.size-step] + ": " + root.model.text-size + "%";
+                    HorizontalLayout {
+                        spacing: 12px;
+                        alignment: end;
+                        Text {
+                            text: "A";
+                            font-size: 12px;
+                            color: Theme.text-2;
+                            vertical-alignment: center;
+                        }
+                        Slider {
+                            width: 180px;
+                            minimum: 0;
+                            maximum: 3;
+                            step: 1;
+                            value: root.size-step;
+                            accessible-label: "Text size";
+                            released(step) => { root.set-text-size([90, 100, 110, 120][round(step)]); }
+                        }
+                        Text {
+                            text: "A";
+                            font-size: 20px;
+                            font-weight: 600;
+                            color: Theme.text-2;
+                            vertical-alignment: center;
+                        }
+                    }
+                }
+                Line { }
+                Row {
+                    label: "Contrast";
+                    hint: "High makes words brighter and lines clearer. Every level stays readable";
+                    Select {
+                        width: 160px;
+                        model: ["Soft", "Normal", "High"];
+                        current-value: root.model.contrast;
+                        selected(value) => { root.set-contrast(value); }
+                    }
+                }
+                Line { }
+                Row {
+                    label: "Keys";
+                    hint: "Soft: a gentle fall of the key's colour. Solid: one flat tone. Outline: a thin line on the background";
+                    Select {
+                        width: 160px;
+                        model: ["Soft", "Solid", "Outline"];
+                        current-value: root.model.key-style;
+                        selected(value) => { root.set-key-style(value); }
+                    }
+                }
+                Line { }
+                Row {
+                    label: "Use on phones too";
+                    info: "Your phones take the PC's look, accent, contrast and key style. A light look stays on the PC: phones keep a dark one.";
+                    hint: "Phones take the look, accent, contrast and key style. A light look stays on the PC";
+                    Switch {
+                        label: "Use on phones too";
+                        on: root.model.look-on-phones;
+                        toggled(on) => { root.set-look-on-phones(on); }
+                    }
+                }
+            }
+
+            s16 := Section {
+                title: "Privacy";
+                note: "Nothing leaves your PC and phones";
+                icon: "M2 12S6 5 12 5S22 12 22 12S18 19 12 19S2 12 2 12Z M12 15A3 3 0 1 0 12 9A3 3 0 0 0 12 15Z";
+                Lock {
+                    label: "Usage tracking";
+                    hint: "Nothing about how you use the app leaves this PC";
+                    value: "Never";
+                }
+                Line { }
+                Row {
+                    label: "Suggest my favourites";
+                    info: "Counts how often you press each key, on this PC only, so the Deck page can suggest putting your favourites first.";
+                    hint: "Counts how many times you press each key, and the day of the last press, in a file on this PC only. The Deck page then may suggest putting them first";
+                    Switch {
+                        label: "Suggest my favourites";
+                        on: root.model.suggestions;
+                        toggled(on) => { root.set-suggestions(on); }
+                    }
+                }
+                Line { }
+                Row {
+                    label: "Forget the counts";
+                    hint: root.model.counted;
+                    Button {
+                        text: "Forget the counts";
+                        enabled: root.model.counted != "Nothing counted";
+                        clicked => { root.forget-counts(); }
+                    }
+                }
+                Line { }
+                Lock {
+                    label: "Your keyboard";
+                    hint: "The app never watches it";
+                    value: "Never";
+                }
+                Line { }
+                Row {
+                    label: "What happened list";
+                    hint: "On the Home page. Kept in a file on this PC only";
+                    Select {
+                        width: 160px;
+                        model: ["Until I quit", "1 day", "7 days"];
+                        current-value: root.model.log-keep;
+                        selected(value) => { root.set-log-keep(value); }
+                    }
+                }
+                Line { }
+                Row {
+                    label: "Your settings";
+                    hint: root.model.file;
+                }
+            }
+
+            s17 := Section {
+                title: "About";
+                note: "Version " + root.version;
+                icon: Icons.info;
+                Row {
+                    label: "What this app promises, and what it's made with";
+                    LinkButton {
+                        text: "Open About";
+                        clicked => { root.open-about(); }
+                    }
+                }
+            }
+
+            // More settings (plan 6.11): the ones changed rarely wait under a fold, so the
+            // page starts with what people change; Jump to still reaches them and opens it
+            HorizontalLayout {
+                padding-bottom: Theme.space-6;
+                spacing: 12px;
+                alignment: start;
+                Button {
+                    compact: true;
+                    text: root.more ? "Fewer settings" : "More settings";
+                    description: "Security, backups, the window, starting and updates, effects, remove and reset";
+                    clicked => { root.more = !root.more; }
+                }
+                VerticalLayout {
+                    alignment: center;
+                    Hint {
+                        text: "Security, backups, the window, starting and updates, effects, remove and reset";
+                    }
+                }
+            }
+
+            s7 := Section {
+                shown: root.more;
+                title: "Security";
+                icon: "M7 11L7 8A5 5 0 0 1 17 8L17 11 M6 11L18 11A1 1 0 0 1 19 12L19 20A1 1 0 0 1 18 21L6 21A1 1 0 0 1 5 20L5 12A1 1 0 0 1 6 11Z";
+                Lock {
+                    label: "Encrypted link";
+                    hint: "Only your paired phones can read or send. Each one checks it's this PC.";
+                }
+                Line { }
+                Lock {
+                    label: "Phones can't add risky keys";
+                    hint: "No key made on a phone can open a program, shortcut or website";
+                }
+            }
+
+            s8 := Section {
+                shown: root.more;
+                title: "Decks in files and backups";
+                note: "Files stay on this PC";
+                icon: "M6 4L13 4Q15 4 16.41 5.41L18.59 7.59Q20 9 20 11L20 18Q20 20 18 20L6 20Q4 20 4 18L4 6Q4 4 6 4Z M8 4L8 7Q8 9 10 9L15 9 M8 20L8 16Q8 14 10 14L14 14Q16 14 16 16L16 20";
+                Row {
+                    label: "Save decks to a file";
+                    info: "A file of your decks to keep as a copy or give to a friend. Phones and passwords are never in it.";
+                    hint: "To keep, or to give to a friend. Pages, keys and looks go; phones and passwords don't.";
+                    HorizontalLayout {
+                        spacing: 8px;
+                        Button {
+                            compact: true;
+                            text: "The deck in use";
+                            clicked => { root.save-decks(false); }
+                        }
+                        Button {
+                            compact: true;
+                            text: "Every deck";
+                            clicked => { root.save-decks(true); }
+                        }
+                    }
+                }
+                Line { }
+                if root.model.incoming.length == 0: Row {
+                    label: "Add decks from a file";
+                    hint: "You see what's in it before anything is added. Your decks stay as they are.";
+                    Button {
+                        compact: true;
+                        text: "Choose a file…";
+                        clicked => { root.open-decks(); }
+                    }
+                }
+                if root.model.incoming.length > 0: Rectangle {
+                    border-radius: Theme.radius-s;
+                    border-width: 1px;
+                    border-color: Theme.line-strong;
+                    background: Theme.surface-2;
+                    VerticalLayout {
+                        padding: 12px;
+                        spacing: 8px;
+                        Strong {
+                            text: "In this file";
+                        }
+                        for line in root.model.incoming: Label {
+                            text: line;
+                            wrap: word-wrap;
+                        }
+                        if root.model.incoming-check.length > 0: Text {
+                            text: "Look at these keys first. They open programs or websites, or type and press keys on this PC:";
+                            font-size: Theme.type-label;
+                            font-weight: 600;
+                            color: Theme.warn-text;
+                            wrap: word-wrap;
+                        }
+                        for line in root.model.incoming-check: Label {
+                            text: "• " + line;
+                            wrap: word-wrap;
+                        }
+                        HorizontalLayout {
+                            alignment: end;
+                            spacing: 8px;
+                            Button {
+                                compact: true;
+                                text: "Cancel";
+                                clicked => { root.drop-incoming(); }
+                            }
+                            Button {
+                                compact: true;
+                                kind: "primary";
+                                text: "Add decks";
+                                clicked => { root.add-incoming(); }
+                            }
+                        }
+                    }
+                }
+                Line { }
+                Row {
+                    label: "Backups";
+                    info: "A copy of your decks and settings, kept on this PC. Restore puts one back if something goes wrong.";
+                    hint: "A copy is made once a day by itself (the last 7 are kept), and before every Restore.";
+                    Button {
+                        compact: true;
+                        text: "Back up now";
+                        description: "Saves a copy of your decks and settings on this PC";
+                        clicked => { root.back-up-now(); }
+                    }
+                }
+                if root.model.backups.length == 0: Hint {
+                    text: "No backups yet";
+                }
+                for label[index] in root.model.backups: VerticalLayout {
+                    if root.asking-restore != index: Row {
+                        label: label;
+                        Button {
+                            compact: true;
+                            text: "Restore…";
+                            description: "Pick a backup to put back. Your decks now are backed up first";
+                            clicked => { root.asking-restore = index; }
+                        }
+                    }
+                    if root.asking-restore == index: Rectangle {
+                        border-radius: Theme.radius-s;
+                        border-width: 1px;
+                        border-color: Theme.live-line;
+                        background: Theme.live-soft;
+                        HorizontalLayout {
+                            padding: 12px;
+                            spacing: 8px;
+                            Text {
+                                text: "Go back to " + label + "? Your decks now are backed up first.";
+                                font-size: Theme.type-body;
+                                font-weight: 600;
+                                color: Theme.live-text;
+                                vertical-alignment: center;
+                                horizontal-stretch: 1;
+                                wrap: word-wrap;
+                            }
+                            Button {
+                                compact: true;
+                                text: "Keep decks";
+                                clicked => { root.asking-restore = -1; }
+                            }
+                            Button {
+                                compact: true;
+                                kind: "danger";
+                                text: "Restore";
+                                clicked => {
+                                    root.asking-restore = -1;
+                                    root.restore(index);
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            s12 := Section {
+                shown: root.more;
+                title: "The window";
                 note: "OBS and the stream carry on either way";
-                icon: "M18 6L6 18 M6 6l12 12";
+                icon: "M18 6L6 18 M6 6L18 18";
                 Row {
                     label: "When you close the window";
+                    info: "Keep running hides the window in the tray, where phones, Panic and Mic Guard keep working. Quit stops them all.";
                     hint: "Keep running: phones, Panic (Ctrl+Alt+P) and Mic Guard keep working from the tray. Quit stops them.";
-                    ComboBox {
+                    Select {
                         width: 160px;
                         model: ["Ask me", "Keep running", "Quit"];
                         current-value: root.model.on-close;
                         selected(value) => { root.set-on-close(value); }
                     }
                 }
+                Line { }
+                Row {
+                    label: "Use Windows' title bar";
+                    info: "The app draws its own bar at the top, with search and the on-air chip. If moving or snapping the window misbehaves on your PC, turn this on.";
+                    hint: "Windows' own bar at the top instead of the app's. Only if the app's bar won't move, resize or snap the window on this PC.";
+                    Switch {
+                        label: "Use Windows' title bar";
+                        on: root.model.windows-bar;
+                        toggled(on) => { root.set-windows-bar(on); }
+                    }
+                }
             }
 
-            Section {
+            s13 := Section {
+                shown: root.more;
                 title: "Starting and updates";
                 note: "Both off until you turn them on";
-                icon: "M12 3v9 M7 7a7 7 0 1 0 10 0";
+                icon: "M12 3L12 12 M7 7A7 7 0 1 0 17 7";
                 Row {
                     label: "Start with Windows";
                     hint: "Opens in the tray when you sign in to Windows, so phones and Ctrl+Alt+P work at once";
@@ -1159,14 +1867,16 @@ export component SettingsScreen inherits Rectangle {
                 }
             }
 
-            Section {
+            s14 := Section {
+                shown: root.more;
                 title: "Effects";
                 note: "Light is kinder to an old PC";
-                icon: "M12 3v3 M12 18v3 M3 12h3 M18 12h3 M5.6 5.6l2.1 2.1 M16.3 16.3l2.1 2.1 M5.6 18.4l2.1-2.1 M16.3 7.7l2.1-2.1";
+                icon: "M12 3L12 6 M12 18L12 21 M3 12L6 12 M18 12L21 12 M5.6 5.6L7.7 7.7 M16.3 16.3L18.4 18.4 M5.6 18.4L7.7 16.3 M16.3 7.7L18.4 5.6";
                 Row {
                     label: "Effects";
+                    info: "Glow, shadows and movement. Light turns them off to save your PC's power for the game and OBS. Auto picks for your PC.";
                     hint: root.model.effects-note;
-                    ComboBox {
+                    Select {
                         width: 160px;
                         model: ["Auto", "Full", "Light"];
                         current-value: root.model.effects;
@@ -1201,137 +1911,11 @@ export component SettingsScreen inherits Rectangle {
                 }
             }
 
-            Section {
-                title: "Look";
-                note: "Red, green and yellow keep their meaning in every look";
-                icon: "M12 3a9 9 0 1 0 0 18c1.1 0 2-.9 2-2 0-.5-.2-1-.5-1.3-.3-.4-.5-.8-.5-1.3 0-1.1.9-2 2-2h2.4A4.6 4.6 0 0 0 21 9.8C21 6 17 3 12 3z M7.5 11.5h.01 M10 7.5h.01 M14.5 7.5h.01";
-                Row {
-                    label: "Look";
-                    hint: "The PC window's colours";
-                    ComboBox {
-                        width: 160px;
-                        model: root.model.looks;
-                        current-value: root.model.look;
-                        selected(value) => { root.set-look(value); }
-                    }
-                }
-                Line { }
-                Row {
-                    label: "Accent";
-                    hint: "Buttons, links and the key you picked";
-                    ComboBox {
-                        width: 160px;
-                        model: root.model.accents;
-                        current-value: root.model.accent;
-                        selected(value) => { root.set-accent(value); }
-                    }
-                }
-                if root.model.accent == "Your own": Line { }
-                if root.model.accent == "Your own": Row {
-                    label: "Your own colour";
-                    hint: root.model.guard-note;
-                    Slider {
-                        width: 160px;
-                        minimum: 175;
-                        maximum: 335;
-                        value: root.model.accent-hue;
-                        accessible-label: "Your own colour";
-                        released(hue) => { root.set-accent-hue(hue); }
-                    }
-                }
-                Line { }
-                Row {
-                    label: "Contrast";
-                    hint: "High makes words brighter and lines clearer. Every level stays readable";
-                    ComboBox {
-                        width: 160px;
-                        model: ["Soft", "Normal", "High"];
-                        current-value: root.model.contrast;
-                        selected(value) => { root.set-contrast(value); }
-                    }
-                }
-                Line { }
-                Row {
-                    label: "Use on phones too";
-                    hint: "Phones take the accent and contrast. Their background stays Midnight";
-                    Switch {
-                        label: "Use on phones too";
-                        on: root.model.look-on-phones;
-                        toggled(on) => { root.set-look-on-phones(on); }
-                    }
-                }
-            }
-
-            Section {
-                title: "Privacy";
-                note: "Nothing leaves your PC and phones";
-                icon: "M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z";
-                Lock {
-                    label: "Usage tracking";
-                    hint: "Nothing about how you use the app leaves this PC";
-                    value: "Never";
-                }
-                Line { }
-                Row {
-                    label: "Suggest my favourites";
-                    hint: "Counts how many times you press each key, and the day of the last press, in a file on this PC only. The Deck page then may suggest putting them first";
-                    Switch {
-                        label: "Suggest my favourites";
-                        on: root.model.suggestions;
-                        toggled(on) => { root.set-suggestions(on); }
-                    }
-                }
-                Line { }
-                Row {
-                    label: "Forget the counts";
-                    hint: root.model.counted;
-                    Button {
-                        text: "Forget the counts";
-                        enabled: root.model.counted != "Nothing counted";
-                        clicked => { root.forget-counts(); }
-                    }
-                }
-                Line { }
-                Lock {
-                    label: "Your keyboard";
-                    hint: "The app never watches it";
-                    value: "Never";
-                }
-                Line { }
-                Row {
-                    label: "What happened list";
-                    hint: "On the Home page. Kept in a file on this PC only";
-                    ComboBox {
-                        width: 160px;
-                        model: ["Until I quit", "1 day", "7 days"];
-                        current-value: root.model.log-keep;
-                        selected(value) => { root.set-log-keep(value); }
-                    }
-                }
-                Line { }
-                Row {
-                    label: "Your settings";
-                    hint: root.model.file;
-                }
-            }
-
-            Section {
-                title: "About";
-                note: "Version " + root.version;
-                icon: Icons.info;
-                Row {
-                    label: "What this app promises, and what it's made with";
-                    LinkButton {
-                        text: "Open About";
-                        clicked => { root.open-about(); }
-                    }
-                }
-            }
-
-            Section {
+            s18 := Section {
+                shown: root.more;
                 title: "Remove and reset";
                 note: "Asks before it does anything";
-                icon: "M20 11a8 8 0 1 0-2.3 5.7 M20 4v7h-7";
+                icon: "M20 11A8 8 0 1 0 17.7 16.7 M20 4L20 9Q20 11 18 11L13 11";
                 if !root.asking-phones: Row {
                     label: "Remove every phone";
                     hint: root.model.phones == 1 ? "1 phone is paired. It must pair again." : root.model.phones + " phones are paired. Each must pair again.";
@@ -1348,11 +1932,11 @@ export component SettingsScreen inherits Rectangle {
                     border-color: Theme.live-line;
                     background: Theme.live-soft;
                     HorizontalLayout {
-                        padding: 10px;
+                        padding: 12px;
                         spacing: 8px;
                         Text {
                             text: "Remove every phone? They stop working at once.";
-                            font-size: 13.5px;
+                            font-size: Theme.type-body;
                             font-weight: 600;
                             color: Theme.live-text;
                             vertical-alignment: center;
@@ -1391,11 +1975,11 @@ export component SettingsScreen inherits Rectangle {
                     border-color: Theme.live-line;
                     background: Theme.live-soft;
                     HorizontalLayout {
-                        padding: 10px;
+                        padding: 12px;
                         spacing: 8px;
                         Text {
                             text: "Start over? Your decks and phones on this PC go. This can't be undone.";
-                            font-size: 13.5px;
+                            font-size: Theme.type-body;
                             font-weight: 600;
                             color: Theme.live-text;
                             vertical-alignment: center;

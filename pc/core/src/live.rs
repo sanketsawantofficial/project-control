@@ -1,5 +1,4 @@
-//! What is true in OBS right now, and Mic Guard watching the mic (the twin of
-//! project_control/core/live.py and vertical.py).
+//! What is true in OBS right now, and Mic Guard watching the mic.
 //!
 //! Everything here comes from OBS's own answers and events, never from what we asked
 //! for ("never guess"). [`Live::start`] asks OBS for everything once; then the app hands

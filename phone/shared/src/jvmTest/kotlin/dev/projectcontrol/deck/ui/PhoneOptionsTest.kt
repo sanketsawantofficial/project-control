@@ -38,11 +38,19 @@ class PhoneOptionsTest {
 
     @Test
     fun optionsComeBackAsSaved() {
-        val all = PhoneOptions(buzz = true, upright = true, hideBars = true, screenOn = ScreenOn.Live, dim = true)
+        val all = PhoneOptions(buzz = true, upright = true, hideBars = true, screenOn = ScreenOn.Live, dim = true, barWords = true)
         assertEquals(all, decodeOptions(encodeOptions(all)))
         assertEquals(PhoneOptions(), decodeOptions(encodeOptions(PhoneOptions())))
         assertEquals(PhoneOptions(), decodeOptions(null), "nothing saved: the first choices")
         assertEquals(PhoneOptions(), decodeOptions("screen=Sometimes,unknown"), "anything unknown is ignored")
+    }
+
+    @Test
+    fun theDeckIsFullScreenUnlessTurnedOff() {
+        assertTrue(PhoneOptions().hideBars)
+        assertTrue(decodeOptions("buzz,screen=Live").hideBars, "phones that saved before keep the new default")
+        val off = PhoneOptions(hideBars = false)
+        assertEquals(off, decodeOptions(encodeOptions(off)))
     }
 
     @Test

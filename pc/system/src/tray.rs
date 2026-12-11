@@ -241,7 +241,7 @@ mod on_windows {
             let mut data = icon_data(window);
             data.uFlags = NIF_MESSAGE | NIF_ICON | NIF_TIP;
             data.uCallbackMessage = ICON_MESSAGE;
-            // The app's own icon (resource 1, added by the installer step), or Windows'.
+            // The app's own icon (resource 1, built in by pc/app/build.rs), or Windows'.
             data.hIcon = LoadIconW(instance, windows::core::PCWSTR(1 as _))
                 .or_else(|_| LoadIconW(None, IDI_APPLICATION))
                 .unwrap_or_default();

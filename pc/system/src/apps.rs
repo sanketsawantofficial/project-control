@@ -1,5 +1,5 @@
 //! Programs with windows: which one is in front, which are open, and bringing one to
-//! the front, as the current app does (`project_control/system/win/laptop.py`).
+//! the front.
 
 /// Of the windows listed front to back as (program, title), the one the first matching
 /// target names. A target is "zoom.exe", or "chrome.exe|Meet" for a title with "Meet".
@@ -46,7 +46,7 @@ mod tests {
 }
 
 #[cfg(windows)]
-pub use on_windows::{focus, front_program, open_programs};
+pub use on_windows::{focus, front_program, open_programs, program_of_process};
 
 #[cfg(windows)]
 mod on_windows {
@@ -74,6 +74,11 @@ mod on_windows {
         let mut pid = 0u32;
         // SAFETY: a window handle from Windows and a u32 of ours.
         unsafe { GetWindowThreadProcessId(window, Some(&mut pid)) };
+        program_of_process(pid)
+    }
+
+    /// A process's program, like "spotify.exe" (lower case), or "" if Windows won't say.
+    pub fn program_of_process(pid: u32) -> String {
         // SAFETY: plain numbers; the handle is closed below.
         let Ok(process) = (unsafe { OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid) })
         else {

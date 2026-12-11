@@ -2,6 +2,15 @@
 
 No account. No tracking, in the app or on this website. Your audio, video and chat **never leave your laptop and phone.** If the app stops, OBS and your stream carry on: it only sends commands.
 
+## Our promises
+
+- **No account, no tracking.** Nothing to sign up for. No trackers or ads, in the app or on the website.
+- **Your things stay home.** Audio, video, chat, sounds and decks stay on your laptop and phone. Mic Guard reads a sound level only; nothing is recorded.
+- **Never in your stream's path.** The app only sends commands to OBS. Close it, and your stream carries on.
+- **It never guesses.** A key lights up only after OBS confirms it. If OBS didn't do it, the key doesn't pretend.
+- **Locked to your phones.** Every tap is signed, so nothing else on your Wi-Fi can press your keys. A phone can't add keys that run programs.
+- **Honest about what's measured.** No speed or CPU numbers until they are measured on real hardware. Every change is listed in What's new.
+
 ## What goes where
 
 | What | Where it goes | When |

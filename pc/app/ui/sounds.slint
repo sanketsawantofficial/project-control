@@ -1,9 +1,10 @@
 // Sounds: the person's own sound board, played on stream from a phone. Files stay on this
 // PC; phones only see the names.
-import { ScrollView, LineEdit } from "std-widgets.slint";
+import { ScrollView } from "std-widgets.slint";
 import { Theme, Icons } from "theme.slint";
-import { Button, Card } from "parts.slint";
-import { Switch } from "settings.slint";
+import { TextField, Switch } from "controls.slint";
+import { Button, Card, PageTitle, Muted, Heading, Label } from "parts.slint";
+
 
 export struct SoundRow {
     id: string,
@@ -43,6 +44,8 @@ export component SoundsScreen inherits Rectangle {
     callback volume(string, int);
     callback master(int);
     callback remove(string);
+    // A sound to a new place (plan 7.1): drag a pad, or ↑ ↓ in the list
+    callback move(string, int);
     callback group(string, string);
     callback shown(string, bool);
     callback trim-start(string, int);
@@ -64,11 +67,11 @@ export component SoundsScreen inherits Rectangle {
         content-height: page.preferred-height;
         page := VerticalLayout {
             width: sv.visible-width;
-            padding-left: 32px;
-            padding-right: 32px;
-            padding-top: 28px;
+            padding-left: Theme.side(sv.visible-width);
+            padding-right: Theme.side(sv.visible-width);
+            padding-top: 32px;
             padding-bottom: 32px;
-            spacing: 18px;
+            spacing: Theme.space-6;
             alignment: start;
 
             HorizontalLayout {
@@ -76,16 +79,11 @@ export component SoundsScreen inherits Rectangle {
                 VerticalLayout {
                     horizontal-stretch: 1;
                     spacing: 4px;
-                    Text {
+                    PageTitle {
                         text: "Sounds";
-                        font-size: 28px;
-                        font-weight: 600;
-                        color: Theme.text;
                     }
-                    Text {
+                    Muted {
                         text: "Your own sounds, played from your phone. " + root.model.where + ". The files stay on this PC.";
-                        font-size: 14.5px;
-                        color: Theme.text-2;
                         wrap: word-wrap;
                     }
                 }
@@ -99,12 +97,9 @@ export component SoundsScreen inherits Rectangle {
 
             Card {
                 HorizontalLayout {
-                    spacing: 10px;
-                    Text {
+                    spacing: 12px;
+                    Heading {
                         text: "All sounds: " + root.model.master + "%";
-                        font-size: 15px;
-                        font-weight: 600;
-                        color: Theme.text;
                         vertical-alignment: center;
                         horizontal-stretch: 1;
                     }
@@ -116,42 +111,37 @@ export component SoundsScreen inherits Rectangle {
 
             Card {
                 VerticalLayout {
-                    spacing: 10px;
+                    spacing: Theme.space-5;
                     HorizontalLayout {
-                        spacing: 10px;
+                        spacing: 12px;
                         VerticalLayout {
                             horizontal-stretch: 1;
-                            Text { text: "Play both"; font-size: 15px; font-weight: 600; color: Theme.text; }
-                            Text {
+                            spacing: 2px;
+                            Text { text: "Play both"; font-size: Theme.type-body-l; font-weight: 600; color: Theme.text; }
+                            Label {
                                 text: root.model.both ? "A sound tapped while another plays joins it" : "A sound tapped while another plays stops the first";
-                                font-size: 13px;
-                                color: Theme.text-2;
                                 wrap: word-wrap;
                             }
                         }
                         Switch { on: root.model.both; label: "Play both"; toggled(on) => { root.both(on); } }
                     }
                     HorizontalLayout {
-                        spacing: 10px;
+                        spacing: 12px;
                         VerticalLayout {
                             horizontal-stretch: 1;
-                            Text { text: "Quieter music while a sound plays"; font-size: 15px; font-weight: 600; color: Theme.text; }
-                            Text {
+                            spacing: 2px;
+                            Text { text: "Quieter music while a sound plays"; font-size: Theme.type-body-l; font-weight: 600; color: Theme.text; }
+                            Label {
                                 text: "OBS's desktop sound goes down while a sound plays, and back after";
-                                font-size: 13px;
-                                color: Theme.text-2;
                                 wrap: word-wrap;
                             }
                         }
                         Switch { on: root.model.duck; label: "Quieter music while a sound plays"; toggled(on) => { root.duck(on); } }
                     }
                     HorizontalLayout {
-                        spacing: 10px;
-                        Text {
+                        spacing: 12px;
+                        Heading {
                             text: "Show as";
-                            font-size: 15px;
-                            font-weight: 600;
-                            color: Theme.text;
                             vertical-alignment: center;
                             horizontal-stretch: 1;
                         }
@@ -161,20 +151,48 @@ export component SoundsScreen inherits Rectangle {
                 }
             }
 
-            if root.model.rows.length == 0: Text {
+            if root.model.rows.length == 0: Muted {
                 text: "No sounds yet. Add an MP3 or WAV file of your own (up to 15 MB).";
-                font-size: 14px;
-                color: Theme.text-2;
                 wrap: word-wrap;
             }
 
             // Pads: click one to play it. Settings are in the list
             if root.model.pads && root.model.rows.length > 0: pad-grid := Rectangle {
                 property <int> columns: max(1, floor((self.width + root.gap) / (root.pad-width + root.gap)));
-                height: ceil(root.model.rows.length / self.columns) * (root.pad-height + root.gap) - root.gap;
+                property <int> rows: ceil(root.model.rows.length / self.columns);
+                height: self.rows * (root.pad-height + root.gap) - root.gap;
+                // Drag a pad to a new place (plan 7.1), as keys move in Edit deck
+                property <int> from: -1;
+                property <int> to: -1;
+                property <length> drag-x;
+                property <length> drag-y;
+                property <bool> just-dragged;
+                pure function col-x(i: int) -> length { return mod(i, self.columns) * (root.pad-width + root.gap); }
+                pure function row-y(i: int) -> length { return floor(i / self.columns) * (root.pad-height + root.gap); }
+                pure function place-at(x: length, y: length) -> int {
+                    return clamp(clamp(floor(y / (root.pad-height + root.gap)), 0, self.rows - 1) * self.columns + clamp(floor(x / (root.pad-width + root.gap)), 0, self.columns - 1), 0, root.model.rows.length - 1);
+                }
+                pure function shown(i: int) -> int {
+                    return self.from < 0 || self.to < 0 || i == self.from ? i
+                        : self.from < self.to && i > self.from && i <= self.to ? i - 1
+                        : self.to < self.from && i >= self.to && i < self.from ? i + 1
+                        : i;
+                }
+                if pad-grid.from >= 0 && pad-grid.to >= 0: Rectangle {
+                    x: pad-grid.col-x(pad-grid.to);
+                    y: pad-grid.row-y(pad-grid.to);
+                    width: root.pad-width;
+                    height: root.pad-height;
+                    border-radius: Theme.radius-m;
+                    border-width: 2px;
+                    border-color: Theme.link;
+                    background: Theme.accent-soft;
+                }
                 for row[index] in root.model.rows: Rectangle {
-                    x: mod(index, pad-grid.columns) * (root.pad-width + root.gap);
-                    y: floor(index / pad-grid.columns) * (root.pad-height + root.gap);
+                    x: pad-grid.col-x(index == pad-grid.from ? index : pad-grid.shown(index));
+                    y: pad-grid.row-y(index == pad-grid.from ? index : pad-grid.shown(index));
+                    animate x, y { duration: Theme.quick; }
+                    opacity: index == pad-grid.from ? 0 : 1;
                     width: root.pad-width;
                     height: root.pad-height;
                     border-radius: Theme.radius-m;
@@ -184,62 +202,100 @@ export component SoundsScreen inherits Rectangle {
                     accessible-role: button;
                     accessible-label: "Play " + row.name;
                     accessible-action-default => { root.play(row.id); }
-                    pad-touch := TouchArea { clicked => { root.play(row.id); } }
+                    pad-touch := TouchArea {
+                        mouse-cursor: self.pressed && pad-grid.from >= 0 ? MouseCursor.grabbing : MouseCursor.pointer;
+                        clicked => {
+                            if pad-grid.just-dragged { pad-grid.just-dragged = false; } else { root.play(row.id); }
+                        }
+                        pointer-event(e) => {
+                            if e.kind == PointerEventKind.down { pad-grid.just-dragged = false; }
+                            if e.kind == PointerEventKind.up && pad-grid.from == index {
+                                if pad-grid.to >= 0 && pad-grid.to != index { root.move(row.id, pad-grid.to); }
+                                pad-grid.just-dragged = true;
+                                pad-grid.from = -1;
+                                pad-grid.to = -1;
+                            }
+                        }
+                        moved => {
+                            if pad-grid.from < 0 && (abs(self.mouse-x - self.pressed-x) > 8px || abs(self.mouse-y - self.pressed-y) > 8px) {
+                                pad-grid.from = index;
+                            }
+                            if pad-grid.from == index {
+                                pad-grid.drag-x = pad-grid.col-x(index) + self.mouse-x - self.pressed-x;
+                                pad-grid.drag-y = pad-grid.row-y(index) + self.mouse-y - self.pressed-y;
+                                pad-grid.to = pad-grid.place-at(pad-grid.drag-x + root.pad-width / 2, pad-grid.drag-y + root.pad-height / 2);
+                            }
+                        }
+                    }
                     VerticalLayout {
                         padding: 12px;
                         spacing: 4px;
                         alignment: center;
-                        Text {
+                        Heading {
                             text: row.name;
-                            font-size: 15px;
-                            font-weight: 600;
-                            color: Theme.text;
                             horizontal-alignment: center;
                             overflow: elide;
                         }
-                        Text {
+                        Label {
                             text: row.group == "" ? row.volume + "%" : row.group + " · " + row.volume + "%";
-                            font-size: 12.5px;
-                            color: Theme.text-2;
                             horizontal-alignment: center;
                             overflow: elide;
                         }
+                    }
+                }
+                // The pad under the pointer
+                if pad-grid.from >= 0: Rectangle {
+                    x: pad-grid.drag-x;
+                    y: pad-grid.drag-y;
+                    width: root.pad-width;
+                    height: root.pad-height;
+                    border-radius: Theme.radius-m;
+                    background: Theme.surface-2;
+                    border-width: 2px;
+                    border-color: Theme.link;
+                    drop-shadow-blur: 18px;
+                    drop-shadow-offset-y: 6px;
+                    drop-shadow-color: #00000066;
+                    Heading {
+                        x: 12px;
+                        width: parent.width - 24px;
+                        text: root.model.rows[pad-grid.from].name;
+                        horizontal-alignment: center;
+                        overflow: elide;
                     }
                 }
             }
 
             if !root.model.pads: VerticalLayout {
                 spacing: 12px;
-                for row in root.model.rows: Card {
+                for row[index] in root.model.rows: Card {
                     VerticalLayout {
-                        spacing: 10px;
+                        spacing: 12px;
                         HorizontalLayout {
-                            spacing: 10px;
+                            spacing: 12px;
                             VerticalLayout {
                                 horizontal-stretch: 1;
                                 alignment: center;
                                 Text {
                                     text: row.name;
-                                    font-size: 15px;
+                                    font-size: Theme.type-body-l;
                                     color: Theme.text;
                                     overflow: elide;
                                 }
-                                if row.group != "" || !row.shown || row.fade || row.length != "Whole sound" || row.start != "0.0": Text {
+                                if row.group != "" || !row.shown || row.fade || row.length != "Whole sound" || row.start != "0.0": Label {
                                     text: (row.group != "" ? row.group + " · " : "") + (row.shown ? "" : "Not on phones · ") + (row.fade ? "Fades · " : "") + (row.start != "0.0" ? "From " + row.start + " s · " : "") + row.length;
-                                    font-size: 12.5px;
-                                    color: Theme.text-2;
                                     overflow: elide;
                                 }
                             }
-                            Text {
+                            Muted {
                                 text: row.volume + "%";
-                                font-size: 14px;
-                                color: Theme.text-2;
                                 vertical-alignment: center;
                             }
                             Button { text: "−"; compact: true; description: "Quieter: " + row.name; clicked => { root.volume(row.id, -5); } }
                             Button { text: "+"; compact: true; description: "Louder: " + row.name; clicked => { root.volume(row.id, 5); } }
                             Button { text: "Play"; compact: true; clicked => { root.play(row.id); } }
+                            Button { compact: true; icon: "M12 19L12 5 M6 11L10.59 6.41Q12 5 13.41 6.41L18 11"; description: "Move up: " + row.name; enabled: index > 0; clicked => { root.move(row.id, index - 1); } }
+                            Button { compact: true; icon: "M12 5L12 19 M6 13L10.59 17.59Q12 19 13.41 17.59L18 13"; description: "Move down: " + row.name; enabled: index < root.model.rows.length - 1; clicked => { root.move(row.id, index + 1); } }
                             Button {
                                 text: root.open == row.id ? "Less" : "More";
                                 compact: true;
@@ -249,40 +305,40 @@ export component SoundsScreen inherits Rectangle {
                             Button { text: "Remove"; compact: true; clicked => { root.remove(row.id); } }
                         }
                         if root.open == row.id: VerticalLayout {
-                            spacing: 10px;
+                            spacing: 12px;
                             HorizontalLayout {
-                                spacing: 10px;
-                                Text { text: "Group"; font-size: 14px; color: Theme.text; vertical-alignment: center; width: 110px; }
-                                LineEdit {
+                                spacing: 12px;
+                                Text { text: "Group"; font-size: Theme.type-body; color: Theme.text; vertical-alignment: center; width: 110px; }
+                                TextField {
                                     width: 220px;
                                     text: row.group;
                                     placeholder-text: "Memes, Music…";
-                                    accessible-label: "Group for " + row.name;
+                                    label: "Group for " + row.name;
                                     accepted(text) => { root.group(row.id, text); }
                                 }
-                                Text { text: "Press Enter to keep it"; font-size: 12.5px; color: Theme.text-2; vertical-alignment: center; }
+                                Text { text: "Press Enter to keep it"; font-size: Theme.type-label; color: Theme.text-2; vertical-alignment: center; }
                             }
                             HorizontalLayout {
-                                spacing: 10px;
-                                Text { text: "On phones"; font-size: 14px; color: Theme.text; vertical-alignment: center; horizontal-stretch: 1; }
+                                spacing: 12px;
+                                Text { text: "On phones"; font-size: Theme.type-body; color: Theme.text; vertical-alignment: center; horizontal-stretch: 1; }
                                 Switch { on: row.shown; label: "Show " + row.name + " on phones"; toggled(on) => { root.shown(row.id, on); } }
                             }
                             HorizontalLayout {
-                                spacing: 10px;
-                                Text { text: "Fade in and out"; font-size: 14px; color: Theme.text; vertical-alignment: center; horizontal-stretch: 1; }
+                                spacing: 12px;
+                                Text { text: "Fade in and out"; font-size: Theme.type-body; color: Theme.text; vertical-alignment: center; horizontal-stretch: 1; }
                                 Switch { on: row.fade; label: "Fade " + row.name + " in and out"; toggled(on) => { root.fade(row.id, on); } }
                             }
                             HorizontalLayout {
-                                spacing: 10px;
-                                Text { text: "Starts at " + row.start + " s"; font-size: 14px; color: Theme.text; vertical-alignment: center; horizontal-stretch: 1; }
+                                spacing: 12px;
+                                Text { text: "Starts at " + row.start + " s"; font-size: Theme.type-body; color: Theme.text; vertical-alignment: center; horizontal-stretch: 1; }
                                 Button { text: "−1 s"; compact: true; description: "Start 1 second sooner"; clicked => { root.trim-start(row.id, -1000); } }
                                 Button { text: "−0.1"; compact: true; description: "Start a tenth of a second sooner"; clicked => { root.trim-start(row.id, -100); } }
                                 Button { text: "+0.1"; compact: true; description: "Start a tenth of a second later"; clicked => { root.trim-start(row.id, 100); } }
                                 Button { text: "+1 s"; compact: true; description: "Start 1 second later"; clicked => { root.trim-start(row.id, 1000); } }
                             }
                             HorizontalLayout {
-                                spacing: 10px;
-                                Text { text: "Plays for: " + row.length; font-size: 14px; color: Theme.text; vertical-alignment: center; horizontal-stretch: 1; }
+                                spacing: 12px;
+                                Text { text: "Plays for: " + row.length; font-size: Theme.type-body; color: Theme.text; vertical-alignment: center; horizontal-stretch: 1; }
                                 Button { text: "Shorter"; compact: true; description: "Play it for less time"; clicked => { root.length(row.id, -1); } }
                                 Button { text: "Longer"; compact: true; description: "Play it for more time"; clicked => { root.length(row.id, 1); } }
                             }

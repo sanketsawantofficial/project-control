@@ -1,6 +1,5 @@
-//! The sound board: the person's own sounds, played on stream from a phone, as the current
-//! app does it (`project_control/core/sounds.py`), in the same file format, so the current
-//! app's sounds can come over. The files stay on this PC: nothing is bundled, nothing is
+//! The sound board: the person's own sounds, played on stream from a phone, in the first
+//! app's file format, so its sounds come over. The files stay on this PC: nothing is bundled, nothing is
 //! uploaded, and a phone only ever sees a sound's id and name.
 //!
 //! Playing goes into OBS: one media source named after the app, put in the scene on air
@@ -386,6 +385,20 @@ impl Library {
         self.save().map_err(|e| e.to_string())
     }
 
+    /// Move a sound to a new place in the list (plan 7.1): the pads, the list and the
+    /// phones' Sounds tab all follow this order.
+    pub fn move_to(&mut self, id: &str, to: usize) -> Result<(), String> {
+        let from = self
+            .sounds
+            .iter()
+            .position(|s| s.id == id)
+            .ok_or("That sound is gone")?;
+        if crate::order::move_to(&mut self.sounds, from, to) {
+            self.save().map_err(|e| e.to_string())?;
+        }
+        Ok(())
+    }
+
     pub fn remove(&mut self, id: &str) -> Result<(), String> {
         let at = self
             .sounds
@@ -411,39 +424,6 @@ impl Library {
             .map(Sound::info)
             .collect::<Vec<_>>())
     }
-}
-
-/// Bring the current app's board over once: its list and its files are copied into
-/// `to`, never moved or changed. Nothing happens if `to` already has a board. Gives how
-/// many sounds came over.
-pub fn bring_over(from: &Path, to: &Path) -> usize {
-    if to.join("sounds.json").exists() {
-        return 0;
-    }
-    let current = Library::open(from);
-    if current.sounds.is_empty() {
-        return 0;
-    }
-    if std::fs::create_dir_all(to).is_err() {
-        return 0;
-    }
-    let mut copied = Library {
-        duck: current.duck,
-        folder: to.to_path_buf(),
-        sounds: Vec::new(),
-        master: current.master,
-        both: current.both,
-        pads: current.pads,
-    };
-    for sound in &current.sounds {
-        if std::fs::copy(current.path(sound), to.join(&sound.file)).is_ok() {
-            copied.sounds.push(sound.clone());
-        }
-    }
-    if copied.save().is_err() {
-        return 0;
-    }
-    copied.sounds.len()
 }
 
 /// Play `path` into OBS at `loudness` (0 to 1), in the scene on air. With `only_me`

@@ -29,17 +29,21 @@ class PhoneShots {
         json(
             """
             {"type": "deck", "id": "d1", "profile": "Streaming", "profiles": ["Streaming", "Meetings", "Work"], "panic": true,
+             "me": {"name": "Riya", "color": "teal"},
              "pages": [
               {"id": "p1", "name": "Scenes", "keys": [
                 {"id": "k1", "label": "Starting soon", "icon": "scene", "kind": "scene", "scene": "Starting soon", "needsObs": true},
-                {"id": "k2", "label": "Gameplay", "icon": "game", "kind": "scene", "scene": "Gameplay", "needsObs": true, "color": "purple"},
+                {"id": "k2", "label": "Gameplay", "icon": "gamepad", "kind": "scene", "scene": "Gameplay", "needsObs": true, "color": "purple"},
                 {"id": "k3", "label": "Just chatting", "icon": "camera", "kind": "scene", "scene": "Just chatting", "needsObs": true},
                 {"id": "k4", "label": "Mic", "icon": "mic", "kind": "mute.toggle", "source": "Mic/Aux", "needsObs": true},
-                {"id": "k5", "label": "Save clip", "icon": "clip", "kind": "replay.save", "needsObs": true, "color": "teal"},
+                {"id": "k5", "label": "Save clip", "icon": "scissors", "kind": "replay.save", "needsObs": true, "color": "teal", "iconOnly": true},
                 {"id": "k6", "label": "Next part", "icon": "clock", "kind": "plan.next"},
                 {"id": "k7", "label": "Break", "icon": "clock", "kind": "break.timer", "needsObs": true, "color": "orange"},
-                {"id": "k8", "label": "Record", "icon": "record", "kind": "record.toggle", "needsObs": true},
-                {"id": "k9", "label": "Go live", "icon": "live", "kind": "stream.start", "needsObs": true, "hold": true}
+                {"id": "k8", "label": "Record", "icon": "record", "kind": "record.toggle", "needsObs": true, "iconOnly": true},
+                {"id": "k9", "label": "Go live", "icon": "stream", "kind": "stream.start", "needsObs": true, "hold": true, "iconOnly": true}
+              ]},
+              {"id": "p2", "name": "Work", "keys": [
+                {"id": "w1", "label": "Copy", "icon": "copy", "kind": "work.copy", "iconOnly": true}
               ]}
              ],
              "bar": [], "plan": [{"name": "Intro", "minutes": 5}, {"name": "Ranked games", "minutes": 60}]}
@@ -72,9 +76,9 @@ class PhoneShots {
     /** 360 x 740 dp at 2x: an ordinary phone. The small check uses 360 x 640 (build guide, section 10). */
     private val noObs = json("""{"type": "state", "obs": "closed", "usesObs": false}""")
 
-    private fun shoot(name: String, high: Int = 740, content: @Composable () -> Unit) {
+    private fun shoot(name: String, high: Int = 740, wide: Int = 360, content: @Composable () -> Unit) {
         if (folder.isEmpty()) return
-        val scene = ImageComposeScene(720, high * 2, Density(2f), content = content)
+        val scene = ImageComposeScene(wide * 2, high * 2, Density(2f), content = content)
         try {
             scene.render(0) // effects run after the first frame
             val image = scene.render(1_000_000_000)
@@ -86,9 +90,57 @@ class PhoneShots {
         }
     }
 
+    /** Phones, a foldable and a tablet, upright and on their side (plan 4.2), in dp. */
+    private val sizes = listOf(
+        "small" to (320 to 568), "normal" to (360 to 800), "pixel" to (393 to 873),
+        "large" to (412 to 915), "tall" to (480 to 1000), "fold" to (673 to 841), "tablet" to (800 to 1280),
+    )
+
+    @Test
+    fun everySize() {
+        for ((name, size) in sizes) {
+            val (w, h) = size
+            shoot("size-$name", high = h, wide = w) { DeckScreen(deck, live, onPress = {}, onPanic = {}) }
+            shoot("size-$name-side", high = w, wide = h) { DeckScreen(deck, live, onPress = {}, onPanic = {}) }
+        }
+    }
+
+    /** The key styles the PC can pick (plan 4.5): Soft is phone-deck; these are the others. */
+    @Test
+    fun keyStyles() {
+        for (style in listOf("solid", "outline")) {
+            dev.projectcontrol.deck.ui.Midnight.follow(
+                kotlinx.serialization.json.Json.parseToJsonElement("""{"contrast":"normal","keyStyle":"$style"}""") as kotlinx.serialization.json.JsonObject,
+            )
+            shoot("small-keys-$style") { DeckScreen(deck, live, onPress = {}, onPanic = {}) }
+        }
+        dev.projectcontrol.deck.ui.Midnight.follow(null)
+    }
+
     @Test
     fun screens() {
+        // The name from product.toml, never typed
+        val app = Regex("(?m)^APP_NAME = \"([^\"]+)\"").find(java.io.File("../../product.toml").readText())!!.groupValues[1]
+        shoot("phone-pair") {
+            dev.projectcontrol.deck.ui.PairScreen(
+                app, "Pair with your PC",
+                "On your PC, open $app, then Phones, Add a phone. Scan the QR code it shows. Your phone and PC must be on the same Wi-Fi.",
+                "Scan the QR code", {}, "Pair without the camera", {}, "Skip for now", {},
+            )
+        }
         shoot("phone-deck") { DeckScreen(deck, live, onPress = {}, onPanic = {}) }
+        // The person's own picture from the PC (plan 5.3), round beside the deck's name
+        val face = java.awt.image.BufferedImage(96, 96, java.awt.image.BufferedImage.TYPE_INT_ARGB)
+        for (x in 0 until 96) for (y in 0 until 96) face.setRGB(x, y, (0xFF shl 24) or ((120 + x) shl 16) or ((80 + y) shl 8) or (230 - x / 2))
+        val bytes = java.io.ByteArrayOutputStream().also { javax.imageio.ImageIO.write(face, "png", it) }.toByteArray()
+        dev.projectcontrol.deck.ui.KeyPictures.add("00112233aabbccdd", java.util.Base64.getEncoder().encodeToString(bytes))
+        val withPicture = deck.copy(mePicture = "picture:00112233aabbccdd")
+        shoot("small-me-picture") { DeckScreen(withPicture, live, onPress = {}, onPanic = {}) }
+        shoot("small-me-picture-side", high = 360, wide = 740) { DeckScreen(withPicture, live, onPress = {}, onPanic = {}) }
+        // The journey (plan 3.6): the link lost mid-stream; the phone tries again every 3 s
+        shoot("small-lost", high = 640) {
+            dev.projectcontrol.deck.ui.PairScreen(app, "Not connected", "Lost the PC. Your stream carries on; this phone tries again by itself.", "Try again", {}, "Pair again", {}, icon = "studio")
+        }
         shoot("phone-guard") {
             DeckScreen(
                 deck,
@@ -216,6 +268,25 @@ class PhoneShots {
         shoot("small-guard", high = 640) {
             DeckScreen(deck, live, onPress = {}, onPanic = {}, alerts = mapOf("mic_guard" to "You're talking, but your mic is muted"))
         }
+        // Fewer pop-ups (plan 5.5): a note in the top line, a key that worked says Done
+        shoot("small-note", high = 640) {
+            DeckScreen(deck, live, onPress = {}, onPanic = {}, toast = "OBS said no: the replay buffer is off", keyWords = mapOf("k5" to "Done"))
+        }
         shoot("small-big-text", high = 640) { DeckScreen(deck, live, onPress = {}, onPanic = {}, textSize = 200) }
+        // The dock with two tools (plan 5.8), and on its side with the rail on the left
+        val withTools = dev.projectcontrol.deck.ui.PhoneOptions(dockTools = listOf("sounds", "levels"))
+        shoot("small-dock", high = 640) { DeckScreen(deck, live, onPress = {}, onPanic = {}, sounds = sounds, options = withTools) }
+        shoot("small-dock-side", high = 360, wide = 740) {
+            DeckScreen(deck, live, onPress = {}, onPanic = {}, sounds = sounds, options = withTools, panicLeft = true)
+        }
+        // The fullest dock: the mic, two pins, two tools, and Undo right after Panic
+        val pinsTwo = dev.projectcontrol.deck.ui.PageLayout(bar = deck.pages.first().keys.take(2).map { it.id })
+        val afterPanic = kotlinx.serialization.json.JsonObject(live + ("canUndo" to kotlinx.serialization.json.JsonPrimitive(true)))
+        shoot("small-dock-full", high = 640) {
+            DeckScreen(deck, afterPanic, onPress = {}, onPanic = {}, sounds = sounds, options = withTools, pageLayout = pinsTwo)
+        }
+        shoot("small-dock-full-side", high = 360, wide = 740) {
+            DeckScreen(deck, afterPanic, onPress = {}, onPanic = {}, sounds = sounds, options = withTools, pageLayout = pinsTwo)
+        }
     }
 }

@@ -918,3 +918,275 @@ fn a_snippets_fill_ins_become_the_date_time_and_day() {
         "Sent 4 December 2026 at 3:05 PM, Friday. {name} stays."
     );
 }
+
+// Macros (plan 9.4)
+
+fn calls(r: &Rig) -> Vec<String> {
+    r.laptop
+        .calls()
+        .into_iter()
+        .map(|(call, what)| format!("{call} {what}"))
+        .collect()
+}
+
+#[tokio::test]
+async fn a_macro_holds_keys_and_lets_them_go() {
+    let r = rig().await;
+    let steps = [
+        act("keys.down", &[("keys", "shift")]),
+        act("text", &[("text", "hi")]),
+        act("keys.up", &[("keys", "shift")]),
+    ];
+    let outcome = r.runner.run_steps("Shout", &steps, |_, _, _| {}).await;
+    assert_eq!(outcome, done("Shout: done"));
+    assert_eq!(
+        calls(&r),
+        ["keys_down shift", "type_text hi", "keys_up shift"]
+    );
+}
+
+#[tokio::test]
+async fn held_keys_are_let_go_even_when_a_step_fails() {
+    let r = rig().await;
+    r.laptop.fail("type_text", "No window");
+    let steps = [
+        act("keys.down", &[("keys", "ctrl")]),
+        act("keys.down", &[("keys", "alt")]),
+        act("text", &[("text", "x")]),
+    ];
+    let outcome = r.runner.run_steps("Oops", &steps, |_, _, _| {}).await;
+    assert!(!outcome.ok);
+    let all = calls(&r);
+    assert_eq!(all[all.len() - 2..], ["keys_up alt", "keys_up ctrl"]);
+}
+
+#[tokio::test]
+async fn repeat_runs_the_steps_above_it_again() {
+    let r = rig().await;
+    let steps = [
+        act("hotkey", &[("keys", "f1")]),
+        act("repeat", &[("times", "2")]),
+        act("hotkey", &[("keys", "down")]),
+        act("repeat", &[("times", "3")]),
+    ];
+    let mut seen = Vec::new();
+    let outcome = r
+        .runner
+        .run_steps("Walk", &steps, |n, _, _| seen.push(n))
+        .await;
+    assert_eq!(outcome, done("Walk: done"));
+    assert_eq!(
+        calls(&r),
+        [
+            "hotkey f1",
+            "hotkey f1",
+            "hotkey down",
+            "hotkey down",
+            "hotkey down"
+        ]
+    );
+    assert_eq!(seen, [1, 2, 1, 2, 3, 4, 3, 4, 3, 4]);
+}
+
+#[tokio::test]
+async fn only_if_stops_quietly_when_the_program_is_not_there() {
+    let r = rig().await;
+    r.laptop.set_front("chrome.exe");
+    r.laptop.set_open_apps(&["chrome.exe", "Zoom.exe"]);
+    let front = [
+        act(
+            "only.if",
+            &[("program", "zoom.exe"), ("when", "is in front")],
+        ),
+        act("hotkey", &[("keys", "alt+a")]),
+    ];
+    let outcome = r.runner.run_steps("Zoom mute", &front, |_, _, _| {}).await;
+    assert_eq!(
+        outcome,
+        done("Zoom mute: stopped at step 1, zoom.exe isn't in front")
+    );
+    assert!(calls(&r).is_empty());
+    let open = [
+        act("only.if", &[("program", "zoom.exe"), ("when", "is open")]),
+        act("hotkey", &[("keys", "alt+a")]),
+    ];
+    let outcome = r.runner.run_steps("Zoom mute", &open, |_, _, _| {}).await;
+    assert_eq!(outcome, done("Zoom mute: done"));
+    assert_eq!(calls(&r), ["hotkey alt+a"]);
+}
+
+// More key types (plan 9.5)
+
+#[tokio::test]
+async fn app_volume_keys_say_what_windows_read_back() {
+    let r = rig().await;
+    r.laptop.set_app_level("spotify.exe", 50);
+    let up = r
+        .runner
+        .run(&act("app.volume.up", &[("program", "Spotify.exe")]), false)
+        .await;
+    assert_eq!(up, done("Spotify.exe at 60%"));
+    let mute = r
+        .runner
+        .run(
+            &act("app.mute.toggle", &[("program", "spotify.exe")]),
+            false,
+        )
+        .await;
+    assert_eq!(mute, done("spotify.exe muted"));
+    let none = r
+        .runner
+        .run(&act("app.volume.down", &[("program", "game.exe")]), false)
+        .await;
+    assert_eq!(none, failed("game.exe isn't playing sound"));
+}
+
+#[tokio::test]
+async fn window_keys_press_windows_own_shortcuts() {
+    let r = rig().await;
+    for (id, keys) in [
+        ("work.minimize", "win+down"),
+        ("work.minimize_all", "win+m"),
+        ("work.close_window", "alt+f4"),
+        ("work.sound_output", "win+ctrl+v"),
+    ] {
+        let outcome = r.runner.run(&act(id, &[]), false).await;
+        assert!(outcome.ok, "{id}: {outcome:?}");
+        assert_eq!(r.laptop.calls().last().unwrap().1, keys);
+    }
+    // Close the window asks the phone for a long press
+    assert!(
+        deck_core::actions::action_type("work.close_window")
+            .unwrap()
+            .hold
+    );
+}
+
+#[tokio::test]
+async fn clock_keys_never_run_as_a_step() {
+    let r = rig().await;
+    let outcome = r.runner.run(&act("counter", &[]), false).await;
+    assert!(!outcome.ok);
+}
+
+// Other streaming apps (plan 9.6)
+
+#[tokio::test]
+async fn a_vmix_key_runs_its_function_and_says_what_vmix_said() {
+    let r = rig().await;
+    let key = act(
+        "vmix.function",
+        &[("function", "Fade"), ("input", "Camera 1")],
+    );
+    assert_eq!(
+        r.runner.run(&key, false).await,
+        failed("Set up vMix in Settings › Other apps")
+    );
+    let vmix = deck_apps::fake::FakeVmix::start(&["Camera 1"]).await;
+    let mut at = std::collections::BTreeMap::new();
+    at.insert("vmix".to_string(), format!("127.0.0.1:{}", vmix.at.port));
+    r.runner.set_connections(at);
+    assert_eq!(r.runner.run(&key, false).await, done("vMix: Fade done"));
+    let wrong = act("vmix.function", &[("function", "Cut"), ("input", "Nope")]);
+    assert_eq!(
+        r.runner.run(&wrong, false).await,
+        failed("vMix said no: Input not found")
+    );
+    assert_eq!(vmix.asked()[0], "/api/?Function=Fade&Input=Camera%201");
+    // A closed vMix is named
+    let mut at = std::collections::BTreeMap::new();
+    at.insert("vmix".to_string(), "127.0.0.1:9".to_string());
+    r.runner.set_connections(at);
+    let closed = r.runner.run(&key, false).await;
+    assert!(closed.text.starts_with("vMix isn't open"), "{closed:?}");
+}
+
+#[tokio::test]
+async fn a_streamlabs_key_signs_in_with_the_pcs_token() {
+    let r = rig().await;
+    let fake = deck_apps::fake::FakeStreamlabs::start("secret", &["Game", "BRB"]).await;
+    let mut at = std::collections::BTreeMap::new();
+    at.insert(
+        "streamlabs".to_string(),
+        format!("127.0.0.1:{}", fake.at.port),
+    );
+    r.runner.set_connections(at.clone());
+    let scene = act("streamlabs.scene", &[("name", "BRB")]);
+    assert_eq!(
+        r.runner.run(&scene, false).await,
+        failed("Streamlabs Desktop needs its token")
+    );
+    at.insert("streamlabs.token".to_string(), "secret".to_string());
+    r.runner.set_connections(at);
+    assert_eq!(
+        r.runner.run(&scene, false).await,
+        done("BRB on air in Streamlabs")
+    );
+    let replay = r
+        .runner
+        .run(&act("streamlabs.replay.save", &[]), false)
+        .await;
+    assert_eq!(replay, done("Streamlabs saved a replay"));
+}
+
+// Apps with no account (plan 9.7)
+
+fn at(pairs: &[(&str, String)]) -> std::collections::BTreeMap<String, String> {
+    pairs
+        .iter()
+        .map(|(k, v)| (k.to_string(), v.clone()))
+        .collect()
+}
+
+#[tokio::test]
+async fn an_elgato_key_says_what_the_light_says() {
+    let r = rig().await;
+    let light = deck_apps::fake::FakeElgato::start(false, 30).await;
+    r.runner
+        .set_connections(at(&[("elgato", format!("127.0.0.1:{}", light.at.port))]));
+    let toggle = r.runner.run(&act("elgato.toggle", &[]), false).await;
+    assert_eq!(toggle, done("Light on, 30%"));
+    let dimmer = r.runner.run(&act("elgato.dimmer", &[]), false).await;
+    assert_eq!(dimmer, done("Light on, 20%"));
+}
+
+#[tokio::test]
+async fn a_home_assistant_key_uses_the_pcs_token() {
+    let r = rig().await;
+    let home = deck_apps::fake::FakeHomeAssistant::start("t0k").await;
+    let place = format!("127.0.0.1:{}", home.at.port);
+    let key = act(
+        "homeassistant.service",
+        &[("service", "light.toggle"), ("entity", "light.desk")],
+    );
+    r.runner
+        .set_connections(at(&[("homeassistant", place.clone())]));
+    assert_eq!(
+        r.runner.run(&key, false).await,
+        failed("Home Assistant needs its token")
+    );
+    r.runner.set_connections(at(&[
+        ("homeassistant", place),
+        ("homeassistant.token", "t0k".into()),
+    ]));
+    assert_eq!(r.runner.run(&key, false).await, done("light.desk is on"));
+    // Never from a phone: it can reach doors and plugs
+    assert!(
+        deck_core::actions::action_type("homeassistant.service")
+            .unwrap()
+            .laptop_only
+    );
+}
+
+#[tokio::test]
+async fn a_voicemeeter_key_says_what_voicemeeter_read_back() {
+    let r = rig().await;
+    let mute = act("voicemeeter.mute", &[("channel", "Input 1")]);
+    let closed = r.runner.run(&mute, false).await;
+    assert!(closed.text.contains("VoiceMeeter isn't open"), "{closed:?}");
+    r.laptop.open_voicemeeter();
+    assert_eq!(r.runner.run(&mute, false).await, done("Input 1 muted"));
+    let down = act("voicemeeter.gain.down", &[("channel", "Output 2")]);
+    assert_eq!(r.runner.run(&down, false).await, done("Output 2 at -3 dB"));
+    assert_eq!(r.laptop.calls().last().unwrap().1, "Bus[1] down");
+}

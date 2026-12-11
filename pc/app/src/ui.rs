@@ -45,6 +45,7 @@ fn side_model(side: &SideWords) -> Side {
         obs_ok: side.obs_ok,
         phones: side.phones.as_str().into(),
         phones_ok: side.phones_ok,
+        phones_online: side.phones_online as i32,
     }
 }
 
@@ -315,6 +316,9 @@ fn deck_model(view: &View, desk: &mut Desk) -> DeckModel {
             has_color: tile.color.is_some(),
             color: colour(tile.color),
             folder: tile.folder,
+            scene: tile.scene,
+            hold: tile.hold,
+            words: tile.words,
             has_picture: tile.picture.is_some(),
             picture: tile
                 .picture
@@ -411,16 +415,41 @@ fn deck_model(view: &View, desk: &mut Desk) -> DeckModel {
         key_icon_own: key.is_some_and(|k| deck_core::pictures::id_of(&k.icon).is_some()),
         templates: model(if desk.editor.is_some() {
             let found = found(view);
-            crate::templates::TEMPLATES
+            let mut cards: Vec<TemplateCard> = crate::templates::TEMPLATES
                 .iter()
-                .map(|template| TemplateCard {
+                .enumerate()
+                .map(|(index, template)| TemplateCard {
                     id: template.id.into(),
                     name: template.name.into(),
                     line: template.line.into(),
                     preview: template.preview(&found).join(" · ").into(),
                     obs: template.obs,
+                    heading: if index == 0 {
+                        "Starting decks".into()
+                    } else {
+                        Default::default()
+                    },
                 })
-                .collect()
+                .collect();
+            // Ready decks for your apps (plan 9.3), each heading over its first deck
+            let mut last = String::new();
+            for ready in crate::gallery::all() {
+                let heading = if ready.group != last {
+                    ready.group.clone()
+                } else {
+                    String::new()
+                };
+                last = ready.group.clone();
+                cards.push(TemplateCard {
+                    id: format!("gallery:{}", ready.id).into(),
+                    name: ready.deck.name.as_str().into(),
+                    line: ready.line.as_str().into(),
+                    preview: ready.preview().join(" · ").into(),
+                    obs: ready.needs_obs(),
+                    heading: heading.into(),
+                });
+            }
+            cards
         } else {
             Vec::new()
         }),
@@ -610,6 +639,82 @@ fn favourites_words(view: &View, in_use: bool) -> String {
         .unwrap_or_default()
 }
 
+fn hidden(settings: &deck_core::deck::Settings, module: &str) -> bool {
+    settings.hidden_modules.iter().any(|name| name == module)
+}
+
+/// Settings' modules, each with its big switch (plan 6.9). OBS and Mic Guard turn the
+/// thing itself on or off; the rest put their settings away.
+fn module_cards(settings: &deck_core::deck::Settings) -> Vec<ModuleCard> {
+    let card = |id: &str, name: &str, line: &str, icon: &str, on: bool| ModuleCard {
+        id: id.into(),
+        name: name.into(),
+        line: line.into(),
+        icon: icon.into(),
+        on,
+    };
+    vec![
+        card(
+            "obs",
+            "OBS Studio",
+            "Scenes, recording, the check",
+            "M5 4h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z M8 20h8 M12 16v4",
+            settings.use_obs,
+        ),
+        card(
+            "guard",
+            "Mic Guard",
+            "Talking while muted",
+            "M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z",
+            settings.mic_guard.on,
+        ),
+        card(
+            "chat",
+            "Chat",
+            "Twitch, YouTube, Kick",
+            "M4 5h16v11H9l-5 4z M8 9.5h8 M8 12.5h5",
+            !hidden(settings, "chat"),
+        ),
+        card(
+            "plan",
+            "Show plan",
+            "Your show's parts in order",
+            "M12 7v5l3 2 M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z",
+            !hidden(settings, "plan"),
+        ),
+        card(
+            "alerts",
+            "Alerts",
+            "Reminders by the clock",
+            "M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9 M10.3 21a1.94 1.94 0 0 0 3.4 0",
+            !hidden(settings, "alerts"),
+        ),
+        card(
+            "games",
+            "Over games",
+            "Mini deck and mic light",
+            "M6 11h4 M8 9v4 M15 12h.01 M18 10h.01 M17.3 5H6.7a4 4 0 0 0-3.9 3.6L2 15a3 3 0 0 0 5.2 2.1L9 15h6l1.8 2.1A3 3 0 0 0 22 15l-.8-6.4A4 4 0 0 0 17.3 5z",
+            !hidden(settings, "games"),
+        ),
+        card(
+            "shortcuts",
+            "Shortcuts",
+            "Keys on this keyboard",
+            "M3 7h18v10H3z M7 11h.01 M11 11h.01 M15 11h.01 M8 14h8",
+            !hidden(settings, "shortcuts"),
+        ),
+    ]
+}
+
+/// Where another app is, for Settings › Other streaming apps.
+fn connection(settings: &deck_core::deck::Settings, name: &str) -> SharedString {
+    settings
+        .connections
+        .get(name)
+        .map_or("", String::as_str)
+        .into()
+}
+
 fn settings_model(view: &View) -> SettingsModel {
     let settings = &view.settings;
     let (mic, desktop) = sound_sources(view);
@@ -668,12 +773,32 @@ fn settings_model(view: &View) -> SettingsModel {
         plan_scenes: model(plan_scenes),
         name: settings.me_name.as_str().into(),
         me_color: settings.me_color.as_str().into(),
+        has_picture: me_picture(settings).is_some(),
+        picture: me_picture(settings).unwrap_or_default(),
         chat_twitch: settings.chat_twitch.as_str().into(),
         chat_youtube: settings.chat_youtube.as_str().into(),
         chat_kick: settings.chat_kick.as_str().into(),
+        vmix_at: connection(settings, "vmix"),
+        streamlabs_at: connection(settings, "streamlabs"),
+        streamlabs_token: connection(settings, "streamlabs.token"),
+        elgato_at: connection(settings, "elgato"),
+        homeassistant_at: connection(settings, "homeassistant"),
+        homeassistant_token: connection(settings, "homeassistant.token"),
         obs_words: view.obs.words.as_str().into(),
         obs_connected: view.obs.connected,
         uses_obs: settings.use_obs,
+        uses: model(
+            deck_core::deck::USES
+                .iter()
+                .map(|id| UseChoice {
+                    id: (*id).into(),
+                    name: deck_core::deck::use_name(id).into(),
+                    on: settings.uses.iter().any(|u| u == id),
+                })
+                .collect(),
+        ),
+        picked_any: !settings.uses.is_empty(),
+        streaming: settings.uses.iter().any(|u| u == "streaming"),
         safe_scene: safe.unwrap_or_else(|| NO_SCENE.into()).into(),
         scenes: model(scenes),
         mute_mic: !mic.is_empty() && setup::panic_mutes(settings, &mic),
@@ -712,7 +837,44 @@ fn settings_model(view: &View) -> SettingsModel {
             .name
             .into(),
         contrast: crate::looks::contrast_words(&settings.contrast).into(),
+        key_style: crate::looks::key_style_words(&settings.key_style).into(),
         look_on_phones: settings.look_on_phones,
+        windows_bar: settings.windows_bar,
+        look_cards: model(
+            crate::looks::LOOKS
+                .iter()
+                .map(|look| {
+                    let rgb =
+                        |c: crate::looks::Rgb| slint::Color::from_argb_encoded(0xFF00_0000 | c);
+                    LookCard {
+                        name: look.name.into(),
+                        bg: rgb(look.bg),
+                        side: rgb(look.sidebar.0),
+                        card: rgb(look.card.0),
+                        text: rgb(look.text),
+                        muted: rgb(look.text_2),
+                    }
+                })
+                .collect(),
+        ),
+        accent_dots: model(
+            crate::looks::ACCENTS
+                .iter()
+                .map(|accent| AccentDot {
+                    name: accent.name.into(),
+                    tint: slint::Color::from_argb_encoded(0xFF00_0000 | accent.accent),
+                })
+                .collect(),
+        ),
+        text_size: i32::from(settings.text_size),
+        modules: model(module_cards(settings)),
+        show_obs: settings.use_obs,
+        show_guard: settings.mic_guard.on,
+        show_chat: !hidden(settings, "chat"),
+        show_plan: settings.use_obs && !hidden(settings, "plan"),
+        show_alerts: !hidden(settings, "alerts"),
+        show_games: !hidden(settings, "games"),
+        show_shortcuts: !hidden(settings, "shortcuts"),
         accent_hue: f32::from(settings.accent_hue),
         guard_note: if crate::looks::accent_for(&settings.accent, settings.accent_hue).1 {
             "The guard darkened your accent a few steps, so white words on it stay readable"
@@ -835,6 +997,64 @@ pub fn remember_close(engine: &Engine, choice: &str) {
 }
 
 /// The window, made once with what never changes.
+/// Where the top bar's parts are now (plan 6.6), for Windows to know which of it is the
+/// caption; none while Windows' own title bar is on.
+pub fn bar_shape(window: &AppWindow) -> Option<deck_system::frame::Bar> {
+    if !window.get_own_bar() {
+        return None;
+    }
+    let bar = window.global::<Bar>();
+    let button = bar.get_button();
+    let buttons = window.get_bar_buttons_x();
+    let search = window.get_bar_search_x();
+    Some(deck_system::frame::Bar {
+        height: bar.get_height(),
+        controls: vec![
+            (bar.get_fold_from(), bar.get_fold_to()),
+            (search, search + window.get_bar_search_w()),
+            (buttons, buttons + button),
+            (buttons + 2.0 * button, buttons + 3.0 * button),
+        ],
+        maximize: Some((buttons + button, buttons + 2.0 * button)),
+    })
+}
+
+/// Hand the top bar to Windows once the window exists, and again whenever Windows makes
+/// the window anew (after it was closed to the tray). Keep the timer for the app's life.
+pub fn keep_bar(window: &AppWindow) -> slint::Timer {
+    let shown = window.as_weak();
+    let given = std::cell::Cell::new(0isize);
+    let timer = slint::Timer::default();
+    timer.start(
+        slint::TimerMode::Repeated,
+        std::time::Duration::from_millis(500),
+        move || {
+            let Some(window) = shown.upgrade() else {
+                return;
+            };
+            let handle = crate::floats::handle(window.window());
+            if handle == 0 || handle == given.get() {
+                return;
+            }
+            let asking = window.as_weak();
+            let hovering = window.as_weak();
+            let taken = deck_system::frame::take_over(
+                handle,
+                move || asking.upgrade().and_then(|window| bar_shape(&window)),
+                move |on| {
+                    if let Some(window) = hovering.upgrade() {
+                        window.set_max_hover(on);
+                    }
+                },
+            );
+            if taken {
+                given.set(handle);
+            }
+        },
+    );
+    timer
+}
+
 pub fn window() -> Result<AppWindow, slint::PlatformError> {
     let window = AppWindow::new()?;
     window.set_app_name(deck_core::APP_NAME.into());
@@ -859,6 +1079,16 @@ pub fn show(window: &AppWindow, view: &View) {
     let now = Local::now();
     let home = words::home(view, now);
     window.set_side(side_model(&words::side(view)));
+    window.set_folded(view.settings.sidebar_folded);
+    let panel = |name: &str| view.settings.deck_panels.iter().any(|shown| shown == name);
+    window.set_deck_panels(DeckPanels {
+        mic: panel("mic"),
+        sounds: panel("sounds"),
+        log: panel("log"),
+        check: panel("check"),
+        below: view.settings.panels_below,
+    });
+    window.set_own_bar(!view.settings.windows_bar);
     if let Some(on_air) = home.stats.first() {
         window.set_clock(on_air.value.as_str().into());
     }
@@ -920,12 +1150,12 @@ pub fn show(window: &AppWindow, view: &View) {
         }
     }
     window.set_problem(view.problem.clone().unwrap_or_default().into());
-    window.set_first_run(!view.settings.welcomed || view.import.is_some());
+    window.set_first_run(!view.settings.welcomed);
     if !view.settings.welcomed {
         let found = found(view);
         window.set_starting_decks(model(
-            crate::templates::TEMPLATES
-                .iter()
+            crate::templates::for_uses(&view.settings.uses)
+                .into_iter()
                 .filter(|template| template.id != "blank")
                 .map(|template| TemplateCard {
                     id: template.id.into(),
@@ -933,6 +1163,7 @@ pub fn show(window: &AppWindow, view: &View) {
                     line: template.line.into(),
                     preview: template.preview(&found).join(" · ").into(),
                     obs: template.obs,
+                    heading: Default::default(),
                 })
                 .collect(),
         ));
@@ -950,13 +1181,6 @@ pub fn show(window: &AppWindow, view: &View) {
         window.set_tried(view.first_tap.is_some());
         window.set_tried_ok(view.first_tap.as_ref().is_some_and(|tap| tap.ok));
     }
-    window.set_import_words(
-        view.import
-            .as_ref()
-            .map(words::import_offer)
-            .unwrap_or_default()
-            .into(),
-    );
     window.set_settings(settings_model(view));
     window.set_countdown(view.settings.countdown as i32);
     window.global::<Theme>().set_light(words::effects_light(
@@ -966,8 +1190,10 @@ pub fn show(window: &AppWindow, view: &View) {
     window
         .global::<Theme>()
         .set_still(view.settings.reduce_motion);
-    paint(window, &view.settings);
-    window.set_sounds(sounds_model(view));
+    paint(&window.global::<Theme>(), &view.settings);
+    let sounds = sounds_model(view);
+    window.set_panel_sounds(model(sounds.rows.iter().take(8).collect()));
+    window.set_sounds(sounds);
     show_after(window, view);
     show_routines(window, view);
     LATEST.with(|latest| *latest.borrow_mut() = view.clone());
@@ -1014,12 +1240,6 @@ pub fn connect(window: &AppWindow, engine: &Engine) {
     window.on_fix(move |what| doing.fix(&what));
     let doing = engine.clone();
     window.on_use_deck(move |name| doing.use_deck(&name));
-    let doing = engine.clone();
-    window.on_answer_import(move |yes| {
-        if let Err(problem) = doing.answer_import(yes) {
-            doing.tell(false, problem);
-        }
-    });
     let doing = engine.clone();
     window.on_first_run_done(move || {
         change_setting(&doing, |settings| {
@@ -1262,6 +1482,12 @@ fn connect_sounds(window: &AppWindow, engine: &Engine) {
     let doing = engine.clone();
     window.on_sound_remove(move |id| doing.remove_sound(&id));
     let doing = engine.clone();
+    window.on_sound_move(move |id, to| {
+        if let Ok(to) = usize::try_from(to) {
+            doing.move_sound(&id, to);
+        }
+    });
+    let doing = engine.clone();
     window.on_sound_group(move |id, group| doing.set_sound_group(&id, &group));
     let doing = engine.clone();
     window.on_sound_shown(move |id, shown| doing.set_sound_hidden(&id, !shown));
@@ -1322,8 +1548,42 @@ fn connect_settings(window: &AppWindow, engine: &Engine) {
     let doing = engine.clone();
     window.on_set_me_color(move |color| change_setting(&doing, |s| setup::set_me_color(s, &color)));
     let doing = engine.clone();
+    window.on_pick_picture(move || {
+        #[cfg(windows)]
+        if let Some(file) = rfd::FileDialog::new()
+            .add_filter("Pictures", &["png", "jpg", "jpeg"])
+            .pick_file()
+        {
+            match doing.add_picture(&file) {
+                Ok(icon) => {
+                    change_setting(&doing, |s| setup::set_me_picture(s, &icon));
+                    doing.tell(true, "Picture saved");
+                }
+                Err(problem) => doing.tell(false, problem),
+            }
+        }
+        #[cfg(not(windows))]
+        let _ = &doing;
+    });
+    let doing = engine.clone();
+    window.on_remove_picture(move || {
+        change_setting(&doing, |s| setup::set_me_picture(s, ""));
+        doing.tell(true, "Picture removed");
+    });
+    let doing = engine.clone();
+    window.on_set_connection(move |name, text| {
+        change_setting(&doing, |s| setup::set_connection(s, &name, &text));
+    });
+    let doing = engine.clone();
     window.on_set_chat(move |site, text| {
         change_setting(&doing, |s| setup::set_chat(s, &site, &text));
+    });
+    let doing = engine.clone();
+    window.on_toggle_use(move |id| {
+        change_setting(&doing, |s| {
+            deck_core::deck::toggle_use(s, &id);
+            Ok(())
+        })
     });
     let doing = engine.clone();
     window.on_use_obs(move |on| {
@@ -1429,6 +1689,111 @@ fn connect_settings(window: &AppWindow, engine: &Engine) {
     window.on_set_look_on_phones(move |on| {
         change_setting(&doing, |s| {
             s.look_on_phones = on;
+            Ok(())
+        })
+    });
+    // The window's own buttons in the top bar (plan 6.6): the same as Windows' own
+    let shown = window.as_weak();
+    window.on_minimize_window(move || {
+        if let Some(window) = shown.upgrade() {
+            window.window().set_minimized(true);
+        }
+    });
+    let shown = window.as_weak();
+    window.on_toggle_maximize(move || {
+        if let Some(window) = shown.upgrade() {
+            let now = window.window().is_maximized();
+            window.window().set_maximized(!now);
+            window.set_maximized(!now);
+        }
+    });
+    let shown = window.as_weak();
+    window.on_window_resized(move || {
+        if let Some(window) = shown.upgrade() {
+            window.set_maximized(window.window().is_maximized());
+        }
+    });
+    // Close asks the same as Windows' close: keep running in the tray, or quit (module 69)
+    let shown = window.as_weak();
+    window.on_close_window(move || {
+        if let Some(window) = shown.upgrade() {
+            window
+                .window()
+                .dispatch_event(slint::platform::WindowEvent::CloseRequested);
+        }
+    });
+    let shown = window.as_weak();
+    window.on_drag_window(move || {
+        use slint::winit_030::WinitWindowAccessor;
+        if let Some(window) = shown.upgrade() {
+            window.window().with_winit_window(|winit| {
+                let _ = winit.drag_window();
+            });
+        }
+    });
+    let doing = engine.clone();
+    window.on_set_text_size(move |size| {
+        change_setting(&doing, |s| {
+            let size = u16::try_from(size).unwrap_or(100);
+            if deck_core::deck::TEXT_SIZES.contains(&size) {
+                s.text_size = size;
+            }
+            Ok(())
+        })
+    });
+    let doing = engine.clone();
+    window.on_set_module(move |module, on| {
+        change_setting(&doing, |s| {
+            let module = module.to_string();
+            s.hidden_modules.retain(|name| *name != module);
+            if !on && deck_core::deck::MODULES.contains(&module.as_str()) {
+                s.hidden_modules.push(module);
+            }
+            Ok(())
+        })
+    });
+    let doing = engine.clone();
+    window.on_set_windows_bar(move |on| {
+        change_setting(&doing, |s| {
+            s.windows_bar = on;
+            Ok(())
+        })
+    });
+    let doing = engine.clone();
+    window.on_set_deck_panel(move |name, on| {
+        change_setting(&doing, |s| {
+            let name = name.to_string();
+            s.deck_panels.retain(|shown| *shown != name);
+            if on && deck_core::deck::DECK_PANELS.contains(&name.as_str()) {
+                s.deck_panels.push(name);
+            }
+            // In the page's order, whatever order they were picked in
+            s.deck_panels.sort_by_key(|shown| {
+                deck_core::deck::DECK_PANELS
+                    .iter()
+                    .position(|panel| panel == shown)
+            });
+            Ok(())
+        })
+    });
+    let doing = engine.clone();
+    window.on_set_panels_below(move |below| {
+        change_setting(&doing, |s| {
+            s.panels_below = below;
+            Ok(())
+        })
+    });
+    let doing = engine.clone();
+    window.on_toggle_fold(move || {
+        change_setting(&doing, |s| {
+            s.sidebar_folded = !s.sidebar_folded;
+            Ok(())
+        })
+    });
+    let doing = engine.clone();
+    window.on_set_key_style(move |words| {
+        change_setting(&doing, |s| {
+            s.key_style = crate::looks::key_style_level(&words).to_string();
             Ok(())
         })
     });
@@ -2236,6 +2601,17 @@ fn connect_deck(window: &AppWindow, engine: &Engine) {
             });
         }
     });
+    let weak = window.as_weak();
+    window.on_move_key_to(move |from, to| {
+        if let (Some(window), Ok(from), Ok(to)) =
+            (weak.upgrade(), usize::try_from(from), usize::try_from(to))
+        {
+            edit(&window, true, |editor| {
+                editor.move_key_to(from, to);
+                Ok(())
+            });
+        }
+    });
     window.on_remove_key(on(|window| edit(window, true, Editor::remove_key)));
     window.on_add_page(on(|window| edit(window, true, Editor::add_page)));
     let weak = window.as_weak();
@@ -2342,18 +2718,21 @@ fn connect_deck(window: &AppWindow, engine: &Engine) {
 }
 
 /// Settings › Look: the window's surfaces, text and accent. Red, green and yellow stay.
-fn paint(window: &AppWindow, settings: &deck_core::deck::Settings) {
+/// The mini deck's window takes the same look (it has a Theme of its own).
+pub fn paint(theme: &Theme, settings: &deck_core::deck::Settings) {
     use crate::looks::Rgb;
     let look = crate::looks::with_contrast(crate::looks::look(&settings.look), &settings.contrast);
     let (accent, _) = crate::looks::accent_for(&settings.accent, settings.accent_hue);
     let rgb = |c: Rgb| slint::Color::from_argb_encoded(0xFF00_0000 | c);
-    let theme = window.global::<Theme>();
+    theme.set_key_style(settings.key_style.as_str().into());
+    theme.set_text_scale(f32::from(settings.text_size) / 100.0);
     theme.set_bg(rgb(look.bg));
     theme.set_surface_1(rgb(look.surface_1));
     theme.set_surface_2(rgb(look.surface_2));
     theme.set_surface_3(rgb(look.surface_3));
     theme.set_sunken(rgb(look.sunken));
     theme.set_line(rgb(look.line));
+    theme.set_card_outline(look.card_outline);
     theme.set_line_2(rgb(look.line_2));
     theme.set_line_strong(rgb(look.line_strong));
     theme.set_text(rgb(look.text));
@@ -2654,6 +3033,12 @@ fn connect_routines(window: &AppWindow, engine: &Engine) {
         e.move_step(by as isize);
         Ok(())
     });
+    on_edit!(on_routine_move_step_to, |e, from, to| {
+        if let (Ok(from), Ok(to)) = (usize::try_from(from), usize::try_from(to)) {
+            e.move_step_to(from, to);
+        }
+        Ok(())
+    });
     on_edit!(on_routine_remove_step, |e| {
         e.remove_step();
         Ok(())
@@ -2822,6 +3207,11 @@ pub fn own_picture(id: &str) -> Option<slint::Image> {
             })
             .clone()
     })
+}
+
+/// The person's own picture (Settings › Profile), when this PC has it.
+fn me_picture(settings: &deck_core::deck::Settings) -> Option<slint::Image> {
+    deck_core::pictures::id_of(&settings.me_picture).and_then(own_picture)
 }
 
 /// A scene's picture for a key, as the window draws it.

@@ -1,0 +1,60 @@
+{
+  "version": 2,
+  "kind": "decks",
+  "group": "Everyday",
+  "about": "Play, skip and the laptop's volume, for any music app",
+  "profiles": [
+    {
+      "name": "Music",
+      "pages": [
+        {
+          "name": "Main",
+          "keys": [
+            {
+              "label": "Play/pause",
+              "action": {
+                "do": "media",
+                "key": "play_pause"
+              }
+            },
+            {
+              "label": "Previous",
+              "action": {
+                "do": "media",
+                "key": "previous"
+              }
+            },
+            {
+              "label": "Next",
+              "action": {
+                "do": "media",
+                "key": "next"
+              }
+            },
+            {
+              "label": "Quieter",
+              "action": {
+                "do": "media",
+                "key": "volume_down"
+              }
+            },
+            {
+              "label": "Louder",
+              "action": {
+                "do": "media",
+                "key": "volume_up"
+              }
+            },
+            {
+              "label": "Mute",
+              "action": {
+                "do": "media",
+                "key": "volume_mute"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

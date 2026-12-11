@@ -1,5 +1,5 @@
 //! Runs keys against one OBS connection and the PC itself: every action, keys with
-//! several steps, Panic in one go, and Undo (the twin of project_control/core/actions.py).
+//! several steps, Panic in one go, and Undo.
 //!
 //! Every word a key answers with comes from what OBS (or Windows) confirmed, never
 //! from what was asked.
@@ -101,6 +101,8 @@ pub struct Runner {
     lock: tokio::sync::Mutex<()>,
     /// The key running its steps now, if any: Panic stops it, and only one runs at once.
     running: Mutex<Option<(String, watch::Sender<bool>)>>,
+    /// Where other apps are: see [`crate::deck::Settings::connections`].
+    connections: Mutex<std::collections::BTreeMap<String, String>>,
     before_live: Mutex<Option<BeforeLive>>,
     vertical: Mutex<Option<Vertical>>,
     clip_saved: Arc<Notify>,
@@ -130,6 +132,7 @@ impl Runner {
             last_panic: Mutex::new((Vec::new(), String::new())),
             lock: tokio::sync::Mutex::new(()),
             running: Mutex::new(None),
+            connections: Mutex::new(Default::default()),
             before_live: Mutex::new(None),
             vertical: Mutex::new(None),
             clip_saved: Arc::new(Notify::new()),
@@ -227,9 +230,55 @@ impl Runner {
             *running = Some((name.to_string(), stop));
         }
         let total = steps.len();
+        // Macros (plan 9.4): keys a Hold keys down step held, let go at the end however
+        // the steps end; and how many times each Repeat step has run.
+        let mut held: Vec<String> = Vec::new();
+        let mut repeats = vec![0u32; total];
         let outcome = async {
-            for (index, step) in steps.iter().enumerate() {
+            let mut index = 0;
+            let mut since = 0;
+            while index < total {
+                let step = &steps[index];
                 let number = index + 1;
+                if *stopped.borrow() {
+                    return Outcome::failed(format!(
+                        "Stopped by Panic at step {number} of {total}"
+                    ));
+                }
+                if step.id == "repeat" {
+                    on_step(number, total, 0.0);
+                    let times = step.field("times").and_then(|t| t.parse::<u32>().ok());
+                    let times = times.unwrap_or(1).min(crate::actions::MAX_REPEAT);
+                    repeats[index] += 1;
+                    if repeats[index] < times {
+                        index = since;
+                    } else {
+                        index += 1;
+                        since = index;
+                    }
+                    continue;
+                }
+                if step.id == "only.if" {
+                    on_step(number, total, 0.0);
+                    let program = step.field("program").unwrap_or_default().to_lowercase();
+                    let anywhere = step.field("when") == Some("is open");
+                    let open = if anywhere {
+                        self.laptop
+                            .running_apps()
+                            .iter()
+                            .any(|app| app.to_lowercase() == program)
+                    } else {
+                        self.laptop.front_app().to_lowercase() == program
+                    };
+                    if !open {
+                        return Outcome::done(format!(
+                            "{name}: stopped at step {number}, {program} isn't {}",
+                            if anywhere { "open" } else { "in front" }
+                        ));
+                    }
+                    index += 1;
+                    continue;
+                }
                 let wait = if step.id == "wait" {
                     step.field("seconds")
                         .and_then(|s| s.parse::<f64>().ok())
@@ -245,6 +294,7 @@ impl Runner {
                         _ = stopped.wait_for(|stop| *stop) => {}
                     }
                     if !*stopped.borrow() {
+                        index += 1;
                         continue;
                     }
                 }
@@ -262,12 +312,100 @@ impl Runner {
                         items: None,
                     };
                 }
+                let keys = step.field("keys").unwrap_or_default();
+                match step.id.as_str() {
+                    "keys.down" => held.push(keys.to_string()),
+                    "keys.up" => held.retain(|k| *k != keys),
+                    _ => {}
+                }
+                index += 1;
             }
             Outcome::done(format!("{name}: done"))
         }
         .await;
+        // Never leave a key held down, even after a failed step or Panic.
+        for keys in held.iter().rev() {
+            let _ = self.laptop.keys_up(keys);
+        }
         *lock(&self.running) = None;
         outcome
+    }
+
+    /// Where other apps are, from the settings (plan 9.6).
+    pub fn set_connections(&self, connections: std::collections::BTreeMap<String, String>) {
+        *lock(&self.connections) = connections;
+    }
+
+    /// A key for another app: its words from the app's own answer, never a guess.
+    async fn other_app(&self, action: &Action, pack: &str) -> Outcome {
+        let Some(app) = deck_apps::app(pack) else {
+            return Outcome::failed("That app isn't known");
+        };
+        let (at, token) = {
+            let all = lock(&self.connections);
+            (
+                all.get(pack).cloned(),
+                all.get(&format!("{pack}.token")).cloned(),
+            )
+        };
+        let Some(at) = at else {
+            return Outcome::failed(format!("Set up {} in Settings › Other apps", app.name));
+        };
+        let at = match deck_apps::Connection::read(app, &at, &token.unwrap_or_default()) {
+            Ok(at) => at,
+            Err(error) => return Outcome::failed(error),
+        };
+        let field = |name: &str| action.field(name).unwrap_or_default().to_string();
+        let said = match action.id.as_str() {
+            "vmix.function" => {
+                match deck_apps::vmix::path(&field("function"), &field("input"), &field("value")) {
+                    Ok(path) => deck_apps::http::request(&at, "GET", &path, &[], None)
+                        .await
+                        .and_then(|answer| deck_apps::vmix::answer(&answer))
+                        .map(|()| format!("vMix: {} done", field("function").trim())),
+                    Err(error) => Err(error),
+                }
+            }
+            "elgato.toggle" | "elgato.brighter" | "elgato.dimmer" => {
+                use deck_apps::elgato::Job;
+                let job = match action.id.as_str() {
+                    "elgato.toggle" => Job::Toggle,
+                    "elgato.brighter" => Job::Brighter,
+                    _ => Job::Dimmer,
+                };
+                deck_apps::elgato::run(&at, job).await
+            }
+            "homeassistant.service" => {
+                deck_apps::homeassistant::run(&at, &field("service"), &field("entity")).await
+            }
+            id => {
+                use deck_apps::streamlabs::Job;
+                let job = match id {
+                    "streamlabs.scene" => Job::Scene(field("name")),
+                    "streamlabs.stream.toggle" => Job::Stream,
+                    "streamlabs.record.toggle" => Job::Record,
+                    _ => Job::Replay,
+                };
+                deck_apps::streamlabs::run(&at, &job).await
+            }
+        };
+        match said {
+            Ok(words) => Outcome::done(words),
+            // "isn't open" and the like are about the app: name it first
+            Err(error)
+                if [
+                    "isn't open",
+                    "didn't answer",
+                    "stopped answering",
+                    "gave an answer",
+                ]
+                .iter()
+                .any(|start| error.starts_with(start)) =>
+            {
+                Outcome::failed(format!("{} {error}", app.name))
+            }
+            Err(error) => Outcome::failed(error),
+        }
     }
 
     /// How long an app key waits for its window (shorter in tests).
@@ -298,8 +436,11 @@ impl Runner {
         if id == "app" {
             return self.app(action).await;
         }
-        if matches!(id, "plan.next" | "break.timer") {
+        if crate::actions::KEY_ONLY.contains(&id) && id != "routine.run" {
             return Ok(Outcome::failed("This key works on its own, not as a step"));
+        }
+        if deck_apps::app(kind.pack).is_some() {
+            return Ok(self.other_app(action, kind.pack).await);
         }
         if kind.pack != "obs" {
             return self.on_the_pc(action, kind);
@@ -667,6 +808,14 @@ impl Runner {
                 let key = field("key");
                 done(laptop.media(&key), media_words(&key).to_string())
             }
+            "keys.down" => done(
+                laptop.keys_down(&field("keys")),
+                format!("Holding {}", field("keys")),
+            ),
+            "keys.up" => done(
+                laptop.keys_up(&field("keys")),
+                format!("Let go of {}", field("keys")),
+            ),
             "hotkey" => done(
                 laptop.hotkey(&field("keys")),
                 format!("Pressed {}", field("keys")),
@@ -681,6 +830,40 @@ impl Runner {
                 "Typed".into(),
             ),
             "lock" => done(laptop.lock(), "Locked".into()),
+            "voicemeeter.mute" | "voicemeeter.gain.up" | "voicemeeter.gain.down" => {
+                let named = field("channel");
+                let Some(channel) = voicemeeter_channel(&named) else {
+                    return Ok(Outcome::failed("That isn't a VoiceMeeter channel"));
+                };
+                let change = match action.id.as_str() {
+                    "voicemeeter.mute" => "mute",
+                    "voicemeeter.gain.up" => "up",
+                    _ => "down",
+                };
+                // What VoiceMeeter read back, never what was asked
+                let now = laptop.voicemeeter(&channel, change).map_err(Fail::Laptop)?;
+                Ok(Outcome::done(match change {
+                    "mute" if now >= 0.5 => format!("{named} muted"),
+                    "mute" => format!("{named} on"),
+                    _ => format!("{named} at {now:+.0} dB"),
+                }))
+            }
+            "app.volume.up" | "app.volume.down" | "app.mute.toggle" => {
+                let program = field("program");
+                let change = match action.id.as_str() {
+                    "app.volume.up" => "up",
+                    "app.volume.down" => "down",
+                    _ => "mute",
+                };
+                // What Windows read back, never what was asked
+                Ok(
+                    match laptop.app_volume(&program, change).map_err(Fail::Laptop)? {
+                        None => Outcome::failed(format!("{program} isn't playing sound")),
+                        Some((_, true)) => Outcome::done(format!("{program} muted")),
+                        Some((level, false)) => Outcome::done(format!("{program} at {level}%")),
+                    },
+                )
+            }
             "routine.run" => Ok(Outcome::failed("A routine runs from a key of its own")),
             "mic.all.toggle" | "mic.all.mute" | "mic.all.unmute" => {
                 let change = action.id.trim_start_matches("mic.all.");
@@ -1364,6 +1547,18 @@ fn file_name(path: &str) -> String {
     } else {
         name.to_string()
     }
+}
+
+/// "Input 1" → "Strip[0]", "Output 2" → "Bus[1]": VoiceMeeter's own names.
+fn voicemeeter_channel(words: &str) -> Option<String> {
+    let at = crate::actions::VOICEMEETER_CHANNELS
+        .iter()
+        .position(|c| *c == words)?;
+    Some(if at < 8 {
+        format!("Strip[{at}]")
+    } else {
+        format!("Bus[{}]", at - 8)
+    })
 }
 
 /// A number of seconds as Python's "g" writes it: 3, 1.5.

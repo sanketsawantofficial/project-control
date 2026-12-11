@@ -1,8 +1,9 @@
 // After the stream (module 70): the marks of a stream as YouTube chapters, the clips OBS
 // saved and what Mic Guard caught. Kept on this PC only, for 7 days.
-import { ScrollView, LineEdit, ComboBox } from "std-widgets.slint";
+import { ScrollView } from "std-widgets.slint";
 import { Theme, Icons } from "theme.slint";
-import { Button, Card, CardTitle, Chip, Icon } from "parts.slint";
+import { TextField, Select } from "controls.slint";
+import { Button, Card, CardTitle, Chip, Icon, Label, Body, Caption, Muted, Hint, LabelStrong, Strong } from "parts.slint";
 
 export struct MarkRow {
     index: int,
@@ -54,19 +55,15 @@ component MomentLine {
             size: 16px;
             y: (parent.height - self.height) / 2;
         }
-        Text {
+        Label {
             text: root.item.time;
             min-width: 64px;
             vertical-alignment: center;
             font-family: "IBM Plex Mono";
-            font-size: 13px;
-            color: Theme.text-2;
         }
-        Text {
+        Body {
             text: root.item.name;
             vertical-alignment: center;
-            font-size: 14px;
-            color: Theme.text;
             overflow: elide;
             horizontal-stretch: 1;
         }
@@ -87,27 +84,21 @@ component MarkLine {
     min-height: 44px;
     HorizontalLayout {
         spacing: 12px;
-        Text {
+        Label {
             text: root.mark.time;
             min-width: 72px;
             vertical-alignment: center;
             font-family: "IBM Plex Mono";
-            font-size: 13px;
-            color: Theme.text-2;
         }
-        if !root.editing: Text {
+        if !root.editing: Body {
             text: root.mark.name;
             horizontal-stretch: 1;
             vertical-alignment: center;
-            font-size: 14px;
-            color: Theme.text;
             overflow: elide;
         }
-        if !root.editing: Text {
+        if !root.editing: Caption {
             text: root.mark.from;
             vertical-alignment: center;
-            font-size: 12px;
-            color: Theme.text-3;
         }
         if !root.editing: Button {
             compact: true;
@@ -118,10 +109,10 @@ component MarkLine {
                 root.editing = true;
             }
         }
-        if root.editing: LineEdit {
+        if root.editing: TextField {
             horizontal-stretch: 1;
             text: root.mark.name;
-            accessible-label: "Name for the mark at " + root.mark.time;
+            label: "Name for the mark at " + root.mark.time;
             accepted(text) => {
                 root.rename(root.mark.index, text);
                 root.editing = false;
@@ -164,17 +155,17 @@ export component AfterScreen inherits Rectangle {
         content-height: page.preferred-height;
         page := VerticalLayout {
             width: sv.visible-width;
-            padding-left: 32px;
-            padding-right: 32px;
-            padding-top: 28px;
+            padding-left: Theme.side(sv.visible-width);
+            padding-right: Theme.side(sv.visible-width);
+            padding-top: 32px;
             padding-bottom: 32px;
-            spacing: 16px;
+            spacing: Theme.space-6;
             alignment: start;
 
             HorizontalLayout {
                 spacing: 12px;
                 Button {
-                    icon: "M15 6l-6 6 6 6";
+                    icon: "M15 6L10.41 10.59Q9 12 10.41 13.41L15 18";
                     description: "Back to Home";
                     compact: true;
                     clicked => { root.back(); }
@@ -184,18 +175,16 @@ export component AfterScreen inherits Rectangle {
                     spacing: 2px;
                     Text {
                         text: "After the stream";
-                        font-size: 24px;
+                        font-size: Theme.type-title;
                         font-weight: 600;
                         color: Theme.text;
                     }
-                    Text {
+                    Muted {
                         text: root.model.empty ? "Nothing kept yet. Your next stream's marks, clips and Mic Guard catches show here." : root.model.title;
-                        font-size: 13.5px;
-                        color: Theme.text-2;
                         wrap: word-wrap;
                     }
                 }
-                if root.model.streams.length > 1: ComboBox {
+                if root.model.streams.length > 1: Select {
                     width: 200px;
                     model: root.model.streams;
                     current-index: root.model.chosen;
@@ -218,14 +207,12 @@ export component AfterScreen inherits Rectangle {
                 Card {
                     horizontal-stretch: 3;
                     VerticalLayout {
-                        spacing: 10px;
+                        spacing: 12px;
                         CardTitle {
                             text: "Chapters from your marks";
                         }
-                        if root.model.marks.length == 0: Text {
+                        if root.model.marks.length == 0: Hint {
                             text: "No marks this stream. A Mark this moment key adds one while you're live, timed from when OBS went live.";
-                            font-size: 13px;
-                            color: Theme.text-3;
                             wrap: word-wrap;
                         }
                         for mark in root.model.marks: MarkLine {
@@ -236,11 +223,8 @@ export component AfterScreen inherits Rectangle {
                             height: 1px;
                             background: Theme.line;
                         }
-                        Text {
+                        LabelStrong {
                             text: "Paste into your YouTube description";
-                            font-size: 12.5px;
-                            font-weight: 600;
-                            color: Theme.text-2;
                         }
                         Rectangle {
                             border-radius: Theme.radius-s;
@@ -253,7 +237,7 @@ export component AfterScreen inherits Rectangle {
                                 Text {
                                     text: root.model.chapters == "" ? "No chapters yet" : root.model.chapters;
                                     font-family: "IBM Plex Mono";
-                                    font-size: 13px;
+                                    font-size: Theme.type-label;
                                     color: root.model.chapters == "" ? Theme.text-3 : Theme.text;
                                     wrap: word-wrap;
                                 }
@@ -266,10 +250,8 @@ export component AfterScreen inherits Rectangle {
                                 color: Theme.warn;
                                 size: 16px;
                             }
-                            Text {
+                            Label {
                                 text: note;
-                                font-size: 12.5px;
-                                color: Theme.text-2;
                                 wrap: word-wrap;
                                 horizontal-stretch: 1;
                             }
@@ -283,11 +265,9 @@ export component AfterScreen inherits Rectangle {
                                 enabled: root.model.chapters != "";
                                 clicked => { root.copy(); }
                             }
-                            Text {
+                            Hint {
                                 text: "YouTube needs the first at 00:00, three or more chapters, each at least 10 seconds long.";
                                 vertical-alignment: center;
-                                font-size: 12.5px;
-                                color: Theme.text-3;
                                 wrap: word-wrap;
                                 horizontal-stretch: 1;
                             }
@@ -300,14 +280,12 @@ export component AfterScreen inherits Rectangle {
                     alignment: start;
                     Card {
                         VerticalLayout {
-                            spacing: 6px;
+                            spacing: 8px;
                             CardTitle {
                                 text: "Clips";
                             }
-                            if root.model.clips.length == 0: Text {
+                            if root.model.clips.length == 0: Hint {
                                 text: "No clips. Clips show once OBS says it saved the replay.";
-                                font-size: 13px;
-                                color: Theme.text-3;
                                 wrap: word-wrap;
                             }
                             for clip[index] in root.model.clips: MomentLine {
@@ -320,14 +298,12 @@ export component AfterScreen inherits Rectangle {
                     }
                     Card {
                         VerticalLayout {
-                            spacing: 6px;
+                            spacing: 8px;
                             CardTitle {
                                 text: "What Mic Guard caught";
                             }
-                            if root.model.catches.length == 0: Text {
+                            if root.model.catches.length == 0: Hint {
                                 text: "Nothing. Mic Guard didn't need to warn you.";
-                                font-size: 13px;
-                                color: Theme.text-3;
                                 wrap: word-wrap;
                             }
                             for catch in root.model.catches: MomentLine {
@@ -344,21 +320,16 @@ export component AfterScreen inherits Rectangle {
                                 text: "Make it a key";
                             }
                             for made[index] in root.model.make: HorizontalLayout {
-                                spacing: 10px;
+                                spacing: 12px;
                                 VerticalLayout {
                                     horizontal-stretch: 1;
                                     alignment: center;
-                                    Text {
+                                    Strong {
                                         text: made.label;
-                                        font-size: 13.5px;
-                                        font-weight: 600;
-                                        color: Theme.text;
                                         overflow: elide;
                                     }
-                                    Text {
+                                    Label {
                                         text: made.why;
-                                        font-size: 12.5px;
-                                        color: Theme.text-2;
                                         wrap: word-wrap;
                                     }
                                 }
@@ -375,20 +346,18 @@ export component AfterScreen inherits Rectangle {
                             CardTitle {
                                 text: "Next time";
                             }
-                            Text {
+                            Label {
                                 text: "A note for your next stream. The check before going live shows it.";
-                                font-size: 12.5px;
-                                color: Theme.text-2;
                                 wrap: word-wrap;
                             }
                             HorizontalLayout {
                                 spacing: 8px;
-                                note-box := LineEdit {
+                                note-box := TextField {
                                     horizontal-stretch: 1;
                                     min-height: 40px;
                                     text: root.model.next-time;
                                     placeholder-text: "Like: charge the phone first";
-                                    accessible-label: "Note for next time";
+                                    label: "Note for next time";
                                     accepted(words) => { root.next-time(words); }
                                 }
                                 Button {

@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -38,17 +37,17 @@ fun TourCard(step: Int, onNext: () -> Unit, onSkip: () -> Unit) {
     Column(
         Modifier
             .fillMaxWidth()
-            .padding(vertical = 6.dp)
-            .background(Midnight.surface2, RoundedCornerShape(Radius.m))
-            .border(1.dp, Midnight.accent, RoundedCornerShape(Radius.m))
+            .padding(vertical = 8.dp)
+            .background(Midnight.surface2, Shapes.m)
+            .border(1.dp, Midnight.accent, Shapes.m)
             .padding(12.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         BasicText(
             t(title) + "  ·  ${step + 1}/${TOUR.size}",
-            style = TextStyle(color = Midnight.text, fontSize = 16.sp, fontWeight = FontWeight.SemiBold),
+            style = TextRole.heading,
         )
-        BasicText(t(words), style = TextStyle(color = Midnight.text2, fontSize = 14.sp))
+        BasicText(t(words), style = TextRole.muted)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
             TourButton(t("Skip"), false, onSkip)
             TourButton(t(if (nextTourStep(step) == null) "Done" else "Next"), true, onNext)
@@ -60,10 +59,10 @@ fun TourCard(step: Int, onNext: () -> Unit, onSkip: () -> Unit) {
 private fun TourButton(words: String, main: Boolean, onClick: () -> Unit) {
     BasicText(
         words,
-        style = TextStyle(color = if (main) Midnight.bg else Midnight.text, fontSize = 14.sp, fontWeight = FontWeight.Medium),
+        style = TextStyle(color = if (main) Midnight.bg else Midnight.text, fontSize = Type.body, fontWeight = FontWeight.Medium),
         modifier = Modifier
             .heightIn(min = 44.dp)
-            .background(if (main) Midnight.accent else Midnight.surface3, RoundedCornerShape(Radius.s))
+            .background(if (main) Midnight.accent else Midnight.surface3, Shapes.s)
             .clickable(role = Role.Button, onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 12.dp),
     )

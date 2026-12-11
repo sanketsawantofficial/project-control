@@ -6,11 +6,11 @@ What to try on your laptop and phone, and what to tell me. About 30 minutes.
 
 1. On the download website, press **Download for Windows**, or download the `-setup-<version>.exe` file from the GitHub release "Latest test build".
 2. Run it. Windows may warn that the app isn't known yet (no paid signature in the free beta): **More info, Run anyway**.
-3. Still have the first Python app installed? Setup removes it for you; its decks stay and come over on first start.
+3. If Windows Firewall asks, press **Allow**: that is how your phone reaches the laptop.
 
 ## The PC app
 
-1. **First start:** it offers to bring your earlier decks over. Choose **Bring them over**. The earlier file is only read.
+1. **First start:** pick what the deck is for (Streaming brings in OBS), then a starting deck.
 2. **Home** says OBS is connected (open OBS if not).
 3. **Deck:** click a scene key: OBS switches, and the key says **On air** or **Showing**.
 4. **Panic:** press **Ctrl+Alt+P** while another app is in front. OBS cuts to your safe scene and mutes the mic. Then **Undo** on Home.
@@ -102,6 +102,34 @@ What to try on your laptop and phone, and what to tell me. About 30 minutes.
 69. **Looks on the phone:** Settings › Look › **Use on phones too** on. Pick **Neon Coast**: within a few seconds the phone should turn dark teal with pink buttons. Pick **Daylight**: the PC goes light, the phone stays dark. Pick **Midnight** to go back.
 70. **Key panel:** Deck › **Edit deck**, click a key. A panel should slide in from the right. Say whether it covers any keys at your laptop's size, and whether **Done** and Esc close it.
 71. **Slint badge:** on the download website, the small Slint badge should be at the very bottom; clicking it opens the licences page at **Made with Slint**. The PC app's **About** no longer shows it.
+72. **The app's own top bar:** the window has no Windows title bar now; the bar at the top holds the sidebar button, **Find anything**, the on-air chip, then minimise, maximise and close. Try each, and tell me which fails:
+    1. Drag the bar's empty space: the window moves.
+    2. Double-click it: the window maximises; again: it comes back.
+    3. Drag the bar to the screen's left or right edge: it snaps to half the screen.
+    4. Hold the mouse on the maximise button (Windows 11): Snap layouts should appear.
+    5. Resize from each edge and each corner.
+    6. Maximise at 125% and 150% display scaling (Windows Settings › Display › Scale): the bar and buttons stay sharp and in place.
+    7. With two screens, move it to the other one and maximise there.
+    8. Press close: it should ask Keep running or Quit, as before.
+    9. Right-click the bar's empty space: Windows' window menu should open.
+    If the bar won't move, resize or snap: Settings › The window › **Use Windows' title bar** brings Windows' own bar back.
+73. **Your phone on the PC:** Deck page: your keys should show inside a phone, three across. Press **On its side**: three rows. Compare with your real phone held both ways and tell me what differs.
+74. **Settings by what you use:** Settings › What you use: switch **Chat** off. Its section and its line in **Jump to** should go; switch it on and they come back. In **Look**, click a look card, an accent dot, and move **Text size** to Larger: does every page's text grow, and does anything get cut off?
+75. **The phone's look:** on the phone, open the sliders button › Text size and drag from A to A: does every word grow? Open Levels: are − and + easy to hit? Unpair and pair again: is the pairing screen clear? Tell me anything that looks unfinished.
+76. **Tooltips:** rest the mouse on **Panic** on Home, on the sidebar's fold button, and on the (i) beside Settings › OBS Studio › Use OBS. A short line should appear after a moment and go when you move away. Fold the sidebar and rest on an icon: its name shows. On the phone, press and hold the eye at the top: "Preview" shows for a moment.
+77. **The new logo:** after installing, look for the K mark on Setup.exe, the Start menu entry, the taskbar while the app is open, the tray by the clock, and the top bar. On the phone, find the app on the home screen: the same mark, and in themed icons (Android 13 and newer) a one-colour K. Tell me anywhere the old plain icon still shows.
+78. **Drag and drop:** Deck › Edit deck: drag the first key onto the fourth. The others should slide to make room, and it lands there. A plain click still opens the key. On Sounds › Pads, drag a pad; on a routine, drag a step down. Does anything feel slow or jumpy on your laptop?
+79. **App logos:** make an app key (Edit deck › Add a key › Open an app, pick Spotify, Chrome or any program). On the phone it should show only the program's own logo. Turn on Look › This phone › Show words: the name comes back. If you have app keys from before, restart the PC app: they should get their logos too.
+80. **More icons:** Edit deck › pick a key › Choose an icon. The drop-down should list 9 groups (Stream to Symbols). Open Gaming and Media: do the icons read clearly on the key and on the phone?
+81. **Ready decks:** Edit deck › New deck: under the starting decks, find Editing apps, Office, Gaming and Everyday. Press Use on the one for an app you have (Premiere Pro, CapCut, PowerPoint…), save, and try a few keys in that app.
+82. **Macros:** Edit deck › pick a key › add steps: Only if a program… (notepad.exe, is in front), Hold keys down (shift), Type a text snippet (hello), Let keys go (shift), Repeat the steps above (3). Open Notepad and press the key: HELLO three times? Press it with Notepad behind another window: nothing should happen.
+83. **Key types:** add a Counter, a Stopwatch and a Countdown (1 minute) from Timers and counters. Tap each on the phone: does the key count? Long press the Counter: back to 0? Play music in Spotify or Chrome and add App volume down (spotify.exe or chrome.exe): does only that app get quieter, and does the key say its level? Try Choose sound output and Close the window (long press) on Notepad.
+84. **vMix or Streamlabs** (if you use one): for vMix, turn on Settings › Web in vMix, then in our Settings › Other apps type 127.0.0.1, and add a vMix function key (Cut). For Streamlabs Desktop, copy its token from Settings › Remote Control › Show details into ours, and add a Streamlabs scene key. Press them: does the app do it, and does the key say so? Tell me any words it shows if not.
+85. **VoiceMeeter, Elgato, Home Assistant** (any you have): with VoiceMeeter open, add VoiceMeeter mute on/off (Input 1) and press it: does VoiceMeeter’s mute light up? For an Elgato light, type its address (from Control Center) in Settings › Other apps and try Light on/off. For Home Assistant, add its address and a long-lived token, then a key with light.toggle and one of your lights.
+86. **Panels on the Deck page:** open the Deck page. Beside the phone you see Mic and What happened. Press **Panels**, tick Sounds and Before you go live, then pick Under the phone: do they move under it? Close and open the app: are they kept? With all four showing while streaming, how much CPU does the PC app use in Task Manager?
+87. **The phone's dock:** on the phone, open Look › Tools in the dock and tick Sounds and Levels. Do they show next to the mic and Panic, and does each open its page? Pick Left under Panic, and the dock on its side, then turn the phone: is the dock on the left?
+88. **More settings:** open Settings and scroll to the end: is there a **More settings** button after About? Pick Effects in Jump to: does it open the fold and take you there?
+89. **Your picture:** on the PC, Settings › Profile, **Choose a picture…** and pick a photo. Does it show round in Settings, and on the phone beside the deck's name? Press **Remove**: does the phone show the first letter of your name instead?
 
 ## Tell me
 

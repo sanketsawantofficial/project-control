@@ -45,6 +45,42 @@ pub fn set_chat(settings: &mut Settings, site: &str, text: &str) -> Result<(), S
     Ok(())
 }
 
+/// Where another app is ("vmix" → "127.0.0.1:8088"), or its token; empty for none.
+pub fn set_connection(settings: &mut Settings, name: &str, text: &str) -> Result<(), String> {
+    let text = text.trim();
+    let app = deck_apps::app(name.strip_suffix(".token").unwrap_or(name))
+        .ok_or("That isn't an app this PC knows")?;
+    if !text.is_empty() {
+        if name.ends_with(".token") {
+            deck_apps::Connection::read(app, "", text)?;
+        } else {
+            let no_token = deck_apps::App {
+                token: false,
+                ..*app
+            };
+            deck_apps::Connection::read(&no_token, text, "")?;
+        }
+    }
+    if text.is_empty() {
+        settings.connections.remove(name);
+    } else {
+        settings
+            .connections
+            .insert(name.to_string(), text.to_string());
+    }
+    Ok(())
+}
+
+/// The person's own picture on their phones (plan 5.3): "picture:<id>" of one this
+/// PC made, or empty for none.
+pub fn set_me_picture(settings: &mut Settings, icon: &str) -> Result<(), String> {
+    if !icon.is_empty() && deck_core::pictures::id_of(icon).is_none() {
+        return Err("That picture can't be used".into());
+    }
+    settings.me_picture = icon.to_string();
+    Ok(())
+}
+
 /// The person's colour on their phones: one of the key colours, or none.
 pub fn set_me_color(settings: &mut Settings, color: &str) -> Result<(), String> {
     if !color.is_empty() && !KEY_COLORS.contains(&color) {

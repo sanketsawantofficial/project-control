@@ -1707,7 +1707,18 @@ async fn phones_take_the_pcs_accent_and_contrast_unless_turned_off() {
         "after the guard"
     );
     assert_eq!(look["contrast"], "high");
-    assert!(look.get("surfaces").is_none(), "Midnight: the phone's own");
+    assert_eq!(look["keyStyle"], "soft", "phones draw keys the PC's way");
+    assert_eq!(
+        look["surfaces"]["bg"], "#000000",
+        "the default, AMOLED Black, turns the phone black"
+    );
+    settings.look = "midnight".into();
+    r.hub.change_settings(settings.clone());
+    assert_eq!(
+        r.hub.deck_message()["look"]["surfaces"]["bg"],
+        "#0A0912",
+        "Midnight goes to the phone too: the phone's own look is AMOLED Black"
+    );
     // A dark look takes its surfaces to the phone; a light one stays on the PC
     settings.look = "neon-coast".into();
     r.hub.change_settings(settings.clone());
@@ -1911,4 +1922,181 @@ async fn a_press_is_counted_after_its_answer_and_scenes_never() {
         !sent.iter().any(|m| matches!(m, Outgoing::Pressed(..))),
         "Try this key never counts"
     );
+}
+
+#[test]
+fn a_key_that_needs_nothing_picked_shows_its_icon_alone() {
+    use deck_core::hub::icon_alone;
+    let alone = |id: &str| icon_alone(&Action::new(id, &[]));
+    // Clear on their own: they need nothing picked
+    for id in [
+        "stream.start",
+        "record.toggle",
+        "replay.save",
+        "chapter.add",
+        "work.copy",
+        "zoom.mute",
+    ] {
+        assert!(alone(id), "{id} should show its icon alone");
+    }
+    // Their name says which one: a scene, a source, an app, keys, or what a number counts
+    for id in [
+        "scene",
+        "mute.toggle",
+        "app",
+        "website",
+        "hotkey",
+        "text",
+        "number.live",
+        "sound",
+    ] {
+        assert!(!alone(id), "{id} keeps its name");
+    }
+}
+
+#[tokio::test]
+async fn only_a_key_as_the_app_made_it_and_alone_with_its_icon_shows_the_icon_alone() {
+    let mut r = rig().await;
+    let mut settings = r.hub.settings();
+    let mut own_icon = key("Save a clip", Action::new("replay.save", &[]));
+    own_icon.icon = "star".into();
+    settings.profiles[0].pages[0].keys = vec![
+        key("Go live", Action::new("stream.start", &[])),
+        key("Clip for TikTok", Action::new("replay.save", &[])),
+        own_icon,
+        key("Teams: mute on/off", Action::new("teams.mute", &[])),
+        key("Zoom: mute on/off", Action::new("zoom.mute", &[])),
+    ];
+    r.hub.change_settings(settings);
+    r.drain();
+    let deck = r.hub.deck_message();
+    let keys = deck["pages"][0]["keys"].as_array().unwrap();
+    let alone = |i: usize| keys[i]["iconOnly"] == true;
+    assert!(alone(0), "Go live, as the app made it");
+    assert!(!alone(1), "a name of your own shows");
+    assert!(!alone(2), "an icon of your own keeps its name");
+    assert!(
+        !alone(3) && !alone(4),
+        "two mic keys on one page keep their names"
+    );
+}
+
+#[tokio::test]
+async fn an_app_key_with_its_programs_icon_shows_the_logo_alone() {
+    // Plan 7.2: the app's own logo is the key; the name stays for screen readers
+    let mut r = rig().await;
+    let mut settings = r.hub.settings();
+    let app = |icon: &str| {
+        let mut k = key(
+            "Spotify",
+            Action::new("app", &[("path", "C:\\Spotify.exe")]),
+        );
+        k.icon = icon.into();
+        k
+    };
+    settings.profiles[0].pages[0].keys = vec![app("picture:0123456789abcdef"), app("")];
+    r.hub.change_settings(settings);
+    r.drain();
+    let deck = r.hub.deck_message();
+    let keys = deck["pages"][0]["keys"].as_array().unwrap();
+    assert_eq!(
+        keys[0]["iconOnly"], true,
+        "the program's own icon shows alone"
+    );
+    assert_eq!(
+        keys[0]["label"], "Spotify",
+        "the name still goes to the phone"
+    );
+    assert_ne!(
+        keys[1]["iconOnly"], true,
+        "the plain app icon keeps its name"
+    );
+}
+
+#[tokio::test]
+async fn counter_stopwatch_and_countdown_keys_count_on_the_key() {
+    let mut r = rig().await;
+    let mut settings = r.hub.settings();
+    let keys = &mut settings.profiles[0].pages[0].keys;
+    keys.push(key("Deaths", Action::new("counter", &[])));
+    keys.push(key("Run", Action::new("stopwatch", &[])));
+    keys.push(key("Tea", Action::new("countdown", &[("minutes", "3")])));
+    r.hub.change_settings(settings);
+    r.drain();
+    let (deaths, run, tea) = (r.key_id("Deaths"), r.key_id("Run"), r.key_id("Tea"));
+    let words = |r: &Rig, id: &str| {
+        let state = r.hub.state_message();
+        (
+            state["keyWords"][id]["text"]
+                .as_str()
+                .unwrap_or("")
+                .to_string(),
+            state["keyWords"][id]["tone"]
+                .as_str()
+                .unwrap_or("")
+                .to_string(),
+        )
+    };
+    assert_eq!(words(&r, &deaths).0, "0");
+    assert_eq!(words(&r, &tea), ("3:00".into(), "neutral".into()));
+    // A counter adds one a tap; a long press sets it back to 0
+    r.press("Deaths").await;
+    let (ack, _) = r.press("Deaths").await;
+    assert_eq!(ack["toast"], "Count: 2", "{ack}");
+    assert_eq!(words(&r, &deaths).0, "2");
+    let (ack, _) = r.press_slot("Deaths", "long_press").await;
+    assert_eq!(ack["ok"], true, "{ack}");
+    assert_eq!(words(&r, &deaths).0, "0");
+    // Phones learn that a long press resets
+    let deck = r.hub.deck_message().to_string();
+    assert!(deck.contains("\"Reset\""));
+    // A stopwatch runs, then pauses
+    r.press("Run").await;
+    assert_eq!(words(&r, &run), ("0:00".into(), "on".into()));
+    r.press("Run").await;
+    assert_eq!(words(&r, &run).1, "neutral");
+    // A countdown runs from its minutes, and a second tap stops it
+    r.press("Tea").await;
+    assert_eq!(words(&r, &tea), ("3:00".into(), "on".into()));
+    r.press("Tea").await;
+    assert_eq!(words(&r, &tea), ("3:00".into(), "neutral".into()));
+}
+
+#[tokio::test]
+async fn a_deleted_stopwatch_stops_counting() {
+    let mut r = rig().await;
+    let mut settings = r.hub.settings();
+    settings.profiles[0].pages[0]
+        .keys
+        .push(key("Run", Action::new("stopwatch", &[])));
+    r.hub.change_settings(settings.clone());
+    r.drain();
+    r.press("Run").await;
+    let run = r.key_id("Run");
+    assert_eq!(r.hub.state_message()["keyWords"][&run]["tone"], "on");
+    settings.profiles[0].pages[0].keys.pop();
+    r.hub.change_settings(settings);
+    assert!(r.hub.state_message()["keyWords"].get(&run).is_none());
+}
+
+#[tokio::test]
+async fn the_persons_own_picture_goes_to_phones_like_a_key_picture() {
+    let folder =
+        std::env::temp_dir().join(format!("deck-hub-me-picture-{}", deck_core::deck::new_id()));
+    let icon = deck_core::pictures::add_pixels(&folder, 2, 2, [200, 9, 9, 255].repeat(4)).unwrap();
+    let id = icon.trim_start_matches("picture:").to_string();
+    let mut settings = settings();
+    settings.me_name = "Riya".into();
+    settings.me_picture = icon.clone();
+    let runner = Arc::new(Runner::new(None, Arc::new(FakeLaptop::new())));
+    let (hub, mut out) = Hub::new(settings, runner);
+    hub.set_pictures(folder.clone());
+    let sent = messages(&mut out);
+    assert!(sent
+        .iter()
+        .any(|m| m["type"] == "key_picture" && m["id"] == id.as_str()));
+    let me = &hub.deck_message()["me"];
+    assert_eq!(me["name"], "Riya");
+    assert_eq!(me["picture"], icon.as_str());
+    std::fs::remove_dir_all(folder).unwrap();
 }

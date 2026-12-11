@@ -108,7 +108,10 @@ impl Camera {
         self.adapter.window().set_size(size);
         ui::show(&self.window, view);
         ui::tick(&self.window, view);
-        // Ten seconds on: a toast from earlier has gone, as it would have
+        // A first frame makes the parts that just came in (a page, a dialog), whose fade
+        // starts as they are made; ten seconds on, the fades are done and a toast from
+        // earlier has gone, as they would have
+        let _ = self.window.window().take_snapshot();
         slint::platform::update_timers_and_animations();
         self.clock.set(self.clock.get() + Duration::from_secs(10));
         slint::platform::update_timers_and_animations();
@@ -150,7 +153,16 @@ fn main() {
     let data = std::env::temp_dir().join(format!("deck-shots-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&data);
     std::fs::create_dir_all(data.join("pc")).expect("a data folder");
-    let settings = deck();
+    let mut settings = deck();
+    // The person's own picture (plan 5.3): a soft two-colour square, made here
+    let pixels: Vec<u8> = (0..96u32 * 96)
+        .flat_map(|i| {
+            let (x, y) = (i % 96, i / 96);
+            [(120 + x) as u8, (80 + y) as u8, (230 - x / 2) as u8, 255]
+        })
+        .collect();
+    settings.me_picture = deck_core::pictures::add_pixels(&data.join("pc"), 96, 96, pixels)
+        .expect("a picture of the person");
     deck_core::store::save(
         &data.join("pc").join(deck_core::store::DECK_FILE),
         &settings,
@@ -181,7 +193,6 @@ fn main() {
     .expect("the counts");
     let options = Options {
         folder: data.join("pc"),
-        shared: data.clone(),
         obs: ObsChoice::At {
             url: fake.url(),
             password: None,
@@ -361,8 +372,26 @@ fn main() {
     // The sizes the build guide asks for (section 10): a small laptop and a big screen
     camera.shoot("deck-small", &engine.snapshot(), 960, 600);
     camera.shoot("deck-large", &engine.snapshot(), 1920, 1080);
+    // The sidebar folded to its icons (plan 6.3)
+    let mut folded = engine.snapshot();
+    std::sync::Arc::make_mut(&mut folded.settings).sidebar_folded = true;
+    camera.shoot("deck-folded", &folded, 1280, 800);
+    // Panic's side panel, opened from the Deck page (plan 6.7)
+    camera.window.set_panel("panic".into());
+    camera.shoot("deck-panic-panel", &engine.snapshot(), 1280, 800);
+    camera.window.set_panel("".into());
     camera.window.invoke_edit_deck();
     wait(&engine, "OBS's names", |view| !view.names.scenes.is_empty());
+    // Drag and drop (plan 7.1): the first key on its way to the fourth place
+    camera.window.set_shot_drag_from(0);
+    camera.window.set_shot_drag_to(3);
+    camera.shoot("deck-drag", &engine.snapshot(), 1280, 800);
+    camera.window.set_shot_drag_from(-1);
+    camera.window.set_shot_drag_to(-1);
+    // New deck: the templates, then the ready decks for your apps (plan 9.3)
+    camera.window.set_shot_new_deck(true);
+    camera.shoot("deck-new", &engine.snapshot(), 1280, 3000);
+    camera.window.set_shot_new_deck(false);
     camera.window.invoke_key_clicked(1);
     camera.shoot("deck-edit", &engine.snapshot(), 1280, 800);
     camera.window.invoke_change_action();
@@ -444,6 +473,22 @@ fn main() {
     }
     camera.window.set_page("sounds".into());
     camera.shoot("sounds", &engine.snapshot(), 1280, 800);
+    // The Deck page with its panels, now there are sounds to play from them
+    camera.window.set_page("deck".into());
+    if let Some(page) =
+        slint::Model::iter(&camera.window.get_deck().tabs).position(|tab| tab.kind == "page")
+    {
+        camera.window.invoke_tab_picked(page as i32);
+    }
+    // The panels (plan 6.10): all four, under the phone
+    let mut panels = engine.snapshot();
+    let settings = std::sync::Arc::make_mut(&mut panels.settings);
+    settings.deck_panels = deck_core::deck::DECK_PANELS
+        .iter()
+        .map(|name| name.to_string())
+        .collect();
+    settings.panels_below = true;
+    camera.shoot("deck-panels", &panels, 1280, 1400);
     camera.window.set_page("home".into());
 
     // About
@@ -466,12 +511,29 @@ fn main() {
         camera.window.set_page("deck".into());
         camera.shoot(&format!("{name}-deck"), &engine.snapshot(), 1280, 800);
     }
+    // The key styles (Settings › Look › Keys), in the default look
+    engine.change_settings(|s| s.look = deck_core::looks::DEFAULT_LOOK.into());
+    for style in ["solid", "outline"] {
+        engine.change_settings(|s| s.key_style = style.into());
+        wait(&engine, "the key style", |view| {
+            view.settings.key_style == style
+        });
+        camera.window.set_page("deck".into());
+        camera.window.invoke_tab_picked(0);
+        camera.shoot(&format!("deck-{style}"), &engine.snapshot(), 1280, 800);
+    }
+    engine.change_settings(|s| s.key_style = "soft".into());
+    wait(&engine, "soft keys again", |view| {
+        view.settings.key_style == "soft"
+    });
+
+    // Back to the default look for the rest
     engine.change_settings(|s| {
-        s.look = "midnight".into();
+        s.look = deck_core::looks::DEFAULT_LOOK.into();
         s.accent = "violet".into();
     });
-    wait(&engine, "Midnight again", |view| {
-        view.settings.look == "midnight"
+    wait(&engine, "the default look again", |view| {
+        view.settings.look == deck_core::looks::DEFAULT_LOOK
     });
     camera.window.set_page("home".into());
 
@@ -485,7 +547,22 @@ fn main() {
     slint::platform::update_timers_and_animations(); // runs the window's "changed page"
     wait(&engine, "the mic's level", |view| view.mic_level.is_some());
     camera.shoot("settings", &engine.snapshot(), 1280, 800);
-    camera.shoot("settings-all", &engine.snapshot(), 1280, 3300);
+    camera.shoot("settings-small", &engine.snapshot(), 960, 600);
+    camera.shoot("settings-all", &engine.snapshot(), 1280, 6800);
+    // More settings open (plan 6.11): the sections changed rarely, under the fold
+    camera.window.set_settings_more(true);
+    camera.shoot("settings-more", &engine.snapshot(), 1280, 7400);
+    camera.window.set_settings_more(false);
+    // Modules switched off put their settings away; larger text (plan 6.9)
+    let mut trimmed = engine.snapshot();
+    {
+        let settings = std::sync::Arc::make_mut(&mut trimmed.settings);
+        settings.hidden_modules = ["chat", "plan", "alerts", "games", "shortcuts"]
+            .map(String::from)
+            .to_vec();
+        settings.text_size = 110;
+    }
+    camera.shoot("settings-modules-off", &trimmed, 1280, 4700);
     camera.window.set_page("home".into());
     slint::platform::update_timers_and_animations();
     fake.stop_meters();
@@ -498,6 +575,16 @@ fn main() {
     // Starting over brings the first run back
     engine.start_over().expect("started over");
     camera.shoot("first-run", &engine.snapshot(), 1280, 800);
+    // What it's for: Gaming and Streaming; Streaming brings OBS's part in
+    engine.change_settings(|s| {
+        deck_core::deck::toggle_use(s, "gaming");
+        deck_core::deck::toggle_use(s, "streaming");
+    });
+    wait(&engine, "the uses", |view| view.settings.uses.len() == 2);
+    camera.shoot("first-run-uses", &engine.snapshot(), 1280, 800);
+    // The starting decks, the ones for Gaming and Streaming first
+    camera.window.set_first_run_step(2);
+    camera.shoot("first-run-decks", &engine.snapshot(), 1280, 800);
 
     runtime.block_on(async move { drop(phone.next().await) });
     engine.stop();

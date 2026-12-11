@@ -1,10 +1,11 @@
 // Routines (module 76): When this happens, Then run these steps. Each step waits for OBS;
 // Panic stops a routine before its next step. Recent runs say where one stopped and why.
-import { ScrollView, LineEdit, ComboBox, CheckBox } from "std-widgets.slint";
+import { ScrollView } from "std-widgets.slint";
 import { Theme, Icons } from "theme.slint";
-import { Button, Card, CardTitle, Chip, Icon } from "parts.slint";
+import { TextField, Select, Check, Switch } from "controls.slint";
+import { Button, Card, CardTitle, Chip, Icon, Strong, Label, Body, Caption, LabelStrong, Hint, Muted } from "parts.slint";
 import { FieldItem, FieldRow } from "deck.slint";
-import { Switch } from "settings.slint";
+
 
 export struct RoutineRow {
     id: string,
@@ -59,20 +60,17 @@ component RoutineLine inherits Rectangle {
         clicked => { root.edit(); }
     }
     HorizontalLayout {
-        padding: 10px;
+        padding: 12px;
         spacing: 12px;
         VerticalLayout {
             horizontal-stretch: 1;
-            spacing: 3px;
+            spacing: 4px;
             alignment: center;
             HorizontalLayout {
                 spacing: 8px;
                 alignment: start;
-                Text {
+                Strong {
                     text: root.item.name;
-                    font-size: 14.5px;
-                    font-weight: 600;
-                    color: Theme.text;
                     overflow: elide;
                 }
                 if root.item.waiting: Chip {
@@ -84,10 +82,8 @@ component RoutineLine inherits Rectangle {
                     dot: false;
                 }
             }
-            Text {
+            Label {
                 text: root.item.when + " · " + root.item.steps;
-                font-size: 12.5px;
-                color: Theme.text-2;
                 overflow: elide;
             }
         }
@@ -109,34 +105,28 @@ component RunLine {
     in property <RunRow> run;
     min-height: 44px;
     HorizontalLayout {
-        spacing: 10px;
+        spacing: 12px;
         Icon {
             path: root.run.ok ? Icons.check : Icons.alert;
             color: root.run.ok ? Theme.ok : Theme.warn;
             size: 16px;
             y: (parent.height - self.height) / 2;
         }
-        Text {
+        Label {
             text: root.run.time;
             min-width: 64px;
             vertical-alignment: center;
             font-family: "IBM Plex Mono";
-            font-size: 12.5px;
-            color: Theme.text-2;
         }
         VerticalLayout {
             horizontal-stretch: 1;
             alignment: center;
-            Text {
+            Body {
                 text: root.run.name + ": " + root.run.text;
-                font-size: 13.5px;
-                color: Theme.text;
                 wrap: word-wrap;
             }
-            Text {
+            Caption {
                 text: root.run.why;
-                font-size: 12px;
-                color: Theme.text-3;
                 wrap: word-wrap;
             }
         }
@@ -158,6 +148,8 @@ component RoutineEditorCard inherits Card {
     callback add-step(string);
     callback pick-step(int);
     callback move-step(int);
+    // Drag a step to a new place (plan 7.1); ↑ and ↓ do the same without a drag
+    callback move-step-to(int, int);
     callback remove-step();
     callback field(string, string);
     callback browse(string);
@@ -165,43 +157,41 @@ component RoutineEditorCard inherits Card {
     callback cancel();
     callback delete();
     property <string> adding: "Add a step…";
+    // The drag: the step held, and the place it would land
+    property <int> drag-from: -1;
+    property <int> drag-to: -1;
+    property <bool> just-dragged;
     VerticalLayout {
         spacing: 12px;
         CardTitle {
             text: root.draft.new ? "New routine" : "Edit routine";
         }
-        Text {
+        LabelStrong {
             text: "Name";
-            font-size: 12.5px;
-            font-weight: 600;
-            color: Theme.text-2;
         }
-        LineEdit {
+        TextField {
             text: root.draft.name;
-            accessible-label: "Routine name";
+            label: "Routine name";
             edited(text) => { root.name(text); }
         }
-        Text {
+        LabelStrong {
             text: "When";
-            font-size: 12.5px;
-            font-weight: 600;
-            color: Theme.text-2;
         }
-        ComboBox {
+        Select {
             model: root.whens;
             current-value: root.draft.when;
             selected(value) => { root.when(value); }
         }
         if root.draft.when == "At a time of day": HorizontalLayout {
-            spacing: 10px;
-            LineEdit {
+            spacing: 12px;
+            TextField {
                 width: 120px;
                 text: root.draft.time;
                 placeholder-text: "09:00";
-                accessible-label: "Time, hours and minutes";
+                label: "Time, hours and minutes";
                 edited(text) => { root.time(text); }
             }
-            ComboBox {
+            Select {
                 horizontal-stretch: 1;
                 model: root.days;
                 current-value: root.draft.days;
@@ -210,20 +200,18 @@ component RoutineEditorCard inherits Card {
         }
         if root.draft.when == "A program opens" || root.draft.when == "A program comes to the front": VerticalLayout {
             spacing: 4px;
-            LineEdit {
+            TextField {
                 text: root.draft.app;
                 placeholder-text: "zoom.exe";
-                accessible-label: "The program's file name";
+                label: "The program's file name";
                 edited(text) => { root.app(text); }
             }
-            Text {
+            Caption {
                 text: "Its file name, as Task Manager shows it. Only the name is read, never a window.";
-                font-size: 12px;
-                color: Theme.text-3;
                 wrap: word-wrap;
             }
         }
-        CheckBox {
+        Check {
             text: "Not for streaming: wait while I'm live, then run";
             checked: root.draft.waits;
             toggled => { root.waits(self.checked); }
@@ -232,16 +220,11 @@ component RoutineEditorCard inherits Card {
             height: 1px;
             background: Theme.line;
         }
-        Text {
+        LabelStrong {
             text: "Then";
-            font-size: 12.5px;
-            font-weight: 600;
-            color: Theme.text-2;
         }
-        if root.draft.steps.length == 0: Text {
+        if root.draft.steps.length == 0: Hint {
             text: "No steps yet. Each step waits for OBS to say it's done before the next.";
-            font-size: 13px;
-            color: Theme.text-3;
             wrap: word-wrap;
         }
         for step[i] in root.draft.steps: Rectangle {
@@ -250,38 +233,63 @@ component RoutineEditorCard inherits Card {
             border-width: 1px;
             border-color: i == root.draft.step ? Theme.accent : Theme.line;
             background: i == root.draft.step ? Theme.surface-2 : transparent;
+            // The step being dragged fades; a line shows where it would land
+            opacity: i == root.drag-from ? 0.4 : 1;
+            if root.drag-from >= 0 && root.drag-to == i && i != root.drag-from: Rectangle {
+                y: root.drag-to < root.drag-from ? -7px : parent.height + 5px;
+                height: 2px;
+                border-radius: self.height / 2;
+                background: Theme.link;
+            }
             TouchArea {
-                clicked => { root.pick-step(i); }
+                mouse-cursor: self.pressed && root.drag-from >= 0 ? MouseCursor.grabbing : MouseCursor.pointer;
+                clicked => {
+                    if root.just-dragged { root.just-dragged = false; } else { root.pick-step(i); }
+                }
+                pointer-event(e) => {
+                    if e.kind == PointerEventKind.down { root.just-dragged = false; }
+                    if e.kind == PointerEventKind.up && root.drag-from == i {
+                        if root.drag-to >= 0 && root.drag-to != i { root.move-step-to(i, root.drag-to); }
+                        root.just-dragged = true;
+                        root.drag-from = -1;
+                        root.drag-to = -1;
+                    }
+                }
+                moved => {
+                    if root.drag-from < 0 && abs(self.mouse-y - self.pressed-y) > 8px { root.drag-from = i; }
+                    if root.drag-from == i {
+                        // Rows are one line each, 12 px apart
+                        root.drag-to = clamp(i + round((self.mouse-y - self.pressed-y) / (parent.height + 12px)), 0, root.draft.steps.length - 1);
+                    }
+                }
             }
             HorizontalLayout {
                 padding-left: 12px;
-                padding-right: 6px;
-                spacing: 6px;
-                Text {
+                padding-right: 8px;
+                spacing: 8px;
+                Body {
                     text: (i + 1) + ". " + step;
                     vertical-alignment: center;
-                    font-size: 13.5px;
-                    color: Theme.text;
                     horizontal-stretch: 1;
                     overflow: elide;
                 }
                 if i == root.draft.step: Button {
                     compact: true;
-                    icon: "M12 19V5 M6 11l6-6 6 6";
+                    icon: "M12 19L12 5 M6 11L10.59 6.41Q12 5 13.41 6.41L18 11";
                     description: "Move this step earlier";
                     enabled: i > 0;
                     clicked => { root.move-step(-1); }
                 }
                 if i == root.draft.step: Button {
                     compact: true;
-                    icon: "M12 5v14 M6 13l6 6 6-6";
+                    icon: "M12 5L12 19 M6 13L10.59 17.59Q12 19 13.41 17.59L18 13";
                     description: "Move this step later";
                     enabled: i < root.draft.steps.length - 1;
                     clicked => { root.move-step(1); }
                 }
                 if i == root.draft.step: Button {
                     compact: true;
-                    icon: "M4 7h16 M10 11v6 M14 11v6 M6 7l1 13h10l1-13 M9 7V4h6v3";
+                    icon: "M4 7L20 7 M10 11L10 17 M14 11L14 17 M6 7L6.85 18.01Q7 20 9 20L15 20Q17 20 17.15 18.01L18 7 M9 7L9 5.5Q9 4 10.5 4L13.5 4Q15 4 15 5.5L15 7";
                     description: "Remove this step";
                     clicked => { root.remove-step(); }
                 }
@@ -292,7 +300,7 @@ component RoutineEditorCard inherits Card {
             changed(name, value) => { root.field(name, value); }
             browse(name) => { root.browse(name); }
         }
-        ComboBox {
+        Select {
             model: root.library-words;
             current-value: root.adding;
             selected(value) => {
@@ -308,16 +316,14 @@ component RoutineEditorCard inherits Card {
                 color: Theme.warn;
                 size: 16px;
             }
-            Text {
+            Label {
                 text: problem;
-                font-size: 12.5px;
-                color: Theme.text-2;
                 wrap: word-wrap;
                 horizontal-stretch: 1;
             }
         }
         HorizontalLayout {
-            spacing: 10px;
+            spacing: 12px;
             alignment: end;
             Button {
                 text: "Delete";
@@ -353,6 +359,8 @@ export component RoutinesScreen inherits Rectangle {
     callback add-step(string);
     callback pick-step(int);
     callback move-step(int);
+    // Drag a step to a new place (plan 7.1); ↑ and ↓ do the same without a drag
+    callback move-step-to(int, int);
     callback remove-step();
     callback field(string, string);
     callback browse(string);
@@ -367,11 +375,11 @@ export component RoutinesScreen inherits Rectangle {
         content-height: page.preferred-height;
         page := VerticalLayout {
             width: sv.visible-width;
-            padding-left: 32px;
-            padding-right: 32px;
-            padding-top: 28px;
+            padding-left: Theme.side(sv.visible-width);
+            padding-right: Theme.side(sv.visible-width);
+            padding-top: 32px;
             padding-bottom: 32px;
-            spacing: 16px;
+            spacing: Theme.space-6;
             alignment: start;
 
             HorizontalLayout {
@@ -381,21 +389,19 @@ export component RoutinesScreen inherits Rectangle {
                     spacing: 2px;
                     Text {
                         text: "Routines";
-                        font-size: 24px;
+                        font-size: Theme.type-title;
                         font-weight: 600;
                         color: Theme.text;
                     }
-                    Text {
+                    Muted {
                         text: "When this happens, do these steps. Each step waits for OBS; Panic stops a routine.";
-                        font-size: 13.5px;
-                        color: Theme.text-2;
                         wrap: word-wrap;
                     }
                 }
                 Button {
                     text: "New routine";
                     kind: "primary";
-                    icon: "M12 5v14 M5 12h14";
+                    icon: "M12 5L12 19 M5 12L19 12";
                     clicked => { root.new-routine(); }
                 }
             }
@@ -413,10 +419,8 @@ export component RoutinesScreen inherits Rectangle {
                             CardTitle {
                                 text: "Your routines";
                             }
-                            if root.model.routines.length == 0: Text {
+                            if root.model.routines.length == 0: Hint {
                                 text: "None yet. New routine makes one: say When, then add its steps.";
-                                font-size: 13px;
-                                color: Theme.text-3;
                                 wrap: word-wrap;
                             }
                             for row in root.model.routines: RoutineLine {
@@ -441,6 +445,7 @@ export component RoutinesScreen inherits Rectangle {
                         add-step(value) => { root.add-step(value); }
                         pick-step(index) => { root.pick-step(index); }
                         move-step(by) => { root.move-step(by); }
+                        move-step-to(from, to) => { root.move-step-to(from, to); }
                         remove-step => { root.remove-step(); }
                         field(name, value) => { root.field(name, value); }
                         browse(name) => { root.browse(name); }
@@ -452,24 +457,20 @@ export component RoutinesScreen inherits Rectangle {
                 Card {
                     horizontal-stretch: 2;
                     VerticalLayout {
-                        spacing: 6px;
+                        spacing: 8px;
                         alignment: start;
                         CardTitle {
                             text: "Recent runs";
                         }
-                        if root.model.runs.length == 0: Text {
+                        if root.model.runs.length == 0: Hint {
                             text: "Nothing ran yet. Each run shows here: what started it and how it went.";
-                            font-size: 13px;
-                            color: Theme.text-3;
                             wrap: word-wrap;
                         }
                         for run in root.model.runs: RunLine {
                             run: run;
                         }
-                        Text {
+                        Caption {
                             text: "Kept until the app quits.";
-                            font-size: 12px;
-                            color: Theme.text-3;
                         }
                     }
                 }

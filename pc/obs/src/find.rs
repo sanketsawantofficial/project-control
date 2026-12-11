@@ -1,5 +1,4 @@
-//! Find OBS's own remote-control settings on this computer (the twin of
-//! `project_control/obs/find.py`).
+//! Find OBS's own remote-control settings on this computer.
 //!
 //! OBS keeps the port and password of its WebSocket server in a small file. Reading it
 //! means the streamer never has to copy a password by hand. We only ever read these

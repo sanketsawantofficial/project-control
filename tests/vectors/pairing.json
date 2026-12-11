@@ -1,5 +1,5 @@
 {
-  "about": "The new link's pairing number and sign-in proof, worked out by scripts/link_vectors.py from the spec in docs/rebuild-architecture.md. All values are base64url without padding.",
+  "about": "The new link's pairing number and sign-in proof, worked out by scripts/link-vectors.mjs from the spec in docs/rebuild-architecture.md. All values are base64url without padding.",
   "pairing": [
     {
       "fingerprint": "JTA7RlFcZ3J9iJOeqbS_ytXg6_YBDBciLThDTllkb3o",

@@ -540,12 +540,19 @@ impl Editor {
             return;
         };
         let to = index as isize + by;
-        if to < 0 || to as usize >= self.page().keys.len() {
-            return;
+        if to >= 0 {
+            self.move_key_to(index, to as usize);
         }
-        let to = to as usize;
-        self.page_mut().keys.swap(index, to);
-        self.key = Some(to);
+    }
+
+    /// Drag and drop (plan 7.1): the key at `from` goes to `to` on the page open, the
+    /// keys between close up, and the key being edited stays picked.
+    pub fn move_key_to(&mut self, from: usize, to: usize) -> bool {
+        let moved = deck_core::order::move_to(&mut self.page_mut().keys, from, to);
+        if moved {
+            self.key = self.key.map(|at| deck_core::order::follow(at, from, to));
+        }
+        moved
     }
 
     pub fn set_label(&mut self, label: &str) -> Result<(), String> {
@@ -877,13 +884,24 @@ impl Editor {
     }
 
     /// A new deck from a template, with the name typed (or the template's), opened to change.
+    /// A ready deck from the gallery (plan 9.3) is "gallery:<its file>".
     pub fn add_deck_from(
         &mut self,
         id: &str,
         name: &str,
         found: &crate::templates::Found,
     ) -> Result<(), String> {
-        let template = crate::templates::template(id).ok_or("That template isn't in the list")?;
+        let (default_name, pages) = match id.strip_prefix("gallery:") {
+            Some(file) => {
+                let ready = crate::gallery::get(file).ok_or("That deck isn't in the gallery")?;
+                (ready.deck.name, ready.deck.pages)
+            }
+            None => {
+                let template =
+                    crate::templates::template(id).ok_or("That template isn't in the list")?;
+                (template.name.to_string(), template.pages(found))
+            }
+        };
         if self.settings.profiles.len() >= MAX_PROFILES {
             return Err(format!("{MAX_PROFILES} decks at most"));
         }
@@ -894,7 +912,7 @@ impl Editor {
             .map(|p| p.name.as_str())
             .collect();
         let name = if name.trim().is_empty() {
-            fresh_name(template.name, &taken)
+            fresh_name(&default_name, &taken)
         } else {
             let name = clean(name, "deck")?;
             if taken.iter().any(|t| t.eq_ignore_ascii_case(&name)) {
@@ -902,9 +920,7 @@ impl Editor {
             }
             name
         };
-        self.settings
-            .profiles
-            .push(Profile::new(&name, template.pages(found)));
+        self.settings.profiles.push(Profile::new(&name, pages));
         self.changed = true;
         self.open_deck(self.settings.profiles.len() - 1);
         Ok(())

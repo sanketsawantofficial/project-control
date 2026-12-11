@@ -75,6 +75,10 @@ Each pack is a set of actions defined once (name, fields, icon, rules) and used 
 | All scenes | Every OBS scene gets a key (no limit); scenes added later are offered on the Deck page | Done |
 | Laptop | Shortcut keys · open app or website · music keys · play a sound (your own files) · sound board page with volume per sound, into OBS | Done |
 | Laptop, more | Type a text · copy · paste · open a file or folder · show desktop · lock · screenshot · clipboard history · tabs and windows | Done |
+| Macros | A key's steps: hold keys down, let keys go (never left held), repeat the steps above (2 to 20), only if a program is in front or open. No recorder | Done (untested on Windows) |
+| Key types | Counter, stopwatch and countdown on the key · app volume and mute (one program) · choose sound output (Windows 11) · shrink, hide all and close windows | Done (untested on Windows) |
+| Other streaming apps | vMix (any function, its web API) · Streamlabs Desktop (scene, stream, recording, replay, its remote control and token). Meld Studio: no public local API | Done (untested with the real apps) |
+| Apps with no account | VoiceMeeter (mute, louder, quieter) · Elgato light (on/off, brighter, dimmer) · Home Assistant (any service, PC only) · Spotify through the music keys. Philips Hue waits on a pairing screen | Done (untested with the real apps) |
 | Laptop, more still | Mute the laptop's mic everywhere · system volume to a level | Next |
 | Meetings | Microsoft Teams, Zoom, Google Meet: mute, camera, raise hand, share screen, chat, leave (hold). Brings the app to the front, then presses its own shortcut, so no account is needed | Done (untested on Windows) |
 | Editing apps | Shortcut sets for popular editors: cut, ripple delete, add marker, play/pause, undo, export | Done (the Editing deck) |
@@ -107,6 +111,9 @@ Each pack is a set of actions defined once (name, fields, icon, rules) and used 
 | Import and export | Save a deck, or all of them, as one file; add decks from a file after a preview that names keys which open or type things, keys whose files are missing, and new names | Done |
 | Templates | Ready-made decks from the catalogue (`project_control/templates/`): Streaming (from your OBS scenes), Meetings, Work, Everyday, Presenting, Gaming. Asked on first run ("What will you use it for?") and from **+ Add a deck** | Done |
 | Backups | One automatic backup, replaced as you work (every half hour at most), and your own with Back up now; Restore and Delete on each, on the laptop | Done (0.9.0; one automatic plus your own since 0.19.0) |
+| Tools in the phone's dock | Up to two of Sounds, Chat, Preview, Plan, Focus, Levels beside the mic and Panic; on its side the dock goes left or right (plan 5.8) | Done |
+| Deck page panels | Beside or under the phone picture on the PC: Mic, Sounds, What happened, Before you go live; Panels picks which (plan 6.10) | Done |
+| Your picture | Picked on the PC in Settings › Profile, shown round beside the deck's name on phones; with none, the first letter of your name in your colour (plan 5.3) | Done |
 | Find a key | Search every page and folder of a deck from the Deck page | Done (0.9.0) |
 | Update note | "A new version is out" on Home, only when turned on in Settings › Updates | Done (0.11.0) |
 

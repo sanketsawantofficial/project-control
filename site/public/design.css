@@ -25,6 +25,8 @@
   --text-2: #ACA7C0;
   --text-3: #918BA8;
   --accent: #6B4EF6;
+  /* Words and marks on a solid colour (the accent, live red, Panic), in every look */
+  --on-solid: #FFFFFF;
   --accent-hi: #7458FF;
   --accent-lo: #5B3FE8;
   --accent-text: #FFFFFF;
@@ -75,20 +77,32 @@
   --space-6: 24px;
   --space-7: 32px;
   --space-8: 48px;
+  --radius-xs: 4px;
   --radius-s: 10px;
   --radius-m: 14px;
   --radius-l: 18px;
   --radius-pill: 999px;
-  --text-xs: 12px;
-  --text-s: 14px;
-  --text-m: 16px;
-  --text-l: 20px;
-  --text-xl: 28px;
+  /* Type (plan 4.11, docs/design/tokens.json): the same scale as the apps */
+  --type-caption: 12px;
+  --type-label: 13px;
+  --type-body: 14px;
+  --type-body-l: 16px;
+  --type-subtitle: 18px;
+  --type-title-s: 20px;
+  --type-title: 24px;
+  --type-title-l: 28px;
+  --type-display: 40px;
+  --text-xs: var(--type-caption);
+  --text-s: var(--type-body);
+  --text-m: var(--type-body-l);
+  --text-l: var(--type-title-s);
+  --text-xl: var(--type-title-l);
   --font: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", sans-serif;
   --mono: ui-monospace, "SF Mono", Consolas, monospace;
   --shadow-1: 0 1px 0 var(--surface-top) inset, 0 4px 12px rgba(0, 0, 0, .28);
   --shadow-2: 0 12px 40px rgba(0, 0, 0, .5);
-  --speed: .16s;
+  --speed: .12s; /* quick */
+  --calm: .2s;
   --ease: cubic-bezier(.2, .8, .2, 1);
 
   /* The old names, kept so every older rule follows the theme */

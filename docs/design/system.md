@@ -2,15 +2,17 @@
 
 One set of rules for the PC app, the phone app and the website, so the three feel like one product. This page says what the code does today; when the code changes, this page changes in the same pull request. Colours by value are in [build-guide.md](build-guide.md) (section 3); brand words and voice in [brand.md](../brand.md).
 
+**The one token list is [tokens.json](tokens.json)** (plan 4.11): spacing, corners, the type scale, motion, the smallest tap target and the contrast targets. `tests/tokens.test.mjs` fails if the PC, the phone or the website carries a different value, or if a word in either app is sized by a raw number instead of the scale.
+
 Where each platform keeps its tokens:
 
 | Platform | File | Names look like |
 | --- | --- | --- |
-| PC app (Slint) | `pc/app/ui/theme.slint`, the looks in `pc/core/src/looks.rs` | `Theme.surface-1`, `Theme.radius-m`, `Theme.calm` |
-| Phone app (Compose) | `phone/shared/.../ui/Midnight.kt` (colours), `Tokens.kt` (sizes) | `Midnight.surface1`, `Radius.m`, `Space.x4` |
-| Website (CSS) | `site/public/design.css` | `var(--surface-1)`, `var(--radius-m)`, `var(--space-4)` |
+| PC app (Slint) | `pc/app/ui/theme.slint`, the looks in `pc/core/src/looks.rs` | `Theme.surface-1`, `Theme.radius-m`, `Theme.type-body`, `Theme.calm` |
+| Phone app (Compose) | `phone/shared/.../ui/Midnight.kt` (colours), `Tokens.kt` (sizes), `Controls.kt` (the shared step slider and square button) | `Midnight.surface1`, `Radius.m`, `Space.x4`, `Type.body`, `Motion.QUICK` |
+| Website (CSS) | `site/public/design.css` | `var(--surface-1)`, `var(--radius-m)`, `var(--space-4)`, `var(--type-body)` |
 
-`tests/test_apps.py` fails if Midnight's colours differ between the three.
+`tests/apps.test.mjs` fails if Midnight's colours differ between the three.
 
 ## Principles
 
@@ -42,7 +44,7 @@ Three layers: the raw values of a look, the **meaning tokens** every part uses, 
 Rules:
 
 - **Red, green and amber keep their meaning in every look**: red is live, on air, muted and Panic; green is on; amber is a warning. No key colour may be red, green or yellow.
-- **Words reach 4.5:1** against the surfaces they sit on, edges that must show 3:1, links 7:1. `pc/app/tests/looks.rs` and `tests/test_contrast.py` check every look.
+- **Words reach 4.5:1** (WCAG AA) against the surfaces they sit on, edges that must show 3:1, links 7:1. **Body text reaches 7:1** (AAA): the main and second words on the page and on cards. `pc/app/tests/looks.rs` and `tests/contrast.test.mjs` check every look.
 - **One accent per screen** is the rule for the main button. A second important action is a plain button.
 
 ## The looks
@@ -63,20 +65,47 @@ A new special look is a set: its own surfaces and, if it needs one, its own acce
 
 ## Type
 
-| Use | Size | Weight |
-| --- | --- | --- |
-| Screen title | 28 px (PC), 26 sp (phone) | 600 |
-| Section and dialog title | 18–20 px | 600 |
-| Card title, key name | 15 px | 600 |
-| Body | 13–14 px (PC), 14–15 sp (phone), 16 px (website) | 400 |
-| Hint, small label | 12–13 px | 400–500 |
-| Numbers that change (timers, kbps) | Mono | 600 |
+One scale on all three (plan 4.11). The PC's sizes grow and shrink with Settings › Look › Text size (90 to 120%).
+
+| Token | Size | Use | Weight |
+| --- | --- | --- | --- |
+| `caption` | 12 | Hints, small labels, chips | 400–500 |
+| `label` | 13 | A setting's hint, a list's second line | 400 |
+| `body` | 14 | Body on the PC | 400 |
+| `body-l` | 16 | Card titles, key names; body on the phone and the website | 600 / 400 |
+| `subtitle` | 18 | Section titles | 600 |
+| `title-s` | 20 | Dialog titles, the phone's deck name | 600 |
+| `title` | 24 | Big numbers on cards | 600 |
+| `title-l` | 28 | Screen titles | 600 |
+| `display` | 40 | Timers and counts | 700 |
+
+PC `Theme.type-body`, phone `Type.body` (`Type.bodyL`, `Type.titleS`…), website `var(--type-body)`. Bigger numbers (a countdown, a tally) set their own size. Numbers that change (timers, kbps) use the mono font.
+
+### Text roles
+
+Each kind of words has one role (plan 2.6), listed in `tokens.json` under `text` and checked by `tests/tokens.test.mjs`. Use the role; never give a `Text` its own size, weight and colour.
+
+| PC (`parts.slint`) | Phone (`TextRole`) | Size, weight, colour | Use |
+| --- | --- | --- | --- |
+| `PageTitle` | `pageTitle` | title-l, 600, text | A page or screen title |
+| `Subheading` | – | subtitle, 600, text | A section title |
+| – | `headingS` | title-s, 600, text | A sheet or card title on the phone |
+| `Heading` | `heading` | body-l, 600, text | A card title; a row name on the phone |
+| `Strong` | – | body, 600, text | A row name on the PC |
+| `Body` | `bodyL` | body (phone body-l), text | Main words |
+| `Muted` | `muted`, `mutedL` | body (or body-l), text-2 | Words under a title |
+| `LabelStrong` | – | label, 600, text-2 | A group name |
+| `Label` | `label` | label, text-2 | Small words beside something |
+| `Hint` | – | label, text-3 | A quiet hint |
+| `Caption` | `caption` | caption, text-3 | The smallest words |
+
+On the PC a role is a component that inherits `Text`, so `Hint { text: "…"; wrap: word-wrap; }` takes every other property. On the phone add to one with `copy()`: `TextRole.mutedL.copy(lineHeight = 24.sp)`. Corners on the phone are `Shapes.s`, `Shapes.m` and `Shapes.l`. On the website, every page's head and brand come from `src/components/PageHead.astro` and `Brand.astro`.
 
 Fonts: IBM Plex Sans and Mono in the PC app (they ship with it), the device's own fonts on the phone and the website (no font download). Sentence case everywhere, never all capitals. A line of body text stays under about 80 characters.
 
 ## Spacing
 
-A 4 px grid: new gaps and padding use its steps. Some older screens still have off-grid gaps (6 px, 10 px, 14 px); they move to the grid when that screen is next changed.
+A 4 px grid: every gap and padding uses its steps (plan 4.13 moved the last off-grid gaps, 6, 10 and 14, onto it). Only hairline gaps of 1 or 2 px between list rows sit below it.
 
 | Step | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -85,32 +114,45 @@ A 4 px grid: new gaps and padding use its steps. Some older screens still have o
 | Phone | `Space.x1` | `Space.x2` | … | | | | `Space.x7` | `Space.x8` |
 | Website | `--space-1` | `--space-2` | … | | | | `--space-7` | `--space-8` |
 
-- Inside a card: 16 px; between cards: 16 px; around a screen: 32 px on the PC, 16 dp on the phone.
+- White space (plan 4.13): inside a card 20 px (24 px in a Settings section); between cards and groups on a page 24 px; a settings row at least 64 px tall; around a screen 16 to 40 px on the PC as the window grows, 16 to 24 dp on the phone.
+- A group's label sits 20 dp below the group above it and 4 dp above its own controls on the phone, so each label clearly belongs to what follows.
 - Related things sit closer than unrelated things: a label is 4–8 px from its field, a group 16–24 px from the next.
 
 ## Corners
 
 | Size | Value | For |
 | --- | --- | --- |
+| Extra small (`radius-xs`, `Radius.xs`, `--radius-xs`) | 4 | Marks inside a control: a tick box, a swatch, a small badge |
 | Small (`radius-s`, `Radius.s`, `--radius-s`) | 10 | Buttons, fields, chips, tabs |
 | Medium (`radius-m`, `Radius.m`, `--radius-m`) | 14 | Keys, cards, list rows |
 | Large (`radius-l`, `Radius.l`, `--radius-l`) | 18 | Dialogs, sheets, big panels |
+
+On the PC no corner is a raw number: it is one of these, or half the element's height (or width) for round ends and dots (`self.height / 2`). The picture of a phone on the Deck page keeps a phone's own corners as named sizes. Words and marks on a solid colour use `Theme.on-solid`. `tests/tokens.test.mjs` checks both.
 | Round | half the height | Dots, switches, pills |
 
 ## Motion
 
 | Token | PC | Website | Used for |
 | --- | --- | --- | --- |
-| Quick | `Theme.quick`, 120 ms | `--speed`, 160 ms | Hover and press: a background, a border |
-| Calm | `Theme.calm`, 200 ms | — | Something that moves: the key panel sliding in, the keys making room |
+| Quick | `Theme.quick`, 120 ms | `--speed`, 120 ms | Hover and press: a background, a border |
+| Calm | `Theme.calm`, 200 ms | `--calm`, 200 ms | Something that moves: the key panel sliding in, the keys making room |
 
 - One easing everywhere: ease-out (things arrive fast and settle).
 - **Reduce motion** and **Light effects** turn every duration to 0 on the PC; `prefers-reduced-motion` does the same on the website.
 - Motion never delays a tap's answer: the action runs at once; the motion only follows.
 
+## Drag and drop
+
+Plan 7.1. A drag starts after 8 px of movement, so a click stays a click; the click after a drag does nothing. The item stays put but hidden, a copy follows the pointer with a shadow, the place it would land has an accent outline, and the others slide to make room (`Theme.quick`). In a list, a 2 px accent line shows the place. Every drag has a button that does the same (‹ ›, ↑ ↓): WCAG 2.2, 2.5.7.
+
+## The mark
+
+The KreZ mark (plan 4.12): a bold K whose arm sweeps like the top of a Z, white `#F4F4F8` on black `#0B0B0E`, always on its own black tile, in light looks too. Use the `Mark` part (PC `parts.slint`, phone `Mark.kt`), never a redrawn copy; sources and sizes in [logo/README.md](logo/README.md). Never recolour it, stretch it or put words inside the tile.
+
 ## Icons
 
 - Outline, on a 24 px grid, a 1.8 px line with **round ends and round joins** (the Lucide style), on all three platforms.
+- **No sharp corners** (owner, 11 Dec): where two straight lines meet, the corner is a small curve (2 on the 24 grid). After adding or drawing an icon, run `node scripts/round-icons.mjs`.
 - 18–20 px in lists and buttons, 24 px on keys.
 - The same action has the same icon everywhere. An icon alone always has a name for screen readers.
 
@@ -119,14 +161,20 @@ A 4 px grid: new gaps and padding use its steps. Some older screens still have o
 | Part | Rules |
 | --- | --- |
 | **Button** | Primary (the accent, one per view), plain (a surface), and a link button. At least 44 px tall to tap (36 px compact on the PC only). Words say what happens: "Save deck", never "OK" |
-| **Field** | A label above, the box, a hint below. 36–44 px tall |
+| **Field** | A label above, the box, a hint below; 40 px tall. The box is sunken with an edge that shows (3:1), turns to a 2 px accent ring on focus and red on an error, and can carry a fixed start (https://) or a unit. PC: `TextField` in `controls.slint` |
+| **Drop-down** | A field with a chevron; its list on a raised panel, the row under the mouse lit, the chosen one ticked; Enter, Space or an arrow opens it. PC: `Select` |
+| **Tick box** | 20 px, empty, ticked or part, with its words beside; Space ticks. PC: `Check` |
+| **Switch** | For on/off settings: the track, the thumb and the word On or Off. PC: `Switch`; phone: `SwitchRow` (the whole row is the target) |
+| **Segmented** | Two to five choices in a sunken strip, the picked one raised. PC: `Segmented` |
+| **Stepper and tag** | A number between − and + with its unit; a short word on an accent chip with ×. PC: `Stepper`, `Tag` |
 | **Tabs** | A row of chips; the chosen one is raised with an edge. In edit mode, ‹ and › move a tab |
 | **Chip** | A short choice that changes at once (Tapped, Long pressed…). Chosen: the accent fill |
 | **Card** | A group of related things: surface-1 with a soft fall, a hairline edge, medium corners, 16 px inside |
 | **Key** | Medium corners, at least 96 px tall (56 px in Small and List). Its state is a word under the name, and a line on top when lit |
 | **Side panel (PC)** | Opens from the right when you pick a key in Edit deck. A title, **Done**, and its own scrolling. The keys make room for it when they fit; on a small window it slides over them. Esc or Done closes it |
 | **Sheet (phone)** | Rises from the bottom over a dimmed screen. A handle, a title, Close, its own scrolling. A tap on the dim part closes it |
-| **Dialog** | Asks one question before something that can't be undone. Cancel and an action named for what it does ("Remove", "Forget"). Esc cancels |
+| **Dialog** | One part on the PC, `Dialog` in `parts.slint` (plan 4.8): a header with the title, an optional line under it and ×; the content; a footer on a slightly darker band with the quiet answer, then the main one, each named for what it does ("Keep running", "Yes, pair it", never "OK"). Esc, × and a click on the dimmed area close it; a question that must be answered has no ×. On the phone the same job is the sheet. A small yes/no about one thing on the page (remove this key?) stays inline, beside the thing |
+| **Tooltip and (i)** | PC (plan 4.9): Slint's own `Tooltip` holding our `TipBox` (a raised card, one or two plain lines, at most 280 px). Every button with a `description` shows it on hover; the ×, the window buttons, the fold button, the deck's arrows and the folded sidebar's icons show their names. `InfoButton` (i) sits beside the name of a bigger setting (16 of them: Use OBS, Panel inside OBS, Mic to watch, Effects…); screen readers hear the same words. Basic settings get none. Phone: a long press on an icon-only tool shows its name for a moment |
 | **Toast** | One line about what just happened, at the bottom. Red only for a failure |
 
 ## Words
@@ -150,5 +198,5 @@ From [brand.md](../brand.md):
 
 1. Use the parts above; don't draw a new kind of button or card.
 2. Use tokens only: no raw colour, corner or gap.
-3. Check it in Midnight, Daylight and Neon Coast (`python scripts/pc_shots.py` takes those pictures).
+3. Check it in Midnight, Daylight and Neon Coast (`npm run pc-shots` takes those pictures).
 4. Words: read them aloud. If a step needs explaining, the screen is wrong, not the words.

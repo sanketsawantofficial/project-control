@@ -1,6 +1,5 @@
 //! Volumes as the phone's Levels sliders show them: 0 to 100, where OBS's own mixer
-//! fader would sit, so the phone and OBS always agree on how far up a slider is (the
-//! twin of project_control/core/levels.py).
+//! fader would sit, so the phone and OBS always agree on how far up a slider is.
 //!
 //! OBS draws its faders on a logarithmic scale (libobs, obs-audio-controls.c: the "log"
 //! fader, with a 96 dB range and a 6 dB offset). 100 is 0 dB, 0 is silence, and the

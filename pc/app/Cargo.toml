@@ -1,6 +1,6 @@
 [package]
 name = "deck-app"
-# The product's version comes from project_control/__init__.py (via deck-core)
+# The product's version comes from product.toml (via deck-core)
 version = "0.0.0"
 edition.workspace = true
 publish.workspace = true
@@ -8,6 +8,7 @@ publish.workspace = true
 [dependencies]
 # Local time, for the greeting and "What happened"
 chrono = { version = "0.4.45", default-features = false, features = ["clock", "std"] }
+deck-apps = { path = "../apps" }
 deck-core = { path = "../core" }
 deck-link = { path = "../link" }
 deck-obs = { path = "../obs" }
@@ -32,6 +33,7 @@ rfd = { version = "0.15", default-features = false }
 
 [build-dependencies]
 slint-build = "1.19"
+winresource = "0.1.34"
 
 [dev-dependencies]
 # Pictures of the window, drawn without a screen (examples/shots.rs)

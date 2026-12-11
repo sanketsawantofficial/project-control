@@ -78,18 +78,18 @@ fun TallyScreen(scene: String, tally: Tally, onOff: () -> Unit) {
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         BasicText(words, style = TextStyle(color = front, fontSize = 64.sp, fontWeight = FontWeight.SemiBold))
-        BasicText(scene, style = TextStyle(color = front, fontSize = 22.sp))
+        BasicText(scene, style = TextStyle(color = front, fontSize = Type.titleS))
         if (tally == Tally.NoLink) {
             BasicText(
                 t("The phone can't reach your PC, so it can't say what's on air."),
                 modifier = Modifier.padding(top = 12.dp),
-                style = TextStyle(color = front, fontSize = 15.sp),
+                style = TextStyle(color = front, fontSize = Type.bodyL),
             )
         }
         Spacer(Modifier.size(40.dp))
         BasicText(
             t("Tally off"),
-            style = TextStyle(color = front, fontSize = 15.sp),
+            style = TextStyle(color = front, fontSize = Type.bodyL),
             modifier = Modifier.heightIn(min = 44.dp).hideable(buttons.value, onOff).padding(12.dp),
         )
     }
@@ -146,14 +146,14 @@ fun DeskSign(sign: String, onChange: (String?) -> Unit) {
             (DESK_SIGNS - sign).forEach { other ->
                 BasicText(
                     t(other),
-                    style = TextStyle(color = front, fontSize = 15.sp),
-                    modifier = Modifier.heightIn(min = 44.dp).hideable(buttons.value) { onChange(other) }.padding(10.dp),
+                    style = TextStyle(color = front, fontSize = Type.bodyL),
+                    modifier = Modifier.heightIn(min = 44.dp).hideable(buttons.value) { onChange(other) }.padding(12.dp),
                 )
             }
         }
         BasicText(
             t("Desk sign off"),
-            style = TextStyle(color = front, fontSize = 15.sp),
+            style = TextStyle(color = front, fontSize = Type.bodyL),
             modifier = Modifier.heightIn(min = 44.dp).hideable(buttons.value) { onChange(null) }.padding(12.dp),
         )
     }

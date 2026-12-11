@@ -1,6 +1,8 @@
 ---
 // One docs page, with the sidebar (search, every page by group) and Before/Next.
 import { build } from "../../lib/build";
+import PageHead from "../../components/PageHead.astro";
+import Brand from "../../components/Brand.astro";
 import { PAGES, docHtml, plain, summary } from "../../lib/docs";
 
 export function getStaticPaths() {
@@ -16,19 +18,12 @@ const groups = [...new Set(PAGES.map(([, , group]) => group))];
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#0A0912">
-<title>{title} · {build.name} Docs</title>
-<link rel="icon" href="../logo.svg" type="image/svg+xml">
-<link rel="manifest" href="../manifest.webmanifest">
-<link rel="stylesheet" href="../design.css">
-<link rel="stylesheet" href="../site.css">
+<PageHead title={`${title} · ${build.name} Docs`} root="../" cover={false} />
 </head>
 <body class="docs-page">
 <nav class="top">
   <div class="wrap top-row">
-    <a class="brand" href="../index.html"><img src="../logo.svg" alt="" width="32" height="32"><span>{build.name}</span></a>
+    <Brand root="../" href="../index.html" />
     <div class="top-links">
       <a class="keep" href="index.html">Docs</a>
       <a href="../guide.html">Install guide</a>
@@ -79,7 +74,7 @@ const groups = [...new Set(PAGES.map(([, , group]) => group))];
   </main>
 </div>
 <footer class="wrap foot">
-  <div class="brand"><img src="../logo.svg" alt="" width="24" height="24"><span>{build.name} {build.version}</span></div>
+  <Brand root="../" />
   <p>Works with OBS Studio. Not made by or affiliated with the OBS Project.</p>
   <nav class="foot-links"><a href="../privacy.html">Privacy policy</a><a href="../terms.html">Terms</a><a href="../licenses.html">Licences</a></nav>
 </footer>

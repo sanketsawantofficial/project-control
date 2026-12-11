@@ -31,6 +31,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -103,11 +104,11 @@ fun ChatPage(
         }
         if (pinned != null) {
             Row(
-                Modifier.padding(top = 8.dp).fillMaxWidth().background(Midnight.surface2, RoundedCornerShape(Radius.s)).padding(start = 10.dp),
+                Modifier.padding(top = 8.dp).fillMaxWidth().background(Midnight.surface2, Shapes.s).padding(start = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column(Modifier.weight(1f)) {
-                    BasicText(t("Pinned"), style = TextStyle(color = Midnight.text3, fontSize = 12.sp))
+                    BasicText(t("Pinned"), style = TextRole.caption)
                     Line(pinned)
                 }
                 Pill(t("Unpin"), false) { onPin(null) }
@@ -116,7 +117,7 @@ fun ChatPage(
         val hold = held
         if (hold != null) {
             Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                BasicText(hold.name, modifier = Modifier.weight(1f), maxLines = 1, style = TextStyle(color = Midnight.text2, fontSize = 13.sp))
+                BasicText(hold.name, modifier = Modifier.weight(1f), maxLines = 1, style = TextRole.label)
                 Pill(t("Pin"), false) { onPin(hold); held = null }
                 Pill(t("Hide"), false) { onHide(hold); held = null; justHid = true }
                 Pill(t("Mark"), false) { onMark(); held = null }
@@ -124,16 +125,16 @@ fun ChatPage(
             }
         } else if (justHid && hidden.isNotEmpty()) {
             Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                BasicText(t("Hidden on this phone"), modifier = Modifier.weight(1f), style = TextStyle(color = Midnight.text2, fontSize = 13.sp))
+                BasicText(t("Hidden on this phone"), modifier = Modifier.weight(1f), style = TextRole.label)
                 Pill(t("Undo"), false) { onUndoHide(); justHid = false }
             }
         }
-        LazyColumn(Modifier.weight(1f).padding(top = 8.dp), state = list, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        LazyColumn(Modifier.weight(1f).padding(top = Space.x3), state = list, verticalArrangement = Arrangement.spacedBy(Space.x3)) {
             if (shown.isEmpty()) {
                 item {
                     BasicText(
                         t(if (lines.isEmpty()) "Waiting for chat…" else "Nothing here yet"),
-                        style = TextStyle(color = Midnight.text2, fontSize = 14.sp),
+                        style = TextRole.muted,
                     )
                 }
             }
@@ -153,11 +154,24 @@ fun ChatPage(
 @Composable
 private fun Line(line: ChatLine) {
     val nameColor = line.color.takeIf { it.length == 7 }?.let { Color(("FF" + it.drop(1)).toLong(16)) } ?: Midnight.link
-    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        BasicText(chatTag(line.platform), style = TextStyle(color = Midnight.text2, fontSize = 12.sp))
-        if (line.paid) BasicText("$", style = TextStyle(color = Midnight.okText, fontSize = 13.sp, fontWeight = FontWeight.Bold))
-        BasicText(line.name, style = TextStyle(color = nameColor, fontSize = 15.sp, fontWeight = FontWeight.SemiBold))
-        BasicText(line.text, style = TextStyle(color = Midnight.text, fontSize = 15.sp))
+    // The site as a small tag, then the name and the message as one paragraph that wraps
+    // under itself, with room between lines (plan 5.7)
+    Row(horizontalArrangement = Arrangement.spacedBy(Space.x2)) {
+        BasicText(
+            chatTag(line.platform),
+            modifier = Modifier.padding(top = 2.dp).background(Midnight.surface2, RoundedCornerShape(4.dp)).padding(horizontal = 4.dp, vertical = 1.dp),
+            style = TextStyle(color = Midnight.text2, fontSize = Type.caption),
+        )
+        BasicText(
+            androidx.compose.ui.text.buildAnnotatedString {
+                if (line.paid) withStyle(androidx.compose.ui.text.SpanStyle(color = Midnight.okText, fontWeight = FontWeight.Bold)) { append("$ ") }
+                withStyle(androidx.compose.ui.text.SpanStyle(color = nameColor, fontWeight = FontWeight.SemiBold)) { append(line.name) }
+                append("  ")
+                append(line.text)
+            },
+            modifier = Modifier.weight(1f),
+            style = TextStyle(color = Midnight.text, fontSize = Type.bodyL, lineHeight = 22.sp),
+        )
     }
 }
 
@@ -165,10 +179,10 @@ private fun Line(line: ChatLine) {
 private fun Pill(words: String, chosen: Boolean, onClick: () -> Unit) {
     BasicText(
         words,
-        style = TextStyle(color = if (chosen) Midnight.bg else Midnight.text, fontSize = 14.sp, fontWeight = FontWeight.Medium),
+        style = TextStyle(color = if (chosen) Midnight.bg else Midnight.text, fontSize = Type.body, fontWeight = FontWeight.Medium),
         modifier = Modifier
             .background(if (chosen) Midnight.accent else Midnight.surface3, RoundedCornerShape(20.dp))
             .clickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = 12.dp),
+            .padding(horizontal = 16.dp, vertical = 12.dp),
     )
 }

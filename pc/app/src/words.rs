@@ -24,6 +24,8 @@ pub struct SideWords {
     pub obs_ok: bool,
     pub phones: String,
     pub phones_ok: bool,
+    /// How many phones are online now: the sidebar's count beside Phones
+    pub phones_online: usize,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -154,6 +156,7 @@ pub fn side(view: &View) -> SideWords {
         obs_ok: view.obs.connected,
         phones,
         phones_ok: online > 0,
+        phones_online: online,
     }
 }
 
@@ -173,7 +176,7 @@ fn short_obs_words(words: &str) -> String {
     short.into()
 }
 
-/// "Good evening, Sanket", by the hour on this PC.
+/// "Good evening, Riya", by the hour on this PC.
 pub fn greeting(name: &str, hour: u32) -> String {
     let part = match hour {
         5..=11 => "Good morning",
@@ -337,8 +340,17 @@ pub fn home(view: &View, now: DateTime<Local>) -> HomeWords {
         )
     };
 
+    // OBS's live numbers only on a deck that streams (plan 9.2): one with a key that needs
+    // OBS. A work or gaming deck keeps its own numbers while OBS happens to be live.
+    let streams = view
+        .settings
+        .profile()
+        .every_key()
+        .iter()
+        .flat_map(|key| key.steps())
+        .any(|step| action_type(&step.id).is_some_and(|kind| kind.needs_obs));
     let mut stats = Vec::new();
-    if live {
+    if live && streams {
         let since = state["liveSince"].as_i64();
         let scene = state["scene"].as_str().unwrap_or_default();
         stats.push(StatWords {
@@ -402,7 +414,11 @@ pub fn home(view: &View, now: DateTime<Local>) -> HomeWords {
         });
     }
 
-    let work = if live { Vec::new() } else { work_now(view) };
+    let work = if live && streams {
+        Vec::new()
+    } else {
+        work_now(view)
+    };
 
     let mut phones: Vec<_> = view.phones.iter().collect();
     phones.sort_by_key(|phone| (!phone.connected, -phone.seen));
@@ -465,21 +481,28 @@ pub fn home(view: &View, now: DateTime<Local>) -> HomeWords {
         })
         .collect();
 
-    let last_stream = view
-        .recaps
-        .first()
+    // Home shows a last stream only once one has ended (plan 6.4): a stream still
+    // running is the Live now tiles, not a last stream
+    let recap = view.recaps.iter().find(|recap| recap.length().is_some());
+    let last_stream = recap
         .map(|recap| {
             let length = recap.length().map_or("live now".to_string(), clock);
-            format!(
-                "{} · {length} · {}, {}",
-                when(recap.started, now),
-                plural(recap.clips.len(), "clip", "clips"),
-                plural(recap.marks.len(), "mark", "marks")
-            )
+            let counts: Vec<String> = [
+                (recap.clips.len(), "clip", "clips"),
+                (recap.marks.len(), "mark", "marks"),
+            ]
+            .into_iter()
+            .filter(|(n, _, _)| *n > 0)
+            .map(|(n, one, many)| plural(n, one, many))
+            .collect();
+            let mut line = format!("{} · {length}", when(recap.started, now));
+            if !counts.is_empty() {
+                line = format!("{line} · {}", counts.join(", "));
+            }
+            line
         })
         .unwrap_or_default();
 
-    let recap = view.recaps.first();
     let length = recap
         .map(|recap| {
             recap
@@ -530,11 +553,25 @@ pub fn home(view: &View, now: DateTime<Local>) -> HomeWords {
         .unwrap_or_default();
     let last_counts = recap
         .map(|recap| {
-            vec![
-                plural(recap.clips.len(), "clip", "clips"),
-                plural(recap.marks.len(), "mark", "marks"),
-                plural(recap.catches.len(), "Mic Guard catch", "Mic Guard catches"),
+            // Counts of nothing are left out: "0 clips" is noise (plan 6.4)
+            [
+                (
+                    recap.clips.len(),
+                    plural(recap.clips.len(), "clip", "clips"),
+                ),
+                (
+                    recap.marks.len(),
+                    plural(recap.marks.len(), "mark", "marks"),
+                ),
+                (
+                    recap.catches.len(),
+                    plural(recap.catches.len(), "Mic Guard catch", "Mic Guard catches"),
+                ),
             ]
+            .into_iter()
+            .filter(|(n, _)| *n > 0)
+            .map(|(_, words)| words)
+            .collect()
         })
         .unwrap_or_default();
 
@@ -802,6 +839,13 @@ pub struct KeyTileWords {
     pub picture: Option<std::sync::Arc<deck_core::ppm::Picture>>,
     /// The key's own picture (yours, or its program's icon), by id, in place of the icon.
     pub own_picture: Option<String>,
+    /// A scene key: its name alone, centred and strong, with no icon.
+    pub scene: bool,
+    /// Held to use: a small hand in the corner.
+    pub hold: bool,
+    /// Its state in words under the name: only a number or a clock (the minimal key shows
+    /// every other state as a dot).
+    pub words: bool,
 }
 
 /// A key colour's look (brand.md: lilac, sky, mint, tangerine, bubblegum, sand). Never
@@ -901,6 +945,12 @@ pub fn tiles(keys: &[Key], view: &View) -> Vec<KeyTileWords> {
                     .unwrap_or("app")
             };
             let (state, tone) = key_state(key, view);
+            let first = key.steps().first().map(|action| action.id.as_str());
+            let scene = key.steps().len() == 1 && first == Some("scene");
+            let words = !state.is_empty()
+                && tone != "off"
+                && (view.state["keyWords"][&key.id]["text"].is_string()
+                    || first.is_some_and(|id| id.starts_with("number.")));
             let picture = match key.steps() {
                 [only] if only.id == "scene" => only
                     .field("name")
@@ -918,6 +968,9 @@ pub fn tiles(keys: &[Key], view: &View) -> Vec<KeyTileWords> {
                 tone,
                 color: key_colour(&key.color),
                 folder: key.is_folder(),
+                scene,
+                hold: key.holds(),
+                words,
             }
         })
         .collect()
@@ -1003,6 +1056,29 @@ pub fn fields(action: &Action, view: &View) -> Vec<FieldWords> {
                 ),
                 FieldKind::Seconds => ("text", Vec::new(), "Seconds, up to 30"),
                 FieldKind::Minutes => ("text", Vec::new(), "Whole minutes, up to 120"),
+                FieldKind::Name => ("text", Vec::new(), ""),
+                FieldKind::Channel => (
+                    "choice",
+                    deck_core::actions::VOICEMEETER_CHANNELS
+                        .iter()
+                        .map(|c| c.to_string())
+                        .collect(),
+                    "",
+                ),
+                FieldKind::Times => ("text", Vec::new(), "How many times in all, 2 to 20"),
+                FieldKind::Program => (
+                    "text",
+                    Vec::new(),
+                    "Its file name, like zoom.exe or chrome.exe",
+                ),
+                FieldKind::When => (
+                    "choice",
+                    deck_core::actions::ONLY_IF
+                        .iter()
+                        .map(|w| w.to_string())
+                        .collect(),
+                    "",
+                ),
                 FieldKind::Keys => ("text", Vec::new(), "Like ctrl+shift+m"),
                 FieldKind::Url => ("text", Vec::new(), "A web address"),
                 FieldKind::Path => ("path", Vec::new(), "A program, file or folder on this PC"),
@@ -1075,23 +1151,6 @@ pub fn mode(view: &View) -> String {
 
 fn text(value: &Value) -> String {
     value.as_str().unwrap_or_default().to_string()
-}
-
-/// The first run's offer to bring the current app's decks over, in words.
-pub fn import_offer(offer: &crate::view::ImportOffer) -> String {
-    let decks = match offer.decks.len() {
-        0 => "no decks".to_string(),
-        1 => format!("1 deck ({})", offer.decks[0]),
-        n => format!("{n} decks ({})", offer.decks.join(", ")),
-    };
-    let keys = if offer.keys == 1 {
-        "1 key".to_string()
-    } else {
-        format!("{} keys", offer.keys)
-    };
-    format!(
-        "The earlier version of the app has {decks}, with {keys}. They come over as they are, and its own file isn't changed. Your phones pair again, because the link is new."
-    )
 }
 
 /// "21:40", while Mic Guard is paused (the hub's `guardPausedUntil`, on this PC's clock).
