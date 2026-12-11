@@ -133,7 +133,7 @@ The base every screen is drawn with, so it comes before the layouts. Pictures go
 | 6.27 | **Look:** square theme tiles like Windows 11 (sidebar, button and accent in each); System, AMOLED Black, Daylight (light), Graphite (dark); more accent colours and a colour picker | Done (0.68) |
 | 6.28 | **Background glow:** a soft glow of the accent colour behind each page, for depth; a Background glow switch in Look (phone: 5.12) | Done (0.68) |
 | 6.29 | **New deck templates in a grid:** cards with icon, name, one line and four key chips (+N more); the whole card picks it; name field and filter in one row | To do |
-| 6.30 | **Deck page tabs in two levels:** decks (Streaming, Gaming…) on top; the chosen deck's pages (Main, Horizontal, Vertical, Sounds…) underneath; each tab's ⋯ also gets Change icon (owner, 11 Dec) | To do |
+| 6.30 | **Deck page tabs in two levels:** decks (Streaming, Gaming…) on top; the chosen deck's pages (Main, Horizontal, Vertical, Sounds…) underneath; each tab's ⋯ also gets Change icon (owner, 11 Dec) | Two levels done; Change icon next |
 | 6.31 | **Adding keys, end to end:** the add-key list, the library and the key editor made quicker and clearer | To do |
 | 6.32 | **Sounds while OBS is closed:** a sound tapped while OBS is closed must not play later by itself when OBS opens (bug) | Done: once a sound ends or is stopped, its OBS source forgets the file, so OBS has nothing to play when it opens |
 | 6.33 | **Vertical scene keys show what is on air:** a vertical stream's scene key gets the same on-air mark as a horizontal one (bug) | Done: the phone and the Deck page light a vertical scene key from the vertical stream's own scene |
