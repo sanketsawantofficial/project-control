@@ -526,3 +526,93 @@ export component Switch {
         }
     }
 }
+
+// Our own slider (owner, 11 Dec): the accent colour in every look, where Slint's own stayed
+// blue. Drag or click the track; arrow keys step it. `released` says the value let go on.
+export component Slider inherits Rectangle {
+    in property <float> minimum: 0;
+    in property <float> maximum: 100;
+    // 0: any value; else it snaps to steps of this size
+    in property <float> step: 0;
+    in-out property <float> value;
+    callback released(float);
+    property <float> span: max(0.0001, root.maximum - root.minimum);
+    property <float> part: max(0, min(1, (root.value - root.minimum) / root.span));
+    property <length> knob: 18px;
+    function snap(v: float) -> float {
+        let kept = max(root.minimum, min(root.maximum, v));
+        return root.step > 0 ? root.minimum + round((kept - root.minimum) / root.step) * root.step : kept;
+    }
+    function at(x: length) -> float {
+        return root.snap(root.minimum + (x - root.knob / 2) / max(1px, root.width - root.knob) * root.span);
+    }
+    min-width: 96px;
+    height: 44px;
+    forward-focus: keys;
+    accessible-role: slider;
+    accessible-value: round(root.value * 100) / 100;
+    accessible-value-minimum: root.minimum;
+    accessible-value-maximum: root.maximum;
+    accessible-value-step: root.step > 0 ? root.step : root.span / 20;
+    accessible-action-increment => { root.value = root.snap(root.value + (root.step > 0 ? root.step : root.span / 20)); root.released(root.value); }
+    accessible-action-decrement => { root.value = root.snap(root.value - (root.step > 0 ? root.step : root.span / 20)); root.released(root.value); }
+    Rectangle {
+        x: root.knob / 2;
+        y: (parent.height - self.height) / 2;
+        width: parent.width - root.knob;
+        height: 4px;
+        border-radius: self.height / 2;
+        background: Theme.line-2;
+    }
+    Rectangle {
+        x: root.knob / 2;
+        y: (parent.height - self.height) / 2;
+        width: (parent.width - root.knob) * root.part;
+        height: 4px;
+        border-radius: self.height / 2;
+        background: Theme.accent;
+    }
+    Rectangle {
+        x: (parent.width - root.knob) * root.part;
+        y: (parent.height - self.height) / 2;
+        width: root.knob;
+        height: root.knob;
+        border-radius: self.width / 2;
+        background: Theme.on-solid;
+        border-width: keys.has-focus ? 3px : 2px;
+        border-color: keys.has-focus ? Theme.focus : Theme.accent;
+    }
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        pointer-event(event) => {
+            if event.kind == PointerEventKind.down && event.button == PointerEventButton.left {
+                keys.focus();
+                root.value = root.at(self.mouse-x);
+            }
+            if event.kind == PointerEventKind.up && event.button == PointerEventButton.left {
+                root.released(root.value);
+            }
+        }
+        moved => {
+            if self.pressed {
+                root.value = root.at(self.mouse-x);
+            }
+        }
+    }
+    keys := FocusScope {
+        key-pressed(event) => {
+            let by = root.step > 0 ? root.step : root.span / 20;
+            if event.text == Key.RightArrow || event.text == Key.UpArrow {
+                root.value = root.snap(root.value + by);
+                root.released(root.value);
+                return accept;
+            }
+            if event.text == Key.LeftArrow || event.text == Key.DownArrow {
+                root.value = root.snap(root.value - by);
+                root.released(root.value);
+                return accept;
+            }
+            reject
+        }
+    }
+}
