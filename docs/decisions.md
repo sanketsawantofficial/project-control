@@ -19,6 +19,10 @@ From the review of 15 November 2026; on hold until there is a working product (C
 
 Decisions up to 22 November 2026, from the first app, are in [decisions-archive.md](decisions-archive.md).
 
+## 11 December 2026: clean code, the rest (plan 2.6)
+
+Corners on the PC come from the theme or from the element's own size, never a raw number, with a new extra small corner (4) shared by all three apps for marks inside controls. Tones and kinds ("live", "page") stay as words: they travel between Slint, Rust and the phone as text, and an enum would only be turned back into words at each edge.
+
 ## 11 December 2026: apps on this PC or the home network (plan 9.7)
 
 On the shape 9.6 built. **Elgato light:** its built-in HTTP API (port 9123, /elgato/lights, no sign-in): the key reads the light, changes it, and says the state the light answers with. One light for now. **Home Assistant:** its REST API (/api/services/<domain>/<service>, a long-lived token as Bearer, port 8123); the token stays in the PC's settings. A Home Assistant key is made on the PC only, never from a phone, because a service can reach doors and plugs. **VoiceMeeter:** its Remote API, VoicemeeterRemote64.dll from VoiceMeeter's own folder (free to use since March 2021, says VB-Audio); we never ship the file, and keys only read and set a channel's mute and gain, saying what VoiceMeeter reads back. **Spotify:** the music keys (play, next, previous) already control it, with no account. **Philips Hue:** waits: pairing needs the bridge's link button pressed during setup, and its current API (v2) is HTTPS only with a certificate many bridges sign themselves; that needs a pairing screen and certificate pinning, so it's a step of its own.

@@ -48,6 +48,7 @@ export global Theme {
     public pure function side(width: length) -> length {
         return max(self.margin(width), (width - self.page-max) / 2);
     }
+    out property <length> radius-xs: 4px;
     out property <length> radius-s: 10px;
     out property <length> radius-m: 14px;
     out property <length> radius-l: 18px;
@@ -117,6 +118,10 @@ export global Theme {
     out property <color> dialog: day ? surface-1 : #1A1726;
     out property <color> shadow: day ? #0000002E : #000000A0;
     out property <color> shadow-soft: day ? #0000001A : #00000080;
+    // Words and marks on a solid colour (the accent, live red, Panic): white in every look
+    out property <color> on-solid: #FFFFFF;
+    // "Your own" accent's swatch: every hue, as the custom colour picker shows it
+    out property <brush> any-hue: @linear-gradient(135deg, #2F8CFF 0%, #8A5CFF 50%, #E0559C 100%);
     // A link under the pointer
     out property <color> link-hover: text;
     in-out property <color> sidebar-top: #15131F;

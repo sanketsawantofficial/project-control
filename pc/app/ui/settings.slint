@@ -377,20 +377,20 @@ component LookTile inherits Rectangle {
             width: 26%;
             height: parent.height;
             background: root.look.side;
-            Rectangle { x: 6px; y: 10px; width: parent.width - 12px; height: 4px; border-radius: 2px; background: root.look.muted; }
-            Rectangle { x: 6px; y: 20px; width: parent.width - 16px; height: 4px; border-radius: 2px; background: root.look.muted; opacity: 0.6; }
-            Rectangle { x: 6px; y: 30px; width: parent.width - 14px; height: 4px; border-radius: 2px; background: root.look.muted; opacity: 0.6; }
+            Rectangle { x: 6px; y: 10px; width: parent.width - 12px; height: 4px; border-radius: self.height / 2; background: root.look.muted; }
+            Rectangle { x: 6px; y: 20px; width: parent.width - 16px; height: 4px; border-radius: self.height / 2; background: root.look.muted; opacity: 0.6; }
+            Rectangle { x: 6px; y: 30px; width: parent.width - 14px; height: 4px; border-radius: self.height / 2; background: root.look.muted; opacity: 0.6; }
         }
         Rectangle {
             x: parent.width * 0.26 + 8px;
             y: 10px;
             width: parent.width * 0.74 - 16px;
             height: parent.height - 20px;
-            border-radius: 4px;
+            border-radius: Theme.radius-xs;
             background: root.look.card;
-            Rectangle { x: 8px; y: 9px; width: 46%; height: 5px; border-radius: 2px; background: root.look.text; }
-            Rectangle { x: 8px; y: 20px; width: 64%; height: 4px; border-radius: 2px; background: root.look.muted; }
-            Rectangle { x: 8px; y: 30px; width: 22%; height: 8px; border-radius: 3px; background: Theme.accent; }
+            Rectangle { x: 8px; y: 9px; width: 46%; height: 5px; border-radius: Theme.radius-xs; background: root.look.text; }
+            Rectangle { x: 8px; y: 20px; width: 64%; height: 4px; border-radius: self.height / 2; background: root.look.muted; }
+            Rectangle { x: 8px; y: 30px; width: 22%; height: 8px; border-radius: Theme.radius-xs; background: Theme.accent; }
         }
     }
     HorizontalLayout {
@@ -437,18 +437,18 @@ component AccentChoice inherits Rectangle {
     Rectangle {
         width: 40px;
         height: 40px;
-        border-radius: 20px;
+        border-radius: self.height / 2;
         border-width: root.picked ? 2px : (touch.has-hover ? 1px : 0px);
         border-color: root.picked ? Theme.text : Theme.line-strong;
         Rectangle {
             width: 30px;
             height: 30px;
-            border-radius: 15px;
+            border-radius: self.height / 2;
             background: root.tint;
             if root.picked: Icon {
                 path: Icons.check;
                 size: 16px;
-                color: #FFFFFF;
+                color: Theme.on-solid;
             }
         }
     }
@@ -671,7 +671,7 @@ export component SettingsScreen inherits Rectangle {
                         x: 0px;
                         width: 3px;
                         height: 16px;
-                        border-radius: 1.5px;
+                        border-radius: self.width / 2;
                         background: parent.here ? Theme.accent : transparent;
                     }
                     Text {
@@ -740,7 +740,7 @@ export component SettingsScreen inherits Rectangle {
                             border-color: Theme.line-2;
                             background: Theme.surface-1;
                             drop-shadow-blur: 24px;
-                            drop-shadow-color: #00000066;
+                            drop-shadow-color: Theme.shadow;
                             accessible-role: AccessibleRole.list;
                             accessible-label: "Jump to a section";
                             GridLayout {
@@ -1162,12 +1162,12 @@ export component SettingsScreen inherits Rectangle {
                     }
                     Rectangle {
                         height: 10px;
-                        border-radius: 5px;
+                        border-radius: self.height / 2;
                         background: Theme.surface-3;
                         Rectangle {
                             x: 0;
                             width: parent.width * root.model.level;
-                            border-radius: 5px;
+                            border-radius: self.height / 2;
                             background: root.model.hears ? Theme.ok : Theme.text-3;
                         }
                         // Where talking starts
@@ -1688,7 +1688,7 @@ export component SettingsScreen inherits Rectangle {
                         }
                         AccentChoice {
                             name: "Your own";
-                            tint: @linear-gradient(135deg, #2F8CFF 0%, #8A5CFF 50%, #E0559C 100%);
+                            tint: Theme.any-hue;
                             picked: root.model.accent == "Your own";
                             pick => { root.set-accent("Your own"); }
                         }

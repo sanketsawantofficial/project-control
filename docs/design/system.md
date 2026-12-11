@@ -122,9 +122,12 @@ A 4 px grid: every gap and padding uses its steps (plan 4.13 moved the last off-
 
 | Size | Value | For |
 | --- | --- | --- |
+| Extra small (`radius-xs`, `Radius.xs`, `--radius-xs`) | 4 | Marks inside a control: a tick box, a swatch, a small badge |
 | Small (`radius-s`, `Radius.s`, `--radius-s`) | 10 | Buttons, fields, chips, tabs |
 | Medium (`radius-m`, `Radius.m`, `--radius-m`) | 14 | Keys, cards, list rows |
 | Large (`radius-l`, `Radius.l`, `--radius-l`) | 18 | Dialogs, sheets, big panels |
+
+On the PC no corner is a raw number: it is one of these, or half the element's height (or width) for round ends and dots (`self.height / 2`). The picture of a phone on the Deck page keeps a phone's own corners as named sizes. Words and marks on a solid colour use `Theme.on-solid`. `tests/tokens.test.mjs` checks both.
 | Round | half the height | Dots, switches, pills |
 
 ## Motion

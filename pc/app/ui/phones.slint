@@ -341,7 +341,7 @@ component PairPanel inherits Rectangle {
                 width: 232px;
                 height: 232px;
                 border-radius: Theme.radius-m;
-                background: #FFFFFF;
+                background: Theme.on-solid;
                 accessible-role: image;
                 accessible-label: "QR code to pair a phone with this PC";
                 Image {
@@ -384,7 +384,7 @@ component PairPanel inherits Rectangle {
                 width: 8px;
                 height: 8px;
                 y: (parent.height - self.height) / 2;
-                border-radius: 4px;
+                border-radius: self.height / 2;
                 background: Theme.link;
             }
             Text {

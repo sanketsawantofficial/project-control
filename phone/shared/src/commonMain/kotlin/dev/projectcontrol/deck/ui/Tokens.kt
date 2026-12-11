@@ -6,8 +6,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-/** Corners: small for chips and fields, medium for keys and cards, large for sheets and dialogs. */
+/** Corners: extra small for marks inside a control, small for chips and fields, medium for keys and cards, large for sheets and dialogs. */
 object Radius {
+    val xs = 4.dp
     val s = 10.dp
     val m = 14.dp
     val l = 18.dp

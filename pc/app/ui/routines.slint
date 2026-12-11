@@ -238,7 +238,7 @@ component RoutineEditorCard inherits Card {
             if root.drag-from >= 0 && root.drag-to == i && i != root.drag-from: Rectangle {
                 y: root.drag-to < root.drag-from ? -7px : parent.height + 5px;
                 height: 2px;
-                border-radius: 1px;
+                border-radius: self.height / 2;
                 background: Theme.link;
             }
             TouchArea {
