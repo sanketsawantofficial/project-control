@@ -121,7 +121,8 @@ pub struct TickWords {
 /// The status at the top of the sidebar.
 pub fn side(view: &View) -> SideWords {
     let live = view.state["live"] == true;
-    let uses_obs = view.settings.use_obs;
+    // Streaming off hides OBS from sight; the link itself stays (plan 6.35)
+    let uses_obs = deck_core::modules::shows(&view.settings, "obs");
     let (chip, tone) = if live {
         ("On air", "live")
     } else if view.obs.connected {
@@ -266,7 +267,8 @@ fn plural(count: usize, one: &str, many: &str) -> String {
 pub fn home(view: &View, now: DateTime<Local>) -> HomeWords {
     let state = &view.state;
     let live = state["live"] == true;
-    let uses_obs = view.settings.use_obs;
+    // Streaming off hides OBS from sight; the link itself stays (plan 6.35)
+    let uses_obs = deck_core::modules::shows(&view.settings, "obs");
     let connected = view.obs.connected;
     let problems: Vec<&Check> = view.check.iter().filter(|check| !check.ok).collect();
     let done = view.check.iter().filter(|check| check.ok).count();
@@ -946,8 +948,14 @@ pub fn tiles(keys: &[Key], view: &View) -> Vec<KeyTileWords> {
                     .map(|kind| kind.icon)
                     .unwrap_or("app")
             };
-            let (state, tone) = key_state(key, view);
+            let (mut state, mut tone) = key_state(key, view);
             let first = key.steps().first().map(|action| action.id.as_str());
+            // A module switched off (plan 6.35): the key stays, and says so
+            let off = module_off(key, &view.settings);
+            if off.is_some() {
+                state = "Module off".to_string();
+                tone = "neutral";
+            }
             // A scene key, horizontal or vertical: its name alone, no icon, unless you gave it one
             // (owner, 11 Dec)
             let scene = key.steps().len() == 1
@@ -956,10 +964,11 @@ pub fn tiles(keys: &[Key], view: &View) -> Vec<KeyTileWords> {
                     Some("vertical.scene") => key.icon.is_empty() || key.icon == "vertical",
                     _ => false,
                 };
-            let words = !state.is_empty()
-                && tone != "off"
-                && (view.state["keyWords"][&key.id]["text"].is_string()
-                    || first.is_some_and(|id| id.starts_with("number.")));
+            let words = off.is_some()
+                || (!state.is_empty()
+                    && tone != "off"
+                    && (view.state["keyWords"][&key.id]["text"].is_string()
+                        || first.is_some_and(|id| id.starts_with("number."))));
             let picture = match key.steps() {
                 [only] if only.id == "scene" => only
                     .field("name")
@@ -983,6 +992,17 @@ pub fn tiles(keys: &[Key], view: &View) -> Vec<KeyTileWords> {
             }
         })
         .collect()
+}
+
+/// The switched-off module a key needs (plan 6.35), by name: the first of its steps' (and
+/// a folder's none). Core and Safety are never off.
+pub fn module_off(key: &Key, settings: &deck_core::deck::Settings) -> Option<&'static str> {
+    key.steps().iter().find_map(|action| {
+        let pack = action_type(&action.id).map_or("", |kind| kind.pack);
+        let id = deck_core::modules::module_of_action(&action.id, pack);
+        (!deck_core::modules::is_on(settings, id))
+            .then(|| deck_core::modules::module(id).map_or("", |module| module.name))
+    })
 }
 
 /// One field of an action in the editor: what it asks for and how.

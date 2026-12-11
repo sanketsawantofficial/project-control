@@ -291,7 +291,8 @@ fn deck_model(view: &View, desk: &mut Desk) -> DeckModel {
             Tab::Extra(name) => TabItem {
                 name: if *name == "sounds" { "Sounds" } else { "Chat" }.into(),
                 kind: (*name).into(),
-                hidden: profile.hide_tabs.iter().any(|h| h == name),
+                hidden: profile.hide_tabs.iter().any(|h| h == name)
+                    || !deck_core::modules::shows_tab(&settings, name),
                 icon: SharedString::new(),
             },
         })
@@ -359,7 +360,14 @@ fn deck_model(view: &View, desk: &mut Desk) -> DeckModel {
         } else {
             editor::library(&desk.query, &desk.group)
         };
+        // Only what the modules switched on add (plan 6.35)
         list.into_iter()
+            .filter(|kind| {
+                deck_core::modules::is_on(
+                    &settings,
+                    deck_core::modules::module_of_action(kind.id, kind.pack),
+                )
+            })
             .map(|kind| LibraryItem {
                 id: kind.id.into(),
                 label: kind.label.into(),
@@ -371,7 +379,14 @@ fn deck_model(view: &View, desk: &mut Desk) -> DeckModel {
         Vec::new()
     };
     let mut groups = vec![SharedString::from(ALL_GROUPS)];
-    groups.extend(PACKS.iter().map(|(_, name)| SharedString::from(*name)));
+    groups.extend(
+        PACKS
+            .iter()
+            .filter(|(pack, _)| {
+                deck_core::modules::is_on(&settings, deck_core::modules::module_of_action("", pack))
+            })
+            .map(|(_, name)| SharedString::from(*name)),
+    );
     DeckModel {
         decks: model(
             settings
@@ -416,6 +431,16 @@ fn deck_model(view: &View, desk: &mut Desk) -> DeckModel {
         changed: desk.editor.as_ref().is_some_and(Editor::changed),
         selected: selected.map(|index| index as i32).unwrap_or(-1),
         key_id: key.map(|k| k.id.as_str()).unwrap_or_default().into(),
+        key_module_off: key
+            .and_then(|k| words::module_off(k, &settings))
+            .unwrap_or_default()
+            .into(),
+        key_module_id: key
+            .and_then(|k| words::module_off(k, &settings))
+            .and_then(|name| deck_core::modules::MODULES.iter().find(|m| m.name == name))
+            .map(|module| module.id)
+            .unwrap_or_default()
+            .into(),
         key_label: key.map(|k| k.label.as_str()).unwrap_or_default().into(),
         key_color: key.map(|k| k.color.as_str()).unwrap_or_default().into(),
         key_icon: key.map(|k| k.icon.as_str()).unwrap_or_default().into(),
@@ -424,6 +449,7 @@ fn deck_model(view: &View, desk: &mut Desk) -> DeckModel {
             let found = found(view);
             let mut cards: Vec<TemplateCard> = crate::templates::TEMPLATES
                 .iter()
+                .filter(|template| deck_core::modules::template_shows(&settings, template.uses))
                 .enumerate()
                 .map(|(index, template)| TemplateCard {
                     id: template.id.into(),
@@ -440,7 +466,10 @@ fn deck_model(view: &View, desk: &mut Desk) -> DeckModel {
                 .collect();
             // Ready decks for your apps (plan 9.3), each heading over its first deck
             let mut last = String::new();
-            for ready in crate::gallery::all() {
+            for ready in crate::gallery::all()
+                .into_iter()
+                .filter(|ready| !ready.needs_obs() || deck_core::modules::shows(&settings, "obs"))
+            {
                 let heading = if ready.group != last {
                     ready.group.clone()
                 } else {
@@ -933,12 +962,15 @@ fn settings_model(view: &View) -> SettingsModel {
         text_size: i32::from(settings.text_size),
         modules: model(module_cards(settings)),
         show_obs: settings.use_obs,
+        show_streaming: deck_core::modules::is_on(settings, "streaming"),
+        show_sounds: deck_core::modules::is_on(settings, "sounds"),
         show_guard: settings.mic_guard.on,
-        show_chat: !hidden(settings, "chat"),
-        show_plan: settings.use_obs && !hidden(settings, "plan"),
-        show_alerts: !hidden(settings, "alerts"),
-        show_games: !hidden(settings, "games"),
-        show_shortcuts: !hidden(settings, "shortcuts"),
+        show_chat: deck_core::modules::shows(settings, "chat"),
+        show_plan: deck_core::modules::shows(settings, "obs")
+            && deck_core::modules::shows(settings, "plan"),
+        show_alerts: deck_core::modules::shows(settings, "alerts"),
+        show_games: deck_core::modules::shows(settings, "games"),
+        show_shortcuts: deck_core::modules::shows(settings, "shortcuts"),
         accent_hue: f32::from(settings.accent_hue),
         guard_note: if crate::looks::accent_for(&settings.accent, settings.accent_hue).1 {
             "The guard darkened your accent a few steps, so white words on it stay readable"
