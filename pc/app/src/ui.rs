@@ -1412,6 +1412,7 @@ pub fn show(window: &AppWindow, view: &View) {
         window.set_pair_qr(qr_for(link));
     }
     window.set_pair_where(words::pair_where(view).into());
+    window.set_pair_warning(words::pair_warning(view).into());
     match &view.asking {
         Some(asking) => {
             window.set_asking_phone(asking.name.as_str().into());

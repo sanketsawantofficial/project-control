@@ -62,6 +62,11 @@ pub trait Laptop: Send + Sync {
     fn starts_with_windows(&self) -> bool {
         false
     }
+    /// Whether Windows calls every network this PC is on Public, hiding it from phones
+    /// (plan 6.47). None: unknown.
+    fn network_is_public(&self) -> Option<bool> {
+        None
+    }
     fn set_start_with_windows(&self, _on: bool) -> Result<(), String> {
         Err("Starting with the computer is for Windows.".into())
     }
@@ -169,6 +174,8 @@ struct FakeState {
     /// Windows' own mic mute; `None`: no microphone.
     mic_muted: Option<bool>,
     starts_with_windows: bool,
+    /// Windows' network kind: Some(true) when it is Public
+    public_network: Option<bool>,
     /// What the website says, for the update check; `None`: no answer.
     web: Option<String>,
     apps: Vec<InstalledApp>,
@@ -191,6 +198,11 @@ impl FakeLaptop {
         self.state
             .lock()
             .unwrap_or_else(|poisoned| poisoned.into_inner())
+    }
+
+    /// Windows calls this PC's network Public (true) or not (false).
+    pub fn set_public_network(&self, public: Option<bool>) {
+        self.state().public_network = public;
     }
 
     /// Every call so far: its name and what it was given.
@@ -384,6 +396,10 @@ impl Laptop for FakeLaptop {
 
     fn starts_with_windows(&self) -> bool {
         self.state().starts_with_windows
+    }
+
+    fn network_is_public(&self) -> Option<bool> {
+        self.state().public_network
     }
 
     fn set_start_with_windows(&self, on: bool) -> Result<(), String> {

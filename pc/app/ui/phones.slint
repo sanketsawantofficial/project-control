@@ -369,6 +369,9 @@ component PairPanel inherits Rectangle {
     in property <image> qr;
     in property <string> app-name;
     in property <string> where;
+    // Windows hides this PC from phones (plan 6.47): what to do, or empty
+    in property <string> warning;
+    in-out property <bool> help-open;
     callback close();
     border-radius: Theme.radius-l;
     border-width: 1px;
@@ -456,6 +459,71 @@ component PairPanel inherits Rectangle {
                 accessible-role: AccessibleRole.text;
             }
         }
+        if root.warning != "": Rectangle {
+            border-radius: Theme.radius-s;
+            border-width: 1px;
+            border-color: Theme.warn-line;
+            background: Theme.warn-soft;
+            accessible-role: AccessibleRole.text;
+            accessible-label: root.warning;
+            HorizontalLayout {
+                padding: 12px;
+                spacing: 12px;
+                Icon {
+                    y: 1px;
+                    path: Icons.alert;
+                    color: Theme.warn-text;
+                    size: 18px;
+                    stroke: 2.2px;
+                }
+                Text {
+                    text: root.warning;
+                    font-size: Theme.type-label;
+                    color: Theme.warn-text;
+                    wrap: word-wrap;
+                    horizontal-stretch: 1;
+                }
+            }
+        }
+        // The usual reasons a phone can't find the PC, in the order to try them (plan 6.47)
+        Rectangle {
+            height: 44px;
+            border-radius: Theme.radius-s;
+            background: help-touch.has-hover ? Theme.hover : transparent;
+            accessible-role: button;
+            accessible-label: "Phone can't find this PC?";
+            accessible-expandable: true;
+            accessible-expanded: root.help-open;
+            accessible-action-default => { root.help-open = !root.help-open; }
+            HorizontalLayout {
+                spacing: 8px;
+                Text {
+                    text: "Phone can't find this PC?";
+                    font-size: Theme.type-body;
+                    font-weight: 600;
+                    color: Theme.link;
+                    vertical-alignment: center;
+                    horizontal-stretch: 1;
+                }
+                Icon {
+                    y: (parent.height - self.height) / 2;
+                    path: root.help-open ? "M6 15L12 9L18 15" : "M6 9L12 15L18 9";
+                    color: Theme.link;
+                    size: 16px;
+                }
+            }
+            help-touch := TouchArea {
+                mouse-cursor: pointer;
+                clicked => { root.help-open = !root.help-open; }
+            }
+        }
+        if root.help-open: VerticalLayout {
+            spacing: 8px;
+            Label { text: "1. Both on the same Wi-Fi: your main one, not a guest Wi-Fi."; wrap: word-wrap; }
+            Label { text: "2. Windows asked to allow " + root.app-name + "? Choose Allow. Missed it: Windows Security › Firewall & network protection › Allow an app through firewall › tick " + root.app-name + " for Private."; wrap: word-wrap; }
+            Label { text: "3. The Wi-Fi set to Private: Windows Settings › Network & internet › Wi-Fi › your Wi-Fi's name › Private network."; wrap: word-wrap; }
+            Label { text: "4. Still nothing: some routers keep devices apart. Restart the router, or ask it to let devices see each other."; wrap: word-wrap; }
+        }
         Rectangle {
             height: 1px;
             background: Theme.line;
@@ -478,6 +546,8 @@ export component PhonesScreen inherits Rectangle {
     in property <image> qr;
     in property <string> app-name;
     in property <string> where;
+    in property <string> warning;
+    in-out property <bool> help-open;
     in property <[string]> scenes;
     in property <[string]> signs;
     callback add-phone();
@@ -570,6 +640,8 @@ export component PhonesScreen inherits Rectangle {
                     qr: root.qr;
                     app-name: root.app-name;
                     where: root.where;
+                    warning: root.warning;
+                    help-open <=> root.help-open;
                     close => { root.close-pairing(); }
                 }
             }
@@ -577,6 +649,8 @@ export component PhonesScreen inherits Rectangle {
                 qr: root.qr;
                 app-name: root.app-name;
                 where: root.where;
+                warning: root.warning;
+                help-open <=> root.help-open;
                 close => { root.close-pairing(); }
             }
         }

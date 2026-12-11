@@ -174,4 +174,7 @@ pub struct LinkView {
     /// This PC's addresses on the home network, the likeliest first.
     pub addresses: Vec<String>,
     pub pc_name: String,
+    /// Windows calls every network this PC is on Public, so phones can't reach it
+    /// (plan 6.47); read when the QR code opens
+    pub public_network: bool,
 }

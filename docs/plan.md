@@ -151,6 +151,8 @@ The base every screen is drawn with, so it comes before the layouts. Pictures go
 | 6.44 | **Phone: the Settings sheet's header and tabs** (owner, 11 Dec): the sheet's top (the empty band above the handle and the title) and its tab chips (Look, Dock, Screen, While live; the tally and desk sign chips) look poor; redo them as one dark pill-shaped track holding the tabs: the chosen tab a raised, lighter pill (an icon and a soft accent glow or a small dot under its name), the others dim text with icons, no box around each (the owner's tab samples, 11 Dec) | Done: no empty band above the handle (the sheet makes room for the phone's bars only below and beside); Settings' tabs, the tally light and the desk sign are one pill track, the chosen one a raised pill with an accent dot |
 | 6.45 | **PC: dragging a sound key doesn't play it** (owner, 11 Dec, bug): on the PC, dragging and dropping a sound key to move it plays the sound; a drag must only move it | Done: Slint calls a pad's click before its release, so a drop on the pad it started from counted as a tap; a pad or key still being dragged never plays or runs |
 | 6.46 | **Streaming page: every scene change as a list** (owner, 11 Dec): the stream's scene changes are kept by themselves, each with its time, and shown as a list to copy into the stream's description, so nothing is missed when the owner forgets to tap Mark | Done: under Chapters, Every scene change lists each change with its time, none left out for being short, with its own Copy (and one for the vertical stream) |
+| 6.47 | **The phone can't find the PC: say why** (owner's case study, 11 Dec; [case-study.md](case-study.md) finding 1) | Done: the pairing panel asks Windows whether this Wi-Fi is Public (which hides the PC from phones) and says how to make it Private; Phone can't find this PC? opens the four causes in order |
+| 6.48 | **Readable while live** (case study finding 8): no name on a phone key under 12 sp, the mini deck's words at 12 px | Done |
 
 ## Phase 7: features
 
@@ -303,3 +305,4 @@ The owner's wishes, oldest first, and the item each became.
 | 11 Dec | Phone Settings sheet: the header has an issue and the tabs don't look good; a picture of tabs the owner likes to follow | 6.44 |
 | 11 Dec | On the PC, dragging and dropping a sound plays it | 6.45 |
 | 11 Dec | Streaming page: the scene change history, as a list, for the stream description (marks get forgotten) | 6.46 |
+| 11 Dec | Study apps like ours, find the real problems, fix ours; easy to understand and read | [case-study.md](case-study.md); 6.47, 6.48 |

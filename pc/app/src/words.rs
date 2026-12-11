@@ -804,6 +804,15 @@ pub fn pair_where(view: &View) -> String {
     }
 }
 
+/// What to do when Windows hides this PC from phones (plan 6.47); empty when it doesn't.
+pub fn pair_warning(view: &View) -> String {
+    if view.link.public_network {
+        "Windows calls this Wi-Fi a public network, so it hides this PC from your phone. Make it private: Windows Settings › Network & internet › Wi-Fi › your Wi-Fi's name › Private network. Then scan again.".into()
+    } else {
+        String::new()
+    }
+}
+
 /// The six digits both screens show, in two groups: "482 913".
 pub fn code_words(code: &str) -> String {
     if code.len() == 6 && code.is_ascii() {
