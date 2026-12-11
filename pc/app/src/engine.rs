@@ -351,6 +351,7 @@ impl Engine {
                 fingerprint: link.fingerprint().to_string(),
                 addresses: network::home_addresses(),
                 pc_name: options.pc_name.clone(),
+                public_network: false,
             },
             ..View::default()
         };
@@ -1602,6 +1603,21 @@ impl Engine {
     pub fn show_pairing(&self) -> String {
         let link = self.new_ticket();
         self.change_view(|view| view.pairing = Some(link.clone()));
+        // Is Windows hiding this PC from phones? Asked aside: it takes Windows a moment
+        let engine = self.clone();
+        if let Ok(runtime) = tokio::runtime::Handle::try_current() {
+            runtime.spawn(async move {
+                let laptop = engine.inner.laptop.clone();
+                let public = tokio::task::spawn_blocking(move || laptop.network_is_public())
+                    .await
+                    .ok()
+                    .flatten()
+                    .unwrap_or(false);
+                if engine.inner.view.borrow().link.public_network != public {
+                    engine.change_view(|view| view.link.public_network = public);
+                }
+            });
+        }
         link
     }
 

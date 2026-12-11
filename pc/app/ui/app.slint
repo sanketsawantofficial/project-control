@@ -1117,6 +1117,8 @@ export component AppWindow inherits Window {
     in property <bool> tried-ok;
     callback pick-starting-deck(string);
     in property <string> pair-where;
+    in property <string> pair-warning;
+    in-out property <bool> pair-help-open;
     in property <string> asking-phone;
     in property <string> asking-code;
     // The Deck screen and its editor
@@ -1860,6 +1862,8 @@ export component AppWindow inherits Window {
                 qr: root.pair-qr;
                 app-name: root.app-name;
                 where: root.pair-where;
+                warning: root.pair-warning;
+                help-open <=> root.pair-help-open;
                 add-phone => { root.add-phone(); }
                 close-pairing => { root.close-pairing(); }
                 rename(id, name) => { return root.rename-phone(id, name); }

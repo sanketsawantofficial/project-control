@@ -439,6 +439,11 @@ fn main() {
     camera.shoot("phones", &engine.snapshot(), 1280, 800);
     engine.show_pairing();
     camera.shoot("phones-pair", &engine.snapshot(), 1280, 800);
+    // Windows hiding this PC on a public Wi-Fi, and the four causes open (plan 6.47)
+    let mut public = engine.snapshot();
+    public.link.public_network = true;
+    camera.window.set_pair_help_open(true);
+    camera.shoot("phones-pair-public", &public, 1280, 900);
     let view = engine.snapshot();
     let (address, fingerprint) = (local_address(view.link.port), view.link.fingerprint.clone());
     let asking = runtime.spawn(async move {

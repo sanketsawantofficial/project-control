@@ -1767,9 +1767,11 @@ private fun slotWords(key: Key): String = listOfNotNull(
  */
 @Composable
 private fun KeyLabel(label: String, centred: Boolean = false, strong: Boolean = false, small: Boolean = false) {
-    // Small keys (the phone's default, owner 10 December 2026) start at 13 sp and may go to 10
+    // Small keys (the phone's default, owner 10 December 2026) start at 13 sp and may go to
+    // 12, never smaller (plan 6.48): Material 3's smallest reading size is 11 sp, and a key
+    // is read at arm's length while live. A longer name ends in "…" and TalkBack says it whole
     val base = if (small) 13f else 16f
-    val least = if (small) 10f else 11f
+    val least = if (small) 12f else 13f
     androidx.compose.foundation.layout.BoxWithConstraints(contentAlignment = if (centred) Alignment.Center else Alignment.TopStart) {
         val measurer = androidx.compose.ui.text.rememberTextMeasurer()
         val style = TextStyle(
@@ -1785,7 +1787,7 @@ private fun KeyLabel(label: String, centred: Boolean = false, strong: Boolean = 
             val needed = if (wide <= room || wide == 0) base else base * room / wide
             needed.coerceAtLeast(least) to (needed >= least)
         }
-        // Still too long at 11 sp: one line ending in "…", never a word cut in two
+        // Still too long at the least size: one line ending in "…", never a word cut in two
         BasicText(
             label,
             maxLines = if (fits) 2 else 1,

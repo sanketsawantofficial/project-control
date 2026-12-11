@@ -51,6 +51,7 @@ export const KEEP = [
   ["look-neon-coast-deck", "Neon Coast: the Deck page"],
   ["deck-tabs", "Deck, editing: Sounds moved among the pages with ‹ and ›"],
   ["phones-pair", "Phones: adding a phone with the QR code"],
+  ["phones-pair-public", "Phones: Windows calls the Wi-Fi public; the four causes open"],
   ["phones-question", "Phones: pairing without the camera, by matching numbers"],
   ["phones-two", "Phones: two paired phones"],
   ["settings", "Settings: the jump list, profile, chat and OBS"],
