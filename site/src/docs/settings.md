@@ -4,6 +4,7 @@ Open **Settings** in the sidebar. Each change saves by itself.
 
 | Section | What it does |
 | --- | --- |
+| **Modules** | Eight cards. **Core** and **Safety** (Panic, Mic Guard, the check) are always on. Turn **Streaming**, **Sounds**, **Gaming**, **Work and meetings**, **Editing** or **Everyday** off to hide what you don't use; nothing you made is deleted, and turning it back on brings it all back. The switches inside a module (OBS Studio, Chat, Show plan, Alerts, Over games, Shortcuts, and Mic Guard under Safety) work as before |
 | **Profile** | Your name (Home greets you by it) and your picture, your own or a ready-made one |
 | **Chat on your phone** | Your Twitch, YouTube and Kick channels. See [Live chat](live-chat.html) |
 | **OBS Studio** | **Use OBS** (off for work only), the connection, the panel inside OBS, and OBS's password if needed. See [Use it for work](work.html) |
