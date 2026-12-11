@@ -241,7 +241,7 @@ export component CheckLine {
     }
 }
 
-component CheckCard inherits Card {
+export component CheckCard inherits Card {
     in property <HomeModel> model;
     callback fix(string);
     // A fix waits for OBS: the button says so until the check changes (plan 6.4)
@@ -315,7 +315,7 @@ component CheckCard inherits Card {
     }
 }
 
-component MicCard inherits Card {
+export component MicCard inherits Card {
     in property <HomeModel> model;
     callback fix(string);
     HorizontalLayout {
@@ -509,7 +509,7 @@ component LogLine {
     }
 }
 
-component LogCard inherits Card {
+export component LogCard inherits Card {
     in property <HomeModel> model;
     callback after();
     CardTitle {

@@ -16,7 +16,7 @@ import { Icon, Dot, Chip, Button, LinkButton, NavItem, Toast, ModeStrip, Dialog,
 import { HomeScreen, HomeModel, Stat, CheckRow, CheckLine, PhoneRow, DeckRow, LogRow, StretchRow, TickRow } from "home.slint";
 import { AboutScreen } from "about.slint";
 import { PhonesScreen, PhoneItem } from "phones.slint";
-import { DeckScreen, DeckModel, KeyTile, IconChoice, TemplateCard, LibraryItem, FieldItem } from "deck.slint";
+import { DeckScreen, DeckPanels, DeckModel, KeyTile, IconChoice, TemplateCard, LibraryItem, FieldItem } from "deck.slint";
 import { SettingsScreen, SettingsModel, UseChoice, StepItem, HotkeyRow, PanicSettings } from "settings.slint";
 
 export { HomeModel, Stat, CheckRow, PhoneRow, DeckRow, LogRow, StretchRow, TickRow, PhoneItem, DeckModel, KeyTile, IconChoice, TemplateCard, LibraryItem, FieldItem, SettingsModel, UseChoice, StepItem, HotkeyRow, SoundsModel, SoundRow, Theme }
@@ -1119,6 +1119,10 @@ export component AppWindow inherits Window {
     callback use-deck(string);
     callback add-phone();
     in property <SoundsModel> sounds;
+    // The Deck page's panels beside the phone (plan 6.10), kept in the settings
+    in property <DeckPanels> deck-panels;
+    callback set-deck-panel(string, bool);
+    callback set-panels-below(bool);
     // After the stream: the page's words, and which kept stream it shows
     in property <AfterModel> after;
     in-out property <int> after-chosen: 0;
@@ -1616,6 +1620,14 @@ export component AppWindow inherits Window {
                 now-live: root.home.stats.length > 0;
                 live: root.home.live;
                 clock: root.clock;
+                home: root.home;
+                sounds: root.sounds;
+                panels: root.deck-panels;
+                set-panel(name, on) => { root.set-deck-panel(name, on); }
+                set-panels-below(below) => { root.set-panels-below(below); }
+                fix(what) => { root.fix(what); }
+                play-sound(id) => { root.sound-play(id); }
+                stop-sound => { root.sound-stop(); }
                 deck-picked(index) => { root.deck-picked(index); }
                 page-picked(index) => { root.page-picked(index); }
                 tab-picked(index) => { root.tab-picked(index); }
@@ -1624,6 +1636,9 @@ export component AppWindow inherits Window {
                 go(page) => {
                     if page == "panic" {
                         root.panel = "panic";
+                    } else if page == "after" {
+                        root.after-chosen = 0;
+                        root.page = "after";
                     } else {
                         root.page = page;
                     }

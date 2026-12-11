@@ -111,6 +111,7 @@ Each pack is a set of actions defined once (name, fields, icon, rules) and used 
 | Import and export | Save a deck, or all of them, as one file; add decks from a file after a preview that names keys which open or type things, keys whose files are missing, and new names | Done |
 | Templates | Ready-made decks from the catalogue (`project_control/templates/`): Streaming (from your OBS scenes), Meetings, Work, Everyday, Presenting, Gaming. Asked on first run ("What will you use it for?") and from **+ Add a deck** | Done |
 | Backups | One automatic backup, replaced as you work (every half hour at most), and your own with Back up now; Restore and Delete on each, on the laptop | Done (0.9.0; one automatic plus your own since 0.19.0) |
+| Deck page panels | Beside or under the phone picture on the PC: Mic, Sounds, What happened, Before you go live; Panels picks which (plan 6.10) | Done |
 | Find a key | Search every page and folder of a deck from the Deck page | Done (0.9.0) |
 | Update note | "A new version is out" on Home, only when turned on in Settings › Updates | Done (0.11.0) |
 

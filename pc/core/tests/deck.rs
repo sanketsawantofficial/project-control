@@ -889,6 +889,27 @@ fn a_folded_sidebar_is_kept_and_open_is_not_written() {
 }
 
 #[test]
+fn deck_panels_start_with_mic_and_log_and_choices_are_kept() {
+    // An older settings file, without panels: the default two, beside the phone
+    let settings = read(&with_key(json!({"do": "replay.save"})));
+    assert_eq!(settings.deck_panels, ["mic", "log"]);
+    assert!(!settings.panels_below);
+    assert!(settings.to_json().get("deckPanels").is_none());
+    // None at all is a choice, kept; odd names are dropped; the order is the page's
+    let mut data = settings.to_json();
+    data["deckPanels"] = json!([]);
+    assert!(read(&data).deck_panels.is_empty());
+    data["deckPanels"] = json!(["check", "web", "sounds"]);
+    data["panelsBelow"] = json!(true);
+    let chosen = read(&data);
+    assert_eq!(chosen.deck_panels, ["sounds", "check"]);
+    assert!(chosen.panels_below);
+    let again = chosen.to_json();
+    assert_eq!(again["deckPanels"], json!(["sounds", "check"]));
+    assert_eq!(again["panelsBelow"], true);
+}
+
+#[test]
 fn text_size_and_put_away_modules_are_kept_and_odd_ones_dropped() {
     let settings = read(&with_key(json!({"do": "replay.save"})));
     assert_eq!(settings.text_size, 100);

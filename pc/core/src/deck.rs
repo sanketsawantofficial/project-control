@@ -512,6 +512,12 @@ pub const NOTE_MAX: usize = 200;
 pub const TEXT_SIZES: [u16; 4] = [90, 100, 110, 120];
 
 /// Settings' modules that a switch can put away (plan 6.9).
+/// The panels the Deck page can show beside the phone (plan 6.10), in the order drawn.
+pub const DECK_PANELS: [&str; 4] = ["mic", "sounds", "log", "check"];
+
+/// The panels shown at first: the mic and what happened.
+pub const DEFAULT_DECK_PANELS: [&str; 2] = ["mic", "log"];
+
 pub const MODULES: [&str; 5] = ["chat", "plan", "alerts", "games", "shortcuts"];
 
 pub const USES: [&str; 6] = [
@@ -608,6 +614,10 @@ pub struct Settings {
     pub key_style: String,
     /// The PC's sidebar folded to icons (plan 6.3), kept after a restart.
     pub sidebar_folded: bool,
+    /// The Deck page's panels beside the phone (plan 6.10), from DECK_PANELS.
+    pub deck_panels: Vec<String>,
+    /// The panels sit under the phone instead of beside it.
+    pub panels_below: bool,
     /// Windows' own title bar instead of the app's (plan 6.6): a way back if the
     /// app's bar gives trouble on some PC. Off: the app's bar.
     pub windows_bar: bool,
@@ -740,6 +750,11 @@ impl Default for Settings {
             accent_hue: 260,
             key_style: "soft".into(),
             sidebar_folded: false,
+            deck_panels: DEFAULT_DECK_PANELS
+                .iter()
+                .map(|name| name.to_string())
+                .collect(),
+            panels_below: false,
             windows_bar: false,
             text_size: 100,
             hidden_modules: Vec::new(),
@@ -894,6 +909,12 @@ impl Settings {
         }
         if self.sidebar_folded {
             data.insert("sidebarFolded".into(), json!(true));
+        }
+        if self.deck_panels != DEFAULT_DECK_PANELS {
+            data.insert("deckPanels".into(), json!(self.deck_panels));
+        }
+        if self.panels_below {
+            data.insert("panelsBelow".into(), json!(true));
         }
         if self.accent_hue != 260 {
             data.insert("accentHue".into(), json!(self.accent_hue));
@@ -1204,6 +1225,18 @@ pub fn parse(data: &Value) -> Result<Parsed, SettingsError> {
         },
         look_on_phones: data.get("lookOnPhones") != Some(&json!(false)),
         sidebar_folded: data.get("sidebarFolded") == Some(&json!(true)),
+        deck_panels: match data.get("deckPanels").and_then(Value::as_array) {
+            Some(names) => DECK_PANELS
+                .iter()
+                .filter(|panel| names.iter().any(|name| name.as_str() == Some(**panel)))
+                .map(|panel| panel.to_string())
+                .collect(),
+            None => DEFAULT_DECK_PANELS
+                .iter()
+                .map(|name| name.to_string())
+                .collect(),
+        },
+        panels_below: data.get("panelsBelow") == Some(&json!(true)),
         windows_bar: data.get("windowsBar") == Some(&json!(true)),
         text_size: data
             .get("textSize")

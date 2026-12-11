@@ -367,6 +367,15 @@ fn main() {
     let mut folded = engine.snapshot();
     std::sync::Arc::make_mut(&mut folded.settings).sidebar_folded = true;
     camera.shoot("deck-folded", &folded, 1280, 800);
+    // The panels (plan 6.10): all four, under the phone
+    let mut panels = engine.snapshot();
+    let settings = std::sync::Arc::make_mut(&mut panels.settings);
+    settings.deck_panels = deck_core::deck::DECK_PANELS
+        .iter()
+        .map(|name| name.to_string())
+        .collect();
+    settings.panels_below = true;
+    camera.shoot("deck-panels", &panels, 1280, 1400);
     // Panic's side panel, opened from the Deck page (plan 6.7)
     camera.window.set_panel("panic".into());
     camera.shoot("deck-panic-panel", &engine.snapshot(), 1280, 800);

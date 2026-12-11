@@ -1078,6 +1078,14 @@ pub fn show(window: &AppWindow, view: &View) {
     let home = words::home(view, now);
     window.set_side(side_model(&words::side(view)));
     window.set_folded(view.settings.sidebar_folded);
+    let panel = |name: &str| view.settings.deck_panels.iter().any(|shown| shown == name);
+    window.set_deck_panels(DeckPanels {
+        mic: panel("mic"),
+        sounds: panel("sounds"),
+        log: panel("log"),
+        check: panel("check"),
+        below: view.settings.panels_below,
+    });
     window.set_own_bar(!view.settings.windows_bar);
     if let Some(on_air) = home.stats.first() {
         window.set_clock(on_air.value.as_str().into());
@@ -1721,6 +1729,30 @@ fn connect_settings(window: &AppWindow, engine: &Engine) {
     window.on_set_windows_bar(move |on| {
         change_setting(&doing, |s| {
             s.windows_bar = on;
+            Ok(())
+        })
+    });
+    let doing = engine.clone();
+    window.on_set_deck_panel(move |name, on| {
+        change_setting(&doing, |s| {
+            let name = name.to_string();
+            s.deck_panels.retain(|shown| *shown != name);
+            if on && deck_core::deck::DECK_PANELS.contains(&name.as_str()) {
+                s.deck_panels.push(name);
+            }
+            // In the page's order, whatever order they were picked in
+            s.deck_panels.sort_by_key(|shown| {
+                deck_core::deck::DECK_PANELS
+                    .iter()
+                    .position(|panel| panel == shown)
+            });
+            Ok(())
+        })
+    });
+    let doing = engine.clone();
+    window.on_set_panels_below(move |below| {
+        change_setting(&doing, |s| {
+            s.panels_below = below;
             Ok(())
         })
     });
