@@ -2,6 +2,7 @@ use std::{fs, path::Path};
 
 fn main() {
     slint_build::compile("ui/app.slint").expect("the window's .slint file compiles");
+    gallery();
     // The KreZ mark (plan 4.12) as the exe's icon: Explorer, the taskbar and the tray
     // (tray.rs loads resource 1), with the product's name and version from product.toml
     // in Properties › Details and Task Manager, never the crate's working name. Only for
@@ -27,6 +28,33 @@ fn main() {
     if let Err(e) = res.compile() {
         println!("cargo:warning=the app icon was not built into the exe: {e}");
     }
+}
+
+/// The ready decks (plan 9.3): every deck file in `gallery/`, built into the app, so a new
+/// one is a new file and no code. src/gallery.rs reads the list this writes.
+fn gallery() {
+    let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("gallery");
+    println!("cargo:rerun-if-changed={}", folder.display());
+    let mut files: Vec<_> = fs::read_dir(&folder)
+        .expect("the gallery folder is there")
+        .filter_map(|entry| entry.ok().map(|e| e.path()))
+        .filter(|path| path.extension().is_some_and(|ext| ext == "json"))
+        .collect();
+    files.sort();
+    let mut list = String::from("pub static FILES: &[(&str, &str)] = &[\n");
+    for path in files {
+        let id = path
+            .file_stem()
+            .and_then(|s| s.to_str())
+            .expect("a plain file name");
+        list.push_str(&format!(
+            "    ({id:?}, include_str!({:?})),\n",
+            path.display().to_string()
+        ));
+    }
+    list.push_str("];\n");
+    let out = Path::new(&std::env::var("OUT_DIR").expect("cargo sets OUT_DIR")).join("gallery.rs");
+    fs::write(out, list).expect("the gallery list is written");
 }
 
 /// The text between the quotes on the line `NAME = "…"` (as pc/core/build.rs reads it).

@@ -1,0 +1,48 @@
+{
+  "version": 2,
+  "kind": "decks",
+  "group": "Office",
+  "about": "Mute, camera, raise your hand, share and leave a Teams call",
+  "profiles": [
+    {
+      "name": "Teams",
+      "pages": [
+        {
+          "name": "Call",
+          "keys": [
+            {
+              "label": "Mute",
+              "action": {
+                "do": "teams.mute"
+              }
+            },
+            {
+              "label": "Camera",
+              "action": {
+                "do": "teams.camera"
+              }
+            },
+            {
+              "label": "Raise hand",
+              "action": {
+                "do": "teams.hand"
+              }
+            },
+            {
+              "label": "Share screen",
+              "action": {
+                "do": "teams.share"
+              }
+            },
+            {
+              "label": "Leave",
+              "action": {
+                "do": "teams.leave"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

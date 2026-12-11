@@ -2,7 +2,7 @@
 
 Everything the owner asked for, once each, in the order we build it. Every item has a number (phase.item) that stays the same, so "do 4.2" always means the same thing. New wishes get the next free number in the phase they belong to; the Inbox at the end records who asked and when.
 
-**Now:** 9.3. **Next:** 9.4, 9.5, 9.6, 9.7 (owner, 10 Dec: the whole list, without stopping). Phase 3 (the website) goes with the next major release.
+**Now:** 9.4. **Next:** 9.5, 9.6, 9.7 (owner, 10 Dec: the whole list, without stopping). Phase 3 (the website) goes with the next major release.
 
 **Order of phases:** 1, 2, 4, 9, 5, 6, 7; 3 with the next major release; 8 when the owner tries it.
 
@@ -122,7 +122,7 @@ The owner (10 Dec): it is a control app for work, editing, streaming, gaming and
 | --- | --- | --- |
 | 9.1 | **Research:** what the leading control decks offer and how people use them (Elgato Stream Deck and its plugin store, Touch Portal, Logitech's MX Creative Console and Loupedeck, Razer's Stream Controller, Macro Deck, Deckboard, Bitfocus Companion), compared with our feature map; the gaps, in order of how many people need them | Done: [control-decks.md](design/control-decks.md) |
 | 9.2 | **OBS stops being first:** first run asks what the deck is for (work, editing, streaming, gaming, everyday, presenting) and needs no OBS; Home and the Deck page show OBS's live numbers only on a streaming deck; the product's words in `product.md` and CLAUDE.md say "control deck" first | Done: the first run asks what the deck is for (Work, Editing, Streaming, Gaming, Everyday, Presenting) and needs OBS only for Streaming; starting decks put yours first, with new Gaming and Everyday decks; OBS's live numbers show only on a deck with OBS keys; `product.md` and CLAUDE.md now lead with the control deck for everything |
-| 9.3 | **Templates:** a gallery of ready decks with a preview and one-tap add: editing apps (Premiere Pro, DaVinci Resolve, CapCut, Photoshop), office (Excel, Word, PowerPoint, Teams), gaming (Discord, clips), everyday (media, volume), each in the deck file format so adding one needs no new code | To do |
+| 9.3 | **Templates:** a gallery of ready decks with a preview and one-tap add: editing apps (Premiere Pro, DaVinci Resolve, CapCut, Photoshop), office (Excel, Word, PowerPoint, Teams), gaming (Discord, clips), everyday (media, volume), each in the deck file format so adding one needs no new code | Done (0.67.0): New deck shows the starting decks, then 10 ready decks under Editing apps (Premiere Pro, DaVinci Resolve, CapCut, Photoshop, Audacity), Office (Excel and Word, PowerPoint, Teams), Gaming (Discord and clips) and Everyday (Music), each with its keys as a preview and Use. Each is a deck file in `pc/app/gallery/`: a new one is a new file |
 | 9.4 | **Macros:** keys that run steps built in the editor: key presses (down, up, together), text, waits, repeat, and conditions on what's open. No recorder: the app never watches the keyboard (CLAUDE.md) | To do |
 | 9.5 | **More key types:** timer and counter on the key, tap and hold, multi-state keys, per-app volume and the sound output device, window actions, text snippets with the date | To do |
 | 9.6 | **Other streaming apps** beside OBS (Streamlabs Desktop, Meld Studio, vMix), each only where it has a local control API, tested against a stand-in like FakeObs | To do |

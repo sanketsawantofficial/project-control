@@ -1,0 +1,54 @@
+{
+  "version": 2,
+  "kind": "decks",
+  "group": "Gaming",
+  "about": "Discord mute and deafen, with clips and recording in OBS",
+  "profiles": [
+    {
+      "name": "Discord and clips",
+      "pages": [
+        {
+          "name": "Main",
+          "keys": [
+            {
+              "label": "Discord mute",
+              "action": {
+                "do": "discord.mute"
+              }
+            },
+            {
+              "label": "Deafen",
+              "action": {
+                "do": "discord.deafen"
+              }
+            },
+            {
+              "label": "Save a clip",
+              "action": {
+                "do": "replay.save"
+              }
+            },
+            {
+              "label": "Record",
+              "action": {
+                "do": "record.toggle"
+              }
+            },
+            {
+              "label": "Mark",
+              "action": {
+                "do": "chapter.add"
+              }
+            },
+            {
+              "label": "Screenshot",
+              "action": {
+                "do": "work.screenshot"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

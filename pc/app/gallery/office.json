@@ -1,0 +1,90 @@
+{
+  "version": 2,
+  "kind": "decks",
+  "group": "Office",
+  "about": "Copy, paste, undo, save, find and window snaps for Excel, Word and the rest",
+  "profiles": [
+    {
+      "name": "Excel and Word",
+      "pages": [
+        {
+          "name": "Main",
+          "keys": [
+            {
+              "label": "Copy",
+              "action": {
+                "do": "work.copy"
+              }
+            },
+            {
+              "label": "Paste",
+              "action": {
+                "do": "work.paste"
+              }
+            },
+            {
+              "label": "Cut",
+              "action": {
+                "do": "work.cut"
+              }
+            },
+            {
+              "label": "Select all",
+              "action": {
+                "do": "work.select_all"
+              }
+            },
+            {
+              "label": "Undo",
+              "action": {
+                "do": "work.undo"
+              }
+            },
+            {
+              "label": "Redo",
+              "action": {
+                "do": "work.redo"
+              }
+            },
+            {
+              "label": "Save",
+              "action": {
+                "do": "work.save"
+              }
+            },
+            {
+              "label": "Find",
+              "action": {
+                "do": "work.find"
+              }
+            },
+            {
+              "label": "Clipboard",
+              "action": {
+                "do": "work.clipboard"
+              }
+            },
+            {
+              "label": "Screenshot",
+              "action": {
+                "do": "work.screenshot"
+              }
+            },
+            {
+              "label": "Snap left",
+              "action": {
+                "do": "work.snap_left"
+              }
+            },
+            {
+              "label": "Snap right",
+              "action": {
+                "do": "work.snap_right"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

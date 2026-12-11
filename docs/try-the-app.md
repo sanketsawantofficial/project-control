@@ -121,6 +121,7 @@ What to try on your laptop and phone, and what to tell me. About 30 minutes.
 78. **Drag and drop:** Deck › Edit deck: drag the first key onto the fourth. The others should slide to make room, and it lands there. A plain click still opens the key. On Sounds › Pads, drag a pad; on a routine, drag a step down. Does anything feel slow or jumpy on your laptop?
 79. **App logos:** make an app key (Edit deck › Add a key › Open an app, pick Spotify, Chrome or any program). On the phone it should show only the program's own logo. Turn on Look › This phone › Show words: the name comes back. If you have app keys from before, restart the PC app: they should get their logos too.
 80. **More icons:** Edit deck › pick a key › Choose an icon. The drop-down should list 9 groups (Stream to Symbols). Open Gaming and Media: do the icons read clearly on the key and on the phone?
+81. **Ready decks:** Edit deck › New deck: under the starting decks, find Editing apps, Office, Gaming and Everyday. Press Use on the one for an app you have (Premiere Pro, CapCut, PowerPoint…), save, and try a few keys in that app.
 
 ## Tell me
 

@@ -1,0 +1,102 @@
+{
+  "version": 2,
+  "kind": "decks",
+  "group": "Editing apps",
+  "about": "Play, blade, in and out, markers and save in DaVinci Resolve",
+  "profiles": [
+    {
+      "name": "DaVinci Resolve",
+      "pages": [
+        {
+          "name": "Edit",
+          "keys": [
+            {
+              "label": "Play/stop",
+              "action": {
+                "do": "resolve.play"
+              }
+            },
+            {
+              "label": "Split",
+              "action": {
+                "do": "resolve.split"
+              }
+            },
+            {
+              "label": "Blade",
+              "action": {
+                "do": "resolve.blade"
+              }
+            },
+            {
+              "label": "Select",
+              "action": {
+                "do": "resolve.select"
+              }
+            },
+            {
+              "label": "Mark in",
+              "action": {
+                "do": "resolve.in"
+              }
+            },
+            {
+              "label": "Mark out",
+              "action": {
+                "do": "resolve.out"
+              }
+            },
+            {
+              "label": "Marker",
+              "action": {
+                "do": "resolve.marker"
+              }
+            },
+            {
+              "label": "Snap",
+              "action": {
+                "do": "resolve.snap"
+              }
+            },
+            {
+              "label": "Zoom to fit",
+              "action": {
+                "do": "resolve.fit"
+              }
+            },
+            {
+              "label": "Go to start",
+              "action": {
+                "do": "resolve.start"
+              }
+            },
+            {
+              "label": "Cinema view",
+              "action": {
+                "do": "resolve.cinema"
+              }
+            },
+            {
+              "label": "Undo",
+              "action": {
+                "do": "resolve.undo"
+              }
+            },
+            {
+              "label": "Redo",
+              "action": {
+                "do": "resolve.redo"
+              }
+            },
+            {
+              "label": "Save",
+              "action": {
+                "do": "resolve.save"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

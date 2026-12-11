@@ -415,16 +415,41 @@ fn deck_model(view: &View, desk: &mut Desk) -> DeckModel {
         key_icon_own: key.is_some_and(|k| deck_core::pictures::id_of(&k.icon).is_some()),
         templates: model(if desk.editor.is_some() {
             let found = found(view);
-            crate::templates::TEMPLATES
+            let mut cards: Vec<TemplateCard> = crate::templates::TEMPLATES
                 .iter()
-                .map(|template| TemplateCard {
+                .enumerate()
+                .map(|(index, template)| TemplateCard {
                     id: template.id.into(),
                     name: template.name.into(),
                     line: template.line.into(),
                     preview: template.preview(&found).join(" · ").into(),
                     obs: template.obs,
+                    heading: if index == 0 {
+                        "Starting decks".into()
+                    } else {
+                        Default::default()
+                    },
                 })
-                .collect()
+                .collect();
+            // Ready decks for your apps (plan 9.3), each heading over its first deck
+            let mut last = String::new();
+            for ready in crate::gallery::all() {
+                let heading = if ready.group != last {
+                    ready.group.clone()
+                } else {
+                    String::new()
+                };
+                last = ready.group.clone();
+                cards.push(TemplateCard {
+                    id: format!("gallery:{}", ready.id).into(),
+                    name: ready.deck.name.as_str().into(),
+                    line: ready.line.as_str().into(),
+                    preview: ready.preview().join(" · ").into(),
+                    obs: ready.needs_obs(),
+                    heading: heading.into(),
+                });
+            }
+            cards
         } else {
             Vec::new()
         }),
@@ -1113,6 +1138,7 @@ pub fn show(window: &AppWindow, view: &View) {
                     line: template.line.into(),
                     preview: template.preview(&found).join(" · ").into(),
                     obs: template.obs,
+                    heading: Default::default(),
                 })
                 .collect(),
         ));

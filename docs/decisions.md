@@ -19,6 +19,10 @@ From the review of 15 November 2026; on hold until there is a working product (C
 
 Decisions up to 22 November 2026, from the first app, are in [decisions-archive.md](decisions-archive.md).
 
+## 11 December 2026: ready decks are deck files (plan 9.3)
+
+The gallery's ready decks are deck files in `pc/app/gallery/` (the format Save to a file makes, with a heading and a line), built into the app by `build.rs`, so a new deck is a new file. They are read through the same checks as a deck file from anyone (fresh ids, known actions), and a test keeps out keys that start programs, open websites or files, or type: those stay the person's own. The starting decks that fill in OBS's scenes and mic stay in code (`templates.rs`).
+
 ## 11 December 2026: drag and drop on the PC (plan 7.1)
 
 Keys, sound pads and routine steps move by drag and drop on the PC: the item is taken out and put back at the new place, and the others close up (`deck_core::order`), the way launchers and lists reorder. A drag starts after 8 px, so a click stays a click. Every move also has buttons (WCAG 2.2, 2.5.7: no task needs a drag). Not on the phone: the deck is arranged on the PC, and phones show the order the PC sends, never a guess.
