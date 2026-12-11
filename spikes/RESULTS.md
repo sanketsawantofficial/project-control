@@ -8,8 +8,8 @@ The measurements behind every number we quote. The stage 1 test scripts left wit
 | --- | --- |
 | Laptop: model, processor, memory, graphics | |
 | Windows version (Settings › System › About) | |
-| OBS Studio version, and how it was installed (installer, Steam, Microsoft Store, portable) | |
-| Phone model | |
+| OBS Studio version, and how it was installed (installer, Steam, Microsoft Store, portable) | 33.0.3 (from the PC app's log, 11 December 2026); how it was installed: not yet said |
+| Phone model | ASUS_X00TD (the old Asus); a second phone, OnePlus CPH2447, was paired too (from the PC app's Phones list, 11 December 2026) |
 | Android version (Settings › About phone) | |
 | Chrome version on the phone (Chrome › Settings › About Chrome) | |
 | Where you stream: Twitch, YouTube or both. Twitch Affiliate yet? | |

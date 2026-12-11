@@ -4,14 +4,13 @@ import { ScrollView } from "std-widgets.slint";
 import { Theme, Icons } from "theme.slint";
 import { TextField, Select, Check, Segmented } from "controls.slint";
 import { Icon, Dot, Chip, Card, CardTitle, Button, LinkButton, TipBox, Strong, Caption, LabelStrong, Subheading, Hint, Heading, Muted, PageTitle, Label, Body } from "parts.slint";
-import { Stat, StatTile, HomeModel, MicCard, LogCard, CheckCard } from "home.slint";
+import { Stat, StatTile, HomeModel, MicCard, CheckCard } from "home.slint";
 import { SoundRow } from "sounds.slint";
 
 // Which panels the Deck page shows beside the phone, and where (plan 6.10)
 export struct DeckPanels {
     mic: bool,
     sounds: bool,
-    log: bool,
     check: bool,
     below: bool,
 }
@@ -1647,11 +1646,6 @@ component PanelsMenu inherits Card {
             checked: root.panels.sounds;
             toggled => { root.set-panel("sounds", self.checked); }
         }
-        Check {
-            text: "What happened";
-            checked: root.panels.log;
-            toggled => { root.set-panel("log", self.checked); }
-        }
         if root.streams: Check {
             text: "Before you go live";
             checked: root.panels.check;
@@ -1696,10 +1690,6 @@ component PanelStack inherits VerticalLayout {
         model: root.home;
         fix(what) => { root.fix(what); }
     }
-    if root.panels.log && root.part != 0: LogCard {
-        model: root.home;
-        after => { root.go("after"); }
-    }
 }
 
 export component DeckScreen inherits Rectangle {
@@ -1735,7 +1725,7 @@ export component DeckScreen inherits Rectangle {
     in property <[SoundRow]> sounds;
     in property <DeckPanels> panels;
     property <bool> panels-menu;
-    property <bool> any-panel: root.panels.mic || root.panels.sounds || root.panels.log || (root.panels.check && root.home.uses-obs);
+    property <bool> any-panel: root.panels.mic || root.panels.sounds || (root.panels.check && root.home.uses-obs);
     // Beside the phone while there is room for a panel of 320 px next to it
     property <bool> panels-beside: !root.panels.below && root.width - 2 * Theme.side(root.width) - (root.sideways ? 560px : 290px) - 24px >= 320px;
     callback set-panel(string, bool);
