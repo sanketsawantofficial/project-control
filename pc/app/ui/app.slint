@@ -1121,6 +1121,8 @@ export component AppWindow inherits Window {
     in property <SoundsModel> sounds;
     // The Deck page's panels beside the phone (plan 6.10), kept in the settings
     in property <DeckPanels> deck-panels;
+    // The Sounds panel's sounds: the first eight
+    in property <[SoundRow]> panel-sounds;
     callback set-deck-panel(string, bool);
     // Settings' More settings fold (plan 6.11), open or closed while the app runs
     in-out property <bool> settings-more;
@@ -1623,7 +1625,7 @@ export component AppWindow inherits Window {
                 live: root.home.live;
                 clock: root.clock;
                 home: root.home;
-                sounds: root.sounds;
+                sounds: root.panel-sounds;
                 panels: root.deck-panels;
                 set-panel(name, on) => { root.set-deck-panel(name, on); }
                 set-panels-below(below) => { root.set-panels-below(below); }

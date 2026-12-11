@@ -367,15 +367,6 @@ fn main() {
     let mut folded = engine.snapshot();
     std::sync::Arc::make_mut(&mut folded.settings).sidebar_folded = true;
     camera.shoot("deck-folded", &folded, 1280, 800);
-    // The panels (plan 6.10): all four, under the phone
-    let mut panels = engine.snapshot();
-    let settings = std::sync::Arc::make_mut(&mut panels.settings);
-    settings.deck_panels = deck_core::deck::DECK_PANELS
-        .iter()
-        .map(|name| name.to_string())
-        .collect();
-    settings.panels_below = true;
-    camera.shoot("deck-panels", &panels, 1280, 1400);
     // Panic's side panel, opened from the Deck page (plan 6.7)
     camera.window.set_panel("panic".into());
     camera.shoot("deck-panic-panel", &engine.snapshot(), 1280, 800);
@@ -473,6 +464,22 @@ fn main() {
     }
     camera.window.set_page("sounds".into());
     camera.shoot("sounds", &engine.snapshot(), 1280, 800);
+    // The Deck page with its panels, now there are sounds to play from them
+    camera.window.set_page("deck".into());
+    if let Some(page) =
+        slint::Model::iter(&camera.window.get_deck().tabs).position(|tab| tab.kind == "page")
+    {
+        camera.window.invoke_tab_picked(page as i32);
+    }
+    // The panels (plan 6.10): all four, under the phone
+    let mut panels = engine.snapshot();
+    let settings = std::sync::Arc::make_mut(&mut panels.settings);
+    settings.deck_panels = deck_core::deck::DECK_PANELS
+        .iter()
+        .map(|name| name.to_string())
+        .collect();
+    settings.panels_below = true;
+    camera.shoot("deck-panels", &panels, 1280, 1400);
     camera.window.set_page("home".into());
 
     // About
@@ -532,7 +539,7 @@ fn main() {
     wait(&engine, "the mic's level", |view| view.mic_level.is_some());
     camera.shoot("settings", &engine.snapshot(), 1280, 800);
     camera.shoot("settings-small", &engine.snapshot(), 960, 600);
-    camera.shoot("settings-all", &engine.snapshot(), 1280, 3300);
+    camera.shoot("settings-all", &engine.snapshot(), 1280, 6800);
     // More settings open (plan 6.11): the sections changed rarely, under the fold
     camera.window.set_settings_more(true);
     camera.shoot("settings-more", &engine.snapshot(), 1280, 7400);

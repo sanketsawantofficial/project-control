@@ -1189,7 +1189,9 @@ pub fn show(window: &AppWindow, view: &View) {
         .global::<Theme>()
         .set_still(view.settings.reduce_motion);
     paint(&window.global::<Theme>(), &view.settings);
-    window.set_sounds(sounds_model(view));
+    let sounds = sounds_model(view);
+    window.set_panel_sounds(model(sounds.rows.iter().take(8).collect()));
+    window.set_sounds(sounds);
     show_after(window, view);
     show_routines(window, view);
     LATEST.with(|latest| *latest.borrow_mut() = view.clone());
