@@ -64,7 +64,9 @@ describe("the PC", () => {
   test("icons and edges show on every surface", () => reaches(PC, PC_MARKS, PC_SURFACES, 3));
   test("strong edges show on cards", () => reaches(PC, ["line-strong"], PC_EDGE_SURFACES, 3));
   test("white words read on buttons", () =>
-    reaches({ ...PC, white: "FFFFFF" }, ["white"], ["accent", "accent-lo", "primary-top", "primary-bottom", "primary-hover-top", "primary-hover-bottom"], 4.5));
+    reaches({ ...PC, white: "FFFFFF" }, ["white"], ["accent", "accent-lo"], 4.5));
+  test("words read on the main buttons", () =>
+    reaches(PC, ["on-primary"], ["primary-top", "primary-bottom", "primary-hover-top", "primary-hover-bottom"], 4.5));
 });
 
 describe("the phone", () => {

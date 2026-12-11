@@ -1867,6 +1867,8 @@ export component DeckScreen inherits Rectangle {
     callback add-page();
     callback rename-page(string);
     callback set-page-icon(string);
+    // Normal view: open this key in Edit deck
+    callback key-open(int);
     callback set-deck-icon(string);
     callback remove-page();
     callback add-deck();
@@ -2469,7 +2471,7 @@ export component DeckScreen inherits Rectangle {
                         KeyGrid {
                             keys: root.model.keys;
                             editing: false;
-                            clicked(index) => { root.key-clicked(index); }
+                            clicked(index) => { root.key-open(index); }
                         }
                     }
                     if root.phone-view: VerticalLayout {

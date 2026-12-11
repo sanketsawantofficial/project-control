@@ -106,11 +106,13 @@ export global Theme {
     in-out property <color> button-hover-top: #2E2A42;
     in-out property <color> button-hover-bottom: #252136;
     out property <brush> button-hover: @linear-gradient(180deg, button-hover-top 0%, button-hover-bottom 100%);
-    in-out property <color> primary-top: #C25115;
-    in-out property <color> primary-bottom: #B0440A;
+    // Orange's main buttons are bright with dark words (owner, 11 Dec)
+    in-out property <color> primary-top: #FFA338;
+    in-out property <color> primary-bottom: #F7931E;
+    in-out property <color> on-primary: #17110A;
     out property <brush> primary: @linear-gradient(180deg, primary-top 0%, primary-bottom 100%);
-    in-out property <color> primary-hover-top: #BF4A0B;
-    in-out property <color> primary-hover-bottom: #993B09;
+    in-out property <color> primary-hover-top: #F7931E;
+    in-out property <color> primary-hover-bottom: #E8820F;
     out property <brush> primary-hover: @linear-gradient(180deg, primary-hover-top 0%, primary-hover-bottom 100%);
     out property <brush> danger: @linear-gradient(180deg, #C42A33 0%, #A51F27 100%);
     out property <brush> danger-hover: @linear-gradient(180deg, #D0333C 0%, #B0252D 100%);

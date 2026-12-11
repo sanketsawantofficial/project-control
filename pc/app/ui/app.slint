@@ -1235,6 +1235,7 @@ export component AppWindow inherits Window {
     callback add-page();
     callback rename-page(string);
     callback set-page-icon(string);
+    callback key-open(int);
     callback set-deck-icon(string);
     callback remove-page();
     callback add-deck();
@@ -1721,6 +1722,7 @@ export component AppWindow inherits Window {
                 add-page => { root.add-page(); }
                 rename-page(name) => { root.rename-page(name); }
                 set-page-icon(name) => { root.set-page-icon(name); }
+                key-open(index) => { root.key-open(index); }
                 set-deck-icon(name) => { root.set-deck-icon(name); }
                 remove-page => { root.remove-page(); }
                 add-deck => { root.add-deck(); }

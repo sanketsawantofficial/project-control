@@ -2324,6 +2324,20 @@ fn connect_deck(window: &AppWindow, engine: &Engine) {
             redraw_deck(&window, true);
         }
     });
+    // Normal view (owner, 11 Dec): a click opens that key in Edit deck, never presses it
+    let weak = window.as_weak();
+    window.on_key_open(move |index| {
+        let Some(window) = weak.upgrade() else {
+            return;
+        };
+        window.invoke_edit_deck();
+        DESK.with(|desk| {
+            if let Some(editor) = desk.borrow_mut().editor.as_mut() {
+                editor.select(Some(index as usize));
+            }
+        });
+        redraw_deck(&window, true);
+    });
     window.on_cancel_edit(on(|window| {
         DESK.with(|desk| {
             let mut desk = desk.borrow_mut();
@@ -2870,10 +2884,22 @@ pub fn paint(theme: &Theme, settings: &deck_core::deck::Settings) {
     theme.set_live_text(rgb(look.live_text));
     theme.set_ok_text(rgb(look.ok_text));
     theme.set_warn_text(rgb(look.warn_text));
-    theme.set_primary_top(rgb(accent.hi));
-    theme.set_primary_bottom(rgb(accent.lo));
-    theme.set_primary_hover_top(rgb(accent.primary_hover.0));
-    theme.set_primary_hover_bottom(rgb(accent.primary_hover.1));
+    match crate::looks::bright_primary(&settings.accent) {
+        Some((top, bottom, hover_top, hover_bottom, words)) => {
+            theme.set_primary_top(rgb(top));
+            theme.set_primary_bottom(rgb(bottom));
+            theme.set_primary_hover_top(rgb(hover_top));
+            theme.set_primary_hover_bottom(rgb(hover_bottom));
+            theme.set_on_primary(rgb(words));
+        }
+        None => {
+            theme.set_primary_top(rgb(accent.hi));
+            theme.set_primary_bottom(rgb(accent.lo));
+            theme.set_primary_hover_top(rgb(accent.primary_hover.0));
+            theme.set_primary_hover_bottom(rgb(accent.primary_hover.1));
+            theme.set_on_primary(rgb(0xFFFFFF));
+        }
+    }
 }
 
 // Routines (module 76)

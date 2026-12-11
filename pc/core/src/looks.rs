@@ -559,6 +559,16 @@ pub fn accent_for(id: &str, hue: u16) -> (Accent, bool) {
     }
 }
 
+/// A bright primary button (owner, 11 Dec: "not looking fresh"): for an accent whose
+/// solid colour is too dark to feel fresh, its main buttons take a bright tone with dark
+/// words instead. (top, bottom, hover top, hover bottom, words)
+pub fn bright_primary(id: &str) -> Option<(Rgb, Rgb, Rgb, Rgb, Rgb)> {
+    match id {
+        "orange" => Some((0xFFA338, 0xF7931E, 0xF7931E, 0xE8820F, 0x17110A)),
+        _ => None,
+    }
+}
+
 /// Key styles in words, for Settings, and back (plan 4.5).
 pub const KEY_STYLES: [&str; 3] = ["Soft", "Solid", "Outline"];
 

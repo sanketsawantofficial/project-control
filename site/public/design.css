@@ -27,6 +27,8 @@
   --accent: #BF4A0B;
   /* Words and marks on a solid colour (the accent, live red, Panic), in every look */
   --on-solid: #FFFFFF;
+  /* Words on the main buttons: dark on Orange's bright buttons (owner, 11 Dec) */
+  --on-primary: #17110A;
   --accent-hi: #C25115;
   --accent-lo: #B0440A;
   --accent-text: #FFFFFF;
