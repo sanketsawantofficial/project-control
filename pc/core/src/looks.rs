@@ -123,7 +123,7 @@ pub static LOOKS: &[Look] = &[
     },
     Look {
         id: "graphite",
-        name: "Graphite",
+        name: "Dark",
         bg: 0x0E0F11,
         surface_1: 0x17181B,
         surface_2: 0x1F2024,
@@ -180,7 +180,7 @@ pub static LOOKS: &[Look] = &[
     // A light look for daytime and bright rooms: the same layout, dark words on white
     Look {
         id: "daylight",
-        name: "Daylight",
+        name: "Light",
         bg: 0xF2F2F7,
         surface_1: 0xFFFFFF,
         surface_2: 0xF0F0F5,
@@ -242,13 +242,13 @@ pub static ACCENTS: &[Accent] = &[
     Accent {
         id: "orange",
         name: "Orange",
-        accent: 0xB04A0C,
-        hi: 0xB6581F,
-        lo: 0xA2440B,
-        soft: 0xB04A0C2E,
-        line: 0x612907,
-        link: 0xDBAE92,
-        primary_hover: (0xB04A0C, 0x8D3B0A),
+        accent: 0xA4540A,
+        hi: 0xAB621E,
+        lo: 0x974D09,
+        soft: 0xA4540A2E,
+        line: 0x5A2E06,
+        link: 0xD6B291,
+        primary_hover: (0xA4540A, 0x834308),
     },
     Accent {
         id: "violet",

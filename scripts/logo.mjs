@@ -6,16 +6,17 @@
 import fs from 'node:fs';
 
 export const PATHS = [
-  // A 10 by 7 pixel KZ, 5 units a pixel: the K (4 wide) and the Z with a stepped diagonal
-  'M7 15h5v5h-5z', 'M22 15h5v5h-5z', 'M32 15h25v5h-25z', 'M7 20h5v5h-5z',
-  'M22 20h5v5h-5z', 'M52 20h5v5h-5z', 'M7 25h5v5h-5z', 'M17 25h5v5h-5z',
-  'M47 25h5v5h-5z', 'M7 30h10v5h-10z', 'M42 30h5v5h-5z', 'M7 35h5v5h-5z',
-  'M17 35h5v5h-5z', 'M37 35h5v5h-5z', 'M7 40h5v5h-5z', 'M22 40h5v5h-5z',
-  'M32 40h5v5h-5z', 'M7 45h5v5h-5z', 'M22 45h5v5h-5z', 'M32 45h25v5h-25z',
+  // A bold 13 by 9 pixel KZ, 4 units a pixel, every stroke two pixels thick: the K and the Z with a stepped diagonal
+  'M6 14h8v4h-8z', 'M22 14h8v4h-8z', 'M34 14h24v4h-24z', 'M6 18h8v4h-8z',
+  'M22 18h8v4h-8z', 'M34 18h24v4h-24z', 'M6 22h8v4h-8z', 'M18 22h8v4h-8z',
+  'M50 22h8v4h-8z', 'M6 26h16v4h-16z', 'M46 26h8v4h-8z', 'M6 30h12v4h-12z',
+  'M42 30h8v4h-8z', 'M6 34h16v4h-16z', 'M38 34h8v4h-8z', 'M6 38h8v4h-8z',
+  'M18 38h8v4h-8z', 'M34 38h8v4h-8z', 'M6 42h8v4h-8z', 'M22 42h8v4h-8z',
+  'M34 42h24v4h-24z', 'M6 46h8v4h-8z', 'M22 46h8v4h-8z', 'M34 46h24v4h-24z',
 ];
-const INK = '#FF6A1A', TILE = '#0C0C0E';
-// The glyph spans 7..57 by 15..50; this centres it.
-const CX = 32, CY = 32.5;
+const INK = '#F7931E', TILE = '#0C0C0E';
+// The glyph spans 6..58 by 14..50; this centres it.
+const CX = 32, CY = 32;
 
 const svg = (vb, body) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vb}" role="img" aria-label="Logo">${body}</svg>\n`;
 const ink = (dx = 0, dy = 0) => `<g fill="${INK}"${dx || dy ? ` transform="translate(${dx} ${dy})"` : ''}>${PATHS.map((d) => `<path d="${d}"/>`).join('')}</g>`;
@@ -34,7 +35,7 @@ const files = {
   'docs/design/logo/mark.svg': tile,
   'docs/design/logo/mark-square.svg': square,
   'site/public/logo.svg': tile,
-  'phone/androidApp/src/main/res/drawable/ic_launcher_foreground.xml': vector('#FFFF6A1A'),
+  'phone/androidApp/src/main/res/drawable/ic_launcher_foreground.xml': vector('#FFF7931E'),
   'phone/androidApp/src/main/res/drawable/ic_launcher_mono.xml': vector('#FFFFFFFF'),
 };
 if (process.argv[1] && import.meta.url.endsWith(process.argv[1].split('/').pop())) {

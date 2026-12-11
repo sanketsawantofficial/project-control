@@ -1487,7 +1487,7 @@ export component SettingsScreen inherits Rectangle {
                     vertical-alignment: center;
                 }
                 looks := Rectangle {
-                    property <int> across: self.width >= 600px ? 4 : 2;
+                    property <int> across: self.width >= 600px ? 3 : 2;
                     property <length> tile: (self.width - (self.across - 1) * 12px) / self.across;
                     height: ceil(root.model.look-cards.length / self.across) * 124px - 12px;
                     accessible-role: AccessibleRole.list;
