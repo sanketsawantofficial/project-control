@@ -206,4 +206,5 @@ The owner's wishes, oldest first, and the item each became.
 | 11 Dec | Sound keys on the phone: name in the middle, centred | 4.4 (done) |
 | 11 Dec | "Do all things": every item not waiting on the owner's hardware or GitHub billing | 3.3 to 3.6, 5.3 |
 | 11 Dec | More in settings and docks (left, right, bottom) in both apps: find what to improve and do it | 6.10, 5.8, 5.9, 6.11 (all done) |
+| 11 Dec | The repository is public: remove every piece of personal information, use dummy names | Done: the owner's name in examples is now Riya; the decision is in decisions.md |
 | 11 Dec | Every icon on the website and in both apps rounded, no sharp corners; screenshots of both apps | 4.14 (done) |

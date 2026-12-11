@@ -176,7 +176,7 @@ fn short_obs_words(words: &str) -> String {
     short.into()
 }
 
-/// "Good evening, Sanket", by the hour on this PC.
+/// "Good evening, Riya", by the hour on this PC.
 pub fn greeting(name: &str, hour: u32) -> String {
     let part = match hour {
         5..=11 => "Good morning",

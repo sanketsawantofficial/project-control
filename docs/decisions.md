@@ -9,7 +9,7 @@ From the review of 15 November 2026; on hold until there is a working product (C
 | Decision | Recommendation | Decide by |
 | --- | --- | --- |
 | The name | "KreZ Control", chosen on 20 November 2026 (replacing "KreZ Pad" and "EZ Dock"). Still to do: the five checks in [brand.md](brand.md#name) and a trademark lawyer's view, before paying for a domain, a store name or a trademark | Before the first store listing in stage 3 |
-| Public source or closed | Make the source public before the public beta. It is the strongest proof of the privacy promises. Choose between GPL (true open source) and a fair-source licence that forbids reselling. Until then we use no GPL or LGPL packages, so both doors stay open | Start of stage 5 |
+| Public source or closed | The repository is public since 11 December 2026, with no licence yet (read, not reuse); public code is the strongest proof of the privacy promises. Still to choose: a licence, between GPL (true open source) and a fair-source licence that forbids reselling. Until then we use no GPL or LGPL packages, so both doors stay open | Start of stage 5 |
 | Licence keys | Keys we sign ourselves: they work offline forever and survive a change of payment provider, at the cost of not being able to cancel a refunded key. The simpler choice is the provider's own keys with a 30-day offline limit | Start of stage 6 |
 | Yearly plan | Launch with pay-once only. It removes renewals, expiry and failed-payment handling, and repeat payments are awkward in India. Add yearly later if buyers ask | Start of stage 6 |
 | A continuity promise | Adopt it: "If we ever stop, your deck keeps working: the free app never needs our servers, and we will publish the source." | Before selling Pro |
@@ -18,6 +18,10 @@ From the review of 15 November 2026; on hold until there is a working product (C
 | Your setup | The eight questions in the blueprint were never recorded here. Fill in "Your setup" in `spikes/RESULTS.md` | Stage 1 |
 
 Decisions up to 22 November 2026, from the first app, are in [decisions-archive.md](decisions-archive.md).
+
+## 11 December 2026: the repository is public
+
+The owner made `project-control` public on GitHub. What it changes: GitHub Actions is free for a public repository, so the checks and the release (plan 8.1) run again; the billing block is gone. Checks still run only on pull requests into `main`, and releases still go out in batches (owner, 28 November and 10 December). What it does not change: there is no licence file, so the code can be read but not reused (all rights reserved); the open-source decision above (GPL or fair-source) is still open, and until it is made there are still no GPL or LGPL packages. Known and accepted: the Android test builds' signing key (`phone/test-signing.p12`) is a throwaway, now public, so a Google Play build must use a separate secret key that never enters the repository (as decided before); the Studio files are encrypted with the owner's passphrase, so that passphrase must be long. No tokens or private keys are in the code or its history (checked 11 December). The owner asked for no personal information in it: examples use the made-up name Riya, and the owner's email is in no file or commit (commits use GitHub's private address). Older commits still hold the owner's first name in a few examples; Git history is left as it is, since rewriting it would break every link and pull request. The GitHub user name in the repository's own address stays: the scripts need it to reach the releases. The Studio is built from `docs/` and `site/studio/`, which anyone can now read on GitHub: its passphrase hides it on the website only, so nothing private goes in either folder.
 
 ## 11 December 2026: the profile picture (plan 5.3)
 

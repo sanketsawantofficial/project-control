@@ -150,7 +150,7 @@ Every screen captured and checked (phone: pairing, deck, decks, Look, Sounds, Ch
 - **Discord, Teams, Zoom states:** asked to show muted or not. They don't tell other programs, so the keys can't know; showing a state would be guessing (rule: never guess). The docs say why and suggest a two-way key.
 - **Bottom bar:** per deck `showBar` (Automatic, Always show, Hide). Automatic: shown on decks with OBS keys or pinned keys, so Discord and work decks get the whole screen. The Gaming template hides it, keeps Clip as a key, and gets a **Cam** key for OBS's camera when added with OBS open. Pinned keys swap by dragging one onto the other.
 - **Themes:** Dark, Light, Midnight, Neon Sunset and Forest, on each phone (Look) and the laptop (Settings › You, kept in the window). Green on, red muted and yellow warning keep their meaning in every theme. "Neon Sunset" is a sunset neon look; another game's name isn't used.
-- **You:** `me` (name, colour) in the settings file. The laptop greets by time of day and shows a chip in the sidebar; the phone's round button shows the initials in the colour, and the sheet says "Hi, Sanket".
+- **You:** `me` (name, colour) in the settings file. The laptop greets by time of day and shows a chip in the sidebar; the phone's round button shows the initials in the colour, and the sheet says "Hi, Riya".
 
 ## 21 November 2026: version 0.5.5, an audit of every screen
 
