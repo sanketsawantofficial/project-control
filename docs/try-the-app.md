@@ -97,7 +97,7 @@ What to try on your laptop and phone, and what to tell me. About 30 minutes.
 
 66. **Favourites:** these need two weeks of use, so nothing shows at first. Settings › Privacy: **Suggest my favourites** should be on, and **Forget the counts** should say how many presses are counted after you tap a few keys on the phone (not **Try this key** in the editor: that never counts). Press **Forget the counts**: it should say **Nothing counted**. In two weeks, if the Deck page asks **Put your favourites first?**, tell me whether the keys it names are the ones you use most.
 
-67. **Tabs and the sheet:** on the PC, Deck › **Edit deck**. Beside **Main** you should see **Sounds** and **Chat**. Press **‹** on Sounds until it's first, then **Save deck**. On the phone, Sounds should be the first tab. Tap the **sliders button** (top right): **Look and this phone** should rise from the bottom; under **Pages on this phone**, move Chat with **‹** and it should move on this phone only. Tap the dimmed part to close it. The phone's Back button doesn't close it yet.
+67. **Tabs and the sheet:** on the PC, Deck › **Edit deck**. Beside **Main** you should see **Sounds** and **Chat**. On Sounds press **⋯**, then **Move left** until it's first, then **Save deck**. On the phone, Sounds should be the first tab. Tap the **sliders button** (top right): **Look and this phone** should rise from the bottom; under **Pages on this phone**, move Chat with **‹** and it should move on this phone only. Tap the dimmed part to close it. The phone's Back button doesn't close it yet.
 68. **Sidebar:** on the PC, the sidebar should show the name at the top, **Find anything** (click it: Ctrl+K's list opens), then **Stream** and **Set up**. In Settings › Look, pick a light look: rows under the mouse should go a shade darker, not black.
 69. **Looks on the phone:** Settings › Look › **Use on phones too** on. Pick **Neon Coast**: within a few seconds the phone should turn dark teal with pink buttons. Pick **Daylight**: the PC goes light, the phone stays dark. Pick **Midnight** to go back.
 70. **Key panel:** Deck › **Edit deck**, click a key. A panel should slide in from the right. Say whether it covers any keys at your laptop's size, and whether **Done** and Esc close it.
@@ -130,6 +130,7 @@ What to try on your laptop and phone, and what to tell me. About 30 minutes.
 87. **The phone's dock:** on the phone, open Look › Tools in the dock and tick Sounds and Levels. Do they show next to the mic and Panic, and does each open its page? Pick Left under Panic, and the dock on its side, then turn the phone: is the dock on the left?
 88. **More settings:** open Settings and scroll to the end: is there a **More settings** button after About? Pick Effects in Jump to: does it open the fold and take you there?
 89. **Your picture:** on the PC, Settings › Profile, **Choose a picture…** and pick a photo. Does it show round in Settings, and on the phone beside the deck's name? Press **Remove**: does the phone show the first letter of your name instead?
+90. **Tab options:** in Edit deck, each tab has **⋯**. On a page pick **Rename**: does its name turn into a box you type in (Enter keeps it)? Try **Move right** and **Remove page**, and on a deck **Rename** and **Remove deck**.
 
 ## Tell me
 

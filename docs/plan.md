@@ -111,10 +111,14 @@ The base every screen is drawn with, so it comes before the layouts. Pictures go
 | 6.10 | **Panels on the Deck page** (owner, 11 Dec: "right left bottom docks"): beside the phone picture, where the page was empty, panels like OBS Studio's docks: Mic (its state and Mic Guard), Sounds (play one, Stop all), What happened, Before you go live (when the deck streams). A **Panels** button picks which show, and where: beside the phone or under it; kept after a restart. Not on the left: the sidebar is there. Beside the phone while a 320 px panel fits next to it, under it otherwise, in two columns. Reuses Home's cards; no new package, nothing new is read | Done: Mic and What happened show at first; the Sounds panel shows the first eight sounds |
 | 6.11 | **Settings: the common ones first** (owner, 11 Dec): rarely changed sections go under a **More settings** fold at the end of Settings: Security, Decks in files and backups, The window, Starting and updates, Effects, Remove and reset. Jump to still lists them and opens the fold; the page starts with what people change | Done |
 | 6.12 | **Calmer Deck page:** Work now leaves (the deck on the phones and the phones connected are in the top bar and on Phones); in Edit deck, Comes up by itself is one line with Set up, opened only when wanted | Done |
-| 6.13 | **The tab bar in Edit deck:** a page or deck is renamed in place (its name becomes a text box), not in a row of its own; each tab has one always-visible ⋯ button with Rename, Change icon, Move left / right, Hide on phones (Sounds, Chat) and Remove, instead of arrows and pencils that show only on the chosen tab; then look at the whole bar (New page, New deck) for more to improve | Next |
+| 6.13 | **The tab bar in Edit deck:** a page or deck is renamed in place (its name becomes a text box), not in a row of its own; each tab has one always-visible ⋯ button with Rename, Change icon, Move left / right, Hide on phones (Sounds, Chat) and Remove, instead of arrows and pencils that show only on the chosen tab; then look at the whole bar (New page, New deck) for more to improve | Done: every tab in Edit deck has an always-visible ⋯ with Rename (in place: the name becomes a text box; Enter or leaving it keeps it), Move left, Move right, Hide or Show on phones (Sounds, Chat) and Remove; the arrows, pencils and the rename rows are gone. Pages have no icon to change yet |
 | 6.14 | **What happened off the Deck page:** the log leaves the Deck page and its Panels menu; it stays on Home | To do |
 | 6.15 | **The phone picture on the PC, readable:** names never break mid-word (whole words, … when too long), the state ring never sits on a name | To do |
-| 6.16 | **The Sounds page:** Show as becomes a view switch (grid and list icons) at the top right; Play both and Quieter music move into a Sound settings menu; Stop says Stop all sounds; the volume gets a slider between − and + | To do |
+| 6.16 | **The Sounds page:** Show as becomes a view switch (grid and list icons) at the top right; Play both and Quieter music move into a Sound settings menu; Stop says Stop all sounds; the volume gets a slider between − and + ; every pad has an always-visible ⋯ (Rename, Volume, Change file, Remove), and the 100% under each name leaves (a pad shows its volume only when it isn't 100%) | To do |
+| 6.17 | **Tooltips:** an info tooltip leaves an empty grey bar across its row | To do |
+| 6.18 | **Settings in categories:** a few clear categories; clicking one shows only its settings on its own page, no endless scroll (like Windows' own Settings) | To do |
+| 6.19 | **The sidebar:** the Mic Guard switch leaves it (Home and Settings keep it) | To do |
+| 6.20 | **Home:** the Before you go live card is only as tall as what it holds, no empty space | To do |
 
 ## Phase 7: features
 
@@ -217,5 +221,10 @@ The owner's wishes, oldest first, and the item each became.
 | 11 Dec | The Deck page's What happened log: not on the Deck page, on its own page | 6.14 |
 | 11 Dec | The phone picture on the PC: names break mid-word and the ring covers them | 6.15 |
 | 11 Dec | Sounds: Show as as a view button, Play both and Quieter music in a menu, a proper word for Stop, a volume slider with its buttons | 6.16 |
+| 11 Dec | Sounds: an edit button on each pad; no 100% on every pad | 6.16 |
+| 11 Dec | A tooltip shows an empty grey bar | 6.17 |
+| 11 Dec | Settings too long: categories, one shown at a time, no endless scroll | 6.18 |
+| 11 Dec | Remove the Mic Guard switch from the sidebar | 6.19 |
+| 11 Dec | Home: empty space in the Waiting for OBS card | 6.20 |
 | 11 Dec | Remove GitHub's Linux checks for the PC app; they can come back later | Done: removed from `apps.yml` |
 | 11 Dec | Every icon on the website and in both apps rounded, no sharp corners; screenshots of both apps | 4.14 (done) |
