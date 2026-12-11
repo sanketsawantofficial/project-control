@@ -1126,6 +1126,8 @@ export component AppWindow inherits Window {
     callback set-deck-panel(string, bool);
     // Settings' More settings fold (plan 6.11), open or closed while the app runs
     in-out property <bool> settings-more;
+    // The Deck page's phone picture on its side (kept while the app runs)
+    in-out property <bool> deck-sideways;
     callback set-panels-below(bool);
     // After the stream: the page's words, and which kept stream it shows
     in property <AfterModel> after;
@@ -1619,6 +1621,7 @@ export component AppWindow inherits Window {
                 // Comes in with a short fade (plan 4.6); at once with Reduce motion or Light effects
                 opacity: 0;
                 init => { self.opacity = 1; }
+                sideways <=> root.deck-sideways;
                 animate opacity { duration: Theme.calm; easing: cubic-bezier(0.05, 0.7, 0.1, 1.0); }
                 vertical-stretch: 1;
                 model: root.deck;
