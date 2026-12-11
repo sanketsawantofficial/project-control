@@ -56,22 +56,6 @@
     }
   }
 
-  // The laptop app tabs: one picture at a time.
-  var tabs = document.querySelectorAll('.showcase [role="tab"]');
-  var shots = document.querySelectorAll('.showcase .shot');
-  function show(index) {
-    for (var i = 0; i < tabs.length; i++) {
-      tabs[i].setAttribute('aria-selected', i === index ? 'true' : 'false');
-      tabs[i].setAttribute('aria-pressed', i === index ? 'true' : 'false');
-      shots[i].className = 'shot' + (i === index ? ' on' : '');
-    }
-  }
-  for (var t = 0; t < tabs.length; t++) {
-    tabs[t].addEventListener('click', (function (index) {
-      return function () { show(index); };
-    }(t)));
-  }
-
   // The phone carousel: buttons move one screen, dots say where you are. A plain
   // scroller (swipe, trackpad, arrow keys) without this file.
   var carousel = document.getElementById('phoneCarousel');

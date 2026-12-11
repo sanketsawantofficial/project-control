@@ -2,7 +2,7 @@
 
 Everything the owner asked for, once each, in the order we build it. Every item has a number (phase.item) that stays the same, so "do 4.2" always means the same thing. New wishes get the next free number in the phase they belong to; the Inbox at the end records who asked and when.
 
-**Now:** nothing waiting to build: every item is Done or Waits (phase 3 with the next major release, phase 8 when the owner tries it, 5.3 on a decision). The owner's docks and settings wish (11 Dec) is done: 6.10, 5.8, 5.9, 6.11.
+**Now:** 5.3, the profile picture (owner, 11 Dec: "do all things"). Phase 3 is done; it reaches the website with the next release to `main`.
 
 **Order of phases:** 1, 2, 4, 9, 5, 6, 7; 3 with the next major release; 8 when the owner tries it.
 
@@ -55,10 +55,10 @@ A wish that arrives during an item gets one Inbox row with its plan item, and no
 | --- | --- | --- |
 | 3.1 | What's new shows the last four release notes in users' words, never a placeholder | Done (0.67.0) |
 | 3.2 | Sections that fade in on scroll show without the script and with Reduce motion (checked) | Done |
-| 3.3 | The hero badge wraps badly on a phone ("Works with OBS Studio, or / without") | To do |
-| 3.4 | The home page is about 13,600 px tall on a phone (11 sections): keep 5 to 7, move the rest to Docs | To do |
-| 3.5 | Awkward words: "A new name, so here is exactly what it does and doesn't do" | To do |
-| 3.6 | Walk the whole journey with a screenshot at each step: website → download → Windows warning → install → first run → pair → first tap → OBS closed → phone lost | To do |
+| 3.3 | The hero badge wraps badly on a phone ("Works with OBS Studio, or / without") | Done: "Free · Windows and Android · No account", one line on a phone |
+| 3.4 | The home page is about 13,600 px tall on a phone (11 sections): keep 5 to 7, move the rest to Docs | Done: 7 parts (What it is, How it works, Try it, On your phone, Features, What's new and help, Download); 14,200 px down to 11,500 px on a 390 px phone. Who it's for went to Docs home, Why trust it to Privacy (one answer in Quick answers points there), the laptop app's tabs left (the hero shows the PC app; the guide has its pictures). The website's PC pictures are today's |
+| 3.5 | Awkward words: "A new name, so here is exactly what it does and doesn't do" | Done: that heading left with its part; "a phone page" (gone since the Android app) is now "an Android app" on the home page and in the terms; the guide no longer says OBS is needed |
+| 3.6 | Walk the whole journey with a screenshot at each step: website → download → Windows warning → install → first run → pair → first tap → OBS closed → phone lost | Done: [design/journey.md](design/journey.md), a picture per step; fixed on the way: menus pointing at parts that left, the guide's OBS line, the phone's "Lost the PC" (now says the stream carries on and it tries again by itself). The Windows warning and install are the owner's to check |
 
 ## Phase 4: the new look, both apps
 
@@ -204,5 +204,6 @@ The owner's wishes, oldest first, and the item each became.
 | 10 Dec | Improve the phone's look and feel; white space in both apps; show the phone's layout on the PC; do the whole list without stopping | 5.7, 4.13, 6.8; the order below |
 | 11 Dec | The phone preview on the PC: tabs or a turn button, not paragraphs | 6.8 (done) |
 | 11 Dec | Sound keys on the phone: name in the middle, centred | 4.4 (done) |
+| 11 Dec | "Do all things": every item not waiting on the owner's hardware or GitHub billing | 3.3 to 3.6, 5.3 |
 | 11 Dec | More in settings and docks (left, right, bottom) in both apps: find what to improve and do it | 6.10, 5.8, 5.9, 6.11 (all done) |
 | 11 Dec | Every icon on the website and in both apps rounded, no sharp corners; screenshots of both apps | 4.14 (done) |

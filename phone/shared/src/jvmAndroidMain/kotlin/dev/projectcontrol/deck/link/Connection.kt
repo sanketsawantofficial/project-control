@@ -100,7 +100,7 @@ class Connection(
             }
 
             override fun onClosed(webSocket: WebSocket, code: Int, reason: String) {
-                if (!closed) onUpdate(LinkUpdate.Down("The PC closed the connection"))
+                if (!closed) onUpdate(LinkUpdate.Down("The PC app closed. Your stream carries on; this phone tries again by itself."))
             }
 
             override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
@@ -109,7 +109,7 @@ class Connection(
                     t is javax.net.ssl.SSLHandshakeException || t.cause is CertificateException ->
                         onUpdate(LinkUpdate.Down("This isn't your PC: its certificate doesn't match. Pair again."))
                     !opened -> tryHost(index + 1)
-                    else -> onUpdate(LinkUpdate.Down("Lost the PC"))
+                    else -> onUpdate(LinkUpdate.Down("Lost the PC. Your stream carries on; this phone tries again by itself."))
                 }
             }
         })

@@ -2,7 +2,7 @@
 
 *Last updated: {{UPDATED}}*
 
-These terms apply when you download or use {{APP_NAME}} (the Windows app, the phone page and the Android app) and this website. By using them, you agree to these terms. If you don't agree, please don't use them.
+These terms apply when you download or use {{APP_NAME}} (the Windows app and the Android app) and this website. By using them, you agree to these terms. If you don't agree, please don't use them.
 
 ## A free, early test build
 

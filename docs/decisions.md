@@ -19,6 +19,10 @@ From the review of 15 November 2026; on hold until there is a working product (C
 
 Decisions up to 22 November 2026, from the first app, are in [decisions-archive.md](decisions-archive.md).
 
+## 11 December 2026: the website's home page, shorter (plan 3.3 to 3.6)
+
+The owner: "do all things". The home page on a phone had 11 parts and was 14,200 px tall. Three parts repeated others and left: Who it's for (now on Docs home), Why trust it (now Our promises on the Privacy page, with one Quick answer pointing there) and the laptop app's tabs (the hero already shows the PC app, the guide has its pictures). Seven parts stay. The changes reach the website with the next release to `main`, as phase 3 always meant to.
+
 ## 11 December 2026: docks and more settings, in four steps (plan 6.10, 5.8, 5.9, 6.11)
 
 The owner: "lots of things we can give in additional settings or dock like right left bottom docks". Four steps, the biggest gain first:

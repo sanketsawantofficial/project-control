@@ -128,6 +128,10 @@ class PhoneShots {
             )
         }
         shoot("phone-deck") { DeckScreen(deck, live, onPress = {}, onPanic = {}) }
+        // The journey (plan 3.6): the link lost mid-stream; the phone tries again every 3 s
+        shoot("small-lost", high = 640) {
+            dev.projectcontrol.deck.ui.PairScreen(app, "Not connected", "Lost the PC. Your stream carries on; this phone tries again by itself.", "Try again", {}, "Pair again", {}, icon = "studio")
+        }
         shoot("phone-guard") {
             DeckScreen(
                 deck,

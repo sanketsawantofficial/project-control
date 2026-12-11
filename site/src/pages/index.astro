@@ -23,8 +23,8 @@ import Brand from "../components/Brand.astro";
     <Brand href="#" />
     <div class="top-links">
       <a href="#features">Features</a>
-      <a href="#who">Who it's for</a>
-      <a href="#trust">Why trust it</a>
+      <a href="#how">How it works</a>
+      <a href="docs/privacy.html">Privacy</a>
       <a class="keep" href="docs/index.html">Docs</a>
       <a class="top-cta" href="#download">Download</a>
     </div>
@@ -35,7 +35,7 @@ import Brand from "../components/Brand.astro";
   <div class="glow" aria-hidden="true"></div>
   <div class="wrap hero-grid">
     <div class="hero-copy">
-      <p class="pill"><span class="dot" aria-hidden="true"></span>Free · Windows · Works with OBS Studio, or without</p>
+      <p class="pill"><span class="dot" aria-hidden="true"></span>Free · Windows and Android · No account</p>
       <h1>Your phone, as a <span class="accent scribble">control deck</span>.</h1>
       <p class="lead">Turn a spare Android phone into big, clear keys for your stream, your calls and your shortcuts. One tap switches a scene or mutes a call, and a safety net catches mistakes before your viewers do.</p>
 
@@ -96,7 +96,7 @@ import Brand from "../components/Brand.astro";
   <section class="wrap reveal center" id="what">
     <p class="eyebrow">What it is</p>
     <h2>Control, safety and your audience, on one screen.</h2>
-    <p class="section-lead">A free Windows app and a phone page. The app talks to OBS Studio and your laptop; the phone is the deck in your hand.</p>
+    <p class="section-lead">A free Windows app and an Android app. The Windows app talks to your laptop and its apps, OBS Studio among them; the phone is the deck in your hand.</p>
     <div class="values">
       <article class="card value">
         <span class="value-icon blue"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/></svg></span>
@@ -409,68 +409,6 @@ import Brand from "../components/Brand.astro";
     <p class="note-line"><a href="docs/index.html">See how each one works →</a></p>
   </section>
 
-  <!-- Who it's for -->
-  <section class="wrap reveal center" id="who">
-    <p class="eyebrow">Who it's for</p>
-    <h2>Made for people starting out, on the gear they have.</h2>
-    <div class="who-grid">
-      <article class="card who">
-        <h3>New streamers</h3>
-        <p>One screen, no stream deck to buy. Panic, Mic Guard and the pre-live check catch the mistakes everyone makes at the start.</p>
-      </article>
-      <article class="card who">
-        <h3>Older laptops</h3>
-        <p>Made to stay light: no extra video in OBS, nothing in the stream's path, and the heavier extras (scene pictures) are off until you want them.</p>
-      </article>
-      <article class="card who">
-        <h3>Calls and work</h3>
-        <p>Mute, camera, raise hand, leave: the right buttons for Teams, Zoom and Meet, without hunting for the window.</p>
-      </article>
-      <article class="card who">
-        <h3>Editors and creators</h3>
-        <p>Your editing shortcuts on big keys for Resolve, Premiere, CapCut and Photoshop. Folders and two-way keys keep it simple.</p>
-      </article>
-    </div>
-  </section>
-
-  <!-- The laptop app -->
-  <section class="wrap reveal" id="app">
-    <p class="eyebrow">The laptop app</p>
-    <h2>Its own calm window.</h2>
-    <div class="showcase">
-      <div class="seg tabs" role="tablist" aria-label="Laptop app screens">
-        <button role="tab" aria-selected="true" aria-pressed="true" data-shot="0" type="button">Home</button>
-        <button role="tab" aria-selected="false" aria-pressed="false" data-shot="1" type="button">Deck</button>
-        <button role="tab" aria-selected="false" aria-pressed="false" data-shot="2" type="button">Actions</button>
-        <button role="tab" aria-selected="false" aria-pressed="false" data-shot="3" type="button">Phones</button>
-        <button role="tab" aria-selected="false" aria-pressed="false" data-shot="4" type="button">Settings</button>
-      </div>
-      <div class="window big">
-        <div class="window-bar"><span></span><span></span><span></span></div>
-        <img class="shot on" src="img/pc/home-live.jpg" alt="Home while live: figures from OBS, Panic and Go live" width="1280" height="800">
-        <img class="shot" src="img/pc/deck-edit.jpg" alt="Editing a key: name, colour and what it does" width="1280" height="800" loading="lazy">
-        <img class="shot" src="img/pc/deck-library.jpg" alt="Picking what a key does, from a list you can search" width="1280" height="800" loading="lazy">
-        <img class="shot" src="img/pc/phones-pair.jpg" alt="Phones: a QR code to scan" width="1280" height="800" loading="lazy">
-        <img class="shot" src="img/pc/settings.jpg" alt="Settings: every change saves by itself" width="1280" height="800" loading="lazy">
-      </div>
-    </div>
-  </section>
-
-  <!-- Why trust a new name -->
-  <section class="wrap reveal" id="trust">
-    <p class="eyebrow">Why trust it</p>
-    <h2>A new name, so here is exactly what it does and doesn't do.</h2>
-    <div class="trust-grid">
-      <div class="trust-item"><span class="value-icon green small"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 10L6 7A6 6 0 0 1 18 7L18 10 M12 14L12 17"/><rect x="4" y="10" width="16" height="11" rx="2"/></svg></span><div><b>No account, no tracking</b><p>Nothing to sign up for. No trackers or ads, in the app or on this site.</p></div></div>
-      <div class="trust-item"><span class="value-icon green small"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 9A15 15 0 0 1 22 9 M5 12.5A10 10 0 0 1 19 12.5 M8.5 16A5 5 0 0 1 15.5 16 M12 19.5L12.01 19.5"/></svg></span><div><b>Your things stay home</b><p>Audio, video, chat, sounds and decks stay on your laptop and phone. Mic Guard reads a sound level only; nothing is recorded.</p></div></div>
-      <div class="trust-item"><span class="value-icon green small"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21L16 21 M12 17L12 21"/></svg></span><div><b>Never in your stream's path</b><p>The app only sends commands to OBS. Close it, and your stream carries on.</p></div></div>
-      <div class="trust-item"><span class="value-icon green small"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6L10.41 15.59Q9 17 7.59 15.59L4 12"/></svg></span><div><b>It never guesses</b><p>A key lights up only after OBS confirms it. If OBS didn't do it, the key doesn't pretend.</p></div></div>
-      <div class="trust-item"><span class="value-icon green small"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M13.87 3.7L18.13 5.3Q20 6 20 8L20 12C20 17 16.5 20 12 21C7.5 20 4 17 4 12L4 8Q4 6 5.87 5.3L10.13 3.7Q12 3 13.87 3.7Z"/></svg></span><div><b>Locked to your phones</b><p>Every tap is signed, so nothing else on your Wi-Fi can press your keys. A phone can't add keys that run programs.</p></div></div>
-      <div class="trust-item"><span class="value-icon green small"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5L18 5A2 2 0 0 1 20 7L20 14A2 2 0 0 1 18 16L11 16Q9 16 7.44 17.25L5.56 18.75Q4 20 4 18L4 7A2 2 0 0 1 6 5Z M8 9L16 9 M8 12L13 12"/></svg></span><div><b>Honest about what's measured</b><p>No speed or CPU numbers until we've measured them on real hardware. Every change is listed in What's new below.</p></div></div>
-    </div>
-    <p class="note-line">This is an early, free test build. Windows may warn about it because it isn't signed yet: see <a href="#help">Quick answers</a>. <a href="docs/privacy.html">Read the privacy page →</a></p>
-  </section>
-
   <!-- What's new and help -->
   <section class="wrap reveal two-col" id="new">
     <div>
@@ -497,6 +435,10 @@ import Brand from "../components/Brand.astro";
         <details>
           <summary>Will it slow my stream?</summary>
           <ul><li>It only sends commands to OBS, like a click in OBS would. Your video never goes through it, and if the app stops, the stream carries on.</li></ul>
+        </details>
+        <details>
+          <summary>Why trust a new app?</summary>
+          <ul><li>No account and no tracking; your sound, video, chat and files stay on your laptop and phone; it only sends commands to OBS, so your stream never depends on it; and a key lights up only after OBS confirms it. <a href="docs/privacy.html">Our promises</a></li></ul>
         </details>
         <details>
           <summary>Does it record my voice?</summary>
