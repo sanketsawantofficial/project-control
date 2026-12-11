@@ -414,9 +414,8 @@ fun DeckScreen(
         val hasRow = tools.isNotEmpty() || tabs.size > 1 || manyDecks
         val tabStrip: @Composable (Modifier) -> Unit = { modifier ->
             val chatShown = showChat && !beside
+            // Pages first, the tools (Preview, Plan, Focus, Levels) at the end (owner, 11 Dec)
             LoopRow(modifier) {
-                tools.forEach { it() }
-                if (tools.isNotEmpty() && (tabs.size > 1 || manyDecks)) RowGap()
                 if (tabs.size > 1) tabs.forEach { tab ->
                     val chosen = when (tab.id) {
                         CHAT_TAB -> chatShown
@@ -436,6 +435,8 @@ fun DeckScreen(
                     if (tabs.size > 1) RowGap()
                     deck.decks.forEach { each -> DeckChip(each, each == deck.name) { if (each != deck.name) onUseDeck(each) } }
                 }
+                if (tools.isNotEmpty() && (tabs.size > 1 || manyDecks)) RowGap()
+                tools.forEach { it() }
             }
         }
         val note = noteToShow(toast, heldNote, liveNow, options.holdPopups && toastHoldable)
