@@ -1135,6 +1135,8 @@ export component AppWindow inherits Window {
     callback set-deck-panel(string, bool);
     // Settings' More settings fold (plan 6.11), open or closed while the app runs
     in-out property <bool> settings-more;
+    // The Settings category open (plan 6.18)
+    in-out property <int> settings-category;
     // The Deck page's phone picture on its side (kept while the app runs)
     in-out property <bool> deck-sideways;
     callback set-panels-below(bool);
@@ -1715,6 +1717,7 @@ export component AppWindow inherits Window {
             }
             if root.page == "settings": SettingsScreen {
                 more <=> root.settings-more;
+                category <=> root.settings-category;
                 // Comes in with a short fade (plan 4.6); at once with Reduce motion or Light effects
                 opacity: 0;
                 init => { self.opacity = 1; }

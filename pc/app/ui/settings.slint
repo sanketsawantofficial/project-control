@@ -653,34 +653,24 @@ export component SettingsScreen inherits Rectangle {
     accessible-role: main;
     accessible-label: "Settings";
 
-    // The jump list (plan 6.4), as VS Code and Windows Settings do: every section by
-    // name, the one in view marked. Beside the page when there is room, else a menu.
-    property <[string]> titles: ["What you use", "Profile", "Chat on your phone", "OBS Studio", "Other apps", "Panic", "Mic Guard", "Before you go live", "Show plan", "Alerts by the clock", "On top of your games", "Shortcuts", "Look", "Privacy", "About", "Security", "Decks in files and backups", "The window", "Starting and updates", "Effects", "Remove and reset"];
-    property <[length]> tops: [sm.y, s0.y, s1.y, s2.y, sx.y, s3.y, s4.y, s5.y, s6.y, s9.y, s10.y, s11.y, s15.y, s16.y, s17.y, s7.y, s8.y, s12.y, s13.y, s14.y, s18.y];
-    // A module switched off puts its section, and its line in the jump list, away
-    property <[bool]> shown: [true, true, root.model.show-chat, root.model.show-obs, true, true, root.model.show-guard, root.model.show-obs, root.model.show-plan, root.model.show-alerts, root.model.show-games, root.model.show-shortcuts, true, true, true, true, true, true, true, true, true];
-    property <[int]> slots: [0, 1, 1 + 1, 1 + 1 + (root.model.show-chat ? 1 : 0), 1 + 1 + (root.model.show-chat ? 1 : 0) + (root.model.show-obs ? 1 : 0), 1 + 1 + (root.model.show-chat ? 1 : 0) + (root.model.show-obs ? 1 : 0) + 1, 1 + 1 + (root.model.show-chat ? 1 : 0) + (root.model.show-obs ? 1 : 0) + 1 + 1, 1 + 1 + (root.model.show-chat ? 1 : 0) + (root.model.show-obs ? 1 : 0) + 1 + 1 + (root.model.show-guard ? 1 : 0), 1 + 1 + (root.model.show-chat ? 1 : 0) + (root.model.show-obs ? 1 : 0) + 1 + 1 + (root.model.show-guard ? 1 : 0) + (root.model.show-obs ? 1 : 0), 1 + 1 + (root.model.show-chat ? 1 : 0) + (root.model.show-obs ? 1 : 0) + 1 + 1 + (root.model.show-guard ? 1 : 0) + (root.model.show-obs ? 1 : 0) + (root.model.show-plan ? 1 : 0), 1 + 1 + (root.model.show-chat ? 1 : 0) + (root.model.show-obs ? 1 : 0) + 1 + 1 + (root.model.show-guard ? 1 : 0) + (root.model.show-obs ? 1 : 0) + (root.model.show-plan ? 1 : 0) + (root.model.show-alerts ? 1 : 0), 1 + 1 + (root.model.show-chat ? 1 : 0) + (root.model.show-obs ? 1 : 0) + 1 + 1 + (root.model.show-guard ? 1 : 0) + (root.model.show-obs ? 1 : 0) + (root.model.show-plan ? 1 : 0) + (root.model.show-alerts ? 1 : 0) + (root.model.show-games ? 1 : 0), 1 + 1 + (root.model.show-chat ? 1 : 0) + (root.model.show-obs ? 1 : 0) + 1 + 1 + (root.model.show-guard ? 1 : 0) + (root.model.show-obs ? 1 : 0) + (root.model.show-plan ? 1 : 0) + (root.model.show-alerts ? 1 : 0) + (root.model.show-games ? 1 : 0) + (root.model.show-shortcuts ? 1 : 0), 1 + 1 + (root.model.show-chat ? 1 : 0) + (root.model.show-obs ? 1 : 0) + 1 + 1 + (root.model.show-guard ? 1 : 0) + (root.model.show-obs ? 1 : 0) + (root.model.show-plan ? 1 : 0) + (root.model.show-alerts ? 1 : 0) + (root.model.show-games ? 1 : 0) + (root.model.show-shortcuts ? 1 : 0) + 1, 1 + 1 + (root.model.show-chat ? 1 : 0) + (root.model.show-obs ? 1 : 0) + 1 + 1 + (root.model.show-guard ? 1 : 0) + (root.model.show-obs ? 1 : 0) + (root.model.show-plan ? 1 : 0) + (root.model.show-alerts ? 1 : 0) + (root.model.show-games ? 1 : 0) + (root.model.show-shortcuts ? 1 : 0) + 1 + 1, 1 + 1 + (root.model.show-chat ? 1 : 0) + (root.model.show-obs ? 1 : 0) + 1 + 1 + (root.model.show-guard ? 1 : 0) + (root.model.show-obs ? 1 : 0) + (root.model.show-plan ? 1 : 0) + (root.model.show-alerts ? 1 : 0) + (root.model.show-games ? 1 : 0) + (root.model.show-shortcuts ? 1 : 0) + 1 + 1 + 1, 1 + 1 + (root.model.show-chat ? 1 : 0) + (root.model.show-obs ? 1 : 0) + 1 + 1 + (root.model.show-guard ? 1 : 0) + (root.model.show-obs ? 1 : 0) + (root.model.show-plan ? 1 : 0) + (root.model.show-alerts ? 1 : 0) + (root.model.show-games ? 1 : 0) + (root.model.show-shortcuts ? 1 : 0) + 1 + 1 + 1 + 1, 1 + 1 + (root.model.show-chat ? 1 : 0) + (root.model.show-obs ? 1 : 0) + 1 + 1 + (root.model.show-guard ? 1 : 0) + (root.model.show-obs ? 1 : 0) + (root.model.show-plan ? 1 : 0) + (root.model.show-alerts ? 1 : 0) + (root.model.show-games ? 1 : 0) + (root.model.show-shortcuts ? 1 : 0) + 1 + 1 + 1 + 1 + 1, 1 + 1 + (root.model.show-chat ? 1 : 0) + (root.model.show-obs ? 1 : 0) + 1 + 1 + (root.model.show-guard ? 1 : 0) + (root.model.show-obs ? 1 : 0) + (root.model.show-plan ? 1 : 0) + (root.model.show-alerts ? 1 : 0) + (root.model.show-games ? 1 : 0) + (root.model.show-shortcuts ? 1 : 0) + 1 + 1 + 1 + 1 + 1 + 1, 1 + 1 + (root.model.show-chat ? 1 : 0) + (root.model.show-obs ? 1 : 0) + 1 + 1 + (root.model.show-guard ? 1 : 0) + (root.model.show-obs ? 1 : 0) + (root.model.show-plan ? 1 : 0) + (root.model.show-alerts ? 1 : 0) + (root.model.show-games ? 1 : 0) + (root.model.show-shortcuts ? 1 : 0) + 1 + 1 + 1 + 1 + 1 + 1 + 1, 1 + 1 + (root.model.show-chat ? 1 : 0) + (root.model.show-obs ? 1 : 0) + 1 + 1 + (root.model.show-guard ? 1 : 0) + (root.model.show-obs ? 1 : 0) + (root.model.show-plan ? 1 : 0) + (root.model.show-alerts ? 1 : 0) + (root.model.show-games ? 1 : 0) + (root.model.show-shortcuts ? 1 : 0) + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1];
+    // Settings in categories (plan 6.18), as Windows Settings does: one page each, no
+    // endless scroll. Beside the page when there is room, else a menu.
+    property <[string]> cats: ["Your setup", "Streaming", "Safety", "Look and feel", "Games and keys", "Privacy and data", "System"];
+    // A module switched off puts its sections away; a category left empty goes too
+    property <[bool]> cat-shown: [true, true, true, true, root.model.show-games || root.model.show-shortcuts, true, true];
+    // Each section's category, in the order Search knows them (What you use … Remove and reset)
+    property <[int]> cat-of: [0, 0, 1, 1, 1, 2, 2, 2, 1, 1, 4, 4, 3, 5, 6, 5, 5, 3, 6, 3, 6];
+    in-out property <int> category: 0;
+    // Kept for the window's binding; every setting is now one category away
+    in-out property <bool> more;
     property <int> size-step: root.model.text-size <= 90 ? 0 : root.model.text-size <= 100 ? 1 : root.model.text-size <= 110 ? 2 : 3;
     property <bool> side-list: root.width >= 1000px;
-    property <length> scrolled: -sv.content-y;
-    property <length> furthest: max(0px, page.preferred-height - sv.visible-height);
-    property <int> picked: -1;
-    // Under the fold from Security on (plan 6.11): Jump to opens it first
-    in-out property <bool> more;
-    property <int> first-folded: 15;
-    function jump(index: int) {
-        if index >= root.first-folded {
-            root.more = true;
-        }
-        root.picked = index;
-        sv.content-y = -min(root.furthest, max(0px, root.tops[index] - 16px));
+    function pick(index: int) {
+        root.category = index;
+        sv.content-y = 0;
     }
-    function in-view(index: int) -> bool {
-        if root.picked >= 0 && root.scrolled >= root.furthest - 1px {
-            return index == root.picked;
-        }
-        return (index == 0 || root.tops[index] <= root.scrolled + 120px)
-            && (index == root.titles.length - 1 || root.tops[index + 1] > root.scrolled + 120px);
+    public function jump(index: int) {
+        root.pick(root.cat-of[index]);
     }
 
     if root.side-list: Rectangle {
@@ -688,7 +678,7 @@ export component SettingsScreen inherits Rectangle {
         width: 208px;
         height: root.height;
         accessible-role: AccessibleRole.list;
-        accessible-label: "Jump to a section";
+        accessible-label: "Settings categories";
         Flickable {
             content-height: jumps.preferred-height;
             jumps := VerticalLayout {
@@ -699,23 +689,23 @@ export component SettingsScreen inherits Rectangle {
                 spacing: 0px;
                 alignment: start;
                 Text {
-                    text: "Jump to";
+                    text: "Categories";
                     font-size: Theme.type-caption;
                     font-weight: 600;
                     color: Theme.text-3;
                     height: 26px;
                     vertical-alignment: center;
                 }
-                for title[index] in root.titles: Rectangle {
-                    property <bool> here: root.in-view(index);
-                    height: root.shown[index] ? 34px : 0px;
-                    visible: root.shown[index];
+                for title[index] in root.cats: Rectangle {
+                    property <bool> here: root.category == index;
+                    height: root.cat-shown[index] ? 40px : 0px;
+                    visible: root.cat-shown[index];
                     border-radius: Theme.radius-s;
                     background: jump-touch.has-hover ? Theme.hover : transparent;
                     accessible-role: AccessibleRole.button;
                     accessible-label: title;
                     accessible-item-selected: self.here;
-                    accessible-action-default => { root.jump(index); }
+                    accessible-action-default => { root.pick(index); }
                     Rectangle {
                         x: 0px;
                         width: 3px;
@@ -735,7 +725,7 @@ export component SettingsScreen inherits Rectangle {
                     }
                     jump-touch := TouchArea {
                         mouse-cursor: pointer;
-                        clicked => { root.jump(index); }
+                        clicked => { root.pick(index); }
                     }
                 }
             }
@@ -763,7 +753,7 @@ export component SettingsScreen inherits Rectangle {
                     spacing: 4px;
                     horizontal-stretch: 1;
                     PageTitle {
-                        text: "Settings";
+                        text: root.cats[root.category];
                         letter-spacing: -0.4px;
                     }
                     Muted {
@@ -774,9 +764,9 @@ export component SettingsScreen inherits Rectangle {
                     alignment: center;
                     jump-button := Button {
                         compact: true;
-                        text: "Jump to";
+                        text: "Categories";
                         icon: Icons.settings;
-                        description: "Every section of Settings, to jump to one";
+                        description: "The categories of Settings, to open one";
                         clicked => { jump-menu.show(); }
                     }
                     jump-menu := PopupWindow {
@@ -791,33 +781,33 @@ export component SettingsScreen inherits Rectangle {
                             drop-shadow-blur: 24px;
                             drop-shadow-color: Theme.shadow;
                             accessible-role: AccessibleRole.list;
-                            accessible-label: "Jump to a section";
+                            accessible-label: "Settings categories";
                             GridLayout {
                                 padding: 8px;
                                 spacing: 2px;
-                                for title[index] in root.titles: Rectangle {
-                                    row: root.slots[index] / 2;
-                                    col: mod(root.slots[index], 2);
-                                    visible: root.shown[index];
+                                for title[index] in root.cats: Rectangle {
+                                    row: index / 2;
+                                    col: mod(index, 2);
+                                    visible: root.cat-shown[index];
                                     height: 32px;
                                     border-radius: Theme.radius-s;
                                     background: menu-touch.has-hover ? Theme.hover : transparent;
                                     accessible-role: AccessibleRole.button;
                                     accessible-label: title;
-                                    accessible-action-default => { root.jump(index); }
+                                    accessible-action-default => { root.pick(index); }
                                     Text {
                                         x: 10px;
                                         width: parent.width - 14px;
                                         text: title;
                                         font-size: Theme.type-label;
-                                        font-weight: root.in-view(index) ? 600 : 400;
-                                        color: root.in-view(index) ? Theme.text : Theme.text-2;
+                                        font-weight: root.category == index ? 600 : 400;
+                                        color: root.category == index ? Theme.text : Theme.text-2;
                                         vertical-alignment: center;
                                         overflow: elide;
                                     }
                                     menu-touch := TouchArea {
                                         mouse-cursor: pointer;
-                                        clicked => { root.jump(index); }
+                                        clicked => { root.pick(index); }
                                     }
                                 }
                             }
@@ -827,6 +817,7 @@ export component SettingsScreen inherits Rectangle {
             }
 
             sm := Section {
+                shown: root.category == 0;
                 title: "What you use";
                 note: "Switch one off to put its settings away";
                 icon: Icons.deck;
@@ -852,6 +843,7 @@ export component SettingsScreen inherits Rectangle {
             }
 
             s0 := Section {
+                shown: root.category == 0;
                 title: "Profile";
                 note: "Shown on your phones";
                 icon: "M12 12A4 4 0 1 0 12 4A4 4 0 0 0 12 12Z M4 21A8 8 0 0 1 20 21";
@@ -904,7 +896,7 @@ export component SettingsScreen inherits Rectangle {
             }
 
             s1 := Section {
-                shown: root.model.show-chat;
+                shown: root.category == 1 && root.model.show-chat;
                 title: "Chat on your phone";
                 note: "Read only, no account";
                 icon: "M6 5L18 5Q20 5 20 7L20 14Q20 16 18 16L11 16Q9 16 7.44 17.25L5.56 18.75Q4 20 4 18L4 7Q4 5 6 5Z";
@@ -952,7 +944,7 @@ export component SettingsScreen inherits Rectangle {
             }
 
             s2 := Section {
-                shown: root.model.show-obs;
+                shown: root.category == 1 && root.model.show-obs;
                 title: "OBS Studio";
                 icon: "M5 4L19 4A2 2 0 0 1 21 6L21 14A2 2 0 0 1 19 16L5 16A2 2 0 0 1 3 14L3 6A2 2 0 0 1 5 4Z M8 20L16 20 M12 16L12 20";
                 Row {
@@ -1045,6 +1037,7 @@ export component SettingsScreen inherits Rectangle {
             }
 
             sx := Section {
+                shown: root.category == 1;
                 title: "Other apps";
                 note: "On this PC or your home network, never the internet";
                 icon: "M6 6L18 6Q20 6 20 8L20 14Q20 16 18 16L6 16Q4 16 4 14L4 8Q4 6 6 6Z M8 20L16 20 M12 16L12 20";
@@ -1133,6 +1126,7 @@ export component SettingsScreen inherits Rectangle {
             }
 
             s3 := Section {
+                shown: root.category == 2;
                 title: "Panic";
                 note: "Free, always";
                 icon: "M13.87 3.7L18.13 5.3Q20 6 20 8L20 12C20 17 16.5 20 12 21C7.5 20 4 17 4 12L4 8Q4 6 5.87 5.3L10.13 3.7Q12 3 13.87 3.7Z M9 12L10 13Q11 14 12 13L15 10";
@@ -1148,7 +1142,7 @@ export component SettingsScreen inherits Rectangle {
             }
 
             s4 := Section {
-                shown: root.model.show-guard;
+                shown: root.category == 2 && root.model.show-guard;
                 title: "Mic Guard";
                 note: "Free, always";
                 icon: "M12 3A3 3 0 0 1 15 6L15 12A3 3 0 0 1 9 12L9 6A3 3 0 0 1 12 3Z M5 11A7 7 0 0 0 19 11 M12 18L12 21";
@@ -1280,7 +1274,7 @@ export component SettingsScreen inherits Rectangle {
             }
 
             s5 := Section {
-                shown: root.model.show-obs;
+                shown: root.category == 2 && root.model.show-obs;
                 title: "Before you go live";
                 note: "Free, always";
                 icon: "M9 11L10.59 12.59Q12 14 13.41 12.59L20 6 M20 12L20 18A2 2 0 0 1 18 20L6 20A2 2 0 0 1 4 18L4 6A2 2 0 0 1 6 4L15 4";
@@ -1303,7 +1297,7 @@ export component SettingsScreen inherits Rectangle {
             }
 
             s6 := Section {
-                shown: root.model.show-plan;
+                shown: root.category == 1 && root.model.show-plan;
                 title: "Show plan";
                 note: "Kept on this PC, shown on every phone";
                 icon: "M12 7L12 10.2Q12 12 13.5 13L15 14 M21 12A9 9 0 1 1 3 12A9 9 0 0 1 21 12Z";
@@ -1361,7 +1355,7 @@ export component SettingsScreen inherits Rectangle {
             }
 
             s9 := Section {
-                shown: root.model.show-alerts;
+                shown: root.category == 1 && root.model.show-alerts;
                 title: "Alerts by the clock";
                 note: "Silent: OBS could broadcast a sound";
                 icon: "M6 14.59L6 11A6 6 0 0 1 18 11L18 14.59Q18 16 19 17L19 17Q20 18 18.59 18L5.41 18Q4 18 5 17L5 17Q6 16 6 14.59Z M10 20L14 20";
@@ -1398,7 +1392,7 @@ export component SettingsScreen inherits Rectangle {
             }
 
             s10 := Section {
-                shown: root.model.show-games;
+                shown: root.category == 4 && root.model.show-games;
                 title: "On top of your games";
                 note: "Never takes the focus from a game";
                 icon: "M12 3A3 3 0 0 1 15 6L15 11A3 3 0 0 1 9 11L9 6A3 3 0 0 1 12 3Z M5 11A7 7 0 0 0 19 11 M12 18L12 21";
@@ -1447,7 +1441,7 @@ export component SettingsScreen inherits Rectangle {
             }
 
             s11 := Section {
-                shown: root.model.show-shortcuts;
+                shown: root.category == 4 && root.model.show-shortcuts;
                 title: "Shortcuts";
                 note: "Only these keys: the app never watches your keyboard";
                 icon: "M5 6L19 6Q21 6 21 8L21 16Q21 18 19 18L5 18Q3 18 3 16L3 8Q3 6 5 6Z M7 10L7.01 10 M11 10L11.01 10 M15 10L15.01 10 M7 14L17 14";
@@ -1478,6 +1472,7 @@ export component SettingsScreen inherits Rectangle {
             }
 
             s15 := Section {
+                shown: root.category == 3;
                 title: "Look";
                 note: "Red, green and yellow keep their meaning in every look";
                 icon: "M12 3A9 9 0 1 0 12 21C13.1 21 14 20.1 14 19C14 18.5 13.8 18 13.5 17.7C13.2 17.3 13 16.9 13 16.4C13 15.3 13.9 14.4 15 14.4L17.4 14.4A4.6 4.6 0 0 0 21 9.8C21 6 17 3 12 3Z M7.5 11.5L7.51 11.5 M10 7.5L10.01 7.5 M14.5 7.5L14.51 7.5";
@@ -1614,6 +1609,7 @@ export component SettingsScreen inherits Rectangle {
             }
 
             s16 := Section {
+                shown: root.category == 5;
                 title: "Privacy";
                 note: "Nothing leaves your PC and phones";
                 icon: "M2 12S6 5 12 5S22 12 22 12S18 19 12 19S2 12 2 12Z M12 15A3 3 0 1 0 12 9A3 3 0 0 0 12 15Z";
@@ -1668,6 +1664,7 @@ export component SettingsScreen inherits Rectangle {
             }
 
             s17 := Section {
+                shown: root.category == 6;
                 title: "About";
                 note: "Version " + root.version;
                 icon: Icons.info;
@@ -1680,28 +1677,8 @@ export component SettingsScreen inherits Rectangle {
                 }
             }
 
-            // More settings (plan 6.11): the ones changed rarely wait under a fold, so the
-            // page starts with what people change; Jump to still reaches them and opens it
-            HorizontalLayout {
-                padding-bottom: Theme.space-6;
-                spacing: 12px;
-                alignment: start;
-                Button {
-                    compact: true;
-                    text: root.more ? "Fewer settings" : "More settings";
-                    description: "Security, backups, the window, starting and updates, effects, remove and reset";
-                    clicked => { root.more = !root.more; }
-                }
-                VerticalLayout {
-                    alignment: center;
-                    Hint {
-                        text: "Security, backups, the window, starting and updates, effects, remove and reset";
-                    }
-                }
-            }
-
             s7 := Section {
-                shown: root.more;
+                shown: root.category == 5;
                 title: "Security";
                 icon: "M7 11L7 8A5 5 0 0 1 17 8L17 11 M6 11L18 11A1 1 0 0 1 19 12L19 20A1 1 0 0 1 18 21L6 21A1 1 0 0 1 5 20L5 12A1 1 0 0 1 6 11Z";
                 Lock {
@@ -1716,7 +1693,7 @@ export component SettingsScreen inherits Rectangle {
             }
 
             s8 := Section {
-                shown: root.more;
+                shown: root.category == 5;
                 title: "Decks in files and backups";
                 note: "Files stay on this PC";
                 icon: "M6 4L13 4Q15 4 16.41 5.41L18.59 7.59Q20 9 20 11L20 18Q20 20 18 20L6 20Q4 20 4 18L4 6Q4 4 6 4Z M8 4L8 7Q8 9 10 9L15 9 M8 20L8 16Q8 14 10 14L14 14Q16 14 16 16L16 20";
@@ -1853,7 +1830,7 @@ export component SettingsScreen inherits Rectangle {
             }
 
             s12 := Section {
-                shown: root.more;
+                shown: root.category == 3;
                 title: "The window";
                 note: "OBS and the stream carry on either way";
                 icon: "M18 6L6 18 M6 6L18 18";
@@ -1882,7 +1859,7 @@ export component SettingsScreen inherits Rectangle {
             }
 
             s13 := Section {
-                shown: root.more;
+                shown: root.category == 6;
                 title: "Starting and updates";
                 note: "Both off until you turn them on";
                 icon: "M12 3L12 12 M7 7A7 7 0 1 0 17 7";
@@ -1917,7 +1894,7 @@ export component SettingsScreen inherits Rectangle {
             }
 
             s14 := Section {
-                shown: root.more;
+                shown: root.category == 3;
                 title: "Effects";
                 note: "Light is kinder to an old PC";
                 icon: "M12 3L12 6 M12 18L12 21 M3 12L6 12 M18 12L21 12 M5.6 5.6L7.7 7.7 M16.3 16.3L18.4 18.4 M5.6 18.4L7.7 16.3 M16.3 7.7L18.4 5.6";
@@ -1961,7 +1938,7 @@ export component SettingsScreen inherits Rectangle {
             }
 
             s18 := Section {
-                shown: root.more;
+                shown: root.category == 6;
                 title: "Remove and reset";
                 note: "Asks before it does anything";
                 icon: "M20 11A8 8 0 1 0 17.7 16.7 M20 4L20 9Q20 11 18 11L13 11";

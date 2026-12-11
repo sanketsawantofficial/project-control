@@ -556,11 +556,12 @@ fn main() {
     wait(&engine, "the mic's level", |view| view.mic_level.is_some());
     camera.shoot("settings", &engine.snapshot(), 1280, 800);
     camera.shoot("settings-small", &engine.snapshot(), 960, 600);
-    camera.shoot("settings-all", &engine.snapshot(), 1280, 6800);
-    // More settings open (plan 6.11): the sections changed rarely, under the fold
-    camera.window.set_settings_more(true);
-    camera.shoot("settings-more", &engine.snapshot(), 1280, 7400);
-    camera.window.set_settings_more(false);
+    // Settings in categories (plan 6.18): Streaming, and Look and feel, each its own page
+    camera.window.set_settings_category(1);
+    camera.shoot("settings-all", &engine.snapshot(), 1280, 2600);
+    camera.window.set_settings_category(3);
+    camera.shoot("settings-more", &engine.snapshot(), 1280, 2200);
+    camera.window.set_settings_category(1);
     // Modules switched off put their settings away; larger text (plan 6.9)
     let mut trimmed = engine.snapshot();
     {
@@ -570,7 +571,8 @@ fn main() {
             .to_vec();
         settings.text_size = 110;
     }
-    camera.shoot("settings-modules-off", &trimmed, 1280, 4700);
+    camera.shoot("settings-modules-off", &trimmed, 1280, 1600);
+    camera.window.set_settings_category(0);
     camera.window.set_page("home".into());
     slint::platform::update_timers_and_animations();
     fake.stop_meters();
