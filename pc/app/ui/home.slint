@@ -596,17 +596,28 @@ export component HomeScreen inherits Rectangle {
                 spacing: 16px;
                 HorizontalLayout {
                     spacing: 16px;
-                    // Only as tall as what it holds (plan 6.20)
+                    // The check, the last stream and what happened share one column, so the
+                    // space beside Mic and Phones is used (owner, 11 Dec; plan 6.20)
                     VerticalLayout {
                         horizontal-stretch: 2;
                         alignment: start;
+                        spacing: 16px;
                         CheckCard {
                             model: root.model;
                             fix(what) => { root.fix(what); }
                         }
+                        if root.model.last-stream != "": LastStreamCard {
+                            model: root.model;
+                            after => { root.after(); }
+                        }
+                        LogCard {
+                            model: root.model;
+                            after => { root.after(); }
+                        }
                     }
                     VerticalLayout {
                         horizontal-stretch: 1;
+                        alignment: start;
                         spacing: 16px;
                         MicCard {
                             model: root.model;
@@ -618,14 +629,6 @@ export component HomeScreen inherits Rectangle {
                             add-phone => { root.add-phone(); }
                         }
                     }
-                }
-                if root.model.last-stream != "": LastStreamCard {
-                    model: root.model;
-                    after => { root.after(); }
-                }
-                LogCard {
-                    model: root.model;
-                    after => { root.after(); }
                 }
             }
             if !root.wide: VerticalLayout {
