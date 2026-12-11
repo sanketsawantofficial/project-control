@@ -11,6 +11,7 @@ pub mod link;
 pub mod live;
 pub mod looks;
 pub mod micguard;
+pub mod modules;
 pub mod order;
 pub mod pictures;
 pub mod plan;

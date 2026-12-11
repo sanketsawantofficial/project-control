@@ -643,6 +643,9 @@ pub struct Settings {
     /// Settings' modules switched off (plan 6.9): their settings are put away. "chat",
     /// "plan", "alerts", "games", "shortcuts"; OBS and Mic Guard have their own switches.
     pub hidden_modules: Vec<String>,
+    /// The product modules switched off (plan 6.35): their things are hidden, never
+    /// deleted. Core and Safety can never be off; missing means every module is on.
+    pub modules_off: Vec<String>,
     /// Settings › Look: phones take the accent and contrast too.
     pub look_on_phones: bool,
     /// Settings › Look: a soft accent glow behind each page (plan 6.28), on unless turned off.
@@ -779,6 +782,7 @@ impl Default for Settings {
             windows_bar: false,
             text_size: 100,
             hidden_modules: Vec::new(),
+            modules_off: Vec::new(),
             look_on_phones: true,
             glow: true,
             alert_obs: true,
@@ -932,6 +936,9 @@ impl Settings {
         }
         if !self.hidden_modules.is_empty() {
             data.insert("hiddenModules".into(), json!(self.hidden_modules));
+        }
+        if !self.modules_off.is_empty() {
+            data.insert("modulesOff".into(), json!(self.modules_off));
         }
         if self.sidebar_folded {
             data.insert("sidebarFolded".into(), json!(true));
@@ -1289,6 +1296,19 @@ pub fn parse(data: &Value) -> Result<Parsed, SettingsError> {
                     .collect()
             })
             .unwrap_or_default(),
+        modules_off: crate::modules::clean_off(
+            &data
+                .get("modulesOff")
+                .and_then(Value::as_array)
+                .map(|names| {
+                    names
+                        .iter()
+                        .filter_map(Value::as_str)
+                        .map(str::to_string)
+                        .collect::<Vec<_>>()
+                })
+                .unwrap_or_default(),
+        ),
         key_style: match data.get("keyStyle").and_then(Value::as_str) {
             Some(style @ ("solid" | "outline")) => style.to_string(),
             _ => "soft".to_string(),

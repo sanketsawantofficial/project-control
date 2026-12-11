@@ -1,0 +1,113 @@
+//! The product modules (plan 6.35): an old file loads with every module on, Core and
+//! Safety can never be off, a module off only hides, and every action, pack and template
+//! belongs to a module.
+
+use deck_core::actions::{ACTIONS, PACKS};
+use deck_core::deck::{parse, Settings};
+use deck_core::modules::{self, is_on, module_of_action, module_of_use, shows, MODULES};
+use serde_json::{json, Value};
+
+const ROOT: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../..");
+
+fn read(data: &Value) -> Settings {
+    parse(data)
+        .unwrap_or_else(|error| panic!("{error}"))
+        .settings
+}
+
+fn old_file() -> Value {
+    let text =
+        std::fs::read_to_string(format!("{ROOT}/tests/vectors/decks/current-app.json")).unwrap();
+    serde_json::from_str(&text).unwrap()
+}
+
+#[test]
+fn an_old_file_loads_with_every_module_on() {
+    let settings = read(&old_file());
+    assert!(settings.modules_off.is_empty());
+    for module in MODULES {
+        assert!(is_on(&settings, module.id), "{} should be on", module.id);
+    }
+}
+
+#[test]
+fn modules_off_round_trip_and_unknown_or_always_on_ids_are_dropped() {
+    let mut data = old_file();
+    data["modulesOff"] = json!(["gaming", "safety", "core", "nonsense", "editing", "gaming"]);
+    let settings = read(&data);
+    assert_eq!(settings.modules_off, vec!["gaming", "editing"]);
+    assert!(!is_on(&settings, "gaming"));
+    assert!(is_on(&settings, "safety"));
+    assert!(is_on(&settings, "core"));
+    let again = read(&settings.to_json());
+    assert_eq!(again.modules_off, settings.modules_off);
+}
+
+#[test]
+fn core_and_safety_are_always_on_and_eight_modules_in_order() {
+    let ids: Vec<_> = MODULES.iter().map(|module| module.id).collect();
+    assert_eq!(
+        ids,
+        [
+            "core",
+            "safety",
+            "streaming",
+            "sounds",
+            "gaming",
+            "work",
+            "editing",
+            "everyday"
+        ]
+    );
+    let always: Vec<_> = MODULES
+        .iter()
+        .filter(|m| m.always_on)
+        .map(|m| m.id)
+        .collect();
+    assert_eq!(always, ["core", "safety"]);
+    let settings = Settings {
+        modules_off: vec!["safety".into(), "core".into()],
+        ..Settings::default()
+    };
+    assert!(is_on(&settings, "safety") && is_on(&settings, "core"));
+}
+
+#[test]
+fn finer_switches_keep_working_inside_their_module() {
+    let mut settings = Settings::default();
+    assert!(shows(&settings, "obs") && shows(&settings, "chat"));
+    settings.hidden_modules = vec!["chat".into()];
+    assert!(!shows(&settings, "chat"));
+    assert!(shows(&settings, "plan"));
+    settings.modules_off = vec!["streaming".into()];
+    assert!(!shows(&settings, "obs") && !shows(&settings, "plan"));
+    // Streaming off hides; it never changes Use OBS Studio or Mic Guard's own switch.
+    assert!(settings.use_obs);
+    assert_eq!(settings.mic_guard.on, Settings::default().mic_guard.on);
+    assert_eq!(modules::module_of_switch("games"), "gaming");
+    assert_eq!(modules::module_of_switch("alerts"), "work");
+    assert_eq!(modules::module_of_switch("shortcuts"), "everyday");
+}
+
+#[test]
+fn every_action_and_pack_belongs_to_a_module() {
+    for action in ACTIONS {
+        let id = module_of_action(action.id, action.pack);
+        assert!(modules::module(id).is_some(), "{} has no module", action.id);
+    }
+    assert_eq!(module_of_action("sound", "laptop"), "sounds");
+    assert_eq!(module_of_action("obs.scene", "obs"), "streaming");
+    for (pack, _) in PACKS {
+        let id = module_of_action("", pack);
+        assert!(modules::module(id).is_some(), "{pack} has no module");
+    }
+}
+
+#[test]
+fn template_uses_map_to_modules() {
+    assert_eq!(module_of_use("streaming"), "streaming");
+    assert_eq!(module_of_use("presenting"), "work");
+    assert_eq!(module_of_use("editing"), "editing");
+    assert_eq!(module_of_use("gaming"), "gaming");
+    assert_eq!(module_of_use("everyday"), "everyday");
+}
