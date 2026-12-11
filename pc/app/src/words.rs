@@ -75,8 +75,6 @@ pub struct HomeWords {
     pub uses_obs: bool,
     pub can_undo: bool,
     pub stats: Vec<StatWords>,
-    /// Off air: the mic, the deck on the phones, the phones (the Deck page's Work now)
-    pub work: Vec<StatWords>,
     pub check_title: String,
     pub check_summary: String,
     pub check_done: i32,
@@ -414,12 +412,6 @@ pub fn home(view: &View, now: DateTime<Local>) -> HomeWords {
         });
     }
 
-    let work = if live && streams {
-        Vec::new()
-    } else {
-        work_now(view)
-    };
-
     let mut phones: Vec<_> = view.phones.iter().collect();
     phones.sort_by_key(|phone| (!phone.connected, -phone.seen));
     let more = phones.len().saturating_sub(HOME_PHONES);
@@ -588,7 +580,6 @@ pub fn home(view: &View, now: DateTime<Local>) -> HomeWords {
         uses_obs,
         can_undo: state["canUndo"] == true,
         stats,
-        work,
         check_title,
         check_summary,
         check_done: done as i32,
@@ -894,6 +885,17 @@ pub fn key_state(key: &Key, view: &View) -> (String, &'static str) {
     match action.id.as_str() {
         "scene" if action.field("name") == state["scene"].as_str() => {
             if live {
+                said("On air", "live")
+            } else {
+                said("Showing", "ok")
+            }
+        }
+        // The vertical stream's scene, from its own state (plan 6.33)
+        "vertical.scene"
+            if !state["vertical"].is_null()
+                && action.field("name") == state["vertical"]["scene"].as_str() =>
+        {
+            if state["vertical"]["live"] == true {
                 said("On air", "live")
             } else {
                 said("Showing", "ok")
@@ -1264,46 +1266,6 @@ pub fn slots_said(key: &Key) -> String {
         said.push(format!("Shift: {}", job_said(job)));
     }
     said.join(". ")
-}
-
-/// Off air, what the Deck page shows on top: the mic as OBS says, the deck on the phones,
-/// and how many phones are connected. Only what was confirmed; nothing guessed.
-fn work_now(view: &View) -> Vec<StatWords> {
-    let state = &view.state;
-    let mut work = Vec::new();
-    match state["mic"].as_str() {
-        Some(mic) if mic == "on" || mic == "muted" => work.push(StatWords {
-            label: "Mic".into(),
-            value: if mic == "on" { "On" } else { "Muted" }.into(),
-            sub: match text(&state["micName"]) {
-                name if name.is_empty() => "As OBS says".into(),
-                name => name,
-            },
-            tone: if mic == "on" { "ok" } else { "neutral" },
-        }),
-        _ => {}
-    }
-    let profiles = &view.settings.profiles;
-    if let Some(deck) = profiles.get(view.settings.active.min(profiles.len().saturating_sub(1))) {
-        work.push(StatWords {
-            label: "On the phones".into(),
-            value: deck.name.clone(),
-            sub: plural(deck.every_key().len(), "key", "keys"),
-            tone: "neutral",
-        });
-    }
-    let connected = view.phones.iter().filter(|phone| phone.connected).count();
-    work.push(StatWords {
-        label: "Phones".into(),
-        value: format!("{connected} of {}", view.phones.len()),
-        sub: if view.phones.is_empty() {
-            "None paired yet".into()
-        } else {
-            "Connected now".into()
-        },
-        tone: if connected > 0 { "ok" } else { "neutral" },
-    });
-    work
 }
 
 // After the stream (module 70)

@@ -1,18 +1,22 @@
-// The KreZ mark (plan 4.12): a bold, geometric K whose upper arm sweeps like the top
-// of a Z, white on black, drawn from scratch on a 64-unit grid. Writes the SVG
+// The KreZ mark (plan 4.12, owner 11 Dec): a chunky, blocky KZ built from squares, like a
+// streaming platform's badge, pixel orange on a black tile (owner, 11 Dec), drawn from scratch on a 64-unit grid. Writes the SVG
 // sources and the Android icon vectors; the PNG and .ico files are rendered from
 // the SVGs (docs/design/logo/README.md). The PC window draws the same paths
 // (pc/app/ui/parts.slint, Mark) and so does the phone (ui/Mark.kt).
 import fs from 'node:fs';
 
 export const PATHS = [
-  'M13 12h11v40H13z', // the stem
-  'M28 12h24v9L23 46.8V34.4L38 21H28z', // the arm: a Z's top bar and its diagonal
-  'M29 36.7l8-7.1L52 52H39.3z', // the leg
+  // A bold 13 by 9 pixel KZ, 4 units a pixel, every stroke two pixels thick: the K and the Z with a stepped diagonal
+  'M6 14h8v4h-8z', 'M22 14h8v4h-8z', 'M34 14h24v4h-24z', 'M6 18h8v4h-8z',
+  'M22 18h8v4h-8z', 'M34 18h24v4h-24z', 'M6 22h8v4h-8z', 'M18 22h8v4h-8z',
+  'M50 22h8v4h-8z', 'M6 26h16v4h-16z', 'M46 26h8v4h-8z', 'M6 30h12v4h-12z',
+  'M42 30h8v4h-8z', 'M6 34h16v4h-16z', 'M38 34h8v4h-8z', 'M6 38h8v4h-8z',
+  'M18 38h8v4h-8z', 'M34 38h8v4h-8z', 'M6 42h8v4h-8z', 'M22 42h8v4h-8z',
+  'M34 42h24v4h-24z', 'M6 46h8v4h-8z', 'M22 46h8v4h-8z', 'M34 46h24v4h-24z',
 ];
-const INK = '#F4F4F8', TILE = '#0B0B0E';
-// The glyph spans 13..52 by 12..52; this centres it.
-const CX = 32.5, CY = 32;
+const INK = '#F7931E', TILE = '#0C0C0E';
+// The glyph spans 6..58 by 14..50; this centres it.
+const CX = 32, CY = 32;
 
 const svg = (vb, body) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vb}" role="img" aria-label="Logo">${body}</svg>\n`;
 const ink = (dx = 0, dy = 0) => `<g fill="${INK}"${dx || dy ? ` transform="translate(${dx} ${dy})"` : ''}>${PATHS.map((d) => `<path d="${d}"/>`).join('')}</g>`;
@@ -31,7 +35,7 @@ const files = {
   'docs/design/logo/mark.svg': tile,
   'docs/design/logo/mark-square.svg': square,
   'site/public/logo.svg': tile,
-  'phone/androidApp/src/main/res/drawable/ic_launcher_foreground.xml': vector('#FFF4F4F8'),
+  'phone/androidApp/src/main/res/drawable/ic_launcher_foreground.xml': vector('#FFF7931E'),
   'phone/androidApp/src/main/res/drawable/ic_launcher_mono.xml': vector('#FFFFFFFF'),
 };
 if (process.argv[1] && import.meta.url.endsWith(process.argv[1].split('/').pop())) {

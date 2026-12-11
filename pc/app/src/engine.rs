@@ -486,6 +486,16 @@ impl Engine {
         self.refresh_sounds();
     }
 
+    /// Rename a sound; phones get the new name at once.
+    pub fn rename_sound(&self, id: &str, name: &str) -> Result<(), String> {
+        let renamed = self
+            .inner
+            .hub
+            .change_sounds(|library| library.rename(id, name));
+        self.refresh_sounds();
+        renamed.unwrap_or_else(|| Err("Sounds aren't ready yet".into()))
+    }
+
     pub fn change_sounds_master(&self, step: i64) {
         let _ = self
             .inner

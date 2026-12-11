@@ -25,25 +25,8 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  pc:
-    name: PC app (Linux checks)
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    defaults:
-      run:
-        working-directory: pc
-    steps:
-      - uses: actions/checkout@v5
-      # Room for the build: the runner's disk is nearly full of tools we don't use
-      - run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
-        working-directory: .
-      # Slint finds fonts through fontconfig on Linux (Windows needs nothing extra)
-      - run: sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends libfontconfig-dev
-      # rust-toolchain.toml names the Rust version; rustup installs it on first use
-      - run: cargo fmt --check
-      - run: cargo clippy --all-targets --locked -- -D warnings
-      - run: cargo test --locked
-
+  # The PC app's Linux checks (fmt, clippy, tests) run before every merge into develop
+  # (npm run ship), so GitHub doesn't repeat them (owner, 11 December 2026).
   pc-windows:
     name: PC app (Windows build)
     runs-on: windows-latest

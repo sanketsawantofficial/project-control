@@ -371,6 +371,10 @@ fn main() {
     camera.shoot("deck", &engine.snapshot(), 1280, 800);
     // The sizes the build guide asks for (section 10): a small laptop and a big screen
     camera.shoot("deck-small", &engine.snapshot(), 960, 600);
+    // The phone on its side (plan 6.15): whole words, the state mark clear of them
+    camera.window.set_deck_sideways(true);
+    camera.shoot("deck-sideways", &engine.snapshot(), 1280, 900);
+    camera.window.set_deck_sideways(false);
     camera.shoot("deck-large", &engine.snapshot(), 1920, 1080);
     // The sidebar folded to its icons (plan 6.3)
     let mut folded = engine.snapshot();
@@ -473,6 +477,10 @@ fn main() {
     }
     camera.window.set_page("sounds".into());
     camera.shoot("sounds", &engine.snapshot(), 1280, 800);
+    // The same sounds as pads (plan 6.16)
+    engine.set_sounds_pads(true);
+    camera.shoot("sounds-pads", &engine.snapshot(), 1280, 800);
+    engine.set_sounds_pads(false);
     // The Deck page with its panels, now there are sounds to play from them
     camera.window.set_page("deck".into());
     if let Some(page) =
@@ -498,7 +506,7 @@ fn main() {
 
     // The light look and the special look
     for (look, accent, name) in [
-        ("daylight", "violet", "look-daylight"),
+        ("daylight", "orange", "look-daylight"),
         ("neon-coast", "coast-pink", "look-neon-coast"),
     ] {
         engine.change_settings(|s| {
@@ -530,7 +538,7 @@ fn main() {
     // Back to the default look for the rest
     engine.change_settings(|s| {
         s.look = deck_core::looks::DEFAULT_LOOK.into();
-        s.accent = "violet".into();
+        s.accent = "orange".into();
     });
     wait(&engine, "the default look again", |view| {
         view.settings.look == deck_core::looks::DEFAULT_LOOK
@@ -548,11 +556,12 @@ fn main() {
     wait(&engine, "the mic's level", |view| view.mic_level.is_some());
     camera.shoot("settings", &engine.snapshot(), 1280, 800);
     camera.shoot("settings-small", &engine.snapshot(), 960, 600);
-    camera.shoot("settings-all", &engine.snapshot(), 1280, 6800);
-    // More settings open (plan 6.11): the sections changed rarely, under the fold
-    camera.window.set_settings_more(true);
-    camera.shoot("settings-more", &engine.snapshot(), 1280, 7400);
-    camera.window.set_settings_more(false);
+    // Settings in categories (plan 6.18): Streaming, and Look and feel, each its own page
+    camera.window.set_settings_category(1);
+    camera.shoot("settings-all", &engine.snapshot(), 1280, 2600);
+    camera.window.set_settings_category(3);
+    camera.shoot("settings-more", &engine.snapshot(), 1280, 2200);
+    camera.window.set_settings_category(1);
     // Modules switched off put their settings away; larger text (plan 6.9)
     let mut trimmed = engine.snapshot();
     {
@@ -562,7 +571,8 @@ fn main() {
             .to_vec();
         settings.text_size = 110;
     }
-    camera.shoot("settings-modules-off", &trimmed, 1280, 4700);
+    camera.shoot("settings-modules-off", &trimmed, 1280, 1600);
+    camera.window.set_settings_category(0);
     camera.window.set_page("home".into());
     slint::platform::update_timers_and_animations();
     fake.stop_meters();

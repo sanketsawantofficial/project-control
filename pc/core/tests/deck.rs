@@ -807,7 +807,7 @@ fn the_look_and_accent_are_kept_and_unknown_ones_dropped() {
     let settings = read(&data);
     assert_eq!(
         (settings.look.as_str(), settings.accent.as_str()),
-        ("amoled", "violet")
+        ("amoled", "orange")
     );
     assert!(settings.to_json().get("look").is_none());
     // Every look survives a save and a restart, the default included
@@ -889,17 +889,18 @@ fn a_folded_sidebar_is_kept_and_open_is_not_written() {
 }
 
 #[test]
-fn deck_panels_start_with_mic_and_log_and_choices_are_kept() {
-    // An older settings file, without panels: the default two, beside the phone
+fn deck_panels_start_with_the_mic_and_choices_are_kept() {
+    // An older settings file, without panels: the mic, beside the phone
     let settings = read(&with_key(json!({"do": "replay.save"})));
-    assert_eq!(settings.deck_panels, ["mic", "log"]);
+    assert_eq!(settings.deck_panels, ["mic"]);
     assert!(!settings.panels_below);
     assert!(settings.to_json().get("deckPanels").is_none());
     // None at all is a choice, kept; odd names are dropped; the order is the page's
     let mut data = settings.to_json();
     data["deckPanels"] = json!([]);
     assert!(read(&data).deck_panels.is_empty());
-    data["deckPanels"] = json!(["check", "web", "sounds"]);
+    // What happened left the Deck page (plan 6.14): an older file's "log" is dropped
+    data["deckPanels"] = json!(["check", "web", "log", "sounds"]);
     data["panelsBelow"] = json!(true);
     let chosen = read(&data);
     assert_eq!(chosen.deck_panels, ["sounds", "check"]);

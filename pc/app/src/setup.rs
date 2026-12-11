@@ -160,6 +160,36 @@ pub fn step_words(step: &Action) -> String {
     }
 }
 
+/// The steps Panic may take, by the editor's name, for Add a step (plan 6.34).
+pub fn panic_kinds() -> Vec<String> {
+    deck_core::actions::panic_actions()
+        .filter_map(action_type)
+        .map(|kind| kind.label.to_string())
+        .collect()
+}
+
+/// Add one step to Panic, by its name, with its scene or source when it needs one.
+pub fn add_panic_step(settings: &mut Settings, kind: &str, value: &str) -> Result<(), String> {
+    let found = deck_core::actions::panic_actions()
+        .filter_map(action_type)
+        .find(|each| each.label == kind)
+        .ok_or_else(|| format!("Panic can't do {kind}"))?;
+    let value = value.trim();
+    let step = match found.fields.first() {
+        Some(field) if field.required && value.is_empty() => {
+            return Err(format!(
+                "{}: type its {} first",
+                found.label,
+                field.label.to_lowercase()
+            ));
+        }
+        Some(field) if !value.is_empty() => Action::new(found.id, &[(field.name, value)]),
+        _ => Action::new(found.id, &[]),
+    };
+    settings.panic.push(step);
+    Ok(())
+}
+
 pub fn remove_panic_step(settings: &mut Settings, index: usize) {
     if index < settings.panic.len() {
         settings.panic.remove(index);

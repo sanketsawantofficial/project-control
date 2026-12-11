@@ -1056,6 +1056,39 @@ async fn a_fading_sound_comes_up_and_music_goes_quieter_while_it_plays() {
     );
 }
 
+#[tokio::test]
+async fn a_finished_sound_leaves_no_file_for_obs_to_play_when_it_next_opens() {
+    let mut r = rig().await;
+    let dir = std::env::temp_dir().join(format!("deck-hub-forget-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    let mut library = deck_core::sounds::Library::open(&dir);
+    let horn = library.add("Horn", "horn.mp3", b"ID3").unwrap();
+    r.hub.set_sounds(library);
+    r.settle().await;
+    let board = deck_core::sounds::source_name();
+    let file = |r: &Rig| {
+        r.fake
+            .world()
+            .input_settings
+            .get(&board)
+            .and_then(|s| s.get("local_file"))
+            .cloned()
+    };
+    r.ask(json!({"type": "sound", "sound": horn.id})).await;
+    assert!(
+        file(&r).is_some_and(|f| f.as_str().is_some_and(|f| f.ends_with(&horn.file))),
+        "the sound plays from its file"
+    );
+    r.fake.end_media(&board);
+    r.settle().await;
+    tokio::time::sleep(std::time::Duration::from_millis(100)).await;
+    assert_eq!(
+        file(&r),
+        Some(json!("")),
+        "and once it ends, the source forgets it"
+    );
+}
+
 /// Everything the hub sent, as JSON, wherever it went.
 fn messages(out: &mut mpsc::UnboundedReceiver<Outgoing>) -> Vec<Value> {
     let mut all = Vec::new();
@@ -1683,7 +1716,7 @@ fn panic_asked_first_does_only_the_part_picked_and_never_a_new_step() {
 async fn phones_take_the_pcs_accent_and_contrast_unless_turned_off() {
     let mut r = rig().await;
     let deck = r.hub.deck_message();
-    assert_eq!(deck["look"]["accent"], "#6B4EF6", "Violet to start with");
+    assert_eq!(deck["look"]["accent"], "#A4540A", "Orange to start with");
     assert_eq!(deck["look"]["contrast"], "normal");
     let mut settings = r.hub.settings();
     settings.accent = "custom".into();

@@ -4,14 +4,13 @@ import { ScrollView } from "std-widgets.slint";
 import { Theme, Icons } from "theme.slint";
 import { TextField, Select, Check, Segmented } from "controls.slint";
 import { Icon, Dot, Chip, Card, CardTitle, Button, LinkButton, TipBox, Strong, Caption, LabelStrong, Subheading, Hint, Heading, Muted, PageTitle, Label, Body } from "parts.slint";
-import { Stat, StatTile, HomeModel, MicCard, LogCard, CheckCard } from "home.slint";
+import { Stat, StatTile, HomeModel, MicCard, CheckCard } from "home.slint";
 import { SoundRow } from "sounds.slint";
 
 // Which panels the Deck page shows beside the phone, and where (plan 6.10)
 export struct DeckPanels {
     mic: bool,
     sounds: bool,
-    log: bool,
     check: bool,
     below: bool,
 }
@@ -230,10 +229,10 @@ component KeyTileView {
         }
         // The state: filled when on or on air, a hollow ring when off
         if root.marked: Rectangle {
-            x: parent.width - 20px;
-            y: 12px;
-            width: 8px;
-            height: 8px;
+            x: parent.width - (root.compact ? 12px : 20px);
+            y: root.compact ? 6px : 12px;
+            width: root.compact ? 6px : 8px;
+            height: self.width;
             border-radius: self.height / 2;
             background: root.lit ? (root.live ? Theme.live : Theme.ok) : transparent;
             border-width: root.lit ? 0px : 1.5px;
@@ -249,6 +248,9 @@ component KeyTileView {
         }
         VerticalLayout {
             padding: root.compact ? 6px : 12px;
+            // Room above the name for the state mark, so it never sits on a word
+            padding-top: root.compact ? 14px : 12px;
+            padding-bottom: root.compact ? 8px : 12px;
             spacing: root.compact ? 4px : 6px;
             alignment: center;
             if !root.key.scene && !root.key.has-own-picture: HorizontalLayout {
@@ -474,11 +476,12 @@ component PhonePreview {
     // A phone's own rounded corners, outside and on the screen (a picture of a phone, not a card)
     property <length> frame-corner: 34px;
     property <length> screen-corner: root.frame-corner - 8px;
-    property <length> long-side: 540px;
-    property <length> short-side: 270px;
+    property <length> long-side: root.sideways ? 640px : 540px;
+    property <length> short-side: root.sideways ? 320px : 270px;
     property <length> gap: 8px;
     property <length> pad: 12px;
-    property <length> head: 84px;
+    // On its side the name and the pages share one line, as on the phone
+    property <length> head: root.sideways ? 44px : 84px;
     property <length> dock: 64px;
     width: root.sideways ? root.long-side : root.short-side;
     height: root.sideways ? root.short-side : root.long-side;
@@ -513,7 +516,33 @@ component PhonePreview {
         background: Theme.bg;
         clip: true;
         // The deck's name, then the row of pages
-        VerticalLayout {
+        if root.sideways: HorizontalLayout {
+            x: root.pad;
+            y: 8px;
+            width: parent.width - 2 * root.pad;
+            height: 28px;
+            spacing: 12px;
+            alignment: start;
+            Strong {
+                text: root.deck-name;
+                vertical-alignment: center;
+                overflow: elide;
+            }
+            for name[index] in root.pages: Rectangle {
+                y: 2px;
+                height: 24px;
+                width: side-chip.preferred-width + 18px;
+                border-radius: self.height / 2;
+                background: index == root.page ? Theme.accent-soft : Theme.surface-1;
+                side-chip := Text {
+                    text: name;
+                    font-size: Theme.type-caption;
+                    font-weight: index == root.page ? 600 : 500;
+                    color: index == root.page ? Theme.link : Theme.text-2;
+                }
+            }
+        }
+        if !root.sideways: VerticalLayout {
             x: root.pad;
             y: 10px;
             width: parent.width - 2 * root.pad;
@@ -621,126 +650,297 @@ component Arrow {
     }
 }
 
+// One line of a tab's options menu (plan 6.13)
+component MenuLine inherits Rectangle {
+    in property <string> text;
+    in property <string> icon;
+    in property <bool> danger;
+    in property <bool> enabled: true;
+    callback clicked;
+    height: 36px;
+    border-radius: Theme.radius-s;
+    background: line-touch.has-hover && root.enabled ? Theme.hover : transparent;
+    accessible-role: button;
+    accessible-label: root.text;
+    accessible-enabled: root.enabled;
+    accessible-action-default => { if root.enabled { root.clicked(); } }
+    HorizontalLayout {
+        padding-left: 10px;
+        padding-right: 12px;
+        spacing: 10px;
+        Icon {
+            y: (parent.height - self.height) / 2;
+            path: root.icon;
+            size: 16px;
+            color: !root.enabled ? Theme.text-3 : (root.danger ? Theme.live-text : Theme.text-2);
+        }
+        Text {
+            text: root.text;
+            font-size: Theme.type-label;
+            color: !root.enabled ? Theme.text-3 : (root.danger ? Theme.live-text : Theme.text);
+            vertical-alignment: center;
+        }
+    }
+    line-touch := TouchArea {
+        mouse-cursor: root.enabled ? pointer : default;
+        clicked => { if root.enabled { root.clicked(); } }
+    }
+}
+
+// The menu's box
+component MenuBox inherits Rectangle {
+    border-radius: Theme.radius-m;
+    border-width: 1px;
+    border-color: Theme.line-2;
+    background: Theme.surface-1;
+    drop-shadow-blur: 24px;
+    drop-shadow-color: Theme.shadow;
+    accessible-role: list;
+}
+
+// A tab in Edit deck: its name (a text box while renaming) and an options button that's
+// always there (owner, 11 December 2026: no pencil that shows only on the chosen tab)
+component EditTab inherits Rectangle {
+    in property <string> name;
+    in property <string> icon;
+    in property <bool> chosen;
+    in property <bool> dim;
+    in property <bool> editing;
+    in property <bool> renaming;
+    in property <string> menu-label;
+    callback picked;
+    callback menu-asked(length, length);
+    callback renamed(string);
+    callback rename-done;
+    height: 36px;
+    border-radius: Theme.radius-s;
+    background: root.chosen ? Theme.nav-on : (tab-touch.has-hover ? Theme.hover : transparent);
+    animate background { duration: Theme.quick; }
+    border-width: root.chosen ? 1px : 0px;
+    border-color: Theme.line-2;
+    tab-touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.picked(); }
+    }
+    HorizontalLayout {
+        padding-left: root.renaming ? 4px : 12px;
+        padding-right: root.editing ? 4px : 14px;
+        spacing: 6px;
+        if root.icon != "" && !root.renaming: Icon {
+            y: (parent.height - self.height) / 2;
+            path: root.icon;
+            size: 15px;
+            color: root.chosen ? Theme.text : Theme.text-3;
+        }
+        if !root.renaming: Text {
+            text: root.name;
+            font-size: Theme.type-body;
+            font-weight: root.chosen ? 600 : 500;
+            color: root.dim ? Theme.text-3 : (root.chosen ? Theme.text : Theme.text-2);
+            vertical-alignment: center;
+        }
+        // Rename in place: Enter or leaving the box keeps it
+        if root.renaming: name-field := TextField {
+            y: (parent.height - self.height) / 2;
+            width: 180px;
+            height: 30px;
+            text: root.name;
+            label: "New name";
+            init => { self.focus(); self.select-all(); }
+            accepted(text) => {
+                root.renamed(text);
+                root.rename-done();
+            }
+            changed has-focus => {
+                if !self.has-focus {
+                    if self.text != root.name && self.text != "" { root.renamed(self.text); }
+                    root.rename-done();
+                }
+            }
+        }
+        if root.editing && !root.renaming: more := Rectangle {
+            y: (parent.height - 28px) / 2;
+            width: 28px;
+            height: 28px;
+            border-radius: Theme.radius-xs;
+            background: more-touch.has-hover ? Theme.surface-3 : transparent;
+            accessible-role: button;
+            accessible-label: root.menu-label;
+            accessible-action-default => { root.menu-asked(self.absolute-position.x, self.absolute-position.y + self.height); }
+            Icon {
+                path: Icons.more;
+                size: 16px;
+                color: more-touch.has-hover || root.chosen ? Theme.text : Theme.text-3;
+            }
+            more-touch := TouchArea {
+                mouse-cursor: pointer;
+                clicked => { root.menu-asked(parent.absolute-position.x, parent.absolute-position.y + parent.height); }
+            }
+        }
+    }
+}
+
 component Tabs {
     in property <[string]> items;
     in property <int> current;
     in property <string> label;
     in property <bool> editing;
+    in-out property <bool> renaming;
     callback picked(int);
-    callback rename-asked;
+    callback renamed(string);
+    callback remove-asked;
     accessible-role: tab-list;
     accessible-label: root.label;
+    property <int> menu-for: -1;
+    property <length> menu-x;
+    property <length> menu-y;
     HorizontalLayout {
         spacing: 4px;
         alignment: start;
-        for item[index] in root.items: Rectangle {
-            height: 36px;
-            border-radius: Theme.radius-s;
-            background: index == root.current ? Theme.nav-on : (tab-touch.has-hover ? Theme.hover : transparent);
-            border-width: index == root.current ? 1px : 0px;
-            border-color: Theme.line-2;
+        for item[index] in root.items: EditTab {
+            name: item;
+            icon: Icons.deck;
+            chosen: index == root.current;
+            editing: root.editing;
+            renaming: root.renaming && index == root.current;
+            menu-label: "Options for the deck " + item;
             accessible-role: tab;
             accessible-label: item;
             accessible-item-selected: index == root.current;
             accessible-action-default => { root.picked(index); }
-            tab-touch := TouchArea {
-                mouse-cursor: pointer;
-                clicked => { root.picked(index); }
+            picked => { root.picked(index); }
+            renamed(text) => { root.renamed(text); }
+            rename-done => { root.renaming = false; }
+            menu-asked(x, y) => {
+                root.menu-for = index;
+                root.menu-x = x - root.absolute-position.x;
+                root.menu-y = y - root.absolute-position.y + 4px;
+                deck-menu.show();
             }
-            HorizontalLayout {
-                padding-left: 12px;
-                padding-right: root.editing && index == root.current ? 4px : 14px;
-                spacing: 8px;
-                // A deck, apart from the pages: a small deck mark
-                Icon {
-                    y: (parent.height - self.height) / 2;
-                    path: Icons.deck;
-                    size: 14px;
-                    color: index == root.current ? Theme.text : Theme.text-3;
+        }
+    }
+    deck-menu := PopupWindow {
+        x: root.menu-x;
+        y: root.menu-y;
+        width: 200px;
+        MenuBox {
+            accessible-label: "Deck options";
+            VerticalLayout {
+                padding: 6px;
+                spacing: 2px;
+                MenuLine {
+                    text: "Rename";
+                    icon: Icons.pencil;
+                    clicked => {
+                        root.picked(root.menu-for);
+                        root.renaming = true;
+                    }
                 }
-                Text {
-                    text: item;
-                    font-size: Theme.type-body;
-                    font-weight: index == root.current ? 600 : 500;
-                    color: index == root.current ? Theme.text : Theme.text-2;
-                    vertical-alignment: center;
-                }
-                if root.editing && index == root.current: Arrow {
-                    path: Icons.pencil;
-                    label: "Rename or remove " + item;
-                    clicked => { root.rename-asked(); }
+                MenuLine {
+                    text: "Remove deck";
+                    icon: Icons.close;
+                    danger: true;
+                    enabled: root.items.length > 1;
+                    clicked => {
+                        root.picked(root.menu-for);
+                        root.remove-asked();
+                    }
                 }
             }
         }
     }
 }
 
-// The phone's tabs as the phone shows them. While editing, ‹ and › move a tab.
+// The phone's tabs as the phone shows them. While editing, each tab's ⋯ moves, renames,
+// hides or removes it (plan 6.13).
 component TabStrip {
     in property <[TabItem]> items;
     in property <int> current;
     in property <bool> editing;
+    // How many pages: the last one can't be removed
+    in property <int> pages;
+    in-out property <bool> renaming;
     callback picked(int);
     callback moved(int, int);
     // "sounds" or "chat": shown or hidden on phones
     callback toggled(string);
-    callback rename-asked;
+    callback renamed(string);
+    callback remove-asked;
     accessible-role: tab-list;
     accessible-label: "Pages on the phone";
+    property <int> menu-for: -1;
+    property <length> menu-x;
+    property <length> menu-y;
+    property <TabItem> menu-item: root.menu-for >= 0 && root.menu-for < root.items.length ? root.items[root.menu-for] : { name: "", kind: "page" };
     HorizontalLayout {
         spacing: 4px;
         alignment: start;
-        for item[index] in root.items: Rectangle {
-            height: 36px;
-            border-radius: Theme.radius-s;
-            background: index == root.current ? Theme.nav-on : (tab-touch.has-hover ? Theme.hover : transparent);
-            animate background { duration: Theme.quick; }
-            border-width: index == root.current ? 1px : 0px;
-            border-color: Theme.line-2;
+        for item[index] in root.items: EditTab {
+            name: item.name;
+            icon: item.kind == "page" ? "" : (item.hidden ? Icons.hide : (item.kind == "chat" ? Icons.chat : Icons.sound));
+            dim: item.hidden;
+            chosen: index == root.current;
+            editing: root.editing;
+            renaming: root.renaming && index == root.current && item.kind == "page";
+            menu-label: "Options for " + item.name;
             accessible-role: tab;
             accessible-label: item.name + (item.hidden ? ", hidden on phones" : "");
             accessible-item-selected: index == root.current;
             accessible-action-default => { root.picked(index); }
-            tab-touch := TouchArea {
-                mouse-cursor: pointer;
-                clicked => { root.picked(index); }
+            picked => { root.picked(index); }
+            renamed(text) => { root.renamed(text); }
+            rename-done => { root.renaming = false; }
+            menu-asked(x, y) => {
+                root.menu-for = index;
+                root.menu-x = x - root.absolute-position.x;
+                root.menu-y = y - root.absolute-position.y + 4px;
+                tab-menu.show();
             }
-            HorizontalLayout {
-                padding-left: root.editing && index > 0 ? 4px : 14px;
-                padding-right: root.editing && index < root.items.length - 1 ? 4px : 14px;
-                spacing: 8px;
-                if root.editing && index > 0: Arrow {
-                    path: "M15 6L10.41 10.59Q9 12 10.41 13.41L15 18";
-                    label: "Move " + item.name + " left";
-                    clicked => { root.moved(index, -1); }
+        }
+    }
+    tab-menu := PopupWindow {
+        x: root.menu-x;
+        y: root.menu-y;
+        width: 220px;
+        MenuBox {
+            accessible-label: "Options for " + root.menu-item.name;
+            VerticalLayout {
+                padding: 6px;
+                spacing: 2px;
+                if root.menu-item.kind == "page": MenuLine {
+                    text: "Rename";
+                    icon: Icons.pencil;
+                    clicked => {
+                        root.picked(root.menu-for);
+                        root.renaming = true;
+                    }
                 }
-                if item.kind != "page": Icon {
-                    y: (parent.height - self.height) / 2;
-                    path: item.hidden ? Icons.hide : (item.kind == "chat" ? Icons.chat : Icons.sound);
-                    size: 15px;
-                    color: index == root.current ? Theme.text : Theme.text-3;
+                MenuLine {
+                    text: "Move left";
+                    icon: "M15 6L10.41 10.59Q9 12 10.41 13.41L15 18";
+                    enabled: root.menu-for > 0;
+                    clicked => { root.moved(root.menu-for, -1); }
                 }
-                Text {
-                    text: item.name;
-                    font-size: Theme.type-body;
-                    font-weight: index == root.current ? 600 : 500;
-                    color: item.hidden ? Theme.text-3 : (index == root.current ? Theme.text : Theme.text-2);
-                    vertical-alignment: center;
+                MenuLine {
+                    text: "Move right";
+                    icon: "M9 6L13.59 10.59Q15 12 13.59 13.41L9 18";
+                    enabled: root.menu-for < root.items.length - 1;
+                    clicked => { root.moved(root.menu-for, 1); }
                 }
-                if root.editing && item.kind != "page": Arrow {
-                    path: item.hidden ? Icons.hide : Icons.eye;
-                    label: (item.hidden ? "Show " : "Hide ") + item.name + " on phones";
-                    clicked => { root.toggled(item.kind); }
+                if root.menu-item.kind != "page": MenuLine {
+                    text: root.menu-item.hidden ? "Show on phones" : "Hide on phones";
+                    icon: root.menu-item.hidden ? Icons.eye : Icons.hide;
+                    clicked => { root.toggled(root.menu-item.kind); }
                 }
-                if root.editing && item.kind == "page" && index == root.current: Arrow {
-                    path: Icons.pencil;
-                    label: "Rename or remove " + item.name;
-                    clicked => { root.rename-asked(); }
-                }
-                if root.editing && index < root.items.length - 1: Arrow {
-                    path: "M9 6L13.59 10.59Q15 12 13.59 13.41L9 18";
-                    label: "Move " + item.name + " right";
-                    clicked => { root.moved(index, 1); }
+                if root.menu-item.kind == "page": MenuLine {
+                    text: "Remove page";
+                    icon: Icons.close;
+                    danger: true;
+                    enabled: root.pages > 1;
+                    clicked => {
+                        root.picked(root.menu-for);
+                        root.remove-asked();
+                    }
                 }
             }
         }
@@ -1410,7 +1610,7 @@ component ExtraTab inherits Rectangle {
                 }
             }
             if root.model.editing: Hint {
-                text: "Use ‹ and › on the tabs to move it. Phones get the new order when you save.";
+                text: "Use ⋯ on the tab to move it. Phones get the new order when you save.";
                 wrap: word-wrap;
             }
         }
@@ -1476,11 +1676,6 @@ component PanelsMenu inherits Card {
             checked: root.panels.sounds;
             toggled => { root.set-panel("sounds", self.checked); }
         }
-        Check {
-            text: "What happened";
-            checked: root.panels.log;
-            toggled => { root.set-panel("log", self.checked); }
-        }
         if root.streams: Check {
             text: "Before you go live";
             checked: root.panels.check;
@@ -1525,23 +1720,19 @@ component PanelStack inherits VerticalLayout {
         model: root.home;
         fix(what) => { root.fix(what); }
     }
-    if root.panels.log && root.part != 0: LogCard {
-        model: root.home;
-        after => { root.go("after"); }
-    }
 }
 
 export component DeckScreen inherits Rectangle {
     in property <DeckModel> model;
-    // Live now (from OBS, while live) or Work now (the mic, the deck, the phones)
+    // Live now: OBS's numbers while live (Work now left on 11 December 2026)
     in property <[Stat]> now;
-    // The numbers above are OBS's, while live on a deck that streams
-    in property <bool> now-live;
     in property <bool> live;
     // Time on air, ticking while live
     in property <string> clock;
     // New deck: the templates are shown
     property <bool> picking-template;
+    // Edit deck: "Comes up by itself" opened
+    property <bool> auto-open;
     property <bool> no-obs-only;
     property <string> new-name;
     // A template's id and the name typed ("" keeps the template's name)
@@ -1558,13 +1749,13 @@ export component DeckScreen inherits Rectangle {
     callback go(string);
     callback key-clicked(int);
     // The phone preview: upright, or on its side
-    property <bool> sideways;
+    in-out property <bool> sideways;
     // The panels beside the phone (plan 6.10): the mic, sounds, what happened, the check
     in property <HomeModel> home;
     in property <[SoundRow]> sounds;
     in property <DeckPanels> panels;
     property <bool> panels-menu;
-    property <bool> any-panel: root.panels.mic || root.panels.sounds || root.panels.log || (root.panels.check && root.home.uses-obs);
+    property <bool> any-panel: root.panels.mic || root.panels.sounds || (root.panels.check && root.home.uses-obs);
     // Beside the phone while there is room for a panel of 320 px next to it
     property <bool> panels-beside: !root.panels.below && root.width - 2 * Theme.side(root.width) - (root.sideways ? 560px : 290px) - 24px >= 320px;
     callback set-panel(string, bool);
@@ -1623,7 +1814,7 @@ export component DeckScreen inherits Rectangle {
     callback favourites-move();
     callback favourites-not-now();
     property <bool> asking-deck;
-    // The pencil on a page or deck chip opens its name and Remove (plan 6.1)
+    // A page or deck being renamed in place, from its ⋯ menu (plan 6.13)
     property <bool> renaming-page;
     property <bool> renaming-deck;
     // The key panel: on the right, the full height, while a key or the actions are open
@@ -1752,7 +1943,7 @@ export component DeckScreen inherits Rectangle {
             if !root.model.editing && root.now.length > 0: VerticalLayout {
                 spacing: 8px;
                 LabelStrong {
-                    text: root.now-live ? "Live now" : "Work now";
+                    text: "Live now";
                     accessible-role: AccessibleRole.text;
                 }
                 HorizontalLayout {
@@ -1811,7 +2002,10 @@ export component DeckScreen inherits Rectangle {
                             picked(index) => { root.tab-picked(index); }
                             moved(index, by) => { root.move-tab(index, by); }
                             toggled(kind) => { root.toggle-tab(kind); }
-                            rename-asked => { root.renaming-page = !root.renaming-page; }
+                            pages: root.model.pages.length;
+                            renaming <=> root.renaming-page;
+                            renamed(text) => { root.rename-page(text); }
+                            remove-asked => { root.remove-page(); }
                         }
                         if !root.model.in-folder: Rectangle {
                             width: 1px;
@@ -1825,7 +2019,9 @@ export component DeckScreen inherits Rectangle {
                             current: root.model.deck;
                             editing: root.model.editing;
                             picked(index) => { root.deck-picked(index); }
-                            rename-asked => { root.renaming-deck = !root.renaming-deck; }
+                            renaming <=> root.renaming-deck;
+                            renamed(text) => { root.rename-deck(text); }
+                            remove-asked => { root.asking-deck = true; }
                         }
                     }
                 }
@@ -1978,28 +2174,6 @@ export component DeckScreen inherits Rectangle {
                     }
                 }
             }
-            if root.model.editing && !root.asking-deck && root.renaming-deck: HorizontalLayout {
-                spacing: 8px;
-                deck-field := TextField {
-                    horizontal-stretch: 1;
-                    text: root.model.deck-name;
-                    label: "Deck name";
-                    accepted(text) => { root.rename-deck(text); }
-                }
-                Button {
-                    compact: true;
-                    text: "Rename deck";
-                    clicked => {
-                        root.rename-deck(deck-field.text);
-                        root.renaming-deck = false;
-                    }
-                }
-                Button {
-                    compact: true;
-                    text: "Remove deck";
-                    clicked => { root.asking-deck = true; }
-                }
-            }
             if root.asking-deck: Rectangle {
                 border-radius: Theme.radius-s;
                 border-width: 1px;
@@ -2034,13 +2208,31 @@ export component DeckScreen inherits Rectangle {
                 }
             }
 
+            // One line until opened (owner, 11 December 2026): the keys come first
             if root.model.editing && !root.asking-deck: Card {
                 VerticalLayout {
                     padding: 16px;
                     spacing: 12px;
-                    Heading {
-                        text: "Comes up by itself";
+                    HorizontalLayout {
+                        spacing: 12px;
+                        Heading {
+                            text: "Comes up by itself";
+                            vertical-alignment: center;
+                        }
+                        Label {
+                            horizontal-stretch: 1;
+                            vertical-alignment: center;
+                            text: root.model.auto-live || root.model.auto-apps != "" || root.model.auto-days != "" ? "On for this deck" : "Off";
+                        }
+                        Button {
+                            compact: true;
+                            text: root.auto-open ? "Close" : "Set up";
+                            description: "When this deck comes up on the phones by itself";
+                            clicked => { root.auto-open = !root.auto-open; }
+                        }
                     }
+                    if root.auto-open: VerticalLayout {
+                    spacing: 12px;
                     Label {
                         text: "Only the program's file name is read, never what's on screen. A deck you pick by hand stays until something new happens.";
                         wrap: word-wrap;
@@ -2101,6 +2293,7 @@ export component DeckScreen inherits Rectangle {
                             clicked => { root.set-auto-hours(days-field.text, start-field.text, end-field.text); }
                         }
                     }
+                    }
                 }
             }
 
@@ -2124,30 +2317,6 @@ export component DeckScreen inherits Rectangle {
                         icon: "M15 6L10.41 10.59Q9 12 10.41 13.41L15 18";
                         clicked => { root.close-folder(); }
                     }
-                }
-            }
-
-            if root.model.editing && root.model.extra == "" && root.renaming-page: HorizontalLayout {
-                spacing: 8px;
-                page-field := TextField {
-                    horizontal-stretch: 1;
-                    text: root.model.page-name;
-                    label: "Page name";
-                    accepted(text) => { root.rename-page(text); }
-                }
-                Button {
-                    compact: true;
-                    text: "Rename page";
-                    clicked => {
-                        root.rename-page(page-field.text);
-                        root.renaming-page = false;
-                    }
-                }
-                Button {
-                    compact: true;
-                    text: "Remove page";
-                    enabled: root.model.pages.length > 1;
-                    clicked => { root.remove-page(); }
                 }
             }
 

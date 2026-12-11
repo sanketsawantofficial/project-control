@@ -87,8 +87,14 @@ export component Icon {
 // Shown by Slint's own Tooltip after a short hover, never over the thing it explains.
 export component TipBox inherits Rectangle {
     in property <string> text;
-    width: min(280px, measure.preferred-width + 20px);
-    height: tip-text.preferred-height + 14px;
+    // Slint sizes its own tooltip box from these; left to the hidden one-line measure, a
+    // long tip drew an empty grey bar behind it (plan 6.17)
+    property <length> tip-width: min(280px, measure.preferred-width + 20px);
+    property <length> tip-height: tip-text.preferred-height + 14px;
+    width: tip-width;
+    height: tip-height;
+    preferred-width: tip-width;
+    preferred-height: tip-height;
     border-radius: Theme.radius-s - 2px;
     border-width: 1px;
     border-color: Theme.line-2;
@@ -774,16 +780,14 @@ export component Mark {
     accessible-label: "Logo";
     Rectangle {
         border-radius: root.size * 14 / 64;
-        background: #0B0B0E;
-        border-width: 1px;
-        border-color: #FFFFFF24;
+        background: #0C0C0E;
         Path {
             width: 100%;
             height: 100%;
             viewbox-width: 64;
             viewbox-height: 64;
-            fill: #F4F4F8;
-            commands: "M13 12h11v40H13z M28 12h24v9L23 46.8V34.4L38 21H28z M29 36.7l8-7.1L52 52H39.3z";
+            fill: #F7931E;
+            commands: "M6 14h8v4h-8z M22 14h8v4h-8z M34 14h24v4h-24z M6 18h8v4h-8z M22 18h8v4h-8z M34 18h24v4h-24z M6 22h8v4h-8z M18 22h8v4h-8z M50 22h8v4h-8z M6 26h16v4h-16z M46 26h8v4h-8z M6 30h12v4h-12z M42 30h8v4h-8z M6 34h16v4h-16z M38 34h8v4h-8z M6 38h8v4h-8z M18 38h8v4h-8z M34 38h8v4h-8z M6 42h8v4h-8z M22 42h8v4h-8z M34 42h24v4h-24z M6 46h8v4h-8z M22 46h8v4h-8z M34 46h24v4h-24z";
         }
     }
 }

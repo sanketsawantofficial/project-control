@@ -47,6 +47,8 @@ import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.unit.offset
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.graphics.lerp
@@ -281,6 +283,7 @@ fun DeckScreen(
     }
     var showSounds by remember { mutableStateOf(opensOn == "sounds") }
     var showLook by remember { mutableStateOf(opensOn == "look") }
+    var settingsTab by remember { mutableStateOf("Look") }
     var showLevels by remember { mutableStateOf(opensOn == "levels") }
     // Back closes what you opened, the top one first; a page this phone opens on stays
     val openedByYou = listOf(
@@ -326,6 +329,21 @@ fun DeckScreen(
     val hasChat = deck.twitch != null || deck.youtube != null || deck.kick != null
     androidx.compose.runtime.CompositionLocalProvider(LocalShowWords provides options.barWords) {
     Box(Modifier.fillMaxSize().background(Midnight.bg)) {
+    // The background glow (plan 5.12): the accent, faint, from the top centre; never a signal
+    if (Midnight.glow) {
+        val glowColour = Midnight.accent.copy(alpha = 0.18f)
+        Box(
+            Modifier.fillMaxSize().drawBehind {
+                drawRect(
+                    androidx.compose.ui.graphics.Brush.radialGradient(
+                        listOf(glowColour, androidx.compose.ui.graphics.Color.Transparent),
+                        center = androidx.compose.ui.geometry.Offset(size.width / 2, 0f),
+                        radius = size.width * 0.9f,
+                    ),
+                )
+            },
+        )
+    }
     androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding().windowMargin()) {
     val side = onItsSide(maxWidth.value.toInt(), maxHeight.value.toInt())
     // A tablet 900 wide or more keeps chat, or the work panel, beside the keys
@@ -338,7 +356,8 @@ fun DeckScreen(
     val workBeside = beside && panel == SidePanel.Work
     // The dock's tools (plan 5.8): the pages the one row opens, one tap from the thumb
     val obsOpenNow = (state?.get("obs") as? JsonPrimitive)?.contentOrNull == "connected"
-    val tabsShown = shownTabs(strip, pageLayout).map { it.id }
+    // Pages come in the PC's order (owner, 11 Dec): arranging them is a PC job, not the phone's
+    val tabsShown = strip.map { it.id }
     val dockTools = options.dockTools.mapNotNull { tool ->
         when (tool) {
             "sounds" -> if (sounds.isEmpty() || SOUNDS_TAB !in tabsShown) null else DockTool("sound", t("Sounds"), showSounds) {
@@ -371,7 +390,7 @@ fun DeckScreen(
     Column(Modifier.weight(1f).fillMaxHeight()) {
         val open = folder
         // The strip: pages with Sounds and Chat among them (a folder: only its pages)
-        val tabs = if (open != null) open.pages.map { Tab.OfPage(it) } else shownTabs(strip, pageLayout)
+        val tabs = if (open != null) open.pages.map { Tab.OfPage(it) } else strip
         val pages = tabs.filterIsInstance<Tab.OfPage>().map { it.page }
         val page = pages.getOrNull(pageIndex) ?: pages.firstOrNull()
         // The one row (plan 5.1): the tools as icons, then the pages, then the decks, each
@@ -395,9 +414,8 @@ fun DeckScreen(
         val hasRow = tools.isNotEmpty() || tabs.size > 1 || manyDecks
         val tabStrip: @Composable (Modifier) -> Unit = { modifier ->
             val chatShown = showChat && !beside
+            // Pages first, the tools (Preview, Plan, Focus, Levels) at the end (owner, 11 Dec)
             LoopRow(modifier) {
-                tools.forEach { it() }
-                if (tools.isNotEmpty() && (tabs.size > 1 || manyDecks)) RowGap()
                 if (tabs.size > 1) tabs.forEach { tab ->
                     val chosen = when (tab.id) {
                         CHAT_TAB -> chatShown
@@ -417,13 +435,26 @@ fun DeckScreen(
                     if (tabs.size > 1) RowGap()
                     deck.decks.forEach { each -> DeckChip(each, each == deck.name) { if (each != deck.name) onUseDeck(each) } }
                 }
+                if (tools.isNotEmpty() && (tabs.size > 1 || manyDecks)) RowGap()
+                tools.forEach { it() }
             }
         }
         val note = noteToShow(toast, heldNote, liveNow, options.holdPopups && toastHoldable)
         // One line on top (plan 4.2 and 5.1): the deck's name and Look; on its side the one
         // row joins the same line, so the keys get the height.
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            MeAvatar(deck, if (side) 32.dp else 40.dp)
+            // You, or the logo: tap for Settings (plan 5.13), as apps put the account menu
+            val settingsWords = t("Settings")
+            val face = if (side) 32.dp else 40.dp
+            Box(
+                Modifier.size(48.dp).clip(androidx.compose.foundation.shape.CircleShape)
+                    .background(if (showLook) Midnight.surface3 else Color.Transparent)
+                    .clickable(role = Role.Button) { showLook = !showLook }
+                    .semantics { contentDescription = settingsWords },
+                contentAlignment = Alignment.Center,
+            ) {
+                if (deck.mePicture.isNotEmpty() || deck.meName.isNotBlank()) MeAvatar(deck, face) else Mark(face, settingsWords)
+            }
             Column(
                 (if (side) Modifier.widthIn(max = 200.dp) else Modifier.weight(1f)).heightIn(min = 44.dp),
                 verticalArrangement = Arrangement.Center,
@@ -449,15 +480,6 @@ fun DeckScreen(
                 showFocus = !showFocus
                 if (showFocus) { showPlan = false; showChat = false; onPreview(false) }
             }
-            // Look, pages and this phone: a sheet from the bottom, out of the keys' way
-            val lookWords = t("Look and this phone")
-            Box(
-                Modifier.size(48.dp)
-                    .background(if (showLook) Midnight.surface3 else Midnight.surface1, Shapes.m)
-                    .clickable(role = Role.Button) { showLook = !showLook }
-                    .semantics { contentDescription = lookWords },
-                contentAlignment = Alignment.Center,
-            ) { Icon("sliders", Midnight.text) }
         }
         // Numbers are asked for only while a key showing one is on screen
         val focusHere = (showFocus || focusAsk) && !workBeside
@@ -596,7 +618,7 @@ fun DeckScreen(
         }
         }
         // Where you are among the pages: the one you're on is a longer, filled mark
-        if (swipeable) PageDots(pages.size, pageIndex.coerceIn(0, pages.size - 1))
+        if (swipeable) PageDots(pages.map { it.name }, pageIndex.coerceIn(0, pages.size - 1)) { pageIndex = it }
         val soundTest = soundTestOn(state)
         if (showSounds && soundTest) {
             Row(
@@ -686,7 +708,16 @@ fun DeckScreen(
     }
     }
     }
-    if (showLook) BottomSheet(t("Look and this phone"), onClose = { showLook = false }) {
+    if (showLook) BottomSheet(
+        t("Settings"),
+        onClose = { showLook = false },
+        // One tab at a time (plan 5.13), not one long scroll
+        header = {
+            Row(Modifier.padding(top = 4.dp, bottom = 4.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                SETTINGS_TABS.forEach { tab -> Chip(tab, tab == settingsTab) { settingsTab = tab } }
+            }
+        },
+    ) {
         // In sections (plan 5.9): Material 3's sheet with section headers, the common ones first
         val strip = pcTabs(deck, deck.pages, hasChat && !besideNow)
         @Composable
@@ -697,14 +728,21 @@ fun DeckScreen(
         fun Chips(content: @Composable () -> Unit) =
             Row(Modifier.padding(top = 4.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) { content() }
 
+        if (settingsTab == "Look") {
         LookSection("Keys", first = true)
         Label("Key size")
         Chips { KeySize.entries.forEach { size -> Chip(size.words, size == keySize) { onKeySize(size) } } }
         Switch("Show words on keys and the bar", options.barWords) { onOptions(options.copy(barWords = it)) }
-        Label("Pages on this phone: ‹ and › move them")
-        PagesEditor(strip, pageLayout, onPageLayout)
 
-        LookSection("Dock")
+        LookSection("Text and language")
+        Label("Text size")
+        StepSlider(TEXT_SIZES, textSize, "Text size", { size -> textSizeWords(size) }, onTextSize)
+        BasicText(textSizeWords(textSize), style = TextRole.caption)
+        Label("Language")
+        Chips { Language.entries.forEach { each -> Chip(each.words, each == language, own = true) { onLanguage(each) } } }
+        }
+        if (settingsTab == "Dock") {
+        LookSection("Dock", first = true)
         Label("Panic, and the dock on its side")
         Chips {
             Chip("Left", panicLeft) { onPanicLeft(true) }
@@ -719,14 +757,9 @@ fun DeckScreen(
             }
         }
 
-        LookSection("Text and language")
-        Label("Text size")
-        StepSlider(TEXT_SIZES, textSize, "Text size", { size -> textSizeWords(size) }, onTextSize)
-        BasicText(textSizeWords(textSize), style = TextRole.caption)
-        Label("Language")
-        Chips { Language.entries.forEach { each -> Chip(each.words, each == language, own = true) { onLanguage(each) } } }
-
-        LookSection("Screen")
+        }
+        if (settingsTab == "Screen") {
+        LookSection("Screen", first = true)
         Switch("Full screen (swipe from the edge to see the phone's bars)", options.hideBars) { onOptions(options.copy(hideBars = it)) }
         Switch("Lock to upright", options.upright) { onOptions(options.copy(upright = it)) }
         Label("Keep the screen on")
@@ -735,7 +768,9 @@ fun DeckScreen(
         Label("Effects: Auto picks Light on a slow phone")
         Chips { Effects.entries.forEach { each -> Chip(each.words, each == effects) { onEffects(each) } } }
 
-        LookSection("While live")
+        }
+        if (settingsTab == "While live") {
+        LookSection("While live", first = true)
         Switch("Buzz when I tap", options.buzz) { onOptions(options.copy(buzz = it)) }
         Switch("Hold pop-ups while live", options.holdPopups) { onOptions(options.copy(holdPopups = it)) }
         Switch("Scene pictures on Preview", options.scenePictures) { onOptions(options.copy(scenePictures = it)) }
@@ -751,8 +786,11 @@ fun DeckScreen(
         Label("Desk sign: this phone tells the room whether to come in")
         Chips { DESK_SIGNS.forEach { sign -> Chip(sign, false) { onDeskSign(sign) } } }
 
-        LookSection("This phone")
+        }
+        if (settingsTab == "This phone") {
+        LookSection("This phone", first = true)
         ThisPhone(phoneName, onRename, onUnpair)
+        }
     }
     }
     }
@@ -810,18 +848,62 @@ fun turnPage(page: Int, pages: Int, moved: Float): Int = when {
     else -> page
 }
 
-/** Page dots: a long filled mark for this page, rings for the others (shape, not colour alone). */
+/**
+ * Page dots (plan 5.10): a long filled mark for this page, rings for the others (shape, not
+ * colour alone). Each dot is a 44 dp target that opens its page, a swipe across them turns
+ * the page too, and the page's name shows for a moment when it changes.
+ */
 @Composable
-private fun PageDots(count: Int, current: Int) {
+private fun PageDots(names: List<String>, current: Int, onPick: (Int) -> Unit) {
+    val count = names.size
     val said = "${t("Page")} ${current + 1} / $count"
-    Row(
-        Modifier.fillMaxWidth().padding(bottom = 8.dp).semantics { contentDescription = said },
-        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        repeat(count) { i ->
-            if (i == current) Box(Modifier.size(width = 18.dp, height = 6.dp).background(Midnight.text, CircleShape))
-            else Box(Modifier.size(6.dp).border(1.dp, Midnight.text3, CircleShape))
+    var flash by remember { mutableStateOf<String?>(null) }
+    var first by remember { mutableStateOf(true) }
+    LaunchedEffect(current) {
+        if (first) { first = false; return@LaunchedEffect }
+        flash = names.getOrNull(current)
+        kotlinx.coroutines.delay(1200)
+        flash = null
+    }
+    val density = androidx.compose.ui.platform.LocalDensity.current.density
+    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(Modifier.height(28.dp), contentAlignment = Alignment.Center) {
+            val name = flash
+            if (name != null) {
+                BasicText(
+                    name,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.background(Midnight.surface3, CircleShape).padding(horizontal = 12.dp, vertical = 4.dp),
+                    style = TextStyle(color = Midnight.text, fontSize = Type.label, fontWeight = FontWeight.SemiBold),
+                )
+            }
+        }
+        Row(
+            Modifier
+                .semantics { contentDescription = said }
+                .pointerInput(count, current) {
+                    var moved = 0f
+                    detectHorizontalDragGestures(
+                        onDragStart = { moved = 0f },
+                        onDragEnd = { onPick(turnPage(current, count, moved / density)) },
+                    ) { _, amount -> moved += amount }
+                },
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            repeat(count) { i ->
+                Box(
+                    Modifier
+                        .size(44.dp)
+                        .semantics { contentDescription = names[i] }
+                        .clickable(role = Role.Tab) { onPick(i) },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    if (i == current) Box(Modifier.size(width = 24.dp, height = 10.dp).background(Midnight.text, CircleShape))
+                    else Box(Modifier.size(10.dp).border(1.5.dp, Midnight.text2, CircleShape))
+                }
+            }
         }
     }
 }
@@ -906,7 +988,7 @@ fun Modifier.windowMargin(): Modifier = this.layout { measurable, constraints ->
  * and its own scrolling. A tap on the dimmed part closes it too.
  */
 @Composable
-fun BottomSheet(title: String, onClose: () -> Unit, content: @Composable () -> Unit) {
+fun BottomSheet(title: String, onClose: () -> Unit, header: (@Composable () -> Unit)? = null, content: @Composable () -> Unit) {
     val closeWords = t("Close")
     // It rises and fades in (Material 3's emphasized decelerate, 300 ms); at once with
     // Effects off
@@ -943,6 +1025,7 @@ fun BottomSheet(title: String, onClose: () -> Unit, content: @Composable () -> U
                     contentAlignment = Alignment.Center,
                 ) { BasicText("✕", style = TextStyle(color = Midnight.text2, fontSize = Type.subtitle)) }
             }
+            header?.invoke()
             Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = 16.dp)) { content() }
         }
     }
@@ -1145,6 +1228,9 @@ fun levelsOf(state: JsonObject?): List<LevelView> =
             (level["volume"] as? JsonPrimitive)?.contentOrNull?.toIntOrNull() ?: 0,
         )
     }
+
+/** Settings' tabs on the phone (plan 5.13), the common ones first. */
+private val SETTINGS_TABS = listOf("Look", "Dock", "Screen", "While live", "This phone")
 
 /** A section of the Look sheet (plan 5.9): a line, then its name, so the groups read apart. */
 @Composable
@@ -1549,11 +1635,25 @@ private fun SoundTile(name: String, status: String?, height: Int, onPlay: () -> 
             .background(Midnight.surface2, Shapes.m)
             .semantics { contentDescription = "Play $name" }
             .clickable(role = Role.Button, onClick = onPlay)
-            .padding(12.dp),
+            .padding(horizontal = 8.dp, vertical = 10.dp),
         contentAlignment = Alignment.Center,
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            BasicText(name, maxLines = 2, overflow = TextOverflow.Ellipsis, style = TextStyle(color = Midnight.text, fontSize = Type.bodyL, fontWeight = FontWeight.Medium, textAlign = TextAlign.Center))
+            // Readable at arm's length (plan 5.11): large and bold, the whole name on up to two
+            // lines; a very long name steps down a size before it is cut with …
+            val long = name.length > 22
+            BasicText(
+                name,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                style = TextStyle(
+                    color = Midnight.text,
+                    fontSize = if (long) Type.bodyL else Type.subtitle,
+                    lineHeight = if (long) 20.sp else 22.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    textAlign = TextAlign.Center,
+                ),
+            )
             if (status != null) {
                 BasicText(
                     "● " + t(status),

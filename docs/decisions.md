@@ -23,6 +23,22 @@ Decisions up to 22 November 2026, from the first app, are in [decisions-archive.
 
 The owner made `project-control` public on GitHub. What it changes: GitHub Actions is free for a public repository, so the checks and the release (plan 8.1) run again; the billing block is gone. Checks still run only on pull requests into `main`, and releases still go out in batches (owner, 28 November and 10 December). What it does not change: there is no licence file, so the code can be read but not reused (all rights reserved); the open-source decision above (GPL or fair-source) is still open, and until it is made there are still no GPL or LGPL packages. Known and accepted: the Android test builds' signing key (`phone/test-signing.p12`) is a throwaway, now public, so a Google Play build must use a separate secret key that never enters the repository (as decided before); the Studio files are encrypted with the owner's passphrase, so that passphrase must be long. No tokens or private keys are in the code or its history (checked 11 December). The owner asked for no personal information in it: examples use the made-up name Riya, and the owner's email is in no file or commit (commits use GitHub's private address). Older commits still hold the owner's first name in a few examples; Git history is left as it is, since rewriting it would break every link and pull request. The GitHub user name in the repository's own address stays: the scripts need it to reach the releases. The Studio is built from `docs/` and `site/studio/`, which anyone can now read on GitHub: its passphrase hides it on the website only, so nothing private goes in either folder.
 
+## 11 December 2026: What happened on Home only (plan 6.14)
+
+The owner: the log isn't wanted on the Deck page. It left the Deck page and its Panels menu; Home keeps it. The Deck page starts with the Mic panel; Sounds and Before you go live can still be added.
+
+## 11 December 2026: one ⋯ on every tab (plan 6.13)
+
+The owner: the pencil showed only on the chosen tab, and renaming opened a second row of boxes. Now every tab in Edit deck has its own ⋯ button, always there, holding what that tab can do: Rename, Move left, Move right, Hide on phones (Sounds, Chat) and Remove. Rename turns the tab's name into a text box in place (Enter or leaving it keeps it), the way file managers rename. One button per tab instead of three small arrows and icons keeps the bar short and every action named; screen readers hear each by name.
+
+## 11 December 2026: a calmer Deck page (plan 6.12)
+
+The owner, testing 0.67.0: Work now isn't needed on the Deck page, and Comes up by itself takes too much room above the keys. Work now left (the top bar already shows the phones, and the deck's name is on the page); Live now stays while live, with OBS's numbers. Comes up by itself is one line in Edit deck saying On or Off, with Set up opening the rest; few people use it, the keys come first.
+
+## 11 December 2026: no Linux checks on GitHub
+
+The owner asked to drop GitHub's "PC app (Linux checks)" job. The same checks (cargo fmt, clippy and tests) run on every change before it merges into `develop` (`npm run ship`), so GitHub was repeating them. GitHub keeps the Windows build (Setup.exe, the app starts), the phone app and the website. To bring it back, restore the `pc` job in `.github/workflows/apps.yml` from Git history.
+
 ## 11 December 2026: the profile picture (plan 5.3)
 
 The owner: "do all things"; 5.3 waited on where the picture lives and how big it is. Decided: it is picked on the PC only (Settings › Profile, PNG or JPEG), made 96 px a side and kept in the app's own `pictures` folder, the same way as key pictures (module 71), and named in the deck file as `picture:<id>`, never a path. Phones get it as a key picture, once, and draw it round, 40 dp beside the deck's name (32 on its side). With no picture they show the first letter of the name in the person's colour; with no name, nothing. One picture for every phone, set in one place; it never leaves the PC and its phones. Why not on the phone: the phone would need the photo library permission and would have to send the picture up to the PC, and a phone may never change what the PC keeps for other phones.
@@ -84,6 +100,8 @@ Words are styled by role, not by hand: ten roles on the PC (`PageTitle`, `Headin
 
 ## 11 December 2026: the KreZ mark and app icons (plan 4.12)
 
+
+Redrawn the same day (owner: "logo should have orange colour and more pixelated, black orange"): a bold 13 by 9 pixel KZ (every stroke two pixels thick), amber orange `#F7931E` on black `#0C0C0E`. Orange (`#A4540A`, dark enough for white words) became the apps' default accent, with the Look tiles (System, AMOLED Black, Daylight, Graphite), ten accents and a Background glow switch (plan 4.15, 6.27, 6.28, 5.12).
 A bold, geometric K whose upper arm sweeps like the top of a Z, white on black, drawn from scratch in the style of the owner's sample (a watermarked stock logo, used for its style only, never traced). One set of paths (`scripts/logo.mjs`) makes every icon: the website's favicon and app icons, the PC exe, window, tray and installer, and the Android launcher (adaptive with a monochrome layer, plus PNGs for Android 6 and 7). The PC window and the phone draw the same paths. The exe gets its icon at build time through winresource (MIT), with the product name and version from `product.toml` in its Properties (never the crate name `deck-app`); a Windows build without a resource compiler warns and carries on. A key-grid K (a 3x3 deck) was tried first and dropped: the owner asked for the sample's style. Sources and sizes: [docs/design/logo/README.md](design/logo/README.md).
 
 ## 11 December 2026: each phone keeps its own text size (plan 5.7)

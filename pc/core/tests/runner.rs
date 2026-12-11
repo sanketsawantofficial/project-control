@@ -829,10 +829,10 @@ async fn panic_ignores_steps_it_doesnt_allow() {
     let r = rig().await;
     let outcome = r
         .runner
-        .panic(&[act("stream.stop", &[]), act("mute", &[("source", MIC)])])
+        .panic(&[act("stream.start", &[]), act("mute", &[("source", MIC)])])
         .await;
     assert!(outcome.ok && r.fake.world().muted[MIC]);
-    assert!(!r.sent().contains(&"StopStream".to_string()));
+    assert!(!r.sent().contains(&"StartStream".to_string()));
 }
 
 #[tokio::test]
@@ -868,6 +868,31 @@ async fn vertical_keys_need_the_plugin() {
         "{}",
         outcome.text
     );
+}
+
+#[tokio::test]
+async fn panic_can_also_cut_the_vertical_stream_to_a_safe_scene() {
+    let fake = FakeObs::with(FakeOptions {
+        vertical: vec!["Vertical main".into(), "Vertical BRB".into()],
+        ..FakeOptions::default()
+    })
+    .await
+    .unwrap();
+    let r = rig_with(fake, Duration::from_secs(2)).await;
+    r.runner.set_vertical(Some(Vertical {
+        scene: "Vertical main".into(),
+        ..Vertical::default()
+    }));
+    r.fake.set_scene("Gameplay");
+    let mut steps = panic_steps();
+    steps.push(act("vertical.scene", &[("name", "Vertical BRB")]));
+    let outcome = r.runner.panic(&steps).await;
+    assert!(outcome.ok, "{}", outcome.text);
+    let world = r.fake.world();
+    assert_eq!(world.current_scene, "BRB");
+    assert_eq!(world.vertical_scene, "Vertical BRB");
+    drop(world);
+    assert!(r.runner.can_undo(), "hiding keeps its Undo");
 }
 
 #[tokio::test]

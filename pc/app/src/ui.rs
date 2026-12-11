@@ -71,17 +71,6 @@ fn home_model(home: &HomeWords) -> HomeModel {
                 })
                 .collect(),
         ),
-        work: model(
-            home.work
-                .iter()
-                .map(|stat| Stat {
-                    label: stat.label.as_str().into(),
-                    value: stat.value.as_str().into(),
-                    sub: stat.sub.as_str().into(),
-                    tone: stat.tone.into(),
-                })
-                .collect(),
-        ),
         check_title: home.check_title.as_str().into(),
         check_summary: home.check_summary.as_str().into(),
         check_done: home.check_done,
@@ -831,7 +820,12 @@ fn settings_model(view: &View) -> SettingsModel {
         effects_note: words::effects_note(&settings.effects, pc_asks_light()).into(),
         scene_pictures: settings.scene_pictures,
         reduce_motion: settings.reduce_motion,
-        look: crate::looks::look(&settings.look).name.into(),
+        look: if settings.look == "system" {
+            "System".into()
+        } else {
+            crate::looks::look(&settings.look).name.into()
+        },
+        glow: settings.glow,
         accent: crate::looks::accent_for(&settings.accent, settings.accent_hue)
             .0
             .name
@@ -840,12 +834,13 @@ fn settings_model(view: &View) -> SettingsModel {
         key_style: crate::looks::key_style_words(&settings.key_style).into(),
         look_on_phones: settings.look_on_phones,
         windows_bar: settings.windows_bar,
-        look_cards: model(
-            crate::looks::LOOKS
+        // AMOLED, Light and Dark only (owner, 11 Dec)
+        look_cards: model({
+            let rgb = |c: crate::looks::Rgb| slint::Color::from_argb_encoded(0xFF00_0000 | c);
+            crate::looks::SHOWN_LOOKS
                 .iter()
-                .map(|look| {
-                    let rgb =
-                        |c: crate::looks::Rgb| slint::Color::from_argb_encoded(0xFF00_0000 | c);
+                .map(|id| {
+                    let look = crate::looks::look(id);
                     LookCard {
                         name: look.name.into(),
                         bg: rgb(look.bg),
@@ -855,8 +850,8 @@ fn settings_model(view: &View) -> SettingsModel {
                         muted: rgb(look.text_2),
                     }
                 })
-                .collect(),
-        ),
+                .collect()
+        }),
         accent_dots: model(
             crate::looks::ACCENTS
                 .iter()
@@ -917,6 +912,7 @@ fn settings_model(view: &View) -> SettingsModel {
                 })
                 .collect(),
         ),
+        panic_kinds: model(setup::panic_kinds().into_iter().map(Into::into).collect()),
         guard_on: guard.on,
         guard_source: if guard.source.is_empty() {
             OBS_OWN_MIC.into()
@@ -1010,7 +1006,10 @@ pub fn bar_shape(window: &AppWindow) -> Option<deck_system::frame::Bar> {
     Some(deck_system::frame::Bar {
         height: bar.get_height(),
         controls: vec![
-            (bar.get_fold_from(), bar.get_fold_to()),
+            {
+                let fold = window.get_bar_fold_x();
+                (fold, fold + bar.get_fold())
+            },
             (search, search + window.get_bar_search_w()),
             (buttons, buttons + button),
             (buttons + 2.0 * button, buttons + 3.0 * button),
@@ -1032,6 +1031,8 @@ pub fn keep_bar(window: &AppWindow) -> slint::Timer {
             let Some(window) = shown.upgrade() else {
                 return;
             };
+            // Windows light or dark, for the System look (plan 6.27): repaint on a change
+            follow_system_theme(&window);
             let handle = crate::floats::handle(window.window());
             if handle == 0 || handle == given.get() {
                 return;
@@ -1084,7 +1085,6 @@ pub fn show(window: &AppWindow, view: &View) {
     window.set_deck_panels(DeckPanels {
         mic: panel("mic"),
         sounds: panel("sounds"),
-        log: panel("log"),
         check: panel("check"),
         below: view.settings.panels_below,
     });
@@ -1480,6 +1480,12 @@ fn connect_sounds(window: &AppWindow, engine: &Engine) {
     let doing = engine.clone();
     window.on_sound_master(move |step| doing.change_sounds_master(step as i64));
     let doing = engine.clone();
+    window.on_sound_rename(move |id, name| {
+        if let Err(problem) = doing.rename_sound(&id, &name) {
+            doing.tell(false, problem);
+        }
+    });
+    let doing = engine.clone();
     window.on_sound_remove(move |id| doing.remove_sound(&id));
     let doing = engine.clone();
     window.on_sound_move(move |id, to| {
@@ -1682,6 +1688,13 @@ fn connect_settings(window: &AppWindow, engine: &Engine) {
     window.on_set_reduce_motion(move |on| {
         change_setting(&doing, |s| {
             s.reduce_motion = on;
+            Ok(())
+        })
+    });
+    let doing = engine.clone();
+    window.on_set_glow(move |on| {
+        change_setting(&doing, |s| {
+            s.glow = on;
             Ok(())
         })
     });
@@ -1933,6 +1946,10 @@ fn connect_settings(window: &AppWindow, engine: &Engine) {
             setup::set_panic_mute(s, &desktop, on);
             Ok(())
         })
+    });
+    let doing = engine.clone();
+    window.on_add_panic_step(move |kind, value| {
+        change_setting(&doing, |s| setup::add_panic_step(s, &kind, &value))
     });
     let doing = engine.clone();
     window.on_remove_step(move |index| {
@@ -2717,11 +2734,39 @@ fn connect_deck(window: &AppWindow, engine: &Engine) {
     });
 }
 
+/// Read Windows' light or dark setting through the window; repaint when it changed and
+/// the person picked System.
+fn follow_system_theme(window: &AppWindow) {
+    use slint::winit_030::WinitWindowAccessor;
+    let Some(light) = window.window().with_winit_window(|winit| {
+        winit.theme() == Some(slint::winit_030::winit::window::Theme::Light)
+    }) else {
+        return;
+    };
+    let before = SYSTEM_LIGHT.swap(light, std::sync::atomic::Ordering::Relaxed);
+    if before != light {
+        LATEST.with(|latest| {
+            let view = latest.borrow();
+            if view.settings.look == "system" {
+                paint(&window.global::<Theme>(), &view.settings);
+            }
+        });
+    }
+}
+
+/// Windows is set to light (for the System look, plan 6.27); found when the window opens.
+pub static SYSTEM_LIGHT: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
 /// Settings › Look: the window's surfaces, text and accent. Red, green and yellow stay.
 /// The mini deck's window takes the same look (it has a Theme of its own).
 pub fn paint(theme: &Theme, settings: &deck_core::deck::Settings) {
     use crate::looks::Rgb;
-    let look = crate::looks::with_contrast(crate::looks::look(&settings.look), &settings.contrast);
+    let system_light = SYSTEM_LIGHT.load(std::sync::atomic::Ordering::Relaxed);
+    let look = crate::looks::with_contrast(
+        crate::looks::resolve(&settings.look, system_light),
+        &settings.contrast,
+    );
+    theme.set_glow(settings.glow);
     let (accent, _) = crate::looks::accent_for(&settings.accent, settings.accent_hue);
     let rgb = |c: Rgb| slint::Color::from_argb_encoded(0xFF00_0000 | c);
     theme.set_key_style(settings.key_style.as_str().into());

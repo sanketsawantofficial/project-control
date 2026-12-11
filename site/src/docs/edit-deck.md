@@ -16,7 +16,7 @@ On the laptop app's **Deck** page, your decks are at the top.
 1. Press **Edit deck**.
 2. Click a key to change it: a panel slides in from the right with its **name**, its **colour**, and **what it does**. **Done** or Esc closes it. Scenes and sources come straight from OBS. **Change** picks another action.
 3. **Add a key** (the last tile) adds one. **Earlier** and **Later** move the key you picked; **Remove** asks, then removes it.
-4. **New page**, **Rename page** and **Remove page** look after pages. **Sounds** and **Chat** are tabs beside your pages, as the phone shows them: **‹** and **›** on any tab move it, and on Sounds or Chat **Hide on phones** takes it off this deck's phones. Chat shows on phones only once a channel is set in **Settings › Chat on your phone**; **New deck** (from a ready-made deck or blank), **Rename deck** and **Remove deck** look after decks.
+4. **New page** adds a page. Every tab has a **⋯** button: on a page it holds **Rename** (the name turns into a box you type in), **Move left**, **Move right** and **Remove page**. **Sounds** and **Chat** are tabs beside your pages, as the phone shows them; their **⋯** moves them, and **Hide on phones** takes them off this deck's phones. Chat shows on phones only once a channel is set in **Settings › Chat on your phone**; **New deck** adds a deck (from a ready-made deck or blank), and a deck's **⋯** holds **Rename** and **Remove deck**.
 5. **Try this key** runs the key you picked, as a phone would. It works on a saved key of the deck in use: save first.
 6. Press **Save deck** at the top. Your phones show the new deck at once. **Cancel** throws the changes away.
 

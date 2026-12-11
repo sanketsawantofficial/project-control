@@ -197,7 +197,7 @@ fn live_shows_obs_figures_or_says_it_waits_for_them() {
 }
 
 #[test]
-fn a_deck_without_obs_keys_keeps_its_work_numbers_while_live() {
+fn a_deck_without_obs_keys_shows_no_obs_numbers_while_live() {
     let mut view = off_air();
     view.state = json!({"type": "state", "obs": "connected", "live": true, "scene": "Gameplay", "mic": "on", "canUndo": false});
     let mut settings = (*view.settings).clone();
@@ -211,7 +211,6 @@ fn a_deck_without_obs_keys_keeps_its_work_numbers_while_live() {
         home.stats.is_empty(),
         "OBS's numbers only on a deck that streams"
     );
-    assert!(!home.work.is_empty(), "the work numbers stay");
 }
 
 #[test]
@@ -427,6 +426,20 @@ fn a_scene_key_says_on_air_while_live_and_showing_off_air() {
 }
 
 #[test]
+fn a_vertical_scene_key_says_on_air_from_the_vertical_stream() {
+    let mut view = off_air();
+    let short = key(
+        "Shorts",
+        Action::new("vertical.scene", &[("name", "Vertical cam")]),
+    );
+    assert_eq!(words::key_state(&short, &view), (String::new(), "neutral"));
+    view.state["vertical"] = json!({"scene": "Vertical cam", "live": false});
+    assert_eq!(words::key_state(&short, &view), ("Showing".into(), "ok"));
+    view.state["vertical"]["live"] = json!(true);
+    assert_eq!(words::key_state(&short, &view), ("On air".into(), "live"));
+}
+
+#[test]
 fn a_mute_key_follows_what_obs_says_of_its_source() {
     let mut view = off_air(); // the desk mic is muted
     view.state["levels"] =
@@ -551,44 +564,6 @@ fn effects_follow_the_choice_and_on_auto_the_pc() {
     }
     assert!(words::effects_note("auto", true).contains("Auto picked Light"));
     assert!(words::effects_note("auto", false).contains("Auto picked Full"));
-}
-
-#[test]
-fn off_air_the_deck_page_shows_work_now_from_what_was_confirmed() {
-    let mut view = off_air();
-    view.phones = vec![PhoneView {
-        id: "a".into(),
-        name: "Asus".into(),
-        connected: true,
-        paired: 0,
-        seen: 0,
-        health: None,
-    }];
-    let home = words::home(&view, evening());
-    let shown: Vec<(&str, &str)> = home
-        .work
-        .iter()
-        .map(|s| (s.label.as_str(), s.value.as_str()))
-        .collect();
-    let deck = &view.settings.profiles[view.settings.active].name;
-    assert_eq!(
-        shown,
-        [
-            ("Mic", "Muted"),
-            ("On the phones", deck.as_str()),
-            ("Phones", "1 of 1")
-        ]
-    );
-    assert_eq!(home.work[0].sub, "Desk mic");
-
-    // No word from OBS on the mic: no mic tile, never a guess
-    view.state = json!({"type": "state", "obs": "closed", "live": false});
-    let home = words::home(&view, evening());
-    assert!(home.work.iter().all(|s| s.label != "Mic"));
-
-    // Live: the Live now tiles instead
-    view.state = json!({"type": "state", "obs": "connected", "live": true, "scene": "Gameplay", "mic": "on"});
-    assert!(words::home(&view, evening()).work.is_empty());
 }
 
 #[test]
