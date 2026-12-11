@@ -1,9 +1,51 @@
 // Sounds: the person's own sound board, played on stream from a phone. Files stay on this
 // PC; phones only see the names.
-import { ScrollView } from "std-widgets.slint";
+import { ScrollView, Slider } from "std-widgets.slint";
 import { Theme, Icons } from "theme.slint";
 import { TextField, Switch } from "controls.slint";
-import { Button, Card, PageTitle, Muted, Heading, Label } from "parts.slint";
+import { Button, Card, PageTitle, Muted, Heading, Label, Icon, TipBox, Strong } from "parts.slint";
+
+// A square icon button for the view switch and the pad's options
+component IconToggle inherits Rectangle {
+    in property <string> icon;
+    in property <string> label;
+    in property <bool> on;
+    callback clicked;
+    width: 36px;
+    height: 36px;
+    border-radius: Theme.radius-s;
+    background: root.on ? Theme.nav-on : (it-touch.has-hover ? Theme.hover : transparent);
+    border-width: root.on ? 1px : 0px;
+    border-color: Theme.line-2;
+    accessible-role: button;
+    accessible-label: root.label;
+    accessible-checked: root.on;
+    accessible-action-default => { root.clicked(); }
+    Icon { path: root.icon; size: 18px; color: root.on || it-touch.has-hover ? Theme.text : Theme.text-3; }
+    it-touch := TouchArea { mouse-cursor: pointer; clicked => { root.clicked(); } }
+    Tooltip { TipBox { text: root.label; } }
+}
+
+// One line of a pad's menu
+component PadLine inherits Rectangle {
+    in property <string> text;
+    in property <bool> danger;
+    callback clicked;
+    height: 34px;
+    border-radius: Theme.radius-s;
+    background: pl-touch.has-hover ? Theme.hover : transparent;
+    accessible-role: button;
+    accessible-label: root.text;
+    accessible-action-default => { root.clicked(); }
+    Text {
+        x: 12px;
+        text: root.text;
+        font-size: Theme.type-label;
+        color: root.danger ? Theme.live-text : Theme.text;
+        vertical-alignment: center;
+    }
+    pl-touch := TouchArea { mouse-cursor: pointer; clicked => { root.clicked(); } }
+}
 
 
 export struct SoundRow {
@@ -54,8 +96,14 @@ export component SoundsScreen inherits Rectangle {
     callback pads(bool);
     callback fade(string, bool);
     callback duck(bool);
+    callback rename(string, string);
     // The sound whose More is open
     property <string> open;
+    // The pad whose name is being changed, and the pad whose menu is open (plan 6.16)
+    property <string> renaming;
+    property <int> menu-for: -1;
+    property <length> menu-x;
+    property <length> menu-y;
     property <length> pad-width: 168px;
     property <length> pad-height: 96px;
     property <length> gap: 12px;
@@ -87,11 +135,77 @@ export component SoundsScreen inherits Rectangle {
                         wrap: word-wrap;
                     }
                 }
-                Button {
-                    text: root.model.can-add ? "Add a sound" : "Add sounds on Windows";
-                    kind: "primary";
-                    enabled: root.model.can-add;
-                    clicked => { root.add(); }
+                // Pads or a list, as file managers switch views (plan 6.16)
+                HorizontalLayout {
+                    spacing: 2px;
+                    alignment: center;
+                    padding: 2px;
+                    IconToggle { icon: Icons.view-grid; label: "Show as pads"; on: root.model.pads; clicked => { root.pads(true); } }
+                    IconToggle { icon: Icons.view-list; label: "Show as a list"; on: !root.model.pads; clicked => { root.pads(false); } }
+                }
+                VerticalLayout {
+                    alignment: center;
+                    gear := IconToggle {
+                        icon: Icons.settings;
+                        label: "Sound settings";
+                        clicked => { settings-menu.show(); }
+                    }
+                }
+                VerticalLayout {
+                    alignment: center;
+                    Button {
+                        text: root.model.can-add ? "Add a sound" : "Add sounds on Windows";
+                        kind: "primary";
+                        enabled: root.model.can-add;
+                        clicked => { root.add(); }
+                    }
+                }
+            }
+            settings-menu := PopupWindow {
+                x: parent.width - 420px - Theme.side(sv.visible-width);
+                y: 96px;
+                width: 420px;
+                close-policy: close-on-click-outside;
+                Rectangle {
+                    border-radius: Theme.radius-m;
+                    border-width: 1px;
+                    border-color: Theme.line-2;
+                    background: Theme.surface-1;
+                    drop-shadow-blur: 24px;
+                    drop-shadow-color: Theme.shadow;
+                    accessible-role: groupbox;
+                    accessible-label: "Sound settings";
+                    VerticalLayout {
+                        padding: 16px;
+                        spacing: 14px;
+                        Heading { text: "Sound settings"; }
+                        HorizontalLayout {
+                            spacing: 12px;
+                            VerticalLayout {
+                                horizontal-stretch: 1;
+                                spacing: 2px;
+                                Strong { text: "Play both"; }
+                                Label {
+                                    text: root.model.both ? "A sound tapped while another plays joins it" : "A sound tapped while another plays stops the first";
+                                    wrap: word-wrap;
+                                }
+                            }
+                            Switch { on: root.model.both; label: "Play both"; toggled(on) => { root.both(on); } }
+                        }
+                        HorizontalLayout {
+                            spacing: 12px;
+                            VerticalLayout {
+                                horizontal-stretch: 1;
+                                spacing: 2px;
+                                Strong { text: "Quieter music while a sound plays"; wrap: word-wrap; }
+                                Label {
+                                    text: "OBS's desktop sound goes down while a sound plays, and back after";
+                                    wrap: word-wrap;
+                                }
+                            }
+                            Switch { on: root.model.duck; label: "Quieter music while a sound plays"; toggled(on) => { root.duck(on); } }
+                        }
+                    }
                 }
             }
 
@@ -99,55 +213,27 @@ export component SoundsScreen inherits Rectangle {
                 HorizontalLayout {
                     spacing: 12px;
                     Heading {
-                        text: "All sounds: " + root.model.master + "%";
+                        text: "Volume";
                         vertical-alignment: center;
-                        horizontal-stretch: 1;
                     }
                     Button { text: "−"; compact: true; description: "All sounds quieter"; clicked => { root.master(-5); } }
+                    Slider {
+                        horizontal-stretch: 1;
+                        minimum: 0;
+                        maximum: 100;
+                        step: 5;
+                        value: root.model.master;
+                        accessible-label: "Volume of all sounds";
+                        released(value) => { root.master(round(value / 5) * 5 - root.model.master); }
+                    }
                     Button { text: "+"; compact: true; description: "All sounds louder"; clicked => { root.master(5); } }
-                    Button { text: "Stop"; compact: true; clicked => { root.stop(); } }
-                }
-            }
-
-            Card {
-                VerticalLayout {
-                    spacing: Theme.space-5;
-                    HorizontalLayout {
-                        spacing: 12px;
-                        VerticalLayout {
-                            horizontal-stretch: 1;
-                            spacing: 2px;
-                            Text { text: "Play both"; font-size: Theme.type-body-l; font-weight: 600; color: Theme.text; }
-                            Label {
-                                text: root.model.both ? "A sound tapped while another plays joins it" : "A sound tapped while another plays stops the first";
-                                wrap: word-wrap;
-                            }
-                        }
-                        Switch { on: root.model.both; label: "Play both"; toggled(on) => { root.both(on); } }
+                    Strong {
+                        text: root.model.master + "%";
+                        min-width: 44px;
+                        horizontal-alignment: right;
+                        vertical-alignment: center;
                     }
-                    HorizontalLayout {
-                        spacing: 12px;
-                        VerticalLayout {
-                            horizontal-stretch: 1;
-                            spacing: 2px;
-                            Text { text: "Quieter music while a sound plays"; font-size: Theme.type-body-l; font-weight: 600; color: Theme.text; }
-                            Label {
-                                text: "OBS's desktop sound goes down while a sound plays, and back after";
-                                wrap: word-wrap;
-                            }
-                        }
-                        Switch { on: root.model.duck; label: "Quieter music while a sound plays"; toggled(on) => { root.duck(on); } }
-                    }
-                    HorizontalLayout {
-                        spacing: 12px;
-                        Heading {
-                            text: "Show as";
-                            vertical-alignment: center;
-                            horizontal-stretch: 1;
-                        }
-                        Button { text: "Pads"; compact: true; kind: root.model.pads ? "primary" : ""; description: "Show sounds as pads"; clicked => { root.pads(true); } }
-                        Button { text: "List"; compact: true; kind: root.model.pads ? "" : "primary"; description: "Show sounds as a list"; clicked => { root.pads(false); } }
-                    }
+                    Button { text: "Stop all sounds"; icon: Icons.stop-all; compact: true; description: "Stops every sound playing now"; clicked => { root.stop(); } }
                 }
             }
 
@@ -227,19 +313,91 @@ export component SoundsScreen inherits Rectangle {
                             }
                         }
                     }
-                    VerticalLayout {
+                    if root.renaming != row.id: VerticalLayout {
                         padding: 12px;
+                        padding-right: 36px;
+                        padding-left: 36px;
                         spacing: 4px;
                         alignment: center;
                         Heading {
                             text: row.name;
                             horizontal-alignment: center;
+                            wrap: word-wrap;
                             overflow: elide;
+                            max-height: 44px;
                         }
-                        Label {
-                            text: row.group == "" ? row.volume + "%" : row.group + " · " + row.volume + "%";
+                        // Only what's worth saying: its group, and its volume when it isn't the usual
+                        if row.group != "" || row.volume != 100: Label {
+                            text: (row.group != "" ? row.group : "") + (row.group != "" && row.volume != 100 ? " · " : "") + (row.volume != 100 ? "Volume " + row.volume + "%" : "");
                             horizontal-alignment: center;
                             overflow: elide;
+                        }
+                    }
+                    if root.renaming == row.id: VerticalLayout {
+                        padding: 10px;
+                        alignment: center;
+                        TextField {
+                            text: row.name;
+                            label: "New name for " + row.name;
+                            init => { self.focus(); self.select-all(); }
+                            accepted(text) => { root.rename(row.id, text); root.renaming = ""; }
+                            changed has-focus => {
+                                if !self.has-focus && root.renaming == row.id {
+                                    if self.text != row.name && self.text != "" { root.rename(row.id, self.text); }
+                                    root.renaming = "";
+                                }
+                            }
+                        }
+                    }
+                    // The pad's options, always there (owner, 11 December 2026)
+                    if root.renaming != row.id: Rectangle {
+                        x: parent.width - 34px;
+                        y: 6px;
+                        width: 28px;
+                        height: 28px;
+                        border-radius: Theme.radius-xs;
+                        background: dots-touch.has-hover ? Theme.surface-3 : transparent;
+                        accessible-role: button;
+                        accessible-label: "Options for " + row.name;
+                        accessible-action-default => { root.menu-for = index; menu-popup.show(); }
+                        Icon { path: Icons.more; size: 16px; color: dots-touch.has-hover ? Theme.text : Theme.text-3; }
+                        dots-touch := TouchArea {
+                            mouse-cursor: pointer;
+                            clicked => {
+                                root.menu-for = index;
+                                root.menu-x = pad-grid.col-x(index) + root.pad-width - 200px;
+                                root.menu-y = pad-grid.row-y(index) + 40px;
+                                menu-popup.show();
+                            }
+                        }
+                    }
+                }
+                menu-popup := PopupWindow {
+                    x: max(0px, root.menu-x);
+                    y: root.menu-y;
+                    width: 200px;
+                    Rectangle {
+                        border-radius: Theme.radius-m;
+                        border-width: 1px;
+                        border-color: Theme.line-2;
+                        background: Theme.surface-1;
+                        drop-shadow-blur: 24px;
+                        drop-shadow-color: Theme.shadow;
+                        accessible-role: list;
+                        VerticalLayout {
+                            padding: 6px;
+                            spacing: 2px;
+                            PadLine { text: "Rename"; clicked => { root.renaming = root.model.rows[root.menu-for].id; } }
+                            PadLine { text: "Louder"; clicked => { root.volume(root.model.rows[root.menu-for].id, 5); } }
+                            PadLine { text: "Quieter"; clicked => { root.volume(root.model.rows[root.menu-for].id, -5); } }
+                            PadLine {
+                                text: "More settings";
+                                clicked => {
+                                    root.open = root.model.rows[root.menu-for].id;
+                                    root.pads(false);
+                                }
+                            }
+                            PadLine { text: "Remove"; danger: true; clicked => { root.remove(root.model.rows[root.menu-for].id); } }
                         }
                     }
                 }
@@ -288,7 +446,7 @@ export component SoundsScreen inherits Rectangle {
                                 }
                             }
                             Muted {
-                                text: row.volume + "%";
+                                text: "Volume " + row.volume + "%";
                                 vertical-alignment: center;
                             }
                             Button { text: "−"; compact: true; description: "Quieter: " + row.name; clicked => { root.volume(row.id, -5); } }
@@ -306,6 +464,17 @@ export component SoundsScreen inherits Rectangle {
                         }
                         if root.open == row.id: VerticalLayout {
                             spacing: 12px;
+                            HorizontalLayout {
+                                spacing: 12px;
+                                Text { text: "Name"; font-size: Theme.type-body; color: Theme.text; vertical-alignment: center; width: 110px; }
+                                TextField {
+                                    width: 220px;
+                                    text: row.name;
+                                    label: "Name of " + row.name;
+                                    accepted(text) => { root.rename(row.id, text); }
+                                }
+                                Text { text: "Press Enter to keep it"; font-size: Theme.type-label; color: Theme.text-2; vertical-alignment: center; }
+                            }
                             HorizontalLayout {
                                 spacing: 12px;
                                 Text { text: "Group"; font-size: Theme.type-body; color: Theme.text; vertical-alignment: center; width: 110px; }

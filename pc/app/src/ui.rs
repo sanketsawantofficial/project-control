@@ -1468,6 +1468,12 @@ fn connect_sounds(window: &AppWindow, engine: &Engine) {
     let doing = engine.clone();
     window.on_sound_master(move |step| doing.change_sounds_master(step as i64));
     let doing = engine.clone();
+    window.on_sound_rename(move |id, name| {
+        if let Err(problem) = doing.rename_sound(&id, &name) {
+            doing.tell(false, problem);
+        }
+    });
+    let doing = engine.clone();
     window.on_sound_remove(move |id| doing.remove_sound(&id));
     let doing = engine.clone();
     window.on_sound_move(move |id, to| {

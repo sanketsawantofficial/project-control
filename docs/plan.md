@@ -96,6 +96,8 @@ The base every screen is drawn with, so it comes before the layouts. Pictures go
 | 5.9 | **The phone's Look sheet in sections** (owner, 11 Dec): one long list today; grouped under headers (Keys, Dock, Text and language, Effects), as a Material 3 sheet with section labels | Done: six sections, each a line and a heading screen readers jump by: Keys (size, words, pages), Dock (Panic's side, bar keys, tools), Text and language, Screen (full screen, upright, screen on, dim, effects), While live (buzz, pop-ups, pictures, levels, tally light, desk sign), This phone (name, unpair) |
 | 5.10 | **Swipe between pages:** a left or right swipe changes page anywhere on the keys and on the page dots, Sounds and Chat included; bigger dots you can tap; the page's name shows for a moment as it changes | To do |
 | 5.11 | **Sound names readable on the phone:** larger text, the whole name on up to two lines, … only when very long | To do |
+| 5.12 | **Background glow on the phone:** the same soft accent glow behind its screens, with the PC's switch | To do |
+| 5.13 | **Phone settings in a sheet:** tapping your picture or the app's logo opens settings with tabs (Look, Sounds, Phone, About); the settings button leaves the top bar for more room | To do |
 
 ## Phase 6: the PC app's pages
 
@@ -116,7 +118,7 @@ The base every screen is drawn with, so it comes before the layouts. Pictures go
 | 6.13 | **The tab bar in Edit deck:** a page or deck is renamed in place (its name becomes a text box), not in a row of its own; each tab has one always-visible ⋯ button with Rename, Change icon, Move left / right, Hide on phones (Sounds, Chat) and Remove, instead of arrows and pencils that show only on the chosen tab; then look at the whole bar (New page, New deck) for more to improve | Done: every tab in Edit deck has an always-visible ⋯ with Rename (in place: the name becomes a text box; Enter or leaving it keeps it), Move left, Move right, Hide or Show on phones (Sounds, Chat) and Remove; the arrows, pencils and the rename rows are gone. Pages have no icon to change yet |
 | 6.14 | **What happened off the Deck page:** the log leaves the Deck page and its Panels menu; it stays on Home | Done: What happened left the Deck page and its Panels menu (Mic, Sounds, Before you go live remain; Mic shows at first); an older settings file's choice of it is dropped. Home keeps it |
 | 6.15 | **The phone picture on the PC, readable:** names never break mid-word (whole words, … when too long), the state ring never sits on a name | Done: the phone on its side is drawn bigger (640 × 320) with the name and pages on one line, as on the phone, so keys are about 75 px; small keys keep the state mark in the corner with room above the name, so it never sits on a word |
-| 6.16 | **The Sounds page:** Show as becomes a view switch (grid and list icons) at the top right; Play both and Quieter music move into a Sound settings menu; Stop says Stop all sounds; the volume gets a slider between − and + ; every pad has an always-visible ⋯ (Rename, Volume, Change file, Remove), and the 100% under each name leaves (a pad shows its volume only when it isn't 100%) | To do |
+| 6.16 | **The Sounds page:** Show as becomes a view switch (grid and list icons) at the top right; Play both and Quieter music move into a Sound settings menu; Stop says Stop all sounds; the volume gets a slider between − and + ; every pad has an always-visible ⋯ (Rename, Volume, Change file, Remove), and the 100% under each name leaves (a pad shows its volume only when it isn't 100%) | Done: view switch, Sound settings menu, slider with − and +, Stop all sounds, ⋯ per pad (Rename, Louder, Quieter, More settings, Remove); volume shows only when not 100% |
 | 6.17 | **Tooltips:** an info tooltip leaves an empty grey bar across its row | To do |
 | 6.18 | **Settings in categories:** a few clear categories; clicking one shows only its settings on its own page, no endless scroll (like Windows' own Settings) | To do |
 | 6.19 | **The sidebar:** the Mic Guard switch leaves it (Home and Settings keep it) | To do |
@@ -127,6 +129,12 @@ The base every screen is drawn with, so it comes before the layouts. Pictures go
 | 6.24 | **Home's header:** Panic and Go live leave it (Panic stays on the phone, the tray and Ctrl+Alt+P) ; the Your decks card leaves Home too (decks stay in the Deck page's tabs) | To do |
 | 6.25 | **The phone's tool icons in Edit deck:** Preview, Plan, Focus and Levels join the tabs in Edit deck, each with its ⋯ to move or hide it on phones; Add a separator puts a short line anywhere in the row | To do |
 | 6.26 | **Profile:** ready-made pictures to pick (shapes and icons in your colour) beside your own photo; your picture and name at the bottom of the sidebar, opening Profile | To do |
+| 6.27 | **Look:** square theme tiles like Windows 11 (sidebar, button and accent in each); System, AMOLED Black, Daylight (light), Graphite (dark); more accent colours and a colour picker | To do |
+| 6.28 | **Background glow:** a soft glow of the accent colour behind each page, for depth; a Background glow switch in Look (phone: 5.12) | To do |
+| 6.29 | **New deck templates in a grid:** cards with icon, name, one line and four key chips (+N more); the whole card picks it; name field and filter in one row | To do |
+| 6.30 | **Deck page tabs in two levels:** decks (Streaming, Gaming…) on top; the chosen deck's pages (Main, Horizontal, Vertical, Sounds…) underneath | To do |
+| 6.31 | **Adding keys, end to end:** the add-key list, the library and the key editor made quicker and clearer | To do |
+| 6.32 | **Sounds while OBS is closed:** a sound tapped while OBS is closed must not play later by itself when OBS opens (bug) | To do |
 
 ## Phase 7: features
 
@@ -245,3 +253,10 @@ The owner's wishes, oldest first, and the item each became.
 | 11 Dec | Profile: ready-made picture shapes, and the profile in the sidebar | 6.26 |
 | 11 Dec | Remove GitHub's Linux checks for the PC app; they can come back later | Done: removed from `apps.yml` |
 | 11 Dec | Every icon on the website and in both apps rounded, no sharp corners; screenshots of both apps | 4.14 (done) |
+| 11 Dec | Look: Windows-style square theme tiles, named themes, more accent colours and a picker | 6.27 |
+| 11 Dec | A background glow for depth, in both apps | 6.28, 5.12 |
+| 11 Dec | New deck templates as a proper grid | 6.29 |
+| 11 Dec | Streaming and Gaming as the main tabs, with their pages underneath | 6.30 |
+| 11 Dec | Improve adding keys overall | 6.31 |
+| 11 Dec | Phone: settings open from your picture or the logo, in tabs; no settings button on top | 5.13 |
+| 11 Dec | A sound tapped while OBS is closed plays later by itself | 6.32 |
