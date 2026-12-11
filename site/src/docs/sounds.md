@@ -6,11 +6,12 @@ Your own sound effects, one tap away on your phone: a laugh, an air horn, a drum
 
 1. In the laptop app, open **Sounds**.
 2. Press **Add a sound** and pick an MP3, WAV, OGG, M4A or FLAC file (15 MB at most).
-3. **Show as** picks how the page looks: **List** (the start: each sound with its settings) or **Pads** (big squares: click one to play it).
-4. In the list, each sound has **−** and **+** for its volume (steps of 5), **Play**, **More** and **Remove**.
+3. The two view buttons at the top right show the page as **pads** (big squares: click one to play it) or a **list** (each sound with its settings).
+4. On a pad, **⋯** opens Rename, Louder, Quieter, More settings and Remove. In the list, each sound has **−** and **+** for its volume (steps of 5), **Play**, **More** and **Remove**.
 
 ## A sound's settings (More)
 
+- **Name**: type a new name and press Enter.
 - **Group**: type a name such as Memes or Music and press Enter. On the phone, groups show as buttons above the sounds, with **All** first. Empty the box to take it out of its group.
 - **On phones**: turn it off and the sound stays off the phones' Sounds page; the PC can still play it.
 - **Starts at**: skip the start of the file, in steps of a tenth of a second or a second.
@@ -19,14 +20,15 @@ Your own sound effects, one tap away on your phone: a laugh, an air horn, a drum
 
 ## Two sounds at once
 
-**Play both** (on the Sounds page): turn it on and a sound tapped while another plays joins it, so both play. Off, the new sound stops the first. Tapping the same sound twice quickly plays it once.
+**Play both** (in **Sound settings**, the sliders button at the top of the Sounds page): turn it on and a sound tapped while another plays joins it, so both play. Off, the new sound stops the first. Tapping the same sound twice quickly plays it once.
 
-**Quieter music while a sound plays**: turn it on and OBS's desktop sound (where your music usually is) goes down to a third of its volume while a board sound plays, and back once none plays. It works only when sounds play into OBS, not in Test mode. If the app closes mid-sound, set the desktop sound back in OBS's mixer.
+**Quieter music while a sound plays** (also in Sound settings): turn it on and OBS's desktop sound (where your music usually is) goes down to a third of its volume while a board sound plays, and back once none plays. It works only when sounds play into OBS, not in Test mode. If the app closes mid-sound, set the desktop sound back in OBS's mixer.
 
 ## Volume
 
-- **All sounds** at the top is the master: every sound plays at its own volume times this one. Turn it down and every sound is quieter, while a quiet sound stays quieter than a loud one.
+- **Volume** at the top is the master (drag the slider, or − and +): every sound plays at its own volume times this one. Turn it down and every sound is quieter, while a quiet sound stays quieter than a loud one.
 - Both move in steps of 5. A change reaches the next sound you play.
+- **Stop all sounds** stops every sound playing now.
 - Set the volume here, not with OBS's own slider for the sound source: the app sets that slider again every time a sound plays.
 
 Use sounds you made or have the right to use. The app never comes with meme or copyrighted sounds.

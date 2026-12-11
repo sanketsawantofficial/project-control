@@ -54,6 +54,7 @@ export const KEEP = [
   ["settings-more", "Settings with More settings open"],
   ["settings-modules-off", "Settings with five modules switched off and larger text: their sections put away"],
   ["sounds", "Sounds: the person's own sound board"],
+  ["sounds-pads", "Sounds as pads, each with its ⋯ menu"],
   ["about", "About"],
   ["first-run", "First run: the welcome"],
   ["first-run-uses", "First run: Gaming and Streaming picked; Streaming adds OBS"],

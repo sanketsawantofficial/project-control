@@ -1166,6 +1166,7 @@ export component AppWindow inherits Window {
     callback sound-stop();
     callback sound-volume(string, int);
     callback sound-master(int);
+    callback sound-rename(string, string);
     callback sound-remove(string);
     callback sound-move(string, int);
     callback sound-group(string, string);
@@ -1804,6 +1805,7 @@ export component AppWindow inherits Window {
                 stop => { root.sound-stop(); }
                 volume(id, step) => { root.sound-volume(id, step); }
                 master(step) => { root.sound-master(step); }
+                rename(id, name) => { root.sound-rename(id, name); }
                 remove(id) => { root.sound-remove(id); }
                 move(id, to) => { root.sound-move(id, to); }
                 group(id, text) => { root.sound-group(id, text); }

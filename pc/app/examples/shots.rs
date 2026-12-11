@@ -477,6 +477,10 @@ fn main() {
     }
     camera.window.set_page("sounds".into());
     camera.shoot("sounds", &engine.snapshot(), 1280, 800);
+    // The same sounds as pads (plan 6.16)
+    engine.set_sounds_pads(true);
+    camera.shoot("sounds-pads", &engine.snapshot(), 1280, 800);
+    engine.set_sounds_pads(false);
     // The Deck page with its panels, now there are sounds to play from them
     camera.window.set_page("deck".into());
     if let Some(page) =

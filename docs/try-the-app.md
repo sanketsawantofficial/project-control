@@ -131,6 +131,7 @@ What to try on your laptop and phone, and what to tell me. About 30 minutes.
 88. **More settings:** open Settings and scroll to the end: is there a **More settings** button after About? Pick Effects in Jump to: does it open the fold and take you there?
 89. **Your picture:** on the PC, Settings › Profile, **Choose a picture…** and pick a photo. Does it show round in Settings, and on the phone beside the deck's name? Press **Remove**: does the phone show the first letter of your name instead?
 90. **Tab options:** in Edit deck, each tab has **⋯**. On a page pick **Rename**: does its name turn into a box you type in (Enter keeps it)? Try **Move right** and **Remove page**, and on a deck **Rename** and **Remove deck**.
+91. **Sounds:** the grid and list buttons switch the view. On a pad, **⋯** › **Rename**: type and press Enter. Drag the **Volume** slider, then **Stop all sounds** while one plays. The sliders button opens **Play both** and **Quieter music**.
 
 ## Tell me
 
