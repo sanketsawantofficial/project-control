@@ -19,6 +19,10 @@ From the review of 15 November 2026; on hold until there is a working product (C
 
 Decisions up to 22 November 2026, from the first app, are in [decisions-archive.md](decisions-archive.md).
 
+## 11 December 2026: the phone preview turns with two tabs (plan 6.8)
+
+The owner: "its simple give tab view or rotating btn". The Deck page's side panel of sentences about holding the phone is gone: two tabs above the phone picture, Upright and Sideways, turn it, with What Panic does beside them.
+
 ## 11 December 2026: clean code, the rest (plan 2.6)
 
 Corners on the PC come from the theme or from the element's own size, never a raw number, with a new extra small corner (4) shared by all three apps for marks inside controls. Tones and kinds ("live", "page") stay as words: they travel between Slint, Rust and the phone as text, and an enum would only be turned back into words at each edge.
