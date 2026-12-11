@@ -884,13 +884,24 @@ impl Editor {
     }
 
     /// A new deck from a template, with the name typed (or the template's), opened to change.
+    /// A ready deck from the gallery (plan 9.3) is "gallery:<its file>".
     pub fn add_deck_from(
         &mut self,
         id: &str,
         name: &str,
         found: &crate::templates::Found,
     ) -> Result<(), String> {
-        let template = crate::templates::template(id).ok_or("That template isn't in the list")?;
+        let (default_name, pages) = match id.strip_prefix("gallery:") {
+            Some(file) => {
+                let ready = crate::gallery::get(file).ok_or("That deck isn't in the gallery")?;
+                (ready.deck.name, ready.deck.pages)
+            }
+            None => {
+                let template =
+                    crate::templates::template(id).ok_or("That template isn't in the list")?;
+                (template.name.to_string(), template.pages(found))
+            }
+        };
         if self.settings.profiles.len() >= MAX_PROFILES {
             return Err(format!("{MAX_PROFILES} decks at most"));
         }
@@ -901,7 +912,7 @@ impl Editor {
             .map(|p| p.name.as_str())
             .collect();
         let name = if name.trim().is_empty() {
-            fresh_name(template.name, &taken)
+            fresh_name(&default_name, &taken)
         } else {
             let name = clean(name, "deck")?;
             if taken.iter().any(|t| t.eq_ignore_ascii_case(&name)) {
@@ -909,9 +920,7 @@ impl Editor {
             }
             name
         };
-        self.settings
-            .profiles
-            .push(Profile::new(&name, template.pages(found)));
+        self.settings.profiles.push(Profile::new(&name, pages));
         self.changed = true;
         self.open_deck(self.settings.profiles.len() - 1);
         Ok(())

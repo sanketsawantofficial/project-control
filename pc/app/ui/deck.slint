@@ -44,6 +44,8 @@ export struct TemplateCard {
     preview: string,
     // Needs OBS Studio to be any use
     obs: bool,
+    // A ready deck's heading (plan 9.3), on the first deck under it
+    heading: string,
 }
 
 export struct LibraryItem {
@@ -1451,7 +1453,8 @@ export component DeckScreen inherits Rectangle {
     callback set-field(string, string);
     callback move-key(int);
     callback move-key-to(int, int);
-    // For the pictures: a key being dragged (plan 7.1)
+    // For the pictures: a key being dragged (plan 7.1), and New deck open (plan 9.3)
+    in property <bool> shot-new-deck;
     in property <int> shot-drag-from: -1;
     in property <int> shot-drag-to: -1;
     callback remove-key();
@@ -1705,7 +1708,7 @@ export component DeckScreen inherits Rectangle {
                     }
                 }
             }
-            if root.model.editing && root.picking-template: Rectangle {
+            if root.model.editing && (root.picking-template || root.shot-new-deck): Rectangle {
                 border-radius: Theme.radius-m;
                 border-width: 1px;
                 border-color: Theme.line-2;
@@ -1751,55 +1754,67 @@ export component DeckScreen inherits Rectangle {
                         text: "Only decks that work without OBS";
                         checked <=> root.no-obs-only;
                     }
-                    for card in root.model.templates: Rectangle {
-                        visible: !root.no-obs-only || !card.obs;
+                    for card in root.model.templates: VerticalLayout {
+                        visible: !root.no-obs-only || !card.obs || card.heading != "";
                         height: self.visible ? self.preferred-height : 0;
-                        border-radius: Theme.radius-s;
-                        background: pick.has-hover ? Theme.surface-2 : transparent;
-                        accessible-role: button;
-                        accessible-label: card.name + ": " + card.line;
-                        accessible-action-default => {
-                            root.picking-template = false;
-                            root.add-deck-from(card.id, root.new-name);
-                            root.new-name = "";
-                        }
-                        HorizontalLayout {
-                            padding: 8px;
-                            spacing: 12px;
-                            VerticalLayout {
-                                spacing: 2px;
-                                horizontal-stretch: 1;
-                                Strong {
-                                    text: card.name;
-                                }
-                                Label {
-                                    text: card.line;
-                                    wrap: word-wrap;
-                                }
-                                if card.preview != "": Caption {
-                                    text: card.preview;
-                                    wrap: word-wrap;
-                                }
+                        spacing: 4px;
+                        if card.heading != "": VerticalLayout {
+                            padding-top: Theme.space-3;
+                            LabelStrong {
+                                text: card.heading;
+                                accessible-role: text;
                             }
-                            VerticalLayout {
-                                alignment: center;
-                                Button {
-                                    compact: true;
-                                    kind: "secondary";
-                                    text: "Use";
-                                    clicked => {
-                                        root.picking-template = false;
-                                        root.add-deck-from(card.id, root.new-name);
-                            root.new-name = "";
+                        }
+                        Rectangle {
+                            visible: !root.no-obs-only || !card.obs;
+                            height: self.visible ? self.preferred-height : 0;
+                            border-radius: Theme.radius-s;
+                            background: pick.has-hover ? Theme.surface-2 : transparent;
+                            accessible-role: button;
+                            accessible-label: card.name + ": " + card.line;
+                            accessible-action-default => {
+                                root.picking-template = false;
+                                root.add-deck-from(card.id, root.new-name);
+                                root.new-name = "";
+                            }
+                            HorizontalLayout {
+                                padding: 8px;
+                                spacing: 12px;
+                                VerticalLayout {
+                                    spacing: 2px;
+                                    horizontal-stretch: 1;
+                                    Strong {
+                                        text: card.name;
+                                    }
+                                    Label {
+                                        text: card.line;
+                                        wrap: word-wrap;
+                                    }
+                                    if card.preview != "": Caption {
+                                        text: card.preview;
+                                        wrap: word-wrap;
+                                    }
+                                }
+                                VerticalLayout {
+                                    alignment: center;
+                                    Button {
+                                        compact: true;
+                                        kind: "secondary";
+                                        text: "Use";
+                                        clicked => {
+                                            root.picking-template = false;
+                                            root.add-deck-from(card.id, root.new-name);
+                                            root.new-name = "";
+                                        }
                                     }
                                 }
                             }
-                        }
-                        pick := TouchArea {
-                            clicked => {
-                                root.picking-template = false;
-                                root.add-deck-from(card.id, root.new-name);
-                            root.new-name = "";
+                            pick := TouchArea {
+                                clicked => {
+                                    root.picking-template = false;
+                                    root.add-deck-from(card.id, root.new-name);
+                                    root.new-name = "";
+                                }
                             }
                         }
                     }

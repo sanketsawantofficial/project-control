@@ -23,7 +23,7 @@ A Rust workspace. Each crate has one job, and only `system` touches Windows.
 | `obs` | A small OBS Studio client (obs-websocket v5) and FakeObs, the stand-in OBS every test uses |
 | `link` | The encrypted link to phones: certificates, pairing, signing and numbering every message |
 | `system` | Windows: audio, keys, tray, file picker, floating windows. The only `unsafe` code, each part behind a small interface with a fake |
-| `app` | Starts everything (`engine.rs`, tested without a window) and draws the window (`ui/*.slint`, colours and sizes in `ui/theme.slint`, text roles and shared parts in `ui/parts.slint`) |
+| `app` | Starts everything (`engine.rs`, tested without a window), the ready decks (`gallery/*.json`, plan 9.3) and draws the window (`ui/*.slint`, colours and sizes in `ui/theme.slint`, text roles and shared parts in `ui/parts.slint`) |
 
 ## The phone app: `phone/`
 

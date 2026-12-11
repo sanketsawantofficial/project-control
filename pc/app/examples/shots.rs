@@ -379,6 +379,10 @@ fn main() {
     camera.shoot("deck-drag", &engine.snapshot(), 1280, 800);
     camera.window.set_shot_drag_from(-1);
     camera.window.set_shot_drag_to(-1);
+    // New deck: the templates, then the ready decks for your apps (plan 9.3)
+    camera.window.set_shot_new_deck(true);
+    camera.shoot("deck-new", &engine.snapshot(), 1280, 3000);
+    camera.window.set_shot_new_deck(false);
     camera.window.invoke_key_clicked(1);
     camera.shoot("deck-edit", &engine.snapshot(), 1280, 800);
     camera.window.invoke_change_action();

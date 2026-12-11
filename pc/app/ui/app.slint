@@ -1207,6 +1207,7 @@ export component AppWindow inherits Window {
     callback move-key-to(int, int);
     in property <int> shot-drag-from: -1;
     in property <int> shot-drag-to: -1;
+    in property <bool> shot-new-deck;
     callback remove-key();
     callback add-page();
     callback rename-page(string);
@@ -1648,6 +1649,7 @@ export component AppWindow inherits Window {
                 move-key(by) => { root.move-key(by); }
                 move-key-to(from, to) => { root.move-key-to(from, to); }
                 shot-drag-from: root.shot-drag-from;
+                shot-new-deck: root.shot-new-deck;
                 shot-drag-to: root.shot-drag-to;
                 remove-key => { root.remove-key(); }
                 add-page => { root.add-page(); }

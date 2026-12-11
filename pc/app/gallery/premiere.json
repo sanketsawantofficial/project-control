@@ -1,0 +1,102 @@
+{
+  "version": 2,
+  "kind": "decks",
+  "group": "Editing apps",
+  "about": "Play, cut, trim, markers and export in Premiere Pro",
+  "profiles": [
+    {
+      "name": "Premiere Pro",
+      "pages": [
+        {
+          "name": "Edit",
+          "keys": [
+            {
+              "label": "Play/stop",
+              "action": {
+                "do": "premiere.play"
+              }
+            },
+            {
+              "label": "Cut",
+              "action": {
+                "do": "premiere.cut"
+              }
+            },
+            {
+              "label": "Razor",
+              "action": {
+                "do": "premiere.razor"
+              }
+            },
+            {
+              "label": "Select",
+              "action": {
+                "do": "premiere.select"
+              }
+            },
+            {
+              "label": "Trim before",
+              "action": {
+                "do": "premiere.trim_before"
+              }
+            },
+            {
+              "label": "Trim after",
+              "action": {
+                "do": "premiere.trim_after"
+              }
+            },
+            {
+              "label": "Ripple delete",
+              "action": {
+                "do": "premiere.ripple"
+              }
+            },
+            {
+              "label": "Marker",
+              "action": {
+                "do": "premiere.marker"
+              }
+            },
+            {
+              "label": "Snap",
+              "action": {
+                "do": "premiere.snap"
+              }
+            },
+            {
+              "label": "Zoom to fit",
+              "action": {
+                "do": "premiere.fit"
+              }
+            },
+            {
+              "label": "Undo",
+              "action": {
+                "do": "premiere.undo"
+              }
+            },
+            {
+              "label": "Redo",
+              "action": {
+                "do": "premiere.redo"
+              }
+            },
+            {
+              "label": "Render",
+              "action": {
+                "do": "premiere.render"
+              }
+            },
+            {
+              "label": "Export",
+              "action": {
+                "do": "premiere.export"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,54 @@
+{
+  "version": 2,
+  "kind": "decks",
+  "group": "Editing apps",
+  "about": "Record, play, split and export in Audacity",
+  "profiles": [
+    {
+      "name": "Audacity",
+      "pages": [
+        {
+          "name": "Edit",
+          "keys": [
+            {
+              "label": "Record",
+              "action": {
+                "do": "audacity.record"
+              }
+            },
+            {
+              "label": "Play/stop",
+              "action": {
+                "do": "audacity.play"
+              }
+            },
+            {
+              "label": "Split",
+              "action": {
+                "do": "audacity.split"
+              }
+            },
+            {
+              "label": "Undo",
+              "action": {
+                "do": "audacity.undo"
+              }
+            },
+            {
+              "label": "Redo",
+              "action": {
+                "do": "audacity.redo"
+              }
+            },
+            {
+              "label": "Export",
+              "action": {
+                "do": "audacity.export"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

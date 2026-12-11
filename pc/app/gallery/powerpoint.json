@@ -1,0 +1,54 @@
+{
+  "version": 2,
+  "kind": "decks",
+  "group": "Office",
+  "about": "Start, next, back, black screen and end a slide show",
+  "profiles": [
+    {
+      "name": "PowerPoint",
+      "pages": [
+        {
+          "name": "Slides",
+          "keys": [
+            {
+              "label": "Start",
+              "action": {
+                "do": "present.start"
+              }
+            },
+            {
+              "label": "From here",
+              "action": {
+                "do": "present.from_here"
+              }
+            },
+            {
+              "label": "Back",
+              "action": {
+                "do": "present.previous"
+              }
+            },
+            {
+              "label": "Next",
+              "action": {
+                "do": "present.next"
+              }
+            },
+            {
+              "label": "Black screen",
+              "action": {
+                "do": "present.black"
+              }
+            },
+            {
+              "label": "End show",
+              "action": {
+                "do": "present.end"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
