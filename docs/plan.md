@@ -2,7 +2,7 @@
 
 Everything the owner asked for, once each, in the order we build it. Every item has a number (phase.item) that stays the same, so "do 4.2" always means the same thing. New wishes get the next free number in the phase they belong to; the Inbox at the end records who asked and when.
 
-**Now:** the owner's 11 Dec list, in this order: 6.32 (a sound playing by itself when OBS opens: safety first), 5.13 (phone settings from your picture or the logo), the new look (4.15 with 6.22, 6.19, 6.27, 6.28 and 5.12), then 6.18, 6.20, 6.21, 6.23 to 6.26, 6.29 to 6.31, 5.10, 5.11.
+**Now:** 0.68.0 is out for the owner to try. Then the rest of the 11 Dec list: 6.23, 6.25 (the PC side), 6.26, 6.29, 6.30, 6.31.
 
 **Order of phases:** 1, 2, 4, 9, 5, 6, 7; 3 with the next major release; 8 when the owner tries it.
 
