@@ -65,6 +65,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -1442,14 +1443,14 @@ private fun SoundTile(name: String, status: String?, height: Int, onPlay: () -> 
             .semantics { contentDescription = "Play $name" }
             .clickable(role = Role.Button, onClick = onPlay)
             .padding(12.dp),
-        contentAlignment = Alignment.CenterStart,
+        contentAlignment = Alignment.Center,
     ) {
-        Column {
-            BasicText(name, maxLines = 2, overflow = TextOverflow.Ellipsis, style = TextStyle(color = Midnight.text, fontSize = Type.bodyL, fontWeight = FontWeight.Medium))
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            BasicText(name, maxLines = 2, overflow = TextOverflow.Ellipsis, style = TextStyle(color = Midnight.text, fontSize = Type.bodyL, fontWeight = FontWeight.Medium, textAlign = TextAlign.Center))
             if (status != null) {
                 BasicText(
                     "● " + t(status),
-                    style = TextStyle(color = if (status == "Playing") Midnight.okText else Midnight.text2, fontSize = Type.label),
+                    style = TextStyle(color = if (status == "Playing") Midnight.okText else Midnight.text2, fontSize = Type.label, textAlign = TextAlign.Center),
                 )
             }
         }
