@@ -98,7 +98,7 @@ The base every screen is drawn with, so it comes before the layouts. Pictures go
 | 5.10 | **Swipe between pages:** a left or right swipe changes page anywhere on the keys and on the page dots, Sounds and Chat included; bigger dots you can tap; the page's name shows for a moment as it changes | To do |
 | 5.11 | **Sound names readable on the phone:** larger text, the whole name on up to two lines, … only when very long | To do |
 | 5.12 | **Background glow on the phone:** the same soft accent glow behind its screens, with the PC's switch | To do |
-| 5.13 | **Phone settings in a sheet:** tapping your picture or the app's logo opens settings with tabs (Look, Sounds, Phone, About); the settings button leaves the top bar for more room | Done: your picture or the logo opens Settings with five tabs (Look, Dock, Screen, While live, This phone); the sliders button is gone |
+| 5.13 | **Phone settings in a sheet:** tapping your picture or the app's logo opens settings with tabs (Look, Sounds, Phone, About); the settings button leaves the top bar for more room | Done: your picture or the logo opens Settings with five tabs (Look, Dock, Screen, While live, This phone); the sliders button is gone; arranging and hiding pages left the phone (owner, 11 Dec: a PC job), pages follow the PC's order |
 
 ## Phase 6: the PC app's pages
 
@@ -262,3 +262,4 @@ The owner's wishes, oldest first, and the item each became.
 | 11 Dec | Phone: settings open from your picture or the logo, in tabs; no settings button on top | 5.13 |
 | 11 Dec | A sound tapped while OBS is closed plays later by itself | 6.32 |
 | 11 Dec | Both apps feel old, like a 90s app; they should feel new and fresh | 4.15 |
+| 11 Dec | Arranging pages is a PC job, not on the phone | 5.13 |

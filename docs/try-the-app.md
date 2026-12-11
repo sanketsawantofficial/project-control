@@ -97,7 +97,7 @@ What to try on your laptop and phone, and what to tell me. About 30 minutes.
 
 66. **Favourites:** these need two weeks of use, so nothing shows at first. Settings › Privacy: **Suggest my favourites** should be on, and **Forget the counts** should say how many presses are counted after you tap a few keys on the phone (not **Try this key** in the editor: that never counts). Press **Forget the counts**: it should say **Nothing counted**. In two weeks, if the Deck page asks **Put your favourites first?**, tell me whether the keys it names are the ones you use most.
 
-67. **Tabs and the sheet:** on the PC, Deck › **Edit deck**. Beside **Main** you should see **Sounds** and **Chat**. On Sounds press **⋯**, then **Move left** until it's first, then **Save deck**. On the phone, Sounds should be the first tab. Tap the **sliders button** (top right): **Look and this phone** should rise from the bottom; under **Pages on this phone**, move Chat with **‹** and it should move on this phone only. Tap the dimmed part to close it. The phone's Back button doesn't close it yet.
+67. **Tabs and the sheet:** on the PC, Deck › **Edit deck**. Beside **Main** you should see **Sounds** and **Chat**. On Sounds press **⋯**, then **Move left** until it's first, then **Save deck**. On the phone, Sounds should be the first tab. Tap your picture (top left): **Settings** should rise from the bottom.
 68. **Sidebar:** on the PC, the sidebar should show the name at the top, **Find anything** (click it: Ctrl+K's list opens), then **Stream** and **Set up**. In Settings › Look, pick a light look: rows under the mouse should go a shade darker, not black.
 69. **Looks on the phone:** Settings › Look › **Use on phones too** on. Pick **Neon Coast**: within a few seconds the phone should turn dark teal with pink buttons. Pick **Daylight**: the PC goes light, the phone stays dark. Pick **Midnight** to go back.
 70. **Key panel:** Deck › **Edit deck**, click a key. A panel should slide in from the right. Say whether it covers any keys at your laptop's size, and whether **Done** and Esc close it.
@@ -133,7 +133,7 @@ What to try on your laptop and phone, and what to tell me. About 30 minutes.
 90. **Tab options:** in Edit deck, each tab has **⋯**. On a page pick **Rename**: does its name turn into a box you type in (Enter keeps it)? Try **Move right** and **Remove page**, and on a deck **Rename** and **Remove deck**.
 91. **Sounds:** the grid and list buttons switch the view. On a pad, **⋯** › **Rename**: type and press Enter. Drag the **Volume** slider, then **Stop all sounds** while one plays. The sliders button opens **Play both** and **Quieter music**.
 92. **No sound by itself:** play a sound into OBS and let it finish. Close OBS and open it again: does it stay quiet? (A sound played with an older version may play once more; after one sound with this version, it stops.)
-93. **Phone settings:** tap your picture (or the logo) at the top left of the deck. Does **Settings** open with tabs (Look, Dock, Screen, While live, This phone), each showing only its own settings? Is the old sliders button gone from the top?
+93. **Phone settings:** tap your picture (or the logo) at the top left of the deck. Does **Settings** open with tabs (Look, Dock, Screen, While live, This phone), each showing only its own settings? Is the old sliders button gone from the top? Pages can no longer be moved or hidden on the phone: they follow the PC's order.
 
 ## Tell me
 

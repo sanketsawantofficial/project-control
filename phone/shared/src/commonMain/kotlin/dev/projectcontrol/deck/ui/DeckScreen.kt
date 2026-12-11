@@ -340,7 +340,8 @@ fun DeckScreen(
     val workBeside = beside && panel == SidePanel.Work
     // The dock's tools (plan 5.8): the pages the one row opens, one tap from the thumb
     val obsOpenNow = (state?.get("obs") as? JsonPrimitive)?.contentOrNull == "connected"
-    val tabsShown = shownTabs(strip, pageLayout).map { it.id }
+    // Pages come in the PC's order (owner, 11 Dec): arranging them is a PC job, not the phone's
+    val tabsShown = strip.map { it.id }
     val dockTools = options.dockTools.mapNotNull { tool ->
         when (tool) {
             "sounds" -> if (sounds.isEmpty() || SOUNDS_TAB !in tabsShown) null else DockTool("sound", t("Sounds"), showSounds) {
@@ -373,7 +374,7 @@ fun DeckScreen(
     Column(Modifier.weight(1f).fillMaxHeight()) {
         val open = folder
         // The strip: pages with Sounds and Chat among them (a folder: only its pages)
-        val tabs = if (open != null) open.pages.map { Tab.OfPage(it) } else shownTabs(strip, pageLayout)
+        val tabs = if (open != null) open.pages.map { Tab.OfPage(it) } else strip
         val pages = tabs.filterIsInstance<Tab.OfPage>().map { it.page }
         val page = pages.getOrNull(pageIndex) ?: pages.firstOrNull()
         // The one row (plan 5.1): the tools as icons, then the pages, then the decks, each
@@ -715,8 +716,6 @@ fun DeckScreen(
         Label("Key size")
         Chips { KeySize.entries.forEach { size -> Chip(size.words, size == keySize) { onKeySize(size) } } }
         Switch("Show words on keys and the bar", options.barWords) { onOptions(options.copy(barWords = it)) }
-        Label("Pages on this phone: ‹ and › move them")
-        PagesEditor(strip, pageLayout, onPageLayout)
 
         LookSection("Text and language")
         Label("Text size")
