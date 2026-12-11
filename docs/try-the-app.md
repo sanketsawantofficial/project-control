@@ -115,7 +115,7 @@ What to try on your laptop and phone, and what to tell me. About 30 minutes.
     If the bar won't move, resize or snap: Settings › The window › **Use Windows' title bar** brings Windows' own bar back.
 73. **Your phone on the PC:** Deck page: your keys should show inside a phone, three across. Press **On its side**: three rows. Compare with your real phone held both ways and tell me what differs.
 74. **Settings by what you use:** Settings › What you use: switch **Chat** off. Its section and its line in **Jump to** should go; switch it on and they come back. In **Look**, click a look card, an accent dot, and move **Text size** to Larger: does every page's text grow, and does anything get cut off?
-75. **The phone's look:** on the phone, open the sliders button › Text size and drag from A to A: does every word grow? Open Levels: are − and + easy to hit? Unpair and pair again: is the pairing screen clear? Tell me anything that looks unfinished.
+75. **The phone's look:** on the phone, tap your picture at the top left › Settings › Look › Text size and drag from A to A: does every word grow? Open Levels: are − and + easy to hit? Unpair and pair again: is the pairing screen clear? Tell me anything that looks unfinished.
 76. **Tooltips:** rest the mouse on **Panic** on Home, on the sidebar's fold button, and on the (i) beside Settings › OBS Studio › Use OBS. A short line should appear after a moment and go when you move away. Fold the sidebar and rest on an icon: its name shows. On the phone, press and hold the eye at the top: "Preview" shows for a moment.
 77. **The new logo:** after installing, look for the K mark on Setup.exe, the Start menu entry, the taskbar while the app is open, the tray by the clock, and the top bar. On the phone, find the app on the home screen: the same mark, and in themed icons (Android 13 and newer) a one-colour K. Tell me anywhere the old plain icon still shows.
 78. **Drag and drop:** Deck › Edit deck: drag the first key onto the fourth. The others should slide to make room, and it lands there. A plain click still opens the key. On Sounds › Pads, drag a pad; on a routine, drag a step down. Does anything feel slow or jumpy on your laptop?
@@ -133,6 +133,7 @@ What to try on your laptop and phone, and what to tell me. About 30 minutes.
 90. **Tab options:** in Edit deck, each tab has **⋯**. On a page pick **Rename**: does its name turn into a box you type in (Enter keeps it)? Try **Move right** and **Remove page**, and on a deck **Rename** and **Remove deck**.
 91. **Sounds:** the grid and list buttons switch the view. On a pad, **⋯** › **Rename**: type and press Enter. Drag the **Volume** slider, then **Stop all sounds** while one plays. The sliders button opens **Play both** and **Quieter music**.
 92. **No sound by itself:** play a sound into OBS and let it finish. Close OBS and open it again: does it stay quiet? (A sound played with an older version may play once more; after one sound with this version, it stops.)
+93. **Phone settings:** tap your picture (or the logo) at the top left of the deck. Does **Settings** open with tabs (Look, Dock, Screen, While live, This phone), each showing only its own settings? Is the old sliders button gone from the top?
 
 ## Tell me
 

@@ -4,7 +4,7 @@ How the deck looks is up to you: on each phone, and for each key.
 
 ## Look on this phone
 
-Tap the **sliders button** at the top right of the deck. **Look and this phone** rises from the bottom; tap **✕** or the dimmed part above it to close it.
+Tap your picture (or the logo) at the top left of the deck. **Settings** rises from the bottom, one tab at a time: **Look**, **Dock**, **Screen**, **While live** and **This phone**. Tap **✕** or the dimmed part above it to close it.
 
 - **Key size**: **Large** fits two keys across, **Medium** three (the start), **Small** four, and **List** shows one key a row with its name and state side by side. On a phone on its side, five fit across. A tablet shows five across, or six on a big one, with a panel beside the keys: **Chat**, or **Work** (the focus ring and the desk sign).
 - **Effects**: **Full** makes a key dip a little while you press it; **Light** keeps everything still, which is kinder to an old phone's battery; **Auto** (the start) picks Light on a slow phone. If you turned off animations in your phone's settings, nothing moves, whatever you pick here.

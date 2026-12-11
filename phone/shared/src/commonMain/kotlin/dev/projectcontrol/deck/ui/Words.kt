@@ -125,7 +125,7 @@ private val HINDI = mapOf(
     "Text size" to "अक्षरों का आकार",
     "Pages on this phone" to "इस फ़ोन पर पेज",
     "Pages on this phone: ‹ and › move them" to "इस फ़ोन पर पेज: ‹ और › से आगे-पीछे करें",
-    "Look and this phone" to "रूप और यह फ़ोन",
+    "Settings" to "सेटिंग्स",
     "hidden" to "छिपा",
     "Earlier" to "पहले",
     "Later" to "बाद में",

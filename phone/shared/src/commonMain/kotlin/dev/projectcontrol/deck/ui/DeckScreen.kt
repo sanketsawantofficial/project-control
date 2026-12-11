@@ -47,6 +47,7 @@ import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.offset
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.graphics.lerp
@@ -281,6 +282,7 @@ fun DeckScreen(
     }
     var showSounds by remember { mutableStateOf(opensOn == "sounds") }
     var showLook by remember { mutableStateOf(opensOn == "look") }
+    var settingsTab by remember { mutableStateOf("Look") }
     var showLevels by remember { mutableStateOf(opensOn == "levels") }
     // Back closes what you opened, the top one first; a page this phone opens on stays
     val openedByYou = listOf(
@@ -423,7 +425,18 @@ fun DeckScreen(
         // One line on top (plan 4.2 and 5.1): the deck's name and Look; on its side the one
         // row joins the same line, so the keys get the height.
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            MeAvatar(deck, if (side) 32.dp else 40.dp)
+            // You, or the logo: tap for Settings (plan 5.13), as apps put the account menu
+            val settingsWords = t("Settings")
+            val face = if (side) 32.dp else 40.dp
+            Box(
+                Modifier.size(48.dp).clip(androidx.compose.foundation.shape.CircleShape)
+                    .background(if (showLook) Midnight.surface3 else Color.Transparent)
+                    .clickable(role = Role.Button) { showLook = !showLook }
+                    .semantics { contentDescription = settingsWords },
+                contentAlignment = Alignment.Center,
+            ) {
+                if (deck.mePicture.isNotEmpty() || deck.meName.isNotBlank()) MeAvatar(deck, face) else Mark(face, settingsWords)
+            }
             Column(
                 (if (side) Modifier.widthIn(max = 200.dp) else Modifier.weight(1f)).heightIn(min = 44.dp),
                 verticalArrangement = Arrangement.Center,
@@ -449,15 +462,6 @@ fun DeckScreen(
                 showFocus = !showFocus
                 if (showFocus) { showPlan = false; showChat = false; onPreview(false) }
             }
-            // Look, pages and this phone: a sheet from the bottom, out of the keys' way
-            val lookWords = t("Look and this phone")
-            Box(
-                Modifier.size(48.dp)
-                    .background(if (showLook) Midnight.surface3 else Midnight.surface1, Shapes.m)
-                    .clickable(role = Role.Button) { showLook = !showLook }
-                    .semantics { contentDescription = lookWords },
-                contentAlignment = Alignment.Center,
-            ) { Icon("sliders", Midnight.text) }
         }
         // Numbers are asked for only while a key showing one is on screen
         val focusHere = (showFocus || focusAsk) && !workBeside
@@ -686,7 +690,16 @@ fun DeckScreen(
     }
     }
     }
-    if (showLook) BottomSheet(t("Look and this phone"), onClose = { showLook = false }) {
+    if (showLook) BottomSheet(
+        t("Settings"),
+        onClose = { showLook = false },
+        // One tab at a time (plan 5.13), not one long scroll
+        header = {
+            Row(Modifier.padding(top = 4.dp, bottom = 4.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                SETTINGS_TABS.forEach { tab -> Chip(tab, tab == settingsTab) { settingsTab = tab } }
+            }
+        },
+    ) {
         // In sections (plan 5.9): Material 3's sheet with section headers, the common ones first
         val strip = pcTabs(deck, deck.pages, hasChat && !besideNow)
         @Composable
@@ -697,6 +710,7 @@ fun DeckScreen(
         fun Chips(content: @Composable () -> Unit) =
             Row(Modifier.padding(top = 4.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) { content() }
 
+        if (settingsTab == "Look") {
         LookSection("Keys", first = true)
         Label("Key size")
         Chips { KeySize.entries.forEach { size -> Chip(size.words, size == keySize) { onKeySize(size) } } }
@@ -704,7 +718,15 @@ fun DeckScreen(
         Label("Pages on this phone: ‹ and › move them")
         PagesEditor(strip, pageLayout, onPageLayout)
 
-        LookSection("Dock")
+        LookSection("Text and language")
+        Label("Text size")
+        StepSlider(TEXT_SIZES, textSize, "Text size", { size -> textSizeWords(size) }, onTextSize)
+        BasicText(textSizeWords(textSize), style = TextRole.caption)
+        Label("Language")
+        Chips { Language.entries.forEach { each -> Chip(each.words, each == language, own = true) { onLanguage(each) } } }
+        }
+        if (settingsTab == "Dock") {
+        LookSection("Dock", first = true)
         Label("Panic, and the dock on its side")
         Chips {
             Chip("Left", panicLeft) { onPanicLeft(true) }
@@ -719,14 +741,9 @@ fun DeckScreen(
             }
         }
 
-        LookSection("Text and language")
-        Label("Text size")
-        StepSlider(TEXT_SIZES, textSize, "Text size", { size -> textSizeWords(size) }, onTextSize)
-        BasicText(textSizeWords(textSize), style = TextRole.caption)
-        Label("Language")
-        Chips { Language.entries.forEach { each -> Chip(each.words, each == language, own = true) { onLanguage(each) } } }
-
-        LookSection("Screen")
+        }
+        if (settingsTab == "Screen") {
+        LookSection("Screen", first = true)
         Switch("Full screen (swipe from the edge to see the phone's bars)", options.hideBars) { onOptions(options.copy(hideBars = it)) }
         Switch("Lock to upright", options.upright) { onOptions(options.copy(upright = it)) }
         Label("Keep the screen on")
@@ -735,7 +752,9 @@ fun DeckScreen(
         Label("Effects: Auto picks Light on a slow phone")
         Chips { Effects.entries.forEach { each -> Chip(each.words, each == effects) { onEffects(each) } } }
 
-        LookSection("While live")
+        }
+        if (settingsTab == "While live") {
+        LookSection("While live", first = true)
         Switch("Buzz when I tap", options.buzz) { onOptions(options.copy(buzz = it)) }
         Switch("Hold pop-ups while live", options.holdPopups) { onOptions(options.copy(holdPopups = it)) }
         Switch("Scene pictures on Preview", options.scenePictures) { onOptions(options.copy(scenePictures = it)) }
@@ -751,8 +770,11 @@ fun DeckScreen(
         Label("Desk sign: this phone tells the room whether to come in")
         Chips { DESK_SIGNS.forEach { sign -> Chip(sign, false) { onDeskSign(sign) } } }
 
-        LookSection("This phone")
+        }
+        if (settingsTab == "This phone") {
+        LookSection("This phone", first = true)
         ThisPhone(phoneName, onRename, onUnpair)
+        }
     }
     }
     }
@@ -906,7 +928,7 @@ fun Modifier.windowMargin(): Modifier = this.layout { measurable, constraints ->
  * and its own scrolling. A tap on the dimmed part closes it too.
  */
 @Composable
-fun BottomSheet(title: String, onClose: () -> Unit, content: @Composable () -> Unit) {
+fun BottomSheet(title: String, onClose: () -> Unit, header: (@Composable () -> Unit)? = null, content: @Composable () -> Unit) {
     val closeWords = t("Close")
     // It rises and fades in (Material 3's emphasized decelerate, 300 ms); at once with
     // Effects off
@@ -943,6 +965,7 @@ fun BottomSheet(title: String, onClose: () -> Unit, content: @Composable () -> U
                     contentAlignment = Alignment.Center,
                 ) { BasicText("✕", style = TextStyle(color = Midnight.text2, fontSize = Type.subtitle)) }
             }
+            header?.invoke()
             Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = 16.dp)) { content() }
         }
     }
@@ -1145,6 +1168,9 @@ fun levelsOf(state: JsonObject?): List<LevelView> =
             (level["volume"] as? JsonPrimitive)?.contentOrNull?.toIntOrNull() ?: 0,
         )
     }
+
+/** Settings' tabs on the phone (plan 5.13), the common ones first. */
+private val SETTINGS_TABS = listOf("Look", "Dock", "Screen", "While live", "This phone")
 
 /** A section of the Look sheet (plan 5.9): a line, then its name, so the groups read apart. */
 @Composable
