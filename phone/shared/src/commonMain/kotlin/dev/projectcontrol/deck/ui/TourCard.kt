@@ -38,11 +38,11 @@ fun TourCard(step: Int, onNext: () -> Unit, onSkip: () -> Unit) {
     Column(
         Modifier
             .fillMaxWidth()
-            .padding(vertical = 6.dp)
+            .padding(vertical = 8.dp)
             .background(Midnight.surface2, RoundedCornerShape(Radius.m))
             .border(1.dp, Midnight.accent, RoundedCornerShape(Radius.m))
             .padding(12.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         BasicText(
             t(title) + "  ·  ${step + 1}/${TOUR.size}",

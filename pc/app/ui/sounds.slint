@@ -66,9 +66,9 @@ export component SoundsScreen inherits Rectangle {
             width: sv.visible-width;
             padding-left: Theme.side(sv.visible-width);
             padding-right: Theme.side(sv.visible-width);
-            padding-top: 28px;
+            padding-top: 32px;
             padding-bottom: 32px;
-            spacing: 16px;
+            spacing: Theme.space-6;
             alignment: start;
 
             HorizontalLayout {
@@ -99,7 +99,7 @@ export component SoundsScreen inherits Rectangle {
 
             Card {
                 HorizontalLayout {
-                    spacing: 10px;
+                    spacing: 12px;
                     Text {
                         text: "All sounds: " + root.model.master + "%";
                         font-size: Theme.type-body-l;
@@ -116,11 +116,12 @@ export component SoundsScreen inherits Rectangle {
 
             Card {
                 VerticalLayout {
-                    spacing: 10px;
+                    spacing: Theme.space-5;
                     HorizontalLayout {
-                        spacing: 10px;
+                        spacing: 12px;
                         VerticalLayout {
                             horizontal-stretch: 1;
+                            spacing: 2px;
                             Text { text: "Play both"; font-size: Theme.type-body-l; font-weight: 600; color: Theme.text; }
                             Text {
                                 text: root.model.both ? "A sound tapped while another plays joins it" : "A sound tapped while another plays stops the first";
@@ -132,9 +133,10 @@ export component SoundsScreen inherits Rectangle {
                         Switch { on: root.model.both; label: "Play both"; toggled(on) => { root.both(on); } }
                     }
                     HorizontalLayout {
-                        spacing: 10px;
+                        spacing: 12px;
                         VerticalLayout {
                             horizontal-stretch: 1;
+                            spacing: 2px;
                             Text { text: "Quieter music while a sound plays"; font-size: Theme.type-body-l; font-weight: 600; color: Theme.text; }
                             Text {
                                 text: "OBS's desktop sound goes down while a sound plays, and back after";
@@ -146,7 +148,7 @@ export component SoundsScreen inherits Rectangle {
                         Switch { on: root.model.duck; label: "Quieter music while a sound plays"; toggled(on) => { root.duck(on); } }
                     }
                     HorizontalLayout {
-                        spacing: 10px;
+                        spacing: 12px;
                         Text {
                             text: "Show as";
                             font-size: Theme.type-body-l;
@@ -212,9 +214,9 @@ export component SoundsScreen inherits Rectangle {
                 spacing: 12px;
                 for row in root.model.rows: Card {
                     VerticalLayout {
-                        spacing: 10px;
+                        spacing: 12px;
                         HorizontalLayout {
-                            spacing: 10px;
+                            spacing: 12px;
                             VerticalLayout {
                                 horizontal-stretch: 1;
                                 alignment: center;
@@ -249,9 +251,9 @@ export component SoundsScreen inherits Rectangle {
                             Button { text: "Remove"; compact: true; clicked => { root.remove(row.id); } }
                         }
                         if root.open == row.id: VerticalLayout {
-                            spacing: 10px;
+                            spacing: 12px;
                             HorizontalLayout {
-                                spacing: 10px;
+                                spacing: 12px;
                                 Text { text: "Group"; font-size: Theme.type-body; color: Theme.text; vertical-alignment: center; width: 110px; }
                                 LineEdit {
                                     width: 220px;
@@ -263,17 +265,17 @@ export component SoundsScreen inherits Rectangle {
                                 Text { text: "Press Enter to keep it"; font-size: Theme.type-label; color: Theme.text-2; vertical-alignment: center; }
                             }
                             HorizontalLayout {
-                                spacing: 10px;
+                                spacing: 12px;
                                 Text { text: "On phones"; font-size: Theme.type-body; color: Theme.text; vertical-alignment: center; horizontal-stretch: 1; }
                                 Switch { on: row.shown; label: "Show " + row.name + " on phones"; toggled(on) => { root.shown(row.id, on); } }
                             }
                             HorizontalLayout {
-                                spacing: 10px;
+                                spacing: 12px;
                                 Text { text: "Fade in and out"; font-size: Theme.type-body; color: Theme.text; vertical-alignment: center; horizontal-stretch: 1; }
                                 Switch { on: row.fade; label: "Fade " + row.name + " in and out"; toggled(on) => { root.fade(row.id, on); } }
                             }
                             HorizontalLayout {
-                                spacing: 10px;
+                                spacing: 12px;
                                 Text { text: "Starts at " + row.start + " s"; font-size: Theme.type-body; color: Theme.text; vertical-alignment: center; horizontal-stretch: 1; }
                                 Button { text: "−1 s"; compact: true; description: "Start 1 second sooner"; clicked => { root.trim-start(row.id, -1000); } }
                                 Button { text: "−0.1"; compact: true; description: "Start a tenth of a second sooner"; clicked => { root.trim-start(row.id, -100); } }
@@ -281,7 +283,7 @@ export component SoundsScreen inherits Rectangle {
                                 Button { text: "+1 s"; compact: true; description: "Start 1 second later"; clicked => { root.trim-start(row.id, 1000); } }
                             }
                             HorizontalLayout {
-                                spacing: 10px;
+                                spacing: 12px;
                                 Text { text: "Plays for: " + row.length; font-size: Theme.type-body; color: Theme.text; vertical-alignment: center; horizontal-stretch: 1; }
                                 Button { text: "Shorter"; compact: true; description: "Play it for less time"; clicked => { root.length(row.id, -1); } }
                                 Button { text: "Longer"; compact: true; description: "Play it for more time"; clicked => { root.length(row.id, 1); } }

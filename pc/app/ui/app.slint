@@ -183,8 +183,8 @@ component StatusCard inherits Rectangle {
     accessible-label: root.side.chip + ". " + root.side.obs + ". " + root.side.phones + ".";
     accessible-live-region: polite;
     HorizontalLayout {
-        padding-left: 10px;
-        padding-right: 10px;
+        padding-left: 12px;
+        padding-right: 12px;
         spacing: 8px;
         Dot {
             y: (parent.height - self.height) / 2;
@@ -200,12 +200,12 @@ component StatusCard inherits Rectangle {
             horizontal-stretch: 1;
         }
         HorizontalLayout {
-            spacing: 3px;
+            spacing: 4px;
             Icon { y: (parent.height - self.height) / 2; path: Icons.live; size: 14px; color: Theme.text-2; }
             Dot { y: (parent.height - self.height) / 2; tint: root.side.obs-ok ? Theme.ok : Theme.text-3; }
         }
         HorizontalLayout {
-            spacing: 3px;
+            spacing: 4px;
             Icon { y: (parent.height - self.height) / 2; path: Icons.phone; size: 14px; color: Theme.text-2; }
             Dot { y: (parent.height - self.height) / 2; tint: root.side.phones-ok ? Theme.ok : Theme.text-3; }
         }
@@ -423,7 +423,7 @@ component TopBar inherits Rectangle {
     HorizontalLayout {
         x: Bar.fold-to + 8px;
         height: parent.height;
-        spacing: 10px;
+        spacing: 12px;
         Rectangle {
             y: (parent.height - self.height) / 2;
             width: 24px;
@@ -568,8 +568,8 @@ component GoLiveDialog inherits Rectangle {
         accessible-label: "Go live?";
         TouchArea { }
         box := VerticalLayout {
-            padding: 22px;
-            spacing: 14px;
+            padding: 24px;
+            spacing: 16px;
             Text {
                 text: root.model.check-total - root.model.check-done == 1 ? "Go live with 1 thing to check?" : "Go live with " + (root.model.check-total - root.model.check-done) + " things to check?";
                 font-size: Theme.type-subtitle;
@@ -581,7 +581,7 @@ component GoLiveDialog inherits Rectangle {
                 item: row;
             }
             HorizontalLayout {
-                spacing: 10px;
+                spacing: 12px;
                 alignment: end;
                 Button {
                     text: "Not now";
@@ -636,8 +636,8 @@ component CloseDialog inherits Rectangle {
         accessible-label: "Keep running?";
         TouchArea { }
         close-box := VerticalLayout {
-            padding: 22px;
-            spacing: 14px;
+            padding: 24px;
+            spacing: 16px;
             Text {
                 text: "Keep " + root.app-name + " running?";
                 font-size: Theme.type-subtitle;
@@ -656,7 +656,7 @@ component CloseDialog inherits Rectangle {
                 checked <=> root.remember;
             }
             HorizontalLayout {
-                spacing: 10px;
+                spacing: 12px;
                 alignment: end;
                 Button {
                     text: "Quit";
@@ -828,12 +828,12 @@ component FirstRun inherits Rectangle {
         accessible-label: "Step " + (root.step + 1) + " of 4";
         box := VerticalLayout {
             padding: 24px;
-            spacing: 14px;
+            spacing: 16px;
             VerticalLayout {
-                spacing: 14px;
+                spacing: 16px;
                 // Where you are: four steps, each named, done ones ticked
                 HorizontalLayout {
-                    spacing: 6px;
+                    spacing: 8px;
                     for name[index] in ["What it's for", "Pair your phone", "Starting deck", "Try it"]: Rectangle {
                         height: 26px;
                         border-radius: 13px;
@@ -953,7 +953,7 @@ component FirstRun inherits Rectangle {
                         Rectangle { }
                     }
                     if root.by-hand && root.settings.uses-obs && !root.settings.obs-connected: VerticalLayout {
-                        spacing: 6px;
+                        spacing: 8px;
                         for line[index] in [
                             "In OBS, open Tools › WebSocket Server Settings.",
                             "Tick Enable WebSocket server, then click OK.",
@@ -973,7 +973,7 @@ component FirstRun inherits Rectangle {
                     }
                     // Panic's scene, once OBS's list is here
                     if root.settings.uses-obs && root.settings.obs-connected && root.settings.scenes.length > 1: HorizontalLayout {
-                        spacing: 10px;
+                        spacing: 12px;
                         Text {
                             text: "Panic cuts to";
                             font-size: Theme.type-body;
@@ -1006,7 +1006,7 @@ component FirstRun inherits Rectangle {
                         }
                     }
                     VerticalLayout {
-                        spacing: 10px;
+                        spacing: 12px;
                         horizontal-stretch: 1;
                         alignment: start;
                         SetupCard {
@@ -1044,7 +1044,7 @@ component FirstRun inherits Rectangle {
                                 }
                                 HorizontalLayout {
                                     padding: 12px;
-                                    spacing: 10px;
+                                    spacing: 12px;
                                     VerticalLayout {
                                         spacing: 2px;
                                         horizontal-stretch: 1;
@@ -1181,7 +1181,7 @@ component PairQuestion inherits Rectangle {
         accessible-label: "Pair " + root.phone + "?";
         box := VerticalLayout {
             padding: 24px;
-            spacing: 14px;
+            spacing: 16px;
             Text {
                 text: "Pair " + root.phone + "?";
                 font-size: Theme.type-subtitle;
@@ -1207,7 +1207,7 @@ component PairQuestion inherits Rectangle {
                 accessible-label: "The number: " + root.code;
             }
             HorizontalLayout {
-                spacing: 10px;
+                spacing: 12px;
                 alignment: end;
                 Button {
                     text: "No";
@@ -1612,8 +1612,8 @@ export component AppWindow inherits Window {
             VerticalLayout {
                 padding-left: 12px;
                 padding-right: 12px;
-                padding-top: 14px;
-                padding-bottom: 14px;
+                padding-top: 16px;
+                padding-bottom: 16px;
                 spacing: 12px;
                 VerticalLayout {
                     spacing: 2px;
@@ -1667,8 +1667,8 @@ export component AppWindow inherits Window {
                     background: Theme.surface-1;
                     HorizontalLayout {
                         padding-left: 12px;
-                        padding-right: 10px;
-                        spacing: 10px;
+                        padding-right: 12px;
+                        spacing: 12px;
                         Icon {
                             y: (parent.height - self.height) / 2;
                             path: Icons.shield;

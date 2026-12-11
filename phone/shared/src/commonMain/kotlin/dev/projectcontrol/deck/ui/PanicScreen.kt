@@ -110,10 +110,10 @@ fun PanicSheet(
                 else -> Triple("✗", Midnight.liveText, t("Didn't work"))
             }
             Column(
-                Modifier.fillMaxWidth().background(Midnight.surface1, RoundedCornerShape(Radius.m)).padding(14.dp),
+                Modifier.fillMaxWidth().background(Midnight.surface1, RoundedCornerShape(Radius.m)).padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     BasicText(mark, style = TextStyle(color = colour, fontSize = Type.titleS, fontWeight = FontWeight.Bold))
                     Column(Modifier.weight(1f)) {
                         BasicText(t(line.words), style = TextStyle(color = Midnight.text, fontSize = Type.bodyL))
@@ -161,7 +161,7 @@ fun HoldToEnd(onEnd: () -> Unit) {
         }
     }
     val words = t("Hold to end the stream")
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Box(
             Modifier
                 .fillMaxWidth()
@@ -216,7 +216,7 @@ fun PanicAsk(onHide: () -> Unit, onCancel: () -> Unit, onPart: (String) -> Unit 
                 Modifier.fillMaxWidth().heightIn(min = 56.dp)
                     .background(Midnight.surface2, RoundedCornerShape(Radius.m))
                     .clickable(role = Role.Button) { onPart(part) }
-                    .padding(horizontal = 16.dp, vertical = 10.dp),
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column {

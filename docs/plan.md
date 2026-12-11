@@ -2,7 +2,7 @@
 
 Everything the owner asked for, once each, in the order we build it. Every item has a number (phase.item) that stays the same, so "do 4.2" always means the same thing. New wishes get the next free number in the phase they belong to; the Inbox at the end records who asked and when.
 
-**Now:** 4.13. **Next:** 5.7, 4.8, 4.10, 4.9, 4.12, 2.6, then phases 7 and 9 (owner, 10 Dec: the whole list, without stopping). Phase 3 (the website) goes with the next major release.
+**Now:** 5.7. **Next:** 4.8, 4.10, 4.9, 4.12, 2.6, then phases 7 and 9 (owner, 10 Dec: the whole list, without stopping). Phase 3 (the website) goes with the next major release.
 
 **Order of phases:** 1, 2, 4, 9, 5, 6, 7; 3 with the next major release; 8 when the owner tries it.
 
@@ -78,7 +78,7 @@ The base every screen is drawn with, so it comes before the layouts. Pictures go
 | 4.10 | **Standard form controls** (owner, 10 Dec): text boxes, radio buttons, checkboxes, switches, drop-downs, sliders, file and date pickers drawn to one professional standard (Fluent 2 on the PC, Material 3 on the phone, the same on the website): sizes, focus ring, error and disabled states, labels. **As the owner's sample (10 Dec):** label above the box, a rounded dark field with a bright accent focus ring, a drop-down list in a raised panel with the row under the mouse lit, tags as coloured chips with ×, a box with a fixed prefix (https://), steppers with units, a segmented control, checkboxes (empty, ticked, part), switches with a word beside them, an icon toggle, a slider, a full-width main button | To do |
 | 4.11 | **One design system for all three** (owner, 10 Dec): the same spacing, margins, padding, type sizes, corner roundness and colours in the PC app, the phone app and the website, from one token list; every text and icon colour at least WCAG AA (AAA for body text where it can be), checked by a test | Done (0.67.0): `docs/design/tokens.json` holds spacing, corners, a nine-step type scale (12 to 40), motion, the tap target and the contrast targets; the PC (`Theme.type-…`), the phone (`Type.…`, `Motion`) and the website (`--type-…`) carry exactly those, and every word in both apps is sized from the scale (`tests/tokens.test.mjs`). Body text is checked at AAA (7:1) |
 | 4.12 | **Logo and app icons** (owner, 10 Dec): a new KreZ mark, drawn from scratch in the style of the owner's sample (a bold, geometric K whose strokes sweep like a Z, white on black); the sample is a watermarked stock logo, so it is a reference for the style only and is never traced or copied. From the one mark: the PC app's icon (.ico at every Windows size, the window, taskbar, tray and installer), the Android launcher icon (adaptive, with a monochrome layer), the website's favicon and header | To do |
-| 4.13 | **White space** (owner, 10 Dec): both apps get room to breathe: more padding inside cards and panels, bigger gaps between sections and groups, more line spacing, fewer things per row; drawn from 4.11's spacing scale | To do |
+| 4.13 | **White space** (owner, 10 Dec): both apps get room to breathe: more padding inside cards and panels, bigger gaps between sections and groups, more line spacing, fewer things per row; drawn from 4.11's spacing scale | Done (0.67.0): every gap on the 4 px grid in both apps (206 off-grid gaps moved); cards 20 px inside, Settings sections 24 px, 24 px between groups on every PC page, settings rows 64 px; on the phone each group's label has 20 dp above it. The phone's screens get their full redraw in 5.7 |
 
 ## Phase 5: the phone deck
 

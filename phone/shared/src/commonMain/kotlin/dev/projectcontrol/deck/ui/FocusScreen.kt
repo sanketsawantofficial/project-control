@@ -103,7 +103,7 @@ private fun SignFollows(on: Boolean, onChange: (Boolean) -> Unit) {
         BasicText(
             t(if (on) "On" else "Off"),
             style = TextStyle(color = if (on) Midnight.bg else Midnight.text2, fontSize = Type.body, fontWeight = FontWeight.Medium),
-            modifier = Modifier.background(if (on) Midnight.accent else Midnight.surface3, RoundedCornerShape(Radius.m)).padding(horizontal = 12.dp, vertical = 6.dp),
+            modifier = Modifier.background(if (on) Midnight.accent else Midnight.surface3, RoundedCornerShape(Radius.m)).padding(horizontal = 12.dp, vertical = 8.dp),
         )
     }
 }

@@ -119,7 +119,7 @@ fun PlanPage(
         val brb = breakScene(scenes)
         if (breakFrom != null) {
             Row(
-                Modifier.fillMaxWidth().background(Midnight.surface2, RoundedCornerShape(Radius.m)).padding(10.dp),
+                Modifier.fillMaxWidth().background(Midnight.surface2, RoundedCornerShape(Radius.m)).padding(12.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
@@ -133,7 +133,7 @@ fun PlanPage(
             val part = plan.getOrNull(run.index)
             val left = partLeft(plan, run, now)
             Column(
-                Modifier.fillMaxWidth().background(if (left > 0) Midnight.surface2 else Midnight.liveLine, RoundedCornerShape(Radius.m)).padding(14.dp),
+                Modifier.fillMaxWidth().background(if (left > 0) Midnight.surface2 else Midnight.liveLine, RoundedCornerShape(Radius.m)).padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 BasicText("${run.index + 1}/${plan.size}  " + (part?.name ?: ""), style = TextStyle(color = Midnight.text2, fontSize = Type.body))
@@ -169,12 +169,12 @@ fun PlanPage(
 
 @Composable
 private fun PartRow(part: Part, scenes: List<String>, onChange: (Part) -> Unit, onRemove: () -> Unit) {
-    Column(Modifier.fillMaxWidth().background(Midnight.surface1, RoundedCornerShape(Radius.m)).padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+    Column(Modifier.fillMaxWidth().background(Midnight.surface1, RoundedCornerShape(Radius.m)).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             BasicTextField(
                 part.name,
                 { onChange(part.copy(name = it.take(40))) },
-                modifier = Modifier.weight(1f).background(Midnight.surface2, RoundedCornerShape(Radius.s)).padding(10.dp),
+                modifier = Modifier.weight(1f).background(Midnight.surface2, RoundedCornerShape(Radius.s)).padding(12.dp),
                 singleLine = true,
                 textStyle = TextStyle(color = Midnight.text, fontSize = Type.bodyL),
                 cursorBrush = SolidColor(Midnight.accent),
@@ -185,7 +185,7 @@ private fun PartRow(part: Part, scenes: List<String>, onChange: (Part) -> Unit, 
             PlanButton("✕", false, Modifier.semantics { contentDescription = "Remove" }, onRemove)
         }
         if (scenes.isNotEmpty()) {
-            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 PlanButton(t("No scene"), part.scene == null, Modifier) { onChange(part.copy(scene = null)) }
                 scenes.forEach { scene -> PlanButton(scene, scene == part.scene, Modifier) { onChange(part.copy(scene = scene)) } }
             }
@@ -202,7 +202,7 @@ private fun PlanButton(words: String, main: Boolean, modifier: Modifier, onClick
             .heightIn(min = 44.dp)
             .background(if (main) Midnight.accent else Midnight.surface3, RoundedCornerShape(Radius.s))
             .clickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = 12.dp),
+            .padding(horizontal = 16.dp, vertical = 12.dp),
     )
 }
 

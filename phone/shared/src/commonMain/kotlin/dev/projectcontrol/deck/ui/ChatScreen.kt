@@ -103,7 +103,7 @@ fun ChatPage(
         }
         if (pinned != null) {
             Row(
-                Modifier.padding(top = 8.dp).fillMaxWidth().background(Midnight.surface2, RoundedCornerShape(Radius.s)).padding(start = 10.dp),
+                Modifier.padding(top = 8.dp).fillMaxWidth().background(Midnight.surface2, RoundedCornerShape(Radius.s)).padding(start = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column(Modifier.weight(1f)) {
@@ -128,7 +128,7 @@ fun ChatPage(
                 Pill(t("Undo"), false) { onUndoHide(); justHid = false }
             }
         }
-        LazyColumn(Modifier.weight(1f).padding(top = 8.dp), state = list, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        LazyColumn(Modifier.weight(1f).padding(top = 8.dp), state = list, verticalArrangement = Arrangement.spacedBy(8.dp)) {
             if (shown.isEmpty()) {
                 item {
                     BasicText(
@@ -153,7 +153,7 @@ fun ChatPage(
 @Composable
 private fun Line(line: ChatLine) {
     val nameColor = line.color.takeIf { it.length == 7 }?.let { Color(("FF" + it.drop(1)).toLong(16)) } ?: Midnight.link
-    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         BasicText(chatTag(line.platform), style = TextStyle(color = Midnight.text2, fontSize = Type.caption))
         if (line.paid) BasicText("$", style = TextStyle(color = Midnight.okText, fontSize = Type.label, fontWeight = FontWeight.Bold))
         BasicText(line.name, style = TextStyle(color = nameColor, fontSize = Type.bodyL, fontWeight = FontWeight.SemiBold))
@@ -169,6 +169,6 @@ private fun Pill(words: String, chosen: Boolean, onClick: () -> Unit) {
         modifier = Modifier
             .background(if (chosen) Midnight.accent else Midnight.surface3, RoundedCornerShape(20.dp))
             .clickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = 12.dp),
+            .padding(horizontal = 16.dp, vertical = 12.dp),
     )
 }
