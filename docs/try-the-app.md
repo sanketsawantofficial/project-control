@@ -132,6 +132,7 @@ What to try on your laptop and phone, and what to tell me. About 30 minutes.
 89. **Your picture:** on the PC, Settings › Profile, **Choose a picture…** and pick a photo. Does it show round in Settings, and on the phone beside the deck's name? Press **Remove**: does the phone show the first letter of your name instead?
 90. **Tab options:** in Edit deck, each tab has **⋯**. On a page pick **Rename**: does its name turn into a box you type in (Enter keeps it)? Try **Move right** and **Remove page**, and on a deck **Rename** and **Remove deck**.
 91. **Sounds:** the grid and list buttons switch the view. On a pad, **⋯** › **Rename**: type and press Enter. Drag the **Volume** slider, then **Stop all sounds** while one plays. The sliders button opens **Play both** and **Quieter music**.
+92. **No sound by itself:** play a sound into OBS and let it finish. Close OBS and open it again: does it stay quiet? (A sound played with an older version may play once more; after one sound with this version, it stops.)
 
 ## Tell me
 
