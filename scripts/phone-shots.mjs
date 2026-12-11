@@ -19,6 +19,7 @@ const PINNED = "/opt/gradle-9.9.1/bin/gradle";
 const GRADLE = existsSync(PINNED) ? PINNED : "gradle";
 // The picture the test draws, then the website's file name
 export const FOR_SITE = [
+  ["phone-pair", "pair"],
   ["phone-deck", "deck"],
   ["phone-guard", "mic-guard"],
   ["phone-chat", "chat"],

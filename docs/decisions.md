@@ -19,6 +19,10 @@ From the review of 15 November 2026; on hold until there is a working product (C
 
 Decisions up to 22 November 2026, from the first app, are in [decisions-archive.md](decisions-archive.md).
 
+## 11 December 2026: each phone keeps its own text size (plan 5.7)
+
+The PC's Text size (90 to 120%, plan 6.9) is not sent to phones: each phone keeps its own, 100 to 200%, now an A to A slider in Look. A phone sits further away than the PC's screen and differs in size, and an old phone across a desk needs the bigger sizes the PC doesn't offer.
+
 ## 10 December 2026: one token list (plan 4.11)
 
 - `docs/design/tokens.json` is the one list of spacing, corners, type sizes and motion for the PC app, the phone and the website; a test fails if any of them differs.

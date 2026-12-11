@@ -118,6 +118,15 @@ class PhoneShots {
 
     @Test
     fun screens() {
+        // The name from product.toml, never typed
+        val app = Regex("(?m)^APP_NAME = \"([^\"]+)\"").find(java.io.File("../../product.toml").readText())!!.groupValues[1]
+        shoot("phone-pair") {
+            dev.projectcontrol.deck.ui.PairScreen(
+                app, "Pair with your PC",
+                "On your PC, open $app, then Phones, Add a phone. Scan the QR code it shows. Your phone and PC must be on the same Wi-Fi.",
+                "Scan the QR code", {}, "Pair without the camera", {}, "Skip for now", {},
+            )
+        }
         shoot("phone-deck") { DeckScreen(deck, live, onPress = {}, onPanic = {}) }
         shoot("phone-guard") {
             DeckScreen(
