@@ -31,7 +31,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
@@ -102,7 +101,7 @@ fun PanicSheet(
             failed == 0 -> t("Hidden")
             else -> t("Some didn't hide")
         }
-        BasicText(title, style = TextStyle(color = Midnight.text, fontSize = Type.titleL, fontWeight = FontWeight.SemiBold))
+        BasicText(title, style = TextRole.pageTitle)
         items?.forEach { line ->
             val (mark, colour, status) = when {
                 line.back -> Triple("↩", Midnight.text2, t("Back"))
@@ -110,13 +109,13 @@ fun PanicSheet(
                 else -> Triple("✗", Midnight.liveText, t("Didn't work"))
             }
             Column(
-                Modifier.fillMaxWidth().background(Midnight.surface1, RoundedCornerShape(Radius.m)).padding(16.dp),
+                Modifier.fillMaxWidth().background(Midnight.surface1, Shapes.m).padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     BasicText(mark, style = TextStyle(color = colour, fontSize = Type.titleS, fontWeight = FontWeight.Bold))
                     Column(Modifier.weight(1f)) {
-                        BasicText(t(line.words), style = TextStyle(color = Midnight.text, fontSize = Type.bodyL))
+                        BasicText(t(line.words), style = TextRole.bodyL)
                         BasicText(status, style = TextStyle(color = colour, fontSize = Type.body))
                     }
                     if (line.ok && !line.back) {
@@ -166,7 +165,7 @@ fun HoldToEnd(onEnd: () -> Unit) {
             Modifier
                 .fillMaxWidth()
                 .heightIn(min = 56.dp)
-                .background(Midnight.surface2, RoundedCornerShape(Radius.m))
+                .background(Midnight.surface2, Shapes.m)
                 .semantics {
                     contentDescription = words
                     customActions = listOf(CustomAccessibilityAction(words) { onEnd(); true })
@@ -180,12 +179,12 @@ fun HoldToEnd(onEnd: () -> Unit) {
                 },
             contentAlignment = Alignment.CenterStart,
         ) {
-            Box(Modifier.fillMaxWidth(fill).heightIn(min = 56.dp).background(Midnight.live, RoundedCornerShape(Radius.m)))
-            BasicText(words, Modifier.padding(16.dp), style = TextStyle(color = Midnight.text, fontSize = Type.bodyL, fontWeight = FontWeight.SemiBold))
+            Box(Modifier.fillMaxWidth(fill).heightIn(min = 56.dp).background(Midnight.live, Shapes.m))
+            BasicText(words, Modifier.padding(16.dp), style = TextRole.heading)
         }
         BasicText(
             t("Keep your finger down until the bar fills. A quick tap does nothing. Panic is free, always."),
-            style = TextStyle(color = Midnight.text2, fontSize = Type.label),
+            style = TextRole.label,
         )
     }
 }
@@ -208,20 +207,20 @@ fun PanicAsk(onHide: () -> Unit, onCancel: () -> Unit, onPart: (String) -> Unit 
         Modifier.fillMaxSize().background(Midnight.bg).safeDrawingPadding().verticalScroll(rememberScrollState()).padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
     ) {
-        BasicText(t("Hide the stream now?"), style = TextStyle(color = Midnight.text, fontSize = Type.titleL, fontWeight = FontWeight.SemiBold))
-        BasicText(t("Pick what to hide. One tap does it."), style = TextStyle(color = Midnight.text2, fontSize = Type.bodyL))
+        BasicText(t("Hide the stream now?"), style = TextRole.pageTitle)
+        BasicText(t("Pick what to hide. One tap does it."), style = TextRole.mutedL)
         Button("Hide everything", Midnight.live, Color.White, onHide)
         PANIC_PARTS.forEach { (part, label, hint) ->
             Row(
                 Modifier.fillMaxWidth().heightIn(min = 56.dp)
-                    .background(Midnight.surface2, RoundedCornerShape(Radius.m))
+                    .background(Midnight.surface2, Shapes.m)
                     .clickable(role = Role.Button) { onPart(part) }
                     .padding(horizontal = 16.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column {
                     BasicText(t(label), style = TextStyle(color = Midnight.text, fontSize = Type.bodyL, fontWeight = FontWeight.Medium))
-                    BasicText(t(hint), style = TextStyle(color = Midnight.text2, fontSize = Type.label))
+                    BasicText(t(hint), style = TextRole.label)
                 }
             }
         }

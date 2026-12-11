@@ -1,26 +1,19 @@
 ---
 // The install guide: nine steps with pictures.
 import { build, buildLine, size } from "../lib/build";
+import PageHead from "../components/PageHead.astro";
+import Brand from "../components/Brand.astro";
 ---
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#0A0912">
-<title>Install guide · {build.name}</title>
-<meta name="description" content="Step by step, with pictures: install the stream controller, connect your phone, check your mic and add Panic to OBS.">
-<link rel="icon" href="logo.svg" type="image/svg+xml">
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="apple-touch-icon" href="icon-192.png">
-<link rel="stylesheet" href="design.css">
-<link rel="stylesheet" href="site.css">
+<PageHead title={`Install guide · ${build.name}`} description="Step by step, with pictures: install the stream controller, connect your phone, check your mic and add Panic to OBS." cover={false} />
 </head>
 <body class="guide-page">
 
 <nav class="top">
   <div class="wrap top-row">
-    <a class="brand" href="index.html"><img src="logo.svg" alt="" width="32" height="32"><span>{build.name}</span></a>
+    <Brand href="index.html" />
     <div class="top-links">
       <a class="keep" href="docs/index.html">Docs</a>
       <a href="index.html#app">The app</a>
@@ -159,7 +152,7 @@ import { build, buildLine, size } from "../lib/build";
 </div>
 
 <footer class="wrap foot">
-  <div class="brand"><a class="quiet-link" href={build.owner} rel="nofollow" tabindex="-1" aria-hidden="true"><img src="logo.svg" alt="" width="24" height="24"></a><span>{build.name} {build.version}</span></div>
+  <Brand owner />
   <nav class="foot-links"><a href="index.html">Home</a><a href="docs/index.html">Docs</a><a href="index.html#new">What's new</a><a href="index.html#help">Help</a><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a></nav>
   <p>Works with OBS Studio. Not made by or affiliated with the OBS Project.</p>
 </footer>

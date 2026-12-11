@@ -4,7 +4,7 @@
 // list on a raised panel with the row under the mouse lit, and every state in words or
 // shape as well as colour.
 import { Theme, Icons } from "theme.slint";
-import { Icon } from "parts.slint";
+import { Icon, Body, Strong } from "parts.slint";
 
 // The field's look, shared by the text box and the drop-down
 component FieldBox inherits Rectangle {
@@ -139,11 +139,9 @@ export component Select inherits Rectangle {
         padding-left: 12px;
         padding-right: 10px;
         spacing: 8px;
-        Text {
+        Body {
             horizontal-stretch: 1;
             text: root.current-value;
-            font-size: Theme.type-body;
-            color: Theme.text;
             vertical-alignment: center;
             overflow: elide;
         }
@@ -293,10 +291,8 @@ export component Check inherits Rectangle {
                 border-color: Theme.focus;
             }
         }
-        if root.text != "": Text {
+        if root.text != "": Body {
             text: root.text;
-            font-size: Theme.type-body;
-            color: Theme.text;
             vertical-alignment: center;
             wrap: word-wrap;
             horizontal-stretch: 1;
@@ -403,12 +399,9 @@ export component Stepper inherits Rectangle {
                 clicked => { root.changed-to(max(root.minimum, root.value - root.step)); }
             }
         }
-        Text {
+        Strong {
             horizontal-stretch: 1;
             text: root.value + (root.unit == "" ? "" : " " + root.unit);
-            font-size: Theme.type-body;
-            font-weight: 600;
-            color: Theme.text;
             horizontal-alignment: center;
             vertical-alignment: center;
         }

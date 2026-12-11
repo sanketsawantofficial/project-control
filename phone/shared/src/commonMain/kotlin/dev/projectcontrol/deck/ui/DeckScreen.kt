@@ -419,7 +419,7 @@ fun DeckScreen(
             val lookWords = t("Look and this phone")
             Box(
                 Modifier.size(48.dp)
-                    .background(if (showLook) Midnight.surface3 else Midnight.surface1, RoundedCornerShape(Radius.m))
+                    .background(if (showLook) Midnight.surface3 else Midnight.surface1, Shapes.m)
                     .clickable(role = Role.Button) { showLook = !showLook }
                     .semantics { contentDescription = lookWords },
                 contentAlignment = Alignment.Center,
@@ -440,7 +440,7 @@ fun DeckScreen(
         }
         if (!side && hasRow) tabStrip(Modifier.padding(vertical = 8.dp))
         if (showLevels) Column(Modifier.heightIn(max = 300.dp).verticalScroll(rememberScrollState())) {
-            BasicText(t("Each step of the dial"), modifier = Modifier.padding(top = Space.x2, bottom = Space.x1), style = TextStyle(color = Midnight.text2, fontSize = Type.label))
+            BasicText(t("Each step of the dial"), modifier = Modifier.padding(top = Space.x2, bottom = Space.x1), style = TextRole.label)
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 DialStep.entries.forEach { each -> Chip(each.words, each == dialStep) { dialStep = each } }
             }
@@ -451,7 +451,7 @@ fun DeckScreen(
         if (hasShift && !showSounds) {
             Row(Modifier.padding(bottom = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Chip("Shift", shiftOn) { shiftOn = !shiftOn }
-                if (shiftOn) BasicText(t("The next tap runs a key's Shift job"), style = TextStyle(color = Midnight.text2, fontSize = Type.label))
+                if (shiftOn) BasicText(t("The next tap runs a key's Shift job"), style = TextRole.label)
             }
         }
         for ((kind, words) in alerts) {
@@ -469,12 +469,12 @@ fun DeckScreen(
             val words = "${t("Mic Guard paused until")} $pausedUntil"
             Row(
                 Modifier.fillMaxWidth().padding(top = 8.dp)
-                    .background(Midnight.surface2, RoundedCornerShape(Radius.m))
+                    .background(Midnight.surface2, Shapes.m)
                     .semantics { contentDescription = words }
                     .padding(horizontal = 12.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                BasicText(words, modifier = Modifier.weight(1f), style = TextStyle(color = Midnight.text2, fontSize = Type.body))
+                BasicText(words, modifier = Modifier.weight(1f), style = TextRole.muted)
                 AlertButton(t("Turn on now"), Midnight.surface3, onGuardResume)
             }
         }
@@ -566,7 +566,7 @@ fun DeckScreen(
         val soundTest = soundTestOn(state)
         if (showSounds && soundTest) {
             Row(
-                Modifier.fillMaxWidth().padding(top = 8.dp).background(Midnight.surface2, RoundedCornerShape(Radius.m)).padding(horizontal = 12.dp, vertical = 8.dp),
+                Modifier.fillMaxWidth().padding(top = 8.dp).background(Midnight.surface2, Shapes.m).padding(horizontal = 12.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 BasicText(t("Test mode: only you hear sounds"), modifier = Modifier.weight(1f), style = TextStyle(color = Midnight.text, fontSize = Type.body))
@@ -579,7 +579,7 @@ fun DeckScreen(
             BasicText(
                 t("No sounds yet. Add them on your PC: Sounds, Add a sound."),
                 modifier = Modifier.padding(vertical = 8.dp),
-                style = TextStyle(color = Midnight.text2, fontSize = Type.bodyL),
+                style = TextRole.mutedL,
             )
         }
         if (showSounds && playing != null) {
@@ -595,7 +595,7 @@ fun DeckScreen(
         if (!side) BottomBar(deck, state, canUndo, press, onMic, onUndo, onPanic, rail = false, panicLeft = panicLeft, pins = barKeys(deck, pageLayout), showWords = options.barWords)
     }
     if (side) BottomBar(deck, state, canUndo, press, onMic, onUndo, onPanic, rail = true, pins = barKeys(deck, pageLayout), showWords = options.barWords)
-    if (beside) Column(Modifier.width(SIDE_PANEL_WIDTH.dp).fillMaxHeight().background(Midnight.surface1, RoundedCornerShape(Radius.l)).padding(12.dp)) {
+    if (beside) Column(Modifier.width(SIDE_PANEL_WIDTH.dp).fillMaxHeight().background(Midnight.surface1, Shapes.l).padding(12.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             if (hasChat) Chip("Chat", panel == SidePanel.Chat) { panel = SidePanel.Chat }
             Chip("Work", panel == SidePanel.Work) { panel = SidePanel.Work }
@@ -607,20 +607,20 @@ fun DeckScreen(
             )
         } else {
             FocusPage(focus, clock, focusAsk, onFocus, onFocusBreak, onFocusStop, Modifier.weight(1f).padding(top = 8.dp), signFollows, onSignFollows)
-            BasicText(t("Desk sign") + " · " + t("on your desk sign phone"), modifier = Modifier.padding(top = Space.x5, bottom = Space.x1), style = TextStyle(color = Midnight.text2, fontSize = Type.label))
+            BasicText(t("Desk sign") + " · " + t("on your desk sign phone"), modifier = Modifier.padding(top = Space.x5, bottom = Space.x1), style = TextRole.label)
             Row(Modifier.padding(top = 4.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 DESK_SIGNS.forEach { sign -> Chip(sign, false) { onPutUpSign(sign) } }
             }
             val calls = callKeys(deck)
             if (calls.isNotEmpty()) {
-                BasicText(t("Call keys"), modifier = Modifier.padding(top = Space.x5, bottom = Space.x1), style = TextStyle(color = Midnight.text2, fontSize = Type.label))
+                BasicText(t("Call keys"), modifier = Modifier.padding(top = Space.x5, bottom = Space.x1), style = TextRole.label)
                 Row(Modifier.padding(top = 4.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     calls.forEach { key ->
                         BasicText(
                             if (key.hold) key.label + " · " + t("Hold to use") else key.label,
                             style = TextStyle(color = Midnight.text, fontSize = Type.body, fontWeight = FontWeight.Medium),
                             modifier = Modifier.heightIn(min = 48.dp)
-                                .background(Midnight.surface2, RoundedCornerShape(Radius.s))
+                                .background(Midnight.surface2, Shapes.s)
                                 .then(
                                     if (key.hold) Modifier.pointerInput(key.id) { detectTapGestures(onLongPress = { press(key) }) }
                                     else Modifier.clickable(role = Role.Button) { press(key) },
@@ -632,16 +632,16 @@ fun DeckScreen(
             }
             val snippets = snippetKeys(deck)
             if (snippets.isNotEmpty()) {
-                BasicText(t("Snippets") + " · " + t("Tap to type it on the PC"), modifier = Modifier.padding(top = Space.x5, bottom = Space.x1), style = TextStyle(color = Midnight.text2, fontSize = Type.label))
+                BasicText(t("Snippets") + " · " + t("Tap to type it on the PC"), modifier = Modifier.padding(top = Space.x5, bottom = Space.x1), style = TextRole.label)
                 Column(Modifier.padding(top = 4.dp).heightIn(max = 240.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     snippets.forEach { key ->
                         BasicText(
                             key.label,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
-                            style = TextStyle(color = Midnight.text, fontSize = Type.bodyL),
+                            style = TextRole.bodyL,
                             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
-                                .background(Midnight.surface2, RoundedCornerShape(Radius.s))
+                                .background(Midnight.surface2, Shapes.s)
                                 .clickable(role = Role.Button) { press(key) }
                                 .padding(horizontal = 12.dp, vertical = 16.dp),
                         )
@@ -654,39 +654,39 @@ fun DeckScreen(
     }
     if (showLook) BottomSheet(t("Look and this phone"), onClose = { showLook = false }) {
         val strip = pcTabs(deck, deck.pages, hasChat && !besideNow)
-        BasicText(t("Key size"), modifier = Modifier.padding(top = Space.x2, bottom = Space.x1), style = TextStyle(color = Midnight.text2, fontSize = Type.label))
+        BasicText(t("Key size"), modifier = Modifier.padding(top = Space.x2, bottom = Space.x1), style = TextRole.label)
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             KeySize.entries.forEach { size -> Chip(size.words, size == keySize) { onKeySize(size) } }
         }
-        BasicText(t("Language"), modifier = Modifier.padding(top = Space.x5, bottom = Space.x1), style = TextStyle(color = Midnight.text2, fontSize = Type.label))
+        BasicText(t("Language"), modifier = Modifier.padding(top = Space.x5, bottom = Space.x1), style = TextRole.label)
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Language.entries.forEach { each -> Chip(each.words, each == language, own = true) { onLanguage(each) } }
         }
-        BasicText(t("Text size"), modifier = Modifier.padding(top = Space.x5, bottom = Space.x1), style = TextStyle(color = Midnight.text2, fontSize = Type.label))
+        BasicText(t("Text size"), modifier = Modifier.padding(top = Space.x5, bottom = Space.x1), style = TextRole.label)
         StepSlider(TEXT_SIZES, textSize, "Text size", { size -> textSizeWords(size) }, onTextSize)
-        BasicText(textSizeWords(textSize), style = TextStyle(color = Midnight.text3, fontSize = Type.caption))
-        BasicText(t("Panic in the bar"), modifier = Modifier.padding(top = Space.x5, bottom = Space.x1), style = TextStyle(color = Midnight.text2, fontSize = Type.label))
+        BasicText(textSizeWords(textSize), style = TextRole.caption)
+        BasicText(t("Panic in the bar"), modifier = Modifier.padding(top = Space.x5, bottom = Space.x1), style = TextRole.label)
         Row(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Chip("Left", panicLeft) { onPanicLeft(true) }
             Chip("Right", !panicLeft) { onPanicLeft(false) }
         }
-        BasicText(t("Effects: Auto picks Light on a slow phone"), modifier = Modifier.padding(top = Space.x5, bottom = Space.x1), style = TextStyle(color = Midnight.text2, fontSize = Type.label))
+        BasicText(t("Effects: Auto picks Light on a slow phone"), modifier = Modifier.padding(top = Space.x5, bottom = Space.x1), style = TextRole.label)
         Row(Modifier.padding(top = 4.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Effects.entries.forEach { each -> Chip(each.words, each == effects) { onEffects(each) } }
         }
-        BasicText(t("Bar keys on this phone (up to 2)"), modifier = Modifier.padding(top = Space.x5, bottom = Space.x1), style = TextStyle(color = Midnight.text2, fontSize = Type.label))
+        BasicText(t("Bar keys on this phone (up to 2)"), modifier = Modifier.padding(top = Space.x5, bottom = Space.x1), style = TextRole.label)
         BarEditor(deck, pageLayout, onPageLayout)
-        BasicText(t("Pages on this phone: ‹ and › move them"), modifier = Modifier.padding(top = Space.x5, bottom = Space.x1), style = TextStyle(color = Midnight.text2, fontSize = Type.label))
+        BasicText(t("Pages on this phone: ‹ and › move them"), modifier = Modifier.padding(top = Space.x5, bottom = Space.x1), style = TextRole.label)
         PagesEditor(strip, pageLayout, onPageLayout)
         val scenes = deck.pages.flatMap { it.keys }.mapNotNull { it.scene }.distinct()
         if (scenes.isNotEmpty()) {
-            BasicText(t("Tally light: this phone shows whether this scene is on air, ready or recording"), modifier = Modifier.padding(top = Space.x5, bottom = Space.x1), style = TextStyle(color = Midnight.text2, fontSize = Type.label))
+            BasicText(t("Tally light: this phone shows whether this scene is on air, ready or recording"), modifier = Modifier.padding(top = Space.x5, bottom = Space.x1), style = TextRole.label)
             Row(Modifier.padding(top = 4.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Chip("Off", tallyScene == null) { onTallyScene(null) }
                 scenes.take(4).forEach { scene -> Chip(scene, scene == tallyScene, own = true) { onTallyScene(scene) } }
             }
         }
-        BasicText(t("Desk sign: this phone tells the room whether to come in"), modifier = Modifier.padding(top = Space.x5, bottom = Space.x1), style = TextStyle(color = Midnight.text2, fontSize = Type.label))
+        BasicText(t("Desk sign: this phone tells the room whether to come in"), modifier = Modifier.padding(top = Space.x5, bottom = Space.x1), style = TextRole.label)
         Row(Modifier.padding(top = 4.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             DESK_SIGNS.forEach { sign -> Chip(sign, false) { onDeskSign(sign) } }
         }
@@ -711,8 +711,8 @@ private fun ToolChip(icon: String, words: String, chosen: Boolean, onClick: () -
     Box(
         Modifier
             .size(44.dp)
-            .background(if (chosen) Midnight.surface3 else Midnight.surface1, RoundedCornerShape(Radius.s))
-            .then(if (chosen) Modifier.border(1.dp, Midnight.line2, RoundedCornerShape(Radius.s)) else Modifier)
+            .background(if (chosen) Midnight.surface3 else Midnight.surface1, Shapes.s)
+            .then(if (chosen) Modifier.border(1.dp, Midnight.line2, Shapes.s) else Modifier)
             .combinedClickable(role = Role.Button, onLongClick = { tip = true }, onClick = onClick)
             .semantics { contentDescription = said; selected = chosen },
         contentAlignment = Alignment.Center,
@@ -728,8 +728,8 @@ private fun DeckChip(name: String, chosen: Boolean, onClick: () -> Unit) {
     Row(
         Modifier
             .heightIn(min = 44.dp)
-            .background(if (chosen) Midnight.surface3 else Midnight.surface1, RoundedCornerShape(Radius.s))
-            .then(if (chosen) Modifier.border(1.dp, Midnight.line2, RoundedCornerShape(Radius.s)) else Modifier)
+            .background(if (chosen) Midnight.surface3 else Midnight.surface1, Shapes.s)
+            .then(if (chosen) Modifier.border(1.dp, Midnight.line2, Shapes.s) else Modifier)
             .clickable(role = Role.Button, onClick = onClick)
             .semantics { selected = chosen }
             .padding(horizontal = 16.dp, vertical = 12.dp),
@@ -815,8 +815,8 @@ private fun TabChip(tab: Tab, chosen: Boolean, onClick: () -> Unit) {
     Row(
         Modifier
             .heightIn(min = 44.dp)
-            .background(if (chosen) Midnight.surface3 else Midnight.surface1, RoundedCornerShape(Radius.s))
-            .then(if (chosen) Modifier.border(1.dp, Midnight.line2, RoundedCornerShape(Radius.s)) else Modifier)
+            .background(if (chosen) Midnight.surface3 else Midnight.surface1, Shapes.s)
+            .then(if (chosen) Modifier.border(1.dp, Midnight.line2, Shapes.s) else Modifier)
             .clickable(role = Role.Tab, onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -977,7 +977,7 @@ private fun BottomBar(
     // one rounded tray, centred under the keys (on its side, at the bottom of the right edge),
     // so the keys get the room. Panic stands out by its red, its icon and its place at the end.
     val square = if (showWords) 64.dp else 52.dp
-    val tray = Modifier.background(Midnight.surface1, RoundedCornerShape(Radius.l)).padding(8.dp)
+    val tray = Modifier.background(Midnight.surface1, Shapes.l).padding(8.dp)
     if (rail) {
         Column(Modifier.fillMaxHeight(), verticalArrangement = Arrangement.Bottom) {
             Column(tray, verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -1006,7 +1006,7 @@ private fun BarButton(
 ) {
     Column(
         modifier
-            .background(back, RoundedCornerShape(Radius.m))
+            .background(back, Shapes.m)
             .semantics { role = Role.Button; contentDescription = said }
             .clickable { onClick() }
             .padding(horizontal = 8.dp, vertical = 8.dp),
@@ -1048,7 +1048,7 @@ private fun ThisPhone(
     Switch("Lock to upright", options.upright) { onOptions(options.copy(upright = it)) }
     Switch("Full screen (swipe from the edge to see the phone's bars)", options.hideBars) { onOptions(options.copy(hideBars = it)) }
     Switch("Show words on keys and the bar", options.barWords) { onOptions(options.copy(barWords = it)) }
-    BasicText(t("Keep the screen on"), modifier = Modifier.padding(top = Space.x5, bottom = Space.x1), style = TextStyle(color = Midnight.text2, fontSize = Type.label))
+    BasicText(t("Keep the screen on"), modifier = Modifier.padding(top = Space.x5, bottom = Space.x1), style = TextRole.label)
     Row(Modifier.padding(top = 4.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         ScreenOn.entries.forEach { each -> Chip(each.words, each == options.screenOn) { onOptions(options.copy(screenOn = each)) } }
     }
@@ -1056,15 +1056,15 @@ private fun ThisPhone(
     Switch("Hold pop-ups while live", options.holdPopups) { onOptions(options.copy(holdPopups = it)) }
     Switch("Scene pictures on Preview", options.scenePictures) { onOptions(options.copy(scenePictures = it)) }
     Switch("Live levels in Mic Guard's warning", options.liveLevels) { onOptions(options.copy(liveLevels = it)) }
-    BasicText(t("This phone's name on the PC"), modifier = Modifier.padding(top = Space.x5, bottom = Space.x1), style = TextStyle(color = Midnight.text2, fontSize = Type.label))
+    BasicText(t("This phone's name on the PC"), modifier = Modifier.padding(top = Space.x5, bottom = Space.x1), style = TextRole.label)
     var name by remember(phoneName) { mutableStateOf(phoneName) }
     Row(Modifier.padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         androidx.compose.foundation.text.BasicTextField(
             name,
             { name = it.take(40) },
-            modifier = Modifier.weight(1f).background(Midnight.surface2, RoundedCornerShape(Radius.s)).padding(12.dp),
+            modifier = Modifier.weight(1f).background(Midnight.surface2, Shapes.s).padding(12.dp),
             singleLine = true,
-            textStyle = TextStyle(color = Midnight.text, fontSize = Type.bodyL),
+            textStyle = TextRole.bodyL,
             cursorBrush = androidx.compose.ui.graphics.SolidColor(Midnight.accent),
         )
         val typed = phoneNameToSend(name)
@@ -1089,7 +1089,7 @@ private fun Chip(words: String, chosen: Boolean, own: Boolean = false, onClick: 
         style = TextStyle(color = if (chosen) Midnight.text else Midnight.text2, fontSize = Type.body),
         modifier = Modifier
             .heightIn(min = 44.dp)
-            .background(if (chosen) Midnight.surface3 else Midnight.surface1, RoundedCornerShape(Radius.s))
+            .background(if (chosen) Midnight.surface3 else Midnight.surface1, Shapes.s)
             .clickable(role = Role.Button, onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 12.dp),
     )
@@ -1100,14 +1100,14 @@ private fun Chip(words: String, chosen: Boolean, own: Boolean = false, onClick: 
 private fun LevelRow(level: LevelView, onVolume: (String, Int) -> Unit, onMute: (String, Boolean) -> Unit, step: Int = 10, onTick: () -> Unit = {}) {
     // One card per sound (plan 5.7): its name and level on one line, then the dial between
     // − and +, and Mute; every button a raised 44 dp square or pill
-    Column(Modifier.fillMaxWidth().padding(top = Space.x3).background(Midnight.surface1, RoundedCornerShape(Radius.m)).padding(Space.x4)) {
+    Column(Modifier.fillMaxWidth().padding(top = Space.x3).background(Midnight.surface1, Shapes.m).padding(Space.x4)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.x2)) {
             BasicText(
                 level.name,
                 maxLines = 1,
                 overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
-                style = TextStyle(color = Midnight.text, fontSize = Type.bodyL, fontWeight = FontWeight.SemiBold),
+                style = TextRole.heading,
             )
             BasicText(
                 if (level.muted) t("Muted") else "${level.volume}%",
@@ -1126,7 +1126,7 @@ private fun LevelRow(level: LevelView, onVolume: (String, Int) -> Unit, onMute: 
                 .padding(top = Space.x2)
                 .fillMaxWidth()
                 .heightIn(min = TapTarget)
-                .background(if (level.muted) Midnight.liveLine else Midnight.surface3, RoundedCornerShape(Radius.s))
+                .background(if (level.muted) Midnight.liveLine else Midnight.surface3, Shapes.s)
                 .clickable(role = Role.Button) { onMute(level.which, !level.muted) }
                 .padding(vertical = Space.x3),
         )
@@ -1229,7 +1229,7 @@ internal fun KeyTile(
     // The key style the PC picked (plan 4.5): soft, a gentle fall of the key's colour (or a
     // faint light from the top); solid, one flat tone; outline, a thin edge on the background
     val style = Midnight.keyStyle
-    val shape = RoundedCornerShape(Radius.l)
+    val shape = Shapes.l
     val own = keyColour(key.color)
     val fill: Brush = when (style) {
         "outline" -> SolidColor(Color.Transparent)
@@ -1276,7 +1276,7 @@ internal fun KeyTile(
             if (!alone) KeyLabel(key.label, centred = true, strong = scene, small = height < 96)
             if (wordsHere) BasicText(
                 said, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                style = if (big) TextStyle(color = Midnight.text, fontSize = Type.titleS, fontWeight = FontWeight.SemiBold) else TextStyle(color = Midnight.text2, fontSize = Type.caption, textAlign = androidx.compose.ui.text.style.TextAlign.Center),
+                style = if (big) TextRole.headingS else TextStyle(color = Midnight.text2, fontSize = Type.caption, textAlign = androidx.compose.ui.text.style.TextAlign.Center),
             )
         }
     }
@@ -1332,7 +1332,7 @@ internal fun AlertBanner(words: String, onMeantIt: (() -> Unit)?, onUnmute: (() 
         Modifier
             .fillMaxWidth()
             .padding(top = 8.dp)
-            .background(if (silent) Midnight.surface2 else Midnight.liveLine, RoundedCornerShape(Radius.m))
+            .background(if (silent) Midnight.surface2 else Midnight.liveLine, Shapes.m)
             .semantics { contentDescription = shown }
             .padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -1341,7 +1341,7 @@ internal fun AlertBanner(words: String, onMeantIt: (() -> Unit)?, onUnmute: (() 
             BasicText(
                 if (didntWork) t("Didn't work") else t("In a call") + " · " + guard.app,
                 style = TextStyle(color = Midnight.text, fontSize = Type.label, fontWeight = FontWeight.Medium),
-                modifier = Modifier.background(Midnight.surface3, RoundedCornerShape(Radius.s)).padding(horizontal = 12.dp, vertical = 4.dp),
+                modifier = Modifier.background(Midnight.surface3, Shapes.s).padding(horizontal = 12.dp, vertical = 4.dp),
             )
         }
         BasicText(
@@ -1358,7 +1358,7 @@ internal fun AlertBanner(words: String, onMeantIt: (() -> Unit)?, onUnmute: (() 
             }
         }
         if (silent && listening) {
-            BasicText(t("Say something. Waiting for OBS to hear your mic."), style = TextStyle(color = Midnight.text2, fontSize = Type.body))
+            BasicText(t("Say something. Waiting for OBS to hear your mic."), style = TextRole.muted)
         }
         // Every answer in sight (plan 5.7): the main one full width, the rest in equal halves
         val answers = mutableListOf<Pair<String, () -> Unit>>()
@@ -1419,7 +1419,7 @@ private fun AlertButton(words: String, background: Color, onClick: () -> Unit, m
         style = TextStyle(color = Midnight.text, fontSize = Type.body, fontWeight = FontWeight.SemiBold, textAlign = androidx.compose.ui.text.style.TextAlign.Center),
         modifier = modifier
             .heightIn(min = 44.dp)
-            .background(background, RoundedCornerShape(Radius.s))
+            .background(background, Shapes.s)
             .clickable(role = Role.Button) { onClick() }
             .padding(horizontal = 12.dp, vertical = 12.dp),
     )
@@ -1431,7 +1431,7 @@ private fun SoundTile(name: String, status: String?, height: Int, onPlay: () -> 
         Modifier
             .heightIn(min = height.dp)
             .fillMaxWidth()
-            .background(Midnight.surface2, RoundedCornerShape(Radius.m))
+            .background(Midnight.surface2, Shapes.m)
             .semantics { contentDescription = "Play $name" }
             .clickable(role = Role.Button, onClick = onPlay)
             .padding(12.dp),

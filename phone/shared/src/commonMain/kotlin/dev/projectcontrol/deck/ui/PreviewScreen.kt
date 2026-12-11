@@ -101,14 +101,14 @@ fun PreviewPage(
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(min = 56.dp)
-                    .background(Midnight.live, RoundedCornerShape(Radius.m))
+                    .background(Midnight.live, Shapes.m)
                     .clickable(role = Role.Button, onClick = onAir)
                     .padding(16.dp),
             )
             val transitions = obsTransitions(state)
             if (transitions.size > 1) {
                 val current = obsTransition(state)
-                BasicText(t("Transition"), style = TextStyle(color = Midnight.text2, fontSize = Type.label))
+                BasicText(t("Transition"), style = TextRole.label)
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     items(transitions.size) { index ->
                         val each = transitions[index]
@@ -120,7 +120,7 @@ fun PreviewPage(
         Picture(t("On air") + ": " + onAirScene, program?.takeIf { it.first == onAirScene }?.second, live = true, pictures)
         BasicText(
             t(if (pictures) "A small picture about every 2 seconds, only while this page is open. It stays on your Wi-Fi." else "Scene pictures are off: Look › This phone."),
-            style = TextStyle(color = Midnight.text3, fontSize = Type.caption),
+            style = TextRole.caption,
         )
     }
 }
@@ -130,7 +130,7 @@ private fun Picture(title: String, image: ImageBitmap?, live: Boolean, pictures:
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         BasicText(title, style = TextStyle(color = if (live) Midnight.liveText else Midnight.text2, fontSize = Type.label, fontWeight = FontWeight.Medium))
         if (pictures) Box(
-            Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(RoundedCornerShape(Radius.s)).background(Midnight.surface2),
+            Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(Shapes.s).background(Midnight.surface2),
             contentAlignment = Alignment.Center,
         ) {
             if (image != null) {

@@ -1,7 +1,7 @@
 // About: what this app is, the promises it keeps, and the notices its parts ask for.
 import { ScrollView } from "std-widgets.slint";
 import { Theme, Icons } from "theme.slint";
-import { Icon, Card, Mark } from "parts.slint";
+import { Icon, Card, Mark, Strong, Label, PageTitle, Muted, Heading } from "parts.slint";
 
 component Promise {
     in property <string> icon;
@@ -20,16 +20,11 @@ component Promise {
         VerticalLayout {
             spacing: 2px;
             horizontal-stretch: 1;
-            Text {
+            Strong {
                 text: root.title;
-                font-size: Theme.type-body;
-                font-weight: 600;
-                color: Theme.text;
             }
-            Text {
+            Label {
                 text: root.words;
-                font-size: Theme.type-label;
-                color: Theme.text-2;
                 wrap: word-wrap;
             }
         }
@@ -64,27 +59,19 @@ export component AboutScreen inherits Rectangle {
             }
             VerticalLayout {
                 spacing: 4px;
-                Text {
+                PageTitle {
                     text: root.app-name;
-                    font-size: Theme.type-title-l;
-                    font-weight: 600;
                     letter-spacing: -0.4px;
-                    color: Theme.text;
                 }
-                Text {
+                Muted {
                     text: "Version " + root.version + ". A control deck for streaming and work, with a safety net. Works with OBS Studio.";
-                    font-size: Theme.type-body;
-                    color: Theme.text-2;
                     wrap: word-wrap;
                 }
             }
 
             Card {
-                Text {
+                Heading {
                     text: "What it promises";
-                    font-size: Theme.type-body-l;
-                    font-weight: 600;
-                    color: Theme.text;
                 }
                 Promise {
                     icon: Icons.shield;
@@ -109,16 +96,11 @@ export component AboutScreen inherits Rectangle {
             }
 
             Card {
-                Text {
+                Heading {
                     text: "Made with";
-                    font-size: Theme.type-body-l;
-                    font-weight: 600;
-                    color: Theme.text;
                 }
-                Text {
+                Label {
                     text: "IBM Plex fonts and Slint, with other open-source parts. Every part, and its licence, is listed on " + root.website + ".";
-                    font-size: Theme.type-label;
-                    color: Theme.text-2;
                     wrap: word-wrap;
                 }
             }

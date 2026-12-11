@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
@@ -97,12 +96,12 @@ fun CheckScreen(
         Modifier.fillMaxSize().background(Midnight.bg).safeDrawingPadding().verticalScroll(rememberScrollState()).padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        BasicText(name, style = TextStyle(color = Midnight.text2, fontSize = Type.bodyL))
+        BasicText(name, style = TextRole.mutedL)
         val title = if (problems.isEmpty()) t("All clear") else t("Before you go live")
-        BasicText(title, style = TextStyle(color = Midnight.text, fontSize = Type.titleL, fontWeight = FontWeight.SemiBold))
+        BasicText(title, style = TextRole.pageTitle)
         problems.forEachIndexed { index, problem ->
             Column(
-                Modifier.background(Midnight.surface1, RoundedCornerShape(Radius.m)).padding(16.dp),
+                Modifier.background(Midnight.surface1, Shapes.m).padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 BasicText("! " + t(problem.words), style = TextStyle(color = Midnight.liveText, fontSize = Type.bodyL, lineHeight = 22.sp))
@@ -115,7 +114,7 @@ fun CheckScreen(
         notesIn(passed).forEach { note ->
             BasicText(
                 note,
-                Modifier.background(Midnight.surface1, RoundedCornerShape(Radius.m)).padding(16.dp),
+                Modifier.background(Midnight.surface1, Shapes.m).padding(16.dp),
                 style = TextStyle(color = Midnight.text, fontSize = Type.bodyL, lineHeight = 22.sp),
             )
         }
@@ -128,21 +127,21 @@ fun CheckScreen(
                 BasicText("✓ $label", style = TextStyle(color = Midnight.okText, fontSize = Type.bodyL))
             }
             if (showPassed) passed.forEach { words ->
-                BasicText("✓ " + t(words), style = TextStyle(color = Midnight.text2, fontSize = Type.bodyL, lineHeight = 21.sp))
+                BasicText("✓ " + t(words), style = TextRole.mutedL.copy(lineHeight = 21.sp))
             }
         }
         BasicText(
             t("Windows pop-ups: turn on Do not disturb so they don't show on stream."),
             style = TextStyle(color = Midnight.text3, fontSize = Type.body, lineHeight = 20.sp),
         )
-        BasicText(t("Count down"), style = TextStyle(color = Midnight.text2, fontSize = Type.body))
+        BasicText(t("Count down"), style = TextRole.muted)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             COUNTDOWNS.forEach { seconds ->
                 val chosen = seconds == countdown
                 val words = if (seconds == 0) t("Off") else "$seconds s"
                 Box(
                     Modifier.weight(1f).heightIn(min = 44.dp)
-                        .background(if (chosen) Midnight.accent else Midnight.surface2, RoundedCornerShape(Radius.m))
+                        .background(if (chosen) Midnight.accent else Midnight.surface2, Shapes.m)
                         .semantics { selected = chosen }
                         .clickable(role = Role.RadioButton) { onCountdown(seconds) },
                     contentAlignment = Alignment.Center,
@@ -182,7 +181,7 @@ private fun Big(title: String, words: String, back: Color, front: Color, action:
         verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
     ) {
         BasicText(title, style = TextStyle(color = front, fontSize = Type.titleL, fontWeight = FontWeight.SemiBold))
-        BasicText(words, style = TextStyle(color = Midnight.text2, fontSize = Type.bodyL, lineHeight = 22.sp))
+        BasicText(words, style = TextRole.mutedL.copy(lineHeight = 22.sp))
         Button(action, Midnight.surface2, Midnight.text, onAction)
     }
 }

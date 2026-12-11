@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -43,24 +42,24 @@ fun PairScreen(
     icon: String = "mark",
 ) {
     Column(Modifier.fillMaxSize().background(Midnight.bg).safeDrawingPadding().padding(Space.x6)) {
-        BasicText(name, style = TextStyle(color = Midnight.text2, fontSize = Type.body))
+        BasicText(name, style = TextRole.muted)
         if (icon == "mark") {
             Box(Modifier.padding(top = Space.x7)) { Mark(64.dp) }
         } else {
             Box(
-                Modifier.padding(top = Space.x7).size(64.dp).background(Midnight.surface2, RoundedCornerShape(Radius.l)),
+                Modifier.padding(top = Space.x7).size(64.dp).background(Midnight.surface2, Shapes.l),
                 contentAlignment = Alignment.Center,
             ) { Icon(icon, Midnight.link, size = 32.dp) }
         }
         BasicText(
             t(title),
             modifier = Modifier.padding(top = Space.x6),
-            style = TextStyle(color = Midnight.text, fontSize = Type.titleL, fontWeight = FontWeight.SemiBold, lineHeight = 34.sp),
+            style = TextRole.pageTitle.copy(lineHeight = 34.sp),
         )
         BasicText(
             t(words),
             modifier = Modifier.padding(top = Space.x3),
-            style = TextStyle(color = Midnight.text2, fontSize = Type.bodyL, lineHeight = 24.sp),
+            style = TextRole.mutedL.copy(lineHeight = 24.sp),
         )
         Spacer(Modifier.weight(1f))
         Column(verticalArrangement = Arrangement.spacedBy(Space.x3)) {
@@ -77,7 +76,7 @@ internal fun Button(words: String, back: Color, front: Color, onClick: () -> Uni
         Modifier
             .fillMaxWidth()
             .heightIn(min = 52.dp)
-            .background(back, RoundedCornerShape(Radius.m))
+            .background(back, Shapes.m)
             .clickable(role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
@@ -92,8 +91,8 @@ fun ChoiceScreen(name: String, title: String, options: List<String>, onPick: (In
         Modifier.fillMaxSize().background(Midnight.bg).safeDrawingPadding().padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        BasicText(name, style = TextStyle(color = Midnight.text2, fontSize = Type.bodyL))
-        BasicText(t(title), style = TextStyle(color = Midnight.text, fontSize = Type.titleL, fontWeight = FontWeight.SemiBold))
+        BasicText(name, style = TextRole.mutedL)
+        BasicText(t(title), style = TextRole.pageTitle)
         options.forEachIndexed { index, option -> Button(option, Midnight.surface2, Midnight.text) { onPick(index) } }
     }
 }

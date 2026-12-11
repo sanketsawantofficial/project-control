@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -188,7 +187,7 @@ fun PagesEditor(strip: List<Tab>, layout: PageLayout, onLayout: (PageLayout) -> 
             val hidden = tab.id in layout.hidden
             val name = tabName(tab)
             Row(
-                Modifier.background(Midnight.surface1, RoundedCornerShape(Radius.s)).padding(horizontal = 8.dp),
+                Modifier.background(Midnight.surface1, Shapes.s).padding(horizontal = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
@@ -213,14 +212,14 @@ fun BarEditor(deck: Deck, layout: PageLayout, onLayout: (PageLayout) -> Unit) {
         barChoices(deck).forEach { key ->
             val on = key.id in pinned
             Row(
-                Modifier.background(Midnight.surface1, RoundedCornerShape(Radius.s)).padding(horizontal = 8.dp),
+                Modifier.background(Midnight.surface1, Shapes.s).padding(horizontal = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 BasicText(
                     key.label + if (on) " (" + t("on the bar") + ")" else "",
                     modifier = Modifier.weight(1f),
-                    style = TextStyle(color = Midnight.text, fontSize = Type.bodyL),
+                    style = TextRole.bodyL,
                 )
                 if (on || pinned.size < BAR_PINS) {
                     SmallButton(if (on) t("Unpin") else t("Pin"), null) { onLayout(toggleBarPin(deck, layout, key.id)) }
@@ -235,10 +234,10 @@ fun BarEditor(deck: Deck, layout: PageLayout, onLayout: (PageLayout) -> Unit) {
 private fun SmallButton(words: String, label: String?, onClick: () -> Unit) {
     BasicText(
         words,
-        style = TextStyle(color = Midnight.text, fontSize = Type.bodyL),
+        style = TextRole.bodyL,
         modifier = Modifier
             .then(if (label != null) Modifier.semantics { contentDescription = label } else Modifier)
-            .background(Midnight.surface3, RoundedCornerShape(Radius.s))
+            .background(Midnight.surface3, Shapes.s)
             .clickable(role = Role.Button, onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 12.dp),
     )

@@ -49,7 +49,7 @@ fun StepSlider(stops: List<Int>, value: Int, label: String, words: @Composable (
     val said = t(label)
     val state = words(stops[at])
     Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.x3)) {
-        BasicText("A", style = TextStyle(color = Midnight.text2, fontSize = Type.label))
+        BasicText("A", style = TextRole.label)
         BoxWithConstraints(
             Modifier
                 .weight(1f)
@@ -99,7 +99,7 @@ fun SquareButton(words: String, label: String, onClick: () -> Unit, chosen: Bool
     Box(
         Modifier
             .size(TapTarget)
-            .background(if (chosen) Midnight.accent else Midnight.surface3, RoundedCornerShape(Radius.s))
+            .background(if (chosen) Midnight.accent else Midnight.surface3, Shapes.s)
             .semantics { contentDescription = said }
             .clickable(role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
@@ -124,8 +124,8 @@ fun SwitchRow(words: String, on: Boolean, line: String? = null, onChange: (Boole
         horizontalArrangement = Arrangement.spacedBy(Space.x3),
     ) {
         Column(Modifier.weight(1f)) {
-            BasicText(t(words), style = TextStyle(color = Midnight.text, fontSize = Type.bodyL))
-            if (line != null) BasicText(t(line), style = TextStyle(color = Midnight.text2, fontSize = Type.label))
+            BasicText(t(words), style = TextRole.bodyL)
+            if (line != null) BasicText(t(line), style = TextRole.label)
         }
         BasicText(t(if (on) "On" else "Off"), style = TextStyle(color = if (on) Midnight.okText else Midnight.text2, fontSize = Type.label, fontWeight = FontWeight.SemiBold))
         Box(
@@ -150,7 +150,7 @@ fun TipPopup(words: String) {
         BasicText(
             words,
             modifier = Modifier
-                .background(Midnight.surface3, RoundedCornerShape(Radius.s))
+                .background(Midnight.surface3, Shapes.s)
                 .padding(horizontal = Space.x3, vertical = Space.x2),
             style = TextStyle(color = Midnight.text, fontSize = Type.label, fontWeight = FontWeight.Medium),
         )
