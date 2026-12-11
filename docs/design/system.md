@@ -9,7 +9,7 @@ Where each platform keeps its tokens:
 | Platform | File | Names look like |
 | --- | --- | --- |
 | PC app (Slint) | `pc/app/ui/theme.slint`, the looks in `pc/core/src/looks.rs` | `Theme.surface-1`, `Theme.radius-m`, `Theme.type-body`, `Theme.calm` |
-| Phone app (Compose) | `phone/shared/.../ui/Midnight.kt` (colours), `Tokens.kt` (sizes) | `Midnight.surface1`, `Radius.m`, `Space.x4`, `Type.body`, `Motion.QUICK` |
+| Phone app (Compose) | `phone/shared/.../ui/Midnight.kt` (colours), `Tokens.kt` (sizes), `Controls.kt` (the shared step slider and square button) | `Midnight.surface1`, `Radius.m`, `Space.x4`, `Type.body`, `Motion.QUICK` |
 | Website (CSS) | `site/public/design.css` | `var(--surface-1)`, `var(--radius-m)`, `var(--space-4)`, `var(--type-body)` |
 
 `tests/apps.test.mjs` fails if Midnight's colours differ between the three.

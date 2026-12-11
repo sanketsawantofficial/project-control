@@ -67,6 +67,16 @@ fun toggleBarPin(deck: Deck, layout: PageLayout, id: String): PageLayout {
 /** The text sizes Look offers, in percent. */
 val TEXT_SIZES = listOf(100, 125, 150, 175, 200)
 
+/** A text size in words, for Look and for screen readers. */
+@androidx.compose.runtime.Composable
+fun textSizeWords(size: Int): String = when (size) {
+    100 -> t("Default")
+    125 -> t("Large")
+    150 -> t("Larger")
+    175 -> t("Very large")
+    else -> t("Largest")
+} + " · $size%"
+
 /** Sounds and Chat: pages the app adds to every deck, with ids no deck page has. */
 const val SOUNDS_TAB = "@sounds"
 const val CHAT_TAB = "@chat"

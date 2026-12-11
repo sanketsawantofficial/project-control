@@ -439,7 +439,8 @@ fun DeckScreen(
         }
         if (!side && hasRow) tabStrip(Modifier.padding(vertical = 8.dp))
         if (showLevels) Column(Modifier.heightIn(max = 300.dp).verticalScroll(rememberScrollState())) {
-            Row(Modifier.padding(top = 8.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            BasicText(t("Each step of the dial"), modifier = Modifier.padding(top = Space.x2, bottom = Space.x1), style = TextStyle(color = Midnight.text2, fontSize = Type.label))
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 DialStep.entries.forEach { each -> Chip(each.words, each == dialStep) { dialStep = each } }
             }
             for (level in levelsOf(state)) LevelRow(level, onVolume, onMute, dialStep.step, onTick)
@@ -652,16 +653,17 @@ fun DeckScreen(
     }
     if (showLook) BottomSheet(t("Look and this phone"), onClose = { showLook = false }) {
         val strip = pcTabs(deck, deck.pages, hasChat && !besideNow)
-        Row(Modifier.padding(top = 8.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        BasicText(t("Key size"), modifier = Modifier.padding(top = Space.x2, bottom = Space.x1), style = TextStyle(color = Midnight.text2, fontSize = Type.label))
+        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             KeySize.entries.forEach { size -> Chip(size.words, size == keySize) { onKeySize(size) } }
         }
-        Row(Modifier.padding(top = 8.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        BasicText(t("Language"), modifier = Modifier.padding(top = Space.x5, bottom = Space.x1), style = TextStyle(color = Midnight.text2, fontSize = Type.label))
+        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Language.entries.forEach { each -> Chip(each.words, each == language, own = true) { onLanguage(each) } }
         }
         BasicText(t("Text size"), modifier = Modifier.padding(top = Space.x5, bottom = Space.x1), style = TextStyle(color = Midnight.text2, fontSize = Type.label))
-        Row(Modifier.padding(top = 4.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            TEXT_SIZES.forEach { size -> Chip("$size%", size == textSize, own = true) { onTextSize(size) } }
-        }
+        StepSlider(TEXT_SIZES, textSize, "Text size", { size -> textSizeWords(size) }, onTextSize)
+        BasicText(textSizeWords(textSize), style = TextStyle(color = Midnight.text3, fontSize = Type.caption))
         BasicText(t("Panic in the bar"), modifier = Modifier.padding(top = Space.x5, bottom = Space.x1), style = TextStyle(color = Midnight.text2, fontSize = Type.label))
         Row(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Chip("Left", panicLeft) { onPanicLeft(true) }
@@ -1090,18 +1092,38 @@ private fun Chip(words: String, chosen: Boolean, own: Boolean = false, onClick: 
 /** A sound's volume in steps of 10, and its mute, in words: OBS's confirmed values only. */
 @Composable
 private fun LevelRow(level: LevelView, onVolume: (String, Int) -> Unit, onMute: (String, Boolean) -> Unit, step: Int = 10, onTick: () -> Unit = {}) {
-    Column(Modifier.fillMaxWidth().padding(top = 8.dp).background(Midnight.surface1, RoundedCornerShape(Radius.m)).padding(8.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    // One card per sound (plan 5.7): its name and level on one line, then the dial between
+    // − and +, and Mute; every button a raised 44 dp square or pill
+    Column(Modifier.fillMaxWidth().padding(top = Space.x3).background(Midnight.surface1, RoundedCornerShape(Radius.m)).padding(Space.x4)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.x2)) {
             BasicText(
-                "${level.name}: ${if (level.muted) t("Muted") else "${level.volume}%"}",
+                level.name,
+                maxLines = 1,
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
-                style = TextStyle(color = Midnight.text, fontSize = Type.bodyL),
+                style = TextStyle(color = Midnight.text, fontSize = Type.bodyL, fontWeight = FontWeight.SemiBold),
             )
-            Chip("−", false) { onVolume(level.which, (level.volume - step).coerceAtLeast(0)) }
-            Chip("+", false) { onVolume(level.which, (level.volume + step).coerceAtMost(100)) }
-            Chip(if (level.muted) "Unmute" else "Mute", level.muted) { onMute(level.which, !level.muted) }
+            BasicText(
+                if (level.muted) t("Muted") else "${level.volume}%",
+                style = TextStyle(color = if (level.muted) Midnight.liveText else Midnight.text2, fontSize = Type.bodyL, fontWeight = FontWeight.SemiBold),
+            )
         }
-        Dial(level.volume, step, level.name, onTick, { onVolume(level.which, it) }, Modifier.padding(top = 8.dp))
+        Row(Modifier.padding(top = Space.x3), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.x2)) {
+            SquareButton("−", "Quieter", { onVolume(level.which, (level.volume - step).coerceAtLeast(0)) })
+            Dial(level.volume, step, level.name, onTick, { onVolume(level.which, it) }, Modifier.weight(1f))
+            SquareButton("+", "Louder", { onVolume(level.which, (level.volume + step).coerceAtMost(100)) })
+        }
+        BasicText(
+            t(if (level.muted) "Unmute" else "Mute"),
+            style = TextStyle(color = Midnight.text, fontSize = Type.body, fontWeight = FontWeight.SemiBold, textAlign = androidx.compose.ui.text.style.TextAlign.Center),
+            modifier = Modifier
+                .padding(top = Space.x2)
+                .fillMaxWidth()
+                .heightIn(min = TapTarget)
+                .background(if (level.muted) Midnight.liveLine else Midnight.surface3, RoundedCornerShape(Radius.s))
+                .clickable(role = Role.Button) { onMute(level.which, !level.muted) }
+                .padding(vertical = Space.x3),
+        )
     }
 }
 
@@ -1332,33 +1354,37 @@ internal fun AlertBanner(words: String, onMeantIt: (() -> Unit)?, onUnmute: (() 
         if (silent && listening) {
             BasicText(t("Say something. Waiting for OBS to hear your mic."), style = TextStyle(color = Midnight.text2, fontSize = Type.body))
         }
-        // Every answer in sight, on two lines if the phone is narrow: none hidden off the side
-        @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
-        androidx.compose.foundation.layout.FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            if (onUnmute != null) {
-                val label = if (call) t("Unmute in") + " " + guard.app else t("Unmute")
-                AlertButton(if (unmuting) t("Unmuting…") else label, Midnight.accent) {
-                    if (!unmuting) {
-                        unmuting = true
-                        onUnmute()
-                    }
+        // Every answer in sight (plan 5.7): the main one full width, the rest in equal halves
+        val answers = mutableListOf<Pair<String, () -> Unit>>()
+        val main: Pair<String, () -> Unit>? = when {
+            onUnmute != null -> (if (unmuting) t("Unmuting…") else if (call) t("Unmute in") + " " + guard.app else t("Unmute")) to {
+                if (!unmuting) {
+                    unmuting = true
+                    onUnmute()
                 }
             }
-            if (onMeantIt != null) AlertButton(t("I meant it"), Midnight.surface3, onMeantIt)
-            if (silent) {
-                AlertButton(t(if (listening) "Checking…" else if (didntWork) "Try again" else "Check again"), Midnight.accent) {
-                    if (!listening) {
-                        didntWork = false
-                        listening = true
-                    }
+            silent -> t(if (listening) "Checking…" else if (didntWork) "Try again" else "Check again") to {
+                if (!listening) {
+                    didntWork = false
+                    listening = true
                 }
-                AlertButton(t("Open mic settings"), Midnight.surface3, onMicSettings!!)
-                AlertButton(t("I'm quiet on purpose"), Midnight.surface3, guard.onQuiet)
             }
-            AlertButton(t("Pause 10 min"), Midnight.surface3, onPause)
+            else -> null
+        }
+        if (onMeantIt != null) answers += t("I meant it") to onMeantIt
+        if (silent) {
+            answers += t("Open mic settings") to onMicSettings!!
+            answers += t("I'm quiet on purpose") to guard.onQuiet
+        }
+        answers += t("Pause 10 min") to onPause
+        Column(verticalArrangement = Arrangement.spacedBy(Space.x2)) {
+            main?.let { (words, act) -> AlertButton(words, Midnight.accent, act, Modifier.fillMaxWidth()) }
+            answers.chunked(2).forEach { pair ->
+                Row(horizontalArrangement = Arrangement.spacedBy(Space.x2)) {
+                    pair.forEach { (words, act) -> AlertButton(words, Midnight.surface3, act, Modifier.weight(1f)) }
+                    if (pair.size == 1 && answers.size > 1) Box(Modifier.weight(1f))
+                }
+            }
         }
     }
 }
@@ -1381,11 +1407,11 @@ private fun VoiceMeter(db: Float) {
 }
 
 @Composable
-private fun AlertButton(words: String, background: Color, onClick: () -> Unit) {
+private fun AlertButton(words: String, background: Color, onClick: () -> Unit, modifier: Modifier = Modifier) {
     BasicText(
         words,
-        style = TextStyle(color = Midnight.text, fontSize = Type.body, fontWeight = FontWeight.SemiBold),
-        modifier = Modifier
+        style = TextStyle(color = Midnight.text, fontSize = Type.body, fontWeight = FontWeight.SemiBold, textAlign = androidx.compose.ui.text.style.TextAlign.Center),
+        modifier = modifier
             .heightIn(min = 44.dp)
             .background(background, RoundedCornerShape(Radius.s))
             .clickable(role = Role.Button) { onClick() }

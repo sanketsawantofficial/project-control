@@ -11,6 +11,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
@@ -38,17 +40,30 @@ fun PairScreen(
     onSecond: () -> Unit = {},
     third: String? = null,
     onThird: () -> Unit = {},
+    icon: String = "studio",
 ) {
-    Column(
-        Modifier.fillMaxSize().background(Midnight.bg).safeDrawingPadding().padding(24.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
-        BasicText(name, style = TextStyle(color = Midnight.text2, fontSize = Type.bodyL))
-        BasicText(t(title), style = TextStyle(color = Midnight.text, fontSize = Type.titleL, fontWeight = FontWeight.SemiBold))
-        BasicText(t(words), style = TextStyle(color = Midnight.text2, fontSize = Type.bodyL, lineHeight = 24.sp))
-        if (action != null) Button(action, Midnight.accent, Color.White, onAction)
-        if (second != null) Button(second, Midnight.surface2, Midnight.text, onSecond)
-        if (third != null) Button(third, Color.Transparent, Midnight.text2, onThird)
+    Column(Modifier.fillMaxSize().background(Midnight.bg).safeDrawingPadding().padding(Space.x6)) {
+        BasicText(name, style = TextStyle(color = Midnight.text2, fontSize = Type.body))
+        Box(
+            Modifier.padding(top = Space.x7).size(64.dp).background(Midnight.surface2, RoundedCornerShape(Radius.l)),
+            contentAlignment = Alignment.Center,
+        ) { Icon(icon, Midnight.link, size = 32.dp) }
+        BasicText(
+            t(title),
+            modifier = Modifier.padding(top = Space.x6),
+            style = TextStyle(color = Midnight.text, fontSize = Type.titleL, fontWeight = FontWeight.SemiBold, lineHeight = 34.sp),
+        )
+        BasicText(
+            t(words),
+            modifier = Modifier.padding(top = Space.x3),
+            style = TextStyle(color = Midnight.text2, fontSize = Type.bodyL, lineHeight = 24.sp),
+        )
+        Spacer(Modifier.weight(1f))
+        Column(verticalArrangement = Arrangement.spacedBy(Space.x3)) {
+            if (action != null) Button(action, Midnight.accent, Color.White, onAction)
+            if (second != null) Button(second, Midnight.surface2, Midnight.text, onSecond)
+            if (third != null) Button(third, Color.Transparent, Midnight.text2, onThird)
+        }
     }
 }
 
