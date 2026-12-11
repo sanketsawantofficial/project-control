@@ -2,7 +2,7 @@
 
 Everything the owner asked for, once each, in the order we build it. Every item has a number (phase.item) that stays the same, so "do 4.2" always means the same thing. New wishes get the next free number in the phase they belong to; the Inbox at the end records who asked and when.
 
-**Now:** 5.9 the Look sheet in sections, then 6.11 Settings with the common ones first (owner, 11 Dec). 6.10 and 5.8 are done.
+**Now:** 6.11 Settings with the common ones first (owner, 11 Dec). 6.10, 5.8 and 5.9 are done.
 
 **Order of phases:** 1, 2, 4, 9, 5, 6, 7; 3 with the next major release; 8 when the owner tries it.
 
@@ -93,7 +93,7 @@ The base every screen is drawn with, so it comes before the layouts. Pictures go
 | 5.6 | **Three keys a row, icons first:** a phone upright shows three keys across by default (two only when the keys would drop under 96 dp); a key with a clear icon (clip, go live, record, mic, mark…) shows the icon alone, its name only with Show words and always to screen readers; scenes, text and keys without a meaningful icon keep their name | Done: upright phones show three keys across at Large and Medium (two only under 96 dp a key); the PC marks well-known actions (go live, record, clip, mark, mic, camera, hand, copy, undo…) that need nothing picked (only as the app made them: your own name or icon always shows, and two keys with one icon on a page keep their names), and the phone shows those as the icon alone, a size up; Show words brings names back, screen readers always hear them |
 | 5.7 | **The phone's look and feel** (owner, 10 Dec): Text size as an A to A slider on the phone too; every phone screen (pairing, the deck, the sheet, Look, Levels, Preview, Plan, chat) redrawn with 4.11's tokens and 4.13's white space, so it feels as finished as the PC app | Done (0.67.0): Text size an A to A slider with five stops (each phone keeps its own, 100 to 200%: bigger than the PC's, for a phone across the desk); pairing with an icon, a clear title and the buttons at the bottom; Levels as one card per sound (name and level on one line, −, the dial and + as 44 dp buttons, a full-width Mute); Mic Guard's answers as one main button and equal halves; chat as wrapping paragraphs with a site tag and room between lines; labels on every group of the Look sheet. Shared `StepSlider` and `SquareButton` in `Controls.kt`. The phone's switches wait for 4.10 |
 | 5.8 | **The phone dock** (owner, 11 Dec): the dock can hold tools (Sounds, Chat, Levels, Preview) as well as pinned keys, within its width; on its side the rail sits left or right. Upright it stays at the bottom: a side rail upright takes about 56 dp and pushes three keys across under the 96 dp minimum. One setting for the side, merged with Panic in the bar. Material 3 navigation bar and rail. Tools only open pages already on the phone: never a key that runs a program, shortcut or website | Done: Look › Tools in the dock (up to 2): Sounds, Chat, Preview, Plan, Focus, Levels, each shown only when the phone has that page; the dock's squares shrink to fit (never under 44 dp). Look › Panic, and the dock on its side: Left puts Panic first upright and the rail on the left on its side |
-| 5.9 | **The phone's Look sheet in sections** (owner, 11 Dec): one long list today; grouped under headers (Keys, Dock, Text and language, Effects), as a Material 3 sheet with section labels | To do |
+| 5.9 | **The phone's Look sheet in sections** (owner, 11 Dec): one long list today; grouped under headers (Keys, Dock, Text and language, Effects), as a Material 3 sheet with section labels | Done: six sections, each a line and a heading screen readers jump by: Keys (size, words, pages), Dock (Panic's side, bar keys, tools), Text and language, Screen (full screen, upright, screen on, dim, effects), While live (buzz, pop-ups, pictures, levels, tally light, desk sign), This phone (name, unpair) |
 
 ## Phase 6: the PC app's pages
 
@@ -204,5 +204,5 @@ The owner's wishes, oldest first, and the item each became.
 | 10 Dec | Improve the phone's look and feel; white space in both apps; show the phone's layout on the PC; do the whole list without stopping | 5.7, 4.13, 6.8; the order below |
 | 11 Dec | The phone preview on the PC: tabs or a turn button, not paragraphs | 6.8 (done) |
 | 11 Dec | Sound keys on the phone: name in the middle, centred | 4.4 (done) |
-| 11 Dec | More in settings and docks (left, right, bottom) in both apps: find what to improve and do it | 6.10 (done), 5.8 (done), 5.9, 6.11 |
+| 11 Dec | More in settings and docks (left, right, bottom) in both apps: find what to improve and do it | 6.10 (done), 5.8 (done), 5.9 (done), 6.11 |
 | 11 Dec | Every icon on the website and in both apps rounded, no sharp corners; screenshots of both apps | 4.14 (done) |
