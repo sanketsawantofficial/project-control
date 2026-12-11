@@ -44,6 +44,8 @@ export component SoundsScreen inherits Rectangle {
     callback volume(string, int);
     callback master(int);
     callback remove(string);
+    // A sound to a new place (plan 7.1): drag a pad, or ↑ ↓ in the list
+    callback move(string, int);
     callback group(string, string);
     callback shown(string, bool);
     callback trim-start(string, int);
@@ -157,10 +159,40 @@ export component SoundsScreen inherits Rectangle {
             // Pads: click one to play it. Settings are in the list
             if root.model.pads && root.model.rows.length > 0: pad-grid := Rectangle {
                 property <int> columns: max(1, floor((self.width + root.gap) / (root.pad-width + root.gap)));
-                height: ceil(root.model.rows.length / self.columns) * (root.pad-height + root.gap) - root.gap;
+                property <int> rows: ceil(root.model.rows.length / self.columns);
+                height: self.rows * (root.pad-height + root.gap) - root.gap;
+                // Drag a pad to a new place (plan 7.1), as keys move in Edit deck
+                property <int> from: -1;
+                property <int> to: -1;
+                property <length> drag-x;
+                property <length> drag-y;
+                property <bool> just-dragged;
+                pure function col-x(i: int) -> length { return mod(i, self.columns) * (root.pad-width + root.gap); }
+                pure function row-y(i: int) -> length { return floor(i / self.columns) * (root.pad-height + root.gap); }
+                pure function place-at(x: length, y: length) -> int {
+                    return clamp(clamp(floor(y / (root.pad-height + root.gap)), 0, self.rows - 1) * self.columns + clamp(floor(x / (root.pad-width + root.gap)), 0, self.columns - 1), 0, root.model.rows.length - 1);
+                }
+                pure function shown(i: int) -> int {
+                    return self.from < 0 || self.to < 0 || i == self.from ? i
+                        : self.from < self.to && i > self.from && i <= self.to ? i - 1
+                        : self.to < self.from && i >= self.to && i < self.from ? i + 1
+                        : i;
+                }
+                if pad-grid.from >= 0 && pad-grid.to >= 0: Rectangle {
+                    x: pad-grid.col-x(pad-grid.to);
+                    y: pad-grid.row-y(pad-grid.to);
+                    width: root.pad-width;
+                    height: root.pad-height;
+                    border-radius: Theme.radius-m;
+                    border-width: 2px;
+                    border-color: Theme.link;
+                    background: Theme.accent-soft;
+                }
                 for row[index] in root.model.rows: Rectangle {
-                    x: mod(index, pad-grid.columns) * (root.pad-width + root.gap);
-                    y: floor(index / pad-grid.columns) * (root.pad-height + root.gap);
+                    x: pad-grid.col-x(index == pad-grid.from ? index : pad-grid.shown(index));
+                    y: pad-grid.row-y(index == pad-grid.from ? index : pad-grid.shown(index));
+                    animate x, y { duration: Theme.quick; }
+                    opacity: index == pad-grid.from ? 0 : 1;
                     width: root.pad-width;
                     height: root.pad-height;
                     border-radius: Theme.radius-m;
@@ -170,7 +202,31 @@ export component SoundsScreen inherits Rectangle {
                     accessible-role: button;
                     accessible-label: "Play " + row.name;
                     accessible-action-default => { root.play(row.id); }
-                    pad-touch := TouchArea { clicked => { root.play(row.id); } }
+                    pad-touch := TouchArea {
+                        mouse-cursor: self.pressed && pad-grid.from >= 0 ? MouseCursor.grabbing : MouseCursor.pointer;
+                        clicked => {
+                            if pad-grid.just-dragged { pad-grid.just-dragged = false; } else { root.play(row.id); }
+                        }
+                        pointer-event(e) => {
+                            if e.kind == PointerEventKind.down { pad-grid.just-dragged = false; }
+                            if e.kind == PointerEventKind.up && pad-grid.from == index {
+                                if pad-grid.to >= 0 && pad-grid.to != index { root.move(row.id, pad-grid.to); }
+                                pad-grid.just-dragged = true;
+                                pad-grid.from = -1;
+                                pad-grid.to = -1;
+                            }
+                        }
+                        moved => {
+                            if pad-grid.from < 0 && (abs(self.mouse-x - self.pressed-x) > 8px || abs(self.mouse-y - self.pressed-y) > 8px) {
+                                pad-grid.from = index;
+                            }
+                            if pad-grid.from == index {
+                                pad-grid.drag-x = pad-grid.col-x(index) + self.mouse-x - self.pressed-x;
+                                pad-grid.drag-y = pad-grid.row-y(index) + self.mouse-y - self.pressed-y;
+                                pad-grid.to = pad-grid.place-at(pad-grid.drag-x + root.pad-width / 2, pad-grid.drag-y + root.pad-height / 2);
+                            }
+                        }
+                    }
                     VerticalLayout {
                         padding: 12px;
                         spacing: 4px;
@@ -187,11 +243,32 @@ export component SoundsScreen inherits Rectangle {
                         }
                     }
                 }
+                // The pad under the pointer
+                if pad-grid.from >= 0: Rectangle {
+                    x: pad-grid.drag-x;
+                    y: pad-grid.drag-y;
+                    width: root.pad-width;
+                    height: root.pad-height;
+                    border-radius: Theme.radius-m;
+                    background: Theme.surface-2;
+                    border-width: 2px;
+                    border-color: Theme.link;
+                    drop-shadow-blur: 18px;
+                    drop-shadow-offset-y: 6px;
+                    drop-shadow-color: #00000066;
+                    Heading {
+                        x: 12px;
+                        width: parent.width - 24px;
+                        text: root.model.rows[pad-grid.from].name;
+                        horizontal-alignment: center;
+                        overflow: elide;
+                    }
+                }
             }
 
             if !root.model.pads: VerticalLayout {
                 spacing: 12px;
-                for row in root.model.rows: Card {
+                for row[index] in root.model.rows: Card {
                     VerticalLayout {
                         spacing: 12px;
                         HorizontalLayout {
@@ -217,6 +294,8 @@ export component SoundsScreen inherits Rectangle {
                             Button { text: "−"; compact: true; description: "Quieter: " + row.name; clicked => { root.volume(row.id, -5); } }
                             Button { text: "+"; compact: true; description: "Louder: " + row.name; clicked => { root.volume(row.id, 5); } }
                             Button { text: "Play"; compact: true; clicked => { root.play(row.id); } }
+                            Button { compact: true; icon: "M12 19V5 M6 11l6-6 6 6"; description: "Move up: " + row.name; enabled: index > 0; clicked => { root.move(row.id, index - 1); } }
+                            Button { compact: true; icon: "M12 5v14 M6 13l6 6 6-6"; description: "Move down: " + row.name; enabled: index < root.model.rows.length - 1; clicked => { root.move(row.id, index + 1); } }
                             Button {
                                 text: root.open == row.id ? "Less" : "More";
                                 compact: true;

@@ -138,6 +138,10 @@ A 4 px grid: every gap and padding uses its steps (plan 4.13 moved the last off-
 - **Reduce motion** and **Light effects** turn every duration to 0 on the PC; `prefers-reduced-motion` does the same on the website.
 - Motion never delays a tap's answer: the action runs at once; the motion only follows.
 
+## Drag and drop
+
+Plan 7.1. A drag starts after 8 px of movement, so a click stays a click; the click after a drag does nothing. The item stays put but hidden, a copy follows the pointer with a shadow, the place it would land has an accent outline, and the others slide to make room (`Theme.quick`). In a list, a 2 px accent line shows the place. Every drag has a button that does the same (‹ ›, ↑ ↓): WCAG 2.2, 2.5.7.
+
 ## The mark
 
 The KreZ mark (plan 4.12): a bold K whose arm sweeps like the top of a Z, white `#F4F4F8` on black `#0B0B0E`, always on its own black tile, in light looks too. Use the `Mark` part (PC `parts.slint`, phone `Mark.kt`), never a redrawn copy; sources and sizes in [logo/README.md](logo/README.md). Never recolour it, stretch it or put words inside the tile.

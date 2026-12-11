@@ -1138,6 +1138,7 @@ export component AppWindow inherits Window {
     callback routine-add-step(string);
     callback routine-pick-step(int);
     callback routine-move-step(int);
+    callback routine-move-step-to(int, int);
     callback routine-remove-step();
     callback routine-field(string, string);
     callback routine-browse(string);
@@ -1156,6 +1157,7 @@ export component AppWindow inherits Window {
     callback sound-volume(string, int);
     callback sound-master(int);
     callback sound-remove(string);
+    callback sound-move(string, int);
     callback sound-group(string, string);
     callback sound-shown(string, bool);
     callback sound-start(string, int);
@@ -1202,6 +1204,9 @@ export component AppWindow inherits Window {
     callback clear-slot();
     callback set-field(string, string);
     callback move-key(int);
+    callback move-key-to(int, int);
+    in property <int> shot-drag-from: -1;
+    in property <int> shot-drag-to: -1;
     callback remove-key();
     callback add-page();
     callback rename-page(string);
@@ -1590,6 +1595,7 @@ export component AppWindow inherits Window {
                 add-step(value) => { root.routine-add-step(value); }
                 pick-step(index) => { root.routine-pick-step(index); }
                 move-step(by) => { root.routine-move-step(by); }
+                move-step-to(from, to) => { root.routine-move-step-to(from, to); }
                 remove-step => { root.routine-remove-step(); }
                 field(name, value) => { root.routine-field(name, value); }
                 browse(name) => { root.routine-browse(name); }
@@ -1640,6 +1646,9 @@ export component AppWindow inherits Window {
                 clear-slot => { root.clear-slot(); }
                 set-field(name, value) => { root.set-field(name, value); }
                 move-key(by) => { root.move-key(by); }
+                move-key-to(from, to) => { root.move-key-to(from, to); }
+                shot-drag-from: root.shot-drag-from;
+                shot-drag-to: root.shot-drag-to;
                 remove-key => { root.remove-key(); }
                 add-page => { root.add-page(); }
                 rename-page(name) => { root.rename-page(name); }
@@ -1766,6 +1775,7 @@ export component AppWindow inherits Window {
                 volume(id, step) => { root.sound-volume(id, step); }
                 master(step) => { root.sound-master(step); }
                 remove(id) => { root.sound-remove(id); }
+                move(id, to) => { root.sound-move(id, to); }
                 group(id, text) => { root.sound-group(id, text); }
                 shown(id, on) => { root.sound-shown(id, on); }
                 trim-start(id, step) => { root.sound-start(id, step); }

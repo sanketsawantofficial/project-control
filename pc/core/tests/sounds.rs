@@ -51,6 +51,31 @@ fn sounds_are_added_changed_kept_and_removed() {
 }
 
 #[test]
+fn a_sound_moves_to_a_new_place_and_stays_there() {
+    // Plan 7.1: drag a pad, or up and down in the list
+    let dir = folder();
+    let mut library = Library::open(&dir);
+    let ids: Vec<String> = ["Horn", "Drum", "Bell"]
+        .iter()
+        .map(|name| library.add(name, "a.mp3", b"ID3 fake").unwrap().id)
+        .collect();
+    library.move_to(&ids[0], 2).unwrap();
+    let names = |l: &Library| l.sounds.iter().map(|s| s.name.clone()).collect::<Vec<_>>();
+    assert_eq!(
+        names(&Library::open(&dir)),
+        ["Drum", "Bell", "Horn"],
+        "kept on disk"
+    );
+    library.move_to(&ids[0], 9).unwrap();
+    assert_eq!(
+        names(&library),
+        ["Drum", "Bell", "Horn"],
+        "past the end moves nothing"
+    );
+    assert!(library.move_to("gone", 0).is_err());
+}
+
+#[test]
 fn only_sound_files_of_a_sane_size() {
     let mut library = Library::open(&folder());
     assert!(library.add("x", "virus.exe", b"MZ").is_err());

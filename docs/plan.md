@@ -2,7 +2,7 @@
 
 Everything the owner asked for, once each, in the order we build it. Every item has a number (phase.item) that stays the same, so "do 4.2" always means the same thing. New wishes get the next free number in the phase they belong to; the Inbox at the end records who asked and when.
 
-**Now:** 7.1. **Next:** 7.2, 7.3, then phase 9 (owner, 10 Dec: the whole list, without stopping). Phase 3 (the website) goes with the next major release.
+**Now:** 7.2. **Next:** 7.3, then phase 9 (owner, 10 Dec: the whole list, without stopping). Phase 3 (the website) goes with the next major release.
 
 **Order of phases:** 1, 2, 4, 9, 5, 6, 7; 3 with the next major release; 8 when the owner tries it.
 
@@ -110,7 +110,7 @@ The base every screen is drawn with, so it comes before the layouts. Pictures go
 
 | # | Item | Status |
 | --- | --- | --- |
-| 7.1 | Drag and drop for keys, sounds and routines | To do |
+| 7.1 | Drag and drop for keys, sounds and routines | Done (0.67.0), on the PC: keys in Edit deck, sound pads, a routine's steps; each also moves without a drag (‹ ›, ↑ ↓). Phones get the new order with the deck, as before |
 | 7.2 | App keys show the app's own logo: the PC reads the program's icon and sends it to the phone; the name stays for screen readers | To do |
 | 7.3 | The Gaming deck, and about 150 icons in 9 groups | To do |
 

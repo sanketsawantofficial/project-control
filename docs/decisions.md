@@ -19,6 +19,10 @@ From the review of 15 November 2026; on hold until there is a working product (C
 
 Decisions up to 22 November 2026, from the first app, are in [decisions-archive.md](decisions-archive.md).
 
+## 11 December 2026: drag and drop on the PC (plan 7.1)
+
+Keys, sound pads and routine steps move by drag and drop on the PC: the item is taken out and put back at the new place, and the others close up (`deck_core::order`), the way launchers and lists reorder. A drag starts after 8 px, so a click stays a click. Every move also has buttons (WCAG 2.2, 2.5.7: no task needs a drag). Not on the phone: the deck is arranged on the PC, and phones show the order the PC sends, never a guess.
+
 ## 11 December 2026: text roles, shapes and shared page parts (plan 2.6)
 
 Words are styled by role, not by hand: ten roles on the PC (`PageTitle`, `Heading`, `Label`, `Hint`…, components in `parts.slint`) and eight on the phone (`TextRole`), listed in `tokens.json` and checked on both. 184 hand-styled texts on the PC and 69 on the phone moved onto them, and every phone card's corners onto `Shapes`. The website's four pages share one head and one brand component. The pictures came out the same, so nothing a user sees changed; a test fails if a PC screen spells a role out again.

@@ -579,6 +579,15 @@ impl Engine {
         self.refresh_sounds();
     }
 
+    /// A sound to a new place in the list (plan 7.1)
+    pub fn move_sound(&self, id: &str, to: usize) {
+        let _ = self
+            .inner
+            .hub
+            .change_sounds(|library| library.move_to(id, to));
+        self.refresh_sounds();
+    }
+
     pub fn remove_sound(&self, id: &str) {
         let _ = self.inner.hub.change_sounds(|library| library.remove(id));
         self.refresh_sounds();

@@ -30,6 +30,7 @@ export const KEEP = [
   ["deck-folded", "Deck with the sidebar folded to icons"],
   ["deck-panic-panel", "Panic's side panel beside the Deck page"],
   ["deck-edit", "Deck: editing a key"],
+  ["deck-drag", "Deck: dragging a key to a new place"],
   ["deck-library", "Deck: picking what a key does"],
   ["deck-steps", "Deck: a key with two steps"],
   ["deck-folder", "Deck: inside a folder key"],

@@ -148,6 +148,8 @@ component RoutineEditorCard inherits Card {
     callback add-step(string);
     callback pick-step(int);
     callback move-step(int);
+    // Drag a step to a new place (plan 7.1); ↑ and ↓ do the same without a drag
+    callback move-step-to(int, int);
     callback remove-step();
     callback field(string, string);
     callback browse(string);
@@ -155,6 +157,10 @@ component RoutineEditorCard inherits Card {
     callback cancel();
     callback delete();
     property <string> adding: "Add a step…";
+    // The drag: the step held, and the place it would land
+    property <int> drag-from: -1;
+    property <int> drag-to: -1;
+    property <bool> just-dragged;
     VerticalLayout {
         spacing: 12px;
         CardTitle {
@@ -227,8 +233,35 @@ component RoutineEditorCard inherits Card {
             border-width: 1px;
             border-color: i == root.draft.step ? Theme.accent : Theme.line;
             background: i == root.draft.step ? Theme.surface-2 : transparent;
+            // The step being dragged fades; a line shows where it would land
+            opacity: i == root.drag-from ? 0.4 : 1;
+            if root.drag-from >= 0 && root.drag-to == i && i != root.drag-from: Rectangle {
+                y: root.drag-to < root.drag-from ? -7px : parent.height + 5px;
+                height: 2px;
+                border-radius: 1px;
+                background: Theme.link;
+            }
             TouchArea {
-                clicked => { root.pick-step(i); }
+                mouse-cursor: self.pressed && root.drag-from >= 0 ? MouseCursor.grabbing : MouseCursor.pointer;
+                clicked => {
+                    if root.just-dragged { root.just-dragged = false; } else { root.pick-step(i); }
+                }
+                pointer-event(e) => {
+                    if e.kind == PointerEventKind.down { root.just-dragged = false; }
+                    if e.kind == PointerEventKind.up && root.drag-from == i {
+                        if root.drag-to >= 0 && root.drag-to != i { root.move-step-to(i, root.drag-to); }
+                        root.just-dragged = true;
+                        root.drag-from = -1;
+                        root.drag-to = -1;
+                    }
+                }
+                moved => {
+                    if root.drag-from < 0 && abs(self.mouse-y - self.pressed-y) > 8px { root.drag-from = i; }
+                    if root.drag-from == i {
+                        // Rows are one line each, 12 px apart
+                        root.drag-to = clamp(i + round((self.mouse-y - self.pressed-y) / (parent.height + 12px)), 0, root.draft.steps.length - 1);
+                    }
+                }
             }
             HorizontalLayout {
                 padding-left: 12px;
@@ -326,6 +359,8 @@ export component RoutinesScreen inherits Rectangle {
     callback add-step(string);
     callback pick-step(int);
     callback move-step(int);
+    // Drag a step to a new place (plan 7.1); ↑ and ↓ do the same without a drag
+    callback move-step-to(int, int);
     callback remove-step();
     callback field(string, string);
     callback browse(string);
@@ -410,6 +445,7 @@ export component RoutinesScreen inherits Rectangle {
                         add-step(value) => { root.add-step(value); }
                         pick-step(index) => { root.pick-step(index); }
                         move-step(by) => { root.move-step(by); }
+                        move-step-to(from, to) => { root.move-step-to(from, to); }
                         remove-step => { root.remove-step(); }
                         field(name, value) => { root.field(name, value); }
                         browse(name) => { root.browse(name); }

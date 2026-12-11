@@ -1429,6 +1429,12 @@ fn connect_sounds(window: &AppWindow, engine: &Engine) {
     let doing = engine.clone();
     window.on_sound_remove(move |id| doing.remove_sound(&id));
     let doing = engine.clone();
+    window.on_sound_move(move |id, to| {
+        if let Ok(to) = usize::try_from(to) {
+            doing.move_sound(&id, to);
+        }
+    });
+    let doing = engine.clone();
     window.on_sound_group(move |id, group| doing.set_sound_group(&id, &group));
     let doing = engine.clone();
     window.on_sound_shown(move |id, shown| doing.set_sound_hidden(&id, !shown));
@@ -2491,6 +2497,17 @@ fn connect_deck(window: &AppWindow, engine: &Engine) {
             });
         }
     });
+    let weak = window.as_weak();
+    window.on_move_key_to(move |from, to| {
+        if let (Some(window), Ok(from), Ok(to)) =
+            (weak.upgrade(), usize::try_from(from), usize::try_from(to))
+        {
+            edit(&window, true, |editor| {
+                editor.move_key_to(from, to);
+                Ok(())
+            });
+        }
+    });
     window.on_remove_key(on(|window| edit(window, true, Editor::remove_key)));
     window.on_add_page(on(|window| edit(window, true, Editor::add_page)));
     let weak = window.as_weak();
@@ -2910,6 +2927,12 @@ fn connect_routines(window: &AppWindow, engine: &Engine) {
     });
     on_edit!(on_routine_move_step, |e, by| {
         e.move_step(by as isize);
+        Ok(())
+    });
+    on_edit!(on_routine_move_step_to, |e, from, to| {
+        if let (Ok(from), Ok(to)) = (usize::try_from(from), usize::try_from(to)) {
+            e.move_step_to(from, to);
+        }
         Ok(())
     });
     on_edit!(on_routine_remove_step, |e| {
