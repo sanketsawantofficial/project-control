@@ -147,7 +147,7 @@ What to try on your laptop and phone, and what to tell me. About 30 minutes.
 104. **Normal, Upright, Sideways:** on the Deck page, **Normal** shows your keys as a plain grid (click one to change it); **Upright** and **Sideways** show the phone. Can you scroll the phone's keys to see the ones below? Sideways shows six keys across. The Mic card is gone from the Deck page.
 105. **Phone on its side:** turn the phone: six square keys across, the rest a scroll away.
 106. **Vertical keys:** Edit deck › add **Vertical: switch scene**, pick a vertical scene: the key is named **V: …** and shows no icon. Give it an icon in the editor: it shows.
-107. **The orange:** buttons are a brighter orange than before.
+107. **The orange:** main buttons (Add a phone, Add a sound) are bright amber with dark words. In **Normal**, clicking a key opens it in Edit deck; it never presses it.
 
 ## Tell me
 
