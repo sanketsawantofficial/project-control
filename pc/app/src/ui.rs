@@ -454,45 +454,64 @@ fn deck_model(view: &View, desk: &mut Desk) -> DeckModel {
         key_icon_own: key.is_some_and(|k| deck_core::pictures::id_of(&k.icon).is_some()),
         templates: model(if desk.editor.is_some() {
             let found = found(view);
-            let mut cards: Vec<TemplateCard> = crate::templates::TEMPLATES
-                .iter()
-                .filter(|template| deck_core::modules::template_shows(&settings, template.uses))
-                .enumerate()
-                .map(|(index, template)| TemplateCard {
-                    id: template.id.into(),
-                    name: template.name.into(),
-                    line: template.line.into(),
-                    preview: template.preview(&found).join(" · ").into(),
-                    obs: template.obs,
-                    heading: if index == 0 {
-                        "Starting decks".into()
-                    } else {
-                        Default::default()
-                    },
-                })
-                .collect();
-            // Ready decks for your apps (plan 9.3), each heading over its first deck
-            let mut last = String::new();
+            // Starting decks first, then the ready decks for your apps (plan 9.3) by group
+            let mut groups: Vec<(String, Vec<TemplateCard>)> = vec![(
+                "Starting decks".into(),
+                crate::templates::TEMPLATES
+                    .iter()
+                    .filter(|template| deck_core::modules::template_shows(&settings, template.uses))
+                    .map(|template| {
+                        template_card(
+                            template.id,
+                            template.name,
+                            template.line,
+                            template_icon(template.id),
+                            template.preview(&found),
+                            template.obs,
+                        )
+                    })
+                    .collect(),
+            )];
             for ready in crate::gallery::all()
                 .into_iter()
                 .filter(|ready| !ready.needs_obs() || deck_core::modules::shows(&settings, "obs"))
             {
-                let heading = if ready.group != last {
-                    ready.group.clone()
-                } else {
-                    String::new()
+                let icon = match crate::icons::tab_icon(&ready.deck.icon) {
+                    "" => group_icon(&ready.group),
+                    own => own,
                 };
-                last = ready.group.clone();
-                cards.push(TemplateCard {
-                    id: format!("gallery:{}", ready.id).into(),
-                    name: ready.deck.name.as_str().into(),
-                    line: ready.line.as_str().into(),
-                    preview: ready.preview().join(" · ").into(),
-                    obs: ready.needs_obs(),
-                    heading: heading.into(),
-                });
+                let card = template_card(
+                    &format!("gallery:{}", ready.id),
+                    &ready.deck.name,
+                    &ready.line,
+                    icon,
+                    ready.preview(),
+                    ready.needs_obs(),
+                );
+                match groups.last_mut() {
+                    Some((heading, cards)) if *heading == ready.group => cards.push(card),
+                    _ => groups.push((ready.group.clone(), vec![card])),
+                }
             }
-            cards
+            groups
+                .into_iter()
+                .filter(|(_, cards)| !cards.is_empty())
+                .map(|(heading, mut cards)| {
+                    // Each card's place in its group's grid, with and without the OBS decks
+                    let mut no_obs = 0;
+                    for (at, card) in cards.iter_mut().enumerate() {
+                        card.at = at as i32;
+                        card.at_no_obs = if card.obs { -1 } else { no_obs };
+                        no_obs += i32::from(!card.obs);
+                    }
+                    TemplateGroup {
+                        heading: heading.into(),
+                        count: cards.len() as i32,
+                        count_no_obs: no_obs,
+                        cards: model(cards),
+                    }
+                })
+                .collect()
         } else {
             Vec::new()
         }),
@@ -757,6 +776,58 @@ fn module_cards(settings: &deck_core::deck::Settings) -> Vec<ModuleCard> {
             }
         })
         .collect()
+}
+
+/// One card of New deck (plan 6.29): "Zoom: mute" shows as "mute" (the card names the app); its first three keys as chips, and how many more.
+fn template_card(
+    id: &str,
+    name: &str,
+    line: &str,
+    icon: &'static str,
+    keys: Vec<String>,
+    obs: bool,
+) -> TemplateCard {
+    TemplateCard {
+        id: id.into(),
+        name: name.into(),
+        line: line.into(),
+        icon: icon.into(),
+        more: keys.len().saturating_sub(3) as i32,
+        chips: model(
+            keys.iter()
+                .take(3)
+                .map(|key| {
+                    SharedString::from(key.split_once(": ").map_or(key.as_str(), |(_, rest)| rest))
+                })
+                .collect(),
+        ),
+        obs,
+        at: 0,
+        at_no_obs: 0,
+    }
+}
+
+/// A starting deck's icon: its module's.
+fn template_icon(id: &str) -> &'static str {
+    match id {
+        "streaming" => module_icon("streaming"),
+        "meetings" | "work" | "presenting" => module_icon("work"),
+        "editing" => module_icon("editing"),
+        "gaming" => module_icon("gaming"),
+        "everyday" => module_icon("everyday"),
+        _ => module_icon("core"),
+    }
+}
+
+/// A ready deck's icon when it has none of its own: its group's.
+fn group_icon(group: &str) -> &'static str {
+    match group {
+        "Editing apps" => module_icon("editing"),
+        "Office" => module_icon("work"),
+        "Gaming" => module_icon("gaming"),
+        "Streaming" => module_icon("streaming"),
+        _ => module_icon("everyday"),
+    }
 }
 
 /// The name a tab other than a page wears in Edit deck.
@@ -1288,13 +1359,15 @@ pub fn show(window: &AppWindow, view: &View) {
             crate::templates::for_uses(&view.settings.uses)
                 .into_iter()
                 .filter(|template| template.id != "blank")
-                .map(|template| TemplateCard {
-                    id: template.id.into(),
-                    name: template.name.into(),
-                    line: template.line.into(),
-                    preview: template.preview(&found).join(" · ").into(),
-                    obs: template.obs,
-                    heading: Default::default(),
+                .map(|template| {
+                    template_card(
+                        template.id,
+                        template.name,
+                        template.line,
+                        template_icon(template.id),
+                        template.preview(&found),
+                        template.obs,
+                    )
                 })
                 .collect(),
         ));

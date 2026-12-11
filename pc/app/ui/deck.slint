@@ -45,16 +45,28 @@ export struct IconChoice {
     path: string,
 }
 
-// A template for a new deck: what it's for, and the names on its keys
+// A template for a new deck (plan 6.29): what it's for, its icon, and its first keys
 export struct TemplateCard {
     id: string,
     name: string,
     line: string,
-    preview: string,
+    icon: string,
+    // The first four keys' names, and how many more it has
+    chips: [string],
+    more: int,
     // Needs OBS Studio to be any use
     obs: bool,
-    // A ready deck's heading (plan 9.3), on the first deck under it
+    // Its place in its group's grid; with "Only decks that work without OBS", -1 when hidden
+    at: int,
+    at-no-obs: int,
+}
+
+// Starting decks, then ready decks by group (plan 9.3)
+export struct TemplateGroup {
     heading: string,
+    cards: [TemplateCard],
+    count: int,
+    count-no-obs: int,
 }
 
 export struct LibraryItem {
@@ -137,7 +149,7 @@ export struct DeckModel {
     // Not held to use, and not a folder
     can-long-press: bool,
     // New deck from a template: the choices, while editing
-    templates: [TemplateCard],
+    templates: [TemplateGroup],
     // "Long press: Scene. Two taps: Record", or "" when it does only one thing
     slots-said: string,
     key-pc-only: bool,
@@ -796,6 +808,137 @@ component EditTab inherits Rectangle {
                 clicked => { root.menu-asked(parent.absolute-position.x, parent.absolute-position.y + parent.height); }
             }
         }
+    }
+}
+
+component TemplateTile inherits Rectangle {
+    in property <TemplateCard> card;
+    callback chosen;
+    border-radius: Theme.radius-m;
+    border-width: 1px;
+    border-color: touch.has-hover || focus.has-focus ? Theme.accent : Theme.line-2;
+    background: touch.has-hover ? Theme.surface-3 : Theme.surface-2;
+    animate background, border-color { duration: Theme.quick; }
+    forward-focus: focus;
+    accessible-role: button;
+    accessible-label: root.card.name + ": " + root.card.line;
+    accessible-action-default => { root.chosen(); }
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.chosen(); }
+    }
+    focus := FocusScope {
+        key-pressed(event) => {
+            if event.text == Key.Return || event.text == " " {
+                root.chosen();
+                return accept;
+            }
+            reject
+        }
+    }
+    VerticalLayout {
+        padding: 16px;
+        spacing: 10px;
+        HorizontalLayout {
+            spacing: 12px;
+            Rectangle {
+                width: 36px;
+                height: 36px;
+                border-radius: Theme.radius-s;
+                background: Theme.accent-soft;
+                Icon {
+                    path: root.card.icon;
+                    size: 18px;
+                    color: Theme.accent;
+                }
+            }
+            VerticalLayout {
+                alignment: center;
+                spacing: 2px;
+                Strong {
+                    text: root.card.name;
+                    overflow: elide;
+                }
+                if root.card.obs: Caption {
+                    text: "Needs OBS Studio";
+                }
+            }
+        }
+        Label {
+            text: root.card.line;
+            wrap: word-wrap;
+            overflow: elide;
+            vertical-stretch: 1;
+        }
+        HorizontalLayout {
+            spacing: 6px;
+            // The chips keep their full names; one that doesn't fit is cut at the edge,
+            // and "+N more" always shows
+            Rectangle {
+                horizontal-stretch: 1;
+                min-width: 0px;
+                preferred-width: 0px;
+                height: 24px;
+                clip: true;
+                chip-row := HorizontalLayout {
+                    x: 0px;
+                    width: self.preferred-width;
+                    spacing: 6px;
+                    alignment: start;
+                    for chip in root.card.chips: Rectangle {
+                height: 24px;
+                min-width: self.preferred-width;
+                border-radius: self.height / 2;
+                background: Theme.surface-1;
+                border-width: 1px;
+                border-color: Theme.line-2;
+                HorizontalLayout {
+                    padding-left: 8px;
+                    padding-right: 8px;
+                    Caption {
+                        text: chip;
+                        vertical-alignment: center;
+                    }
+                }
+            }
+                }
+                // A chip cut at the edge fades out rather than stopping sharp
+                if chip-row.preferred-width > parent.width: Rectangle {
+                    x: parent.width - self.width;
+                    width: 28px;
+                    background: @linear-gradient(90deg, transparent 0%, root.background 100%);
+                }
+            }
+            if root.card.more > 0: Caption {
+                text: "+" + root.card.more + " more";
+                vertical-alignment: center;
+            }
+        }
+    }
+}
+
+// New deck's templates as a grid of cards (plan 6.29): as many columns as fit, at least
+// 260 px each; the whole card picks it
+component TemplateGrid {
+    in property <[TemplateCard]> cards;
+    in property <int> count;
+    in property <bool> no-obs-only;
+    callback chosen(string);
+    property <length> gap: 12px;
+    property <int> cols: max(1, floor((root.width + root.gap) / (260px + root.gap)));
+    property <length> card-w: (root.width - (root.cols - 1) * root.gap) / root.cols;
+    property <length> card-h: 156px;
+    preferred-height: ceil(root.count / root.cols) * (root.card-h + root.gap) - root.gap;
+    min-height: self.preferred-height;
+    for card in root.cards: TemplateTile {
+        property <int> at: root.no-obs-only ? card.at-no-obs : card.at;
+        visible: self.at >= 0;
+        x: mod(max(self.at, 0), root.cols) * (root.card-w + root.gap);
+        y: floor(max(self.at, 0) / root.cols) * (root.card-h + root.gap);
+        width: root.card-w;
+        height: root.card-h;
+        card: card;
+        chosen => { root.chosen(card.id); }
     }
 }
 
@@ -2208,8 +2351,8 @@ export component DeckScreen inherits Rectangle {
                 border-color: Theme.line-2;
                 background: Theme.surface-1;
                 VerticalLayout {
-                    padding: 16px;
-                    spacing: 8px;
+                    padding: 20px;
+                    spacing: 16px;
                     HorizontalLayout {
                         spacing: 12px;
                         VerticalLayout {
@@ -2231,84 +2374,40 @@ export component DeckScreen inherits Rectangle {
                             }
                         }
                     }
+                    // The name and the filter in one row (plan 6.29)
                     HorizontalLayout {
-                        spacing: 12px;
-                        Label {
-                            text: "Name your deck";
-                            vertical-alignment: center;
-                        }
+                        spacing: 16px;
                         TextField {
                             horizontal-stretch: 1;
-                            placeholder-text: "The template's name";
+                            placeholder-text: "Name your deck (or keep the template's name)";
                             text <=> root.new-name;
                             label: "Name your deck";
                         }
-                    }
-                    Check {
-                        text: "Only decks that work without OBS";
-                        checked <=> root.no-obs-only;
-                    }
-                    for card in root.model.templates: VerticalLayout {
-                        visible: !root.no-obs-only || !card.obs || card.heading != "";
-                        height: self.visible ? self.preferred-height : 0;
-                        spacing: 4px;
-                        if card.heading != "": VerticalLayout {
-                            padding-top: Theme.space-3;
-                            LabelStrong {
-                                text: card.heading;
-                                accessible-role: text;
+                        VerticalLayout {
+                            alignment: center;
+                            Check {
+                                text: "Only decks that work without OBS";
+                                checked <=> root.no-obs-only;
                             }
                         }
-                        Rectangle {
-                            visible: !root.no-obs-only || !card.obs;
-                            height: self.visible ? self.preferred-height : 0;
-                            border-radius: Theme.radius-s;
-                            background: pick.has-hover ? Theme.surface-2 : transparent;
-                            accessible-role: button;
-                            accessible-label: card.name + ": " + card.line;
-                            accessible-action-default => {
+                    }
+                    for group in root.model.templates: VerticalLayout {
+                        property <int> count: root.no-obs-only ? group.count-no-obs : group.count;
+                        visible: self.count > 0;
+                        height: self.visible ? self.preferred-height : 0;
+                        spacing: 10px;
+                        LabelStrong {
+                            text: group.heading;
+                            accessible-role: text;
+                        }
+                        TemplateGrid {
+                            cards: group.cards;
+                            count: parent.count;
+                            no-obs-only: root.no-obs-only;
+                            chosen(id) => {
                                 root.picking-template = false;
-                                root.add-deck-from(card.id, root.new-name);
+                                root.add-deck-from(id, root.new-name);
                                 root.new-name = "";
-                            }
-                            HorizontalLayout {
-                                padding: 8px;
-                                spacing: 12px;
-                                VerticalLayout {
-                                    spacing: 2px;
-                                    horizontal-stretch: 1;
-                                    Strong {
-                                        text: card.name;
-                                    }
-                                    Label {
-                                        text: card.line;
-                                        wrap: word-wrap;
-                                    }
-                                    if card.preview != "": Caption {
-                                        text: card.preview;
-                                        wrap: word-wrap;
-                                    }
-                                }
-                                VerticalLayout {
-                                    alignment: center;
-                                    Button {
-                                        compact: true;
-                                        kind: "secondary";
-                                        text: "Use";
-                                        clicked => {
-                                            root.picking-template = false;
-                                            root.add-deck-from(card.id, root.new-name);
-                                            root.new-name = "";
-                                        }
-                                    }
-                                }
-                            }
-                            pick := TouchArea {
-                                clicked => {
-                                    root.picking-template = false;
-                                    root.add-deck-from(card.id, root.new-name);
-                                    root.new-name = "";
-                                }
                             }
                         }
                     }
