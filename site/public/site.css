@@ -259,25 +259,6 @@ h3 { margin: 0 0 var(--space-2); font-size: 19px; letter-spacing: -.01em; }
 .mini-features b { font-size: 15.5px; }
 .mini-features span { color: var(--text-2); font-size: 14.5px; }
 
-/* Who it's for */
-
-.who-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-4); text-align: left; }
-.who p { margin: 0; color: var(--text-2); font-size: 15px; }
-
-/* The laptop app */
-.showcase { display: flex; flex-direction: column; align-items: center; gap: var(--space-5); }
-.showcase .tabs { width: 100%; max-width: 560px; }
-.window.big { width: 100%; max-width: 1040px; }
-.shot { display: none; }
-.shot.on { display: block; }
-
-/* Why trust it */
-.trust-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-4); }
-.trust-item { display: flex; gap: var(--space-4); align-items: flex-start; padding: var(--space-5); border-radius: var(--radius-l); border: 1px solid var(--line); background: var(--surface-1); }
-.trust-item .value-icon { flex: none; }
-.trust-item b { display: block; margin-bottom: 4px; font-size: 16px; }
-.trust-item p { margin: 0; color: var(--text-2); font-size: 15px; }
-
 /* What's new and quick answers */
 .two-col { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 40px; }
 .two-col h2 { font-size: clamp(24px, 3vw, 32px); }
@@ -408,10 +389,6 @@ details.docs-menu { border: 0; border-radius: 0; background: none; }
 .pager .next { margin-left: auto; }
 
 /* ---------- Narrower screens ---------- */
-@media (max-width: 1000px) {
-  .who-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .trust-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
 @media (max-width: 900px) {
   .hero-grid { grid-template-columns: 1fr; gap: 40px; }
   .devices .window { transform: none; }
@@ -434,7 +411,6 @@ details.docs-menu { border: 0; border-radius: 0; background: none; }
   .device.floating { width: 128px; right: 0; padding: 5px; border-radius: 26px; }
   .device.floating .device-screen { border-radius: 21px; }
   .device { width: 230px; }
-  .who-grid, .trust-grid { grid-template-columns: 1fr; }
   .changes li { grid-template-columns: 1fr; gap: 2px; }
   .gstep { grid-template-columns: 1fr; }
   .cta { padding: 28px 20px; }

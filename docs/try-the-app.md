@@ -6,11 +6,11 @@ What to try on your laptop and phone, and what to tell me. About 30 minutes.
 
 1. On the download website, press **Download for Windows**, or download the `-setup-<version>.exe` file from the GitHub release "Latest test build".
 2. Run it. Windows may warn that the app isn't known yet (no paid signature in the free beta): **More info, Run anyway**.
-3. Still have the first Python app installed? Setup removes it for you; its decks stay and come over on first start.
+3. If Windows Firewall asks, press **Allow**: that is how your phone reaches the laptop.
 
 ## The PC app
 
-1. **First start:** it offers to bring your earlier decks over. Choose **Bring them over**. The earlier file is only read.
+1. **First start:** pick what the deck is for (Streaming brings in OBS), then a starting deck.
 2. **Home** says OBS is connected (open OBS if not).
 3. **Deck:** click a scene key: OBS switches, and the key says **On air** or **Showing**.
 4. **Panic:** press **Ctrl+Alt+P** while another app is in front. OBS cuts to your safe scene and mutes the mic. Then **Undo** on Home.
