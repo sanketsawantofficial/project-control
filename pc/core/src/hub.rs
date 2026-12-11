@@ -2180,7 +2180,7 @@ fn deck_message(state: &State) -> Value {
     let pages: Vec<Value> = profile
         .pages
         .iter()
-        .map(|page| json!({"id": page.id, "name": page.name, "keys": page_keys(&page.keys)}))
+        .map(|page| json!({"id": page.id, "name": page.name, "icon": page.icon, "keys": page_keys(&page.keys)}))
         .collect();
     let vertical = settings
         .profile()
@@ -2203,6 +2203,7 @@ fn deck_message(state: &State) -> Value {
         "app": crate::APP_NAME,
         "profile": profile.name,
         "profiles": settings.profiles.iter().map(|p| p.name.as_str()).collect::<Vec<_>>(),
+        "profileIcons": settings.profiles.iter().map(|p| p.icon.as_str()).collect::<Vec<_>>(),
         "pages": pages,
         "bar": profile.bar.iter().map(key_info).collect::<Vec<_>>(),
         "plan": settings.plan.iter().map(crate::plan::Part::to_json).collect::<Vec<_>>(),
@@ -2337,7 +2338,7 @@ fn key_kind(key: &Key) -> Value {
             let pages: Vec<Value> = pages
                 .iter()
                 .map(
-                    |page| json!({"id": page.id, "name": page.name, "keys": page_keys(&page.keys)}),
+                    |page| json!({"id": page.id, "name": page.name, "icon": page.icon, "keys": page_keys(&page.keys)}),
                 )
                 .collect();
             json!({

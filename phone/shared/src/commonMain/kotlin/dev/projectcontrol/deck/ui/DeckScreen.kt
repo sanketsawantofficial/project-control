@@ -433,7 +433,7 @@ fun DeckScreen(
                 }
                 if (manyDecks) {
                     if (tabs.size > 1) RowGap()
-                    deck.decks.forEach { each -> DeckChip(each, each == deck.name) { if (each != deck.name) onUseDeck(each) } }
+                    deck.decks.forEachIndexed { i, each -> DeckChip(each, each == deck.name, deck.deckIcons.getOrNull(i).orEmpty()) { if (each != deck.name) onUseDeck(each) } }
                 }
                 if (tools.isNotEmpty() && (tabs.size > 1 || manyDecks)) RowGap()
                 tools.forEach { it() }
@@ -824,7 +824,7 @@ private fun ToolChip(icon: String, words: String, chosen: Boolean, onClick: () -
 
 /** A deck in the one row: its name, with a small deck mark so it reads apart from the pages. */
 @Composable
-private fun DeckChip(name: String, chosen: Boolean, onClick: () -> Unit) {
+private fun DeckChip(name: String, chosen: Boolean, icon: String = "", onClick: () -> Unit) {
     Row(
         Modifier
             .heightIn(min = 44.dp)
@@ -836,7 +836,8 @@ private fun DeckChip(name: String, chosen: Boolean, onClick: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Icon("grid", if (chosen) Midnight.text else Midnight.text2, 18.dp)
+        // Its own icon from the PC (plan 6.30) when the phone knows it, else the deck icon
+        Icon(if (icon in ICONS) icon else "grid", if (chosen) Midnight.text else Midnight.text2, 18.dp)
         BasicText(name, maxLines = 1, style = TextStyle(color = if (chosen) Midnight.text else Midnight.text2, fontSize = Type.body, fontWeight = if (chosen) FontWeight.Medium else FontWeight.Normal))
     }
 }
@@ -967,6 +968,7 @@ private fun TabChip(tab: Tab, chosen: Boolean, onClick: () -> Unit) {
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         if (tab is Tab.Extra) Icon(if (tab.id == CHAT_TAB) "chat" else "sound", if (chosen) Midnight.text else Midnight.text2, 18.dp)
+        if (tab is Tab.OfPage && tab.page.icon in ICONS) Icon(tab.page.icon, if (chosen) Midnight.text else Midnight.text2, 18.dp)
         BasicText(name, style = TextStyle(color = if (chosen) Midnight.text else Midnight.text2, fontSize = Type.body, fontWeight = if (chosen) FontWeight.Medium else FontWeight.Normal))
     }
 }

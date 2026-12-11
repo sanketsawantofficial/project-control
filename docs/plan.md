@@ -133,7 +133,7 @@ The base every screen is drawn with, so it comes before the layouts. Pictures go
 | 6.27 | **Look:** square theme tiles like Windows 11 (sidebar, button and accent in each); System, AMOLED Black, Daylight (light), Graphite (dark); more accent colours and a colour picker | Done (0.68) |
 | 6.28 | **Background glow:** a soft glow of the accent colour behind each page, for depth; a Background glow switch in Look (phone: 5.12) | Done (0.68) |
 | 6.29 | **New deck templates in a grid:** cards with icon, name, one line and four key chips (+N more); the whole card picks it; name field and filter in one row | To do |
-| 6.30 | **Deck page tabs in two levels:** decks (Streaming, Gaming…) on top; the chosen deck's pages (Main, Horizontal, Vertical, Sounds…) underneath; each tab's ⋯ also gets Change icon (owner, 11 Dec) | Two levels done; Change icon next |
+| 6.30 | **Deck page tabs in two levels:** decks (Streaming, Gaming…) on top; the chosen deck's pages (Main, Horizontal, Vertical, Sounds…) underneath; each tab's ⋯ also gets Change icon (owner, 11 Dec) | Done |
 | 6.31 | **Adding keys, end to end:** the add-key list, the library and the key editor made quicker and clearer | To do |
 | 6.32 | **Sounds while OBS is closed:** a sound tapped while OBS is closed must not play later by itself when OBS opens (bug) | Done: once a sound ends or is stopped, its OBS source forgets the file, so OBS has nothing to play when it opens |
 | 6.33 | **Vertical scene keys show what is on air:** a vertical stream's scene key gets the same on-air mark as a horizontal one (bug) | Done: the phone and the Deck page light a vertical scene key from the vertical stream's own scene |
@@ -271,5 +271,7 @@ The owner's wishes, oldest first, and the item each became.
 | 11 Dec | The logo like a streaming badge: a blocky KZ; then orange and black, more pixelated | 4.12 |
 | 11 Dec | Orange as the apps' default colour, the warm amber of the owner's picture; a bolder KZ in a new letter shape | 4.15, 4.12 |
 | 11 Dec | The phone's four tool icons (Preview, Plan, Focus, Levels) at the end of the page bar, pages first | 6.25 |
+| 11 Dec | Phone on its side: 6 columns of square keys; vertical keys added with no icon and named "V: …" | 5.2, 6.31 |
+| 11 Dec | Remove the Mic card from the Deck page | 6.20 |
 | 11 Dec | Home: Ready to go live and What happened in one column, beside Mic and Phones | 6.20 |
 | 11 Dec | Looks: AMOLED, Light and Dark only; the fold icon in the top bar is too small | 6.27, 6.19 |
