@@ -3,16 +3,19 @@
 import { build, buildLine, niceDate, size } from "../lib/build";
 import PageHead from "../components/PageHead.astro";
 import Brand from "../components/Brand.astro";
+import { modules, counts } from "../lib/modules";
+// Rounded down, never up: 180 shows as 180+, 17 as 15+
+const atLeast = (n: number) => (n >= 50 ? Math.floor(n / 10) * 10 : n >= 10 ? Math.floor(n / 5) * 5 : n);
 ---
 <!doctype html>
 <html lang="en">
 <head>
-<PageHead title={`${build.name}: your phone as a control deck for streaming and work`} description="Free control deck for streaming and work. Works with OBS Studio. Use a spare Android phone as your deck, with Panic, Undo and Mic Guard. No account, no tracking.">
+<PageHead title={`${build.name}: phone as laptop control deck`} description={`${build.name} turns a spare Android phone into a control deck for your laptop: OBS scenes, mute, sounds, clips, app shortcuts, meetings and games. Free during the beta. Works with OBS Studio. No account, no tracking.`}>
 <meta property="og:type" content="website">
 <meta property="og:title" content={`${build.name}: your phone as a control deck`}>
-<meta property="og:description" content="Big keys on any Android phone for your stream, your calls and your shortcuts. Free, no account.">
+<meta property="og:description" content="Tap keys on a spare Android phone to run things on your laptop. Free during the beta, no account.">
 <meta property="og:url" content={`${build.siteUrl}/`}>
-<meta property="og:image" content={`${build.siteUrl}/img/deck.jpg`}>
+<meta property="og:image" content={`${build.siteUrl}/img/deck-side.jpg`}>
 <meta name="twitter:card" content="summary_large_image">
 </PageHead>
 </head>
@@ -23,6 +26,7 @@ import Brand from "../components/Brand.astro";
     <Brand href="#" />
     <div class="top-links">
       <a href="#features">Features</a>
+      <a href="#modules">Modules</a>
       <a href="#how">How it works</a>
       <a href="docs/privacy.html">Privacy</a>
       <a class="keep" href="docs/index.html">Docs</a>
@@ -33,11 +37,16 @@ import Brand from "../components/Brand.astro";
 
 <header class="hero" id="download">
   <div class="glow" aria-hidden="true"></div>
-  <div class="wrap hero-grid">
+  <div class="wrap hero-center">
     <div class="hero-copy">
-      <p class="pill"><span class="dot" aria-hidden="true"></span>Free · Windows and Android · No account</p>
-      <h1>Your phone, as a <span class="accent scribble">control deck</span>.</h1>
-      <p class="lead">Turn a spare Android phone into big, clear keys for your stream, your calls and your shortcuts. One tap switches a scene or mutes a call, and a safety net catches mistakes before your viewers do.</p>
+      <p class="pill"><span class="dot" aria-hidden="true"></span>Free during the beta · Windows and Android · No account</p>
+      <h1>Phone as laptop <span class="accent scribble">control deck</span>.</h1>
+      <p class="lead">{build.name} turns a spare Android phone into a control deck for your laptop. Tap keys on the phone to run things on the laptop: OBS scenes, mute, sounds, clips, app shortcuts, meetings and games. A safety net (Panic, Mic Guard, the pre-stream check) catches mistakes before anyone sees them.</p>
+      <ul class="counts" aria-label="What it has">
+        <li><b class="roll" data-to={counts.modules}>{counts.modules}</b><span>modules</span></li>
+        <li><b class="roll" data-to={atLeast(counts.actions)} data-plus>{atLeast(counts.actions)}+</b><span>key actions</span></li>
+        <li><b class="roll" data-to={atLeast(counts.templates)} data-plus>{atLeast(counts.templates)}+</b><span>ready decks</span></li>
+      </ul>
 
       <div class="downloads">
         <a class="dl primary" id="dl-windows" href={build.files.setup.url} download>
@@ -63,15 +72,15 @@ import Brand from "../components/Brand.astro";
       <p class="build" id="build" data-stamp={build.published}><span class="live-dot" aria-hidden="true"></span><span>{buildLine}</span><span id="ago"></span> · <a href="#new">What's new</a></p>
     </div>
 
-    <div class="devices" aria-hidden="true">
-      <div class="window">
-        <div class="window-bar"><span></span><span></span><span></span></div>
-        <img src="img/pc/home-live.jpg" alt="" width="1280" height="800">
+    <div class="devices depth">
+      <div class="window" data-depth="0.06">
+        <div class="window-bar" aria-hidden="true"><span></span><span></span><span></span></div>
+        <img src="img/pc/home-live.jpg" alt="The Windows app's Home page while live: the check, the stream's figures from OBS and Mic Guard" width="1280" height="800">
       </div>
-      <div class="device floating">
+      <div class="device floating" data-depth="-0.12">
         <div class="device-screen">
-          <div class="device-status"><span>9:41</span><span class="device-icons"><i class="sig"></i><i class="wifi"></i><i class="bat"></i></span></div>
-          <img src="img/deck.jpg" alt="" width="720" height="1480">
+          <div class="device-status" aria-hidden="true"><span>9:41</span><span class="device-icons"><i class="sig"></i><i class="wifi"></i><i class="bat"></i></span></div>
+          <img src="img/deck.jpg" alt="The phone app upright: three square keys across, the dock with the mic and Panic below" width="720" height="1480">
           <div class="device-home"></div>
         </div>
       </div>
@@ -114,6 +123,22 @@ import Brand from "../components/Brand.astro";
         <p>Twitch, YouTube and Kick chat on the phone in one list, with no account. Your own sounds on a sound board, played straight into OBS.</p>
       </article>
     </div>
+  </section>
+
+  <!-- The modules (plan 6.35): from the PC app's own list, kept true by its tests -->
+  <section class="wrap reveal center" id="modules">
+    <p class="eyebrow">Modules</p>
+    <h2>Pick what you use. Hide the rest.</h2>
+    <p class="section-lead">Core and Safety are always on, and Safety stays free forever. Switch the others on or off any time in Settings: nothing you made is deleted.</p>
+    <ul class="modules">
+      {modules.map((module) => (
+        <li class={`card module${module.alwaysOn ? " always" : ""}`}>
+          <h3>{module.name}{module.alwaysOn && <span class="always-tag">Always on</span>}</h3>
+          <p>{module.line}</p>
+          <ul>{module.adds.map((add) => <li>{add}</li>)}</ul>
+        </li>
+      ))}
+    </ul>
   </section>
 
   <!-- How it works -->
@@ -187,17 +212,21 @@ import Brand from "../components/Brand.astro";
   <section class="wrap reveal center try" id="try" hidden>
     <p class="eyebrow">Try it here</p>
     <h2>Tap a key.</h2>
-    <p class="section-lead">A pretend deck in your browser. Nothing is sent anywhere.</p>
-    <div class="try-phone">
+    <p class="section-lead">A pretend deck, as your phone shows it on its side: keys on the left, the mic and Panic on the right. Nothing is sent anywhere.</p>
+    <div class="try-phone side">
       <p class="try-status" aria-live="polite"><span class="try-dot" aria-hidden="true"></span><span id="try-line">Live · Scene: Gaming</span></p>
       <div class="try-banner" id="try-banner" role="alert" hidden><b>You're muted.</b> You started talking. <button type="button" data-try="mic">Unmute</button></div>
-      <div class="try-keys">
-        <button type="button" class="try-key" data-try="scene" data-scene="Starting soon" aria-pressed="false">Starting soon<small>Scene</small></button>
-        <button type="button" class="try-key" data-try="scene" data-scene="Gaming" aria-pressed="true">Gaming<small>On air</small></button>
-        <button type="button" class="try-key" data-try="scene" data-scene="Be right back" aria-pressed="false">Be right back<small>Scene</small></button>
-        <button type="button" class="try-key" data-try="mic" aria-pressed="false">Mic<small id="try-mic">On</small></button>
-        <button type="button" class="try-key" data-try="clip">Save a clip<small id="try-clip">Replay</small></button>
-        <button type="button" class="try-key panic" data-try="panic" aria-pressed="false">Panic<small id="try-panic">Hide everything</small></button>
+      <div class="try-body">
+        <div class="try-keys">
+          <button type="button" class="try-key" data-try="scene" data-scene="Starting soon" aria-pressed="false">Starting soon<small>Scene</small></button>
+          <button type="button" class="try-key" data-try="scene" data-scene="Gaming" aria-pressed="true">Gaming<small>On air</small></button>
+          <button type="button" class="try-key" data-try="scene" data-scene="Be right back" aria-pressed="false">Be right back<small>Scene</small></button>
+          <button type="button" class="try-key" data-try="clip">Save a clip<small id="try-clip">Replay</small></button>
+        </div>
+        <div class="try-dock">
+          <button type="button" class="try-key" data-try="mic" aria-pressed="false">Mic<small id="try-mic">On</small></button>
+          <button type="button" class="try-key panic" data-try="panic" aria-pressed="false">Panic<small id="try-panic">Hide everything</small></button>
+        </div>
       </div>
       <button type="button" class="try-talk" data-try="talk">Pretend to talk</button>
     </div>

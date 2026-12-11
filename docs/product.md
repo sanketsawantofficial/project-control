@@ -1,6 +1,12 @@
 # Product
 
-**What it is:** a control deck for everything on your laptop. A spare phone (and the laptop's own window) becomes a deck of keys for work, editing, streaming, gaming and everyday shortcuts: apps, websites, keys, media, meetings, and OBS Studio as one app among them. Pages you swipe through, keys that run several steps, decks for each purpose, import and export. The full list and its status: [feature-map.md](feature-map.md).
+**In one line:** Phone as laptop control deck.
+
+**What it is (owner, 11 December 2026):** KreZ Control turns a spare Android phone into a control deck for your laptop. Tap keys on the phone to run things on the laptop: OBS scenes, mute, sounds, clips, app shortcuts, meetings and games. A safety net (Panic, Mic Guard, the pre-stream check) catches mistakes before anyone sees them.
+
+**Modules (plan 6.35):** Core and Safety are always on; Streaming, Sounds, Gaming, Work and meetings, Editing and Everyday are picked in the first run and switched in Settings › Your setup › Modules. A module off hides its things everywhere (PC and phones) and never deletes anything. The list: [modules.md](modules.md#product-modules-plan-635).
+
+**Before (still true):** a control deck for everything on your laptop. A spare phone (and the laptop's own window) becomes a deck of keys for work, editing, streaming, gaming and everyday shortcuts: apps, websites, keys, media, meetings, and OBS Studio as one app among them. Pages you swipe through, keys that run several steps, decks for each purpose, import and export. The full list and its status: [feature-map.md](feature-map.md).
 
 **Promise:** pick what your deck is for and it builds itself, then it quietly watches your back: on a streaming deck, you never go live muted without knowing.
 

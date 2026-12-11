@@ -1,0 +1,90 @@
+[
+  {
+    "id": "core",
+    "name": "Core",
+    "line": "Your deck, your phones, Home and Settings",
+    "adds": [
+      "Keys, pages and decks",
+      "Pairing and phones",
+      "Look and profile"
+    ],
+    "alwaysOn": true
+  },
+  {
+    "id": "safety",
+    "name": "Safety",
+    "line": "Catches mistakes before anyone sees them. Free forever",
+    "adds": [
+      "Panic",
+      "Mic Guard",
+      "The check before you go live"
+    ],
+    "alwaysOn": true
+  },
+  {
+    "id": "streaming",
+    "name": "Streaming",
+    "line": "OBS Studio, chat and your show",
+    "adds": [
+      "Scenes, recording, replay, vertical",
+      "vMix and Streamlabs",
+      "Chat, Show plan, tally light"
+    ],
+    "alwaysOn": false
+  },
+  {
+    "id": "sounds",
+    "name": "Sounds",
+    "line": "A soundboard of your own sounds, with or without OBS",
+    "adds": [
+      "Sound pads and groups",
+      "Volumes, fades, Stop all",
+      "The phone's Sounds tab"
+    ],
+    "alwaysOn": false
+  },
+  {
+    "id": "gaming",
+    "name": "Gaming",
+    "line": "Your deck on top of your games",
+    "adds": [
+      "Mini deck over games",
+      "Mic light",
+      "A Gaming deck"
+    ],
+    "alwaysOn": false
+  },
+  {
+    "id": "work",
+    "name": "Work and meetings",
+    "line": "Calls, focus and reminders",
+    "adds": [
+      "Mute, camera, leave",
+      "Focus and Desk sign",
+      "Alerts by the clock"
+    ],
+    "alwaysOn": false
+  },
+  {
+    "id": "editing",
+    "name": "Editing",
+    "line": "Shortcuts for editing video, photos and sound",
+    "adds": [
+      "Cut, undo, play, zoom",
+      "Markers and export",
+      "An Editing deck"
+    ],
+    "alwaysOn": false
+  },
+  {
+    "id": "everyday",
+    "name": "Everyday",
+    "line": "Shortcuts, apps, media and volume",
+    "adds": [
+      "Keyboard shortcuts and routines",
+      "App launchers, media keys",
+      "Voicemeeter and the clock"
+    ],
+    "alwaysOn": false
+  }
+]
