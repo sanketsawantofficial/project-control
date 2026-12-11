@@ -612,17 +612,23 @@ export component SettingsScreen inherits Rectangle {
 
     // The jump list (plan 6.4), as VS Code and Windows Settings do: every section by
     // name, the one in view marked. Beside the page when there is room, else a menu.
-    property <[string]> titles: ["What you use", "Profile", "Chat on your phone", "OBS Studio", "Other apps", "Panic", "Mic Guard", "Before you go live", "Show plan", "Security", "Decks in files and backups", "Alerts by the clock", "On top of your games", "Shortcuts", "The window", "Starting and updates", "Effects", "Look", "Privacy", "About", "Remove and reset"];
-    property <[length]> tops: [sm.y, s0.y, s1.y, s2.y, sx.y, s3.y, s4.y, s5.y, s6.y, s7.y, s8.y, s9.y, s10.y, s11.y, s12.y, s13.y, s14.y, s15.y, s16.y, s17.y, s18.y];
+    property <[string]> titles: ["What you use", "Profile", "Chat on your phone", "OBS Studio", "Other apps", "Panic", "Mic Guard", "Before you go live", "Show plan", "Alerts by the clock", "On top of your games", "Shortcuts", "Look", "Privacy", "About", "Security", "Decks in files and backups", "The window", "Starting and updates", "Effects", "Remove and reset"];
+    property <[length]> tops: [sm.y, s0.y, s1.y, s2.y, sx.y, s3.y, s4.y, s5.y, s6.y, s9.y, s10.y, s11.y, s15.y, s16.y, s17.y, s7.y, s8.y, s12.y, s13.y, s14.y, s18.y];
     // A module switched off puts its section, and its line in the jump list, away
-    property <[bool]> shown: [true, true, root.model.show-chat, root.model.show-obs, true, true, root.model.show-guard, root.model.show-obs, root.model.show-plan, true, true, root.model.show-alerts, root.model.show-games, root.model.show-shortcuts, true, true, true, true, true, true, true];
-    property <[int]> slots: [0, 1, 1 + 1, 1 + 1 + (root.model.show-chat ? 1 : 0), 1 + 1 + (root.model.show-chat ? 1 : 0) + (root.model.show-obs ? 1 : 0), 1 + 1 + (root.model.show-chat ? 1 : 0) + (root.model.show-obs ? 1 : 0) + 1, 1 + 1 + (root.model.show-chat ? 1 : 0) + (root.model.show-obs ? 1 : 0) + 1 + 1, 1 + 1 + (root.model.show-chat ? 1 : 0) + (root.model.show-obs ? 1 : 0) + 1 + (root.model.show-guard ? 1 : 0) + 1, 1 + 1 + (root.model.show-chat ? 1 : 0) + (root.model.show-obs ? 1 : 0) + 1 + (root.model.show-guard ? 1 : 0) + (root.model.show-obs ? 1 : 0) + 1, 1 + 1 + (root.model.show-chat ? 1 : 0) + (root.model.show-obs ? 1 : 0) + 1 + (root.model.show-guard ? 1 : 0) + (root.model.show-obs ? 1 : 0) + (root.model.show-plan ? 1 : 0) + 1, 1 + 1 + (root.model.show-chat ? 1 : 0) + (root.model.show-obs ? 1 : 0) + 1 + (root.model.show-guard ? 1 : 0) + (root.model.show-obs ? 1 : 0) + (root.model.show-plan ? 1 : 0) + 1 + 1, 1 + 1 + (root.model.show-chat ? 1 : 0) + (root.model.show-obs ? 1 : 0) + 1 + (root.model.show-guard ? 1 : 0) + (root.model.show-obs ? 1 : 0) + (root.model.show-plan ? 1 : 0) + 1 + 1 + 1, 1 + 1 + (root.model.show-chat ? 1 : 0) + (root.model.show-obs ? 1 : 0) + 1 + (root.model.show-guard ? 1 : 0) + (root.model.show-obs ? 1 : 0) + (root.model.show-plan ? 1 : 0) + 1 + 1 + (root.model.show-alerts ? 1 : 0) + 1, 1 + 1 + (root.model.show-chat ? 1 : 0) + (root.model.show-obs ? 1 : 0) + 1 + (root.model.show-guard ? 1 : 0) + (root.model.show-obs ? 1 : 0) + (root.model.show-plan ? 1 : 0) + 1 + 1 + (root.model.show-alerts ? 1 : 0) + (root.model.show-games ? 1 : 0) + 1, 1 + 1 + (root.model.show-chat ? 1 : 0) + (root.model.show-obs ? 1 : 0) + 1 + (root.model.show-guard ? 1 : 0) + (root.model.show-obs ? 1 : 0) + (root.model.show-plan ? 1 : 0) + 1 + 1 + (root.model.show-alerts ? 1 : 0) + (root.model.show-games ? 1 : 0) + (root.model.show-shortcuts ? 1 : 0) + 1, 1 + 1 + (root.model.show-chat ? 1 : 0) + (root.model.show-obs ? 1 : 0) + 1 + (root.model.show-guard ? 1 : 0) + (root.model.show-obs ? 1 : 0) + (root.model.show-plan ? 1 : 0) + 1 + 1 + (root.model.show-alerts ? 1 : 0) + (root.model.show-games ? 1 : 0) + (root.model.show-shortcuts ? 1 : 0) + 1 + 1, 1 + 1 + (root.model.show-chat ? 1 : 0) + (root.model.show-obs ? 1 : 0) + 1 + (root.model.show-guard ? 1 : 0) + (root.model.show-obs ? 1 : 0) + (root.model.show-plan ? 1 : 0) + 1 + 1 + (root.model.show-alerts ? 1 : 0) + (root.model.show-games ? 1 : 0) + (root.model.show-shortcuts ? 1 : 0) + 1 + 1 + 1, 1 + 1 + (root.model.show-chat ? 1 : 0) + (root.model.show-obs ? 1 : 0) + 1 + (root.model.show-guard ? 1 : 0) + (root.model.show-obs ? 1 : 0) + (root.model.show-plan ? 1 : 0) + 1 + 1 + (root.model.show-alerts ? 1 : 0) + (root.model.show-games ? 1 : 0) + (root.model.show-shortcuts ? 1 : 0) + 1 + 1 + 1 + 1, 1 + 1 + (root.model.show-chat ? 1 : 0) + (root.model.show-obs ? 1 : 0) + 1 + (root.model.show-guard ? 1 : 0) + (root.model.show-obs ? 1 : 0) + (root.model.show-plan ? 1 : 0) + 1 + 1 + (root.model.show-alerts ? 1 : 0) + (root.model.show-games ? 1 : 0) + (root.model.show-shortcuts ? 1 : 0) + 1 + 1 + 1 + 1 + 1, 1 + 1 + (root.model.show-chat ? 1 : 0) + (root.model.show-obs ? 1 : 0) + 1 + (root.model.show-guard ? 1 : 0) + (root.model.show-obs ? 1 : 0) + (root.model.show-plan ? 1 : 0) + 1 + 1 + (root.model.show-alerts ? 1 : 0) + (root.model.show-games ? 1 : 0) + (root.model.show-shortcuts ? 1 : 0) + 1 + 1 + 1 + 1 + 1 + 1, 1 + 1 + (root.model.show-chat ? 1 : 0) + (root.model.show-obs ? 1 : 0) + 1 + (root.model.show-guard ? 1 : 0) + (root.model.show-obs ? 1 : 0) + (root.model.show-plan ? 1 : 0) + 1 + 1 + (root.model.show-alerts ? 1 : 0) + (root.model.show-games ? 1 : 0) + (root.model.show-shortcuts ? 1 : 0) + 1 + 1 + 1 + 1 + 1 + 1 + 1];
+    property <[bool]> shown: [true, true, root.model.show-chat, root.model.show-obs, true, true, root.model.show-guard, root.model.show-obs, root.model.show-plan, root.model.show-alerts, root.model.show-games, root.model.show-shortcuts, true, true, true, true, true, true, true, true, true];
+    property <[int]> slots: [0, 1, 1 + 1, 1 + 1 + (root.model.show-chat ? 1 : 0), 1 + 1 + (root.model.show-chat ? 1 : 0) + (root.model.show-obs ? 1 : 0), 1 + 1 + (root.model.show-chat ? 1 : 0) + (root.model.show-obs ? 1 : 0) + 1, 1 + 1 + (root.model.show-chat ? 1 : 0) + (root.model.show-obs ? 1 : 0) + 1 + 1, 1 + 1 + (root.model.show-chat ? 1 : 0) + (root.model.show-obs ? 1 : 0) + 1 + 1 + (root.model.show-guard ? 1 : 0), 1 + 1 + (root.model.show-chat ? 1 : 0) + (root.model.show-obs ? 1 : 0) + 1 + 1 + (root.model.show-guard ? 1 : 0) + (root.model.show-obs ? 1 : 0), 1 + 1 + (root.model.show-chat ? 1 : 0) + (root.model.show-obs ? 1 : 0) + 1 + 1 + (root.model.show-guard ? 1 : 0) + (root.model.show-obs ? 1 : 0) + (root.model.show-plan ? 1 : 0), 1 + 1 + (root.model.show-chat ? 1 : 0) + (root.model.show-obs ? 1 : 0) + 1 + 1 + (root.model.show-guard ? 1 : 0) + (root.model.show-obs ? 1 : 0) + (root.model.show-plan ? 1 : 0) + (root.model.show-alerts ? 1 : 0), 1 + 1 + (root.model.show-chat ? 1 : 0) + (root.model.show-obs ? 1 : 0) + 1 + 1 + (root.model.show-guard ? 1 : 0) + (root.model.show-obs ? 1 : 0) + (root.model.show-plan ? 1 : 0) + (root.model.show-alerts ? 1 : 0) + (root.model.show-games ? 1 : 0), 1 + 1 + (root.model.show-chat ? 1 : 0) + (root.model.show-obs ? 1 : 0) + 1 + 1 + (root.model.show-guard ? 1 : 0) + (root.model.show-obs ? 1 : 0) + (root.model.show-plan ? 1 : 0) + (root.model.show-alerts ? 1 : 0) + (root.model.show-games ? 1 : 0) + (root.model.show-shortcuts ? 1 : 0), 1 + 1 + (root.model.show-chat ? 1 : 0) + (root.model.show-obs ? 1 : 0) + 1 + 1 + (root.model.show-guard ? 1 : 0) + (root.model.show-obs ? 1 : 0) + (root.model.show-plan ? 1 : 0) + (root.model.show-alerts ? 1 : 0) + (root.model.show-games ? 1 : 0) + (root.model.show-shortcuts ? 1 : 0) + 1, 1 + 1 + (root.model.show-chat ? 1 : 0) + (root.model.show-obs ? 1 : 0) + 1 + 1 + (root.model.show-guard ? 1 : 0) + (root.model.show-obs ? 1 : 0) + (root.model.show-plan ? 1 : 0) + (root.model.show-alerts ? 1 : 0) + (root.model.show-games ? 1 : 0) + (root.model.show-shortcuts ? 1 : 0) + 1 + 1, 1 + 1 + (root.model.show-chat ? 1 : 0) + (root.model.show-obs ? 1 : 0) + 1 + 1 + (root.model.show-guard ? 1 : 0) + (root.model.show-obs ? 1 : 0) + (root.model.show-plan ? 1 : 0) + (root.model.show-alerts ? 1 : 0) + (root.model.show-games ? 1 : 0) + (root.model.show-shortcuts ? 1 : 0) + 1 + 1 + 1, 1 + 1 + (root.model.show-chat ? 1 : 0) + (root.model.show-obs ? 1 : 0) + 1 + 1 + (root.model.show-guard ? 1 : 0) + (root.model.show-obs ? 1 : 0) + (root.model.show-plan ? 1 : 0) + (root.model.show-alerts ? 1 : 0) + (root.model.show-games ? 1 : 0) + (root.model.show-shortcuts ? 1 : 0) + 1 + 1 + 1 + 1, 1 + 1 + (root.model.show-chat ? 1 : 0) + (root.model.show-obs ? 1 : 0) + 1 + 1 + (root.model.show-guard ? 1 : 0) + (root.model.show-obs ? 1 : 0) + (root.model.show-plan ? 1 : 0) + (root.model.show-alerts ? 1 : 0) + (root.model.show-games ? 1 : 0) + (root.model.show-shortcuts ? 1 : 0) + 1 + 1 + 1 + 1 + 1, 1 + 1 + (root.model.show-chat ? 1 : 0) + (root.model.show-obs ? 1 : 0) + 1 + 1 + (root.model.show-guard ? 1 : 0) + (root.model.show-obs ? 1 : 0) + (root.model.show-plan ? 1 : 0) + (root.model.show-alerts ? 1 : 0) + (root.model.show-games ? 1 : 0) + (root.model.show-shortcuts ? 1 : 0) + 1 + 1 + 1 + 1 + 1 + 1, 1 + 1 + (root.model.show-chat ? 1 : 0) + (root.model.show-obs ? 1 : 0) + 1 + 1 + (root.model.show-guard ? 1 : 0) + (root.model.show-obs ? 1 : 0) + (root.model.show-plan ? 1 : 0) + (root.model.show-alerts ? 1 : 0) + (root.model.show-games ? 1 : 0) + (root.model.show-shortcuts ? 1 : 0) + 1 + 1 + 1 + 1 + 1 + 1 + 1, 1 + 1 + (root.model.show-chat ? 1 : 0) + (root.model.show-obs ? 1 : 0) + 1 + 1 + (root.model.show-guard ? 1 : 0) + (root.model.show-obs ? 1 : 0) + (root.model.show-plan ? 1 : 0) + (root.model.show-alerts ? 1 : 0) + (root.model.show-games ? 1 : 0) + (root.model.show-shortcuts ? 1 : 0) + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1];
     property <int> size-step: root.model.text-size <= 90 ? 0 : root.model.text-size <= 100 ? 1 : root.model.text-size <= 110 ? 2 : 3;
     property <bool> side-list: root.width >= 1000px;
     property <length> scrolled: -sv.content-y;
     property <length> furthest: max(0px, page.preferred-height - sv.visible-height);
     property <int> picked: -1;
+    // Under the fold from Security on (plan 6.11): Jump to opens it first
+    in-out property <bool> more;
+    property <int> first-folded: 15;
     function jump(index: int) {
+        if index >= root.first-folded {
+            root.more = true;
+        }
         root.picked = index;
         sv.content-y = -min(root.furthest, max(0px, root.tops[index] - 16px));
     }
@@ -1276,156 +1282,6 @@ export component SettingsScreen inherits Rectangle {
                 }
             }
 
-            s7 := Section {
-                title: "Security";
-                icon: "M7 11L7 8A5 5 0 0 1 17 8L17 11 M6 11L18 11A1 1 0 0 1 19 12L19 20A1 1 0 0 1 18 21L6 21A1 1 0 0 1 5 20L5 12A1 1 0 0 1 6 11Z";
-                Lock {
-                    label: "Encrypted link";
-                    hint: "Only your paired phones can read or send. Each one checks it's this PC.";
-                }
-                Line { }
-                Lock {
-                    label: "Phones can't add risky keys";
-                    hint: "No key made on a phone can open a program, shortcut or website";
-                }
-            }
-
-            s8 := Section {
-                title: "Decks in files and backups";
-                note: "Files stay on this PC";
-                icon: "M6 4L13 4Q15 4 16.41 5.41L18.59 7.59Q20 9 20 11L20 18Q20 20 18 20L6 20Q4 20 4 18L4 6Q4 4 6 4Z M8 4L8 7Q8 9 10 9L15 9 M8 20L8 16Q8 14 10 14L14 14Q16 14 16 16L16 20";
-                Row {
-                    label: "Save decks to a file";
-                    info: "A file of your decks to keep as a copy or give to a friend. Phones and passwords are never in it.";
-                    hint: "To keep, or to give to a friend. Pages, keys and looks go; phones and passwords don't.";
-                    HorizontalLayout {
-                        spacing: 8px;
-                        Button {
-                            compact: true;
-                            text: "The deck in use";
-                            clicked => { root.save-decks(false); }
-                        }
-                        Button {
-                            compact: true;
-                            text: "Every deck";
-                            clicked => { root.save-decks(true); }
-                        }
-                    }
-                }
-                Line { }
-                if root.model.incoming.length == 0: Row {
-                    label: "Add decks from a file";
-                    hint: "You see what's in it before anything is added. Your decks stay as they are.";
-                    Button {
-                        compact: true;
-                        text: "Choose a file…";
-                        clicked => { root.open-decks(); }
-                    }
-                }
-                if root.model.incoming.length > 0: Rectangle {
-                    border-radius: Theme.radius-s;
-                    border-width: 1px;
-                    border-color: Theme.line-strong;
-                    background: Theme.surface-2;
-                    VerticalLayout {
-                        padding: 12px;
-                        spacing: 8px;
-                        Strong {
-                            text: "In this file";
-                        }
-                        for line in root.model.incoming: Label {
-                            text: line;
-                            wrap: word-wrap;
-                        }
-                        if root.model.incoming-check.length > 0: Text {
-                            text: "Look at these keys first. They open programs or websites, or type and press keys on this PC:";
-                            font-size: Theme.type-label;
-                            font-weight: 600;
-                            color: Theme.warn-text;
-                            wrap: word-wrap;
-                        }
-                        for line in root.model.incoming-check: Label {
-                            text: "• " + line;
-                            wrap: word-wrap;
-                        }
-                        HorizontalLayout {
-                            alignment: end;
-                            spacing: 8px;
-                            Button {
-                                compact: true;
-                                text: "Cancel";
-                                clicked => { root.drop-incoming(); }
-                            }
-                            Button {
-                                compact: true;
-                                kind: "primary";
-                                text: "Add decks";
-                                clicked => { root.add-incoming(); }
-                            }
-                        }
-                    }
-                }
-                Line { }
-                Row {
-                    label: "Backups";
-                    info: "A copy of your decks and settings, kept on this PC. Restore puts one back if something goes wrong.";
-                    hint: "A copy is made once a day by itself (the last 7 are kept), and before every Restore.";
-                    Button {
-                        compact: true;
-                        text: "Back up now";
-                        description: "Saves a copy of your decks and settings on this PC";
-                        clicked => { root.back-up-now(); }
-                    }
-                }
-                if root.model.backups.length == 0: Hint {
-                    text: "No backups yet";
-                }
-                for label[index] in root.model.backups: VerticalLayout {
-                    if root.asking-restore != index: Row {
-                        label: label;
-                        Button {
-                            compact: true;
-                            text: "Restore…";
-                            description: "Pick a backup to put back. Your decks now are backed up first";
-                            clicked => { root.asking-restore = index; }
-                        }
-                    }
-                    if root.asking-restore == index: Rectangle {
-                        border-radius: Theme.radius-s;
-                        border-width: 1px;
-                        border-color: Theme.live-line;
-                        background: Theme.live-soft;
-                        HorizontalLayout {
-                            padding: 12px;
-                            spacing: 8px;
-                            Text {
-                                text: "Go back to " + label + "? Your decks now are backed up first.";
-                                font-size: Theme.type-body;
-                                font-weight: 600;
-                                color: Theme.live-text;
-                                vertical-alignment: center;
-                                horizontal-stretch: 1;
-                                wrap: word-wrap;
-                            }
-                            Button {
-                                compact: true;
-                                text: "Keep decks";
-                                clicked => { root.asking-restore = -1; }
-                            }
-                            Button {
-                                compact: true;
-                                kind: "danger";
-                                text: "Restore";
-                                clicked => {
-                                    root.asking-restore = -1;
-                                    root.restore(index);
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-
             s9 := Section {
                 shown: root.model.show-alerts;
                 title: "Alerts by the clock";
@@ -1540,111 +1396,6 @@ export component SettingsScreen inherits Rectangle {
                             }
                         }
                     }
-                }
-            }
-
-            s12 := Section {
-                title: "The window";
-                note: "OBS and the stream carry on either way";
-                icon: "M18 6L6 18 M6 6L18 18";
-                Row {
-                    label: "When you close the window";
-                    info: "Keep running hides the window in the tray, where phones, Panic and Mic Guard keep working. Quit stops them all.";
-                    hint: "Keep running: phones, Panic (Ctrl+Alt+P) and Mic Guard keep working from the tray. Quit stops them.";
-                    Select {
-                        width: 160px;
-                        model: ["Ask me", "Keep running", "Quit"];
-                        current-value: root.model.on-close;
-                        selected(value) => { root.set-on-close(value); }
-                    }
-                }
-                Line { }
-                Row {
-                    label: "Use Windows' title bar";
-                    info: "The app draws its own bar at the top, with search and the on-air chip. If moving or snapping the window misbehaves on your PC, turn this on.";
-                    hint: "Windows' own bar at the top instead of the app's. Only if the app's bar won't move, resize or snap the window on this PC.";
-                    Switch {
-                        label: "Use Windows' title bar";
-                        on: root.model.windows-bar;
-                        toggled(on) => { root.set-windows-bar(on); }
-                    }
-                }
-            }
-
-            s13 := Section {
-                title: "Starting and updates";
-                note: "Both off until you turn them on";
-                icon: "M12 3L12 12 M7 7A7 7 0 1 0 17 7";
-                Row {
-                    label: "Start with Windows";
-                    hint: "Opens in the tray when you sign in to Windows, so phones and Ctrl+Alt+P work at once";
-                    Switch {
-                        label: "Start with Windows";
-                        on: root.model.start-windows;
-                        toggled(on) => { root.set-start-windows(on); }
-                    }
-                }
-                Line { }
-                Row {
-                    label: "Check for updates";
-                    hint: "Once a day, asks our website for its version number. Nothing about you is sent, and nothing downloads by itself";
-                    Switch {
-                        label: "Check for updates";
-                        on: root.model.check-updates;
-                        toggled(on) => { root.set-check-updates(on); }
-                    }
-                }
-                if root.model.update != "": Line { }
-                if root.model.update != "": Row {
-                    label: root.model.update;
-                    hint: "Download it from the website, then run Setup. Your decks and phones stay";
-                    LinkButton {
-                        text: "Download";
-                        clicked => { root.open-download(); }
-                    }
-                }
-            }
-
-            s14 := Section {
-                title: "Effects";
-                note: "Light is kinder to an old PC";
-                icon: "M12 3L12 6 M12 18L12 21 M3 12L6 12 M18 12L21 12 M5.6 5.6L7.7 7.7 M16.3 16.3L18.4 18.4 M5.6 18.4L7.7 16.3 M16.3 7.7L18.4 5.6";
-                Row {
-                    label: "Effects";
-                    info: "Glow, shadows and movement. Light turns them off to save your PC's power for the game and OBS. Auto picks for your PC.";
-                    hint: root.model.effects-note;
-                    Select {
-                        width: 160px;
-                        model: ["Auto", "Full", "Light"];
-                        current-value: root.model.effects;
-                        selected(value) => { root.set-effects(value); }
-                    }
-                }
-                Line { }
-                Row {
-                    label: "Reduce motion";
-                    hint: "Changes happen at once, with nothing sliding. Windows' own setting is followed too";
-                    Switch {
-                        label: "Reduce motion";
-                        on: root.model.reduce-motion;
-                        toggled(on) => { root.set-reduce-motion(on); }
-                    }
-                }
-                Line { }
-                Row {
-                    label: "Scene pictures on keys";
-                    hint: "A small still from OBS on each scene key, taken when that scene goes on air. Not on the mini deck";
-                    Switch {
-                        label: "Scene pictures on keys";
-                        on: root.model.scene-pictures;
-                        toggled(on) => { root.set-scene-pictures(on); }
-                    }
-                }
-                Line { }
-                Lock {
-                    label: "Hardware acceleration";
-                    hint: "This window is drawn by the processor, so your games keep the graphics card";
-                    value: "Off";
                 }
             }
 
@@ -1841,7 +1592,288 @@ export component SettingsScreen inherits Rectangle {
                 }
             }
 
+            // More settings (plan 6.11): the ones changed rarely wait under a fold, so the
+            // page starts with what people change; Jump to still reaches them and opens it
+            HorizontalLayout {
+                padding-bottom: Theme.space-6;
+                spacing: 12px;
+                alignment: start;
+                Button {
+                    compact: true;
+                    text: root.more ? "Fewer settings" : "More settings";
+                    description: "Security, backups, the window, starting and updates, effects, remove and reset";
+                    clicked => { root.more = !root.more; }
+                }
+                VerticalLayout {
+                    alignment: center;
+                    Hint {
+                        text: "Security, backups, the window, starting and updates, effects, remove and reset";
+                    }
+                }
+            }
+
+            s7 := Section {
+                shown: root.more;
+                title: "Security";
+                icon: "M7 11L7 8A5 5 0 0 1 17 8L17 11 M6 11L18 11A1 1 0 0 1 19 12L19 20A1 1 0 0 1 18 21L6 21A1 1 0 0 1 5 20L5 12A1 1 0 0 1 6 11Z";
+                Lock {
+                    label: "Encrypted link";
+                    hint: "Only your paired phones can read or send. Each one checks it's this PC.";
+                }
+                Line { }
+                Lock {
+                    label: "Phones can't add risky keys";
+                    hint: "No key made on a phone can open a program, shortcut or website";
+                }
+            }
+
+            s8 := Section {
+                shown: root.more;
+                title: "Decks in files and backups";
+                note: "Files stay on this PC";
+                icon: "M6 4L13 4Q15 4 16.41 5.41L18.59 7.59Q20 9 20 11L20 18Q20 20 18 20L6 20Q4 20 4 18L4 6Q4 4 6 4Z M8 4L8 7Q8 9 10 9L15 9 M8 20L8 16Q8 14 10 14L14 14Q16 14 16 16L16 20";
+                Row {
+                    label: "Save decks to a file";
+                    info: "A file of your decks to keep as a copy or give to a friend. Phones and passwords are never in it.";
+                    hint: "To keep, or to give to a friend. Pages, keys and looks go; phones and passwords don't.";
+                    HorizontalLayout {
+                        spacing: 8px;
+                        Button {
+                            compact: true;
+                            text: "The deck in use";
+                            clicked => { root.save-decks(false); }
+                        }
+                        Button {
+                            compact: true;
+                            text: "Every deck";
+                            clicked => { root.save-decks(true); }
+                        }
+                    }
+                }
+                Line { }
+                if root.model.incoming.length == 0: Row {
+                    label: "Add decks from a file";
+                    hint: "You see what's in it before anything is added. Your decks stay as they are.";
+                    Button {
+                        compact: true;
+                        text: "Choose a file…";
+                        clicked => { root.open-decks(); }
+                    }
+                }
+                if root.model.incoming.length > 0: Rectangle {
+                    border-radius: Theme.radius-s;
+                    border-width: 1px;
+                    border-color: Theme.line-strong;
+                    background: Theme.surface-2;
+                    VerticalLayout {
+                        padding: 12px;
+                        spacing: 8px;
+                        Strong {
+                            text: "In this file";
+                        }
+                        for line in root.model.incoming: Label {
+                            text: line;
+                            wrap: word-wrap;
+                        }
+                        if root.model.incoming-check.length > 0: Text {
+                            text: "Look at these keys first. They open programs or websites, or type and press keys on this PC:";
+                            font-size: Theme.type-label;
+                            font-weight: 600;
+                            color: Theme.warn-text;
+                            wrap: word-wrap;
+                        }
+                        for line in root.model.incoming-check: Label {
+                            text: "• " + line;
+                            wrap: word-wrap;
+                        }
+                        HorizontalLayout {
+                            alignment: end;
+                            spacing: 8px;
+                            Button {
+                                compact: true;
+                                text: "Cancel";
+                                clicked => { root.drop-incoming(); }
+                            }
+                            Button {
+                                compact: true;
+                                kind: "primary";
+                                text: "Add decks";
+                                clicked => { root.add-incoming(); }
+                            }
+                        }
+                    }
+                }
+                Line { }
+                Row {
+                    label: "Backups";
+                    info: "A copy of your decks and settings, kept on this PC. Restore puts one back if something goes wrong.";
+                    hint: "A copy is made once a day by itself (the last 7 are kept), and before every Restore.";
+                    Button {
+                        compact: true;
+                        text: "Back up now";
+                        description: "Saves a copy of your decks and settings on this PC";
+                        clicked => { root.back-up-now(); }
+                    }
+                }
+                if root.model.backups.length == 0: Hint {
+                    text: "No backups yet";
+                }
+                for label[index] in root.model.backups: VerticalLayout {
+                    if root.asking-restore != index: Row {
+                        label: label;
+                        Button {
+                            compact: true;
+                            text: "Restore…";
+                            description: "Pick a backup to put back. Your decks now are backed up first";
+                            clicked => { root.asking-restore = index; }
+                        }
+                    }
+                    if root.asking-restore == index: Rectangle {
+                        border-radius: Theme.radius-s;
+                        border-width: 1px;
+                        border-color: Theme.live-line;
+                        background: Theme.live-soft;
+                        HorizontalLayout {
+                            padding: 12px;
+                            spacing: 8px;
+                            Text {
+                                text: "Go back to " + label + "? Your decks now are backed up first.";
+                                font-size: Theme.type-body;
+                                font-weight: 600;
+                                color: Theme.live-text;
+                                vertical-alignment: center;
+                                horizontal-stretch: 1;
+                                wrap: word-wrap;
+                            }
+                            Button {
+                                compact: true;
+                                text: "Keep decks";
+                                clicked => { root.asking-restore = -1; }
+                            }
+                            Button {
+                                compact: true;
+                                kind: "danger";
+                                text: "Restore";
+                                clicked => {
+                                    root.asking-restore = -1;
+                                    root.restore(index);
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            s12 := Section {
+                shown: root.more;
+                title: "The window";
+                note: "OBS and the stream carry on either way";
+                icon: "M18 6L6 18 M6 6L18 18";
+                Row {
+                    label: "When you close the window";
+                    info: "Keep running hides the window in the tray, where phones, Panic and Mic Guard keep working. Quit stops them all.";
+                    hint: "Keep running: phones, Panic (Ctrl+Alt+P) and Mic Guard keep working from the tray. Quit stops them.";
+                    Select {
+                        width: 160px;
+                        model: ["Ask me", "Keep running", "Quit"];
+                        current-value: root.model.on-close;
+                        selected(value) => { root.set-on-close(value); }
+                    }
+                }
+                Line { }
+                Row {
+                    label: "Use Windows' title bar";
+                    info: "The app draws its own bar at the top, with search and the on-air chip. If moving or snapping the window misbehaves on your PC, turn this on.";
+                    hint: "Windows' own bar at the top instead of the app's. Only if the app's bar won't move, resize or snap the window on this PC.";
+                    Switch {
+                        label: "Use Windows' title bar";
+                        on: root.model.windows-bar;
+                        toggled(on) => { root.set-windows-bar(on); }
+                    }
+                }
+            }
+
+            s13 := Section {
+                shown: root.more;
+                title: "Starting and updates";
+                note: "Both off until you turn them on";
+                icon: "M12 3L12 12 M7 7A7 7 0 1 0 17 7";
+                Row {
+                    label: "Start with Windows";
+                    hint: "Opens in the tray when you sign in to Windows, so phones and Ctrl+Alt+P work at once";
+                    Switch {
+                        label: "Start with Windows";
+                        on: root.model.start-windows;
+                        toggled(on) => { root.set-start-windows(on); }
+                    }
+                }
+                Line { }
+                Row {
+                    label: "Check for updates";
+                    hint: "Once a day, asks our website for its version number. Nothing about you is sent, and nothing downloads by itself";
+                    Switch {
+                        label: "Check for updates";
+                        on: root.model.check-updates;
+                        toggled(on) => { root.set-check-updates(on); }
+                    }
+                }
+                if root.model.update != "": Line { }
+                if root.model.update != "": Row {
+                    label: root.model.update;
+                    hint: "Download it from the website, then run Setup. Your decks and phones stay";
+                    LinkButton {
+                        text: "Download";
+                        clicked => { root.open-download(); }
+                    }
+                }
+            }
+
+            s14 := Section {
+                shown: root.more;
+                title: "Effects";
+                note: "Light is kinder to an old PC";
+                icon: "M12 3L12 6 M12 18L12 21 M3 12L6 12 M18 12L21 12 M5.6 5.6L7.7 7.7 M16.3 16.3L18.4 18.4 M5.6 18.4L7.7 16.3 M16.3 7.7L18.4 5.6";
+                Row {
+                    label: "Effects";
+                    info: "Glow, shadows and movement. Light turns them off to save your PC's power for the game and OBS. Auto picks for your PC.";
+                    hint: root.model.effects-note;
+                    Select {
+                        width: 160px;
+                        model: ["Auto", "Full", "Light"];
+                        current-value: root.model.effects;
+                        selected(value) => { root.set-effects(value); }
+                    }
+                }
+                Line { }
+                Row {
+                    label: "Reduce motion";
+                    hint: "Changes happen at once, with nothing sliding. Windows' own setting is followed too";
+                    Switch {
+                        label: "Reduce motion";
+                        on: root.model.reduce-motion;
+                        toggled(on) => { root.set-reduce-motion(on); }
+                    }
+                }
+                Line { }
+                Row {
+                    label: "Scene pictures on keys";
+                    hint: "A small still from OBS on each scene key, taken when that scene goes on air. Not on the mini deck";
+                    Switch {
+                        label: "Scene pictures on keys";
+                        on: root.model.scene-pictures;
+                        toggled(on) => { root.set-scene-pictures(on); }
+                    }
+                }
+                Line { }
+                Lock {
+                    label: "Hardware acceleration";
+                    hint: "This window is drawn by the processor, so your games keep the graphics card";
+                    value: "Off";
+                }
+            }
+
             s18 := Section {
+                shown: root.more;
                 title: "Remove and reset";
                 note: "Asks before it does anything";
                 icon: "M20 11A8 8 0 1 0 17.7 16.7 M20 4L20 9Q20 11 18 11L13 11";

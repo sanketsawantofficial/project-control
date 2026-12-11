@@ -1122,6 +1122,8 @@ export component AppWindow inherits Window {
     // The Deck page's panels beside the phone (plan 6.10), kept in the settings
     in property <DeckPanels> deck-panels;
     callback set-deck-panel(string, bool);
+    // Settings' More settings fold (plan 6.11), open or closed while the app runs
+    in-out property <bool> settings-more;
     callback set-panels-below(bool);
     // After the stream: the page's words, and which kept stream it shows
     in property <AfterModel> after;
@@ -1718,6 +1720,7 @@ export component AppWindow inherits Window {
                 }
             }
             if root.page == "settings": SettingsScreen {
+                more <=> root.settings-more;
                 // Comes in with a short fade (plan 4.6); at once with Reduce motion or Light effects
                 opacity: 0;
                 init => { self.opacity = 1; }
