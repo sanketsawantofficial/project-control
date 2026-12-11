@@ -773,6 +773,8 @@ export component InfoButton inherits Rectangle {
 // The KreZ mark (plan 4.12, docs/design/logo/, scripts/logo.mjs): a bold K whose arm
 // sweeps like the top of a Z, white on its black tile in both themes.
 export component Mark {
+    // The owner's KZ (plan 4.16, scripts/logo.mjs): white bars with orange sweeps on the
+    // black tile, each layer with its own gradient
     in property <length> size: 24px;
     width: root.size;
     height: root.size;
@@ -782,12 +784,52 @@ export component Mark {
         border-radius: root.size * 14 / 64;
         background: #0C0C0E;
         Path {
-            width: 100%;
-            height: 100%;
-            viewbox-width: 64;
+            x: root.size * 0.48274;
+            y: root.size * 0.60582;
+            width: root.size * 0.41126;
+            height: root.size * 0.09156;
+            viewbox-x: 366;
+            viewbox-y: 355;
+            viewbox-width: 274;
+            viewbox-height: 61;
+            fill: @linear-gradient(90deg, #FFFFFF 42%, #FFB13B 70%, #FF4D00 100%);
+            commands: "M389 355H640L594 407Q586 416 572 416H408Q398 416 391 409L369 386Q366 382 370 378Z";
+        }
+        Path {
+            x: root.size * 0.10000;
+            y: root.size * 0.30263;
+            width: root.size * 0.73696;
+            height: root.size * 0.39475;
+            viewbox-x: 111;
+            viewbox-y: 153;
+            viewbox-width: 491;
+            viewbox-height: 263;
+            fill: #FFFFFF;
+            commands: "M192 153H256L219 272L342 153H424L287 290L232 338L207 313L175 416H111Z M511 221H602L464 356H389Z";
+        }
+        Path {
+            x: root.size * 0.49325;
+            y: root.size * 0.30263;
+            width: root.size * 0.40675;
+            height: root.size * 0.09606;
+            viewbox-x: 373;
+            viewbox-y: 153;
+            viewbox-width: 271;
             viewbox-height: 64;
-            fill: #F7931E;
-            commands: "M6 14h8v4h-8z M22 14h8v4h-8z M34 14h24v4h-24z M6 18h8v4h-8z M22 18h8v4h-8z M34 18h24v4h-24z M6 22h8v4h-8z M18 22h8v4h-8z M50 22h8v4h-8z M6 26h16v4h-16z M46 26h8v4h-8z M6 30h12v4h-12z M42 30h8v4h-8z M6 34h16v4h-16z M38 34h8v4h-8z M6 38h8v4h-8z M18 38h8v4h-8z M34 38h8v4h-8z M6 42h8v4h-8z M22 42h8v4h-8z M34 42h24v4h-24z M6 46h8v4h-8z M22 46h8v4h-8z M34 46h24v4h-24z";
+            fill: @linear-gradient(225deg, #FFC21A 0%, #FF4D00 100%);
+            commands: "M437 153H622Q644 153 634 175L602 217H373Z";
+        }
+        Path {
+            x: root.size * 0.28612;
+            y: root.size * 0.51426;
+            width: root.size * 0.24165;
+            height: root.size * 0.18311;
+            viewbox-x: 235;
+            viewbox-y: 294;
+            viewbox-width: 161;
+            viewbox-height: 122;
+            fill: @linear-gradient(135deg, #FFC21A 0%, #FF4D00 100%);
+            commands: "M290 294L396 416H301L235 341Z";
         }
     }
 }
