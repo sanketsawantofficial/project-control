@@ -3,8 +3,18 @@
 import { ScrollView } from "std-widgets.slint";
 import { Theme, Icons } from "theme.slint";
 import { TextField, Select, Check, Segmented } from "controls.slint";
-import { Icon, Dot, Chip, Card, Button, LinkButton, TipBox, Strong, Caption, LabelStrong, Subheading, Hint, Heading, Muted, PageTitle, Label, Body } from "parts.slint";
-import { Stat, StatTile } from "home.slint";
+import { Icon, Dot, Chip, Card, CardTitle, Button, LinkButton, TipBox, Strong, Caption, LabelStrong, Subheading, Hint, Heading, Muted, PageTitle, Label, Body } from "parts.slint";
+import { Stat, StatTile, HomeModel, MicCard, LogCard, CheckCard } from "home.slint";
+import { SoundsModel } from "sounds.slint";
+
+// Which panels the Deck page shows beside the phone, and where (plan 6.10)
+export struct DeckPanels {
+    mic: bool,
+    sounds: bool,
+    log: bool,
+    check: bool,
+    below: bool,
+}
 
 export struct KeyTile {
     id: string,
@@ -1407,6 +1417,122 @@ component ExtraTab inherits Rectangle {
     }
 }
 
+// The Sounds panel (plan 6.10): your sounds as small buttons, to play one without
+// leaving the Deck page; Stop all; the Sounds page for the rest
+component SoundsPanel inherits Card {
+    in property <SoundsModel> model;
+    callback play(string);
+    callback stop();
+    callback open();
+    CardTitle {
+        text: "Sounds";
+        link: "All sounds";
+        link-clicked => { root.open(); }
+    }
+    if root.model.rows.length == 0: Hint {
+        text: "No sounds yet. Add your own on the Sounds page; they stay on this PC.";
+        wrap: word-wrap;
+    }
+    for row[index] in root.model.rows: Button {
+        // At most eight here; the Sounds page has them all
+        visible: index < 8;
+        height: index < 8 ? self.preferred-height : 0px;
+        compact: true;
+        text: row.name;
+        icon: Icons.sound;
+        description: "Play " + row.name;
+        clicked => { root.play(row.id); }
+    }
+    if root.model.rows.length > 0: HorizontalLayout {
+        alignment: start;
+        Button {
+            compact: true;
+            text: "Stop all";
+            clicked => { root.stop(); }
+        }
+    }
+}
+
+// What the Panels button opens: which panels show, and where
+component PanelsMenu inherits Card {
+    in property <DeckPanels> panels;
+    in property <bool> streams;
+    callback set-panel(string, bool);
+    callback set-below(bool);
+    callback close();
+    CardTitle {
+        text: "Panels";
+        link: "Done";
+        link-clicked => { root.close(); }
+    }
+    HorizontalLayout {
+        spacing: 24px;
+        alignment: start;
+        Check {
+            text: "Mic";
+            checked: root.panels.mic;
+            toggled => { root.set-panel("mic", self.checked); }
+        }
+        Check {
+            text: "Sounds";
+            checked: root.panels.sounds;
+            toggled => { root.set-panel("sounds", self.checked); }
+        }
+        Check {
+            text: "What happened";
+            checked: root.panels.log;
+            toggled => { root.set-panel("log", self.checked); }
+        }
+        if root.streams: Check {
+            text: "Before you go live";
+            checked: root.panels.check;
+            toggled => { root.set-panel("check", self.checked); }
+        }
+    }
+    HorizontalLayout {
+        alignment: start;
+        Segmented {
+            label: "Where the panels sit";
+            choices: ["Beside the phone", "Under the phone"];
+            picked: root.panels.below ? 1 : 0;
+            pick(index) => { root.set-below(index == 1); }
+        }
+    }
+}
+
+// The panels themselves, in the order of the menu
+component PanelStack inherits VerticalLayout {
+    in property <HomeModel> home;
+    in property <SoundsModel> sounds;
+    in property <DeckPanels> panels;
+    // Which of the two columns under the phone: 0 the mic and sounds, 1 the rest; -1 all
+    in property <int> part: -1;
+    callback fix(string);
+    callback play(string);
+    callback stop();
+    callback go(string);
+    spacing: Theme.space-4;
+    alignment: start;
+    if root.panels.mic && root.part != 1: MicCard {
+        model: root.home;
+        fix(what) => { root.fix(what); }
+    }
+    if root.panels.sounds && root.part != 1: SoundsPanel {
+        model: root.sounds;
+        play(id) => { root.play(id); }
+        stop => { root.stop(); }
+        open => { root.go("sounds"); }
+    }
+    if root.panels.check && root.home.uses-obs && root.part != 0: CheckCard {
+        model: root.home;
+        fix(what) => { root.fix(what); }
+    }
+    if root.panels.log && root.part != 0: LogCard {
+        model: root.home;
+        after => { root.go("after"); }
+    }
+}
+
 export component DeckScreen inherits Rectangle {
     in property <DeckModel> model;
     // Live now (from OBS, while live) or Work now (the mic, the deck, the phones)
@@ -1435,6 +1561,19 @@ export component DeckScreen inherits Rectangle {
     callback key-clicked(int);
     // The phone preview: upright, or on its side
     property <bool> sideways;
+    // The panels beside the phone (plan 6.10): the mic, sounds, what happened, the check
+    in property <HomeModel> home;
+    in property <SoundsModel> sounds;
+    in property <DeckPanels> panels;
+    property <bool> panels-menu;
+    property <bool> any-panel: root.panels.mic || root.panels.sounds || root.panels.log || (root.panels.check && root.home.uses-obs);
+    // Beside the phone while there is room for a panel of 320 px next to it
+    property <bool> panels-beside: !root.panels.below && root.width - 2 * Theme.side(root.width) - (root.sideways ? 560px : 290px) - 24px >= 320px;
+    callback set-panel(string, bool);
+    callback set-panels-below(bool);
+    callback fix(string);
+    callback play-sound(string);
+    callback stop-sound();
     callback use-deck();
     callback edit();
     // Editing
@@ -2041,17 +2180,72 @@ export component DeckScreen inherits Rectangle {
                         icon: Icons.pencil;
                         clicked => { root.go("panic"); }
                     }
+                    Button {
+                        compact: true;
+                        text: "Panels";
+                        icon: Icons.panels;
+                        description: "Choose the panels beside the phone: the mic, sounds, what happened";
+                        clicked => { root.panels-menu = !root.panels-menu; }
+                    }
+                }
+                if root.panels-menu: PanelsMenu {
+                    panels: root.panels;
+                    streams: root.home.uses-obs;
+                    set-panel(name, on) => { root.set-panel(name, on); }
+                    set-below(below) => { root.set-panels-below(below); }
+                    close => { root.panels-menu = false; }
                 }
                 HorizontalLayout {
-                    alignment: start;
-                    PhonePreview {
-                        keys: root.model.keys;
-                        pages: root.model.pages;
-                        page: root.model.page;
-                        deck-name: root.model.deck-name;
-                        bar: root.model.bar;
-                        sideways: root.sideways;
-                        clicked(index) => { root.key-clicked(index); }
+                    spacing: Theme.space-6;
+                    VerticalLayout {
+                        alignment: start;
+                        horizontal-stretch: 0;
+                        PhonePreview {
+                            keys: root.model.keys;
+                            pages: root.model.pages;
+                            page: root.model.page;
+                            deck-name: root.model.deck-name;
+                            bar: root.model.bar;
+                            sideways: root.sideways;
+                            clicked(index) => { root.key-clicked(index); }
+                        }
+                    }
+                    if root.any-panel && root.panels-beside: PanelStack {
+                        horizontal-stretch: 1;
+                        max-width: 520px;
+                        home: root.home;
+                        sounds: root.sounds;
+                        panels: root.panels;
+                        fix(what) => { root.fix(what); }
+                        play(id) => { root.play-sound(id); }
+                        stop => { root.stop-sound(); }
+                        go(page) => { root.go(page); }
+                    }
+                }
+                // Under the phone: two columns, the mic and sounds, then the rest
+                if root.any-panel && !root.panels-beside: HorizontalLayout {
+                    spacing: Theme.space-4;
+                    PanelStack {
+                        horizontal-stretch: 1;
+                        part: 0;
+                        home: root.home;
+                        sounds: root.sounds;
+                        panels: root.panels;
+                        fix(what) => { root.fix(what); }
+                        play(id) => { root.play-sound(id); }
+                        stop => { root.stop-sound(); }
+                        go(page) => { root.go(page); }
+                    }
+                    PanelStack {
+                        horizontal-stretch: 1;
+                        part: 1;
+                        home: root.home;
+                        sounds: root.sounds;
+                        panels: root.panels;
+                        fix(what) => { root.fix(what); }
+                        play(id) => { root.play-sound(id); }
+                        stop => { root.stop-sound(); }
+                        go(page) => { root.go(page); }
                     }
                 }
             }

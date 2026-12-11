@@ -19,6 +19,13 @@ From the review of 15 November 2026; on hold until there is a working product (C
 
 Decisions up to 22 November 2026, from the first app, are in [decisions-archive.md](decisions-archive.md).
 
+## 11 December 2026: docks and more settings, in four steps (plan 6.10, 5.8, 5.9, 6.11)
+
+The owner: "lots of things we can give in additional settings or dock like right left bottom docks". Four steps, the biggest gain first:
+- **PC, the Deck page's panels (6.10):** the page had about 700 px of empty space beside the phone picture. Panels fill it, like OBS Studio's docks: Mic, Sounds, What happened, Before you go live. Beside the phone or under it, never on the left, where the sidebar is. Mic and What happened show at first. They reuse Home's cards, so nothing new is read and no new work runs while the page is open.
+- **Phone, the dock (5.8):** tools in the dock as well as keys; on its side the rail goes left or right. Upright the dock stays at the bottom: a side rail would push three keys across under the 96 dp minimum.
+- **Phone, the Look sheet in sections (5.9)** and **PC, Settings with the common ones first (6.11):** the rarely changed settings move under a header or a fold, still reached by Jump to and Find anything.
+
 ## 11 December 2026: rounded icons (plan 4.14)
 
 The owner: "all icons should not have sharp edges, rounded in nature". Every corner where two straight lines meet inside an icon is curved (radius 2 on the 24 grid, smaller on short lines), by `scripts/round-icons.mjs`, on the PC, the phone and the website alike. The script changes the drawn paths once; running it again changes nothing. The KreZ mark is a filled shape and stays as drawn.
