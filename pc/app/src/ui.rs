@@ -1297,7 +1297,11 @@ fn show_home(window: &AppWindow, view: &View) {
     window.set_home(home_shown);
 }
 
-/// Draw the view. Called on the window's own thread, each time the view changes.
+/// Draw the next view whole, whatever its revision: for a view changed by hand.
+pub fn draw_whole() {
+    DRAWN.with(|drawn| drawn.set(None));
+}
+
 /// Rows drawn again in place: only the rows that changed are drawn again, and the list
 /// itself stays, so nothing around it is laid out anew (plan 6.39).
 fn rows<T: Clone + PartialEq + 'static>(old: ModelRc<T>, new: Vec<T>) -> ModelRc<T> {
@@ -1332,10 +1336,15 @@ fn show_figures(window: &AppWindow, view: &View) {
     window.set_home(home);
 }
 
+/// Draw the view. Called on the window's own thread, each time the view changes.
 pub fn show(window: &AppWindow, view: &View) {
     // Only a live figure changed: redraw those, not every page (plan 6.39)
     let figures_only =
         DRAWN.with(|drawn| drawn.replace(Some(view.revision)) == Some(view.revision));
+
+    // A view changed by hand (the pictures) keeps its revision: draw it whole
+    let figures_only = figures_only
+        && LATEST.with(|latest| std::sync::Arc::ptr_eq(&latest.borrow().settings, &view.settings));
     if figures_only {
         show_figures(window, view);
         let mut settings = window.get_settings();
@@ -1607,6 +1616,8 @@ fn show_after(window: &AppWindow, view: &View) {
         notes: model(after.notes.iter().map(|n| n.as_str().into()).collect()),
         vertical: after.vertical,
         vertical_chapters: after.vertical_chapters.as_str().into(),
+        scenes: after.scenes.as_str().into(),
+        vertical_scenes: after.vertical_scenes.as_str().into(),
         vertical_notes: model(
             after
                 .vertical_notes
@@ -1663,6 +1674,13 @@ fn connect_after(window: &AppWindow, engine: &Engine) {
         let started = AFTER_SHOWN.with(|shown| shown.borrow().as_ref().map(|a| a.started));
         if let Some(started) = started {
             doing.copy_chapters(started, vertical);
+        }
+    });
+    let doing = engine.clone();
+    window.on_after_copy_scenes(move |vertical| {
+        let started = AFTER_SHOWN.with(|shown| shown.borrow().as_ref().map(|a| a.started));
+        if let Some(started) = started {
+            doing.copy_scenes(started, vertical);
         }
     });
     let doing = engine.clone();

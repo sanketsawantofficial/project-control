@@ -34,6 +34,9 @@ export struct AfterModel {
     vertical: bool,
     vertical-chapters: string,
     vertical-notes: [string],
+    // Every scene change with its time (plan 6.46)
+    scenes: string,
+    vertical-scenes: string,
     clips: [MomentRow],
     catches: [MomentRow],
     streams: [string],
@@ -146,6 +149,9 @@ component ChapterBox {
     in property <string> title;
     in property <string> chapters;
     in property <[string]> notes;
+    // What the box holds, for the Copy button and when it's empty
+    in property <string> what: "chapters";
+    in property <string> empty: "No chapters yet";
     callback copy();
     VerticalLayout {
         spacing: 10px;
@@ -159,7 +165,7 @@ component ChapterBox {
             Button {
                 text: "Copy";
                 icon: "M8 8h10a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H10a2 2 0 0 1-2-2z M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2";
-                description: "Copy the chapters of the " + root.title;
+                description: root.what == "chapters" ? "Copy the chapters of the " + root.title : "Copy " + root.title;
                 compact: true;
                 kind: "primary";
                 enabled: root.chapters != "";
@@ -175,7 +181,7 @@ component ChapterBox {
             VerticalLayout {
                 padding: 12px;
                 Text {
-                    text: root.chapters == "" ? "No chapters yet" : root.chapters;
+                    text: root.chapters == "" ? root.empty : root.chapters;
                     font-family: "IBM Plex Mono";
                     font-size: Theme.type-label;
                     color: root.chapters == "" ? Theme.text-3 : Theme.text;
@@ -206,6 +212,7 @@ export component AfterScreen inherits Rectangle {
     callback rename(int, string);
     // true: the vertical stream's chapters
     callback copy(bool);
+    callback copy-scenes(bool);
     // Open a clip's folder, with the clip picked
     callback show-clip(int);
     callback make-key(int);
@@ -293,6 +300,25 @@ export component AfterScreen inherits Rectangle {
                         Hint {
                             text: "YouTube needs the first at 00:00, three or more chapters, each at least 10 seconds long.";
                             wrap: word-wrap;
+                        }
+                        Rectangle {
+                            height: 1px;
+                            background: Theme.line;
+                        }
+                        // Kept by itself, none left out (plan 6.46): for when Mark was forgotten
+                        ChapterBox {
+                            title: root.model.vertical ? "Every scene change, horizontal" : "Every scene change";
+                            what: "scene changes";
+                            empty: "No scene changes yet";
+                            chapters: root.model.scenes;
+                            copy => { root.copy-scenes(false); }
+                        }
+                        if root.model.vertical: ChapterBox {
+                            title: "Every scene change, vertical";
+                            what: "scene changes";
+                            empty: "No scene changes yet";
+                            chapters: root.model.vertical-scenes;
+                            copy => { root.copy-scenes(true); }
                         }
                         Rectangle {
                             height: 1px;

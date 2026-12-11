@@ -1425,6 +1425,26 @@ impl Engine {
         }
     }
 
+    /// Put a stream's every scene change on the clipboard (plan 6.46).
+    pub fn copy_scenes(&self, started: i64, vertical: bool) {
+        let found = self
+            .inner
+            .view
+            .borrow()
+            .recaps
+            .iter()
+            .find(|kept| kept.started == started)
+            .map(|recap| recap.scene_list(vertical));
+        match found.map(|text| self.inner.laptop.copy_text(&text)) {
+            Some(Ok(())) => self.toast(
+                true,
+                "Scene changes copied. Paste them into the video description.",
+            ),
+            Some(Err(problem)) => self.toast(false, problem),
+            None => self.toast(false, "That stream isn't kept any more"),
+        }
+    }
+
     /// Open the folder of a clip OBS saved in a stream, with the clip picked.
     pub fn show_clip(&self, started: i64, index: usize) {
         let path = self

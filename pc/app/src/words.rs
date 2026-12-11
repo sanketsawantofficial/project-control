@@ -1323,6 +1323,9 @@ pub struct AfterWords {
     pub vertical: bool,
     pub vertical_chapters: String,
     pub vertical_notes: Vec<String>,
+    /// Every scene change with its time (plan 6.46), horizontal and vertical
+    pub scenes: String,
+    pub vertical_scenes: String,
     pub clips: Vec<MomentWords>,
     pub catches: Vec<MomentWords>,
     /// The streams kept, for the picker: "Today, 9:30 PM".
@@ -1410,6 +1413,8 @@ pub fn after(view: &View, chosen: usize, now: DateTime<Local>) -> AfterWords {
         vertical: !recap.vertical.is_empty(),
         vertical_chapters: found_v.text(),
         vertical_notes: found_v.notes,
+        scenes: recap.scene_list(false),
+        vertical_scenes: recap.scene_list(true),
         clips: recap.clips.iter().map(moment).collect(),
         catches: recap.catches.iter().map(moment).collect(),
         streams: view

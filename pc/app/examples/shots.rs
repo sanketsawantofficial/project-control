@@ -106,6 +106,7 @@ impl Camera {
                 scale_factor: self.scale,
             });
         self.adapter.window().set_size(size);
+        ui::draw_whole();
         ui::show(&self.window, view);
         ui::tick(&self.window, view);
         // A first frame makes the parts that just came in (a page, a dialog), whose fade
@@ -357,6 +358,7 @@ fn main() {
         engine.run_routine("calls", deck_app::engine::routines_words::TRIED);
         wait(&engine, "the run", |view| !view.runs.is_empty());
         camera.window.set_page("routines".into());
+        ui::draw_whole();
         ui::show(&camera.window, &engine.snapshot()); // the window knows the routines
         camera.window.invoke_routine_edit("show".into());
         slint::platform::update_timers_and_animations(); // the editor opens a moment later

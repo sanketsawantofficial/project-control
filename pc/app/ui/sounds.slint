@@ -291,7 +291,9 @@ export component SoundsScreen inherits Rectangle {
                     pad-touch := TouchArea {
                         mouse-cursor: self.pressed && pad-grid.from >= 0 ? MouseCursor.grabbing : MouseCursor.pointer;
                         clicked => {
-                            if pad-grid.just-dragged { pad-grid.just-dragged = false; } else { root.play(row.id); }
+                            // Slint calls clicked before the pointer's Up: a pad dropped where it
+                            // was picked up is still being dragged here, and never plays (plan 6.45)
+                            if pad-grid.just-dragged || pad-grid.from >= 0 { pad-grid.just-dragged = false; } else { root.play(row.id); }
                         }
                         pointer-event(e) => {
                             if e.kind == PointerEventKind.down { pad-grid.just-dragged = false; }
