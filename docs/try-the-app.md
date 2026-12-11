@@ -153,6 +153,7 @@ What to try on your laptop and phone, and what to tell me. About 30 minutes.
 110. **A module off hides it:** Settings › Modules › switch **Sounds** off. The Sounds page leaves the sidebar, Ctrl+K stops offering sounds, and the deck's Sounds tab is hidden. Switch **Streaming** off: its keys stay on the deck and say **Module off**; in Edit deck, click one: **Turn on** brings it back. Add key and the deck templates leave out what is off. Panic and Mic Guard keep working.
 111. **The phone follows:** with **Streaming** off on the PC, the phone's scene keys say **Module off** and a tap says to turn it on in Settings; Preview, Plan and Levels leave the phone's row. With **Sounds** off, the Sounds tab goes. **Work and meetings** off hides Focus. Panic stays.
 112. **Tools and lines on the phone's row:** Edit deck › the ⋯ on **Levels** › **Move left** twice, then the ⋯ on **Main** › **Add a line after**. Save. The phone's row shows Levels where you put it and a short line after Main. **Hide on phones** on **Plan**: Plan leaves the phone's row.
+113. **New deck grid:** Edit deck › **New deck**: templates are cards in a grid, each with an icon, a line and its first keys. Type a name, tick **Only decks that work without OBS** (Streaming leaves), then click anywhere on a card: the deck is added with your name.
 
 ## Tell me
 
