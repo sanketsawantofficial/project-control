@@ -50,6 +50,7 @@ export const KEEP = [
   ["settings", "Settings: the jump list, profile, chat and OBS"],
   ["settings-small", "Settings on a small laptop: the jump list as a menu"],
   ["settings-all", "Settings: every section, with the mic's level live"],
+  ["settings-more", "Settings with More settings open"],
   ["settings-modules-off", "Settings with five modules switched off and larger text: their sections put away"],
   ["sounds", "Sounds: the person's own sound board"],
   ["about", "About"],

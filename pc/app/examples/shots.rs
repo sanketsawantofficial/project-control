@@ -533,6 +533,10 @@ fn main() {
     camera.shoot("settings", &engine.snapshot(), 1280, 800);
     camera.shoot("settings-small", &engine.snapshot(), 960, 600);
     camera.shoot("settings-all", &engine.snapshot(), 1280, 3300);
+    // More settings open (plan 6.11): the sections changed rarely, under the fold
+    camera.window.set_settings_more(true);
+    camera.shoot("settings-more", &engine.snapshot(), 1280, 7400);
+    camera.window.set_settings_more(false);
     // Modules switched off put their settings away; larger text (plan 6.9)
     let mut trimmed = engine.snapshot();
     {

@@ -2,7 +2,7 @@
 
 Everything the owner asked for, once each, in the order we build it. Every item has a number (phase.item) that stays the same, so "do 4.2" always means the same thing. New wishes get the next free number in the phase they belong to; the Inbox at the end records who asked and when.
 
-**Now:** 6.11 Settings with the common ones first (owner, 11 Dec). 6.10, 5.8 and 5.9 are done.
+**Now:** nothing waiting to build: every item is Done or Waits (phase 3 with the next major release, phase 8 when the owner tries it, 5.3 on a decision). The owner's docks and settings wish (11 Dec) is done: 6.10, 5.8, 5.9, 6.11.
 
 **Order of phases:** 1, 2, 4, 9, 5, 6, 7; 3 with the next major release; 8 when the owner tries it.
 
@@ -109,7 +109,7 @@ The base every screen is drawn with, so it comes before the layouts. Pictures go
 | 6.8 | **The phone on the PC** (owner, 10 Dec): the Deck page shows the keys as the phone lays them out, the same fixed columns and rows (three across upright, three rows on its side) and the same pages, inside a phone-shaped preview with the dock, as other deck apps show their device; upright and on its side | Done: the Deck page shows the page's keys inside a phone's frame, three across upright or three rows on its side (Upright / On its side), with the deck's name, the pages, and the dock (mic, pins, Panic); keys that don't fit say how many wait below; Edit deck keeps the full grid and the bar's pins |
 | 6.9 | **Settings by module** (owner, 10 Dec): at the top of Settings, a card per module (OBS Studio, Mic Guard, Panic, Chat, Sounds, Show plan, Alerts, On top of your games…) with a big on/off switch; only the settings of the modules that are on show below, and the jump list follows. **Look as picture boxes:** each look a small preview card to pick, as most apps do, not a list. **As the owner's sample (10 Dec):** Light, Dark and Auto as preview cards; the accent as a row of colour dots (the picked one ringed); **Text size** as an A to A slider with steps at the common sizes (for example 12, 14, 16, 18, 20 px), on the PC and phone | Done on the PC (0.67.0): What you use (seven modules, big switches; OBS and Mic Guard switch the thing itself, the rest put their sections and jump-list lines away), looks as picture cards, accent dots, Text size A to A in four steps (90, 100, 110, 120%). Each phone keeps its own text size (5.7) |
 | 6.10 | **Panels on the Deck page** (owner, 11 Dec: "right left bottom docks"): beside the phone picture, where the page was empty, panels like OBS Studio's docks: Mic (its state and Mic Guard), Sounds (play one, Stop all), What happened, Before you go live (when the deck streams). A **Panels** button picks which show, and where: beside the phone or under it; kept after a restart. Not on the left: the sidebar is there. Beside the phone while a 320 px panel fits next to it, under it otherwise, in two columns. Reuses Home's cards; no new package, nothing new is read | Done: Mic and What happened show at first |
-| 6.11 | **Settings: the common ones first** (owner, 11 Dec): rarely changed sections (Security, Decks in files and backups, The window, Starting and updates, Effects) go under a "More settings" fold at the end; Jump to and Find anything still reach them and open the fold | To do |
+| 6.11 | **Settings: the common ones first** (owner, 11 Dec): rarely changed sections go under a **More settings** fold at the end of Settings: Security, Decks in files and backups, The window, Starting and updates, Effects, Remove and reset. Jump to still lists them and opens the fold; the page starts with what people change | Done |
 
 ## Phase 7: features
 
@@ -204,5 +204,5 @@ The owner's wishes, oldest first, and the item each became.
 | 10 Dec | Improve the phone's look and feel; white space in both apps; show the phone's layout on the PC; do the whole list without stopping | 5.7, 4.13, 6.8; the order below |
 | 11 Dec | The phone preview on the PC: tabs or a turn button, not paragraphs | 6.8 (done) |
 | 11 Dec | Sound keys on the phone: name in the middle, centred | 4.4 (done) |
-| 11 Dec | More in settings and docks (left, right, bottom) in both apps: find what to improve and do it | 6.10 (done), 5.8 (done), 5.9 (done), 6.11 |
+| 11 Dec | More in settings and docks (left, right, bottom) in both apps: find what to improve and do it | 6.10, 5.8, 5.9, 6.11 (all done) |
 | 11 Dec | Every icon on the website and in both apps rounded, no sharp corners; screenshots of both apps | 4.14 (done) |
