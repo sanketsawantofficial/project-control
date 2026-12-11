@@ -153,7 +153,7 @@ Licence (public source or not), licence keys, yearly plan, continuity promise. L
 | A Claude account with Claude Code | Your plan | Claude writes the code |
 | About 2 hours a day, and one test stream every two weeks | Time | Only real hardware shows real problems |
 
-Why a Microsoft developer account: it is the only way to put the Windows app in the Microsoft Store. The Store signs the app, so Windows and antivirus don't warn testers that it is unsafe, and it delivers updates by itself. Testers get it through a private Store link, because they can't download from this private repository. It is free for individuals but needs an ID check that takes days, so start it before stage 3. Not needed while only you run the app from source.
+Why a Microsoft developer account: it is the only way to put the Windows app in the Microsoft Store. The Store signs the app, so Windows and antivirus don't warn testers that it is unsafe, and it delivers updates by itself. Testers get it through a private Store link, though the repository is public since 11 December 2026, the Store link avoids Windows' warnings on unsigned downloads. It is free for individuals but needs an ID check that takes days, so start it before stage 3. Not needed while only you run the app from source.
 
 Later, not now: a free Microsoft developer account (stage 3), a Google Play account for $25 (stage 3), a domain (about $12 a year), and 12 people to test the Android app for 14 days.
 

@@ -579,7 +579,7 @@ pub struct Settings {
     pub chat_twitch: String,
     pub chat_youtube: String,
     pub chat_kick: String,
-    /// The person's own name, for "Good evening, Sanket".
+    /// The person's own name, for "Good evening, Riya".
     pub me_name: String,
     pub me_color: String,
     /// Settings › Profile: the person's own picture on their phones, as

@@ -112,7 +112,7 @@ gradle -p phone :shared:jvmTest :androidApp:assembleRelease
 cd site && npm ci && npm run check && npm run build
 ```
 
-The checks run with the internet blocked (`tests/no-internet.mjs`): a check may talk to this computer only. GitHub Actions runs the same checks only on pull requests into `main` (owner, 28 November 2026), to save the free build minutes of a private repository: run every check above yourself before pushing to `develop`, and send work to `main` in batches rather than after each module.
+The checks run with the internet blocked (`tests/no-internet.mjs`): a check may talk to this computer only. GitHub Actions runs the same checks only on pull requests into `main` (owner, 28 November 2026), to keep build runs few (the repository is public since 11 December 2026, so its minutes are free): run every check above yourself before pushing to `develop`, and send work to `main` in batches rather than after each module.
 
 In cloud sessions, `scripts/cloud-setup.sh` (run by the SessionStart hook in `.claude/settings.json`) puts Gradle 9.9.1 (`/opt/gradle-9.9.1/bin`) ahead of the image's older Gradle, which the Android plugin refuses. The repo has no Python (owner, 10 December 2026): its checks and scripts are Node.
 
