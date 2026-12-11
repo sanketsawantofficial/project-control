@@ -20,6 +20,52 @@
     for (var q = 0; q < reveal.length; q++) { reveal[q].className += ' in'; }
   }
 
+  // The counts roll up from nought once they come into view (owner, 11 Dec): the page
+  // already shows the true number, so without this file, or with less motion, nothing moves.
+  var still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var rolls = document.querySelectorAll('.roll[data-to]');
+  var roll = function (el) {
+    var to = parseInt(el.getAttribute('data-to'), 10) || 0;
+    var plus = el.hasAttribute('data-plus') ? '+' : '';
+    var start = null;
+    var step = function (now) {
+      if (start === null) { start = now; }
+      var t = Math.min(1, (now - start) / 1400);
+      var eased = 1 - Math.pow(1 - t, 3);
+      el.textContent = Math.round(to * eased) + plus;
+      if (t < 1) { requestAnimationFrame(step); }
+    };
+    requestAnimationFrame(step);
+  };
+  if (!still && rolls.length && 'IntersectionObserver' in window) {
+    var counter = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (entry.isIntersecting) { roll(entry.target); counter.unobserve(entry.target); }
+      });
+    });
+    for (var n = 0; n < rolls.length; n++) { counter.observe(rolls[n]); }
+  }
+
+  // Depth: the hero's pictures and glow move at their own pace as the page scrolls
+  var layers = document.querySelectorAll('[data-depth]');
+  var glowLayer = document.querySelector('.hero .glow');
+  if (!still && layers.length) {
+    var ticking = false;
+    var place = function () {
+      ticking = false;
+      var y = Math.min(window.scrollY, 1200);
+      for (var d = 0; d < layers.length; d++) {
+        var speed = parseFloat(layers[d].getAttribute('data-depth')) || 0;
+        layers[d].style.transform = 'translate3d(0,' + (y * speed).toFixed(1) + 'px,0)';
+      }
+      if (glowLayer) { glowLayer.style.translate = '0 ' + (y * 0.3).toFixed(1) + 'px'; }
+    };
+    window.addEventListener('scroll', function () {
+      if (!ticking) { ticking = true; requestAnimationFrame(place); }
+    }, {passive: true});
+    place();
+  }
+
   // The top bar tightens once the page scrolls.
   var top = document.querySelector('.top');
   if (top) {

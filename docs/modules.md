@@ -328,3 +328,20 @@ Their code came first, in stage 1 and 2; these are the design and doc steps, fro
 - `guide.html` is the illustrated install guide, built the same way.
 - No analytics, no cookies, no outside fonts or scripts. Security headers in `netlify.toml`.
 - Owner's setup steps: [website.md](website.md).
+
+## Product modules (plan 6.35)
+
+Not the design screens above (38 to 82, numbered as they were): these are the eight parts of the product a person switches on or off. The list in code is `pc/core/src/modules.rs`; the website's grid and counts read `tests/vectors/modules.json` and `counts.json`, which `pc/app/tests/counts.rs` keeps true.
+
+| Module | What it holds | Can be off |
+| --- | --- | --- |
+| Core | Keys, pages and decks; pairing and phones; Home, Settings, look and profile; steps, folders, routines | No |
+| Safety | Panic and Undo, Mic Guard (its own switch), the check before going live. Free forever | No |
+| Streaming | OBS Studio (scenes, recording, replay, vertical), vMix and Streamlabs, chat, the Show plan, tally light, Preview and Levels | Yes |
+| Sounds | Sound pads and groups, volumes, fades, Stop all, the phone's Sounds tab | Yes |
+| Gaming | The mini deck over games, the mic light, the Gaming deck | Yes |
+| Work and meetings | Meeting keys (mute, camera, leave), work and presenting keys, Focus and the desk sign, alerts by the clock | Yes |
+| Editing | Shortcuts for editing apps, the Editing deck | Yes |
+| Everyday | Keyboard shortcuts, app launchers, media and volume, Voicemeeter, Elgato lights, Home Assistant, clocks | Yes |
+
+Where each step stands: A the model and old settings (done), B Settings › Modules (done), C first run's cards (done), D hiding on the PC with "Module off" keys (done), E phones follow (done), F the website and docs (done).

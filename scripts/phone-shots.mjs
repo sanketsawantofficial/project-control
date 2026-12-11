@@ -52,6 +52,11 @@ try {
     const stem = picture.slice(0, -4);
     jpeg(join(folder, picture), join(STUDIO, `${stem}.jpg`));
     console.log(`docs/design/phone/${stem}.jpg`);
+    // The home page's phone on its side (plan 6.35): the real deck, never a mock-up
+    if (stem === "small-dock-side") {
+      jpeg(join(folder, picture), join(SITE, "deck-side.jpg"));
+      console.log("site/public/img/deck-side.jpg");
+    }
   }
 } finally {
   rmSync(folder, { recursive: true, force: true });

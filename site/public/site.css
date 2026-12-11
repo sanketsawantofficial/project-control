@@ -472,3 +472,42 @@ details.docs-menu { border: 0; border-radius: 0; background: none; }
 .helped-row button:focus-visible { outline: 3px solid var(--accent-hi); outline-offset: 2px; }
 .helped-note { margin: 10px 0 0; color: var(--text-3); font-size: 13px; }
 .helped.done .helped-row, .helped.done .helped-note { display: none; }
+
+/* ---------- The counts row and the modules grid (plan 6.35) ---------- */
+.counts { display: flex; flex-wrap: wrap; justify-content: center; gap: 16px 56px; margin: 8px 0 var(--space-6); padding: 0; list-style: none; }
+.counts li { display: flex; flex-direction: column; align-items: center; gap: 2px; color: var(--text-2); font-size: 15px; font-weight: 600; text-transform: uppercase; letter-spacing: .08em; }
+.counts b { font-size: clamp(44px, 6vw, 72px); line-height: 1; font-weight: 800; letter-spacing: -.03em; font-variant-numeric: tabular-nums; background: var(--brand); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.modules { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-4); margin: 0; padding: 0; list-style: none; text-align: left; }
+.module { padding: var(--space-6); }
+.module h3 { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 6px; font-size: 18px; }
+.module p { margin: 0 0 10px; color: var(--text-2); }
+.module ul { margin: 0; padding-left: 18px; color: var(--text-2); font-size: 14px; }
+.module.always { border-color: var(--line-strong); }
+.always-tag { padding: 2px 8px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--line); color: var(--text-2); font-size: 12px; font-weight: 600; }
+@media (max-width: 1000px) { .modules { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 560px) { .modules { grid-template-columns: 1fr; } }
+
+/* ---------- The hero, centred, with depth as it scrolls (owner, 11 Dec) ---------- */
+.hero-center { position: relative; display: flex; flex-direction: column; align-items: center; text-align: center; }
+.hero-center .hero-copy { max-width: 820px; display: flex; flex-direction: column; align-items: center; }
+.hero-center .lead { max-width: 720px; margin-left: auto; margin-right: auto; }
+.hero-center .downloads { justify-content: center; }
+.hero-center .build { justify-content: center; }
+.hero-center .smartscreen { max-width: 560px; }
+.hero-center .devices { width: min(920px, 100%); margin-top: 56px; }
+.hero-center .devices .window { transform: none; }
+.hero-center .device.floating { right: -24px; bottom: -8px; width: 200px; }
+.depth [data-depth] { will-change: transform; transition: transform .1s linear; }
+.hero .glow { will-change: transform; }
+@media (max-width: 700px) { .hero-center .device.floating { width: 128px; right: -6px; padding: 5px; border-radius: 24px; } .hero-center .device.floating .device-screen { border-radius: 20px; } .hero-center .device.floating .device-status { display: none; } .counts { gap: 16px 28px; } }
+@media (prefers-reduced-motion: reduce) { .depth [data-depth] { transform: none !important; } }
+
+/* ---------- Try it here: a phone on its side, the dock on the right ---------- */
+.try-phone.side { max-width: 760px; padding: 16px; border-radius: 32px; border: 8px solid #1C1C1E; box-shadow: 0 0 0 1px rgba(255, 255, 255, .08), 0 40px 80px -30px rgba(0, 0, 0, .9); }
+.try-body { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; align-items: start; }
+.try-phone.side .try-keys { display: contents; }
+.try-phone.side .try-key { aspect-ratio: 1; min-height: 0; padding: 12px; font-size: 15px; }
+.try-dock { display: grid; grid-template-rows: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; aspect-ratio: 1; }
+.try-phone.side .try-dock .try-key { aspect-ratio: auto; min-height: 44px; padding: 6px 12px; justify-content: center; gap: 2px; overflow: hidden; font-size: 14px; }
+.try-phone.side .try-dock .try-key small { font-size: 12px; }
+@media (max-width: 640px) { .try-body { grid-template-columns: repeat(3, minmax(0, 1fr)); } .try-dock { grid-column: 3; grid-row: 1 / span 2; aspect-ratio: auto; height: 100%; } .try-phone.side { border-width: 6px; padding: 12px; } .try-phone.side .try-dock .try-key { justify-content: space-between; padding: 12px; } }
