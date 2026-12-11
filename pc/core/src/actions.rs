@@ -20,7 +20,7 @@ pub const MEDIA_KEYS: [&str; 6] = [
 pub const MAX_WAIT_SECONDS: f64 = 30.0;
 
 /// The groups the editor shows actions in.
-pub const PACKS: [(&str, &str); 10] = [
+pub const PACKS: [(&str, &str); 12] = [
     ("obs", "OBS"),
     ("laptop", "This laptop"),
     ("clocks", "Timers and counters"),
@@ -31,6 +31,8 @@ pub const PACKS: [(&str, &str); 10] = [
     ("editing", "Editing"),
     ("vertical", "Vertical stream"),
     ("steps", "Steps"),
+    ("vmix", "vMix"),
+    ("streamlabs", "Streamlabs Desktop"),
 ];
 
 /// What a field holds, which says how it is checked and how the editor asks for it.
@@ -76,6 +78,8 @@ pub enum FieldKind {
     Program,
     /// When an Only if step goes on: one of [`ONLY_IF`].
     When,
+    /// A short name in another app: a vMix function or input, a Streamlabs scene.
+    Name,
 }
 
 /// A Repeat step (plan 9.4) runs the steps above it at most this many times in all.

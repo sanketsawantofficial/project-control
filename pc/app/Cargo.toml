@@ -8,6 +8,7 @@ publish.workspace = true
 [dependencies]
 # Local time, for the greeting and "What happened"
 chrono = { version = "0.4.45", default-features = false, features = ["clock", "std"] }
+deck-apps = { path = "../apps" }
 deck-core = { path = "../core" }
 deck-link = { path = "../link" }
 deck-obs = { path = "../obs" }

@@ -101,6 +101,8 @@ pub struct Runner {
     lock: tokio::sync::Mutex<()>,
     /// The key running its steps now, if any: Panic stops it, and only one runs at once.
     running: Mutex<Option<(String, watch::Sender<bool>)>>,
+    /// Where other apps are: see [`crate::deck::Settings::connections`].
+    connections: Mutex<std::collections::BTreeMap<String, String>>,
     before_live: Mutex<Option<BeforeLive>>,
     vertical: Mutex<Option<Vertical>>,
     clip_saved: Arc<Notify>,
@@ -130,6 +132,7 @@ impl Runner {
             last_panic: Mutex::new((Vec::new(), String::new())),
             lock: tokio::sync::Mutex::new(()),
             running: Mutex::new(None),
+            connections: Mutex::new(Default::default()),
             before_live: Mutex::new(None),
             vertical: Mutex::new(None),
             clip_saved: Arc::new(Notify::new()),
@@ -328,6 +331,71 @@ impl Runner {
         outcome
     }
 
+    /// Where other apps are, from the settings (plan 9.6).
+    pub fn set_connections(&self, connections: std::collections::BTreeMap<String, String>) {
+        *lock(&self.connections) = connections;
+    }
+
+    /// A key for another app: its words from the app's own answer, never a guess.
+    async fn other_app(&self, action: &Action, pack: &str) -> Outcome {
+        let Some(app) = deck_apps::app(pack) else {
+            return Outcome::failed("That app isn't known");
+        };
+        let (at, token) = {
+            let all = lock(&self.connections);
+            (
+                all.get(pack).cloned(),
+                all.get(&format!("{pack}.token")).cloned(),
+            )
+        };
+        let Some(at) = at else {
+            return Outcome::failed(format!("Set up {} in Settings › Other apps", app.name));
+        };
+        let at = match deck_apps::Connection::read(app, &at, &token.unwrap_or_default()) {
+            Ok(at) => at,
+            Err(error) => return Outcome::failed(error),
+        };
+        let field = |name: &str| action.field(name).unwrap_or_default().to_string();
+        let said = match action.id.as_str() {
+            "vmix.function" => {
+                match deck_apps::vmix::path(&field("function"), &field("input"), &field("value")) {
+                    Ok(path) => deck_apps::http::request(&at, "GET", &path, &[], None)
+                        .await
+                        .and_then(|answer| deck_apps::vmix::answer(&answer))
+                        .map(|()| format!("vMix: {} done", field("function").trim())),
+                    Err(error) => Err(error),
+                }
+            }
+            id => {
+                use deck_apps::streamlabs::Job;
+                let job = match id {
+                    "streamlabs.scene" => Job::Scene(field("name")),
+                    "streamlabs.stream.toggle" => Job::Stream,
+                    "streamlabs.record.toggle" => Job::Record,
+                    _ => Job::Replay,
+                };
+                deck_apps::streamlabs::run(&at, &job).await
+            }
+        };
+        match said {
+            Ok(words) => Outcome::done(words),
+            // "isn't open" and the like are about the app: name it first
+            Err(error)
+                if [
+                    "isn't open",
+                    "didn't answer",
+                    "stopped answering",
+                    "gave an answer",
+                ]
+                .iter()
+                .any(|start| error.starts_with(start)) =>
+            {
+                Outcome::failed(format!("{} {error}", app.name))
+            }
+            Err(error) => Outcome::failed(error),
+        }
+    }
+
     /// How long an app key waits for its window (shorter in tests).
     pub fn set_window_wait(&self, wait: Duration) {
         *lock(&self.window_wait) = wait;
@@ -358,6 +426,9 @@ impl Runner {
         }
         if crate::actions::KEY_ONLY.contains(&id) && id != "routine.run" {
             return Ok(Outcome::failed("This key works on its own, not as a step"));
+        }
+        if deck_apps::app(kind.pack).is_some() {
+            return Ok(self.other_app(action, kind.pack).await);
         }
         if kind.pack != "obs" {
             return self.on_the_pc(action, kind);

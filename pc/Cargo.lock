@@ -1015,6 +1015,7 @@ name = "deck-app"
 version = "0.0.0"
 dependencies = [
  "chrono",
+ "deck-apps",
  "deck-core",
  "deck-link",
  "deck-obs",
@@ -1033,11 +1034,22 @@ dependencies = [
 ]
 
 [[package]]
+name = "deck-apps"
+version = "0.0.0"
+dependencies = [
+ "futures-util",
+ "serde_json",
+ "tokio",
+ "tokio-tungstenite",
+]
+
+[[package]]
 name = "deck-core"
 version = "0.0.0"
 dependencies = [
  "base64",
  "chrono",
+ "deck-apps",
  "deck-obs",
  "getrandom 0.4.3",
  "hmac",

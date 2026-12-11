@@ -19,6 +19,14 @@ From the review of 15 November 2026; on hold until there is a working product (C
 
 Decisions up to 22 November 2026, from the first app, are in [decisions-archive.md](decisions-archive.md).
 
+## 11 December 2026: other streaming apps, and one shape for every app (plan 9.6)
+
+Other apps are reached the way each one's own docs give, never through an account or a cloud, and only on this PC or the home network (127.x, 10.x, 172.16-31.x, 192.168.x): a key can't be pointed at the internet. Where each app is, and any token, live in the PC's settings (`connections`) only: never in a key, a deck file or a phone, so a shared deck can't carry a token or point anywhere. Each app is one module of `pc/apps` (its requests and answers), over plain HTTP or a websocket with a 3-second limit, tested against a stand-in on 127.0.0.1. No new packages: tokio and tokio-tungstenite were already in the app. Keys say only what the app answered; they don't show on or off, because these apps don't tell us that the way OBS does.
+
+- **vMix:** its HTTP web API (vMix Help, "HTTP Web API"): `/api/?Function=Name&Input=…&Value=…` on the web controller's address (Settings › Web, port 8088 at first); 500 when it can't. One key runs any function of its list.
+- **Streamlabs Desktop:** its remote control API (Streamlabs Desktop API docs): JSON-RPC 2.0 over SockJS's plain websocket (`/api/websocket`, port 59650), `auth` to `TcpServerService` with the token first. Keys: scene (`ScenesService.getScenes`, `makeSceneActive`), stream (`StreamingService.toggleStreaming`, a long press on the phone), recording, replay. The docs site couldn't be opened from the build computer on 11 December 2026, so the method names follow the published docs as known then; the owner's test (try-the-app step 84) confirms them.
+- **Meld Studio:** its site mentions an API but documents no local control; none until it does.
+
 ## 11 December 2026: more key types (plan 9.5)
 
 **Counter, Stopwatch and Countdown** are keys of their own, counted by the PC and shown on the key through the words the break timer already uses, so phones needed no change. A long press resets a counter or stopwatch (unless the key has a long press job of its own). They start from 0 when the app restarts: nothing is saved, so a count can't go stale between streams. **App volume** changes one program's level or mute in Windows' mixer (its documented audio sessions), and says what Windows read back. **The sound output device** has no public Windows call to set it, so the key opens Windows 11's own list (win+ctrl+v) instead of using an undocumented one. **Close the window** presses alt+f4 and asks the phone for a long press, like leaving a call. Keys with three or more states wait for a need: two-way keys cover on and off.

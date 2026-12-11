@@ -182,6 +182,7 @@ impl Hub {
         runner: Arc<Runner>,
     ) -> (Hub, mpsc::UnboundedReceiver<Outgoing>) {
         let (out, receiver) = mpsc::unbounded_channel();
+        runner.set_connections(settings.connections.clone());
         let state = State {
             settings,
             deck_id: new_id(),
@@ -909,6 +910,17 @@ impl Hub {
             {
                 state.show.run = None;
             }
+            self.inner
+                .runner
+                .set_connections(settings.connections.clone());
+            // A deleted counter, stopwatch or countdown key stops counting
+            let kept: std::collections::HashSet<&str> = settings
+                .profiles
+                .iter()
+                .flat_map(all_keys)
+                .map(|key| key.id.as_str())
+                .collect();
+            state.show.clocks.retain(|id, _| kept.contains(id.as_str()));
             state.settings = settings;
             state.deck_id = new_id();
             state.second.clear();

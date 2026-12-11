@@ -1240,3 +1240,15 @@ fn a_macro_cannot_leave_a_key_held_or_wait_too_long() {
         {"do": "hotkey", "keys": "a"}, {"do": "wait", "seconds": "10"}, {"do": "repeat", "times": "7"}]}]}]});
     assert!(problems(&long)[0].contains("seconds of waiting"));
 }
+
+#[test]
+fn other_apps_stay_on_this_pc() {
+    let data = json!({"version": 1, "pages": [{"name": "Main", "keys": []}],
+        "connections": {"vmix": "127.0.0.1:8088", "streamlabs.token": "t0k", "evil": "x"}});
+    let settings = read(&data);
+    assert_eq!(settings.connections.len(), 2);
+    assert_eq!(settings.to_json()["connections"]["streamlabs.token"], "t0k");
+    // A deck file never carries them
+    let file = deck_core::share::export(&settings, None);
+    assert!(file.get("connections").is_none());
+}

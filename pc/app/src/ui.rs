@@ -706,6 +706,15 @@ fn module_cards(settings: &deck_core::deck::Settings) -> Vec<ModuleCard> {
     ]
 }
 
+/// Where another app is, for Settings › Other streaming apps.
+fn connection(settings: &deck_core::deck::Settings, name: &str) -> SharedString {
+    settings
+        .connections
+        .get(name)
+        .map_or("", String::as_str)
+        .into()
+}
+
 fn settings_model(view: &View) -> SettingsModel {
     let settings = &view.settings;
     let (mic, desktop) = sound_sources(view);
@@ -767,6 +776,9 @@ fn settings_model(view: &View) -> SettingsModel {
         chat_twitch: settings.chat_twitch.as_str().into(),
         chat_youtube: settings.chat_youtube.as_str().into(),
         chat_kick: settings.chat_kick.as_str().into(),
+        vmix_at: connection(settings, "vmix"),
+        streamlabs_at: connection(settings, "streamlabs"),
+        streamlabs_token: connection(settings, "streamlabs.token"),
         obs_words: view.obs.words.as_str().into(),
         obs_connected: view.obs.connected,
         uses_obs: settings.use_obs,
@@ -1520,6 +1532,10 @@ fn connect_settings(window: &AppWindow, engine: &Engine) {
     });
     let doing = engine.clone();
     window.on_set_me_color(move |color| change_setting(&doing, |s| setup::set_me_color(s, &color)));
+    let doing = engine.clone();
+    window.on_set_connection(move |name, text| {
+        change_setting(&doing, |s| setup::set_connection(s, &name, &text));
+    });
     let doing = engine.clone();
     window.on_set_chat(move |site, text| {
         change_setting(&doing, |s| setup::set_chat(s, &site, &text));

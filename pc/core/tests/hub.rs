@@ -2061,3 +2061,20 @@ async fn counter_stopwatch_and_countdown_keys_count_on_the_key() {
     r.press("Tea").await;
     assert_eq!(words(&r, &tea), ("3:00".into(), "neutral".into()));
 }
+
+#[tokio::test]
+async fn a_deleted_stopwatch_stops_counting() {
+    let mut r = rig().await;
+    let mut settings = r.hub.settings();
+    settings.profiles[0].pages[0]
+        .keys
+        .push(key("Run", Action::new("stopwatch", &[])));
+    r.hub.change_settings(settings.clone());
+    r.drain();
+    r.press("Run").await;
+    let run = r.key_id("Run");
+    assert_eq!(r.hub.state_message()["keyWords"][&run]["tone"], "on");
+    settings.profiles[0].pages[0].keys.pop();
+    r.hub.change_settings(settings);
+    assert!(r.hub.state_message()["keyWords"].get(&run).is_none());
+}
