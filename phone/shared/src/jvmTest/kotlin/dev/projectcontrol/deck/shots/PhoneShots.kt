@@ -29,6 +29,7 @@ class PhoneShots {
         json(
             """
             {"type": "deck", "id": "d1", "profile": "Streaming", "profiles": ["Streaming", "Meetings", "Work"], "panic": true,
+             "me": {"name": "Riya", "color": "teal"},
              "pages": [
               {"id": "p1", "name": "Scenes", "keys": [
                 {"id": "k1", "label": "Starting soon", "icon": "scene", "kind": "scene", "scene": "Starting soon", "needsObs": true},
@@ -128,6 +129,14 @@ class PhoneShots {
             )
         }
         shoot("phone-deck") { DeckScreen(deck, live, onPress = {}, onPanic = {}) }
+        // The person's own picture from the PC (plan 5.3), round beside the deck's name
+        val face = java.awt.image.BufferedImage(96, 96, java.awt.image.BufferedImage.TYPE_INT_ARGB)
+        for (x in 0 until 96) for (y in 0 until 96) face.setRGB(x, y, (0xFF shl 24) or ((120 + x) shl 16) or ((80 + y) shl 8) or (230 - x / 2))
+        val bytes = java.io.ByteArrayOutputStream().also { javax.imageio.ImageIO.write(face, "png", it) }.toByteArray()
+        dev.projectcontrol.deck.ui.KeyPictures.add("00112233aabbccdd", java.util.Base64.getEncoder().encodeToString(bytes))
+        val withPicture = deck.copy(mePicture = "picture:00112233aabbccdd")
+        shoot("small-me-picture") { DeckScreen(withPicture, live, onPress = {}, onPanic = {}) }
+        shoot("small-me-picture-side", high = 360, wide = 740) { DeckScreen(withPicture, live, onPress = {}, onPanic = {}) }
         // The journey (plan 3.6): the link lost mid-stream; the phone tries again every 3 s
         shoot("small-lost", high = 640) {
             dev.projectcontrol.deck.ui.PairScreen(app, "Not connected", "Lost the PC. Your stream carries on; this phone tries again by itself.", "Try again", {}, "Pair again", {}, icon = "studio")

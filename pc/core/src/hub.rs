@@ -2166,7 +2166,8 @@ fn deck_message(state: &State) -> Value {
         "plan": settings.plan.iter().map(crate::plan::Part::to_json).collect::<Vec<_>>(),
         "showBar": profile.show_bar,
         "tabs": {"order": profile.tab_order, "hide": profile.hide_tabs},
-        "me": {"name": settings.me_name, "color": settings.me_color},
+        // The picture by its id only: the phone gets its pixels as a key picture
+        "me": {"name": settings.me_name, "color": settings.me_color, "picture": settings.me_picture},
         "panic": !settings.panic.is_empty(),
         "panicAskFirst": settings.panic_ask_first,
         "usesObs": settings.use_obs,
@@ -2203,6 +2204,10 @@ fn pictures_shown(settings: &Settings) -> BTreeSet<String> {
         .chain(&profile.bar)
     {
         add(key, &mut ids);
+    }
+    // The person's own picture (plan 5.3) travels the same way
+    if let Some(id) = crate::pictures::id_of(&settings.me_picture) {
+        ids.insert(id.to_string());
     }
     ids
 }

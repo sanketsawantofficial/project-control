@@ -2078,3 +2078,25 @@ async fn a_deleted_stopwatch_stops_counting() {
     r.hub.change_settings(settings);
     assert!(r.hub.state_message()["keyWords"].get(&run).is_none());
 }
+
+#[tokio::test]
+async fn the_persons_own_picture_goes_to_phones_like_a_key_picture() {
+    let folder =
+        std::env::temp_dir().join(format!("deck-hub-me-picture-{}", deck_core::deck::new_id()));
+    let icon = deck_core::pictures::add_pixels(&folder, 2, 2, [200, 9, 9, 255].repeat(4)).unwrap();
+    let id = icon.trim_start_matches("picture:").to_string();
+    let mut settings = settings();
+    settings.me_name = "Riya".into();
+    settings.me_picture = icon.clone();
+    let runner = Arc::new(Runner::new(None, Arc::new(FakeLaptop::new())));
+    let (hub, mut out) = Hub::new(settings, runner);
+    hub.set_pictures(folder.clone());
+    let sent = messages(&mut out);
+    assert!(sent
+        .iter()
+        .any(|m| m["type"] == "key_picture" && m["id"] == id.as_str()));
+    let me = &hub.deck_message()["me"];
+    assert_eq!(me["name"], "Riya");
+    assert_eq!(me["picture"], icon.as_str());
+    std::fs::remove_dir_all(folder).unwrap();
+}

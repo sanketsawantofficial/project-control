@@ -129,6 +129,7 @@ What to try on your laptop and phone, and what to tell me. About 30 minutes.
 86. **Panels on the Deck page:** open the Deck page. Beside the phone you see Mic and What happened. Press **Panels**, tick Sounds and Before you go live, then pick Under the phone: do they move under it? Close and open the app: are they kept? With all four showing while streaming, how much CPU does the PC app use in Task Manager?
 87. **The phone's dock:** on the phone, open Look › Tools in the dock and tick Sounds and Levels. Do they show next to the mic and Panic, and does each open its page? Pick Left under Panic, and the dock on its side, then turn the phone: is the dock on the left?
 88. **More settings:** open Settings and scroll to the end: is there a **More settings** button after About? Pick Effects in Jump to: does it open the fold and take you there?
+89. **Your picture:** on the PC, Settings › Profile, **Choose a picture…** and pick a photo. Does it show round in Settings, and on the phone beside the deck's name? Press **Remove**: does the phone show the first letter of your name instead?
 
 ## Tell me
 

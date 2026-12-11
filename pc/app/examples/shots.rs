@@ -153,7 +153,16 @@ fn main() {
     let data = std::env::temp_dir().join(format!("deck-shots-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&data);
     std::fs::create_dir_all(data.join("pc")).expect("a data folder");
-    let settings = deck();
+    let mut settings = deck();
+    // The person's own picture (plan 5.3): a soft two-colour square, made here
+    let pixels: Vec<u8> = (0..96u32 * 96)
+        .flat_map(|i| {
+            let (x, y) = (i % 96, i / 96);
+            [(120 + x) as u8, (80 + y) as u8, (230 - x / 2) as u8, 255]
+        })
+        .collect();
+    settings.me_picture = deck_core::pictures::add_pixels(&data.join("pc"), 96, 96, pixels)
+        .expect("a picture of the person");
     deck_core::store::save(
         &data.join("pc").join(deck_core::store::DECK_FILE),
         &settings,

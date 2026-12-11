@@ -423,6 +423,7 @@ fun DeckScreen(
         // One line on top (plan 4.2 and 5.1): the deck's name and Look; on its side the one
         // row joins the same line, so the keys get the height.
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            MeAvatar(deck, if (side) 32.dp else 40.dp)
             Column(
                 (if (side) Modifier.widthIn(max = 200.dp) else Modifier.weight(1f)).heightIn(min = 44.dp),
                 verticalArrangement = Arrangement.Center,
