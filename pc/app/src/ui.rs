@@ -1073,7 +1073,6 @@ pub fn show(window: &AppWindow, view: &View) {
     window.set_deck_panels(DeckPanels {
         mic: panel("mic"),
         sounds: panel("sounds"),
-        log: panel("log"),
         check: panel("check"),
         below: view.settings.panels_below,
     });

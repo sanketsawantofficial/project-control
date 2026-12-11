@@ -513,10 +513,11 @@ pub const TEXT_SIZES: [u16; 4] = [90, 100, 110, 120];
 
 /// Settings' modules that a switch can put away (plan 6.9).
 /// The panels the Deck page can show beside the phone (plan 6.10), in the order drawn.
-pub const DECK_PANELS: [&str; 4] = ["mic", "sounds", "log", "check"];
+/// What happened stays on Home only (owner, 11 December 2026, plan 6.14).
+pub const DECK_PANELS: [&str; 3] = ["mic", "sounds", "check"];
 
-/// The panels shown at first: the mic and what happened.
-pub const DEFAULT_DECK_PANELS: [&str; 2] = ["mic", "log"];
+/// The panel shown at first: the mic.
+pub const DEFAULT_DECK_PANELS: [&str; 1] = ["mic"];
 
 pub const MODULES: [&str; 5] = ["chat", "plan", "alerts", "games", "shortcuts"];
 
