@@ -38,6 +38,7 @@ The apps ([rebuild.md](rebuild.md)); a test fails if one of their packages has n
 | serde_json | PC | MIT OR Apache-2.0 | OBS's messages, and the worked examples in tests |
 | tokio | PC | MIT | Waiting on the network without busy loops |
 | tokio-tungstenite | PC | MIT | The WebSocket to OBS, and the stand-in OBS |
+| VoicemeeterRemote64.dll (VB-Audio) | PC, not shipped | Free to use in any project since March 2021 (VB-Audio) | Loaded from VoiceMeeter's own folder on the PC when a VoiceMeeter key is pressed; never bundled |
 | futures-util | PC | MIT OR Apache-2.0 | Under the WebSocket |
 | rustls | PC | Apache-2.0 OR ISC OR MIT | TLS for the phone link (with ring's crypto: Apache-2.0 AND ISC) |
 | tokio-rustls | PC | MIT OR Apache-2.0 | TLS on the network sockets |

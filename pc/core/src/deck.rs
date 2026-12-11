@@ -2107,6 +2107,9 @@ fn field_problem(kind: FieldKind, value: &Value) -> Option<String> {
         FieldKind::Name if text.chars().count() > 200 || text.chars().any(char::is_control) => {
             Some("must be a short name.".into())
         }
+        FieldKind::Channel if !crate::actions::VOICEMEETER_CHANNELS.contains(&text) => {
+            Some("must be a channel, like Input 1 or Output 1.".into())
+        }
         FieldKind::Times => {
             let times = text.trim().parse::<u32>().unwrap_or(0);
             (!(2..=crate::actions::MAX_REPEAT).contains(&times)).then(|| {

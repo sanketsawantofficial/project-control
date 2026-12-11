@@ -366,6 +366,18 @@ impl Runner {
                     Err(error) => Err(error),
                 }
             }
+            "elgato.toggle" | "elgato.brighter" | "elgato.dimmer" => {
+                use deck_apps::elgato::Job;
+                let job = match action.id.as_str() {
+                    "elgato.toggle" => Job::Toggle,
+                    "elgato.brighter" => Job::Brighter,
+                    _ => Job::Dimmer,
+                };
+                deck_apps::elgato::run(&at, job).await
+            }
+            "homeassistant.service" => {
+                deck_apps::homeassistant::run(&at, &field("service"), &field("entity")).await
+            }
             id => {
                 use deck_apps::streamlabs::Job;
                 let job = match id {
@@ -818,6 +830,24 @@ impl Runner {
                 "Typed".into(),
             ),
             "lock" => done(laptop.lock(), "Locked".into()),
+            "voicemeeter.mute" | "voicemeeter.gain.up" | "voicemeeter.gain.down" => {
+                let named = field("channel");
+                let Some(channel) = voicemeeter_channel(&named) else {
+                    return Ok(Outcome::failed("That isn't a VoiceMeeter channel"));
+                };
+                let change = match action.id.as_str() {
+                    "voicemeeter.mute" => "mute",
+                    "voicemeeter.gain.up" => "up",
+                    _ => "down",
+                };
+                // What VoiceMeeter read back, never what was asked
+                let now = laptop.voicemeeter(&channel, change).map_err(Fail::Laptop)?;
+                Ok(Outcome::done(match change {
+                    "mute" if now >= 0.5 => format!("{named} muted"),
+                    "mute" => format!("{named} on"),
+                    _ => format!("{named} at {now:+.0} dB"),
+                }))
+            }
             "app.volume.up" | "app.volume.down" | "app.mute.toggle" => {
                 let program = field("program");
                 let change = match action.id.as_str() {
@@ -1517,6 +1547,18 @@ fn file_name(path: &str) -> String {
     } else {
         name.to_string()
     }
+}
+
+/// "Input 1" → "Strip[0]", "Output 2" → "Bus[1]": VoiceMeeter's own names.
+fn voicemeeter_channel(words: &str) -> Option<String> {
+    let at = crate::actions::VOICEMEETER_CHANNELS
+        .iter()
+        .position(|c| *c == words)?;
+    Some(if at < 8 {
+        format!("Strip[{at}]")
+    } else {
+        format!("Bus[{}]", at - 8)
+    })
 }
 
 /// A number of seconds as Python's "g" writes it: 3, 1.5.

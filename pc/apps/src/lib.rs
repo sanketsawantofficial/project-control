@@ -8,7 +8,9 @@
 //! - [`http`] and [`ws`]: the two ways in, each with a time limit.
 //! - [`fake`]: a stand-in for each app on this computer, for the tests.
 
+pub mod elgato;
 pub mod fake;
+pub mod homeassistant;
 pub mod http;
 pub mod streamlabs;
 pub mod vmix;
@@ -21,7 +23,7 @@ pub const TIMEOUT: Duration = Duration::from_secs(3);
 
 /// The apps there are, by the name they have in the settings file, with their usual
 /// port and whether they need a token. The editor's group for each is its `pack`.
-pub const APPS: [App; 2] = [
+pub const APPS: [App; 4] = [
     App {
         id: "vmix",
         name: "vMix",
@@ -32,6 +34,18 @@ pub const APPS: [App; 2] = [
         id: "streamlabs",
         name: "Streamlabs Desktop",
         port: 59650,
+        token: true,
+    },
+    App {
+        id: "elgato",
+        name: "The Elgato light",
+        port: 9123,
+        token: false,
+    },
+    App {
+        id: "homeassistant",
+        name: "Home Assistant",
+        port: 8123,
         token: true,
     },
 ];

@@ -2,7 +2,7 @@
 
 Everything the owner asked for, once each, in the order we build it. Every item has a number (phase.item) that stays the same, so "do 4.2" always means the same thing. New wishes get the next free number in the phase they belong to; the Inbox at the end records who asked and when.
 
-**Now:** 9.7 (owner, 10 Dec: the whole list, without stopping). Phase 3 (the website) goes with the next major release.
+**Now:** the rest of 2.6 (owner, 10 Dec: the whole list, without stopping). Phase 3 (the website) goes with the next major release.
 
 **Order of phases:** 1, 2, 4, 9, 5, 6, 7; 3 with the next major release; 8 when the owner tries it.
 
@@ -126,7 +126,7 @@ The owner (10 Dec): it is a control app for work, editing, streaming, gaming and
 | 9.4 | **Macros:** keys that run steps built in the editor: key presses (down, up, together), text, waits, repeat, and conditions on what's open. No recorder: the app never watches the keyboard (CLAUDE.md) | Done: Hold keys down, Let keys go (held keys always let go at the end), Repeat the steps above (2 to 20), Only if a program is in front or open |
 | 9.5 | **More key types:** timer and counter on the key, tap and hold, multi-state keys, per-app volume and the sound output device, window actions, text snippets with the date | Done. New: Counter, Stopwatch and Countdown keys (counted on the key, long press resets), App volume up, down and mute (Windows' mixer, one program), Choose sound output (Windows 11's own list), Shrink window, Hide all windows, Close the window (hold). Already there: tap and hold (long press, two taps, Shift, and hold-to-use keys), two-way keys, snap and full-size windows, {date}, {time} and {day} in snippets. Not built: keys with three or more states, and setting the output device directly (Windows has no public way) |
 | 9.6 | **Other streaming apps** beside OBS (Streamlabs Desktop, Meld Studio, vMix), each only where it has a local control API, tested against a stand-in like FakeObs | Done: vMix (any function from its list, through its web API) and Streamlabs Desktop (scene, stream, recording, replay, through its remote control with its token), set up in Settings › Other streaming apps. Meld Studio: no public local API found, so none. Built on the shape 9.7 uses (`pc/apps`). Untested with the real apps |
-| 9.7 | **Apps on this PC or home network, with no account:** VoiceMeeter, Elgato and Philips Hue lights, Home Assistant, Spotify through media keys; an integration shape so each is one small part | To do |
+| 9.7 | **Apps on this PC or home network, with no account:** VoiceMeeter, Elgato and Philips Hue lights, Home Assistant, Spotify through media keys; an integration shape so each is one small part | Done: VoiceMeeter (mute, louder, quieter on any input or output, through its own Remote API), the Elgato light (on/off, brighter, dimmer), Home Assistant (any service on one thing, with its token; made on the PC only), all on the shape 9.6 built (`pc/apps`, Settings › Other apps). Spotify: the music keys already do it. Philips Hue: not yet, its pairing needs the bridge's button and its current API is HTTPS only. Untested with the real apps |
 
 ## Phase 8: release and try
 

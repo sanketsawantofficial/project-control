@@ -1128,3 +1128,65 @@ async fn a_streamlabs_key_signs_in_with_the_pcs_token() {
         .await;
     assert_eq!(replay, done("Streamlabs saved a replay"));
 }
+
+// Apps with no account (plan 9.7)
+
+fn at(pairs: &[(&str, String)]) -> std::collections::BTreeMap<String, String> {
+    pairs
+        .iter()
+        .map(|(k, v)| (k.to_string(), v.clone()))
+        .collect()
+}
+
+#[tokio::test]
+async fn an_elgato_key_says_what_the_light_says() {
+    let r = rig().await;
+    let light = deck_apps::fake::FakeElgato::start(false, 30).await;
+    r.runner
+        .set_connections(at(&[("elgato", format!("127.0.0.1:{}", light.at.port))]));
+    let toggle = r.runner.run(&act("elgato.toggle", &[]), false).await;
+    assert_eq!(toggle, done("Light on, 30%"));
+    let dimmer = r.runner.run(&act("elgato.dimmer", &[]), false).await;
+    assert_eq!(dimmer, done("Light on, 20%"));
+}
+
+#[tokio::test]
+async fn a_home_assistant_key_uses_the_pcs_token() {
+    let r = rig().await;
+    let home = deck_apps::fake::FakeHomeAssistant::start("t0k").await;
+    let place = format!("127.0.0.1:{}", home.at.port);
+    let key = act(
+        "homeassistant.service",
+        &[("service", "light.toggle"), ("entity", "light.desk")],
+    );
+    r.runner
+        .set_connections(at(&[("homeassistant", place.clone())]));
+    assert_eq!(
+        r.runner.run(&key, false).await,
+        failed("Home Assistant needs its token")
+    );
+    r.runner.set_connections(at(&[
+        ("homeassistant", place),
+        ("homeassistant.token", "t0k".into()),
+    ]));
+    assert_eq!(r.runner.run(&key, false).await, done("light.desk is on"));
+    // Never from a phone: it can reach doors and plugs
+    assert!(
+        deck_core::actions::action_type("homeassistant.service")
+            .unwrap()
+            .laptop_only
+    );
+}
+
+#[tokio::test]
+async fn a_voicemeeter_key_says_what_voicemeeter_read_back() {
+    let r = rig().await;
+    let mute = act("voicemeeter.mute", &[("channel", "Input 1")]);
+    let closed = r.runner.run(&mute, false).await;
+    assert!(closed.text.contains("VoiceMeeter isn't open"), "{closed:?}");
+    r.laptop.open_voicemeeter();
+    assert_eq!(r.runner.run(&mute, false).await, done("Input 1 muted"));
+    let down = act("voicemeeter.gain.down", &[("channel", "Output 2")]);
+    assert_eq!(r.runner.run(&down, false).await, done("Output 2 at -3 dB"));
+    assert_eq!(r.laptop.calls().last().unwrap().1, "Bus[1] down");
+}

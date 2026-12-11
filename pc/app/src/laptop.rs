@@ -48,6 +48,10 @@ mod windows_laptop {
             win::lock()
         }
 
+        fn voicemeeter(&self, channel: &str, change: &str) -> Result<f32, String> {
+            deck_system::voicemeeter::change(channel, change)
+        }
+
         fn app_volume(&self, program: &str, change: &str) -> Result<Option<(u8, bool)>, String> {
             deck_system::volume::app_volume(program, change)
         }
