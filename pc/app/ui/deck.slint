@@ -3,7 +3,7 @@
 import { ScrollView } from "std-widgets.slint";
 import { Theme, Icons } from "theme.slint";
 import { TextField, Select, Check, Segmented } from "controls.slint";
-import { Icon, Dot, Chip, Card, Button, LinkButton, TipBox } from "parts.slint";
+import { Icon, Dot, Chip, Card, Button, LinkButton, TipBox, Strong, Caption, LabelStrong, Subheading, Hint, Heading, Muted, PageTitle, Label, Body } from "parts.slint";
 import { Stat, StatTile } from "home.slint";
 
 export struct KeyTile {
@@ -409,11 +409,8 @@ component PhonePreview {
             width: parent.width - 2 * root.pad;
             height: root.head - 10px;
             spacing: 8px;
-            Text {
+            Strong {
                 text: root.deck-name;
-                font-size: Theme.type-body;
-                font-weight: 600;
-                color: Theme.text;
                 overflow: elide;
             }
             HorizontalLayout {
@@ -444,13 +441,11 @@ component PhonePreview {
             compact: true;
             clicked => { root.clicked(index); }
         }
-        if root.keys.length > root.fits: Text {
+        if root.keys.length > root.fits: Caption {
             x: root.pad;
             y: root.head + root.down * (root.key + root.gap) - 4px;
             width: root.grid-w;
             text: "+" + (root.keys.length - root.fits) + " more: scroll down on the phone";
-            font-size: Theme.type-caption;
-            color: Theme.text-3;
             horizontal-alignment: center;
         }
         // The dock: under the keys upright, at the side when on its side
@@ -654,11 +649,8 @@ export component FieldRow {
     changed field => { root.shown = root.field.value; }
     VerticalLayout {
         spacing: 8px;
-        Text {
+        LabelStrong {
             text: root.field.label + (root.field.required ? "" : " (optional)");
-            font-size: Theme.type-label;
-            font-weight: 600;
-            color: Theme.text-2;
         }
         if root.field.kind == "text": TextField {
             text <=> root.shown;
@@ -698,10 +690,8 @@ export component FieldRow {
             checked: root.shown != "";
             toggled => { root.changed(root.field.name, self.checked ? "cut" : ""); }
         }
-        if root.field.hint != "" && root.field.kind != "switch": Text {
+        if root.field.hint != "" && root.field.kind != "switch": Caption {
             text: root.field.hint;
-            font-size: Theme.type-caption;
-            color: Theme.text-3;
             wrap: word-wrap;
         }
     }
@@ -811,19 +801,13 @@ component KeyEditor inherits Card {
             root.asking = false;
         }
     }
-    Text {
+    Subheading {
         text: "This key";
-        font-size: Theme.type-subtitle;
-        font-weight: 600;
-        color: Theme.text;
     }
     VerticalLayout {
         spacing: 8px;
-        Text {
+        LabelStrong {
             text: "Name on the key";
-            font-size: Theme.type-label;
-            font-weight: 600;
-            color: Theme.text-2;
         }
         label-field := TextField {
             text: root.model.key-label;
@@ -833,11 +817,8 @@ component KeyEditor inherits Card {
     }
     VerticalLayout {
         spacing: 8px;
-        Text {
+        LabelStrong {
             text: "Colour";
-            font-size: Theme.type-label;
-            font-weight: 600;
-            color: Theme.text-2;
         }
         HorizontalLayout {
             spacing: 8px;
@@ -889,11 +870,8 @@ component KeyEditor inherits Card {
         spacing: 8px;
         HorizontalLayout {
             spacing: 8px;
-            Text {
+            LabelStrong {
                 text: "Icon";
-                font-size: Theme.type-label;
-                font-weight: 600;
-                color: Theme.text-2;
                 vertical-alignment: center;
                 horizontal-stretch: 1;
             }
@@ -902,10 +880,8 @@ component KeyEditor inherits Card {
                 clicked => { root.picking-icon = !root.picking-icon; }
             }
         }
-        if !root.picking-icon: Text {
+        if !root.picking-icon: Hint {
             text: root.model.key-icon == "" ? "The action's own icon" : root.model.key-icon-own ? "Your own picture" : root.model.key-icon;
-            font-size: Theme.type-label;
-            color: Theme.text-3;
         }
         if root.picking-icon: HorizontalLayout {
             spacing: 8px;
@@ -950,11 +926,8 @@ component KeyEditor inherits Card {
     }
     if !root.model.key-folder: VerticalLayout {
         spacing: 8px;
-        Text {
+        LabelStrong {
             text: "When it's";
-            font-size: Theme.type-label;
-            font-weight: 600;
-            color: Theme.text-2;
         }
         HorizontalLayout {
             spacing: 8px;
@@ -988,10 +961,8 @@ component KeyEditor inherits Card {
                 clicked => { root.pick-slot("shift"); }
             }
         }
-        Text {
+        Caption {
             text: root.model.slots-said != "" ? root.model.slots-said : root.model.can-long-press ? "A long press, two taps and Shift can do something else. Two taps make this key wait a moment after a tap." : "This key is held to use, so it has no long press. Two taps and Shift can do something else.";
-            font-size: Theme.type-caption;
-            color: Theme.text-3;
             wrap: word-wrap;
         }
     }
@@ -999,11 +970,8 @@ component KeyEditor inherits Card {
         spacing: 8px;
         HorizontalLayout {
             spacing: 8px;
-            Text {
+            LabelStrong {
                 text: root.model.steps.length > 1 ? "Steps, run in order" : "What it does";
-                font-size: Theme.type-label;
-                font-weight: 600;
-                color: Theme.text-2;
                 vertical-alignment: center;
                 horizontal-stretch: 1;
             }
@@ -1032,23 +1000,15 @@ component KeyEditor inherits Card {
         VerticalLayout {
             spacing: 2px;
             horizontal-stretch: 1;
-            Text {
+            LabelStrong {
                 text: root.model.key-folder ? "What it does" : root.model.steps.length > 1 ? "Step " + (root.model.step + 1) : "Action";
-                font-size: Theme.type-label;
-                font-weight: 600;
-                color: Theme.text-2;
             }
-            Text {
+            Heading {
                 text: root.model.key-folder ? "Opens its own keys on the phone" : root.model.slot-empty ? "Nothing yet" : root.model.key-action;
-                font-size: Theme.type-body-l;
-                font-weight: 600;
-                color: Theme.text;
                 wrap: word-wrap;
             }
-            if root.model.key-group != "": Text {
+            if root.model.key-group != "": Caption {
                 text: root.model.key-group;
-                font-size: Theme.type-caption;
-                color: Theme.text-3;
             }
         }
         if !root.model.key-folder: VerticalLayout {
@@ -1148,10 +1108,8 @@ component KeyEditor inherits Card {
             description: "Runs it now, as a phone would";
             clicked => { root.try-key(); }
         }
-        if !root.model.can-try: Text {
+        if !root.model.can-try: Caption {
             text: "Save, and use this deck, to try it";
-            font-size: Theme.type-caption;
-            color: Theme.text-3;
             vertical-alignment: center;
             wrap: word-wrap;
             horizontal-stretch: 1;
@@ -1212,11 +1170,8 @@ component Library inherits Card {
     callback pick(string);
     callback close();
     HorizontalLayout {
-        Text {
+        Heading {
             text: root.model.adding ? "Add a key: what should it do?" : root.model.adding-step ? "Add a step: what should it do?" : "What should this key do?";
-            font-size: Theme.type-body-l;
-            font-weight: 600;
-            color: Theme.text;
             vertical-alignment: center;
             horizontal-stretch: 1;
             wrap: word-wrap;
@@ -1243,10 +1198,8 @@ component Library inherits Card {
         height: 340px;
         VerticalLayout {
             spacing: 2px;
-            if root.model.library.length == 0: Text {
+            if root.model.library.length == 0: Hint {
                 text: "No action matches. Try another word, or another group.";
-                font-size: Theme.type-label;
-                color: Theme.text-3;
                 wrap: word-wrap;
             }
             for item in root.model.library: Rectangle {
@@ -1263,17 +1216,12 @@ component Library inherits Card {
                     VerticalLayout {
                         alignment: center;
                         horizontal-stretch: 1;
-                        Text {
+                        Strong {
                             text: item.label;
-                            font-size: Theme.type-body;
-                            font-weight: 600;
-                            color: Theme.text;
                             overflow: elide;
                         }
-                        Text {
+                        Caption {
                             text: item.group;
-                            font-size: Theme.type-caption;
-                            color: Theme.text-3;
                         }
                     }
                     if item.pc-only: VerticalLayout {
@@ -1323,20 +1271,15 @@ component ExtraTab inherits Rectangle {
         VerticalLayout {
             spacing: 8px;
             alignment: start;
-            Text {
+            Subheading {
                 text: root.sounds ? "Sounds on the phone" : "Chat on the phone";
-                font-size: Theme.type-subtitle;
-                font-weight: 600;
-                color: Theme.text;
             }
-            Text {
+            Muted {
                 text: root.hidden ? "Hidden on this deck's phones. Show it to put the tab back."
                     : root.sounds ? (root.model.sound-count == 0 ? "Phones show your sounds here as big buttons. No sounds yet: add them on the Sounds page."
                         : "Phones show your " + root.model.sound-count + (root.model.sound-count == 1 ? " sound" : " sounds") + " here as big buttons, in this tab's place.")
                     : (root.model.has-chat ? "Phones show Twitch, YouTube and Kick chat here. The phone reads it itself; it never passes through this PC."
                         : "No chat channel yet. Add your channel names in Settings, and phones show the chat here.");
-                font-size: Theme.type-body;
-                color: Theme.text-2;
                 wrap: word-wrap;
             }
             HorizontalLayout {
@@ -1355,10 +1298,8 @@ component ExtraTab inherits Rectangle {
                     clicked => { root.toggle(); }
                 }
             }
-            if root.model.editing: Text {
+            if root.model.editing: Hint {
                 text: "Use ‹ and › on the tabs to move it. Phones get the new order when you save.";
-                font-size: Theme.type-label;
-                color: Theme.text-3;
                 wrap: word-wrap;
             }
         }
@@ -1485,12 +1426,9 @@ export component DeckScreen inherits Rectangle {
             // The heading
             HorizontalLayout {
                 spacing: 12px;
-                Text {
+                PageTitle {
                     text: root.model.editing ? "Edit deck" : "Deck";
-                    font-size: Theme.type-title-l;
-                    font-weight: 600;
                     letter-spacing: -0.4px;
-                    color: Theme.text;
                     vertical-alignment: center;
                 }
                 Rectangle { }
@@ -1534,11 +1472,8 @@ export component DeckScreen inherits Rectangle {
             }
 
             if root.model.found.length > 0: Card {
-                Text {
+                LabelStrong {
                     text: root.model.found.length == 1 ? "1 key found" : root.model.found.length + " keys found";
-                    font-size: Theme.type-label;
-                    font-weight: 600;
-                    color: Theme.text-2;
                 }
                 for spot[index] in root.model.found: HorizontalLayout {
                     alignment: start;
@@ -1573,11 +1508,8 @@ export component DeckScreen inherits Rectangle {
 
             if !root.model.editing && root.now.length > 0: VerticalLayout {
                 spacing: 8px;
-                Text {
+                LabelStrong {
                     text: root.now-live ? "Live now" : "Work now";
-                    font-size: Theme.type-label;
-                    font-weight: 600;
-                    color: Theme.text-2;
                     accessible-role: AccessibleRole.text;
                 }
                 HorizontalLayout {
@@ -1594,16 +1526,11 @@ export component DeckScreen inherits Rectangle {
             if !root.model.editing && !root.live && root.model.favourites != "": Card {
                 accessible-role: AccessibleRole.groupbox;
                 accessible-label: "Suggestion";
-                Text {
+                Heading {
                     text: "Put your favourites first?";
-                    font-size: Theme.type-body-l;
-                    font-weight: 600;
-                    color: Theme.text;
                 }
-                Text {
+                Label {
                     text: root.model.favourites + ". Move them to the front of the first page: the keys there swap places with them, on the PC and every phone.";
-                    font-size: Theme.type-label;
-                    color: Theme.text-2;
                     wrap: word-wrap;
                 }
                 HorizontalLayout {
@@ -1691,11 +1618,8 @@ export component DeckScreen inherits Rectangle {
                         VerticalLayout {
                             alignment: center;
                             horizontal-stretch: 1;
-                            Text {
+                            Strong {
                                 text: "Start from a template. You can change every key later.";
-                                font-size: Theme.type-body;
-                                font-weight: 600;
-                                color: Theme.text;
                                 wrap: word-wrap;
                             }
                         }
@@ -1712,10 +1636,8 @@ export component DeckScreen inherits Rectangle {
                     }
                     HorizontalLayout {
                         spacing: 12px;
-                        Text {
+                        Label {
                             text: "Name your deck";
-                            font-size: Theme.type-label;
-                            color: Theme.text-2;
                             vertical-alignment: center;
                         }
                         TextField {
@@ -1747,22 +1669,15 @@ export component DeckScreen inherits Rectangle {
                             VerticalLayout {
                                 spacing: 2px;
                                 horizontal-stretch: 1;
-                                Text {
+                                Strong {
                                     text: card.name;
-                                    font-size: Theme.type-body;
-                                    font-weight: 600;
-                                    color: Theme.text;
                                 }
-                                Text {
+                                Label {
                                     text: card.line;
-                                    font-size: Theme.type-label;
-                                    color: Theme.text-2;
                                     wrap: word-wrap;
                                 }
-                                if card.preview != "": Text {
+                                if card.preview != "": Caption {
                                     text: card.preview;
-                                    font-size: Theme.type-caption;
-                                    color: Theme.text-3;
                                     wrap: word-wrap;
                                 }
                             }
@@ -1792,10 +1707,8 @@ export component DeckScreen inherits Rectangle {
             }
             if !root.model.editing && !root.model.in-use: HorizontalLayout {
                 spacing: 12px;
-                Text {
+                Muted {
                     text: "This deck isn't on your phones now.";
-                    font-size: Theme.type-body;
-                    color: Theme.text-2;
                     vertical-alignment: center;
                     wrap: word-wrap;
                     horizontal-stretch: 1;
@@ -1870,16 +1783,11 @@ export component DeckScreen inherits Rectangle {
                 VerticalLayout {
                     padding: 16px;
                     spacing: 12px;
-                    Text {
+                    Heading {
                         text: "Comes up by itself";
-                        font-size: Theme.type-body-l;
-                        font-weight: 600;
-                        color: Theme.text;
                     }
-                    Text {
+                    Label {
                         text: "Only the program's file name is read, never what's on screen. A deck you pick by hand stays until something new happens.";
-                        font-size: Theme.type-label;
-                        color: Theme.text-2;
                         wrap: word-wrap;
                     }
                     Check {
@@ -1889,10 +1797,8 @@ export component DeckScreen inherits Rectangle {
                     }
                     HorizontalLayout {
                         spacing: 8px;
-                        Text {
+                        Label {
                             text: "When these programs are in front";
-                            font-size: Theme.type-label;
-                            color: Theme.text-2;
                             vertical-alignment: center;
                             min-width: 220px;
                         }
@@ -1911,10 +1817,8 @@ export component DeckScreen inherits Rectangle {
                     }
                     HorizontalLayout {
                         spacing: 8px;
-                        Text {
+                        Label {
                             text: "Working hours";
-                            font-size: Theme.type-label;
-                            color: Theme.text-2;
                             vertical-alignment: center;
                             min-width: 220px;
                         }
@@ -1953,10 +1857,8 @@ export component DeckScreen inherits Rectangle {
                 HorizontalLayout {
                     padding: 12px;
                     spacing: 8px;
-                    Text {
+                    Body {
                         text: "Inside the folder " + root.model.folder-name + ". These keys open on the phone when it's tapped.";
-                        font-size: Theme.type-body;
-                        color: Theme.text;
                         vertical-alignment: center;
                         horizontal-stretch: 1;
                         wrap: word-wrap;
@@ -2018,16 +1920,11 @@ export component DeckScreen inherits Rectangle {
                     alignment: start;
                     spacing: 16px;
                     max-width: 320px;
-                    Text {
+                    Subheading {
                         text: "On your phone";
-                        font-size: Theme.type-subtitle;
-                        font-weight: 600;
-                        color: Theme.text;
                     }
-                    Text {
+                    Label {
                         text: root.sideways ? "On its side the phone shows three rows of keys, as many across as fit, with the dock at the side." : "Upright the phone shows three keys across. More keys than fit scroll down; swipe sideways for the next page.";
-                        font-size: Theme.type-label;
-                        color: Theme.text-2;
                         wrap: word-wrap;
                     }
                     // Upright or on its side
@@ -2040,10 +1937,8 @@ export component DeckScreen inherits Rectangle {
                             pick(index) => { root.sideways = index == 1; }
                         }
                     }
-                    Text {
+                    Label {
                         text: "The dock under the keys: the mic, the keys you pin (Edit deck, then Pin to the phone's bar), and Panic.";
-                        font-size: Theme.type-label;
-                        color: Theme.text-2;
                         wrap: word-wrap;
                     }
                     HorizontalLayout {
@@ -2077,10 +1972,8 @@ export component DeckScreen inherits Rectangle {
                         clicked(index) => { root.key-clicked(index); }
                         add => { root.add-key(); }
                     }
-                    if root.model.editing: Text {
+                    if root.model.editing: Hint {
                         text: "Pick a key to change it. Phones get the deck when you save.";
-                        font-size: Theme.type-label;
-                        color: Theme.text-3;
                         wrap: word-wrap;
                     }
                 }
@@ -2092,11 +1985,8 @@ export component DeckScreen inherits Rectangle {
                 VerticalLayout {
                     padding: 16px;
                     spacing: 12px;
-                    Text {
+                    Heading {
                         text: "The phone's bar";
-                        font-size: Theme.type-body-l;
-                        font-weight: 600;
-                        color: Theme.text;
                     }
                     // The dock, as phones draw it: equal squares in one tray; Panic red, at the end
                     HorizontalLayout {
@@ -2164,10 +2054,8 @@ export component DeckScreen inherits Rectangle {
                             }
                         }
                     }
-                    if root.model.editing: Text {
+                    if root.model.editing: Label {
                         text: root.model.bar-full ? "Two keys are pinned, the most the bar holds. A pin is a copy: pin a key again after changing it." : "Pin up to two keys beside the mic: pick a key, then Pin to the phone's bar. Undo shows here after Panic.";
-                        font-size: Theme.type-label;
-                        color: Theme.text-2;
                         wrap: word-wrap;
                     }
                 }

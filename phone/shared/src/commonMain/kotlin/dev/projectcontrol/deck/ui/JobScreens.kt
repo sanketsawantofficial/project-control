@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -136,7 +135,7 @@ fun HelperScreen(
         Modifier.fillMaxSize().background(Midnight.bg).safeDrawingPadding().padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        BasicText(t("Helper"), style = TextStyle(color = Midnight.text, fontSize = Type.titleS, fontWeight = FontWeight.SemiBold))
+        BasicText(t("Helper"), style = TextRole.headingS)
         val obs = (state?.get("obs") as? JsonPrimitive)?.contentOrNull == "connected"
         val micName = (state?.get("micName") as? JsonPrimitive)?.contentOrNull
         val muted = (state?.get("mic") as? JsonPrimitive)?.contentOrNull == "muted"
@@ -172,7 +171,7 @@ private fun JobButton(words: String, back: Color, front: Color, onClick: () -> U
         words,
         style = TextStyle(color = front, fontSize = if (big) Type.title else Type.bodyL, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center),
         modifier = Modifier.fillMaxWidth().heightIn(min = if (big) 96.dp else 48.dp)
-            .background(back, RoundedCornerShape(Radius.m))
+            .background(back, Shapes.m)
             .clickable(role = Role.Button, onClick = onClick)
             .padding(vertical = if (big) 32.dp else 14.dp),
     )

@@ -2,6 +2,64 @@
 // make a second version of one. Every state has a word; colour only helps.
 import { Theme, Icons } from "theme.slint";
 
+// Text roles (plan 2.6, docs/design/tokens.json "text"): the size, weight and colour
+// of each kind of words, defined once. Use these, not a Text with its own font-size.
+// A page's title
+export component PageTitle inherits Text {
+    font-size: Theme.type-title-l;
+    font-weight: 600;
+    color: Theme.text;
+}
+// A section's title
+export component Subheading inherits Text {
+    font-size: Theme.type-subtitle;
+    font-weight: 600;
+    color: Theme.text;
+}
+// A card's title
+export component Heading inherits Text {
+    font-size: Theme.type-body-l;
+    font-weight: 600;
+    color: Theme.text;
+}
+// A row's name
+export component Strong inherits Text {
+    font-size: Theme.type-body;
+    font-weight: 600;
+    color: Theme.text;
+}
+// Body words
+export component Body inherits Text {
+    font-size: Theme.type-body;
+    color: Theme.text;
+}
+// Words under a title
+export component Muted inherits Text {
+    font-size: Theme.type-body;
+    color: Theme.text-2;
+}
+// A group's name
+export component LabelStrong inherits Text {
+    font-size: Theme.type-label;
+    font-weight: 600;
+    color: Theme.text-2;
+}
+// Small words beside something
+export component Label inherits Text {
+    font-size: Theme.type-label;
+    color: Theme.text-2;
+}
+// A quiet hint
+export component Hint inherits Text {
+    font-size: Theme.type-label;
+    color: Theme.text-3;
+}
+// The smallest words
+export component Caption inherits Text {
+    font-size: Theme.type-caption;
+    color: Theme.text-3;
+}
+
 // An outline icon from Icons, drawn on its 24 px grid
 export component Icon {
     in property <string> path;
@@ -187,11 +245,8 @@ export component CardTitle {
     min-height: 24px;
     HorizontalLayout {
         spacing: 12px;
-        Text {
+        Heading {
             text: root.text;
-            font-size: Theme.type-body-l;
-            font-weight: 600;
-            color: Theme.text;
             vertical-alignment: center;
             horizontal-stretch: 1;
             accessible-role: AccessibleRole.text;
@@ -459,12 +514,9 @@ export component Ring {
         stroke-width: 5px;
         stroke-line-cap: round;
     }
-    Text {
+    Strong {
         text: root.done + "/" + root.total;
         font-family: Theme.mono;
-        font-size: Theme.type-body;
-        font-weight: 600;
-        color: Theme.text;
         horizontal-alignment: center;
         vertical-alignment: center;
     }
@@ -497,11 +549,8 @@ export component Toast inherits Rectangle {
             size: 18px;
             stroke: 2px;
         }
-        Text {
+        Strong {
             text: root.text;
-            color: Theme.text;
-            font-size: Theme.type-body;
-            font-weight: 600;
             vertical-alignment: center;
             overflow: elide;
         }
@@ -640,10 +689,8 @@ export component Dialog inherits Rectangle {
                         color: Theme.text;
                         wrap: word-wrap;
                     }
-                    if root.note != "": Text {
+                    if root.note != "": Hint {
                         text: root.note;
-                        font-size: Theme.type-label;
-                        color: Theme.text-3;
                         wrap: word-wrap;
                     }
                 }

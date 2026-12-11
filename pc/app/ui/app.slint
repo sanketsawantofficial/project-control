@@ -12,7 +12,7 @@ import "fonts/IBMPlexMono-SemiBold.ttf";
 import { Palette } from "std-widgets.slint";
 import { Theme, Icons } from "theme.slint";
 import { TextField, Select, Check, Switch } from "controls.slint";
-import { Icon, Dot, Chip, Button, LinkButton, NavItem, Toast, ModeStrip, Dialog, CloseButton, TipBox, Mark } from "parts.slint";
+import { Icon, Dot, Chip, Button, LinkButton, NavItem, Toast, ModeStrip, Dialog, CloseButton, TipBox, Mark, Label, Body, Caption, Subheading, Hint, Strong, Muted } from "parts.slint";
 import { HomeScreen, HomeModel, Stat, CheckRow, CheckLine, PhoneRow, DeckRow, LogRow, StretchRow, TickRow } from "home.slint";
 import { AboutScreen } from "about.slint";
 import { PhonesScreen, PhoneItem } from "phones.slint";
@@ -96,10 +96,8 @@ component CommandPalette inherits Rectangle {
                         }
                     }
                 }
-                if root.items.length == 0: Text {
+                if root.items.length == 0: Label {
                     text: "Nothing matches. Try fewer letters.";
-                    color: Theme.text-2;
-                    font-size: Theme.type-label;
                     height: 40px;
                     vertical-alignment: center;
                 }
@@ -117,26 +115,20 @@ component CommandPalette inherits Rectangle {
                         padding-left: 12px;
                         padding-right: 12px;
                         spacing: 12px;
-                        Text {
+                        Body {
                             text: line.label;
-                            color: Theme.text;
-                            font-size: Theme.type-body;
                             vertical-alignment: center;
                             overflow: elide;
                             horizontal-stretch: 1;
                         }
-                        Text {
+                        Caption {
                             text: line.kind;
-                            color: Theme.text-3;
-                            font-size: Theme.type-caption;
                             vertical-alignment: center;
                         }
                     }
                 }
-                Text {
+                Caption {
                     text: "Enter runs the highlighted line. Esc closes.";
-                    color: Theme.text-3;
-                    font-size: Theme.type-caption;
                     horizontal-alignment: right;
                 }
             }
@@ -255,16 +247,11 @@ component SidePanel inherits Rectangle {
                 VerticalLayout {
                     horizontal-stretch: 1;
                     spacing: 2px;
-                    Text {
+                    Subheading {
                         text: root.title;
-                        font-size: Theme.type-subtitle;
-                        font-weight: 600;
-                        color: Theme.text;
                     }
-                    if root.note != "": Text {
+                    if root.note != "": Hint {
                         text: root.note;
-                        font-size: Theme.type-label;
-                        color: Theme.text-3;
                     }
                 }
                 CloseButton {
@@ -421,11 +408,8 @@ component TopBar inherits Rectangle {
             y: (parent.height - self.height) / 2;
             size: 24px;
         }
-        Text {
+        Strong {
             text: root.app-name;
-            font-size: Theme.type-body;
-            font-weight: 600;
-            color: Theme.text;
             vertical-alignment: center;
         }
     }
@@ -456,10 +440,8 @@ component TopBar inherits Rectangle {
                 size: 16px;
                 color: Theme.text-3;
             }
-            Text {
+            Hint {
                 text: "Find anything";
-                font-size: Theme.type-label;
-                color: Theme.text-3;
                 vertical-alignment: center;
                 horizontal-stretch: 1;
                 overflow: elide;
@@ -470,11 +452,9 @@ component TopBar inherits Rectangle {
                 height: 20px;
                 border-radius: 5px;
                 background: Theme.surface-2;
-                key-hint := Text {
+                key-hint := Caption {
                     text: "Ctrl K";
-                    font-size: Theme.type-caption;
                     font-family: Theme.mono;
-                    color: Theme.text-3;
                 }
             }
         }
@@ -547,10 +527,8 @@ component CloseDialog inherits Dialog {
     close => { root.cancel(); }
     quiet => { root.answer(false, root.remember); }
     main => { root.answer(true, root.remember); }
-    Text {
+    Muted {
         text: "Keep running: your phones, Panic (Ctrl+Alt+P) and Mic Guard keep working from the tray. Quit stops them.";
-        font-size: Theme.type-body;
-        color: Theme.text-2;
         wrap: word-wrap;
     }
     Check {
@@ -618,10 +596,8 @@ component SetupCard inherits Rectangle {
                 color: root.ok ? Theme.ok-text : Theme.text;
                 wrap: word-wrap;
             }
-            Text {
+            Label {
                 text: root.text;
-                font-size: Theme.type-label;
-                color: Theme.text-2;
                 wrap: word-wrap;
             }
         }
@@ -704,10 +680,8 @@ component FirstRun inherits Rectangle {
                 VerticalLayout {
                     spacing: 4px;
                     HorizontalLayout {
-                        Text {
+                        Caption {
                             text: "Step " + (root.step + 1) + " of 4";
-                            font-size: Theme.type-caption;
-                            color: Theme.text-3;
                             vertical-alignment: center;
                             horizontal-stretch: 1;
                         }
@@ -725,10 +699,8 @@ component FirstRun inherits Rectangle {
                         font-weight: 600;
                         color: Theme.text;
                     }
-                    Text {
+                    Muted {
                         text: root.step == 0 ? "Pick one or more. Change it any time." : root.step == 1 ? "Any Android phone with Android 6 or newer." : root.step == 2 ? "A ready set of keys. Change anything later." : "Your first real tap: the phone runs your deck.";
-                        font-size: Theme.type-body;
-                        color: Theme.text-2;
                         wrap: word-wrap;
                     }
                 }
@@ -813,20 +785,16 @@ component FirstRun inherits Rectangle {
                             color: Theme.text;
                             wrap: word-wrap;
                         }
-                        Text {
+                        Caption {
                             text: "We read OBS's own settings file on this PC to find the password. Nothing leaves your PC.";
-                            font-size: Theme.type-caption;
-                            color: Theme.text-3;
                             wrap: word-wrap;
                         }
                     }
                     // Panic's scene, once OBS's list is here
                     if root.settings.uses-obs && root.settings.obs-connected && root.settings.scenes.length > 1: HorizontalLayout {
                         spacing: 12px;
-                        Text {
+                        Body {
                             text: "Panic cuts to";
-                            font-size: Theme.type-body;
-                            color: Theme.text;
                             vertical-alignment: center;
                         }
                         Select {
@@ -864,10 +832,8 @@ component FirstRun inherits Rectangle {
                             title: root.settings.phones > 0 ? (root.settings.phones == 1 ? "1 phone is paired" : root.settings.phones + " phones are paired") : "Waiting for your phone";
                             text: root.settings.phones > 0 ? "Add another any time under Phones." : "This code changes every few minutes.";
                         }
-                        if root.settings.phones == 0: Text {
+                        if root.settings.phones == 0: Label {
                             text: "Open the phone app and tap Pair, then point the phone at this code. It joins over your own Wi-Fi. Don't show the code on stream.";
-                            font-size: Theme.type-label;
-                            color: Theme.text-2;
                             wrap: word-wrap;
                         }
                     }
@@ -897,16 +863,11 @@ component FirstRun inherits Rectangle {
                                     VerticalLayout {
                                         spacing: 2px;
                                         horizontal-stretch: 1;
-                                        Text {
+                                        Strong {
                                             text: card.name;
-                                            font-size: Theme.type-body;
-                                            font-weight: 600;
-                                            color: Theme.text;
                                         }
-                                        Text {
+                                        Label {
                                             text: card.line;
-                                            font-size: Theme.type-label;
-                                            color: Theme.text-2;
                                             wrap: word-wrap;
                                         }
                                     }
@@ -1019,10 +980,8 @@ component PairQuestion inherits Dialog {
     close => { root.answer(false); }
     quiet => { root.answer(false); }
     main => { root.answer(true); }
-    Text {
+    Muted {
         text: "Anyone on your Wi-Fi could be asking. Choose Yes only if your phone shows this number.";
-        font-size: Theme.type-body;
-        color: Theme.text-2;
         wrap: word-wrap;
     }
     Text {
@@ -1500,10 +1459,8 @@ export component AppWindow inherits Window {
                                 font-weight: 600;
                                 color: Theme.text;
                             }
-                            Text {
+                            Caption {
                                 text: root.settings.guard-on ? "Watching" : "Off";
-                                font-size: Theme.type-caption;
-                                color: Theme.text-3;
                             }
                         }
                         VerticalLayout {
@@ -1534,12 +1491,10 @@ export component AppWindow inherits Window {
                         selected: root.page == "about";
                         clicked => { root.page = "about"; }
                     }
-                    if !root.narrow: Text {
+                    if !root.narrow: Caption {
                         height: 32px;
                         x: 12px;
                         text: "Version " + root.version;
-                        font-size: Theme.type-caption;
-                        color: Theme.text-3;
                         vertical-alignment: center;
                     }
                 }

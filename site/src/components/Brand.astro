@@ -1,0 +1,20 @@
+---
+// The mark and the name (plan 2.6): 32 px in the top bar, 24 px with the version in the footer.
+import { build } from "../lib/build";
+
+interface Props {
+  root?: string;
+  /** Where the top bar's brand goes; leave out in a footer */
+  href?: string;
+  /** The footer's mark is a quiet link to the owner's page */
+  owner?: boolean;
+}
+const { root = "", href, owner = false } = Astro.props;
+const size = href ? 32 : 24;
+const src = `${root}logo.svg`;
+---
+{href
+  ? <a class="brand" href={href}><img src={src} alt="" width={size} height={size}><span>{build.name}</span></a>
+  : <div class="brand">{owner
+      ? <a class="quiet-link" href={build.owner} rel="nofollow" tabindex="-1" aria-hidden="true"><img src={src} alt="" width={size} height={size}></a>
+      : <img src={src} alt="" width={size} height={size}>}<span>{build.name} {build.version}</span></div>}

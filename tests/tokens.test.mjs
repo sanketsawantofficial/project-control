@@ -77,3 +77,40 @@ test("the phone sizes its words from the type scale", () => {
   }
   assert.deepEqual(raw, [], "use a Type.… size");
 });
+
+// Text roles (plan 2.6): each kind of words is defined once, on each platform, as the list says.
+test("the PC and the phone define the text roles as the token list says", () => {
+  const parts = read("pc", "app", "ui", "parts.slint");
+  for (const [name, [size, weight, colour]] of Object.entries(TOKENS.text.pc)) {
+    const body = parts.match(new RegExp(`export component ${name} inherits Text \\{([^}]*)\\}`));
+    assert.ok(body, `PC text role ${name} is missing from parts.slint`);
+    assert.match(body[1], new RegExp(`font-size: Theme\\.type-${size};`), `PC ${name} size`);
+    assert.match(body[1], new RegExp(`color: Theme\\.${colour};`), `PC ${name} colour`);
+    if (weight === 400) assert.doesNotMatch(body[1], /font-weight/, `PC ${name} weight`);
+    else assert.match(body[1], new RegExp(`font-weight: ${weight};`), `PC ${name} weight`);
+  }
+  const roles = read("phone/shared/src/commonMain/kotlin/dev/projectcontrol/deck/ui/TextRole.kt");
+  const kotlinColour = { text: "text", "text-2": "text2", "text-3": "text3" };
+  for (const [name, [size, weight, colour]] of Object.entries(TOKENS.text.phone)) {
+    const line = roles.match(new RegExp(`val ${name} get\\(\\) = TextStyle\\(([^)]*)\\)`));
+    assert.ok(line, `phone TextRole.${name} is missing`);
+    assert.match(line[1], new RegExp(`color = Midnight\\.${kotlinColour[colour]}\\b`), `phone ${name} colour`);
+    assert.match(line[1], new RegExp(`fontSize = Type\\.${camel(size)}\\b`), `phone ${name} size`);
+    assert.equal(/FontWeight\.SemiBold/.test(line[1]), weight === 600, `phone ${name} weight`);
+  }
+});
+
+test("no PC screen spells out a text role by hand", () => {
+  const dir = join(ROOT, "pc", "app", "ui");
+  const roles = Object.entries(TOKENS.text.pc);
+  for (const file of readdirSync(dir).filter((f) => f.endsWith(".slint") && f !== "theme.slint")) {
+    const text = read("pc", "app", "ui", file);
+    for (const [, body] of text.matchAll(/(?:^|[^\w-])(?<!inherits )Text \{([^{}]*)\}/g)) {
+      const get = (p) => body.match(new RegExp(`\\n\\s*${p}: ([^;\\n]+);`))?.[1].trim();
+      const size = get("font-size"), colour = get("color"), weight = Number(get("font-weight") ?? 400);
+      for (const [name, [s, w, c]] of roles) {
+        assert.ok(!(size === `Theme.type-${s}` && colour === `Theme.${c}` && weight === w), `${file}: a Text with ${name}'s size, weight and colour: use ${name}`);
+      }
+    }
+  }
+});

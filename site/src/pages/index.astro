@@ -1,32 +1,26 @@
 ---
 // The home and download page. The name, version and downloads come from the build data. Prices and numbers on it follow CLAUDE.md: only what was measured.
 import { build, buildLine, niceDate, size } from "../lib/build";
+import PageHead from "../components/PageHead.astro";
+import Brand from "../components/Brand.astro";
 ---
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0A0912">
-<title>{build.name}: your phone as a control deck for streaming and work</title>
-<meta name="description" content="Free control deck for streaming and work. Works with OBS Studio. Use a spare Android phone as your deck, with Panic, Undo and Mic Guard. No account, no tracking.">
-<link rel="icon" href="logo.svg" type="image/svg+xml">
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="apple-touch-icon" href="icon-192.png">
+<PageHead title={`${build.name}: your phone as a control deck for streaming and work`} description="Free control deck for streaming and work. Works with OBS Studio. Use a spare Android phone as your deck, with Panic, Undo and Mic Guard. No account, no tracking.">
 <meta property="og:type" content="website">
 <meta property="og:title" content={`${build.name}: your phone as a control deck`}>
 <meta property="og:description" content="Big keys on any Android phone for your stream, your calls and your shortcuts. Free, no account.">
 <meta property="og:url" content={`${build.siteUrl}/`}>
 <meta property="og:image" content={`${build.siteUrl}/img/deck.jpg`}>
 <meta name="twitter:card" content="summary_large_image">
-<link rel="stylesheet" href="design.css">
-<link rel="stylesheet" href="site.css">
+</PageHead>
 </head>
 <body>
 
 <nav class="top">
   <div class="wrap top-row">
-    <a class="brand" href="#"><img src="logo.svg" alt="" width="32" height="32"><span>{build.name}</span></a>
+    <Brand href="#" />
     <div class="top-links">
       <a href="#features">Features</a>
       <a href="#who">Who it's for</a>
@@ -553,7 +547,7 @@ import { build, buildLine, niceDate, size } from "../lib/build";
 <footer class="foot-band">
   <div class="wrap foot-grid">
     <div class="foot-about">
-      <div class="brand"><a class="quiet-link" href={build.owner} rel="nofollow" tabindex="-1" aria-hidden="true"><img src="logo.svg" alt="" width="24" height="24"></a><span>{build.name} {build.version}</span></div>
+      <Brand owner />
       <p>Your phone, as a control deck for streaming and work. Free, no account, private by design.</p>
     </div>
     <nav class="foot-col" aria-label="Get it"><b>Get it</b><a href="#download">Download</a><a href="guide.html">Install guide</a><a href="#new">What's new</a></nav>

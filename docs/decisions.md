@@ -19,6 +19,10 @@ From the review of 15 November 2026; on hold until there is a working product (C
 
 Decisions up to 22 November 2026, from the first app, are in [decisions-archive.md](decisions-archive.md).
 
+## 11 December 2026: text roles, shapes and shared page parts (plan 2.6)
+
+Words are styled by role, not by hand: ten roles on the PC (`PageTitle`, `Heading`, `Label`, `Hint`…, components in `parts.slint`) and eight on the phone (`TextRole`), listed in `tokens.json` and checked on both. 184 hand-styled texts on the PC and 69 on the phone moved onto them, and every phone card's corners onto `Shapes`. The website's four pages share one head and one brand component. The pictures came out the same, so nothing a user sees changed; a test fails if a PC screen spells a role out again.
+
 ## 11 December 2026: the KreZ mark and app icons (plan 4.12)
 
 A bold, geometric K whose upper arm sweeps like the top of a Z, white on black, drawn from scratch in the style of the owner's sample (a watermarked stock logo, used for its style only, never traced). One set of paths (`scripts/logo.mjs`) makes every icon: the website's favicon and app icons, the PC exe, window, tray and installer, and the Android launcher (adaptive with a monochrome layer, plus PNGs for Android 6 and 7). The PC window and the phone draw the same paths. The exe gets its icon at build time through winresource (MIT); a Windows build without a resource compiler warns and carries on. A key-grid K (a 3x3 deck) was tried first and dropped: the owner asked for the sample's style. Sources and sizes: [docs/design/logo/README.md](design/logo/README.md).

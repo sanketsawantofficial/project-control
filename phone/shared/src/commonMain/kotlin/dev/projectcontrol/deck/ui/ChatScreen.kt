@@ -104,11 +104,11 @@ fun ChatPage(
         }
         if (pinned != null) {
             Row(
-                Modifier.padding(top = 8.dp).fillMaxWidth().background(Midnight.surface2, RoundedCornerShape(Radius.s)).padding(start = 12.dp),
+                Modifier.padding(top = 8.dp).fillMaxWidth().background(Midnight.surface2, Shapes.s).padding(start = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column(Modifier.weight(1f)) {
-                    BasicText(t("Pinned"), style = TextStyle(color = Midnight.text3, fontSize = Type.caption))
+                    BasicText(t("Pinned"), style = TextRole.caption)
                     Line(pinned)
                 }
                 Pill(t("Unpin"), false) { onPin(null) }
@@ -117,7 +117,7 @@ fun ChatPage(
         val hold = held
         if (hold != null) {
             Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                BasicText(hold.name, modifier = Modifier.weight(1f), maxLines = 1, style = TextStyle(color = Midnight.text2, fontSize = Type.label))
+                BasicText(hold.name, modifier = Modifier.weight(1f), maxLines = 1, style = TextRole.label)
                 Pill(t("Pin"), false) { onPin(hold); held = null }
                 Pill(t("Hide"), false) { onHide(hold); held = null; justHid = true }
                 Pill(t("Mark"), false) { onMark(); held = null }
@@ -125,7 +125,7 @@ fun ChatPage(
             }
         } else if (justHid && hidden.isNotEmpty()) {
             Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                BasicText(t("Hidden on this phone"), modifier = Modifier.weight(1f), style = TextStyle(color = Midnight.text2, fontSize = Type.label))
+                BasicText(t("Hidden on this phone"), modifier = Modifier.weight(1f), style = TextRole.label)
                 Pill(t("Undo"), false) { onUndoHide(); justHid = false }
             }
         }
@@ -134,7 +134,7 @@ fun ChatPage(
                 item {
                     BasicText(
                         t(if (lines.isEmpty()) "Waiting for chat…" else "Nothing here yet"),
-                        style = TextStyle(color = Midnight.text2, fontSize = Type.body),
+                        style = TextRole.muted,
                     )
                 }
             }

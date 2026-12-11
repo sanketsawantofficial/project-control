@@ -23,8 +23,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.projectcontrol.deck.model.Key
@@ -49,11 +47,11 @@ fun SampleScreen(name: String, onPair: () -> Unit) {
         Modifier.fillMaxSize().background(Midnight.bg).safeDrawingPadding().verticalScroll(rememberScrollState()).padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        BasicText(name, style = TextStyle(color = Midnight.text2, fontSize = Type.bodyL))
-        BasicText(t("A look around"), style = TextStyle(color = Midnight.text, fontSize = Type.titleL, fontWeight = FontWeight.SemiBold))
+        BasicText(name, style = TextRole.mutedL)
+        BasicText(t("A look around"), style = TextRole.pageTitle)
         BasicText(
             t("Your keys show here once the phone is paired. These are an example: they do nothing."),
-            style = TextStyle(color = Midnight.text2, fontSize = Type.bodyL, lineHeight = 24.sp),
+            style = TextRole.mutedL.copy(lineHeight = 24.sp),
         )
         sampleKeys().chunked(2).forEach { row ->
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -67,7 +65,7 @@ fun SampleScreen(name: String, onPair: () -> Unit) {
             BasicText(
                 t(SAMPLE_TAPPED),
                 Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-                style = TextStyle(color = Midnight.text, fontSize = Type.bodyL),
+                style = TextRole.bodyL,
             )
         }
         Button("Pair with your PC", Midnight.accent, Color.White, onPair)

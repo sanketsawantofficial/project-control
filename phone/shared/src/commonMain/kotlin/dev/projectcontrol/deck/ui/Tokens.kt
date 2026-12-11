@@ -2,6 +2,7 @@
 // Theme (pc/app/ui/theme.slint) and the website (site/public/design.css).
 package dev.projectcontrol.deck.ui
 
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
@@ -10,6 +11,13 @@ object Radius {
     val s = 10.dp
     val m = 14.dp
     val l = 18.dp
+}
+
+/** The three corners as shapes (plan 2.6), so a card never builds its own. */
+object Shapes {
+    val s = RoundedCornerShape(Radius.s)
+    val m = RoundedCornerShape(Radius.m)
+    val l = RoundedCornerShape(Radius.l)
 }
 
 /** Spacing on a 4 dp grid. */

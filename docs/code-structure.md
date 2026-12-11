@@ -23,18 +23,18 @@ A Rust workspace. Each crate has one job, and only `system` touches Windows.
 | `obs` | A small OBS Studio client (obs-websocket v5) and FakeObs, the stand-in OBS every test uses |
 | `link` | The encrypted link to phones: certificates, pairing, signing and numbering every message |
 | `system` | Windows: audio, keys, tray, file picker, floating windows. The only `unsafe` code, each part behind a small interface with a fake |
-| `app` | Starts everything (`engine.rs`, tested without a window) and draws the window (`ui/*.slint`, colours and sizes in `ui/theme.slint`) |
+| `app` | Starts everything (`engine.rs`, tested without a window) and draws the window (`ui/*.slint`, colours and sizes in `ui/theme.slint`, text roles and shared parts in `ui/parts.slint`) |
 
 ## The phone app: `phone/`
 
-- `shared/src/commonMain`: the link, the messages and every screen (`ui/`). Colours in `ui/Midnight.kt`, sizes in `ui/Tokens.kt`.
+- `shared/src/commonMain`: the link, the messages and every screen (`ui/`). Colours in `ui/Midnight.kt`, sizes and corner shapes in `ui/Tokens.kt`, text roles in `ui/TextRole.kt`.
 - `shared/src/jvmAndroidMain`: code for Android and the desktop tests (chat clients).
 - `androidApp/`: the Android shell: the activity, the service that keeps the link open, widgets and tiles.
 - Every library version is in `gradle/libs.versions.toml`.
 
 ## The website: `site/`
 
-- `src/pages/`: the pages, built ahead of time; `src/docs/` the help pages and `src/legal/` the privacy policy, terms and licences, all in Markdown.
+- `src/pages/`: the pages, built ahead of time, sharing `src/components/` (`PageHead`, `Brand`); `src/docs/` the help pages and `src/legal/` the privacy policy, terms and licences, all in Markdown.
 - `public/`: `design.css` (the tokens), `site.css`, pictures and the Slint badge.
 - `scripts/prepare.mjs` fetches the latest downloads' details; `scripts/studio.mjs` and `studio/` make the owner's encrypted Studio.
 

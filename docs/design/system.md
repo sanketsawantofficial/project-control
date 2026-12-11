@@ -81,6 +81,26 @@ One scale on all three (plan 4.11). The PC's sizes grow and shrink with Settings
 
 PC `Theme.type-body`, phone `Type.body` (`Type.bodyL`, `Type.titleS`…), website `var(--type-body)`. Bigger numbers (a countdown, a tally) set their own size. Numbers that change (timers, kbps) use the mono font.
 
+### Text roles
+
+Each kind of words has one role (plan 2.6), listed in `tokens.json` under `text` and checked by `tests/tokens.test.mjs`. Use the role; never give a `Text` its own size, weight and colour.
+
+| PC (`parts.slint`) | Phone (`TextRole`) | Size, weight, colour | Use |
+| --- | --- | --- | --- |
+| `PageTitle` | `pageTitle` | title-l, 600, text | A page or screen title |
+| `Subheading` | – | subtitle, 600, text | A section title |
+| – | `headingS` | title-s, 600, text | A sheet or card title on the phone |
+| `Heading` | `heading` | body-l, 600, text | A card title; a row name on the phone |
+| `Strong` | – | body, 600, text | A row name on the PC |
+| `Body` | `bodyL` | body (phone body-l), text | Main words |
+| `Muted` | `muted`, `mutedL` | body (or body-l), text-2 | Words under a title |
+| `LabelStrong` | – | label, 600, text-2 | A group name |
+| `Label` | `label` | label, text-2 | Small words beside something |
+| `Hint` | – | label, text-3 | A quiet hint |
+| `Caption` | `caption` | caption, text-3 | The smallest words |
+
+On the PC a role is a component that inherits `Text`, so `Hint { text: "…"; wrap: word-wrap; }` takes every other property. On the phone add to one with `copy()`: `TextRole.mutedL.copy(lineHeight = 24.sp)`. Corners on the phone are `Shapes.s`, `Shapes.m` and `Shapes.l`. On the website, every page's head and brand come from `src/components/PageHead.astro` and `Brand.astro`.
+
 Fonts: IBM Plex Sans and Mono in the PC app (they ship with it), the device's own fonts on the phone and the website (no font download). Sentence case everywhere, never all capitals. A line of body text stays under about 80 characters.
 
 ## Spacing

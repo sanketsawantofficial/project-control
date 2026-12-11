@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -58,7 +57,7 @@ fun FocusPage(
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
         if (askDone) {
             BasicText(t("Done?"), style = TextStyle(color = Midnight.text, fontSize = Type.title, fontWeight = FontWeight.SemiBold))
-            BasicText(t("Your block is over."), style = TextStyle(color = Midnight.text2, fontSize = Type.bodyL))
+            BasicText(t("Your block is over."), style = TextRole.mutedL)
             FocusButton(t("Take a 5-minute break"), true, onBreak)
             FOCUS_BLOCKS.forEach { minutes -> FocusButton(t("Another block") + " · $minutes min", false) { onStart(minutes) } }
             FocusButton(t("Finish"), false, onStop)
@@ -72,13 +71,13 @@ fun FocusPage(
                     drawArc(if (run.isBreak) Midnight.ok else Midnight.accent, -90f, 360f * fraction, false, style = stroke)
                 }
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    BasicText(t(if (run.isBreak) "Break" else "Focus"), style = TextStyle(color = Midnight.text2, fontSize = Type.bodyL))
+                    BasicText(t(if (run.isBreak) "Break" else "Focus"), style = TextRole.mutedL)
                     BasicText(leftWords(left.coerceAtLeast(0)), style = TextStyle(color = Midnight.text, fontSize = Type.display, fontWeight = FontWeight.Bold))
                 }
             }
             FocusButton(t("Stop"), false, onStop)
         } else {
-            BasicText(t("Focus: a ring counts down your block; when it ends it asks Done?, quietly."), style = TextStyle(color = Midnight.text2, fontSize = Type.bodyL))
+            BasicText(t("Focus: a ring counts down your block; when it ends it asks Done?, quietly."), style = TextRole.mutedL)
             FOCUS_BLOCKS.forEach { minutes -> FocusButton(t("Focus") + " · $minutes min", minutes == FOCUS_BLOCKS.first()) { onStart(minutes) } }
             SignFollows(signFollows, onSignFollows)
         }
@@ -98,7 +97,7 @@ private fun FocusButton(words: String, main: Boolean, onClick: () -> Unit) {
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 52.dp)
-            .background(if (main) Midnight.accent else Midnight.surface3, RoundedCornerShape(Radius.m))
+            .background(if (main) Midnight.accent else Midnight.surface3, Shapes.m)
             .clickable(role = Role.Button, onClick = onClick)
             .padding(16.dp),
     )

@@ -2,7 +2,7 @@
 
 Everything the owner asked for, once each, in the order we build it. Every item has a number (phase.item) that stays the same, so "do 4.2" always means the same thing. New wishes get the next free number in the phase they belong to; the Inbox at the end records who asked and when.
 
-**Now:** 2.6. **Next:** phases 7 and 9 (owner, 10 Dec: the whole list, without stopping). Phase 3 (the website) goes with the next major release.
+**Now:** 7.1. **Next:** 7.2, 7.3, then phase 9 (owner, 10 Dec: the whole list, without stopping). Phase 3 (the website) goes with the next major release.
 
 **Order of phases:** 1, 2, 4, 9, 5, 6, 7; 3 with the next major release; 8 when the owner tries it.
 
@@ -47,7 +47,7 @@ A wish that arrives during an item gets one Inbox row with its plan item, and no
 | 2.3 | 18 code comments in `pc/` that pointed at the first app's files now say what the code does; four Cargo files wrongly said the version came from a Python file | Done (0.67.0) |
 | 2.4 | The installer no longer removes the first app (the owner's laptop is past it); its release note says so | Done (0.67.0) |
 | 2.5 | The PC app's offer to bring decks and sounds over from the first app is gone: the code, the first-run screen, the old app's typed OBS password, and their tests. Decks in the old file format still load (a worked example checks it) | Done (0.67.0) |
-| 2.6 | **Clean, shared code** (owner, 10 Dec): repeated numbers, words and shapes become named constants, enums, functions and shared components (Slint components, Compose composables, Astro components), so each thing is defined once and easy to change; follows 4.11 | To do |
+| 2.6 | **Clean, shared code** (owner, 10 Dec): repeated numbers, words and shapes become named constants, enums, functions and shared components (Slint components, Compose composables, Astro components), so each thing is defined once and easy to change; follows 4.11 | Done (0.67.0): text roles on the PC and phone, phone `Shapes`, the website's `PageHead` and `Brand`; checked by `tests/tokens.test.mjs` |
 
 ## Phase 3: the website
 
