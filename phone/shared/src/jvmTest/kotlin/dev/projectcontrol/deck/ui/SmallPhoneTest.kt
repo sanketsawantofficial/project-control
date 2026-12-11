@@ -58,13 +58,13 @@ class ThreeAcrossTest {
     }
 }
 
-class ThreeRowsOnItsSideTest {
+class SixAcrossOnItsSideTest {
     @Test
-    fun onItsSideThreeRowsOfSquareKeysShareTheHeight() {
-        // 260 dp for the keys: (260 - 20) / 3 = 80 dp squares
-        assertEquals(80, sideKey(260))
-        // Never under 56 dp: a short screen scrolls instead
-        assertEquals(56, sideKey(150))
+    fun onItsSideSixSquareKeysShareTheWidth() {
+        // 650 dp for the keys: (650 - 5 x 10) / 6 = 100 dp squares
+        assertEquals(100, sideKey(650))
+        // Never under 56 dp
+        assertEquals(56, sideKey(300))
     }
 }
 

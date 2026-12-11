@@ -372,9 +372,12 @@ fn main() {
     // The sizes the build guide asks for (section 10): a small laptop and a big screen
     camera.shoot("deck-small", &engine.snapshot(), 960, 600);
     // The phone on its side (plan 6.15): whole words, the state mark clear of them
+    camera.window.set_deck_phone_view(true);
+    camera.shoot("deck-upright", &engine.snapshot(), 1280, 900);
     camera.window.set_deck_sideways(true);
     camera.shoot("deck-sideways", &engine.snapshot(), 1280, 900);
     camera.window.set_deck_sideways(false);
+    camera.window.set_deck_phone_view(false);
     camera.shoot("deck-large", &engine.snapshot(), 1920, 1080);
     // The sidebar folded to its icons (plan 6.3)
     let mut folded = engine.snapshot();

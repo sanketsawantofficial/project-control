@@ -948,7 +948,14 @@ pub fn tiles(keys: &[Key], view: &View) -> Vec<KeyTileWords> {
             };
             let (state, tone) = key_state(key, view);
             let first = key.steps().first().map(|action| action.id.as_str());
-            let scene = key.steps().len() == 1 && first == Some("scene");
+            // A scene key, horizontal or vertical: its name alone, no icon, unless you gave it one
+            // (owner, 11 Dec)
+            let scene = key.steps().len() == 1
+                && match first {
+                    Some("scene") => key.icon.is_empty() || key.icon == "scene",
+                    Some("vertical.scene") => key.icon.is_empty() || key.icon == "vertical",
+                    _ => false,
+                };
             let words = !state.is_empty()
                 && tone != "off"
                 && (view.state["keyWords"][&key.id]["text"].is_string()
