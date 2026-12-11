@@ -528,7 +528,7 @@ component PhonePreview {
         if root.sideways: HorizontalLayout {
             x: root.pad;
             y: 8px;
-            width: parent.width - 2 * root.pad;
+            width: parent.width - 2 * root.pad - root.dock - root.gap;
             height: 28px;
             spacing: 12px;
             alignment: start;
@@ -595,14 +595,15 @@ component PhonePreview {
                 clicked => { root.clicked(index); }
             }
         }
-        // The dock: under the keys upright, at the side when on its side
+        // The dock: under the keys upright; on its side a rail down the right edge, top to
+        // bottom, with Panic filling the rest of it (owner, 11 Dec), as the phone draws it
         Rectangle {
             property <length> square: 40px;
             property <int> count: 2 + root.bar.length;
             x: root.sideways ? parent.width - root.pad - self.width : (parent.width - self.width) / 2;
-            y: root.sideways ? parent.height - root.pad - self.height : parent.height - root.pad - self.height;
+            y: root.sideways ? root.pad : parent.height - root.pad - self.height;
             width: root.sideways ? self.square + 12px : self.count * self.square + (self.count - 1) * 6px + 12px;
-            height: root.sideways ? self.count * self.square + (self.count - 1) * 6px + 12px : self.square + 12px;
+            height: root.sideways ? parent.height - 2 * root.pad : self.square + 12px;
             border-radius: Theme.radius-m;
             background: Theme.surface-1;
             accessible-role: list;
@@ -611,7 +612,7 @@ component PhonePreview {
                 x: root.sideways ? 6px : 6px + index * (parent.square + 6px);
                 y: root.sideways ? 6px + index * (parent.square + 6px) : 6px;
                 width: parent.square;
-                height: parent.square;
+                height: root.sideways && index == root.bar.length + 1 ? parent.height - 12px - self.y + 6px : parent.square;
                 border-radius: Theme.radius-s;
                 background: index == root.bar.length + 1 ? Theme.live : Theme.surface-3;
                 if index == 0: Icon { path: Icons.mic; size: 18px; color: Theme.text; }

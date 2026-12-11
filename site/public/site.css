@@ -1,3 +1,38 @@
+/* ---------- AMOLED Black, as the PC app and the phone (owner, 11 Dec, plan 6.37) ----------
+   The website takes the apps' default look: pure black, grey cards that step up, soft white
+   words and the orange accent. Main buttons are bright amber with dark words, as in the app. */
+:root, body {
+  --bg: #000000;
+  --bg-2: #0C0C0E;
+  --sunken: #050506;
+  --glow-a: rgba(247, 147, 30, .10);
+  --glow-b: rgba(191, 74, 11, .06);
+  --glow-top: #120A04;
+  --surface-1: #0F0F10;
+  --surface-2: #161618;
+  --surface-3: #1F1F22;
+  --key-top: #1C1C1F;
+  --key-bottom: #161618;
+  --line: #1C1C1F;
+  --line-2: #2A2A2E;
+  --line-strong: #6E6E76;
+  --text: #F5F5F7;
+  --text-2: #A1A1A8;
+  --text-3: #8E8E96;
+  --selected: #28282C;
+  --scrim: rgba(0, 0, 0, .7);
+  --inverse-bg: #F5F5F7;
+  --inverse-text: #000000;
+  --pic-chip: rgba(0, 0, 0, .78);
+  --safety: #FFD2A8;
+  --safety-soft: rgba(247, 147, 30, .12);
+  --brand: linear-gradient(135deg, #FFB347 0%, #F7931E 50%, #E8620F 100%);
+  --brand-strong: linear-gradient(180deg, #FFA338 0%, #F7931E 100%);
+  --on-brand: #17110A;
+}
+html { color-scheme: dark; }
+body { background: #000; background-image: radial-gradient(900px 420px at 50% -120px, rgba(191, 74, 11, .16), transparent 70%); }
+
 /* The website, built on design.css: the same tokens and components as the app
    (docs/design/system.md). No outside fonts: the system font, fast everywhere. */
 
@@ -35,7 +70,7 @@ img { max-width: 100%; height: auto; display: block; }
   .top-links a, .foot-links a, .foot-col a, .legal-nav a, .docs-menu a { display: inline-flex; align-items: center; min-height: 44px; }
   .foot-col { gap: 0; }
 }
-.top-links .top-cta { padding: 8px 16px; border-radius: var(--radius-pill); background: var(--accent); color: #fff; font-weight: 650; box-shadow: 0 6px 18px rgba(11, 99, 206, .35); }
+.top-links .top-cta { padding: 8px 16px; border-radius: var(--radius-pill); background: var(--accent); color: #fff; font-weight: 650; box-shadow: 0 6px 18px rgba(191, 74, 11, .35); }
 .top-links .top-cta:hover { background: var(--accent-hi); color: #fff; }
 
 /* ---------- Hero ---------- */
@@ -46,7 +81,7 @@ img { max-width: 100%; height: auto; display: block; }
   right: -10%;
   width: 820px;
   height: 820px;
-  background: radial-gradient(closest-side, rgba(48, 209, 88, .16), transparent 70%), radial-gradient(closest-side at 30% 70%, rgba(11, 99, 206, .2), transparent 70%);
+  background: radial-gradient(closest-side, rgba(247, 147, 30, .16), transparent 70%), radial-gradient(closest-side at 30% 70%, rgba(191, 74, 11, .14), transparent 70%);
   pointer-events: none;
   animation: drift 14s ease-in-out infinite alternate;
 }
@@ -64,7 +99,7 @@ h1 { margin: 0 0 18px; font-size: clamp(38px, 5vw, 64px); line-height: 1.04; let
   right: -2%;
   bottom: -.12em;
   height: .28em;
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 20' preserveAspectRatio='none'%3E%3Cpath d='M3 14 C 40 4, 80 4, 120 10 S 180 16, 197 6' fill='none' stroke='%2330D158' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 20' preserveAspectRatio='none'%3E%3Cpath d='M3 14 C 40 4, 80 4, 120 10 S 180 16, 197 6' fill='none' stroke='%23F5F5F7' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
   opacity: .85;
 }
 .lead { margin: 0 0 30px; max-width: 30em; font-size: clamp(18px, 2.1vw, 20px); color: var(--text-2); }
@@ -83,7 +118,8 @@ h1 { margin: 0 0 18px; font-size: clamp(38px, 5vw, 64px); line-height: 1.04; let
   transition: transform .15s ease-out, box-shadow .2s ease, border-color .2s ease;
 }
 .dl:hover, .dl:focus-visible { transform: translateY(-2px); border-color: var(--text-2); }
-.dl.primary { background: var(--brand-strong); border-color: transparent; color: #fff; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .18), 0 14px 34px -12px rgba(155, 63, 230, .7); }
+.dl.primary { background: var(--brand-strong); border-color: transparent; color: var(--on-brand); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .25), 0 14px 34px -12px rgba(247, 147, 30, .55); }
+.dl.primary small { color: rgba(23, 17, 10, .78); }
 .dl-icon { width: 26px; height: 26px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .dl-text { display: flex; flex-direction: column; line-height: 1.3; }
 .dl-text b { font-size: 17px; }
@@ -97,7 +133,7 @@ h1 { margin: 0 0 18px; font-size: clamp(38px, 5vw, 64px); line-height: 1.04; let
 .sums code { overflow-wrap: anywhere; font-size: 12.5px; }
 .build { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: var(--space-4) 0 0; font-size: 14px; color: var(--text-2); }
 .live-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 0 4px var(--ok-soft); }
-.on-android #dl-android { order: -1; background: linear-gradient(180deg, var(--accent-hi), var(--accent)); border-color: transparent; color: #fff; }
+.on-android #dl-android { order: -1; background: var(--brand-strong); border-color: transparent; color: var(--on-brand); }
 .on-android #dl-windows { background: var(--surface-1); border-color: var(--line-strong); color: var(--text); box-shadow: none; }
 .devices { position: relative; padding: 0 0 48px; }
 .window { border-radius: var(--radius-m); overflow: hidden; background: var(--surface-1); border: 1px solid var(--line-strong); box-shadow: 0 40px 80px -30px rgba(0, 0, 0, .9); }
@@ -125,7 +161,7 @@ h1 { margin: 0 0 18px; font-size: clamp(38px, 5vw, 64px); line-height: 1.04; let
   box-shadow: 0 0 0 1px rgba(255, 255, 255, .1) inset, 0 40px 80px -30px rgba(0, 0, 0, .9);
 }
 .device::before { content: ""; position: absolute; top: 110px; right: -3px; width: 3px; height: 56px; border-radius: 0 3px 3px 0; background: #2C2C2E; }
-.device-screen { position: relative; overflow: hidden; border-radius: 38px; background: #0A0912; }
+.device-screen { position: relative; overflow: hidden; border-radius: 38px; background: #000; }
 .device-status { position: relative; display: flex; align-items: center; justify-content: space-between; height: 30px; padding: 4px 24px 0; color: #F2F2F7; font: 600 12px/1 var(--font); }
 .device-status::after { content: ""; position: absolute; left: 50%; top: 9px; width: 11px; height: 11px; margin-left: -5px; border-radius: 50%; background: #000; box-shadow: 0 0 0 2px #1C1C1E; }
 .device-icons { display: inline-flex; align-items: center; gap: 5px; }
@@ -287,7 +323,7 @@ details li b { color: var(--text); }
   padding: 40px;
   border-radius: 28px;
   border: 1px solid var(--line);
-  background: radial-gradient(500px 240px at 100% 0%, rgba(11, 99, 206, .35), transparent), radial-gradient(400px 200px at 0% 100%, rgba(48, 209, 88, .14), transparent), var(--surface-1);
+  background: radial-gradient(500px 240px at 100% 0%, rgba(191, 74, 11, .30), transparent), radial-gradient(400px 200px at 0% 100%, rgba(48, 209, 88, .14), transparent), var(--surface-1);
 }
 .cta h2 { margin: 0; }
 .cta p { margin: 6px 0 0; }
@@ -511,3 +547,5 @@ details.docs-menu { border: 0; border-radius: 0; background: none; }
 .try-phone.side .try-dock .try-key { aspect-ratio: auto; min-height: 44px; padding: 6px 12px; justify-content: center; gap: 2px; overflow: hidden; font-size: 14px; }
 .try-phone.side .try-dock .try-key small { font-size: 12px; }
 @media (max-width: 640px) { .try-body { grid-template-columns: repeat(3, minmax(0, 1fr)); } .try-dock { grid-column: 3; grid-row: 1 / span 2; aspect-ratio: auto; height: 100%; } .try-phone.side { border-width: 6px; padding: 12px; } .try-phone.side .try-dock .try-key { justify-content: space-between; padding: 12px; } }
+.hero h1 .accent { filter: drop-shadow(0 10px 36px rgba(247, 147, 30, .28)); }
+.hero h1 { text-wrap: balance; }
