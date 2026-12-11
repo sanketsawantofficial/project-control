@@ -78,9 +78,10 @@ export struct FieldItem {
 // One tab of the phone's strip: a page, Sounds or Chat
 export struct TabItem {
     name: string,
-    // "page", "sounds" or "chat"
+    // "page", "sounds", "chat", a phone tool ("preview", "plan", "focus", "levels") or
+    // "line", a short line between tabs (plan 6.25)
     kind: string,
-    // Hidden on this deck's phones (Sounds and Chat only)
+    // Hidden on this deck's phones (Sounds, Chat and the tools)
     hidden: bool,
     // A page's own icon (plan 6.30), or empty
     icon: string,
@@ -717,6 +718,8 @@ component EditTab inherits Rectangle {
     in property <bool> editing;
     in property <bool> renaming;
     in property <string> menu-label;
+    // A short line between tabs (plan 6.25)
+    in property <bool> line;
     callback picked;
     callback menu-asked(length, length);
     callback renamed(string);
@@ -741,7 +744,14 @@ component EditTab inherits Rectangle {
             size: 15px;
             color: root.chosen ? Theme.text : Theme.text-3;
         }
-        if !root.renaming: Text {
+        if root.line: Rectangle {
+            y: (parent.height - self.height) / 2;
+            width: 2px;
+            height: 18px;
+            border-radius: self.width / 2;
+            background: Theme.line-strong;
+        }
+        if !root.renaming && !root.line: Text {
             text: root.name;
             font-size: Theme.type-body;
             font-weight: root.chosen ? 600 : 500;
@@ -929,8 +939,11 @@ component TabStrip {
     in-out property <bool> renaming;
     callback picked(int);
     callback moved(int, int);
-    // "sounds" or "chat": shown or hidden on phones
+    // "sounds", "chat" or a tool: shown or hidden on phones
     callback toggled(string);
+    // A short line after this tab, or this line taken away (plan 6.25)
+    callback line-added(int);
+    callback line-removed(int);
     callback renamed(string);
     callback remove-asked;
     in property <[IconChoice]> icon-choices;
@@ -946,14 +959,15 @@ component TabStrip {
         alignment: start;
         for item[index] in root.items: EditTab {
             name: item.name;
-            icon: item.kind == "page" ? item.icon : (item.hidden ? Icons.hide : (item.kind == "chat" ? Icons.chat : Icons.sound));
+            icon: item.kind == "page" || item.kind == "line" ? item.icon : item.hidden ? Icons.hide : item.kind == "chat" ? Icons.chat : item.kind == "sounds" ? Icons.sound : item.icon;
+            line: item.kind == "line";
             dim: item.hidden;
             chosen: index == root.current;
             editing: root.editing;
             renaming: root.renaming && index == root.current && item.kind == "page";
-            menu-label: "Options for " + item.name;
+            menu-label: item.kind == "line" ? "Options for this line" : "Options for " + item.name;
             accessible-role: tab;
-            accessible-label: item.name + (item.hidden ? ", hidden on phones" : "");
+            accessible-label: item.kind == "line" ? "Line" : item.name + (item.hidden ? ", hidden on phones" : "");
             accessible-item-selected: index == root.current;
             accessible-action-default => { root.picked(index); }
             picked => { root.picked(index); }
@@ -1004,7 +1018,17 @@ component TabStrip {
                     enabled: root.menu-for < root.items.length - 1;
                     clicked => { root.moved(root.menu-for, 1); }
                 }
-                if root.menu-item.kind != "page": MenuLine {
+                if root.menu-item.kind != "line": MenuLine {
+                    text: "Add a line after";
+                    icon: "M12 5L12 19";
+                    clicked => { root.line-added(root.menu-for); }
+                }
+                if root.menu-item.kind == "line": MenuLine {
+                    text: "Remove line";
+                    icon: Icons.close;
+                    clicked => { root.line-removed(root.menu-for); }
+                }
+                if root.menu-item.kind != "page" && root.menu-item.kind != "line": MenuLine {
                     text: root.menu-item.hidden ? "Show on phones" : "Hide on phones";
                     icon: root.menu-item.hidden ? Icons.eye : Icons.hide;
                     clicked => { root.toggled(root.menu-item.kind); }
@@ -1849,6 +1873,9 @@ export component DeckScreen inherits Rectangle {
     callback move-tab(int, int);
     // "sounds" or "chat": shown or hidden on this deck's phones
     callback toggle-tab(string);
+    // A short line on the phone's row after this tab, or this line taken away (plan 6.25)
+    callback add-line(int);
+    callback remove-line(int);
     // Another page of the app: "sounds" or "settings"
     callback go(string);
     callback key-clicked(int);
@@ -2145,6 +2172,8 @@ export component DeckScreen inherits Rectangle {
                             picked(index) => { root.tab-picked(index); }
                             moved(index, by) => { root.move-tab(index, by); }
                             toggled(kind) => { root.toggle-tab(kind); }
+                            line-added(index) => { root.add-line(index); }
+                            line-removed(index) => { root.remove-line(index); }
                             pages: root.model.pages.length;
                             renaming <=> root.renaming-page;
                             renamed(text) => { root.rename-page(text); }

@@ -32,6 +32,32 @@ class LookPagesTest {
         assertEquals(listOf(CHAT_TAB, "main", SOUNDS_TAB, "vert", "talk"), ids(strip))
     }
 
+    private fun row(d: Deck, available: Set<String> = ROW_TOOLS.toSet()) =
+        pcRow(d, pcTabs(d, pages, hasChat = true)) { it in available }.map {
+            when (it) {
+                is RowItem.OfTab -> it.tab.id
+                is RowItem.Tool -> it.name
+                RowItem.Line -> "|"
+            }
+        }
+
+    @Test
+    fun theToolsFollowALineWhenThePcSetsNoOrder() {
+        assertEquals(listOf("main", "vert", "talk", SOUNDS_TAB, CHAT_TAB, "|", "preview", "plan", "focus", "levels"), row(deck()))
+    }
+
+    @Test
+    fun toolsAndLinesSitWhereThePcPutThem() {
+        val d = deck(listOf("page", "line", "plan", "page", "page", "sounds", "chat", "preview", "focus", "levels"))
+        assertEquals(listOf("main", "|", "plan", "vert", "talk", SOUNDS_TAB, CHAT_TAB, "preview", "focus", "levels"), row(d))
+    }
+
+    @Test
+    fun hiddenOrClosedToolsLeaveNoLoneLine() {
+        val d = deck(listOf("page", "page", "page", "sounds", "chat", "line", "preview", "plan", "focus", "levels"), hide = setOf("plan", "focus"))
+        assertEquals(listOf("main", "vert", "talk", SOUNDS_TAB, CHAT_TAB), row(d, available = setOf("plan", "focus")))
+    }
+
     @Test
     fun hiddenOnThePcMeansNotThere() {
         assertEquals(listOf("main", "vert", "talk", CHAT_TAB), ids(pcTabs(deck(hide = setOf("sounds")), pages, hasChat = true)))
