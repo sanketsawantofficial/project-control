@@ -24,6 +24,10 @@ Tap **Panic** and a sheet lists each thing it hides: **Cut to BRB**, **Muted Mic
 
 While you're live, the sheet also has **Hold to end the stream**: keep your finger on it until its bar fills (about a second and a half). A quick tap does nothing, so it can't end a stream by mistake. It ends only once OBS says the stream stopped.
 
+## More steps
+
+In **Settings › Panic**, **Add a step** gives Panic more to do after it hides: cut the **vertical stream** to its own safe scene, stop the recording or the stream, mute every mic, save a clip, mark a chapter, play a sound, set the desk sign, switch a Streamlabs scene, mute a Voicemeeter strip, or wait a moment. Pick the step, type its scene or source when it has one, and press **Add**. **Undo** puts back only what Panic hid (the scene, mics and sources); it doesn't restart a stream or recording.
+
 ## Ask first
 
 Panic hides on one tap. If you'd rather your phone asked first, turn on **Ask first on phones** in **Settings › Panic**. It's off to start with, because in a hurry one tap is safest. Ctrl+Alt+P, the tray and the panel inside OBS never ask.

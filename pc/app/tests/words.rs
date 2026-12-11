@@ -426,6 +426,20 @@ fn a_scene_key_says_on_air_while_live_and_showing_off_air() {
 }
 
 #[test]
+fn a_vertical_scene_key_says_on_air_from_the_vertical_stream() {
+    let mut view = off_air();
+    let short = key(
+        "Shorts",
+        Action::new("vertical.scene", &[("name", "Vertical cam")]),
+    );
+    assert_eq!(words::key_state(&short, &view), (String::new(), "neutral"));
+    view.state["vertical"] = json!({"scene": "Vertical cam", "live": false});
+    assert_eq!(words::key_state(&short, &view), ("Showing".into(), "ok"));
+    view.state["vertical"]["live"] = json!(true);
+    assert_eq!(words::key_state(&short, &view), ("On air".into(), "live"));
+}
+
+#[test]
 fn a_mute_key_follows_what_obs_says_of_its_source() {
     let mut view = off_air(); // the desk mic is muted
     view.state["levels"] =

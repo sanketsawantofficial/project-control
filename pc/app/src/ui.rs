@@ -906,6 +906,7 @@ fn settings_model(view: &View) -> SettingsModel {
                 })
                 .collect(),
         ),
+        panic_kinds: model(setup::panic_kinds().into_iter().map(Into::into).collect()),
         guard_on: guard.on,
         guard_source: if guard.source.is_empty() {
             OBS_OWN_MIC.into()
@@ -1930,6 +1931,10 @@ fn connect_settings(window: &AppWindow, engine: &Engine) {
             setup::set_panic_mute(s, &desktop, on);
             Ok(())
         })
+    });
+    let doing = engine.clone();
+    window.on_add_panic_step(move |kind, value| {
+        change_setting(&doing, |s| setup::add_panic_step(s, &kind, &value))
     });
     let doing = engine.clone();
     window.on_remove_step(move |index| {

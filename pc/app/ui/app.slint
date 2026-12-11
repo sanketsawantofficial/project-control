@@ -1319,6 +1319,7 @@ export component AppWindow inherits Window {
     callback set-module(string, bool);
     callback set-mute-desktop(bool);
     callback remove-step(int);
+    callback add-panic-step(string, string);
     callback plan-add();
     callback plan-remove(int);
     callback plan-change(int, string, string);
@@ -1768,6 +1769,7 @@ export component AppWindow inherits Window {
                 set-module(id, on) => { root.set-module(id, on); }
                 set-mute-desktop(on) => { root.set-mute-desktop(on); }
                 remove-step(index) => { root.remove-step(index); }
+                add-step(kind, value) => { root.add-panic-step(kind, value); }
                 plan-add => { root.plan-add(); }
                 plan-remove(index) => { root.plan-remove(index); }
                 plan-change(index, field, value) => { root.plan-change(index, field, value); }
@@ -1842,6 +1844,7 @@ export component AppWindow inherits Window {
             set-mute-mic(on) => { root.set-mute-mic(on); }
             set-mute-desktop(on) => { root.set-mute-desktop(on); }
             remove-step(index) => { root.remove-step(index); }
+            add-step(kind, value) => { root.add-panic-step(kind, value); }
             set-ask-first(on) => { root.set-ask-first(on); }
         }
     }

@@ -135,6 +135,8 @@ What to try on your laptop and phone, and what to tell me. About 30 minutes.
 92. **No sound by itself:** play a sound into OBS and let it finish. Close OBS and open it again: does it stay quiet? (A sound played with an older version may play once more; after one sound with this version, it stops.)
 93. **Phone settings:** tap your picture (or the logo) at the top left of the deck. Does **Settings** open with tabs (Look, Dock, Screen, While live, This phone), each showing only its own settings? Is the old sliders button gone from the top? Pages can no longer be moved or hidden on the phone: they follow the PC's order.
 94. **The new top bar and Home:** the logo and name sit at the top of the sidebar; the bar shows the fold button, Find anything, the page name, the OBS chip and the window buttons. Drag the bar: does the window move? The sidebar has no Mic Guard switch. Home has no Panic, Go live or Your decks, and the check box is only as tall as its lines.
+95. **Vertical on air:** with a vertical stream, put a vertical scene on (by its key or in OBS). Does its key show the on-air mark on the phone and on the Deck page?
+96. **Panic, your way:** Settings › Panic › **Add a step**: pick **Vertical stream scene**, type your vertical safe scene, **Add**. Press Panic: does the vertical stream cut to it too?
 
 ## Tell me
 

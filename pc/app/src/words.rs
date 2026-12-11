@@ -890,6 +890,17 @@ pub fn key_state(key: &Key, view: &View) -> (String, &'static str) {
                 said("Showing", "ok")
             }
         }
+        // The vertical stream's scene, from its own state (plan 6.33)
+        "vertical.scene"
+            if !state["vertical"].is_null()
+                && action.field("name") == state["vertical"]["scene"].as_str() =>
+        {
+            if state["vertical"]["live"] == true {
+                said("On air", "live")
+            } else {
+                said("Showing", "ok")
+            }
+        }
         "mute" | "unmute" | "mute.toggle" => match source_muted(action, state) {
             Some(true) => said("Muted", "live"),
             Some(false) => said("On", "ok"),

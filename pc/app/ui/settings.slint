@@ -130,6 +130,8 @@ export struct SettingsModel {
     desktop: string,
     mute-desktop: bool,
     other-steps: [StepItem],
+    // Every step Panic may take, by name, for Add a step (plan 6.34)
+    panic-kinds: [string],
     guard-on: bool,
     guard-source: string,
     sources: [string],
@@ -469,7 +471,10 @@ export component PanicSettings inherits VerticalLayout {
     callback set-mute-mic(bool);
     callback set-mute-desktop(bool);
     callback remove-step(int);
+    callback add-step(string, string);
     callback set-ask-first(bool);
+    property <string> add-kind;
+    property <string> add-value;
     spacing: 0px;
         Row {
             label: "Safe scene";
@@ -510,6 +515,36 @@ export component PanicSettings inherits VerticalLayout {
                     compact: true;
                     text: "Remove";
                     clicked => { root.remove-step(step.index); }
+                }
+            }
+        }
+        // Anything else Panic should do (plan 6.34): a vertical scene, stop recording…
+        Line { }
+        Row {
+            label: "Add a step";
+            hint: "Then type its scene or source, if it has one";
+            HorizontalLayout {
+                spacing: 8px;
+                Select {
+                    width: 200px;
+                    model: root.model.panic-kinds;
+                    current-value: root.add-kind;
+                    selected(value) => { root.add-kind = value; }
+                }
+                TextField {
+                    width: 160px;
+                    text <=> root.add-value;
+                    placeholder-text: "Scene or source";
+                    label: "Scene or source for the new step";
+                }
+                Button {
+                    compact: true;
+                    text: "Add";
+                    enabled: root.add-kind != "";
+                    clicked => {
+                        root.add-step(root.add-kind, root.add-value);
+                        root.add-value = "";
+                    }
                 }
             }
         }
@@ -581,6 +616,7 @@ export component SettingsScreen inherits Rectangle {
     callback set-windows-bar(bool);
     callback set-mute-desktop(bool);
     callback remove-step(int);
+    callback add-step(string, string);
     callback plan-add();
     callback plan-remove(int);
     // A part's index, "name", "minutes" or "scene", and the new value
@@ -1104,6 +1140,7 @@ export component SettingsScreen inherits Rectangle {
                     set-mute-mic(on) => { root.set-mute-mic(on); }
                     set-mute-desktop(on) => { root.set-mute-desktop(on); }
                     remove-step(index) => { root.remove-step(index); }
+                    add-step(kind, value) => { root.add-step(kind, value); }
                     set-ask-first(on) => { root.set-ask-first(on); }
                 }
             }
