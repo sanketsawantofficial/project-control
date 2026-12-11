@@ -1,7 +1,8 @@
 // The Deck (modules 63 and 64, PC-Deck and PC-Edit): the keys as the phones show them,
 // a click runs one; and the editor, where every change waits for Save.
-import { ScrollView, LineEdit, ComboBox, CheckBox } from "std-widgets.slint";
+import { ScrollView } from "std-widgets.slint";
 import { Theme, Icons } from "theme.slint";
+import { TextField, Select, Check, Segmented } from "controls.slint";
 import { Icon, Dot, Chip, Card, Button, LinkButton } from "parts.slint";
 import { Stat, StatTile } from "home.slint";
 
@@ -656,19 +657,19 @@ export component FieldRow {
             font-weight: 600;
             color: Theme.text-2;
         }
-        if root.field.kind == "text": LineEdit {
+        if root.field.kind == "text": TextField {
             text <=> root.shown;
             placeholder-text: root.field.hint;
-            accessible-label: root.field.label;
+            label: root.field.label;
             edited(text) => { root.changed(root.field.name, text); }
         }
         if root.field.kind == "path": HorizontalLayout {
             spacing: 8px;
-            LineEdit {
+            TextField {
                 horizontal-stretch: 1;
                 text <=> root.shown;
                 placeholder-text: root.field.hint;
-                accessible-label: root.field.label;
+                label: root.field.label;
                 edited(text) => { root.changed(root.field.name, text); }
             }
             Button {
@@ -678,18 +679,18 @@ export component FieldRow {
                 clicked => { root.browse(root.field.name); }
             }
         }
-        if root.field.kind == "choice" && root.field.choices.length > 0: ComboBox {
+        if root.field.kind == "choice" && root.field.choices.length > 0: Select {
             model: root.field.choices;
             current-value <=> root.shown;
             selected(value) => { root.changed(root.field.name, value); }
         }
-        if root.field.kind == "choice" && root.field.choices.length == 0: LineEdit {
+        if root.field.kind == "choice" && root.field.choices.length == 0: TextField {
             text <=> root.shown;
             placeholder-text: "Type its name";
-            accessible-label: root.field.label;
+            label: root.field.label;
             edited(text) => { root.changed(root.field.name, text); }
         }
-        if root.field.kind == "switch": CheckBox {
+        if root.field.kind == "switch": Check {
             text: root.field.hint;
             checked: root.shown != "";
             toggled => { root.changed(root.field.name, self.checked ? "cut" : ""); }
@@ -821,9 +822,9 @@ component KeyEditor inherits Card {
             font-weight: 600;
             color: Theme.text-2;
         }
-        label-field := LineEdit {
+        label-field := TextField {
             text: root.model.key-label;
-            accessible-label: "Name on the key";
+            label: "Name on the key";
             edited(text) => { root.set-label(text); }
         }
     }
@@ -1224,13 +1225,13 @@ component Library inherits Card {
             clicked => { root.close(); }
         }
     }
-    LineEdit {
+    TextField {
         placeholder-text: "Find an action";
-        accessible-label: "Find an action";
+        label: "Find an action";
         edited(text) => { root.search(text); }
         init => { self.focus(); }
     }
-    ComboBox {
+    Select {
         model: root.model.groups;
         current-value: root.model.group;
         selected(value) => { root.group(value); }
@@ -1492,10 +1493,10 @@ export component DeckScreen inherits Rectangle {
                 Rectangle { }
                 VerticalLayout {
                     alignment: center;
-                    find-field := LineEdit {
+                    find-field := TextField {
                         width: 240px;
                         placeholder-text: "Find a key (Ctrl+F)";
-                        accessible-label: "Find a key";
+                        label: "Find a key";
                         edited(text) => { root.find(text); }
                     }
                 }
@@ -1713,14 +1714,14 @@ export component DeckScreen inherits Rectangle {
                             color: Theme.text-2;
                             vertical-alignment: center;
                         }
-                        LineEdit {
+                        TextField {
                             horizontal-stretch: 1;
                             placeholder-text: "The template's name";
                             text <=> root.new-name;
-                            accessible-label: "Name your deck";
+                            label: "Name your deck";
                         }
                     }
-                    CheckBox {
+                    Check {
                         text: "Only decks that work without OBS";
                         checked <=> root.no-obs-only;
                     }
@@ -1807,10 +1808,10 @@ export component DeckScreen inherits Rectangle {
             }
             if root.model.editing && !root.asking-deck && root.renaming-deck: HorizontalLayout {
                 spacing: 8px;
-                deck-field := LineEdit {
+                deck-field := TextField {
                     horizontal-stretch: 1;
                     text: root.model.deck-name;
-                    accessible-label: "Deck name";
+                    label: "Deck name";
                     accepted(text) => { root.rename-deck(text); }
                 }
                 Button {
@@ -1877,7 +1878,7 @@ export component DeckScreen inherits Rectangle {
                         color: Theme.text-2;
                         wrap: word-wrap;
                     }
-                    CheckBox {
+                    Check {
                         text: "When you go live (the deck from before comes back after)";
                         checked: root.model.auto-live;
                         toggled => { root.set-auto-live(self.checked); }
@@ -1891,11 +1892,11 @@ export component DeckScreen inherits Rectangle {
                             vertical-alignment: center;
                             min-width: 220px;
                         }
-                        apps-field := LineEdit {
+                        apps-field := TextField {
                             horizontal-stretch: 1;
                             text: root.model.auto-apps;
                             placeholder-text: "zoom.exe, ms-teams.exe";
-                            accessible-label: "Programs that bring this deck up";
+                            label: "Programs that bring this deck up";
                             accepted(text) => { root.set-auto-apps(text); }
                         }
                         Button {
@@ -1913,23 +1914,23 @@ export component DeckScreen inherits Rectangle {
                             vertical-alignment: center;
                             min-width: 220px;
                         }
-                        days-field := LineEdit {
+                        days-field := TextField {
                             horizontal-stretch: 1;
                             text: root.model.auto-days;
                             placeholder-text: "Mon Tue Wed Thu Fri";
-                            accessible-label: "Working days";
+                            label: "Working days";
                         }
-                        start-field := LineEdit {
+                        start-field := TextField {
                             width: 80px;
                             text: root.model.auto-start;
                             placeholder-text: "09:00";
-                            accessible-label: "Start";
+                            label: "Start";
                         }
-                        end-field := LineEdit {
+                        end-field := TextField {
                             width: 80px;
                             text: root.model.auto-end;
                             placeholder-text: "17:30";
-                            accessible-label: "End";
+                            label: "End";
                         }
                         Button {
                             compact: true;
@@ -1967,10 +1968,10 @@ export component DeckScreen inherits Rectangle {
 
             if root.model.editing && root.model.extra == "" && root.renaming-page: HorizontalLayout {
                 spacing: 8px;
-                page-field := LineEdit {
+                page-field := TextField {
                     horizontal-stretch: 1;
                     text: root.model.page-name;
-                    accessible-label: "Page name";
+                    label: "Page name";
                     accepted(text) => { root.rename-page(text); }
                 }
                 Button {
@@ -2028,39 +2029,11 @@ export component DeckScreen inherits Rectangle {
                     // Upright or on its side
                     HorizontalLayout {
                         alignment: start;
-                        Rectangle {
-                            border-radius: Theme.radius-s;
-                            background: Theme.surface-1;
-                            border-width: 1px;
-                            border-color: Theme.line;
-                            width: turn-row.preferred-width;
-                            height: 40px;
-                            accessible-role: list;
-                            accessible-label: "How the phone is held";
-                            turn-row := HorizontalLayout {
-                                padding: 4px;
-                                spacing: 2px;
-                                for choice[index] in ["Upright", "On its side"]: Rectangle {
-                                    property <bool> on: (index == 1) == root.sideways;
-                                    width: turn-text.preferred-width + 28px;
-                                    border-radius: Theme.radius-s - 3px;
-                                    background: self.on ? Theme.surface-3 : turn-touch.has-hover ? Theme.hover : transparent;
-                                    accessible-role: tab;
-                                    accessible-label: choice;
-                                    accessible-item-selected: self.on;
-                                    accessible-action-default => { root.sideways = index == 1; }
-                                    turn-text := Text {
-                                        text: choice;
-                                        font-size: Theme.type-label;
-                                        font-weight: parent.on ? 600 : 500;
-                                        color: parent.on ? Theme.text : Theme.text-2;
-                                    }
-                                    turn-touch := TouchArea {
-                                        mouse-cursor: pointer;
-                                        clicked => { root.sideways = index == 1; }
-                                    }
-                                }
-                            }
+                        Segmented {
+                            label: "How the phone is held";
+                            choices: ["Upright", "On its side"];
+                            picked: root.sideways ? 1 : 0;
+                            pick(index) => { root.sideways = index == 1; }
                         }
                     }
                     Text {

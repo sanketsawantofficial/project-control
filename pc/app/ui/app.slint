@@ -9,14 +9,15 @@ import "fonts/IBMPlexSans-Medium.ttf";
 import "fonts/IBMPlexSans-SemiBold.ttf";
 import "fonts/IBMPlexMono-Medium.ttf";
 import "fonts/IBMPlexMono-SemiBold.ttf";
-import { Palette, LineEdit, ComboBox, CheckBox } from "std-widgets.slint";
+import { Palette } from "std-widgets.slint";
 import { Theme, Icons } from "theme.slint";
+import { TextField, Select, Check, Switch } from "controls.slint";
 import { Icon, Dot, Chip, Button, LinkButton, NavItem, Toast, ModeStrip, Dialog, CloseButton } from "parts.slint";
 import { HomeScreen, HomeModel, Stat, CheckRow, CheckLine, PhoneRow, DeckRow, LogRow, StretchRow, TickRow } from "home.slint";
 import { AboutScreen } from "about.slint";
 import { PhonesScreen, PhoneItem } from "phones.slint";
 import { DeckScreen, DeckModel, KeyTile, IconChoice, TemplateCard, LibraryItem, FieldItem } from "deck.slint";
-import { SettingsScreen, SettingsModel, UseChoice, StepItem, HotkeyRow, PanicSettings, Switch } from "settings.slint";
+import { SettingsScreen, SettingsModel, UseChoice, StepItem, HotkeyRow, PanicSettings } from "settings.slint";
 
 export { HomeModel, Stat, CheckRow, PhoneRow, DeckRow, LogRow, StretchRow, TickRow, PhoneItem, DeckModel, KeyTile, IconChoice, TemplateCard, LibraryItem, FieldItem, SettingsModel, UseChoice, StepItem, HotkeyRow, SoundsModel, SoundRow, Theme }
 
@@ -82,9 +83,9 @@ component CommandPalette inherits Rectangle {
             box := VerticalLayout {
                 padding: 12px;
                 spacing: 4px;
-                typed := LineEdit {
+                typed := TextField {
                     placeholder-text: "Type a key, scene, routine, sound or page";
-                    accessible-label: "Find a command";
+                    label: "Find a command";
                     edited(text) => {
                         root.picked = text == "" ? -1 : 0;
                         root.find(text);
@@ -554,7 +555,7 @@ component CloseDialog inherits Dialog {
         color: Theme.text-2;
         wrap: word-wrap;
     }
-    CheckBox {
+    Check {
         text: "Remember my choice (Settings can change it)";
         checked <=> root.remember;
     }
@@ -830,7 +831,7 @@ component FirstRun inherits Rectangle {
                             color: Theme.text;
                             vertical-alignment: center;
                         }
-                        ComboBox {
+                        Select {
                             horizontal-stretch: 1;
                             model: root.settings.scenes;
                             current-value: root.settings.safe-scene;

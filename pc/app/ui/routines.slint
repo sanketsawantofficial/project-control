@@ -1,10 +1,11 @@
 // Routines (module 76): When this happens, Then run these steps. Each step waits for OBS;
 // Panic stops a routine before its next step. Recent runs say where one stopped and why.
-import { ScrollView, LineEdit, ComboBox, CheckBox } from "std-widgets.slint";
+import { ScrollView } from "std-widgets.slint";
 import { Theme, Icons } from "theme.slint";
+import { TextField, Select, Check, Switch } from "controls.slint";
 import { Button, Card, CardTitle, Chip, Icon } from "parts.slint";
 import { FieldItem, FieldRow } from "deck.slint";
-import { Switch } from "settings.slint";
+
 
 export struct RoutineRow {
     id: string,
@@ -176,9 +177,9 @@ component RoutineEditorCard inherits Card {
             font-weight: 600;
             color: Theme.text-2;
         }
-        LineEdit {
+        TextField {
             text: root.draft.name;
-            accessible-label: "Routine name";
+            label: "Routine name";
             edited(text) => { root.name(text); }
         }
         Text {
@@ -187,21 +188,21 @@ component RoutineEditorCard inherits Card {
             font-weight: 600;
             color: Theme.text-2;
         }
-        ComboBox {
+        Select {
             model: root.whens;
             current-value: root.draft.when;
             selected(value) => { root.when(value); }
         }
         if root.draft.when == "At a time of day": HorizontalLayout {
             spacing: 12px;
-            LineEdit {
+            TextField {
                 width: 120px;
                 text: root.draft.time;
                 placeholder-text: "09:00";
-                accessible-label: "Time, hours and minutes";
+                label: "Time, hours and minutes";
                 edited(text) => { root.time(text); }
             }
-            ComboBox {
+            Select {
                 horizontal-stretch: 1;
                 model: root.days;
                 current-value: root.draft.days;
@@ -210,10 +211,10 @@ component RoutineEditorCard inherits Card {
         }
         if root.draft.when == "A program opens" || root.draft.when == "A program comes to the front": VerticalLayout {
             spacing: 4px;
-            LineEdit {
+            TextField {
                 text: root.draft.app;
                 placeholder-text: "zoom.exe";
-                accessible-label: "The program's file name";
+                label: "The program's file name";
                 edited(text) => { root.app(text); }
             }
             Text {
@@ -223,7 +224,7 @@ component RoutineEditorCard inherits Card {
                 wrap: word-wrap;
             }
         }
-        CheckBox {
+        Check {
             text: "Not for streaming: wait while I'm live, then run";
             checked: root.draft.waits;
             toggled => { root.waits(self.checked); }
@@ -292,7 +293,7 @@ component RoutineEditorCard inherits Card {
             changed(name, value) => { root.field(name, value); }
             browse(name) => { root.browse(name); }
         }
-        ComboBox {
+        Select {
             model: root.library-words;
             current-value: root.adding;
             selected(value) => {

@@ -7,6 +7,11 @@ import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -100,5 +105,37 @@ fun SquareButton(words: String, label: String, onClick: () -> Unit, chosen: Bool
         contentAlignment = Alignment.Center,
     ) {
         BasicText(words, style = TextStyle(color = Midnight.text, fontSize = Type.subtitle, fontWeight = FontWeight.SemiBold))
+    }
+}
+
+/**
+ * A setting that is on or off (plan 4.10): its name (and a line under it) on the left, the
+ * switch on the right with its word, On or Off, so it never rests on colour alone. The
+ * whole row is the target, at least 52 dp tall.
+ */
+@Composable
+fun SwitchRow(words: String, on: Boolean, line: String? = null, onChange: (Boolean) -> Unit) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = 52.dp)
+            .toggleable(value = on, role = Role.Switch, onValueChange = onChange),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Space.x3),
+    ) {
+        Column(Modifier.weight(1f)) {
+            BasicText(t(words), style = TextStyle(color = Midnight.text, fontSize = Type.bodyL))
+            if (line != null) BasicText(t(line), style = TextStyle(color = Midnight.text2, fontSize = Type.label))
+        }
+        BasicText(t(if (on) "On" else "Off"), style = TextStyle(color = if (on) Midnight.okText else Midnight.text2, fontSize = Type.label, fontWeight = FontWeight.SemiBold))
+        Box(
+            Modifier
+                .size(width = 48.dp, height = 28.dp)
+                .background(if (on) Midnight.accent else Midnight.surface3, CircleShape)
+                .padding(4.dp),
+            contentAlignment = if (on) Alignment.CenterEnd else Alignment.CenterStart,
+        ) {
+            Box(Modifier.size(20.dp).background(if (on) Color.White else Midnight.text2, CircleShape))
+        }
     }
 }
