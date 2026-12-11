@@ -1,0 +1,49 @@
+{
+  "version": 2,
+  "kind": "decks",
+  "group": "Office",
+  "about": "Mute, camera, raise your hand and chat in a Google Meet call",
+  "profiles": [
+    {
+      "name": "Google Meet",
+      "pages": [
+        {
+          "name": "Call",
+          "keys": [
+            {
+              "label": "Mute",
+              "action": {
+                "do": "meet.mute"
+              }
+            },
+            {
+              "label": "Camera",
+              "action": {
+                "do": "meet.camera"
+              }
+            },
+            {
+              "label": "Raise hand",
+              "action": {
+                "do": "meet.hand"
+              }
+            },
+            {
+              "label": "Chat",
+              "action": {
+                "do": "meet.chat"
+              }
+            },
+            {
+              "label": "In a meeting",
+              "action": {
+                "do": "sign.set",
+                "sign": "In a meeting"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

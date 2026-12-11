@@ -1,0 +1,54 @@
+{
+  "version": 2,
+  "kind": "decks",
+  "group": "Office",
+  "about": "Mute, camera, raise your hand, share, chat and leave a Zoom call",
+  "profiles": [
+    {
+      "name": "Zoom",
+      "pages": [
+        {
+          "name": "Call",
+          "keys": [
+            {
+              "label": "Mute",
+              "action": {
+                "do": "zoom.mute"
+              }
+            },
+            {
+              "label": "Camera",
+              "action": {
+                "do": "zoom.camera"
+              }
+            },
+            {
+              "label": "Raise hand",
+              "action": {
+                "do": "zoom.hand"
+              }
+            },
+            {
+              "label": "Share",
+              "action": {
+                "do": "zoom.share"
+              }
+            },
+            {
+              "label": "Chat",
+              "action": {
+                "do": "zoom.chat"
+              }
+            },
+            {
+              "label": "Leave",
+              "action": {
+                "do": "zoom.leave"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

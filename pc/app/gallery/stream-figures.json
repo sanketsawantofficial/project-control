@@ -1,0 +1,54 @@
+{
+  "version": 2,
+  "kind": "decks",
+  "group": "Streaming",
+  "about": "Time on air, dropped frames, speed and clips at a glance",
+  "profiles": [
+    {
+      "name": "Stream figures",
+      "pages": [
+        {
+          "name": "Main",
+          "keys": [
+            {
+              "label": "On air",
+              "action": {
+                "do": "number.live"
+              }
+            },
+            {
+              "label": "Dropped",
+              "action": {
+                "do": "number.dropped"
+              }
+            },
+            {
+              "label": "Speed",
+              "action": {
+                "do": "number.speed"
+              }
+            },
+            {
+              "label": "CPU",
+              "action": {
+                "do": "number.cpu"
+              }
+            },
+            {
+              "label": "Clips",
+              "action": {
+                "do": "number.clips"
+              }
+            },
+            {
+              "label": "Stopwatch",
+              "action": {
+                "do": "stopwatch"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

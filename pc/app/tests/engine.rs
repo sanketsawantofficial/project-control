@@ -800,6 +800,11 @@ async fn live_figures_come_from_obs_and_only_while_live() {
     let stream = view.stream.unwrap();
     assert!(stream.kbps > 1000, "{stream:?}");
     assert_eq!(stream.dropped_percent, 0.0);
+    // The figures alone leave the revision as it was: the window redraws only them
+    let revision = view.revision;
+    tokio::time::sleep(Duration::from_millis(200)).await;
+    let later = engine.snapshot();
+    assert_eq!(later.revision, revision, "figures only, no full redraw");
     fake.set_output("stream", false);
     until(&engine, "the figures gone", |view| view.stream.is_none()).await;
     engine.stop();

@@ -648,6 +648,15 @@ impl Engine {
     }
 
     fn change_view(&self, change: impl FnOnce(&mut View)) {
+        self.inner.view.send_modify(|view| {
+            change(view);
+            view.revision += 1;
+        });
+    }
+
+    /// A live figure only (the stream's speed, the mic's level): the window redraws just
+    /// those, not every page (plan 6.39).
+    fn change_figures(&self, change: impl FnOnce(&mut View)) {
         self.inner.view.send_modify(change);
     }
 
@@ -2056,7 +2065,7 @@ impl Engine {
         }
         self.listen_to_meters();
         if !on {
-            self.change_view(|view| view.mic_level = None);
+            self.change_figures(|view| view.mic_level = None);
             return;
         }
         let engine = self.clone();
@@ -2075,7 +2084,7 @@ impl Engine {
                 });
                 if look != drawn {
                     drawn = look;
-                    engine.change_view(|view| view.mic_level = level);
+                    engine.change_figures(|view| view.mic_level = level);
                 }
                 tokio::time::sleep(Duration::from_millis(100)).await;
             }
@@ -2320,7 +2329,7 @@ impl Engine {
                 off_air = off_air.wrapping_add(1);
                 last = None;
                 if self.inner.view.borrow().stream.is_some() {
-                    self.change_view(|view| view.stream = None);
+                    self.change_figures(|view| view.stream = None);
                 }
                 continue;
             }
@@ -2357,7 +2366,7 @@ impl Engine {
                     0.0
                 },
             };
-            self.change_view(|view| view.stream = Some(stats));
+            self.change_figures(|view| view.stream = Some(stats));
         }
     }
 }

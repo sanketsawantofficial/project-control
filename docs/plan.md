@@ -143,6 +143,14 @@ The base every screen is drawn with, so it comes before the layouts. Pictures go
 | 6.36 | **Try it here, a real demo** (owner, 11 Dec): the website's pretend deck looks and behaves like the phone app on its side (icons over names, the dock, dots for state), with a pretend stream beside it that reacts | Done |
 | 6.37 | **One AMOLED look everywhere** (owner, 11 Dec): the website (and every page of it) in the PC app's AMOLED Black with the orange accent, as the phone already is | Done |
 | 6.38 | **PC sideways preview: dock on the right** (owner, 11 Dec), as the phone draws it | Done |
+| 6.39 | **Faster and lighter** (owner, 11 Dec): the PC app wakes only when something changes and redraws only what changed, measured before and after with `cargo run --release -p deck-app --example perf` | Done: the 50 ms redraw timer is gone (the window wakes only on a change), and the stream figures and mic level redraw only themselves. On this Linux computer, live with a phone, 20 s: a frame after a figure update 14.3 → 3.8 ms, an average frame 4.3 → 1.7 ms, CPU 1.53% → 1.10% of one core (the laptop figure is 8.5) |
+| 6.40 | **More ready-made decks** (owner, 11 Dec) in the New deck gallery | Done: 9 more (19 in all) and a Streaming group: OBS Studio Mode, Stream figures, Vertical stream, Streamlabs Desktop, Key Light; Zoom, Google Meet, Slack under Office; Windows (snap, desktops, screenshots) under Everyday |
+| 6.41 | **Folded sidebar: the profile tile without extra space** (owner, 11 Dec, bug): folded, the tile at the bottom is wider than the icon in it | To do |
+| 6.42 | **PC phone preview: Panic's height** (owner, 11 Dec, bug): in the sideways preview's dock, Panic stretches to fill the rail instead of a key's height | To do |
+| 6.43 | **Phone: Sounds and Chat tabs like the deck pages** (owner, 11 Dec): sound keys look the same as scene keys (same size, shape and type), and swiping left and right moves between every tab, Sounds and Chat included, not only Main and Vertical | To do |
+| 6.44 | **Phone: the Settings sheet's header and tabs** (owner, 11 Dec): the sheet's top (the empty band above the handle and the title) and its tab chips (Look, Dock, Screen, While live; the tally and desk sign chips) look poor; redo them as one dark pill-shaped track holding the tabs: the chosen tab a raised, lighter pill (an icon and a soft accent glow or a small dot under its name), the others dim text with icons, no box around each (the owner's tab samples, 11 Dec) | To do |
+| 6.45 | **PC: dragging a sound key doesn't play it** (owner, 11 Dec, bug): on the PC, dragging and dropping a sound key to move it plays the sound; a drag must only move it | To do |
+| 6.46 | **Streaming page: every scene change as a list** (owner, 11 Dec): the stream's scene changes are kept by themselves, each with its time, and shown as a list to copy into the stream's description, so nothing is missed when the owner forgets to tap Mark | To do |
 
 ## Phase 7: features
 
@@ -288,3 +296,10 @@ The owner's wishes, oldest first, and the item each became.
 | 11 Dec | Home: Ready to go live and What happened in one column, beside Mic and Phones | 6.20 |
 | 11 Dec | Looks: AMOLED, Light and Dark only; the fold icon in the top bar is too small | 6.27, 6.19 |
 | 11 Dec | Use this logo (the white and orange KZ) | 4.16 |
+| 11 Dec | Make the code faster and lighter; more ready-made decks | 6.39, 6.40 |
+| 11 Dec | Folded sidebar: the profile tile has extra space | 6.41 |
+| 11 Dec | On the PC, the Panic button's height (the phone preview's dock) | 6.42 |
+| 11 Dec | Phone: sound keys look different from scene keys; swiping works only between Main and Vertical, not Sounds and Chat | 6.43 |
+| 11 Dec | Phone Settings sheet: the header has an issue and the tabs don't look good; a picture of tabs the owner likes to follow | 6.44 |
+| 11 Dec | On the PC, dragging and dropping a sound plays it | 6.45 |
+| 11 Dec | Streaming page: the scene change history, as a list, for the stream description (marks get forgotten) | 6.46 |

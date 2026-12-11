@@ -11,6 +11,9 @@ use serde_json::Value;
 
 #[derive(Clone, Debug, Default)]
 pub struct View {
+    /// Counts every change but the live figures (the stream's speed, the mic's level),
+    /// so the window redraws only those figures when nothing else changed (plan 6.39)
+    pub revision: u64,
     /// The sound board in order, and the master volume.
     pub sounds: Vec<deck_core::sounds::Sound>,
     pub sounds_master: i64,
