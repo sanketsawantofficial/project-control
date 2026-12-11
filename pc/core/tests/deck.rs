@@ -1223,3 +1223,20 @@ fn macro_steps_are_checked() {
         assert!(found[0].contains(says), "{} should say {says}", found[0]);
     }
 }
+
+#[test]
+fn a_macro_cannot_leave_a_key_held_or_wait_too_long() {
+    // A Hold keys down step alone would never let go, so it is refused
+    let found = problems(&with_key(json!({"do": "keys.down", "keys": "shift"})));
+    assert!(
+        found[0].contains("Hold keys down can only be one of several steps"),
+        "{found:?}"
+    );
+    let alone = json!({"version": 1, "pages": [{"name": "Main", "keys": [
+        {"label": "K", "steps": [{"do": "keys.down", "keys": "shift"}]}]}]});
+    assert!(problems(&alone)[0].contains("at least one step that does something"));
+    // A Repeat counts its waits each time round: 10 s × 7 is over the minute
+    let long = json!({"version": 1, "pages": [{"name": "Main", "keys": [{"label": "K", "steps": [
+        {"do": "hotkey", "keys": "a"}, {"do": "wait", "seconds": "10"}, {"do": "repeat", "times": "7"}]}]}]});
+    assert!(problems(&long)[0].contains("seconds of waiting"));
+}

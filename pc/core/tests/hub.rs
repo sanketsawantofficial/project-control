@@ -2012,3 +2012,52 @@ async fn an_app_key_with_its_programs_icon_shows_the_logo_alone() {
         "the plain app icon keeps its name"
     );
 }
+
+#[tokio::test]
+async fn counter_stopwatch_and_countdown_keys_count_on_the_key() {
+    let mut r = rig().await;
+    let mut settings = r.hub.settings();
+    let keys = &mut settings.profiles[0].pages[0].keys;
+    keys.push(key("Deaths", Action::new("counter", &[])));
+    keys.push(key("Run", Action::new("stopwatch", &[])));
+    keys.push(key("Tea", Action::new("countdown", &[("minutes", "3")])));
+    r.hub.change_settings(settings);
+    r.drain();
+    let (deaths, run, tea) = (r.key_id("Deaths"), r.key_id("Run"), r.key_id("Tea"));
+    let words = |r: &Rig, id: &str| {
+        let state = r.hub.state_message();
+        (
+            state["keyWords"][id]["text"]
+                .as_str()
+                .unwrap_or("")
+                .to_string(),
+            state["keyWords"][id]["tone"]
+                .as_str()
+                .unwrap_or("")
+                .to_string(),
+        )
+    };
+    assert_eq!(words(&r, &deaths).0, "0");
+    assert_eq!(words(&r, &tea), ("3:00".into(), "neutral".into()));
+    // A counter adds one a tap; a long press sets it back to 0
+    r.press("Deaths").await;
+    let (ack, _) = r.press("Deaths").await;
+    assert_eq!(ack["toast"], "Count: 2", "{ack}");
+    assert_eq!(words(&r, &deaths).0, "2");
+    let (ack, _) = r.press_slot("Deaths", "long_press").await;
+    assert_eq!(ack["ok"], true, "{ack}");
+    assert_eq!(words(&r, &deaths).0, "0");
+    // Phones learn that a long press resets
+    let deck = r.hub.deck_message().to_string();
+    assert!(deck.contains("\"Reset\""));
+    // A stopwatch runs, then pauses
+    r.press("Run").await;
+    assert_eq!(words(&r, &run), ("0:00".into(), "on".into()));
+    r.press("Run").await;
+    assert_eq!(words(&r, &run).1, "neutral");
+    // A countdown runs from its minutes, and a second tap stops it
+    r.press("Tea").await;
+    assert_eq!(words(&r, &tea), ("3:00".into(), "on".into()));
+    r.press("Tea").await;
+    assert_eq!(words(&r, &tea), ("3:00".into(), "neutral".into()));
+}

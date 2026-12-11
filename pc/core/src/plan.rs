@@ -142,12 +142,92 @@ pub struct Break {
 pub struct Show {
     pub run: Option<Run>,
     pub brb: Option<Break>,
+    /// Counter, stopwatch and countdown keys, by key id (plan 9.5). Kept while the app
+    /// runs; a restart starts them again from 0.
+    pub clocks: std::collections::BTreeMap<String, KeyClock>,
 }
 
 impl Show {
     /// Whether keys' words change by the second.
     pub fn ticking(&self) -> bool {
-        self.run.is_some() || self.brb.is_some()
+        self.run.is_some() || self.brb.is_some() || self.clocks.values().any(|c| c.since.is_some())
+    }
+}
+
+/// Keys that count on the key itself: a tap adds one, starts or stops; a long press
+/// with no job of its own resets.
+pub const CLOCK_KEYS: [&str; 3] = ["counter", "stopwatch", "countdown"];
+
+/// What a counter, stopwatch or countdown key holds.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct KeyClock {
+    /// A counter's count.
+    pub count: i64,
+    /// When a stopwatch or countdown was started; None while stopped.
+    pub since: Option<Instant>,
+    /// A stopwatch's time from before its last pause.
+    pub banked: Duration,
+}
+
+impl KeyClock {
+    /// A tap: a counter adds one, a stopwatch starts or pauses, a countdown starts or
+    /// stops (and is reset).
+    pub fn tap(&mut self, kind: &str, now: Instant) -> String {
+        match (kind, self.since) {
+            ("counter", _) => {
+                self.count += 1;
+                format!("Count: {}", self.count)
+            }
+            ("stopwatch", Some(since)) => {
+                self.banked += now.saturating_duration_since(since);
+                self.since = None;
+                format!("Paused at {}", clock(self.banked.as_secs()))
+            }
+            (_, Some(_)) => {
+                *self = KeyClock::default();
+                "Countdown stopped".into()
+            }
+            (_, None) => {
+                self.since = Some(now);
+                if kind == "stopwatch" {
+                    "Stopwatch running"
+                } else {
+                    "Countdown running"
+                }
+                .into()
+            }
+        }
+    }
+
+    /// What the key says, and its tone ("on" while running, "over" once a countdown is past 0).
+    pub fn words(&self, kind: &str, minutes: u32, now: Instant) -> (String, &'static str) {
+        match kind {
+            "counter" => (self.count.to_string(), "neutral"),
+            "stopwatch" => {
+                let gone = self.banked
+                    + self
+                        .since
+                        .map_or(Duration::ZERO, |s| now.saturating_duration_since(s));
+                (
+                    clock(gone.as_secs()),
+                    if self.since.is_some() {
+                        "on"
+                    } else {
+                        "neutral"
+                    },
+                )
+            }
+            _ => {
+                let length = Duration::from_secs(minutes as u64 * 60);
+                match self.since {
+                    Some(since) => {
+                        let left = seconds_left(length, since, now);
+                        (key_clock(left), if left > 0 { "on" } else { "over" })
+                    }
+                    None => (clock(length.as_secs()), "neutral"),
+                }
+            }
+        }
     }
 }
 

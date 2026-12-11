@@ -1014,3 +1014,57 @@ async fn only_if_stops_quietly_when_the_program_is_not_there() {
     assert_eq!(outcome, done("Zoom mute: done"));
     assert_eq!(calls(&r), ["hotkey alt+a"]);
 }
+
+// More key types (plan 9.5)
+
+#[tokio::test]
+async fn app_volume_keys_say_what_windows_read_back() {
+    let r = rig().await;
+    r.laptop.set_app_level("spotify.exe", 50);
+    let up = r
+        .runner
+        .run(&act("app.volume.up", &[("program", "Spotify.exe")]), false)
+        .await;
+    assert_eq!(up, done("Spotify.exe at 60%"));
+    let mute = r
+        .runner
+        .run(
+            &act("app.mute.toggle", &[("program", "spotify.exe")]),
+            false,
+        )
+        .await;
+    assert_eq!(mute, done("spotify.exe muted"));
+    let none = r
+        .runner
+        .run(&act("app.volume.down", &[("program", "game.exe")]), false)
+        .await;
+    assert_eq!(none, failed("game.exe isn't playing sound"));
+}
+
+#[tokio::test]
+async fn window_keys_press_windows_own_shortcuts() {
+    let r = rig().await;
+    for (id, keys) in [
+        ("work.minimize", "win+down"),
+        ("work.minimize_all", "win+m"),
+        ("work.close_window", "alt+f4"),
+        ("work.sound_output", "win+ctrl+v"),
+    ] {
+        let outcome = r.runner.run(&act(id, &[]), false).await;
+        assert!(outcome.ok, "{id}: {outcome:?}");
+        assert_eq!(r.laptop.calls().last().unwrap().1, keys);
+    }
+    // Close the window asks the phone for a long press
+    assert!(
+        deck_core::actions::action_type("work.close_window")
+            .unwrap()
+            .hold
+    );
+}
+
+#[tokio::test]
+async fn clock_keys_never_run_as_a_step() {
+    let r = rig().await;
+    let outcome = r.runner.run(&act("counter", &[]), false).await;
+    assert!(!outcome.ok);
+}

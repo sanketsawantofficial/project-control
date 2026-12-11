@@ -123,6 +123,7 @@ What to try on your laptop and phone, and what to tell me. About 30 minutes.
 80. **More icons:** Edit deck › pick a key › Choose an icon. The drop-down should list 9 groups (Stream to Symbols). Open Gaming and Media: do the icons read clearly on the key and on the phone?
 81. **Ready decks:** Edit deck › New deck: under the starting decks, find Editing apps, Office, Gaming and Everyday. Press Use on the one for an app you have (Premiere Pro, CapCut, PowerPoint…), save, and try a few keys in that app.
 82. **Macros:** Edit deck › pick a key › add steps: Only if a program… (notepad.exe, is in front), Hold keys down (shift), Type a text snippet (hello), Let keys go (shift), Repeat the steps above (3). Open Notepad and press the key: HELLO three times? Press it with Notepad behind another window: nothing should happen.
+83. **Key types:** add a Counter, a Stopwatch and a Countdown (1 minute) from Timers and counters. Tap each on the phone: does the key count? Long press the Counter: back to 0? Play music in Spotify or Chrome and add App volume down (spotify.exe or chrome.exe): does only that app get quieter, and does the key say its level? Try Choose sound output and Close the window (long press) on Notepad.
 
 ## Tell me
 

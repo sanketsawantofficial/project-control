@@ -20,9 +20,10 @@ pub const MEDIA_KEYS: [&str; 6] = [
 pub const MAX_WAIT_SECONDS: f64 = 30.0;
 
 /// The groups the editor shows actions in.
-pub const PACKS: [(&str, &str); 9] = [
+pub const PACKS: [(&str, &str); 10] = [
     ("obs", "OBS"),
     ("laptop", "This laptop"),
+    ("clocks", "Timers and counters"),
     ("work", "Work"),
     ("meetings", "Meetings"),
     ("present", "Presenting"),
@@ -87,7 +88,14 @@ pub const MAX_BREAK_MINUTES: u32 = 120;
 
 /// Keys that work on their own only, never as a step of a key or a routine: the PC keeps
 /// what they count (a routine, the show plan, a break).
-pub const KEY_ONLY: [&str; 3] = ["routine.run", "plan.next", "break.timer"];
+pub const KEY_ONLY: [&str; 6] = [
+    "routine.run",
+    "plan.next",
+    "break.timer",
+    "counter",
+    "stopwatch",
+    "countdown",
+];
 
 /// What an app key does. "open" (also when the key has no mode, as keys made before
 /// 0.61.0): bring it to the front if it's open, else start it. "scene": the same, then

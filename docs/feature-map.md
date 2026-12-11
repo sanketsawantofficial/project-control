@@ -76,6 +76,7 @@ Each pack is a set of actions defined once (name, fields, icon, rules) and used 
 | Laptop | Shortcut keys · open app or website · music keys · play a sound (your own files) · sound board page with volume per sound, into OBS | Done |
 | Laptop, more | Type a text · copy · paste · open a file or folder · show desktop · lock · screenshot · clipboard history · tabs and windows | Done |
 | Macros | A key's steps: hold keys down, let keys go (never left held), repeat the steps above (2 to 20), only if a program is in front or open. No recorder | Done (untested on Windows) |
+| Key types | Counter, stopwatch and countdown on the key · app volume and mute (one program) · choose sound output (Windows 11) · shrink, hide all and close windows | Done (untested on Windows) |
 | Laptop, more still | Mute the laptop's mic everywhere · system volume to a level | Next |
 | Meetings | Microsoft Teams, Zoom, Google Meet: mute, camera, raise hand, share screen, chat, leave (hold). Brings the app to the front, then presses its own shortcut, so no account is needed | Done (untested on Windows) |
 | Editing apps | Shortcut sets for popular editors: cut, ripple delete, add marker, play/pause, undo, export | Done (the Editing deck) |
