@@ -1256,6 +1256,14 @@ impl Hub {
         let (key, second) = found;
         // A long press, two taps or Shift run their own job; only a tap flips a two-way key
         let slot = message["slot"].as_str();
+        // A counter, stopwatch or countdown: a tap counts, a long press with no job resets
+        if let [step] = key.steps() {
+            if crate::plan::CLOCK_KEYS.contains(&step.id.as_str())
+                && (slot.is_none() || (slot == Some(LONG_PRESS) && key.long_press.is_none()))
+            {
+                return self.key_clock(&key.id, &step.id, slot.is_some());
+            }
+        }
         let doing: &Key = match slot {
             Some(name) => match key.slot(name) {
                 Some(job) => job,
@@ -1733,6 +1741,23 @@ impl Hub {
         Outcome::done(format!("Break: {minutes} min"))
     }
 
+    /// A tap (or a reset) of a counter, stopwatch or countdown key.
+    fn key_clock(&self, key: &str, kind: &str, reset: bool) -> Outcome {
+        let said = {
+            let mut state = self.state();
+            let clock = state.show.clocks.entry(key.to_string()).or_default();
+            if reset {
+                *clock = crate::plan::KeyClock::default();
+                "Back to 0".to_string()
+            } else {
+                clock.tap(kind, Instant::now())
+            }
+        };
+        self.send_state();
+        self.keep_ticking();
+        Outcome::done(said)
+    }
+
     /// While the show counts, everyone hears the state once a second, so keys' words
     /// ("Intro: 4:12 left") stay true. Stops by itself once nothing counts.
     fn keep_ticking(&self) {
@@ -2023,6 +2048,14 @@ fn show_words(state: &State, message: &mut Value) {
                 .brb
                 .as_ref()
                 .map(|brb| crate::plan::break_key_words(brb, now)),
+            kind if crate::plan::CLOCK_KEYS.contains(&kind) => {
+                let minutes = step
+                    .field("minutes")
+                    .and_then(|m| m.parse().ok())
+                    .unwrap_or(5);
+                let clock = show.clocks.get(&key.id).cloned().unwrap_or_default();
+                Some(clock.words(kind, minutes, now))
+            }
             _ => None,
         };
         if let Some((text, tone)) = said {
@@ -2224,6 +2257,13 @@ fn key_info(key: &Key) -> Value {
                 json!({"label": other["label"], "icon": other["icon"]}),
             );
             info["needsObs"] = json!(info["needsObs"] == true || other["needsObs"] == true);
+        }
+    }
+    if key.long_press.is_none() {
+        if let [step] = key.steps() {
+            if crate::plan::CLOCK_KEYS.contains(&step.id.as_str()) && step.id != "countdown" {
+                slots.insert(LONG_PRESS.into(), json!({"label": "Reset", "icon": "undo"}));
+            }
         }
     }
     if !slots.is_empty() {

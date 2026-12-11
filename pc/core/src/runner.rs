@@ -356,7 +356,7 @@ impl Runner {
         if id == "app" {
             return self.app(action).await;
         }
-        if matches!(id, "plan.next" | "break.timer") {
+        if crate::actions::KEY_ONLY.contains(&id) && id != "routine.run" {
             return Ok(Outcome::failed("This key works on its own, not as a step"));
         }
         if kind.pack != "obs" {
@@ -747,6 +747,22 @@ impl Runner {
                 "Typed".into(),
             ),
             "lock" => done(laptop.lock(), "Locked".into()),
+            "app.volume.up" | "app.volume.down" | "app.mute.toggle" => {
+                let program = field("program");
+                let change = match action.id.as_str() {
+                    "app.volume.up" => "up",
+                    "app.volume.down" => "down",
+                    _ => "mute",
+                };
+                // What Windows read back, never what was asked
+                Ok(
+                    match laptop.app_volume(&program, change).map_err(Fail::Laptop)? {
+                        None => Outcome::failed(format!("{program} isn't playing sound")),
+                        Some((_, true)) => Outcome::done(format!("{program} muted")),
+                        Some((level, false)) => Outcome::done(format!("{program} at {level}%")),
+                    },
+                )
+            }
             "routine.run" => Ok(Outcome::failed("A routine runs from a key of its own")),
             "mic.all.toggle" | "mic.all.mute" | "mic.all.unmute" => {
                 let change = action.id.trim_start_matches("mic.all.");

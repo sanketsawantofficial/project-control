@@ -8,6 +8,7 @@ pub mod frame;
 pub mod keys;
 pub mod mic;
 pub mod tray;
+pub mod volume;
 
 #[cfg(windows)]
 pub mod hotkeys;

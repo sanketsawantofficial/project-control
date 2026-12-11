@@ -19,6 +19,10 @@ From the review of 15 November 2026; on hold until there is a working product (C
 
 Decisions up to 22 November 2026, from the first app, are in [decisions-archive.md](decisions-archive.md).
 
+## 11 December 2026: more key types (plan 9.5)
+
+**Counter, Stopwatch and Countdown** are keys of their own, counted by the PC and shown on the key through the words the break timer already uses, so phones needed no change. A long press resets a counter or stopwatch (unless the key has a long press job of its own). They start from 0 when the app restarts: nothing is saved, so a count can't go stale between streams. **App volume** changes one program's level or mute in Windows' mixer (its documented audio sessions), and says what Windows read back. **The sound output device** has no public Windows call to set it, so the key opens Windows 11's own list (win+ctrl+v) instead of using an undocumented one. **Close the window** presses alt+f4 and asks the phone for a long press, like leaving a call. Keys with three or more states wait for a need: two-way keys cover on and off.
+
 ## 11 December 2026: macros are steps, with no recorder (plan 9.4)
 
 A macro is a key's steps, built in the editor: four new steps join keys together, text and wait. **Hold keys down** and **Let keys go** press and release keys on their own; any key still held when the steps end (done, failed or stopped by Panic) is let go, last first, so no key is ever left down. **Repeat the steps above** runs the steps since the last Repeat again, 2 to 20 times in all. **Only if a program…** checks the program in front, or any open program, by its file name (zoom.exe); if it isn't there the key stops quietly, as done. No recorder: the app never watches the keyboard. Like other key presses, these run on the laptop only and a phone can't make them.

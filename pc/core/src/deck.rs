@@ -1730,7 +1730,8 @@ fn key_body(
     let here = format!("{at}.action");
     let action = action_from(raw.get("action"), &here, reader)?;
     if action.step_only() {
-        reader.problem(format!("{here}: a wait can only be one of several steps."));
+        let label = action_type(&action.id).map_or("That", |kind| kind.label);
+        reader.problem(format!("{here}: {label} can only be one of several steps."));
         return None;
     }
     Some(Body::Steps(vec![action]))
@@ -1773,11 +1774,28 @@ fn read_steps(raw: &Value, at: &str, reader: &mut Reader) -> Vec<Action> {
         ));
         return Vec::new();
     }
-    let waiting: f64 = steps
-        .iter()
-        .filter(|step| step.id == "wait")
-        .filter_map(|step| step.field("seconds")?.parse::<f64>().ok())
-        .sum();
+    // A Repeat step runs the waits above it (back to the last Repeat) again
+    let (mut waiting, mut since_repeat) = (0.0, 0.0);
+    for step in &steps {
+        match step.id.as_str() {
+            "wait" => {
+                since_repeat += step
+                    .field("seconds")
+                    .and_then(|s| s.parse::<f64>().ok())
+                    .unwrap_or(0.0)
+            }
+            "repeat" => {
+                let times = step
+                    .field("times")
+                    .and_then(|t| t.parse::<f64>().ok())
+                    .unwrap_or(1.0);
+                waiting += since_repeat * times;
+                since_repeat = 0.0;
+            }
+            _ => {}
+        }
+    }
+    let waiting = waiting + since_repeat;
     if waiting > MAX_WAIT_TOTAL {
         reader.problem(format!(
             "{at}: at most {MAX_WAIT_TOTAL} seconds of waiting in one key."
