@@ -1,7 +1,8 @@
 // After the stream (module 70): the marks of a stream as YouTube chapters, the clips OBS
 // saved and what Mic Guard caught. Kept on this PC only, for 7 days.
-import { ScrollView, LineEdit, ComboBox } from "std-widgets.slint";
+import { ScrollView } from "std-widgets.slint";
 import { Theme, Icons } from "theme.slint";
+import { TextField, Select } from "controls.slint";
 import { Button, Card, CardTitle, Chip, Icon } from "parts.slint";
 
 export struct MarkRow {
@@ -118,10 +119,10 @@ component MarkLine {
                 root.editing = true;
             }
         }
-        if root.editing: LineEdit {
+        if root.editing: TextField {
             horizontal-stretch: 1;
             text: root.mark.name;
-            accessible-label: "Name for the mark at " + root.mark.time;
+            label: "Name for the mark at " + root.mark.time;
             accepted(text) => {
                 root.rename(root.mark.index, text);
                 root.editing = false;
@@ -195,7 +196,7 @@ export component AfterScreen inherits Rectangle {
                         wrap: word-wrap;
                     }
                 }
-                if root.model.streams.length > 1: ComboBox {
+                if root.model.streams.length > 1: Select {
                     width: 200px;
                     model: root.model.streams;
                     current-index: root.model.chosen;
@@ -383,12 +384,12 @@ export component AfterScreen inherits Rectangle {
                             }
                             HorizontalLayout {
                                 spacing: 8px;
-                                note-box := LineEdit {
+                                note-box := TextField {
                                     horizontal-stretch: 1;
                                     min-height: 40px;
                                     text: root.model.next-time;
                                     placeholder-text: "Like: charge the phone first";
-                                    accessible-label: "Note for next time";
+                                    label: "Note for next time";
                                     accepted(words) => { root.next-time(words); }
                                 }
                                 Button {

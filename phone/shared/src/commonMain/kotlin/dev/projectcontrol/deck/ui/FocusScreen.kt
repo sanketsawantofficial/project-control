@@ -87,26 +87,8 @@ fun FocusPage(
 
 /** The desk sign phone says Focus while a block runs and Free after it: a choice, off at first. */
 @Composable
-private fun SignFollows(on: Boolean, onChange: (Boolean) -> Unit) {
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .heightIn(min = 52.dp)
-            .toggleable(value = on, role = Role.Switch, onValueChange = onChange)
-            .padding(horizontal = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(Modifier.weight(1f)) {
-            BasicText(t("Desk sign follows focus"), style = TextStyle(color = Midnight.text, fontSize = Type.bodyL))
-            BasicText(t("Focus while a block runs, Free after it."), style = TextStyle(color = Midnight.text2, fontSize = Type.label))
-        }
-        BasicText(
-            t(if (on) "On" else "Off"),
-            style = TextStyle(color = if (on) Midnight.bg else Midnight.text2, fontSize = Type.body, fontWeight = FontWeight.Medium),
-            modifier = Modifier.background(if (on) Midnight.accent else Midnight.surface3, RoundedCornerShape(Radius.m)).padding(horizontal = 12.dp, vertical = 8.dp),
-        )
-    }
-}
+private fun SignFollows(on: Boolean, onChange: (Boolean) -> Unit) =
+    SwitchRow("Desk sign follows focus", on, "Focus while a block runs, Free after it.", onChange)
 
 @Composable
 private fun FocusButton(words: String, main: Boolean, onClick: () -> Unit) {

@@ -1031,13 +1031,7 @@ private fun ThisPhone(
     onUnpair: () -> Unit,
 ) {
     @Composable
-    fun Switch(words: String, on: Boolean, change: (Boolean) -> Unit) {
-        BasicText(t(words), modifier = Modifier.padding(top = Space.x5, bottom = Space.x1), style = TextStyle(color = Midnight.text2, fontSize = Type.label))
-        Row(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Chip("On", on) { change(true) }
-            Chip("Off", !on) { change(false) }
-        }
-    }
+    fun Switch(words: String, on: Boolean, change: (Boolean) -> Unit) = SwitchRow(words, on, onChange = change)
     Switch("Buzz when I tap", options.buzz) { onOptions(options.copy(buzz = it)) }
     Switch("Lock to upright", options.upright) { onOptions(options.copy(upright = it)) }
     Switch("Full screen (swipe from the edge to see the phone's bars)", options.hideBars) { onOptions(options.copy(hideBars = it)) }

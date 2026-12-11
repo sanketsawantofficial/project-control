@@ -1,7 +1,8 @@
 // Phones (module 67, PC-Phones): the phones that can press your keys, and adding one
 // with the QR code or matching numbers. A phone you remove stops at once.
-import { ScrollView, LineEdit, ComboBox } from "std-widgets.slint";
+import { ScrollView } from "std-widgets.slint";
 import { Theme, Icons } from "theme.slint";
+import { TextField, Select } from "controls.slint";
 import { Icon, Chip, Card, Button, LinkButton } from "parts.slint";
 
 export struct PhoneItem {
@@ -165,7 +166,7 @@ component PhoneCard inherits Card {
             color: Theme.text-2;
             vertical-alignment: center;
         }
-        ComboBox {
+        Select {
             width: 240px;
             model: root.scenes;
             current-value: root.phone.job-part;
@@ -239,10 +240,10 @@ component PhoneCard inherits Card {
         spacing: 8px;
         HorizontalLayout {
             spacing: 8px;
-            name := LineEdit {
+            name := TextField {
                 horizontal-stretch: 1;
                 text: root.phone.name;
-                accessible-label: "New name for " + root.phone.name;
+                label: "New name for " + root.phone.name;
                 accepted(text) => {
                     root.problem = root.rename(root.phone.id, text);
                     root.editing = root.problem != "";

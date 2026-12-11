@@ -82,11 +82,7 @@ fun PreviewPage(
     val inPreview = previewScene(state)
     val onAirScene = (state?.get("scene") as? JsonPrimitive)?.contentOrNull.orEmpty()
     Column(modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            BasicText(t("Preview first"), modifier = Modifier.weight(1f), style = TextStyle(color = Midnight.text, fontSize = Type.bodyL))
-            Pill(t("Off"), !studio) { if (studio) onPreviewFirst(false) }
-            Pill(t("On"), studio) { if (!studio) onPreviewFirst(true) }
-        }
+        SwitchRow("Preview first", studio) { on -> if (on != studio) onPreviewFirst(on) }
         if (studio) {
             Picture(t("Preview") + ": " + (inPreview ?: "…"), preview?.takeIf { it.first == inPreview }?.second, live = false, pictures)
             val scenes = obsScenes(state)

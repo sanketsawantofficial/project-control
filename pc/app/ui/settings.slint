@@ -1,7 +1,8 @@
 // Settings (module 68, PC-Settings): each change saves by itself. Panic, Mic Guard and
 // the check before going live are free, always.
-import { ScrollView, LineEdit, ComboBox, Slider } from "std-widgets.slint";
+import { ScrollView, Slider } from "std-widgets.slint";
 import { Theme, Icons } from "theme.slint";
+import { TextField, Select, Switch } from "controls.slint";
 import { Icon, Dot, Chip, Button, LinkButton } from "parts.slint";
 
 export struct StepItem {
@@ -158,75 +159,6 @@ export struct SettingsModel {
     plan-scenes: [string],
 }
 
-// An on/off switch, with its word beside it: never colour alone
-export component Switch {
-    in property <bool> on;
-    in property <string> label;
-    callback toggled(bool);
-    property <bool> keyboard;
-    min-width: 92px;
-    height: 32px;
-    accessible-role: switch;
-    accessible-label: root.label;
-    accessible-checkable: true;
-    accessible-checked: root.on;
-    accessible-action-default => { root.toggled(!root.on); }
-    forward-focus: focus;
-    HorizontalLayout {
-        spacing: 12px;
-        alignment: end;
-        Text {
-            text: root.on ? "On" : "Off";
-            font-size: Theme.type-label;
-            font-weight: 600;
-            color: root.on ? Theme.ok-text : Theme.text-2;
-            vertical-alignment: center;
-        }
-        Rectangle {
-            width: 44px;
-            height: 24px;
-            y: (parent.height - self.height) / 2;
-            border-radius: 12px;
-            border-width: root.on ? 0px : 1px;
-            border-color: Theme.line-strong;
-            background: root.on ? Theme.accent : Theme.surface-3;
-            Rectangle {
-                width: 18px;
-                height: 18px;
-                y: 3px;
-                x: root.on ? parent.width - self.width - 3px : 3px;
-                border-radius: 9px;
-                background: root.on ? #FFFFFF : Theme.text-2;
-                animate x { duration: Theme.light || Theme.still ? 0ms : 120ms; }
-            }
-            Rectangle {
-                x: -3px;
-                y: -3px;
-                width: parent.width + 6px;
-                height: parent.height + 6px;
-                border-radius: 15px;
-                border-width: focus.has-focus && root.keyboard ? 2px : 0px;
-                border-color: Theme.focus;
-            }
-        }
-    }
-    TouchArea {
-        mouse-cursor: pointer;
-        clicked => { root.toggled(!root.on); }
-    }
-    focus := FocusScope {
-        focus-on-click: false;
-        focus-gained(reason) => { root.keyboard = reason == FocusReason.tab-navigation; }
-        focus-lost => { root.keyboard = false; }
-        key-pressed(event) => {
-            if (event.text == Key.Return || event.text == " ") {
-                root.toggled(!root.on);
-                return accept;
-            }
-            return reject;
-        }
-    }
-}
 
 // One setting: what it is on the left, how to change it on the right
 component Row {
@@ -534,7 +466,7 @@ export component PanicSettings inherits VerticalLayout {
         Row {
             label: "Safe scene";
             hint: "Panic cuts here at once";
-            ComboBox {
+            Select {
                 width: 200px;
                 model: root.model.scenes;
                 current-value: root.model.safe-scene;
@@ -878,10 +810,10 @@ export component SettingsScreen inherits Rectangle {
                 Row {
                     label: "Your name";
                     hint: "Home greets you by it. Leave it empty for none.";
-                    LineEdit {
+                    TextField {
                         width: 260px;
                         text: root.model.name;
-                        accessible-label: "Your name";
+                        label: "Your name";
                         accepted(text) => { root.set-name(text); }
                         // Saved when the box is left, as every other setting (plan 6.4)
                         changed has-focus => { if !self.has-focus && self.text != root.model.name { root.set-name(self.text); } }
@@ -897,11 +829,11 @@ export component SettingsScreen inherits Rectangle {
                 Row {
                     label: "Twitch";
                     hint: "Your channel's name";
-                    LineEdit {
+                    TextField {
                         width: 260px;
                         text: root.model.chat-twitch;
                         placeholder-text: "channel name";
-                        accessible-label: "Twitch channel";
+                        label: "Twitch channel";
                         accepted(text) => { root.set-chat("twitch", text); }
                         changed has-focus => { if !self.has-focus && self.text != root.model.chat-twitch { root.set-chat("twitch", self.text); } }
                     }
@@ -910,11 +842,11 @@ export component SettingsScreen inherits Rectangle {
                 Row {
                     label: "YouTube";
                     hint: "Your @handle, or the stream's link";
-                    LineEdit {
+                    TextField {
                         width: 260px;
                         text: root.model.chat-youtube;
                         placeholder-text: "@handle";
-                        accessible-label: "YouTube channel or stream link";
+                        label: "YouTube channel or stream link";
                         accepted(text) => { root.set-chat("youtube", text); }
                         changed has-focus => { if !self.has-focus && self.text != root.model.chat-youtube { root.set-chat("youtube", self.text); } }
                     }
@@ -923,11 +855,11 @@ export component SettingsScreen inherits Rectangle {
                 Row {
                     label: "Kick";
                     hint: "Your channel's name";
-                    LineEdit {
+                    TextField {
                         width: 260px;
                         text: root.model.chat-kick;
                         placeholder-text: "channel name";
-                        accessible-label: "Kick channel";
+                        label: "Kick channel";
                         accepted(text) => { root.set-chat("kick", text); }
                         changed has-focus => { if !self.has-focus && self.text != root.model.chat-kick { root.set-chat("kick", self.text); } }
                     }
@@ -970,7 +902,7 @@ export component SettingsScreen inherits Rectangle {
                     hint: "In OBS: Docks, Custom Browser Docks, paste this address. Keep it private: it can run Panic.";
                     HorizontalLayout {
                         spacing: 8px;
-                        panel-field := LineEdit {
+                        panel-field := TextField {
                             read-only: true;
                             text: root.model.panel;
                             width: 200px;
@@ -993,11 +925,11 @@ export component SettingsScreen inherits Rectangle {
                     hint: "Only if OBS's own settings file can't be read. Kept on this PC only.";
                     HorizontalLayout {
                         spacing: 8px;
-                        password := LineEdit {
+                        password := TextField {
                             width: 200px;
                             input-type: InputType.password;
                             placeholder-text: "From OBS's settings";
-                            accessible-label: "OBS's password";
+                            label: "OBS's password";
                             accepted(text) => {
                                 root.set-password(text);
                                 self.text = "";
@@ -1059,7 +991,7 @@ export component SettingsScreen inherits Rectangle {
                 Row {
                     label: "Mic to watch";
                     hint: "From OBS";
-                    ComboBox {
+                    Select {
                         width: 240px;
                         model: root.model.sources;
                         current-value: root.model.guard-source;
@@ -1070,7 +1002,7 @@ export component SettingsScreen inherits Rectangle {
                 Row {
                     label: "Talking while muted for";
                     hint: "Before it warns you";
-                    ComboBox {
+                    Select {
                         width: 160px;
                         model: root.model.talk-choices;
                         current-value: root.model.talk;
@@ -1081,7 +1013,7 @@ export component SettingsScreen inherits Rectangle {
                 Row {
                     label: "Silent while live for";
                     hint: "Before it warns you";
-                    ComboBox {
+                    Select {
                         width: 160px;
                         model: root.model.silent-choices;
                         current-value: root.model.silent;
@@ -1195,7 +1127,7 @@ export component SettingsScreen inherits Rectangle {
                 Row {
                     label: "Count down first";
                     hint: "Go live here counts down, with Cancel, before the stream starts";
-                    ComboBox {
+                    Select {
                         width: 160px;
                         model: ["Off", "3 seconds", "5 seconds", "10 seconds"];
                         current-value: root.model.countdown;
@@ -1218,15 +1150,15 @@ export component SettingsScreen inherits Rectangle {
                         spacing: 8px;
                         padding-top: 8px;
                         padding-bottom: 8px;
-                        LineEdit {
-                            accessible-label: "Part " + (index + 1) + " name";
+                        TextField {
+                            label: "Part " + (index + 1) + " name";
                             text: part.name;
                             accepted(text) => { root.plan-change(index, "name", text); }
                             changed has-focus => { if !self.has-focus && self.text != part.name { root.plan-change(index, "name", self.text); } }
                         }
-                        LineEdit {
+                        TextField {
                             width: 64px;
-                            accessible-label: "Part " + (index + 1) + " minutes";
+                            label: "Part " + (index + 1) + " minutes";
                             input-type: number;
                             text: part.minutes;
                             accepted(text) => { root.plan-change(index, "minutes", text); }
@@ -1237,7 +1169,7 @@ export component SettingsScreen inherits Rectangle {
                             color: Theme.text-2;
                             vertical-alignment: center;
                         }
-                        ComboBox {
+                        Select {
                             width: 180px;
                             model: root.model.plan-scenes;
                             current-value: part.scene == "" ? root.model.plan-scenes[0] : part.scene;
@@ -1482,7 +1414,7 @@ export component SettingsScreen inherits Rectangle {
                 Row {
                     label: "Show the mic light";
                     hint: "A small light on top of everything: Muted in red when OBS says so. Clicks go through it";
-                    ComboBox {
+                    Select {
                         width: 180px;
                         model: ["Off", "Always", "Only while muted"];
                         current-value: root.model.mic-light;
@@ -1493,7 +1425,7 @@ export component SettingsScreen inherits Rectangle {
                 Row {
                     label: "Corner";
                     hint: "Of your main screen, for the mic light. A game in exclusive full screen hides both: use borderless or windowed";
-                    ComboBox {
+                    Select {
                         width: 180px;
                         model: ["Top right", "Top left", "Bottom right", "Bottom left"];
                         current-value: root.model.mic-light-at;
@@ -1540,7 +1472,7 @@ export component SettingsScreen inherits Rectangle {
                 Row {
                     label: "When you close the window";
                     hint: "Keep running: phones, Panic (Ctrl+Alt+P) and Mic Guard keep working from the tray. Quit stops them.";
-                    ComboBox {
+                    Select {
                         width: 160px;
                         model: ["Ask me", "Keep running", "Quit"];
                         current-value: root.model.on-close;
@@ -1600,7 +1532,7 @@ export component SettingsScreen inherits Rectangle {
                 Row {
                     label: "Effects";
                     hint: root.model.effects-note;
-                    ComboBox {
+                    Select {
                         width: 160px;
                         model: ["Auto", "Full", "Light"];
                         current-value: root.model.effects;
@@ -1731,7 +1663,7 @@ export component SettingsScreen inherits Rectangle {
                 Row {
                     label: "Contrast";
                     hint: "High makes words brighter and lines clearer. Every level stays readable";
-                    ComboBox {
+                    Select {
                         width: 160px;
                         model: ["Soft", "Normal", "High"];
                         current-value: root.model.contrast;
@@ -1742,7 +1674,7 @@ export component SettingsScreen inherits Rectangle {
                 Row {
                     label: "Keys";
                     hint: "Soft: a gentle fall of the key's colour. Solid: one flat tone. Outline: a thin line on the background";
-                    ComboBox {
+                    Select {
                         width: 160px;
                         model: ["Soft", "Solid", "Outline"];
                         current-value: root.model.key-style;
@@ -1800,7 +1732,7 @@ export component SettingsScreen inherits Rectangle {
                 Row {
                     label: "What happened list";
                     hint: "On the Home page. Kept in a file on this PC only";
-                    ComboBox {
+                    Select {
                         width: 160px;
                         model: ["Until I quit", "1 day", "7 days"];
                         current-value: root.model.log-keep;

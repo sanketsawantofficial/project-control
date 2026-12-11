@@ -1,9 +1,10 @@
 // Sounds: the person's own sound board, played on stream from a phone. Files stay on this
 // PC; phones only see the names.
-import { ScrollView, LineEdit } from "std-widgets.slint";
+import { ScrollView } from "std-widgets.slint";
 import { Theme, Icons } from "theme.slint";
+import { TextField, Switch } from "controls.slint";
 import { Button, Card } from "parts.slint";
-import { Switch } from "settings.slint";
+
 
 export struct SoundRow {
     id: string,
@@ -255,11 +256,11 @@ export component SoundsScreen inherits Rectangle {
                             HorizontalLayout {
                                 spacing: 12px;
                                 Text { text: "Group"; font-size: Theme.type-body; color: Theme.text; vertical-alignment: center; width: 110px; }
-                                LineEdit {
+                                TextField {
                                     width: 220px;
                                     text: row.group;
                                     placeholder-text: "Memes, Music…";
-                                    accessible-label: "Group for " + row.name;
+                                    label: "Group for " + row.name;
                                     accepted(text) => { root.group(row.id, text); }
                                 }
                                 Text { text: "Press Enter to keep it"; font-size: Theme.type-label; color: Theme.text-2; vertical-alignment: center; }

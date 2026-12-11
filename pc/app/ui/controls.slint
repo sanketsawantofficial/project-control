@@ -1,0 +1,535 @@
+// Form controls (plan 4.10): one professional standard for every box, list, tick and
+// switch in the window, after Fluent 2 and the owner's sample: a label above, a rounded
+// sunken field with an edge that shows (3:1), a bright accent ring on focus, a drop-down
+// list on a raised panel with the row under the mouse lit, and every state in words or
+// shape as well as colour.
+import { Theme, Icons } from "theme.slint";
+import { Icon } from "parts.slint";
+
+// The field's look, shared by the text box and the drop-down
+component FieldBox inherits Rectangle {
+    in property <bool> focused;
+    in property <bool> hovered;
+    in property <bool> enabled: true;
+    in property <bool> error;
+    height: 40px;
+    border-radius: Theme.radius-s;
+    background: root.enabled ? Theme.sunken : Theme.surface-1;
+    border-width: root.focused ? 2px : 1px;
+    border-color: root.error ? Theme.live : root.focused ? Theme.accent-hi : root.hovered && root.enabled ? Theme.text-3 : Theme.line-strong;
+    opacity: root.enabled ? 1 : 0.55;
+    animate border-color { duration: Theme.quick; }
+}
+
+// A one-line text box: an optional fixed start (https://) and unit at the end
+export component TextField inherits Rectangle {
+    in-out property <string> text;
+    in property <string> placeholder-text;
+    // Its name for screen readers, when no label is in sight
+    in property <string> label;
+    in property <string> prefix;
+    in property <string> suffix;
+    in property <InputType> input-type: InputType.text;
+    in property <bool> read-only;
+    in property <bool> enabled: true;
+    in property <bool> error;
+    out property <bool> has-focus: input.has-focus;
+    callback edited(string);
+    callback accepted(string);
+    forward-focus: input;
+    public function select-all() { input.select-all(); }
+    public function copy() { input.copy(); }
+    public function clear-selection() { input.clear-selection(); }
+    min-width: 96px;
+    height: 40px;
+    FieldBox {
+        width: 100%;
+        height: 100%;
+        focused: input.has-focus;
+        hovered: hover.has-hover;
+        enabled: root.enabled;
+        error: root.error;
+    }
+    hover := TouchArea {
+        mouse-cursor: MouseCursor.text;
+        clicked => { input.focus(); }
+    }
+    HorizontalLayout {
+        padding-left: 12px;
+        padding-right: 12px;
+        spacing: 6px;
+        if root.prefix != "": Text {
+            text: root.prefix;
+            font-size: Theme.type-body;
+            color: Theme.text-3;
+            vertical-alignment: center;
+        }
+        Rectangle {
+            horizontal-stretch: 1;
+            clip: true;
+            if root.text == "": Text {
+                x: 0;
+                width: parent.width;
+                height: parent.height;
+                text: root.placeholder-text;
+                font-size: Theme.type-body;
+                color: Theme.text-3;
+                vertical-alignment: center;
+                overflow: elide;
+                accessible-role: none;
+            }
+            input := TextInput {
+                x: 0;
+                width: parent.width;
+                height: parent.height;
+                text <=> root.text;
+                input-type: root.input-type;
+                read-only: root.read-only;
+                enabled: root.enabled;
+                single-line: true;
+                font-size: Theme.type-body;
+                color: Theme.text;
+                selection-background-color: Theme.accent-soft;
+                selection-foreground-color: Theme.text;
+                vertical-alignment: center;
+                accessible-label: root.label != "" ? root.label : root.placeholder-text;
+                edited => { root.edited(self.text); }
+                accepted => { root.accepted(self.text); }
+            }
+        }
+        if root.suffix != "": Text {
+            text: root.suffix;
+            font-size: Theme.type-body;
+            color: Theme.text-3;
+            vertical-alignment: center;
+        }
+    }
+}
+
+// A drop-down: the choice in a field with a chevron; its list on a raised panel, the row
+// under the mouse lit and the chosen one ticked. Enter, Space or an arrow opens it.
+export component Select inherits Rectangle {
+    in property <[string]> model;
+    in-out property <string> current-value;
+    in-out property <int> current-index: -1;
+    in property <bool> enabled: true;
+    callback selected(string);
+    property <bool> keyboard;
+    function choose(index: int) {
+        if index < 0 || index >= root.model.length { return; }
+        root.current-index = index;
+        root.current-value = root.model[index];
+        root.selected(root.model[index]);
+    }
+    min-width: 96px;
+    height: 40px;
+    accessible-role: combobox;
+    accessible-value: root.current-value;
+    accessible-enabled: root.enabled;
+    accessible-action-default => { list.show(); }
+    forward-focus: keys;
+    FieldBox {
+        width: 100%;
+        height: 100%;
+        focused: keys.has-focus && root.keyboard;
+        hovered: touch.has-hover;
+        enabled: root.enabled;
+    }
+    HorizontalLayout {
+        padding-left: 12px;
+        padding-right: 10px;
+        spacing: 8px;
+        Text {
+            horizontal-stretch: 1;
+            text: root.current-value;
+            font-size: Theme.type-body;
+            color: Theme.text;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+        Icon {
+            y: (parent.height - self.height) / 2;
+            path: "M6 9l6 6 6-6";
+            size: 16px;
+            color: Theme.text-2;
+        }
+    }
+    touch := TouchArea {
+        enabled: root.enabled;
+        mouse-cursor: pointer;
+        clicked => {
+            keys.focus();
+            list.show();
+        }
+    }
+    keys := FocusScope {
+        enabled: root.enabled;
+        focus-on-click: false;
+        focus-gained(reason) => { root.keyboard = reason == FocusReason.tab-navigation; }
+        focus-lost => { root.keyboard = false; }
+        key-pressed(event) => {
+            if event.text == Key.Return || event.text == " " {
+                list.show();
+                return accept;
+            }
+            if event.text == Key.DownArrow || event.text == Key.UpArrow {
+                list.show();
+                return accept;
+            }
+            return reject;
+        }
+    }
+    list := PopupWindow {
+        x: 0;
+        y: root.height + 4px;
+        width: max(root.width, 160px);
+        height: min(rows.preferred-height, 320px);
+        Rectangle {
+            border-radius: Theme.radius-m;
+            border-width: 1px;
+            border-color: Theme.line-2;
+            background: Theme.dialog;
+            drop-shadow-offset-y: 8px;
+            drop-shadow-blur: Theme.light ? 0px : 24px;
+            drop-shadow-color: Theme.shadow;
+            clip: true;
+            accessible-role: AccessibleRole.list;
+            Flickable {
+                content-height: rows.preferred-height;
+                rows := VerticalLayout {
+                    padding: 4px;
+                    spacing: 2px;
+                    for item[index] in root.model: opt := Rectangle {
+                        property <bool> chosen: root.current-index >= 0 ? index == root.current-index : item == root.current-value;
+                        height: 36px;
+                        border-radius: Theme.radius-s - 2px;
+                        background: row-touch.has-hover ? Theme.surface-3 : self.chosen ? Theme.accent-soft : transparent;
+                        accessible-role: AccessibleRole.list-item;
+                        accessible-label: item;
+                        accessible-item-selected: self.chosen;
+                        accessible-action-default => { root.choose(index); }
+                        HorizontalLayout {
+                            padding-left: 10px;
+                            padding-right: 10px;
+                            spacing: 8px;
+                            Text {
+                                horizontal-stretch: 1;
+                                text: item;
+                                font-size: Theme.type-body;
+                                font-weight: opt.chosen ? 600 : 400;
+                                color: Theme.text;
+                                vertical-alignment: center;
+                                overflow: elide;
+                            }
+                            if opt.chosen: Icon {
+                                y: (parent.height - self.height) / 2;
+                                path: Icons.check;
+                                size: 16px;
+                                color: Theme.link;
+                            }
+                        }
+                        row-touch := TouchArea {
+                            mouse-cursor: pointer;
+                            clicked => { root.choose(index); }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+// A tick box with its words: empty, ticked, or part (some of a group ticked)
+export component Check inherits Rectangle {
+    in property <string> text;
+    in-out property <bool> checked;
+    in property <bool> partial;
+    in property <bool> enabled: true;
+    callback toggled();
+    property <bool> keyboard;
+    function flip() {
+        if !root.enabled { return; }
+        root.checked = !root.checked;
+        root.toggled();
+    }
+    min-height: 32px;
+    accessible-role: checkbox;
+    accessible-label: root.text;
+    accessible-checkable: true;
+    accessible-checked: root.checked;
+    accessible-enabled: root.enabled;
+    accessible-action-default => { root.flip(); }
+    forward-focus: keys;
+    opacity: root.enabled ? 1 : 0.55;
+    HorizontalLayout {
+        spacing: 10px;
+        Rectangle {
+            width: 20px;
+            height: 20px;
+            y: (parent.height - self.height) / 2;
+            border-radius: 5px;
+            border-width: root.checked || root.partial ? 0px : 1.5px;
+            border-color: touch.has-hover ? Theme.text-2 : Theme.line-strong;
+            background: root.checked || root.partial ? Theme.accent : Theme.sunken;
+            if root.checked && !root.partial: Icon {
+                path: Icons.check;
+                size: 14px;
+                stroke: 2.4px;
+                color: #FFFFFF;
+            }
+            if root.partial: Rectangle {
+                width: 10px;
+                height: 2px;
+                border-radius: 1px;
+                background: #FFFFFF;
+            }
+            Rectangle {
+                x: -3px;
+                y: -3px;
+                width: parent.width + 6px;
+                height: parent.height + 6px;
+                border-radius: 8px;
+                border-width: keys.has-focus && root.keyboard ? 2px : 0px;
+                border-color: Theme.focus;
+            }
+        }
+        if root.text != "": Text {
+            text: root.text;
+            font-size: Theme.type-body;
+            color: Theme.text;
+            vertical-alignment: center;
+            wrap: word-wrap;
+            horizontal-stretch: 1;
+        }
+    }
+    touch := TouchArea {
+        enabled: root.enabled;
+        mouse-cursor: pointer;
+        clicked => { root.flip(); }
+    }
+    keys := FocusScope {
+        enabled: root.enabled;
+        focus-on-click: false;
+        focus-gained(reason) => { root.keyboard = reason == FocusReason.tab-navigation; }
+        focus-lost => { root.keyboard = false; }
+        key-pressed(event) => {
+            if event.text == " " {
+                root.flip();
+                return accept;
+            }
+            return reject;
+        }
+    }
+}
+
+// A row of two to five choices, one picked: the picked one raised (Fluent's segmented)
+export component Segmented inherits Rectangle {
+    in property <[string]> choices;
+    in-out property <int> picked;
+    in property <string> label;
+    callback pick(int);
+    width: seg-row.preferred-width;
+    height: 40px;
+    border-radius: Theme.radius-s;
+    background: Theme.sunken;
+    border-width: 1px;
+    border-color: Theme.line-strong;
+    accessible-role: AccessibleRole.tab-list;
+    accessible-label: root.label;
+    seg-row := HorizontalLayout {
+        padding: 3px;
+        spacing: 2px;
+        for choice[index] in root.choices: Rectangle {
+            property <bool> on: index == root.picked;
+            width: seg-text.preferred-width + 28px;
+            border-radius: Theme.radius-s - 3px;
+            background: self.on ? Theme.surface-3 : seg-touch.has-hover ? Theme.hover : transparent;
+            border-width: self.on ? 1px : 0px;
+            border-color: Theme.line-2;
+            accessible-role: tab;
+            accessible-label: choice;
+            accessible-item-selected: self.on;
+            accessible-action-default => {
+                root.picked = index;
+                root.pick(index);
+            }
+            seg-text := Text {
+                text: choice;
+                font-size: Theme.type-label;
+                font-weight: parent.on ? 600 : 500;
+                color: parent.on ? Theme.text : Theme.text-2;
+            }
+            seg-touch := TouchArea {
+                mouse-cursor: pointer;
+                clicked => {
+                    root.picked = index;
+                    root.pick(index);
+                }
+            }
+        }
+    }
+}
+
+// A number with − and +, and its unit: "100 %"
+export component Stepper inherits Rectangle {
+    in property <int> value;
+    in property <int> step: 5;
+    in property <int> minimum: 0;
+    in property <int> maximum: 100;
+    in property <string> unit;
+    in property <string> label;
+    callback changed-to(int);
+    width: 148px;
+    height: 40px;
+    border-radius: Theme.radius-s;
+    background: Theme.sunken;
+    border-width: 1px;
+    border-color: Theme.line-strong;
+    accessible-role: spinbox;
+    accessible-label: root.label;
+    accessible-value: root.value + " " + root.unit;
+    accessible-action-increment => { root.changed-to(min(root.maximum, root.value + root.step)); }
+    accessible-action-decrement => { root.changed-to(max(root.minimum, root.value - root.step)); }
+    HorizontalLayout {
+        padding: 3px;
+        Rectangle {
+            width: 34px;
+            border-radius: Theme.radius-s - 3px;
+            background: minus.has-hover ? Theme.hover : transparent;
+            opacity: root.value > root.minimum ? 1 : 0.4;
+            Text { text: "−"; font-size: Theme.type-subtitle; color: Theme.text; }
+            minus := TouchArea {
+                mouse-cursor: pointer;
+                clicked => { root.changed-to(max(root.minimum, root.value - root.step)); }
+            }
+        }
+        Text {
+            horizontal-stretch: 1;
+            text: root.value + (root.unit == "" ? "" : " " + root.unit);
+            font-size: Theme.type-body;
+            font-weight: 600;
+            color: Theme.text;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+        }
+        Rectangle {
+            width: 34px;
+            border-radius: Theme.radius-s - 3px;
+            background: plus.has-hover ? Theme.hover : transparent;
+            opacity: root.value < root.maximum ? 1 : 0.4;
+            Text { text: "+"; font-size: Theme.type-subtitle; color: Theme.text; }
+            plus := TouchArea {
+                mouse-cursor: pointer;
+                clicked => { root.changed-to(min(root.maximum, root.value + root.step)); }
+            }
+        }
+    }
+}
+
+// A tag: a short word on a coloured chip, with × to take it off
+export component Tag inherits Rectangle {
+    in property <string> text;
+    in property <bool> removable: true;
+    callback remove();
+    height: 28px;
+    width: tag-row.preferred-width;
+    border-radius: 14px;
+    background: Theme.accent-soft;
+    border-width: 1px;
+    border-color: Theme.accent-line;
+    tag-row := HorizontalLayout {
+        padding-left: 10px;
+        padding-right: root.removable ? 4px : 10px;
+        spacing: 4px;
+        Text {
+            text: root.text;
+            font-size: Theme.type-label;
+            font-weight: 600;
+            color: Theme.link;
+            vertical-alignment: center;
+        }
+        if root.removable: Rectangle {
+            width: 22px;
+            border-radius: 11px;
+            background: tag-x.has-hover ? Theme.hover : transparent;
+            accessible-role: button;
+            accessible-label: "Remove " + root.text;
+            accessible-action-default => { root.remove(); }
+            Icon { path: Icons.close; size: 12px; color: Theme.link; }
+            tag-x := TouchArea {
+                mouse-cursor: pointer;
+                clicked => { root.remove(); }
+            }
+        }
+    }
+}
+
+// An on/off switch, with its word beside it: never colour alone
+export component Switch {
+    in property <bool> on;
+    in property <string> label;
+    callback toggled(bool);
+    property <bool> keyboard;
+    min-width: 92px;
+    height: 32px;
+    accessible-role: switch;
+    accessible-label: root.label;
+    accessible-checkable: true;
+    accessible-checked: root.on;
+    accessible-action-default => { root.toggled(!root.on); }
+    forward-focus: focus;
+    HorizontalLayout {
+        spacing: 12px;
+        alignment: end;
+        Text {
+            text: root.on ? "On" : "Off";
+            font-size: Theme.type-label;
+            font-weight: 600;
+            color: root.on ? Theme.ok-text : Theme.text-2;
+            vertical-alignment: center;
+        }
+        Rectangle {
+            width: 44px;
+            height: 24px;
+            y: (parent.height - self.height) / 2;
+            border-radius: 12px;
+            border-width: root.on ? 0px : 1px;
+            border-color: Theme.line-strong;
+            background: root.on ? Theme.accent : Theme.surface-3;
+            Rectangle {
+                width: 18px;
+                height: 18px;
+                y: 3px;
+                x: root.on ? parent.width - self.width - 3px : 3px;
+                border-radius: 9px;
+                background: root.on ? #FFFFFF : Theme.text-2;
+                animate x { duration: Theme.light || Theme.still ? 0ms : 120ms; }
+            }
+            Rectangle {
+                x: -3px;
+                y: -3px;
+                width: parent.width + 6px;
+                height: parent.height + 6px;
+                border-radius: 15px;
+                border-width: focus.has-focus && root.keyboard ? 2px : 0px;
+                border-color: Theme.focus;
+            }
+        }
+    }
+    TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.toggled(!root.on); }
+    }
+    focus := FocusScope {
+        focus-on-click: false;
+        focus-gained(reason) => { root.keyboard = reason == FocusReason.tab-navigation; }
+        focus-lost => { root.keyboard = false; }
+        key-pressed(event) => {
+            if (event.text == Key.Return || event.text == " ") {
+                root.toggled(!root.on);
+                return accept;
+            }
+            return reject;
+        }
+    }
+}
