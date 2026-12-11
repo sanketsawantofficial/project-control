@@ -178,43 +178,89 @@
     });
   }
 
-  // Try it here: a pretend deck. It changes this page only; nothing is sent anywhere.
+  // Try it here: a pretend deck and a pretend stream. It changes this page only; nothing is sent anywhere.
   var tryBox = document.getElementById('try');
   if (tryBox) {
     tryBox.hidden = false;
-    var pretend = {scene: 'Gaming', muted: false, hidden: false};
+    var names = {soon: 'Starting soon', gaming: 'Gameplay', brb: 'Be right back', chat: 'Just chatting'};
+    var pretend = {scene: 'gaming', muted: false, hidden: false, cam: true, rec: false, talking: false};
     var bit = function (id) { return document.getElementById(id); };
+    var stream = bit('try-stream');
+    var toastTimer = 0;
+    var toast = function (words) {
+      var t = bit('try-toast');
+      t.textContent = words;
+      t.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(function () { t.classList.remove('show'); }, 1800);
+    };
     var draw = function () {
       var keys = tryBox.querySelectorAll('[data-try="scene"]');
       for (var k = 0; k < keys.length; k++) {
-        var on = keys[k].getAttribute('data-scene') === pretend.scene;
-        keys[k].setAttribute('aria-pressed', on ? 'true' : 'false');
-        keys[k].querySelector('small').textContent = on ? 'On air' : 'Scene';
+        keys[k].setAttribute('aria-pressed', keys[k].getAttribute('data-scene') === pretend.scene ? 'true' : 'false');
       }
-      tryBox.querySelector('.try-key[data-try="mic"]').setAttribute('aria-pressed', pretend.muted ? 'true' : 'false');
+      tryBox.querySelector('[data-try="cam"]').setAttribute('aria-pressed', pretend.cam ? 'true' : 'false');
+      tryBox.querySelector('[data-try="rec"]').setAttribute('aria-pressed', pretend.rec ? 'true' : 'false');
+      var mic = tryBox.querySelector('.try-dock [data-try="mic"]');
+      mic.setAttribute('aria-pressed', pretend.muted ? 'true' : 'false');
+      mic.setAttribute('aria-label', pretend.muted ? 'Mic: muted' : 'Mic: on');
       bit('try-mic').textContent = pretend.muted ? 'Muted' : 'On';
       tryBox.querySelector('[data-try="panic"]').setAttribute('aria-pressed', pretend.hidden ? 'true' : 'false');
-      bit('try-panic').textContent = pretend.hidden ? 'Bring back' : 'Hide everything';
+      bit('try-panic').textContent = pretend.hidden ? 'Undo' : 'Panic';
+      stream.setAttribute('data-scene', pretend.scene);
+      stream.classList.toggle('hidden-all', pretend.hidden);
+      stream.classList.toggle('muted', pretend.muted);
+      stream.classList.toggle('talking', pretend.talking && !pretend.muted);
+      stream.classList.toggle('no-cam', !pretend.cam);
       tryBox.classList.toggle('hidden-all', pretend.hidden);
-      bit('try-line').textContent = pretend.hidden ? 'Live · Everything hidden' : 'Live · Scene: ' + pretend.scene;
-      if (!pretend.muted) { bit('try-banner').hidden = true; }
+      bit('try-rec').hidden = !pretend.rec;
+      bit('try-micword').textContent = pretend.muted ? 'Muted' : 'Mic on';
+      var line = pretend.hidden ? 'Everything hidden · Undo brings it back' : 'On air · ' + names[pretend.scene];
+      bit('try-line').textContent = line;
+      bit('try-say').textContent = pretend.hidden ? 'Stream shows a safe screen, mic muted' : 'Scene: ' + names[pretend.scene] + (pretend.muted ? ', mic muted' : '');
+      if (!pretend.muted || pretend.hidden) { bit('try-banner').hidden = true; }
+      tryBox.querySelector('.try-phone').classList.toggle('warn', !bit('try-banner').hidden);
     };
+    // As in the app, a key lights up only once the stream confirms it: a short wait first
+    var confirm = function (key, change) {
+      key.classList.add('busy');
+      setTimeout(function () { key.classList.remove('busy'); change(); draw(); }, 120);
+    };
+    var talkTimer = 0;
     tryBox.addEventListener('click', function (event) {
       var key = event.target.closest('[data-try]');
       if (!key) { return; }
       var what = key.getAttribute('data-try');
-      if (what === 'scene' && !pretend.hidden) { pretend.scene = key.getAttribute('data-scene'); }
-      if (what === 'mic') { pretend.muted = !pretend.muted; }
-      if (what === 'panic') { pretend.hidden = !pretend.hidden; }
-      if (what === 'clip') {
-        bit('try-clip').textContent = 'Saved';
-        setTimeout(function () { bit('try-clip').textContent = 'Replay'; }, 1500);
+      if (pretend.hidden && what !== 'panic' && what !== 'talk') { toast('Panic is on: press Undo first'); return; }
+      if (what === 'scene') { confirm(key, function () { pretend.scene = key.getAttribute('data-scene'); }); }
+      if (what === 'cam') { confirm(key, function () { pretend.cam = !pretend.cam; }); }
+      if (what === 'rec') { confirm(key, function () { pretend.rec = !pretend.rec; toast(pretend.rec ? 'Recording started' : 'Recording saved'); }); }
+      if (what === 'mic') { confirm(key, function () { pretend.muted = !pretend.muted; }); }
+      if (what === 'panic') {
+        confirm(key, function () {
+          if (pretend.hidden) { pretend.hidden = false; pretend.muted = pretend.wasMuted; toast('Back as it was'); } else { pretend.wasMuted = pretend.muted; pretend.hidden = true; pretend.muted = true; }
+        });
       }
-      draw();
+      if (what === 'clip') { confirm(key, function () { toast('Clip saved'); }); }
+      if (what === 'mark') { confirm(key, function () { toast('Marker added at ' + bit('try-time').textContent); }); }
+      if (what === 'sound') { confirm(key, function () { toast('Playing: Applause'); }); }
       if (what === 'talk') {
-        if (pretend.muted) { bit('try-banner').hidden = false; } else { bit('try-line').textContent = 'Mic is on: they hear you'; }
+        pretend.talking = true;
+        clearTimeout(talkTimer);
+        talkTimer = setTimeout(function () { pretend.talking = false; draw(); }, 2500);
+        if (pretend.muted && !pretend.hidden) { bit('try-banner').hidden = false; if (navigator.vibrate) { navigator.vibrate(120); } }
+        draw();
       }
     });
+    // The pretend stream's clock and the countdown on Starting soon
+    var seconds = 0;
+    var clock = function (n) { return Math.floor(n / 60) + ':' + ('0' + (n % 60)).slice(-2); };
+    setInterval(function () {
+      seconds += 1;
+      bit('try-time').textContent = clock(seconds);
+      bit('try-count').textContent = clock(Math.max(0, 120 - seconds % 121));
+    }, 1000);
+    draw();
   }
 
   // Did this help (docs pages): posts the page's name and the answer only when pressed.
