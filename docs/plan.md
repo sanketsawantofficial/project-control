@@ -269,4 +269,5 @@ The owner's wishes, oldest first, and the item each became.
 | 11 Dec | Panic fully customisable as in the old app, a vertical scene change included | 6.34 |
 | 11 Dec | Samples of the look wanted (Findexa, Elementor, SearchAtlas, pill tab bars, settings panels) | 4.15 |
 | 11 Dec | The logo like a streaming badge: a blocky KZ; then orange and black, more pixelated | 4.12 |
-| 11 Dec | Orange as the apps' default colour | 4.15, 6.27 |
+| 11 Dec | Orange as the apps' default colour, the warm amber of the owner's picture; a bolder KZ in a new letter shape | 4.15, 4.12 |
+| 11 Dec | Looks: AMOLED, Light and Dark only; the fold icon in the top bar is too small | 6.27, 6.19 |

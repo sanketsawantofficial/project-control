@@ -72,7 +72,7 @@ fn every_accent_keeps_white_words_and_links_readable_and_is_never_red_or_green()
 fn unknown_choices_fall_back_to_amoled_black_and_orange() {
     assert_eq!(look("pink").id, "amoled");
     assert_eq!(accent("red").id, "orange");
-    assert_eq!(look_id("Graphite"), "graphite");
+    assert_eq!(look_id("Dark"), "graphite");
     assert_eq!(accent_id("Blue"), "blue");
     assert_eq!(look_id("Nope"), "amoled");
     assert_eq!(look("midnight").name, "Midnight");

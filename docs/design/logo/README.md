@@ -1,6 +1,6 @@
 # The KreZ mark (plan 4.12)
 
-A pixel KZ, orange (`#FF6A1A`) on black (`#0C0C0E`), like a streaming platform's badge (owner, 11 Dec 2026: "orange and black, more pixelated"). It is drawn from scratch on a 64-unit grid: a 10 by 7 pixel KZ, 5 units a pixel, the Z's diagonal a staircase. The owner's samples set the style only; nothing was traced or copied.
+A bold pixel KZ, amber orange (`#F7931E`, the owner's reference picture) on black (`#0C0C0E`), like a streaming platform's badge (owner, 11 Dec 2026: "orange and black, more pixelated"). It is drawn from scratch on a 64-unit grid: a 13 by 9 pixel KZ, 4 units a pixel, every stroke two pixels thick, the Z's diagonal a staircase. The owner's samples set the style only; nothing was traced or copied.
 
 - `mark.svg`: the mark on its rounded tile (the website's `logo.svg`, every PNG and the PC `.ico`).
 - `mark-square.svg`: full bleed, the glyph inside the 66-unit safe circle (the maskable web icon).

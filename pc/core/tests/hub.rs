@@ -1716,7 +1716,7 @@ fn panic_asked_first_does_only_the_part_picked_and_never_a_new_step() {
 async fn phones_take_the_pcs_accent_and_contrast_unless_turned_off() {
     let mut r = rig().await;
     let deck = r.hub.deck_message();
-    assert_eq!(deck["look"]["accent"], "#B04A0C", "Orange to start with");
+    assert_eq!(deck["look"]["accent"], "#A4540A", "Orange to start with");
     assert_eq!(deck["look"]["contrast"], "normal");
     let mut settings = r.hub.settings();
     settings.accent = "custom".into();

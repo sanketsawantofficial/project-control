@@ -834,30 +834,23 @@ fn settings_model(view: &View) -> SettingsModel {
         key_style: crate::looks::key_style_words(&settings.key_style).into(),
         look_on_phones: settings.look_on_phones,
         windows_bar: settings.windows_bar,
-        // System first, then the shown looks (plan 6.27): System is drawn half light
+        // AMOLED, Light and Dark only (owner, 11 Dec)
         look_cards: model({
             let rgb = |c: crate::looks::Rgb| slint::Color::from_argb_encoded(0xFF00_0000 | c);
-            let (dark, light) = (crate::looks::look("amoled"), crate::looks::look("daylight"));
-            std::iter::once(LookCard {
-                name: "System".into(),
-                bg: rgb(dark.bg),
-                side: rgb(light.sidebar.0),
-                card: rgb(dark.card.0),
-                text: rgb(dark.text),
-                muted: rgb(dark.text_2),
-            })
-            .chain(crate::looks::SHOWN_LOOKS.iter().map(|id| {
-                let look = crate::looks::look(id);
-                LookCard {
-                    name: look.name.into(),
-                    bg: rgb(look.bg),
-                    side: rgb(look.sidebar.0),
-                    card: rgb(look.card.0),
-                    text: rgb(look.text),
-                    muted: rgb(look.text_2),
-                }
-            }))
-            .collect()
+            crate::looks::SHOWN_LOOKS
+                .iter()
+                .map(|id| {
+                    let look = crate::looks::look(id);
+                    LookCard {
+                        name: look.name.into(),
+                        bg: rgb(look.bg),
+                        side: rgb(look.sidebar.0),
+                        card: rgb(look.card.0),
+                        text: rgb(look.text),
+                        muted: rgb(look.text_2),
+                    }
+                })
+                .collect()
         }),
         accent_dots: model(
             crate::looks::ACCENTS

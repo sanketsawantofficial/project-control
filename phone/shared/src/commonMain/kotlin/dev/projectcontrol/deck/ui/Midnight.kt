@@ -102,6 +102,6 @@ object MidnightBase {
     val text = Color(0xFFF0EEF8)
     val text2 = Color(0xFFACA7C0)
     val text3 = Color(0xFF918BA8)
-    val accent = Color(0xFFB04A0C)
-    val link = Color(0xFFDBAE92)
+    val accent = Color(0xFFA4540A)
+    val link = Color(0xFFD6B291)
 }
