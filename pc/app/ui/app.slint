@@ -1233,6 +1233,8 @@ export component AppWindow inherits Window {
     callback remove-key();
     callback add-page();
     callback rename-page(string);
+    callback set-page-icon(string);
+    callback set-deck-icon(string);
     callback remove-page();
     callback add-deck();
     callback add-deck-from(string, string);
@@ -1716,6 +1718,8 @@ export component AppWindow inherits Window {
                 remove-key => { root.remove-key(); }
                 add-page => { root.add-page(); }
                 rename-page(name) => { root.rename-page(name); }
+                set-page-icon(name) => { root.set-page-icon(name); }
+                set-deck-icon(name) => { root.set-deck-icon(name); }
                 remove-page => { root.remove-page(); }
                 add-deck => { root.add-deck(); }
                 add-deck-from(id, name) => { root.add-deck-from(id, name); }

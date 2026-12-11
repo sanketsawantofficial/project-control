@@ -286,11 +286,13 @@ fn deck_model(view: &View, desk: &mut Desk) -> DeckModel {
                 name: pages[*index].name.as_str().into(),
                 kind: "page".into(),
                 hidden: false,
+                icon: crate::icons::tab_icon(&pages[*index].icon).into(),
             },
             Tab::Extra(name) => TabItem {
                 name: if *name == "sounds" { "Sounds" } else { "Chat" }.into(),
                 kind: (*name).into(),
                 hidden: profile.hide_tabs.iter().any(|h| h == name),
+                icon: SharedString::new(),
             },
         })
         .collect();
@@ -376,6 +378,22 @@ fn deck_model(view: &View, desk: &mut Desk) -> DeckModel {
                 .profiles
                 .iter()
                 .map(|p| p.name.as_str().into())
+                .collect(),
+        ),
+        deck_icons: model(
+            settings
+                .profiles
+                .iter()
+                .map(|p| crate::icons::tab_icon(&p.icon).into())
+                .collect(),
+        ),
+        tab_icons: model(
+            crate::icons::TAB_ICONS
+                .iter()
+                .map(|name| IconChoice {
+                    name: (*name).into(),
+                    path: crate::icons::icon(name).into(),
+                })
                 .collect(),
         ),
         deck: deck as i32,
@@ -2664,6 +2682,18 @@ fn connect_deck(window: &AppWindow, engine: &Engine) {
         }
     });
     window.on_remove_page(on(|window| edit(window, true, Editor::remove_page)));
+    let weak = window.as_weak();
+    window.on_set_page_icon(move |name| {
+        if let Some(window) = weak.upgrade() {
+            edit(&window, true, |editor| editor.set_page_icon(&name));
+        }
+    });
+    let weak = window.as_weak();
+    window.on_set_deck_icon(move |name| {
+        if let Some(window) = weak.upgrade() {
+            edit(&window, true, |editor| editor.set_deck_icon(&name));
+        }
+    });
     let weak = window.as_weak();
     window.on_tab_picked(move |index| {
         let Some(window) = weak.upgrade() else {

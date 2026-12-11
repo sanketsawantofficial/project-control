@@ -238,6 +238,8 @@ pub struct Page {
     pub id: String,
     pub name: String,
     pub keys: Vec<Key>,
+    /// Its tab's icon by name (plan 6.30), or empty for none.
+    pub icon: String,
 }
 
 impl Page {
@@ -246,15 +248,20 @@ impl Page {
             id: new_id(),
             name: name.to_string(),
             keys,
+            icon: String::new(),
         }
     }
 
     pub fn to_json(&self) -> Value {
-        json!({
+        let mut data = json!({
             "id": self.id,
             "name": self.name,
             "keys": self.keys.iter().map(Key::to_json).collect::<Vec<_>>(),
-        })
+        });
+        if !self.icon.is_empty() {
+            data["icon"] = json!(self.icon);
+        }
+        data
     }
 }
 
@@ -302,6 +309,8 @@ fn minutes(clock: &str) -> u32 {
 pub struct Profile {
     pub id: String,
     pub name: String,
+    /// Its tab's icon by name (plan 6.30), or empty for the deck icon.
+    pub icon: String,
     pub pages: Vec<Page>,
     /// Program file names that bring this deck to the phone when they come to the front.
     pub apps: Vec<String>,
@@ -435,6 +444,7 @@ impl Profile {
 
     pub fn new(name: &str, pages: Vec<Page>) -> Profile {
         Profile {
+            icon: String::new(),
             id: new_id(),
             name: name.to_string(),
             pages,
@@ -452,6 +462,9 @@ impl Profile {
         let mut data = Map::new();
         data.insert("id".into(), json!(self.id));
         data.insert("name".into(), json!(self.name));
+        if !self.icon.is_empty() {
+            data.insert("icon".into(), json!(self.icon));
+        }
         if !self.apps.is_empty() || self.on_live || self.hours.is_some() {
             let mut switch = json!({"apps": self.apps, "live": self.on_live});
             if let Some(hours) = &self.hours {
@@ -1452,6 +1465,7 @@ fn profiles(raw: Option<&Value>, reader: &mut Reader) -> Vec<Profile> {
         };
         let (tab_order, hide_tabs) = tabs(profile.get("tabOrder"), profile.get("hideTabs"));
         profiles.push(Profile {
+            icon: tab_icon(profile.get("icon")),
             id,
             name,
             pages,
@@ -1465,6 +1479,19 @@ fn profiles(raw: Option<&Value>, reader: &mut Reader) -> Vec<Profile> {
         });
     }
     profiles
+}
+
+/// A tab's icon name: short letters, digits and dashes, else none. Never an error.
+fn tab_icon(raw: Option<&Value>) -> String {
+    raw.and_then(Value::as_str)
+        .filter(|name| {
+            name.len() <= 40
+                && name
+                    .chars()
+                    .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '.')
+        })
+        .unwrap_or_default()
+        .to_string()
 }
 
 /// A deck's tab order and hidden tabs, cleaned: unknown words dropped, never an error.
@@ -1663,7 +1690,13 @@ fn pages(raw: Option<&Value>, at: &str, in_folder: bool, reader: &mut Reader) ->
                 keys.push(key);
             }
         }
-        pages.push(Page { id, name, keys });
+        let icon = tab_icon(page.get("icon"));
+        pages.push(Page {
+            id,
+            name,
+            keys,
+            icon,
+        });
     }
     pages
 }

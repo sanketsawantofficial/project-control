@@ -846,6 +846,24 @@ impl Editor {
         Ok(())
     }
 
+    /// The page's tab icon (plan 6.30): one of the tab icons, or empty for none.
+    pub fn set_page_icon(&mut self, name: &str) -> Result<(), String> {
+        if !name.is_empty() && !crate::icons::TAB_ICONS.contains(&name) {
+            return Err("That icon can't be used on a tab".into());
+        }
+        self.page_mut().icon = name.to_string();
+        Ok(())
+    }
+
+    /// The deck's tab icon (plan 6.30): one of the tab icons, or empty for the deck icon.
+    pub fn set_deck_icon(&mut self, name: &str) -> Result<(), String> {
+        if !name.is_empty() && !crate::icons::TAB_ICONS.contains(&name) {
+            return Err("That icon can't be used on a tab".into());
+        }
+        self.profile_mut().icon = name.to_string();
+        Ok(())
+    }
+
     /// Remove the page being edited, with its keys. A deck keeps at least one page.
     pub fn remove_page(&mut self) -> Result<(), String> {
         if self.pages().len() <= 1 {

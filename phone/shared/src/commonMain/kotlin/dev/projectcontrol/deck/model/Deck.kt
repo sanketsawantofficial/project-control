@@ -34,9 +34,12 @@ data class Deck(
     val meColor: String = "",
     /** Their own picture as "picture:<id>" (plan 5.3); its pixels come as a key picture. */
     val mePicture: String = "",
+    /** Each deck's tab icon by name (plan 6.30), in the order of [decks]; empty for the deck icon. */
+    val deckIcons: List<String> = emptyList(),
 )
 
-data class Page(val id: String, val name: String, val keys: List<Key>)
+/** A page; [icon] is its tab's icon by name (plan 6.30), or empty for none. */
+data class Page(val id: String, val name: String, val keys: List<Key>, val icon: String = "")
 
 data class Key(
     val id: String,
@@ -98,6 +101,7 @@ fun readDeck(message: JsonObject): Deck? {
         meColor = (message["me"] as? JsonObject)?.text("color").orEmpty(),
         mePicture = (message["me"] as? JsonObject)?.text("picture").orEmpty()
             .takeIf { Regex("picture:[0-9a-f]{16}").matches(it) }.orEmpty(),
+        deckIcons = (message["profileIcons"] as? JsonArray).orEmpty().map { (it as? JsonPrimitive)?.contentOrNull.orEmpty().take(40) },
     )
 }
 
@@ -106,7 +110,7 @@ private fun words(value: Any?): List<String> =
 
 private fun pagesOf(value: Any?): List<Page> = (value as? JsonArray).orEmpty().mapNotNull { item ->
     val page = item as? JsonObject ?: return@mapNotNull null
-    Page(page.text("id").orEmpty(), page.text("name").orEmpty(), keysOf(page["keys"]))
+    Page(page.text("id").orEmpty(), page.text("name").orEmpty(), keysOf(page["keys"]), page.text("icon").orEmpty().take(40))
 }
 
 private fun keysOf(value: Any?): List<Key> = (value as? JsonArray).orEmpty().mapNotNull { item ->

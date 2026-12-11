@@ -82,10 +82,16 @@ export struct TabItem {
     kind: string,
     // Hidden on this deck's phones (Sounds and Chat only)
     hidden: bool,
+    // A page's own icon (plan 6.30), or empty
+    icon: string,
 }
 
 export struct DeckModel {
     decks: [string],
+    // Each deck's own icon (plan 6.30), or empty for the deck icon
+    deck-icons: [string],
+    // The icons a tab can wear
+    tab-icons: [IconChoice],
     deck: int,
     // The deck shown is the one on the phones
     in-use: bool,
@@ -780,8 +786,49 @@ component EditTab inherits Rectangle {
     }
 }
 
+// The icons a deck or page tab can wear (plan 6.30), six across, and No icon
+component TabIconGrid inherits Rectangle {
+    in property <[IconChoice]> choices;
+    callback chosen(string);
+    border-radius: Theme.radius-m;
+    border-width: 1px;
+    border-color: Theme.line-2;
+    background: Theme.surface-1;
+    drop-shadow-blur: 24px;
+    drop-shadow-color: Theme.shadow;
+    accessible-role: list;
+    accessible-label: "Icons";
+    VerticalLayout {
+        padding: 8px;
+        spacing: 6px;
+        GridLayout {
+            spacing: 4px;
+            for choice[index] in root.choices: Rectangle {
+                row: index / 6;
+                col: mod(index, 6);
+                width: 44px;
+                height: 44px;
+                border-radius: Theme.radius-s;
+                background: icon-touch.has-hover ? Theme.hover : transparent;
+                accessible-role: button;
+                accessible-label: choice.name;
+                accessible-action-default => { root.chosen(choice.name); }
+                Icon { path: choice.path; size: 20px; color: Theme.text; }
+                icon-touch := TouchArea { mouse-cursor: pointer; clicked => { root.chosen(choice.name); } }
+            }
+        }
+        MenuLine {
+            text: "No icon";
+            icon: Icons.close;
+            clicked => { root.chosen(""); }
+        }
+    }
+}
+
 component Tabs {
     in property <[string]> items;
+    in property <[string]> icons;
+    in property <[IconChoice]> icon-choices;
     in property <int> current;
     in property <string> label;
     in property <bool> editing;
@@ -789,6 +836,7 @@ component Tabs {
     callback picked(int);
     callback renamed(string);
     callback remove-asked;
+    callback icon-set(string);
     accessible-role: tab-list;
     accessible-label: root.label;
     property <int> menu-for: -1;
@@ -799,7 +847,7 @@ component Tabs {
         alignment: start;
         for item[index] in root.items: EditTab {
             name: item;
-            icon: Icons.deck;
+            icon: index < root.icons.length && root.icons[index] != "" ? root.icons[index] : Icons.deck;
             chosen: index == root.current;
             editing: root.editing;
             renaming: root.renaming && index == root.current;
@@ -819,6 +867,14 @@ component Tabs {
             }
         }
     }
+    deck-icons := PopupWindow {
+        x: root.menu-x;
+        y: root.menu-y;
+        TabIconGrid {
+            choices: root.icon-choices;
+            chosen(name) => { root.icon-set(name); }
+        }
+    }
     deck-menu := PopupWindow {
         x: root.menu-x;
         y: root.menu-y;
@@ -834,6 +890,14 @@ component Tabs {
                     clicked => {
                         root.picked(root.menu-for);
                         root.renaming = true;
+                    }
+                }
+                MenuLine {
+                    text: "Change icon";
+                    icon: Icons.deck;
+                    clicked => {
+                        root.picked(root.menu-for);
+                        deck-icons.show();
                     }
                 }
                 MenuLine {
@@ -866,6 +930,8 @@ component TabStrip {
     callback toggled(string);
     callback renamed(string);
     callback remove-asked;
+    in property <[IconChoice]> icon-choices;
+    callback icon-set(string);
     accessible-role: tab-list;
     accessible-label: "Pages on the phone";
     property <int> menu-for: -1;
@@ -877,7 +943,7 @@ component TabStrip {
         alignment: start;
         for item[index] in root.items: EditTab {
             name: item.name;
-            icon: item.kind == "page" ? "" : (item.hidden ? Icons.hide : (item.kind == "chat" ? Icons.chat : Icons.sound));
+            icon: item.kind == "page" ? item.icon : (item.hidden ? Icons.hide : (item.kind == "chat" ? Icons.chat : Icons.sound));
             dim: item.hidden;
             chosen: index == root.current;
             editing: root.editing;
@@ -896,6 +962,14 @@ component TabStrip {
                 root.menu-y = y - root.absolute-position.y + 4px;
                 tab-menu.show();
             }
+        }
+    }
+    page-icons := PopupWindow {
+        x: root.menu-x;
+        y: root.menu-y;
+        TabIconGrid {
+            choices: root.icon-choices;
+            chosen(name) => { root.icon-set(name); }
         }
     }
     tab-menu := PopupWindow {
@@ -931,6 +1005,14 @@ component TabStrip {
                     text: root.menu-item.hidden ? "Show on phones" : "Hide on phones";
                     icon: root.menu-item.hidden ? Icons.eye : Icons.hide;
                     clicked => { root.toggled(root.menu-item.kind); }
+                }
+                if root.menu-item.kind == "page": MenuLine {
+                    text: "Change icon";
+                    icon: Icons.deck;
+                    clicked => {
+                        root.picked(root.menu-for);
+                        page-icons.show();
+                    }
                 }
                 if root.menu-item.kind == "page": MenuLine {
                     text: "Remove page";
@@ -1791,6 +1873,8 @@ export component DeckScreen inherits Rectangle {
     callback remove-key();
     callback add-page();
     callback rename-page(string);
+    callback set-page-icon(string);
+    callback set-deck-icon(string);
     callback remove-page();
     callback add-deck();
     callback rename-deck(string);
@@ -2001,6 +2085,9 @@ export component DeckScreen inherits Rectangle {
                             picked(index) => { root.deck-picked(index); }
                             renaming <=> root.renaming-deck;
                             renamed(text) => { root.rename-deck(text); }
+                            icons: root.model.deck-icons;
+                            icon-choices: root.model.tab-icons;
+                            icon-set(name) => { root.set-deck-icon(name); }
                             remove-asked => { root.asking-deck = true; }
                         }
                     }
@@ -2034,6 +2121,8 @@ export component DeckScreen inherits Rectangle {
                             pages: root.model.pages.length;
                             renaming <=> root.renaming-page;
                             renamed(text) => { root.rename-page(text); }
+                            icon-choices: root.model.tab-icons;
+                            icon-set(name) => { root.set-page-icon(name); }
                             remove-asked => { root.remove-page(); }
                         }
                     }

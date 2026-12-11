@@ -158,6 +158,43 @@ pub static ICONS: &[(&str, &str)] = &[
     ("zoomOut", "M4 10.5A6.5 6.5 0 1 0 17 10.5A6.5 6.5 0 1 0 4 10.5 M15.5 15.5L21 21 M7.5 10.5L13.5 10.5"),
 ];
 
+/// Icons a deck or page tab can wear (plan 6.30), in the order the picker shows them.
+pub static TAB_ICONS: &[&str] = &[
+    "grid",
+    "stream",
+    "vertical",
+    "gamepad",
+    "mic",
+    "music",
+    "sound",
+    "chat",
+    "briefcase",
+    "calendar",
+    "code",
+    "brush",
+    "film",
+    "camera",
+    "headphones",
+    "star",
+    "heart",
+    "flame",
+    "rocket",
+    "trophy",
+    "home",
+    "coffee",
+    "users",
+    "bolt",
+];
+
+/// The path of a tab icon, or empty when it has none.
+pub fn tab_icon(name: &str) -> &'static str {
+    if TAB_ICONS.contains(&name) {
+        icon(name)
+    } else {
+        ""
+    }
+}
+
 /// The path of the icon with this name, or the plain app icon when there is none.
 pub fn icon(name: &str) -> &'static str {
     ICONS
