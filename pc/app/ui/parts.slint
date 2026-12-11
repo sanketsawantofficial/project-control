@@ -87,8 +87,18 @@ export component Icon {
 // Shown by Slint's own Tooltip after a short hover, never over the thing it explains.
 export component TipBox inherits Rectangle {
     in property <string> text;
-    width: min(280px, measure.preferred-width + 20px);
-    height: tip-text.preferred-height + 14px;
+    // Slint sizes its own tooltip box from these; left to the hidden one-line measure, a
+    // long tip drew an empty grey bar behind it (plan 6.17)
+    property <length> tip-width: min(280px, measure.preferred-width + 20px);
+    property <length> tip-height: tip-text.preferred-height + 14px;
+    width: tip-width;
+    height: tip-height;
+    preferred-width: tip-width;
+    preferred-height: tip-height;
+    min-width: tip-width;
+    max-width: tip-width;
+    min-height: tip-height;
+    max-height: tip-height;
     border-radius: Theme.radius-s - 2px;
     border-width: 1px;
     border-color: Theme.line-2;
