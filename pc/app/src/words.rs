@@ -1057,6 +1057,14 @@ pub fn fields(action: &Action, view: &View) -> Vec<FieldWords> {
                 FieldKind::Seconds => ("text", Vec::new(), "Seconds, up to 30"),
                 FieldKind::Minutes => ("text", Vec::new(), "Whole minutes, up to 120"),
                 FieldKind::Name => ("text", Vec::new(), ""),
+                FieldKind::Channel => (
+                    "choice",
+                    deck_core::actions::VOICEMEETER_CHANNELS
+                        .iter()
+                        .map(|c| c.to_string())
+                        .collect(),
+                    "",
+                ),
                 FieldKind::Times => ("text", Vec::new(), "How many times in all, 2 to 20"),
                 FieldKind::Program => (
                     "text",

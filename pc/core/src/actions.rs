@@ -20,7 +20,7 @@ pub const MEDIA_KEYS: [&str; 6] = [
 pub const MAX_WAIT_SECONDS: f64 = 30.0;
 
 /// The groups the editor shows actions in.
-pub const PACKS: [(&str, &str); 12] = [
+pub const PACKS: [(&str, &str); 15] = [
     ("obs", "OBS"),
     ("laptop", "This laptop"),
     ("clocks", "Timers and counters"),
@@ -33,6 +33,9 @@ pub const PACKS: [(&str, &str); 12] = [
     ("steps", "Steps"),
     ("vmix", "vMix"),
     ("streamlabs", "Streamlabs Desktop"),
+    ("voicemeeter", "VoiceMeeter"),
+    ("elgato", "Elgato light"),
+    ("homeassistant", "Home Assistant"),
 ];
 
 /// What a field holds, which says how it is checked and how the editor asks for it.
@@ -80,7 +83,15 @@ pub enum FieldKind {
     When,
     /// A short name in another app: a vMix function or input, a Streamlabs scene.
     Name,
+    /// A VoiceMeeter channel: one of [`VOICEMEETER_CHANNELS`].
+    Channel,
 }
+
+/// VoiceMeeter's channels as a key names them: its inputs (strips) and outputs (buses).
+pub const VOICEMEETER_CHANNELS: [&str; 16] = [
+    "Input 1", "Input 2", "Input 3", "Input 4", "Input 5", "Input 6", "Input 7", "Input 8",
+    "Output 1", "Output 2", "Output 3", "Output 4", "Output 5", "Output 6", "Output 7", "Output 8",
+];
 
 /// A Repeat step (plan 9.4) runs the steps above it at most this many times in all.
 pub const MAX_REPEAT: u32 = 20;

@@ -152,6 +152,9 @@ export struct SettingsModel {
     vmix-at: string,
     streamlabs-at: string,
     streamlabs-token: string,
+    elgato-at: string,
+    homeassistant-at: string,
+    homeassistant-token: string,
     // Decks read from a file, waiting for Add decks: one line per deck
     incoming: [string],
     // Keys in those decks to look at first: they run programs, type or press keys
@@ -609,7 +612,7 @@ export component SettingsScreen inherits Rectangle {
 
     // The jump list (plan 6.4), as VS Code and Windows Settings do: every section by
     // name, the one in view marked. Beside the page when there is room, else a menu.
-    property <[string]> titles: ["What you use", "Profile", "Chat on your phone", "OBS Studio", "Other streaming apps", "Panic", "Mic Guard", "Before you go live", "Show plan", "Security", "Decks in files and backups", "Alerts by the clock", "On top of your games", "Shortcuts", "The window", "Starting and updates", "Effects", "Look", "Privacy", "About", "Remove and reset"];
+    property <[string]> titles: ["What you use", "Profile", "Chat on your phone", "OBS Studio", "Other apps", "Panic", "Mic Guard", "Before you go live", "Show plan", "Security", "Decks in files and backups", "Alerts by the clock", "On top of your games", "Shortcuts", "The window", "Starting and updates", "Effects", "Look", "Privacy", "About", "Remove and reset"];
     property <[length]> tops: [sm.y, s0.y, s1.y, s2.y, sx.y, s3.y, s4.y, s5.y, s6.y, s7.y, s8.y, s9.y, s10.y, s11.y, s12.y, s13.y, s14.y, s15.y, s16.y, s17.y, s18.y];
     // A module switched off puts its section, and its line in the jump list, away
     property <[bool]> shown: [true, true, root.model.show-chat, root.model.show-obs, true, true, root.model.show-guard, root.model.show-obs, root.model.show-plan, true, true, root.model.show-alerts, root.model.show-games, root.model.show-shortcuts, true, true, true, true, true, true, true];
@@ -959,7 +962,7 @@ export component SettingsScreen inherits Rectangle {
             }
 
             sx := Section {
-                title: "Other streaming apps";
+                title: "Other apps";
                 note: "On this PC or your home network, never the internet";
                 icon: "M4 6h16v10H4z M8 20h8 M12 16v4";
                 Row {
@@ -1001,8 +1004,48 @@ export component SettingsScreen inherits Rectangle {
                         changed has-focus => { if !self.has-focus && self.text != root.model.streamlabs-token { root.set-connection("streamlabs.token", self.text); } }
                     }
                 }
+                Line { }
+                Row {
+                    label: "Elgato light";
+                    info: "A Key Light, Key Light Air or Ring Light. Its address is in Elgato's Control Center, under the light's settings.";
+                    hint: "Its address on your network: blank for off.";
+                    TextField {
+                        width: 260px;
+                        text: root.model.elgato-at;
+                        placeholder-text: "192.168.1.20";
+                        label: "Where the Elgato light is";
+                        accepted(text) => { root.set-connection("elgato", text); }
+                        changed has-focus => { if !self.has-focus && self.text != root.model.elgato-at { root.set-connection("elgato", self.text); } }
+                    }
+                }
+                Line { }
+                Row {
+                    label: "Home Assistant";
+                    hint: "Where it is: blank for off.";
+                    TextField {
+                        width: 260px;
+                        text: root.model.homeassistant-at;
+                        placeholder-text: "192.168.1.10:8123";
+                        label: "Where Home Assistant is";
+                        accepted(text) => { root.set-connection("homeassistant", text); }
+                        changed has-focus => { if !self.has-focus && self.text != root.model.homeassistant-at { root.set-connection("homeassistant", self.text); } }
+                    }
+                }
+                Row {
+                    label: "Its token";
+                    info: "In Home Assistant: your Profile, Security, Long-lived access tokens, Create token. It stays on this PC; phones never get it.";
+                    hint: "A long-lived access token.";
+                    TextField {
+                        width: 260px;
+                        text: root.model.homeassistant-token;
+                        input-type: InputType.password;
+                        label: "Home Assistant token";
+                        accepted(text) => { root.set-connection("homeassistant.token", text); }
+                        changed has-focus => { if !self.has-focus && self.text != root.model.homeassistant-token { root.set-connection("homeassistant.token", self.text); } }
+                    }
+                }
                 Note {
-                    text: "Keys only send each app a command, and say what it answered. Meld Studio has no public control yet.";
+                    text: "Keys only send each app a command, and say what it answered. VoiceMeeter needs nothing here: it only has to be open. Meld Studio and Philips Hue aren't here yet.";
                 }
             }
 
