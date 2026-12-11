@@ -119,7 +119,8 @@ export global Theme {
     out property <brush> warn-button: day ? @linear-gradient(180deg, #FFF6E0 0%, #FBEBC4 100%) : @linear-gradient(180deg, #33280F 0%, #2A200C 100%);
     // Behind a dialog, the dialog itself, and the shadows under raised things
     out property <color> scrim: day ? #1C1C1E59 : #05040ACC;
-    out property <color> dialog: day ? surface-1 : #1A1726;
+    // Pop-ups take the look's own surface, so they match the window (owner, 11 Dec)
+    out property <color> dialog: surface-1;
     out property <color> shadow: day ? #0000002E : #000000A0;
     out property <color> shadow-soft: day ? #0000001A : #00000080;
     // Words and marks on a solid colour (the accent, live red, Panic): white in every look
