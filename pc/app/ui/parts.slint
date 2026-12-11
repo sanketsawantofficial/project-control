@@ -716,3 +716,27 @@ export component InfoButton inherits Rectangle {
         TipBox { text: root.text; }
     }
 }
+
+// The KreZ mark (plan 4.12, docs/design/logo/, scripts/logo.mjs): a bold K whose arm
+// sweeps like the top of a Z, white on its black tile in both themes.
+export component Mark {
+    in property <length> size: 24px;
+    width: root.size;
+    height: root.size;
+    accessible-role: image;
+    accessible-label: "Logo";
+    Rectangle {
+        border-radius: root.size * 14 / 64;
+        background: #0B0B0E;
+        border-width: 1px;
+        border-color: #FFFFFF24;
+        Path {
+            width: 100%;
+            height: 100%;
+            viewbox-width: 64;
+            viewbox-height: 64;
+            fill: #F4F4F8;
+            commands: "M13 12h11v40H13z M28 12h24v9L23 46.8V34.4L38 21H28z M29 36.7l8-7.1L52 52H39.3z";
+        }
+    }
+}

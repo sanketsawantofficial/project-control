@@ -12,7 +12,7 @@ import "fonts/IBMPlexMono-SemiBold.ttf";
 import { Palette } from "std-widgets.slint";
 import { Theme, Icons } from "theme.slint";
 import { TextField, Select, Check, Switch } from "controls.slint";
-import { Icon, Dot, Chip, Button, LinkButton, NavItem, Toast, ModeStrip, Dialog, CloseButton, TipBox } from "parts.slint";
+import { Icon, Dot, Chip, Button, LinkButton, NavItem, Toast, ModeStrip, Dialog, CloseButton, TipBox, Mark } from "parts.slint";
 import { HomeScreen, HomeModel, Stat, CheckRow, CheckLine, PhoneRow, DeckRow, LogRow, StretchRow, TickRow } from "home.slint";
 import { AboutScreen } from "about.slint";
 import { PhonesScreen, PhoneItem } from "phones.slint";
@@ -417,17 +417,9 @@ component TopBar inherits Rectangle {
         x: Bar.fold-to + 8px;
         height: parent.height;
         spacing: 12px;
-        Rectangle {
+        Mark {
             y: (parent.height - self.height) / 2;
-            width: 24px;
-            height: 24px;
-            border-radius: 7px;
-            background: @linear-gradient(140deg, Theme.accent-hi 0%, Theme.accent-lo 100%);
-            Icon {
-                path: Icons.deck;
-                size: 14px;
-                color: #FFFFFF;
-            }
+            size: 24px;
         }
         Text {
             text: root.app-name;
@@ -1047,6 +1039,7 @@ component PairQuestion inherits Dialog {
 }
 
 export component AppWindow inherits Window {
+    icon: @image-url("images/app.png");
     in property <string> app-name;
     in property <string> version;
     in property <string> website;
