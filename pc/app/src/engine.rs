@@ -1389,8 +1389,9 @@ impl Engine {
         self.change_settings(|settings| settings.next_time = note);
     }
 
-    /// Put a stream's chapters on the clipboard, for the video's description.
-    pub fn copy_chapters(&self, started: i64) {
+    /// Put a stream's chapters on the clipboard, for the video's description: the
+    /// horizontal stream's, or the vertical one's (plan 6.23).
+    pub fn copy_chapters(&self, started: i64, vertical: bool) {
         let found = self
             .inner
             .view
@@ -1398,7 +1399,13 @@ impl Engine {
             .recaps
             .iter()
             .find(|kept| kept.started == started)
-            .map(|recap| recap::chapters(&recap.marks, recap.length()).text());
+            .map(|recap| {
+                if vertical {
+                    recap.vertical_chapters().text()
+                } else {
+                    recap.chapters().text()
+                }
+            });
         match found.map(|text| self.inner.laptop.copy_text(&text)) {
             Some(Ok(())) => self.toast(
                 true,

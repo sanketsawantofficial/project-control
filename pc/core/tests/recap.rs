@@ -55,7 +55,7 @@ fn marks_too_close_together_are_left_out_and_said() {
     assert_eq!(found.lines, ["00:00 Intro", "01:40 A", "05:00 C"]);
     assert_eq!(
         found.notes,
-        ["2 marks were under 10 seconds after another, so they're left out."]
+        ["2 moments were under 10 seconds after another, so they're left out."]
     );
 }
 
@@ -142,4 +142,37 @@ fn a_recap_keeps_each_scene_once_and_how_long_it_was_on() {
     live.ended = None;
     assert_eq!(live.stretches(1_800_004_950).last().unwrap().seconds, 50);
     assert_eq!(Recap::from_json(&recap.to_json()).unwrap(), recap);
+}
+
+#[test]
+fn scene_changes_and_marks_make_the_chapters_and_vertical_has_its_own() {
+    let mut recap = Recap::new(1000);
+    recap.scene(1000, "Starting soon");
+    recap.scene(1180, "Gameplay");
+    recap.mark(1600, "Mark key");
+    recap.scene(2200, "Just chatting");
+    recap.vertical_scene(1060, 1060, "V: Talk");
+    recap.vertical_scene(1500, 1060, "V: Game");
+    // The same scene again is not a change
+    assert!(!recap.vertical_scene(1600, 1060, "V: Game"));
+    recap.ended = Some(4000);
+    assert_eq!(
+        recap.chapters().lines,
+        [
+            "00:00 Starting soon",
+            "03:00 Gameplay",
+            "10:00 Mark 1",
+            "20:00 Just chatting"
+        ]
+    );
+    assert_eq!(
+        recap.vertical_chapters().lines,
+        ["00:00 V: Talk", "07:20 V: Game"]
+    );
+    assert_eq!(recap.vertical_chapters().notes.len(), 1);
+    let read = Recap::from_json(&recap.to_json()).unwrap();
+    assert_eq!(read, recap);
+    // A new vertical start begins its list again
+    recap.vertical_scene(3000, 2900, "V: Outro");
+    assert_eq!(recap.vertical.len(), 1);
 }

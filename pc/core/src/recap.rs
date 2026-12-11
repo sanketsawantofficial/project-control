@@ -44,6 +44,10 @@ pub struct Recap {
     pub catches: Vec<Moment>,
     /// The scene on air, each time OBS said it changed: when, and its name.
     pub scenes: Vec<Moment>,
+    /// The vertical stream (plan 6.23): when it went live, in seconds since 1970, and its
+    /// scene each time it changed, timed from that start.
+    pub vertical_started: Option<i64>,
+    pub vertical: Vec<Moment>,
 }
 
 /// One stretch of a stream on one scene: its name and how many seconds it lasted.
@@ -128,6 +132,41 @@ impl Recap {
         true
     }
 
+    /// The vertical stream's scene `name` on air `now`, live since `since`: noted only
+    /// when it changed. A new vertical start begins its list again.
+    pub fn vertical_scene(&mut self, now: i64, since: i64, name: &str) -> bool {
+        if self.vertical_started != Some(since) {
+            self.vertical_started = Some(since);
+            self.vertical.clear();
+        }
+        if name.is_empty() || self.vertical.last().is_some_and(|last| last.name == name) {
+            return false;
+        }
+        self.vertical.push(Moment {
+            at: (now - since).max(0),
+            name: name.to_string(),
+            from: String::new(),
+        });
+        true
+    }
+
+    /// The horizontal stream's chapters (plan 6.23): each scene change and each mark, in
+    /// time order. Mic taps and other small things never make a chapter.
+    pub fn chapters(&self) -> Chapters {
+        let mut moments = self.scenes.clone();
+        moments.extend(self.marks.iter().cloned());
+        chapters(&moments, self.length())
+    }
+
+    /// The vertical stream's chapters, from its scene changes.
+    pub fn vertical_chapters(&self) -> Chapters {
+        let length = match (self.ended, self.vertical_started) {
+            (Some(ended), Some(started)) => Some((ended - started).max(0)),
+            _ => None,
+        };
+        chapters(&self.vertical, length)
+    }
+
     /// The stream scene by scene, in order, up to its end (or `now` while live).
     pub fn stretches(&self, now: i64) -> Vec<Stretch> {
         let end = self.length().unwrap_or_else(|| self.offset(now));
@@ -159,6 +198,8 @@ impl Recap {
             "clips": list(&self.clips),
             "catches": list(&self.catches),
             "scenes": list(&self.scenes),
+            "verticalStarted": self.vertical_started,
+            "vertical": list(&self.vertical),
         })
     }
 
@@ -170,6 +211,8 @@ impl Recap {
             clips: moments(&value["clips"]),
             catches: moments(&value["catches"]),
             scenes: moments(&value["scenes"]),
+            vertical_started: value["verticalStarted"].as_i64(),
+            vertical: moments(&value["vertical"]),
         })
     }
 }
@@ -200,7 +243,7 @@ impl Chapters {
     }
 }
 
-/// The marks as YouTube chapters. The first starts at 00:00 (a mark in the first 10 s
+/// Moments (marks, scene changes) as YouTube chapters. The first starts at 00:00 (a mark in the first 10 s
 /// moves there; otherwise "Intro" is added); a mark under 10 s after the one before is
 /// left out, and the notes say so.
 pub fn chapters(marks: &[Moment], length: Option<i64>) -> Chapters {
@@ -238,15 +281,15 @@ pub fn chapters(marks: &[Moment], length: Option<i64>) -> Chapters {
     }
     let mut notes = Vec::new();
     if too_close == 1 {
-        notes.push("One mark was under 10 seconds after another, so it's left out.".into());
+        notes.push("One moment was under 10 seconds after another, so it's left out.".into());
     } else if too_close > 1 {
         notes.push(format!(
-            "{too_close} marks were under 10 seconds after another, so they're left out."
+            "{too_close} moments were under 10 seconds after another, so they're left out."
         ));
     }
     if kept.len() < CHAPTERS_NEEDED {
         notes.push(format!(
-            "YouTube needs {CHAPTERS_NEEDED} chapters or more. Tap Mark this moment during the stream to add them."
+            "YouTube needs {CHAPTERS_NEEDED} chapters or more: change scenes, or tap Mark this moment, during the stream."
         ));
     }
     Chapters {

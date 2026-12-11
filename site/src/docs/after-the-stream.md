@@ -1,8 +1,8 @@
 # After the stream
 
-When a stream ends, the PC app keeps a short record of it: your marks, the clips OBS saved, and what Mic Guard warned you about. Open it from **Home › Last stream › After the stream**. Home's **Last stream** card shows when it was and how long, each scene in order as a bar (named below with its time on air), where the marks, clips and Mic Guard's catches fell, and their counts.
+When a stream ends, the PC app keeps a short record of it: its scene changes and marks as chapters, the clips OBS saved, and what Mic Guard warned you about. Open it from **Streaming** in the sidebar (shown while the Streaming module is on), or from **Home › Last stream › After the stream**. Home's **Last stream** card shows when it was and how long, each scene in order as a bar (named below with its time on air), where the marks, clips and Mic Guard's catches fell, and their counts.
 
-![After the stream on the PC: chapters from your marks, clips and Mic Guard's catches](../img/pc/after.jpg)
+![The Streaming page on the PC: chapters from your scenes and marks, clips and Mic Guard's catches](../img/pc/after.jpg)
 
 ## Mark the good moments
 
@@ -12,11 +12,15 @@ When a stream ends, the PC app keeps a short record of it: your marks, the clips
 
 ## Chapters for YouTube
 
-1. Open **After the stream**. Pick the stream at the top if you streamed more than once.
-2. **Rename** each mark: "First match", "Giveaway".
-3. Press **Copy chapters** and paste them into your video's description.
+Every scene change and every mark becomes a chapter by itself, timed from when OBS went live. Mic taps and other small things never do.
 
-YouTube needs the first chapter at 00:00, three or more chapters, and each at least 10 seconds long. The app adds an **Intro** at 00:00 when your first mark is later, leaves out a mark under 10 seconds after another, and says so under the chapters.
+1. Open **Streaming**. Pick the stream at the top if you streamed more than once.
+2. **Rename** each mark under **Your marks**: "First match", "Giveaway". Scene chapters take the scene's name.
+3. Press **Copy** and paste the chapters into your video's description.
+
+Streaming vertically too (the Aitum Vertical plugin)? The vertical stream gets its own list, from its own scene changes, timed from when it went live: **Copy** beside **Vertical stream** copies those.
+
+YouTube needs the first chapter at 00:00, three or more chapters, and each at least 10 seconds long. The app adds an **Intro** at 00:00 when the first moment is later, leaves out a moment under 10 seconds after another, and says so under the chapters.
 
 ## Good to know
 

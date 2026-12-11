@@ -1173,7 +1173,7 @@ export component AppWindow inherits Window {
     out property <length> bar-search-x: root.bar-fold-x + Bar.fold + 8px;
     // Room is kept for the page's name between search and the chip
     out property <length> bar-search-w: max(0px, min(Bar.search-max, root.bar-chip-x - root.bar-search-x - 180px));
-    property <string> page-title: root.page == "home" ? "Home" : root.page == "deck" ? "Deck" : root.page == "sounds" ? "Sounds" : root.page == "routines" ? "Routines" : root.page == "phones" ? "Phones" : root.page == "settings" ? "Settings" : root.page == "about" ? "About" : "";
+    property <string> page-title: root.page == "home" ? "Home" : root.page == "deck" ? "Deck" : root.page == "sounds" ? "Sounds" : root.page == "routines" ? "Routines" : root.page == "after" ? "Streaming" : root.page == "phones" ? "Phones" : root.page == "settings" ? "Settings" : root.page == "about" ? "About" : "";
 
     callback panic();
     callback undo();
@@ -1244,7 +1244,8 @@ export component AppWindow inherits Window {
     callback routine-cancel();
     callback routine-delete();
     callback after-rename(int, string);
-    callback after-copy();
+    // true: the vertical stream's chapters
+    callback after-copy(bool);
     callback after-show-clip(int);
     callback after-make-key(int);
     callback after-next-time(string);
@@ -1538,6 +1539,18 @@ export component AppWindow inherits Window {
                         selected: root.page == "sounds";
                         clicked => { root.page = "sounds"; }
                     }
+                    // Streaming (plan 6.23): each stream's chapters, clips and catches, while
+                    // the Streaming module is on
+                    if root.settings.show-streaming: NavItem {
+                        label: "Streaming";
+                        icon: Icons.live;
+                        narrow: root.narrow;
+                        selected: root.page == "after";
+                        clicked => {
+                            root.after-chosen = 0;
+                            root.page = "after";
+                        }
+                    }
                     NavItem {
                         label: "Routines";
                         icon: "M4 6L15 6 M4 12L11 12 M4 18L15 18 M17 9L18.59 10.59Q20 12 18.59 13.41L17 15 M15 12L20 12";
@@ -1705,7 +1718,7 @@ export component AppWindow inherits Window {
                     root.after-choose(index);
                 }
                 rename(index, name) => { root.after-rename(index, name); }
-                copy => { root.after-copy(); }
+                copy(vertical) => { root.after-copy(vertical); }
                 make-key(index) => { root.after-make-key(index); }
                 next-time(note) => { root.after-next-time(note); }
                 show-clip(index) => { root.after-show-clip(index); }

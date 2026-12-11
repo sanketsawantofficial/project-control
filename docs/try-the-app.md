@@ -155,6 +155,7 @@ What to try on your laptop and phone, and what to tell me. About 30 minutes.
 112. **Tools and lines on the phone's row:** Edit deck › the ⋯ on **Levels** › **Move left** twice, then the ⋯ on **Main** › **Add a line after**. Save. The phone's row shows Levels where you put it and a short line after Main. **Hide on phones** on **Plan**: Plan leaves the phone's row.
 113. **New deck grid:** Edit deck › **New deck**: templates are cards in a grid, each with an icon, a line and its first keys. Type a name, tick **Only decks that work without OBS** (Streaming leaves), then click anywhere on a card: the deck is added with your name.
 114. **Adding a key:** Edit deck › **Add a key**: each action has its icon. Pick the group **OBS**, type **zoom**: nothing matches, and **Look in all groups** finds the Zoom keys.
+115. **Chapters from scenes:** go live, switch to two other scenes a minute apart, then stop the stream. Open **Streaming** in the sidebar: the chapters list each scene with its time. With a vertical stream on too, **Vertical stream** has its own list. **Copy** and paste into Notepad.
 
 ## Tell me
 
