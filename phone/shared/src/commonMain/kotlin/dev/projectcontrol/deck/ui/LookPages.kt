@@ -178,32 +178,6 @@ fun decodeLayouts(text: String?): Map<String, PageLayout> = runCatching {
     }
 }.getOrDefault(emptyMap())
 
-/** The list in the settings sheet: each tab with Earlier, Later and Show or Hide. */
-@Composable
-fun PagesEditor(strip: List<Tab>, layout: PageLayout, onLayout: (PageLayout) -> Unit) {
-    val ordered = orderedTabs(strip, layout)
-    Column(Modifier.padding(top = 4.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        ordered.forEachIndexed { index, tab ->
-            val hidden = tab.id in layout.hidden
-            val name = tabName(tab)
-            Row(
-                Modifier.background(Midnight.surface1, Shapes.s).padding(horizontal = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                BasicText(
-                    name + if (hidden) " (" + t("hidden") + ")" else "",
-                    modifier = Modifier.weight(1f),
-                    style = TextStyle(color = if (hidden) Midnight.text3 else Midnight.text, fontSize = Type.bodyL),
-                )
-                if (index > 0) SmallButton("‹", t("Earlier") + ": " + name) { onLayout(moveTab(strip, layout, tab.id, -1)) }
-                if (index < ordered.lastIndex) SmallButton("›", t("Later") + ": " + name) { onLayout(moveTab(strip, layout, tab.id, 1)) }
-                SmallButton(if (hidden) t("Show") else t("Hide"), null) { onLayout(toggleTab(strip, layout, tab.id)) }
-            }
-        }
-    }
-}
-
 /** Look › Bar keys: tap a key to pin it to this phone's bar, or tap again to take it off. */
 @Composable
 fun BarEditor(deck: Deck, layout: PageLayout, onLayout: (PageLayout) -> Unit) {
