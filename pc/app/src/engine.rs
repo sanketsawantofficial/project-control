@@ -416,6 +416,7 @@ impl Engine {
             });
         }
         lock(&engine.inner.tasks).extend(tasks);
+        engine.give_app_keys_their_icons();
         engine.refresh_sounds();
         // Recent runs from before the app last quit
         if let Ok(text) =
@@ -1085,6 +1086,17 @@ impl Engine {
     pub fn program_icon(&self, path: &str) -> Option<String> {
         let (width, height, rgba) = self.inner.laptop.program_icon(path)?;
         deck_core::pictures::add_pixels(self.folder(), width, height, rgba).ok()
+    }
+
+    /// App keys made before keys had pictures (plan 7.2) take their program's own icon,
+    /// once, so phones show the app's logo. Saved only when a key changed.
+    pub fn give_app_keys_their_icons(&self) {
+        let mut settings = (*self.snapshot().settings).clone();
+        if deck_core::deck::give_app_keys_their_icons(&mut settings.profiles, |path| {
+            self.program_icon(path)
+        }) {
+            let _ = self.save_settings(settings);
+        }
     }
 
     /// The program a shortcut starts, as Windows reads it, for an app key.

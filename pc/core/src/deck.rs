@@ -318,6 +318,46 @@ pub struct Profile {
     pub hide_tabs: Vec<String>,
 }
 
+/// App keys still on the plain app icon (plan 7.2), in every deck, page and folder, get
+/// their program's own icon from `icon_for` (the program's path in, a picture's icon out).
+/// True when any key changed. A key with an icon of its own is left alone.
+pub fn give_app_keys_their_icons(
+    profiles: &mut [Profile],
+    mut icon_for: impl FnMut(&str) -> Option<String>,
+) -> bool {
+    fn visit(key: &mut Key, icon_for: &mut dyn FnMut(&str) -> Option<String>) -> bool {
+        match &mut key.body {
+            Body::Folder(pages) => pages
+                .iter_mut()
+                .flat_map(|page| page.keys.iter_mut())
+                .fold(false, |changed, inner| visit(inner, icon_for) | changed),
+            Body::Steps(steps) => {
+                let plain = key.icon.is_empty() || key.icon == "app";
+                let path = match steps.as_slice() {
+                    [step] if step.id == "app" && plain => step.field("path").unwrap_or_default(),
+                    _ => return false,
+                };
+                match (!path.is_empty()).then(|| icon_for(path)).flatten() {
+                    Some(icon) => {
+                        key.icon = icon;
+                        true
+                    }
+                    None => false,
+                }
+            }
+        }
+    }
+    let mut changed = false;
+    for profile in profiles.iter_mut() {
+        for page in &mut profile.pages {
+            for k in &mut page.keys {
+                changed |= visit(k, &mut icon_for);
+            }
+        }
+    }
+    changed
+}
+
 /// One tab on the phone's strip: a deck page, or a page the app adds (Sounds, Chat).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Tab {

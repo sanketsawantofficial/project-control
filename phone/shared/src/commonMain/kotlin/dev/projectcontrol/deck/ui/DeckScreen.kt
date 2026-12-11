@@ -1271,7 +1271,14 @@ internal fun KeyTile(
             // A key whose icon says it all shows it alone, a size up (plan 5.6)
             val alone = key.iconOnly && key.icon.isNotEmpty() && !showWords && !wordsHere
             if (!scene && (key.icon.isNotEmpty() || key.color.isNotEmpty())) {
-                Icon(key.icon.ifEmpty { "app" }, keyColour(key.color) ?: Midnight.text, if (alone) (if (height >= 96) 36.dp else 26.dp) else if (height >= 96) 28.dp else 20.dp)
+                // An app's own logo (plan 7.2) shows bigger than a line icon: it is the whole key
+                val logo = alone && key.icon.startsWith("picture:")
+                val size = when {
+                    logo -> if (height >= 96) 52.dp else 36.dp
+                    alone -> if (height >= 96) 36.dp else 26.dp
+                    else -> if (height >= 96) 28.dp else 20.dp
+                }
+                Icon(key.icon.ifEmpty { "app" }, keyColour(key.color) ?: Midnight.text, size)
             }
             if (!alone) KeyLabel(key.label, centred = true, strong = scene, small = height < 96)
             if (wordsHere) BasicText(

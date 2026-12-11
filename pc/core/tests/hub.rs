@@ -1980,3 +1980,35 @@ async fn only_a_key_as_the_app_made_it_and_alone_with_its_icon_shows_the_icon_al
         "two mic keys on one page keep their names"
     );
 }
+
+#[tokio::test]
+async fn an_app_key_with_its_programs_icon_shows_the_logo_alone() {
+    // Plan 7.2: the app's own logo is the key; the name stays for screen readers
+    let mut r = rig().await;
+    let mut settings = r.hub.settings();
+    let app = |icon: &str| {
+        let mut k = key(
+            "Spotify",
+            Action::new("app", &[("path", "C:\\Spotify.exe")]),
+        );
+        k.icon = icon.into();
+        k
+    };
+    settings.profiles[0].pages[0].keys = vec![app("picture:0123456789abcdef"), app("")];
+    r.hub.change_settings(settings);
+    r.drain();
+    let deck = r.hub.deck_message();
+    let keys = deck["pages"][0]["keys"].as_array().unwrap();
+    assert_eq!(
+        keys[0]["iconOnly"], true,
+        "the program's own icon shows alone"
+    );
+    assert_eq!(
+        keys[0]["label"], "Spotify",
+        "the name still goes to the phone"
+    );
+    assert_ne!(
+        keys[1]["iconOnly"], true,
+        "the plain app icon keeps its name"
+    );
+}
