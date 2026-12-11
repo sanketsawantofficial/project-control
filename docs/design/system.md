@@ -152,6 +152,7 @@ The KreZ mark (plan 4.12): a bold K whose arm sweeps like the top of a Z, white 
 ## Icons
 
 - Outline, on a 24 px grid, a 1.8 px line with **round ends and round joins** (the Lucide style), on all three platforms.
+- **No sharp corners** (owner, 11 Dec): where two straight lines meet, the corner is a small curve (2 on the 24 grid). After adding or drawing an icon, run `node scripts/round-icons.mjs`.
 - 18–20 px in lists and buttons, 24 px on keys.
 - The same action has the same icon everywhere. An icon alone always has a name for screen readers.
 

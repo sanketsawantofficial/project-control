@@ -387,7 +387,7 @@ component TopBar inherits Rectangle {
         accessible-label: root.narrow ? "Open the sidebar" : "Fold the sidebar to icons";
         accessible-action-default => { root.fold(); }
         Icon {
-            path: "M4 5h16v14H4z M9 5v14";
+            path: "M6 5L18 5Q20 5 20 7L20 17Q20 19 18 19L6 19Q4 19 4 17L4 7Q4 5 6 5Z M9 5L9 19";
             size: 18px;
             color: Theme.text-2;
         }
@@ -436,7 +436,7 @@ component TopBar inherits Rectangle {
             spacing: 8px;
             Icon {
                 y: (parent.height - self.height) / 2;
-                path: "M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14z M20 20l-4-4";
+                path: "M11 18A7 7 0 1 0 11 4A7 7 0 0 0 11 18Z M20 20L16 16";
                 size: 16px;
                 color: Theme.text-3;
             }
@@ -470,7 +470,7 @@ component TopBar inherits Rectangle {
     if root.own-bar: WindowButton {
         x: root.buttons-x;
         label: "Minimise";
-        path: "M6 12h12";
+        path: "M6 12L18 12";
         clicked => { root.minimize(); }
     }
     if root.own-bar: WindowButton {
@@ -484,7 +484,7 @@ component TopBar inherits Rectangle {
         x: root.buttons-x + 2 * Bar.button;
         label: "Close";
         danger: true;
-        path: "M7 7l10 10 M17 7L7 17";
+        path: "M7 7L17 17 M17 7L7 17";
         clicked => { root.close(); }
     }
     // Its edge
@@ -1424,7 +1424,7 @@ export component AppWindow inherits Window {
                     }
                     NavItem {
                         label: "Routines";
-                        icon: "M4 6h11 M4 12h7 M4 18h11 M17 9l3 3-3 3 M15 12h5";
+                        icon: "M4 6L15 6 M4 12L11 12 M4 18L15 18 M17 9L18.59 10.59Q20 12 18.59 13.41L17 15 M15 12L20 12";
                         narrow: root.narrow;
                         selected: root.page == "routines";
                         clicked => { root.page = "routines"; }

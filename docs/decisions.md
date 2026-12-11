@@ -19,6 +19,10 @@ From the review of 15 November 2026; on hold until there is a working product (C
 
 Decisions up to 22 November 2026, from the first app, are in [decisions-archive.md](decisions-archive.md).
 
+## 11 December 2026: rounded icons (plan 4.14)
+
+The owner: "all icons should not have sharp edges, rounded in nature". Every corner where two straight lines meet inside an icon is curved (radius 2 on the 24 grid, smaller on short lines), by `scripts/round-icons.mjs`, on the PC, the phone and the website alike. The script changes the drawn paths once; running it again changes nothing. The KreZ mark is a filled shape and stays as drawn.
+
 ## 11 December 2026: the phone preview turns with two tabs (plan 6.8)
 
 The owner: "its simple give tab view or rotating btn". The Deck page's side panel of sentences about holding the phone is gone: two tabs above the phone picture, Upright and Sideways, turn it, with What Panic does beside them.
