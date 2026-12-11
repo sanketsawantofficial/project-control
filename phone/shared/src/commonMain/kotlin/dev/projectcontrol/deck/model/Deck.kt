@@ -49,6 +49,8 @@ data class Key(
     val hold: Boolean,
     val color: String = "",
     val scene: String? = null,
+    /** A vertical stream's scene key: its scene there (plan 6.33). */
+    val vscene: String? = null,
     val source: String? = null,
     val steps: Int = 0,
     val pages: List<Page> = emptyList(),
@@ -118,6 +120,7 @@ private fun keysOf(value: Any?): List<Key> = (value as? JsonArray).orEmpty().map
         hold = key.flag("hold"),
         color = key.text("color").orEmpty(),
         scene = key.text("scene"),
+        vscene = key.text("vscene"),
         source = key.text("source"),
         steps = (key["steps"] as? JsonPrimitive)?.intOrNull ?: 0,
         pages = pagesOf(key["pages"]),
@@ -156,6 +159,15 @@ fun keyState(key: Key, state: JsonObject?): Pair<String, Tone> {
         } else {
             "" to Tone.Neutral
         }
+        // The vertical stream's scene, from its own state (plan 6.33)
+        "vertical.scene" -> {
+            val vertical = state["vertical"] as? JsonObject
+            if (vertical != null && key.vscene != null && key.vscene == vertical.text("scene")) {
+                if (vertical.flag("live")) "On air" to Tone.Live else "Showing" to Tone.Ok
+            } else {
+                "" to Tone.Neutral
+            }
+        }
         // Push to talk: only what OBS says, never the finger on the key
         PUSH_TO_TALK -> when (sourceMuted(key.source, state)) {
             false -> "Talking…" to Tone.Live
@@ -192,7 +204,7 @@ private fun JsonObject.flag(name: String): Boolean = (this[name] as? JsonPrimiti
  */
 fun shifted(key: Key): Key =
     if (key.shift == null) key
-    else key.copy(label = key.shift, icon = key.shiftIcon, kind = "shift", scene = null, source = null, longPress = null, doubleTap = null, hold = false, steps = 0, iconOnly = false)
+    else key.copy(label = key.shift, icon = key.shiftIcon, kind = "shift", scene = null, vscene = null, source = null, longPress = null, doubleTap = null, hold = false, steps = 0, iconOnly = false)
 
 /** What the PC says this phone opens on (module 67). Its keys stay one tap away. */
 sealed interface PhoneJob {

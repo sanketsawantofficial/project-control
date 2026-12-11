@@ -902,14 +902,54 @@ impl Runner {
         if !self.has_obs() {
             return Outcome::failed("OBS is closed. Nothing was hidden.");
         }
-        let _guard = self.lock.lock().await;
-        *lock(&self.last_panic) = (steps.clone(), String::new()); // the scene comes in hide()
-        let numbered: Vec<(usize, &Action)> = steps.iter().enumerate().collect();
-        match self.hide(&numbered, true).await {
-            Ok(outcome) => outcome,
-            Err(RequestError::TimedOut) => Outcome::failed("OBS didn't answer. Check OBS now."),
-            Err(_) => Outcome::failed("OBS is closed. Nothing was hidden."),
+        // Hiding comes first, in one quick batch with its Undo; anything else Panic was
+        // given (plan 6.34: a vertical scene, stopping a recording…) runs right after
+        let (hiding, more): (Vec<Action>, Vec<Action>) = steps.into_iter().partition(|step| {
+            matches!(
+                step.id.as_str(),
+                "scene" | "mute" | "unmute" | "hide" | "show"
+            )
+        });
+        let mut outcome = if hiding.is_empty() {
+            Outcome::done("Done")
+        } else {
+            let _guard = self.lock.lock().await;
+            *lock(&self.last_panic) = (hiding.clone(), String::new()); // the scene comes in hide()
+            let numbered: Vec<(usize, &Action)> = hiding.iter().enumerate().collect();
+            match self.hide(&numbered, true).await {
+                Ok(outcome) => outcome,
+                Err(RequestError::TimedOut) => {
+                    return Outcome::failed("OBS didn't answer. Check OBS now.")
+                }
+                Err(_) => return Outcome::failed("OBS is closed. Nothing was hidden."),
+            }
+        };
+        let mut problems = Vec::new();
+        for step in &more {
+            let Some(kind) = action_type(&step.id) else {
+                continue;
+            };
+            let done = match self.act(step, kind).await {
+                Ok(done) => done,
+                Err(Fail::Laptop(words)) => Outcome::failed(words),
+                Err(Fail::Obs(RequestError::Refused { code, comment, .. })) => {
+                    Outcome::failed(refusal(step, code, comment.as_deref()))
+                }
+                Err(Fail::Obs(_)) => Outcome::failed("OBS didn't answer"),
+            };
+            if !done.ok {
+                problems.push(done.text);
+            }
         }
+        if !problems.is_empty() {
+            outcome.ok = false;
+            outcome.text = if outcome.text.starts_with("Panic: ") {
+                format!("{}; {}", outcome.text, problems.join("; "))
+            } else {
+                format!("Panic: {}", problems.join("; "))
+            };
+        }
+        outcome
     }
 
     /// Try again the Panic steps that didn't work (by their `item` on the sheet), keeping

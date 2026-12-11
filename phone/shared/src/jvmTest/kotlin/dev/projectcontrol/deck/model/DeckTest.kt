@@ -80,6 +80,17 @@ class DeckTest {
     }
 
     @Test
+    fun aVerticalSceneKeyFollowsTheVerticalStream() {
+        val short = key("k1").copy(kind = "vertical.scene", scene = null, vscene = "Vertical cam")
+        val none = json("""{"obs":"connected","scene":"Gameplay","live":true}""")
+        assertEquals("" to Tone.Neutral, keyState(short, none))
+        val showing = json("""{"obs":"connected","scene":"Gameplay","live":true,"vertical":{"scene":"Vertical cam","live":false}}""")
+        assertEquals("Showing" to Tone.Ok, keyState(short, showing))
+        val live = json("""{"obs":"connected","scene":"Gameplay","live":false,"vertical":{"scene":"Vertical cam","live":true}}""")
+        assertEquals("On air" to Tone.Live, keyState(short, live))
+    }
+
+    @Test
     fun pushToTalkSaysTalkingOnlyOnceObsSaysTheMicIsOn() {
         val talk = key("k2").copy(kind = PUSH_TO_TALK)
         val muted = json("""{"obs":"connected","micName":"Mic/Aux","mic":"muted"}""")
