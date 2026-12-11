@@ -40,14 +40,18 @@ fun PairScreen(
     onSecond: () -> Unit = {},
     third: String? = null,
     onThird: () -> Unit = {},
-    icon: String = "studio",
+    icon: String = "mark",
 ) {
     Column(Modifier.fillMaxSize().background(Midnight.bg).safeDrawingPadding().padding(Space.x6)) {
         BasicText(name, style = TextStyle(color = Midnight.text2, fontSize = Type.body))
-        Box(
-            Modifier.padding(top = Space.x7).size(64.dp).background(Midnight.surface2, RoundedCornerShape(Radius.l)),
-            contentAlignment = Alignment.Center,
-        ) { Icon(icon, Midnight.link, size = 32.dp) }
+        if (icon == "mark") {
+            Box(Modifier.padding(top = Space.x7)) { Mark(64.dp) }
+        } else {
+            Box(
+                Modifier.padding(top = Space.x7).size(64.dp).background(Midnight.surface2, RoundedCornerShape(Radius.l)),
+                contentAlignment = Alignment.Center,
+            ) { Icon(icon, Midnight.link, size = 32.dp) }
+        }
         BasicText(
             t(title),
             modifier = Modifier.padding(top = Space.x6),

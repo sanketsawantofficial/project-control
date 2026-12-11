@@ -1,7 +1,7 @@
 // About: what this app is, the promises it keeps, and the notices its parts ask for.
 import { ScrollView } from "std-widgets.slint";
 import { Theme, Icons } from "theme.slint";
-import { Icon, Card } from "parts.slint";
+import { Icon, Card, Mark } from "parts.slint";
 
 component Promise {
     in property <string> icon;
@@ -55,6 +55,13 @@ export component AboutScreen inherits Rectangle {
             spacing: Theme.space-6;
             alignment: start;
 
+            HorizontalLayout {
+                spacing: Theme.space-4;
+                alignment: start;
+                Mark {
+                    size: 56px;
+                }
+            }
             VerticalLayout {
                 spacing: 4px;
                 Text {

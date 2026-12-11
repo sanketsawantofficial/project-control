@@ -30,6 +30,7 @@ The apps ([rebuild.md](rebuild.md)); a test fails if one of their packages has n
 | slint | PC | GPL-3.0-only, or Slint Royalty-free 2.0, or Slint Software 3.0: we take Royalty-free 2.0 | The window. Met by section 2(b): Slint's official badge (`site/public/img/made-with-slint.png`, unchanged) in the download page's footer and on the licences page; the app has no AboutSlint (5 December 2026) |
 | winit (through Slint's `unstable-winit-030` feature, no new package) | PC | Apache-2.0 | Already inside Slint; the feature lets the mic light and the mini deck open without taking the focus |
 | slint-build | PC, build only | As slint | Turns the `.slint` files into Rust |
+| winresource | PC, build only, Windows | MIT | Builds the app icon (`pc/app/app.ico`, our own mark) into `deck-app.exe` (plan 4.12). Brings toml and version_check, already in Cargo.lock: only winresource is new |
 | hmac | PC | MIT OR Apache-2.0 | The sign-in signature |
 | sha2 | PC | MIT OR Apache-2.0 | SHA-256, under hmac |
 | base64 | PC | MIT OR Apache-2.0 | Secrets and signatures as text |

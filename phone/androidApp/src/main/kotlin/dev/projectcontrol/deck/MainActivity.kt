@@ -262,7 +262,7 @@ class MainActivity : ComponentActivity() {
             is Screen.Problem -> PairScreen(
                 name, "Not connected", screen.words,
                 if (screen.canRetry) "Try again" else "Scan the QR code", if (screen.canRetry) phone::start else ::scan,
-                "Pair again", phone::pairAgain,
+                "Pair again", phone::pairAgain, icon = "studio",
             )
             Screen.Live -> if (phone.checkOpen) {
                 CheckScreen(

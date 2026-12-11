@@ -25,6 +25,8 @@ UsePreviousGroup=no
 PrivilegesRequired=lowest
 OutputDir={#OutputDir}
 OutputBaseFilename={#OutputName}
+; The KreZ mark (plan 4.12), also built into deck-app.exe
+SetupIconFile=..\pc\app\app.ico
 UninstallDisplayIcon={app}\deck-app.exe
 UninstallDisplayName={#Shown}
 Compression=lzma2

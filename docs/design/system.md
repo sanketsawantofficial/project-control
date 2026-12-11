@@ -118,6 +118,10 @@ A 4 px grid: every gap and padding uses its steps (plan 4.13 moved the last off-
 - **Reduce motion** and **Light effects** turn every duration to 0 on the PC; `prefers-reduced-motion` does the same on the website.
 - Motion never delays a tap's answer: the action runs at once; the motion only follows.
 
+## The mark
+
+The KreZ mark (plan 4.12): a bold K whose arm sweeps like the top of a Z, white `#F4F4F8` on black `#0B0B0E`, always on its own black tile, in light looks too. Use the `Mark` part (PC `parts.slint`, phone `Mark.kt`), never a redrawn copy; sources and sizes in [logo/README.md](logo/README.md). Never recolour it, stretch it or put words inside the tile.
+
 ## Icons
 
 - Outline, on a 24 px grid, a 1.8 px line with **round ends and round joins** (the Lucide style), on all three platforms.
