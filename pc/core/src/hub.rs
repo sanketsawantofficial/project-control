@@ -1304,6 +1304,13 @@ impl Hub {
             if key.is_folder() {
                 return Outcome::failed("That's a folder: it opens on the phone.");
             }
+            // A module switched off (plan 6.35): the key stays, and does nothing until it's on
+            if let Some(module) = crate::modules::key_module_off(key, &state.settings) {
+                return Outcome::failed(format!(
+                    "Module off: turn on {} in Settings on your PC.",
+                    module.name
+                ));
+            }
             let second = key.second.is_some() && state.second.contains(&key.id);
             (key.clone(), second)
         };
@@ -2177,11 +2184,16 @@ fn job_message(job: Option<&crate::deck::PhoneJob>) -> Value {
 fn deck_message(state: &State) -> Value {
     let settings = &state.settings;
     let profile = settings.profile();
-    let pages: Vec<Value> = profile
+    let mut pages: Vec<Value> = profile
         .pages
         .iter()
         .map(|page| json!({"id": page.id, "name": page.name, "icon": page.icon, "keys": page_keys(&page.keys)}))
         .collect();
+    for page in &mut pages {
+        mark_modules_off(page, profile, settings);
+    }
+    let mut bar = json!({"keys": profile.bar.iter().map(key_info).collect::<Vec<_>>()});
+    mark_modules_off(&mut bar, profile, settings);
     let vertical = settings
         .profile()
         .pages
@@ -2205,10 +2217,12 @@ fn deck_message(state: &State) -> Value {
         "profiles": settings.profiles.iter().map(|p| p.name.as_str()).collect::<Vec<_>>(),
         "profileIcons": settings.profiles.iter().map(|p| p.icon.as_str()).collect::<Vec<_>>(),
         "pages": pages,
-        "bar": profile.bar.iter().map(key_info).collect::<Vec<_>>(),
+        "bar": bar["keys"],
         "plan": settings.plan.iter().map(crate::plan::Part::to_json).collect::<Vec<_>>(),
         "showBar": profile.show_bar,
-        "tabs": {"order": profile.tab_order, "hide": profile.hide_tabs},
+        "tabs": {"order": profile.tab_order, "hide": hidden_tabs(settings)},
+        // Modules switched off (plan 6.35): the phone hides their tabs, tools and jobs
+        "modulesOff": settings.modules_off,
         // The picture by its id only: the phone gets its pixels as a key picture
         "me": {"name": settings.me_name, "color": settings.me_color, "picture": settings.me_picture},
         "panic": !settings.panic.is_empty(),
@@ -2221,6 +2235,38 @@ fn deck_message(state: &State) -> Value {
         // Settings › Look on phones too: the accent and link, after the contrast guard
         "look": phone_look(settings),
     })
+}
+
+/// The deck's hidden tabs, and those of modules switched off (plan 6.35).
+fn hidden_tabs(settings: &Settings) -> Vec<String> {
+    let mut hide = settings.profile().hide_tabs.clone();
+    for tab in ["sounds", "chat"] {
+        if !crate::modules::shows_tab(settings, tab) && !hide.iter().any(|h| h == tab) {
+            hide.push(tab.to_string());
+        }
+    }
+    hide
+}
+
+/// Marks each key of a page (and its folders' pages) whose module is off with that
+/// module's name (plan 6.35): the phone shows "Module off" and doesn't send the tap.
+fn mark_modules_off(page: &mut Value, profile: &crate::deck::Profile, settings: &Settings) {
+    let Some(keys) = page.get_mut("keys").and_then(Value::as_array_mut) else {
+        return;
+    };
+    for info in keys {
+        if let Some(pages) = info.get_mut("pages").and_then(Value::as_array_mut) {
+            for inner in pages {
+                mark_modules_off(inner, profile, settings);
+            }
+        }
+        let id = info["id"].as_str().unwrap_or_default().to_string();
+        if let Some(module) =
+            find_key(profile, &id).and_then(|key| crate::modules::key_module_off(key, settings))
+        {
+            info["moduleOff"] = json!(module.name);
+        }
+    }
 }
 
 /// The pictures the deck in use shows on its keys (folders, the bar, second taps too).
