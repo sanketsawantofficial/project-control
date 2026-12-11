@@ -17,9 +17,9 @@ import { HomeScreen, HomeModel, Stat, CheckRow, CheckLine, PhoneRow, DeckRow, Lo
 import { AboutScreen } from "about.slint";
 import { PhonesScreen, PhoneItem } from "phones.slint";
 import { DeckScreen, DeckPanels, DeckModel, KeyTile, IconChoice, TemplateCard, LibraryItem, FieldItem } from "deck.slint";
-import { SettingsScreen, SettingsModel, UseChoice, StepItem, HotkeyRow, PanicSettings } from "settings.slint";
+import { SettingsScreen, SettingsModel, ReadyPicture, UseChoice, StepItem, HotkeyRow, PanicSettings } from "settings.slint";
 
-export { HomeModel, Stat, CheckRow, PhoneRow, DeckRow, LogRow, StretchRow, TickRow, PhoneItem, DeckModel, KeyTile, IconChoice, TemplateCard, LibraryItem, FieldItem, SettingsModel, UseChoice, StepItem, HotkeyRow, SoundsModel, SoundRow, Theme }
+export { HomeModel, Stat, CheckRow, PhoneRow, DeckRow, LogRow, StretchRow, TickRow, PhoneItem, DeckModel, KeyTile, IconChoice, TemplateCard, LibraryItem, FieldItem, SettingsModel, ReadyPicture, UseChoice, StepItem, HotkeyRow, SoundsModel, SoundRow, Theme }
 
 // One line of the command palette (pc/app/src/palette.rs)
 export struct PaletteItem {
@@ -1261,6 +1261,7 @@ export component AppWindow inherits Window {
     callback set-name(string);
     callback set-me-color(string);
     callback pick-picture();
+    callback pick-ready(string);
     callback remove-picture();
     callback set-chat(string, string);
     callback set-connection(string, string);
@@ -1491,11 +1492,58 @@ export component AppWindow inherits Window {
                         selected: root.page == "about";
                         clicked => { root.page = "about"; }
                     }
-                    if !root.narrow: Caption {
-                        height: 32px;
-                        x: 12px;
-                        text: "Version " + root.version;
-                        vertical-alignment: center;
+                    // You (plan 6.26): your picture and name, opening Profile
+                    Rectangle {
+                        height: 52px;
+                        border-radius: Theme.radius-m;
+                        background: me-touch.has-hover ? Theme.hover : transparent;
+                        accessible-role: button;
+                        accessible-label: root.settings.name != "" ? "Your profile: " + root.settings.name : "Your profile";
+                        accessible-action-default => { root.settings-category = 0; root.page = "settings"; }
+                        HorizontalLayout {
+                            padding-left: root.narrow ? 0px : 10px;
+                            padding-right: 10px;
+                            spacing: 10px;
+                            alignment: root.narrow ? center : start;
+                            Rectangle {
+                                y: (parent.height - self.height) / 2;
+                                width: 32px;
+                                height: 32px;
+                                border-radius: self.height / 2;
+                                clip: true;
+                                background: root.settings.me-tint;
+                                if root.settings.has-picture: Image {
+                                    width: parent.width;
+                                    height: parent.height;
+                                    source: root.settings.picture;
+                                    image-fit: cover;
+                                    accessible-role: none;
+                                }
+                                if !root.settings.has-picture: Icon {
+                                    path: "M12 12A4 4 0 1 0 12 4A4 4 0 0 0 12 12Z M4 21A8 8 0 0 1 20 21";
+                                    size: 18px;
+                                    color: Theme.on-solid;
+                                }
+                            }
+                            if !root.narrow: VerticalLayout {
+                                alignment: center;
+                                horizontal-stretch: 1;
+                                Strong {
+                                    text: root.settings.name != "" ? root.settings.name : "Your profile";
+                                    overflow: elide;
+                                }
+                                Caption {
+                                    text: "Version " + root.version;
+                                }
+                            }
+                        }
+                        me-touch := TouchArea {
+                            mouse-cursor: pointer;
+                            clicked => {
+                                root.settings-category = 0;
+                                root.page = "settings";
+                            }
+                        }
                     }
                 }
             }
@@ -1728,6 +1776,7 @@ export component AppWindow inherits Window {
                 set-name(name) => { root.set-name(name); }
                 set-me-color(name) => { root.set-me-color(name); }
                 pick-picture => { root.pick-picture(); }
+                pick-ready(id) => { root.pick-ready(id); }
                 remove-picture => { root.remove-picture(); }
                 set-chat(where, text) => { root.set-chat(where, text); }
                 set-connection(name, text) => { root.set-connection(name, text); }

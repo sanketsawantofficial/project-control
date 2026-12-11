@@ -55,7 +55,7 @@ Press **Save deck**, and every phone shows the new look at once.
 
 ## Your name
 
-On the laptop, **Settings › Profile**: your name. Home greets you by it ("Good evening, Riya").
+On the laptop, **Settings › Your setup › Profile**: your name (Home greets you by it, "Good evening, Riya") and your picture: one of your own, or a ready-made pixel picture (a heart, star, bolt, game pad, crown or ghost) in your accent colour. Your picture and name sit at the bottom of the sidebar; click them to open Profile.
 
 ## The PC window's look
 

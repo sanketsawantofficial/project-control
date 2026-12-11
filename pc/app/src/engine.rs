@@ -1091,6 +1091,17 @@ impl Engine {
         deck_core::pictures::add_file(self.folder(), file)
     }
 
+    /// A ready-made picture (plan 6.26) in the accent colour, kept like a picked one.
+    pub fn ready_picture(&self, id: &str) -> Result<String, String> {
+        let settings = self.snapshot().settings;
+        let colour = crate::looks::accent_for(&settings.accent, settings.accent_hue)
+            .0
+            .accent;
+        let (width, height, rgba) = deck_core::pictures::ready_made_pixels(id, colour)
+            .ok_or("That picture isn't one of ours")?;
+        deck_core::pictures::add_pixels(self.folder(), width, height, rgba)
+    }
+
     /// The program's own icon, kept as a key picture: the app key's icon. `None` when
     /// Windows has none for it.
     pub fn program_icon(&self, path: &str) -> Option<String> {

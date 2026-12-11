@@ -4,7 +4,7 @@ Open **Settings** in the sidebar. Each change saves by itself.
 
 | Section | What it does |
 | --- | --- |
-| **Profile** | Your name: Home greets you by it |
+| **Profile** | Your name (Home greets you by it) and your picture, your own or a ready-made one |
 | **Chat on your phone** | Your Twitch, YouTube and Kick channels. See [Live chat](live-chat.html) |
 | **OBS Studio** | **Use OBS** (off for work only), the connection, the panel inside OBS, and OBS's password if needed. See [Use it for work](work.html) |
 | **Panic** | The safe scene, and what Panic mutes |
