@@ -861,6 +861,24 @@ fn settings_model(view: &View) -> SettingsModel {
                 })
                 .collect(),
         ),
+        ready_pictures: model(
+            deck_core::pictures::READY_MADE
+                .iter()
+                .map(|(id, name, _)| ReadyPicture {
+                    id: (*id).into(),
+                    name: (*name).into(),
+                    path: deck_core::pictures::ready_made_path(id)
+                        .unwrap_or_default()
+                        .into(),
+                })
+                .collect(),
+        ),
+        me_tint: slint::Color::from_argb_encoded(
+            0xFF00_0000
+                | crate::looks::accent_for(&settings.accent, settings.accent_hue)
+                    .0
+                    .accent,
+        ),
         text_size: i32::from(settings.text_size),
         modules: model(module_cards(settings)),
         show_obs: settings.use_obs,
@@ -1570,6 +1588,14 @@ fn connect_settings(window: &AppWindow, engine: &Engine) {
         }
         #[cfg(not(windows))]
         let _ = &doing;
+    });
+    let doing = engine.clone();
+    window.on_pick_ready(move |id| match doing.ready_picture(&id) {
+        Ok(icon) => {
+            change_setting(&doing, |s| setup::set_me_picture(s, &icon));
+            doing.tell(true, "Picture saved");
+        }
+        Err(problem) => doing.tell(false, problem),
     });
     let doing = engine.clone();
     window.on_remove_picture(move || {

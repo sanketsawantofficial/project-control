@@ -41,6 +41,13 @@ export struct LookCard {
 }
 
 // An accent as a dot of its colour
+// A ready-made picture for Profile (plan 6.26): its id, name and pixel drawing
+export struct ReadyPicture {
+    id: string,
+    name: string,
+    path: string,
+}
+
 export struct AccentDot {
     name: string,
     tint: color,
@@ -97,6 +104,9 @@ export struct SettingsModel {
     glow: bool,
     look-cards: [LookCard],
     accent-dots: [AccentDot],
+    ready-pictures: [ReadyPicture],
+    // The accent, for the ready-made pictures' previews
+    me-tint: color,
     // Text size in percent: 90, 100, 110 or 120
     text-size: int,
     modules: [ModuleCard],
@@ -578,6 +588,7 @@ export component SettingsScreen inherits Rectangle {
     callback set-name(string);
     callback set-me-color(string);
     callback pick-picture();
+    callback pick-ready(string);
     callback remove-picture();
     // "twitch", "youtube" or "kick", and what was typed
     callback set-chat(string, string);
@@ -890,6 +901,47 @@ export component SettingsScreen inherits Rectangle {
                             compact: true;
                             text: "Remove";
                             clicked => { root.remove-picture(); }
+                        }
+                    }
+                }
+                Line { }
+                Row {
+                    label: "Or a ready-made one";
+                    hint: "Pixel pictures in your accent colour, like the logo";
+                    HorizontalLayout {
+                        spacing: 8px;
+                        alignment: end;
+                        for ready in root.model.ready-pictures: Rectangle {
+                            width: 44px;
+                            height: 44px;
+                            border-radius: self.height / 2;
+                            background: root.model.me-tint;
+                            border-width: ready-touch.has-hover || ready-focus.has-focus ? 2px : 0px;
+                            border-color: Theme.focus;
+                            accessible-role: button;
+                            accessible-label: "Use the " + ready.name + " picture";
+                            accessible-action-default => { root.pick-ready(ready.id); }
+                            Path {
+                                width: 100%;
+                                height: 100%;
+                                viewbox-width: 64;
+                                viewbox-height: 64;
+                                fill: Theme.on-solid;
+                                commands: ready.path;
+                            }
+                            ready-touch := TouchArea {
+                                mouse-cursor: pointer;
+                                clicked => { root.pick-ready(ready.id); }
+                            }
+                            ready-focus := FocusScope {
+                                key-pressed(event) => {
+                                    if event.text == " " || event.text == "\n" {
+                                        root.pick-ready(ready.id);
+                                        return accept;
+                                    }
+                                    reject
+                                }
+                            }
                         }
                     }
                 }

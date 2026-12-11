@@ -142,6 +142,7 @@ What to try on your laptop and phone, and what to tell me. About 30 minutes.
 99. **Pages on the phone:** on a deck with two pages or more, swipe sideways on the keys or on the dots, or tap a dot. Does the page turn, and does its name show for a moment? The bar shows your pages first; Preview, Plan, Focus and Levels sit at its end.
 100. **Sound names:** open Sounds on the phone. Are the names big and bold, whole on up to two lines?
 101. **Phone cards:** on the PC, Phones. Each phone has one **⋯**: Rename, Identify, Its settings (Opens on and Animations) and Remove. Under the name, one line says what it opens on.
+102. **Your profile:** the bottom of the sidebar shows your picture and name; click it: Profile opens. Pick a ready-made picture (heart, star…): does it show there and on the phone? Every slider (text size, the sounds' volume) is in your accent colour.
 
 ## Tell me
 

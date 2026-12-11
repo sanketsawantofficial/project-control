@@ -561,7 +561,7 @@ fn main() {
     camera.shoot("settings-all", &engine.snapshot(), 1280, 2600);
     camera.window.set_settings_category(3);
     camera.shoot("settings-more", &engine.snapshot(), 1280, 2200);
-    camera.window.set_settings_category(1);
+    camera.window.set_settings_category(0);
     // Modules switched off put their settings away; larger text (plan 6.9)
     let mut trimmed = engine.snapshot();
     {

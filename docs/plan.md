@@ -2,7 +2,7 @@
 
 Everything the owner asked for, once each, in the order we build it. Every item has a number (phase.item) that stays the same, so "do 4.2" always means the same thing. New wishes get the next free number in the phase they belong to; the Inbox at the end records who asked and when.
 
-**Now:** 0.68.0 is out for the owner to try. Then the rest of the 11 Dec list: 6.23, 6.25 (the PC side), 6.26, 6.29, 6.30, 6.31.
+**Now:** the rest of the 11 Dec list: 6.30, 6.25 (the PC side), 6.29, 6.31, 6.23.
 
 **Order of phases:** 1, 2, 4, 9, 5, 6, 7; 3 with the next major release; 8 when the owner tries it.
 
@@ -129,7 +129,7 @@ The base every screen is drawn with, so it comes before the layouts. Pictures go
 | 6.23 | **A Streaming page** in the sidebar when Streaming is on: after each stream, its important moments (scene changes, with times) as chapters to paste into the stream's description, one list for the horizontal stream and one for the vertical; never mic taps and small things | To do |
 | 6.24 | **Home's header:** Panic and Go live leave it (Panic stays on the phone, the tray and Ctrl+Alt+P) ; the Your decks card leaves Home too (decks stay in the Deck page's tabs) | Done: Panic and Go live left Home (phone, tray, Ctrl+K and Ctrl+Alt+P keep them); Your decks left Home |
 | 6.25 | **The phone's tool icons in Edit deck:** Preview, Plan, Focus and Levels join the tabs in Edit deck, each with its ⋯ to move or hide it on phones; Add a separator puts a short line anywhere in the row | To do |
-| 6.26 | **Profile:** ready-made pictures to pick (shapes and icons in your colour) beside your own photo; your picture and name at the bottom of the sidebar, opening Profile | To do |
+| 6.26 | **Profile:** ready-made pictures to pick (shapes and icons in your colour) beside your own photo; your picture and name at the bottom of the sidebar, opening Profile | Done |
 | 6.27 | **Look:** square theme tiles like Windows 11 (sidebar, button and accent in each); System, AMOLED Black, Daylight (light), Graphite (dark); more accent colours and a colour picker | Done (0.68) |
 | 6.28 | **Background glow:** a soft glow of the accent colour behind each page, for depth; a Background glow switch in Look (phone: 5.12) | Done (0.68) |
 | 6.29 | **New deck templates in a grid:** cards with icon, name, one line and four key chips (+N more); the whole card picks it; name field and filter in one row | To do |
