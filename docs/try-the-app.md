@@ -127,6 +127,7 @@ What to try on your laptop and phone, and what to tell me. About 30 minutes.
 84. **vMix or Streamlabs** (if you use one): for vMix, turn on Settings › Web in vMix, then in our Settings › Other apps type 127.0.0.1, and add a vMix function key (Cut). For Streamlabs Desktop, copy its token from Settings › Remote Control › Show details into ours, and add a Streamlabs scene key. Press them: does the app do it, and does the key say so? Tell me any words it shows if not.
 85. **VoiceMeeter, Elgato, Home Assistant** (any you have): with VoiceMeeter open, add VoiceMeeter mute on/off (Input 1) and press it: does VoiceMeeter’s mute light up? For an Elgato light, type its address (from Control Center) in Settings › Other apps and try Light on/off. For Home Assistant, add its address and a long-lived token, then a key with light.toggle and one of your lights.
 86. **Panels on the Deck page:** open the Deck page. Beside the phone you see Mic and What happened. Press **Panels**, tick Sounds and Before you go live, then pick Under the phone: do they move under it? Close and open the app: are they kept? With all four showing while streaming, how much CPU does the PC app use in Task Manager?
+87. **The phone's dock:** on the phone, open Look › Tools in the dock and tick Sounds and Levels. Do they show next to the mic and Panic, and does each open its page? Pick Left under Panic, and the dock on its side, then turn the phone: is the dock on the left?
 
 ## Tell me
 

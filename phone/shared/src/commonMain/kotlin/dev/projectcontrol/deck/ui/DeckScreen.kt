@@ -335,7 +335,37 @@ fun DeckScreen(
     val strip = pcTabs(deck, deck.pages, hasChat && !beside)
     var panel by remember(hasChat) { mutableStateOf(if (hasChat) SidePanel.Chat else SidePanel.Work) }
     val workBeside = beside && panel == SidePanel.Work
+    // The dock's tools (plan 5.8): the pages the one row opens, one tap from the thumb
+    val obsOpenNow = (state?.get("obs") as? JsonPrimitive)?.contentOrNull == "connected"
+    val dockTools = options.dockTools.mapNotNull { tool ->
+        when (tool) {
+            "sounds" -> if (sounds.isEmpty()) null else DockTool("sound", t("Sounds"), showSounds) {
+                showSounds = !showSounds
+                if (showSounds) { showChat = false; showPlan = false; showFocus = false; onPreview(false) }
+            }
+            "chat" -> if (!hasChat || beside) null else DockTool("chat", t("Chat"), showChat) {
+                showChat = !showChat
+                if (showChat) { showSounds = false; showPlan = false; showFocus = false; onPreview(false) }
+            }
+            "preview" -> if (!obsOpenNow && !previewOpen) null else DockTool("eye", t("Preview"), previewOpen) {
+                onPreview(!previewOpen)
+                showChat = false
+            }
+            "plan" -> DockTool("list", t("Plan"), showPlan) {
+                showPlan = !showPlan
+                if (showPlan) { showChat = false; showFocus = false; onPreview(false) }
+            }
+            "focus" -> if (workBeside) null else DockTool("hourglass", t("Focus"), showFocus) {
+                showFocus = !showFocus
+                if (showFocus) { showPlan = false; showChat = false; onPreview(false) }
+            }
+            "levels" -> if (levelsOf(state).isEmpty()) null else DockTool("gauge", t("Levels"), showLevels) { showLevels = !showLevels }
+            else -> null
+        }
+    }
     Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+    // On its side the dock is a rail: on the left when the person chose Panic on the left
+    if (side && panicLeft) BottomBar(deck, state, canUndo, press, onMic, onUndo, onPanic, rail = true, pins = barKeys(deck, pageLayout), tools = dockTools, showWords = options.barWords)
     Column(Modifier.weight(1f).fillMaxHeight()) {
         val open = folder
         // The strip: pages with Sounds and Chat among them (a folder: only its pages)
@@ -593,9 +623,9 @@ fun DeckScreen(
             BasicText(t(battery), modifier = Modifier.padding(bottom = 4.dp), style = TextStyle(color = Midnight.liveText, fontSize = Type.body))
         }
         if (tourStep != null) TourCard(tourStep, onTourNext, onTourSkip)
-        if (!side) BottomBar(deck, state, canUndo, press, onMic, onUndo, onPanic, rail = false, panicLeft = panicLeft, pins = barKeys(deck, pageLayout), showWords = options.barWords)
+        if (!side) BottomBar(deck, state, canUndo, press, onMic, onUndo, onPanic, rail = false, panicLeft = panicLeft, pins = barKeys(deck, pageLayout), tools = dockTools, showWords = options.barWords)
     }
-    if (side) BottomBar(deck, state, canUndo, press, onMic, onUndo, onPanic, rail = true, pins = barKeys(deck, pageLayout), showWords = options.barWords)
+    if (side && !panicLeft) BottomBar(deck, state, canUndo, press, onMic, onUndo, onPanic, rail = true, pins = barKeys(deck, pageLayout), tools = dockTools, showWords = options.barWords)
     if (beside) Column(Modifier.width(SIDE_PANEL_WIDTH.dp).fillMaxHeight().background(Midnight.surface1, Shapes.l).padding(12.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             if (hasChat) Chip("Chat", panel == SidePanel.Chat) { panel = SidePanel.Chat }
@@ -666,7 +696,7 @@ fun DeckScreen(
         BasicText(t("Text size"), modifier = Modifier.padding(top = Space.x5, bottom = Space.x1), style = TextRole.label)
         StepSlider(TEXT_SIZES, textSize, "Text size", { size -> textSizeWords(size) }, onTextSize)
         BasicText(textSizeWords(textSize), style = TextRole.caption)
-        BasicText(t("Panic in the bar"), modifier = Modifier.padding(top = Space.x5, bottom = Space.x1), style = TextRole.label)
+        BasicText(t("Panic, and the dock on its side"), modifier = Modifier.padding(top = Space.x5, bottom = Space.x1), style = TextRole.label)
         Row(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Chip("Left", panicLeft) { onPanicLeft(true) }
             Chip("Right", !panicLeft) { onPanicLeft(false) }
@@ -677,6 +707,12 @@ fun DeckScreen(
         }
         BasicText(t("Bar keys on this phone (up to 2)"), modifier = Modifier.padding(top = Space.x5, bottom = Space.x1), style = TextRole.label)
         BarEditor(deck, pageLayout, onPageLayout)
+        BasicText(t("Tools in the dock (up to 2)"), modifier = Modifier.padding(top = Space.x5, bottom = Space.x1), style = TextRole.label)
+        Row(Modifier.padding(top = 4.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            DOCK_TOOLS.forEach { tool ->
+                Chip(DOCK_TOOL_WORDS.getValue(tool), tool in options.dockTools) { onOptions(toggleDockTool(options, tool)) }
+            }
+        }
         BasicText(t("Pages on this phone: ‹ and › move them"), modifier = Modifier.padding(top = Space.x5, bottom = Space.x1), style = TextRole.label)
         PagesEditor(strip, pageLayout, onPageLayout)
         val scenes = deck.pages.flatMap { it.keys }.mapNotNull { it.scene }.distinct()
@@ -937,7 +973,23 @@ fun phoneColumns(width: Int, size: KeySize): Int? = when {
 /** On its side: wider than tall, and short enough that the bar would eat the keys. */
 fun onItsSide(width: Int, height: Int): Boolean = width > height && height < 600
 
-/** The bar: the mic, up to two pinned keys, Undo after Panic, and Panic always at the end. */
+/** Each dock tool's name in Look. */
+val DOCK_TOOL_WORDS = mapOf(
+    "sounds" to "Sounds", "chat" to "Chat", "preview" to "Preview",
+    "plan" to "Plan", "focus" to "Focus", "levels" to "Levels",
+)
+
+/** A tool in the dock (plan 5.8): its icon, its name for screen readers, open or not. */
+class DockTool(val icon: String, val words: String, val open: Boolean, val onClick: () -> Unit)
+
+/**
+ * The dock's square, so every button fits along `room` (its width upright, its height on its
+ * side): the usual size when there is room, smaller with more buttons, never under 44 dp.
+ */
+fun dockSquare(room: Int, buttons: Int, usual: Int): Int =
+    if (buttons <= 0) usual else ((room - 16 - 8 * (buttons - 1)) / buttons).coerceIn(44, usual)
+
+/** The bar: the mic, up to two pinned keys, the dock's tools, Undo after Panic, and Panic always at the end. */
 @Composable
 private fun BottomBar(
     deck: Deck,
@@ -950,6 +1002,7 @@ private fun BottomBar(
     rail: Boolean,
     panicLeft: Boolean = false,
     pins: List<Key> = deck.bar.take(2),
+    tools: List<DockTool> = emptyList(),
     showWords: Boolean = false,
 ) {
     val connected = (state?.get("obs") as? JsonPrimitive)?.contentOrNull == "connected"
@@ -967,6 +1020,10 @@ private fun BottomBar(
             val said = listOf(key.label, t(words)).filter { it.isNotEmpty() }.joinToString(", ")
             add(1f to { m -> BarButton(key.label, key.icon.ifEmpty { "app" }, Midnight.surface2, keyColour(key.color) ?: Midnight.text, m, { onPress(key) }, said, showWords) })
         }
+        tools.forEach { tool ->
+            val said = tool.words + if (tool.open) ", " + t("open") else ""
+            add(1f to { m -> BarButton(tool.words, tool.icon, if (tool.open) Midnight.surface3 else Midnight.surface2, Midnight.text, m, tool.onClick, said, showWords) })
+        }
         if (canUndo) add(1f to { m -> BarButton(t("Undo"), "undo", Midnight.surface3, Midnight.text, m, onUndo, t("Undo Panic"), showWords) })
         if (deck.hasPanic) {
             add(2f to { m -> BarButton(t("Panic"), "eyeOff", Midnight.live, Color.White, m, onPanic, t("Panic: hide the stream"), showWords) })
@@ -977,16 +1034,18 @@ private fun BottomBar(
     // The dock (owner, 10 December 2026): the mic, your pins and Panic as equal squares in
     // one rounded tray, centred under the keys (on its side, at the bottom of the right edge),
     // so the keys get the room. Panic stands out by its red, its icon and its place at the end.
-    val square = if (showWords) 64.dp else 52.dp
+    val usual = if (showWords) 64 else 52
     val tray = Modifier.background(Midnight.surface1, Shapes.l).padding(8.dp)
     if (rail) {
-        Column(Modifier.fillMaxHeight(), verticalArrangement = Arrangement.Bottom) {
+        androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxHeight(), contentAlignment = Alignment.BottomCenter) {
+            val square = dockSquare(maxHeight.value.toInt(), buttons.size, usual).dp
             Column(tray, verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 buttons.forEach { (_, button) -> button(Modifier.size(square)) }
             }
         }
     } else {
-        Box(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 4.dp), contentAlignment = Alignment.Center) {
+        androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 4.dp), contentAlignment = Alignment.Center) {
+            val square = dockSquare(maxWidth.value.toInt(), buttons.size, usual).dp
             Row(tray, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 buttons.forEach { (_, button) -> button(Modifier.size(square)) }
             }
