@@ -2,7 +2,7 @@
 // spacing, corners, type sizes and motion, and the PC app, the phone app and the website
 // must carry exactly those values. Words are sized only from the type scale.
 import assert from "node:assert/strict";
-import { readdirSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { ROOT, read } from "./lib.mjs";
@@ -113,4 +113,15 @@ test("no PC screen spells out a text role by hand", () => {
       }
     }
   }
+});
+
+test("the PC draws corners from the theme, and Settings types no colours (plan 2.6)", () => {
+  const ui = join(ROOT, "pc", "app", "ui");
+  for (const file of readdirSync(ui).filter((f) => f.endsWith(".slint"))) {
+    const text = readFileSync(join(ui, file), "utf8");
+    const raw = text.match(/border-radius: \d+(\.\d+)?px;/g) ?? [];
+    assert.deepEqual(raw, [], `${file}: corners come from Theme.radius-*, or half the size for round ends`);
+  }
+  const settings = readFileSync(join(ui, "settings.slint"), "utf8");
+  assert.deepEqual(settings.match(/#[0-9a-fA-F]{6}/g) ?? [], [], "settings.slint: colours come from Theme");
 });

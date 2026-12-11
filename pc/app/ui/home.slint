@@ -117,7 +117,7 @@ component LastStreamCard inherits Card {
             y: 0px;
             width: 2px;
             height: 10px;
-            border-radius: 1px;
+            border-radius: self.width / 2;
             background: tick.kind == "catch" ? Theme.live : tick.kind == "clip" ? Theme.ok : Theme.link;
         }
         bar := HorizontalLayout {
@@ -126,7 +126,7 @@ component LastStreamCard inherits Card {
             spacing: 2px;
             for stretch[index] in root.model.stretches: Rectangle {
                 horizontal-stretch: max(stretch.share, 0.005);
-                border-radius: 3px;
+                border-radius: Theme.radius-xs;
                 background: root.tints[mod(index, 5)];
             }
         }
@@ -139,7 +139,7 @@ component LastStreamCard inherits Card {
                 width: 8px;
                 height: 8px;
                 y: (parent.height - self.height) / 2;
-                border-radius: 2px;
+                border-radius: Theme.radius-xs;
                 background: root.tints[mod(index, 5)];
             }
             Text {
@@ -214,7 +214,7 @@ export component CheckLine {
             width: 26px;
             height: 26px;
             y: (parent.height - self.height) / 2;
-            border-radius: 13px;
+            border-radius: self.height / 2;
             border-width: 1px;
             border-color: root.item.ok ? Theme.ok-line : Theme.warn-line;
             background: root.item.ok ? Theme.ok-soft : Theme.warn-soft;
@@ -342,12 +342,12 @@ component MicCard inherits Card {
             height: 6px;
             y: (parent.height - self.height) / 2;
             horizontal-stretch: 1;
-            border-radius: 3px;
+            border-radius: self.height / 2;
             background: Theme.surface-3;
             Rectangle {
                 x: 0;
                 width: parent.width * root.model.level;
-                border-radius: 3px;
+                border-radius: Theme.radius-xs;
                 background: root.model.hears ? Theme.ok : Theme.text-3;
             }
         }
@@ -542,7 +542,7 @@ component DeckLine {
                 width: 34px;
                 height: 28px;
                 y: (parent.height - self.height) / 2;
-                border-radius: 6px;
+                border-radius: Theme.radius-xs;
                 border-width: 1px;
                 border-color: Theme.surface-3;
                 background: Theme.bg;

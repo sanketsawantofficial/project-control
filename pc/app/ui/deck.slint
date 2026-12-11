@@ -224,7 +224,7 @@ component KeyTileView {
             y: 12px;
             width: 8px;
             height: 8px;
-            border-radius: 4px;
+            border-radius: self.height / 2;
             background: root.lit ? (root.live ? Theme.live : Theme.ok) : transparent;
             border-width: root.lit ? 0px : 1.5px;
             border-color: Theme.text-3;
@@ -254,7 +254,7 @@ component KeyTileView {
                 Rectangle {
                     width: 32px;
                     height: 32px;
-                    border-radius: 8px;
+                    border-radius: Theme.radius-s;
                     clip: true;
                     Image {
                         width: parent.width;
@@ -461,6 +461,9 @@ component PhonePreview {
     callback clicked(int);
     // The phone's screen, and its bezel round it
     property <length> bezel: 10px;
+    // A phone's own rounded corners, outside and on the screen (a picture of a phone, not a card)
+    property <length> frame-corner: 34px;
+    property <length> screen-corner: root.frame-corner - 8px;
     property <length> long-side: 540px;
     property <length> short-side: 270px;
     property <length> gap: 8px;
@@ -482,7 +485,7 @@ component PhonePreview {
     property <int> fits: root.across * root.down;
     // The frame
     Rectangle {
-        border-radius: 34px;
+        border-radius: root.frame-corner;
         background: Theme.surface-2;
         border-width: 1px;
         border-color: Theme.line-2;
@@ -496,7 +499,7 @@ component PhonePreview {
         y: root.bezel;
         width: root.screen-w;
         height: root.screen-h;
-        border-radius: 26px;
+        border-radius: root.screen-corner;
         background: Theme.bg;
         clip: true;
         // The deck's name, then the row of pages
@@ -516,7 +519,7 @@ component PhonePreview {
                 for name[index] in root.pages: Rectangle {
                     height: 24px;
                     width: chip.preferred-width + 18px;
-                    border-radius: 12px;
+                    border-radius: self.height / 2;
                     background: index == root.page ? Theme.accent-soft : Theme.surface-1;
                     chip := Text {
                         text: name;
@@ -553,7 +556,7 @@ component PhonePreview {
             y: root.sideways ? parent.height - root.pad - self.height : parent.height - root.pad - self.height;
             width: root.sideways ? self.square + 12px : self.count * self.square + (self.count - 1) * 6px + 12px;
             height: root.sideways ? self.count * self.square + (self.count - 1) * 6px + 12px : self.square + 12px;
-            border-radius: 16px;
+            border-radius: Theme.radius-m;
             background: Theme.surface-1;
             accessible-role: list;
             accessible-label: "The dock: the mic, " + (root.bar.length > 0 ? root.bar.length + " pinned keys, " : "") + "Panic";
@@ -562,10 +565,10 @@ component PhonePreview {
                 y: root.sideways ? 6px + index * (parent.square + 6px) : 6px;
                 width: parent.square;
                 height: parent.square;
-                border-radius: 11px;
+                border-radius: Theme.radius-s;
                 background: index == root.bar.length + 1 ? Theme.live : Theme.surface-3;
                 if index == 0: Icon { path: Icons.mic; size: 18px; color: Theme.text; }
-                if index == root.bar.length + 1: Icon { path: Icons.hide; size: 18px; color: #FFFFFF; }
+                if index == root.bar.length + 1: Icon { path: Icons.hide; size: 18px; color: Theme.on-solid; }
                 if index > 0 && index <= root.bar.length: Text {
                     text: root.bar[index - 1];
                     width: parent.width - 6px;
@@ -591,7 +594,7 @@ component Arrow {
     Rectangle {
         y: (parent.height - 26px) / 2;
         height: 26px;
-        border-radius: 6px;
+        border-radius: Theme.radius-xs;
         background: arrow-touch.has-hover ? Theme.surface-3 : transparent;
         Icon {
             path: root.path;
@@ -807,7 +810,7 @@ component Swatch {
     accessible-checked: root.picked;
     accessible-action-default => { root.clicked(); }
     Rectangle {
-        border-radius: 15px;
+        border-radius: self.height / 2;
         border-width: root.picked ? 2px : 1px;
         border-color: root.picked ? Theme.text : Theme.line-2;
         background: root.none ? transparent : root.shade;
@@ -2158,7 +2161,7 @@ export component DeckScreen inherits Rectangle {
                                     background: Theme.live;
                                     accessible-role: text;
                                     accessible-label: "Panic: hides the stream";
-                                    Icon { path: Icons.hide; size: 22px; color: #FFFFFF; }
+                                    Icon { path: Icons.hide; size: 22px; color: Theme.on-solid; }
                                 }
                             }
                         }

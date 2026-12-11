@@ -25,6 +25,8 @@
   --text-2: #ACA7C0;
   --text-3: #918BA8;
   --accent: #6B4EF6;
+  /* Words and marks on a solid colour (the accent, live red, Panic), in every look */
+  --on-solid: #FFFFFF;
   --accent-hi: #7458FF;
   --accent-lo: #5B3FE8;
   --accent-text: #FFFFFF;
@@ -75,6 +77,7 @@
   --space-6: 24px;
   --space-7: 32px;
   --space-8: 48px;
+  --radius-xs: 4px;
   --radius-s: 10px;
   --radius-m: 14px;
   --radius-l: 18px;

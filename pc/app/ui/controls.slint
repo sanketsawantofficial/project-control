@@ -265,7 +265,7 @@ export component Check inherits Rectangle {
             width: 20px;
             height: 20px;
             y: (parent.height - self.height) / 2;
-            border-radius: 5px;
+            border-radius: Theme.radius-xs;
             border-width: root.checked || root.partial ? 0px : 1.5px;
             border-color: touch.has-hover ? Theme.text-2 : Theme.line-strong;
             background: root.checked || root.partial ? Theme.accent : Theme.sunken;
@@ -273,20 +273,20 @@ export component Check inherits Rectangle {
                 path: Icons.check;
                 size: 14px;
                 stroke: 2.4px;
-                color: #FFFFFF;
+                color: Theme.on-solid;
             }
             if root.partial: Rectangle {
                 width: 10px;
                 height: 2px;
-                border-radius: 1px;
-                background: #FFFFFF;
+                border-radius: self.height / 2;
+                background: Theme.on-solid;
             }
             Rectangle {
                 x: -3px;
                 y: -3px;
                 width: parent.width + 6px;
                 height: parent.height + 6px;
-                border-radius: 8px;
+                border-radius: Theme.radius-s;
                 border-width: keys.has-focus && root.keyboard ? 2px : 0px;
                 border-color: Theme.focus;
             }
@@ -426,7 +426,7 @@ export component Tag inherits Rectangle {
     callback remove();
     height: 28px;
     width: tag-row.preferred-width;
-    border-radius: 14px;
+    border-radius: self.height / 2;
     background: Theme.accent-soft;
     border-width: 1px;
     border-color: Theme.accent-line;
@@ -443,7 +443,7 @@ export component Tag inherits Rectangle {
         }
         if root.removable: Rectangle {
             width: 22px;
-            border-radius: 11px;
+            border-radius: self.width / 2;
             background: tag-x.has-hover ? Theme.hover : transparent;
             accessible-role: button;
             accessible-label: "Remove " + root.text;
@@ -485,7 +485,7 @@ export component Switch {
             width: 44px;
             height: 24px;
             y: (parent.height - self.height) / 2;
-            border-radius: 12px;
+            border-radius: self.height / 2;
             border-width: root.on ? 0px : 1px;
             border-color: Theme.line-strong;
             background: root.on ? Theme.accent : Theme.surface-3;
@@ -494,8 +494,8 @@ export component Switch {
                 height: 18px;
                 y: 3px;
                 x: root.on ? parent.width - self.width - 3px : 3px;
-                border-radius: 9px;
-                background: root.on ? #FFFFFF : Theme.text-2;
+                border-radius: self.height / 2;
+                background: root.on ? Theme.on-solid : Theme.text-2;
                 animate x { duration: Theme.light || Theme.still ? 0ms : 120ms; }
             }
             Rectangle {
@@ -503,7 +503,7 @@ export component Switch {
                 y: -3px;
                 width: parent.width + 6px;
                 height: parent.height + 6px;
-                border-radius: 15px;
+                border-radius: Theme.radius-m;
                 border-width: focus.has-focus && root.keyboard ? 2px : 0px;
                 border-color: Theme.focus;
             }

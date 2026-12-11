@@ -330,7 +330,7 @@ component WindowButton inherits Rectangle {
         path: root.path;
         size: 16px;
         stroke: 1.2px;
-        color: root.danger && root.lit ? #FFFFFF : Theme.text;
+        color: root.danger && root.lit ? Theme.on-solid : Theme.text;
     }
     touch := TouchArea {
         clicked => { root.clicked(); }
@@ -450,7 +450,7 @@ component TopBar inherits Rectangle {
                 y: (parent.height - self.height) / 2;
                 width: key-hint.preferred-width + 10px;
                 height: 20px;
-                border-radius: 5px;
+                border-radius: Theme.radius-xs;
                 background: Theme.surface-2;
                 key-hint := Caption {
                     text: "Ctrl K";
@@ -661,7 +661,7 @@ component FirstRun inherits Rectangle {
                     spacing: 8px;
                     for name[index] in ["What it's for", "Pair your phone", "Starting deck", "Try it"]: Rectangle {
                         height: 26px;
-                        border-radius: 13px;
+                        border-radius: self.height / 2;
                         background: index == root.step ? Theme.accent-soft : transparent;
                         border-width: 1px;
                         border-color: index == root.step ? Theme.accent-line : Theme.line-2;
@@ -812,7 +812,7 @@ component FirstRun inherits Rectangle {
                         width: 176px;
                         height: 176px;
                         border-radius: Theme.radius-m;
-                        background: #FFFFFF;
+                        background: Theme.on-solid;
                         accessible-role: image;
                         accessible-label: "QR code to pair a phone with this PC";
                         Image {

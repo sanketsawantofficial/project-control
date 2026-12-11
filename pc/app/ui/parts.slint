@@ -270,7 +270,7 @@ export component Button {
     in property <bool> compact;
     callback clicked;
     property <bool> keyboard;
-    property <brush> ink: root.kind == "primary" || root.kind == "danger" ? #FFFFFF : root.kind == "warn" ? Theme.warn-text : Theme.text;
+    property <brush> ink: root.kind == "primary" || root.kind == "danger" ? Theme.on-solid : root.kind == "warn" ? Theme.warn-text : Theme.text;
     min-height: root.compact ? 36px : 40px;
     accessible-role: button;
     accessible-label: root.text;
@@ -380,7 +380,7 @@ export component NavItem {
             y: (parent.height - self.height) / 2;
             width: 3px;
             height: root.selected ? 18px : 0px;
-            border-radius: 2px;
+            border-radius: self.width / 2;
             background: Theme.accent-hi;
             animate height { duration: 120ms; easing: ease-out; }
         }
@@ -403,7 +403,7 @@ export component NavItem {
                     y: parent.height / 2 - 12px;
                     width: 8px;
                     height: 8px;
-                    border-radius: 4px;
+                    border-radius: self.height / 2;
                     border-width: 1.5px;
                     border-color: Theme.bg;
                     background: root.alert ? Theme.warn : Theme.ok;
@@ -422,7 +422,7 @@ export component NavItem {
                 Rectangle {
                     width: 8px;
                     height: 8px;
-                    border-radius: 4px;
+                    border-radius: self.height / 2;
                     background: Theme.warn;
                 }
             }
@@ -430,7 +430,7 @@ export component NavItem {
                 y: (parent.height - self.height) / 2;
                 height: 20px;
                 width: max(20px, count.preferred-width + 12px);
-                border-radius: 10px;
+                border-radius: self.height / 2;
                 background: root.badge-ok ? Theme.ok-soft : Theme.surface-2;
                 count := Text {
                     text: root.badge;
@@ -748,7 +748,7 @@ export component InfoButton inherits Rectangle {
     in property <string> about;
     width: 24px;
     height: 24px;
-    border-radius: 12px;
+    border-radius: self.height / 2;
     background: info-touch.has-hover ? Theme.hover : transparent;
     accessible-role: AccessibleRole.text;
     accessible-label: "About " + root.about;
