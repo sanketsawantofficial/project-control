@@ -2021,52 +2021,37 @@ export component DeckScreen inherits Rectangle {
                 go(page) => { root.go(page); }
             }
 
-            // Not editing: the deck as the phone shows it (plan 6.8), and how to read it
-            if root.model.extra == "" && !root.model.editing: HorizontalLayout {
-                spacing: 32px;
+            // Not editing: the deck as the phone shows it (plan 6.8). Two tabs turn the phone;
+            // nothing to read (owner, 11 Dec: "give tab view or rotating btn")
+            if root.model.extra == "" && !root.model.editing: VerticalLayout {
                 alignment: start;
-                PhonePreview {
-                    keys: root.model.keys;
-                    pages: root.model.pages;
-                    page: root.model.page;
-                    deck-name: root.model.deck-name;
-                    bar: root.model.bar;
-                    sideways: root.sideways;
-                    clicked(index) => { root.key-clicked(index); }
-                }
-                VerticalLayout {
+                spacing: 16px;
+                HorizontalLayout {
                     alignment: start;
-                    spacing: 16px;
-                    max-width: 320px;
-                    Subheading {
-                        text: "On your phone";
+                    spacing: 12px;
+                    Segmented {
+                        label: "How the phone is held";
+                        choices: ["Upright", "Sideways"];
+                        picked: root.sideways ? 1 : 0;
+                        pick(index) => { root.sideways = index == 1; }
                     }
-                    Label {
-                        text: root.sideways ? "On its side the phone shows three rows of keys, as many across as fit, with the dock at the side." : "Upright the phone shows three keys across. More keys than fit scroll down; swipe sideways for the next page.";
-                        wrap: word-wrap;
+                    Button {
+                        compact: true;
+                        text: "What Panic does";
+                        icon: Icons.pencil;
+                        clicked => { root.go("panic"); }
                     }
-                    // Upright or on its side
-                    HorizontalLayout {
-                        alignment: start;
-                        Segmented {
-                            label: "How the phone is held";
-                            choices: ["Upright", "On its side"];
-                            picked: root.sideways ? 1 : 0;
-                            pick(index) => { root.sideways = index == 1; }
-                        }
-                    }
-                    Label {
-                        text: "The dock under the keys: the mic, the keys you pin (Edit deck, then Pin to the phone's bar), and Panic.";
-                        wrap: word-wrap;
-                    }
-                    HorizontalLayout {
-                        alignment: start;
-                        Button {
-                            compact: true;
-                            text: "What Panic does";
-                            icon: Icons.pencil;
-                            clicked => { root.go("panic"); }
-                        }
+                }
+                HorizontalLayout {
+                    alignment: start;
+                    PhonePreview {
+                        keys: root.model.keys;
+                        pages: root.model.pages;
+                        page: root.model.page;
+                        deck-name: root.model.deck-name;
+                        bar: root.model.bar;
+                        sideways: root.sideways;
+                        clicked(index) => { root.key-clicked(index); }
                     }
                 }
             }

@@ -197,3 +197,4 @@ The owner's wishes, oldest first, and the item each became.
 | 10 Dec | Look like the sample: Light, Dark, Auto cards; accent colour dots; an A to A text size slider with steps at common sizes | 6.9 |
 | 10 Dec | Text boxes, drop-downs, checkboxes, switches, steppers and the rest like the sample sheet | 4.10 |
 | 10 Dec | Improve the phone's look and feel; white space in both apps; show the phone's layout on the PC; do the whole list without stopping | 5.7, 4.13, 6.8; the order below |
+| 11 Dec | The phone preview on the PC: tabs or a turn button, not paragraphs | 6.8 (done) |
