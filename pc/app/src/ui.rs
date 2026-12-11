@@ -650,67 +650,91 @@ fn hidden(settings: &deck_core::deck::Settings, module: &str) -> bool {
     settings.hidden_modules.iter().any(|name| name == module)
 }
 
-/// Settings' modules, each with its big switch (plan 6.9). OBS and Mic Guard turn the
-/// thing itself on or off; the rest put their settings away.
+/// Settings › Your setup › Modules (plan 6.35): the eight modules, Core and Safety always
+/// on, each with the finer switches it holds (plan 6.9's, kept as they were).
 fn module_cards(settings: &deck_core::deck::Settings) -> Vec<ModuleCard> {
-    let card = |id: &str, name: &str, line: &str, icon: &str, on: bool| ModuleCard {
+    use deck_core::modules::{is_on, MODULES};
+    let finer = |id: &str, name: &str, line: &str, on: bool| FinerSwitch {
         id: id.into(),
         name: name.into(),
         line: line.into(),
-        icon: icon.into(),
         on,
     };
-    vec![
-        card(
-            "obs",
-            "OBS Studio",
-            "Scenes, recording, the check",
-            "M5 4h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z M8 20h8 M12 16v4",
-            settings.use_obs,
-        ),
-        card(
-            "guard",
-            "Mic Guard",
-            "Talking while muted",
-            "M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z",
-            settings.mic_guard.on,
-        ),
-        card(
-            "chat",
-            "Chat",
-            "Twitch, YouTube, Kick",
-            "M4 5h16v11H9l-5 4z M8 9.5h8 M8 12.5h5",
-            !hidden(settings, "chat"),
-        ),
-        card(
-            "plan",
-            "Show plan",
-            "Your show's parts in order",
-            "M12 7v5l3 2 M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z",
-            !hidden(settings, "plan"),
-        ),
-        card(
-            "alerts",
-            "Alerts",
-            "Reminders by the clock",
-            "M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9 M10.3 21a1.94 1.94 0 0 0 3.4 0",
-            !hidden(settings, "alerts"),
-        ),
-        card(
-            "games",
-            "Over games",
-            "Mini deck and mic light",
-            "M6 11h4 M8 9v4 M15 12h.01 M18 10h.01 M17.3 5H6.7a4 4 0 0 0-3.9 3.6L2 15a3 3 0 0 0 5.2 2.1L9 15h6l1.8 2.1A3 3 0 0 0 22 15l-.8-6.4A4 4 0 0 0 17.3 5z",
-            !hidden(settings, "games"),
-        ),
-        card(
-            "shortcuts",
-            "Shortcuts",
-            "Keys on this keyboard",
-            "M3 7h18v10H3z M7 11h.01 M11 11h.01 M15 11h.01 M8 14h8",
-            !hidden(settings, "shortcuts"),
-        ),
-    ]
+    MODULES
+        .iter()
+        .map(|module| {
+            let switches = match module.id {
+                "safety" => vec![finer(
+                    "guard",
+                    "Mic Guard",
+                    "Talking while muted, a silent mic",
+                    settings.mic_guard.on,
+                )],
+                "streaming" => vec![
+                    finer(
+                        "obs",
+                        "OBS Studio",
+                        "Scenes, recording, the check",
+                        settings.use_obs,
+                    ),
+                    finer(
+                        "chat",
+                        "Chat",
+                        "Twitch, YouTube, Kick",
+                        !hidden(settings, "chat"),
+                    ),
+                    finer(
+                        "plan",
+                        "Show plan",
+                        "Your show's parts in order",
+                        !hidden(settings, "plan"),
+                    ),
+                ],
+                "work" => vec![finer(
+                    "alerts",
+                    "Alerts",
+                    "Reminders by the clock",
+                    !hidden(settings, "alerts"),
+                )],
+                "gaming" => vec![finer(
+                    "games",
+                    "Over games",
+                    "Mini deck and mic light",
+                    !hidden(settings, "games"),
+                )],
+                "everyday" => vec![finer(
+                    "shortcuts",
+                    "Shortcuts",
+                    "Keys on this keyboard",
+                    !hidden(settings, "shortcuts"),
+                )],
+                _ => Vec::new(),
+            };
+            ModuleCard {
+                id: module.id.into(),
+                name: module.name.into(),
+                line: module.line.into(),
+                icon: module_icon(module.id).into(),
+                on: is_on(settings, module.id),
+                locked: module.always_on,
+                finer: model(switches),
+            }
+        })
+        .collect()
+}
+
+/// Each module's outline icon.
+fn module_icon(id: &str) -> &'static str {
+    match id {
+        "core" => "M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z",
+        "safety" => "M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z",
+        "streaming" => "M5 4h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z M8 20h8 M12 16v4",
+        "sounds" => "M11 5L6 9H2v6h4l5 4z M15.5 8.5a5 5 0 0 1 0 7 M19 5a10 10 0 0 1 0 14",
+        "gaming" => "M6 11h4 M8 9v4 M15 12h.01 M18 10h.01 M17.3 5H6.7a4 4 0 0 0-3.9 3.6L2 15a3 3 0 0 0 5.2 2.1L9 15h6l1.8 2.1A3 3 0 0 0 22 15l-.8-6.4A4 4 0 0 0 17.3 5z",
+        "work" => "M3 7h18v13H3z M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2 M3 12h18",
+        "editing" => "M6 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6z M6 21a3 3 0 1 0 0-6 3 3 0 0 0 0 6z M20 4L8.1 15.9 M14.5 14.5L20 20 M8.1 8.1L12 12",
+        _ => "M3 7h18v10H3z M7 11h.01 M11 11h.01 M15 11h.01 M8 14h8",
+    }
 }
 
 /// Where another app is, for Settings › Other streaming apps.
@@ -1806,6 +1830,18 @@ fn connect_settings(window: &AppWindow, engine: &Engine) {
             if !on && deck_core::deck::MODULES.contains(&module.as_str()) {
                 s.hidden_modules.push(module);
             }
+            Ok(())
+        })
+    });
+    let doing = engine.clone();
+    window.on_turn_module(move |module, on| {
+        change_setting(&doing, |s| {
+            let module = module.to_string();
+            s.modules_off.retain(|name| *name != module);
+            if !on {
+                s.modules_off.push(module);
+            }
+            s.modules_off = deck_core::modules::clean_off(&s.modules_off);
             Ok(())
         })
     });

@@ -1306,6 +1306,7 @@ export component AppWindow inherits Window {
     callback set-windows-bar(bool);
     callback set-text-size(int);
     callback set-module(string, bool);
+    callback turn-module(string, bool);
     callback set-mute-desktop(bool);
     callback remove-step(int);
     callback add-panic-step(string, string);
@@ -1821,6 +1822,7 @@ export component AppWindow inherits Window {
                 set-windows-bar(on) => { root.set-windows-bar(on); }
                 set-text-size(size) => { root.set-text-size(size); }
                 set-module(id, on) => { root.set-module(id, on); }
+                turn-module(id, on) => { root.turn-module(id, on); }
                 set-mute-desktop(on) => { root.set-mute-desktop(on); }
                 remove-step(index) => { root.remove-step(index); }
                 add-step(kind, value) => { root.add-panic-step(kind, value); }

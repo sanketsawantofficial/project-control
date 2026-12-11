@@ -569,12 +569,12 @@ fn main() {
     let mut trimmed = engine.snapshot();
     {
         let settings = std::sync::Arc::make_mut(&mut trimmed.settings);
-        settings.hidden_modules = ["chat", "plan", "alerts", "games", "shortcuts"]
-            .map(String::from)
-            .to_vec();
+        settings.hidden_modules = ["chat", "plan"].map(String::from).to_vec();
+        // Modules (plan 6.35): Gaming and Editing off, Streaming on with two finer switches off
+        settings.modules_off = ["gaming", "editing"].map(String::from).to_vec();
         settings.text_size = 110;
     }
-    camera.shoot("settings-modules-off", &trimmed, 1280, 1600);
+    camera.shoot("settings-modules-off", &trimmed, 1280, 2000);
     camera.window.set_settings_category(0);
     camera.window.set_page("home".into());
     slint::platform::update_timers_and_animations();

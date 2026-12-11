@@ -53,13 +53,23 @@ export struct AccentDot {
     tint: color,
 }
 
-// A module of Settings with its big switch (plan 6.9)
+// A finer switch inside a module (plan 6.9 kept by 6.35): OBS, Mic Guard, Chat and the rest
+export struct FinerSwitch {
+    id: string,
+    name: string,
+    line: string,
+    on: bool,
+}
+
+// A product module with its big switch (plan 6.35); Core and Safety are locked on
 export struct ModuleCard {
     id: string,
     name: string,
     line: string,
     icon: string,
     on: bool,
+    locked: bool,
+    finer: [FinerSwitch],
 }
 
 export struct SettingsModel {
@@ -316,51 +326,91 @@ component Section inherits VerticalLayout {
     }
 }
 
-// A module's tile: its icon, name, one line and the big switch (plan 6.9)
+// A module: its icon, name, one line and the big switch, or "Always on" for Core and
+// Safety; its finer switches below while it is on (plan 6.35). Nothing is deleted.
 component ModuleTile inherits Rectangle {
     in property <ModuleCard> card;
     callback toggled(bool);
-    height: 72px;
+    callback finer-toggled(string, bool);
     border-radius: Theme.radius-m;
     border-width: 1px;
-    border-color: root.card.on ? Theme.accent-line : Theme.line;
-    background: root.card.on ? Theme.accent-soft : Theme.surface-2;
-    HorizontalLayout {
-        padding-left: 16px;
-        padding-right: 12px;
-        spacing: 12px;
-        Rectangle {
-            width: 36px;
-            height: 36px;
-            y: (parent.height - self.height) / 2;
-            border-radius: Theme.radius-s;
-            background: Theme.surface-3;
-            Icon {
-                path: root.card.icon;
-                size: 20px;
-                color: root.card.on ? Theme.link : Theme.text-2;
+    border-color: root.card.on && !root.card.locked ? Theme.accent-line : Theme.line;
+    background: root.card.on && !root.card.locked ? Theme.accent-soft : Theme.surface-2;
+    VerticalLayout {
+        padding-bottom: root.card.on && root.card.finer.length > 0 ? 8px : 0px;
+        HorizontalLayout {
+            height: 72px;
+            padding-left: 16px;
+            padding-right: 12px;
+            spacing: 12px;
+            Rectangle {
+                width: 36px;
+                height: 36px;
+                y: (parent.height - self.height) / 2;
+                border-radius: Theme.radius-s;
+                background: Theme.surface-3;
+                Icon {
+                    path: root.card.icon;
+                    size: 20px;
+                    color: root.card.on && !root.card.locked ? Theme.link : Theme.text-2;
+                }
             }
-        }
-        VerticalLayout {
-            alignment: center;
-            spacing: 2px;
-            horizontal-stretch: 1;
-            Strong {
-                text: root.card.name;
-                overflow: elide;
+            VerticalLayout {
+                alignment: center;
+                spacing: 2px;
+                horizontal-stretch: 1;
+                Strong {
+                    text: root.card.name;
+                    overflow: elide;
+                }
+                Text {
+                    text: root.card.line;
+                    font-size: Theme.type-caption;
+                    color: Theme.text-2;
+                    overflow: elide;
+                }
             }
-            Text {
-                text: root.card.line;
+            if root.card.locked: Text {
+                text: "Always on";
                 font-size: Theme.type-caption;
                 color: Theme.text-2;
-                overflow: elide;
+                vertical-alignment: center;
+            }
+            if !root.card.locked: Switch {
+                y: (parent.height - self.height) / 2;
+                label: root.card.name;
+                on: root.card.on;
+                toggled(on) => { root.toggled(on); }
             }
         }
-        Switch {
-            y: (parent.height - self.height) / 2;
-            label: root.card.name;
-            on: root.card.on;
-            toggled(on) => { root.toggled(on); }
+        if root.card.on: VerticalLayout {
+            padding-left: 64px;
+            padding-right: 12px;
+            for switch in root.card.finer: HorizontalLayout {
+                height: 48px;
+                spacing: 12px;
+                VerticalLayout {
+                    alignment: center;
+                    horizontal-stretch: 1;
+                    Text {
+                        text: switch.name;
+                        color: Theme.text;
+                        overflow: elide;
+                    }
+                    Text {
+                        text: switch.line;
+                        font-size: Theme.type-caption;
+                        color: Theme.text-2;
+                        overflow: elide;
+                    }
+                }
+                Switch {
+                    y: (parent.height - self.height) / 2;
+                    label: switch.name;
+                    on: switch.on;
+                    toggled(on) => { root.finer-toggled(switch.id, on); }
+                }
+            }
         }
     }
 }
@@ -626,6 +676,7 @@ export component SettingsScreen inherits Rectangle {
     callback set-text-size(int);
     // A module's id and its switch
     callback set-module(string, bool);
+    callback turn-module(string, bool);
     callback set-windows-bar(bool);
     callback set-mute-desktop(bool);
     callback remove-step(int);
@@ -829,24 +880,23 @@ export component SettingsScreen inherits Rectangle {
 
             sm := Section {
                 shown: root.category == 0;
-                title: "What you use";
-                note: "Switch one off to put its settings away";
+                title: "Modules";
+                note: "Turn off what you don't use. It is hidden, never deleted";
                 icon: Icons.deck;
-                GridLayout {
+                VerticalLayout {
                     padding-top: 8px;
                     padding-bottom: 4px;
                     spacing: 12px;
-                    for card[index] in root.model.modules: ModuleTile {
-                        row: index / 2;
-                        col: mod(index, 2);
+                    for card in root.model.modules: ModuleTile {
                         card: card;
-                        toggled(on) => {
-                            if card.id == "obs" {
+                        toggled(on) => { root.turn-module(card.id, on); }
+                        finer-toggled(id, on) => {
+                            if id == "obs" {
                                 root.use-obs(on);
-                            } else if card.id == "guard" {
+                            } else if id == "guard" {
                                 root.guard-on(on);
                             } else {
-                                root.set-module(card.id, on);
+                                root.set-module(id, on);
                             }
                         }
                     }

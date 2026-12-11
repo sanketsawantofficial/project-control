@@ -148,6 +148,7 @@ What to try on your laptop and phone, and what to tell me. About 30 minutes.
 105. **Phone on its side:** turn the phone: six square keys across, the rest a scroll away.
 106. **Vertical keys:** Edit deck › add **Vertical: switch scene**, pick a vertical scene: the key is named **V: …** and shows no icon. Give it an icon in the editor: it shows.
 107. **The orange:** main buttons (Add a phone, Add a sound) are bright amber with dark words. In **Normal**, clicking a key opens it in Edit deck; it never presses it.
+108. **Modules:** Settings › Your setup › **Modules** shows eight cards. Core and Safety say **Always on**. Switch **Gaming** off and on again: nothing you made is lost. Under Streaming, the OBS Studio, Chat and Show plan switches still work as before; under Safety, Mic Guard has its own switch.
 
 ## Tell me
 
