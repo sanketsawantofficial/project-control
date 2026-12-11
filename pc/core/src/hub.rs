@@ -810,14 +810,28 @@ impl Hub {
             };
             let since = live.state().live_since;
             let scene = live.state().scene.clone();
+            // The vertical stream's scene, while it is live (plan 6.23)
+            let vertical = live
+                .state()
+                .vertical
+                .as_ref()
+                .filter(|v| v.streaming)
+                .and_then(|v| v.live_since.map(|at| (at, v.scene.clone())));
             let now = unix_now() as i64;
             match (since, state.recap.as_mut()) {
                 (Some(since), Some(recap)) if recap.started == since => {
-                    recap.scene(now, &scene).then(|| recap.clone())
+                    let moved = recap.scene(now, &scene);
+                    let moved_v = vertical
+                        .as_ref()
+                        .is_some_and(|(at, name)| recap.vertical_scene(now, *at, name));
+                    (moved || moved_v).then(|| recap.clone())
                 }
                 (Some(since), _) => {
                     let mut recap = Recap::new(since);
                     recap.scene(now, &scene);
+                    if let Some((at, name)) = &vertical {
+                        recap.vertical_scene(now, *at, name);
+                    }
                     state.recap = Some(recap);
                     state.recap.clone()
                 }

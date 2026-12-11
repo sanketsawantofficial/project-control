@@ -1319,6 +1319,10 @@ pub struct AfterWords {
     pub marks: Vec<MarkWords>,
     pub chapters: String,
     pub notes: Vec<String>,
+    /// The vertical stream's chapters (plan 6.23); empty when it had none.
+    pub vertical: bool,
+    pub vertical_chapters: String,
+    pub vertical_notes: Vec<String>,
     pub clips: Vec<MomentWords>,
     pub catches: Vec<MomentWords>,
     /// The streams kept, for the picker: "Today, 9:30 PM".
@@ -1375,7 +1379,8 @@ pub fn after(view: &View, chosen: usize, now: DateTime<Local>) -> AfterWords {
         0 => "No Mic Guard catches".into(),
         n => plural(n, "Mic Guard catch", "Mic Guard catches"),
     });
-    let found = deck_core::recap::chapters(&recap.marks, recap.length());
+    let found = recap.chapters();
+    let found_v = recap.vertical_chapters();
     let moment = |m: &deck_core::recap::Moment| MomentWords {
         time: clock(m.at),
         name: m.name.clone(),
@@ -1402,6 +1407,9 @@ pub fn after(view: &View, chosen: usize, now: DateTime<Local>) -> AfterWords {
             .collect(),
         chapters: found.text(),
         notes: found.notes,
+        vertical: !recap.vertical.is_empty(),
+        vertical_chapters: found_v.text(),
+        vertical_notes: found_v.notes,
         clips: recap.clips.iter().map(moment).collect(),
         catches: recap.catches.iter().map(moment).collect(),
         streams: view

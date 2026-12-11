@@ -1544,6 +1544,15 @@ fn show_after(window: &AppWindow, view: &View) {
         ),
         chapters: after.chapters.as_str().into(),
         notes: model(after.notes.iter().map(|n| n.as_str().into()).collect()),
+        vertical: after.vertical,
+        vertical_chapters: after.vertical_chapters.as_str().into(),
+        vertical_notes: model(
+            after
+                .vertical_notes
+                .iter()
+                .map(|n| n.as_str().into())
+                .collect(),
+        ),
         clips: model(moment_rows(&after.clips)),
         catches: model(moment_rows(&after.catches)),
         streams: model(after.streams.iter().map(|s| s.as_str().into()).collect()),
@@ -1589,10 +1598,10 @@ fn connect_after(window: &AppWindow, engine: &Engine) {
         }
     });
     let doing = engine.clone();
-    window.on_after_copy(move || {
+    window.on_after_copy(move |vertical| {
         let started = AFTER_SHOWN.with(|shown| shown.borrow().as_ref().map(|a| a.started));
         if let Some(started) = started {
-            doing.copy_chapters(started);
+            doing.copy_chapters(started, vertical);
         }
     });
     let doing = engine.clone();
