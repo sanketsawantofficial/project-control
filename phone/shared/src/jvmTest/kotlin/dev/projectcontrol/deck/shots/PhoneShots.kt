@@ -266,5 +266,14 @@ class PhoneShots {
         shoot("small-dock-side", high = 360, wide = 740) {
             DeckScreen(deck, live, onPress = {}, onPanic = {}, sounds = sounds, options = withTools, panicLeft = true)
         }
+        // The fullest dock: the mic, two pins, two tools, and Undo right after Panic
+        val pinsTwo = dev.projectcontrol.deck.ui.PageLayout(bar = deck.pages.first().keys.take(2).map { it.id })
+        val afterPanic = kotlinx.serialization.json.JsonObject(live + ("canUndo" to kotlinx.serialization.json.JsonPrimitive(true)))
+        shoot("small-dock-full", high = 640) {
+            DeckScreen(deck, afterPanic, onPress = {}, onPanic = {}, sounds = sounds, options = withTools, pageLayout = pinsTwo)
+        }
+        shoot("small-dock-full-side", high = 360, wide = 740) {
+            DeckScreen(deck, afterPanic, onPress = {}, onPanic = {}, sounds = sounds, options = withTools, pageLayout = pinsTwo)
+        }
     }
 }

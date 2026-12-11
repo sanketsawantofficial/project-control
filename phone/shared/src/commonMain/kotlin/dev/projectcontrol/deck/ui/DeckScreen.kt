@@ -338,13 +338,14 @@ fun DeckScreen(
     val workBeside = beside && panel == SidePanel.Work
     // The dock's tools (plan 5.8): the pages the one row opens, one tap from the thumb
     val obsOpenNow = (state?.get("obs") as? JsonPrimitive)?.contentOrNull == "connected"
+    val tabsShown = shownTabs(strip, pageLayout).map { it.id }
     val dockTools = options.dockTools.mapNotNull { tool ->
         when (tool) {
-            "sounds" -> if (sounds.isEmpty()) null else DockTool("sound", t("Sounds"), showSounds) {
+            "sounds" -> if (sounds.isEmpty() || SOUNDS_TAB !in tabsShown) null else DockTool("sound", t("Sounds"), showSounds) {
                 showSounds = !showSounds
                 if (showSounds) { showChat = false; showPlan = false; showFocus = false; onPreview(false) }
             }
-            "chat" -> if (!hasChat || beside) null else DockTool("chat", t("Chat"), showChat) {
+            "chat" -> if (!hasChat || beside || CHAT_TAB !in tabsShown) null else DockTool("chat", t("Chat"), showChat) {
                 showChat = !showChat
                 if (showChat) { showSounds = false; showPlan = false; showFocus = false; onPreview(false) }
             }
@@ -1002,8 +1003,26 @@ val DOCK_TOOL_WORDS = mapOf(
     "plan" to "Plan", "focus" to "Focus", "levels" to "Levels",
 )
 
+/** One of the dock's buttons: its share, and how to draw it at a size. */
+private typealias DockButton = Pair<Float, @Composable (Modifier) -> Unit>
+
 /** A tool in the dock (plan 5.8): its icon, its name for screen readers, open or not. */
 class DockTool(val icon: String, val words: String, val open: Boolean, val onClick: () -> Unit)
+
+/**
+ * What fits in the dock along `room` dp (plan 5.8): every button at least 44 dp with 8 dp
+ * between and 8 dp of tray each end. The mic, Undo and Panic always stay; when there are more
+ * buttons than fit, the dock's tools go first, from the end, then the pinned keys.
+ * Returns how many pins and tools to keep.
+ */
+fun dockFit(room: Int, always: Int, pins: Int, tools: Int): Pair<Int, Int> {
+    val fits = maxOf(always, (room - 16 + 8) / (44 + 8))
+    var keepTools = tools
+    var keepPins = pins
+    while (always + keepPins + keepTools > fits && keepTools > 0) keepTools--
+    while (always + keepPins + keepTools > fits && keepPins > 0) keepPins--
+    return keepPins to keepTools
+}
 
 /**
  * The dock's square, so every button fits along `room` (its width upright, its height on its
@@ -1031,29 +1050,35 @@ private fun BottomBar(
     val connected = (state?.get("obs") as? JsonPrimitive)?.contentOrNull == "connected"
     val micName = (state?.get("micName") as? JsonPrimitive)?.contentOrNull
     val micMuted = (state?.get("mic") as? JsonPrimitive)?.contentOrNull == "muted"
-    // Each button with its share of the bar; Panic last, so always at the end (bottom right
-    // on its side), or first when the person chose the left
-    val inOrder = buildList<Pair<Float, @Composable (Modifier) -> Unit>> {
+    // The buttons in four groups: the mic, your pins, the dock's tools, then Undo and Panic.
+    // Panic is last, so always at the end (bottom right on its side), or first when the
+    // person chose the left. What doesn't fit leaves the dock (dockFit), never Panic.
+    val head = buildList<DockButton> {
         if (connected && micName != null) {
             val said = t(if (micMuted) "Mic muted" else "Mic on")
             add(1f to { m -> BarButton(said, if (micMuted) "soundOff" else "mic", if (micMuted) Midnight.liveLine else Midnight.surface2, Midnight.text, m, onMic, showWords = showWords) })
         }
-        pins.forEach { key ->
-            val (words, _) = keyState(key, state)
-            val said = listOf(key.label, t(words)).filter { it.isNotEmpty() }.joinToString(", ")
-            add(1f to { m -> BarButton(key.label, key.icon.ifEmpty { "app" }, Midnight.surface2, keyColour(key.color) ?: Midnight.text, m, { onPress(key) }, said, showWords) })
-        }
-        tools.forEach { tool ->
-            val said = tool.words + if (tool.open) ", " + t("open") else ""
-            add(1f to { m -> BarButton(tool.words, tool.icon, if (tool.open) Midnight.surface3 else Midnight.surface2, Midnight.text, m, tool.onClick, said, showWords) })
-        }
+    }
+    val pinned = pins.map { key ->
+        val (words, _) = keyState(key, state)
+        val said = listOf(key.label, t(words)).filter { it.isNotEmpty() }.joinToString(", ")
+        1f to @Composable { m: Modifier -> BarButton(key.label, key.icon.ifEmpty { "app" }, Midnight.surface2, keyColour(key.color) ?: Midnight.text, m, { onPress(key) }, said, showWords) }
+    }
+    val toolButtons = tools.map { tool ->
+        val said = tool.words + if (tool.open) ", " + t("open") else ""
+        1f to @Composable { m: Modifier -> BarButton(tool.words, tool.icon, if (tool.open) Midnight.surface3 else Midnight.surface2, Midnight.text, m, tool.onClick, said, showWords) }
+    }
+    val tail = buildList<DockButton> {
         if (canUndo) add(1f to { m -> BarButton(t("Undo"), "undo", Midnight.surface3, Midnight.text, m, onUndo, t("Undo Panic"), showWords) })
         if (deck.hasPanic) {
             add(2f to { m -> BarButton(t("Panic"), "eyeOff", Midnight.live, Color.White, m, onPanic, t("Panic: hide the stream"), showWords) })
         }
     }
-    val buttons = barOrder(inOrder, panicLeft && !rail)
-    if (buttons.isEmpty()) return
+    if (head.size + pinned.size + toolButtons.size + tail.size == 0) return
+    fun fitting(room: Int): List<DockButton> {
+        val (keepPins, keepTools) = dockFit(room, head.size + tail.size, pinned.size, toolButtons.size)
+        return barOrder(head + pinned.take(keepPins) + toolButtons.take(keepTools) + tail, panicLeft && !rail)
+    }
     // The dock (owner, 10 December 2026): the mic, your pins and Panic as equal squares in
     // one rounded tray, centred under the keys (on its side, at the bottom of the right edge),
     // so the keys get the room. Panic stands out by its red, its icon and its place at the end.
@@ -1061,14 +1086,18 @@ private fun BottomBar(
     val tray = Modifier.background(Midnight.surface1, Shapes.l).padding(8.dp)
     if (rail) {
         androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxHeight(), contentAlignment = Alignment.BottomCenter) {
-            val square = dockSquare(maxHeight.value.toInt(), buttons.size, usual).dp
+            val room = maxHeight.value.toInt()
+            val buttons = fitting(room)
+            val square = dockSquare(room, buttons.size, usual).dp
             Column(tray, verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 buttons.forEach { (_, button) -> button(Modifier.size(square)) }
             }
         }
     } else {
         androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 4.dp), contentAlignment = Alignment.Center) {
-            val square = dockSquare(maxWidth.value.toInt(), buttons.size, usual).dp
+            val room = maxWidth.value.toInt()
+            val buttons = fitting(room)
+            val square = dockSquare(room, buttons.size, usual).dp
             Row(tray, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 buttons.forEach { (_, button) -> button(Modifier.size(square)) }
             }

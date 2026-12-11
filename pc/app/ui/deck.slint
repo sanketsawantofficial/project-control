@@ -5,7 +5,7 @@ import { Theme, Icons } from "theme.slint";
 import { TextField, Select, Check, Segmented } from "controls.slint";
 import { Icon, Dot, Chip, Card, CardTitle, Button, LinkButton, TipBox, Strong, Caption, LabelStrong, Subheading, Hint, Heading, Muted, PageTitle, Label, Body } from "parts.slint";
 import { Stat, StatTile, HomeModel, MicCard, LogCard, CheckCard } from "home.slint";
-import { SoundsModel } from "sounds.slint";
+import { SoundRow } from "sounds.slint";
 
 // Which panels the Deck page shows beside the phone, and where (plan 6.10)
 export struct DeckPanels {
@@ -1420,7 +1420,8 @@ component ExtraTab inherits Rectangle {
 // The Sounds panel (plan 6.10): your sounds as small buttons, to play one without
 // leaving the Deck page; Stop all; the Sounds page for the rest
 component SoundsPanel inherits Card {
-    in property <SoundsModel> model;
+    // The first eight sounds (the PC sends no more); the Sounds page has them all
+    in property <[SoundRow]> rows;
     callback play(string);
     callback stop();
     callback open();
@@ -1429,21 +1430,18 @@ component SoundsPanel inherits Card {
         link: "All sounds";
         link-clicked => { root.open(); }
     }
-    if root.model.rows.length == 0: Hint {
+    if root.rows.length == 0: Hint {
         text: "No sounds yet. Add your own on the Sounds page; they stay on this PC.";
         wrap: word-wrap;
     }
-    for row[index] in root.model.rows: Button {
-        // At most eight here; the Sounds page has them all
-        visible: index < 8;
-        height: index < 8 ? self.preferred-height : 0px;
+    for row in root.rows: Button {
         compact: true;
         text: row.name;
         icon: Icons.sound;
         description: "Play " + row.name;
         clicked => { root.play(row.id); }
     }
-    if root.model.rows.length > 0: HorizontalLayout {
+    if root.rows.length > 0: HorizontalLayout {
         alignment: start;
         Button {
             compact: true;
@@ -1503,7 +1501,7 @@ component PanelsMenu inherits Card {
 // The panels themselves, in the order of the menu
 component PanelStack inherits VerticalLayout {
     in property <HomeModel> home;
-    in property <SoundsModel> sounds;
+    in property <[SoundRow]> sounds;
     in property <DeckPanels> panels;
     // Which of the two columns under the phone: 0 the mic and sounds, 1 the rest; -1 all
     in property <int> part: -1;
@@ -1518,7 +1516,7 @@ component PanelStack inherits VerticalLayout {
         fix(what) => { root.fix(what); }
     }
     if root.panels.sounds && root.part != 1: SoundsPanel {
-        model: root.sounds;
+        rows: root.sounds;
         play(id) => { root.play(id); }
         stop => { root.stop(); }
         open => { root.go("sounds"); }
@@ -1563,7 +1561,7 @@ export component DeckScreen inherits Rectangle {
     property <bool> sideways;
     // The panels beside the phone (plan 6.10): the mic, sounds, what happened, the check
     in property <HomeModel> home;
-    in property <SoundsModel> sounds;
+    in property <[SoundRow]> sounds;
     in property <DeckPanels> panels;
     property <bool> panels-menu;
     property <bool> any-panel: root.panels.mic || root.panels.sounds || root.panels.log || (root.panels.check && root.home.uses-obs);
