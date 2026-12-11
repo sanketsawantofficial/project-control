@@ -29,6 +29,27 @@ export struct PhoneItem {
     effects-note: string,
 }
 
+// One line of a phone's ⋯ menu
+component MenuLine inherits Rectangle {
+    in property <string> text;
+    in property <bool> danger;
+    callback clicked;
+    height: 34px;
+    border-radius: Theme.radius-s;
+    background: ml-touch.has-hover ? Theme.hover : transparent;
+    accessible-role: button;
+    accessible-label: root.text;
+    accessible-action-default => { root.clicked(); }
+    Text {
+        x: 12px;
+        text: root.text;
+        font-size: Theme.type-label;
+        color: root.danger ? Theme.live-text : Theme.text;
+        vertical-alignment: center;
+    }
+    ml-touch := TouchArea { mouse-cursor: pointer; clicked => { root.clicked(); } }
+}
+
 component PhoneCard inherits Card {
     in property <PhoneItem> phone;
     in property <[string]> scenes;
@@ -40,6 +61,8 @@ component PhoneCard inherits Card {
     callback set-effects(string, string);
     property <bool> editing;
     property <bool> asking;
+    // The phone's own settings (plan 6.21): what it opens on and its animations, folded away
+    property <bool> settings-open;
     property <string> problem;
 
     HorizontalLayout {
@@ -77,6 +100,66 @@ component PhoneCard inherits Card {
                 tone: root.phone.connected ? "ok" : "neutral";
             }
         }
+        // One ⋯ per phone (plan 6.21): Rename, Identify, its settings, Remove
+        VerticalLayout {
+            alignment: center;
+            dots := Rectangle {
+                width: 44px;
+                height: 44px;
+                border-radius: Theme.radius-s;
+                background: dots-touch.has-hover ? Theme.hover : transparent;
+                accessible-role: button;
+                accessible-label: "Options for " + root.phone.name;
+                accessible-action-default => { phone-menu.show(); }
+                Icon { path: Icons.more; size: 20px; color: dots-touch.has-hover ? Theme.text : Theme.text-2; }
+                dots-touch := TouchArea {
+                    mouse-cursor: pointer;
+                    clicked => { phone-menu.show(); }
+                }
+                phone-menu := PopupWindow {
+                    x: parent.width - 220px;
+                    y: parent.height + 4px;
+                    width: 220px;
+                    Rectangle {
+                        border-radius: Theme.radius-m;
+                        border-width: 1px;
+                        border-color: Theme.line-2;
+                        background: Theme.surface-1;
+                        drop-shadow-blur: 24px;
+                        drop-shadow-color: Theme.shadow;
+                        accessible-role: list;
+                        VerticalLayout {
+                            padding: 6px;
+                            spacing: 2px;
+                            MenuLine {
+                                text: "Rename";
+                                clicked => {
+                                    root.problem = "";
+                                    root.asking = false;
+                                    root.editing = true;
+                                }
+                            }
+                            if root.phone.connected: MenuLine {
+                                text: "Identify";
+                                clicked => { root.identify(root.phone.id); }
+                            }
+                            MenuLine {
+                                text: root.settings-open ? "Hide its settings" : "Its settings";
+                                clicked => { root.settings-open = !root.settings-open; }
+                            }
+                            MenuLine {
+                                text: "Remove";
+                                danger: true;
+                                clicked => {
+                                    root.editing = false;
+                                    root.asking = true;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
     }
 
     // Its own news while connected: never a guess, only what it said
@@ -94,7 +177,7 @@ component PhoneCard inherits Card {
         wrap: word-wrap;
     }
     // Its job: what it opens on. Its keys stay one tap away on the phone.
-    if !root.editing && !root.asking: HorizontalLayout {
+    if root.settings-open && !root.editing && !root.asking: HorizontalLayout {
         spacing: 8px;
         alignment: start;
         LabelStrong {
@@ -138,7 +221,7 @@ component PhoneCard inherits Card {
             clicked => { root.set-job(root.phone.id, "helper", ""); }
         }
     }
-    if !root.editing && !root.asking: Label {
+    if root.settings-open && !root.editing && !root.asking: Label {
         text: root.phone.job == "chat" ? "Chat only, with big text. Good for a tablet."
             : root.phone.job == "tally" ? "Red when the scene is on air, green when it's next in Studio Mode."
             : root.phone.job == "sign" ? "In a meeting, Focus, Free or Back soon, big enough to read across the room."
@@ -147,7 +230,7 @@ component PhoneCard inherits Card {
             : "Keys, pages and the bar.";
         wrap: word-wrap;
     }
-    if !root.editing && !root.asking && root.phone.job == "tally": HorizontalLayout {
+    if root.settings-open && !root.editing && !root.asking && root.phone.job == "tally": HorizontalLayout {
         spacing: 8px;
         alignment: start;
         Label {
@@ -162,7 +245,7 @@ component PhoneCard inherits Card {
             selected(scene) => { root.set-job(root.phone.id, "tally", scene); }
         }
     }
-    if !root.editing && !root.asking && root.phone.job == "sign": HorizontalLayout {
+    if root.settings-open && !root.editing && !root.asking && root.phone.job == "sign": HorizontalLayout {
         spacing: 8px;
         alignment: start;
         for sign in root.signs: Button {
@@ -173,18 +256,18 @@ component PhoneCard inherits Card {
         }
     }
 
-    if !root.editing && !root.asking && root.phone.connected && root.phone.effects != "": HorizontalLayout {
+    if root.settings-open && !root.editing && !root.asking && root.phone.connected && root.phone.effects != "": HorizontalLayout {
         spacing: 8px;
         alignment: start;
         LabelStrong {
-            text: "Effects";
+            text: "Animations";
             vertical-alignment: center;
         }
         for e in ["Auto", "Full", "Light"]: Button {
             compact: true;
             kind: root.phone.effects == e ? "primary" : "secondary";
             text: e;
-            description: "Effects on " + root.phone.name + ": " + e;
+            description: "Animations on " + root.phone.name + ": " + e + ". Light keeps an old phone quick";
             clicked => { root.set-effects(root.phone.id, e); }
         }
         if root.phone.effects-note != "": Label {
@@ -192,31 +275,9 @@ component PhoneCard inherits Card {
             vertical-alignment: center;
         }
     }
-    if !root.editing && !root.asking: HorizontalLayout {
-        spacing: 8px;
-        alignment: end;
-        Button {
-            compact: true;
-            text: "Identify";
-            enabled: root.phone.connected;
-            description: "Make " + root.phone.name + " light up and buzz";
-            clicked => { root.identify(root.phone.id); }
-        }
-        Button {
-            compact: true;
-            text: "Rename";
-            description: "Give " + root.phone.name + " another name";
-            clicked => {
-                root.problem = "";
-                root.editing = true;
-            }
-        }
-        Button {
-            compact: true;
-            text: "Remove";
-            description: "Unpair " + root.phone.name + ". It stops working at once.";
-            clicked => { root.asking = true; }
-        }
+    // Folded: one line says what it opens on; ⋯ › Its settings changes it
+    if !root.settings-open && !root.editing && !root.asking: Hint {
+        text: "Opens on " + (root.phone.job == "chat" ? "Chat" : root.phone.job == "tally" ? "Tally light" : root.phone.job == "sign" ? "Desk sign" : root.phone.job == "clock" ? "Clock" : root.phone.job == "helper" ? "Helper" : "Deck") + (root.phone.connected && root.phone.effects != "" ? " · Animations: " + root.phone.effects : "");
     }
 
     if root.editing: VerticalLayout {
