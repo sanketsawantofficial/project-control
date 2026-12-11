@@ -2293,6 +2293,11 @@ fn key_kind(key: &Key) -> Value {
             if icon_alone(action) && !icon.is_empty() && !own_name && !own_icon {
                 info["iconOnly"] = json!(true);
             }
+            // An app key with its program's own icon shows the app's logo alone (plan 7.2);
+            // the name stays for screen readers, and Show words brings it back
+            if action.id == "app" && crate::pictures::id_of(&key.icon).is_some() {
+                info["iconOnly"] = json!(true);
+            }
             info
         }
     }

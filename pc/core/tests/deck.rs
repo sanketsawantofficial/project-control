@@ -1134,3 +1134,57 @@ fn what_the_deck_is_for_is_kept_in_order_and_obs_follows_streaming() {
     data["uses"] = json!(["gaming", "gaming", "bowling"]);
     assert_eq!(read(&data).uses, ["gaming"]);
 }
+
+#[test]
+fn app_keys_on_the_plain_icon_get_their_programs_icon_once() {
+    // Plan 7.2: app keys made before keys had pictures, in folders too
+    let app = |label: &str, path: &str| Key::new(label, Action::new("app", &[("path", path)]));
+    let mut own = app("Mine", "C:\\mine.exe");
+    own.icon = "star".into();
+    let mut folder = Key::new("Apps", Action::new("app", &[]));
+    folder.body = Body::Folder(vec![Page::new("Inside", vec![app("OBS", "C:\\obs.exe")])]);
+    let mut profiles = vec![Profile::new(
+        "Work",
+        vec![Page::new(
+            "Main",
+            vec![
+                app("Spotify", "C:\\spotify.exe"),
+                own,
+                folder,
+                app("Unknown", "C:\\gone.exe"),
+            ],
+        )],
+    )];
+    let mut asked = Vec::new();
+    let changed = deck::give_app_keys_their_icons(&mut profiles, |path| {
+        asked.push(path.to_string());
+        (path != "C:\\gone.exe").then(|| format!("picture:{:016x}", path.len()))
+    });
+    assert!(changed);
+    assert_eq!(
+        asked,
+        ["C:\\spotify.exe", "C:\\obs.exe", "C:\\gone.exe"],
+        "never a key with its own icon"
+    );
+    let keys = &profiles[0].pages[0].keys;
+    assert!(keys[0].icon.starts_with("picture:"));
+    assert_eq!(keys[1].icon, "star");
+    let Body::Folder(pages) = &keys[2].body else {
+        panic!("a folder")
+    };
+    assert!(
+        pages[0].keys[0].icon.starts_with("picture:"),
+        "inside a folder too"
+    );
+    assert!(
+        keys[3].icon.is_empty(),
+        "no icon from Windows: left as it was"
+    );
+    // Run again: the keys with a logo are not asked about again
+    let mut again = Vec::new();
+    deck::give_app_keys_their_icons(&mut profiles, |path| {
+        again.push(path.to_string());
+        None
+    });
+    assert_eq!(again, ["C:\\gone.exe"]);
+}
