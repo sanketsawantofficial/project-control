@@ -139,6 +139,8 @@ What to try on your laptop and phone, and what to tell me. About 30 minutes.
 96. **Panic, your way:** Settings › Panic › **Add a step**: pick **Vertical stream scene**, type your vertical safe scene, **Add**. Press Panic: does the vertical stream cut to it too?
 97. **The new look:** the window is black with the page on a rounded panel and a soft orange light at its top. The logo is a bold amber-orange pixel KZ on black: on the window, the taskbar, the desktop shortcut and the phone's home screen (reinstall the phone app if the old icon stays).
 98. **Look tiles:** Settings › Look has three: **AMOLED Black**, **Light** and **Dark**. Try each and a few accents. Turn **Background glow** off: does the light go, on the PC and the phone? The fold button left of Find anything is bigger. On Home, What happened sits under Ready to go live, with Mic and Phones beside them.
+99. **Pages on the phone:** on a deck with two pages or more, swipe sideways on the keys or on the dots, or tap a dot. Does the page turn, and does its name show for a moment?
+100. **Sound names:** open Sounds on the phone. Are the names big and bold, whole on up to two lines?
 
 ## Tell me
 
