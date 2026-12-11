@@ -74,6 +74,8 @@ export struct LibraryItem {
     label: string,
     group: string,
     pc-only: bool,
+    // The icon the new key gets (plan 6.31)
+    icon: string,
 }
 
 export struct FieldItem {
@@ -1773,36 +1775,75 @@ component Library inherits Card {
             clicked => { root.close(); }
         }
     }
-    TextField {
-        placeholder-text: "Find an action";
-        label: "Find an action";
-        edited(text) => { root.search(text); }
-        init => { self.focus(); }
+    // The search and the group in one row (plan 6.31): type, or narrow by group
+    HorizontalLayout {
+        spacing: 8px;
+        find := TextField {
+            horizontal-stretch: 1;
+            placeholder-text: "Find an action";
+            label: "Find an action";
+            edited(text) => { root.search(text); }
+            init => { self.focus(); }
+        }
+        Select {
+            width: 170px;
+            model: root.model.groups;
+            current-value: root.model.group;
+            selected(value) => { root.group(value); }
+        }
     }
-    Select {
-        model: root.model.groups;
-        current-value: root.model.group;
-        selected(value) => { root.group(value); }
+    Caption {
+        text: root.model.library.length == 1 ? "1 action" : root.model.library.length + " actions";
+        accessible-role: text;
     }
     ScrollView {
-        height: 340px;
+        min-height: 340px;
+        vertical-stretch: 1;
         VerticalLayout {
             spacing: 2px;
-            if root.model.library.length == 0: Hint {
-                text: "No action matches. Try another word, or another group.";
-                wrap: word-wrap;
+            if root.model.library.length == 0: VerticalLayout {
+                spacing: 8px;
+                padding-top: 8px;
+                Hint {
+                    text: "No action matches. Try another word, or all groups.";
+                    wrap: word-wrap;
+                }
+                if root.model.group != root.model.groups[0]: HorizontalLayout {
+                    alignment: start;
+                    Button {
+                        compact: true;
+                        kind: "secondary";
+                        text: "Look in all groups";
+                        clicked => { root.group(root.model.groups[0]); }
+                    }
+                }
             }
             for item in root.model.library: Rectangle {
-                height: 46px;
+                height: 52px;
                 border-radius: Theme.radius-s;
                 background: item-touch.has-hover ? Theme.hover : transparent;
                 accessible-role: button;
                 accessible-label: item.label + ", " + item.group;
                 accessible-action-default => { root.pick(item.id); }
                 HorizontalLayout {
-                    padding-left: 12px;
+                    padding-left: 8px;
                     padding-right: 12px;
-                    spacing: 8px;
+                    spacing: 12px;
+                    // The new key's icon, as it will look
+                    VerticalLayout {
+                        alignment: center;
+                        Rectangle {
+                            width: 36px;
+                            height: 36px;
+                            border-radius: Theme.radius-s;
+                            background: Theme.surface-3;
+                            Icon {
+                                path: item.icon;
+                                size: 18px;
+                                color: Theme.text;
+                            }
+                        }
+                    }
                     VerticalLayout {
                         alignment: center;
                         horizontal-stretch: 1;

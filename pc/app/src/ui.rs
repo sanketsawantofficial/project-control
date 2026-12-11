@@ -380,6 +380,7 @@ fn deck_model(view: &View, desk: &mut Desk) -> DeckModel {
                 label: kind.label.into(),
                 group: editor::pack_name(kind.pack).into(),
                 pc_only: kind.laptop_only,
+                icon: crate::icons::icon(kind.icon).into(),
             })
             .collect()
     } else {

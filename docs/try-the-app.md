@@ -154,6 +154,7 @@ What to try on your laptop and phone, and what to tell me. About 30 minutes.
 111. **The phone follows:** with **Streaming** off on the PC, the phone's scene keys say **Module off** and a tap says to turn it on in Settings; Preview, Plan and Levels leave the phone's row. With **Sounds** off, the Sounds tab goes. **Work and meetings** off hides Focus. Panic stays.
 112. **Tools and lines on the phone's row:** Edit deck › the ⋯ on **Levels** › **Move left** twice, then the ⋯ on **Main** › **Add a line after**. Save. The phone's row shows Levels where you put it and a short line after Main. **Hide on phones** on **Plan**: Plan leaves the phone's row.
 113. **New deck grid:** Edit deck › **New deck**: templates are cards in a grid, each with an icon, a line and its first keys. Type a name, tick **Only decks that work without OBS** (Streaming leaves), then click anywhere on a card: the deck is added with your name.
+114. **Adding a key:** Edit deck › **Add a key**: each action has its icon. Pick the group **OBS**, type **zoom**: nothing matches, and **Look in all groups** finds the Zoom keys.
 
 ## Tell me
 
