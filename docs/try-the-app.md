@@ -120,6 +120,7 @@ What to try on your laptop and phone, and what to tell me. About 30 minutes.
 77. **The new logo:** after installing, look for the K mark on Setup.exe, the Start menu entry, the taskbar while the app is open, the tray by the clock, and the top bar. On the phone, find the app on the home screen: the same mark, and in themed icons (Android 13 and newer) a one-colour K. Tell me anywhere the old plain icon still shows.
 78. **Drag and drop:** Deck › Edit deck: drag the first key onto the fourth. The others should slide to make room, and it lands there. A plain click still opens the key. On Sounds › Pads, drag a pad; on a routine, drag a step down. Does anything feel slow or jumpy on your laptop?
 79. **App logos:** make an app key (Edit deck › Add a key › Open an app, pick Spotify, Chrome or any program). On the phone it should show only the program's own logo. Turn on Look › This phone › Show words: the name comes back. If you have app keys from before, restart the PC app: they should get their logos too.
+80. **More icons:** Edit deck › pick a key › Choose an icon. The drop-down should list 9 groups (Stream to Symbols). Open Gaming and Media: do the icons read clearly on the key and on the phone?
 
 ## Tell me
 

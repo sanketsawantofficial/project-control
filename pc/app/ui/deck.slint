@@ -981,11 +981,12 @@ component KeyEditor inherits Card {
         if root.picking-icon: HorizontalLayout {
             spacing: 8px;
             alignment: start;
-            for group in root.model.icon-groups: Button {
-                compact: true;
-                kind: root.model.icon-group == group ? "primary" : "secondary";
-                text: group;
-                clicked => { root.icon-group(group); }
+            // Nine groups (plan 7.3): a drop-down, so the panel never runs out of room
+            Select {
+                width: 160px;
+                model: root.model.icon-groups;
+                current-value: root.model.icon-group;
+                selected(group) => { root.icon-group(group); }
             }
             // A PNG or JPEG of your own, made key-sized and kept by the app
             Button {
