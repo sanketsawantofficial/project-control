@@ -199,4 +199,5 @@ The owner's wishes, oldest first, and the item each became.
 | 10 Dec | Text boxes, drop-downs, checkboxes, switches, steppers and the rest like the sample sheet | 4.10 |
 | 10 Dec | Improve the phone's look and feel; white space in both apps; show the phone's layout on the PC; do the whole list without stopping | 5.7, 4.13, 6.8; the order below |
 | 11 Dec | The phone preview on the PC: tabs or a turn button, not paragraphs | 6.8 (done) |
+| 11 Dec | Sound keys on the phone: name in the middle, centred | 4.4 (done) |
 | 11 Dec | Every icon on the website and in both apps rounded, no sharp corners; screenshots of both apps | 4.14 (done) |
