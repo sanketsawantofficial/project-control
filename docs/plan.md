@@ -47,7 +47,7 @@ A wish that arrives during an item gets one Inbox row with its plan item, and no
 | 2.3 | 18 code comments in `pc/` that pointed at the first app's files now say what the code does; four Cargo files wrongly said the version came from a Python file | Done (0.67.0) |
 | 2.4 | The installer no longer removes the first app (the owner's laptop is past it); its release note says so | Done (0.67.0) |
 | 2.5 | The PC app's offer to bring decks and sounds over from the first app is gone: the code, the first-run screen, the old app's typed OBS password, and their tests. Decks in the old file format still load (a worked example checks it) | Done (0.67.0) |
-| 2.6 | **Clean, shared code** (owner, 10 Dec): repeated numbers, words and shapes become named constants, enums, functions and shared components (Slint components, Compose composables, Astro components), so each thing is defined once and easy to change; follows 4.11 | Done (0.67.0): text roles on the PC and phone, phone `Shapes`, the website's `PageHead` and `Brand`; checked by `tests/tokens.test.mjs` |
+| 2.6 | **Clean, shared code** (owner, 10 Dec): repeated numbers, words and shapes become named constants, enums, functions and shared components (Slint components, Compose composables, Astro components), so each thing is defined once and easy to change; follows 4.11 | Part done (0.67.0): text roles on the PC and phone, phone `Shapes`, the website's `PageHead` and `Brand`, checked by `tests/tokens.test.mjs`. Still to do: the PC's small raw corner sizes (2 to 15 px), the accent colours typed in `settings.slint`, and tones and kinds passed as words (`"live"`, `"page"`) that could be enums |
 
 ## Phase 3: the website
 
