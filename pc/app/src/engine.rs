@@ -2000,6 +2000,16 @@ impl Engine {
                     });
                 }
             }
+            // Now playing keys (plan 6.49): the song, read every 3 s, only while the deck
+            // has one. Title and artist only, and they stay on this PC and its phones.
+            if ticks.is_multiple_of(3) && hub.wants_song() {
+                let laptop = self.inner.laptop.clone();
+                let song = tokio::task::spawn_blocking(move || laptop.now_playing())
+                    .await
+                    .ok()
+                    .flatten();
+                hub.set_song(song);
+            }
             if let Some(switch) = switch {
                 if hub.use_deck(&switch.deck).ok {
                     self.tell(true, switch.words);

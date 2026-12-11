@@ -153,6 +153,9 @@ The base every screen is drawn with, so it comes before the layouts. Pictures go
 | 6.46 | **Streaming page: every scene change as a list** (owner, 11 Dec): the stream's scene changes are kept by themselves, each with its time, and shown as a list to copy into the stream's description, so nothing is missed when the owner forgets to tap Mark | Done: under Chapters, Every scene change lists each change with its time, none left out for being short, with its own Copy (and one for the vertical stream) |
 | 6.47 | **The phone can't find the PC: say why** (owner's case study, 11 Dec; [case-study.md](case-study.md) finding 1) | Done: the pairing panel asks Windows whether this Wi-Fi is Public (which hides the PC from phones) and says how to make it Private; Phone can't find this PC? opens the four causes in order |
 | 6.48 | **Readable while live** (case study finding 8): no name on a phone key under 12 sp, the mini deck's words at 12 px | Done |
+| 6.49 | **Now playing key** (the apps' selling points, 11 Dec; [case-study.md](case-study.md)): the song and artist playing on the PC on a key, from Windows' own media controls (Spotify, a browser, any player that tells Windows); a press plays or pauses | Done: a new key (This laptop › Now playing); the PC reads the song every 3 s only while a deck has the key; on the PC and the phone alike |
+| 6.50 | **A slider key** (Touch Portal's selling point): drag on a key to set a volume (OBS source, a program, VoiceMeeter), not only tap up and down | To do (owner decides) |
+| 6.51 | **Your own words on a key** (Companion's variables): a key that shows words another key or a routine sets ("Round 3", "Guest: Riya") | To do (owner decides) |
 
 ## Phase 7: features
 
@@ -306,3 +309,4 @@ The owner's wishes, oldest first, and the item each became.
 | 11 Dec | On the PC, dragging and dropping a sound plays it | 6.45 |
 | 11 Dec | Streaming page: the scene change history, as a list, for the stream description (marks get forgotten) | 6.46 |
 | 11 Dec | Study apps like ours, find the real problems, fix ours; easy to understand and read | [case-study.md](case-study.md); 6.47, 6.48 |
+| 11 Dec | Their looks, style guides and main selling points: why people use them; bring what fits into ours | [case-study.md](case-study.md); 6.49 (done), 6.50, 6.51 |
