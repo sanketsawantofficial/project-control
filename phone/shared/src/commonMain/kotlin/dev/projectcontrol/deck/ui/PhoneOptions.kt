@@ -29,7 +29,27 @@ data class PhoneOptions(
     /** Words on the bar: off, the bar shows icons and colours only (the minimal look, owner
      *  10 December 2026); screen readers hear the words either way. */
     val barWords: Boolean = false,
+    /** Tools in the dock (plan 5.8), from DOCK_TOOLS, at most DOCK_TOOLS_MAX: each opens a
+     *  page the phone already has. Never a key that runs a program, shortcut or website. */
+    val dockTools: List<String> = emptyList(),
 )
+
+/** The tools the dock can hold, in the order it shows them. */
+val DOCK_TOOLS = listOf("sounds", "chat", "preview", "plan", "focus", "levels")
+
+const val DOCK_TOOLS_MAX = 2
+
+/** A tool on or off in the dock: in DOCK_TOOLS' order, never more than DOCK_TOOLS_MAX. */
+fun toggleDockTool(options: PhoneOptions, tool: String): PhoneOptions {
+    if (tool !in DOCK_TOOLS) return options
+    val now = options.dockTools
+    val next = when {
+        tool in now -> now - tool
+        now.size >= DOCK_TOOLS_MAX -> return options
+        else -> now + tool
+    }
+    return options.copy(dockTools = DOCK_TOOLS.filter { it in next })
+}
 
 /** The note to show now. `hold`: the person asked and this note may wait (it worked, and
  *  isn't Panic's or Undo's); then it's held while live. Once the stream ends, the last
@@ -72,12 +92,14 @@ fun encodeOptions(options: PhoneOptions): String = buildList {
     if (!options.scenePictures) add("noPictures")
     if (!options.liveLevels) add("noLevels")
     if (options.barWords) add("barWords")
+    if (options.dockTools.isNotEmpty()) add("dock=" + options.dockTools.joinToString("+"))
     add("screen=${options.screenOn.name}")
 }.joinToString(",")
 
 fun decodeOptions(text: String?): PhoneOptions {
     val parts = text.orEmpty().split(',').map { it.trim() }.toSet()
     val screen = parts.firstOrNull { it.startsWith("screen=") }?.removePrefix("screen=")
+    val dock = parts.firstOrNull { it.startsWith("dock=") }?.removePrefix("dock=").orEmpty().split('+')
     return PhoneOptions(
         buzz = "buzz" in parts,
         upright = "upright" in parts,
@@ -87,6 +109,7 @@ fun decodeOptions(text: String?): PhoneOptions {
         scenePictures = "noPictures" !in parts,
         liveLevels = "noLevels" !in parts,
         barWords = "barWords" in parts,
+        dockTools = DOCK_TOOLS.filter { it in dock }.take(DOCK_TOOLS_MAX),
         screenOn = ScreenOn.entries.firstOrNull { it.name == screen } ?: ScreenOn.Connected,
     )
 }

@@ -260,5 +260,11 @@ class PhoneShots {
             DeckScreen(deck, live, onPress = {}, onPanic = {}, toast = "OBS said no: the replay buffer is off", keyWords = mapOf("k5" to "Done"))
         }
         shoot("small-big-text", high = 640) { DeckScreen(deck, live, onPress = {}, onPanic = {}, textSize = 200) }
+        // The dock with two tools (plan 5.8), and on its side with the rail on the left
+        val withTools = dev.projectcontrol.deck.ui.PhoneOptions(dockTools = listOf("sounds", "levels"))
+        shoot("small-dock", high = 640) { DeckScreen(deck, live, onPress = {}, onPanic = {}, sounds = sounds, options = withTools) }
+        shoot("small-dock-side", high = 360, wide = 740) {
+            DeckScreen(deck, live, onPress = {}, onPanic = {}, sounds = sounds, options = withTools, panicLeft = true)
+        }
     }
 }
