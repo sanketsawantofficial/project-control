@@ -111,3 +111,21 @@ fn template_uses_map_to_modules() {
     assert_eq!(module_of_use("gaming"), "gaming");
     assert_eq!(module_of_use("everyday"), "everyday");
 }
+
+#[test]
+fn first_run_picks_turn_the_other_modules_off_and_nothing_picked_keeps_all_on() {
+    let mut settings = Settings::default();
+    deck_core::deck::toggle_use(&mut settings, "streaming");
+    deck_core::deck::toggle_use(&mut settings, "sounds");
+    assert_eq!(
+        settings.modules_off,
+        ["gaming", "work", "editing", "everyday"]
+    );
+    assert!(is_on(&settings, "safety") && settings.use_obs);
+    deck_core::deck::toggle_use(&mut settings, "presenting");
+    assert!(is_on(&settings, "work"));
+    for id in ["streaming", "sounds", "presenting"] {
+        deck_core::deck::toggle_use(&mut settings, id);
+    }
+    assert!(settings.uses.is_empty() && settings.modules_off.is_empty());
+}

@@ -825,6 +825,10 @@ fn settings_model(view: &View) -> SettingsModel {
                     id: (*id).into(),
                     name: deck_core::deck::use_name(id).into(),
                     on: settings.uses.iter().any(|u| u == id),
+                    icon: module_icon(id).into(),
+                    line: deck_core::modules::module(id)
+                        .map_or("", |module| module.line)
+                        .into(),
                 })
                 .collect(),
         ),
