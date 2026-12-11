@@ -617,7 +617,7 @@ fun DeckScreen(
         }
         }
         // Where you are among the pages: the one you're on is a longer, filled mark
-        if (swipeable) PageDots(pages.size, pageIndex.coerceIn(0, pages.size - 1))
+        if (swipeable) PageDots(pages.map { it.name }, pageIndex.coerceIn(0, pages.size - 1)) { pageIndex = it }
         val soundTest = soundTestOn(state)
         if (showSounds && soundTest) {
             Row(
@@ -847,18 +847,62 @@ fun turnPage(page: Int, pages: Int, moved: Float): Int = when {
     else -> page
 }
 
-/** Page dots: a long filled mark for this page, rings for the others (shape, not colour alone). */
+/**
+ * Page dots (plan 5.10): a long filled mark for this page, rings for the others (shape, not
+ * colour alone). Each dot is a 44 dp target that opens its page, a swipe across them turns
+ * the page too, and the page's name shows for a moment when it changes.
+ */
 @Composable
-private fun PageDots(count: Int, current: Int) {
+private fun PageDots(names: List<String>, current: Int, onPick: (Int) -> Unit) {
+    val count = names.size
     val said = "${t("Page")} ${current + 1} / $count"
-    Row(
-        Modifier.fillMaxWidth().padding(bottom = 8.dp).semantics { contentDescription = said },
-        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        repeat(count) { i ->
-            if (i == current) Box(Modifier.size(width = 18.dp, height = 6.dp).background(Midnight.text, CircleShape))
-            else Box(Modifier.size(6.dp).border(1.dp, Midnight.text3, CircleShape))
+    var flash by remember { mutableStateOf<String?>(null) }
+    var first by remember { mutableStateOf(true) }
+    LaunchedEffect(current) {
+        if (first) { first = false; return@LaunchedEffect }
+        flash = names.getOrNull(current)
+        kotlinx.coroutines.delay(1200)
+        flash = null
+    }
+    val density = androidx.compose.ui.platform.LocalDensity.current.density
+    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(Modifier.height(28.dp), contentAlignment = Alignment.Center) {
+            val name = flash
+            if (name != null) {
+                BasicText(
+                    name,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.background(Midnight.surface3, CircleShape).padding(horizontal = 12.dp, vertical = 4.dp),
+                    style = TextStyle(color = Midnight.text, fontSize = Type.label, fontWeight = FontWeight.SemiBold),
+                )
+            }
+        }
+        Row(
+            Modifier
+                .semantics { contentDescription = said }
+                .pointerInput(count, current) {
+                    var moved = 0f
+                    detectHorizontalDragGestures(
+                        onDragStart = { moved = 0f },
+                        onDragEnd = { onPick(turnPage(current, count, moved / density)) },
+                    ) { _, amount -> moved += amount }
+                },
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            repeat(count) { i ->
+                Box(
+                    Modifier
+                        .size(44.dp)
+                        .semantics { contentDescription = names[i] }
+                        .clickable(role = Role.Tab) { onPick(i) },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    if (i == current) Box(Modifier.size(width = 24.dp, height = 10.dp).background(Midnight.text, CircleShape))
+                    else Box(Modifier.size(10.dp).border(1.5.dp, Midnight.text2, CircleShape))
+                }
+            }
         }
     }
 }
@@ -1590,11 +1634,25 @@ private fun SoundTile(name: String, status: String?, height: Int, onPlay: () -> 
             .background(Midnight.surface2, Shapes.m)
             .semantics { contentDescription = "Play $name" }
             .clickable(role = Role.Button, onClick = onPlay)
-            .padding(12.dp),
+            .padding(horizontal = 8.dp, vertical = 10.dp),
         contentAlignment = Alignment.Center,
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            BasicText(name, maxLines = 2, overflow = TextOverflow.Ellipsis, style = TextStyle(color = Midnight.text, fontSize = Type.bodyL, fontWeight = FontWeight.Medium, textAlign = TextAlign.Center))
+            // Readable at arm's length (plan 5.11): large and bold, the whole name on up to two
+            // lines; a very long name steps down a size before it is cut with …
+            val long = name.length > 22
+            BasicText(
+                name,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                style = TextStyle(
+                    color = Midnight.text,
+                    fontSize = if (long) Type.bodyL else Type.subtitle,
+                    lineHeight = if (long) 20.sp else 22.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    textAlign = TextAlign.Center,
+                ),
+            )
             if (status != null) {
                 BasicText(
                     "● " + t(status),
