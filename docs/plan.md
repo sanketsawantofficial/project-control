@@ -2,7 +2,7 @@
 
 Everything the owner asked for, once each, in the order we build it. Every item has a number (phase.item) that stays the same, so "do 4.2" always means the same thing. New wishes get the next free number in the phase they belong to; the Inbox at the end records who asked and when.
 
-**Now:** the owner tries 0.67.0 (8.2 to 8.5); nothing else can be built without them.
+**Now:** the owner's 11 Dec list, in this order: 6.32 (a sound playing by itself when OBS opens: safety first), 5.13 (phone settings from your picture or the logo), the new look (4.15 with 6.22, 6.19, 6.27, 6.28 and 5.12), then 6.18, 6.20, 6.21, 6.23 to 6.26, 6.29 to 6.31, 5.10, 5.11.
 
 **Order of phases:** 1, 2, 4, 9, 5, 6, 7; 3 with the next major release; 8 when the owner tries it.
 
@@ -78,8 +78,9 @@ The base every screen is drawn with, so it comes before the layouts. Pictures go
 | 4.10 | **Standard form controls** (owner, 10 Dec): text boxes, radio buttons, checkboxes, switches, drop-downs, sliders, file and date pickers drawn to one professional standard (Fluent 2 on the PC, Material 3 on the phone, the same on the website): sizes, focus ring, error and disabled states, labels. **As the owner's sample (10 Dec):** label above the box, a rounded dark field with a bright accent focus ring, a drop-down list in a raised panel with the row under the mouse lit, tags as coloured chips with ×, a box with a fixed prefix (https://), steppers with units, a segmented control, checkboxes (empty, ticked, part), switches with a word beside them, an icon toggle, a slider, a full-width main button. The phone's on/off controls differ today (Focus's boxed Off, Preview's Off/On pair): one switch, as the PC's | Done on the PC and phone (0.67.0): `controls.slint` holds TextField (prefix, unit, error, accent focus ring), Select (raised list, lit row, tick), Check (empty, ticked, part), Switch, Segmented, Stepper and Tag; every box, drop-down and tick box in the window uses them. The phone's on/off settings are one `SwitchRow` with the word beside the switch. The website's forms wait for phase 3 |
 | 4.11 | **One design system for all three** (owner, 10 Dec): the same spacing, margins, padding, type sizes, corner roundness and colours in the PC app, the phone app and the website, from one token list; every text and icon colour at least WCAG AA (AAA for body text where it can be), checked by a test | Done (0.67.0): `docs/design/tokens.json` holds spacing, corners, a nine-step type scale (12 to 40), motion, the tap target and the contrast targets; the PC (`Theme.type-…`), the phone (`Type.…`, `Motion`) and the website (`--type-…`) carry exactly those, and every word in both apps is sized from the scale (`tests/tokens.test.mjs`). Body text is checked at AAA (7:1) |
 | 4.12 | **Logo and app icons** (owner, 10 Dec): a new KreZ mark, drawn from scratch in the style of the owner's sample (a bold, geometric K whose strokes sweep like a Z, white on black); the sample is a watermarked stock logo, so it is a reference for the style only and is never traced or copied. From the one mark: the PC app's icon (.ico at every Windows size, the window, taskbar, tray and installer), the Android launcher icon (adaptive, with a monochrome layer), the website's favicon and header | Done (0.67.0): the mark in `docs/design/logo/`; every icon from `scripts/logo.mjs` |
-| 4.14 | **Rounded icons** (owner, 11 Dec): no sharp corners in any icon in the PC app, the phone app or the website; round ends and joins were already there, so every corner where two straight lines meet inside an icon gets a small curve (2 on the 24 grid) | Done: `scripts/round-icons.mjs` rounds the 150 shared icons (PC and phone, kept identical), the theme icons, the icons inside PC pages and the website; the logo stays as drawn |
 | 4.13 | **White space** (owner, 10 Dec): both apps get room to breathe: more padding inside cards and panels, bigger gaps between sections and groups, more line spacing, fewer things per row; drawn from 4.11's spacing scale | Done (0.67.0): every gap on the 4 px grid in both apps (206 off-grid gaps moved); cards 20 px inside, Settings sections 24 px, 24 px between groups on every PC page, settings rows 64 px; on the phone each group's label has 20 dp above it. The phone's screens get their full redraw in 5.7 |
+| 4.14 | **Rounded icons** (owner, 11 Dec): no sharp corners in any icon in the PC app, the phone app or the website; round ends and joins were already there, so every corner where two straight lines meet inside an icon gets a small curve (2 on the 24 grid) | Done: `scripts/round-icons.mjs` rounds the 150 shared icons (PC and phone, kept identical), the theme icons, the icons inside PC pages and the website; the logo stays as drawn |
+| 4.15 | **A fresh, modern look for both apps** (owner, 11 Dec: "feels like a 90s app"): a short look at how new apps lay things out (Raycast, Linear, Arc, Discord), written as tokens and shared parts in the build guide and built into the shared parts (theme, cards, the sidebar and top bar, the phone theme), so every screen changes at once; the pictures are the apps own shots | To do |
 
 ## Phase 5: the phone deck
 
@@ -132,9 +133,9 @@ The base every screen is drawn with, so it comes before the layouts. Pictures go
 | 6.27 | **Look:** square theme tiles like Windows 11 (sidebar, button and accent in each); System, AMOLED Black, Daylight (light), Graphite (dark); more accent colours and a colour picker | To do |
 | 6.28 | **Background glow:** a soft glow of the accent colour behind each page, for depth; a Background glow switch in Look (phone: 5.12) | To do |
 | 6.29 | **New deck templates in a grid:** cards with icon, name, one line and four key chips (+N more); the whole card picks it; name field and filter in one row | To do |
-| 6.30 | **Deck page tabs in two levels:** decks (Streaming, Gaming…) on top; the chosen deck's pages (Main, Horizontal, Vertical, Sounds…) underneath | To do |
+| 6.30 | **Deck page tabs in two levels:** decks (Streaming, Gaming…) on top; the chosen deck's pages (Main, Horizontal, Vertical, Sounds…) underneath; each tab's ⋯ also gets Change icon (owner, 11 Dec) | To do |
 | 6.31 | **Adding keys, end to end:** the add-key list, the library and the key editor made quicker and clearer | To do |
-| 6.32 | **Sounds while OBS is closed:** a sound tapped while OBS is closed must not play later by itself when OBS opens (bug) | To do |
+| 6.32 | **Sounds while OBS is closed:** a sound tapped while OBS is closed must not play later by itself when OBS opens (bug) | Done: once a sound ends or is stopped, its OBS source forgets the file, so OBS has nothing to play when it opens |
 
 ## Phase 7: features
 
@@ -260,3 +261,4 @@ The owner's wishes, oldest first, and the item each became.
 | 11 Dec | Improve adding keys overall | 6.31 |
 | 11 Dec | Phone: settings open from your picture or the logo, in tabs; no settings button on top | 5.13 |
 | 11 Dec | A sound tapped while OBS is closed plays later by itself | 6.32 |
+| 11 Dec | Both apps feel old, like a 90s app; they should feel new and fresh | 4.15 |

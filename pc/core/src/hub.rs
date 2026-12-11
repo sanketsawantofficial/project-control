@@ -496,6 +496,38 @@ impl Hub {
         }
     }
 
+    /// A board source that finished forgets its file (plan 6.32): OBS keeps a media
+    /// source's file and plays it when it next opens, so the last sound would play by
+    /// itself. Skipped when a newer sound already took the source.
+    fn empty_board_source(&self, which: usize, play: u64) {
+        let Some(obs) = self.inner.runner.obs_client() else {
+            return;
+        };
+        let Ok(runtime) = tokio::runtime::Handle::try_current() else {
+            return;
+        };
+        let hub = self.clone();
+        runtime.spawn(async move {
+            let still = {
+                let state = hub.state();
+                state.plays[which] == play
+                    && !state
+                        .live
+                        .as_ref()
+                        .is_some_and(|live| live.state().board_sources[which])
+            };
+            if still {
+                let source = crate::sounds::board_sources()[which].clone();
+                let _ = obs
+                    .call(
+                        "SetInputSettings",
+                        json!({"inputName": source, "inputSettings": {"local_file": ""}, "overlay": true}),
+                    )
+                    .await;
+            }
+        });
+    }
+
     /// Stop the board's sound.
     pub async fn stop_sound(&self) -> Outcome {
         self.inner.runner.stop_board_sound().await
@@ -723,22 +755,32 @@ impl Hub {
     pub fn obs_event(&self, event: &Event) {
         let changes = {
             let mut state = self.state();
+            let plays = state.plays;
             let Some(live) = state.live.as_mut() else {
                 return;
             };
             let was_playing = live.state().board_playing;
+            let was_sources = live.state().board_sources;
             let changes = live.handle(event);
             let board_stopped = was_playing && !live.state().board_playing;
+            let now_sources = live.state().board_sources;
+            let ended: Vec<(usize, u64)> = (0..2)
+                .filter(|&i| was_sources[i] && !now_sources[i])
+                .map(|i| (i, plays[i]))
+                .collect();
             if changes.state {
                 self.inner
                     .runner
                     .set_vertical(live.state().vertical.clone());
             }
-            (changes, board_stopped)
+            (changes, board_stopped, ended)
         };
-        let (changes, board_stopped) = changes;
+        let (changes, board_stopped, ended) = changes;
         if board_stopped {
             self.unduck_when_quiet();
+        }
+        for (which, play) in ended {
+            self.empty_board_source(which, play);
         }
         if changes.clip_saved {
             self.inner.runner.clip_saved();
