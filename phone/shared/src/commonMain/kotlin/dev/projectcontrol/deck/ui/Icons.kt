@@ -3,6 +3,7 @@
 package dev.projectcontrol.deck.ui
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -182,6 +183,41 @@ fun keyColour(name: String): Color? = when (name) {
     "pink" -> Color(0xFFFF8FCF)
     "sand" -> Color(0xFFE0C48F)
     else -> null
+}
+
+/**
+ * The person's own picture from the PC (plan 5.3), round; with none, the first letter of
+ * their name in their colour; with no name, nothing. Decoration only: the deck's name
+ * beside it says what it is.
+ */
+@Composable
+fun MeAvatar(deck: dev.projectcontrol.deck.model.Deck, size: Dp) {
+    val picture = deck.mePicture.takeIf { it.isNotEmpty() }?.let { KeyPictures.of(it) }
+    val circle = androidx.compose.foundation.shape.CircleShape
+    if (picture != null) {
+        androidx.compose.foundation.Image(
+            picture,
+            contentDescription = null,
+            modifier = Modifier.size(size).clip(circle),
+            contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+        )
+        return
+    }
+    val initial = deck.meName.trim().firstOrNull()?.uppercase() ?: return
+    val colour = keyColour(deck.meColor)
+    androidx.compose.foundation.layout.Box(
+        Modifier.size(size).clip(circle).background(colour ?: Midnight.surface3),
+        contentAlignment = androidx.compose.ui.Alignment.Center,
+    ) {
+        androidx.compose.foundation.text.BasicText(
+            initial,
+            style = androidx.compose.ui.text.TextStyle(
+                color = if (colour != null) Color(0xFF0A0912) else Midnight.text,
+                fontSize = if (size < 36.dp) Type.body else Type.subtitle,
+                fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
+            ),
+        )
+    }
 }
 
 /** One outline icon. Decoration only: the key's words name it. */

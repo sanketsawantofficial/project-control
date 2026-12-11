@@ -120,4 +120,17 @@ class DeckTest {
         assertNull(job("""{"type":"job","job":"sign","sign":"<b>hi</b>"}"""), "only the four signs")
         assertNull(job("""{"type":"job","job":"run","program":"cmd"}"""))
     }
+
+    @Test
+    fun thePersonsNameColourAndPictureComeFromThePc() {
+        fun me(inner: String) = readDeck(json("""{"type":"deck","pages":[],"bar":[],"me":$inner}"""))!!
+        val riya = me("""{"name":"Riya","color":"teal","picture":"picture:0123456789abcdef"}""")
+        assertEquals("Riya", riya.meName)
+        assertEquals("teal", riya.meColor)
+        assertEquals("picture:0123456789abcdef", riya.mePicture)
+        // Only a picture id; never a path or a link
+        assertEquals("", me("""{"name":"Riya","picture":"C:/face.png"}""").mePicture)
+        assertEquals("", me("""{"picture":"https://x.example/a.png"}""").mePicture)
+        assertEquals("", readDeck(json("""{"type":"deck","pages":[],"bar":[]}"""))!!.meName)
+    }
 }

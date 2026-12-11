@@ -1246,6 +1246,8 @@ export component AppWindow inherits Window {
     callback home-shown(bool);
     callback set-name(string);
     callback set-me-color(string);
+    callback pick-picture();
+    callback remove-picture();
     callback set-chat(string, string);
     callback set-connection(string, string);
     callback use-obs(bool);
@@ -1732,6 +1734,8 @@ export component AppWindow inherits Window {
                 version: root.version;
                 set-name(name) => { root.set-name(name); }
                 set-me-color(name) => { root.set-me-color(name); }
+                pick-picture => { root.pick-picture(); }
+                remove-picture => { root.remove-picture(); }
                 set-chat(where, text) => { root.set-chat(where, text); }
                 set-connection(name, text) => { root.set-connection(name, text); }
                 use-obs(on) => { root.use-obs(on); }

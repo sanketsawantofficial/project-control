@@ -773,6 +773,8 @@ fn settings_model(view: &View) -> SettingsModel {
         plan_scenes: model(plan_scenes),
         name: settings.me_name.as_str().into(),
         me_color: settings.me_color.as_str().into(),
+        has_picture: me_picture(settings).is_some(),
+        picture: me_picture(settings).unwrap_or_default(),
         chat_twitch: settings.chat_twitch.as_str().into(),
         chat_youtube: settings.chat_youtube.as_str().into(),
         chat_kick: settings.chat_kick.as_str().into(),
@@ -1545,6 +1547,29 @@ fn connect_settings(window: &AppWindow, engine: &Engine) {
     });
     let doing = engine.clone();
     window.on_set_me_color(move |color| change_setting(&doing, |s| setup::set_me_color(s, &color)));
+    let doing = engine.clone();
+    window.on_pick_picture(move || {
+        #[cfg(windows)]
+        if let Some(file) = rfd::FileDialog::new()
+            .add_filter("Pictures", &["png", "jpg", "jpeg"])
+            .pick_file()
+        {
+            match doing.add_picture(&file) {
+                Ok(icon) => {
+                    change_setting(&doing, |s| setup::set_me_picture(s, &icon));
+                    doing.tell(true, "Picture saved");
+                }
+                Err(problem) => doing.tell(false, problem),
+            }
+        }
+        #[cfg(not(windows))]
+        let _ = &doing;
+    });
+    let doing = engine.clone();
+    window.on_remove_picture(move || {
+        change_setting(&doing, |s| setup::set_me_picture(s, ""));
+        doing.tell(true, "Picture removed");
+    });
     let doing = engine.clone();
     window.on_set_connection(move |name, text| {
         change_setting(&doing, |s| setup::set_connection(s, &name, &text));
@@ -3182,6 +3207,11 @@ pub fn own_picture(id: &str) -> Option<slint::Image> {
             })
             .clone()
     })
+}
+
+/// The person's own picture (Settings › Profile), when this PC has it.
+fn me_picture(settings: &deck_core::deck::Settings) -> Option<slint::Image> {
+    deck_core::pictures::id_of(&settings.me_picture).and_then(own_picture)
 }
 
 /// A scene's picture for a key, as the window draws it.

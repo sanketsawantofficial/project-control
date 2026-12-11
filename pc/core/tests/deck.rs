@@ -1273,3 +1273,24 @@ fn other_apps_stay_on_this_pc() {
     let file = deck_core::share::export(&settings, None);
     assert!(file.get("connections").is_none());
 }
+
+#[test]
+fn the_persons_picture_is_kept_only_when_it_names_a_picture_this_pc_made() {
+    let mut data = current_app_file();
+    data["me"] = json!({"name": "Riya", "color": "", "picture": "picture:0123456789abcdef"});
+    let settings = read(&data);
+    assert_eq!(settings.me_picture, "picture:0123456789abcdef");
+    assert_eq!(read(&settings.to_json()), settings);
+    // A picture with no name is still written
+    let mut alone = settings.clone();
+    alone.me_name.clear();
+    assert_eq!(read(&alone.to_json()).me_picture, alone.me_picture);
+    for bad in [
+        "C:/Users/me/face.png",
+        "picture:../secret",
+        "https://x.example/a.png",
+    ] {
+        data["me"]["picture"] = json!(bad);
+        assert_eq!(read(&data).me_picture, "", "{bad} is dropped");
+    }
+}

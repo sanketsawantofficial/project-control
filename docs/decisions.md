@@ -19,6 +19,10 @@ From the review of 15 November 2026; on hold until there is a working product (C
 
 Decisions up to 22 November 2026, from the first app, are in [decisions-archive.md](decisions-archive.md).
 
+## 11 December 2026: the profile picture (plan 5.3)
+
+The owner: "do all things"; 5.3 waited on where the picture lives and how big it is. Decided: it is picked on the PC only (Settings › Profile, PNG or JPEG), made 96 px a side and kept in the app's own `pictures` folder, the same way as key pictures (module 71), and named in the deck file as `picture:<id>`, never a path. Phones get it as a key picture, once, and draw it round, 40 dp beside the deck's name (32 on its side). With no picture they show the first letter of the name in the person's colour; with no name, nothing. One picture for every phone, set in one place; it never leaves the PC and its phones. Why not on the phone: the phone would need the photo library permission and would have to send the picture up to the PC, and a phone may never change what the PC keeps for other phones.
+
 ## 11 December 2026: the website's home page, shorter (plan 3.3 to 3.6)
 
 The owner: "do all things". The home page on a phone had 11 parts and was 14,200 px tall. Three parts repeated others and left: Who it's for (now on Docs home), Why trust it (now Our promises on the Privacy page, with one Quick answer pointing there) and the laptop app's tabs (the hero already shows the PC app, the guide has its pictures). Seven parts stay. The changes reach the website with the next release to `main`, as phase 3 always meant to.

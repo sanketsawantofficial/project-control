@@ -71,6 +71,16 @@ pub fn set_connection(settings: &mut Settings, name: &str, text: &str) -> Result
     Ok(())
 }
 
+/// The person's own picture on their phones (plan 5.3): "picture:<id>" of one this
+/// PC made, or empty for none.
+pub fn set_me_picture(settings: &mut Settings, icon: &str) -> Result<(), String> {
+    if !icon.is_empty() && deck_core::pictures::id_of(icon).is_none() {
+        return Err("That picture can't be used".into());
+    }
+    settings.me_picture = icon.to_string();
+    Ok(())
+}
+
 /// The person's colour on their phones: one of the key colours, or none.
 pub fn set_me_color(settings: &mut Settings, color: &str) -> Result<(), String> {
     if !color.is_empty() && !KEY_COLORS.contains(&color) {

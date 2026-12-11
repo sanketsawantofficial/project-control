@@ -582,6 +582,9 @@ pub struct Settings {
     /// The person's own name, for "Good evening, Sanket".
     pub me_name: String,
     pub me_color: String,
+    /// Settings › Profile: the person's own picture on their phones, as
+    /// "picture:<id>" (kept small in the app's own folder); empty for none.
+    pub me_picture: String,
     /// The sound board plays on the speakers, not into OBS.
     pub sounds_on_laptop: bool,
     /// Settings › Effects: small pictures of OBS's scenes on scene keys in the PC
@@ -735,6 +738,7 @@ impl Default for Settings {
             chat_kick: String::new(),
             me_name: String::new(),
             me_color: String::new(),
+            me_picture: String::new(),
             sounds_on_laptop: false,
             scene_pictures: false,
             reduce_motion: false,
@@ -807,11 +811,12 @@ impl Settings {
         if !self.use_obs {
             data.insert("useObs".into(), json!(false)); // written only when turned off
         }
-        if !self.me_name.is_empty() {
-            data.insert(
-                "me".into(),
-                json!({"name": self.me_name, "color": self.me_color}),
-            );
+        if !self.me_name.is_empty() || !self.me_picture.is_empty() {
+            let mut me = json!({"name": self.me_name, "color": self.me_color});
+            if !self.me_picture.is_empty() {
+                me["picture"] = json!(self.me_picture);
+            }
+            data.insert("me".into(), me);
         }
         if self.sounds_on_laptop {
             data.insert("soundsOnLaptop".into(), json!(true));
@@ -1188,6 +1193,10 @@ pub fn parse(data: &Value) -> Result<Parsed, SettingsError> {
         chat_kick: text(chat, "kick"),
         me_name,
         me_color: text(me, "color"),
+        // Only a picture this PC made; anything else is dropped, never followed
+        me_picture: Some(text(me, "picture"))
+            .filter(|icon| crate::pictures::id_of(icon).is_some())
+            .unwrap_or_default(),
         sounds_on_laptop: data.get("soundsOnLaptop") == Some(&json!(true)),
         scene_pictures: data.get("scenePictures") == Some(&json!(true)),
         reduce_motion: data.get("reduceMotion") == Some(&json!(true)),

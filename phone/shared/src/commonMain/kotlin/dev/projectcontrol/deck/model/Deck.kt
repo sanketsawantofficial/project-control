@@ -28,6 +28,12 @@ data class Deck(
     val tabOrder: List<String> = emptyList(),
     /** Sounds or Chat hidden on the PC for this deck's phones. */
     val hideTabs: Set<String> = emptySet(),
+    /** The person's name from the PC's Settings › Profile; empty for none. */
+    val meName: String = "",
+    /** One of the key colours, or empty: the circle behind their initial. */
+    val meColor: String = "",
+    /** Their own picture as "picture:<id>" (plan 5.3); its pixels come as a key picture. */
+    val mePicture: String = "",
 )
 
 data class Page(val id: String, val name: String, val keys: List<Key>)
@@ -86,6 +92,10 @@ fun readDeck(message: JsonObject): Deck? {
         kick = (message["chat"] as? JsonObject)?.text("kick")?.let { dev.projectcontrol.deck.chat.kickChannel(it) },
         tabOrder = words((message["tabs"] as? JsonObject)?.get("order")).take(200),
         hideTabs = words((message["tabs"] as? JsonObject)?.get("hide")).toSet(),
+        meName = (message["me"] as? JsonObject)?.text("name").orEmpty().take(40),
+        meColor = (message["me"] as? JsonObject)?.text("color").orEmpty(),
+        mePicture = (message["me"] as? JsonObject)?.text("picture").orEmpty()
+            .takeIf { Regex("picture:[0-9a-f]{16}").matches(it) }.orEmpty(),
     )
 }
 

@@ -113,6 +113,7 @@ Each pack is a set of actions defined once (name, fields, icon, rules) and used 
 | Backups | One automatic backup, replaced as you work (every half hour at most), and your own with Back up now; Restore and Delete on each, on the laptop | Done (0.9.0; one automatic plus your own since 0.19.0) |
 | Tools in the phone's dock | Up to two of Sounds, Chat, Preview, Plan, Focus, Levels beside the mic and Panic; on its side the dock goes left or right (plan 5.8) | Done |
 | Deck page panels | Beside or under the phone picture on the PC: Mic, Sounds, What happened, Before you go live; Panels picks which (plan 6.10) | Done |
+| Your picture | Picked on the PC in Settings › Profile, shown round beside the deck's name on phones; with none, the first letter of your name in your colour (plan 5.3) | Done |
 | Find a key | Search every page and folder of a deck from the Deck page | Done (0.9.0) |
 | Update note | "A new version is out" on Home, only when turned on in Settings › Updates | Done (0.11.0) |
 

@@ -58,6 +58,9 @@ export struct ModuleCard {
 export struct SettingsModel {
     name: string,
     me-color: string,
+    // Settings › Profile: the person's own picture on their phones (plan 5.3)
+    has-picture: bool,
+    picture: image,
     obs-words: string,
     obs-connected: bool,
     uses-obs: bool,
@@ -538,6 +541,8 @@ export component SettingsScreen inherits Rectangle {
     in property <string> version;
     callback set-name(string);
     callback set-me-color(string);
+    callback pick-picture();
+    callback remove-picture();
     // "twitch", "youtube" or "kick", and what was typed
     callback set-chat(string, string);
     callback set-connection(string, string);
@@ -822,6 +827,40 @@ export component SettingsScreen inherits Rectangle {
                         accepted(text) => { root.set-name(text); }
                         // Saved when the box is left, as every other setting (plan 6.4)
                         changed has-focus => { if !self.has-focus && self.text != root.model.name { root.set-name(self.text); } }
+                    }
+                }
+                Line { }
+                Row {
+                    label: "Your picture";
+                    hint: root.model.has-picture ? "Shown round on your phones, beside the deck's name" : "A PNG or JPEG, made small. It stays on this PC and your phones.";
+                    HorizontalLayout {
+                        spacing: 8px;
+                        alignment: end;
+                        if root.model.has-picture: Rectangle {
+                            width: 40px;
+                            height: 40px;
+                            y: (parent.height - self.height) / 2;
+                            border-radius: self.height / 2;
+                            clip: true;
+                            background: Theme.surface-2;
+                            Image {
+                                width: parent.width;
+                                height: parent.height;
+                                source: root.model.picture;
+                                image-fit: cover;
+                                accessible-role: none;
+                            }
+                        }
+                        Button {
+                            compact: true;
+                            text: root.model.has-picture ? "Change…" : "Choose a picture…";
+                            clicked => { root.pick-picture(); }
+                        }
+                        if root.model.has-picture: Button {
+                            compact: true;
+                            text: "Remove";
+                            clicked => { root.remove-picture(); }
+                        }
                     }
                 }
             }
