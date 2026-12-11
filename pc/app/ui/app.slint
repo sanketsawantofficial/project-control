@@ -1246,6 +1246,7 @@ export component AppWindow inherits Window {
     callback after-rename(int, string);
     // true: the vertical stream's chapters
     callback after-copy(bool);
+    callback after-copy-scenes(bool);
     callback after-show-clip(int);
     callback after-make-key(int);
     callback after-next-time(string);
@@ -1589,9 +1590,13 @@ export component AppWindow inherits Window {
                         selected: root.page == "about";
                         clicked => { root.page = "about"; }
                     }
-                    // You (plan 6.26): your picture and name, opening Profile
+                    // You (plan 6.26): your picture and name, opening Profile. Folded, a
+                    // square the size of the other folded items (plan 6.41)
+                    HorizontalLayout {
+                    alignment: root.narrow ? center : stretch;
                     Rectangle {
-                        height: 52px;
+                        height: root.narrow ? 44px : 52px;
+                        max-width: root.narrow ? 44px : 1000px;
                         border-radius: Theme.radius-m;
                         background: me-touch.has-hover ? Theme.hover : transparent;
                         accessible-role: button;
@@ -1599,7 +1604,7 @@ export component AppWindow inherits Window {
                         accessible-action-default => { root.settings-category = 0; root.page = "settings"; }
                         HorizontalLayout {
                             padding-left: root.narrow ? 0px : 10px;
-                            padding-right: 10px;
+                            padding-right: root.narrow ? 0px : 10px;
                             spacing: 10px;
                             alignment: root.narrow ? center : start;
                             Rectangle {
@@ -1641,6 +1646,7 @@ export component AppWindow inherits Window {
                                 root.page = "settings";
                             }
                         }
+                    }
                     }
                 }
             }
@@ -1719,6 +1725,7 @@ export component AppWindow inherits Window {
                 }
                 rename(index, name) => { root.after-rename(index, name); }
                 copy(vertical) => { root.after-copy(vertical); }
+                copy-scenes(vertical) => { root.after-copy-scenes(vertical); }
                 make-key(index) => { root.after-make-key(index); }
                 next-time(note) => { root.after-next-time(note); }
                 show-clip(index) => { root.after-show-clip(index); }

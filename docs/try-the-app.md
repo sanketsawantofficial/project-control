@@ -157,6 +157,7 @@ What to try on your laptop and phone, and what to tell me. About 30 minutes.
 114. **Adding a key:** Edit deck › **Add a key**: each action has its icon. Pick the group **OBS**, type **zoom**: nothing matches, and **Look in all groups** finds the Zoom keys.
 115. **Chapters from scenes:** go live, switch to two other scenes a minute apart, then stop the stream. Open **Streaming** in the sidebar: the chapters list each scene with its time. With a vertical stream on too, **Vertical stream** has its own list. **Copy** and paste into Notepad.
 116. **More ready decks:** Edit deck › **New deck**: a **Streaming** group first (OBS Studio Mode, Stream figures, Vertical stream, Streamlabs Desktop, Key Light), and Zoom, Google Meet, Slack and Windows. Press **Use** on **Windows**, save, and try **Snap left** on the phone.
+117. **Your fixes:** fold the sidebar: the picture at the bottom is a small square. On the phone, open Sounds: the keys look like scene keys; swipe left and right through every tab. Open Settings on the phone: no gap at the top, tabs in one pill. On the PC's Sounds, drag a pad to a new place: it doesn't play. After a stream, Streaming › **Every scene change** lists each one; **Copy** it.
 
 ## Tell me
 

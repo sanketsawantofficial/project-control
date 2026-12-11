@@ -22,6 +22,10 @@ Streaming vertically too (the Aitum Vertical plugin)? The vertical stream gets i
 
 YouTube needs the first chapter at 00:00, three or more chapters, and each at least 10 seconds long. The app adds an **Intro** at 00:00 when the first moment is later, leaves out a moment under 10 seconds after another, and says so under the chapters.
 
+## Every scene change
+
+Under the chapters, **Every scene change** lists each scene you switched to, with its time, even a quick one the chapters left out. It is kept by itself, so nothing is lost when you forgot to tap Mark. Press its **Copy** and paste the list into the description. With a vertical stream, it has its own list.
+
 ## Good to know
 
 - **Clips** show once OBS says it saved the replay, with the time in the stream. **Show** opens the clip's folder with the clip picked.
