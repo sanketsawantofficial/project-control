@@ -11,7 +11,7 @@ import "fonts/IBMPlexMono-Medium.ttf";
 import "fonts/IBMPlexMono-SemiBold.ttf";
 import { Palette, LineEdit, ComboBox, CheckBox } from "std-widgets.slint";
 import { Theme, Icons } from "theme.slint";
-import { Icon, Dot, Chip, Button, LinkButton, NavItem, Toast, ModeStrip } from "parts.slint";
+import { Icon, Dot, Chip, Button, LinkButton, NavItem, Toast, ModeStrip, Dialog, CloseButton } from "parts.slint";
 import { HomeScreen, HomeModel, Stat, CheckRow, CheckLine, PhoneRow, DeckRow, LogRow, StretchRow, TickRow } from "home.slint";
 import { AboutScreen } from "about.slint";
 import { PhonesScreen, PhoneItem } from "phones.slint";
@@ -266,23 +266,9 @@ component SidePanel inherits Rectangle {
                         color: Theme.text-3;
                     }
                 }
-                Rectangle {
-                    width: 40px;
-                    height: 40px;
-                    border-radius: Theme.radius-s;
-                    background: close-touch.has-hover ? Theme.hover : transparent;
-                    accessible-role: button;
-                    accessible-label: "Close " + root.title;
-                    accessible-action-default => { root.close(); }
-                    Icon {
-                        path: Icons.close;
-                        size: 18px;
-                        color: Theme.text-2;
-                    }
-                    close-touch := TouchArea {
-                        mouse-cursor: pointer;
-                        clicked => { root.close(); }
-                    }
+                CloseButton {
+                    what: root.title;
+                    clicked => { root.close(); }
                 }
             }
             Rectangle {
@@ -531,202 +517,66 @@ component TopBar inherits Rectangle {
 }
 
 // "Go live with 1 thing to check?": the person's call, after seeing the check
-component GoLiveDialog inherits Rectangle {
-    // Comes in with a short fade (plan 4.6); at once with Reduce motion or Light effects
-    opacity: 0;
-    init => { self.opacity = 1; }
-    animate opacity { duration: Theme.calm; easing: cubic-bezier(0.05, 0.7, 0.1, 1.0); }
+component GoLiveDialog inherits Dialog {
     in property <HomeModel> model;
     callback cancel();
     callback go();
-    background: Theme.scrim;
-    accessible-role: none;
-    // Clicks outside the dialog close it, as Esc does
-    TouchArea {
-        clicked => { root.cancel(); }
-    }
-    FocusScope {
-        key-pressed(event) => {
-            if (event.text == Key.Escape) {
-                root.cancel();
-                return accept;
-            }
-            return reject;
-        }
-    }
-    panel := Rectangle {
-        width: min(460px, root.width - 48px);
-        height: box.preferred-height;
-        border-radius: Theme.radius-l;
-        border-width: 1px;
-        border-color: Theme.line-2;
-        background: Theme.dialog;
-        drop-shadow-offset-y: 24px;
-        drop-shadow-blur: Theme.light ? 0px : 48px;
-        drop-shadow-color: Theme.shadow;
-        accessible-role: groupbox;
-        accessible-label: "Go live?";
-        TouchArea { }
-        box := VerticalLayout {
-            padding: 24px;
-            spacing: 16px;
-            Text {
-                text: root.model.check-total - root.model.check-done == 1 ? "Go live with 1 thing to check?" : "Go live with " + (root.model.check-total - root.model.check-done) + " things to check?";
-                font-size: Theme.type-subtitle;
-                font-weight: 600;
-                color: Theme.text;
-                wrap: word-wrap;
-            }
-            for row in root.model.problems: CheckLine {
-                item: row;
-            }
-            HorizontalLayout {
-                spacing: 12px;
-                alignment: end;
-                Button {
-                    text: "Not now";
-                    clicked => { root.cancel(); }
-                }
-                Button {
-                    kind: "primary";
-                    text: "Go live anyway";
-                    icon: Icons.live;
-                    clicked => { root.go(); }
-                }
-            }
-        }
+    property <int> open: root.model.check-total - root.model.check-done;
+    title: root.open == 1 ? "Go live with 1 thing to check?" : "Go live with " + root.open + " things to check?";
+    note: "Going live anyway is your call";
+    quiet-text: "Not now";
+    main-text: "Go live anyway";
+    main-icon: Icons.live;
+    close => { root.cancel(); }
+    quiet => { root.cancel(); }
+    main => { root.go(); }
+    for row in root.model.problems: CheckLine {
+        item: row;
     }
 }
 
 // Closing the window (module 69): keep running in the tray, or quit. Remembered if asked.
-component CloseDialog inherits Rectangle {
-    // Comes in with a short fade (plan 4.6); at once with Reduce motion or Light effects
-    opacity: 0;
-    init => { self.opacity = 1; }
-    animate opacity { duration: Theme.calm; easing: cubic-bezier(0.05, 0.7, 0.1, 1.0); }
+component CloseDialog inherits Dialog {
     in property <string> app-name;
     callback answer(bool, bool);
     callback cancel();
     property <bool> remember;
-    background: Theme.scrim;
-    accessible-role: none;
-    TouchArea {
-        clicked => { root.cancel(); }
+    title: "Keep " + root.app-name + " running?";
+    note: "OBS and the stream carry on either way";
+    quiet-text: "Quit";
+    main-text: "Keep running";
+    close => { root.cancel(); }
+    quiet => { root.answer(false, root.remember); }
+    main => { root.answer(true, root.remember); }
+    Text {
+        text: "Keep running: your phones, Panic (Ctrl+Alt+P) and Mic Guard keep working from the tray. Quit stops them.";
+        font-size: Theme.type-body;
+        color: Theme.text-2;
+        wrap: word-wrap;
     }
-    FocusScope {
-        key-pressed(event) => {
-            if (event.text == Key.Escape) {
-                root.cancel();
-                return accept;
-            }
-            return reject;
-        }
-    }
-    Rectangle {
-        width: min(460px, root.width - 48px);
-        height: close-box.preferred-height;
-        border-radius: Theme.radius-l;
-        border-width: 1px;
-        border-color: Theme.line-2;
-        background: Theme.dialog;
-        drop-shadow-offset-y: 24px;
-        drop-shadow-blur: Theme.light ? 0px : 48px;
-        drop-shadow-color: Theme.shadow;
-        accessible-role: groupbox;
-        accessible-label: "Keep running?";
-        TouchArea { }
-        close-box := VerticalLayout {
-            padding: 24px;
-            spacing: 16px;
-            Text {
-                text: "Keep " + root.app-name + " running?";
-                font-size: Theme.type-subtitle;
-                font-weight: 600;
-                color: Theme.text;
-                wrap: word-wrap;
-            }
-            Text {
-                text: "Keep running: your phones, Panic (Ctrl+Alt+P) and Mic Guard keep working from the tray. Quit stops them. OBS and the stream carry on either way.";
-                font-size: Theme.type-body;
-                color: Theme.text-2;
-                wrap: word-wrap;
-            }
-            CheckBox {
-                text: "Remember my choice (Settings can change it)";
-                checked <=> root.remember;
-            }
-            HorizontalLayout {
-                spacing: 12px;
-                alignment: end;
-                Button {
-                    text: "Quit";
-                    clicked => { root.answer(false, root.remember); }
-                }
-                Button {
-                    kind: "primary";
-                    text: "Keep running";
-                    clicked => { root.answer(true, root.remember); }
-                }
-            }
-        }
+    CheckBox {
+        text: "Remember my choice (Settings can change it)";
+        checked <=> root.remember;
     }
 }
 
 // The countdown before the stream starts, with Cancel (Settings › Count down first)
-component CountingDialog inherits Rectangle {
-    // Comes in with a short fade (plan 4.6); at once with Reduce motion or Light effects
-    opacity: 0;
-    init => { self.opacity = 1; }
-    animate opacity { duration: Theme.calm; easing: cubic-bezier(0.05, 0.7, 0.1, 1.0); }
+component CountingDialog inherits Dialog {
     in property <int> left;
     callback cancel();
-    background: Theme.scrim;
-    accessible-role: none;
-    TouchArea { }
-    FocusScope {
-        key-pressed(event) => {
-            if (event.text == Key.Escape) {
-                root.cancel();
-                return accept;
-            }
-            return reject;
-        }
-    }
-    Rectangle {
-        width: min(360px, root.width - 48px);
-        height: count-box.preferred-height;
-        border-radius: Theme.radius-l;
-        border-width: 1px;
-        border-color: Theme.line-2;
-        background: Theme.dialog;
-        accessible-role: groupbox;
+    title: "Going live";
+    panel-width: 360px;
+    quiet-text: "Cancel";
+    close => { root.cancel(); }
+    quiet => { root.cancel(); }
+    Text {
+        text: root.left;
+        horizontal-alignment: center;
+        font-size: 64px * Theme.text-scale;
+        font-weight: 700;
+        color: Theme.text;
+        accessible-role: AccessibleRole.text;
         accessible-label: "Going live in " + root.left;
-        count-box := VerticalLayout {
-            padding: 24px;
-            spacing: 12px;
-            alignment: center;
-            Text {
-                text: "Going live in";
-                horizontal-alignment: center;
-                font-size: Theme.type-body-l;
-                color: Theme.text-2;
-            }
-            Text {
-                text: root.left;
-                horizontal-alignment: center;
-                font-size: 64px * Theme.text-scale;
-                font-weight: 700;
-                color: Theme.text;
-                accessible-role: none;
-            }
-            HorizontalLayout {
-                alignment: center;
-                Button {
-                    text: "Cancel";
-                    clicked => { root.cancel(); }
-                }
-            }
-        }
     }
 }
 
@@ -1157,69 +1007,35 @@ component FirstRun inherits Rectangle {
 }
 
 // "Pair Old tablet?": both screens show the same six digits, and only Yes pairs
-component PairQuestion inherits Rectangle {
-    // Comes in with a short fade (plan 4.6); at once with Reduce motion or Light effects
-    opacity: 0;
-    init => { self.opacity = 1; }
-    animate opacity { duration: Theme.calm; easing: cubic-bezier(0.05, 0.7, 0.1, 1.0); }
+component PairQuestion inherits Dialog {
     in property <string> phone;
     in property <string> code;
     callback answer(bool);
-    background: Theme.scrim;
-    TouchArea { }
-    panel := Rectangle {
-        width: min(440px, root.width - 48px);
-        height: box.preferred-height;
-        border-radius: Theme.radius-l;
-        border-width: 1px;
-        border-color: Theme.accent-line;
-        background: Theme.dialog;
-        drop-shadow-offset-y: 24px;
-        drop-shadow-blur: Theme.light ? 0px : 48px;
-        drop-shadow-color: Theme.shadow;
-        accessible-role: groupbox;
-        accessible-label: "Pair " + root.phone + "?";
-        box := VerticalLayout {
-            padding: 24px;
-            spacing: 16px;
-            Text {
-                text: "Pair " + root.phone + "?";
-                font-size: Theme.type-subtitle;
-                font-weight: 600;
-                color: Theme.text;
-                wrap: word-wrap;
-            }
-            Text {
-                text: "Choose Yes only if your phone shows the same number. Anyone on your Wi-Fi could be asking.";
-                font-size: Theme.type-body;
-                color: Theme.text-2;
-                wrap: word-wrap;
-            }
-            Text {
-                text: root.code;
-                font-family: Theme.mono;
-                font-size: Theme.type-display;
-                font-weight: 600;
-                letter-spacing: 4px;
-                color: Theme.text;
-                horizontal-alignment: center;
-                accessible-role: AccessibleRole.text;
-                accessible-label: "The number: " + root.code;
-            }
-            HorizontalLayout {
-                spacing: 12px;
-                alignment: end;
-                Button {
-                    text: "No";
-                    clicked => { root.answer(false); }
-                }
-                Button {
-                    kind: "primary";
-                    text: "Yes, pair it";
-                    clicked => { root.answer(true); }
-                }
-            }
-        }
+    title: "Pair " + root.phone + "?";
+    note: "Only if your phone shows the same number";
+    panel-width: 440px;
+    accent-edge: true;
+    quiet-text: "No, don't pair";
+    main-text: "Yes, pair it";
+    close => { root.answer(false); }
+    quiet => { root.answer(false); }
+    main => { root.answer(true); }
+    Text {
+        text: "Anyone on your Wi-Fi could be asking. Choose Yes only if your phone shows this number.";
+        font-size: Theme.type-body;
+        color: Theme.text-2;
+        wrap: word-wrap;
+    }
+    Text {
+        text: root.code;
+        font-family: Theme.mono;
+        font-size: Theme.type-display;
+        font-weight: 600;
+        letter-spacing: 4px;
+        color: Theme.text;
+        horizontal-alignment: center;
+        accessible-role: AccessibleRole.text;
+        accessible-label: "The number: " + root.code;
     }
 }
 

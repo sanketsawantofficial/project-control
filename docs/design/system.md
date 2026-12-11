@@ -136,7 +136,7 @@ A 4 px grid: every gap and padding uses its steps (plan 4.13 moved the last off-
 | **Key** | Medium corners, at least 96 px tall (56 px in Small and List). Its state is a word under the name, and a line on top when lit |
 | **Side panel (PC)** | Opens from the right when you pick a key in Edit deck. A title, **Done**, and its own scrolling. The keys make room for it when they fit; on a small window it slides over them. Esc or Done closes it |
 | **Sheet (phone)** | Rises from the bottom over a dimmed screen. A handle, a title, Close, its own scrolling. A tap on the dim part closes it |
-| **Dialog** | Asks one question before something that can't be undone. Cancel and an action named for what it does ("Remove", "Forget"). Esc cancels |
+| **Dialog** | One part on the PC, `Dialog` in `parts.slint` (plan 4.8): a header with the title, an optional line under it and ×; the content; a footer on a slightly darker band with the quiet answer, then the main one, each named for what it does ("Keep running", "Yes, pair it", never "OK"). Esc, × and a click on the dimmed area close it; a question that must be answered has no ×. On the phone the same job is the sheet. A small yes/no about one thing on the page (remove this key?) stays inline, beside the thing |
 | **Toast** | One line about what just happened, at the bottom. Red only for a failure |
 
 ## Words

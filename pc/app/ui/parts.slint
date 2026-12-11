@@ -504,3 +504,151 @@ export component ModeStrip inherits Rectangle {
         }
     }
 }
+
+// The × that closes a dialog or a panel (plan 4.8): 40 px, named for screen readers
+export component CloseButton inherits Rectangle {
+    in property <string> what;
+    callback clicked();
+    width: 40px;
+    height: 40px;
+    border-radius: Theme.radius-s;
+    background: touch.has-hover ? Theme.hover : transparent;
+    accessible-role: button;
+    accessible-label: "Close " + root.what;
+    accessible-action-default => { root.clicked(); }
+    Icon {
+        path: Icons.close;
+        size: 18px;
+        color: touch.has-hover ? Theme.text : Theme.text-2;
+    }
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}
+
+// Every pop-up (plan 4.8, Fluent 2's dialog): a header with the title and ×, the content,
+// and a footer whose buttons say what they do, the main one last. Esc, × and the dimmed
+// area all mean the quiet answer (close); a dialog that must be answered sets closable
+// false and has no ×.
+export component Dialog inherits Rectangle {
+    in property <string> title;
+    in property <string> note;
+    in property <length> panel-width: 460px;
+    in property <bool> closable: true;
+    // The footer: the quiet answer, then the main one ("" leaves a button out)
+    in property <string> quiet-text;
+    in property <string> main-text;
+    in property <string> main-icon;
+    in property <string> main-kind: "primary";
+    in property <bool> accent-edge;
+    callback close();
+    callback quiet();
+    callback main();
+    // Comes in with a short fade (plan 4.6); at once with Reduce motion or Light effects
+    opacity: 0;
+    init => {
+        self.opacity = 1;
+        keys.focus();
+    }
+    animate opacity { duration: Theme.calm; easing: cubic-bezier(0.05, 0.7, 0.1, 1.0); }
+    background: Theme.scrim;
+    accessible-role: none;
+    TouchArea {
+        clicked => { if root.closable { root.close(); } }
+    }
+    keys := FocusScope {
+        key-pressed(event) => {
+            if event.text == Key.Escape && root.closable {
+                root.close();
+                return accept;
+            }
+            return reject;
+        }
+    }
+    Rectangle {
+        width: min(root.panel-width, root.width - 48px);
+        height: min(box.preferred-height, root.height - 48px);
+        border-radius: Theme.radius-l;
+        border-width: 1px;
+        border-color: root.accent-edge ? Theme.accent-line : Theme.line-2;
+        background: Theme.dialog;
+        clip: true;
+        drop-shadow-offset-y: 24px;
+        drop-shadow-blur: Theme.light ? 0px : 48px;
+        drop-shadow-color: Theme.shadow;
+        accessible-role: groupbox;
+        accessible-label: root.title;
+        TouchArea { }
+        box := VerticalLayout {
+            spacing: 0px;
+            HorizontalLayout {
+                padding-left: 24px;
+                padding-right: 12px;
+                padding-top: 16px;
+                padding-bottom: 4px;
+                spacing: 8px;
+                VerticalLayout {
+                    horizontal-stretch: 1;
+                    alignment: center;
+                    spacing: 2px;
+                    Text {
+                        text: root.title;
+                        font-size: Theme.type-title-s;
+                        font-weight: 600;
+                        color: Theme.text;
+                        wrap: word-wrap;
+                    }
+                    if root.note != "": Text {
+                        text: root.note;
+                        font-size: Theme.type-label;
+                        color: Theme.text-3;
+                        wrap: word-wrap;
+                    }
+                }
+                if root.closable: VerticalLayout {
+                    alignment: start;
+                    CloseButton {
+                        what: root.title;
+                        clicked => { root.close(); }
+                    }
+                }
+            }
+            VerticalLayout {
+                padding-left: 24px;
+                padding-right: 24px;
+                padding-top: 12px;
+                padding-bottom: 24px;
+                spacing: 16px;
+                @children
+            }
+            if root.quiet-text != "" || root.main-text != "": Rectangle {
+                height: 72px;
+                background: Theme.surface-1;
+                Rectangle {
+                    y: 0;
+                    height: 1px;
+                    background: Theme.line;
+                }
+                HorizontalLayout {
+                    padding-left: 24px;
+                    padding-right: 24px;
+                    padding-top: 16px;
+                    padding-bottom: 16px;
+                    spacing: 12px;
+                    alignment: end;
+                    if root.quiet-text != "": Button {
+                        text: root.quiet-text;
+                        clicked => { root.quiet(); }
+                    }
+                    if root.main-text != "": Button {
+                        kind: root.main-kind;
+                        text: root.main-text;
+                        icon: root.main-icon;
+                        clicked => { root.main(); }
+                    }
+                }
+            }
+        }
+    }
+}
