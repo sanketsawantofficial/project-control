@@ -2,7 +2,7 @@
 
 Everything the owner asked for, once each, in the order we build it. Every item has a number (phase.item) that stays the same, so "do 4.2" always means the same thing. New wishes get the next free number in the phase they belong to; the Inbox at the end records who asked and when.
 
-**Now:** the rest of the 11 Dec list: 6.30, 6.25 (the PC side), 6.29, 6.31, 6.23.
+**Now:** 6.35 (modules), then the rest of the 11 Dec list: 6.25 (the PC side), 6.29, 6.31, 6.23.
 
 **Order of phases:** 1, 2, 4, 9, 5, 6, 7; 3 with the next major release; 8 when the owner tries it.
 
@@ -138,6 +138,7 @@ The base every screen is drawn with, so it comes before the layouts. Pictures go
 | 6.32 | **Sounds while OBS is closed:** a sound tapped while OBS is closed must not play later by itself when OBS opens (bug) | Done: once a sound ends or is stopped, its OBS source forgets the file, so OBS has nothing to play when it opens |
 | 6.33 | **Vertical scene keys show what is on air:** a vertical stream's scene key gets the same on-air mark as a horizontal one (bug) | Done: the phone and the Deck page light a vertical scene key from the vertical stream's own scene |
 | 6.34 | **Panic, fully yours:** Panic's list takes any action a key can do, a vertical stream's scene change included | Done: Add a step in Settings › Panic; also the vertical scene, stopping the stream or recording, every mic muted, a clip, a chapter mark, a sound, the desk sign, a Streamlabs scene, a Voicemeeter mute and Wait; they run right after the quick hide; programs and shortcuts stay out |
+| 6.35 | **Modules in first run and Settings, hidden everywhere when off** (owner, 11 Dec): Core and Safety always on; Streaming, Sounds, Gaming, Work and meetings, Editing, Everyday to pick in first run and switch in Settings › Your setup › Modules (finer switches inside); a module off hides its pages, settings, Home cards, the OBS chip, Add key actions and packs, templates, search results and the phone's tabs, tools and jobs, never deleting data; the website's new description, the modules grid and "Free during the beta"; the price direction in decisions.md | To do |
 
 ## Phase 7: features
 
@@ -273,5 +274,7 @@ The owner's wishes, oldest first, and the item each became.
 | 11 Dec | The phone's four tool icons (Preview, Plan, Focus, Levels) at the end of the page bar, pages first | 6.25 |
 | 11 Dec | Phone on its side: 6 columns of square keys; vertical keys added with no icon and named "V: …" | 5.2, 6.31 |
 | 11 Dec | Remove the Mic card from the Deck page | 6.20 |
+| 11 Dec | Normal view beside Upright and Sideways; the preview scrolls; a fresher orange | 6.30, 4.15 |
+| 11 Dec | Modules across the apps and the website, the new description, the price direction | 6.35 |
 | 11 Dec | Home: Ready to go live and What happened in one column, beside Mic and Phones | 6.20 |
 | 11 Dec | Looks: AMOLED, Light and Dark only; the fold icon in the top bar is too small | 6.27, 6.19 |

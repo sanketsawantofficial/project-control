@@ -613,3 +613,17 @@ fn decks_and_pages_wear_a_tab_icon_from_the_list_only() {
     let back = deck_core::deck::parse(&text).unwrap().settings;
     assert_eq!(back.profiles[0].icon, "gamepad");
 }
+
+#[test]
+fn a_vertical_scene_key_is_named_v_and_its_scene() {
+    let mut editor = Editor::new(deck());
+    editor.add_key("vertical.scene").unwrap();
+    editor.set_field("name", "Just chatting").unwrap();
+    assert_eq!(editor.selected().unwrap().label, "V: Just chatting");
+    editor.set_field("name", "Gameplay").unwrap();
+    assert_eq!(editor.selected().unwrap().label, "V: Gameplay");
+    // A name of your own stays
+    editor.set_label("Tall cam").unwrap();
+    editor.set_field("name", "BRB").unwrap();
+    assert_eq!(editor.selected().unwrap().label, "Tall cam");
+}

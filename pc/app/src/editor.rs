@@ -785,8 +785,21 @@ pub(crate) fn set_field_of(
         if matches!(name, "name" | "source") {
             action.fields.retain(|(field, _)| field != "uuid");
         }
-        Ok(())
     }
+    // A vertical scene key is named "V: " and its scene (owner, 11 Dec), so the vertical
+    // keys read as one set; a name of your own stays
+    if name == "name" && !value.trim().is_empty() {
+        if let Some(kind) = action_type("vertical.scene") {
+            let vertical = matches!(&key.body, Body::Steps(steps) if steps.len() == 1 && steps[0].id == "vertical.scene");
+            if vertical && (key.label == kind.label || key.label.starts_with("V: ")) {
+                key.label = format!("V: {}", value.trim())
+                    .chars()
+                    .take(deck_core::deck::MAX_LABEL)
+                    .collect();
+            }
+        }
+    }
+    Ok(())
 }
 
 impl Editor {

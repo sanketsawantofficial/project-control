@@ -569,10 +569,10 @@ fun DeckScreen(
             ),
         ) {
         // Square keys sized from the screen (owner, 10 December 2026): upright, three across
-        // (four at Small); on its side, three rows, with as many across as fit
+        // (four at Small); on its side, six across (owner, 11 Dec), the rest a scroll away
         val inner = maxWidth.value.toInt()
         val list = keySize == KeySize.List
-        val sideSize = if (side && !list) sideKey(maxHeight.value.toInt()) else null
+        val sideSize = if (side && !list) sideKey(inner) else null
         val fixed = if (side) null else tabletColumns(wide, keySize) ?: phoneColumns(wide, keySize)
         val across = fixed ?: columnsFor(inner, keySize)
         val keyHeight = when {
@@ -582,7 +582,7 @@ fun DeckScreen(
         }
         LazyVerticalGrid(
             columns = when {
-                sideSize != null -> GridCells.FixedSize(sideSize.dp)
+                sideSize != null -> GridCells.Fixed(SIDE_ACROSS)
                 fixed != null -> GridCells.Fixed(fixed)
                 else -> GridCells.Adaptive(minSize = keySize.columnWidth.dp)
             },
@@ -1066,8 +1066,11 @@ fun tabletColumns(width: Int, size: KeySize): Int? = when {
     else -> null
 }
 
-/** On its side: three rows of square keys share the height (owner, 10 December 2026), never under 56 dp. */
-fun sideKey(height: Int): Int = maxOf(56, (height - 2 * KEY_GAP) / 3)
+/** Keys across on its side (owner, 11 Dec): six square keys share the width. */
+const val SIDE_ACROSS = 6
+
+/** On its side: six square keys share the width, never under 56 dp. */
+fun sideKey(width: Int): Int = maxOf(56, (width - (SIDE_ACROSS - 1) * KEY_GAP) / SIDE_ACROSS)
 
 /**
  * A phone upright (plan 5.6): three keys across at Large and Medium, two only when three
@@ -1419,7 +1422,8 @@ internal fun KeyTile(
     // hollow circle (shape and colour, never colour alone). Words come back with Show words,
     // and screen readers hear them always.
     val showWords = LocalShowWords.current
-    val scene = key.kind == "scene"
+    // A scene key, horizontal or vertical: its name alone, unless you gave it an icon (owner, 11 Dec)
+    val scene = (key.kind == "scene" && key.icon == "scene") || (key.kind == "vertical.scene" && key.icon == "vertical")
     val big = isNumberKey(key.kind) && words != "OBS is closed"
     val wordsHere = big || waiting != null || (showWords && said.isNotEmpty())
     // The key style the PC picked (plan 4.5): soft, a gentle fall of the key's colour (or a

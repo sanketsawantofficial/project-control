@@ -4,7 +4,7 @@ import { ScrollView } from "std-widgets.slint";
 import { Theme, Icons } from "theme.slint";
 import { TextField, Select, Check, Segmented } from "controls.slint";
 import { Icon, Dot, Chip, Card, CardTitle, Button, LinkButton, TipBox, Strong, Caption, LabelStrong, Subheading, Hint, Heading, Muted, PageTitle, Label, Body } from "parts.slint";
-import { Stat, StatTile, HomeModel, MicCard, CheckCard } from "home.slint";
+import { Stat, StatTile, HomeModel, CheckCard } from "home.slint";
 import { SoundRow } from "sounds.slint";
 
 // Which panels the Deck page shows beside the phone, and where (plan 6.10)
@@ -498,10 +498,10 @@ component PhonePreview {
     property <length> screen-h: root.height - 2 * root.bezel;
     property <length> grid-w: root.screen-w - 2 * root.pad - (root.sideways ? root.dock + root.gap : 0px);
     property <length> grid-h: root.screen-h - root.head - (root.sideways ? root.pad : root.dock + 2 * root.pad);
-    property <length> key: root.sideways ? (root.grid-h - 2 * root.gap) / 3 : (root.grid-w - 2 * root.gap) / 3;
-    property <int> across: root.sideways ? max(1, floor((root.grid-w + root.gap) / (root.key + root.gap))) : 3;
-    property <int> down: root.sideways ? 3 : max(1, floor((root.grid-h + root.gap) / (root.key + root.gap)));
-    property <int> fits: root.across * root.down;
+    // Square keys: three across upright, six on its side (owner, 11 Dec); the rest scroll
+    property <int> across: root.sideways ? 6 : 3;
+    property <length> key: (root.grid-w - (root.across - 1) * root.gap) / root.across;
+    property <int> rows: ceil(root.keys.length / root.across);
     // The frame
     Rectangle {
         border-radius: root.frame-corner;
@@ -575,23 +575,22 @@ component PhonePreview {
                 }
             }
         }
-        // The keys that fit; the rest wait below, as on the phone
-        for key[index] in root.keys: KeyTileView {
-            visible: index < root.fits;
-            x: root.pad + mod(index, root.across) * (root.key + root.gap);
-            y: root.head + floor(index / root.across) * (root.key + root.gap);
-            width: root.key;
-            height: root.key;
-            key: key;
-            compact: true;
-            clicked => { root.clicked(index); }
-        }
-        if root.keys.length > root.fits: Caption {
+        // The keys; the ones below scroll into view, as on the phone
+        Flickable {
             x: root.pad;
-            y: root.head + root.down * (root.key + root.gap) - 4px;
+            y: root.head;
             width: root.grid-w;
-            text: "+" + (root.keys.length - root.fits) + " more: scroll down on the phone";
-            horizontal-alignment: center;
+            height: root.grid-h;
+            viewport-height: max(self.height, root.rows * (root.key + root.gap) - root.gap);
+            for key[index] in root.keys: KeyTileView {
+                x: mod(index, root.across) * (root.key + root.gap);
+                y: floor(index / root.across) * (root.key + root.gap);
+                width: root.key;
+                height: root.key;
+                key: key;
+                compact: true;
+                clicked => { root.clicked(index); }
+            }
         }
         // The dock: under the keys upright, at the side when on its side
         Rectangle {
@@ -1749,11 +1748,6 @@ component PanelsMenu inherits Card {
         spacing: 24px;
         alignment: start;
         Check {
-            text: "Mic";
-            checked: root.panels.mic;
-            toggled => { root.set-panel("mic", self.checked); }
-        }
-        Check {
             text: "Sounds";
             checked: root.panels.sounds;
             toggled => { root.set-panel("sounds", self.checked); }
@@ -1788,10 +1782,7 @@ component PanelStack inherits VerticalLayout {
     callback go(string);
     spacing: Theme.space-4;
     alignment: start;
-    if root.panels.mic && root.part != 1: MicCard {
-        model: root.home;
-        fix(what) => { root.fix(what); }
-    }
+    // No Mic card here (owner, 11 Dec): the mic and Mic Guard are on Home
     if root.panels.sounds && root.part != 1: SoundsPanel {
         rows: root.sounds;
         play(id) => { root.play(id); }
@@ -1832,12 +1823,14 @@ export component DeckScreen inherits Rectangle {
     callback key-clicked(int);
     // The phone preview: upright, or on its side
     in-out property <bool> sideways;
+    // Normal (the keys as a grid) or the phone's preview, upright or on its side
+    in-out property <bool> phone-view;
     // The panels beside the phone (plan 6.10): the mic, sounds, what happened, the check
     in property <HomeModel> home;
     in property <[SoundRow]> sounds;
     in property <DeckPanels> panels;
     property <bool> panels-menu;
-    property <bool> any-panel: root.panels.mic || root.panels.sounds || (root.panels.check && root.home.uses-obs);
+    property <bool> any-panel: root.panels.sounds || (root.panels.check && root.home.uses-obs);
     // Beside the phone while there is room for a panel of 320 px next to it
     property <bool> panels-beside: !root.panels.below && root.width - 2 * Theme.side(root.width) - (root.sideways ? 560px : 290px) - 24px >= 320px;
     callback set-panel(string, bool);
@@ -2439,9 +2432,12 @@ export component DeckScreen inherits Rectangle {
                     spacing: 12px;
                     Segmented {
                         label: "How the phone is held";
-                        choices: ["Upright", "Sideways"];
-                        picked: root.sideways ? 1 : 0;
-                        pick(index) => { root.sideways = index == 1; }
+                        choices: ["Normal", "Upright", "Sideways"];
+                        picked: !root.phone-view ? 0 : root.sideways ? 2 : 1;
+                        pick(index) => {
+                            root.phone-view = index > 0;
+                            root.sideways = index == 2;
+                        }
                     }
                     Button {
                         compact: true;
@@ -2466,7 +2462,17 @@ export component DeckScreen inherits Rectangle {
                 }
                 HorizontalLayout {
                     spacing: Theme.space-6;
-                    VerticalLayout {
+                    // Normal (owner, 11 Dec): the keys as a plain grid, each one a click from its editor
+                    if !root.phone-view: VerticalLayout {
+                        alignment: start;
+                        horizontal-stretch: 1;
+                        KeyGrid {
+                            keys: root.model.keys;
+                            editing: false;
+                            clicked(index) => { root.key-clicked(index); }
+                        }
+                    }
+                    if root.phone-view: VerticalLayout {
                         alignment: start;
                         horizontal-stretch: 0;
                         PhonePreview {

@@ -1139,6 +1139,7 @@ export component AppWindow inherits Window {
     in-out property <int> settings-category;
     // The Deck page's phone picture on its side (kept while the app runs)
     in-out property <bool> deck-sideways;
+    in-out property <bool> deck-phone-view;
     callback set-panels-below(bool);
     // After the stream: the page's words, and which kept stream it shows
     in property <AfterModel> after;
@@ -1662,6 +1663,7 @@ export component AppWindow inherits Window {
                 opacity: 0;
                 init => { self.opacity = 1; }
                 sideways <=> root.deck-sideways;
+                phone-view <=> root.deck-phone-view;
                 animate opacity { duration: Theme.calm; easing: cubic-bezier(0.05, 0.7, 0.1, 1.0); }
                 vertical-stretch: 1;
                 model: root.deck;

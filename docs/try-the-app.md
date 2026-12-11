@@ -144,6 +144,10 @@ What to try on your laptop and phone, and what to tell me. About 30 minutes.
 101. **Phone cards:** on the PC, Phones. Each phone has one **⋯**: Rename, Identify, Its settings (Opens on and Animations) and Remove. Under the name, one line says what it opens on.
 102. **Your profile:** the bottom of the sidebar shows your picture and name; click it: Profile opens. Pick a ready-made picture (heart, star…): does it show there and on the phone? Every slider (text size, the sounds' volume) is in your accent colour.
 103. **Deck tabs in two rows:** on the Deck page your decks (Streaming, Meetings…) are the top row, and the chosen deck's pages (Main, Sounds, Chat…) the row under it. In Edit deck, New deck sits by the decks and New page by the pages. A deck's or page's **⋯ › Change icon** picks its tab's icon; the phone shows it too.
+104. **Normal, Upright, Sideways:** on the Deck page, **Normal** shows your keys as a plain grid (click one to change it); **Upright** and **Sideways** show the phone. Can you scroll the phone's keys to see the ones below? Sideways shows six keys across. The Mic card is gone from the Deck page.
+105. **Phone on its side:** turn the phone: six square keys across, the rest a scroll away.
+106. **Vertical keys:** Edit deck › add **Vertical: switch scene**, pick a vertical scene: the key is named **V: …** and shows no icon. Give it an icon in the editor: it shows.
+107. **The orange:** buttons are a brighter orange than before.
 
 ## Tell me
 
