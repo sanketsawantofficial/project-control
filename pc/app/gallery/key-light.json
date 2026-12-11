@@ -1,0 +1,42 @@
+{
+  "version": 2,
+  "kind": "decks",
+  "group": "Streaming",
+  "about": "An Elgato Key Light on your network: on, off, brighter and dimmer",
+  "profiles": [
+    {
+      "name": "Key Light",
+      "pages": [
+        {
+          "name": "Main",
+          "keys": [
+            {
+              "label": "Light",
+              "action": {
+                "do": "elgato.toggle"
+              }
+            },
+            {
+              "label": "Brighter",
+              "action": {
+                "do": "elgato.brighter"
+              }
+            },
+            {
+              "label": "Dimmer",
+              "action": {
+                "do": "elgato.dimmer"
+              }
+            },
+            {
+              "label": "Every mic",
+              "action": {
+                "do": "mic.all.toggle"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

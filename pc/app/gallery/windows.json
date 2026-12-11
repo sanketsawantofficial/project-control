@@ -1,0 +1,72 @@
+{
+  "version": 2,
+  "kind": "decks",
+  "group": "Everyday",
+  "about": "Windows' own window moves: snap, maximise, desktops and screenshots",
+  "profiles": [
+    {
+      "name": "Windows",
+      "pages": [
+        {
+          "name": "Main",
+          "keys": [
+            {
+              "label": "Snap left",
+              "action": {
+                "do": "work.snap_left"
+              }
+            },
+            {
+              "label": "Snap right",
+              "action": {
+                "do": "work.snap_right"
+              }
+            },
+            {
+              "label": "Maximise",
+              "action": {
+                "do": "work.maximize"
+              }
+            },
+            {
+              "label": "Show desktop",
+              "action": {
+                "do": "work.show_desktop"
+              }
+            },
+            {
+              "label": "Task view",
+              "action": {
+                "do": "work.task_view"
+              }
+            },
+            {
+              "label": "Next desktop",
+              "action": {
+                "do": "work.next_desktop"
+              }
+            },
+            {
+              "label": "Last desktop",
+              "action": {
+                "do": "work.previous_desktop"
+              }
+            },
+            {
+              "label": "Screenshot",
+              "action": {
+                "do": "work.screenshot"
+              }
+            },
+            {
+              "label": "Emoji",
+              "action": {
+                "do": "work.emoji"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

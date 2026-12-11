@@ -1,0 +1,54 @@
+{
+  "version": 2,
+  "kind": "decks",
+  "group": "Streaming",
+  "about": "Studio Mode in OBS: look at the next scene, then send it live",
+  "profiles": [
+    {
+      "name": "OBS Studio Mode",
+      "pages": [
+        {
+          "name": "Main",
+          "keys": [
+            {
+              "label": "Studio Mode",
+              "action": {
+                "do": "studio.toggle"
+              }
+            },
+            {
+              "label": "Send to live",
+              "action": {
+                "do": "studio.transition"
+              }
+            },
+            {
+              "label": "Save a clip",
+              "action": {
+                "do": "replay.save"
+              }
+            },
+            {
+              "label": "Mark",
+              "action": {
+                "do": "chapter.add"
+              }
+            },
+            {
+              "label": "Every mic",
+              "action": {
+                "do": "mic.all.toggle"
+              }
+            },
+            {
+              "label": "Record",
+              "action": {
+                "do": "record.toggle"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
