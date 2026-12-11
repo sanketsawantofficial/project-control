@@ -3,7 +3,7 @@
 import { ScrollView } from "std-widgets.slint";
 import { Theme, Icons } from "theme.slint";
 import { TextField, Select, Check, Segmented } from "controls.slint";
-import { Icon, Dot, Chip, Card, Button, LinkButton } from "parts.slint";
+import { Icon, Dot, Chip, Card, Button, LinkButton, TipBox } from "parts.slint";
 import { Stat, StatTile } from "home.slint";
 
 export struct KeyTile {
@@ -509,6 +509,9 @@ component Arrow {
         arrow-touch := TouchArea {
             mouse-cursor: pointer;
             clicked => { root.clicked(); }
+        }
+        Tooltip {
+            TipBox { text: root.label; }
         }
     }
 }
@@ -1504,6 +1507,7 @@ export component DeckScreen inherits Rectangle {
                     alignment: center;
                     Button {
                         text: "Edit deck";
+                        description: "Change keys, pages and the phone's bar. Phones get the deck when you save";
                         icon: "M4 20h4l10-10-4-4L4 16z M13 7l4 4";
                         clicked => { root.edit(); }
                     }

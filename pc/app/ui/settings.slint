@@ -3,7 +3,7 @@
 import { ScrollView, Slider } from "std-widgets.slint";
 import { Theme, Icons } from "theme.slint";
 import { TextField, Select, Switch } from "controls.slint";
-import { Icon, Dot, Chip, Button, LinkButton } from "parts.slint";
+import { Icon, Dot, Chip, Button, LinkButton, InfoButton } from "parts.slint";
 
 export struct StepItem {
     index: int,
@@ -164,6 +164,8 @@ export struct SettingsModel {
 component Row {
     in property <string> label;
     in property <string> hint;
+    // One or two lines more, behind (i) (plan 4.9): only for the bigger settings
+    in property <string> info;
     min-height: 64px;
     HorizontalLayout {
         padding-top: 16px;
@@ -173,12 +175,21 @@ component Row {
             alignment: center;
             spacing: 2px;
             horizontal-stretch: 1;
-            Text {
-                text: root.label;
-                font-size: Theme.type-body;
-                font-weight: 600;
-                color: Theme.text;
-                wrap: word-wrap;
+            HorizontalLayout {
+                spacing: 6px;
+                alignment: start;
+                Text {
+                    text: root.label;
+                    font-size: Theme.type-body;
+                    font-weight: 600;
+                    color: Theme.text;
+                    wrap: word-wrap;
+                    vertical-alignment: center;
+                }
+                if root.info != "": InfoButton {
+                    about: root.label;
+                    text: root.info;
+                }
             }
             if root.hint != "": Text {
                 text: root.hint;
@@ -875,6 +886,7 @@ export component SettingsScreen inherits Rectangle {
                 icon: "M5 4h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z M8 20h8 M12 16v4";
                 Row {
                     label: "Use OBS";
+                    info: "OBS Studio is the free app many people stream and record with. Off: the deck works without it, for work keys, sounds and shortcuts.";
                     hint: "Off for a deck for work only: the app never looks for OBS.";
                     Switch {
                         label: "Use OBS";
@@ -899,6 +911,7 @@ export component SettingsScreen inherits Rectangle {
                 Line { }
                 Row {
                     label: "Panel inside OBS";
+                    info: "Puts Panic and your keys inside OBS's own window, as a dock. Anyone with this address on this PC can press them, so don't show it on stream.";
                     hint: "In OBS: Docks, Custom Browser Docks, paste this address. Keep it private: it can run Panic.";
                     HorizontalLayout {
                         spacing: 8px;
@@ -922,6 +935,7 @@ export component SettingsScreen inherits Rectangle {
                 Line { }
                 Row {
                     label: "OBS's password";
+                    info: "OBS keeps a password for apps that control it. The app reads it from OBS's settings file by itself; type it here only if that fails.";
                     hint: "Only if OBS's own settings file can't be read. Kept on this PC only.";
                     HorizontalLayout {
                         spacing: 8px;
@@ -990,6 +1004,7 @@ export component SettingsScreen inherits Rectangle {
                 Line { }
                 Row {
                     label: "Mic to watch";
+                    info: "The mic Mic Guard listens to. Pick the one you talk into; it reads only how loud it is, never what you say.";
                     hint: "From OBS";
                     Select {
                         width: 240px;
@@ -1001,6 +1016,7 @@ export component SettingsScreen inherits Rectangle {
                 Line { }
                 Row {
                     label: "Talking while muted for";
+                    info: "How long you must talk into a muted mic before Mic Guard warns you. Shorter warns sooner; longer ignores a cough.";
                     hint: "Before it warns you";
                     Select {
                         width: 160px;
@@ -1012,6 +1028,7 @@ export component SettingsScreen inherits Rectangle {
                 Line { }
                 Row {
                     label: "Silent while live for";
+                    info: "How long your mic can be silent while you're live before Mic Guard asks if it's working.";
                     hint: "Before it warns you";
                     Select {
                         width: 160px;
@@ -1126,6 +1143,7 @@ export component SettingsScreen inherits Rectangle {
                 Line { }
                 Row {
                     label: "Count down first";
+                    info: "Go live waits a few seconds, with Cancel, so you can get ready before the stream starts.";
                     hint: "Go live here counts down, with Cancel, before the stream starts";
                     Select {
                         width: 160px;
@@ -1214,6 +1232,7 @@ export component SettingsScreen inherits Rectangle {
                 icon: "M4 4h11l5 5v11H4z M8 4v5h7 M8 20v-6h8v6";
                 Row {
                     label: "Save decks to a file";
+                    info: "A file of your decks to keep as a copy or give to a friend. Phones and passwords are never in it.";
                     hint: "To keep, or to give to a friend. Pages, keys and looks go; phones and passwords don't.";
                     HorizontalLayout {
                         spacing: 8px;
@@ -1292,10 +1311,12 @@ export component SettingsScreen inherits Rectangle {
                 Line { }
                 Row {
                     label: "Backups";
+                    info: "A copy of your decks and settings, kept on this PC. Restore puts one back if something goes wrong.";
                     hint: "A copy is made once a day by itself (the last 7 are kept), and before every Restore.";
                     Button {
                         compact: true;
                         text: "Back up now";
+                        description: "Saves a copy of your decks and settings on this PC";
                         clicked => { root.back-up-now(); }
                     }
                 }
@@ -1310,6 +1331,7 @@ export component SettingsScreen inherits Rectangle {
                         Button {
                             compact: true;
                             text: "Restore…";
+                            description: "Pick a backup to put back. Your decks now are backed up first";
                             clicked => { root.asking-restore = index; }
                         }
                     }
@@ -1393,6 +1415,7 @@ export component SettingsScreen inherits Rectangle {
                 icon: "M12 3a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3z M5 11a7 7 0 0 0 14 0 M12 18v3";
                 Row {
                     label: "Mini deck";
+                    info: "A small deck that floats over your game, so you can press keys without leaving it. It never shows on stream.";
                     hint: "Six keys of the deck in use, on top. Ctrl+Alt+K from any app. Drag its top to move it";
                     Switch {
                         label: "Show the mini deck";
@@ -1471,6 +1494,7 @@ export component SettingsScreen inherits Rectangle {
                 icon: "M18 6L6 18 M6 6l12 12";
                 Row {
                     label: "When you close the window";
+                    info: "Keep running hides the window in the tray, where phones, Panic and Mic Guard keep working. Quit stops them all.";
                     hint: "Keep running: phones, Panic (Ctrl+Alt+P) and Mic Guard keep working from the tray. Quit stops them.";
                     Select {
                         width: 160px;
@@ -1482,6 +1506,7 @@ export component SettingsScreen inherits Rectangle {
                 Line { }
                 Row {
                     label: "Use Windows' title bar";
+                    info: "The app draws its own bar at the top, with search and the on-air chip. If moving or snapping the window misbehaves on your PC, turn this on.";
                     hint: "Windows' own bar at the top instead of the app's. Only if the app's bar won't move, resize or snap the window on this PC.";
                     Switch {
                         label: "Use Windows' title bar";
@@ -1531,6 +1556,7 @@ export component SettingsScreen inherits Rectangle {
                 icon: "M12 3v3 M12 18v3 M3 12h3 M18 12h3 M5.6 5.6l2.1 2.1 M16.3 16.3l2.1 2.1 M5.6 18.4l2.1-2.1 M16.3 7.7l2.1-2.1";
                 Row {
                     label: "Effects";
+                    info: "Glow, shadows and movement. Light turns them off to save your PC's power for the game and OBS. Auto picks for your PC.";
                     hint: root.model.effects-note;
                     Select {
                         width: 160px;
@@ -1631,6 +1657,7 @@ export component SettingsScreen inherits Rectangle {
                 Line { }
                 Row {
                     label: "Text size";
+                    info: "Makes every word in this window bigger or smaller. Each phone has its own text size in its Look sheet.";
                     hint: ["Small", "Default", "Large", "Larger"][root.size-step] + ": " + root.model.text-size + "%";
                     HorizontalLayout {
                         spacing: 12px;
@@ -1684,6 +1711,7 @@ export component SettingsScreen inherits Rectangle {
                 Line { }
                 Row {
                     label: "Use on phones too";
+                    info: "Your phones take the PC's look, accent, contrast and key style. A light look stays on the PC: phones keep a dark one.";
                     hint: "Phones take the look, accent, contrast and key style. A light look stays on the PC";
                     Switch {
                         label: "Use on phones too";
@@ -1705,6 +1733,7 @@ export component SettingsScreen inherits Rectangle {
                 Line { }
                 Row {
                     label: "Suggest my favourites";
+                    info: "Counts how often you press each key, on this PC only, so the Deck page can suggest putting your favourites first.";
                     hint: "Counts how many times you press each key, and the day of the last press, in a file on this PC only. The Deck page then may suggest putting them first";
                     Switch {
                         label: "Suggest my favourites";

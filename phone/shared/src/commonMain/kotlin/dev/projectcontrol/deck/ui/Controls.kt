@@ -139,3 +139,20 @@ fun SwitchRow(words: String, on: Boolean, line: String? = null, onChange: (Boole
         }
     }
 }
+
+/** A name shown for a moment under an icon-only button, after a long press (plan 4.9). */
+@Composable
+fun TipPopup(words: String) {
+    androidx.compose.ui.window.Popup(
+        alignment = Alignment.BottomCenter,
+        offset = androidx.compose.ui.unit.IntOffset(0, with(androidx.compose.ui.platform.LocalDensity.current) { 52.dp.roundToPx() }),
+    ) {
+        BasicText(
+            words,
+            modifier = Modifier
+                .background(Midnight.surface3, RoundedCornerShape(Radius.s))
+                .padding(horizontal = Space.x3, vertical = Space.x2),
+            style = TextStyle(color = Midnight.text, fontSize = Type.label, fontWeight = FontWeight.Medium),
+        )
+    }
+}

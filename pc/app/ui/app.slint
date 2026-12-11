@@ -12,7 +12,7 @@ import "fonts/IBMPlexMono-SemiBold.ttf";
 import { Palette } from "std-widgets.slint";
 import { Theme, Icons } from "theme.slint";
 import { TextField, Select, Check, Switch } from "controls.slint";
-import { Icon, Dot, Chip, Button, LinkButton, NavItem, Toast, ModeStrip, Dialog, CloseButton } from "parts.slint";
+import { Icon, Dot, Chip, Button, LinkButton, NavItem, Toast, ModeStrip, Dialog, CloseButton, TipBox } from "parts.slint";
 import { HomeScreen, HomeModel, Stat, CheckRow, CheckLine, PhoneRow, DeckRow, LogRow, StretchRow, TickRow } from "home.slint";
 import { AboutScreen } from "about.slint";
 import { PhonesScreen, PhoneItem } from "phones.slint";
@@ -348,6 +348,9 @@ component WindowButton inherits Rectangle {
     touch := TouchArea {
         clicked => { root.clicked(); }
     }
+    Tooltip {
+        TipBox { text: root.label; }
+    }
 }
 
 component TopBar inherits Rectangle {
@@ -404,6 +407,9 @@ component TopBar inherits Rectangle {
         fold-touch := TouchArea {
             mouse-cursor: pointer;
             clicked => { root.fold(); }
+        }
+        Tooltip {
+            TipBox { text: root.narrow ? "Open the sidebar" : "Fold the sidebar to icons"; }
         }
     }
     // The name, so the window says whose it is
