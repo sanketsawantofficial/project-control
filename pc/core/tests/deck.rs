@@ -1188,3 +1188,38 @@ fn app_keys_on_the_plain_icon_get_their_programs_icon_once() {
     });
     assert_eq!(again, ["C:\\gone.exe"]);
 }
+
+#[test]
+fn macro_steps_are_checked() {
+    let with_steps = |steps: Value| json!({"version": 1, "pages": [{"name": "Main", "keys": [{"label": "K", "steps": steps}]}]});
+    let good = with_steps(json!([
+        {"do": "only.if", "program": "zoom.exe", "when": "is in front"},
+        {"do": "keys.down", "keys": "shift"},
+        {"do": "hotkey", "keys": "a"},
+        {"do": "keys.up", "keys": "shift"},
+        {"do": "repeat", "times": "3"},
+    ]));
+    assert_eq!(first_key(&read(&good)).steps().len(), 5);
+    for (step, says) in [
+        (json!({"do": "repeat", "times": "1"}), "2 to 20"),
+        (json!({"do": "repeat", "times": "50"}), "2 to 20"),
+        (
+            json!({"do": "only.if", "program": "C:\\zoom.exe", "when": "is open"}),
+            "zoom.exe",
+        ),
+        (
+            json!({"do": "only.if", "program": "zoom", "when": "is open"}),
+            "zoom.exe",
+        ),
+        (
+            json!({"do": "only.if", "program": "zoom.exe", "when": "maybe"}),
+            "is in front",
+        ),
+    ] {
+        let found = problems(&with_steps(
+            json!([{"do": "hotkey", "keys": "a"}, step.clone()]),
+        ));
+        assert_eq!(found.len(), 1, "{step}: {found:?}");
+        assert!(found[0].contains(says), "{} should say {says}", found[0]);
+    }
+}

@@ -2053,6 +2053,24 @@ fn field_problem(kind: FieldKind, value: &Value) -> Option<String> {
         FieldKind::Url if !text.starts_with("https://") && !text.starts_with("http://") => {
             Some("must start with https:// or http://.".into())
         }
+        FieldKind::Times => {
+            let times = text.trim().parse::<u32>().unwrap_or(0);
+            (!(2..=crate::actions::MAX_REPEAT).contains(&times)).then(|| {
+                format!(
+                    "must be a whole number from 2 to {}.",
+                    crate::actions::MAX_REPEAT
+                )
+            })
+        }
+        FieldKind::When if !crate::actions::ONLY_IF.contains(&text) => Some(format!(
+            "must be one of {}.",
+            crate::actions::ONLY_IF.join(", ")
+        )),
+        FieldKind::Program
+            if text.contains(['/', '\\', ':']) || !text.to_lowercase().ends_with(".exe") =>
+        {
+            Some("must be a program's file name, like zoom.exe.".into())
+        }
         FieldKind::Seconds => {
             let seconds = text.trim().parse::<f64>().unwrap_or(f64::NAN);
             (!(0.1..=MAX_WAIT_SECONDS).contains(&seconds))

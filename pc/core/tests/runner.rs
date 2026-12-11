@@ -918,3 +918,99 @@ fn a_snippets_fill_ins_become_the_date_time_and_day() {
         "Sent 4 December 2026 at 3:05 PM, Friday. {name} stays."
     );
 }
+
+// Macros (plan 9.4)
+
+fn calls(r: &Rig) -> Vec<String> {
+    r.laptop
+        .calls()
+        .into_iter()
+        .map(|(call, what)| format!("{call} {what}"))
+        .collect()
+}
+
+#[tokio::test]
+async fn a_macro_holds_keys_and_lets_them_go() {
+    let r = rig().await;
+    let steps = [
+        act("keys.down", &[("keys", "shift")]),
+        act("text", &[("text", "hi")]),
+        act("keys.up", &[("keys", "shift")]),
+    ];
+    let outcome = r.runner.run_steps("Shout", &steps, |_, _, _| {}).await;
+    assert_eq!(outcome, done("Shout: done"));
+    assert_eq!(
+        calls(&r),
+        ["keys_down shift", "type_text hi", "keys_up shift"]
+    );
+}
+
+#[tokio::test]
+async fn held_keys_are_let_go_even_when_a_step_fails() {
+    let r = rig().await;
+    r.laptop.fail("type_text", "No window");
+    let steps = [
+        act("keys.down", &[("keys", "ctrl")]),
+        act("keys.down", &[("keys", "alt")]),
+        act("text", &[("text", "x")]),
+    ];
+    let outcome = r.runner.run_steps("Oops", &steps, |_, _, _| {}).await;
+    assert!(!outcome.ok);
+    let all = calls(&r);
+    assert_eq!(all[all.len() - 2..], ["keys_up alt", "keys_up ctrl"]);
+}
+
+#[tokio::test]
+async fn repeat_runs_the_steps_above_it_again() {
+    let r = rig().await;
+    let steps = [
+        act("hotkey", &[("keys", "f1")]),
+        act("repeat", &[("times", "2")]),
+        act("hotkey", &[("keys", "down")]),
+        act("repeat", &[("times", "3")]),
+    ];
+    let mut seen = Vec::new();
+    let outcome = r
+        .runner
+        .run_steps("Walk", &steps, |n, _, _| seen.push(n))
+        .await;
+    assert_eq!(outcome, done("Walk: done"));
+    assert_eq!(
+        calls(&r),
+        [
+            "hotkey f1",
+            "hotkey f1",
+            "hotkey down",
+            "hotkey down",
+            "hotkey down"
+        ]
+    );
+    assert_eq!(seen, [1, 2, 1, 2, 3, 4, 3, 4, 3, 4]);
+}
+
+#[tokio::test]
+async fn only_if_stops_quietly_when_the_program_is_not_there() {
+    let r = rig().await;
+    r.laptop.set_front("chrome.exe");
+    r.laptop.set_open_apps(&["chrome.exe", "Zoom.exe"]);
+    let front = [
+        act(
+            "only.if",
+            &[("program", "zoom.exe"), ("when", "is in front")],
+        ),
+        act("hotkey", &[("keys", "alt+a")]),
+    ];
+    let outcome = r.runner.run_steps("Zoom mute", &front, |_, _, _| {}).await;
+    assert_eq!(
+        outcome,
+        done("Zoom mute: stopped at step 1, zoom.exe isn't in front")
+    );
+    assert!(calls(&r).is_empty());
+    let open = [
+        act("only.if", &[("program", "zoom.exe"), ("when", "is open")]),
+        act("hotkey", &[("keys", "alt+a")]),
+    ];
+    let outcome = r.runner.run_steps("Zoom mute", &open, |_, _, _| {}).await;
+    assert_eq!(outcome, done("Zoom mute: done"));
+    assert_eq!(calls(&r), ["hotkey alt+a"]);
+}

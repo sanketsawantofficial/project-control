@@ -69,7 +69,18 @@ pub enum FieldKind {
     AppMode,
     /// Whole minutes, 1 to [`MAX_BREAK_MINUTES`].
     Minutes,
+    /// How many times a Repeat step runs the steps above it: 2 to [`MAX_REPEAT`].
+    Times,
+    /// A program by its file name, like "zoom.exe", for an Only if step.
+    Program,
+    /// When an Only if step goes on: one of [`ONLY_IF`].
+    When,
 }
+
+/// A Repeat step (plan 9.4) runs the steps above it at most this many times in all.
+pub const MAX_REPEAT: u32 = 20;
+/// What an Only if step checks: the program is the one in front, or is open at all.
+pub const ONLY_IF: [&str; 2] = ["is in front", "is open"];
 
 /// A break timer runs for at most this many minutes.
 pub const MAX_BREAK_MINUTES: u32 = 120;

@@ -66,6 +66,27 @@ pub(crate) fn press_codes(codes: &[u32]) -> Result<(), String> {
     send(&inputs)
 }
 
+/// Hold "ctrl+alt" down, in order (a macro's Hold keys down step, plan 9.4).
+pub fn keys_down(text: &str) -> Result<(), String> {
+    let codes = keys::press_order(text)?;
+    let inputs: Vec<INPUT> = codes
+        .iter()
+        .map(|c| key(*c as u16, 0, extended(*c)))
+        .collect();
+    send(&inputs)
+}
+
+/// Let them go, last first.
+pub fn keys_up(text: &str) -> Result<(), String> {
+    let codes = keys::press_order(text)?;
+    let inputs: Vec<INPUT> = codes
+        .iter()
+        .rev()
+        .map(|c| key(*c as u16, 0, KEYEVENTF_KEYUP | extended(*c)))
+        .collect();
+    send(&inputs)
+}
+
 /// "ctrl+shift+m".
 pub fn hotkey(text: &str) -> Result<(), String> {
     press_codes(&keys::press_order(text)?)

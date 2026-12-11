@@ -1056,6 +1056,20 @@ pub fn fields(action: &Action, view: &View) -> Vec<FieldWords> {
                 ),
                 FieldKind::Seconds => ("text", Vec::new(), "Seconds, up to 30"),
                 FieldKind::Minutes => ("text", Vec::new(), "Whole minutes, up to 120"),
+                FieldKind::Times => ("text", Vec::new(), "How many times in all, 2 to 20"),
+                FieldKind::Program => (
+                    "text",
+                    Vec::new(),
+                    "Its file name, like zoom.exe or chrome.exe",
+                ),
+                FieldKind::When => (
+                    "choice",
+                    deck_core::actions::ONLY_IF
+                        .iter()
+                        .map(|w| w.to_string())
+                        .collect(),
+                    "",
+                ),
                 FieldKind::Keys => ("text", Vec::new(), "Like ctrl+shift+m"),
                 FieldKind::Url => ("text", Vec::new(), "A web address"),
                 FieldKind::Path => ("path", Vec::new(), "A program, file or folder on this PC"),

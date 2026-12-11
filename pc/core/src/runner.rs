@@ -227,9 +227,55 @@ impl Runner {
             *running = Some((name.to_string(), stop));
         }
         let total = steps.len();
+        // Macros (plan 9.4): keys a Hold keys down step held, let go at the end however
+        // the steps end; and how many times each Repeat step has run.
+        let mut held: Vec<String> = Vec::new();
+        let mut repeats = vec![0u32; total];
         let outcome = async {
-            for (index, step) in steps.iter().enumerate() {
+            let mut index = 0;
+            let mut since = 0;
+            while index < total {
+                let step = &steps[index];
                 let number = index + 1;
+                if *stopped.borrow() {
+                    return Outcome::failed(format!(
+                        "Stopped by Panic at step {number} of {total}"
+                    ));
+                }
+                if step.id == "repeat" {
+                    on_step(number, total, 0.0);
+                    let times = step.field("times").and_then(|t| t.parse::<u32>().ok());
+                    let times = times.unwrap_or(1).min(crate::actions::MAX_REPEAT);
+                    repeats[index] += 1;
+                    if repeats[index] < times {
+                        index = since;
+                    } else {
+                        index += 1;
+                        since = index;
+                    }
+                    continue;
+                }
+                if step.id == "only.if" {
+                    on_step(number, total, 0.0);
+                    let program = step.field("program").unwrap_or_default().to_lowercase();
+                    let anywhere = step.field("when") == Some("is open");
+                    let open = if anywhere {
+                        self.laptop
+                            .running_apps()
+                            .iter()
+                            .any(|app| app.to_lowercase() == program)
+                    } else {
+                        self.laptop.front_app().to_lowercase() == program
+                    };
+                    if !open {
+                        return Outcome::done(format!(
+                            "{name}: stopped at step {number}, {program} isn't {}",
+                            if anywhere { "open" } else { "in front" }
+                        ));
+                    }
+                    index += 1;
+                    continue;
+                }
                 let wait = if step.id == "wait" {
                     step.field("seconds")
                         .and_then(|s| s.parse::<f64>().ok())
@@ -245,6 +291,7 @@ impl Runner {
                         _ = stopped.wait_for(|stop| *stop) => {}
                     }
                     if !*stopped.borrow() {
+                        index += 1;
                         continue;
                     }
                 }
@@ -262,10 +309,21 @@ impl Runner {
                         items: None,
                     };
                 }
+                let keys = step.field("keys").unwrap_or_default();
+                match step.id.as_str() {
+                    "keys.down" => held.push(keys.to_string()),
+                    "keys.up" => held.retain(|k| *k != keys),
+                    _ => {}
+                }
+                index += 1;
             }
             Outcome::done(format!("{name}: done"))
         }
         .await;
+        // Never leave a key held down, even after a failed step or Panic.
+        for keys in held.iter().rev() {
+            let _ = self.laptop.keys_up(keys);
+        }
         *lock(&self.running) = None;
         outcome
     }
@@ -667,6 +725,14 @@ impl Runner {
                 let key = field("key");
                 done(laptop.media(&key), media_words(&key).to_string())
             }
+            "keys.down" => done(
+                laptop.keys_down(&field("keys")),
+                format!("Holding {}", field("keys")),
+            ),
+            "keys.up" => done(
+                laptop.keys_up(&field("keys")),
+                format!("Let go of {}", field("keys")),
+            ),
             "hotkey" => done(
                 laptop.hotkey(&field("keys")),
                 format!("Pressed {}", field("keys")),

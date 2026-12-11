@@ -11,6 +11,14 @@ pub trait Laptop: Send + Sync {
     fn play_sound(&self, file: &str) -> Result<(), String>;
     fn media(&self, key: &str) -> Result<(), String>;
     fn hotkey(&self, keys: &str) -> Result<(), String>;
+    /// Hold these keys down, in order ("ctrl+alt"), for a macro (plan 9.4).
+    fn keys_down(&self, _keys: &str) -> Result<(), String> {
+        Err("Holding keys works on Windows.".into())
+    }
+    /// Let them go, last first.
+    fn keys_up(&self, _keys: &str) -> Result<(), String> {
+        Err("Holding keys works on Windows.".into())
+    }
     fn open_app(&self, path: &str) -> Result<(), String>;
     fn open_website(&self, url: &str) -> Result<(), String>;
     fn type_text(&self, text: &str) -> Result<(), String>;
@@ -239,6 +247,14 @@ impl Laptop for FakeLaptop {
 
     fn hotkey(&self, keys: &str) -> Result<(), String> {
         self.call("hotkey", keys)
+    }
+
+    fn keys_down(&self, keys: &str) -> Result<(), String> {
+        self.call("keys_down", keys)
+    }
+
+    fn keys_up(&self, keys: &str) -> Result<(), String> {
+        self.call("keys_up", keys)
     }
 
     fn open_app(&self, path: &str) -> Result<(), String> {
