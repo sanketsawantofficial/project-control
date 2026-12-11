@@ -17,9 +17,9 @@ import { HomeScreen, HomeModel, Stat, CheckRow, CheckLine, PhoneRow, DeckRow, Lo
 import { AboutScreen } from "about.slint";
 import { PhonesScreen, PhoneItem } from "phones.slint";
 import { DeckScreen, DeckPanels, DeckModel, KeyTile, IconChoice, TemplateCard, LibraryItem, FieldItem } from "deck.slint";
-import { SettingsScreen, SettingsModel, UseChoice, StepItem, HotkeyRow, PanicSettings } from "settings.slint";
+import { SettingsScreen, SettingsModel, ReadyPicture, UseChoice, StepItem, HotkeyRow, PanicSettings } from "settings.slint";
 
-export { HomeModel, Stat, CheckRow, PhoneRow, DeckRow, LogRow, StretchRow, TickRow, PhoneItem, DeckModel, KeyTile, IconChoice, TemplateCard, LibraryItem, FieldItem, SettingsModel, UseChoice, StepItem, HotkeyRow, SoundsModel, SoundRow, Theme }
+export { HomeModel, Stat, CheckRow, PhoneRow, DeckRow, LogRow, StretchRow, TickRow, PhoneItem, DeckModel, KeyTile, IconChoice, TemplateCard, LibraryItem, FieldItem, SettingsModel, ReadyPicture, UseChoice, StepItem, HotkeyRow, SoundsModel, SoundRow, Theme }
 
 // One line of the command palette (pc/app/src/palette.rs)
 export struct PaletteItem {
@@ -627,7 +627,6 @@ component FirstRun inherits Rectangle {
     property <bool> obs-ok: !root.settings.streaming || root.settings.obs-connected;
     property <bool> picked: root.settings.picked-any;
     // Three choices in sight per step (plan 6.5): the rest wait behind "More"
-    property <bool> more-uses;
     property <bool> all-decks;
     callback use-obs(bool);
     callback toggle-use(string);
@@ -646,11 +645,11 @@ component FirstRun inherits Rectangle {
         triggered => { root.finding = false; }
     }
     Rectangle {
-        width: min(600px, root.width - 48px);
+        width: min(680px, root.width - 48px);
         height: min(box.preferred-height, root.height - 48px);
         border-radius: Theme.radius-l;
         border-width: 1px;
-        border-color: Theme.accent-line;
+        border-color: Theme.line-2;
         background: Theme.dialog;
         drop-shadow-offset-y: 24px;
         drop-shadow-blur: Theme.light ? 0px : 48px;
@@ -658,15 +657,15 @@ component FirstRun inherits Rectangle {
         accessible-role: groupbox;
         accessible-label: "Step " + (root.step + 1) + " of 4";
         box := VerticalLayout {
-            padding: 24px;
-            spacing: 16px;
+            padding: 32px;
+            spacing: 24px;
             VerticalLayout {
-                spacing: 16px;
+                spacing: 24px;
                 // Where you are: four steps, each named, done ones ticked
                 HorizontalLayout {
-                    spacing: 8px;
+                    spacing: 10px;
                     for name[index] in ["What it's for", "Pair your phone", "Starting deck", "Try it"]: Rectangle {
-                        height: 26px;
+                        height: 32px;
                         border-radius: self.height / 2;
                         background: index == root.step ? Theme.accent-soft : transparent;
                         border-width: 1px;
@@ -706,53 +705,130 @@ component FirstRun inherits Rectangle {
                         color: Theme.text;
                     }
                     Muted {
-                        text: root.step == 0 ? "Pick one or more. Change it any time." : root.step == 1 ? "Any Android phone with Android 6 or newer." : root.step == 2 ? "A ready set of keys. Change anything later." : "Your first real tap: the phone runs your deck.";
+                        text: root.step == 0 ? "Pick the modules you want. The rest stay out of your way." : root.step == 1 ? "Any Android phone with Android 6 or newer." : root.step == 2 ? "A ready set of keys. Change anything later." : "Your first real tap: the phone runs your deck.";
                         wrap: word-wrap;
                     }
                 }
                 // 1. What it's for; with Streaming, OBS Studio: Find it for me
-                // Equal tiles, three to a row: Work, Streaming, Gaming; More adds a second row
-                if root.step == 0: Rectangle {
-                    property <length> tile: (self.width - 16px) / 3;
-                    height: root.more-uses ? 104px : 48px;
-                    for choice[index] in root.settings.uses: Rectangle {
-                        property <int> slot: root.more-uses ? index : choice.id == "work" ? 0 : choice.id == "streaming" ? 1 : choice.id == "gaming" ? 2 : -1;
-                        visible: self.slot >= 0;
-                        x: mod(max(self.slot, 0), 3) * (parent.tile + 8px);
-                        y: floor(max(self.slot, 0) / 3) * 56px;
-                        width: parent.tile;
-                        height: 48px;
-                        border-radius: Theme.radius-s;
+                // The modules (plan 6.35): Core and Safety always on, then six cards, three to
+                // a row, in the modules' order. Nothing picked keeps every module on.
+                if root.step == 0: HorizontalLayout {
+                    spacing: 12px;
+                    for item in [
+                        { name: "Core", line: "Deck, phones, Home", icon: "M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z" },
+                        { name: "Safety", line: "Panic, Mic Guard, the check", icon: "M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z" },
+                    ]: Rectangle {
+                        height: 56px;
+                        horizontal-stretch: 1;
+                        border-radius: Theme.radius-m;
                         border-width: 1px;
-                        border-color: choice.on ? Theme.link : Theme.line-2;
-                        background: choice.on ? Theme.accent-soft : use-touch.has-hover ? Theme.hover : Theme.surface-1;
+                        border-color: Theme.line;
+                        background: Theme.surface-2;
+                        accessible-role: text;
+                        accessible-label: item.name + ", always on: " + item.line;
+                        HorizontalLayout {
+                            padding-left: 16px;
+                            padding-right: 16px;
+                            spacing: 12px;
+                            Icon {
+                                y: (parent.height - self.height) / 2;
+                                path: item.icon;
+                                size: 18px;
+                                color: Theme.text-2;
+                            }
+                            VerticalLayout {
+                                alignment: center;
+                                horizontal-stretch: 1;
+                                Strong {
+                                    text: item.name;
+                                    overflow: elide;
+                                }
+                                Caption {
+                                    text: item.line;
+                                    overflow: elide;
+                                }
+                            }
+                            Caption {
+                                text: "Always on";
+                                vertical-alignment: center;
+                            }
+                        }
+                    }
+                }
+                if root.step == 0: Rectangle {
+                    property <length> tile: (self.width - 24px) / 3;
+                    height: 2 * 100px + 12px;
+                    for choice[index] in root.settings.uses: Rectangle {
+                        property <int> slot: choice.id == "streaming" ? 0 : choice.id == "sounds" ? 1 : choice.id == "gaming" ? 2 : choice.id == "work" ? 3 : choice.id == "editing" ? 4 : choice.id == "everyday" ? 5 : -1;
+                        visible: self.slot >= 0;
+                        x: mod(max(self.slot, 0), 3) * (parent.tile + 12px);
+                        y: floor(max(self.slot, 0) / 3) * 112px;
+                        width: parent.tile;
+                        height: 100px;
+                        border-radius: Theme.radius-m;
+                        border-width: choice.on ? 2px : 1px;
+                        border-color: choice.on ? Theme.accent : use-touch.has-hover ? Theme.line-strong : Theme.line;
+                        background: use-touch.has-hover ? Theme.surface-3 : Theme.surface-2;
                         accessible-role: checkbox;
                         accessible-checked: choice.on;
                         accessible-label: choice.name;
+                        accessible-description: choice.line;
                         accessible-action-default => { root.toggle-use(choice.id); }
                         use-touch := TouchArea {
                             mouse-cursor: pointer;
                             clicked => { root.toggle-use(choice.id); }
                         }
-                        Text {
-                            text: (choice.on ? "✓ " : "") + choice.name;
-                            font-size: Theme.type-label;
-                            font-weight: 600;
-                            color: choice.on ? Theme.link : Theme.text-2;
-                            horizontal-alignment: center;
-                            vertical-alignment: center;
+                        VerticalLayout {
+                            padding: 16px;
+                            spacing: 8px;
+                            alignment: start;
+                            HorizontalLayout {
+                                spacing: 10px;
+                                Icon {
+                                    y: (parent.height - self.height) / 2;
+                                    path: choice.icon;
+                                    size: 18px;
+                                    color: choice.on ? Theme.link : Theme.text-2;
+                                }
+                                Strong {
+                                    text: choice.name;
+                                    overflow: elide;
+                                    vertical-alignment: center;
+                                    horizontal-stretch: 1;
+                                }
+                                // A real check box: filled with a tick when picked, never colour alone
+                                Rectangle {
+                                    width: 20px;
+                                    height: 20px;
+                                    y: (parent.height - self.height) / 2;
+                                    border-radius: Theme.radius-xs;
+                                    border-width: choice.on ? 0px : 1.5px;
+                                    border-color: Theme.line-strong;
+                                    background: choice.on ? Theme.accent : Theme.sunken;
+                                    if choice.on: Icon {
+                                        path: Icons.check;
+                                        size: 14px;
+                                        stroke: 2.4px;
+                                        color: Theme.on-solid;
+                                    }
+                                }
+                            }
+                            Text {
+                                text: choice.line;
+                                font-size: Theme.type-caption;
+                                color: Theme.text-2;
+                                wrap: word-wrap;
+                                overflow: elide;
+                                max-height: 36px;
+                            }
                         }
                     }
                 }
-                if root.step == 0 && !root.more-uses: HorizontalLayout {
-                    alignment: start;
-                    LinkButton {
-                        text: "More: editing, everyday, presenting";
-                        clicked => { root.more-uses = true; }
-                    }
+                if root.step == 0: Caption {
+                    text: "You can change this any time in Settings.";
                 }
                 if root.step == 0 && root.settings.streaming: VerticalLayout {
-                    spacing: 12px;
+                    spacing: 16px;
                     SetupCard {
                         ok: root.settings.uses-obs && root.settings.obs-connected;
                         waiting: root.finding;
@@ -849,7 +925,7 @@ component FirstRun inherits Rectangle {
                     spacing: 0px;
                     for card[index] in root.starting-decks: VerticalLayout {
                         if root.all-decks || index < 3 || card.name == root.deck-now: VerticalLayout {
-                            padding-bottom: 8px;
+                            padding-bottom: 12px;
                             Rectangle {
                                 property <bool> on: card.name == root.deck-now;
                                 border-radius: Theme.radius-m;
@@ -864,10 +940,10 @@ component FirstRun inherits Rectangle {
                                     clicked => { root.pick-deck(card.id); }
                                 }
                                 HorizontalLayout {
-                                    padding: 12px;
+                                    padding: 16px;
                                     spacing: 12px;
                                     VerticalLayout {
-                                        spacing: 2px;
+                                        spacing: 4px;
                                         horizontal-stretch: 1;
                                         Strong {
                                             text: card.name;
@@ -1097,7 +1173,7 @@ export component AppWindow inherits Window {
     out property <length> bar-search-x: root.bar-fold-x + Bar.fold + 8px;
     // Room is kept for the page's name between search and the chip
     out property <length> bar-search-w: max(0px, min(Bar.search-max, root.bar-chip-x - root.bar-search-x - 180px));
-    property <string> page-title: root.page == "home" ? "Home" : root.page == "deck" ? "Deck" : root.page == "sounds" ? "Sounds" : root.page == "routines" ? "Routines" : root.page == "phones" ? "Phones" : root.page == "settings" ? "Settings" : root.page == "about" ? "About" : "";
+    property <string> page-title: root.page == "home" ? "Home" : root.page == "deck" ? "Deck" : root.page == "sounds" ? "Sounds" : root.page == "routines" ? "Routines" : root.page == "after" ? "Streaming" : root.page == "phones" ? "Phones" : root.page == "settings" ? "Settings" : root.page == "about" ? "About" : "";
 
     callback panic();
     callback undo();
@@ -1139,6 +1215,7 @@ export component AppWindow inherits Window {
     in-out property <int> settings-category;
     // The Deck page's phone picture on its side (kept while the app runs)
     in-out property <bool> deck-sideways;
+    in-out property <bool> deck-phone-view;
     callback set-panels-below(bool);
     // After the stream: the page's words, and which kept stream it shows
     in property <AfterModel> after;
@@ -1167,7 +1244,8 @@ export component AppWindow inherits Window {
     callback routine-cancel();
     callback routine-delete();
     callback after-rename(int, string);
-    callback after-copy();
+    // true: the vertical stream's chapters
+    callback after-copy(bool);
     callback after-show-clip(int);
     callback after-make-key(int);
     callback after-next-time(string);
@@ -1206,6 +1284,8 @@ export component AppWindow inherits Window {
     callback tab-picked(int);
     callback move-tab(int, int);
     callback toggle-tab(string);
+    callback add-line(int);
+    callback remove-line(int);
     callback key-clicked(int);
     callback use-shown-deck();
     callback edit-deck();
@@ -1233,6 +1313,9 @@ export component AppWindow inherits Window {
     callback remove-key();
     callback add-page();
     callback rename-page(string);
+    callback set-page-icon(string);
+    callback key-open(int);
+    callback set-deck-icon(string);
     callback remove-page();
     callback add-deck();
     callback add-deck-from(string, string);
@@ -1261,6 +1344,7 @@ export component AppWindow inherits Window {
     callback set-name(string);
     callback set-me-color(string);
     callback pick-picture();
+    callback pick-ready(string);
     callback remove-picture();
     callback set-chat(string, string);
     callback set-connection(string, string);
@@ -1301,6 +1385,7 @@ export component AppWindow inherits Window {
     callback set-windows-bar(bool);
     callback set-text-size(int);
     callback set-module(string, bool);
+    callback turn-module(string, bool);
     callback set-mute-desktop(bool);
     callback remove-step(int);
     callback add-panic-step(string, string);
@@ -1446,12 +1531,25 @@ export component AppWindow inherits Window {
                         selected: root.page == "deck";
                         clicked => { root.page = "deck"; }
                     }
-                    NavItem {
+                    // Hidden while the Sounds module is off (plan 6.35)
+                    if root.settings.show-sounds: NavItem {
                         label: "Sounds";
                         icon: Icons.sound;
                         narrow: root.narrow;
                         selected: root.page == "sounds";
                         clicked => { root.page = "sounds"; }
+                    }
+                    // Streaming (plan 6.23): each stream's chapters, clips and catches, while
+                    // the Streaming module is on
+                    if root.settings.show-streaming: NavItem {
+                        label: "Streaming";
+                        icon: Icons.live;
+                        narrow: root.narrow;
+                        selected: root.page == "after";
+                        clicked => {
+                            root.after-chosen = 0;
+                            root.page = "after";
+                        }
                     }
                     NavItem {
                         label: "Routines";
@@ -1491,11 +1589,58 @@ export component AppWindow inherits Window {
                         selected: root.page == "about";
                         clicked => { root.page = "about"; }
                     }
-                    if !root.narrow: Caption {
-                        height: 32px;
-                        x: 12px;
-                        text: "Version " + root.version;
-                        vertical-alignment: center;
+                    // You (plan 6.26): your picture and name, opening Profile
+                    Rectangle {
+                        height: 52px;
+                        border-radius: Theme.radius-m;
+                        background: me-touch.has-hover ? Theme.hover : transparent;
+                        accessible-role: button;
+                        accessible-label: root.settings.name != "" ? "Your profile: " + root.settings.name : "Your profile";
+                        accessible-action-default => { root.settings-category = 0; root.page = "settings"; }
+                        HorizontalLayout {
+                            padding-left: root.narrow ? 0px : 10px;
+                            padding-right: 10px;
+                            spacing: 10px;
+                            alignment: root.narrow ? center : start;
+                            Rectangle {
+                                y: (parent.height - self.height) / 2;
+                                width: 32px;
+                                height: 32px;
+                                border-radius: self.height / 2;
+                                clip: true;
+                                background: root.settings.me-tint;
+                                if root.settings.has-picture: Image {
+                                    width: parent.width;
+                                    height: parent.height;
+                                    source: root.settings.picture;
+                                    image-fit: cover;
+                                    accessible-role: none;
+                                }
+                                if !root.settings.has-picture: Icon {
+                                    path: "M12 12A4 4 0 1 0 12 4A4 4 0 0 0 12 12Z M4 21A8 8 0 0 1 20 21";
+                                    size: 18px;
+                                    color: Theme.on-solid;
+                                }
+                            }
+                            if !root.narrow: VerticalLayout {
+                                alignment: center;
+                                horizontal-stretch: 1;
+                                Strong {
+                                    text: root.settings.name != "" ? root.settings.name : "Your profile";
+                                    overflow: elide;
+                                }
+                                Caption {
+                                    text: "Version " + root.version;
+                                }
+                            }
+                        }
+                        me-touch := TouchArea {
+                            mouse-cursor: pointer;
+                            clicked => {
+                                root.settings-category = 0;
+                                root.page = "settings";
+                            }
+                        }
                     }
                 }
             }
@@ -1573,7 +1718,7 @@ export component AppWindow inherits Window {
                     root.after-choose(index);
                 }
                 rename(index, name) => { root.after-rename(index, name); }
-                copy => { root.after-copy(); }
+                copy(vertical) => { root.after-copy(vertical); }
                 make-key(index) => { root.after-make-key(index); }
                 next-time(note) => { root.after-next-time(note); }
                 show-clip(index) => { root.after-show-clip(index); }
@@ -1611,7 +1756,9 @@ export component AppWindow inherits Window {
                 // Comes in with a short fade (plan 4.6); at once with Reduce motion or Light effects
                 opacity: 0;
                 init => { self.opacity = 1; }
+                turn-module(id, on) => { root.turn-module(id, on); }
                 sideways <=> root.deck-sideways;
+                phone-view <=> root.deck-phone-view;
                 animate opacity { duration: Theme.calm; easing: cubic-bezier(0.05, 0.7, 0.1, 1.0); }
                 vertical-stretch: 1;
                 model: root.deck;
@@ -1631,6 +1778,8 @@ export component AppWindow inherits Window {
                 tab-picked(index) => { root.tab-picked(index); }
                 move-tab(index, by) => { root.move-tab(index, by); }
                 toggle-tab(name) => { root.toggle-tab(name); }
+                add-line(index) => { root.add-line(index); }
+                remove-line(index) => { root.remove-line(index); }
                 go(page) => {
                     if page == "panic" {
                         root.panel = "panic";
@@ -1668,6 +1817,9 @@ export component AppWindow inherits Window {
                 remove-key => { root.remove-key(); }
                 add-page => { root.add-page(); }
                 rename-page(name) => { root.rename-page(name); }
+                set-page-icon(name) => { root.set-page-icon(name); }
+                key-open(index) => { root.key-open(index); }
+                set-deck-icon(name) => { root.set-deck-icon(name); }
                 remove-page => { root.remove-page(); }
                 add-deck => { root.add-deck(); }
                 add-deck-from(id, name) => { root.add-deck-from(id, name); }
@@ -1728,6 +1880,7 @@ export component AppWindow inherits Window {
                 set-name(name) => { root.set-name(name); }
                 set-me-color(name) => { root.set-me-color(name); }
                 pick-picture => { root.pick-picture(); }
+                pick-ready(id) => { root.pick-ready(id); }
                 remove-picture => { root.remove-picture(); }
                 set-chat(where, text) => { root.set-chat(where, text); }
                 set-connection(name, text) => { root.set-connection(name, text); }
@@ -1764,6 +1917,7 @@ export component AppWindow inherits Window {
                 set-windows-bar(on) => { root.set-windows-bar(on); }
                 set-text-size(size) => { root.set-text-size(size); }
                 set-module(id, on) => { root.set-module(id, on); }
+                turn-module(id, on) => { root.turn-module(id, on); }
                 set-mute-desktop(on) => { root.set-mute-desktop(on); }
                 remove-step(index) => { root.remove-step(index); }
                 add-step(kind, value) => { root.add-panic-step(kind, value); }

@@ -1716,7 +1716,7 @@ fn panic_asked_first_does_only_the_part_picked_and_never_a_new_step() {
 async fn phones_take_the_pcs_accent_and_contrast_unless_turned_off() {
     let mut r = rig().await;
     let deck = r.hub.deck_message();
-    assert_eq!(deck["look"]["accent"], "#A4540A", "Orange to start with");
+    assert_eq!(deck["look"]["accent"], "#BF4A0B", "Orange to start with");
     assert_eq!(deck["look"]["contrast"], "normal");
     let mut settings = r.hub.settings();
     settings.accent = "custom".into();
@@ -2132,4 +2132,29 @@ async fn the_persons_own_picture_goes_to_phones_like_a_key_picture() {
     assert_eq!(me["name"], "Riya");
     assert_eq!(me["picture"], icon.as_str());
     std::fs::remove_dir_all(folder).unwrap();
+}
+
+#[tokio::test]
+async fn a_module_switched_off_marks_its_keys_hides_its_tabs_and_refuses_the_tap() {
+    let mut r = rig().await;
+    let mut settings = r.hub.settings();
+    settings.modules_off = vec!["streaming".into(), "sounds".into()];
+    r.hub.change_settings(settings);
+    let deck = r.hub.deck_message();
+    assert_eq!(deck["modulesOff"], json!(["streaming", "sounds"]));
+    let keys = deck["pages"][0]["keys"].as_array().unwrap();
+    let gameplay = keys.iter().find(|k| k["label"] == "Gameplay").unwrap();
+    assert_eq!(gameplay["moduleOff"], "Streaming");
+    let hello = keys.iter().find(|k| k["label"] == "Hello").unwrap();
+    assert!(hello.get("moduleOff").is_none(), "Everyday is still on");
+    assert!(deck["tabs"]["hide"]
+        .as_array()
+        .unwrap()
+        .contains(&json!("sounds")));
+    let (ack, _) = r.press("Gameplay").await;
+    assert_eq!(
+        ack["toast"],
+        "Module off: turn on Streaming in Settings on your PC."
+    );
+    assert_eq!(r.fake.world().current_scene, "Starting soon");
 }

@@ -2,7 +2,7 @@
 
 Everything the owner asked for, once each, in the order we build it. Every item has a number (phase.item) that stays the same, so "do 4.2" always means the same thing. New wishes get the next free number in the phase they belong to; the Inbox at the end records who asked and when.
 
-**Now:** 0.68.0 is out for the owner to try. Then the rest of the 11 Dec list: 6.23, 6.25 (the PC side), 6.26, 6.29, 6.30, 6.31.
+**Now:** the rest of the 11 Dec list: 6.25 (the PC side), 6.29, 6.31, 6.23.
 
 **Order of phases:** 1, 2, 4, 9, 5, 6, 7; 3 with the next major release; 8 when the owner tries it.
 
@@ -81,6 +81,7 @@ The base every screen is drawn with, so it comes before the layouts. Pictures go
 | 4.13 | **White space** (owner, 10 Dec): both apps get room to breathe: more padding inside cards and panels, bigger gaps between sections and groups, more line spacing, fewer things per row; drawn from 4.11's spacing scale | Done (0.67.0): every gap on the 4 px grid in both apps (206 off-grid gaps moved); cards 20 px inside, Settings sections 24 px, 24 px between groups on every PC page, settings rows 64 px; on the phone each group's label has 20 dp above it. The phone's screens get their full redraw in 5.7 |
 | 4.14 | **Rounded icons** (owner, 11 Dec): no sharp corners in any icon in the PC app, the phone app or the website; round ends and joins were already there, so every corner where two straight lines meet inside an icon gets a small curve (2 on the 24 grid) | Done: `scripts/round-icons.mjs` rounds the 150 shared icons (PC and phone, kept identical), the theme icons, the icons inside PC pages and the website; the logo stays as drawn |
 | 4.15 | **A fresh, modern look for both apps** (owner, 11 Dec: "feels like a 90s app"): a short look at how new apps lay things out (Raycast, Linear, Arc, Discord), written as tokens and shared parts in the build guide and built into the shared parts (theme, cards, the sidebar and top bar, the phone theme), so every screen changes at once; the pictures are the apps own shots  The owner's samples (11 Dec): neutral charcoal greys, not purple-tinted; the sidebar and pages as soft rounded panels inset from the window edge; a logo tile at the sidebar's top and nav in labelled groups; pill tabs and segmented controls whose chosen one is filled (white or the accent); thick slider tracks with the value in a small mono tag; settings as label-left, control-right rows with thin dividers; cards with a 1 px border and 16 px corners; the profile picture at the top right or the sidebar's foot | Done (0.68) |
+| 4.16 | **The owner's logo** (owner, 11 Dec, `docs/design/logo/owner-logo.webp`): a K and Z of slanted white bars with orange-to-amber sweeps, replacing the pixel KZ; redrawn as a clean vector in `docs/design/logo/`, then every icon from `scripts/logo.mjs` (PC .ico, Android launcher with a monochrome layer, favicon, the sidebar and website header) | Done: redrawn as four vector layers in `scripts/logo.mjs`; the PC window, taskbar, tray and installer icon, the phone launcher (with its monochrome layer), the website favicon, header and app icons |
 
 ## Phase 5: the phone deck
 
@@ -126,18 +127,22 @@ The base every screen is drawn with, so it comes before the layouts. Pictures go
 | 6.20 | **Home:** the Before you go live card is only as tall as what it holds, no empty space | Done: the check box is only as tall as its lines |
 | 6.21 | **Phone cards on the Phones page:** one ⋯ per phone (Rename, Change icon, Identify, Remove); Opens on and Effects move to the phone's settings, and Effects says plainly what it is (Animations: Auto, Full, Light) | Done (0.68), but Change icon waits for 6.30's icon picker |
 | 6.22 | **The top bar:** the logo and name move to the top of the sidebar; the bar holds the sidebar button, Find anything, the page's name, space, the OBS and phone chip, and the window buttons; tidier look | Done: the logo and name top the sidebar; the bar holds the fold button, Find anything, the page name, the OBS chip and the window buttons |
-| 6.23 | **A Streaming page** in the sidebar when Streaming is on: after each stream, its important moments (scene changes, with times) as chapters to paste into the stream's description, one list for the horizontal stream and one for the vertical; never mic taps and small things | To do |
+| 6.23 | **A Streaming page** in the sidebar when Streaming is on: after each stream, its important moments (scene changes, with times) as chapters to paste into the stream's description, one list for the horizontal stream and one for the vertical; never mic taps and small things | Done: Streaming in the sidebar while the module is on opens the stream record; every scene change and mark is a chapter; the vertical stream keeps its own scene changes and its own list; each list has Copy |
 | 6.24 | **Home's header:** Panic and Go live leave it (Panic stays on the phone, the tray and Ctrl+Alt+P) ; the Your decks card leaves Home too (decks stay in the Deck page's tabs) | Done: Panic and Go live left Home (phone, tray, Ctrl+K and Ctrl+Alt+P keep them); Your decks left Home |
-| 6.25 | **The phone's tool icons in Edit deck:** Preview, Plan, Focus and Levels join the tabs in Edit deck, each with its ⋯ to move or hide it on phones; Add a separator puts a short line anywhere in the row | To do |
-| 6.26 | **Profile:** ready-made pictures to pick (shapes and icons in your colour) beside your own photo; your picture and name at the bottom of the sidebar, opening Profile | To do |
+| 6.25 | **The phone's tool icons in Edit deck:** Preview, Plan, Focus and Levels join the tabs in Edit deck, each with its ⋯ to move or hide it on phones; Add a separator puts a short line anywhere in the row | Done: the tools are tabs in Edit deck (move, Hide on phones); Add a line after puts a line anywhere on the row; the phone draws the row in that order, decks at the end |
+| 6.26 | **Profile:** ready-made pictures to pick (shapes and icons in your colour) beside your own photo; your picture and name at the bottom of the sidebar, opening Profile | Done |
 | 6.27 | **Look:** square theme tiles like Windows 11 (sidebar, button and accent in each); System, AMOLED Black, Daylight (light), Graphite (dark); more accent colours and a colour picker | Done (0.68) |
 | 6.28 | **Background glow:** a soft glow of the accent colour behind each page, for depth; a Background glow switch in Look (phone: 5.12) | Done (0.68) |
-| 6.29 | **New deck templates in a grid:** cards with icon, name, one line and four key chips (+N more); the whole card picks it; name field and filter in one row | To do |
-| 6.30 | **Deck page tabs in two levels:** decks (Streaming, Gaming…) on top; the chosen deck's pages (Main, Horizontal, Vertical, Sounds…) underneath; each tab's ⋯ also gets Change icon (owner, 11 Dec) | To do |
-| 6.31 | **Adding keys, end to end:** the add-key list, the library and the key editor made quicker and clearer | To do |
+| 6.29 | **New deck templates in a grid:** cards with icon, name, one line and four key chips (+N more); the whole card picks it; name field and filter in one row | Done: cards in a grid by group, as many columns as fit; icon, name, one line, three key chips and +N more; the whole card picks it (Enter too); name and filter in one row |
+| 6.30 | **Deck page tabs in two levels:** decks (Streaming, Gaming…) on top; the chosen deck's pages (Main, Horizontal, Vertical, Sounds…) underneath; each tab's ⋯ also gets Change icon (owner, 11 Dec) | Done |
+| 6.31 | **Adding keys, end to end:** the add-key list, the library and the key editor made quicker and clearer | Done: the search and the group in one row, a count of what matches, each action with the icon its key gets, Look in all groups when nothing matches, and the list fills the panel |
 | 6.32 | **Sounds while OBS is closed:** a sound tapped while OBS is closed must not play later by itself when OBS opens (bug) | Done: once a sound ends or is stopped, its OBS source forgets the file, so OBS has nothing to play when it opens |
 | 6.33 | **Vertical scene keys show what is on air:** a vertical stream's scene key gets the same on-air mark as a horizontal one (bug) | Done: the phone and the Deck page light a vertical scene key from the vertical stream's own scene |
 | 6.34 | **Panic, fully yours:** Panic's list takes any action a key can do, a vertical stream's scene change included | Done: Add a step in Settings › Panic; also the vertical scene, stopping the stream or recording, every mic muted, a clip, a chapter mark, a sound, the desk sign, a Streamlabs scene, a Voicemeeter mute and Wait; they run right after the quick hide; programs and shortcuts stay out |
+| 6.35 | **Modules in first run and Settings, hidden everywhere when off** (owner, 11 Dec): Core and Safety always on; Streaming, Sounds, Gaming, Work and meetings, Editing, Everyday to pick in first run and switch in Settings › Your setup › Modules (finer switches inside); a module off hides its pages, settings, Home cards, the OBS chip, Add key actions and packs, templates, search results and the phone's tabs, tools and jobs, never deleting data; the website's new description, the modules grid and "Free during the beta"; the price direction in decisions.md. The home page also gets the real sideways phone picture (from phone-shots) beside the PC's Deck page, with a row of counts read from the code at build time (modules, key actions, icons, deck templates; a test keeps them true). Steps, one ship each: **A** the module model and moving old settings across (pc/core, tested; never hides more than before; a switch hides, never cuts the OBS link; Mic Guard keeps its own switch under Safety); **B** Settings › Your setup › Modules; **C** first run's module cards (and an Editing template); **D** hiding on the PC (sidebar, Home, OBS chip, Add key, templates, Ctrl+K; keys say "Module off" with a fix); **E** the phone follows (tabs, tools, jobs); **F** the website and docs | Done (A to F) |
+| 6.36 | **Try it here, a real demo** (owner, 11 Dec): the website's pretend deck looks and behaves like the phone app on its side (icons over names, the dock, dots for state), with a pretend stream beside it that reacts | Done |
+| 6.37 | **One AMOLED look everywhere** (owner, 11 Dec): the website (and every page of it) in the PC app's AMOLED Black with the orange accent, as the phone already is | Done |
+| 6.38 | **PC sideways preview: dock on the right** (owner, 11 Dec), as the phone draws it | Done |
 
 ## Phase 7: features
 
@@ -271,5 +276,15 @@ The owner's wishes, oldest first, and the item each became.
 | 11 Dec | The logo like a streaming badge: a blocky KZ; then orange and black, more pixelated | 4.12 |
 | 11 Dec | Orange as the apps' default colour, the warm amber of the owner's picture; a bolder KZ in a new letter shape | 4.15, 4.12 |
 | 11 Dec | The phone's four tool icons (Preview, Plan, Focus, Levels) at the end of the page bar, pages first | 6.25 |
+| 11 Dec | Phone on its side: 6 columns of square keys; vertical keys added with no icon and named "V: …" | 5.2, 6.31 |
+| 11 Dec | Remove the Mic card from the Deck page | 6.20 |
+| 11 Dec | Normal view beside Upright and Sideways; the preview scrolls; a fresher orange | 6.30, 4.15 |
+| 11 Dec | Modules across the apps and the website, the new description, the price direction | 6.35 |
+| 11 Dec | The website's home page: the sideways phone picture and a row of counts read from the code | 6.35 |
+| 11 Dec | Counts as 180+ with rolling numbers (no icons count); a centred hero with depth as it scrolls; Try it here as a phone on its side with Panic on the right | 6.35 (done) |
+| 11 Dec | Try it here as a real demo: it should feel like the app | 6.36 |
+| 11 Dec | Every app and the website in the AMOLED look of the PC app | 6.37 |
+| 11 Dec | The PC's sideways phone preview: the dock with Panic on the right | 6.38 |
 | 11 Dec | Home: Ready to go live and What happened in one column, beside Mic and Phones | 6.20 |
 | 11 Dec | Looks: AMOLED, Light and Dark only; the fold icon in the top bar is too small | 6.27, 6.19 |
+| 11 Dec | Use this logo (the white and orange KZ) | 4.16 |

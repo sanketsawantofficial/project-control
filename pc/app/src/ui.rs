@@ -277,6 +277,7 @@ fn deck_model(view: &View, desk: &mut Desk) -> DeckModel {
         .position(|t| match t {
             Tab::Extra(name) => *name == desk.extra,
             Tab::Page(index) => desk.extra.is_empty() && *index == page,
+            Tab::Line => false,
         })
         .unwrap_or(0);
     let tab_items: Vec<TabItem> = strip
@@ -286,11 +287,20 @@ fn deck_model(view: &View, desk: &mut Desk) -> DeckModel {
                 name: pages[*index].name.as_str().into(),
                 kind: "page".into(),
                 hidden: false,
+                icon: crate::icons::tab_icon(&pages[*index].icon).into(),
             },
             Tab::Extra(name) => TabItem {
-                name: if *name == "sounds" { "Sounds" } else { "Chat" }.into(),
+                name: tab_name(name).into(),
                 kind: (*name).into(),
-                hidden: profile.hide_tabs.iter().any(|h| h == name),
+                hidden: profile.hide_tabs.iter().any(|h| h == name)
+                    || !deck_core::modules::shows_tab(&settings, name),
+                icon: tool_icon(name).into(),
+            },
+            Tab::Line => TabItem {
+                name: SharedString::new(),
+                kind: "line".into(),
+                hidden: false,
+                icon: SharedString::new(),
             },
         })
         .collect();
@@ -357,25 +367,56 @@ fn deck_model(view: &View, desk: &mut Desk) -> DeckModel {
         } else {
             editor::library(&desk.query, &desk.group)
         };
+        // Only what the modules switched on add (plan 6.35)
         list.into_iter()
+            .filter(|kind| {
+                deck_core::modules::is_on(
+                    &settings,
+                    deck_core::modules::module_of_action(kind.id, kind.pack),
+                )
+            })
             .map(|kind| LibraryItem {
                 id: kind.id.into(),
                 label: kind.label.into(),
                 group: editor::pack_name(kind.pack).into(),
                 pc_only: kind.laptop_only,
+                icon: crate::icons::icon(kind.icon).into(),
             })
             .collect()
     } else {
         Vec::new()
     };
     let mut groups = vec![SharedString::from(ALL_GROUPS)];
-    groups.extend(PACKS.iter().map(|(_, name)| SharedString::from(*name)));
+    groups.extend(
+        PACKS
+            .iter()
+            .filter(|(pack, _)| {
+                deck_core::modules::is_on(&settings, deck_core::modules::module_of_action("", pack))
+            })
+            .map(|(_, name)| SharedString::from(*name)),
+    );
     DeckModel {
         decks: model(
             settings
                 .profiles
                 .iter()
                 .map(|p| p.name.as_str().into())
+                .collect(),
+        ),
+        deck_icons: model(
+            settings
+                .profiles
+                .iter()
+                .map(|p| crate::icons::tab_icon(&p.icon).into())
+                .collect(),
+        ),
+        tab_icons: model(
+            crate::icons::TAB_ICONS
+                .iter()
+                .map(|name| IconChoice {
+                    name: (*name).into(),
+                    path: crate::icons::icon(name).into(),
+                })
                 .collect(),
         ),
         deck: deck as i32,
@@ -398,47 +439,80 @@ fn deck_model(view: &View, desk: &mut Desk) -> DeckModel {
         changed: desk.editor.as_ref().is_some_and(Editor::changed),
         selected: selected.map(|index| index as i32).unwrap_or(-1),
         key_id: key.map(|k| k.id.as_str()).unwrap_or_default().into(),
+        key_module_off: key
+            .and_then(|k| words::module_off(k, &settings))
+            .unwrap_or_default()
+            .into(),
+        key_module_id: key
+            .and_then(|k| words::module_off(k, &settings))
+            .and_then(|name| deck_core::modules::MODULES.iter().find(|m| m.name == name))
+            .map(|module| module.id)
+            .unwrap_or_default()
+            .into(),
         key_label: key.map(|k| k.label.as_str()).unwrap_or_default().into(),
         key_color: key.map(|k| k.color.as_str()).unwrap_or_default().into(),
         key_icon: key.map(|k| k.icon.as_str()).unwrap_or_default().into(),
         key_icon_own: key.is_some_and(|k| deck_core::pictures::id_of(&k.icon).is_some()),
         templates: model(if desk.editor.is_some() {
             let found = found(view);
-            let mut cards: Vec<TemplateCard> = crate::templates::TEMPLATES
-                .iter()
-                .enumerate()
-                .map(|(index, template)| TemplateCard {
-                    id: template.id.into(),
-                    name: template.name.into(),
-                    line: template.line.into(),
-                    preview: template.preview(&found).join(" · ").into(),
-                    obs: template.obs,
-                    heading: if index == 0 {
-                        "Starting decks".into()
-                    } else {
-                        Default::default()
-                    },
-                })
-                .collect();
-            // Ready decks for your apps (plan 9.3), each heading over its first deck
-            let mut last = String::new();
-            for ready in crate::gallery::all() {
-                let heading = if ready.group != last {
-                    ready.group.clone()
-                } else {
-                    String::new()
+            // Starting decks first, then the ready decks for your apps (plan 9.3) by group
+            let mut groups: Vec<(String, Vec<TemplateCard>)> = vec![(
+                "Starting decks".into(),
+                crate::templates::TEMPLATES
+                    .iter()
+                    .filter(|template| deck_core::modules::template_shows(&settings, template.uses))
+                    .map(|template| {
+                        template_card(
+                            template.id,
+                            template.name,
+                            template.line,
+                            template_icon(template.id),
+                            template.preview(&found),
+                            template.obs,
+                        )
+                    })
+                    .collect(),
+            )];
+            for ready in crate::gallery::all()
+                .into_iter()
+                .filter(|ready| !ready.needs_obs() || deck_core::modules::shows(&settings, "obs"))
+            {
+                let icon = match crate::icons::tab_icon(&ready.deck.icon) {
+                    "" => group_icon(&ready.group),
+                    own => own,
                 };
-                last = ready.group.clone();
-                cards.push(TemplateCard {
-                    id: format!("gallery:{}", ready.id).into(),
-                    name: ready.deck.name.as_str().into(),
-                    line: ready.line.as_str().into(),
-                    preview: ready.preview().join(" · ").into(),
-                    obs: ready.needs_obs(),
-                    heading: heading.into(),
-                });
+                let card = template_card(
+                    &format!("gallery:{}", ready.id),
+                    &ready.deck.name,
+                    &ready.line,
+                    icon,
+                    ready.preview(),
+                    ready.needs_obs(),
+                );
+                match groups.last_mut() {
+                    Some((heading, cards)) if *heading == ready.group => cards.push(card),
+                    _ => groups.push((ready.group.clone(), vec![card])),
+                }
             }
-            cards
+            groups
+                .into_iter()
+                .filter(|(_, cards)| !cards.is_empty())
+                .map(|(heading, mut cards)| {
+                    // Each card's place in its group's grid, with and without the OBS decks
+                    let mut no_obs = 0;
+                    for (at, card) in cards.iter_mut().enumerate() {
+                        card.at = at as i32;
+                        card.at_no_obs = if card.obs { -1 } else { no_obs };
+                        no_obs += i32::from(!card.obs);
+                    }
+                    TemplateGroup {
+                        heading: heading.into(),
+                        count: cards.len() as i32,
+                        count_no_obs: no_obs,
+                        cards: model(cards),
+                    }
+                })
+                .collect()
         } else {
             Vec::new()
         }),
@@ -632,67 +706,166 @@ fn hidden(settings: &deck_core::deck::Settings, module: &str) -> bool {
     settings.hidden_modules.iter().any(|name| name == module)
 }
 
-/// Settings' modules, each with its big switch (plan 6.9). OBS and Mic Guard turn the
-/// thing itself on or off; the rest put their settings away.
+/// Settings › Your setup › Modules (plan 6.35): the eight modules, Core and Safety always
+/// on, each with the finer switches it holds (plan 6.9's, kept as they were).
 fn module_cards(settings: &deck_core::deck::Settings) -> Vec<ModuleCard> {
-    let card = |id: &str, name: &str, line: &str, icon: &str, on: bool| ModuleCard {
+    use deck_core::modules::{is_on, MODULES};
+    let finer = |id: &str, name: &str, line: &str, on: bool| FinerSwitch {
+        id: id.into(),
+        name: name.into(),
+        line: line.into(),
+        on,
+    };
+    MODULES
+        .iter()
+        .map(|module| {
+            let switches = match module.id {
+                "safety" => vec![finer(
+                    "guard",
+                    "Mic Guard",
+                    "Talking while muted, a silent mic",
+                    settings.mic_guard.on,
+                )],
+                "streaming" => vec![
+                    finer(
+                        "obs",
+                        "OBS Studio",
+                        "Scenes, recording, the check",
+                        settings.use_obs,
+                    ),
+                    finer(
+                        "chat",
+                        "Chat",
+                        "Twitch, YouTube, Kick",
+                        !hidden(settings, "chat"),
+                    ),
+                    finer(
+                        "plan",
+                        "Show plan",
+                        "Your show's parts in order",
+                        !hidden(settings, "plan"),
+                    ),
+                ],
+                "work" => vec![finer(
+                    "alerts",
+                    "Alerts",
+                    "Reminders by the clock",
+                    !hidden(settings, "alerts"),
+                )],
+                "gaming" => vec![finer(
+                    "games",
+                    "Over games",
+                    "Mini deck and mic light",
+                    !hidden(settings, "games"),
+                )],
+                "everyday" => vec![finer(
+                    "shortcuts",
+                    "Shortcuts",
+                    "Keys on this keyboard",
+                    !hidden(settings, "shortcuts"),
+                )],
+                _ => Vec::new(),
+            };
+            ModuleCard {
+                id: module.id.into(),
+                name: module.name.into(),
+                line: module.line.into(),
+                icon: module_icon(module.id).into(),
+                on: is_on(settings, module.id),
+                locked: module.always_on,
+                finer: model(switches),
+            }
+        })
+        .collect()
+}
+
+/// One card of New deck (plan 6.29): "Zoom: mute" shows as "mute" (the card names the app); its first three keys as chips, and how many more.
+fn template_card(
+    id: &str,
+    name: &str,
+    line: &str,
+    icon: &'static str,
+    keys: Vec<String>,
+    obs: bool,
+) -> TemplateCard {
+    TemplateCard {
         id: id.into(),
         name: name.into(),
         line: line.into(),
         icon: icon.into(),
-        on,
-    };
-    vec![
-        card(
-            "obs",
-            "OBS Studio",
-            "Scenes, recording, the check",
-            "M5 4h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z M8 20h8 M12 16v4",
-            settings.use_obs,
+        more: keys.len().saturating_sub(3) as i32,
+        chips: model(
+            keys.iter()
+                .take(3)
+                .map(|key| {
+                    SharedString::from(key.split_once(": ").map_or(key.as_str(), |(_, rest)| rest))
+                })
+                .collect(),
         ),
-        card(
-            "guard",
-            "Mic Guard",
-            "Talking while muted",
-            "M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z",
-            settings.mic_guard.on,
-        ),
-        card(
-            "chat",
-            "Chat",
-            "Twitch, YouTube, Kick",
-            "M4 5h16v11H9l-5 4z M8 9.5h8 M8 12.5h5",
-            !hidden(settings, "chat"),
-        ),
-        card(
-            "plan",
-            "Show plan",
-            "Your show's parts in order",
-            "M12 7v5l3 2 M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z",
-            !hidden(settings, "plan"),
-        ),
-        card(
-            "alerts",
-            "Alerts",
-            "Reminders by the clock",
-            "M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9 M10.3 21a1.94 1.94 0 0 0 3.4 0",
-            !hidden(settings, "alerts"),
-        ),
-        card(
-            "games",
-            "Over games",
-            "Mini deck and mic light",
-            "M6 11h4 M8 9v4 M15 12h.01 M18 10h.01 M17.3 5H6.7a4 4 0 0 0-3.9 3.6L2 15a3 3 0 0 0 5.2 2.1L9 15h6l1.8 2.1A3 3 0 0 0 22 15l-.8-6.4A4 4 0 0 0 17.3 5z",
-            !hidden(settings, "games"),
-        ),
-        card(
-            "shortcuts",
-            "Shortcuts",
-            "Keys on this keyboard",
-            "M3 7h18v10H3z M7 11h.01 M11 11h.01 M15 11h.01 M8 14h8",
-            !hidden(settings, "shortcuts"),
-        ),
-    ]
+        obs,
+        at: 0,
+        at_no_obs: 0,
+    }
+}
+
+/// A starting deck's icon: its module's.
+fn template_icon(id: &str) -> &'static str {
+    match id {
+        "streaming" => module_icon("streaming"),
+        "meetings" | "work" | "presenting" => module_icon("work"),
+        "editing" => module_icon("editing"),
+        "gaming" => module_icon("gaming"),
+        "everyday" => module_icon("everyday"),
+        _ => module_icon("core"),
+    }
+}
+
+/// A ready deck's icon when it has none of its own: its group's.
+fn group_icon(group: &str) -> &'static str {
+    match group {
+        "Editing apps" => module_icon("editing"),
+        "Office" => module_icon("work"),
+        "Gaming" => module_icon("gaming"),
+        "Streaming" => module_icon("streaming"),
+        _ => module_icon("everyday"),
+    }
+}
+
+/// The name a tab other than a page wears in Edit deck.
+fn tab_name(name: &str) -> &'static str {
+    match name {
+        "sounds" => "Sounds",
+        "chat" => "Chat",
+        "preview" => "Preview",
+        "plan" => "Plan",
+        "focus" => "Focus",
+        "levels" => "Levels",
+        _ => "",
+    }
+}
+
+/// The icon of one of the phone's tools, as the phone draws it (plan 6.25).
+fn tool_icon(name: &str) -> &'static str {
+    match name {
+        "preview" => crate::icons::icon("eye"),
+        "plan" => crate::icons::icon("list"),
+        "focus" => crate::icons::icon("hourglass"),
+        "levels" => crate::icons::icon("gauge"),
+        _ => "",
+    }
+}
+/// Each module's outline icon.
+fn module_icon(id: &str) -> &'static str {
+    match id {
+        "core" => "M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z",
+        "safety" => "M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z",
+        "streaming" => "M5 4h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z M8 20h8 M12 16v4",
+        "sounds" => "M11 5L6 9H2v6h4l5 4z M15.5 8.5a5 5 0 0 1 0 7 M19 5a10 10 0 0 1 0 14",
+        "gaming" => "M6 11h4 M8 9v4 M15 12h.01 M18 10h.01 M17.3 5H6.7a4 4 0 0 0-3.9 3.6L2 15a3 3 0 0 0 5.2 2.1L9 15h6l1.8 2.1A3 3 0 0 0 22 15l-.8-6.4A4 4 0 0 0 17.3 5z",
+        "work" => "M3 7h18v13H3z M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2 M3 12h18",
+        "editing" => "M6 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6z M6 21a3 3 0 1 0 0-6 3 3 0 0 0 0 6z M20 4L8.1 15.9 M14.5 14.5L20 20 M8.1 8.1L12 12",
+        _ => "M3 7h18v10H3z M7 11h.01 M11 11h.01 M15 11h.01 M8 14h8",
+    }
 }
 
 /// Where another app is, for Settings › Other streaming apps.
@@ -783,6 +956,15 @@ fn settings_model(view: &View) -> SettingsModel {
                     id: (*id).into(),
                     name: deck_core::deck::use_name(id).into(),
                     on: settings.uses.iter().any(|u| u == id),
+                    icon: module_icon(id).into(),
+                    // "Work" stands for Work and meetings on the small card
+                    line: if *id == "work" {
+                        "Meetings, calls, focus and reminders".into()
+                    } else {
+                        deck_core::modules::module(id)
+                            .map_or("", |module| module.line)
+                            .into()
+                    },
                 })
                 .collect(),
         ),
@@ -861,15 +1043,36 @@ fn settings_model(view: &View) -> SettingsModel {
                 })
                 .collect(),
         ),
+        ready_pictures: model(
+            deck_core::pictures::READY_MADE
+                .iter()
+                .map(|(id, name, _)| ReadyPicture {
+                    id: (*id).into(),
+                    name: (*name).into(),
+                    path: deck_core::pictures::ready_made_path(id)
+                        .unwrap_or_default()
+                        .into(),
+                })
+                .collect(),
+        ),
+        me_tint: slint::Color::from_argb_encoded(
+            0xFF00_0000
+                | crate::looks::accent_for(&settings.accent, settings.accent_hue)
+                    .0
+                    .accent,
+        ),
         text_size: i32::from(settings.text_size),
         modules: model(module_cards(settings)),
         show_obs: settings.use_obs,
+        show_streaming: deck_core::modules::is_on(settings, "streaming"),
+        show_sounds: deck_core::modules::is_on(settings, "sounds"),
         show_guard: settings.mic_guard.on,
-        show_chat: !hidden(settings, "chat"),
-        show_plan: settings.use_obs && !hidden(settings, "plan"),
-        show_alerts: !hidden(settings, "alerts"),
-        show_games: !hidden(settings, "games"),
-        show_shortcuts: !hidden(settings, "shortcuts"),
+        show_chat: deck_core::modules::shows(settings, "chat"),
+        show_plan: deck_core::modules::shows(settings, "obs")
+            && deck_core::modules::shows(settings, "plan"),
+        show_alerts: deck_core::modules::shows(settings, "alerts"),
+        show_games: deck_core::modules::shows(settings, "games"),
+        show_shortcuts: deck_core::modules::shows(settings, "shortcuts"),
         accent_hue: f32::from(settings.accent_hue),
         guard_note: if crate::looks::accent_for(&settings.accent, settings.accent_hue).1 {
             "The guard darkened your accent a few steps, so white words on it stay readable"
@@ -1157,13 +1360,15 @@ pub fn show(window: &AppWindow, view: &View) {
             crate::templates::for_uses(&view.settings.uses)
                 .into_iter()
                 .filter(|template| template.id != "blank")
-                .map(|template| TemplateCard {
-                    id: template.id.into(),
-                    name: template.name.into(),
-                    line: template.line.into(),
-                    preview: template.preview(&found).join(" · ").into(),
-                    obs: template.obs,
-                    heading: Default::default(),
+                .map(|template| {
+                    template_card(
+                        template.id,
+                        template.name,
+                        template.line,
+                        template_icon(template.id),
+                        template.preview(&found),
+                        template.obs,
+                    )
                 })
                 .collect(),
         ));
@@ -1339,6 +1544,15 @@ fn show_after(window: &AppWindow, view: &View) {
         ),
         chapters: after.chapters.as_str().into(),
         notes: model(after.notes.iter().map(|n| n.as_str().into()).collect()),
+        vertical: after.vertical,
+        vertical_chapters: after.vertical_chapters.as_str().into(),
+        vertical_notes: model(
+            after
+                .vertical_notes
+                .iter()
+                .map(|n| n.as_str().into())
+                .collect(),
+        ),
         clips: model(moment_rows(&after.clips)),
         catches: model(moment_rows(&after.catches)),
         streams: model(after.streams.iter().map(|s| s.as_str().into()).collect()),
@@ -1384,10 +1598,10 @@ fn connect_after(window: &AppWindow, engine: &Engine) {
         }
     });
     let doing = engine.clone();
-    window.on_after_copy(move || {
+    window.on_after_copy(move |vertical| {
         let started = AFTER_SHOWN.with(|shown| shown.borrow().as_ref().map(|a| a.started));
         if let Some(started) = started {
-            doing.copy_chapters(started);
+            doing.copy_chapters(started, vertical);
         }
     });
     let doing = engine.clone();
@@ -1570,6 +1784,14 @@ fn connect_settings(window: &AppWindow, engine: &Engine) {
         }
         #[cfg(not(windows))]
         let _ = &doing;
+    });
+    let doing = engine.clone();
+    window.on_pick_ready(move |id| match doing.ready_picture(&id) {
+        Ok(icon) => {
+            change_setting(&doing, |s| setup::set_me_picture(s, &icon));
+            doing.tell(true, "Picture saved");
+        }
+        Err(problem) => doing.tell(false, problem),
     });
     let doing = engine.clone();
     window.on_remove_picture(move || {
@@ -1762,6 +1984,18 @@ fn connect_settings(window: &AppWindow, engine: &Engine) {
             if !on && deck_core::deck::MODULES.contains(&module.as_str()) {
                 s.hidden_modules.push(module);
             }
+            Ok(())
+        })
+    });
+    let doing = engine.clone();
+    window.on_turn_module(move |module, on| {
+        change_setting(&doing, |s| {
+            let module = module.to_string();
+            s.modules_off.retain(|name| *name != module);
+            if !on {
+                s.modules_off.push(module);
+            }
+            s.modules_off = deck_core::modules::clean_off(&s.modules_off);
             Ok(())
         })
     });
@@ -2280,6 +2514,20 @@ fn connect_deck(window: &AppWindow, engine: &Engine) {
             redraw_deck(&window, true);
         }
     });
+    // Normal view (owner, 11 Dec): a click opens that key in Edit deck, never presses it
+    let weak = window.as_weak();
+    window.on_key_open(move |index| {
+        let Some(window) = weak.upgrade() else {
+            return;
+        };
+        window.invoke_edit_deck();
+        DESK.with(|desk| {
+            if let Some(editor) = desk.borrow_mut().editor.as_mut() {
+                editor.select(Some(index as usize));
+            }
+        });
+        redraw_deck(&window, true);
+    });
     window.on_cancel_edit(on(|window| {
         DESK.with(|desk| {
             let mut desk = desk.borrow_mut();
@@ -2639,6 +2887,18 @@ fn connect_deck(window: &AppWindow, engine: &Engine) {
     });
     window.on_remove_page(on(|window| edit(window, true, Editor::remove_page)));
     let weak = window.as_weak();
+    window.on_set_page_icon(move |name| {
+        if let Some(window) = weak.upgrade() {
+            edit(&window, true, |editor| editor.set_page_icon(&name));
+        }
+    });
+    let weak = window.as_weak();
+    window.on_set_deck_icon(move |name| {
+        if let Some(window) = weak.upgrade() {
+            edit(&window, true, |editor| editor.set_deck_icon(&name));
+        }
+    });
+    let weak = window.as_weak();
     window.on_tab_picked(move |index| {
         let Some(window) = weak.upgrade() else {
             return;
@@ -2665,6 +2925,9 @@ fn connect_deck(window: &AppWindow, engine: &Engine) {
                 strip.get(index as usize).copied()
             };
             match picked {
+                // The phone's tools and lines have nothing to show here
+                Some(Tab::Extra(name)) if deck_core::deck::TOOL_TABS.contains(&name) => {}
+                Some(Tab::Line) => {}
                 Some(Tab::Extra(name)) => desk.extra = name,
                 Some(Tab::Page(page)) => {
                     desk.extra = "";
@@ -2690,6 +2953,18 @@ fn connect_deck(window: &AppWindow, engine: &Engine) {
     window.on_toggle_tab(move |name| {
         if let Some(window) = weak.upgrade() {
             edit(&window, true, |editor| editor.toggle_tab(&name));
+        }
+    });
+    let weak = window.as_weak();
+    window.on_add_line(move |index| {
+        if let Some(window) = weak.upgrade() {
+            edit(&window, true, |editor| editor.add_line(index as usize));
+        }
+    });
+    let weak = window.as_weak();
+    window.on_remove_line(move |index| {
+        if let Some(window) = weak.upgrade() {
+            edit(&window, true, |editor| editor.remove_line(index as usize));
         }
     });
     window.on_add_deck(on(|window| edit(window, true, Editor::add_deck)));
@@ -2814,10 +3089,22 @@ pub fn paint(theme: &Theme, settings: &deck_core::deck::Settings) {
     theme.set_live_text(rgb(look.live_text));
     theme.set_ok_text(rgb(look.ok_text));
     theme.set_warn_text(rgb(look.warn_text));
-    theme.set_primary_top(rgb(accent.hi));
-    theme.set_primary_bottom(rgb(accent.lo));
-    theme.set_primary_hover_top(rgb(accent.primary_hover.0));
-    theme.set_primary_hover_bottom(rgb(accent.primary_hover.1));
+    match crate::looks::bright_primary(&settings.accent) {
+        Some((top, bottom, hover_top, hover_bottom, words)) => {
+            theme.set_primary_top(rgb(top));
+            theme.set_primary_bottom(rgb(bottom));
+            theme.set_primary_hover_top(rgb(hover_top));
+            theme.set_primary_hover_bottom(rgb(hover_bottom));
+            theme.set_on_primary(rgb(words));
+        }
+        None => {
+            theme.set_primary_top(rgb(accent.hi));
+            theme.set_primary_bottom(rgb(accent.lo));
+            theme.set_primary_hover_top(rgb(accent.primary_hover.0));
+            theme.set_primary_hover_bottom(rgb(accent.primary_hover.1));
+            theme.set_on_primary(rgb(0xFFFFFF));
+        }
+    }
 }
 
 // Routines (module 76)

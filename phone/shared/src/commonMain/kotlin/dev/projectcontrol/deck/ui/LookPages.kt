@@ -111,6 +111,55 @@ fun pcTabs(deck: Deck, pages: List<Page>, hasChat: Boolean): List<Tab> {
     return strip
 }
 
+/** The phone's tools that share the row with the pages (plan 6.25), in a new deck's order. */
+val ROW_TOOLS = listOf("preview", "plan", "focus", "levels")
+
+/** One place on the row: a tab, one of the phone's tools, or a short line. */
+sealed interface RowItem {
+    data class OfTab(val tab: Tab) : RowItem
+    data class Tool(val name: String) : RowItem
+    data object Line : RowItem
+}
+
+/**
+ * The row as the PC sets it in Edit deck (plan 6.25): the strip's tabs, the tools and the
+ * lines in the PC's order. Pages the order leaves out go before the first tool; tools it
+ * leaves out go at the end. Tools hidden on the PC, or not `available` here, aren't
+ * there; a line never starts or ends the row, and never sits beside another. A PC that
+ * sets no lines gets one before the tools, as the row always had.
+ */
+fun pcRow(deck: Deck, strip: List<Tab>, available: (String) -> Boolean): List<RowItem> {
+    val tokens = deck.tabOrder.filter { it == "page" || it == "line" || it == "sounds" || it == "chat" || it in ROW_TOOLS }
+    val pages = strip.filterIsInstance<Tab.OfPage>()
+    val byId = strip.associateBy { it.id }
+    val out = mutableListOf<RowItem>()
+    var next = 0
+    val seen = mutableSetOf<String>()
+    for (token in tokens) {
+        when (token) {
+            "page" -> if (next < pages.size) out += RowItem.OfTab(pages[next++])
+            "line" -> out += RowItem.Line
+            "sounds", "chat" -> if (seen.add(token)) byId["@$token"]?.let { out += RowItem.OfTab(it) }
+            else -> if (seen.add(token)) out += RowItem.Tool(token)
+        }
+    }
+    // Pages the order leaves out: before the first tool, as on the PC
+    val firstTool = out.indexOfFirst { it is RowItem.Tool }.let { if (it < 0) out.size else it }
+    out.addAll(firstTool, pages.drop(next).map { RowItem.OfTab(it) })
+    for (extra in listOf("sounds", "chat")) if (seen.add(extra)) byId["@$extra"]?.let { out += RowItem.OfTab(it) }
+    val noLines = "line" !in tokens
+    for (tool in ROW_TOOLS) if (seen.add(tool)) {
+        if (noLines && out.none { it is RowItem.Tool }) out += RowItem.Line
+        out += RowItem.Tool(tool)
+    }
+    return tidyLines(out.filter { it !is RowItem.Tool || (it.name !in deck.hideTabs && available(it.name)) })
+}
+
+/** Lines only between things: none first or last, never two side by side. */
+fun tidyLines(row: List<RowItem>): List<RowItem> = row.filterIndexed { i, item ->
+    item !is RowItem.Line || (row.take(i).any { it !is RowItem.Line } && row[i - 1] !is RowItem.Line && row.drop(i + 1).any { it !is RowItem.Line })
+}
+
 /**
  * Every tab in this phone's order: tabs this phone has placed take the places they held
  * on the PC's strip, in the phone's order; the rest stay where the PC put them.

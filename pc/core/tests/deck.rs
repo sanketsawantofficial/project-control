@@ -1063,7 +1063,11 @@ fn tabs_put_sounds_and_chat_after_the_pages_at_first() {
             Tab::Page(1),
             Tab::Page(2),
             Tab::Extra("sounds"),
-            Tab::Extra("chat")
+            Tab::Extra("chat"),
+            Tab::Extra("preview"),
+            Tab::Extra("plan"),
+            Tab::Extra("focus"),
+            Tab::Extra("levels")
         ]
     );
 }
@@ -1079,7 +1083,11 @@ fn tabs_follow_the_order_and_keep_pages_left_out() {
             Tab::Page(0),
             Tab::Extra("sounds"),
             Tab::Page(1),
-            Tab::Page(2)
+            Tab::Page(2),
+            Tab::Extra("preview"),
+            Tab::Extra("plan"),
+            Tab::Extra("focus"),
+            Tab::Extra("levels")
         ]
     );
 }
@@ -1105,7 +1113,7 @@ fn moving_a_page_past_a_page_swaps_them_in_the_deck() {
 fn a_tab_never_moves_off_the_ends() {
     let mut profile = three_pages();
     assert_eq!(profile.move_tab(0, -1), None);
-    assert_eq!(profile.move_tab(4, 1), None);
+    assert_eq!(profile.move_tab(8, 1), None);
     assert_eq!(profile.move_tab(9, -1), None);
     assert!(profile.tab_order.is_empty());
 }
@@ -1122,6 +1130,45 @@ fn the_order_survives_saving_and_reading() {
     let read = read(&settings.to_json());
     assert_eq!(read.profiles[0].tabs(), profile.tabs());
     assert_eq!(read.profiles[0].hide_tabs, vec!["sounds".to_string()]);
+}
+
+#[test]
+fn a_line_goes_after_a_tab_and_comes_away() {
+    let mut profile = three_pages();
+    assert_eq!(profile.add_line(4), Some(5));
+    assert_eq!(profile.tabs()[5], Tab::Line);
+    // Never two side by side
+    assert_eq!(profile.add_line(4), None);
+    assert_eq!(profile.add_line(5), None);
+    let settings = Settings {
+        profiles: vec![profile.clone()],
+        ..Settings::default()
+    };
+    assert_eq!(read(&settings.to_json()).profiles[0].tabs(), profile.tabs());
+    assert!(!profile.remove_line(0));
+    assert!(profile.remove_line(5));
+    assert!(!profile.tabs().contains(&Tab::Line));
+}
+
+#[test]
+fn a_new_page_lands_before_the_tools() {
+    let mut profile = three_pages();
+    profile.move_tab(8, -1);
+    profile.pages.push(Page::new("Extra", Vec::new()));
+    let tabs = profile.tabs();
+    let page = tabs.iter().position(|t| *t == Tab::Page(3)).unwrap();
+    let first_tool = tabs
+        .iter()
+        .position(|t| *t == Tab::Extra("preview"))
+        .unwrap();
+    assert!(page < first_tool);
+}
+
+#[test]
+fn tools_hide_like_sounds_and_chat() {
+    let mut profile = three_pages();
+    profile.toggle_tab("levels");
+    assert_eq!(profile.hide_tabs, vec!["levels".to_string()]);
 }
 
 #[test]

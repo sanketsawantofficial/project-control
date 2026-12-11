@@ -785,8 +785,21 @@ pub(crate) fn set_field_of(
         if matches!(name, "name" | "source") {
             action.fields.retain(|(field, _)| field != "uuid");
         }
-        Ok(())
     }
+    // A vertical scene key is named "V: " and its scene (owner, 11 Dec), so the vertical
+    // keys read as one set; a name of your own stays
+    if name == "name" && !value.trim().is_empty() {
+        if let Some(kind) = action_type("vertical.scene") {
+            let vertical = matches!(&key.body, Body::Steps(steps) if steps.len() == 1 && steps[0].id == "vertical.scene");
+            if vertical && (key.label == kind.label || key.label.starts_with("V: ")) {
+                key.label = format!("V: {}", value.trim())
+                    .chars()
+                    .take(deck_core::deck::MAX_LABEL)
+                    .collect();
+            }
+        }
+    }
+    Ok(())
 }
 
 impl Editor {
@@ -834,15 +847,53 @@ impl Editor {
         Ok(())
     }
 
-    /// Show or hide Sounds or Chat on this deck's phones.
+    /// Show or hide Sounds, Chat or a tool on this deck's phones.
     pub fn toggle_tab(&mut self, name: &str) -> Result<(), String> {
         self.profile_mut().toggle_tab(name);
         Ok(())
     }
 
+    /// A short line on the phone's row right after the tab at `at` (plan 6.25).
+    pub fn add_line(&mut self, at: usize) -> Result<(), String> {
+        if self.folder.is_some() {
+            return Err("A folder's pages have no lines".into());
+        }
+        self.profile_mut()
+            .add_line(at)
+            .map(|_| ())
+            .ok_or_else(|| "A line is already there, or the row has enough lines".into())
+    }
+
+    /// Take away the line at `at`.
+    pub fn remove_line(&mut self, at: usize) -> Result<(), String> {
+        if self.profile_mut().remove_line(at) {
+            Ok(())
+        } else {
+            Err("That isn't a line".into())
+        }
+    }
+
     pub fn rename_page(&mut self, name: &str) -> Result<(), String> {
         let name = clean(name, "page")?;
         self.page_mut().name = name;
+        Ok(())
+    }
+
+    /// The page's tab icon (plan 6.30): one of the tab icons, or empty for none.
+    pub fn set_page_icon(&mut self, name: &str) -> Result<(), String> {
+        if !name.is_empty() && !crate::icons::TAB_ICONS.contains(&name) {
+            return Err("That icon can't be used on a tab".into());
+        }
+        self.page_mut().icon = name.to_string();
+        Ok(())
+    }
+
+    /// The deck's tab icon (plan 6.30): one of the tab icons, or empty for the deck icon.
+    pub fn set_deck_icon(&mut self, name: &str) -> Result<(), String> {
+        if !name.is_empty() && !crate::icons::TAB_ICONS.contains(&name) {
+            return Err("That icon can't be used on a tab".into());
+        }
+        self.profile_mut().icon = name.to_string();
         Ok(())
     }
 

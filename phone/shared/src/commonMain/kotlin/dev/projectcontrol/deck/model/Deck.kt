@@ -34,9 +34,14 @@ data class Deck(
     val meColor: String = "",
     /** Their own picture as "picture:<id>" (plan 5.3); its pixels come as a key picture. */
     val mePicture: String = "",
+    /** Each deck's tab icon by name (plan 6.30), in the order of [decks]; empty for the deck icon. */
+    val deckIcons: List<String> = emptyList(),
+    /** Modules switched off on the PC (plan 6.35): their tools and jobs hide here too. */
+    val modulesOff: Set<String> = emptySet(),
 )
 
-data class Page(val id: String, val name: String, val keys: List<Key>)
+/** A page; [icon] is its tab's icon by name (plan 6.30), or empty for none. */
+data class Page(val id: String, val name: String, val keys: List<Key>, val icon: String = "")
 
 data class Key(
     val id: String,
@@ -63,6 +68,8 @@ data class Key(
     val shiftIcon: String = "",
     /** The icon says it all (plan 5.6): the key shows it alone unless Show words is on. */
     val iconOnly: Boolean = false,
+    /** The switched-off module this key needs, by name (plan 6.35); empty when none. */
+    val moduleOff: String = "",
 )
 
 /** The slot names a press sends, as the PC knows them. */
@@ -98,6 +105,8 @@ fun readDeck(message: JsonObject): Deck? {
         meColor = (message["me"] as? JsonObject)?.text("color").orEmpty(),
         mePicture = (message["me"] as? JsonObject)?.text("picture").orEmpty()
             .takeIf { Regex("picture:[0-9a-f]{16}").matches(it) }.orEmpty(),
+        deckIcons = (message["profileIcons"] as? JsonArray).orEmpty().map { (it as? JsonPrimitive)?.contentOrNull.orEmpty().take(40) },
+        modulesOff = words(message["modulesOff"]).take(20).toSet(),
     )
 }
 
@@ -106,7 +115,7 @@ private fun words(value: Any?): List<String> =
 
 private fun pagesOf(value: Any?): List<Page> = (value as? JsonArray).orEmpty().mapNotNull { item ->
     val page = item as? JsonObject ?: return@mapNotNull null
-    Page(page.text("id").orEmpty(), page.text("name").orEmpty(), keysOf(page["keys"]))
+    Page(page.text("id").orEmpty(), page.text("name").orEmpty(), keysOf(page["keys"]), page.text("icon").orEmpty().take(40))
 }
 
 private fun keysOf(value: Any?): List<Key> = (value as? JsonArray).orEmpty().mapNotNull { item ->
@@ -130,11 +139,14 @@ private fun keysOf(value: Any?): List<Key> = (value as? JsonArray).orEmpty().map
         shift = ((key["slots"] as? JsonObject)?.get(SHIFT) as? JsonObject)?.text("label"),
         shiftIcon = ((key["slots"] as? JsonObject)?.get(SHIFT) as? JsonObject)?.text("icon").orEmpty(),
         iconOnly = key.flag("iconOnly"),
+        moduleOff = key.text("moduleOff").orEmpty().take(40),
     )
 }
 
 /** What a key says now, and how: "On air", "Showing", "Muted"… Empty when it has no state. */
 fun keyState(key: Key, state: JsonObject?): Pair<String, Tone> {
+    // Its module is switched off on the PC (plan 6.35): the key stays, and says so
+    if (key.moduleOff.isNotEmpty()) return "Module off" to Tone.Off
     if (key.kind == "group") return "Folder" to Tone.Neutral
     if (key.kind == "steps") return "${key.steps} steps" to Tone.Neutral
     if (key.kind == "none") return "" to Tone.Neutral

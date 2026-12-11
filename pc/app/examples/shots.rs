@@ -372,9 +372,12 @@ fn main() {
     // The sizes the build guide asks for (section 10): a small laptop and a big screen
     camera.shoot("deck-small", &engine.snapshot(), 960, 600);
     // The phone on its side (plan 6.15): whole words, the state mark clear of them
+    camera.window.set_deck_phone_view(true);
+    camera.shoot("deck-upright", &engine.snapshot(), 1280, 900);
     camera.window.set_deck_sideways(true);
     camera.shoot("deck-sideways", &engine.snapshot(), 1280, 900);
     camera.window.set_deck_sideways(false);
+    camera.window.set_deck_phone_view(false);
     camera.shoot("deck-large", &engine.snapshot(), 1920, 1080);
     // The sidebar folded to its icons (plan 6.3)
     let mut folded = engine.snapshot();
@@ -561,17 +564,23 @@ fn main() {
     camera.shoot("settings-all", &engine.snapshot(), 1280, 2600);
     camera.window.set_settings_category(3);
     camera.shoot("settings-more", &engine.snapshot(), 1280, 2200);
-    camera.window.set_settings_category(1);
+    camera.window.set_settings_category(0);
     // Modules switched off put their settings away; larger text (plan 6.9)
     let mut trimmed = engine.snapshot();
     {
         let settings = std::sync::Arc::make_mut(&mut trimmed.settings);
-        settings.hidden_modules = ["chat", "plan", "alerts", "games", "shortcuts"]
-            .map(String::from)
-            .to_vec();
+        settings.hidden_modules = ["chat", "plan"].map(String::from).to_vec();
+        // Modules (plan 6.35): Gaming and Editing off, Streaming on with two finer switches off
+        settings.modules_off = ["gaming", "editing"].map(String::from).to_vec();
         settings.text_size = 110;
     }
-    camera.shoot("settings-modules-off", &trimmed, 1280, 1600);
+    camera.shoot("settings-modules-off", &trimmed, 1280, 2000);
+    // Streaming switched off (plan 6.35): its keys stay and say "Module off"
+    let mut no_streaming = engine.snapshot();
+    std::sync::Arc::make_mut(&mut no_streaming.settings).modules_off = vec!["streaming".into()];
+    camera.window.set_page("deck".into());
+    camera.shoot("deck-module-off", &no_streaming, 1280, 800);
+    camera.window.set_page("settings".into());
     camera.window.set_settings_category(0);
     camera.window.set_page("home".into());
     slint::platform::update_timers_and_animations();

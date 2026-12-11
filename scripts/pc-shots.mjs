@@ -12,6 +12,9 @@ import { convert, run } from "./shots.mjs";
 import { ROOT } from "./product.mjs";
 
 const OUT = join(ROOT, "docs", "design", "pc");
+// The website's copies (plan 6.35): the PC's deck beside the phone on its side
+const SITE = join(ROOT, "site", "public", "img", "pc");
+const FOR_SITE = ["deck-sideways", "after", "deck-edit", "deck-folder", "deck-steps", "home-live", "phones-pair", "routines", "settings"];
 // The pictures the Studio shows, in order: file name, then what it shows
 export const KEEP = [
   ["home-check", "Home, off air: the check finds two things"],
@@ -26,6 +29,8 @@ export const KEEP = [
   ["deck", "Deck: the keys as the phones show them, while live"],
   ["deck-favourites", "Deck, off air: Put your favourites first?"],
   ["deck-small", "Deck in a 960 x 600 window"],
+  ["deck-upright", "Deck: the phone upright, its keys scroll"],
+  ["deck-module-off", "Deck: Streaming switched off, its keys say Module off"],
   ["deck-sideways", "Deck: the phone on its side, every name whole"],
   ["deck-large", "Deck on a 1920 x 1080 screen"],
   ["deck-folded", "Deck with the sidebar folded to icons"],
@@ -70,6 +75,10 @@ try {
   for (const [name] of KEEP) {
     run(tool, [join(folder, `${name}.png`), "-quality", "84", join(OUT, `${name}.jpg`)]);
     console.log(`docs/design/pc/${name}.jpg`);
+  }
+  for (const name of FOR_SITE) {
+    run(tool, [join(folder, `${name}.png`), "-quality", "82", join(SITE, `${name}.jpg`)]);
+    console.log(`site/public/img/pc/${name}.jpg`);
   }
 } finally {
   rmSync(folder, { recursive: true, force: true });

@@ -358,6 +358,9 @@ fun DeckScreen(
     val obsOpenNow = (state?.get("obs") as? JsonPrimitive)?.contentOrNull == "connected"
     // Pages come in the PC's order (owner, 11 Dec): arranging them is a PC job, not the phone's
     val tabsShown = strip.map { it.id }
+    // Modules switched off on the PC (plan 6.35): Streaming's tools and Work's Focus hide
+    val streamingOn = "streaming" !in deck.modulesOff
+    val workOn = "work" !in deck.modulesOff
     val dockTools = options.dockTools.mapNotNull { tool ->
         when (tool) {
             "sounds" -> if (sounds.isEmpty() || SOUNDS_TAB !in tabsShown) null else DockTool("sound", t("Sounds"), showSounds) {
@@ -368,19 +371,19 @@ fun DeckScreen(
                 showChat = !showChat
                 if (showChat) { showSounds = false; showPlan = false; showFocus = false; onPreview(false) }
             }
-            "preview" -> if (!obsOpenNow && !previewOpen) null else DockTool("eye", t("Preview"), previewOpen) {
+            "preview" -> if (!streamingOn || (!obsOpenNow && !previewOpen)) null else DockTool("eye", t("Preview"), previewOpen) {
                 onPreview(!previewOpen)
                 showChat = false
             }
-            "plan" -> DockTool("list", t("Plan"), showPlan) {
+            "plan" -> if (!streamingOn) null else DockTool("list", t("Plan"), showPlan) {
                 showPlan = !showPlan
                 if (showPlan) { showChat = false; showFocus = false; onPreview(false) }
             }
-            "focus" -> if (workBeside) null else DockTool("hourglass", t("Focus"), showFocus) {
+            "focus" -> if (workBeside || !workOn) null else DockTool("hourglass", t("Focus"), showFocus) {
                 showFocus = !showFocus
                 if (showFocus) { showPlan = false; showChat = false; onPreview(false) }
             }
-            "levels" -> if (levelsOf(state).isEmpty()) null else DockTool("gauge", t("Levels"), showLevels) { showLevels = !showLevels }
+            "levels" -> if (!streamingOn || levelsOf(state).isEmpty()) null else DockTool("gauge", t("Levels"), showLevels) { showLevels = !showLevels }
             else -> null
         }
     }
@@ -399,24 +402,32 @@ fun DeckScreen(
         val planWords = planRun?.let { leftWords(partLeft(plan, it, clock)) }
         val focusWords = focus?.let { leftWords(focusLeft(it, clock).coerceAtLeast(0)) } ?: if (focusAsk) t("Done?") else null
         val manyDecks = deck.decks.size > 1 && open == null
-        val tools = buildList<@Composable () -> Unit> {
-            if (open != null) return@buildList
-            if (obsOpen || previewOpen) add { ToolChip("eye", "Preview", previewOpen) { onPreview(!previewOpen); showChat = false } }
-            if (planWords == null) add { ToolChip("list", "Plan", showPlan) { showPlan = !showPlan; if (showPlan) { showChat = false; showFocus = false; onPreview(false) } } }
-            if (focusWords == null && !workBeside) add {
+        // The tools on the row (plan 6.25): where the PC put them, and only when they can open
+        val toolChips: Map<String, @Composable () -> Unit> = if (open != null) emptyMap() else buildMap {
+            if (streamingOn && (obsOpen || previewOpen)) put("preview") { ToolChip("eye", "Preview", previewOpen) { onPreview(!previewOpen); showChat = false } }
+            if (streamingOn && planWords == null) put("plan") { ToolChip("list", "Plan", showPlan) { showPlan = !showPlan; if (showPlan) { showChat = false; showFocus = false; onPreview(false) } } }
+            if (workOn && focusWords == null && !workBeside) put("focus") {
                 ToolChip("hourglass", "Focus", showFocus) {
                     showFocus = !showFocus
                     if (showFocus) { showPlan = false; showChat = false; onPreview(false) }
                 }
             }
-            if (levelsOf(state).isNotEmpty()) add { ToolChip("gauge", "Levels", showLevels) { showLevels = !showLevels } }
+            if (streamingOn && levelsOf(state).isNotEmpty()) put("levels") { ToolChip("gauge", "Levels", showLevels) { showLevels = !showLevels } }
         }
+        val row = if (open != null) tabs.map { RowItem.OfTab(it) } else pcRow(deck, tabs) { it in toolChips }
+        val tools = row.filterIsInstance<RowItem.Tool>()
         val hasRow = tools.isNotEmpty() || tabs.size > 1 || manyDecks
         val tabStrip: @Composable (Modifier) -> Unit = { modifier ->
             val chatShown = showChat && !beside
-            // Pages first, the tools (Preview, Plan, Focus, Levels) at the end (owner, 11 Dec)
+            // The row in the PC's order (plan 6.25): pages, Sounds, Chat, the tools and lines
+            // where Edit deck put them; the decks at the end
             LoopRow(modifier) {
-                if (tabs.size > 1) tabs.forEach { tab ->
+                // One page alone shows no tabs: only the tools, with lines only between things
+                val drawn = tidyLines(if (tabs.size > 1) row else row.filter { it !is RowItem.OfTab })
+                drawn.forEach { item ->
+                    if (item is RowItem.Line) { RowGap(); return@forEach }
+                    if (item is RowItem.Tool) { toolChips[item.name]?.invoke(); return@forEach }
+                    val tab = (item as RowItem.OfTab).tab
                     val chosen = when (tab.id) {
                         CHAT_TAB -> chatShown
                         SOUNDS_TAB -> showSounds && !chatShown
@@ -432,11 +443,9 @@ fun DeckScreen(
                     }
                 }
                 if (manyDecks) {
-                    if (tabs.size > 1) RowGap()
-                    deck.decks.forEach { each -> DeckChip(each, each == deck.name) { if (each != deck.name) onUseDeck(each) } }
+                    if (tabs.size > 1 || tools.isNotEmpty()) RowGap()
+                    deck.decks.forEachIndexed { i, each -> DeckChip(each, each == deck.name, deck.deckIcons.getOrNull(i).orEmpty()) { if (each != deck.name) onUseDeck(each) } }
                 }
-                if (tools.isNotEmpty() && (tabs.size > 1 || manyDecks)) RowGap()
-                tools.forEach { it() }
             }
         }
         val note = noteToShow(toast, heldNote, liveNow, options.holdPopups && toastHoldable)
@@ -569,10 +578,10 @@ fun DeckScreen(
             ),
         ) {
         // Square keys sized from the screen (owner, 10 December 2026): upright, three across
-        // (four at Small); on its side, three rows, with as many across as fit
+        // (four at Small); on its side, six across (owner, 11 Dec), the rest a scroll away
         val inner = maxWidth.value.toInt()
         val list = keySize == KeySize.List
-        val sideSize = if (side && !list) sideKey(maxHeight.value.toInt()) else null
+        val sideSize = if (side && !list) sideKey(inner) else null
         val fixed = if (side) null else tabletColumns(wide, keySize) ?: phoneColumns(wide, keySize)
         val across = fixed ?: columnsFor(inner, keySize)
         val keyHeight = when {
@@ -582,7 +591,7 @@ fun DeckScreen(
         }
         LazyVerticalGrid(
             columns = when {
-                sideSize != null -> GridCells.FixedSize(sideSize.dp)
+                sideSize != null -> GridCells.Fixed(SIDE_ACROSS)
                 fixed != null -> GridCells.Fixed(fixed)
                 else -> GridCells.Adaptive(minSize = keySize.columnWidth.dp)
             },
@@ -824,7 +833,7 @@ private fun ToolChip(icon: String, words: String, chosen: Boolean, onClick: () -
 
 /** A deck in the one row: its name, with a small deck mark so it reads apart from the pages. */
 @Composable
-private fun DeckChip(name: String, chosen: Boolean, onClick: () -> Unit) {
+private fun DeckChip(name: String, chosen: Boolean, icon: String = "", onClick: () -> Unit) {
     Row(
         Modifier
             .heightIn(min = 44.dp)
@@ -836,7 +845,8 @@ private fun DeckChip(name: String, chosen: Boolean, onClick: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Icon("grid", if (chosen) Midnight.text else Midnight.text2, 18.dp)
+        // Its own icon from the PC (plan 6.30) when the phone knows it, else the deck icon
+        Icon(if (icon in ICONS) icon else "grid", if (chosen) Midnight.text else Midnight.text2, 18.dp)
         BasicText(name, maxLines = 1, style = TextStyle(color = if (chosen) Midnight.text else Midnight.text2, fontSize = Type.body, fontWeight = if (chosen) FontWeight.Medium else FontWeight.Normal))
     }
 }
@@ -967,6 +977,7 @@ private fun TabChip(tab: Tab, chosen: Boolean, onClick: () -> Unit) {
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         if (tab is Tab.Extra) Icon(if (tab.id == CHAT_TAB) "chat" else "sound", if (chosen) Midnight.text else Midnight.text2, 18.dp)
+        if (tab is Tab.OfPage && tab.page.icon in ICONS) Icon(tab.page.icon, if (chosen) Midnight.text else Midnight.text2, 18.dp)
         BasicText(name, style = TextStyle(color = if (chosen) Midnight.text else Midnight.text2, fontSize = Type.body, fontWeight = if (chosen) FontWeight.Medium else FontWeight.Normal))
     }
 }
@@ -1064,8 +1075,11 @@ fun tabletColumns(width: Int, size: KeySize): Int? = when {
     else -> null
 }
 
-/** On its side: three rows of square keys share the height (owner, 10 December 2026), never under 56 dp. */
-fun sideKey(height: Int): Int = maxOf(56, (height - 2 * KEY_GAP) / 3)
+/** Keys across on its side (owner, 11 Dec): six square keys share the width. */
+const val SIDE_ACROSS = 6
+
+/** On its side: six square keys share the width, never under 56 dp. */
+fun sideKey(width: Int): Int = maxOf(56, (width - (SIDE_ACROSS - 1) * KEY_GAP) / SIDE_ACROSS)
 
 /**
  * A phone upright (plan 5.6): three keys across at Large and Medium, two only when three
@@ -1417,7 +1431,8 @@ internal fun KeyTile(
     // hollow circle (shape and colour, never colour alone). Words come back with Show words,
     // and screen readers hear them always.
     val showWords = LocalShowWords.current
-    val scene = key.kind == "scene"
+    // A scene key, horizontal or vertical: its name alone, unless you gave it an icon (owner, 11 Dec)
+    val scene = (key.kind == "scene" && key.icon == "scene") || (key.kind == "vertical.scene" && key.icon == "vertical")
     val big = isNumberKey(key.kind) && words != "OBS is closed"
     val wordsHere = big || waiting != null || (showWords && said.isNotEmpty())
     // The key style the PC picked (plan 4.5): soft, a gentle fall of the key's colour (or a

@@ -34,7 +34,7 @@ fn item(label: impl Into<String>, kind: &'static str, id: impl Into<String>) -> 
 pub fn everything(view: &View) -> Vec<Item> {
     let mut items = vec![item("Panic: hide the stream", "Safety", "panic")];
     items.push(item("Undo", "Safety", "undo"));
-    let uses_obs = view.settings.use_obs;
+    let uses_obs = deck_core::modules::shows(&view.settings, "obs");
     let live = view.state["live"].as_bool() == Some(true);
     if uses_obs && view.obs.connected && !live {
         items.push(item("Go live", "Stream", "golive"));
@@ -48,6 +48,9 @@ pub fn everything(view: &View) -> Vec<Item> {
         ("settings", "Settings"),
         ("about", "About"),
     ] {
+        if page == "sounds" && !deck_core::modules::is_on(&view.settings, "sounds") {
+            continue;
+        }
         items.push(item(
             format!("Go to {words}"),
             "Page",
@@ -71,7 +74,11 @@ pub fn everything(view: &View) -> Vec<Item> {
         .filter_map(|key| key.second.as_ref().map(|second| second.id.as_str()))
         .collect();
     for key in keys {
-        if key.label.trim().is_empty() || seconds.contains(&key.id.as_str()) {
+        // Keys of a module switched off stay out of the results (plan 6.35)
+        if key.label.trim().is_empty()
+            || seconds.contains(&key.id.as_str())
+            || crate::words::module_off(key, settings).is_some()
+        {
             continue;
         }
         let label = key.label.trim();
@@ -116,7 +123,8 @@ pub fn everything(view: &View) -> Vec<Item> {
             format!("routine:{}", routine.id),
         ));
     }
-    for sound in &view.sounds {
+    let sounds_on = deck_core::modules::is_on(settings, "sounds");
+    for sound in view.sounds.iter().filter(|_| sounds_on) {
         let (id, name) = (&sound.id, &sound.name);
         items.push(item(
             format!("Play sound: {name}"),

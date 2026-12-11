@@ -40,6 +40,12 @@ pub const ME_COLORS: [&str; 6] = ["blue", "green", "purple", "orange", "pink", "
 pub const DAY_NAMES: [&str; 7] = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
 /// The phone pages the app adds to every deck.
 pub const EXTRA_TABS: [&str; 2] = ["sounds", "chat"];
+/// The phone's tools on the same row (plan 6.25): moved and hidden like Sounds and Chat.
+pub const TOOL_TABS: [&str; 4] = ["preview", "plan", "focus", "levels"];
+/// Everything on the row besides pages, in the order a new deck shows them.
+pub const ROW_EXTRAS: [&str; 6] = ["sounds", "chat", "preview", "plan", "focus", "levels"];
+/// Short lines that split the row (plan 6.25), at most this many in one deck.
+pub const MAX_ROW_LINES: usize = 8;
 pub const DEFAULT_PROFILE: &str = "Streaming";
 const MAX_FIELD: usize = 500;
 const MAX_ID: usize = 24;
@@ -238,6 +244,8 @@ pub struct Page {
     pub id: String,
     pub name: String,
     pub keys: Vec<Key>,
+    /// Its tab's icon by name (plan 6.30), or empty for none.
+    pub icon: String,
 }
 
 impl Page {
@@ -246,15 +254,20 @@ impl Page {
             id: new_id(),
             name: name.to_string(),
             keys,
+            icon: String::new(),
         }
     }
 
     pub fn to_json(&self) -> Value {
-        json!({
+        let mut data = json!({
             "id": self.id,
             "name": self.name,
             "keys": self.keys.iter().map(Key::to_json).collect::<Vec<_>>(),
-        })
+        });
+        if !self.icon.is_empty() {
+            data["icon"] = json!(self.icon);
+        }
+        data
     }
 }
 
@@ -302,6 +315,8 @@ fn minutes(clock: &str) -> u32 {
 pub struct Profile {
     pub id: String,
     pub name: String,
+    /// Its tab's icon by name (plan 6.30), or empty for the deck icon.
+    pub icon: String,
     pub pages: Vec<Page>,
     /// Program file names that bring this deck to the phone when they come to the front.
     pub apps: Vec<String>,
@@ -358,11 +373,13 @@ pub fn give_app_keys_their_icons(
     changed
 }
 
-/// One tab on the phone's strip: a deck page, or a page the app adds (Sounds, Chat).
+/// One tab on the phone's strip: a deck page, a page the app adds (Sounds, Chat), one of
+/// the phone's tools (Preview, Plan, Focus, Levels), or a short line between them.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Tab {
     Page(usize),
     Extra(&'static str),
+    Line,
 }
 
 impl Profile {
@@ -377,14 +394,28 @@ impl Profile {
                     strip.push(Tab::Page(next));
                     next += 1;
                 }
-            } else if let Some(extra) = EXTRA_TABS.iter().find(|e| **e == token) {
+            } else if token == "line" {
+                strip.push(Tab::Line);
+            } else if let Some(extra) = ROW_EXTRAS.iter().find(|e| **e == token) {
                 if !strip.contains(&Tab::Extra(extra)) {
                     strip.push(Tab::Extra(extra));
                 }
             }
         }
-        strip.extend((next..self.pages.len()).map(Tab::Page));
-        for extra in EXTRA_TABS {
+        // Pages left out go before the first tool, so a new page never lands among them
+        let tail = (next..self.pages.len()).map(Tab::Page);
+        match strip
+            .iter()
+            .position(|t| matches!(t, Tab::Extra(e) if TOOL_TABS.contains(e)))
+        {
+            Some(at) => {
+                let rest = strip.split_off(at);
+                strip.extend(tail);
+                strip.extend(rest);
+            }
+            None => strip.extend(tail),
+        }
+        for extra in ROW_EXTRAS {
             if !strip.contains(&Tab::Extra(extra)) {
                 strip.push(Tab::Extra(extra));
             }
@@ -404,21 +435,53 @@ impl Profile {
             (Tab::Page(a), Tab::Page(b)) => self.pages.swap(a, b),
             _ => strip.swap(at, to),
         }
+        self.set_strip(&strip);
+        Some(to)
+    }
+
+    fn set_strip(&mut self, strip: &[Tab]) {
         self.tab_order = strip
             .iter()
             .map(|tab| match tab {
                 Tab::Page(_) => "page".to_string(),
                 Tab::Extra(name) => name.to_string(),
+                Tab::Line => "line".to_string(),
             })
             .collect();
-        Some(to)
     }
 
-    /// Show or hide Sounds or Chat on this deck's phones.
+    /// Put a short line on the row right after the tab at `at` (plan 6.25). Says where
+    /// the line went; never two lines side by side, never more than [MAX_ROW_LINES].
+    pub fn add_line(&mut self, at: usize) -> Option<usize> {
+        let mut strip = self.tabs();
+        let lines = strip.iter().filter(|t| **t == Tab::Line).count();
+        if at >= strip.len() || lines >= MAX_ROW_LINES || strip[at] == Tab::Line {
+            return None;
+        }
+        if strip.get(at + 1) == Some(&Tab::Line) {
+            return None;
+        }
+        strip.insert(at + 1, Tab::Line);
+        self.set_strip(&strip);
+        Some(at + 1)
+    }
+
+    /// Take away the line at `at`.
+    pub fn remove_line(&mut self, at: usize) -> bool {
+        let mut strip = self.tabs();
+        if strip.get(at) != Some(&Tab::Line) {
+            return false;
+        }
+        strip.remove(at);
+        self.set_strip(&strip);
+        true
+    }
+
+    /// Show or hide Sounds, Chat or a tool on this deck's phones.
     pub fn toggle_tab(&mut self, name: &str) {
         if let Some(at) = self.hide_tabs.iter().position(|tab| tab == name) {
             self.hide_tabs.remove(at);
-        } else if EXTRA_TABS.contains(&name) {
+        } else if ROW_EXTRAS.contains(&name) {
             self.hide_tabs.push(name.to_string());
         }
     }
@@ -435,6 +498,7 @@ impl Profile {
 
     pub fn new(name: &str, pages: Vec<Page>) -> Profile {
         Profile {
+            icon: String::new(),
             id: new_id(),
             name: name.to_string(),
             pages,
@@ -452,6 +516,9 @@ impl Profile {
         let mut data = Map::new();
         data.insert("id".into(), json!(self.id));
         data.insert("name".into(), json!(self.name));
+        if !self.icon.is_empty() {
+            data.insert("icon".into(), json!(self.icon));
+        }
         if !self.apps.is_empty() || self.on_live || self.hours.is_some() {
             let mut switch = json!({"apps": self.apps, "live": self.on_live});
             if let Some(hours) = &self.hours {
@@ -521,10 +588,11 @@ pub const DEFAULT_DECK_PANELS: [&str; 1] = ["mic"];
 
 pub const MODULES: [&str; 5] = ["chat", "plan", "alerts", "games", "shortcuts"];
 
-pub const USES: [&str; 6] = [
+pub const USES: [&str; 7] = [
     "work",
     "editing",
     "streaming",
+    "sounds",
     "gaming",
     "everyday",
     "presenting",
@@ -535,6 +603,7 @@ pub fn use_name(id: &str) -> &'static str {
     match id {
         "work" => "Work",
         "editing" => "Editing",
+        "sounds" => "Sounds",
         "streaming" => "Streaming",
         "gaming" => "Gaming",
         "everyday" => "Everyday",
@@ -542,7 +611,9 @@ pub fn use_name(id: &str) -> &'static str {
     }
 }
 
-/// Picks or unpicks a use, keeping [`USES`]'s order; OBS follows Streaming.
+/// Picks or unpicks a use, keeping [`USES`]'s order; OBS follows Streaming. The first
+/// run's module cards (plan 6.35): once anything is picked, the modules not picked are
+/// off; with nothing picked (or setup skipped) every module stays on.
 pub fn toggle_use(settings: &mut Settings, id: &str) {
     if !USES.contains(&id) {
         return;
@@ -559,6 +630,20 @@ pub fn toggle_use(settings: &mut Settings, id: &str) {
         .map(|u| u.to_string())
         .collect();
     settings.use_obs = settings.uses.iter().any(|u| u == "streaming");
+    let picked: Vec<&str> = settings
+        .uses
+        .iter()
+        .map(|u| crate::modules::module_of_use(u))
+        .collect();
+    settings.modules_off = if picked.is_empty() {
+        Vec::new()
+    } else {
+        crate::modules::MODULES
+            .iter()
+            .filter(|m| !m.always_on && !picked.contains(&m.id))
+            .map(|m| m.id.to_string())
+            .collect()
+    };
 }
 
 /// Everything in the deck file.
@@ -630,6 +715,9 @@ pub struct Settings {
     /// Settings' modules switched off (plan 6.9): their settings are put away. "chat",
     /// "plan", "alerts", "games", "shortcuts"; OBS and Mic Guard have their own switches.
     pub hidden_modules: Vec<String>,
+    /// The product modules switched off (plan 6.35): their things are hidden, never
+    /// deleted. Core and Safety can never be off; missing means every module is on.
+    pub modules_off: Vec<String>,
     /// Settings › Look: phones take the accent and contrast too.
     pub look_on_phones: bool,
     /// Settings › Look: a soft accent glow behind each page (plan 6.28), on unless turned off.
@@ -766,6 +854,7 @@ impl Default for Settings {
             windows_bar: false,
             text_size: 100,
             hidden_modules: Vec::new(),
+            modules_off: Vec::new(),
             look_on_phones: true,
             glow: true,
             alert_obs: true,
@@ -919,6 +1008,9 @@ impl Settings {
         }
         if !self.hidden_modules.is_empty() {
             data.insert("hiddenModules".into(), json!(self.hidden_modules));
+        }
+        if !self.modules_off.is_empty() {
+            data.insert("modulesOff".into(), json!(self.modules_off));
         }
         if self.sidebar_folded {
             data.insert("sidebarFolded".into(), json!(true));
@@ -1276,6 +1368,19 @@ pub fn parse(data: &Value) -> Result<Parsed, SettingsError> {
                     .collect()
             })
             .unwrap_or_default(),
+        modules_off: crate::modules::clean_off(
+            &data
+                .get("modulesOff")
+                .and_then(Value::as_array)
+                .map(|names| {
+                    names
+                        .iter()
+                        .filter_map(Value::as_str)
+                        .map(str::to_string)
+                        .collect::<Vec<_>>()
+                })
+                .unwrap_or_default(),
+        ),
         key_style: match data.get("keyStyle").and_then(Value::as_str) {
             Some(style @ ("solid" | "outline")) => style.to_string(),
             _ => "soft".to_string(),
@@ -1452,6 +1557,7 @@ fn profiles(raw: Option<&Value>, reader: &mut Reader) -> Vec<Profile> {
         };
         let (tab_order, hide_tabs) = tabs(profile.get("tabOrder"), profile.get("hideTabs"));
         profiles.push(Profile {
+            icon: tab_icon(profile.get("icon")),
             id,
             name,
             pages,
@@ -1467,19 +1573,39 @@ fn profiles(raw: Option<&Value>, reader: &mut Reader) -> Vec<Profile> {
     profiles
 }
 
+/// A tab's icon name: short letters, digits and dashes, else none. Never an error.
+fn tab_icon(raw: Option<&Value>) -> String {
+    raw.and_then(Value::as_str)
+        .filter(|name| {
+            name.len() <= 40
+                && name
+                    .chars()
+                    .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '.')
+        })
+        .unwrap_or_default()
+        .to_string()
+}
+
 /// A deck's tab order and hidden tabs, cleaned: unknown words dropped, never an error.
 fn tabs(order: Option<&Value>, hide: Option<&Value>) -> (Vec<String>, Vec<String>) {
     let mut tokens = Vec::new();
     if let Some(Value::Array(order)) = order {
         let mut seen = HashSet::new();
+        let mut lines = 0;
         for token in order.iter().take(200).filter_map(Value::as_str) {
-            if token == "page" || (EXTRA_TABS.contains(&token) && seen.insert(token)) {
+            if token == "line" {
+                // Never two side by side, never more than the most
+                if lines < MAX_ROW_LINES && tokens.last().is_some_and(|t| t != "line") {
+                    lines += 1;
+                    tokens.push(token.to_string());
+                }
+            } else if token == "page" || (ROW_EXTRAS.contains(&token) && seen.insert(token)) {
                 tokens.push(token.to_string());
             }
         }
     }
     let hidden = match hide {
-        Some(Value::Array(hide)) => EXTRA_TABS
+        Some(Value::Array(hide)) => ROW_EXTRAS
             .iter()
             .filter(|tab| hide.iter().any(|value| value.as_str() == Some(**tab)))
             .map(|tab| tab.to_string())
@@ -1663,7 +1789,13 @@ fn pages(raw: Option<&Value>, at: &str, in_folder: bool, reader: &mut Reader) ->
                 keys.push(key);
             }
         }
-        pages.push(Page { id, name, keys });
+        let icon = tab_icon(page.get("icon"));
+        pages.push(Page {
+            id,
+            name,
+            keys,
+            icon,
+        });
     }
     pages
 }

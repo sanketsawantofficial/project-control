@@ -1093,7 +1093,7 @@ async fn a_stream_is_kept_on_this_pc_with_its_marks_and_chapters_copy() {
     let kept = deck_core::recap::load_all(&folder.join(deck_core::recap::FOLDER), started + 60);
     assert_eq!(kept[0].marks[0].name, "Final boss");
 
-    engine.copy_chapters(started);
+    engine.copy_chapters(started, false);
     let copied: Vec<_> = laptop
         .calls()
         .into_iter()

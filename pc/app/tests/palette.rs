@@ -185,3 +185,30 @@ fn snippets_apps_and_work_keys_are_named_by_kind() {
     let found = palette::find(&base, "snippet", &[]);
     assert_eq!(labels(&found), vec!["Copy snippet: Sign-off"]);
 }
+
+#[test]
+fn a_module_switched_off_leaves_the_results_and_marks_its_keys() {
+    let mut shown = view(true, false);
+    let settings = Arc::make_mut(&mut shown.settings);
+    settings.modules_off = vec!["streaming".into(), "sounds".into()];
+    let all = palette::everything(&shown);
+    let said = labels(&all);
+    for gone in [
+        "Go live",
+        "Clip",
+        "Show scene: BRB",
+        "Play sound: Airhorn",
+        "Go to Sounds",
+    ] {
+        assert!(!said.contains(&gone), "{gone} should be hidden");
+    }
+    assert_eq!(said[0], "Panic: hide the stream", "Safety never hides");
+    let keys = shown.settings.profile().pages[0].keys.clone();
+    let tiles = deck_app::words::tiles(&keys, &shown);
+    assert_eq!(tiles[0].state, "Module off");
+    assert!(tiles[0].words);
+    assert_eq!(
+        deck_app::words::module_off(&keys[0], &shown.settings),
+        Some("Streaming")
+    );
+}

@@ -24,15 +24,17 @@
   --text: #F0EEF8;
   --text-2: #ACA7C0;
   --text-3: #918BA8;
-  --accent: #A4540A;
+  --accent: #BF4A0B;
   /* Words and marks on a solid colour (the accent, live red, Panic), in every look */
   --on-solid: #FFFFFF;
-  --accent-hi: #AB621E;
-  --accent-lo: #974D09;
+  /* Words on the main buttons: dark on Orange's bright buttons (owner, 11 Dec) */
+  --on-primary: #17110A;
+  --accent-hi: #C25115;
+  --accent-lo: #B0440A;
   --accent-text: #FFFFFF;
-  --accent-soft: rgba(164, 84, 10, .18);
-  --accent-line: #5A2E06;
-  --accent-glow: rgba(164, 84, 10, .35);
+  --accent-soft: rgba(191, 74, 11, .18);
+  --accent-line: #692906;
+  --accent-glow: rgba(191, 74, 11, .35);
   --live: #E5484D;
   --live-text: #FF9B96;
   --live-soft: rgba(229, 72, 77, .16);
@@ -58,8 +60,8 @@
   --pic-fade: linear-gradient(180deg, rgba(10, 9, 18, .05) 0%, rgba(10, 9, 18, .35) 45%, rgba(10, 9, 18, .9) 100%);
   --safety: #D2C6FF;
   --safety-soft: rgba(180, 156, 255, .14);
-  --link: #D6B291;
-  --focus: #D6B291;
+  --link: #E2AE91;
+  --focus: #E2AE91;
   --selected: #342F46; /* the chosen part of a segmented control */
   --scrim: rgba(5, 4, 12, .62);
   --inverse-bg: #F0EEF8; /* toasts */

@@ -1,0 +1,214 @@
+//! The product's modules (plan 6.35, owner 11 December 2026): Core and Safety are always
+//! on; the rest can be switched off in first run and Settings. A module switched off only
+//! hides things: it never deletes data and never cuts the link to OBS (Panic's safe scene
+//! and Mic Guard through OBS are Safety, and Safety never hides).
+
+use crate::deck::Settings;
+
+/// One module: its id (kept in the deck file), its name and what it adds, in words.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Module {
+    pub id: &'static str,
+    pub name: &'static str,
+    /// One line on its card.
+    pub line: &'static str,
+    /// What it adds, a few words each.
+    pub adds: &'static [&'static str],
+    /// Core and Safety: always on, shown greyed out.
+    pub always_on: bool,
+}
+
+/// Every module, in the order first run, Settings and the website show them.
+pub const MODULES: [Module; 8] = [
+    Module {
+        id: "core",
+        name: "Core",
+        line: "Your deck, your phones, Home and Settings",
+        adds: &[
+            "Keys, pages and decks",
+            "Pairing and phones",
+            "Look and profile",
+        ],
+        always_on: true,
+    },
+    Module {
+        id: "safety",
+        name: "Safety",
+        line: "Catches mistakes before anyone sees them. Free forever",
+        adds: &["Panic", "Mic Guard", "The check before you go live"],
+        always_on: true,
+    },
+    Module {
+        id: "streaming",
+        name: "Streaming",
+        line: "OBS Studio, chat and your show",
+        adds: &[
+            "Scenes, recording, replay, vertical",
+            "vMix and Streamlabs",
+            "Chat, Show plan, tally light",
+        ],
+        always_on: false,
+    },
+    Module {
+        id: "sounds",
+        name: "Sounds",
+        line: "A soundboard of your own sounds, with or without OBS",
+        adds: &[
+            "Sound pads and groups",
+            "Volumes, fades, Stop all",
+            "The phone's Sounds tab",
+        ],
+        always_on: false,
+    },
+    Module {
+        id: "gaming",
+        name: "Gaming",
+        line: "Your deck on top of your games",
+        adds: &["Mini deck over games", "Mic light", "A Gaming deck"],
+        always_on: false,
+    },
+    Module {
+        id: "work",
+        name: "Work and meetings",
+        line: "Calls, focus and reminders",
+        adds: &[
+            "Mute, camera, leave",
+            "Focus and Desk sign",
+            "Alerts by the clock",
+        ],
+        always_on: false,
+    },
+    Module {
+        id: "editing",
+        name: "Editing",
+        line: "Shortcuts for editing video, photos and sound",
+        adds: &[
+            "Cut, undo, play, zoom",
+            "Markers and export",
+            "An Editing deck",
+        ],
+        always_on: false,
+    },
+    Module {
+        id: "everyday",
+        name: "Everyday",
+        line: "Shortcuts, apps, media and volume",
+        adds: &[
+            "Keyboard shortcuts and routines",
+            "App launchers, media keys",
+            "Voicemeeter and the clock",
+        ],
+        always_on: false,
+    },
+];
+
+/// The module with this id.
+pub fn module(id: &str) -> Option<&'static Module> {
+    MODULES.iter().find(|module| module.id == id)
+}
+
+/// Whether a module is on. Core, Safety and unknown ids are always on.
+pub fn is_on(settings: &Settings, id: &str) -> bool {
+    match module(id) {
+        Some(module) if !module.always_on => !settings.modules_off.iter().any(|off| off == id),
+        _ => true,
+    }
+}
+
+/// The modules that may be switched off, kept clean: known, optional and once each.
+pub fn clean_off(ids: &[String]) -> Vec<String> {
+    MODULES
+        .iter()
+        .filter(|module| !module.always_on && ids.iter().any(|id| id == module.id))
+        .map(|module| module.id.to_string())
+        .collect()
+}
+
+/// The finer switches inside a module, as Settings had them before modules (plan 6.9).
+/// Each keeps working inside its module: "obs" is Settings' Use OBS Studio, the rest are
+/// the ids in `hidden_modules`. Mic Guard keeps its own switch, under Safety.
+pub fn finer(id: &str) -> &'static [&'static str] {
+    match id {
+        "streaming" => &["obs", "chat", "plan"],
+        "work" => &["alerts"],
+        "gaming" => &["games"],
+        "everyday" => &["shortcuts"],
+        _ => &[],
+    }
+}
+
+/// The module a finer switch belongs to.
+pub fn module_of_switch(switch: &str) -> &'static str {
+    MODULES
+        .iter()
+        .find(|module| finer(module.id).contains(&switch))
+        .map_or("core", |module| module.id)
+}
+
+/// Whether a finer switch's things show: its module on, and the switch itself on.
+pub fn shows(settings: &Settings, switch: &str) -> bool {
+    let own = match switch {
+        "obs" => settings.use_obs,
+        other => !settings.hidden_modules.iter().any(|hidden| hidden == other),
+    };
+    own && is_on(settings, module_of_switch(switch))
+}
+
+/// The module an action belongs to, from its id and its pack in the action table: what
+/// Edit deck › Add key and the library show or hide.
+pub fn module_of_action(id: &str, pack: &str) -> &'static str {
+    if id == "sound" || id.starts_with("sound.") {
+        return "sounds";
+    }
+    if id.starts_with("panic") {
+        return "safety";
+    }
+    match pack {
+        "obs" | "vertical" | "streamlabs" | "vmix" => "streaming",
+        "meetings" | "work" | "present" => "work",
+        "gaming" => "gaming",
+        "editing" => "editing",
+        "laptop" | "clocks" | "elgato" | "homeassistant" | "voicemeeter" => "everyday",
+        _ => "core",
+    }
+}
+
+/// The module a deck template belongs to, from its uses: a template shows while any of
+/// its modules is on. "presenting" is work; an empty list (Start empty) is core.
+pub fn module_of_use(used: &str) -> &'static str {
+    match used {
+        "streaming" => "streaming",
+        "work" | "presenting" | "meetings" => "work",
+        "gaming" => "gaming",
+        "editing" => "editing",
+        "everyday" => "everyday",
+        "sounds" => "sounds",
+        _ => "core",
+    }
+}
+
+/// Whether a deck template shows (plan 6.35): any of its uses' modules is on; one with no
+/// uses (Start empty) always shows.
+pub fn template_shows(settings: &Settings, uses: &[&str]) -> bool {
+    uses.is_empty() || uses.iter().any(|used| is_on(settings, module_of_use(used)))
+}
+
+/// Whether a deck's extra tab shows (plan 6.35): Sounds with the Sounds module, Chat with
+/// Streaming's Chat switch.
+pub fn shows_tab(settings: &Settings, tab: &str) -> bool {
+    match tab {
+        "sounds" => is_on(settings, "sounds"),
+        "chat" => shows(settings, "chat"),
+        _ => true,
+    }
+}
+
+/// The switched-off module a key needs (plan 6.35): the first of its steps'. A folder needs
+/// none; Core and Safety are never off.
+pub fn key_module_off(key: &crate::deck::Key, settings: &Settings) -> Option<&'static Module> {
+    key.steps().iter().find_map(|action| {
+        let pack = crate::actions::action_type(&action.id).map_or("", |kind| kind.pack);
+        let id = module_of_action(&action.id, pack);
+        (!is_on(settings, id)).then(|| module(id)).flatten()
+    })
+}

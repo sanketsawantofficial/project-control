@@ -1091,6 +1091,17 @@ impl Engine {
         deck_core::pictures::add_file(self.folder(), file)
     }
 
+    /// A ready-made picture (plan 6.26) in the accent colour, kept like a picked one.
+    pub fn ready_picture(&self, id: &str) -> Result<String, String> {
+        let settings = self.snapshot().settings;
+        let colour = crate::looks::accent_for(&settings.accent, settings.accent_hue)
+            .0
+            .accent;
+        let (width, height, rgba) = deck_core::pictures::ready_made_pixels(id, colour)
+            .ok_or("That picture isn't one of ours")?;
+        deck_core::pictures::add_pixels(self.folder(), width, height, rgba)
+    }
+
     /// The program's own icon, kept as a key picture: the app key's icon. `None` when
     /// Windows has none for it.
     pub fn program_icon(&self, path: &str) -> Option<String> {
@@ -1378,8 +1389,9 @@ impl Engine {
         self.change_settings(|settings| settings.next_time = note);
     }
 
-    /// Put a stream's chapters on the clipboard, for the video's description.
-    pub fn copy_chapters(&self, started: i64) {
+    /// Put a stream's chapters on the clipboard, for the video's description: the
+    /// horizontal stream's, or the vertical one's (plan 6.23).
+    pub fn copy_chapters(&self, started: i64, vertical: bool) {
         let found = self
             .inner
             .view
@@ -1387,7 +1399,13 @@ impl Engine {
             .recaps
             .iter()
             .find(|kept| kept.started == started)
-            .map(|recap| recap::chapters(&recap.marks, recap.length()).text());
+            .map(|recap| {
+                if vertical {
+                    recap.vertical_chapters().text()
+                } else {
+                    recap.chapters().text()
+                }
+            });
         match found.map(|text| self.inner.laptop.copy_text(&text)) {
             Some(Ok(())) => self.toast(
                 true,

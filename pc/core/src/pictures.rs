@@ -129,6 +129,94 @@ pub fn pixels(folder: &Path, id: &str) -> Option<(u32, u32, Vec<u8>)> {
     Some((width, height, picture.into_raw()))
 }
 
+/// Ready-made pictures for Profile (plan 6.26): small pixel drawings, in the person's colour,
+/// like the logo. Each is 8 by 8; `#` is a lit pixel.
+pub const READY_MADE: [(&str, &str, [&str; 8]); 6] = [
+    (
+        "heart",
+        "Heart",
+        [
+            "........", ".##..##.", "########", "########", ".######.", "..####..", "...##...",
+            "........",
+        ],
+    ),
+    (
+        "star",
+        "Star",
+        [
+            "...##...", "...##...", "########", ".######.", "..####..", ".##..##.", ".#....#.",
+            "........",
+        ],
+    ),
+    (
+        "bolt",
+        "Bolt",
+        [
+            "....###.", "...###..", "..###...", ".######.", "...###..", "..###...", ".##.....",
+            "#.......",
+        ],
+    ),
+    (
+        "pad",
+        "Game pad",
+        [
+            "........", ".######.", "########", "#.####.#", "##.##.##", "########", "##....##",
+            "........",
+        ],
+    ),
+    (
+        "crown",
+        "Crown",
+        [
+            "........", "#..##..#", "##.##.##", "########", "########", "########", "########",
+            "........",
+        ],
+    ),
+    (
+        "ghost",
+        "Ghost",
+        [
+            "..####..", ".######.", "##.##.##", "########", "########", "########", "#.##.#.#",
+            "........",
+        ],
+    ),
+];
+
+/// A ready-made picture's lit pixels as path commands on a 64-unit square (for the PC's
+/// own preview), centred with a margin.
+pub fn ready_made_path(id: &str) -> Option<String> {
+    let (_, _, rows) = READY_MADE.iter().find(|(each, _, _)| *each == id)?;
+    let mut path = String::new();
+    for (y, row) in rows.iter().enumerate() {
+        for (x, cell) in row.chars().enumerate() {
+            if cell == '#' {
+                path.push_str(&format!("M{} {}h4v4h-4z ", 16 + x * 4, 16 + y * 4));
+            }
+        }
+    }
+    Some(path.trim_end().to_string())
+}
+
+/// A ready-made picture drawn at 256 by 256: white pixels on `colour` (0xRRGGBB).
+pub fn ready_made_pixels(id: &str, colour: u32) -> Option<(u32, u32, Vec<u8>)> {
+    let (_, _, rows) = READY_MADE.iter().find(|(each, _, _)| *each == id)?;
+    let size = 256u32;
+    let cell = 18u32;
+    let start = (size - cell * 8) / 2;
+    let back = [(colour >> 16) as u8, (colour >> 8) as u8, colour as u8, 255];
+    let mut rgba = Vec::with_capacity((size * size * 4) as usize);
+    for y in 0..size {
+        for x in 0..size {
+            let lit = x >= start && y >= start && x < start + cell * 8 && y < start + cell * 8 && {
+                let row = rows[((y - start) / cell) as usize].as_bytes();
+                row[((x - start) / cell) as usize] == b'#'
+            };
+            rgba.extend_from_slice(if lit { &[255, 255, 255, 255] } else { &back });
+        }
+    }
+    Some((size, size, rgba))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

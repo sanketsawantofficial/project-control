@@ -4,6 +4,21 @@ The owner's direction (20 November 2026): OBS is one part, not the whole. The ph
 
 What doesn't change: the safety net (Panic, Mic Guard, pre-stream check) stays free forever; nothing leaves the laptop and phone; the phone can't create keys that run programs; we say only what we measured.
 
+## Which module each feature is in (plan 6.35)
+
+Every feature below belongs to one module; a module off hides its features on the PC and the phones, never deleting them. Action packs: OBS, vertical, Streamlabs and vMix are Streaming; meetings, work and presenting are Work and meetings; gaming is Gaming; editing is Editing; laptop, clocks, Elgato, Home Assistant and Voicemeeter are Everyday; the sound action is Sounds; steps, folders and routines are Core. The safety net (section 4) is Safety.
+
+| Module | What it holds | Can be off |
+| --- | --- | --- |
+| Core | Keys, pages and decks; pairing and phones; Home, Settings, look and profile; steps, folders, routines | No |
+| Safety | Panic and Undo, Mic Guard (its own switch), the check before going live. Free forever | No |
+| Streaming | OBS Studio (scenes, recording, replay, vertical), vMix and Streamlabs, chat, the Show plan, tally light, Preview and Levels | Yes |
+| Sounds | Sound pads and groups, volumes, fades, Stop all, the phone's Sounds tab | Yes |
+| Gaming | The mini deck over games, the mic light, the Gaming deck | Yes |
+| Work and meetings | Meeting keys (mute, camera, leave), work and presenting keys, Focus and the desk sign, alerts by the clock | Yes |
+| Editing | Shortcuts for editing apps, the Editing deck | Yes |
+| Everyday | Keyboard shortcuts, app launchers, media and volume, Voicemeeter, Elgato lights, Home Assistant, clocks | Yes |
+
 ## Personal, not one size fits all
 
 People use a deck in very different ways, and the list keeps growing: streaming, meetings, editing, presenting, studying, gaming, music, home. So the app doesn't pick from a fixed set of user types. It builds a setup around each person, and learns more about how they use it, all on their own laptop.

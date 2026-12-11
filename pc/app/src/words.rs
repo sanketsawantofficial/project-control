@@ -121,7 +121,8 @@ pub struct TickWords {
 /// The status at the top of the sidebar.
 pub fn side(view: &View) -> SideWords {
     let live = view.state["live"] == true;
-    let uses_obs = view.settings.use_obs;
+    // Streaming off hides OBS from sight; the link itself stays (plan 6.35)
+    let uses_obs = deck_core::modules::shows(&view.settings, "obs");
     let (chip, tone) = if live {
         ("On air", "live")
     } else if view.obs.connected {
@@ -266,7 +267,8 @@ fn plural(count: usize, one: &str, many: &str) -> String {
 pub fn home(view: &View, now: DateTime<Local>) -> HomeWords {
     let state = &view.state;
     let live = state["live"] == true;
-    let uses_obs = view.settings.use_obs;
+    // Streaming off hides OBS from sight; the link itself stays (plan 6.35)
+    let uses_obs = deck_core::modules::shows(&view.settings, "obs");
     let connected = view.obs.connected;
     let problems: Vec<&Check> = view.check.iter().filter(|check| !check.ok).collect();
     let done = view.check.iter().filter(|check| check.ok).count();
@@ -946,13 +948,27 @@ pub fn tiles(keys: &[Key], view: &View) -> Vec<KeyTileWords> {
                     .map(|kind| kind.icon)
                     .unwrap_or("app")
             };
-            let (state, tone) = key_state(key, view);
+            let (mut state, mut tone) = key_state(key, view);
             let first = key.steps().first().map(|action| action.id.as_str());
-            let scene = key.steps().len() == 1 && first == Some("scene");
-            let words = !state.is_empty()
-                && tone != "off"
-                && (view.state["keyWords"][&key.id]["text"].is_string()
-                    || first.is_some_and(|id| id.starts_with("number.")));
+            // A module switched off (plan 6.35): the key stays, and says so
+            let off = module_off(key, &view.settings);
+            if off.is_some() {
+                state = "Module off".to_string();
+                tone = "neutral";
+            }
+            // A scene key, horizontal or vertical: its name alone, no icon, unless you gave it one
+            // (owner, 11 Dec)
+            let scene = key.steps().len() == 1
+                && match first {
+                    Some("scene") => key.icon.is_empty() || key.icon == "scene",
+                    Some("vertical.scene") => key.icon.is_empty() || key.icon == "vertical",
+                    _ => false,
+                };
+            let words = off.is_some()
+                || (!state.is_empty()
+                    && tone != "off"
+                    && (view.state["keyWords"][&key.id]["text"].is_string()
+                        || first.is_some_and(|id| id.starts_with("number."))));
             let picture = match key.steps() {
                 [only] if only.id == "scene" => only
                     .field("name")
@@ -976,6 +992,12 @@ pub fn tiles(keys: &[Key], view: &View) -> Vec<KeyTileWords> {
             }
         })
         .collect()
+}
+
+/// The switched-off module a key needs (plan 6.35), by name: the first of its steps' (and
+/// a folder's none). Core and Safety are never off.
+pub fn module_off(key: &Key, settings: &deck_core::deck::Settings) -> Option<&'static str> {
+    deck_core::modules::key_module_off(key, settings).map(|module| module.name)
 }
 
 /// One field of an action in the editor: what it asks for and how.
@@ -1297,6 +1319,10 @@ pub struct AfterWords {
     pub marks: Vec<MarkWords>,
     pub chapters: String,
     pub notes: Vec<String>,
+    /// The vertical stream's chapters (plan 6.23); empty when it had none.
+    pub vertical: bool,
+    pub vertical_chapters: String,
+    pub vertical_notes: Vec<String>,
     pub clips: Vec<MomentWords>,
     pub catches: Vec<MomentWords>,
     /// The streams kept, for the picker: "Today, 9:30 PM".
@@ -1353,7 +1379,8 @@ pub fn after(view: &View, chosen: usize, now: DateTime<Local>) -> AfterWords {
         0 => "No Mic Guard catches".into(),
         n => plural(n, "Mic Guard catch", "Mic Guard catches"),
     });
-    let found = deck_core::recap::chapters(&recap.marks, recap.length());
+    let found = recap.chapters();
+    let found_v = recap.vertical_chapters();
     let moment = |m: &deck_core::recap::Moment| MomentWords {
         time: clock(m.at),
         name: m.name.clone(),
@@ -1380,6 +1407,9 @@ pub fn after(view: &View, chosen: usize, now: DateTime<Local>) -> AfterWords {
             .collect(),
         chapters: found.text(),
         notes: found.notes,
+        vertical: !recap.vertical.is_empty(),
+        vertical_chapters: found_v.text(),
+        vertical_notes: found_v.notes,
         clips: recap.clips.iter().map(moment).collect(),
         catches: recap.catches.iter().map(moment).collect(),
         streams: view

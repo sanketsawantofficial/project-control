@@ -242,13 +242,13 @@ pub static ACCENTS: &[Accent] = &[
     Accent {
         id: "orange",
         name: "Orange",
-        accent: 0xA4540A,
-        hi: 0xAB621E,
-        lo: 0x974D09,
-        soft: 0xA4540A2E,
-        line: 0x5A2E06,
-        link: 0xD6B291,
-        primary_hover: (0xA4540A, 0x834308),
+        accent: 0xBF4A0B,
+        hi: 0xC25115,
+        lo: 0xB0440A,
+        soft: 0xBF4A0B2E,
+        line: 0x692906,
+        link: 0xE2AE91,
+        primary_hover: (0xBF4A0B, 0x993B09),
     },
     Accent {
         id: "violet",
@@ -556,6 +556,16 @@ pub fn accent_for(id: &str, hue: u16) -> (Accent, bool) {
         own_accent(f64::from(hue))
     } else {
         (*accent(id), false)
+    }
+}
+
+/// A bright primary button (owner, 11 Dec: "not looking fresh"): for an accent whose
+/// solid colour is too dark to feel fresh, its main buttons take a bright tone with dark
+/// words instead. (top, bottom, hover top, hover bottom, words)
+pub fn bright_primary(id: &str) -> Option<(Rgb, Rgb, Rgb, Rgb, Rgb)> {
+    match id {
+        "orange" => Some((0xFFA338, 0xF7931E, 0xF7931E, 0xE8820F, 0x17110A)),
+        _ => None,
     }
 }
 

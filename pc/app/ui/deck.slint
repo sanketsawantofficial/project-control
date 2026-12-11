@@ -4,7 +4,7 @@ import { ScrollView } from "std-widgets.slint";
 import { Theme, Icons } from "theme.slint";
 import { TextField, Select, Check, Segmented } from "controls.slint";
 import { Icon, Dot, Chip, Card, CardTitle, Button, LinkButton, TipBox, Strong, Caption, LabelStrong, Subheading, Hint, Heading, Muted, PageTitle, Label, Body } from "parts.slint";
-import { Stat, StatTile, HomeModel, MicCard, CheckCard } from "home.slint";
+import { Stat, StatTile, HomeModel, CheckCard } from "home.slint";
 import { SoundRow } from "sounds.slint";
 
 // Which panels the Deck page shows beside the phone, and where (plan 6.10)
@@ -45,16 +45,28 @@ export struct IconChoice {
     path: string,
 }
 
-// A template for a new deck: what it's for, and the names on its keys
+// A template for a new deck (plan 6.29): what it's for, its icon, and its first keys
 export struct TemplateCard {
     id: string,
     name: string,
     line: string,
-    preview: string,
+    icon: string,
+    // The first four keys' names, and how many more it has
+    chips: [string],
+    more: int,
     // Needs OBS Studio to be any use
     obs: bool,
-    // A ready deck's heading (plan 9.3), on the first deck under it
+    // Its place in its group's grid; with "Only decks that work without OBS", -1 when hidden
+    at: int,
+    at-no-obs: int,
+}
+
+// Starting decks, then ready decks by group (plan 9.3)
+export struct TemplateGroup {
     heading: string,
+    cards: [TemplateCard],
+    count: int,
+    count-no-obs: int,
 }
 
 export struct LibraryItem {
@@ -62,6 +74,8 @@ export struct LibraryItem {
     label: string,
     group: string,
     pc-only: bool,
+    // The icon the new key gets (plan 6.31)
+    icon: string,
 }
 
 export struct FieldItem {
@@ -78,14 +92,21 @@ export struct FieldItem {
 // One tab of the phone's strip: a page, Sounds or Chat
 export struct TabItem {
     name: string,
-    // "page", "sounds" or "chat"
+    // "page", "sounds", "chat", a phone tool ("preview", "plan", "focus", "levels") or
+    // "line", a short line between tabs (plan 6.25)
     kind: string,
-    // Hidden on this deck's phones (Sounds and Chat only)
+    // Hidden on this deck's phones (Sounds, Chat and the tools)
     hidden: bool,
+    // A page's own icon (plan 6.30), or empty
+    icon: string,
 }
 
 export struct DeckModel {
     decks: [string],
+    // Each deck's own icon (plan 6.30), or empty for the deck icon
+    deck-icons: [string],
+    // The icons a tab can wear
+    tab-icons: [IconChoice],
     deck: int,
     // The deck shown is the one on the phones
     in-use: bool,
@@ -107,6 +128,9 @@ export struct DeckModel {
     selected: int,
     // The picked key's id and its step shown: the editor's boxes refresh when these change
     key-id: string,
+    // The switched-off module the picked key needs (plan 6.35), by name; "" when none
+    key-module-off: string,
+    key-module-id: string,
     key-label: string,
     key-color: string,
     // The icon picked by name, or "" for the action's own
@@ -127,7 +151,7 @@ export struct DeckModel {
     // Not held to use, and not a folder
     can-long-press: bool,
     // New deck from a template: the choices, while editing
-    templates: [TemplateCard],
+    templates: [TemplateGroup],
     // "Long press: Scene. Two taps: Record", or "" when it does only one thing
     slots-said: string,
     key-pc-only: bool,
@@ -492,10 +516,10 @@ component PhonePreview {
     property <length> screen-h: root.height - 2 * root.bezel;
     property <length> grid-w: root.screen-w - 2 * root.pad - (root.sideways ? root.dock + root.gap : 0px);
     property <length> grid-h: root.screen-h - root.head - (root.sideways ? root.pad : root.dock + 2 * root.pad);
-    property <length> key: root.sideways ? (root.grid-h - 2 * root.gap) / 3 : (root.grid-w - 2 * root.gap) / 3;
-    property <int> across: root.sideways ? max(1, floor((root.grid-w + root.gap) / (root.key + root.gap))) : 3;
-    property <int> down: root.sideways ? 3 : max(1, floor((root.grid-h + root.gap) / (root.key + root.gap)));
-    property <int> fits: root.across * root.down;
+    // Square keys: three across upright, six on its side (owner, 11 Dec); the rest scroll
+    property <int> across: root.sideways ? 6 : 3;
+    property <length> key: (root.grid-w - (root.across - 1) * root.gap) / root.across;
+    property <int> rows: ceil(root.keys.length / root.across);
     // The frame
     Rectangle {
         border-radius: root.frame-corner;
@@ -519,7 +543,7 @@ component PhonePreview {
         if root.sideways: HorizontalLayout {
             x: root.pad;
             y: 8px;
-            width: parent.width - 2 * root.pad;
+            width: parent.width - 2 * root.pad - root.dock - root.gap;
             height: 28px;
             spacing: 12px;
             alignment: start;
@@ -569,32 +593,32 @@ component PhonePreview {
                 }
             }
         }
-        // The keys that fit; the rest wait below, as on the phone
-        for key[index] in root.keys: KeyTileView {
-            visible: index < root.fits;
-            x: root.pad + mod(index, root.across) * (root.key + root.gap);
-            y: root.head + floor(index / root.across) * (root.key + root.gap);
-            width: root.key;
-            height: root.key;
-            key: key;
-            compact: true;
-            clicked => { root.clicked(index); }
-        }
-        if root.keys.length > root.fits: Caption {
+        // The keys; the ones below scroll into view, as on the phone
+        Flickable {
             x: root.pad;
-            y: root.head + root.down * (root.key + root.gap) - 4px;
+            y: root.head;
             width: root.grid-w;
-            text: "+" + (root.keys.length - root.fits) + " more: scroll down on the phone";
-            horizontal-alignment: center;
+            height: root.grid-h;
+            viewport-height: max(self.height, root.rows * (root.key + root.gap) - root.gap);
+            for key[index] in root.keys: KeyTileView {
+                x: mod(index, root.across) * (root.key + root.gap);
+                y: floor(index / root.across) * (root.key + root.gap);
+                width: root.key;
+                height: root.key;
+                key: key;
+                compact: true;
+                clicked => { root.clicked(index); }
+            }
         }
-        // The dock: under the keys upright, at the side when on its side
+        // The dock: under the keys upright; on its side a rail down the right edge, top to
+        // bottom, with Panic filling the rest of it (owner, 11 Dec), as the phone draws it
         Rectangle {
             property <length> square: 40px;
             property <int> count: 2 + root.bar.length;
             x: root.sideways ? parent.width - root.pad - self.width : (parent.width - self.width) / 2;
-            y: root.sideways ? parent.height - root.pad - self.height : parent.height - root.pad - self.height;
+            y: root.sideways ? root.pad : parent.height - root.pad - self.height;
             width: root.sideways ? self.square + 12px : self.count * self.square + (self.count - 1) * 6px + 12px;
-            height: root.sideways ? self.count * self.square + (self.count - 1) * 6px + 12px : self.square + 12px;
+            height: root.sideways ? parent.height - 2 * root.pad : self.square + 12px;
             border-radius: Theme.radius-m;
             background: Theme.surface-1;
             accessible-role: list;
@@ -603,7 +627,7 @@ component PhonePreview {
                 x: root.sideways ? 6px : 6px + index * (parent.square + 6px);
                 y: root.sideways ? 6px + index * (parent.square + 6px) : 6px;
                 width: parent.square;
-                height: parent.square;
+                height: root.sideways && index == root.bar.length + 1 ? parent.height - 12px - self.y + 6px : parent.square;
                 border-radius: Theme.radius-s;
                 background: index == root.bar.length + 1 ? Theme.live : Theme.surface-3;
                 if index == 0: Icon { path: Icons.mic; size: 18px; color: Theme.text; }
@@ -708,6 +732,8 @@ component EditTab inherits Rectangle {
     in property <bool> editing;
     in property <bool> renaming;
     in property <string> menu-label;
+    // A short line between tabs (plan 6.25)
+    in property <bool> line;
     callback picked;
     callback menu-asked(length, length);
     callback renamed(string);
@@ -732,7 +758,14 @@ component EditTab inherits Rectangle {
             size: 15px;
             color: root.chosen ? Theme.text : Theme.text-3;
         }
-        if !root.renaming: Text {
+        if root.line: Rectangle {
+            y: (parent.height - self.height) / 2;
+            width: 2px;
+            height: 18px;
+            border-radius: self.width / 2;
+            background: Theme.line-strong;
+        }
+        if !root.renaming && !root.line: Text {
             text: root.name;
             font-size: Theme.type-body;
             font-weight: root.chosen ? 600 : 500;
@@ -780,8 +813,180 @@ component EditTab inherits Rectangle {
     }
 }
 
+component TemplateTile inherits Rectangle {
+    in property <TemplateCard> card;
+    callback chosen;
+    border-radius: Theme.radius-m;
+    border-width: 1px;
+    border-color: touch.has-hover || focus.has-focus ? Theme.accent : Theme.line-2;
+    background: touch.has-hover ? Theme.surface-3 : Theme.surface-2;
+    animate background, border-color { duration: Theme.quick; }
+    forward-focus: focus;
+    accessible-role: button;
+    accessible-label: root.card.name + ": " + root.card.line;
+    accessible-action-default => { root.chosen(); }
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.chosen(); }
+    }
+    focus := FocusScope {
+        key-pressed(event) => {
+            if event.text == Key.Return || event.text == " " {
+                root.chosen();
+                return accept;
+            }
+            reject
+        }
+    }
+    VerticalLayout {
+        padding: 16px;
+        spacing: 10px;
+        HorizontalLayout {
+            spacing: 12px;
+            Rectangle {
+                width: 36px;
+                height: 36px;
+                border-radius: Theme.radius-s;
+                background: Theme.accent-soft;
+                Icon {
+                    path: root.card.icon;
+                    size: 18px;
+                    color: Theme.accent;
+                }
+            }
+            VerticalLayout {
+                alignment: center;
+                spacing: 2px;
+                Strong {
+                    text: root.card.name;
+                    overflow: elide;
+                }
+                if root.card.obs: Caption {
+                    text: "Needs OBS Studio";
+                }
+            }
+        }
+        Label {
+            text: root.card.line;
+            wrap: word-wrap;
+            overflow: elide;
+            vertical-stretch: 1;
+        }
+        HorizontalLayout {
+            spacing: 6px;
+            // The chips keep their full names; one that doesn't fit is cut at the edge,
+            // and "+N more" always shows
+            Rectangle {
+                horizontal-stretch: 1;
+                min-width: 0px;
+                preferred-width: 0px;
+                height: 24px;
+                clip: true;
+                chip-row := HorizontalLayout {
+                    x: 0px;
+                    width: self.preferred-width;
+                    spacing: 6px;
+                    alignment: start;
+                    for chip in root.card.chips: Rectangle {
+                height: 24px;
+                min-width: self.preferred-width;
+                border-radius: self.height / 2;
+                background: Theme.surface-1;
+                border-width: 1px;
+                border-color: Theme.line-2;
+                HorizontalLayout {
+                    padding-left: 8px;
+                    padding-right: 8px;
+                    Caption {
+                        text: chip;
+                        vertical-alignment: center;
+                    }
+                }
+            }
+                }
+                // A chip cut at the edge fades out rather than stopping sharp
+                if chip-row.preferred-width > parent.width: Rectangle {
+                    x: parent.width - self.width;
+                    width: 28px;
+                    background: @linear-gradient(90deg, transparent 0%, root.background 100%);
+                }
+            }
+            if root.card.more > 0: Caption {
+                text: "+" + root.card.more + " more";
+                vertical-alignment: center;
+            }
+        }
+    }
+}
+
+// New deck's templates as a grid of cards (plan 6.29): as many columns as fit, at least
+// 260 px each; the whole card picks it
+component TemplateGrid {
+    in property <[TemplateCard]> cards;
+    in property <int> count;
+    in property <bool> no-obs-only;
+    callback chosen(string);
+    property <length> gap: 12px;
+    property <int> cols: max(1, floor((root.width + root.gap) / (260px + root.gap)));
+    property <length> card-w: (root.width - (root.cols - 1) * root.gap) / root.cols;
+    property <length> card-h: 156px;
+    preferred-height: ceil(root.count / root.cols) * (root.card-h + root.gap) - root.gap;
+    min-height: self.preferred-height;
+    for card in root.cards: TemplateTile {
+        property <int> at: root.no-obs-only ? card.at-no-obs : card.at;
+        visible: self.at >= 0;
+        x: mod(max(self.at, 0), root.cols) * (root.card-w + root.gap);
+        y: floor(max(self.at, 0) / root.cols) * (root.card-h + root.gap);
+        width: root.card-w;
+        height: root.card-h;
+        card: card;
+        chosen => { root.chosen(card.id); }
+    }
+}
+
+// The icons a deck or page tab can wear (plan 6.30), six across, and No icon
+component TabIconGrid inherits Rectangle {
+    in property <[IconChoice]> choices;
+    callback chosen(string);
+    border-radius: Theme.radius-m;
+    border-width: 1px;
+    border-color: Theme.line-2;
+    background: Theme.surface-1;
+    drop-shadow-blur: 24px;
+    drop-shadow-color: Theme.shadow;
+    accessible-role: list;
+    accessible-label: "Icons";
+    VerticalLayout {
+        padding: 8px;
+        spacing: 6px;
+        GridLayout {
+            spacing: 4px;
+            for choice[index] in root.choices: Rectangle {
+                row: index / 6;
+                col: mod(index, 6);
+                width: 44px;
+                height: 44px;
+                border-radius: Theme.radius-s;
+                background: icon-touch.has-hover ? Theme.hover : transparent;
+                accessible-role: button;
+                accessible-label: choice.name;
+                accessible-action-default => { root.chosen(choice.name); }
+                Icon { path: choice.path; size: 20px; color: Theme.text; }
+                icon-touch := TouchArea { mouse-cursor: pointer; clicked => { root.chosen(choice.name); } }
+            }
+        }
+        MenuLine {
+            text: "No icon";
+            icon: Icons.close;
+            clicked => { root.chosen(""); }
+        }
+    }
+}
+
 component Tabs {
     in property <[string]> items;
+    in property <[string]> icons;
+    in property <[IconChoice]> icon-choices;
     in property <int> current;
     in property <string> label;
     in property <bool> editing;
@@ -789,6 +994,7 @@ component Tabs {
     callback picked(int);
     callback renamed(string);
     callback remove-asked;
+    callback icon-set(string);
     accessible-role: tab-list;
     accessible-label: root.label;
     property <int> menu-for: -1;
@@ -799,7 +1005,7 @@ component Tabs {
         alignment: start;
         for item[index] in root.items: EditTab {
             name: item;
-            icon: Icons.deck;
+            icon: index < root.icons.length && root.icons[index] != "" ? root.icons[index] : Icons.deck;
             chosen: index == root.current;
             editing: root.editing;
             renaming: root.renaming && index == root.current;
@@ -819,6 +1025,14 @@ component Tabs {
             }
         }
     }
+    deck-icons := PopupWindow {
+        x: root.menu-x;
+        y: root.menu-y;
+        TabIconGrid {
+            choices: root.icon-choices;
+            chosen(name) => { root.icon-set(name); }
+        }
+    }
     deck-menu := PopupWindow {
         x: root.menu-x;
         y: root.menu-y;
@@ -834,6 +1048,14 @@ component Tabs {
                     clicked => {
                         root.picked(root.menu-for);
                         root.renaming = true;
+                    }
+                }
+                MenuLine {
+                    text: "Change icon";
+                    icon: Icons.deck;
+                    clicked => {
+                        root.picked(root.menu-for);
+                        deck-icons.show();
                     }
                 }
                 MenuLine {
@@ -862,10 +1084,15 @@ component TabStrip {
     in-out property <bool> renaming;
     callback picked(int);
     callback moved(int, int);
-    // "sounds" or "chat": shown or hidden on phones
+    // "sounds", "chat" or a tool: shown or hidden on phones
     callback toggled(string);
+    // A short line after this tab, or this line taken away (plan 6.25)
+    callback line-added(int);
+    callback line-removed(int);
     callback renamed(string);
     callback remove-asked;
+    in property <[IconChoice]> icon-choices;
+    callback icon-set(string);
     accessible-role: tab-list;
     accessible-label: "Pages on the phone";
     property <int> menu-for: -1;
@@ -877,14 +1104,15 @@ component TabStrip {
         alignment: start;
         for item[index] in root.items: EditTab {
             name: item.name;
-            icon: item.kind == "page" ? "" : (item.hidden ? Icons.hide : (item.kind == "chat" ? Icons.chat : Icons.sound));
+            icon: item.kind == "page" || item.kind == "line" ? item.icon : item.hidden ? Icons.hide : item.kind == "chat" ? Icons.chat : item.kind == "sounds" ? Icons.sound : item.icon;
+            line: item.kind == "line";
             dim: item.hidden;
             chosen: index == root.current;
             editing: root.editing;
             renaming: root.renaming && index == root.current && item.kind == "page";
-            menu-label: "Options for " + item.name;
+            menu-label: item.kind == "line" ? "Options for this line" : "Options for " + item.name;
             accessible-role: tab;
-            accessible-label: item.name + (item.hidden ? ", hidden on phones" : "");
+            accessible-label: item.kind == "line" ? "Line" : item.name + (item.hidden ? ", hidden on phones" : "");
             accessible-item-selected: index == root.current;
             accessible-action-default => { root.picked(index); }
             picked => { root.picked(index); }
@@ -896,6 +1124,14 @@ component TabStrip {
                 root.menu-y = y - root.absolute-position.y + 4px;
                 tab-menu.show();
             }
+        }
+    }
+    page-icons := PopupWindow {
+        x: root.menu-x;
+        y: root.menu-y;
+        TabIconGrid {
+            choices: root.icon-choices;
+            chosen(name) => { root.icon-set(name); }
         }
     }
     tab-menu := PopupWindow {
@@ -927,10 +1163,28 @@ component TabStrip {
                     enabled: root.menu-for < root.items.length - 1;
                     clicked => { root.moved(root.menu-for, 1); }
                 }
-                if root.menu-item.kind != "page": MenuLine {
+                if root.menu-item.kind != "line": MenuLine {
+                    text: "Add a line after";
+                    icon: "M12 5L12 19";
+                    clicked => { root.line-added(root.menu-for); }
+                }
+                if root.menu-item.kind == "line": MenuLine {
+                    text: "Remove line";
+                    icon: Icons.close;
+                    clicked => { root.line-removed(root.menu-for); }
+                }
+                if root.menu-item.kind != "page" && root.menu-item.kind != "line": MenuLine {
                     text: root.menu-item.hidden ? "Show on phones" : "Hide on phones";
                     icon: root.menu-item.hidden ? Icons.eye : Icons.hide;
                     clicked => { root.toggled(root.menu-item.kind); }
+                }
+                if root.menu-item.kind == "page": MenuLine {
+                    text: "Change icon";
+                    icon: Icons.deck;
+                    clicked => {
+                        root.picked(root.menu-for);
+                        page-icons.show();
+                    }
                 }
                 if root.menu-item.kind == "page": MenuLine {
                     text: "Remove page";
@@ -1100,6 +1354,7 @@ component KeyEditor inherits Card {
     callback open-folder();
     callback try-key();
     callback pin();
+    callback turn-module(string, bool);
     property <bool> asking;
     // The name box shows the key's name when another key is picked, and otherwise keeps
     // what the person is typing
@@ -1113,6 +1368,32 @@ component KeyEditor inherits Card {
     }
     Subheading {
         text: "This key";
+    }
+    // Its module is switched off (plan 6.35): say so, with the fix in one click
+    if root.model.key-module-off != "": Rectangle {
+        border-radius: Theme.radius-m;
+        border-width: 1px;
+        border-color: Theme.line-2;
+        background: Theme.surface-2;
+        HorizontalLayout {
+            padding: 12px;
+            spacing: 12px;
+            VerticalLayout {
+                alignment: center;
+                horizontal-stretch: 1;
+                Strong {
+                    text: "Module off";
+                }
+                Caption {
+                    text: "Turn on " + root.model.key-module-off + " to use this key. Nothing was deleted.";
+                    wrap: word-wrap;
+                }
+            }
+            Button {
+                text: "Turn on";
+                clicked => { root.turn-module(root.model.key-module-id, true); }
+            }
+        }
     }
     VerticalLayout {
         spacing: 8px;
@@ -1494,36 +1775,75 @@ component Library inherits Card {
             clicked => { root.close(); }
         }
     }
-    TextField {
-        placeholder-text: "Find an action";
-        label: "Find an action";
-        edited(text) => { root.search(text); }
-        init => { self.focus(); }
+    // The search and the group in one row (plan 6.31): type, or narrow by group
+    HorizontalLayout {
+        spacing: 8px;
+        find := TextField {
+            horizontal-stretch: 1;
+            placeholder-text: "Find an action";
+            label: "Find an action";
+            edited(text) => { root.search(text); }
+            init => { self.focus(); }
+        }
+        Select {
+            width: 170px;
+            model: root.model.groups;
+            current-value: root.model.group;
+            selected(value) => { root.group(value); }
+        }
     }
-    Select {
-        model: root.model.groups;
-        current-value: root.model.group;
-        selected(value) => { root.group(value); }
+    Caption {
+        text: root.model.library.length == 1 ? "1 action" : root.model.library.length + " actions";
+        accessible-role: text;
     }
     ScrollView {
-        height: 340px;
+        min-height: 340px;
+        vertical-stretch: 1;
         VerticalLayout {
             spacing: 2px;
-            if root.model.library.length == 0: Hint {
-                text: "No action matches. Try another word, or another group.";
-                wrap: word-wrap;
+            if root.model.library.length == 0: VerticalLayout {
+                spacing: 8px;
+                padding-top: 8px;
+                Hint {
+                    text: "No action matches. Try another word, or all groups.";
+                    wrap: word-wrap;
+                }
+                if root.model.group != root.model.groups[0]: HorizontalLayout {
+                    alignment: start;
+                    Button {
+                        compact: true;
+                        kind: "secondary";
+                        text: "Look in all groups";
+                        clicked => { root.group(root.model.groups[0]); }
+                    }
+                }
             }
             for item in root.model.library: Rectangle {
-                height: 46px;
+                height: 52px;
                 border-radius: Theme.radius-s;
                 background: item-touch.has-hover ? Theme.hover : transparent;
                 accessible-role: button;
                 accessible-label: item.label + ", " + item.group;
                 accessible-action-default => { root.pick(item.id); }
                 HorizontalLayout {
-                    padding-left: 12px;
+                    padding-left: 8px;
                     padding-right: 12px;
-                    spacing: 8px;
+                    spacing: 12px;
+                    // The new key's icon, as it will look
+                    VerticalLayout {
+                        alignment: center;
+                        Rectangle {
+                            width: 36px;
+                            height: 36px;
+                            border-radius: Theme.radius-s;
+                            background: Theme.surface-3;
+                            Icon {
+                                path: item.icon;
+                                size: 18px;
+                                color: Theme.text;
+                            }
+                        }
+                    }
                     VerticalLayout {
                         alignment: center;
                         horizontal-stretch: 1;
@@ -1667,11 +1987,6 @@ component PanelsMenu inherits Card {
         spacing: 24px;
         alignment: start;
         Check {
-            text: "Mic";
-            checked: root.panels.mic;
-            toggled => { root.set-panel("mic", self.checked); }
-        }
-        Check {
             text: "Sounds";
             checked: root.panels.sounds;
             toggled => { root.set-panel("sounds", self.checked); }
@@ -1706,10 +2021,7 @@ component PanelStack inherits VerticalLayout {
     callback go(string);
     spacing: Theme.space-4;
     alignment: start;
-    if root.panels.mic && root.part != 1: MicCard {
-        model: root.home;
-        fix(what) => { root.fix(what); }
-    }
+    // No Mic card here (owner, 11 Dec): the mic and Mic Guard are on Home
     if root.panels.sounds && root.part != 1: SoundsPanel {
         rows: root.sounds;
         play(id) => { root.play(id); }
@@ -1745,17 +2057,22 @@ export component DeckScreen inherits Rectangle {
     callback move-tab(int, int);
     // "sounds" or "chat": shown or hidden on this deck's phones
     callback toggle-tab(string);
+    // A short line on the phone's row after this tab, or this line taken away (plan 6.25)
+    callback add-line(int);
+    callback remove-line(int);
     // Another page of the app: "sounds" or "settings"
     callback go(string);
     callback key-clicked(int);
     // The phone preview: upright, or on its side
     in-out property <bool> sideways;
+    // Normal (the keys as a grid) or the phone's preview, upright or on its side
+    in-out property <bool> phone-view;
     // The panels beside the phone (plan 6.10): the mic, sounds, what happened, the check
     in property <HomeModel> home;
     in property <[SoundRow]> sounds;
     in property <DeckPanels> panels;
     property <bool> panels-menu;
-    property <bool> any-panel: root.panels.mic || root.panels.sounds || (root.panels.check && root.home.uses-obs);
+    property <bool> any-panel: root.panels.sounds || (root.panels.check && root.home.uses-obs);
     // Beside the phone while there is room for a panel of 320 px next to it
     property <bool> panels-beside: !root.panels.below && root.width - 2 * Theme.side(root.width) - (root.sideways ? 560px : 290px) - 24px >= 320px;
     callback set-panel(string, bool);
@@ -1774,6 +2091,7 @@ export component DeckScreen inherits Rectangle {
     callback library-group(string);
     callback library-pick(string);
     callback library-close();
+    callback turn-module(string, bool);
     callback set-label(string);
     callback set-color(string);
     callback set-icon(string);
@@ -1791,6 +2109,10 @@ export component DeckScreen inherits Rectangle {
     callback remove-key();
     callback add-page();
     callback rename-page(string);
+    callback set-page-icon(string);
+    // Normal view: open this key in Edit deck
+    callback key-open(int);
+    callback set-deck-icon(string);
     callback remove-page();
     callback add-deck();
     callback rename-deck(string);
@@ -1983,16 +2305,48 @@ export component DeckScreen inherits Rectangle {
                 }
             }
 
-            // The one row (plan 6.1), as on the phone: the pages (with Sounds and Chat), a
-            // short line, then the decks; it scrolls sideways when it's wider than the page
+            // Two levels (plan 6.30): the decks on top, then the chosen deck's pages (with
+            // Sounds and Chat) underneath; each row scrolls sideways when it's wider than the page
+            if !root.model.in-folder: HorizontalLayout {
+                spacing: 12px;
+                Flickable {
+                    height: 40px;
+                    horizontal-stretch: 1;
+                    viewport-width: max(self.width, deck-row.preferred-width);
+                    deck-row := HorizontalLayout {
+                        alignment: start;
+                        Tabs {
+                            label: "Decks";
+                            items: root.model.decks;
+                            current: root.model.deck;
+                            editing: root.model.editing;
+                            picked(index) => { root.deck-picked(index); }
+                            renaming <=> root.renaming-deck;
+                            renamed(text) => { root.rename-deck(text); }
+                            icons: root.model.deck-icons;
+                            icon-choices: root.model.tab-icons;
+                            icon-set(name) => { root.set-deck-icon(name); }
+                            remove-asked => { root.asking-deck = true; }
+                        }
+                    }
+                }
+                if root.model.editing: VerticalLayout {
+                    alignment: center;
+                    Button {
+                        compact: true;
+                        text: root.picking-template ? "Close" : "New deck";
+                        icon: root.picking-template ? "" : "M12 5v14 M5 12h14";
+                        clicked => { root.picking-template = !root.picking-template; }
+                    }
+                }
+            }
             HorizontalLayout {
                 spacing: 12px;
                 Flickable {
                     height: 40px;
                     horizontal-stretch: 1;
-                    viewport-width: max(self.width, one-row.preferred-width);
-                    one-row := HorizontalLayout {
-                        spacing: 12px;
+                    viewport-width: max(self.width, page-row.preferred-width);
+                    page-row := HorizontalLayout {
                         alignment: start;
                         TabStrip {
                             items: root.model.tabs;
@@ -2002,26 +2356,14 @@ export component DeckScreen inherits Rectangle {
                             picked(index) => { root.tab-picked(index); }
                             moved(index, by) => { root.move-tab(index, by); }
                             toggled(kind) => { root.toggle-tab(kind); }
+                            line-added(index) => { root.add-line(index); }
+                            line-removed(index) => { root.remove-line(index); }
                             pages: root.model.pages.length;
                             renaming <=> root.renaming-page;
                             renamed(text) => { root.rename-page(text); }
+                            icon-choices: root.model.tab-icons;
+                            icon-set(name) => { root.set-page-icon(name); }
                             remove-asked => { root.remove-page(); }
-                        }
-                        if !root.model.in-folder: Rectangle {
-                            width: 1px;
-                            height: 22px;
-                            y: (parent.height - self.height) / 2;
-                            background: Theme.line-2;
-                        }
-                        if !root.model.in-folder: Tabs {
-                            label: "Decks";
-                            items: root.model.decks;
-                            current: root.model.deck;
-                            editing: root.model.editing;
-                            picked(index) => { root.deck-picked(index); }
-                            renaming <=> root.renaming-deck;
-                            renamed(text) => { root.rename-deck(text); }
-                            remove-asked => { root.asking-deck = true; }
                         }
                     }
                 }
@@ -2034,7 +2376,7 @@ export component DeckScreen inherits Rectangle {
                         clicked => { root.add-page(); }
                     }
                 }
-                if root.model.editing: VerticalLayout {
+                if root.model.editing && root.model.in-folder: VerticalLayout {
                     alignment: center;
                     Button {
                         compact: true;
@@ -2050,8 +2392,8 @@ export component DeckScreen inherits Rectangle {
                 border-color: Theme.line-2;
                 background: Theme.surface-1;
                 VerticalLayout {
-                    padding: 16px;
-                    spacing: 8px;
+                    padding: 20px;
+                    spacing: 16px;
                     HorizontalLayout {
                         spacing: 12px;
                         VerticalLayout {
@@ -2073,84 +2415,40 @@ export component DeckScreen inherits Rectangle {
                             }
                         }
                     }
+                    // The name and the filter in one row (plan 6.29)
                     HorizontalLayout {
-                        spacing: 12px;
-                        Label {
-                            text: "Name your deck";
-                            vertical-alignment: center;
-                        }
+                        spacing: 16px;
                         TextField {
                             horizontal-stretch: 1;
-                            placeholder-text: "The template's name";
+                            placeholder-text: "Name your deck (or keep the template's name)";
                             text <=> root.new-name;
                             label: "Name your deck";
                         }
-                    }
-                    Check {
-                        text: "Only decks that work without OBS";
-                        checked <=> root.no-obs-only;
-                    }
-                    for card in root.model.templates: VerticalLayout {
-                        visible: !root.no-obs-only || !card.obs || card.heading != "";
-                        height: self.visible ? self.preferred-height : 0;
-                        spacing: 4px;
-                        if card.heading != "": VerticalLayout {
-                            padding-top: Theme.space-3;
-                            LabelStrong {
-                                text: card.heading;
-                                accessible-role: text;
+                        VerticalLayout {
+                            alignment: center;
+                            Check {
+                                text: "Only decks that work without OBS";
+                                checked <=> root.no-obs-only;
                             }
                         }
-                        Rectangle {
-                            visible: !root.no-obs-only || !card.obs;
-                            height: self.visible ? self.preferred-height : 0;
-                            border-radius: Theme.radius-s;
-                            background: pick.has-hover ? Theme.surface-2 : transparent;
-                            accessible-role: button;
-                            accessible-label: card.name + ": " + card.line;
-                            accessible-action-default => {
+                    }
+                    for group in root.model.templates: VerticalLayout {
+                        property <int> count: root.no-obs-only ? group.count-no-obs : group.count;
+                        visible: self.count > 0;
+                        height: self.visible ? self.preferred-height : 0;
+                        spacing: 10px;
+                        LabelStrong {
+                            text: group.heading;
+                            accessible-role: text;
+                        }
+                        TemplateGrid {
+                            cards: group.cards;
+                            count: parent.count;
+                            no-obs-only: root.no-obs-only;
+                            chosen(id) => {
                                 root.picking-template = false;
-                                root.add-deck-from(card.id, root.new-name);
+                                root.add-deck-from(id, root.new-name);
                                 root.new-name = "";
-                            }
-                            HorizontalLayout {
-                                padding: 8px;
-                                spacing: 12px;
-                                VerticalLayout {
-                                    spacing: 2px;
-                                    horizontal-stretch: 1;
-                                    Strong {
-                                        text: card.name;
-                                    }
-                                    Label {
-                                        text: card.line;
-                                        wrap: word-wrap;
-                                    }
-                                    if card.preview != "": Caption {
-                                        text: card.preview;
-                                        wrap: word-wrap;
-                                    }
-                                }
-                                VerticalLayout {
-                                    alignment: center;
-                                    Button {
-                                        compact: true;
-                                        kind: "secondary";
-                                        text: "Use";
-                                        clicked => {
-                                            root.picking-template = false;
-                                            root.add-deck-from(card.id, root.new-name);
-                                            root.new-name = "";
-                                        }
-                                    }
-                                }
-                            }
-                            pick := TouchArea {
-                                clicked => {
-                                    root.picking-template = false;
-                                    root.add-deck-from(card.id, root.new-name);
-                                    root.new-name = "";
-                                }
                             }
                         }
                     }
@@ -2337,9 +2635,12 @@ export component DeckScreen inherits Rectangle {
                     spacing: 12px;
                     Segmented {
                         label: "How the phone is held";
-                        choices: ["Upright", "Sideways"];
-                        picked: root.sideways ? 1 : 0;
-                        pick(index) => { root.sideways = index == 1; }
+                        choices: ["Normal", "Upright", "Sideways"];
+                        picked: !root.phone-view ? 0 : root.sideways ? 2 : 1;
+                        pick(index) => {
+                            root.phone-view = index > 0;
+                            root.sideways = index == 2;
+                        }
                     }
                     Button {
                         compact: true;
@@ -2364,7 +2665,17 @@ export component DeckScreen inherits Rectangle {
                 }
                 HorizontalLayout {
                     spacing: Theme.space-6;
-                    VerticalLayout {
+                    // Normal (owner, 11 Dec): the keys as a plain grid, each one a click from its editor
+                    if !root.phone-view: VerticalLayout {
+                        alignment: start;
+                        horizontal-stretch: 1;
+                        KeyGrid {
+                            keys: root.model.keys;
+                            editing: false;
+                            clicked(index) => { root.key-open(index); }
+                        }
+                    }
+                    if root.phone-view: VerticalLayout {
                         alignment: start;
                         horizontal-stretch: 0;
                         PhonePreview {
@@ -2598,6 +2909,7 @@ export component DeckScreen inherits Rectangle {
                         }
                         if !root.model.library-open && root.model.selected >= 0: KeyEditor {
                             model: root.model;
+                            turn-module(id, on) => { root.turn-module(id, on); }
                             set-label(text) => { root.set-label(text); }
                             set-color(name) => { root.set-color(name); }
                             set-icon(name) => { root.set-icon(name); }
