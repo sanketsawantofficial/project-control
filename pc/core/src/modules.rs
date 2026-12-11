@@ -186,3 +186,19 @@ pub fn module_of_use(used: &str) -> &'static str {
         _ => "core",
     }
 }
+
+/// Whether a deck template shows (plan 6.35): any of its uses' modules is on; one with no
+/// uses (Start empty) always shows.
+pub fn template_shows(settings: &Settings, uses: &[&str]) -> bool {
+    uses.is_empty() || uses.iter().any(|used| is_on(settings, module_of_use(used)))
+}
+
+/// Whether a deck's extra tab shows (plan 6.35): Sounds with the Sounds module, Chat with
+/// Streaming's Chat switch.
+pub fn shows_tab(settings: &Settings, tab: &str) -> bool {
+    match tab {
+        "sounds" => is_on(settings, "sounds"),
+        "chat" => shows(settings, "chat"),
+        _ => true,
+    }
+}

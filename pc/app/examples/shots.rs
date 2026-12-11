@@ -575,6 +575,12 @@ fn main() {
         settings.text_size = 110;
     }
     camera.shoot("settings-modules-off", &trimmed, 1280, 2000);
+    // Streaming switched off (plan 6.35): its keys stay and say "Module off"
+    let mut no_streaming = engine.snapshot();
+    std::sync::Arc::make_mut(&mut no_streaming.settings).modules_off = vec!["streaming".into()];
+    camera.window.set_page("deck".into());
+    camera.shoot("deck-module-off", &no_streaming, 1280, 800);
+    camera.window.set_page("settings".into());
     camera.window.set_settings_category(0);
     camera.window.set_page("home".into());
     slint::platform::update_timers_and_animations();

@@ -1528,7 +1528,8 @@ export component AppWindow inherits Window {
                         selected: root.page == "deck";
                         clicked => { root.page = "deck"; }
                     }
-                    NavItem {
+                    // Hidden while the Sounds module is off (plan 6.35)
+                    if root.settings.show-sounds: NavItem {
                         label: "Sounds";
                         icon: Icons.sound;
                         narrow: root.narrow;
@@ -1740,6 +1741,7 @@ export component AppWindow inherits Window {
                 // Comes in with a short fade (plan 4.6); at once with Reduce motion or Light effects
                 opacity: 0;
                 init => { self.opacity = 1; }
+                turn-module(id, on) => { root.turn-module(id, on); }
                 sideways <=> root.deck-sideways;
                 phone-view <=> root.deck-phone-view;
                 animate opacity { duration: Theme.calm; easing: cubic-bezier(0.05, 0.7, 0.1, 1.0); }

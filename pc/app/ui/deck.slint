@@ -113,6 +113,9 @@ export struct DeckModel {
     selected: int,
     // The picked key's id and its step shown: the editor's boxes refresh when these change
     key-id: string,
+    // The switched-off module the picked key needs (plan 6.35), by name; "" when none
+    key-module-off: string,
+    key-module-id: string,
     key-label: string,
     key-color: string,
     // The icon picked by name, or "" for the action's own
@@ -1181,6 +1184,7 @@ component KeyEditor inherits Card {
     callback open-folder();
     callback try-key();
     callback pin();
+    callback turn-module(string, bool);
     property <bool> asking;
     // The name box shows the key's name when another key is picked, and otherwise keeps
     // what the person is typing
@@ -1194,6 +1198,32 @@ component KeyEditor inherits Card {
     }
     Subheading {
         text: "This key";
+    }
+    // Its module is switched off (plan 6.35): say so, with the fix in one click
+    if root.model.key-module-off != "": Rectangle {
+        border-radius: Theme.radius-m;
+        border-width: 1px;
+        border-color: Theme.line-2;
+        background: Theme.surface-2;
+        HorizontalLayout {
+            padding: 12px;
+            spacing: 12px;
+            VerticalLayout {
+                alignment: center;
+                horizontal-stretch: 1;
+                Strong {
+                    text: "Module off";
+                }
+                Caption {
+                    text: "Turn on " + root.model.key-module-off + " to use this key. Nothing was deleted.";
+                    wrap: word-wrap;
+                }
+            }
+            Button {
+                text: "Turn on";
+                clicked => { root.turn-module(root.model.key-module-id, true); }
+            }
+        }
     }
     VerticalLayout {
         spacing: 8px;
@@ -1849,6 +1879,7 @@ export component DeckScreen inherits Rectangle {
     callback library-group(string);
     callback library-pick(string);
     callback library-close();
+    callback turn-module(string, bool);
     callback set-label(string);
     callback set-color(string);
     callback set-icon(string);
@@ -2708,6 +2739,7 @@ export component DeckScreen inherits Rectangle {
                         }
                         if !root.model.library-open && root.model.selected >= 0: KeyEditor {
                             model: root.model;
+                            turn-module(id, on) => { root.turn-module(id, on); }
                             set-label(text) => { root.set-label(text); }
                             set-color(name) => { root.set-color(name); }
                             set-icon(name) => { root.set-icon(name); }
