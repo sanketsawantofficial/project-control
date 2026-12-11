@@ -1983,16 +1983,45 @@ export component DeckScreen inherits Rectangle {
                 }
             }
 
-            // The one row (plan 6.1), as on the phone: the pages (with Sounds and Chat), a
-            // short line, then the decks; it scrolls sideways when it's wider than the page
+            // Two levels (plan 6.30): the decks on top, then the chosen deck's pages (with
+            // Sounds and Chat) underneath; each row scrolls sideways when it's wider than the page
+            if !root.model.in-folder: HorizontalLayout {
+                spacing: 12px;
+                Flickable {
+                    height: 40px;
+                    horizontal-stretch: 1;
+                    viewport-width: max(self.width, deck-row.preferred-width);
+                    deck-row := HorizontalLayout {
+                        alignment: start;
+                        Tabs {
+                            label: "Decks";
+                            items: root.model.decks;
+                            current: root.model.deck;
+                            editing: root.model.editing;
+                            picked(index) => { root.deck-picked(index); }
+                            renaming <=> root.renaming-deck;
+                            renamed(text) => { root.rename-deck(text); }
+                            remove-asked => { root.asking-deck = true; }
+                        }
+                    }
+                }
+                if root.model.editing: VerticalLayout {
+                    alignment: center;
+                    Button {
+                        compact: true;
+                        text: root.picking-template ? "Close" : "New deck";
+                        icon: root.picking-template ? "" : "M12 5v14 M5 12h14";
+                        clicked => { root.picking-template = !root.picking-template; }
+                    }
+                }
+            }
             HorizontalLayout {
                 spacing: 12px;
                 Flickable {
                     height: 40px;
                     horizontal-stretch: 1;
-                    viewport-width: max(self.width, one-row.preferred-width);
-                    one-row := HorizontalLayout {
-                        spacing: 12px;
+                    viewport-width: max(self.width, page-row.preferred-width);
+                    page-row := HorizontalLayout {
                         alignment: start;
                         TabStrip {
                             items: root.model.tabs;
@@ -2007,22 +2036,6 @@ export component DeckScreen inherits Rectangle {
                             renamed(text) => { root.rename-page(text); }
                             remove-asked => { root.remove-page(); }
                         }
-                        if !root.model.in-folder: Rectangle {
-                            width: 1px;
-                            height: 22px;
-                            y: (parent.height - self.height) / 2;
-                            background: Theme.line-2;
-                        }
-                        if !root.model.in-folder: Tabs {
-                            label: "Decks";
-                            items: root.model.decks;
-                            current: root.model.deck;
-                            editing: root.model.editing;
-                            picked(index) => { root.deck-picked(index); }
-                            renaming <=> root.renaming-deck;
-                            renamed(text) => { root.rename-deck(text); }
-                            remove-asked => { root.asking-deck = true; }
-                        }
                     }
                 }
                 if root.model.editing && !root.model.in-folder: VerticalLayout {
@@ -2034,7 +2047,7 @@ export component DeckScreen inherits Rectangle {
                         clicked => { root.add-page(); }
                     }
                 }
-                if root.model.editing: VerticalLayout {
+                if root.model.editing && root.model.in-folder: VerticalLayout {
                     alignment: center;
                     Button {
                         compact: true;
