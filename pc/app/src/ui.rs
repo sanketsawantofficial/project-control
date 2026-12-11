@@ -826,9 +826,14 @@ fn settings_model(view: &View) -> SettingsModel {
                     name: deck_core::deck::use_name(id).into(),
                     on: settings.uses.iter().any(|u| u == id),
                     icon: module_icon(id).into(),
-                    line: deck_core::modules::module(id)
-                        .map_or("", |module| module.line)
-                        .into(),
+                    // "Work" stands for Work and meetings on the small card
+                    line: if *id == "work" {
+                        "Meetings, calls, focus and reminders".into()
+                    } else {
+                        deck_core::modules::module(id)
+                            .map_or("", |module| module.line)
+                            .into()
+                    },
                 })
                 .collect(),
         ),

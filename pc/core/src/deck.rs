@@ -547,7 +547,7 @@ pub const USES: [&str; 7] = [
 /// A use in words.
 pub fn use_name(id: &str) -> &'static str {
     match id {
-        "work" => "Work and meetings",
+        "work" => "Work",
         "editing" => "Editing",
         "sounds" => "Sounds",
         "streaming" => "Streaming",

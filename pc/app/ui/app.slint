@@ -645,11 +645,11 @@ component FirstRun inherits Rectangle {
         triggered => { root.finding = false; }
     }
     Rectangle {
-        width: min(600px, root.width - 48px);
+        width: min(680px, root.width - 48px);
         height: min(box.preferred-height, root.height - 48px);
         border-radius: Theme.radius-l;
         border-width: 1px;
-        border-color: Theme.accent-line;
+        border-color: Theme.line-2;
         background: Theme.dialog;
         drop-shadow-offset-y: 24px;
         drop-shadow-blur: Theme.light ? 0px : 48px;
@@ -657,15 +657,15 @@ component FirstRun inherits Rectangle {
         accessible-role: groupbox;
         accessible-label: "Step " + (root.step + 1) + " of 4";
         box := VerticalLayout {
-            padding: 24px;
-            spacing: 16px;
+            padding: 32px;
+            spacing: 24px;
             VerticalLayout {
-                spacing: 16px;
+                spacing: 24px;
                 // Where you are: four steps, each named, done ones ticked
                 HorizontalLayout {
-                    spacing: 8px;
+                    spacing: 10px;
                     for name[index] in ["What it's for", "Pair your phone", "Starting deck", "Try it"]: Rectangle {
-                        height: 26px;
+                        height: 32px;
                         border-radius: self.height / 2;
                         background: index == root.step ? Theme.accent-soft : transparent;
                         border-width: 1px;
@@ -713,38 +713,62 @@ component FirstRun inherits Rectangle {
                 // The modules (plan 6.35): Core and Safety always on, then six cards, three to
                 // a row, in the modules' order. Nothing picked keeps every module on.
                 if root.step == 0: HorizontalLayout {
-                    spacing: 8px;
-                    for name in ["Core", "Safety"]: Rectangle {
-                        height: 36px;
+                    spacing: 12px;
+                    for item in [
+                        { name: "Core", line: "Deck, phones, Home", icon: "M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z" },
+                        { name: "Safety", line: "Panic, Mic Guard, the check", icon: "M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z" },
+                    ]: Rectangle {
+                        height: 56px;
                         horizontal-stretch: 1;
-                        border-radius: Theme.radius-s;
+                        border-radius: Theme.radius-m;
+                        border-width: 1px;
+                        border-color: Theme.line;
                         background: Theme.surface-2;
                         accessible-role: text;
-                        accessible-label: name + ", always on";
-                        Text {
-                            text: "✓ " + name + " · always on";
-                            font-size: Theme.type-caption;
-                            font-weight: 600;
-                            color: Theme.text-3;
-                            horizontal-alignment: center;
-                            vertical-alignment: center;
+                        accessible-label: item.name + ", always on: " + item.line;
+                        HorizontalLayout {
+                            padding-left: 16px;
+                            padding-right: 16px;
+                            spacing: 12px;
+                            Icon {
+                                y: (parent.height - self.height) / 2;
+                                path: item.icon;
+                                size: 18px;
+                                color: Theme.text-2;
+                            }
+                            VerticalLayout {
+                                alignment: center;
+                                horizontal-stretch: 1;
+                                Strong {
+                                    text: item.name;
+                                    overflow: elide;
+                                }
+                                Caption {
+                                    text: item.line;
+                                    overflow: elide;
+                                }
+                            }
+                            Caption {
+                                text: "Always on";
+                                vertical-alignment: center;
+                            }
                         }
                     }
                 }
                 if root.step == 0: Rectangle {
-                    property <length> tile: (self.width - 16px) / 3;
-                    height: 2 * 76px + 8px;
+                    property <length> tile: (self.width - 24px) / 3;
+                    height: 2 * 100px + 12px;
                     for choice[index] in root.settings.uses: Rectangle {
                         property <int> slot: choice.id == "streaming" ? 0 : choice.id == "sounds" ? 1 : choice.id == "gaming" ? 2 : choice.id == "work" ? 3 : choice.id == "editing" ? 4 : choice.id == "everyday" ? 5 : -1;
                         visible: self.slot >= 0;
-                        x: mod(max(self.slot, 0), 3) * (parent.tile + 8px);
-                        y: floor(max(self.slot, 0) / 3) * 84px;
+                        x: mod(max(self.slot, 0), 3) * (parent.tile + 12px);
+                        y: floor(max(self.slot, 0) / 3) * 112px;
                         width: parent.tile;
-                        height: 76px;
-                        border-radius: Theme.radius-s;
-                        border-width: 1px;
-                        border-color: choice.on ? Theme.link : Theme.line-2;
-                        background: choice.on ? Theme.accent-soft : use-touch.has-hover ? Theme.hover : Theme.surface-1;
+                        height: 100px;
+                        border-radius: Theme.radius-m;
+                        border-width: choice.on ? 2px : 1px;
+                        border-color: choice.on ? Theme.accent : use-touch.has-hover ? Theme.line-strong : Theme.line;
+                        background: use-touch.has-hover ? Theme.surface-3 : Theme.surface-2;
                         accessible-role: checkbox;
                         accessible-checked: choice.on;
                         accessible-label: choice.name;
@@ -755,30 +779,38 @@ component FirstRun inherits Rectangle {
                             clicked => { root.toggle-use(choice.id); }
                         }
                         VerticalLayout {
-                            padding: 10px;
-                            spacing: 6px;
-                            alignment: center;
+                            padding: 16px;
+                            spacing: 8px;
+                            alignment: start;
                             HorizontalLayout {
-                                spacing: 8px;
+                                spacing: 10px;
                                 Icon {
+                                    y: (parent.height - self.height) / 2;
                                     path: choice.icon;
                                     size: 18px;
                                     color: choice.on ? Theme.link : Theme.text-2;
                                 }
-                                Text {
+                                Strong {
                                     text: choice.name;
-                                    font-size: Theme.type-label;
-                                    font-weight: 600;
-                                    color: choice.on ? Theme.link : Theme.text;
                                     overflow: elide;
                                     vertical-alignment: center;
                                     horizontal-stretch: 1;
                                 }
-                                Text {
-                                    text: choice.on ? "✓" : "";
-                                    font-size: Theme.type-label;
-                                    color: Theme.link;
-                                    vertical-alignment: center;
+                                // A real check box: filled with a tick when picked, never colour alone
+                                Rectangle {
+                                    width: 20px;
+                                    height: 20px;
+                                    y: (parent.height - self.height) / 2;
+                                    border-radius: Theme.radius-xs;
+                                    border-width: choice.on ? 0px : 1.5px;
+                                    border-color: Theme.line-strong;
+                                    background: choice.on ? Theme.accent : Theme.sunken;
+                                    if choice.on: Icon {
+                                        path: Icons.check;
+                                        size: 14px;
+                                        stroke: 2.4px;
+                                        color: Theme.on-solid;
+                                    }
                                 }
                             }
                             Text {
@@ -787,7 +819,7 @@ component FirstRun inherits Rectangle {
                                 color: Theme.text-2;
                                 wrap: word-wrap;
                                 overflow: elide;
-                                max-height: 32px;
+                                max-height: 36px;
                             }
                         }
                     }
@@ -796,7 +828,7 @@ component FirstRun inherits Rectangle {
                     text: "You can change this any time in Settings.";
                 }
                 if root.step == 0 && root.settings.streaming: VerticalLayout {
-                    spacing: 12px;
+                    spacing: 16px;
                     SetupCard {
                         ok: root.settings.uses-obs && root.settings.obs-connected;
                         waiting: root.finding;
@@ -893,7 +925,7 @@ component FirstRun inherits Rectangle {
                     spacing: 0px;
                     for card[index] in root.starting-decks: VerticalLayout {
                         if root.all-decks || index < 3 || card.name == root.deck-now: VerticalLayout {
-                            padding-bottom: 8px;
+                            padding-bottom: 12px;
                             Rectangle {
                                 property <bool> on: card.name == root.deck-now;
                                 border-radius: Theme.radius-m;
@@ -908,10 +940,10 @@ component FirstRun inherits Rectangle {
                                     clicked => { root.pick-deck(card.id); }
                                 }
                                 HorizontalLayout {
-                                    padding: 12px;
+                                    padding: 16px;
                                     spacing: 12px;
                                     VerticalLayout {
-                                        spacing: 2px;
+                                        spacing: 4px;
                                         horizontal-stretch: 1;
                                         Strong {
                                             text: card.name;

@@ -337,8 +337,8 @@ component ModuleTile inherits Rectangle {
     callback finer-toggled(string, bool);
     border-radius: Theme.radius-m;
     border-width: 1px;
-    border-color: root.card.on && !root.card.locked ? Theme.accent-line : Theme.line;
-    background: root.card.on && !root.card.locked ? Theme.accent-soft : Theme.surface-2;
+    border-color: Theme.line;
+    background: Theme.surface-2;
     VerticalLayout {
         padding-bottom: root.card.on && root.card.finer.length > 0 ? 8px : 0px;
         HorizontalLayout {
@@ -351,7 +351,7 @@ component ModuleTile inherits Rectangle {
                 height: 36px;
                 y: (parent.height - self.height) / 2;
                 border-radius: Theme.radius-s;
-                background: Theme.surface-3;
+                background: root.card.on && !root.card.locked ? Theme.accent-soft : Theme.surface-3;
                 Icon {
                     path: root.card.icon;
                     size: 20px;
@@ -386,9 +386,14 @@ component ModuleTile inherits Rectangle {
                 toggled(on) => { root.toggled(on); }
             }
         }
+        if root.card.on && root.card.finer.length > 0: Rectangle {
+            height: 1px;
+            background: Theme.line;
+        }
         if root.card.on: VerticalLayout {
             padding-left: 64px;
             padding-right: 12px;
+            padding-top: 4px;
             for switch in root.card.finer: HorizontalLayout {
                 height: 48px;
                 spacing: 12px;
