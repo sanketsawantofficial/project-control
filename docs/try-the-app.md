@@ -149,6 +149,7 @@ What to try on your laptop and phone, and what to tell me. About 30 minutes.
 106. **Vertical keys:** Edit deck › add **Vertical: switch scene**, pick a vertical scene: the key is named **V: …** and shows no icon. Give it an icon in the editor: it shows.
 107. **The orange:** main buttons (Add a phone, Add a sound) are bright amber with dark words. In **Normal**, clicking a key opens it in Edit deck; it never presses it.
 108. **Modules:** Settings › Your setup › **Modules** shows eight cards. Core and Safety say **Always on**. Switch **Gaming** off and on again: nothing you made is lost. Under Streaming, the OBS Studio, Chat and Show plan switches still work as before; under Safety, Mic Guard has its own switch.
+109. **First run's modules:** Settings › Remove and reset › Start over. Step 1 shows Core and Safety as always on and six module cards. Pick Streaming and Sounds, finish, then open Settings › Modules: only those two (and Core, Safety) are on. Start over again and press **Skip setup**: every module stays on.
 
 ## Tell me
 

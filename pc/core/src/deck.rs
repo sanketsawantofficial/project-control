@@ -534,10 +534,11 @@ pub const DEFAULT_DECK_PANELS: [&str; 1] = ["mic"];
 
 pub const MODULES: [&str; 5] = ["chat", "plan", "alerts", "games", "shortcuts"];
 
-pub const USES: [&str; 6] = [
+pub const USES: [&str; 7] = [
     "work",
     "editing",
     "streaming",
+    "sounds",
     "gaming",
     "everyday",
     "presenting",
@@ -546,8 +547,9 @@ pub const USES: [&str; 6] = [
 /// A use in words.
 pub fn use_name(id: &str) -> &'static str {
     match id {
-        "work" => "Work",
+        "work" => "Work and meetings",
         "editing" => "Editing",
+        "sounds" => "Sounds",
         "streaming" => "Streaming",
         "gaming" => "Gaming",
         "everyday" => "Everyday",
@@ -555,7 +557,9 @@ pub fn use_name(id: &str) -> &'static str {
     }
 }
 
-/// Picks or unpicks a use, keeping [`USES`]'s order; OBS follows Streaming.
+/// Picks or unpicks a use, keeping [`USES`]'s order; OBS follows Streaming. The first
+/// run's module cards (plan 6.35): once anything is picked, the modules not picked are
+/// off; with nothing picked (or setup skipped) every module stays on.
 pub fn toggle_use(settings: &mut Settings, id: &str) {
     if !USES.contains(&id) {
         return;
@@ -572,6 +576,20 @@ pub fn toggle_use(settings: &mut Settings, id: &str) {
         .map(|u| u.to_string())
         .collect();
     settings.use_obs = settings.uses.iter().any(|u| u == "streaming");
+    let picked: Vec<&str> = settings
+        .uses
+        .iter()
+        .map(|u| crate::modules::module_of_use(u))
+        .collect();
+    settings.modules_off = if picked.is_empty() {
+        Vec::new()
+    } else {
+        crate::modules::MODULES
+            .iter()
+            .filter(|m| !m.always_on && !picked.contains(&m.id))
+            .map(|m| m.id.to_string())
+            .collect()
+    };
 }
 
 /// Everything in the deck file.

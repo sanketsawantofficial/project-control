@@ -627,7 +627,6 @@ component FirstRun inherits Rectangle {
     property <bool> obs-ok: !root.settings.streaming || root.settings.obs-connected;
     property <bool> picked: root.settings.picked-any;
     // Three choices in sight per step (plan 6.5): the rest wait behind "More"
-    property <bool> more-uses;
     property <bool> all-decks;
     callback use-obs(bool);
     callback toggle-use(string);
@@ -706,22 +705,42 @@ component FirstRun inherits Rectangle {
                         color: Theme.text;
                     }
                     Muted {
-                        text: root.step == 0 ? "Pick one or more. Change it any time." : root.step == 1 ? "Any Android phone with Android 6 or newer." : root.step == 2 ? "A ready set of keys. Change anything later." : "Your first real tap: the phone runs your deck.";
+                        text: root.step == 0 ? "Pick the modules you want. The rest stay out of your way." : root.step == 1 ? "Any Android phone with Android 6 or newer." : root.step == 2 ? "A ready set of keys. Change anything later." : "Your first real tap: the phone runs your deck.";
                         wrap: word-wrap;
                     }
                 }
                 // 1. What it's for; with Streaming, OBS Studio: Find it for me
-                // Equal tiles, three to a row: Work, Streaming, Gaming; More adds a second row
+                // The modules (plan 6.35): Core and Safety always on, then six cards, three to
+                // a row, in the modules' order. Nothing picked keeps every module on.
+                if root.step == 0: HorizontalLayout {
+                    spacing: 8px;
+                    for name in ["Core", "Safety"]: Rectangle {
+                        height: 36px;
+                        horizontal-stretch: 1;
+                        border-radius: Theme.radius-s;
+                        background: Theme.surface-2;
+                        accessible-role: text;
+                        accessible-label: name + ", always on";
+                        Text {
+                            text: "✓ " + name + " · always on";
+                            font-size: Theme.type-caption;
+                            font-weight: 600;
+                            color: Theme.text-3;
+                            horizontal-alignment: center;
+                            vertical-alignment: center;
+                        }
+                    }
+                }
                 if root.step == 0: Rectangle {
                     property <length> tile: (self.width - 16px) / 3;
-                    height: root.more-uses ? 104px : 48px;
+                    height: 2 * 76px + 8px;
                     for choice[index] in root.settings.uses: Rectangle {
-                        property <int> slot: root.more-uses ? index : choice.id == "work" ? 0 : choice.id == "streaming" ? 1 : choice.id == "gaming" ? 2 : -1;
+                        property <int> slot: choice.id == "streaming" ? 0 : choice.id == "sounds" ? 1 : choice.id == "gaming" ? 2 : choice.id == "work" ? 3 : choice.id == "editing" ? 4 : choice.id == "everyday" ? 5 : -1;
                         visible: self.slot >= 0;
                         x: mod(max(self.slot, 0), 3) * (parent.tile + 8px);
-                        y: floor(max(self.slot, 0) / 3) * 56px;
+                        y: floor(max(self.slot, 0) / 3) * 84px;
                         width: parent.tile;
-                        height: 48px;
+                        height: 76px;
                         border-radius: Theme.radius-s;
                         border-width: 1px;
                         border-color: choice.on ? Theme.link : Theme.line-2;
@@ -729,27 +748,52 @@ component FirstRun inherits Rectangle {
                         accessible-role: checkbox;
                         accessible-checked: choice.on;
                         accessible-label: choice.name;
+                        accessible-description: choice.line;
                         accessible-action-default => { root.toggle-use(choice.id); }
                         use-touch := TouchArea {
                             mouse-cursor: pointer;
                             clicked => { root.toggle-use(choice.id); }
                         }
-                        Text {
-                            text: (choice.on ? "✓ " : "") + choice.name;
-                            font-size: Theme.type-label;
-                            font-weight: 600;
-                            color: choice.on ? Theme.link : Theme.text-2;
-                            horizontal-alignment: center;
-                            vertical-alignment: center;
+                        VerticalLayout {
+                            padding: 10px;
+                            spacing: 6px;
+                            alignment: center;
+                            HorizontalLayout {
+                                spacing: 8px;
+                                Icon {
+                                    path: choice.icon;
+                                    size: 18px;
+                                    color: choice.on ? Theme.link : Theme.text-2;
+                                }
+                                Text {
+                                    text: choice.name;
+                                    font-size: Theme.type-label;
+                                    font-weight: 600;
+                                    color: choice.on ? Theme.link : Theme.text;
+                                    overflow: elide;
+                                    vertical-alignment: center;
+                                    horizontal-stretch: 1;
+                                }
+                                Text {
+                                    text: choice.on ? "✓" : "";
+                                    font-size: Theme.type-label;
+                                    color: Theme.link;
+                                    vertical-alignment: center;
+                                }
+                            }
+                            Text {
+                                text: choice.line;
+                                font-size: Theme.type-caption;
+                                color: Theme.text-2;
+                                wrap: word-wrap;
+                                overflow: elide;
+                                max-height: 32px;
+                            }
                         }
                     }
                 }
-                if root.step == 0 && !root.more-uses: HorizontalLayout {
-                    alignment: start;
-                    LinkButton {
-                        text: "More: editing, everyday, presenting";
-                        clicked => { root.more-uses = true; }
-                    }
+                if root.step == 0: Caption {
+                    text: "You can change this any time in Settings.";
                 }
                 if root.step == 0 && root.settings.streaming: VerticalLayout {
                     spacing: 12px;
