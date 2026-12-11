@@ -20,7 +20,7 @@ What to try on your laptop and phone, and what to tell me. About 30 minutes.
 8. **Mic Guard with OBS open:** Settings › Mic Guard, turn it on. Mute the mic in OBS and talk: the phone turns red and buzzes.
 9. **Mic Guard with OBS closed:** close OBS. Mute the mic in Windows (sound settings, or a key that mutes the mic everywhere) and talk while another app (a call, Sound Recorder) has the mic open. The phone should warn. Unmute: the warning goes.
 10. **Ctrl+K:** with the window in front, press Ctrl+K and type part of a scene's name. Enter puts it on air.
-11. **Countdown:** Settings › Before you go live › Count down first: 3 seconds. Home › **Go live**: it counts 3, 2, 1 (try **Cancel** once), then the stream starts. Stop the stream in OBS afterwards.
+11. **Countdown:** Settings › Before you go live › Count down first: 3 seconds. Ctrl+K › **Go live**: it counts 3, 2, 1 (try **Cancel** once), then the stream starts. Stop the stream in OBS afterwards.
 12. **Effects:** Settings › Effects. Note what Auto picked on your laptop (the line under it says), then try Light.
 13. **Undo from anywhere:** in another app, press Ctrl+Alt+P, then Ctrl+Alt+U. Everything Panic hid should come back. If Settings says a shortcut is used by another app, tell me which.
 14. **Icons and the bar:** Deck › Edit deck, pick a key, **Choose an icon**, pick one, then **Pin to the phone's bar** and **Save deck**. The phone's bar should show it with that icon.
@@ -134,6 +134,7 @@ What to try on your laptop and phone, and what to tell me. About 30 minutes.
 91. **Sounds:** the grid and list buttons switch the view. On a pad, **⋯** › **Rename**: type and press Enter. Drag the **Volume** slider, then **Stop all sounds** while one plays. The sliders button opens **Play both** and **Quieter music**.
 92. **No sound by itself:** play a sound into OBS and let it finish. Close OBS and open it again: does it stay quiet? (A sound played with an older version may play once more; after one sound with this version, it stops.)
 93. **Phone settings:** tap your picture (or the logo) at the top left of the deck. Does **Settings** open with tabs (Look, Dock, Screen, While live, This phone), each showing only its own settings? Is the old sliders button gone from the top? Pages can no longer be moved or hidden on the phone: they follow the PC's order.
+94. **The new top bar and Home:** the logo and name sit at the top of the sidebar; the bar shows the fold button, Find anything, the page name, the OBS chip and the window buttons. Drag the bar: does the window move? The sidebar has no Mic Guard switch. Home has no Panic, Go live or Your decks, and the check box is only as tall as its lines.
 
 ## Tell me
 

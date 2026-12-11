@@ -305,10 +305,9 @@ component SidePanel inherits Rectangle {
 export global Bar {
     out property <length> height: 48px;
     out property <length> button: 46px;
-    out property <length> fold-from: 8px;
-    out property <length> fold-to: 48px;
+    out property <length> fold: 40px;
     out property <length> chip-width: 168px;
-    out property <length> search-max: 480px;
+    out property <length> search-max: 360px;
 }
 
 component WindowButton inherits Rectangle {
@@ -350,6 +349,10 @@ component TopBar inherits Rectangle {
     in property <length> buttons-x;
     in property <length> search-x;
     in property <length> search-w;
+    // The sidebar's width: its top holds the logo and name (plan 6.22)
+    in property <length> side-width;
+    in property <length> fold-x;
+    in property <string> page-title;
     callback fold();
     callback find();
     callback minimize();
@@ -357,7 +360,18 @@ component TopBar inherits Rectangle {
     callback close();
     callback drag();
     height: Bar.height;
-    background: Theme.sidebar;
+    background: Theme.bg;
+    // The sidebar's top: the logo and name, in the sidebar's colour
+    Rectangle {
+        x: 0;
+        width: root.side-width;
+        background: Theme.sidebar;
+        Rectangle {
+            x: parent.width - 1px;
+            width: 1px;
+            background: Theme.line;
+        }
+    }
     // The empty space: double-click maximises; a drag moves the window. On Windows,
     // Windows does both itself (the caption), so this is for elsewhere.
     property <bool> dragging;
@@ -377,9 +391,9 @@ component TopBar inherits Rectangle {
     }
     // The sidebar's fold button: folds it to icons, or opens it
     Rectangle {
-        x: Bar.fold-from;
+        x: root.fold-x;
         y: (parent.height - self.height) / 2;
-        width: Bar.fold-to - Bar.fold-from;
+        width: Bar.fold;
         height: 40px;
         border-radius: Theme.radius-s;
         background: fold-touch.has-hover ? Theme.hover : transparent;
@@ -399,19 +413,28 @@ component TopBar inherits Rectangle {
             TipBox { text: root.narrow ? "Open the sidebar" : "Fold the sidebar to icons"; }
         }
     }
-    // The name, so the window says whose it is
+    // The name, so the window says whose it is: at the sidebar's top
     HorizontalLayout {
-        x: Bar.fold-to + 8px;
+        x: root.narrow ? (root.side-width - 24px) / 2 : 22px;
         height: parent.height;
-        spacing: 12px;
+        spacing: 10px;
         Mark {
             y: (parent.height - self.height) / 2;
             size: 24px;
         }
-        Strong {
+        if !root.narrow: Strong {
             text: root.app-name;
             vertical-alignment: center;
         }
+    }
+    // The page's name, after search
+    if root.page-title != "": Strong {
+        x: root.search-x + root.search-w + 16px;
+        width: max(0px, root.buttons-x - 24px - Bar.chip-width - self.x);
+        height: parent.height;
+        text: root.page-title;
+        vertical-alignment: center;
+        overflow: elide;
     }
     // Find anything: the command palette, for those who don't know Ctrl+K
     Rectangle {
@@ -487,9 +510,11 @@ component TopBar inherits Rectangle {
         path: "M7 7L17 17 M17 7L7 17";
         clicked => { root.close(); }
     }
-    // Its edge
+    // Its edge, under the page side only
     Rectangle {
+        x: root.side-width;
         y: parent.height - 1px;
+        width: parent.width - root.side-width;
         height: 1px;
         background: Theme.line;
     }
@@ -1086,9 +1111,12 @@ export component AppWindow inherits Window {
     // Where the bar's parts are, for Windows to know what is the caption
     out property <length> bar-buttons-x: root.own-bar ? root.width - 3 * Bar.button : root.width;
     property <length> bar-chip-x: root.bar-buttons-x - 12px - Bar.chip-width;
-    property <length> bar-name-end: Bar.fold-to + 8px + 24px + 10px + 150px;
-    out property <length> bar-search-w: max(0px, min(Bar.search-max, 2 * min(root.width / 2 - root.bar-name-end - 16px, root.bar-chip-x - 16px - root.width / 2)));
-    out property <length> bar-search-x: (root.width - root.bar-search-w) / 2;
+    property <length> side-width: root.narrow ? 76px : 232px;
+    out property <length> bar-fold-x: root.side-width + 8px;
+    out property <length> bar-search-x: root.bar-fold-x + Bar.fold + 8px;
+    // Room is kept for the page's name between search and the chip
+    out property <length> bar-search-w: max(0px, min(Bar.search-max, root.bar-chip-x - root.bar-search-x - 180px));
+    property <string> page-title: root.page == "home" ? "Home" : root.page == "deck" ? "Deck" : root.page == "sounds" ? "Sounds" : root.page == "routines" ? "Routines" : root.page == "phones" ? "Phones" : root.page == "settings" ? "Settings" : root.page == "about" ? "About" : "";
 
     callback panic();
     callback undo();
@@ -1385,6 +1413,9 @@ export component AppWindow inherits Window {
         buttons-x: root.bar-buttons-x;
         search-x: root.bar-search-x;
         search-w: root.bar-search-w;
+        side-width: root.side-width;
+        fold-x: root.bar-fold-x;
+        page-title: root.page-title;
         fold => { root.fold(); }
         find => { root.open-palette(); }
         minimize => { root.minimize-window(); }
@@ -1400,7 +1431,7 @@ export component AppWindow inherits Window {
         height: root.height - Bar.height;
         // The sidebar
         Rectangle {
-            width: root.narrow ? 76px : 232px;
+            width: root.side-width;
             background: Theme.sidebar;
             accessible-role: navigation;
             accessible-label: "Main";
@@ -1455,44 +1486,6 @@ export component AppWindow inherits Window {
                     }
                 }
                 Rectangle { }
-                // A quick switch (plan 6.7): Mic Guard on or off without opening Settings
-                if !root.narrow: Rectangle {
-                    height: 48px;
-                    border-radius: Theme.radius-s;
-                    background: Theme.surface-1;
-                    HorizontalLayout {
-                        padding-left: 12px;
-                        padding-right: 12px;
-                        spacing: 12px;
-                        Icon {
-                            y: (parent.height - self.height) / 2;
-                            path: Icons.shield;
-                            size: 18px;
-                            color: root.settings.guard-on ? Theme.ok-text : Theme.text-3;
-                        }
-                        VerticalLayout {
-                            alignment: center;
-                            horizontal-stretch: 1;
-                            Text {
-                                text: "Mic Guard";
-                                font-size: Theme.type-label;
-                                font-weight: 600;
-                                color: Theme.text;
-                            }
-                            Caption {
-                                text: root.settings.guard-on ? "Watching" : "Off";
-                            }
-                        }
-                        VerticalLayout {
-                            alignment: center;
-                            Switch {
-                                label: "Mic Guard";
-                                on: root.settings.guard-on;
-                                toggled(on) => { root.guard-on(on); }
-                            }
-                        }
-                    }
-                }
                 // The end of the sidebar (plan 6.3): Settings and About together, then the
                 // version; the fold button is in the top bar (plan 6.6)
                 VerticalLayout {

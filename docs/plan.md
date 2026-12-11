@@ -122,12 +122,12 @@ The base every screen is drawn with, so it comes before the layouts. Pictures go
 | 6.16 | **The Sounds page:** Show as becomes a view switch (grid and list icons) at the top right; Play both and Quieter music move into a Sound settings menu; Stop says Stop all sounds; the volume gets a slider between − and + ; every pad has an always-visible ⋯ (Rename, Volume, Change file, Remove), and the 100% under each name leaves (a pad shows its volume only when it isn't 100%) | Done: view switch, Sound settings menu, slider with − and +, Stop all sounds, ⋯ per pad (Rename, Louder, Quieter, More settings, Remove); volume shows only when not 100% |
 | 6.17 | **Tooltips:** an info tooltip leaves an empty grey bar across its row | Done: the tip box tells Slint its real size, so no empty one-line box draws behind a long tip |
 | 6.18 | **Settings in categories:** a few clear categories; clicking one shows only its settings on its own page, no endless scroll (like Windows' own Settings) | To do |
-| 6.19 | **The sidebar:** the Mic Guard switch leaves it (Home and Settings keep it) | To do |
-| 6.20 | **Home:** the Before you go live card is only as tall as what it holds, no empty space | To do |
+| 6.19 | **The sidebar:** the Mic Guard switch leaves it (Home and Settings keep it) | Done: the switch left; Home and Settings keep it |
+| 6.20 | **Home:** the Before you go live card is only as tall as what it holds, no empty space | Done: the check box is only as tall as its lines |
 | 6.21 | **Phone cards on the Phones page:** one ⋯ per phone (Rename, Change icon, Identify, Remove); Opens on and Effects move to the phone's settings, and Effects says plainly what it is (Animations: Auto, Full, Light) | To do |
-| 6.22 | **The top bar:** the logo and name move to the top of the sidebar; the bar holds the sidebar button, Find anything, the page's name, space, the OBS and phone chip, and the window buttons; tidier look | To do |
+| 6.22 | **The top bar:** the logo and name move to the top of the sidebar; the bar holds the sidebar button, Find anything, the page's name, space, the OBS and phone chip, and the window buttons; tidier look | Done: the logo and name top the sidebar; the bar holds the fold button, Find anything, the page name, the OBS chip and the window buttons |
 | 6.23 | **A Streaming page** in the sidebar when Streaming is on: after each stream, its important moments (scene changes, with times) as chapters to paste into the stream's description, one list for the horizontal stream and one for the vertical; never mic taps and small things | To do |
-| 6.24 | **Home's header:** Panic and Go live leave it (Panic stays on the phone, the tray and Ctrl+Alt+P) ; the Your decks card leaves Home too (decks stay in the Deck page's tabs) | To do |
+| 6.24 | **Home's header:** Panic and Go live leave it (Panic stays on the phone, the tray and Ctrl+Alt+P) ; the Your decks card leaves Home too (decks stay in the Deck page's tabs) | Done: Panic and Go live left Home (phone, tray, Ctrl+K and Ctrl+Alt+P keep them); Your decks left Home |
 | 6.25 | **The phone's tool icons in Edit deck:** Preview, Plan, Focus and Levels join the tabs in Edit deck, each with its ⋯ to move or hide it on phones; Add a separator puts a short line anywhere in the row | To do |
 | 6.26 | **Profile:** ready-made pictures to pick (shapes and icons in your colour) beside your own photo; your picture and name at the bottom of the sidebar, opening Profile | To do |
 | 6.27 | **Look:** square theme tiles like Windows 11 (sidebar, button and accent in each); System, AMOLED Black, Daylight (light), Graphite (dark); more accent colours and a colour picker | To do |
@@ -136,6 +136,8 @@ The base every screen is drawn with, so it comes before the layouts. Pictures go
 | 6.30 | **Deck page tabs in two levels:** decks (Streaming, Gaming…) on top; the chosen deck's pages (Main, Horizontal, Vertical, Sounds…) underneath; each tab's ⋯ also gets Change icon (owner, 11 Dec) | To do |
 | 6.31 | **Adding keys, end to end:** the add-key list, the library and the key editor made quicker and clearer | To do |
 | 6.32 | **Sounds while OBS is closed:** a sound tapped while OBS is closed must not play later by itself when OBS opens (bug) | Done: once a sound ends or is stopped, its OBS source forgets the file, so OBS has nothing to play when it opens |
+| 6.33 | **Vertical scene keys show what is on air:** a vertical stream's scene key gets the same on-air mark as a horizontal one (bug) | To do |
+| 6.34 | **Panic, fully yours:** Panic's list takes any action a key can do, a vertical stream's scene change included | To do |
 
 ## Phase 7: features
 
@@ -263,3 +265,5 @@ The owner's wishes, oldest first, and the item each became.
 | 11 Dec | A sound tapped while OBS is closed plays later by itself | 6.32 |
 | 11 Dec | Both apps feel old, like a 90s app; they should feel new and fresh | 4.15 |
 | 11 Dec | Arranging pages is a PC job, not on the phone | 5.13 |
+| 11 Dec | The on-air mark works for horizontal scenes, not vertical ones | 6.33 |
+| 11 Dec | Panic fully customisable as in the old app, a vertical scene change included | 6.34 |

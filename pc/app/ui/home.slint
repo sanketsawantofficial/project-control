@@ -523,78 +523,6 @@ export component LogCard inherits Card {
     }
 }
 
-component DeckLine {
-    in property <DeckRow> deck;
-    callback clicked;
-    min-height: 44px;
-    accessible-role: button;
-    accessible-label: root.deck.name + ", " + root.deck.detail + (root.deck.in-use ? ", in use" : "");
-    accessible-action-default => { root.clicked(); }
-    Rectangle {
-        border-radius: Theme.radius-s;
-        background: touch.has-hover ? Theme.hover : transparent;
-        HorizontalLayout {
-            padding-left: 8px;
-            padding-right: 8px;
-            spacing: 12px;
-            Rectangle {
-                width: 34px;
-                height: 28px;
-                y: (parent.height - self.height) / 2;
-                border-radius: Theme.radius-xs;
-                border-width: 1px;
-                border-color: Theme.surface-3;
-                background: Theme.bg;
-                Icon {
-                    path: Icons.deck;
-                    size: 16px;
-                    color: root.deck.in-use ? Theme.link : Theme.text-3;
-                }
-            }
-            VerticalLayout {
-                alignment: center;
-                spacing: 1px;
-                horizontal-stretch: 1;
-                Strong {
-                    text: root.deck.name;
-                    overflow: elide;
-                }
-                Caption {
-                    text: root.deck.detail;
-                    overflow: elide;
-                }
-            }
-            if root.deck.in-use: VerticalLayout {
-                alignment: center;
-                Chip {
-                    text: "In use";
-                    tone: "accent";
-                }
-            }
-        }
-    }
-    touch := TouchArea {
-        mouse-cursor: root.deck.in-use ? default : pointer;
-        clicked => { root.clicked(); }
-    }
-}
-
-component DecksCard inherits Card {
-    in property <HomeModel> model;
-    callback use-deck(string);
-    CardTitle {
-        text: "Your decks";
-    }
-    for deck in root.model.decks: DeckLine {
-        deck: deck;
-        clicked => {
-            if (!deck.in-use) {
-                root.use-deck(deck.name);
-            }
-        }
-    }
-}
-
 export component HomeScreen inherits Rectangle {
     in property <HomeModel> model;
     // Time on air, ticking while live
@@ -623,7 +551,7 @@ export component HomeScreen inherits Rectangle {
             padding-bottom: 32px;
             spacing: Theme.space-6;
 
-            // The heading, and the actions that matter most
+            // The heading; Panic and Go live live on the phone, the tray and the Deck page (plan 6.24)
             HorizontalLayout {
                 spacing: 16px;
                 VerticalLayout {
@@ -651,27 +579,6 @@ export component HomeScreen inherits Rectangle {
                             clicked => { root.undo(); }
                         }
                     }
-                    VerticalLayout {
-                        alignment: center;
-                        Button {
-                            kind: "danger";
-                            text: "Panic";
-                            icon: Icons.hide;
-                            description: "Hides the stream at once: the safe scene, the mic muted. Undo brings it back.";
-                            clicked => { root.panic(); }
-                        }
-                    }
-                    if root.model.uses-obs && !root.model.live: VerticalLayout {
-                        alignment: center;
-                        Button {
-                            kind: "primary";
-                            text: "Go live";
-                            icon: Icons.live;
-                            enabled: root.model.obs-connected;
-                            description: root.model.obs-connected ? "Shows the check first if something isn't ready" : "Open OBS first";
-                            clicked => { root.go-live(); }
-                        }
-                    }
                 }
             }
 
@@ -689,10 +596,14 @@ export component HomeScreen inherits Rectangle {
                 spacing: 16px;
                 HorizontalLayout {
                     spacing: 16px;
-                    CheckCard {
+                    // Only as tall as what it holds (plan 6.20)
+                    VerticalLayout {
                         horizontal-stretch: 2;
-                        model: root.model;
-                        fix(what) => { root.fix(what); }
+                        alignment: start;
+                        CheckCard {
+                            model: root.model;
+                            fix(what) => { root.fix(what); }
+                        }
                     }
                     VerticalLayout {
                         horizontal-stretch: 1;
@@ -708,26 +619,13 @@ export component HomeScreen inherits Rectangle {
                         }
                     }
                 }
-                HorizontalLayout {
-                    spacing: 16px;
-                    alignment: stretch;
-                    VerticalLayout {
-                        horizontal-stretch: 2;
-                        spacing: 16px;
-                        if root.model.last-stream != "": LastStreamCard {
-                            model: root.model;
-                            after => { root.after(); }
-                        }
-                        LogCard {
-                            model: root.model;
-                            after => { root.after(); }
-                        }
-                    }
-                    DecksCard {
-                        horizontal-stretch: 1;
-                        model: root.model;
-                        use-deck(name) => { root.use-deck(name); }
-                    }
+                if root.model.last-stream != "": LastStreamCard {
+                    model: root.model;
+                    after => { root.after(); }
+                }
+                LogCard {
+                    model: root.model;
+                    after => { root.after(); }
                 }
             }
             if !root.wide: VerticalLayout {
@@ -752,10 +650,6 @@ export component HomeScreen inherits Rectangle {
                 LogCard {
                     model: root.model;
                     after => { root.after(); }
-                }
-                DecksCard {
-                    model: root.model;
-                    use-deck(name) => { root.use-deck(name); }
                 }
             }
         }
