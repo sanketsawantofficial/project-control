@@ -71,17 +71,6 @@ fn home_model(home: &HomeWords) -> HomeModel {
                 })
                 .collect(),
         ),
-        work: model(
-            home.work
-                .iter()
-                .map(|stat| Stat {
-                    label: stat.label.as_str().into(),
-                    value: stat.value.as_str().into(),
-                    sub: stat.sub.as_str().into(),
-                    tone: stat.tone.into(),
-                })
-                .collect(),
-        ),
         check_title: home.check_title.as_str().into(),
         check_summary: home.check_summary.as_str().into(),
         check_done: home.check_done,

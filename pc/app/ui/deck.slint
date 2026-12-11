@@ -1533,15 +1533,15 @@ component PanelStack inherits VerticalLayout {
 
 export component DeckScreen inherits Rectangle {
     in property <DeckModel> model;
-    // Live now (from OBS, while live) or Work now (the mic, the deck, the phones)
+    // Live now: OBS's numbers while live (Work now left on 11 December 2026)
     in property <[Stat]> now;
-    // The numbers above are OBS's, while live on a deck that streams
-    in property <bool> now-live;
     in property <bool> live;
     // Time on air, ticking while live
     in property <string> clock;
     // New deck: the templates are shown
     property <bool> picking-template;
+    // Edit deck: "Comes up by itself" opened
+    property <bool> auto-open;
     property <bool> no-obs-only;
     property <string> new-name;
     // A template's id and the name typed ("" keeps the template's name)
@@ -1752,7 +1752,7 @@ export component DeckScreen inherits Rectangle {
             if !root.model.editing && root.now.length > 0: VerticalLayout {
                 spacing: 8px;
                 LabelStrong {
-                    text: root.now-live ? "Live now" : "Work now";
+                    text: "Live now";
                     accessible-role: AccessibleRole.text;
                 }
                 HorizontalLayout {
@@ -2034,13 +2034,31 @@ export component DeckScreen inherits Rectangle {
                 }
             }
 
+            // One line until opened (owner, 11 December 2026): the keys come first
             if root.model.editing && !root.asking-deck: Card {
                 VerticalLayout {
                     padding: 16px;
                     spacing: 12px;
-                    Heading {
-                        text: "Comes up by itself";
+                    HorizontalLayout {
+                        spacing: 12px;
+                        Heading {
+                            text: "Comes up by itself";
+                            vertical-alignment: center;
+                        }
+                        Label {
+                            horizontal-stretch: 1;
+                            vertical-alignment: center;
+                            text: root.model.auto-live || root.model.auto-apps != "" || root.model.auto-days != "" ? "On for this deck" : "Off";
+                        }
+                        Button {
+                            compact: true;
+                            text: root.auto-open ? "Close" : "Set up";
+                            description: "When this deck comes up on the phones by itself";
+                            clicked => { root.auto-open = !root.auto-open; }
+                        }
                     }
+                    if root.auto-open: VerticalLayout {
+                    spacing: 12px;
                     Label {
                         text: "Only the program's file name is read, never what's on screen. A deck you pick by hand stays until something new happens.";
                         wrap: word-wrap;
@@ -2100,6 +2118,7 @@ export component DeckScreen inherits Rectangle {
                             text: "Set";
                             clicked => { root.set-auto-hours(days-field.text, start-field.text, end-field.text); }
                         }
+                    }
                     }
                 }
             }
