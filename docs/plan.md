@@ -270,5 +270,6 @@ The owner's wishes, oldest first, and the item each became.
 | 11 Dec | Samples of the look wanted (Findexa, Elementor, SearchAtlas, pill tab bars, settings panels) | 4.15 |
 | 11 Dec | The logo like a streaming badge: a blocky KZ; then orange and black, more pixelated | 4.12 |
 | 11 Dec | Orange as the apps' default colour, the warm amber of the owner's picture; a bolder KZ in a new letter shape | 4.15, 4.12 |
+| 11 Dec | The phone's four tool icons (Preview, Plan, Focus, Levels) at the end of the page bar, pages first | 6.25 |
 | 11 Dec | Home: Ready to go live and What happened in one column, beside Mic and Phones | 6.20 |
 | 11 Dec | Looks: AMOLED, Light and Dark only; the fold icon in the top bar is too small | 6.27, 6.19 |
