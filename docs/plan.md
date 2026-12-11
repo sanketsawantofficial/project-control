@@ -2,7 +2,7 @@
 
 Everything the owner asked for, once each, in the order we build it. Every item has a number (phase.item) that stays the same, so "do 4.2" always means the same thing. New wishes get the next free number in the phase they belong to; the Inbox at the end records who asked and when.
 
-**Now:** 7.3. **Next:** phase 9 (owner, 10 Dec: the whole list, without stopping). Phase 3 (the website) goes with the next major release.
+**Now:** 9.3. **Next:** 9.4, 9.5, 9.6, 9.7 (owner, 10 Dec: the whole list, without stopping). Phase 3 (the website) goes with the next major release.
 
 **Order of phases:** 1, 2, 4, 9, 5, 6, 7; 3 with the next major release; 8 when the owner tries it.
 
@@ -112,7 +112,7 @@ The base every screen is drawn with, so it comes before the layouts. Pictures go
 | --- | --- | --- |
 | 7.1 | Drag and drop for keys, sounds and routines | Done (0.67.0), on the PC: keys in Edit deck, sound pads, a routine's steps; each also moves without a drag (‹ ›, ↑ ↓). Phones get the new order with the deck, as before |
 | 7.2 | App keys show the app's own logo: the PC reads the program's icon and sends it to the phone; the name stays for screen readers | Done (0.67.0): on the phone an app key with its program's icon shows the logo alone, bigger (Show words brings the name back; screen readers always read it); app keys made before pictures get their program's icon once, at start |
-| 7.3 | The Gaming deck, and about 150 icons in 9 groups | To do |
+| 7.3 | The Gaming deck, and about 150 icons in 9 groups | Done (0.67.0): the Gaming deck came with 9.2; 71 new icons (150 in all) in 9 groups: Stream, Sound, Apps, Layout, Work, Media, Gaming, Everyday, Symbols. The key editor picks the group from a drop-down; editing apps' play keys use the play icon |
 
 ## Phase 9: a control deck for everything, not only OBS
 
