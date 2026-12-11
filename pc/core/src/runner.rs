@@ -808,6 +808,7 @@ impl Runner {
                 let key = field("key");
                 done(laptop.media(&key), media_words(&key).to_string())
             }
+            "media.now" => done(laptop.media("play_pause"), "Play/pause".into()),
             "keys.down" => done(
                 laptop.keys_down(&field("keys")),
                 format!("Holding {}", field("keys")),

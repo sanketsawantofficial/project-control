@@ -67,6 +67,11 @@ pub trait Laptop: Send + Sync {
     fn network_is_public(&self) -> Option<bool> {
         None
     }
+    /// The song Windows says is playing now (Spotify, a browser, any player that tells
+    /// Windows): its title and artist (plan 6.49). None: nothing playing, or unknown.
+    fn now_playing(&self) -> Option<(String, String)> {
+        None
+    }
     fn set_start_with_windows(&self, _on: bool) -> Result<(), String> {
         Err("Starting with the computer is for Windows.".into())
     }
@@ -176,6 +181,8 @@ struct FakeState {
     starts_with_windows: bool,
     /// Windows' network kind: Some(true) when it is Public
     public_network: Option<bool>,
+    /// The song playing now: title and artist.
+    song: Option<(String, String)>,
     /// What the website says, for the update check; `None`: no answer.
     web: Option<String>,
     apps: Vec<InstalledApp>,
@@ -203,6 +210,11 @@ impl FakeLaptop {
     /// Windows calls this PC's network Public (true) or not (false).
     pub fn set_public_network(&self, public: Option<bool>) {
         self.state().public_network = public;
+    }
+
+    /// The song Windows says is playing: title and artist.
+    pub fn set_song(&self, song: Option<(&str, &str)>) {
+        self.state().song = song.map(|(title, artist)| (title.into(), artist.into()));
     }
 
     /// Every call so far: its name and what it was given.
@@ -279,6 +291,10 @@ impl FakeLaptop {
 impl Laptop for FakeLaptop {
     fn play_sound(&self, file: &str) -> Result<(), String> {
         self.call("play_sound", file)
+    }
+
+    fn now_playing(&self) -> Option<(String, String)> {
+        self.state().song.clone()
     }
 
     fn media(&self, key: &str) -> Result<(), String> {

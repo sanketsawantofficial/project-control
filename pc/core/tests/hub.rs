@@ -2158,3 +2158,56 @@ async fn a_module_switched_off_marks_its_keys_hides_its_tabs_and_refuses_the_tap
     );
     assert_eq!(r.fake.world().current_scene, "Starting soon");
 }
+
+#[tokio::test]
+async fn a_now_playing_key_shows_the_song_and_plays_or_pauses() {
+    let laptop = Arc::new(FakeLaptop::new());
+    let runner = Arc::new(Runner::new(None, laptop.clone()));
+    let mut with_key = settings();
+    assert!(!{
+        let (hub, _) = Hub::new(with_key.clone(), runner.clone());
+        hub.wants_song()
+    });
+    with_key.profiles[0].pages[0]
+        .keys
+        .push(key("Song", Action::new("media.now", &[])));
+    let (hub, mut out) = Hub::new(with_key, runner);
+    assert!(hub.wants_song(), "the PC reads the song only for this key");
+    let deck = hub.deck_message();
+    let id = deck["pages"][0]["keys"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|k| k["label"] == "Song")
+        .unwrap()["id"]
+        .as_str()
+        .unwrap()
+        .to_string();
+    assert_eq!(
+        hub.state_message()["keyWords"][&id]["text"],
+        "Nothing playing"
+    );
+    hub.set_song(Some(("Lofi beats".into(), "Riya".into())));
+    let said = &hub.state_message()["keyWords"][&id];
+    assert_eq!(said["text"], "Lofi beats · Riya");
+    assert_eq!(said["tone"], "on");
+    // A change is sent to everyone; the same song again sends nothing
+    assert!(messages(&mut out).iter().any(|m| m["type"] == "state"));
+    hub.set_song(Some(("Lofi beats".into(), "Riya".into())));
+    assert!(!messages(&mut out).iter().any(|m| m["type"] == "state"));
+    // A press plays or pauses
+    let deck_id = deck["id"].as_str().unwrap_or_default().to_string();
+    hub.handle(
+        PHONE,
+        &json!({"type": "press", "deck": deck_id, "key": id, "id": 1}),
+    )
+    .await;
+    let ack = messages(&mut out)
+        .into_iter()
+        .find(|m| m["type"] == "ack")
+        .unwrap();
+    assert_eq!(ack["ok"], true, "{ack}");
+    assert!(laptop
+        .calls()
+        .contains(&("media".into(), "play_pause".into())));
+}
