@@ -166,7 +166,12 @@ component KeyTileView {
     // A phone-sized key (the phone preview): smaller words and icon, as the phone shrinks
     // names before they wrap
     in property <bool> compact;
+    // While editing, a key can be dragged (plan 7.1): the grid draws the drag
+    in property <bool> draggable;
     callback clicked;
+    callback press;
+    callback drag(length, length);
+    callback release;
     property <bool> live: root.key.tone == "live";
     property <bool> lit: root.live || root.key.tone == "ok";
     property <bool> marked: root.key.state != "" && root.key.tone != "neutral";
@@ -279,8 +284,15 @@ component KeyTileView {
         }
     }
     touch := TouchArea {
-        mouse-cursor: pointer;
+        mouse-cursor: root.draggable ? (self.pressed ? MouseCursor.grabbing : MouseCursor.grab) : MouseCursor.pointer;
         clicked => { root.clicked(); }
+        moved => {
+            if root.draggable { root.drag(self.mouse-x - self.pressed-x, self.mouse-y - self.pressed-y); }
+        }
+        pointer-event(e) => {
+            if e.kind == PointerEventKind.down { root.press(); }
+            if e.kind == PointerEventKind.up { root.release(); }
+        }
     }
 }
 
@@ -289,8 +301,13 @@ component KeyGrid {
     in property <[KeyTile]> keys;
     in property <bool> editing;
     in property <int> selected: -1;
+    // For the pictures: a drag in progress, from one key to a place (plan 7.1)
+    in property <int> shot-from: -1;
+    in property <int> shot-to: -1;
     callback clicked(int);
     callback add();
+    // Drag and drop while editing (plan 7.1): the key at from goes to to
+    callback dropped(int, int);
     // Square keys, like an icon pack (owner, 10 December 2026)
     property <length> tile-width: 120px;
     property <length> tile-height: 120px;
@@ -298,17 +315,95 @@ component KeyGrid {
     property <int> columns: max(1, floor((root.width + root.gap) / (root.tile-width + root.gap)));
     property <int> count: root.keys.length + (root.editing ? 1 : 0);
     property <int> rows: max(1, ceil(root.count / root.columns));
+    // The drag: which key, the place it would land, where the pointer has it
+    property <int> drag-from: -1;
+    property <int> drag-to: -1;
+    property <length> drag-x;
+    property <length> drag-y;
+    // A drag ends in a release; the click that follows it is not a click
+    property <bool> just-dragged;
+    property <int> from: root.drag-from >= 0 ? root.drag-from : root.shot-from;
+    property <int> to: root.drag-from >= 0 ? root.drag-to : root.shot-to;
+    pure function col-x(i: int) -> length { return mod(i, root.columns) * (root.tile-width + root.gap); }
+    pure function row-y(i: int) -> length { return floor(i / root.columns) * (root.tile-height + root.gap); }
+    // The place under a point, never past the last key (so never the Add tile)
+    pure function place-at(x: length, y: length) -> int {
+        return clamp(clamp(floor(y / (root.tile-height + root.gap)), 0, root.rows - 1) * root.columns + clamp(floor(x / (root.tile-width + root.gap)), 0, root.columns - 1), 0, root.keys.length - 1);
+    }
+    // Where a key shows while another is dragged: the keys between close up
+    pure function shown(i: int) -> int {
+        return root.from < 0 || root.to < 0 || i == root.from ? i
+            : root.from < root.to && i > root.from && i <= root.to ? i - 1
+            : root.to < root.from && i >= root.to && i < root.from ? i + 1
+            : i;
+    }
     min-height: root.rows * (root.tile-height + root.gap) - root.gap;
     preferred-height: self.min-height;
+    // The place it would land
+    if root.from >= 0 && root.to >= 0: Rectangle {
+        x: root.col-x(root.to);
+        y: root.row-y(root.to);
+        width: root.tile-width;
+        height: root.tile-height;
+        border-radius: Theme.radius-m;
+        border-width: 2px;
+        border-color: Theme.link;
+        background: Theme.accent-soft;
+    }
     for key[index] in root.keys: KeyTileView {
-        x: mod(index, root.columns) * (root.tile-width + root.gap);
-        y: floor(index / root.columns) * (root.tile-height + root.gap);
+        // The key being dragged stays where it was (its pointer is measured from there),
+        // hidden: the copy under the pointer shows it
+        x: root.col-x(index == root.from ? index : root.shown(index));
+        y: root.row-y(index == root.from ? index : root.shown(index));
+        animate x, y { duration: Theme.quick; }
+        opacity: index == root.from ? 0 : 1;
         width: root.tile-width;
         height: root.tile-height;
         key: key;
         editing: root.editing;
+        draggable: root.editing;
         selected: root.editing && index == root.selected;
-        clicked => { root.clicked(index); }
+        press => { root.just-dragged = false; }
+        drag(dx, dy) => {
+            if root.drag-from < 0 && (abs(dx) > 8px || abs(dy) > 8px) {
+                root.drag-from = index;
+            }
+            if root.drag-from == index {
+                root.drag-x = root.col-x(index) + dx;
+                root.drag-y = root.row-y(index) + dy;
+                root.drag-to = root.place-at(root.drag-x + root.tile-width / 2, root.drag-y + root.tile-height / 2);
+            }
+        }
+        release => {
+            if root.drag-from == index {
+                if root.drag-to >= 0 && root.drag-to != index { root.dropped(index, root.drag-to); }
+                root.just-dragged = true;
+                root.drag-from = -1;
+                root.drag-to = -1;
+            }
+        }
+        clicked => {
+            if root.just-dragged { root.just-dragged = false; } else { root.clicked(index); }
+        }
+    }
+    // The key under the pointer
+    if root.from >= 0: Rectangle {
+        x: root.drag-from >= 0 ? root.drag-x : root.col-x(root.to) + 18px;
+        y: root.drag-from >= 0 ? root.drag-y : root.row-y(root.to) - 14px;
+        width: root.tile-width;
+        height: root.tile-height;
+        border-radius: Theme.radius-m;
+        background: Theme.key;
+        drop-shadow-blur: 18px;
+        drop-shadow-offset-y: 6px;
+        drop-shadow-color: #00000066;
+        KeyTileView {
+            width: 100%;
+            height: 100%;
+            key: root.keys[root.from];
+            editing: true;
+            selected: true;
+        }
     }
     if root.editing: Rectangle {
         x: mod(root.keys.length, root.columns) * (root.tile-width + root.gap);
@@ -1354,6 +1449,10 @@ export component DeckScreen inherits Rectangle {
     callback clear-slot();
     callback set-field(string, string);
     callback move-key(int);
+    callback move-key-to(int, int);
+    // For the pictures: a key being dragged (plan 7.1)
+    in property <int> shot-drag-from: -1;
+    in property <int> shot-drag-to: -1;
     callback remove-key();
     callback add-page();
     callback rename-page(string);
@@ -1969,11 +2068,14 @@ export component DeckScreen inherits Rectangle {
                         keys: root.model.keys;
                         editing: root.model.editing;
                         selected: root.model.selected;
+                        shot-from: root.shot-drag-from;
+                        shot-to: root.shot-drag-to;
                         clicked(index) => { root.key-clicked(index); }
                         add => { root.add-key(); }
+                        dropped(from, to) => { root.move-key-to(from, to); }
                     }
                     if root.model.editing: Hint {
-                        text: "Pick a key to change it. Phones get the deck when you save.";
+                        text: "Pick a key to change it, or drag it to a new place. Phones get the deck when you save.";
                         wrap: word-wrap;
                     }
                 }

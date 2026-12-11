@@ -373,6 +373,12 @@ fn main() {
     camera.window.set_panel("".into());
     camera.window.invoke_edit_deck();
     wait(&engine, "OBS's names", |view| !view.names.scenes.is_empty());
+    // Drag and drop (plan 7.1): the first key on its way to the fourth place
+    camera.window.set_shot_drag_from(0);
+    camera.window.set_shot_drag_to(3);
+    camera.shoot("deck-drag", &engine.snapshot(), 1280, 800);
+    camera.window.set_shot_drag_from(-1);
+    camera.window.set_shot_drag_to(-1);
     camera.window.invoke_key_clicked(1);
     camera.shoot("deck-edit", &engine.snapshot(), 1280, 800);
     camera.window.invoke_change_action();

@@ -540,12 +540,19 @@ impl Editor {
             return;
         };
         let to = index as isize + by;
-        if to < 0 || to as usize >= self.page().keys.len() {
-            return;
+        if to >= 0 {
+            self.move_key_to(index, to as usize);
         }
-        let to = to as usize;
-        self.page_mut().keys.swap(index, to);
-        self.key = Some(to);
+    }
+
+    /// Drag and drop (plan 7.1): the key at `from` goes to `to` on the page open, the
+    /// keys between close up, and the key being edited stays picked.
+    pub fn move_key_to(&mut self, from: usize, to: usize) -> bool {
+        let moved = deck_core::order::move_to(&mut self.page_mut().keys, from, to);
+        if moved {
+            self.key = self.key.map(|at| deck_core::order::follow(at, from, to));
+        }
+        moved
     }
 
     pub fn set_label(&mut self, label: &str) -> Result<(), String> {

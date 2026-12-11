@@ -175,10 +175,18 @@ impl RoutineEditor {
     /// Move the step shown earlier (-1) or later (+1).
     pub fn move_step(&mut self, by: isize) {
         let to = self.step as isize + by;
-        if to >= 0 && (to as usize) < self.draft.steps.len() {
-            self.draft.steps.swap(self.step, to as usize);
-            self.step = to as usize;
+        if to >= 0 {
+            self.move_step_to(self.step, to as usize);
         }
+    }
+
+    /// Drag and drop (plan 7.1): the step at `from` goes to `to`; the step shown stays shown.
+    pub fn move_step_to(&mut self, from: usize, to: usize) -> bool {
+        let moved = deck_core::order::move_to(&mut self.draft.steps, from, to);
+        if moved {
+            self.step = deck_core::order::follow(self.step, from, to);
+        }
+        moved
     }
 
     /// One field of the step shown, by the same rules as a key's. Empty takes it away.

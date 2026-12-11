@@ -385,6 +385,20 @@ impl Library {
         self.save().map_err(|e| e.to_string())
     }
 
+    /// Move a sound to a new place in the list (plan 7.1): the pads, the list and the
+    /// phones' Sounds tab all follow this order.
+    pub fn move_to(&mut self, id: &str, to: usize) -> Result<(), String> {
+        let from = self
+            .sounds
+            .iter()
+            .position(|s| s.id == id)
+            .ok_or("That sound is gone")?;
+        if crate::order::move_to(&mut self.sounds, from, to) {
+            self.save().map_err(|e| e.to_string())?;
+        }
+        Ok(())
+    }
+
     pub fn remove(&mut self, id: &str) -> Result<(), String> {
         let at = self
             .sounds

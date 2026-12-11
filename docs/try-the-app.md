@@ -118,6 +118,7 @@ What to try on your laptop and phone, and what to tell me. About 30 minutes.
 75. **The phone's look:** on the phone, open the sliders button › Text size and drag from A to A: does every word grow? Open Levels: are − and + easy to hit? Unpair and pair again: is the pairing screen clear? Tell me anything that looks unfinished.
 76. **Tooltips:** rest the mouse on **Panic** on Home, on the sidebar's fold button, and on the (i) beside Settings › OBS Studio › Use OBS. A short line should appear after a moment and go when you move away. Fold the sidebar and rest on an icon: its name shows. On the phone, press and hold the eye at the top: "Preview" shows for a moment.
 77. **The new logo:** after installing, look for the K mark on Setup.exe, the Start menu entry, the taskbar while the app is open, the tray by the clock, and the top bar. On the phone, find the app on the home screen: the same mark, and in themed icons (Android 13 and newer) a one-colour K. Tell me anywhere the old plain icon still shows.
+78. **Drag and drop:** Deck › Edit deck: drag the first key onto the fourth. The others should slide to make room, and it lands there. A plain click still opens the key. On Sounds › Pads, drag a pad; on a routine, drag a step down. Does anything feel slow or jumpy on your laptop?
 
 ## Tell me
 
