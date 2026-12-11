@@ -63,6 +63,7 @@ import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -684,50 +685,72 @@ fun DeckScreen(
     }
     }
     if (showLook) BottomSheet(t("Look and this phone"), onClose = { showLook = false }) {
+        // In sections (plan 5.9): Material 3's sheet with section headers, the common ones first
         val strip = pcTabs(deck, deck.pages, hasChat && !besideNow)
-        BasicText(t("Key size"), modifier = Modifier.padding(top = Space.x2, bottom = Space.x1), style = TextRole.label)
-        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            KeySize.entries.forEach { size -> Chip(size.words, size == keySize) { onKeySize(size) } }
-        }
-        BasicText(t("Language"), modifier = Modifier.padding(top = Space.x5, bottom = Space.x1), style = TextRole.label)
-        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Language.entries.forEach { each -> Chip(each.words, each == language, own = true) { onLanguage(each) } }
-        }
-        BasicText(t("Text size"), modifier = Modifier.padding(top = Space.x5, bottom = Space.x1), style = TextRole.label)
-        StepSlider(TEXT_SIZES, textSize, "Text size", { size -> textSizeWords(size) }, onTextSize)
-        BasicText(textSizeWords(textSize), style = TextRole.caption)
-        BasicText(t("Panic, and the dock on its side"), modifier = Modifier.padding(top = Space.x5, bottom = Space.x1), style = TextRole.label)
-        Row(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        @Composable
+        fun Label(words: String) = BasicText(t(words), modifier = Modifier.padding(top = Space.x5, bottom = Space.x1), style = TextRole.label)
+        @Composable
+        fun Switch(words: String, on: Boolean, change: (Boolean) -> Unit) = SwitchRow(words, on, onChange = change)
+        @Composable
+        fun Chips(content: @Composable () -> Unit) =
+            Row(Modifier.padding(top = 4.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) { content() }
+
+        LookSection("Keys", first = true)
+        Label("Key size")
+        Chips { KeySize.entries.forEach { size -> Chip(size.words, size == keySize) { onKeySize(size) } } }
+        Switch("Show words on keys and the bar", options.barWords) { onOptions(options.copy(barWords = it)) }
+        Label("Pages on this phone: ‹ and › move them")
+        PagesEditor(strip, pageLayout, onPageLayout)
+
+        LookSection("Dock")
+        Label("Panic, and the dock on its side")
+        Chips {
             Chip("Left", panicLeft) { onPanicLeft(true) }
             Chip("Right", !panicLeft) { onPanicLeft(false) }
         }
-        BasicText(t("Effects: Auto picks Light on a slow phone"), modifier = Modifier.padding(top = Space.x5, bottom = Space.x1), style = TextRole.label)
-        Row(Modifier.padding(top = 4.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Effects.entries.forEach { each -> Chip(each.words, each == effects) { onEffects(each) } }
-        }
-        BasicText(t("Bar keys on this phone (up to 2)"), modifier = Modifier.padding(top = Space.x5, bottom = Space.x1), style = TextRole.label)
+        Label("Bar keys on this phone (up to 2)")
         BarEditor(deck, pageLayout, onPageLayout)
-        BasicText(t("Tools in the dock (up to 2)"), modifier = Modifier.padding(top = Space.x5, bottom = Space.x1), style = TextRole.label)
-        Row(Modifier.padding(top = 4.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Label("Tools in the dock (up to 2)")
+        Chips {
             DOCK_TOOLS.forEach { tool ->
                 Chip(DOCK_TOOL_WORDS.getValue(tool), tool in options.dockTools) { onOptions(toggleDockTool(options, tool)) }
             }
         }
-        BasicText(t("Pages on this phone: ‹ and › move them"), modifier = Modifier.padding(top = Space.x5, bottom = Space.x1), style = TextRole.label)
-        PagesEditor(strip, pageLayout, onPageLayout)
+
+        LookSection("Text and language")
+        Label("Text size")
+        StepSlider(TEXT_SIZES, textSize, "Text size", { size -> textSizeWords(size) }, onTextSize)
+        BasicText(textSizeWords(textSize), style = TextRole.caption)
+        Label("Language")
+        Chips { Language.entries.forEach { each -> Chip(each.words, each == language, own = true) { onLanguage(each) } } }
+
+        LookSection("Screen")
+        Switch("Full screen (swipe from the edge to see the phone's bars)", options.hideBars) { onOptions(options.copy(hideBars = it)) }
+        Switch("Lock to upright", options.upright) { onOptions(options.copy(upright = it)) }
+        Label("Keep the screen on")
+        Chips { ScreenOn.entries.forEach { each -> Chip(each.words, each == options.screenOn) { onOptions(options.copy(screenOn = each)) } } }
+        Switch("Dim after a minute without a tap", options.dim) { onOptions(options.copy(dim = it)) }
+        Label("Effects: Auto picks Light on a slow phone")
+        Chips { Effects.entries.forEach { each -> Chip(each.words, each == effects) { onEffects(each) } } }
+
+        LookSection("While live")
+        Switch("Buzz when I tap", options.buzz) { onOptions(options.copy(buzz = it)) }
+        Switch("Hold pop-ups while live", options.holdPopups) { onOptions(options.copy(holdPopups = it)) }
+        Switch("Scene pictures on Preview", options.scenePictures) { onOptions(options.copy(scenePictures = it)) }
+        Switch("Live levels in Mic Guard's warning", options.liveLevels) { onOptions(options.copy(liveLevels = it)) }
         val scenes = deck.pages.flatMap { it.keys }.mapNotNull { it.scene }.distinct()
         if (scenes.isNotEmpty()) {
-            BasicText(t("Tally light: this phone shows whether this scene is on air, ready or recording"), modifier = Modifier.padding(top = Space.x5, bottom = Space.x1), style = TextRole.label)
-            Row(Modifier.padding(top = 4.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Label("Tally light: this phone shows whether this scene is on air, ready or recording")
+            Chips {
                 Chip("Off", tallyScene == null) { onTallyScene(null) }
                 scenes.take(4).forEach { scene -> Chip(scene, scene == tallyScene, own = true) { onTallyScene(scene) } }
             }
         }
-        BasicText(t("Desk sign: this phone tells the room whether to come in"), modifier = Modifier.padding(top = Space.x5, bottom = Space.x1), style = TextRole.label)
-        Row(Modifier.padding(top = 4.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            DESK_SIGNS.forEach { sign -> Chip(sign, false) { onDeskSign(sign) } }
-        }
-        ThisPhone(options, onOptions, phoneName, onRename, onUnpair)
+        Label("Desk sign: this phone tells the room whether to come in")
+        Chips { DESK_SIGNS.forEach { sign -> Chip(sign, false) { onDeskSign(sign) } } }
+
+        LookSection("This phone")
+        ThisPhone(phoneName, onRename, onUnpair)
     }
     }
     }
@@ -1093,29 +1116,24 @@ fun levelsOf(state: JsonObject?): List<LevelView> =
         )
     }
 
-/** Look's last part: how this phone behaves, and its name and pairing (modules 49 and 55). */
+/** A section of the Look sheet (plan 5.9): a line, then its name, so the groups read apart. */
+@Composable
+private fun LookSection(words: String, first: Boolean = false) {
+    if (!first) Box(Modifier.padding(top = Space.x7).fillMaxWidth().height(1.dp).background(Midnight.line2))
+    BasicText(
+        t(words),
+        modifier = Modifier.padding(top = if (first) Space.x2 else Space.x5).semantics { heading() },
+        style = TextRole.heading,
+    )
+}
+
+/** Look's last part: this phone's name on the PC, and unpairing (module 55). */
 @Composable
 private fun ThisPhone(
-    options: PhoneOptions,
-    onOptions: (PhoneOptions) -> Unit,
     phoneName: String,
     onRename: (String) -> Unit,
     onUnpair: () -> Unit,
 ) {
-    @Composable
-    fun Switch(words: String, on: Boolean, change: (Boolean) -> Unit) = SwitchRow(words, on, onChange = change)
-    Switch("Buzz when I tap", options.buzz) { onOptions(options.copy(buzz = it)) }
-    Switch("Lock to upright", options.upright) { onOptions(options.copy(upright = it)) }
-    Switch("Full screen (swipe from the edge to see the phone's bars)", options.hideBars) { onOptions(options.copy(hideBars = it)) }
-    Switch("Show words on keys and the bar", options.barWords) { onOptions(options.copy(barWords = it)) }
-    BasicText(t("Keep the screen on"), modifier = Modifier.padding(top = Space.x5, bottom = Space.x1), style = TextRole.label)
-    Row(Modifier.padding(top = 4.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        ScreenOn.entries.forEach { each -> Chip(each.words, each == options.screenOn) { onOptions(options.copy(screenOn = each)) } }
-    }
-    Switch("Dim after a minute without a tap", options.dim) { onOptions(options.copy(dim = it)) }
-    Switch("Hold pop-ups while live", options.holdPopups) { onOptions(options.copy(holdPopups = it)) }
-    Switch("Scene pictures on Preview", options.scenePictures) { onOptions(options.copy(scenePictures = it)) }
-    Switch("Live levels in Mic Guard's warning", options.liveLevels) { onOptions(options.copy(liveLevels = it)) }
     BasicText(t("This phone's name on the PC"), modifier = Modifier.padding(top = Space.x5, bottom = Space.x1), style = TextRole.label)
     var name by remember(phoneName) { mutableStateOf(phoneName) }
     Row(Modifier.padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
