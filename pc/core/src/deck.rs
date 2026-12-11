@@ -605,7 +605,7 @@ pub struct Settings {
     pub log_days: u32,
     /// The PC window's effects: "auto" (Light on a PC that asks for it), "full" or "light".
     pub effects: String,
-    /// The PC window's look and accent (Settings › Look): "amoled" and "violet" unless
+    /// The PC window's look and accent (Settings › Look): "amoled" and "orange" unless
     /// picked. Only ids the app knows are kept; the app falls back to the default otherwise.
     pub look: String,
     pub accent: String,
@@ -632,6 +632,8 @@ pub struct Settings {
     pub hidden_modules: Vec<String>,
     /// Settings › Look: phones take the accent and contrast too.
     pub look_on_phones: bool,
+    /// Settings › Look: a soft accent glow behind each page (plan 6.28), on unless turned off.
+    pub glow: bool,
     /// While live, a tray pop-up when OBS stops answering (on unless turned off).
     pub alert_obs: bool,
     /// While live and the window is closed, a tray pop-up when OBS saves a clip; clicking
@@ -750,7 +752,8 @@ impl Default for Settings {
             log_days: 7,
             effects: "auto".into(),
             look: crate::looks::DEFAULT_LOOK.into(),
-            accent: "violet".into(),
+            // Orange, the brand colour (owner, 11 Dec)
+            accent: "orange".into(),
             contrast: "normal".into(),
             accent_hue: 260,
             key_style: "soft".into(),
@@ -764,6 +767,7 @@ impl Default for Settings {
             text_size: 100,
             hidden_modules: Vec::new(),
             look_on_phones: true,
+            glow: true,
             alert_obs: true,
             alert_clips: true,
             on_close: "ask".into(),
@@ -892,7 +896,7 @@ impl Settings {
         if self.look != crate::looks::DEFAULT_LOOK {
             data.insert("look".into(), json!(self.look));
         }
-        if self.accent != "violet" {
+        if self.accent != "orange" {
             data.insert("accent".into(), json!(self.accent));
         }
         if self.contrast != "normal" {
@@ -900,6 +904,9 @@ impl Settings {
         }
         if !self.look_on_phones {
             data.insert("lookOnPhones".into(), json!(false));
+        }
+        if !self.glow {
+            data.insert("glow".into(), json!(false));
         }
         if self.key_style != "soft" {
             data.insert("keyStyle".into(), json!(self.key_style));
@@ -1222,18 +1229,22 @@ pub fn parse(data: &Value) -> Result<Parsed, SettingsError> {
         look: data
             .get("look")
             .and_then(Value::as_str)
-            .filter(|id| crate::looks::LOOKS.iter().any(|look| look.id == *id))
+            .filter(|id| *id == "system" || crate::looks::LOOKS.iter().any(|look| look.id == *id))
             .unwrap_or(crate::looks::DEFAULT_LOOK)
             .to_string(),
-        accent: match data.get("accent").and_then(Value::as_str) {
-            Some(accent @ ("blue" | "orchid" | "custom")) => accent.to_string(),
-            _ => "violet".to_string(),
-        },
+        // Any accent the app knows is kept; none is Orange, the default (owner, 11 Dec)
+        accent: data
+            .get("accent")
+            .and_then(Value::as_str)
+            .filter(|id| *id == "custom" || crate::looks::ACCENTS.iter().any(|a| a.id == *id))
+            .unwrap_or("orange")
+            .to_string(),
         contrast: match data.get("contrast").and_then(Value::as_str) {
             Some(level @ ("soft" | "high")) => level.to_string(),
             _ => "normal".to_string(),
         },
         look_on_phones: data.get("lookOnPhones") != Some(&json!(false)),
+        glow: data.get("glow") != Some(&json!(false)),
         sidebar_folded: data.get("sidebarFolded") == Some(&json!(true)),
         deck_panels: match data.get("deckPanels").and_then(Value::as_array) {
             Some(names) => DECK_PANELS

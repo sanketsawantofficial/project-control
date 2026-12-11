@@ -807,7 +807,7 @@ fn the_look_and_accent_are_kept_and_unknown_ones_dropped() {
     let settings = read(&data);
     assert_eq!(
         (settings.look.as_str(), settings.accent.as_str()),
-        ("amoled", "violet")
+        ("amoled", "orange")
     );
     assert!(settings.to_json().get("look").is_none());
     // Every look survives a save and a restart, the default included

@@ -820,7 +820,12 @@ fn settings_model(view: &View) -> SettingsModel {
         effects_note: words::effects_note(&settings.effects, pc_asks_light()).into(),
         scene_pictures: settings.scene_pictures,
         reduce_motion: settings.reduce_motion,
-        look: crate::looks::look(&settings.look).name.into(),
+        look: if settings.look == "system" {
+            "System".into()
+        } else {
+            crate::looks::look(&settings.look).name.into()
+        },
+        glow: settings.glow,
         accent: crate::looks::accent_for(&settings.accent, settings.accent_hue)
             .0
             .name
@@ -829,23 +834,31 @@ fn settings_model(view: &View) -> SettingsModel {
         key_style: crate::looks::key_style_words(&settings.key_style).into(),
         look_on_phones: settings.look_on_phones,
         windows_bar: settings.windows_bar,
-        look_cards: model(
-            crate::looks::LOOKS
-                .iter()
-                .map(|look| {
-                    let rgb =
-                        |c: crate::looks::Rgb| slint::Color::from_argb_encoded(0xFF00_0000 | c);
-                    LookCard {
-                        name: look.name.into(),
-                        bg: rgb(look.bg),
-                        side: rgb(look.sidebar.0),
-                        card: rgb(look.card.0),
-                        text: rgb(look.text),
-                        muted: rgb(look.text_2),
-                    }
-                })
-                .collect(),
-        ),
+        // System first, then the shown looks (plan 6.27): System is drawn half light
+        look_cards: model({
+            let rgb = |c: crate::looks::Rgb| slint::Color::from_argb_encoded(0xFF00_0000 | c);
+            let (dark, light) = (crate::looks::look("amoled"), crate::looks::look("daylight"));
+            std::iter::once(LookCard {
+                name: "System".into(),
+                bg: rgb(dark.bg),
+                side: rgb(light.sidebar.0),
+                card: rgb(dark.card.0),
+                text: rgb(dark.text),
+                muted: rgb(dark.text_2),
+            })
+            .chain(crate::looks::SHOWN_LOOKS.iter().map(|id| {
+                let look = crate::looks::look(id);
+                LookCard {
+                    name: look.name.into(),
+                    bg: rgb(look.bg),
+                    side: rgb(look.sidebar.0),
+                    card: rgb(look.card.0),
+                    text: rgb(look.text),
+                    muted: rgb(look.text_2),
+                }
+            }))
+            .collect()
+        }),
         accent_dots: model(
             crate::looks::ACCENTS
                 .iter()
@@ -1025,6 +1038,8 @@ pub fn keep_bar(window: &AppWindow) -> slint::Timer {
             let Some(window) = shown.upgrade() else {
                 return;
             };
+            // Windows light or dark, for the System look (plan 6.27): repaint on a change
+            follow_system_theme(&window);
             let handle = crate::floats::handle(window.window());
             if handle == 0 || handle == given.get() {
                 return;
@@ -1680,6 +1695,13 @@ fn connect_settings(window: &AppWindow, engine: &Engine) {
     window.on_set_reduce_motion(move |on| {
         change_setting(&doing, |s| {
             s.reduce_motion = on;
+            Ok(())
+        })
+    });
+    let doing = engine.clone();
+    window.on_set_glow(move |on| {
+        change_setting(&doing, |s| {
+            s.glow = on;
             Ok(())
         })
     });
@@ -2719,11 +2741,39 @@ fn connect_deck(window: &AppWindow, engine: &Engine) {
     });
 }
 
+/// Read Windows' light or dark setting through the window; repaint when it changed and
+/// the person picked System.
+fn follow_system_theme(window: &AppWindow) {
+    use slint::winit_030::WinitWindowAccessor;
+    let Some(light) = window.window().with_winit_window(|winit| {
+        winit.theme() == Some(slint::winit_030::winit::window::Theme::Light)
+    }) else {
+        return;
+    };
+    let before = SYSTEM_LIGHT.swap(light, std::sync::atomic::Ordering::Relaxed);
+    if before != light {
+        LATEST.with(|latest| {
+            let view = latest.borrow();
+            if view.settings.look == "system" {
+                paint(&window.global::<Theme>(), &view.settings);
+            }
+        });
+    }
+}
+
+/// Windows is set to light (for the System look, plan 6.27); found when the window opens.
+pub static SYSTEM_LIGHT: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
 /// Settings › Look: the window's surfaces, text and accent. Red, green and yellow stay.
 /// The mini deck's window takes the same look (it has a Theme of its own).
 pub fn paint(theme: &Theme, settings: &deck_core::deck::Settings) {
     use crate::looks::Rgb;
-    let look = crate::looks::with_contrast(crate::looks::look(&settings.look), &settings.contrast);
+    let system_light = SYSTEM_LIGHT.load(std::sync::atomic::Ordering::Relaxed);
+    let look = crate::looks::with_contrast(
+        crate::looks::resolve(&settings.look, system_light),
+        &settings.contrast,
+    );
+    theme.set_glow(settings.glow);
     let (accent, _) = crate::looks::accent_for(&settings.accent, settings.accent_hue);
     let rgb = |c: Rgb| slint::Color::from_argb_encoded(0xFF00_0000 | c);
     theme.set_key_style(settings.key_style.as_str().into());

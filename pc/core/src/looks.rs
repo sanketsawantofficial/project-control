@@ -85,7 +85,7 @@ pub static LOOKS: &[Look] = &[
         card_outline: false,
         button: (0x1F1F22, 0x1A1A1D),
         button_hover: (0x28282C, 0x222226),
-        sidebar: (0x000000, 0x000000),
+        sidebar: (0x0C0C0E, 0x0C0C0E),
         nav_on: (0x1F1F22, 0x1C1C1F),
         day: false,
         live_text: DARK_STATUS.0,
@@ -240,6 +240,17 @@ pub static LOOKS: &[Look] = &[
 
 pub static ACCENTS: &[Accent] = &[
     Accent {
+        id: "orange",
+        name: "Orange",
+        accent: 0xB04A0C,
+        hi: 0xB6581F,
+        lo: 0xA2440B,
+        soft: 0xB04A0C2E,
+        line: 0x612907,
+        link: 0xDBAE92,
+        primary_hover: (0xB04A0C, 0x8D3B0A),
+    },
+    Accent {
         id: "violet",
         name: "Violet",
         accent: 0x6B4EF6,
@@ -283,6 +294,61 @@ pub static ACCENTS: &[Accent] = &[
         link: 0xFF9CC8,
         primary_hover: (0xC81E66, 0xA81854),
     },
+    Accent {
+        id: "indigo",
+        name: "Indigo",
+        accent: 0x4F46E5,
+        hi: 0x5D55E7,
+        lo: 0x4940D3,
+        soft: 0x4F46E52E,
+        line: 0x2B277E,
+        link: 0xB0ACF3,
+        primary_hover: (0x4F46E5, 0x3F38B7),
+    },
+    Accent {
+        id: "teal",
+        name: "Teal",
+        accent: 0x0B6B74,
+        hi: 0x1F777F,
+        lo: 0x0A626B,
+        soft: 0x0B6B742E,
+        line: 0x063B40,
+        link: 0x91BCC0,
+        primary_hover: (0x0B6B74, 0x09565D),
+    },
+    Accent {
+        id: "magenta",
+        name: "Magenta",
+        accent: 0xA21CAF,
+        hi: 0xA92EB5,
+        lo: 0x951AA1,
+        soft: 0xA21CAF2E,
+        line: 0x590F60,
+        link: 0xD599DB,
+        primary_hover: (0xA21CAF, 0x82168C),
+    },
+    Accent {
+        id: "slate",
+        name: "Slate",
+        accent: 0x4B5563,
+        hi: 0x59636F,
+        lo: 0x454E5B,
+        soft: 0x4B55632E,
+        line: 0x292F36,
+        link: 0xAEB3B9,
+        primary_hover: (0x4B5563, 0x3C444F),
+    },
+    Accent {
+        id: "sky",
+        name: "Sky",
+        accent: 0x17629F,
+        hi: 0x2A6FA7,
+        lo: 0x155A92,
+        soft: 0x17629F2E,
+        line: 0x0D3657,
+        link: 0x97B8D4,
+        primary_hover: (0x17629F, 0x124E7F),
+    },
 ];
 
 /// Links and focus rings on this look: the accent's own light link on a dark look; on a
@@ -304,11 +370,23 @@ pub fn link_for(look: &Look, accent: &Accent) -> Rgb {
 /// The look a new install starts with.
 pub const DEFAULT_LOOK: &str = "amoled";
 
+/// The looks Settings shows as tiles (plan 6.27), after System; older looks still work.
+pub const SHOWN_LOOKS: [&str; 3] = ["amoled", "daylight", "graphite"];
+
+/// The look for this id, with System following Windows: Daylight when Windows is light,
+/// AMOLED Black when it is dark.
+pub fn resolve(id: &str, system_light: bool) -> &'static Look {
+    if id == "system" {
+        return look(if system_light { "daylight" } else { "amoled" });
+    }
+    look(id)
+}
+
 pub fn look(id: &str) -> &'static Look {
     LOOKS.iter().find(|look| look.id == id).unwrap_or(&LOOKS[0])
 }
 
-/// The accent with this id, or Violet.
+/// The accent with this id, or Orange.
 pub fn accent(id: &str) -> &'static Accent {
     ACCENTS
         .iter()
@@ -318,6 +396,9 @@ pub fn accent(id: &str) -> &'static Accent {
 
 /// The look's id for its shown name, for Settings' list.
 pub fn look_id(name: &str) -> &'static str {
+    if name == "System" {
+        return "system";
+    }
     LOOKS
         .iter()
         .find(|look| look.name == name)

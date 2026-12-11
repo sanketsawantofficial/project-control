@@ -50,8 +50,8 @@ export global Theme {
     }
     out property <length> radius-xs: 4px;
     out property <length> radius-s: 10px;
-    out property <length> radius-m: 14px;
-    out property <length> radius-l: 18px;
+    out property <length> radius-m: 16px;
+    out property <length> radius-l: 20px;
     in-out property <color> bg: #0A0912;
     in-out property <color> surface-1: #15131F;
     in-out property <color> surface-2: #1D1A2A;
@@ -65,13 +65,13 @@ export global Theme {
     in-out property <color> text: #F0EEF8;
     in-out property <color> text-2: #ACA7C0;
     in-out property <color> text-3: #918BA8;
-    in-out property <color> accent: #6B4EF6;
-    in-out property <color> accent-hi: #7458FF;
-    in-out property <color> accent-lo: #5B3FE8;
-    in-out property <color> accent-soft: #6B4EF62E;
-    in-out property <color> accent-line: #3E3180;
-    in-out property <color> link: #B3A4FF;
-    in-out property <color> focus: #B3A4FF;
+    in-out property <color> accent: #B04A0C;
+    in-out property <color> accent-hi: #B6581F;
+    in-out property <color> accent-lo: #A2440B;
+    in-out property <color> accent-soft: #B04A0C2E;
+    in-out property <color> accent-line: #612907;
+    in-out property <color> link: #DBAE92;
+    in-out property <color> focus: #DBAE92;
     out property <color> live: #E5484D;
     in-out property <color> live-text: #FF9B96;
     out property <color> live-soft: #E5484D29;
@@ -87,6 +87,8 @@ export global Theme {
     out property <color> safety: #D2C6FF;
     out property <color> safety-soft: #B49CFF24;
     in-out property <color> glow-top: #1A1530;
+    // A soft glow of the accent behind each page's top, for depth (plan 6.28)
+    in-out property <bool> glow: true;
     // Cards and tiles: a soft fall from top to bottom, never moving
     // A thin line round cards; off for AMOLED Black (cards stand apart by tone)
     in-out property <bool> card-outline: true;
@@ -104,11 +106,11 @@ export global Theme {
     in-out property <color> button-hover-top: #2E2A42;
     in-out property <color> button-hover-bottom: #252136;
     out property <brush> button-hover: @linear-gradient(180deg, button-hover-top 0%, button-hover-bottom 100%);
-    in-out property <color> primary-top: #7458FF;
-    in-out property <color> primary-bottom: #5B3FE8;
+    in-out property <color> primary-top: #B6581F;
+    in-out property <color> primary-bottom: #A2440B;
     out property <brush> primary: @linear-gradient(180deg, primary-top 0%, primary-bottom 100%);
-    in-out property <color> primary-hover-top: #6B4EF6;
-    in-out property <color> primary-hover-bottom: #5037CC;
+    in-out property <color> primary-hover-top: #B04A0C;
+    in-out property <color> primary-hover-bottom: #8D3B0A;
     out property <brush> primary-hover: @linear-gradient(180deg, primary-hover-top 0%, primary-hover-bottom 100%);
     out property <brush> danger: @linear-gradient(180deg, #C42A33 0%, #A51F27 100%);
     out property <brush> danger-hover: @linear-gradient(180deg, #D0333C 0%, #B0252D 100%);

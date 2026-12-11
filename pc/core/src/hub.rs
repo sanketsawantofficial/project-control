@@ -2472,6 +2472,7 @@ fn phone_look(settings: &Settings) -> Value {
         "link": format!("#{:06X}", accent.link),
         "contrast": settings.contrast,
         "keyStyle": settings.key_style,
+        "glow": settings.glow,
     });
     // A dark look's surfaces and words go to the phone too, Midnight's included (the phone's
     // own look is AMOLED Black). A light look stays on the PC: the phone is a deck in a dim

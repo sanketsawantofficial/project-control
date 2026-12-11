@@ -360,18 +360,7 @@ component TopBar inherits Rectangle {
     callback close();
     callback drag();
     height: Bar.height;
-    background: Theme.bg;
-    // The sidebar's top: the logo and name, in the sidebar's colour
-    Rectangle {
-        x: 0;
-        width: root.side-width;
-        background: Theme.sidebar;
-        Rectangle {
-            x: parent.width - 1px;
-            width: 1px;
-            background: Theme.line;
-        }
-    }
+    background: Theme.sidebar;
     // The empty space: double-click maximises; a drag moves the window. On Windows,
     // Windows does both itself (the caption), so this is for elsewhere.
     property <bool> dragging;
@@ -509,14 +498,6 @@ component TopBar inherits Rectangle {
         danger: true;
         path: "M7 7L17 17 M17 7L7 17";
         clicked => { root.close(); }
-    }
-    // Its edge, under the page side only
-    Rectangle {
-        x: root.side-width;
-        y: parent.height - 1px;
-        width: parent.width - root.side-width;
-        height: 1px;
-        background: Theme.line;
     }
 }
 
@@ -1314,6 +1295,7 @@ export component AppWindow inherits Window {
     callback toggle-use(string);
     callback set-accent-hue(float);
     callback set-look-on-phones(bool);
+    callback set-glow(bool);
     callback set-windows-bar(bool);
     callback set-text-size(int);
     callback set-module(string, bool);
@@ -1343,7 +1325,7 @@ export component AppWindow inherits Window {
     min-height: 600px;
     preferred-width: 1280px;
     preferred-height: 800px;
-    background: Theme.bg;
+    background: Theme.sidebar;
     default-font-family: Theme.sans;
     default-font-size: Theme.type-body;
     init => {
@@ -1430,6 +1412,8 @@ export component AppWindow inherits Window {
         y: Bar.height;
         width: root.width;
         height: root.height - Bar.height;
+        padding-right: 8px;
+        padding-bottom: 8px;
         // The sidebar
         Rectangle {
             width: root.side-width;
@@ -1513,15 +1497,24 @@ export component AppWindow inherits Window {
                     }
                 }
             }
-            // Its edge
-            Rectangle {
-                x: parent.width - 1px;
-                width: 1px;
-                background: Theme.line;
-            }
         }
 
-        // The screen
+        // The screen: a soft panel inset from the window's edge (plan 4.15), with the
+        // accent's glow behind its top for depth (plan 6.28)
+        Rectangle {
+            horizontal-stretch: 1;
+            border-radius: Theme.radius-l;
+            border-width: 1px;
+            border-color: Theme.line;
+            background: Theme.bg;
+            clip: true;
+            if Theme.glow: Rectangle {
+                x: parent.width * 0.15;
+                y: -260px;
+                width: parent.width * 0.7;
+                height: 520px;
+                background: @radial-gradient(circle, Theme.accent-soft 0%, transparent 70%);
+            }
         VerticalLayout {
             if root.mode != "" || root.problem != "": VerticalLayout {
                 padding-left: 32px;
@@ -1764,6 +1757,7 @@ export component AppWindow inherits Window {
                 set-key-style(value) => { root.set-key-style(value); }
                 set-accent-hue(hue) => { root.set-accent-hue(hue); }
                 set-look-on-phones(on) => { root.set-look-on-phones(on); }
+                set-glow(on) => { root.set-glow(on); }
                 set-windows-bar(on) => { root.set-windows-bar(on); }
                 set-text-size(size) => { root.set-text-size(size); }
                 set-module(id, on) => { root.set-module(id, on); }
@@ -1822,6 +1816,7 @@ export component AppWindow inherits Window {
                 version: root.version;
                 website: root.website;
             }
+        }
         }
     }
 

@@ -10,8 +10,8 @@ import androidx.compose.ui.unit.sp
 object Radius {
     val xs = 4.dp
     val s = 10.dp
-    val m = 14.dp
-    val l = 18.dp
+    val m = 16.dp
+    val l = 20.dp
 }
 
 /** The three corners as shapes (plan 2.6), so a card never builds its own. */
