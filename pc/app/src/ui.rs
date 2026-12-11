@@ -999,7 +999,10 @@ pub fn bar_shape(window: &AppWindow) -> Option<deck_system::frame::Bar> {
     Some(deck_system::frame::Bar {
         height: bar.get_height(),
         controls: vec![
-            (bar.get_fold_from(), bar.get_fold_to()),
+            {
+                let fold = window.get_bar_fold_x();
+                (fold, fold + bar.get_fold())
+            },
             (search, search + window.get_bar_search_w()),
             (buttons, buttons + button),
             (buttons + 2.0 * button, buttons + 3.0 * button),
