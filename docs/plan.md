@@ -2,7 +2,7 @@
 
 Everything the owner asked for, once each, in the order we build it. Every item has a number (phase.item) that stays the same, so "do 4.2" always means the same thing. New wishes get the next free number in the phase they belong to; the Inbox at the end records who asked and when.
 
-**Now:** the rest of the 11 Dec list: 6.25 (the PC side), 6.29, 6.31, 6.23.
+**Now:** every item is built (0.69.0). Waiting on the owner: 8.2 (try it), 8.4 (small phones and the OBS panel on real hardware), 8.5 (measurements); 8.3 after each release.
 
 **Order of phases:** 1, 2, 4, 9, 5, 6, 7; 3 with the next major release; 8 when the owner tries it.
 
