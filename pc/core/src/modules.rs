@@ -202,3 +202,13 @@ pub fn shows_tab(settings: &Settings, tab: &str) -> bool {
         _ => true,
     }
 }
+
+/// The switched-off module a key needs (plan 6.35): the first of its steps'. A folder needs
+/// none; Core and Safety are never off.
+pub fn key_module_off(key: &crate::deck::Key, settings: &Settings) -> Option<&'static Module> {
+    key.steps().iter().find_map(|action| {
+        let pack = crate::actions::action_type(&action.id).map_or("", |kind| kind.pack);
+        let id = module_of_action(&action.id, pack);
+        (!is_on(settings, id)).then(|| module(id)).flatten()
+    })
+}

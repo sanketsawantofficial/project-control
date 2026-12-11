@@ -144,4 +144,18 @@ class DeckTest {
         assertEquals("", me("""{"picture":"https://x.example/a.png"}""").mePicture)
         assertEquals("", readDeck(json("""{"type":"deck","pages":[],"bar":[]}"""))!!.meName)
     }
+
+    @Test
+    fun aKeyOfAModuleSwitchedOffSaysSo() {
+        val off = readDeck(
+            json(
+                """{"type":"deck","modulesOff":["streaming"],"pages":[{"id":"p","name":"Main","keys":[
+                  {"id":"s","label":"BRB","kind":"scene","needsObs":true,"hold":false,"moduleOff":"Streaming"},
+                  {"id":"h","label":"Copy","kind":"hotkey","needsObs":false,"hold":false}]}],"bar":[]}""",
+            ),
+        )!!
+        assertEquals(setOf("streaming"), off.modulesOff)
+        assertEquals("Module off" to Tone.Off, keyState(off.pages[0].keys[0], null))
+        assertEquals("" to Tone.Neutral, keyState(off.pages[0].keys[1], null))
+    }
 }

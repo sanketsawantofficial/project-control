@@ -151,6 +151,7 @@ What to try on your laptop and phone, and what to tell me. About 30 minutes.
 108. **Modules:** Settings › Your setup › **Modules** shows eight cards. Core and Safety say **Always on**. Switch **Gaming** off and on again: nothing you made is lost. Under Streaming, the OBS Studio, Chat and Show plan switches still work as before; under Safety, Mic Guard has its own switch.
 109. **First run's modules:** Settings › Remove and reset › Start over. Step 1 shows Core and Safety as always on and six module cards. Pick Streaming and Sounds, finish, then open Settings › Modules: only those two (and Core, Safety) are on. Start over again and press **Skip setup**: every module stays on.
 110. **A module off hides it:** Settings › Modules › switch **Sounds** off. The Sounds page leaves the sidebar, Ctrl+K stops offering sounds, and the deck's Sounds tab is hidden. Switch **Streaming** off: its keys stay on the deck and say **Module off**; in Edit deck, click one: **Turn on** brings it back. Add key and the deck templates leave out what is off. Panic and Mic Guard keep working.
+111. **The phone follows:** with **Streaming** off on the PC, the phone's scene keys say **Module off** and a tap says to turn it on in Settings; Preview, Plan and Levels leave the phone's row. With **Sounds** off, the Sounds tab goes. **Work and meetings** off hides Focus. Panic stays.
 
 ## Tell me
 

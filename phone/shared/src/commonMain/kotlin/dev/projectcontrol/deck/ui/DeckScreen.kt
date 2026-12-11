@@ -358,6 +358,9 @@ fun DeckScreen(
     val obsOpenNow = (state?.get("obs") as? JsonPrimitive)?.contentOrNull == "connected"
     // Pages come in the PC's order (owner, 11 Dec): arranging them is a PC job, not the phone's
     val tabsShown = strip.map { it.id }
+    // Modules switched off on the PC (plan 6.35): Streaming's tools and Work's Focus hide
+    val streamingOn = "streaming" !in deck.modulesOff
+    val workOn = "work" !in deck.modulesOff
     val dockTools = options.dockTools.mapNotNull { tool ->
         when (tool) {
             "sounds" -> if (sounds.isEmpty() || SOUNDS_TAB !in tabsShown) null else DockTool("sound", t("Sounds"), showSounds) {
@@ -368,19 +371,19 @@ fun DeckScreen(
                 showChat = !showChat
                 if (showChat) { showSounds = false; showPlan = false; showFocus = false; onPreview(false) }
             }
-            "preview" -> if (!obsOpenNow && !previewOpen) null else DockTool("eye", t("Preview"), previewOpen) {
+            "preview" -> if (!streamingOn || (!obsOpenNow && !previewOpen)) null else DockTool("eye", t("Preview"), previewOpen) {
                 onPreview(!previewOpen)
                 showChat = false
             }
-            "plan" -> DockTool("list", t("Plan"), showPlan) {
+            "plan" -> if (!streamingOn) null else DockTool("list", t("Plan"), showPlan) {
                 showPlan = !showPlan
                 if (showPlan) { showChat = false; showFocus = false; onPreview(false) }
             }
-            "focus" -> if (workBeside) null else DockTool("hourglass", t("Focus"), showFocus) {
+            "focus" -> if (workBeside || !workOn) null else DockTool("hourglass", t("Focus"), showFocus) {
                 showFocus = !showFocus
                 if (showFocus) { showPlan = false; showChat = false; onPreview(false) }
             }
-            "levels" -> if (levelsOf(state).isEmpty()) null else DockTool("gauge", t("Levels"), showLevels) { showLevels = !showLevels }
+            "levels" -> if (!streamingOn || levelsOf(state).isEmpty()) null else DockTool("gauge", t("Levels"), showLevels) { showLevels = !showLevels }
             else -> null
         }
     }
@@ -401,15 +404,15 @@ fun DeckScreen(
         val manyDecks = deck.decks.size > 1 && open == null
         val tools = buildList<@Composable () -> Unit> {
             if (open != null) return@buildList
-            if (obsOpen || previewOpen) add { ToolChip("eye", "Preview", previewOpen) { onPreview(!previewOpen); showChat = false } }
-            if (planWords == null) add { ToolChip("list", "Plan", showPlan) { showPlan = !showPlan; if (showPlan) { showChat = false; showFocus = false; onPreview(false) } } }
-            if (focusWords == null && !workBeside) add {
+            if (streamingOn && (obsOpen || previewOpen)) add { ToolChip("eye", "Preview", previewOpen) { onPreview(!previewOpen); showChat = false } }
+            if (streamingOn && planWords == null) add { ToolChip("list", "Plan", showPlan) { showPlan = !showPlan; if (showPlan) { showChat = false; showFocus = false; onPreview(false) } } }
+            if (workOn && focusWords == null && !workBeside) add {
                 ToolChip("hourglass", "Focus", showFocus) {
                     showFocus = !showFocus
                     if (showFocus) { showPlan = false; showChat = false; onPreview(false) }
                 }
             }
-            if (levelsOf(state).isNotEmpty()) add { ToolChip("gauge", "Levels", showLevels) { showLevels = !showLevels } }
+            if (streamingOn && levelsOf(state).isNotEmpty()) add { ToolChip("gauge", "Levels", showLevels) { showLevels = !showLevels } }
         }
         val hasRow = tools.isNotEmpty() || tabs.size > 1 || manyDecks
         val tabStrip: @Composable (Modifier) -> Unit = { modifier ->

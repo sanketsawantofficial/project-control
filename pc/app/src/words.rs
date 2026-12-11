@@ -997,12 +997,7 @@ pub fn tiles(keys: &[Key], view: &View) -> Vec<KeyTileWords> {
 /// The switched-off module a key needs (plan 6.35), by name: the first of its steps' (and
 /// a folder's none). Core and Safety are never off.
 pub fn module_off(key: &Key, settings: &deck_core::deck::Settings) -> Option<&'static str> {
-    key.steps().iter().find_map(|action| {
-        let pack = action_type(&action.id).map_or("", |kind| kind.pack);
-        let id = deck_core::modules::module_of_action(&action.id, pack);
-        (!deck_core::modules::is_on(settings, id))
-            .then(|| deck_core::modules::module(id).map_or("", |module| module.name))
-    })
+    deck_core::modules::key_module_off(key, settings).map(|module| module.name)
 }
 
 /// One field of an action in the editor: what it asks for and how.
