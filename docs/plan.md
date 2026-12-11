@@ -2,7 +2,7 @@
 
 Everything the owner asked for, once each, in the order we build it. Every item has a number (phase.item) that stays the same, so "do 4.2" always means the same thing. New wishes get the next free number in the phase they belong to; the Inbox at the end records who asked and when.
 
-**Now:** nothing left that can be built without the owner: 8.1 waits on GitHub billing, 8.2 to 8.5 on the owner's laptop and phone. Phases 3 and 5 are done; they reach the website and the downloads with the next release to `main`.
+**Now:** the owner tries 0.67.0 (8.2 to 8.5); nothing else can be built without them.
 
 **Order of phases:** 1, 2, 4, 9, 5, 6, 7; 3 with the next major release; 8 when the owner tries it.
 
@@ -137,7 +137,7 @@ The owner (10 Dec): it is a control app for work, editing, streaming, gaming and
 
 | # | Item | Status |
 | --- | --- | --- |
-| 8.1 | `develop` into `main` once GitHub's billing lets checks run (0.67.0 is waiting in that pull request) | Waits: GitHub billing |
+| 8.1 | `develop` into `main` once GitHub's billing lets checks run (0.67.0 is waiting in that pull request) | Done: the repository went public, the checks ran free and 0.67.0 reached `main` on 11 December |
 | 8.2 | The owner tries it on the laptop and phone (`docs/try-the-app.md`); fixes go in first | Waits: owner |
 | 8.4 | Two design screens need a look on real hardware: small phones (module 59) on the Asus, and the panel inside OBS at 220 px wide (module 78) | Waits: owner |
 | 8.5 | Measured on the laptop and the Asus: CPU and memory while streaming, tap to OBS, Panic to hidden (`spikes/RESULTS.md`) | Waits: owner |
@@ -207,4 +207,5 @@ The owner's wishes, oldest first, and the item each became.
 | 11 Dec | "Do all things": every item not waiting on the owner's hardware or GitHub billing | 3.3 to 3.6, 5.3 |
 | 11 Dec | More in settings and docks (left, right, bottom) in both apps: find what to improve and do it | 6.10, 5.8, 5.9, 6.11 (all done) |
 | 11 Dec | The repository is public: remove every piece of personal information, use dummy names | Done: the owner's name in examples is now Riya; the decision is in decisions.md |
+| 11 Dec | Remove GitHub's Linux checks for the PC app; they can come back later | Done: removed from `apps.yml` |
 | 11 Dec | Every icon on the website and in both apps rounded, no sharp corners; screenshots of both apps | 4.14 (done) |
