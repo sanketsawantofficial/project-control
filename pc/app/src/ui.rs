@@ -277,6 +277,7 @@ fn deck_model(view: &View, desk: &mut Desk) -> DeckModel {
         .position(|t| match t {
             Tab::Extra(name) => *name == desk.extra,
             Tab::Page(index) => desk.extra.is_empty() && *index == page,
+            Tab::Line => false,
         })
         .unwrap_or(0);
     let tab_items: Vec<TabItem> = strip
@@ -289,10 +290,16 @@ fn deck_model(view: &View, desk: &mut Desk) -> DeckModel {
                 icon: crate::icons::tab_icon(&pages[*index].icon).into(),
             },
             Tab::Extra(name) => TabItem {
-                name: if *name == "sounds" { "Sounds" } else { "Chat" }.into(),
+                name: tab_name(name).into(),
                 kind: (*name).into(),
                 hidden: profile.hide_tabs.iter().any(|h| h == name)
                     || !deck_core::modules::shows_tab(&settings, name),
+                icon: tool_icon(name).into(),
+            },
+            Tab::Line => TabItem {
+                name: SharedString::new(),
+                kind: "line".into(),
+                hidden: false,
                 icon: SharedString::new(),
             },
         })
@@ -752,6 +759,29 @@ fn module_cards(settings: &deck_core::deck::Settings) -> Vec<ModuleCard> {
         .collect()
 }
 
+/// The name a tab other than a page wears in Edit deck.
+fn tab_name(name: &str) -> &'static str {
+    match name {
+        "sounds" => "Sounds",
+        "chat" => "Chat",
+        "preview" => "Preview",
+        "plan" => "Plan",
+        "focus" => "Focus",
+        "levels" => "Levels",
+        _ => "",
+    }
+}
+
+/// The icon of one of the phone's tools, as the phone draws it (plan 6.25).
+fn tool_icon(name: &str) -> &'static str {
+    match name {
+        "preview" => crate::icons::icon("eye"),
+        "plan" => crate::icons::icon("list"),
+        "focus" => crate::icons::icon("hourglass"),
+        "levels" => crate::icons::icon("gauge"),
+        _ => "",
+    }
+}
 /// Each module's outline icon.
 fn module_icon(id: &str) -> &'static str {
     match id {
@@ -2812,6 +2842,9 @@ fn connect_deck(window: &AppWindow, engine: &Engine) {
                 strip.get(index as usize).copied()
             };
             match picked {
+                // The phone's tools and lines have nothing to show here
+                Some(Tab::Extra(name)) if deck_core::deck::TOOL_TABS.contains(&name) => {}
+                Some(Tab::Line) => {}
                 Some(Tab::Extra(name)) => desk.extra = name,
                 Some(Tab::Page(page)) => {
                     desk.extra = "";
@@ -2837,6 +2870,18 @@ fn connect_deck(window: &AppWindow, engine: &Engine) {
     window.on_toggle_tab(move |name| {
         if let Some(window) = weak.upgrade() {
             edit(&window, true, |editor| editor.toggle_tab(&name));
+        }
+    });
+    let weak = window.as_weak();
+    window.on_add_line(move |index| {
+        if let Some(window) = weak.upgrade() {
+            edit(&window, true, |editor| editor.add_line(index as usize));
+        }
+    });
+    let weak = window.as_weak();
+    window.on_remove_line(move |index| {
+        if let Some(window) = weak.upgrade() {
+            edit(&window, true, |editor| editor.remove_line(index as usize));
         }
     });
     window.on_add_deck(on(|window| edit(window, true, Editor::add_deck)));

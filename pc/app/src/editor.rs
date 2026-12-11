@@ -847,10 +847,30 @@ impl Editor {
         Ok(())
     }
 
-    /// Show or hide Sounds or Chat on this deck's phones.
+    /// Show or hide Sounds, Chat or a tool on this deck's phones.
     pub fn toggle_tab(&mut self, name: &str) -> Result<(), String> {
         self.profile_mut().toggle_tab(name);
         Ok(())
+    }
+
+    /// A short line on the phone's row right after the tab at `at` (plan 6.25).
+    pub fn add_line(&mut self, at: usize) -> Result<(), String> {
+        if self.folder.is_some() {
+            return Err("A folder's pages have no lines".into());
+        }
+        self.profile_mut()
+            .add_line(at)
+            .map(|_| ())
+            .ok_or_else(|| "A line is already there, or the row has enough lines".into())
+    }
+
+    /// Take away the line at `at`.
+    pub fn remove_line(&mut self, at: usize) -> Result<(), String> {
+        if self.profile_mut().remove_line(at) {
+            Ok(())
+        } else {
+            Err("That isn't a line".into())
+        }
     }
 
     pub fn rename_page(&mut self, name: &str) -> Result<(), String> {

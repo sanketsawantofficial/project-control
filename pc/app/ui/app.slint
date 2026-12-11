@@ -1283,6 +1283,8 @@ export component AppWindow inherits Window {
     callback tab-picked(int);
     callback move-tab(int, int);
     callback toggle-tab(string);
+    callback add-line(int);
+    callback remove-line(int);
     callback key-clicked(int);
     callback use-shown-deck();
     callback edit-deck();
@@ -1763,6 +1765,8 @@ export component AppWindow inherits Window {
                 tab-picked(index) => { root.tab-picked(index); }
                 move-tab(index, by) => { root.move-tab(index, by); }
                 toggle-tab(name) => { root.toggle-tab(name); }
+                add-line(index) => { root.add-line(index); }
+                remove-line(index) => { root.remove-line(index); }
                 go(page) => {
                     if page == "panic" {
                         root.panel = "panic";

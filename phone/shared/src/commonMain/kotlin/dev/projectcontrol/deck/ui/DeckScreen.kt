@@ -402,24 +402,32 @@ fun DeckScreen(
         val planWords = planRun?.let { leftWords(partLeft(plan, it, clock)) }
         val focusWords = focus?.let { leftWords(focusLeft(it, clock).coerceAtLeast(0)) } ?: if (focusAsk) t("Done?") else null
         val manyDecks = deck.decks.size > 1 && open == null
-        val tools = buildList<@Composable () -> Unit> {
-            if (open != null) return@buildList
-            if (streamingOn && (obsOpen || previewOpen)) add { ToolChip("eye", "Preview", previewOpen) { onPreview(!previewOpen); showChat = false } }
-            if (streamingOn && planWords == null) add { ToolChip("list", "Plan", showPlan) { showPlan = !showPlan; if (showPlan) { showChat = false; showFocus = false; onPreview(false) } } }
-            if (workOn && focusWords == null && !workBeside) add {
+        // The tools on the row (plan 6.25): where the PC put them, and only when they can open
+        val toolChips: Map<String, @Composable () -> Unit> = if (open != null) emptyMap() else buildMap {
+            if (streamingOn && (obsOpen || previewOpen)) put("preview") { ToolChip("eye", "Preview", previewOpen) { onPreview(!previewOpen); showChat = false } }
+            if (streamingOn && planWords == null) put("plan") { ToolChip("list", "Plan", showPlan) { showPlan = !showPlan; if (showPlan) { showChat = false; showFocus = false; onPreview(false) } } }
+            if (workOn && focusWords == null && !workBeside) put("focus") {
                 ToolChip("hourglass", "Focus", showFocus) {
                     showFocus = !showFocus
                     if (showFocus) { showPlan = false; showChat = false; onPreview(false) }
                 }
             }
-            if (streamingOn && levelsOf(state).isNotEmpty()) add { ToolChip("gauge", "Levels", showLevels) { showLevels = !showLevels } }
+            if (streamingOn && levelsOf(state).isNotEmpty()) put("levels") { ToolChip("gauge", "Levels", showLevels) { showLevels = !showLevels } }
         }
+        val row = if (open != null) tabs.map { RowItem.OfTab(it) } else pcRow(deck, tabs) { it in toolChips }
+        val tools = row.filterIsInstance<RowItem.Tool>()
         val hasRow = tools.isNotEmpty() || tabs.size > 1 || manyDecks
         val tabStrip: @Composable (Modifier) -> Unit = { modifier ->
             val chatShown = showChat && !beside
-            // Pages first, the tools (Preview, Plan, Focus, Levels) at the end (owner, 11 Dec)
+            // The row in the PC's order (plan 6.25): pages, Sounds, Chat, the tools and lines
+            // where Edit deck put them; the decks at the end
             LoopRow(modifier) {
-                if (tabs.size > 1) tabs.forEach { tab ->
+                // One page alone shows no tabs: only the tools, with lines only between things
+                val drawn = tidyLines(if (tabs.size > 1) row else row.filter { it !is RowItem.OfTab })
+                drawn.forEach { item ->
+                    if (item is RowItem.Line) { RowGap(); return@forEach }
+                    if (item is RowItem.Tool) { toolChips[item.name]?.invoke(); return@forEach }
+                    val tab = (item as RowItem.OfTab).tab
                     val chosen = when (tab.id) {
                         CHAT_TAB -> chatShown
                         SOUNDS_TAB -> showSounds && !chatShown
@@ -435,11 +443,9 @@ fun DeckScreen(
                     }
                 }
                 if (manyDecks) {
-                    if (tabs.size > 1) RowGap()
+                    if (tabs.size > 1 || tools.isNotEmpty()) RowGap()
                     deck.decks.forEachIndexed { i, each -> DeckChip(each, each == deck.name, deck.deckIcons.getOrNull(i).orEmpty()) { if (each != deck.name) onUseDeck(each) } }
                 }
-                if (tools.isNotEmpty() && (tabs.size > 1 || manyDecks)) RowGap()
-                tools.forEach { it() }
             }
         }
         val note = noteToShow(toast, heldNote, liveNow, options.holdPopups && toastHoldable)

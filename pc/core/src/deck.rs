@@ -40,6 +40,12 @@ pub const ME_COLORS: [&str; 6] = ["blue", "green", "purple", "orange", "pink", "
 pub const DAY_NAMES: [&str; 7] = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
 /// The phone pages the app adds to every deck.
 pub const EXTRA_TABS: [&str; 2] = ["sounds", "chat"];
+/// The phone's tools on the same row (plan 6.25): moved and hidden like Sounds and Chat.
+pub const TOOL_TABS: [&str; 4] = ["preview", "plan", "focus", "levels"];
+/// Everything on the row besides pages, in the order a new deck shows them.
+pub const ROW_EXTRAS: [&str; 6] = ["sounds", "chat", "preview", "plan", "focus", "levels"];
+/// Short lines that split the row (plan 6.25), at most this many in one deck.
+pub const MAX_ROW_LINES: usize = 8;
 pub const DEFAULT_PROFILE: &str = "Streaming";
 const MAX_FIELD: usize = 500;
 const MAX_ID: usize = 24;
@@ -367,11 +373,13 @@ pub fn give_app_keys_their_icons(
     changed
 }
 
-/// One tab on the phone's strip: a deck page, or a page the app adds (Sounds, Chat).
+/// One tab on the phone's strip: a deck page, a page the app adds (Sounds, Chat), one of
+/// the phone's tools (Preview, Plan, Focus, Levels), or a short line between them.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Tab {
     Page(usize),
     Extra(&'static str),
+    Line,
 }
 
 impl Profile {
@@ -386,14 +394,28 @@ impl Profile {
                     strip.push(Tab::Page(next));
                     next += 1;
                 }
-            } else if let Some(extra) = EXTRA_TABS.iter().find(|e| **e == token) {
+            } else if token == "line" {
+                strip.push(Tab::Line);
+            } else if let Some(extra) = ROW_EXTRAS.iter().find(|e| **e == token) {
                 if !strip.contains(&Tab::Extra(extra)) {
                     strip.push(Tab::Extra(extra));
                 }
             }
         }
-        strip.extend((next..self.pages.len()).map(Tab::Page));
-        for extra in EXTRA_TABS {
+        // Pages left out go before the first tool, so a new page never lands among them
+        let tail = (next..self.pages.len()).map(Tab::Page);
+        match strip
+            .iter()
+            .position(|t| matches!(t, Tab::Extra(e) if TOOL_TABS.contains(e)))
+        {
+            Some(at) => {
+                let rest = strip.split_off(at);
+                strip.extend(tail);
+                strip.extend(rest);
+            }
+            None => strip.extend(tail),
+        }
+        for extra in ROW_EXTRAS {
             if !strip.contains(&Tab::Extra(extra)) {
                 strip.push(Tab::Extra(extra));
             }
@@ -413,21 +435,53 @@ impl Profile {
             (Tab::Page(a), Tab::Page(b)) => self.pages.swap(a, b),
             _ => strip.swap(at, to),
         }
+        self.set_strip(&strip);
+        Some(to)
+    }
+
+    fn set_strip(&mut self, strip: &[Tab]) {
         self.tab_order = strip
             .iter()
             .map(|tab| match tab {
                 Tab::Page(_) => "page".to_string(),
                 Tab::Extra(name) => name.to_string(),
+                Tab::Line => "line".to_string(),
             })
             .collect();
-        Some(to)
     }
 
-    /// Show or hide Sounds or Chat on this deck's phones.
+    /// Put a short line on the row right after the tab at `at` (plan 6.25). Says where
+    /// the line went; never two lines side by side, never more than [MAX_ROW_LINES].
+    pub fn add_line(&mut self, at: usize) -> Option<usize> {
+        let mut strip = self.tabs();
+        let lines = strip.iter().filter(|t| **t == Tab::Line).count();
+        if at >= strip.len() || lines >= MAX_ROW_LINES || strip[at] == Tab::Line {
+            return None;
+        }
+        if strip.get(at + 1) == Some(&Tab::Line) {
+            return None;
+        }
+        strip.insert(at + 1, Tab::Line);
+        self.set_strip(&strip);
+        Some(at + 1)
+    }
+
+    /// Take away the line at `at`.
+    pub fn remove_line(&mut self, at: usize) -> bool {
+        let mut strip = self.tabs();
+        if strip.get(at) != Some(&Tab::Line) {
+            return false;
+        }
+        strip.remove(at);
+        self.set_strip(&strip);
+        true
+    }
+
+    /// Show or hide Sounds, Chat or a tool on this deck's phones.
     pub fn toggle_tab(&mut self, name: &str) {
         if let Some(at) = self.hide_tabs.iter().position(|tab| tab == name) {
             self.hide_tabs.remove(at);
-        } else if EXTRA_TABS.contains(&name) {
+        } else if ROW_EXTRAS.contains(&name) {
             self.hide_tabs.push(name.to_string());
         }
     }
@@ -1537,14 +1591,21 @@ fn tabs(order: Option<&Value>, hide: Option<&Value>) -> (Vec<String>, Vec<String
     let mut tokens = Vec::new();
     if let Some(Value::Array(order)) = order {
         let mut seen = HashSet::new();
+        let mut lines = 0;
         for token in order.iter().take(200).filter_map(Value::as_str) {
-            if token == "page" || (EXTRA_TABS.contains(&token) && seen.insert(token)) {
+            if token == "line" {
+                // Never two side by side, never more than the most
+                if lines < MAX_ROW_LINES && tokens.last().is_some_and(|t| t != "line") {
+                    lines += 1;
+                    tokens.push(token.to_string());
+                }
+            } else if token == "page" || (ROW_EXTRAS.contains(&token) && seen.insert(token)) {
                 tokens.push(token.to_string());
             }
         }
     }
     let hidden = match hide {
-        Some(Value::Array(hide)) => EXTRA_TABS
+        Some(Value::Array(hide)) => ROW_EXTRAS
             .iter()
             .filter(|tab| hide.iter().any(|value| value.as_str() == Some(**tab)))
             .map(|tab| tab.to_string())
