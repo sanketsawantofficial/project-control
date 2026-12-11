@@ -75,7 +75,8 @@ export component Chip inherits Rectangle {
 
 // A card: the surface every group of facts sits on
 export component Card inherits Rectangle {
-    in property <length> pad: 16px;
+    // Room inside a card (plan 4.13): the spacing scale's step 5
+    in property <length> pad: Theme.space-5;
     border-radius: Theme.radius-l;
     border-width: Theme.card-outline ? 1px : 0px;
     border-color: Theme.line;
@@ -448,9 +449,9 @@ export component Toast inherits Rectangle {
     accessible-label: root.text;
     accessible-live-region: root.ok ? polite : assertive;
     layout := HorizontalLayout {
-        padding-left: 14px;
+        padding-left: 16px;
         padding-right: 16px;
-        spacing: 10px;
+        spacing: 12px;
         Icon {
             y: (parent.height - self.height) / 2;
             path: root.ok ? Icons.check : Icons.alert;
@@ -486,7 +487,7 @@ export component ModeStrip inherits Rectangle {
         padding-right: 12px;
         padding-top: 8px;
         padding-bottom: 8px;
-        spacing: 10px;
+        spacing: 12px;
         Icon {
             y: (parent.height - self.height) / 2;
             path: root.tone == "warn" ? Icons.alert : Icons.practice;

@@ -102,8 +102,8 @@ fun CheckScreen(
         BasicText(title, style = TextStyle(color = Midnight.text, fontSize = Type.titleL, fontWeight = FontWeight.SemiBold))
         problems.forEachIndexed { index, problem ->
             Column(
-                Modifier.background(Midnight.surface1, RoundedCornerShape(Radius.m)).padding(14.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
+                Modifier.background(Midnight.surface1, RoundedCornerShape(Radius.m)).padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 BasicText("! " + t(problem.words), style = TextStyle(color = Midnight.liveText, fontSize = Type.bodyL, lineHeight = 22.sp))
                 if (problem.fixWords != null) Button(problem.fixWords, Midnight.surface3, Midnight.text) { onFix(index) }
@@ -115,7 +115,7 @@ fun CheckScreen(
         notesIn(passed).forEach { note ->
             BasicText(
                 note,
-                Modifier.background(Midnight.surface1, RoundedCornerShape(Radius.m)).padding(14.dp),
+                Modifier.background(Midnight.surface1, RoundedCornerShape(Radius.m)).padding(16.dp),
                 style = TextStyle(color = Midnight.text, fontSize = Type.bodyL, lineHeight = 22.sp),
             )
         }

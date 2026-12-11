@@ -85,7 +85,7 @@ Fonts: IBM Plex Sans and Mono in the PC app (they ship with it), the device's ow
 
 ## Spacing
 
-A 4 px grid: new gaps and padding use its steps. Some older screens still have off-grid gaps (6 px, 10 px, 14 px); they move to the grid when that screen is next changed.
+A 4 px grid: every gap and padding uses its steps (plan 4.13 moved the last off-grid gaps, 6, 10 and 14, onto it). Only hairline gaps of 1 or 2 px between list rows sit below it.
 
 | Step | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -94,7 +94,8 @@ A 4 px grid: new gaps and padding use its steps. Some older screens still have o
 | Phone | `Space.x1` | `Space.x2` | … | | | | `Space.x7` | `Space.x8` |
 | Website | `--space-1` | `--space-2` | … | | | | `--space-7` | `--space-8` |
 
-- Inside a card: 16 px; between cards: 16 px; around a screen: 32 px on the PC, 16 dp on the phone.
+- White space (plan 4.13): inside a card 20 px (24 px in a Settings section); between cards and groups on a page 24 px; a settings row at least 64 px tall; around a screen 16 to 40 px on the PC as the window grows, 16 to 24 dp on the phone.
+- A group's label sits 20 dp below the group above it and 4 dp above its own controls on the phone, so each label clearly belongs to what follows.
 - Related things sit closer than unrelated things: a label is 4–8 px from its field, a group 16–24 px from the next.
 
 ## Corners

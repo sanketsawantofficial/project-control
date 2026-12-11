@@ -42,7 +42,7 @@ component PhoneCard inherits Card {
     property <string> problem;
 
     HorizontalLayout {
-        spacing: 14px;
+        spacing: 16px;
         Rectangle {
             width: 44px;
             height: 44px;
@@ -58,7 +58,7 @@ component PhoneCard inherits Card {
         }
         VerticalLayout {
             alignment: center;
-            spacing: 3px;
+            spacing: 4px;
             horizontal-stretch: 1;
             Text {
                 text: root.phone.name;
@@ -85,7 +85,7 @@ component PhoneCard inherits Card {
 
     // Its own news while connected: never a guess, only what it said
     if root.phone.connected && (root.phone.network != "" || root.phone.battery != "" || root.phone.answers != ""): HorizontalLayout {
-        spacing: 6px;
+        spacing: 8px;
         alignment: start;
         if root.phone.network != "": Chip { text: root.phone.network; tone: "ok"; }
         if root.phone.battery != "": Chip { text: root.phone.battery; tone: root.phone.battery-low ? "warn" : "ok"; }
@@ -99,7 +99,7 @@ component PhoneCard inherits Card {
     }
     // Its job: what it opens on. Its keys stay one tap away on the phone.
     if !root.editing && !root.asking: HorizontalLayout {
-        spacing: 6px;
+        spacing: 8px;
         alignment: start;
         Text {
             text: "Opens on";
@@ -157,7 +157,7 @@ component PhoneCard inherits Card {
         wrap: word-wrap;
     }
     if !root.editing && !root.asking && root.phone.job == "tally": HorizontalLayout {
-        spacing: 6px;
+        spacing: 8px;
         alignment: start;
         Text {
             text: "Lights up when this is on air:";
@@ -174,7 +174,7 @@ component PhoneCard inherits Card {
         }
     }
     if !root.editing && !root.asking && root.phone.job == "sign": HorizontalLayout {
-        spacing: 6px;
+        spacing: 8px;
         alignment: start;
         for sign in root.signs: Button {
             compact: true;
@@ -185,7 +185,7 @@ component PhoneCard inherits Card {
     }
 
     if !root.editing && !root.asking && root.phone.connected && root.phone.effects != "": HorizontalLayout {
-        spacing: 6px;
+        spacing: 8px;
         alignment: start;
         Text {
             text: "Effects";
@@ -236,7 +236,7 @@ component PhoneCard inherits Card {
     }
 
     if root.editing: VerticalLayout {
-        spacing: 6px;
+        spacing: 8px;
         HorizontalLayout {
             spacing: 8px;
             name := LineEdit {
@@ -284,8 +284,8 @@ component PhoneCard inherits Card {
         accessible-role: groupbox;
         accessible-label: "Remove " + root.phone.name + "?";
         HorizontalLayout {
-            padding: 10px;
-            padding-left: 14px;
+            padding: 12px;
+            padding-left: 16px;
             spacing: 8px;
             Text {
                 text: "Remove " + root.phone.name + "? It stops working at once.";
@@ -333,7 +333,7 @@ component PairPanel inherits Rectangle {
     accessible-label: "Add a phone";
     VerticalLayout {
         padding: 20px;
-        spacing: 14px;
+        spacing: 16px;
         HorizontalLayout {
             Text {
                 text: "Add a phone";
@@ -380,8 +380,8 @@ component PairPanel inherits Rectangle {
             border-color: Theme.warn-line;
             background: Theme.warn-soft;
             HorizontalLayout {
-                padding: 10px;
-                spacing: 10px;
+                padding: 12px;
+                spacing: 12px;
                 Icon {
                     y: 1px;
                     path: Icons.alert;
@@ -463,9 +463,9 @@ export component PhonesScreen inherits Rectangle {
             width: sv.visible-width;
             padding-left: Theme.side(sv.visible-width);
             padding-right: Theme.side(sv.visible-width);
-            padding-top: 28px;
+            padding-top: 32px;
             padding-bottom: 32px;
-            spacing: 16px;
+            spacing: Theme.space-6;
             alignment: start;
 
             HorizontalLayout {

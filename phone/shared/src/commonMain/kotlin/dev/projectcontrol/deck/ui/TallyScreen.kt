@@ -147,7 +147,7 @@ fun DeskSign(sign: String, onChange: (String?) -> Unit) {
                 BasicText(
                     t(other),
                     style = TextStyle(color = front, fontSize = Type.bodyL),
-                    modifier = Modifier.heightIn(min = 44.dp).hideable(buttons.value) { onChange(other) }.padding(10.dp),
+                    modifier = Modifier.heightIn(min = 44.dp).hideable(buttons.value) { onChange(other) }.padding(12.dp),
                 )
             }
         }

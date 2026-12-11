@@ -134,9 +134,9 @@ component LastStreamCard inherits Card {
         }
     }
     if root.model.stretches.length > 0: HorizontalLayout {
-        spacing: 14px;
+        spacing: 16px;
         for stretch[index] in root.model.stretches: HorizontalLayout {
-            spacing: 6px;
+            spacing: 8px;
             Rectangle {
                 width: 8px;
                 height: 8px;
@@ -175,9 +175,9 @@ export component StatTile inherits Rectangle {
     VerticalLayout {
         padding-left: 16px;
         padding-right: 16px;
-        padding-top: 14px;
-        padding-bottom: 14px;
-        spacing: 6px;
+        padding-top: 16px;
+        padding-bottom: 16px;
+        spacing: 8px;
         HorizontalLayout {
             spacing: 8px;
             alignment: start;
@@ -215,7 +215,7 @@ export component CheckLine {
     accessible-role: AccessibleRole.text;
     accessible-label: root.item.label + ": " + root.item.words;
     HorizontalLayout {
-        spacing: 10px;
+        spacing: 12px;
         alignment: start;
         Rectangle {
             width: 26px;
@@ -266,7 +266,7 @@ component CheckCard inherits Card {
         triggered => { root.fixing = false; }
     }
     HorizontalLayout {
-        spacing: 14px;
+        spacing: 16px;
         Ring {
             y: (parent.height - self.height) / 2;
             done: root.model.check-done;
@@ -274,7 +274,7 @@ component CheckCard inherits Card {
         }
         VerticalLayout {
             alignment: center;
-            spacing: 3px;
+            spacing: 4px;
             horizontal-stretch: 1;
             Text {
                 text: root.model.check-title;
@@ -311,7 +311,7 @@ component CheckCard inherits Card {
         spacing: 16px;
         VerticalLayout {
             horizontal-stretch: 1;
-            spacing: 6px;
+            spacing: 8px;
             alignment: start;
             for row in root.model.checks-left: CheckLine {
                 item: row;
@@ -319,7 +319,7 @@ component CheckCard inherits Card {
         }
         VerticalLayout {
             horizontal-stretch: 1;
-            spacing: 6px;
+            spacing: 8px;
             alignment: start;
             for row in root.model.checks-right: CheckLine {
                 item: row;
@@ -381,7 +381,7 @@ component MicCard inherits Card {
         background: Theme.line;
     }
     HorizontalLayout {
-        spacing: 10px;
+        spacing: 12px;
         Icon {
             y: 2px;
             path: Icons.shield;
@@ -571,8 +571,8 @@ component DeckLine {
         border-radius: Theme.radius-s;
         background: touch.has-hover ? Theme.hover : transparent;
         HorizontalLayout {
-            padding-left: 6px;
-            padding-right: 6px;
+            padding-left: 8px;
+            padding-right: 8px;
             spacing: 12px;
             Rectangle {
                 width: 34px;
@@ -661,9 +661,9 @@ export component HomeScreen inherits Rectangle {
             width: sv.visible-width;
             padding-left: Theme.side(sv.visible-width);
             padding-right: Theme.side(sv.visible-width);
-            padding-top: 28px;
+            padding-top: 32px;
             padding-bottom: 32px;
-            spacing: 16px;
+            spacing: Theme.space-6;
 
             // The heading, and the actions that matter most
             HorizontalLayout {
@@ -687,7 +687,7 @@ export component HomeScreen inherits Rectangle {
                     }
                 }
                 HorizontalLayout {
-                    spacing: 10px;
+                    spacing: 12px;
                     alignment: end;
                     if root.model.can-undo: VerticalLayout {
                         alignment: center;

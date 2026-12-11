@@ -173,14 +173,14 @@ fun decodeLayouts(text: String?): Map<String, PageLayout> = runCatching {
 @Composable
 fun PagesEditor(strip: List<Tab>, layout: PageLayout, onLayout: (PageLayout) -> Unit) {
     val ordered = orderedTabs(strip, layout)
-    Column(Modifier.padding(top = 4.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Column(Modifier.padding(top = 4.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         ordered.forEachIndexed { index, tab ->
             val hidden = tab.id in layout.hidden
             val name = tabName(tab)
             Row(
                 Modifier.background(Midnight.surface1, RoundedCornerShape(Radius.s)).padding(horizontal = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 BasicText(
                     name + if (hidden) " (" + t("hidden") + ")" else "",
@@ -199,13 +199,13 @@ fun PagesEditor(strip: List<Tab>, layout: PageLayout, onLayout: (PageLayout) -> 
 @Composable
 fun BarEditor(deck: Deck, layout: PageLayout, onLayout: (PageLayout) -> Unit) {
     val pinned = barKeys(deck, layout).map { it.id }
-    Column(Modifier.padding(top = 4.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Column(Modifier.padding(top = 4.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         barChoices(deck).forEach { key ->
             val on = key.id in pinned
             Row(
                 Modifier.background(Midnight.surface1, RoundedCornerShape(Radius.s)).padding(horizontal = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 BasicText(
                     key.label + if (on) " (" + t("on the bar") + ")" else "",
@@ -230,6 +230,6 @@ private fun SmallButton(words: String, label: String?, onClick: () -> Unit) {
             .then(if (label != null) Modifier.semantics { contentDescription = label } else Modifier)
             .background(Midnight.surface3, RoundedCornerShape(Radius.s))
             .clickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = 12.dp),
+            .padding(horizontal = 16.dp, vertical = 12.dp),
     )
 }

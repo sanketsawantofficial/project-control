@@ -166,9 +166,9 @@ export component AfterScreen inherits Rectangle {
             width: sv.visible-width;
             padding-left: Theme.side(sv.visible-width);
             padding-right: Theme.side(sv.visible-width);
-            padding-top: 28px;
+            padding-top: 32px;
             padding-bottom: 32px;
-            spacing: 16px;
+            spacing: Theme.space-6;
             alignment: start;
 
             HorizontalLayout {
@@ -218,7 +218,7 @@ export component AfterScreen inherits Rectangle {
                 Card {
                     horizontal-stretch: 3;
                     VerticalLayout {
-                        spacing: 10px;
+                        spacing: 12px;
                         CardTitle {
                             text: "Chapters from your marks";
                         }
@@ -300,7 +300,7 @@ export component AfterScreen inherits Rectangle {
                     alignment: start;
                     Card {
                         VerticalLayout {
-                            spacing: 6px;
+                            spacing: 8px;
                             CardTitle {
                                 text: "Clips";
                             }
@@ -320,7 +320,7 @@ export component AfterScreen inherits Rectangle {
                     }
                     Card {
                         VerticalLayout {
-                            spacing: 6px;
+                            spacing: 8px;
                             CardTitle {
                                 text: "What Mic Guard caught";
                             }
@@ -344,7 +344,7 @@ export component AfterScreen inherits Rectangle {
                                 text: "Make it a key";
                             }
                             for made[index] in root.model.make: HorizontalLayout {
-                                spacing: 10px;
+                                spacing: 12px;
                                 VerticalLayout {
                                     horizontal-stretch: 1;
                                     alignment: center;
