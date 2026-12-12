@@ -2,7 +2,7 @@
 
 Everything the owner asked for, once each, in the order we build it. Every item has a number (phase.item) that stays the same, so "do 4.2" always means the same thing. New wishes get the next free number in the phase they belong to; the Inbox at the end records who asked and when.
 
-**Now:** the 12 Dec list below, researched (12 Dec, full effort): each item's details are in [plan-12-dec.md](plan-12-dec.md). Next: build it in order, one item per batch at medium effort: 6.63 is built; next 6.65. 6.53 and 6.54 are released to `develop`; 6.55 to 6.58 and 6.63 are built and wait for the owner's "push". The owner still tries 0.71.0: 8.2, 8.4, 8.5; 8.3 after each release.
+**Now:** the 12 Dec night list below, batch 1 (fixes to 0.72.0). The evening list is done and 0.72.0 is on `main`. The owner tries 0.72.0: 8.2, 8.4, 8.5.
 
 **Order of phases:** 1, 2, 4, 9, 5, 6, 7; 3 with the next major release; 8 when the owner tries it.
 
@@ -33,6 +33,25 @@ Everything the owner asked for on 12 Dec that is not built yet, in the order to 
 | 13 | 6.71 | Fewer steps everywhere; templates for every part; quick setup from OBS (part built) | all above | [details](plan-12-dec.md#671-fewer-steps-and-templates-for-everything) |
 
 Built and waiting for "push": 6.55 folder tabs, 6.56 the health card's rings, 6.57 dots on a phone on its side, 6.58 pages that loop.
+
+## The 12 Dec night list
+
+Everything the owner asked for after 0.72.0, and Claude's own ideas (owner: "do all that is possible, one list of yours and mine, then start"), in the order to build them: fixes to 0.72.0 first, then the shared rules the pages use, then pages, data, the phone, the website, checks and the brand. Batches go to `develop`; `main` with the version raised when a few batches are done.
+
+| Order | Batch | Items | Whose | State |
+| --- | --- | --- | --- | --- |
+| 1 | Fixes to 0.72.0 | 6.79 Add a step in Panic; 6.76 phone settings close by themselves, two columns; 4.23 cropped glow; 6.81 the page help ? | Owner | To do |
+| 2 | Who makes it | 8.7 Imarjja and com.imarjja.krezcontrol (the phone app reinstalls once) | Owner | To do |
+| 3 | Shared look | 4.19 one font; 4.20 light, dark or system; 4.21 better inputs; 4.22 shortcut key caps; 4.25 sub-settings as a tree | Owner | To do |
+| 4 | Words and order | 4.24 and 4.27 wording; 4.26 order: tables shown to the owner first, code after the owner's yes | Owner | To do |
+| 5 | Pages | 6.77 Sounds top; 6.80 the bar in Normal view; 6.78 any key on the bar; 6.82 About with the sign-off; 6.83 starter examples; 6.84 undo in Edit deck; 6.85 window size kept | Owner, Claude | To do |
+| 6 | Private data | 6.74 app logs; 6.75 one locked import and export | Owner | To do |
+| 7 | Phone | 6.86 buzz on the answer; 6.87 dim when idle; 6.88 Reconnecting bar | Claude | To do |
+| 8 | Website | 3.7 devices-first hero with parallax; 3.10 FAQ; 3.8 deck to try; 3.9 the clip; 8.9 security.txt | Owner, Claude | To do |
+| 9 | Checks | 8.10 picture comparison; 8.11 walk-through tests; 8.8 release key wiring | Claude | To do |
+| 10 | Brand | 4.28 our identity (brand board first); 4.29 a sound of our own | Owner, Claude | To do |
+
+The owner's part: try 0.72.0 (8.2, 8.4, 8.5); say yes or change the tables in batch 4 and the brand board in 10; make the Android release key and add it to GitHub (8.8, steps given); the screen reader pass (8.12); reinstall the phone app once after batch 2. The Windows signing certificate waits for stage 3 (production.md).
 
 ## The 12 Dec evening list
 
@@ -103,6 +122,9 @@ A wish that arrives during an item gets one Inbox row with its plan item, and no
 | 3.5 | Awkward words: "A new name, so here is exactly what it does and doesn't do" | Done: that heading left with its part; "a phone page" (gone since the Android app) is now "an Android app" on the home page and in the terms; the guide no longer says OBS is needed |
 | 3.6 | Walk the whole journey with a screenshot at each step: website → download → Windows warning → install → first run → pair → first tap → OBS closed → phone lost | Done: [design/journey.md](design/journey.md), a picture per step; fixed on the way: menus pointing at parts that left, the guide's OBS line, the phone's "Lost the PC" (now says the stream carries on and it tries again by itself). The Windows warning and install are the owner's to check |
 | 3.7 | **The hero: devices first, with depth** (owner, 12 Dec): on the home page's first screen, the laptop at the top with the phone beside or in front of it lying sideways (landscape, the deck on it), then the title, words and Download below. A gentle parallax: as the page scrolls, the laptop, the phone and the glow move at slightly different speeds, and the pointer tilts them a few degrees on a computer. Light on old phones: CSS only where possible (scroll-driven animation), transform and opacity only, no library, off under Reduce motion and on small or slow devices, the page weight and first paint measured before and after (phone page under 300 KB rule). The pictures are the real app screenshots | To do (waits for the owner's start) |
+| 3.8 | **Try the deck on the website** (Claude, 12 Dec): a clickable deck on the home page with a pretend OBS (scenes switch, Panic hides, Mic Guard warns), built from the real deck's look, no account, nothing sent; light and off under Reduce motion | To do |
+| 3.9 | **A 10-second clip of Panic and Mic Guard** (Claude, 12 Dec): recorded from 3.8's demo, small (a looping WebM or animated image under 300 KB), with a still picture for Reduce motion | To do |
+| 3.10 | **A short FAQ on the website** (Claude, 12 Dec): does it need OBS, is my audio private, which phones and PCs work, is it free, how do I pair; plain answers, only what is true and measured | To do |
 
 ## Phase 4: the new look, both apps
 
@@ -138,6 +160,7 @@ The base every screen is drawn with, so it comes before the layouts. Pictures go
 | 4.26 | **Everything in a sensible order** (owner, 12 Dec): an audit of order across both apps and the website: the sidebar's pages, the sections and rows of Settings, each page's sections, tabs and toolbars, ⋯ menus, pop-up buttons and the steps of setup. One rule set in the style guide: most used and most important first; safety (Panic, Mic Guard) always easy to reach; the order things happen in (connect, set up, use, after); related things together; the same order everywhere a list repeats (PC and phone Settings match); destructive actions last, apart from the rest; buttons in a footer as Cancel then the main action on the right. A table of every list, today's order and the new one, shown to the owner before anything moves; then the code, pictures and Help updated | To do (waits for the owner's start) |
 | 4.27 | **Better wording everywhere** (owner, 12 Dec; 4.24 is its first part): every word users read in both apps and on the website reviewed against the voice table in brand.md and the way well-made apps write (Microsoft's and Google's writing guides, Apple's Human Interface Guidelines): one word for one thing (a glossary: deck, key, page, bar, Panic, Mic Guard, routine, module), page titles and buttons as short verbs or nouns, hints that say why and not only what, errors that say what happened and what to do next, the same tone in empty pages, tips and toasts, sentence case, no jargon, no doubled words. Every string listed with its new wording in one table, shown to the owner before the code changes; Hindi updated after; the glossary goes into the style guide | To do (waits for the owner's start) |
 | 4.28 | **Our own identity** (owner, 12 Dec: "make our own identity; we want to be a top brand"): research how top brands in our space and beyond built theirs (Elgato, Discord, Notion, Linear, Raycast, Spotify), then write it down in brand.md and the style guide: who we are for and why we exist (one sentence), our personality in three words, what we promise and never do (the four promises), a short story of the product, the voice (4.27), the visual identity built on the owner's logo (colour, font 4.19, shapes, the glow, motion, icons, pictures), a signature moment people remember us by (the Panic press, Mic Guard catching a mistake), and rules for how we look on the website, the stores, social posts and the apps so everything feels like one brand. Shown to the owner as a one-page brand board before anything changes. Name searches and trademarks stay in stage 6 | To do (waits for the owner's start) |
+| 4.29 | **A sound of our own** (Claude, 12 Dec): one original short tone for Panic and one for a confirmed press, made by us in code (no samples, no bundled meme sounds), off by default on the PC's speakers so it never reaches the stream, part of 4.28's identity | To do |
 
 ## Phase 5: the phone deck
 
@@ -243,6 +266,12 @@ The base every screen is drawn with, so it comes before the layouts. Pictures go
 | 6.80 | **Deck page, Normal view: show the phone's bar** (owner, 12 Dec, 0.72.0): Upright and Sideways show the bar (Mic, Undo, the pinned keys, Panic two squares long), but Normal shows only the keys, so there is no way to see what is on the bar or what Panic does. Normal gets the same bar under the keys, drawn as on the phone, with each pinned key's state; clicking Panic opens What Panic does, clicking a pin opens its key, and + adds one (6.78). In Edit deck it is editable; on the Deck page it only shows | To do (waits for the owner's start) |
 | 6.81 | **Fix and move the page help ?** (owner, 12 Dec, 0.72.0, follows 6.66): the ? sits in the top bar beside the page name, where nobody looks, and clicking it does nothing. Move it into each page's own header, beside the big title ("Deck ?"), as a proper help button with a tooltip ("Help for this page", F1) and its states; make it open that page's help; remove the one in the top bar; a test that the ? and F1 open the help for the page in view | To do (waits for the owner's start) |
 | 6.82 | **A fuller About page** (owner, 12 Dec): today the PC's About has the version, four promises and one line on open-source parts. Research how well-made apps do About (OBS Studio, VS Code, Discord, Elgato's Stream Deck app, Android's app info), then add: the logo and name large with the version, build date and a Copy button for both (for bug reports); Check for updates with what changed in this version (release notes) and a link to all changes; Help, the guide, Report a problem (opens a ready email or page, nothing sent by itself) and Save app logs (6.74); the privacy promise in a few lines with a link to the full policy and terms; the open-source licences listed inside the app, each with its licence text, not only a website link; a warm sign-off line at the bottom, the way many apps say "Made with ♥ in …": "Made with the love of the universe, by Imarjja" (the owner's words, 12 Dec; final wording shown to the owner first), also in the website footer and the phone's About; the phone app gets the same About in its Settings. No numbers we haven't measured; the name from product.toml | To do (waits for the owner's start) |
+| 6.83 | **Empty pages that start you off** (Claude, 12 Dec): Routines, Sounds, Chat and the deck's new page show two or three ready-made examples ("When I go live, start recording") added in one click, instead of only "None yet" | To do |
+| 6.84 | **Undo in Edit deck** (Claude, 12 Dec): check whether Ctrl+Z undoes the last edit before Save; if not, add an undo list for the open edit | To do |
+| 6.85 | **The window opens where it was** (Claude, 12 Dec): check that the PC window reopens at its last size, place and maximised state, and on a screen that still exists; add it if not | To do |
+| 6.86 | **The phone buzzes on the answer** (Claude, 12 Dec): a short buzz when OBS confirms a press and a different double buzz when it fails, with a setting to turn buzzing off | To do |
+| 6.87 | **The phone dims when idle** (Claude, 12 Dec): the screen stays on but dims after a minute without a tap and brightens on touch or an alert (Mic Guard, Panic), to save an old phone's battery; a setting for the time or off | To do |
+| 6.88 | **A clear Reconnecting bar** (Claude, 12 Dec): check what the phone shows when the Wi-Fi drops; a bar with "Reconnecting…" and the next try's countdown, keys greyed so nothing looks pressed, never a frozen deck | To do |
 
 ## Phase 7: features
 
@@ -277,6 +306,11 @@ The owner (10 Dec): it is a control app for work, editing, streaming, gaming and
 | 8.3 | After each release, on real hardware: motion is smooth; under 2% CPU while switching pages during a test stream; no stutter on the Asus; everything works with Reduce motion and Effects › Light. Results in `spikes/RESULTS.md` | Each release |
 | 8.6 | **What the app still needs before production** (owner, 12 Dec) | Done (12 Dec): [production.md](production.md); its Missing rows are the next work, its Owner rows are 8.2, 8.4 and 8.5 |
 | 8.7 | **Imarjja as the maker, and our own app ID** (owner, 12 Dec): the product is made by Imarjja (the organisation; the owner works under it as an individual developer, and the owner's own name is not shown). Add `PUBLISHER = "Imarjja"` and `APP_ID = "com.imarjja.krezcontrol"` to product.toml (Android IDs can't hold a dash, so not krez-control), read by every build: the Android app's applicationId (today `dev.projectcontrol.deck`), the Windows installer's Publisher (shown in Windows' installed apps; today the product name) and the PC app's Windows app ID, the About pages ("by Imarjja", 6.82), the website footer ("© Imarjja") and the legal pages. Warn first: a new Android ID installs as a new app beside the old one, so the old one is uninstalled and the phone paired again once; the installer's AppId GUID never changes, so the PC updates in place. The Kotlin package names inside the code can stay. A line in decisions.md | To do (waits for the owner's start) |
+| 8.8 | **Our own Android release key** (Claude, 12 Dec): the build signs with a release key from GitHub secrets when it is there and says so; the owner makes the key once (steps written) and adds it as a secret. Today: a test key | To do |
+| 8.9 | **security.txt** (Claude, 12 Dec): `/.well-known/security.txt` on the website saying how to report a security problem, with an expiry date and a test that it is there | To do |
+| 8.10 | **Pictures that catch surprises** (Claude, 12 Dec): `npm run pc-shots` and `phone-shots` compare each new picture with the last and list the screens that changed, so a change like the cropped glow is seen before release | To do |
+| 8.11 | **Walk-through tests** (Claude, 12 Dec): tests that drive the PC window like a person (add a Panic step, pair a phone, save a key, open help) so a button that does nothing fails a check | To do |
+| 8.12 | **Screen reader and keyboard pass** (Claude, 12 Dec): the owner walks every page with Narrator on the laptop and TalkBack on the Asus for 20 minutes; Claude writes the steps and fixes what is found | Waits: owner |
 
 ## Later: not now, but not forgotten
 
