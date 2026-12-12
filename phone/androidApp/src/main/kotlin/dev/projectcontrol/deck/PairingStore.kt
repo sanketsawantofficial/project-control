@@ -55,6 +55,7 @@ class PairingStore(context: Context) {
         val moves = effects
         val mine = options
         val toured = tourDone
+        val greeted = welcomed
         val show = plan
         val every = reminder
         prefs.edit().clear().apply()
@@ -65,6 +66,7 @@ class PairingStore(context: Context) {
         effects = moves
         options = mine // how this phone behaves isn't part of the pairing; its name on the PC is
         tourDone = toured
+        welcomed = greeted
         countdown = count
         keySize = size // how the keys look isn't part of the pairing
         tallyScene = tally
@@ -105,6 +107,11 @@ class PairingStore(context: Context) {
     var signFollows: Boolean
         get() = prefs.getBoolean("signFollows", false)
         set(value) = prefs.edit().putBoolean("signFollows", value).apply()
+
+    /** The welcome screen was passed (plan 6.73); kept when pairing is reset. */
+    var welcomed: Boolean
+        get() = prefs.getBoolean("welcomed", false)
+        set(value) = prefs.edit().putBoolean("welcomed", value).apply()
 
     var tourDone: Boolean
         get() = prefs.getBoolean("tourDone", false)

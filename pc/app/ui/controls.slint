@@ -603,7 +603,7 @@ export component Slider inherits Rectangle {
         background: Theme.accent;
     }
     // A dot at each step, like the phone's slider (plan 4.17), so the stops show
-    property <int> stops: root.step > 0 ? round(root.span / root.step) + 1 : 0;
+    property <int> stops: root.step > 0 && root.span / root.step <= 10 ? round(root.span / root.step) + 1 : 0;
     for stop in root.stops: Rectangle {
         property <float> at: stop / max(1, root.stops - 1);
         x: root.knob / 2 + (parent.width - root.knob) * self.at - self.width / 2;

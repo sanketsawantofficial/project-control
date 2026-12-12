@@ -881,6 +881,8 @@ pub struct Settings {
     /// Settings' modules switched off (plan 6.9): their settings are put away. "chat",
     /// "plan", "alerts", "games", "shortcuts"; OBS and Mic Guard have their own switches.
     pub hidden_modules: Vec<String>,
+    /// First-time tips already closed with Got it (plan 6.73), by page: "deck", "sounds"…
+    pub seen_tips: Vec<String>,
     /// The product modules switched off (plan 6.35): their things are hidden, never
     /// deleted. Core and Safety can never be off; missing means every module is on.
     pub modules_off: Vec<String>,
@@ -1020,6 +1022,7 @@ impl Default for Settings {
             windows_bar: false,
             text_size: 100,
             hidden_modules: Vec::new(),
+            seen_tips: Vec::new(),
             modules_off: Vec::new(),
             look_on_phones: true,
             glow: true,
@@ -1177,6 +1180,9 @@ impl Settings {
         }
         if !self.modules_off.is_empty() {
             data.insert("modulesOff".into(), json!(self.modules_off));
+        }
+        if !self.seen_tips.is_empty() {
+            data.insert("seenTips".into(), json!(self.seen_tips));
         }
         if self.sidebar_folded {
             data.insert("sidebarFolded".into(), json!(true));
@@ -1530,6 +1536,18 @@ pub fn parse(data: &Value) -> Result<Parsed, SettingsError> {
                     .iter()
                     .filter_map(Value::as_str)
                     .filter(|name| MODULES.contains(name))
+                    .map(str::to_string)
+                    .collect()
+            })
+            .unwrap_or_default(),
+        seen_tips: data
+            .get("seenTips")
+            .and_then(Value::as_array)
+            .map(|names| {
+                names
+                    .iter()
+                    .filter_map(Value::as_str)
+                    .take(32)
                     .map(str::to_string)
                     .collect()
             })

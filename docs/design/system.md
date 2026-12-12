@@ -1,6 +1,6 @@
-# Style guide
+# Style guide and brand guidelines
 
-One set of rules for the PC app, the phone app and the website, so the three feel like one product. This page says what the code does today; when the code changes, this page changes in the same pull request. Colours by value are in [build-guide.md](build-guide.md) (section 3); brand words and voice in [brand.md](../brand.md).
+One set of rules for the PC app, the phone app and the website, so the three feel like one product (plan 4.18). It covers the mark, colour, type, spacing, corners, states, icons, pop-ups, where actions live, words, first run and accessibility, with a do and don't list at the end. It is also a page in the owner's Studio (Design › Style guide). This page says what the code does today; when the code changes, this page changes in the same pull request. Colours by value are in [build-guide.md](build-guide.md) (section 3); brand words and voice in [brand.md](../brand.md).
 
 **The one token list is [tokens.json](tokens.json)** (plan 4.11): spacing, corners, the type scale, motion, the smallest tap target and the contrast targets. `tests/tokens.test.mjs` fails if the PC, the phone or the website carries a different value, or if a word in either app is sized by a raw number instead of the scale.
 
@@ -171,7 +171,7 @@ Plan 7.1. A drag starts after 8 px of movement, so a click stays a click; the cl
 
 ## The mark
 
-The KreZ mark (plan 4.12): a bold K whose arm sweeps like the top of a Z, white `#F4F4F8` on black `#0B0B0E`, always on its own black tile, in light looks too. Use the `Mark` part (PC `parts.slint`, phone `Mark.kt`), never a redrawn copy; sources and sizes in [logo/README.md](logo/README.md). Never recolour it, stretch it or put words inside the tile.
+The KreZ mark (plans 4.12 and 4.16, the owner's logo): a K and a Z of slanted white bars with orange-to-amber sweeps, always on its own black tile, in light looks too. Use the `Mark` part (PC `parts.slint`, phone `Mark.kt`), never a redrawn copy; sources and sizes in [logo/README.md](logo/README.md). Never recolour it, stretch it or put words inside the tile.
 
 ## Icons
 
@@ -219,6 +219,18 @@ Every icon-only control has a tooltip and the same words for screen readers; a t
 | **A bar on the page** | A warning before something that can't be undone | Remove deck, Remove page, Remove a sound, Remove picked keys, Forget all phones, Start over |
 
 **Warn before what can't be undone.** The warning names the thing and what happens ("Remove Gameplay and all its keys? It goes when you save."), offers a safe way out first ("Keep it"), then the red button named for the action ("Remove page"). Something that Undo or Cancel brings back doesn't ask. Panic never asks: it has Undo.
+
+## First run and first-time tips (plan 6.73)
+
+Teach at the point of use, not with a tour up front: people skip a deck of welcome cards and forget it (Nielsen Norman Group on onboarding), while a short tip beside the thing itself sticks (Fluent 2's teaching pop-over, Material 3's guidance to keep onboarding brief and skippable). Choices live on the PC; the phone only pairs.
+
+| Where | What | Rules |
+| --- | --- | --- |
+| PC, first start | First run, four steps in the pop-up frame: what it's for, pair your phone, a starting deck, try it | Three choices in sight per step; OBS and pairing can wait; × or Skip setup at any time |
+| PC, each main page the first time | One tip at the bottom right: "New here", a title, one or two lines, Help for this page, Got it | One at a time; never in first run, while live, or over a pop-up or panel; Got it closes it for good; Settings › System › Show tips again |
+| Phone, first start | One welcome screen: the mark, "Your phone, a control deck for your PC", three promises (home Wi-Fi and no account; nothing leaves your PC and phone; Panic and Mic Guard free), Step 1 of 2, Get started or See a sample deck first | Shown once; kept when pairing is reset |
+| Phone, after pairing | Three tour cards over the deck: your keys, the bar, Panic | Skip always there; the keys work underneath |
+| Phone, permissions | The camera only when Scan the QR code is tapped; notifications only once a stream link runs in the background | Asked at the moment they're needed, with the reason on screen first |
 
 ## Pop-ups and panels (plan 4.8)
 
@@ -279,3 +291,20 @@ From [brand.md](../brand.md):
 2. Use tokens only: no raw colour, corner or gap.
 3. Check it in Midnight, Daylight and Neon Coast (`npm run pc-shots` takes those pictures).
 4. Words: read them aloud. If a step needs explaining, the screen is wrong, not the words.
+
+## Do and don't
+
+| Do | Don't |
+| --- | --- |
+| Use a token or a role for every size, colour and corner | Type a number for padding, a gap, a corner or a font size |
+| Give the same kind of box the same room | Make one card 16 inside and the next 24 |
+| Shrink an inner corner by the padding around it | Put a 16 corner 4 inside a 16 box |
+| Show every state: hover, pressed, focus, picked, off | Make a plain card lift on hover as if it were a button |
+| Pair colour with a word or an icon | Let red alone say "live" or "muted" |
+| Put a tooltip on every icon-only control | Leave an icon a first-timer can't name without a word |
+| Name buttons for what they do: Remove page, Keep it | Write OK, Yes or Submit |
+| Warn before what can't be undone, safe way first | Ask "Are you sure?" before something Undo brings back |
+| Teach with one tip where it's used | Open with five welcome cards |
+| Say only what was measured | Put a speed or a number on screen without a test behind it |
+| Call it a control deck, works with OBS Studio | Use "OBS" or Elgato's "Stream Deck" in our name or icon |
+

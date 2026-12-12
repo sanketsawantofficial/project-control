@@ -486,6 +486,16 @@ class PhoneController(
     fun fixSafe() = fix("safe")
 
     /** Skip for now: look at an example deck; Pair with your PC comes back here. */
+    /** The welcome screen shows once, before the first pairing (plan 6.73). */
+    var welcomed: Boolean by mutableStateOf(store.welcomed)
+        private set
+
+    fun welcome(sample: Boolean = false) {
+        welcomed = true
+        store.welcomed = true
+        if (sample) skipPairing()
+    }
+
     fun skipPairing() {
         if (screen == Screen.Unpaired) screen = Screen.Sample
     }

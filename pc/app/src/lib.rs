@@ -20,6 +20,7 @@ pub mod routine_editor;
 pub mod setup;
 pub mod shortcuts;
 pub mod templates;
+pub mod tips;
 pub mod tray_alerts;
 pub mod ui;
 pub mod view;

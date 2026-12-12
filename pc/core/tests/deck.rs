@@ -1391,3 +1391,16 @@ fn every_plan_template_loads_and_takes_obs_scenes_by_name() {
     assert_eq!(night[2].scene, "BREAK");
     assert!(from_template("Nope", &[]).is_none());
 }
+
+#[test]
+fn closed_tips_are_kept() {
+    let settings = Settings {
+        seen_tips: vec!["deck".into(), "sounds".into()],
+        ..Settings::default()
+    };
+    let back = deck_core::deck::parse(&settings.to_json())
+        .unwrap()
+        .settings;
+    assert_eq!(back.seen_tips, ["deck", "sounds"]);
+    assert!(Settings::default().to_json().get("seenTips").is_none());
+}

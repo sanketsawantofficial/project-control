@@ -1561,6 +1561,21 @@ pub fn show(window: &AppWindow, view: &View) {
     }
     window.set_problem(view.problem.clone().unwrap_or_default().into());
     window.set_first_run(!view.settings.welcomed);
+    // First-time tips (plan 6.73): none in first run or while live
+    window.set_page_tips(model(
+        crate::tips::unseen(
+            &view.settings.seen_tips,
+            view.settings.welcomed,
+            words::live_any(&view.state),
+        )
+        .into_iter()
+        .map(|(page, title, text)| PageTip {
+            page: page.into(),
+            title: title.into(),
+            text: text.into(),
+        })
+        .collect(),
+    ));
     if !view.settings.welcomed {
         let found = found(view);
         window.set_starting_decks(model(
@@ -1653,6 +1668,22 @@ pub fn connect(window: &AppWindow, engine: &Engine) {
     let doing = engine.clone();
     window.on_use_deck(move |name| doing.use_deck(&name));
     let doing = engine.clone();
+    let doing_tips = engine.clone();
+    let doing_again = engine.clone();
+    window.on_tip_seen(move |page| {
+        change_setting(&doing_tips, |settings| {
+            if !settings.seen_tips.iter().any(|seen| seen == page.as_str()) {
+                settings.seen_tips.push(page.to_string());
+            }
+            Ok(())
+        });
+    });
+    window.on_show_tips_again(move || {
+        change_setting(&doing_again, |settings| {
+            settings.seen_tips.clear();
+            Ok(())
+        });
+    });
     window.on_first_run_done(move || {
         change_setting(&doing, |settings| {
             settings.welcomed = true;

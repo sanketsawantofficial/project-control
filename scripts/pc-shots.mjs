@@ -63,6 +63,7 @@ export const KEEP = [
   ["settings-all", "Settings: every section, with the mic's level live"],
   ["settings-more", "Settings with More settings open"],
   ["settings-look", "Settings › Look: the looks as squares"],
+  ["first-tip", "The first time a page opens: one short tip with Got it"],
   ["settings-big-text", "Settings at the biggest text size: nothing clips"],
   ["settings-modules-off", "Settings with five modules switched off and larger text: their sections put away"],
   ["sounds", "Sounds: the person's own sound board"],

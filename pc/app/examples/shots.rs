@@ -68,6 +68,11 @@ fn deck() -> Settings {
             Action::new("record.stop", &[]),
         ],
         welcomed: true,
+        // The first-time tips are closed in every picture but their own
+        seen_tips: deck_app::tips::TIPS
+            .iter()
+            .map(|tip| tip.0.to_string())
+            .collect(),
         ..Settings::default()
     };
     settings.me_name = "Riya".into();
@@ -508,6 +513,15 @@ fn main() {
     }
     camera.window.set_page("sounds".into());
     camera.shoot("sounds", &engine.snapshot(), 1280, 800);
+    // The first time Sounds opens: its tip at the bottom right (plan 6.73)
+    let mut fresh = engine.snapshot();
+    std::sync::Arc::make_mut(&mut fresh.settings)
+        .seen_tips
+        .clear();
+    // Off air: no tip ever shows while live
+    fresh.state["live"] = serde_json::json!(false);
+    fresh.state["liveAny"] = serde_json::json!(false);
+    camera.shoot("first-tip", &fresh, 1280, 800);
     // The same sounds as pads (plan 6.16)
     engine.set_sounds_pads(true);
     camera.shoot("sounds-pads", &engine.snapshot(), 1280, 800);

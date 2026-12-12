@@ -235,7 +235,9 @@ class MainActivity : ComponentActivity() {
             }
         }
         when (val screen = phone.screen) {
-            Screen.Unpaired -> PairScreen(
+            Screen.Unpaired -> if (!phone.welcomed) {
+                dev.projectcontrol.deck.ui.WelcomeScreen(name, onStart = { phone.welcome() }, onSample = { phone.welcome(sample = true) })
+            } else PairScreen(
                 name, "Pair with your PC",
                 app("On your PC, open {app}, then Phones, Add a phone. Scan the QR code it shows. Your phone and PC must be on the same Wi-Fi."),
                 "Scan the QR code", ::scan,

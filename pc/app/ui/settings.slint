@@ -851,6 +851,7 @@ export component SettingsScreen inherits Rectangle {
     callback threshold(float);
     callback forget-phones();
     callback start-over();
+    callback show-tips-again();
     callback open-about();
     // true: every deck; false: the deck in use
     callback save-decks(bool);
@@ -2283,6 +2284,16 @@ export component SettingsScreen inherits Rectangle {
                                 root.forget-phones();
                             }
                         }
+                    }
+                }
+                Line { }
+                Row {
+                    label: "Show tips again";
+                    hint: "The short box the first time each page opens";
+                    Button {
+                        compact: true;
+                        text: "Show tips again";
+                        clicked => { root.show-tips-again(); }
                     }
                 }
                 Line { }

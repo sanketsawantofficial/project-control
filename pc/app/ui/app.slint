@@ -12,7 +12,7 @@ import "fonts/IBMPlexMono-SemiBold.ttf";
 import { Palette, ScrollView } from "std-widgets.slint";
 import { Theme, Icons } from "theme.slint";
 import { TextField, Select, Check, Switch } from "controls.slint";
-import { Icon, Dot, Chip, Button, LinkButton, NavItem, Toast, ModeStrip, Dialog, CloseButton, TipBox, Mark, Label, Body, Caption, Subheading, Hint, Strong, Muted, SidePanel, StepTrack } from "parts.slint";
+import { Icon, Dot, Chip, Button, LinkButton, NavItem, Toast, ModeStrip, Dialog, CloseButton, TipBox, Mark, Label, Body, Caption, Subheading, Heading, Hint, Strong, Muted, SidePanel, StepTrack } from "parts.slint";
 import { HomeScreen, HomeModel, Stat, HealthRing, CheckRow, CheckLine, PhoneRow, DeckRow, LogRow, StretchRow, TickRow } from "home.slint";
 import { AboutScreen } from "about.slint";
 import { PhonesScreen, PhoneItem } from "phones.slint";
@@ -210,6 +210,95 @@ component StatusCard inherits Rectangle {
 // minimise, maximise and close as Windows draws them (46 px wide, the full bar tall).
 // Its empty space moves the window: Windows is told so (deck-system's frame).
 // Help for one page (plan 6.66, pc/app/src/help.rs)
+// A first-time tip (plan 6.73): which page, its title and its words
+export struct PageTip {
+    page: string,
+    title: string,
+    text: string,
+}
+
+// The first time a page opens: a small box at the bottom right with one or two lines and
+// Got it (Fluent 2's teaching pop-over). It never covers the page's own buttons for long:
+// Got it closes it for good.
+component FirstTip inherits Rectangle {
+    in property <PageTip> tip;
+    callback seen();
+    callback help();
+    width: 360px;
+    height: tip-box.preferred-height;
+    border-radius: Theme.radius-l;
+    border-width: 1px;
+    border-color: Theme.accent-line;
+    background: Theme.dialog;
+    drop-shadow-offset-y: 12px;
+    drop-shadow-blur: Theme.light ? 0px : 32px;
+    drop-shadow-color: Theme.shadow;
+    accessible-role: groupbox;
+    accessible-label: "Tip: " + root.tip.title;
+    TouchArea { }
+    tip-box := VerticalLayout {
+        HorizontalLayout {
+            padding-left: Theme.pad-card;
+            padding-right: Theme.space-2;
+            padding-top: Theme.space-4;
+            padding-bottom: Theme.space-2;
+            spacing: Theme.gap-inline;
+            VerticalLayout {
+                horizontal-stretch: 1;
+                spacing: Theme.gap-words;
+                Caption {
+                    text: "New here";
+                }
+                Heading {
+                    text: root.tip.title;
+                    wrap: word-wrap;
+                }
+            }
+            VerticalLayout {
+                alignment: start;
+                CloseButton {
+                    what: "tip";
+                    clicked => { root.seen(); }
+                }
+            }
+        }
+        VerticalLayout {
+            padding-left: Theme.pad-card;
+            padding-right: Theme.pad-card;
+            padding-bottom: Theme.space-4;
+            Body {
+                text: root.tip.text;
+                wrap: word-wrap;
+            }
+        }
+        Rectangle {
+            height: 1px;
+            background: Theme.line;
+        }
+        HorizontalLayout {
+            padding-left: Theme.pad-card;
+            padding-right: Theme.pad-card;
+            padding-top: Theme.space-3;
+            padding-bottom: Theme.space-3;
+            spacing: Theme.gap-inline;
+            VerticalLayout {
+                alignment: center;
+                LinkButton {
+                    text: "Help for this page";
+                    clicked => { root.help(); }
+                }
+            }
+            Rectangle { }
+            Button {
+                compact: true;
+                kind: "primary";
+                text: "Got it";
+                clicked => { root.seen(); }
+            }
+        }
+    }
+}
+
 export struct HelpWord {
     name: string,
     meaning: string,
@@ -1282,6 +1371,10 @@ export component AppWindow inherits Window {
     // Help (plan 6.66)
     in property <HelpTopic> help;
     in-out property <bool> help-open;
+    // First-time tips still to show (plan 6.73), and Got it on one
+    in property <[PageTip]> page-tips;
+    callback tip-seen(string);
+    callback show-tips-again();
     callback open-help();
     callback open-guide();
     // The key panel (plan 6.63): Save keeps Edit deck open; Cancel puts the key back
@@ -1978,6 +2071,7 @@ export component AppWindow inherits Window {
                 threshold(share) => { root.threshold(share); }
                 forget-phones => { root.forget-phones(); }
                 start-over => { root.start-over(); }
+                show-tips-again => { root.show-tips-again(); }
                 save-decks(every) => { root.save-decks(every); }
                 open-decks => { root.open-decks(); }
                 add-incoming => { root.add-incoming(); }
@@ -2164,6 +2258,15 @@ export component AppWindow inherits Window {
         }
     }
 
+    // One tip at a time, only on its own page, never over a panel, a pop-up or first run
+    for tip in root.page-tips: FirstTip {
+        visible: tip.page == root.page && !root.help-open && root.panel == "" && !root.first-run && !root.closing && !root.asking && root.asking-code == "";
+        x: root.width - self.width - Theme.space-6;
+        y: root.height - self.height - Theme.space-6;
+        tip: tip;
+        seen => { root.tip-seen(tip.page); }
+        help => { root.open-help(); }
+    }
     if root.counting > 0: CountingDialog {
         width: root.width;
         height: root.height;
