@@ -46,7 +46,7 @@ Everything the owner asked for after 0.72.0, and Claude's own ideas (owner: "do 
 | 4 | Words and order | 4.24 and 4.27 wording; 4.26 order: tables shown to the owner first, code after the owner's yes | Owner | To do |
 | 5 | Pages | 6.77 Sounds top; 6.80 the bar in Normal view; 6.78 any key on the bar; 6.82 About with the sign-off; 6.83 starter examples; 6.84 undo in Edit deck; 6.85 window size kept; 6.89 Panic edited as a key; 6.90 Panels removed | Owner, Claude | To do |
 | 6 | Private data | 6.74 app logs; 6.75 one locked import and export | Owner | To do |
-| 7 | Phone | 6.86 buzz on the answer; 6.87 dim when idle; 6.88 Reconnecting bar; 6.91 USB cable by tethering; 6.92 page dots in one place | Claude | To do |
+| 7 | Phone | 6.86 buzz on the answer; 6.87 dim when idle; 6.88 Reconnecting bar; 6.91 USB cable by tethering; 6.92 page dots in one place; 5.14 corner dot only when it means something | Claude | To do |
 | 8 | Website | 3.7 devices-first hero with parallax; 3.10 FAQ; 3.8 deck to try; 3.9 the clip; 8.9 security.txt | Owner, Claude | To do |
 | 9 | Checks | 8.10 picture comparison; 8.11 walk-through tests; 8.8 release key wiring | Claude | To do |
 | 10 | Brand | 4.28 our identity (brand board first); 4.29 a sound of our own | Owner, Claude | To do |
@@ -181,6 +181,7 @@ The base every screen is drawn with, so it comes before the layouts. Pictures go
 | 5.11 | **Sound names readable on the phone:** larger text, the whole name on up to two lines, … only when very long | Done (0.68) |
 | 5.12 | **Background glow on the phone:** the same soft accent glow behind its screens, with the PC's switch | Done (0.68) |
 | 5.13 | **Phone settings in a sheet:** tapping your picture or the app's logo opens settings with tabs (Look, Sounds, Phone, About); the settings button leaves the top bar for more room | Done: your picture or the logo opens Settings with five tabs (Look, Dock, Screen, While live, This phone); the sliders button is gone; arranging and hiding pages left the phone (owner, 11 Dec: a PC job), pages follow the PC's order |
+| 5.14 | **The corner dot only when it means something** (owner, 12 Dec): every key shows an empty ring in its top corner even when there is nothing to say, which is noise. Show it only on a key with a state that is on (the live scene, a muted mic, recording, a playing sound) or a problem (OBS can't find that scene), filled and with a word or icon too so it is never colour alone; plain keys show no dot. The same on the phone, the PC's deck and its phone preview | To do |
 
 ## Phase 6: the PC app's pages
 
@@ -490,6 +491,7 @@ The owner's wishes, oldest first, and the item each became.
 | 12 Dec | Phone: the page dots sit at the bottom on every page but move up on Sounds because of the Test mode button: change the order | 6.92 |
 | 12 Dec | Settings › Your setup: Profile on top, then Modules | 4.26 |
 | 12 Dec | Your own colour: a proper colour picker, not a slider nobody understands | 4.31 |
+| 12 Dec | Keys: no ring in the corner on every key; show it only when it has a purpose | 5.14 |
 | 12 Dec | Settings › Modules: a line from under the module icon down to its parts, like a tree | 4.25 |
 | 12 Dec | The order of things across the app isn't right: put everything in a neat, correct order; rearrange and fix whatever the whole app needs | 4.26 |
 | 12 Dec | Improve the About page more; a sign-off like "Made with the love of the universe" | 6.82 |
