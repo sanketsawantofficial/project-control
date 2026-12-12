@@ -204,6 +204,9 @@ export struct DeckModel {
     // The phone's bar: the pinned keys' names, and whether it has room for another
     bar: [string],
     bar-full: bool,
+    // Keys picked together (plan 6.59): one per key on the page, and how many
+    picked: [bool],
+    picked-count: int,
     // The bar's keys change with the page (plan 6.61); this page has pins of its own
     bar-per-page: bool,
     bar-own: bool,
@@ -224,6 +227,12 @@ component KeyTileView {
     in property <bool> compact;
     // While editing, a key can be dragged (plan 7.1): the grid draws the drag
     in property <bool> draggable;
+    // Several keys at once (plan 6.59): a round tick box shows in select mode
+    in property <bool> picked;
+    in property <bool> selecting;
+    // Ctrl or Shift held when it was pressed
+    out property <bool> ctrl;
+    out property <bool> shift;
     callback clicked;
     callback press;
     callback drag(length, length);
@@ -232,13 +241,13 @@ component KeyTileView {
     property <bool> lit: root.live || root.key.tone == "ok";
     property <bool> marked: root.key.state != "" && root.key.tone != "neutral";
     accessible-role: button;
-    accessible-label: root.key.label + (root.key.state != "" ? ", " + root.key.state : "") + (root.key.hold ? ", hold to use" : "");
+    accessible-label: root.key.label + (root.key.state != "" ? ", " + root.key.state : "") + (root.key.hold ? ", hold to use" : "") + (root.selecting ? (root.picked ? ", picked" : ", not picked") : "");
     accessible-action-default => { root.clicked(); }
     Rectangle {
         property <bool> outline: Theme.key-style == "outline";
         border-radius: Theme.radius-m;
-        border-width: root.selected || root.live ? 2px : self.outline ? 1px : 0px;
-        border-color: root.selected ? Theme.link : root.live ? Theme.live : Theme.line-2;
+        border-width: root.selected || root.picked || root.live ? 2px : self.outline ? 1px : 0px;
+        border-color: root.picked ? Theme.accent : root.selected ? Theme.link : root.live ? Theme.live : Theme.line-2;
         background: self.outline ? (touch.has-hover ? Theme.hover : transparent) : touch.has-hover ? Theme.key-hover : Theme.key;
         animate background { duration: Theme.quick; }
         opacity: root.key.tone == "off" ? 0.6 : 1.0;
@@ -282,6 +291,22 @@ component KeyTileView {
             background: root.lit ? (root.live ? Theme.live : Theme.ok) : transparent;
             border-width: root.lit ? 0px : 1.5px;
             border-color: Theme.text-3;
+        }
+        // Picked or not (plan 6.59): a tick in a round box, top left, never colour alone
+        if root.selecting || root.picked: Rectangle {
+            x: 8px;
+            y: 8px;
+            width: 22px;
+            height: 22px;
+            border-radius: self.height / 2;
+            border-width: root.picked ? 0px : 1.5px;
+            border-color: Theme.text-2;
+            background: root.picked ? Theme.accent : Theme.surface-1;
+            if root.picked: Icon {
+                path: "M5 12.5L10 17L19 7";
+                size: 14px;
+                color: Theme.on-accent;
+            }
         }
         // A folder: a small arrow, top right
         if root.key.folder: Icon {
@@ -349,7 +374,11 @@ component KeyTileView {
             if root.draggable { root.drag(self.mouse-x - self.pressed-x, self.mouse-y - self.pressed-y); }
         }
         pointer-event(e) => {
-            if e.kind == PointerEventKind.down { root.press(); }
+            if e.kind == PointerEventKind.down {
+                root.ctrl = e.modifiers.control;
+                root.shift = e.modifiers.shift;
+                root.press();
+            }
             if e.kind == PointerEventKind.up { root.release(); }
         }
     }
@@ -363,7 +392,12 @@ component KeyGrid {
     // For the pictures: a drag in progress, from one key to a place (plan 7.1)
     in property <int> shot-from: -1;
     in property <int> shot-to: -1;
+    // Several keys at once (plan 6.59)
+    in property <[bool]> picked;
+    in property <bool> selecting;
     callback clicked(int);
+    // Pick or unpick a key; true: every key from the last one picked
+    callback pick(int, bool);
     callback add();
     // Drag and drop while editing (plan 7.1): the key at from goes to to
     callback dropped(int, int);
@@ -418,6 +452,8 @@ component KeyGrid {
         editing: root.editing;
         draggable: root.editing;
         selected: root.editing && index == root.selected;
+        picked: root.editing && index < root.picked.length && root.picked[index];
+        selecting: root.editing && root.selecting;
         press => { root.just-dragged = false; }
         drag(dx, dy) => {
             if root.drag-from < 0 && (abs(dx) > 8px || abs(dy) > 8px) {
@@ -439,7 +475,14 @@ component KeyGrid {
         }
         clicked => {
             // Called before release: a key still being dragged is never run (plan 6.45)
-            if root.just-dragged || root.drag-from >= 0 { root.just-dragged = false; } else { root.clicked(index); }
+            if root.just-dragged || root.drag-from >= 0 {
+                root.just-dragged = false;
+            } else if root.editing && (root.selecting || self.ctrl || self.shift) {
+                // Ctrl+click picks one more, Shift+click a range (Windows' own ways)
+                root.pick(index, self.shift);
+            } else {
+                root.clicked(index);
+            }
         }
     }
     // The key under the pointer, lifted: 8 px bigger (the software renderer can't scale),
@@ -2217,6 +2260,15 @@ export component DeckScreen inherits Rectangle {
     callback set-field(string, string);
     callback move-key(int);
     callback move-key-to(int, int);
+    // Several keys at once (plan 6.59)
+    callback key-pick(int, bool);
+    callback keys-pick-all();
+    callback keys-pick-none();
+    callback keys-move(int);
+    callback keys-color(string);
+    callback keys-remove();
+    in-out property <bool> selecting;
+    property <bool> asking-remove-picked;
     // For the pictures: a key being dragged (plan 7.1), and New deck open (plan 9.3)
     in property <bool> shot-new-deck;
     in property <int> shot-drag-from: -1;
@@ -2812,13 +2864,117 @@ export component DeckScreen inherits Rectangle {
                         selected: root.model.selected;
                         shot-from: root.shot-drag-from;
                         shot-to: root.shot-drag-to;
+                        picked: root.model.picked;
+                        selecting: root.selecting;
                         clicked(index) => { root.key-clicked(index); }
+                        pick(index, range) => {
+                            root.selecting = true;
+                            root.key-pick(index, range);
+                        }
                         add => { root.add-key(); }
                         dropped(from, to) => { root.move-key-to(from, to); }
                     }
-                    if root.model.editing: Hint {
-                        text: "Pick a key to change it, or drag it to a new place. Phones get the deck when you save.";
-                        wrap: word-wrap;
+                    if root.model.editing && !root.selecting: HorizontalLayout {
+                        spacing: 12px;
+                        Hint {
+                            text: "Pick a key to change it, or drag it to a new place. Ctrl+click or Select picks several. Phones get the deck when you save.";
+                            wrap: word-wrap;
+                            horizontal-stretch: 1;
+                        }
+                        Button {
+                            compact: true;
+                            text: "Select";
+                            description: "Pick several keys at once";
+                            clicked => { root.selecting = true; }
+                        }
+                    }
+                    // The picked keys' bar (plan 6.59): how many, what can be done to them
+                    if root.model.editing && root.selecting: Rectangle {
+                        border-radius: Theme.radius-m;
+                        background: Theme.surface-2;
+                        border-width: 1px;
+                        border-color: Theme.line-strong;
+                        drop-shadow-blur: 16px;
+                        drop-shadow-color: #00000040;
+                        VerticalLayout {
+                            padding: 12px;
+                            spacing: 8px;
+                            HorizontalLayout {
+                                spacing: 8px;
+                                Strong {
+                                    text: root.model.picked-count == 0 ? "Pick keys" : root.model.picked-count == 1 ? "1 picked" : root.model.picked-count + " picked";
+                                    vertical-alignment: center;
+                                    accessible-role: text;
+                                }
+                                Rectangle { }
+                                Button {
+                                    compact: true;
+                                    text: "Select all";
+                                    clicked => { root.keys-pick-all(); }
+                                }
+                                Button {
+                                    compact: true;
+                                    kind: "primary";
+                                    text: "Done";
+                                    clicked => {
+                                        root.keys-pick-none();
+                                        root.selecting = false;
+                                        root.asking-remove-picked = false;
+                                    }
+                                }
+                            }
+                            if root.model.picked-count > 0 && !root.asking-remove-picked: HorizontalLayout {
+                                spacing: 8px;
+                                alignment: start;
+                                Caption { text: "Move to"; vertical-alignment: center; }
+                                Select {
+                                    width: 150px;
+                                    model: root.model.pages;
+                                    current-index: -1;
+                                    current-value: "";
+                                    selected(value) => { root.keys-move(self.current-index); }
+                                }
+                                Caption { text: "Colour"; vertical-alignment: center; }
+                                Select {
+                                    width: 120px;
+                                    model: ["None", "Lilac", "Sky", "Mint", "Peach", "Rose", "Sand"];
+                                    current-index: -1;
+                                    current-value: "";
+                                    selected(value) => {
+                                        root.keys-color(self.current-index == 0 ? "" : self.current-index == 1 ? "purple" : self.current-index == 2 ? "indigo" : self.current-index == 3 ? "teal" : self.current-index == 4 ? "orange" : self.current-index == 5 ? "pink" : "sand");
+                                    }
+                                }
+                                Rectangle { }
+                                Button {
+                                    compact: true;
+                                    text: "Remove";
+                                    clicked => { root.asking-remove-picked = true; }
+                                }
+                            }
+                            if root.asking-remove-picked: HorizontalLayout {
+                                spacing: 8px;
+                                Label {
+                                    text: "Remove " + root.model.picked-count + (root.model.picked-count == 1 ? " key?" : " keys?") + " Cancel in the key panel, or not saving, puts them back.";
+                                    wrap: word-wrap;
+                                    horizontal-stretch: 1;
+                                    vertical-alignment: center;
+                                }
+                                Button {
+                                    compact: true;
+                                    text: "Keep";
+                                    clicked => { root.asking-remove-picked = false; }
+                                }
+                                Button {
+                                    compact: true;
+                                    kind: "danger";
+                                    text: "Remove";
+                                    clicked => {
+                                        root.keys-remove();
+                                        root.asking-remove-picked = false;
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
             }

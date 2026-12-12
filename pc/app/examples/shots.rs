@@ -411,6 +411,13 @@ fn main() {
     camera.window.set_shot_bar_adding(true);
     camera.shoot("deck-bar-add", &engine.snapshot(), 1280, 800);
     camera.window.set_shot_bar_adding(false);
+    // Several keys at once: three picked, the bar under the keys (plan 6.59)
+    camera.window.set_shot_selecting(true);
+    camera.window.invoke_key_pick(0, false);
+    camera.window.invoke_key_pick(2, true);
+    camera.shoot("deck-select", &engine.snapshot(), 1280, 800);
+    camera.window.invoke_keys_pick_none();
+    camera.window.set_shot_selecting(false);
     // New deck: the templates, then the ready decks for your apps (plan 9.3)
     camera.window.set_shot_new_deck(true);
     camera.shoot("deck-new", &engine.snapshot(), 1280, 3000);

@@ -47,6 +47,7 @@ export const KEEP = [
   ["deck-find", "Deck: Find a key"],
   ["deck-solid", "Keys in the Solid style"],
   ["deck-outline", "Keys in the Outline style"],
+  ["deck-select", "Edit deck: three keys picked, with Move to, Colour and Remove"],
   ["deck-bar-add", "Edit deck: + Add on the phone's bar links a key of this deck"],
   ["look-daylight", "Daylight, the light look: Home"],
   ["look-daylight-deck", "Daylight: the Deck page"],

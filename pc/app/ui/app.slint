@@ -1258,6 +1258,13 @@ export component AppWindow inherits Window {
     callback set-field(string, string);
     callback move-key(int);
     callback move-key-to(int, int);
+    callback key-pick(int, bool);
+    callback keys-pick-all();
+    callback keys-pick-none();
+    callback keys-move(int);
+    callback keys-color(string);
+    callback keys-remove();
+    in-out property <bool> shot-selecting;
     in property <int> shot-drag-from: -1;
     // For the pictures: Comes up by itself open (plan 6.64)
     in property <bool> shot-auto;
@@ -1784,6 +1791,13 @@ export component AppWindow inherits Window {
                 set-field(name, value) => { root.set-field(name, value); }
                 move-key(by) => { root.move-key(by); }
                 move-key-to(from, to) => { root.move-key-to(from, to); }
+                key-pick(at, range) => { root.key-pick(at, range); }
+                keys-pick-all => { root.keys-pick-all(); }
+                keys-pick-none => { root.keys-pick-none(); }
+                keys-move(to) => { root.keys-move(to); }
+                keys-color(color) => { root.keys-color(color); }
+                keys-remove => { root.keys-remove(); }
+                selecting <=> root.shot-selecting;
                 shot-drag-from: root.shot-drag-from;
                 shot-auto: root.shot-auto;
                 shot-new-deck: root.shot-new-deck;

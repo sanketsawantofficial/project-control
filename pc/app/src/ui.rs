@@ -480,6 +480,19 @@ fn deck_model(view: &View, desk: &mut Desk) -> DeckModel {
         editing: desk.editor.is_some(),
         changed: desk.editor.as_ref().is_some_and(Editor::changed),
         selected: selected.map(|index| index as i32).unwrap_or(-1),
+        picked: model({
+            let picked = desk
+                .editor
+                .as_ref()
+                .map(|editor| editor.picked().to_vec())
+                .unwrap_or_default();
+            (0..keys.len()).map(|at| picked.contains(&at)).collect()
+        }),
+        picked_count: desk
+            .editor
+            .as_ref()
+            .map(|editor| editor.picked().len() as i32)
+            .unwrap_or(0),
         key_id: key.map(|k| k.id.as_str()).unwrap_or_default().into(),
         key_module_off: key
             .and_then(|k| words::module_off(k, &settings))
@@ -3187,6 +3200,41 @@ fn connect_deck(window: &AppWindow, engine: &Engine) {
             });
         }
     });
+    let weak = window.as_weak();
+    let weak = window.as_weak();
+    window.on_key_pick(move |at, range| {
+        if let (Some(window), Ok(at)) = (weak.upgrade(), usize::try_from(at)) {
+            edit(&window, true, |editor| {
+                editor.pick(at, range);
+                Ok(())
+            });
+        }
+    });
+    window.on_keys_pick_all(on(|window| {
+        edit(window, true, |editor| {
+            editor.pick_all();
+            Ok(())
+        })
+    }));
+    window.on_keys_pick_none(on(|window| {
+        edit(window, true, |editor| {
+            editor.clear_picked();
+            Ok(())
+        })
+    }));
+    let weak = window.as_weak();
+    window.on_keys_move(move |to| {
+        if let (Some(window), Ok(to)) = (weak.upgrade(), usize::try_from(to)) {
+            edit(&window, true, |editor| editor.move_picked(to));
+        }
+    });
+    let weak = window.as_weak();
+    window.on_keys_color(move |color| {
+        if let Some(window) = weak.upgrade() {
+            edit(&window, true, |editor| editor.color_picked(&color));
+        }
+    });
+    window.on_keys_remove(on(|window| edit(window, true, Editor::remove_picked)));
     let weak = window.as_weak();
     window.on_move_key_to(move |from, to| {
         if let (Some(window), Ok(from), Ok(to)) =

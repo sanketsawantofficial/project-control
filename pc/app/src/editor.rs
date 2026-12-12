@@ -30,6 +30,10 @@ pub struct Editor {
     opened: Option<Box<Opened>>,
     /// Something to say after a change that worked, like a pin that went with its key.
     note: Option<String>,
+    /// Keys picked together on the page open (plan 6.59), in order, and the last one
+    /// picked (where Shift+click starts a range).
+    picked: Vec<usize>,
+    last_picked: Option<usize>,
 }
 
 /// One key that can go on the phone's bar, for "+ Add" (plan 6.61).
@@ -166,7 +170,139 @@ impl Editor {
             changed: false,
             opened: None,
             note: None,
+            picked: Vec::new(),
+            last_picked: None,
         }
+    }
+
+    // Several keys at once (plan 6.59)
+
+    /// The keys picked on the page open, by place.
+    pub fn picked(&self) -> &[usize] {
+        &self.picked
+    }
+
+    /// Pick or unpick one key (Ctrl+click), or every key from the last one picked to
+    /// this one (Shift+click).
+    pub fn pick(&mut self, at: usize, range: bool) {
+        if at >= self.page().keys.len() {
+            return;
+        }
+        match (range, self.last_picked) {
+            (true, Some(from)) => {
+                let (low, high) = (from.min(at), from.max(at));
+                for each in low..=high {
+                    if !self.picked.contains(&each) {
+                        self.picked.push(each);
+                    }
+                }
+            }
+            _ => {
+                if let Some(place) = self.picked.iter().position(|each| *each == at) {
+                    self.picked.remove(place);
+                } else {
+                    self.picked.push(at);
+                }
+            }
+        }
+        self.picked.sort_unstable();
+        self.last_picked = Some(at);
+    }
+
+    pub fn pick_all(&mut self) {
+        self.picked = (0..self.page().keys.len()).collect();
+    }
+
+    pub fn clear_picked(&mut self) {
+        self.picked.clear();
+        self.last_picked = None;
+    }
+
+    fn picked_words(count: usize) -> String {
+        if count == 1 {
+            "1 key".to_string()
+        } else {
+            format!("{count} keys")
+        }
+    }
+
+    /// Move the picked keys to another page, in their order. A page that fills up takes
+    /// what fits, and the words say so: "Moved 2 of 3 to Gaming: a page holds 48 keys".
+    pub fn move_picked(&mut self, to: usize) -> Result<(), String> {
+        if self.picked.is_empty() {
+            return Err("Pick some keys first".into());
+        }
+        if to >= self.pages().len() {
+            return Err("That page isn't there any more".into());
+        }
+        if to == self.page {
+            return Err("They're on that page already".into());
+        }
+        let room = MAX_KEYS_PER_PAGE.saturating_sub(self.pages()[to].keys.len());
+        let wanted = self.picked.len();
+        let moving: Vec<usize> = self.picked.iter().copied().take(room).collect();
+        if moving.is_empty() {
+            return Err(format!(
+                "{} is full: a page holds {MAX_KEYS_PER_PAGE} keys",
+                self.pages()[to].name
+            ));
+        }
+        let from = self.page;
+        let mut keys = Vec::new();
+        for at in moving.iter().rev() {
+            keys.push(self.pages_mut()[from].keys.remove(*at));
+        }
+        keys.reverse();
+        self.pages_mut()[to].keys.extend(keys);
+        let name = self.pages()[to].name.clone();
+        self.note = Some(if moving.len() == wanted {
+            format!("Moved {} to {name}", Self::picked_words(wanted))
+        } else {
+            format!(
+                "Moved {} of {wanted} to {name}: a page holds {MAX_KEYS_PER_PAGE} keys",
+                moving.len()
+            )
+        });
+        self.key = None;
+        self.clear_picked();
+        Ok(())
+    }
+
+    /// Give every picked key one colour ("" for none).
+    pub fn color_picked(&mut self, color: &str) -> Result<(), String> {
+        if !color.is_empty() && !KEY_COLORS.contains(&color) {
+            return Err("That isn't one of the key colours".into());
+        }
+        if self.picked.is_empty() {
+            return Err("Pick some keys first".into());
+        }
+        let picked = self.picked.clone();
+        for at in picked {
+            self.page_mut().keys[at].color = color.to_string();
+        }
+        Ok(())
+    }
+
+    /// Remove the picked keys, and their pins on the phone's bar. Cancel puts them back.
+    pub fn remove_picked(&mut self) -> Result<(), String> {
+        if self.picked.is_empty() {
+            return Err("Pick some keys first".into());
+        }
+        let picked = self.picked.clone();
+        let mut gone = Vec::new();
+        for at in picked.iter().rev() {
+            gone.push(self.page_mut().keys.remove(*at));
+        }
+        for key in &gone {
+            self.profile_mut().unlink(&key.id);
+        }
+        self.note = Some(format!(
+            "Removed {}. Cancel puts them back",
+            Self::picked_words(gone.len())
+        ));
+        self.key = None;
+        self.clear_picked();
+        Ok(())
     }
 
     /// What to say about the last change, once.
@@ -307,6 +443,7 @@ impl Editor {
             self.key = None;
             self.step = 0;
             self.folder = None;
+            self.clear_picked();
         }
     }
 
@@ -316,6 +453,7 @@ impl Editor {
             self.page = index;
             self.key = None;
             self.step = 0;
+            self.clear_picked();
         }
     }
 
@@ -722,6 +860,7 @@ impl Editor {
     /// Drag and drop (plan 7.1): the key at `from` goes to `to` on the page open, the
     /// keys between close up, and the key being edited stays picked.
     pub fn move_key_to(&mut self, from: usize, to: usize) -> bool {
+        self.clear_picked();
         let moved = deck_core::order::move_to(&mut self.page_mut().keys, from, to);
         if moved {
             self.key = self.key.map(|at| deck_core::order::follow(at, from, to));

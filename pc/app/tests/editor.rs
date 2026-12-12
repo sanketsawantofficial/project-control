@@ -791,3 +791,52 @@ fn each_page_can_have_its_own_bar_and_starts_from_the_decks() {
     editor.set_bar_per_page(false);
     assert_eq!(editor.bar().len(), 1);
 }
+
+#[test]
+fn moving_several_keys_keeps_their_order() {
+    let mut editor = Editor::new(deck());
+    editor.add_page().unwrap();
+    editor.open_page(0);
+    let labels: Vec<String> = editor.page().keys.iter().map(|k| k.label.clone()).collect();
+    editor.pick(0, false);
+    editor.pick(2, true); // Shift+click: 0 to 2
+    assert_eq!(editor.picked(), [0, 1, 2]);
+    editor.pick(1, false); // Ctrl+click takes one back off
+    assert_eq!(editor.picked(), [0, 2]);
+    editor.move_picked(1).unwrap();
+    assert!(editor.take_note().unwrap().starts_with("Moved 2 keys to"));
+    assert!(editor.picked().is_empty());
+    editor.open_page(1);
+    let moved: Vec<String> = editor.page().keys.iter().map(|k| k.label.clone()).collect();
+    assert_eq!(moved, [labels[0].clone(), labels[2].clone()]);
+}
+
+#[test]
+fn a_full_page_takes_what_fits_and_says_so() {
+    let mut editor = Editor::new(deck());
+    editor.add_page().unwrap();
+    editor.open_page(1);
+    while editor.page().keys.len() < deck_core::deck::MAX_KEYS_PER_PAGE - 1 {
+        editor.add_key("replay.save").unwrap();
+    }
+    editor.open_page(0);
+    editor.pick(0, false);
+    editor.pick(1, false);
+    editor.move_picked(1).unwrap();
+    assert!(editor.take_note().unwrap().starts_with("Moved 1 of 2"));
+}
+
+#[test]
+fn picked_keys_take_one_colour_or_go_together() {
+    let mut editor = Editor::new(deck());
+    let before = editor.page().keys.len();
+    editor.pick_all();
+    editor.color_picked("teal").unwrap();
+    assert!(editor.page().keys.iter().all(|k| k.color == "teal"));
+    editor.clear_picked();
+    editor.pick(0, false);
+    editor.pick(1, false);
+    editor.remove_picked().unwrap();
+    assert_eq!(editor.page().keys.len(), before - 2);
+    assert!(editor.remove_picked().is_err(), "nothing picked any more");
+}

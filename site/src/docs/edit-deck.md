@@ -66,3 +66,7 @@ Folders hold up to 10 pages and can't hold other folders, so you're never more t
 - **Wait**, between the steps of a key.
 
 The editor says what each one does when you pick it. More are coming: see [Coming soon](coming-soon.html).
+
+## Several keys at once
+
+Press **Select** under the keys, or **Ctrl+click** a key, to pick several. **Shift+click** picks every key from the last one you picked. Each key shows a round box, ticked when it's picked. The bar under the keys says how many are picked and offers **Move to** another page, a **Colour** for all of them, and **Remove** (it asks first). **Select all** picks the whole page; **Done** stops picking. A page that fills up takes what fits, and the words say how many moved. Like every change here, nothing reaches the phones until you save, and closing without saving puts it all back.
