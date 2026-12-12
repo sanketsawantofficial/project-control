@@ -2,7 +2,7 @@
 
 Everything the owner asked for, once each, in the order we build it. Every item has a number (phase.item) that stays the same, so "do 4.2" always means the same thing. New wishes get the next free number in the phase they belong to; the Inbox at the end records who asked and when.
 
-**Now:** 6.50 slider key, then 6.51 your own words on a key, then 6.52 a web request key (owner, 12 Dec: build what the other apps have and we lack). The owner tries 0.70.0 meanwhile: 8.2 (try it), 8.4 (small phones and the OBS panel on real hardware), 8.5 (measurements); 8.3 after each release.
+**Now:** 6.51 your own words on a key, then 6.52 a web request key (6.50 slider key done) (owner, 12 Dec: build what the other apps have and we lack). The owner tries 0.70.0 meanwhile: 8.2 (try it), 8.4 (small phones and the OBS panel on real hardware), 8.5 (measurements); 8.3 after each release.
 
 **Order of phases:** 1, 2, 4, 9, 5, 6, 7; 3 with the next major release; 8 when the owner tries it.
 
@@ -154,8 +154,8 @@ The base every screen is drawn with, so it comes before the layouts. Pictures go
 | 6.47 | **The phone can't find the PC: say why** (owner's case study, 11 Dec; [case-study.md](case-study.md) finding 1) | Done: the pairing panel asks Windows whether this Wi-Fi is Public (which hides the PC from phones) and says how to make it Private; Phone can't find this PC? opens the four causes in order |
 | 6.48 | **Readable while live** (case study finding 8): no name on a phone key under 12 sp, the mini deck's words at 12 px | Done |
 | 6.49 | **Now playing key** (the apps' selling points, 11 Dec; [case-study.md](case-study.md)): the song and artist playing on the PC on a key, from Windows' own media controls (Spotify, a browser, any player that tells Windows); a press plays or pauses | Done: a new key (This laptop › Now playing); the PC reads the song every 3 s only while a deck has the key; on the PC and the phone alike |
-| 6.50 | **A slider key** (Touch Portal's selling point): drag on a key to set a volume (OBS source, a program, VoiceMeeter), not only tap up and down | Now |
-| 6.51 | **Your own words on a key** (Companion's variables): a key that shows words another key or a routine sets ("Round 3", "Guest: Riya") | Next |
+| 6.50 | **A slider key** (Touch Portal's selling point): drag on a key to set a volume (OBS source, a program, VoiceMeeter), not only tap up and down | Done: OBS › Volume slider; the key shows its sound's volume or Muted, as OBS confirmed; on the phone a tap opens its dial with − and + and Mute (a drag alone would fail WCAG 2.5.7, so the buttons stay); a press on the PC mutes or unmutes, like a dial pressed on Elgato's Stream Deck+. Programs and VoiceMeeter keep their up and down keys |
+| 6.51 | **Your own words on a key** (Companion's variables): a key that shows words another key or a routine sets ("Round 3", "Guest: Riya") | Now |
 | 6.52 | **A web request key** (Touch Portal, Companion): a key that calls a web address on your own network (a smart light, a home server); made on the PC only, never from a phone | Next |
 
 ## Phase 7: features

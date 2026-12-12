@@ -20,6 +20,8 @@
 
 Tap **Levels** for your mic and desktop sound. Each has **−**, **+**, **Mute** and a dial: drag along it and the phone ticks once a step; let go and the new level goes to OBS. Pick the step: **Fine** (1%), **Normal** (5%) or **Fast** (10%). The number changes only once OBS confirms it.
 
+**A volume slider key** does the same for any sound in OBS (music, a game, a friend on Discord): the key shows its volume, or Muted. Tap it on the phone for its dial, **−**, **+** and **Mute**; a click on the PC mutes or unmutes it. Add one in Edit deck › OBS › **Volume slider**.
+
 ## Show plan and timers
 
 ![The show plan on the phone: the part running, its time left, and Next](../img/plan.jpg)

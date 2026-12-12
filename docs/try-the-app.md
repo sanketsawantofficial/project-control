@@ -160,6 +160,7 @@ What to try on your laptop and phone, and what to tell me. About 30 minutes.
 117. **Your fixes:** fold the sidebar: the picture at the bottom is a small square. On the phone, open Sounds: the keys look like scene keys; swipe left and right through every tab. Open Settings on the phone: no gap at the top, tabs in one pill. On the PC's Sounds, drag a pad to a new place: it doesn't play. After a stream, Streaming › **Every scene change** lists each one; **Copy** it.
 118. **Phone can't find the PC:** Phones › Add a phone. If your Wi-Fi is set to Public in Windows, a yellow note says how to make it Private. Press **Phone can't find this PC?** and read the four steps.
 119. **Now playing key:** play a song in Spotify or YouTube in a browser. Edit a deck, add a key: This laptop › **Now playing**. Within a few seconds the key shows the song and artist, on the PC and the phone; press it to pause, again to play.
+120. **Volume slider key:** Edit deck › OBS › **Volume slider**, pick Desktop Audio, save. The key shows its volume. On the phone, tap it: turn the dial or press − and +; OBS's mixer moves and so does the key. Press **Mute**: the key says Muted.
 
 ## Tell me
 

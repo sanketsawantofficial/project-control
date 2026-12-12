@@ -108,6 +108,17 @@ struct State {
 /// The Now playing key: the song on its face, play/pause when pressed (plan 6.49).
 pub const NOW_PLAYING: &str = "media.now";
 
+/// The slider key: its sound's volume on its face, a slider on the phone (plan 6.50).
+pub const SLIDER: &str = "volume.slider";
+
+/// The sound a slider key sets, from the key itself.
+fn slider_source(key: &Key) -> Option<String> {
+    match key.steps() {
+        [step] if step.id == SLIDER => step.field("source").map(str::to_string),
+        _ => None,
+    }
+}
+
 /// The push to talk action: unmutes while held, mutes when let go.
 pub const PUSH_TO_TALK: &str = "mic.push_to_talk";
 
@@ -764,6 +775,50 @@ impl Hub {
             })));
         }
         self.send_state();
+        self.read_slider_volumes();
+    }
+
+    /// Slider keys show their sound's volume: OBS is asked once for any it hasn't told
+    /// us yet, then its own volume events keep them true (plan 6.50).
+    fn read_slider_volumes(&self) {
+        let names: Vec<String> = {
+            let state = self.state();
+            let Some(live) = state.live.as_ref() else {
+                return;
+            };
+            let mut names: Vec<String> = all_keys(state.settings.profile())
+                .iter()
+                .filter_map(|key| slider_source(key))
+                .filter(|name| !live.state().volumes.contains_key(name))
+                .collect();
+            names.sort();
+            names.dedup();
+            names
+        };
+        if names.is_empty() {
+            return;
+        }
+        let Ok(runtime) = tokio::runtime::Handle::try_current() else {
+            return;
+        };
+        let hub = self.clone();
+        runtime.spawn(async move {
+            for name in names {
+                let asked = json!({"inputName": name});
+                let runner = &hub.inner.runner;
+                let Ok(answer) = runner.call_obs("GetInputVolume", asked.clone()).await else {
+                    continue;
+                };
+                let muted = runner
+                    .call_obs("GetInputMute", asked)
+                    .await
+                    .is_ok_and(|said| said["inputMuted"].as_bool() == Some(true));
+                if let Some(live) = hub.state().live.as_mut() {
+                    live.note_volume(&name, &answer, muted);
+                }
+            }
+            hub.send_state();
+        });
     }
 
     /// OBS went away, and why.
@@ -1011,6 +1066,7 @@ impl Hub {
         self.send(Outgoing::All(deck));
         self.send_pictures(None);
         self.send_state();
+        self.read_slider_volumes();
         for (phone, job) in jobs {
             self.send(Outgoing::To(phone, job));
         }
@@ -2052,9 +2108,14 @@ impl Hub {
             let Some(live) = state.live.as_ref() else {
                 return Outcome::failed("OBS is closed");
             };
-            match message["which"].as_str() {
-                Some("mic") => live.state().mic.clone(),
-                Some("desktop") => live.state().desktop.clone(),
+            match (message["which"].as_str(), message["key"].as_str()) {
+                (Some("mic"), _) => live.state().mic.clone(),
+                (Some("desktop"), _) => live.state().desktop.clone(),
+                // A slider key: only the sound that key names, never one the phone picks
+                (_, Some(id)) => all_keys(state.settings.profile())
+                    .into_iter()
+                    .find(|key| key.id == id)
+                    .and_then(slider_source),
                 _ => None,
             }
         };
@@ -2158,6 +2219,25 @@ fn show_words(state: &State, message: &mut Value) {
                 Some(clock.words(kind, minutes, now))
             }
             NOW_PLAYING => Some(song_words(state.song.as_ref())),
+            SLIDER => {
+                let found = state.live.as_ref().and_then(|live| {
+                    let name = step.field("source")?;
+                    let volume = live.state().volumes.get(name).copied()?;
+                    Some((volume, live.state().muted_sources.contains(name)))
+                });
+                if let Some((volume, muted)) = found {
+                    let (text, tone) = if muted {
+                        ("Muted".to_string(), "over")
+                    } else {
+                        (format!("{volume}%"), "")
+                    };
+                    words.insert(
+                        key.id.clone(),
+                        json!({"text": text, "tone": tone, "level": volume, "muted": muted}),
+                    );
+                }
+                None
+            }
             _ => None,
         };
         if let Some((text, tone)) = said {
