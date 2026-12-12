@@ -28,7 +28,7 @@ The Windows app's window is drawn with [Slint](https://slint.dev), used under th
 | image | MIT or Apache-2.0 | Your own key pictures |
 | rfd | MIT | Windows' own file picker |
 | windows | MIT or Apache-2.0 | Windows' own calls: audio, keys, the tray |
-| IBM Plex Sans and Mono | SIL Open Font License 1.1 | The window's fonts; the licence ships beside them |
+| IBM Plex Sans and Mono | SIL Open Font License 1.1 | The fonts of the PC app, the phone app and this website; the licence ships beside them |
 | Inno Setup | Inno Setup License | Builds the installer; its setup program ships inside Setup.exe |
 
 Under these sit a few hundred smaller Rust parts, each MIT, Apache-2.0, BSD, Zlib, ISC, BSL-1.0, Unicode-3.0 or CC0.

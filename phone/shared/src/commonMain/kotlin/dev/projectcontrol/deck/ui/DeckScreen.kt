@@ -500,17 +500,17 @@ fun DeckScreen(
                 (if (side) Modifier.widthIn(max = 200.dp) else Modifier.weight(1f)).heightIn(min = 44.dp),
                 verticalArrangement = Arrangement.Center,
             ) {
-                BasicText(deck.name, maxLines = 1, style = TextStyle(color = Midnight.text, fontSize = if (side) Type.subtitle else Type.titleS, fontWeight = FontWeight.SemiBold))
+                BasicText(deck.name, maxLines = 1, style = TextStyle(fontFamily = AppFonts.sans, color = Midnight.text, fontSize = if (side) Type.subtitle else Type.titleS, fontWeight = FontWeight.SemiBold))
                 // A note takes the status line for a moment (plan 5.5): never over the keys, and
                 // nothing moves; screen readers hear it as it comes
                 if (note.isNullOrBlank()) {
-                    BasicText(t(statusWords(state)), maxLines = 1, style = TextStyle(color = Midnight.text2, fontSize = if (side) Type.caption else Type.body))
+                    BasicText(t(statusWords(state)), maxLines = 1, style = TextStyle(fontFamily = AppFonts.sans, color = Midnight.text2, fontSize = if (side) Type.caption else Type.body))
                 } else {
                     val said = t(note)
                     BasicText(
                         said, maxLines = 1, overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.semantics { contentDescription = said; liveRegion = androidx.compose.ui.semantics.LiveRegionMode.Polite },
-                        style = TextStyle(color = Midnight.text, fontSize = if (side) Type.caption else Type.body, fontWeight = FontWeight.Medium),
+                        style = TextStyle(fontFamily = AppFonts.sans, color = Midnight.text, fontSize = if (side) Type.caption else Type.body, fontWeight = FontWeight.Medium),
                     )
                 }
             }
@@ -532,7 +532,7 @@ fun DeckScreen(
         if (open != null) {
             Row(Modifier.padding(top = Space.x2), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.x2)) {
                 Chip("Back", false) { folder = null; pageIndex = 0 }
-                BasicText(open.label, style = TextStyle(color = Midnight.text, fontSize = Type.bodyL, fontWeight = FontWeight.Medium))
+                BasicText(open.label, style = TextStyle(fontFamily = AppFonts.sans, color = Midnight.text, fontSize = Type.bodyL, fontWeight = FontWeight.Medium))
             }
         }
         if (!side && hasRow) tabStrip(Modifier.padding(vertical = Space.x2))
@@ -684,7 +684,7 @@ fun DeckScreen(
                 Modifier.fillMaxWidth().padding(top = Space.x2).background(Midnight.surface2, Shapes.m).padding(horizontal = Space.x3, vertical = Space.x2),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                BasicText(t("Test mode: only you hear sounds"), modifier = Modifier.weight(1f), style = TextStyle(color = Midnight.text, fontSize = Type.body))
+                BasicText(t("Test mode: only you hear sounds"), modifier = Modifier.weight(1f), style = TextStyle(fontFamily = AppFonts.sans, color = Midnight.text, fontSize = Type.body))
                 Chip("Turn off", false) { onSoundTest(false) }
             }
         } else if (showSounds && sounds.isNotEmpty()) {
@@ -699,12 +699,12 @@ fun DeckScreen(
         }
         if (showSounds && playing != null) {
             Row(Modifier.padding(vertical = Space.x2), verticalAlignment = Alignment.CenterVertically) {
-                BasicText(t("Now playing") + ": " + playing.second, modifier = Modifier.weight(1f), style = TextStyle(color = Midnight.okText, fontSize = Type.bodyL))
+                BasicText(t("Now playing") + ": " + playing.second, modifier = Modifier.weight(1f), style = TextStyle(fontFamily = AppFonts.sans, color = Midnight.okText, fontSize = Type.bodyL))
                 Chip("Stop all", false, onClick = onStopSound)
             }
         }
         if (battery != null) {
-            BasicText(t(battery), modifier = Modifier.padding(bottom = Space.x1), style = TextStyle(color = Midnight.liveText, fontSize = Type.body))
+            BasicText(t(battery), modifier = Modifier.padding(bottom = Space.x1), style = TextStyle(fontFamily = AppFonts.sans, color = Midnight.liveText, fontSize = Type.body))
         }
         if (tourStep != null) TourCard(tourStep, onTourNext, onTourSkip)
         if (!side) BottomBar(deck, state, canUndo, press, onMic, onUndo, onPanic, rail = false, panicLeft = panicLeft, pins = barKeys(deck, pageLayout, barPage), tools = dockTools, showWords = options.barWords)
@@ -733,7 +733,7 @@ fun DeckScreen(
                     calls.forEach { key ->
                         BasicText(
                             if (key.hold) key.label + " · " + t("Hold to use") else key.label,
-                            style = TextStyle(color = Midnight.text, fontSize = Type.body, fontWeight = FontWeight.Medium),
+                            style = TextStyle(fontFamily = AppFonts.sans, color = Midnight.text, fontSize = Type.body, fontWeight = FontWeight.Medium),
                             modifier = Modifier.heightIn(min = 48.dp)
                                 .background(Midnight.surface2, nested(Radius.l, Space.x3))
                                 .then(
@@ -904,7 +904,7 @@ private fun DeckChip(name: String, chosen: Boolean, icon: String = "", onClick: 
     ) {
         // Its own icon from the PC (plan 6.30) when the phone knows it, else the deck icon
         Icon(if (icon in ICONS) icon else "grid", if (chosen) Midnight.text else Midnight.text2, 18.dp)
-        BasicText(name, maxLines = 1, style = TextStyle(color = if (chosen) Midnight.text else Midnight.text2, fontSize = Type.body, fontWeight = if (chosen) FontWeight.Medium else FontWeight.Normal))
+        BasicText(name, maxLines = 1, style = TextStyle(fontFamily = AppFonts.sans, color = if (chosen) Midnight.text else Midnight.text2, fontSize = Type.body, fontWeight = if (chosen) FontWeight.Medium else FontWeight.Normal))
     }
 }
 
@@ -959,7 +959,7 @@ private fun PageDots(names: List<String>, current: Int, onPick: (Int) -> Unit) {
                     .offset(y = (-30).dp)
                     .background(Midnight.surface3, CircleShape)
                     .padding(horizontal = Space.x3, vertical = Space.x1),
-                style = TextStyle(color = Midnight.text, fontSize = Type.label, fontWeight = FontWeight.SemiBold),
+                style = TextStyle(fontFamily = AppFonts.sans, color = Midnight.text, fontSize = Type.label, fontWeight = FontWeight.SemiBold),
             )
         }
         Row(
@@ -1054,7 +1054,7 @@ private fun TabChip(tab: Tab, chosen: Boolean, onClick: () -> Unit) {
     ) {
         if (tab is Tab.Extra) Icon(if (tab.id == CHAT_TAB) "chat" else "sound", if (chosen) Midnight.text else Midnight.text2, 18.dp)
         if (tab is Tab.OfPage && tab.page.icon in ICONS) Icon(tab.page.icon, if (chosen) Midnight.text else Midnight.text2, 18.dp)
-        BasicText(name, style = TextStyle(color = if (chosen) Midnight.text else Midnight.text2, fontSize = Type.body, fontWeight = if (chosen) FontWeight.Medium else FontWeight.Normal))
+        BasicText(name, style = TextStyle(fontFamily = AppFonts.sans, color = if (chosen) Midnight.text else Midnight.text2, fontSize = Type.body, fontWeight = if (chosen) FontWeight.Medium else FontWeight.Normal))
     }
 }
 
@@ -1110,11 +1110,11 @@ fun BottomSheet(title: String, onClose: () -> Unit, header: (@Composable () -> U
         ) {
             Box(Modifier.align(Alignment.CenterHorizontally).padding(top = Space.x3).size(width = 36.dp, height = 4.dp).background(Midnight.line2, RoundedCornerShape(2.dp)))
             Row(Modifier.padding(top = Space.x1), verticalAlignment = Alignment.CenterVertically) {
-                BasicText(title, modifier = Modifier.weight(1f), style = TextStyle(color = Midnight.text, fontSize = Type.subtitle, fontWeight = FontWeight.SemiBold))
+                BasicText(title, modifier = Modifier.weight(1f), style = TextStyle(fontFamily = AppFonts.sans, color = Midnight.text, fontSize = Type.subtitle, fontWeight = FontWeight.SemiBold))
                 Box(
                     Modifier.size(48.dp).clickable(role = Role.Button, onClick = onClose).semantics { contentDescription = closeWords },
                     contentAlignment = Alignment.Center,
-                ) { BasicText("✕", style = TextStyle(color = Midnight.text2, fontSize = Type.subtitle)) }
+                ) { BasicText("✕", style = TextStyle(fontFamily = AppFonts.sans, color = Midnight.text2, fontSize = Type.subtitle)) }
             }
             header?.invoke()
             Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(bottom = Space.x4)) { content() }
@@ -1319,7 +1319,7 @@ private fun BarButton(
         verticalArrangement = Arrangement.Center,
     ) {
         Icon(icon, front, if (showWords) 20.dp else 24.dp)
-        if (showWords) BasicText(words, maxLines = 1, overflow = TextOverflow.Ellipsis, style = TextStyle(color = front, fontSize = Type.caption, fontWeight = FontWeight.SemiBold))
+        if (showWords) BasicText(words, maxLines = 1, overflow = TextOverflow.Ellipsis, style = TextStyle(fontFamily = AppFonts.sans, color = front, fontSize = Type.caption, fontWeight = FontWeight.SemiBold))
     }
 }
 
@@ -1386,7 +1386,7 @@ private fun SheetTabs(options: List<String>, chosen: String, onPick: (String) ->
                     t(option),
                     maxLines = 1,
                     modifier = Modifier.padding(start = Space.x5, end = Space.x5, top = Space.x4, bottom = Space.x2),
-                    style = TextStyle(color = if (on) Midnight.text else Midnight.text2, fontSize = Type.body, fontWeight = if (on) FontWeight.Bold else FontWeight.Medium),
+                    style = TextStyle(fontFamily = AppFonts.sans, color = if (on) Midnight.text else Midnight.text2, fontSize = Type.body, fontWeight = if (on) FontWeight.Bold else FontWeight.Medium),
                 )
                 Box(
                     Modifier
@@ -1438,7 +1438,7 @@ private fun ThisPhone(
         if (!asking) {
             Chip("Unpair this phone", false) { asking = true }
         } else {
-            BasicText(t("Unpair? You'll scan the QR code again to use it."), modifier = Modifier.weight(1f), style = TextStyle(color = Midnight.liveText, fontSize = Type.label))
+            BasicText(t("Unpair? You'll scan the QR code again to use it."), modifier = Modifier.weight(1f), style = TextStyle(fontFamily = AppFonts.sans, color = Midnight.liveText, fontSize = Type.label))
             Chip("Unpair", true) { asking = false; onUnpair() }
             Chip("Cancel", false) { asking = false }
         }
@@ -1480,7 +1480,7 @@ private fun PillTabs(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center,
             ) {
-                BasicText(words, maxLines = 1, style = TextStyle(color = if (on) Midnight.text else Midnight.text2, fontSize = Type.body, fontWeight = if (on) FontWeight.Medium else FontWeight.Normal))
+                BasicText(words, maxLines = 1, style = TextStyle(fontFamily = AppFonts.sans, color = if (on) Midnight.text else Midnight.text2, fontSize = Type.body, fontWeight = if (on) FontWeight.Medium else FontWeight.Normal))
                 Box(Modifier.padding(top = Space.x1).size(4.dp).background(if (on) Midnight.accent else Color.Transparent, CircleShape))
             }
         }
@@ -1491,7 +1491,7 @@ private fun PillTabs(
 private fun Chip(words: String, chosen: Boolean, own: Boolean = false, onClick: () -> Unit) {
     BasicText(
         if (own) words else t(words),
-        style = TextStyle(color = if (chosen) Midnight.text else Midnight.text2, fontSize = Type.body),
+        style = TextStyle(fontFamily = AppFonts.sans, color = if (chosen) Midnight.text else Midnight.text2, fontSize = Type.body),
         modifier = Modifier
             .heightIn(min = 44.dp)
             .background(if (chosen) Midnight.surface3 else Midnight.surface1, Shapes.s)
@@ -1516,7 +1516,7 @@ private fun LevelRow(level: LevelView, onVolume: (String, Int) -> Unit, onMute: 
             )
             BasicText(
                 if (level.muted) t("Muted") else "${level.volume}%",
-                style = TextStyle(color = if (level.muted) Midnight.liveText else Midnight.text2, fontSize = Type.bodyL, fontWeight = FontWeight.SemiBold),
+                style = TextStyle(fontFamily = AppFonts.sans, color = if (level.muted) Midnight.liveText else Midnight.text2, fontSize = Type.bodyL, fontWeight = FontWeight.SemiBold),
             )
         }
         Row(Modifier.padding(top = Space.x3), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.x2)) {
@@ -1526,7 +1526,7 @@ private fun LevelRow(level: LevelView, onVolume: (String, Int) -> Unit, onMute: 
         }
         BasicText(
             t(if (level.muted) "Unmute" else "Mute"),
-            style = TextStyle(color = Midnight.text, fontSize = Type.body, fontWeight = FontWeight.SemiBold, textAlign = androidx.compose.ui.text.style.TextAlign.Center),
+            style = TextStyle(fontFamily = AppFonts.sans, color = Midnight.text, fontSize = Type.body, fontWeight = FontWeight.SemiBold, textAlign = androidx.compose.ui.text.style.TextAlign.Center),
             modifier = Modifier
                 .padding(top = Space.x2)
                 .fillMaxWidth()
@@ -1680,7 +1680,7 @@ internal fun KeyTile(
             if (!alone) KeyLabel(key.label, centred = true, strong = scene, small = height < 96)
             if (wordsHere) BasicText(
                 said, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                style = if (big) TextRole.headingS else TextStyle(color = Midnight.text2, fontSize = Type.caption, textAlign = androidx.compose.ui.text.style.TextAlign.Center),
+                style = if (big) TextRole.headingS else TextStyle(fontFamily = AppFonts.sans, color = Midnight.text2, fontSize = Type.caption, textAlign = androidx.compose.ui.text.style.TextAlign.Center),
             )
         }
     }
@@ -1755,20 +1755,20 @@ internal fun AlertBanner(words: String, onMeantIt: (() -> Unit)?, onUnmute: (() 
         if (call || didntWork) {
             BasicText(
                 if (didntWork) t("Didn't work") else t("In a call") + " · " + guard.app,
-                style = TextStyle(color = Midnight.text, fontSize = Type.label, fontWeight = FontWeight.Medium),
+                style = TextStyle(fontFamily = AppFonts.sans, color = Midnight.text, fontSize = Type.label, fontWeight = FontWeight.Medium),
                 modifier = Modifier.background(Midnight.surface3, Shapes.s).padding(horizontal = Space.x3, vertical = Space.x1),
             )
         }
         BasicText(
             if (listening) t("Listening…") else shown,
-            style = TextStyle(color = if (silent) Midnight.text else Midnight.liveText, fontSize = Type.bodyL, fontWeight = FontWeight.Medium),
+            style = TextStyle(fontFamily = AppFonts.sans, color = if (silent) Midnight.text else Midnight.liveText, fontSize = Type.bodyL, fontWeight = FontWeight.Medium),
         )
         if (meter && onUnmute != null && guard.db != null) VoiceMeter(guard.db)
         if (silent && !listening) {
             listOf("Is the mic cable in?", "Is the right mic picked in OBS?").forEachIndexed { at, check ->
                 Row(horizontalArrangement = Arrangement.spacedBy(Space.x2), verticalAlignment = Alignment.CenterVertically) {
-                    BasicText("${at + 1}", style = TextStyle(color = Midnight.text2, fontSize = Type.body, fontWeight = FontWeight.SemiBold))
-                    BasicText(t(check), style = TextStyle(color = Midnight.text, fontSize = Type.body))
+                    BasicText("${at + 1}", style = TextStyle(fontFamily = AppFonts.sans, color = Midnight.text2, fontSize = Type.body, fontWeight = FontWeight.SemiBold))
+                    BasicText(t(check), style = TextStyle(fontFamily = AppFonts.sans, color = Midnight.text, fontSize = Type.body))
                 }
             }
         }
@@ -1817,13 +1817,13 @@ private fun VoiceMeter(db: Float) {
     val heading = t("Your voice right now")
     Column(Modifier.semantics { contentDescription = "$heading: $word" }, verticalArrangement = Arrangement.spacedBy(Space.x1)) {
         Row(Modifier.fillMaxWidth()) {
-            BasicText(heading, Modifier.weight(1f), style = TextStyle(color = Midnight.liveText, fontSize = Type.label))
-            BasicText(word, style = TextStyle(color = Midnight.liveText, fontSize = Type.label, fontWeight = FontWeight.SemiBold))
+            BasicText(heading, Modifier.weight(1f), style = TextStyle(fontFamily = AppFonts.sans, color = Midnight.liveText, fontSize = Type.label))
+            BasicText(word, style = TextStyle(fontFamily = AppFonts.sans, color = Midnight.liveText, fontSize = Type.label, fontWeight = FontWeight.SemiBold))
         }
         Box(Modifier.fillMaxWidth().heightIn(min = 8.dp).background(Midnight.surface3, RoundedCornerShape(4.dp))) {
             Box(Modifier.fillMaxWidth(voiceFraction(db)).heightIn(min = 8.dp).background(Midnight.liveText, RoundedCornerShape(4.dp)))
         }
-        BasicText(t("A sound level only. Nothing is recorded."), style = TextStyle(color = Midnight.liveText, fontSize = Type.caption))
+        BasicText(t("A sound level only. Nothing is recorded."), style = TextStyle(fontFamily = AppFonts.sans, color = Midnight.liveText, fontSize = Type.caption))
     }
 }
 
@@ -1831,7 +1831,7 @@ private fun VoiceMeter(db: Float) {
 private fun AlertButton(words: String, background: Color, onClick: () -> Unit, modifier: Modifier = Modifier) {
     BasicText(
         words,
-        style = TextStyle(color = if (background == Midnight.accent) Midnight.onAccent else Midnight.text, fontSize = Type.body, fontWeight = FontWeight.SemiBold, textAlign = androidx.compose.ui.text.style.TextAlign.Center),
+        style = TextStyle(fontFamily = AppFonts.sans, color = if (background == Midnight.accent) Midnight.onAccent else Midnight.text, fontSize = Type.body, fontWeight = FontWeight.SemiBold, textAlign = androidx.compose.ui.text.style.TextAlign.Center),
         modifier = modifier
             .heightIn(min = 44.dp)
             .background(background, Shapes.s)
@@ -1867,7 +1867,7 @@ private fun SoundTile(name: String, status: String?, height: Int, onPlay: () -> 
             KeyLabel(name, centred = true, strong = true, small = height < 96)
             if (status != null) BasicText(
                 t(status), maxLines = 1,
-                style = TextStyle(color = if (status == "Playing") Midnight.okText else Midnight.text2, fontSize = Type.caption, textAlign = TextAlign.Center),
+                style = TextStyle(fontFamily = AppFonts.sans, color = if (status == "Playing") Midnight.okText else Midnight.text2, fontSize = Type.caption, textAlign = TextAlign.Center),
             )
         }
     }
@@ -1908,7 +1908,7 @@ private fun KeyLabel(label: String, centred: Boolean = false, strong: Boolean = 
     val least = if (small) 12f else 13f
     androidx.compose.foundation.layout.BoxWithConstraints(contentAlignment = if (centred) Alignment.Center else Alignment.TopStart) {
         val measurer = androidx.compose.ui.text.rememberTextMeasurer()
-        val style = TextStyle(
+        val style = TextStyle(fontFamily = AppFonts.sans,
             color = Midnight.text,
             fontSize = base.sp,
             fontWeight = if (strong) FontWeight.SemiBold else FontWeight.Medium,

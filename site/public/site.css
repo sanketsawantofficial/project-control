@@ -34,7 +34,7 @@ html { color-scheme: dark; }
 body { background: #000; background-image: radial-gradient(900px 420px at 50% -120px, rgba(191, 74, 11, .16), transparent 70%); }
 
 /* The website, built on design.css: the same tokens and components as the app
-   (docs/design/system.md). No outside fonts: the system font, fast everywhere. */
+   (docs/design/system.md). IBM Plex from this site (design.css), no font service. */
 
 html { scroll-behavior: smooth; scroll-padding-top: 76px; }
 body { font-size: 17px; line-height: 1.6; }

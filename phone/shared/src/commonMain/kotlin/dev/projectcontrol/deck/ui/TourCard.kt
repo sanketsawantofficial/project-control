@@ -59,7 +59,7 @@ fun TourCard(step: Int, onNext: () -> Unit, onSkip: () -> Unit) {
 private fun TourButton(words: String, main: Boolean, onClick: () -> Unit) {
     BasicText(
         words,
-        style = TextStyle(color = if (main) Midnight.bg else Midnight.text, fontSize = Type.body, fontWeight = FontWeight.Medium),
+        style = TextStyle(fontFamily = AppFonts.sans, color = if (main) Midnight.bg else Midnight.text, fontSize = Type.body, fontWeight = FontWeight.Medium),
         modifier = Modifier
             .heightIn(min = 44.dp)
             .background(if (main) Midnight.accent else Midnight.surface3, Shapes.s)

@@ -101,7 +101,7 @@ Each kind of words has one role (plan 2.6), listed in `tokens.json` under `text`
 
 On the PC a role is a component that inherits `Text`, so `Hint { text: "…"; wrap: word-wrap; }` takes every other property. On the phone add to one with `copy()`: `TextRole.mutedL.copy(lineHeight = 24.sp)`. Corners on the phone are `Shapes.s`, `Shapes.m` and `Shapes.l`. On the website, every page's head and brand come from `src/components/PageHead.astro` and `Brand.astro`.
 
-Fonts: IBM Plex Sans and Mono in the PC app (they ship with it), the device's own fonts on the phone and the website (no font download). Sentence case everywhere, never all capitals. A line of body text stays under about 80 characters.
+Fonts (plan 4.19): IBM Plex Sans for words and IBM Plex Mono for timers, the same on the PC app, the phone app and the website. They ship with each (the website serves its own copy, never from a font service). Words Plex has no letters for, like Hindi, fall back to the device's font. Instagram Sans was looked at and ruled out: Meta offers no licence to use it outside Instagram. Sentence case everywhere, never all capitals. A line of body text stays under about 80 characters.
 
 ## Spacing
 

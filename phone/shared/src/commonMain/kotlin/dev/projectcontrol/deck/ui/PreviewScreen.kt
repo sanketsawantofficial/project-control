@@ -97,7 +97,7 @@ fun PreviewPage(
             }
             BasicText(
                 t("On air") + " →",
-                style = TextStyle(color = Midnight.text, fontSize = Type.subtitle, fontWeight = FontWeight.Bold),
+                style = TextStyle(fontFamily = AppFonts.sans, color = Midnight.text, fontSize = Type.subtitle, fontWeight = FontWeight.Bold),
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(min = 56.dp)
@@ -128,7 +128,7 @@ fun PreviewPage(
 @Composable
 private fun Picture(title: String, image: ImageBitmap?, live: Boolean, pictures: Boolean = true) {
     Column(verticalArrangement = Arrangement.spacedBy(Space.x1)) {
-        BasicText(title, style = TextStyle(color = if (live) Midnight.liveText else Midnight.text2, fontSize = Type.label, fontWeight = FontWeight.Medium))
+        BasicText(title, style = TextStyle(fontFamily = AppFonts.sans, color = if (live) Midnight.liveText else Midnight.text2, fontSize = Type.label, fontWeight = FontWeight.Medium))
         if (pictures) Box(
             Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(Shapes.s).background(Midnight.surface2),
             contentAlignment = Alignment.Center,
@@ -136,7 +136,7 @@ private fun Picture(title: String, image: ImageBitmap?, live: Boolean, pictures:
             if (image != null) {
                 Image(image, contentDescription = title, modifier = Modifier.fillMaxWidth(), contentScale = ContentScale.Fit)
             } else {
-                BasicText(t("Waiting for a picture…"), style = TextStyle(color = Midnight.text3, fontSize = Type.label))
+                BasicText(t("Waiting for a picture…"), style = TextStyle(fontFamily = AppFonts.sans, color = Midnight.text3, fontSize = Type.label))
             }
         }
     }
@@ -146,7 +146,7 @@ private fun Picture(title: String, image: ImageBitmap?, live: Boolean, pictures:
 private fun Pill(words: String, chosen: Boolean, onClick: () -> Unit) {
     BasicText(
         words,
-        style = TextStyle(color = if (chosen) Midnight.bg else Midnight.text, fontSize = Type.body, fontWeight = FontWeight.Medium),
+        style = TextStyle(fontFamily = AppFonts.sans, color = if (chosen) Midnight.bg else Midnight.text, fontSize = Type.body, fontWeight = FontWeight.Medium),
         modifier = Modifier
             .background(if (chosen) Midnight.accent else Midnight.surface3, RoundedCornerShape(20.dp))
             .clickable(role = Role.Button, onClick = onClick)

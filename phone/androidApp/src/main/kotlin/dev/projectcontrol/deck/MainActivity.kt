@@ -29,12 +29,25 @@ class MainActivity : ComponentActivity() {
         result.contents?.let { phone.scanned(it) }
     }
 
+    /** IBM Plex, the same type as the PC app and the website (plan 4.19) */
+    private fun useOurFonts() {
+        dev.projectcontrol.deck.ui.AppFonts.sans = androidx.compose.ui.text.font.FontFamily(
+            androidx.compose.ui.text.font.Font(R.font.ibm_plex_sans_regular, androidx.compose.ui.text.font.FontWeight.Normal),
+            androidx.compose.ui.text.font.Font(R.font.ibm_plex_sans_medium, androidx.compose.ui.text.font.FontWeight.Medium),
+            androidx.compose.ui.text.font.Font(R.font.ibm_plex_sans_semibold, androidx.compose.ui.text.font.FontWeight.SemiBold),
+        )
+        dev.projectcontrol.deck.ui.AppFonts.mono = androidx.compose.ui.text.font.FontFamily(
+            androidx.compose.ui.text.font.Font(R.font.ibm_plex_mono_medium, androidx.compose.ui.text.font.FontWeight.Medium),
+        )
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         // Light icons on the Midnight background, behind the status and navigation bars
         val bars = SystemBarStyle.dark(Color.TRANSPARENT)
         enableEdgeToEdge(statusBarStyle = bars, navigationBarStyle = bars)
         super.onCreate(savedInstanceState)
         phone = deck.phone // one controller for the window, the notification and the tiles
+        useOurFonts()
         setContent { PhoneApp() }
     }
 
