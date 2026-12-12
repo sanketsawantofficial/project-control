@@ -521,7 +521,10 @@ details.docs-menu { border: 0; border-radius: 0; background: none; }
 .hero-center .downloads { justify-content: center; }
 .hero-center .build { justify-content: center; }
 .hero-center .smartscreen { max-width: 560px; }
-.hero-center .devices { width: min(920px, 100%); margin-top: 56px; }
+/* Devices first (owner, 12 Dec, said twice; plan 3.7): the laptop and phone on top, the
+   words and Download under them. The heading stays first in the page's order for screen
+   readers; only the picture moves up. */
+.hero-center .devices { order: -1; width: min(920px, 100%); margin: 8px 0 64px; }
 .hero-center .devices .window { transform: none; }
 .hero-center .device.floating { right: -24px; bottom: -8px; width: 200px; }
 .depth [data-depth] { will-change: transform; transition: transform .1s linear; }

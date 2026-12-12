@@ -1603,6 +1603,13 @@ internal fun KeyTile(
     // Full effects: a key dips a little while pressed; Light and reduced motion keep it still
     val touch = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
     var touching by remember { mutableStateOf(false) }
+    var about by remember { mutableStateOf(false) }
+    LaunchedEffect(about) {
+        if (about) {
+            kotlinx.coroutines.delay(2500)
+            about = false
+        }
+    }
     val twoTaps = t("Two taps")
     val slotSaid = slotWords(key)
     val pressed by touch.collectIsPressedAsState()
@@ -1654,7 +1661,11 @@ internal fun KeyTile(
                 }
             }
     } else {
-        Modifier.clickable(interactionSource = touch, indication = androidx.compose.foundation.LocalIndication.current, role = Role.Button) { onPress(key) }
+        // Press and hold shows what the key does, without running it (plan 5.19)
+        Modifier.combinedClickable(
+            interactionSource = touch, indication = androidx.compose.foundation.LocalIndication.current, role = Role.Button,
+            onLongClickLabel = t("What it does"), onLongClick = { about = true },
+        ) { onPress(key) }
     }
     // The minimal key (plan 4.3 and 4.4): no outline; icon over name, centred; a state is an
     // indicator, not words: on air a red dot and a red frame, on a filled green dot, off a
@@ -1716,7 +1727,20 @@ internal fun KeyTile(
                 style = if (big) TextRole.headingS else TextStyle(fontFamily = AppFonts.sans, color = Midnight.text2, fontSize = Type.caption, textAlign = androidx.compose.ui.text.style.TextAlign.Center),
             )
         }
+        if (about) TipPopup(keyAbout(key))
     }
+}
+
+/** What a key does, in plain words, for a long press (plan 5.19). Never runs it. */
+fun keyAbout(key: Key): String = when {
+    key.kind == "scene" && key.scene != null -> "Switches to " + key.scene
+    key.kind == "vertical.scene" && key.vscene != null -> "Switches the vertical stream to " + key.vscene
+    key.kind == "group" -> "Opens " + key.label + ": " + key.pages.sumOf { it.keys.size } + " keys"
+    key.kind == "steps" && key.steps == 1 -> "Runs 1 step"
+    key.kind == "steps" -> "Runs " + key.steps + " steps, one after another"
+    key.kind.startsWith("mute") && key.source != null -> "Mutes or unmutes " + key.source
+    key.kind == "none" -> "Does nothing yet: set it up on the PC"
+    else -> key.label + (if (key.needsObs) " (in OBS)" else "")
 }
 
 /** A key's face in the style the PC picked; sound keys wear it too (plan 6.43). */

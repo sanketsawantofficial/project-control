@@ -1582,3 +1582,35 @@ fn app_logs_hide_phone_names() {
         "oldest first"
     );
 }
+
+/// Plan 6.96: the ready-made routines, walked end to end against the stand-in OBS: going
+/// live starts recording; ending the stream stops it and saves the replay
+#[tokio::test]
+async fn the_starter_routines_record_the_stream_and_save_the_replay() {
+    use deck_app::routine_editor::{starter, STARTERS};
+    let fake = FakeObs::start().await.unwrap();
+    let (folder, shared) = folders();
+    std::fs::create_dir_all(&folder).unwrap();
+    let mut deck = streaming_deck();
+    deck.routines = (0..STARTERS.len()).filter_map(starter).collect();
+    store::save(&folder.join(store::DECK_FILE), &deck).unwrap();
+    let engine = Engine::start(options(&folder, &shared, at(&fake)))
+        .await
+        .unwrap();
+    connected(&engine).await;
+    fake.set_replay_buffer(true);
+    // The watcher's first look only records
+    tokio::time::sleep(Duration::from_millis(1500)).await;
+
+    fake.set_output("stream", true);
+    let view = until(&engine, "the go-live run", |view| view.runs.len() == 1).await;
+    assert!(view.runs[0].ok, "{:?}", view.runs[0]);
+    assert!(fake.world().recording, "going live started recording");
+
+    fake.set_output("stream", false);
+    let view = until(&engine, "the two stream-end runs", |view| view.runs.len() == 3).await;
+    assert!(view.runs.iter().all(|run| run.ok), "{:?}", view.runs);
+    assert!(!fake.world().recording, "ending the stream stopped recording");
+    assert_eq!(fake.world().replays_saved, 1, "and saved the replay");
+    engine.stop();
+}

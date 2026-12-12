@@ -43,6 +43,7 @@ The apps ([rebuild.md](rebuild.md)); a test fails if one of their packages has n
 | rustls | PC | Apache-2.0 OR ISC OR MIT | TLS for the phone link (with ring's crypto: Apache-2.0 AND ISC) |
 | tokio-rustls | PC | MIT OR Apache-2.0 | TLS on the network sockets |
 | rcgen | PC | MIT OR Apache-2.0 | The PC's own certificate, made on first start |
+| ring | PC | Apache-2.0 AND ISC | Already in the app through rustls; used directly to lock saved deck files and app logs with a password (PBKDF2, AES-256-GCM; plans 6.74, 6.75) |
 | if-addrs | PC | MIT OR BSD-3-Clause | This PC's addresses on the home network, for the QR code |
 | chrono | PC | MIT OR Apache-2.0 | Local time, for the greeting, "What happened" and a snippet's {date}, {time} and {day} |
 | qrcodegen | PC | MIT | The QR code a phone pairs with |

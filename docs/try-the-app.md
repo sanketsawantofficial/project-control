@@ -195,3 +195,17 @@ For each step: worked, or what you saw instead (a photo of the screen is best). 
 147. **Pop-up header (4.33):** close the window with the ×: the Keep running? pop-up has its title and × on one line.
 148. **Your own colour (4.31):** Settings › Look and feel › Accent › the last dot: a strip of colours, a slider, the code box and a preview. Type #FF0000 and **Use code**: it says red is kept for live, and picks pink.
 149. **Undo (4.32, 6.84):** Edit deck, pick a key, **Remove** in its panel: it goes at once. Press **Undo** (or Ctrl+Z): it's back. Remove a page, then Undo.
+150. **Sounds (6.77):** Sounds: the title row has only **Add a sound**; Volume, Stop all, the pads/list switch and **Settings** sit in one row just above the sounds.
+151. **About (6.82):** About: **What's new**, **Guide**, **Report a problem** and **Open-source licences** open the website; at the bottom it says "Made with the love of the universe, by Imarjja". The website's footer says it too.
+152. **Window (6.85):** make the window smaller and move it, quit from the tray, open the app: it opens at the same size and place. Maximise it, quit, open: it opens maximised.
+153. **Starter routines (6.83):** on a PC with no routines, Routines shows three ready-made ones; click one: it is added, switched on.
+154. **Backups (6.75a):** Settings › Decks in files and backups: each backup says **Automatic** or **Yours**; at most two automatic ones are kept. **Delete…** asks first, then removes it.
+155. **Locked files (6.75):** type a password (8 or more characters) in **Lock files with a password**, then save Every deck. Clear the password and **Choose a file…** with that file: it says it is locked. Type the password again: it shows what's in it.
+156. **App logs (6.74):** **Save logs…**: open the file in Notepad: phone names read Phone 1, Phone 2. With a password typed, the file is locked and Notepad shows nonsense.
+157. **What's new (6.94):** after installing this version over the last one, the first start shows an **Updated** card bottom right, with **What's new**; it never shows again.
+158. **OBS is closed (6.95):** with OBS closed, the phone's top line says **OBS is closed ›**; tap it: it says what to do.
+159. **Buzz (6.86):** phone Look › **Buzz when a tap works** on: tap a key with OBS open: one short tick when the PC answers. With OBS closed: two buzzes.
+160. **Reconnecting (6.88):** turn the laptop's Wi-Fi off: the phone says **Reconnecting…** and that it tries every 3 seconds; turn Wi-Fi on: the deck comes back by itself.
+161. **Page dots (6.92):** swipe from the deck to Sounds and back: the page dots stay at the same height, just above the bar.
+162. **Routines, end to end (6.96):** add the three ready-made routines. In OBS, turn on the Replay Buffer, then Start Streaming: recording starts by itself. Stop Streaming: recording stops and a replay is saved. Routines › Recent runs lists all three as worked. Then make one for **When an app opens** (notepad.exe, step: switch a scene) and one for a time two minutes away: both should run once.
+163. **What a key does (5.19):** on the phone, press and hold a scene key: it says "Switches to …" for a moment and does not switch.
