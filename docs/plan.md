@@ -273,6 +273,7 @@ The owner (10 Dec): it is a control app for work, editing, streaming, gaming and
 | 8.5 | Measured on the laptop and the Asus: CPU and memory while streaming, tap to OBS, Panic to hidden (`spikes/RESULTS.md`) | Waits: owner |
 | 8.3 | After each release, on real hardware: motion is smooth; under 2% CPU while switching pages during a test stream; no stutter on the Asus; everything works with Reduce motion and Effects › Light. Results in `spikes/RESULTS.md` | Each release |
 | 8.6 | **What the app still needs before production** (owner, 12 Dec) | Done (12 Dec): [production.md](production.md); its Missing rows are the next work, its Owner rows are 8.2, 8.4 and 8.5 |
+| 8.7 | **Imarjja as the maker, and our own app ID** (owner, 12 Dec): the product is made by Imarjja (the organisation; the owner works under it as an individual developer, and the owner's own name is not shown). Add `PUBLISHER = "Imarjja"` and `APP_ID = "com.imarjja.krezcontrol"` to product.toml (Android IDs can't hold a dash, so not krez-control), read by every build: the Android app's applicationId (today `dev.projectcontrol.deck`), the Windows installer's Publisher (shown in Windows' installed apps; today the product name) and the PC app's Windows app ID, the About pages ("by Imarjja", 6.82), the website footer ("© Imarjja") and the legal pages. Warn first: a new Android ID installs as a new app beside the old one, so the old one is uninstalled and the phone paired again once; the installer's AppId GUID never changes, so the PC updates in place. The Kotlin package names inside the code can stay. A line in decisions.md | To do (waits for the owner's start) |
 
 ## Later: not now, but not forgotten
 
@@ -442,3 +443,4 @@ The owner's wishes, oldest first, and the item each became.
 | 12 Dec | Settings › Modules: a line from under the module icon down to its parts, like a tree | 4.25 |
 | 12 Dec | The order of things across the app isn't right: put everything in a neat, correct order | 4.26 |
 | 12 Dec | Improve the About page more | 6.82 |
+| 12 Dec | Our own app ID like com.whatsapp: com.imarjja.krez-control; Imarjja shown as the organisation that makes it | 8.7 |
