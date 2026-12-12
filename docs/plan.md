@@ -517,3 +517,5 @@ The owner's wishes, oldest first, and the item each became.
 | 12 Dec | The wording overall needs to be better | 4.27 |
 | 12 Dec | Make our own identity; we want to be a top brand | 4.28 |
 | 12 Dec | Website hero: the laptop on top and the phone sideways, the text below; a parallax effect | 3.7 |
+| 12 Dec | Your own colour: open it in a pop-up from the last accent dot, not spread on the Look page | 4.31 |
+| 12 Dec | While live, sending speed and dropped frames differ for each stream: show them per stream | 6.68 |
