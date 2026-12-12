@@ -2,7 +2,7 @@
 //! a window.
 
 use deck_app::editor::{library, readable, Editor};
-use deck_core::deck::{Action, Body, Key, Page, Profile, Settings};
+use deck_core::deck::{Action, Body, Key, Page, Pin, Profile, Settings};
 
 fn deck() -> Settings {
     let keys = vec![
@@ -134,11 +134,12 @@ fn a_key_does_something_else_on_a_long_press_or_two_taps() {
     editor.pick_slot(Some("long_press"));
     assert!(editor.set_action("scene").is_err());
 
-    // The bar's copy does one thing
+    // On the bar the key does one thing
     editor.pick_slot(None);
     editor.set_action("scene").unwrap();
     editor.pin().unwrap();
-    let pinned = &editor.bar()[0];
+    let bar = editor.bar();
+    let pinned = &bar[0];
     assert!(pinned.long_press.is_none() && pinned.double_tap.is_none());
 }
 
@@ -457,23 +458,33 @@ fn find_a_key_looks_in_every_deck_page_and_folder() {
 }
 
 #[test]
-fn keys_pin_to_the_phones_bar_as_copies_two_at_most() {
+fn keys_pin_to_the_phones_bar_as_links_two_at_most() {
     let mut editor = Editor::new(deck());
     assert_eq!(editor.pin().unwrap_err(), "Pick a key first");
     editor.select(Some(2));
     editor.pin().unwrap();
     editor.select(Some(0));
     editor.pin().unwrap();
-    let names: Vec<&str> = editor.bar().iter().map(|k| k.label.as_str()).collect();
+    let names: Vec<String> = editor.bar().iter().map(|k| k.label.clone()).collect();
     assert_eq!(names, ["Clip", "Gameplay"]);
     assert!(editor.changed());
     editor.select(Some(1));
     assert!(editor.pin().unwrap_err().contains("Unpin one first"));
-    // A copy, with an id of its own: the file reads back without new ids
-    assert_ne!(editor.bar()[0].id, editor.page().keys[2].id);
+    // A link (plan 6.61): the key's own id, and changing the key changes the pin
+    assert_eq!(editor.bar()[0].id, editor.page().keys[2].id);
+    editor.select(Some(2));
+    editor.set_label("Clip it").unwrap();
+    assert_eq!(editor.bar()[0].label, "Clip it");
     let saved = editor.check().unwrap();
     assert_eq!(saved.profiles[0].bar.len(), 2);
-    assert_eq!(saved.profiles[0].bar[0].id, editor.bar()[0].id);
+    assert_eq!(
+        saved.profiles[0].bar[0],
+        Pin::Link(editor.page().keys[2].id.clone())
+    );
+    assert!(editor
+        .link(&editor.page().keys[0].id.clone())
+        .unwrap_err()
+        .contains("already"));
     editor.unpin(0).unwrap();
     assert_eq!(editor.bar().len(), 1);
     assert!(editor.unpin(5).is_err());
@@ -735,4 +746,48 @@ fn a_step_reads_as_its_action_and_what_it_is_set_to() {
         step_summary(&Action::new("replay.save", &[])),
         "Save a clip"
     );
+}
+
+#[test]
+fn a_pin_to_a_removed_key_goes_with_it_and_says_so() {
+    let mut editor = Editor::new(deck());
+    editor.select(Some(2));
+    editor.pin().unwrap();
+    editor.remove_key().unwrap();
+    assert!(editor.bar().is_empty());
+    assert!(editor.take_note().unwrap().contains("off the bar too"));
+    assert!(editor.check().unwrap().profiles[0].bar.is_empty());
+}
+
+#[test]
+fn add_on_the_bar_offers_this_decks_keys_not_yet_pinned() {
+    let mut editor = Editor::new(deck());
+    let choices = editor.bar_choices();
+    assert!(!choices.is_empty());
+    let first = choices[0].clone();
+    editor.link(&first.id).unwrap();
+    assert!(!editor
+        .bar_choices()
+        .iter()
+        .any(|choice| choice.id == first.id));
+}
+
+#[test]
+fn each_page_can_have_its_own_bar_and_starts_from_the_decks() {
+    let mut editor = Editor::new(deck());
+    editor.select(Some(0));
+    editor.pin().unwrap();
+    editor.set_bar_per_page(true);
+    assert!(!editor.page_has_own_bar());
+    editor.select(Some(2));
+    editor.pin().unwrap(); // this page now has its own: the deck's pin and this one
+    assert!(editor.page_has_own_bar());
+    assert_eq!(editor.bar().len(), 2);
+    assert_eq!(editor.profile().bar.len(), 1);
+    let saved = editor.check().unwrap();
+    assert!(saved.profiles[0].bar_per_page);
+    assert_eq!(saved.profiles[0].bar_keys(0).len(), 2);
+    // Back to the same on every page: the deck's pins again
+    editor.set_bar_per_page(false);
+    assert_eq!(editor.bar().len(), 1);
 }

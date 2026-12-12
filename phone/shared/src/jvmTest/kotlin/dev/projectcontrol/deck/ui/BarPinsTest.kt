@@ -41,4 +41,13 @@ class BarPinsTest {
         assertEquals(listOf("a", "gone"), back.bar)
         assertNull(decodeLayouts(encodeLayouts(mapOf("d" to PageLayout())))["d"]!!.bar, "no choice stays no choice")
     }
+
+    @Test
+    fun theBarFollowsThePage() {
+        val own = Page("q", "Chat", listOf(key("x")), bar = listOf(key("x")))
+        val perPage = deck.copy(pages = deck.pages + own)
+        assertEquals(listOf("x"), barKeys(perPage, PageLayout(), own).map { it.id }, "the page's own pins")
+        assertEquals(listOf("pc1"), barKeys(perPage, PageLayout(), perPage.pages[0]).map { it.id }, "else the deck's")
+        assertEquals(listOf("a"), barKeys(perPage, PageLayout(bar = listOf("a")), own).map { it.id }, "the phone's own pins still win")
+    }
 }

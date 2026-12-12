@@ -1282,6 +1282,9 @@ export component AppWindow inherits Window {
     callback key-step-shift(int);
     callback key-folder-make();
     callback key-pin();
+    callback bar-link(string);
+    callback bar-per-page(bool);
+    in-out property <bool> shot-bar-adding;
     callback key-unpin(int);
     callback key-folder-open();
     callback key-folder-close();
@@ -1805,6 +1808,9 @@ export component AppWindow inherits Window {
                 shift-step(by) => { root.key-step-shift(by); }
                 make-folder => { root.key-folder-make(); }
                 pin => { root.key-pin(); }
+                bar-link(id) => { root.bar-link(id); }
+                bar-per-page(on) => { root.bar-per-page(on); }
+                bar-adding <=> root.shot-bar-adding;
                 unpin(index) => { root.key-unpin(index); }
                 open-folder => { root.key-folder-open(); }
                 close-folder => { root.key-folder-close(); }

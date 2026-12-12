@@ -2282,3 +2282,29 @@ async fn set_words_keys_put_your_own_words_on_keys_with_that_name() {
     r.press("Nobody").await;
     assert_eq!(said(&r)["text"], "Not set yet");
 }
+
+#[tokio::test]
+async fn the_hub_sends_linked_pins_as_whole_keys_and_a_pages_own_bar() {
+    use deck_core::deck::Pin;
+    let r = rig().await;
+    let mut settings = r.hub.settings();
+    let profile = &mut settings.profiles[settings.active];
+    let first = profile.pages[0].keys[0].clone();
+    profile.bar = vec![Pin::Link(first.id.clone()), Pin::Link("gone".into())];
+    r.hub.change_settings(settings.clone());
+    let deck = r.hub.deck_message();
+    let bar = deck["bar"].as_array().unwrap();
+    assert_eq!(bar.len(), 1, "a link to a key that's gone stays off");
+    assert_eq!(bar[0]["id"], json!(first.id));
+    assert_eq!(bar[0]["label"], json!(first.label));
+    assert!(deck["pages"][0].get("bar").is_none());
+
+    // Its own on each page: a page with pins of its own carries them
+    let profile = &mut settings.profiles[settings.active];
+    profile.bar_per_page = true;
+    profile.pages[0].bar = Some(Vec::new());
+    r.hub.change_settings(settings);
+    let deck = r.hub.deck_message();
+    assert_eq!(deck["pages"][0]["bar"], json!([]));
+    assert_eq!(deck["bar"].as_array().unwrap().len(), 1);
+}

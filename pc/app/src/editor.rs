@@ -28,6 +28,17 @@ pub struct Editor {
     changed: bool,
     /// The deck as it was when the key panel opened on a key: Cancel puts it back (plan 6.63).
     opened: Option<Box<Opened>>,
+    /// Something to say after a change that worked, like a pin that went with its key.
+    note: Option<String>,
+}
+
+/// One key that can go on the phone's bar, for "+ Add" (plan 6.61).
+#[derive(Clone, Debug, PartialEq)]
+pub struct BarChoice {
+    pub id: String,
+    pub label: String,
+    /// "Main", or "Main › Scenes" for a key in a folder.
+    pub place: String,
 }
 
 /// Everything Cancel in the key panel needs to put back.
@@ -154,7 +165,13 @@ impl Editor {
             folder: None,
             changed: false,
             opened: None,
+            note: None,
         }
+    }
+
+    /// What to say about the last change, once.
+    pub fn take_note(&mut self) -> Option<String> {
+        self.note.take()
     }
 
     /// After Save in the key panel (plan 6.63): a fresh editor on the saved deck, at the
@@ -554,53 +571,115 @@ impl Editor {
         Ok(())
     }
 
-    /// Remove the key being edited.
-    /// The keys pinned to the phone's bar on this deck (copies, beside Mic, Undo and Panic).
-    pub fn bar(&self) -> &[Key] {
-        &self.profile().bar
+    /// The deck page open, or the one holding the open folder.
+    fn deck_page(&self) -> usize {
+        self.folder.map_or(self.page, |(page, _)| page)
     }
 
-    /// Pin a copy of the key being edited to the phone's bar: at most two, no folders.
-    /// It's a copy: changing the key later doesn't change the pin; pin it again for that.
+    /// The keys on the phone's bar for the page open, beside Mic, Undo and Panic, as the
+    /// phone shows them (plan 6.61: pins are links, so they follow their key).
+    pub fn bar(&self) -> Vec<Key> {
+        self.profile().bar_keys(self.deck_page())
+    }
+
+    /// The bar's keys change with the page (plan 6.61). Off: the same on every page.
+    pub fn bar_per_page(&self) -> bool {
+        self.profile().bar_per_page
+    }
+
+    /// This page has pins of its own, when the bar changes with the page.
+    pub fn page_has_own_bar(&self) -> bool {
+        let page = self.deck_page();
+        self.profile().pages[page].bar.is_some()
+    }
+
+    pub fn set_bar_per_page(&mut self, per_page: bool) {
+        self.profile_mut().bar_per_page = per_page;
+    }
+
+    /// The pins being changed: the page's own when the bar changes with the page (a
+    /// page starts from the deck's), else the deck's.
+    fn pins_mut(&mut self) -> &mut Vec<deck::Pin> {
+        let page = self.deck_page();
+        let profile = self.profile_mut();
+        if profile.bar_per_page {
+            let deck_pins = profile.bar.clone();
+            profile.pages[page].bar.get_or_insert(deck_pins)
+        } else {
+            &mut profile.bar
+        }
+    }
+
+    /// Pin the key being edited to the phone's bar: at most two, no folders.
     pub fn pin(&mut self) -> Result<(), String> {
-        let key = self.selected().ok_or("Pick a key first")?.clone();
-        if key.is_folder() {
-            return Err("A folder can't go on the phone's bar".into());
+        let id = self.selected().ok_or("Pick a key first")?.id.clone();
+        self.link(&id)
+    }
+
+    /// Pin a key of this deck to the phone's bar by its id (plan 6.61: "+ Add"). The pin
+    /// is a link: changing the key changes the pin.
+    pub fn link(&mut self, id: &str) -> Result<(), String> {
+        let key = self
+            .profile()
+            .linked_key(id)
+            .ok_or("That key isn't on this deck any more")?;
+        if let Some(why) = deck::pin_problem(key) {
+            let mut why = why.to_string();
+            why[..1].make_ascii_uppercase();
+            return Err(why);
         }
-        // Ending a stream or recording is held on the deck; the bar would make it one tap
-        if key
-            .steps()
-            .iter()
-            .any(|step| action_type(&step.id).is_some_and(|kind| kind.hold))
-        {
-            return Err("A key you hold to use, like Stop stream, stays on the deck".into());
+        let page = self.deck_page();
+        let pins = self.profile().pins_for(page);
+        if pins.contains(&deck::Pin::Link(id.to_string())) {
+            return Err(format!("{} is on the bar already", key.label));
         }
-        if self.profile().bar.len() >= MAX_BAR_KEYS {
+        if pins.len() >= MAX_BAR_KEYS {
             return Err(format!(
                 "The phone's bar holds {MAX_BAR_KEYS} keys. Unpin one first."
             ));
         }
-        let mut pinned = Key {
-            id: deck::new_id(),
-            ..key
-        };
-        if let Some(second) = pinned.second.as_mut() {
-            second.id = deck::new_id();
-        }
-        // On the bar a key does one thing: no long press or two taps
-        pinned.long_press = None;
-        pinned.double_tap = None;
-        pinned.shift = None;
-        self.profile_mut().bar.push(pinned);
+        self.pins_mut().push(deck::Pin::Link(id.to_string()));
         Ok(())
     }
 
-    /// Take a key off the phone's bar.
+    /// The keys "+ Add" offers: every key of this deck that can go on the bar and isn't
+    /// on it yet, by page.
+    pub fn bar_choices(&self) -> Vec<BarChoice> {
+        let profile = self.profile();
+        let pinned = profile.pins_for(self.deck_page());
+        let mut choices = Vec::new();
+        for page in &profile.pages {
+            for key in &page.keys {
+                if let Body::Folder(inner) = &key.body {
+                    for folder_page in inner {
+                        for each in &folder_page.keys {
+                            choices.push((each, format!("{} › {}", page.name, key.label)));
+                        }
+                    }
+                } else {
+                    choices.push((key, page.name.clone()));
+                }
+            }
+        }
+        choices
+            .into_iter()
+            .filter(|(key, _)| deck::pin_problem(key).is_none())
+            .filter(|(key, _)| !pinned.contains(&deck::Pin::Link(key.id.clone())))
+            .map(|(key, place)| BarChoice {
+                id: key.id.clone(),
+                label: key.label.clone(),
+                place,
+            })
+            .collect()
+    }
+
+    /// Take a key off the phone's bar (the page's own pins, when it has them).
     pub fn unpin(&mut self, index: usize) -> Result<(), String> {
-        if index >= self.profile().bar.len() {
+        let page = self.deck_page();
+        if index >= self.profile().pins_for(page).len() {
             return Err("That key isn't on the bar any more".into());
         }
-        self.profile_mut().bar.remove(index);
+        self.pins_mut().remove(index);
         Ok(())
     }
 
@@ -609,8 +688,23 @@ impl Editor {
         if index >= self.page().keys.len() {
             return Err("That key isn't there any more".into());
         }
-        self.page_mut().keys.remove(index);
+        let gone = self.page_mut().keys.remove(index);
         self.key = None;
+        // Its pins go with it (plan 6.61), and a folder's keys' pins too
+        let mut ids = vec![gone.id.clone()];
+        if let Body::Folder(pages) = &gone.body {
+            ids.extend(pages.iter().flat_map(|p| &p.keys).map(|k| k.id.clone()));
+        }
+        let mut unpinned = false;
+        for id in ids {
+            unpinned |= self.profile_mut().unlink(&id);
+        }
+        if unpinned {
+            self.note = Some(format!(
+                "{} was on the phone's bar; it's off the bar too",
+                gone.label
+            ));
+        }
         Ok(())
     }
 

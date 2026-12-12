@@ -406,9 +406,11 @@ fun DeckScreen(
             else -> null
         }
     }
+    // The open deck page, for its own bar pins (plan 6.61); a folder keeps its page's bar
+    val barPage = if (folder == null) strip.filterIsInstance<Tab.OfPage>().map { it.page }.getOrNull(pageIndex) else null
     Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
     // On its side the dock is a rail: on the left when the person chose Panic on the left
-    if (side && panicLeft) BottomBar(deck, state, canUndo, press, onMic, onUndo, onPanic, rail = true, pins = barKeys(deck, pageLayout), tools = dockTools, showWords = options.barWords)
+    if (side && panicLeft) BottomBar(deck, state, canUndo, press, onMic, onUndo, onPanic, rail = true, pins = barKeys(deck, pageLayout, barPage), tools = dockTools, showWords = options.barWords)
     Column(Modifier.weight(1f).fillMaxHeight()) {
         val open = folder
         // The strip: pages with Sounds and Chat among them (a folder: only its pages)
@@ -694,9 +696,9 @@ fun DeckScreen(
             BasicText(t(battery), modifier = Modifier.padding(bottom = 4.dp), style = TextStyle(color = Midnight.liveText, fontSize = Type.body))
         }
         if (tourStep != null) TourCard(tourStep, onTourNext, onTourSkip)
-        if (!side) BottomBar(deck, state, canUndo, press, onMic, onUndo, onPanic, rail = false, panicLeft = panicLeft, pins = barKeys(deck, pageLayout), tools = dockTools, showWords = options.barWords)
+        if (!side) BottomBar(deck, state, canUndo, press, onMic, onUndo, onPanic, rail = false, panicLeft = panicLeft, pins = barKeys(deck, pageLayout, barPage), tools = dockTools, showWords = options.barWords)
     }
-    if (side && !panicLeft) BottomBar(deck, state, canUndo, press, onMic, onUndo, onPanic, rail = true, pins = barKeys(deck, pageLayout), tools = dockTools, showWords = options.barWords)
+    if (side && !panicLeft) BottomBar(deck, state, canUndo, press, onMic, onUndo, onPanic, rail = true, pins = barKeys(deck, pageLayout, barPage), tools = dockTools, showWords = options.barWords)
     if (beside) Column(Modifier.width(SIDE_PANEL_WIDTH.dp).fillMaxHeight().background(Midnight.surface1, Shapes.l).padding(12.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             if (hasChat) Chip("Chat", panel == SidePanel.Chat) { panel = SidePanel.Chat }

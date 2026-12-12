@@ -69,6 +69,13 @@ export struct TemplateGroup {
     count-no-obs: int,
 }
 
+// A key "+ Add" can pin to the phone's bar (plan 6.61)
+export struct BarChoiceItem {
+    id: string,
+    label: string,
+    place: string,
+}
+
 export struct LibraryItem {
     id: string,
     label: string,
@@ -197,6 +204,11 @@ export struct DeckModel {
     // The phone's bar: the pinned keys' names, and whether it has room for another
     bar: [string],
     bar-full: bool,
+    // The bar's keys change with the page (plan 6.61); this page has pins of its own
+    bar-per-page: bool,
+    bar-own: bool,
+    bar-page: string,
+    bar-choices: [BarChoiceItem],
 }
 
 // One key, as the phone draws it (plan 4.4): a soft square, the icon over the name, centred.
@@ -2133,6 +2145,8 @@ export component DeckScreen inherits Rectangle {
     property <bool> picking-template;
     // Edit deck: "Comes up by itself" opened
     property <bool> auto-open;
+    // "+ Add" on the phone's bar (plan 6.61): picks a key of this deck to link
+    in-out property <bool> bar-adding;
     // The working days with day i turned over (-1: as they are), as set-hours reads them
     pure function days-with(i: int) -> string {
         return ((i == 0) != root.model.auto-day-on[0] ? "Mon " : "")
@@ -2230,6 +2244,8 @@ export component DeckScreen inherits Rectangle {
     callback shift-step(int);
     callback pin();
     callback unpin(int);
+    callback bar-link(string);
+    callback bar-per-page(bool);
     callback make-folder();
     callback open-folder();
     callback close-folder();
@@ -2862,6 +2878,22 @@ export component DeckScreen inherits Rectangle {
                                         }
                                     }
                                 }
+                                // "+ Add" while there's room (plan 6.61)
+                                if root.model.editing && !root.model.bar-full: Rectangle {
+                                    width: 52px;
+                                    accessible-role: button;
+                                    accessible-label: "Add a key to the phone's bar";
+                                    accessible-action-default => { root.bar-adding = true; }
+                                    LandingBox {
+                                        width: parent.width;
+                                        height: parent.height;
+                                    }
+                                    Icon { path: "M12 5v14 M5 12h14"; size: 20px; color: add-touch.has-hover ? Theme.text : Theme.text-2; }
+                                    add-touch := TouchArea {
+                                        mouse-cursor: pointer;
+                                        clicked => { root.bar-adding = true; }
+                                    }
+                                }
                                 Rectangle {
                                     width: 52px;
                                     border-radius: Theme.radius-m;
@@ -2883,8 +2915,23 @@ export component DeckScreen inherits Rectangle {
                         }
                     }
                     if root.model.editing: Label {
-                        text: root.model.bar-full ? "Two keys are pinned, the most the bar holds. A pin is a copy: pin a key again after changing it." : "Pin up to two keys beside the mic: pick a key, then Pin to the phone's bar. Undo shows here after Panic.";
+                        text: root.model.bar-full ? "Two keys are pinned, the most the bar holds. A pin follows its key: change the key and the pin changes too." : "Pin up to two keys beside the mic with +, or pick a key and Pin to the phone's bar. Undo shows here after Panic.";
                         wrap: word-wrap;
+                    }
+                    // Same on every page, or its own on each (plan 6.61)
+                    if root.model.editing: HorizontalLayout {
+                        spacing: 12px;
+                        alignment: start;
+                        Segmented {
+                            label: "The bar's keys";
+                            choices: ["Same on every page", "Its own on each page"];
+                            picked: root.model.bar-per-page ? 1 : 0;
+                            pick(index) => { root.bar-per-page(index == 1); }
+                        }
+                        if root.model.bar-per-page: Caption {
+                            vertical-alignment: center;
+                            text: root.model.bar-own ? root.model.bar-page + " has its own pins" : root.model.bar-page + " uses the deck's pins until you change them";
+                        }
                     }
                 }
             }
@@ -2893,6 +2940,52 @@ export component DeckScreen inherits Rectangle {
     }
 
     // "Comes up by itself" (plan 6.64): from the deck tab's ⋯, in the side panel
+    // "+ Add" on the phone's bar (plan 6.61): this deck's keys, by page
+    if root.bar-adding && root.model.editing: SidePanel {
+        x: root.width - root.dock-width;
+        y: 0;
+        width: root.dock-width;
+        height: root.height;
+        kind: "The phone's bar";
+        title: "Add a key";
+        note: root.model.bar-per-page ? "On " + root.model.bar-page + "'s bar" : "On every page's bar";
+        footer: "done";
+        close => { root.bar-adding = false; }
+        Label {
+            text: "Pick a key of this deck. The pin follows it: change the key and the pin changes too. Folders and keys you hold to use stay on the deck.";
+            wrap: word-wrap;
+        }
+        if root.model.bar-choices.length == 0: Caption {
+            text: "No key can go on the bar yet. Add a key to a page first.";
+        }
+        for choice in root.model.bar-choices: Rectangle {
+            height: 52px;
+            border-radius: Theme.radius-s;
+            border-width: 1px;
+            border-color: choice-touch.has-hover ? Theme.line-strong : Theme.line;
+            background: choice-touch.has-hover ? Theme.hover : Theme.surface-2;
+            accessible-role: button;
+            accessible-label: "Pin " + choice.label + ", on " + choice.place;
+            accessible-action-default => {
+                root.bar-link(choice.id);
+                root.bar-adding = !root.model.bar-full;
+            }
+            VerticalLayout {
+                padding-left: 12px;
+                alignment: center;
+                Strong { text: choice.label; overflow: elide; }
+                Caption { text: choice.place; }
+            }
+            choice-touch := TouchArea {
+                mouse-cursor: pointer;
+                clicked => {
+                    root.bar-link(choice.id);
+                    root.bar-adding = false;
+                }
+            }
+        }
+    }
+
     if (root.auto-open || root.shot-auto) && root.model.editing: SidePanel {
         x: root.width - root.dock-width;
         y: 0;

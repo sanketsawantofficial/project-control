@@ -107,12 +107,11 @@ pub fn add(settings: &mut Settings, incoming: Incoming) {
 
 fn all_keys(profile: &Profile) -> Vec<&Key> {
     let mut keys = Vec::new();
-    for key in profile
-        .pages
-        .iter()
-        .flat_map(|p| &p.keys)
-        .chain(&profile.bar)
-    {
+    let own = profile.bar.iter().filter_map(|pin| match pin {
+        crate::deck::Pin::Key(key) => Some(key),
+        crate::deck::Pin::Link(_) => None,
+    });
+    for key in profile.pages.iter().flat_map(|p| &p.keys).chain(own) {
         keys.push(key);
         if let Body::Folder(pages) = &key.body {
             keys.extend(pages.iter().flat_map(|p| &p.keys));

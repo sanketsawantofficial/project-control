@@ -270,6 +270,13 @@ fn deck_model(view: &View, desk: &mut Desk) -> DeckModel {
         }
     };
     let profile = &settings.profiles[deck];
+    // The phone's bar for the deck page open (plan 6.61): a folder shows its page's
+    let deck_page = desk
+        .editor
+        .as_ref()
+        .map(|editor| editor.folder.map_or(editor.page, |(at, _)| at))
+        .unwrap_or(page);
+    let bar_keys = profile.bar_keys(deck_page);
     let (pages, folder_name) = match &desk.editor {
         Some(editor) => (
             editor.pages().to_vec(),
@@ -654,13 +661,36 @@ fn deck_model(view: &View, desk: &mut Desk) -> DeckModel {
             .into(),
         problems: model(desk.problems.iter().map(|p| p.as_str().into()).collect()),
         bar: model(
-            profile
-                .bar
+            bar_keys
                 .iter()
                 .map(|key| key.label.as_str().into())
                 .collect(),
         ),
-        bar_full: profile.bar.len() >= deck_core::deck::MAX_BAR_KEYS,
+        bar_full: bar_keys.len() >= deck_core::deck::MAX_BAR_KEYS,
+        bar_per_page: profile.bar_per_page,
+        bar_own: profile
+            .pages
+            .get(deck_page)
+            .is_some_and(|page| page.bar.is_some()),
+        bar_page: profile
+            .pages
+            .get(deck_page)
+            .map(|page| page.name.as_str())
+            .unwrap_or_default()
+            .into(),
+        bar_choices: model(
+            desk.editor
+                .as_ref()
+                .map(|editor| editor.bar_choices())
+                .unwrap_or_default()
+                .into_iter()
+                .map(|choice| BarChoiceItem {
+                    id: choice.id.into(),
+                    label: choice.label.into(),
+                    place: choice.place.into(),
+                })
+                .collect(),
+        ),
     }
 }
 
@@ -684,11 +714,14 @@ fn redraw_deck(window: &AppWindow, whole: bool) {
 fn edit(window: &AppWindow, whole: bool, change: impl FnOnce(&mut Editor) -> Result<(), String>) {
     DESK.with(|desk| {
         let mut desk = desk.borrow_mut();
+        let desk = &mut *desk;
         if let Some(editor) = desk.editor.as_mut() {
-            desk.problems = match change(editor) {
+            let mut problems = match change(editor) {
                 Ok(()) => Vec::new(),
                 Err(problem) => vec![problem],
             };
+            problems.extend(editor.take_note());
+            desk.problems = problems;
         }
     });
     redraw_deck(window, whole);
@@ -2944,6 +2977,21 @@ fn connect_deck(window: &AppWindow, engine: &Engine) {
     });
     window.on_key_folder_make(on(|window| edit(window, true, Editor::make_folder)));
     window.on_key_pin(on(|window| edit(window, true, Editor::pin)));
+    let weak = window.as_weak();
+    window.on_bar_link(move |id| {
+        if let Some(window) = weak.upgrade() {
+            edit(&window, true, |editor| editor.link(&id));
+        }
+    });
+    let weak = window.as_weak();
+    window.on_bar_per_page(move |per_page| {
+        if let Some(window) = weak.upgrade() {
+            edit(&window, true, |editor| {
+                editor.set_bar_per_page(per_page);
+                Ok(())
+            });
+        }
+    });
     let weak = window.as_weak();
     window.on_key_unpin(move |index| {
         if let Some(window) = weak.upgrade() {

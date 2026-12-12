@@ -2368,14 +2368,33 @@ fn deck_message(state: &State) -> Value {
     for page in &mut pages {
         mark_modules_off(page, profile, settings);
     }
-    let mut bar = json!({"keys": profile.bar.iter().map(key_info).collect::<Vec<_>>()});
-    mark_modules_off(&mut bar, profile, settings);
+    // The bar (plan 6.61): links go as the whole key they point at, with its own id, so
+    // its state words match. A page with pins of its own carries them; phones use
+    // `page.bar` and else the deck's
+    let bar_info = |keys: Vec<Key>| {
+        let mut bar = json!({"keys": keys.iter().map(key_info).collect::<Vec<_>>()});
+        mark_modules_off(&mut bar, profile, settings);
+        bar["keys"].take()
+    };
+    if profile.bar_per_page {
+        for (page, info) in profile.pages.iter().zip(&mut pages) {
+            if let Some(own) = &page.bar {
+                info["bar"] = bar_info(profile.resolve(own));
+            }
+        }
+    }
+    let bar = json!({"keys": bar_info(profile.resolve(&profile.bar))});
+    let bar_keys: Vec<Key> = profile
+        .resolve(&profile.bar)
+        .into_iter()
+        .chain(profile.own_bar_keys().into_iter().cloned())
+        .collect();
     let vertical = settings
         .profile()
         .pages
         .iter()
         .flat_map(|p| &p.keys)
-        .chain(&profile.bar)
+        .chain(&bar_keys)
         .any(|key| {
             let mut all = vec![key];
             if let Body::Folder(pages) = &key.body {
@@ -2462,12 +2481,8 @@ fn pictures_shown(settings: &Settings) -> BTreeSet<String> {
     }
     let profile = settings.profile();
     let mut ids = BTreeSet::new();
-    for key in profile
-        .pages
-        .iter()
-        .flat_map(|p| &p.keys)
-        .chain(&profile.bar)
-    {
+    let own = profile.own_bar_keys();
+    for key in profile.pages.iter().flat_map(|p| &p.keys).chain(own) {
         add(key, &mut ids);
     }
     // The person's own picture (plan 5.3) travels the same way
@@ -2477,7 +2492,8 @@ fn pictures_shown(settings: &Settings) -> BTreeSet<String> {
     ids
 }
 
-/// The key with this id on a deck: its pages, its folders' pages, its bottom bar.
+/// The key with this id on a deck: its pages, its folders' pages, its bottom bar. A
+/// linked pin has its key's id, so it finds the key itself.
 fn find_key<'a>(profile: &'a crate::deck::Profile, id: &str) -> Option<&'a Key> {
     all_keys(profile).into_iter().find(|key| key.id == id)
 }
@@ -2493,7 +2509,21 @@ fn all_keys(profile: &crate::deck::Profile) -> Vec<&Key> {
             }
         }
     }
-    keys.extend(&profile.bar);
+    keys.extend(
+        profile
+            .bar
+            .iter()
+            .chain(
+                profile
+                    .pages
+                    .iter()
+                    .flat_map(|page| page.bar.iter().flatten()),
+            )
+            .filter_map(|pin| match pin {
+                crate::deck::Pin::Key(key) => Some(key),
+                crate::deck::Pin::Link(_) => None,
+            }),
+    );
     keys
 }
 

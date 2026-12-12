@@ -46,9 +46,12 @@ const val BAR_PINS = 2
 fun barChoices(deck: Deck): List<Key> =
     (deck.bar + deck.pages.flatMap { it.keys }).filter { it.kind != "group" && !it.hold }.distinctBy { it.id }
 
-/** The bar's keys on this phone: its own pins if it has chosen, else the PC's. */
-fun barKeys(deck: Deck, layout: PageLayout): List<Key> {
-    val ids = layout.bar ?: return deck.bar.filter { !it.hold }.take(BAR_PINS)
+/**
+ * The bar's keys on this phone: its own pins if it has chosen, else the PC's, which are
+ * the open page's own when it has some (plan 6.61) and the deck's otherwise.
+ */
+fun barKeys(deck: Deck, layout: PageLayout, page: Page? = null): List<Key> {
+    val ids = layout.bar ?: return (page?.bar ?: deck.bar).filter { !it.hold }.take(BAR_PINS)
     val choices = barChoices(deck)
     return ids.mapNotNull { id -> choices.firstOrNull { it.id == id } }.take(BAR_PINS)
 }
