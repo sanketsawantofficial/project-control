@@ -44,7 +44,7 @@ Everything the owner asked for after 0.72.0, and Claude's own ideas (owner: "do 
 | 2 | Who makes it | 8.7 Imarjja and com.imarjja.krezcontrol (the phone app reinstalls once) | Owner | Done (12 Dec) |
 | 3 | Shared look | 4.19 one font; 4.20 light, dark or system; 4.21 better inputs; 4.22 shortcut key caps; 4.25 sub-settings as a tree; 4.30 one toolbar layout; 4.31 a real colour picker; 4.32 undo instead of asking | Owner | To do |
 | 4 | Words and order | 4.24 and 4.27 wording; 4.26 order: tables shown to the owner first, code after the owner's yes | Owner | To do |
-| 5 | Pages | 6.77 Sounds top; 6.80 the bar in Normal view; 6.78 any key on the bar; 6.82 About with the sign-off; 6.83 starter examples; 6.84 undo in Edit deck; 6.85 window size kept; 6.89 Panic edited as a key; 6.90 Panels removed; 6.94 what's new; 6.95 tap the status to fix | Owner, Claude | To do |
+| 5 | Pages | 6.77 Sounds top; 6.80 the bar in Normal view; 6.78 any key on the bar; 6.82 About with the sign-off; 6.83 starter examples; 6.84 undo in Edit deck; 6.85 window size kept; 6.89 Panic edited as a key; 6.90 Panels removed; 6.94 what's new; 6.95 tap the status to fix; 6.96 Routines inside Streaming, checked end to end | Owner, Claude | To do |
 | 6 | Private data | 6.74 app logs; 6.75 one locked import and export; 6.75a two automatic backups, yours kept | Owner | To do |
 | 7 | Phone | 6.86 buzz on the answer; 6.87 dim when idle; 6.88 Reconnecting bar; 6.91 USB cable by tethering; 6.92 page dots in one place; 5.14 corner dot only when it means something; 5.15 labels that fit; 5.16 hold to confirm; 5.17 sounds show playing; 5.18 lock the deck; 5.19 hold to see what a key does | Claude | To do |
 | 8 | Website | 3.7 devices-first hero with parallax; 3.10 FAQ; 3.8 deck to try; 3.9 the clip; 8.9 security.txt | Owner, Claude | To do |
@@ -288,6 +288,7 @@ The base every screen is drawn with, so it comes before the layouts. Pictures go
 | 6.92 | **Phone: the page dots stay in one place** (owner, 12 Dec): on every deck page the dots sit just above the bar, but on Sounds the Test mode button sits between them and the bar, so the dots jump up when you swipe to Sounds. The order on every page becomes: keys, then the page's own controls (Test mode on Sounds), then the dots, then the bar, so the dots never move; or Test mode moves to the top of the Sounds page beside its title. Same check on every page with its own buttons (Chat, Levels, Focus) and on its side. Rule (owner, 12 Dec: "so it aligns properly on every screen"): the dots and the bar are one fixed footer at the same height on every page, phone size, text size and orientation; pages scroll above it; a test checks the dots sit at the same place on Main, Sounds and Chat | To do |
 | 6.94 | **What's new, once, after an update** (Claude, 12 Dec): the first time the PC app and the phone app open after an update, a small box lists what changed in a few lines, with a link to all changes; never again for that version; off while live | To do |
 | 6.95 | **Tap the status to fix it** (Claude, 12 Dec): "OBS is closed" on the phone and Home becomes a button: it says why and what to do (Open OBS, turn on remote control, check the password), the way the connection doctor already does on the PC | To do |
+| 6.96 | **Routines inside Streaming, and checked end to end** (owner, 12 Dec): the sidebar loses its Routines item; Streaming gets two tabs, After the stream (today's page) and Routines, and the command palette, Help and links go to the right tab. A routine can also start from work ("When Zoom opens"), so with the Streaming module off, Routines shows under Set up instead, never lost. The owner hasn't tried routines yet, so: walk every trigger (go live, end the stream, a scene, an app opening, a time) and every step against the stand-in OBS with a test for each, fix what fails, then add owner steps to try-the-app.md | To do |
 
 ## Phase 7: features
 
@@ -504,6 +505,7 @@ The owner's wishes, oldest first, and the item each became.
 | 12 Dec | Keys: no ring in the corner on every key; show it only when it has a purpose | 5.14 |
 | 12 Dec | Backups: as many as the user makes by hand, but automatic ones only one or two; Delete beside Restore | 6.75a |
 | 12 Dec | Think what can be done better, the best way to improve everything (Claude's second round) | 4.32, 5.15 to 5.19, 6.94, 6.95, 8.13 |
+| 12 Dec | Streaming and Routines in the sidebar are both about streaming: merge Routines under Streaming; routines not tried yet, so check and fix them | 6.96 |
 | 12 Dec | Settings › Modules: a line from under the module icon down to its parts, like a tree | 4.25 |
 | 12 Dec | The order of things across the app isn't right: put everything in a neat, correct order; rearrange and fix whatever the whole app needs | 4.26 |
 | 12 Dec | Improve the About page more; a sign-off like "Made with the love of the universe" | 6.82 |
