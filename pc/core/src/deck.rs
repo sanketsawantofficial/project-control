@@ -2193,7 +2193,10 @@ fn wait_total(steps: &[Action]) -> f64 {
 
 /// "vmix", or "streamlabs.token": an app there is, or its token.
 pub fn connection_name(name: &str) -> bool {
-    let app = name.strip_suffix(".token").unwrap_or(name);
+    let app = name
+        .strip_suffix(".token")
+        .or_else(|| name.strip_suffix(".safe"))
+        .unwrap_or(name);
     deck_apps::app(app).is_some()
 }
 

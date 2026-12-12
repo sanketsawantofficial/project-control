@@ -1215,3 +1215,49 @@ async fn a_voicemeeter_key_says_what_voicemeeter_read_back() {
     assert_eq!(r.runner.run(&down, false).await, done("Output 2 at -3 dB"));
     assert_eq!(r.laptop.calls().last().unwrap().1, "Bus[1] down");
 }
+
+// Other streaming apps (plan 6.69)
+
+#[tokio::test]
+async fn panic_goes_through_another_app_when_obs_is_closed() {
+    let laptop = Arc::new(FakeLaptop::new());
+    let runner = Runner::new(None, laptop);
+    let steps = [act("scene", &[("name", "BRB"), ("transition", "cut")])];
+    assert_eq!(
+        runner.panic(&steps).await,
+        failed("OBS is closed. Nothing was hidden.")
+    );
+    let vmix = deck_apps::fake::FakeVmix::start(&["BRB"]).await;
+    let streamlabs = deck_apps::fake::FakeStreamlabs::start("secret", &["Game", "Away"]).await;
+    let connections = at(&[
+        ("vmix", format!("127.0.0.1:{}", vmix.at.port)),
+        ("streamlabs", format!("127.0.0.1:{}", streamlabs.at.port)),
+        ("streamlabs.token", "secret".into()),
+    ]);
+    runner.set_connections(connections.clone());
+    // Neither is live: nothing to hide, and nothing guessed
+    assert!(runner.other_apps_live().await.is_empty());
+    vmix.set_live(true);
+    streamlabs.set_live(true);
+    assert_eq!(
+        runner.other_apps_live().await,
+        ["vMix", "Streamlabs Desktop"]
+    );
+    // Live without a safe scene: said in words
+    let said = runner.panic(&steps).await;
+    assert!(
+        !said.ok && said.text.contains("set its safe scene"),
+        "{said:?}"
+    );
+    let mut connections = connections;
+    connections.insert("vmix.safe".into(), "BRB".into());
+    connections.insert("streamlabs.safe".into(), "Away".into());
+    runner.set_connections(connections);
+    assert_eq!(
+        runner.panic(&steps).await,
+        done("vMix cut to BRB; Streamlabs Desktop cut to Away")
+    );
+    assert!(vmix
+        .asked()
+        .contains(&"/api/?Function=CutDirect&Input=BRB".to_string()));
+}

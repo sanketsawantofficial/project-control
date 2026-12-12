@@ -67,6 +67,8 @@ struct State {
     live: Option<Live>,
     /// Why OBS isn't connected, in plain words.
     obs_problem: String,
+    /// Other streaming apps that say they're live (plan 6.69): "vMix", "Streamlabs Desktop".
+    other_live: Vec<&'static str>,
     /// Two-way keys whose next tap runs their second job.
     second: BTreeSet<String>,
     /// On the stand-in OBS, not the real one: the check says so.
@@ -210,6 +212,7 @@ impl Hub {
             deck_id: new_id(),
             live: None,
             obs_problem: "Looking for OBS".into(),
+            other_live: Vec::new(),
             second: BTreeSet::new(),
             practice: false,
             disk_free_mb: None,
@@ -1122,6 +1125,21 @@ impl Hub {
         state_message(&self.state(), &self.inner.runner)
     }
 
+    /// Ask the other streaming apps whether they're live (plan 6.69), and tell the
+    /// phones when that changed. Live from any of them counts as live.
+    pub async fn check_other_apps(&self) {
+        let live = self.inner.runner.other_apps_live().await;
+        let changed = {
+            let mut state = self.state();
+            let changed = state.other_live != live;
+            state.other_live = live;
+            changed
+        };
+        if changed {
+            self.send_state();
+        }
+    }
+
     /// What the phones get as `deck`.
     pub fn deck_message(&self) -> Value {
         deck_message(&self.state())
@@ -2007,9 +2025,11 @@ impl Hub {
     /// Whether any stream is live, as OBS confirmed: OBS's own, or the vertical one
     /// (plan 6.68). False while OBS is closed.
     pub fn streaming(&self) -> bool {
-        self.state().live.as_ref().is_some_and(|live| {
-            matches!(live.state().stream, "live" | "reconnecting") || live.state().live_any()
-        })
+        let state = self.state();
+        !state.other_live.is_empty()
+            || state.live.as_ref().is_some_and(|live| {
+                matches!(live.state().stream, "live" | "reconnecting") || live.state().live_any()
+            })
     }
 
     fn use_profile(&self, name: &str) -> Outcome {
@@ -2196,6 +2216,11 @@ fn state_message(state: &State, runner: &Runner) -> Value {
     let mut message = json!({"type": "state"});
     if let (Value::Object(message), Value::Object(body)) = (&mut message, body) {
         message.extend(body);
+    }
+    // Another streaming app live counts as live (plan 6.69); its start time isn't known
+    if !state.other_live.is_empty() {
+        message["otherLive"] = json!(state.other_live);
+        message["liveAny"] = json!(true);
     }
     message["canUndo"] = json!(runner.can_undo());
     message["second"] = json!(state.second.iter().collect::<Vec<_>>());

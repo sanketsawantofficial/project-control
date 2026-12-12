@@ -84,12 +84,27 @@ async fn serve(answer: Handler) -> (Connection, Arc<Mutex<Vec<Asked>>>) {
 pub struct FakeVmix {
     pub at: Connection,
     asked: Arc<Mutex<Vec<Asked>>>,
+    live: Arc<Mutex<bool>>,
 }
 
 impl FakeVmix {
     pub async fn start(inputs: &[&str]) -> FakeVmix {
         let inputs: Vec<String> = inputs.iter().map(|i| crate::encode(i)).collect();
+        let live = Arc::new(Mutex::new(false));
+        let streaming = live.clone();
         let (at, asked) = serve(Box::new(move |asked: &Asked| {
+            // Its state, as XML (plan 6.69)
+            if asked.path == "/api" || asked.path == "/api/" {
+                let on = if *streaming.lock().unwrap() {
+                    "True"
+                } else {
+                    "False"
+                };
+                return (
+                    200,
+                    format!("<vmix><version>27</version><streaming>{on}</streaming></vmix>"),
+                );
+            }
             match asked.path.split('&').find_map(|p| p.strip_prefix("Input=")) {
                 Some(input) if !inputs.iter().any(|known| known == input) => {
                     (500, "Input not found".into())
@@ -98,7 +113,12 @@ impl FakeVmix {
             }
         }))
         .await;
-        FakeVmix { at, asked }
+        FakeVmix { at, asked, live }
+    }
+
+    /// Streaming, as vMix would say at `/api`.
+    pub fn set_live(&self, live: bool) {
+        *self.live.lock().unwrap() = live;
     }
 
     pub fn asked(&self) -> Vec<String> {
@@ -183,6 +203,7 @@ impl FakeHomeAssistant {
 pub struct FakeStreamlabs {
     pub at: Connection,
     calls: Arc<Mutex<Vec<String>>>,
+    live: Arc<Mutex<bool>>,
 }
 
 impl FakeStreamlabs {
@@ -191,6 +212,8 @@ impl FakeStreamlabs {
         let port = listener.local_addr().unwrap().port();
         let calls = Arc::new(Mutex::new(Vec::new()));
         let keep = calls.clone();
+        let live = Arc::new(Mutex::new(false));
+        let streaming = live.clone();
         let token = token.to_string();
         let scenes: Vec<Value> = scenes
             .iter()
@@ -222,6 +245,13 @@ impl FakeStreamlabs {
                         json!({"jsonrpc": "2.0", "id": ask["id"], "error": {"code": -32600, "message": "Authorization required"}})
                     } else if method == "getScenes" {
                         json!({"jsonrpc": "2.0", "id": ask["id"], "result": scenes})
+                    } else if method == "getModel" {
+                        let status = if *streaming.lock().unwrap() {
+                            "live"
+                        } else {
+                            "offline"
+                        };
+                        json!({"jsonrpc": "2.0", "id": ask["id"], "result": {"streamingStatus": status}})
                     } else {
                         json!({"jsonrpc": "2.0", "id": ask["id"], "result": null})
                     };
@@ -237,7 +267,12 @@ impl FakeStreamlabs {
             port,
             token: String::new(),
         };
-        FakeStreamlabs { at, calls }
+        FakeStreamlabs { at, calls, live }
+    }
+
+    /// Streaming, as Streamlabs would say in `getModel`.
+    pub fn set_live(&self, live: bool) {
+        *self.live.lock().unwrap() = live;
     }
 
     pub fn calls(&self) -> Vec<String> {

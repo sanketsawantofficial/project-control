@@ -48,6 +48,23 @@ pub fn set_chat(settings: &mut Settings, site: &str, text: &str) -> Result<(), S
 /// Where another app is ("vmix" → "127.0.0.1:8088"), or its token; empty for none.
 pub fn set_connection(settings: &mut Settings, name: &str, text: &str) -> Result<(), String> {
     let text = text.trim();
+    // Panic's safe scene in another streaming app (plan 6.69): a name as the app has it
+    if let Some(app) = name.strip_suffix(".safe") {
+        if !matches!(app, "vmix" | "streamlabs") {
+            return Err("Panic can't go through that app".into());
+        }
+        if text.chars().count() > 100 {
+            return Err("A scene name is at most 100 letters".into());
+        }
+        if text.is_empty() {
+            settings.connections.remove(name);
+        } else {
+            settings
+                .connections
+                .insert(name.to_string(), text.to_string());
+        }
+        return Ok(());
+    }
     let app = deck_apps::app(name.strip_suffix(".token").unwrap_or(name))
         .ok_or("That isn't an app this PC knows")?;
     if !text.is_empty() {

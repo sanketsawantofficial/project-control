@@ -195,6 +195,9 @@ export struct SettingsModel {
     chat-kick: string,
     // Other streaming apps (plan 9.6): where each is; on this PC only
     vmix-at: string,
+    // Panic's safe scene in vMix and Streamlabs, while OBS is closed (plan 6.69)
+    vmix-safe: string,
+    streamlabs-safe: string,
     streamlabs-at: string,
     streamlabs-token: string,
     elgato-at: string,
@@ -1294,6 +1297,20 @@ export component SettingsScreen inherits Rectangle {
                         changed has-focus => { if !self.has-focus && self.text != root.model.vmix-at { root.set-connection("vmix", self.text); } }
                     }
                 }
+                // Live in vMix counts as live, and Panic goes through it while OBS is
+                // closed (plan 6.69)
+                Row {
+                    label: "Panic's safe input";
+                    hint: "While OBS is closed and vMix is live, Panic cuts to this input.";
+                    TextField {
+                        width: 260px;
+                        text: root.model.vmix-safe;
+                        placeholder-text: "Input name, like BRB";
+                        label: "Panic's safe input in vMix";
+                        accepted(text) => { root.set-connection("vmix.safe", text); }
+                        changed has-focus => { if !self.has-focus && self.text != root.model.vmix-safe { root.set-connection("vmix.safe", self.text); } }
+                    }
+                }
                 Line { }
                 Row {
                     label: "Streamlabs Desktop";
@@ -1305,6 +1322,18 @@ export component SettingsScreen inherits Rectangle {
                         label: "Where Streamlabs Desktop is";
                         accepted(text) => { root.set-connection("streamlabs", text); }
                         changed has-focus => { if !self.has-focus && self.text != root.model.streamlabs-at { root.set-connection("streamlabs", self.text); } }
+                    }
+                }
+                Row {
+                    label: "Panic's safe scene";
+                    hint: "While OBS is closed and Streamlabs is live, Panic cuts to this scene.";
+                    TextField {
+                        width: 260px;
+                        text: root.model.streamlabs-safe;
+                        placeholder-text: "Scene name";
+                        label: "Panic's safe scene in Streamlabs";
+                        accepted(text) => { root.set-connection("streamlabs.safe", text); }
+                        changed has-focus => { if !self.has-focus && self.text != root.model.streamlabs-safe { root.set-connection("streamlabs.safe", self.text); } }
                     }
                 }
                 Row {

@@ -36,3 +36,7 @@ In **Settings › Panic**, **Add a step** gives Panic more to do after it hides:
 Panic hides on one tap. If you'd rather your phone asked first, turn on **Ask first on phones** in **Settings › Panic**. It's off to start with, because in a hurry one tap is safest. Ctrl+Alt+P, the tray and the panel inside OBS never ask.
 
 With Ask first on, the phone asks **Pick what to hide**: **Hide everything**, or just one part: **Mute mic**, **Hide camera**, **Switch to BRB** (your safe scene) or **Mute all sound**. One tap does it. Each part does only what Panic already does in Settings: if Panic doesn't mute the mic, **Mute mic** says so instead of guessing.
+
+## When OBS is closed
+
+If you stream from vMix or Streamlabs Desktop instead, set it up in **Settings › Other apps** with **Panic's safe input** (vMix) or **Panic's safe scene** (Streamlabs). The app asks each one every 5 seconds whether it's live; a live one counts as **On air**. While OBS is closed, Panic cuts each live app to its safe scene and says what it did. An app that's live without a safe scene set is named, so you know Panic couldn't hide it. Mic muting and Undo work through OBS only.

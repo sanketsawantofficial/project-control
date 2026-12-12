@@ -47,6 +47,28 @@ pub fn scene_id(scenes: &Value, name: &str) -> Option<String> {
         .map(str::to_string)
 }
 
+/// Whether Streamlabs is streaming (plan 6.69), from `StreamingService.getModel`'s
+/// `streamingStatus`: "live" and "reconnecting" are live. None when it doesn't say.
+pub async fn live(at: &Connection) -> Result<Option<bool>, String> {
+    let mut session = Session::open(at, PATH).await?;
+    let signed_in = result(
+        &session
+            .call(request(1, "TcpServerService", "auth", json!([at.token])))
+            .await?,
+    );
+    if signed_in.is_err() {
+        return Err("Streamlabs didn't take the token".into());
+    }
+    let model = result(
+        &session
+            .call(request(2, "StreamingService", "getModel", json!([])))
+            .await?,
+    )?;
+    Ok(model["streamingStatus"]
+        .as_str()
+        .map(|status| matches!(status, "live" | "reconnecting")))
+}
+
 /// Run one job, and say what Streamlabs confirmed.
 pub async fn run(at: &Connection, job: &Job) -> Result<String, String> {
     let mut session = Session::open(at, PATH).await?;

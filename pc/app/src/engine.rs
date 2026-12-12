@@ -2014,6 +2014,15 @@ impl Engine {
                     });
                 }
             }
+            // Other streaming apps (plan 6.69): vMix and Streamlabs, asked every 5 s on
+            // this PC, only once they're set up in Settings › Other apps
+            if ticks.is_multiple_of(5)
+                && ["vmix", "streamlabs"]
+                    .iter()
+                    .any(|id| settings.connections.contains_key(*id))
+            {
+                hub.check_other_apps().await;
+            }
             // Now playing keys (plan 6.49): the song, read every 3 s, only while the deck
             // has one. Title and artist only, and they stay on this PC and its phones.
             if ticks.is_multiple_of(3) && hub.wants_song() {

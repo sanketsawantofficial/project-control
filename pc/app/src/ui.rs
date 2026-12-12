@@ -1047,6 +1047,8 @@ fn settings_model(view: &View) -> SettingsModel {
         chat_youtube: settings.chat_youtube.as_str().into(),
         chat_kick: settings.chat_kick.as_str().into(),
         vmix_at: connection(settings, "vmix"),
+        vmix_safe: connection(settings, "vmix.safe"),
+        streamlabs_safe: connection(settings, "streamlabs.safe"),
         streamlabs_at: connection(settings, "streamlabs"),
         streamlabs_token: connection(settings, "streamlabs.token"),
         elgato_at: connection(settings, "elgato"),
