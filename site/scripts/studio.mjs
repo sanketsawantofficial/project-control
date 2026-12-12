@@ -13,6 +13,7 @@ const PAGES = [
   ["dashboard", "Dashboard", "Overview", "generated"],
   ["status", "Where we are", "Plan", "status.md"],
   ["plan", "Next steps", "Plan", "plan.md"],
+  ["plan-12-dec", "The 12 Dec list", "Plan", "plan-12-dec.md"],
   ["feature-map", "Feature map", "Plan", "feature-map.md"],
   ["modules", "Modules", "Plan", "modules.md"],
   ["product", "Product", "Plan", "product.md"],

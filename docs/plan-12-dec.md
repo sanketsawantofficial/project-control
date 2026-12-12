@@ -56,6 +56,7 @@ In plain words, for the owner:
   - **Draft** (the key editor, and every deck setting: pages, Comes up by itself): Remove on the left where it fits (a quiet button with the danger colour and its word); Cancel and Save on the right, Save the main button. Save does what Save deck does (`Editor::check`, save, send to the phones; its description says so). Cancel puts this key back as it was when the drawer opened: `Editor` keeps a snapshot of the key (its place and a copy) taken in `select(Some(_))`, and a new `revert_key()` puts it back. A line above the buttons says "Not saved yet" while `changed()` is true.
   - **Saves by itself** (Panic and any settings that save at once, plan 6.4): All settings on the left, Done on the right. No Cancel: nothing is waiting to be saved.
 - × and Esc close the drawer. In a draft drawer the changes stay in the deck's draft (nothing is lost; the page's Save deck and Cancel still show), exactly as Done does today. No "Are you sure?".
+- **Save keeps you in Edit deck.** Today's `save_deck` (pc/app/src/ui.rs) takes the `Editor`, which ends Edit deck and would close the drawer under you. The drawer's Save saves the same way (check, save, send to the phones), then starts a fresh `Editor` from the saved deck at the same page and closes the drawer, so the next key is one click away. The page's own Save deck still ends Edit deck.
 - Ctrl+S in a draft drawer saves (the same as Save). Enter in a text box only finishes that box. Try `key-pressed` on the drawer's FocusScope first; if a text box swallows Ctrl+S, use `capture-key-pressed`.
 - When the drawer opens, the focus goes to its first box (the key's name). Tab order: header, content, footer.
 - One width for every drawer: `min(420px, 42%)`.
@@ -64,7 +65,7 @@ In plain words, for the owner:
 
 **Tests**
 
-- In pc/app/tests: `cancel_puts_the_key_back_as_it_was` (change the name, colour and a field, revert, compare) and `save_from_the_drawer_saves_the_whole_deck`.
+- In pc/app/tests: `cancel_puts_the_key_back_as_it_was` (change the name, colour and a field, revert, compare) and `save_from_the_drawer_saves_the_whole_deck_and_stays_in_edit_deck`.
 - The Slint checks pass (tokens, type scale, Heading).
 
 **Pictures:** deck-edit, deck-steps, deck-library, deck-panic-panel, deck-panels.
@@ -148,14 +149,14 @@ In plain words, for the owner:
 - WCAG 2.5.7: every drag needs a single-pointer way without dragging (F108 fails a board whose cards only move by dragging).
 - Slint 1.19.1 (our version) has:
   - `Path` with `stroke-dash-array`, which the software renderer draws;
-  - `transform-scale-x/y` on elements;
+  - `transform-scale-x/y` and `transform-rotation`, which our software renderer does not draw (in i-slint-renderer-software, `scale()` and `rotate()` are still to do and `supports_transformations()` is false), so nothing here may rely on them;
   - `DragArea`/`DropArea`, but only for drags inside the window.
 - winit 0.30.13 on Windows tells us a file is over the window and when it is dropped, but not where (its `DragOver` ignores the point). So a file can only be dropped on the page, not on a spot.
 
 **Build**
 
 - **The landing box:** a `LandingBox` part (parts.slint): a rounded `Path` with a 2 px dashed line (`stroke-dash-array: [8px, 6px]`, `Theme.accent-hi`), 4 px bigger than a key on every side, over an `accent-soft` fill. It sits above the other keys and below the held one.
-- **The held key** is lifted: 104% (`transform-scale`), a deeper shadow, and 85% opacity, so the dashed box shows through it and round its edge. It animates in over `Theme.quick` (none with Reduce motion).
+- **The held key** is lifted: 8 px bigger (4 px more on each side, its x and y moved back 4 px; the software renderer can't scale), a deeper shadow, and 85% opacity, so the dashed box shows through it and round its edge. It animates in over `Theme.quick` (none with Reduce motion).
 - **One set of grid sums**, not three copies: a `GridMath` part with the columns, tile size and gap, and public pure functions `col-x`, `row-y`, `place-at` and `shown`. Keys, sound pads and routines use it.
 - **Routine steps** get the landing box (a row's height) instead of the line; the rows slide like keys.
 - **Sound pads** get the new landing box.
@@ -424,6 +425,8 @@ In plain words, for the owner:
 - **Pins become links on the PC too.** An entry in the deck file's `bar` is either `{"key": "<key id>"}`, a link to a key on any page of this deck, or a whole key (old files, and keys made only for the bar).
   - The hub sends phones whole keys, with the linked key's id, so phones need no change and the key's state words match.
   - If the linked key is removed, its pin goes too, and the editor says so ("Gameplay was on the bar; it's off the bar too").
+  - When the hub turns a link into a whole key, it drops long press, two taps and Shift, as `Editor::pin()` does today, and checks again that the key is not a folder or a held key: the linked key can change after it was pinned. A link that breaks these rules stays off the bar, with a problem in the editor.
+  - The same key id can now be on a page and on the bar. Check that nothing assumes ids are unique across the two: the hub's lookups, `find`, and the phone's Compose `key`s.
   - The pin rules stay: 2 at most, no folders, no held keys.
 - **"+ Add" on the bar:** when there's room, the bar section in Edit deck shows a dashed square with +. It opens a drawer listing this deck's keys by page, with a search; picking one links it. "A new key" at the end opens the 6.70 picker, for a key made only for the bar.
 - **Same or per page:** a choice under the bar, "The bar's keys: Same on every page / Its own on each page".
@@ -551,13 +554,13 @@ In plain words, for the owner:
   - Its horizontal and vertical chapter lists stay as they are.
   - A mark while only the vertical stream is live goes to the recap with the vertical stream's time.
 - **Figures for each stream:**
-  - While `liveAny`, the stats loop calls `GetOutputList` (names kept for 10 s) and `GetOutputStatus` for each active stream every 2 s.
+  - While `liveAny`, the stats loop sends one `RequestBatch` every 2 s: `GetStats`, `GetOutputStatus` for each active stream, and `GetOutputList` every 10 s (the names kept in between). One batch, not several round trips, for the 2% CPU rule.
   - Each stream's speed comes from the change in its bytes, and its dropped share from its frames.
   - Home's health card gets a switch (Horizontal / Vertical / each extra stream), and the live line (6.67) shows each stream's time.
   - Only streams OBS lists are shown; nothing is guessed.
 - **Panic hides every live stream:**
   - A new setting, the vertical safe scene, picked from the vertical scenes, in Settings › Panic and the Panic drawer. It shows when the vertical canvas exists.
-  - Before hiding, Panic reads the vertical canvas's `current_scene` for Undo, and sends the vertical `switch_scene` in the same batch as the hiding (a vendor request can go in a batch). Undo switches it back.
+  - No extra round trip before hiding (the 300 ms rule): the old vertical scene for Undo is the tracked `Vertical.scene` (core live.rs), or, when that is empty, a `current_scene` vendor request first in the same serial batch, the way `hide()` gets the horizontal scene with `GetCurrentProgramScene`. The vertical `switch_scene` goes in that batch too (a vendor request can go in a batch). Undo switches it back.
   - Measure Panic with both canvases on the laptop against the 300 ms target.
 - **Several streams:** counted as live and shown with their figures. Starting and stopping one is a later key, only through what OBS confirms.
 - **Stream Suite:** read its canvases (`get_canvas`) and treat its vertical canvas like Aitum Vertical's (scenes, switch, live from its outputs).
@@ -762,5 +765,5 @@ In plain words, for the owner:
 
 **The libraries we use** (read in the cargo registry, versions as pinned)
 
-- Slint 1.19.1 (`builtin_elements.rs`: `DragArea`, `DropArea`, `stroke-dash-array`, `transform-scale`)
+- Slint 1.19.1 (`builtin_elements.rs`: `DragArea`, `DropArea`, `stroke-dash-array`, `transform-scale`); i-slint-renderer-software 1.19.1 (`lib.rs`: `scale()` and `rotate()` not done, `supports_transformations()` false)
 - winit 0.30.13 (`platform_impl/windows/drop_handler.rs`)
