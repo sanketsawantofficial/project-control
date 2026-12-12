@@ -17,4 +17,13 @@ class KeyAboutTest {
         assertEquals("Mutes or unmutes Mic", keyAbout(key("mute.toggle", source = "Mic")))
         assertEquals("Game (in OBS)", keyAbout(key("record.toggle")))
     }
+
+    @Test
+    fun aLabelOfDashesIsADivider() {
+        kotlin.test.assertTrue(isDividerLabel("------"))
+        kotlin.test.assertTrue(isDividerLabel(" — — "))
+        kotlin.test.assertFalse(isDividerLabel("-"))
+        kotlin.test.assertFalse(isDividerLabel("Go - live"))
+        kotlin.test.assertFalse(isDividerLabel(""))
+    }
 }

@@ -209,3 +209,5 @@ For each step: worked, or what you saw instead (a photo of the screen is best). 
 161. **Page dots (6.92):** swipe from the deck to Sounds and back: the page dots stay at the same height, just above the bar.
 162. **Routines, end to end (6.96):** add the three ready-made routines. In OBS, turn on the Replay Buffer, then Start Streaming: recording starts by itself. Stop Streaming: recording stops and a replay is saved. Routines › Recent runs lists all three as worked. Then make one for **When an app opens** (notepad.exe, step: switch a scene) and one for a time two minutes away: both should run once.
 163. **What a key does (5.19):** on the phone, press and hold a scene key: it says "Switches to …" for a moment and does not switch.
+164. **Lock (5.18):** on the phone, Look › Tools in the dock › **Lock the deck**. Tap the lock in the dock: the keys go dim and taps do nothing; Panic and the mic still work. Press and hold the keys: unlocked.
+165. **Sound playing (5.17) and dividers (5.15):** on the phone's Sounds, play a sound: its key has a green ring until it ends. On the PC, name a key "------": on the phone it is a line.

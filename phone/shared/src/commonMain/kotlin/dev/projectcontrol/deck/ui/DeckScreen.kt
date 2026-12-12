@@ -393,6 +393,7 @@ fun DeckScreen(
     // Pages come in the PC's order (owner, 11 Dec): arranging them is a PC job, not the phone's
     val tabsShown = strip.map { it.id }
     // Modules switched off on the PC (plan 6.35): Streaming's tools and Work's Focus hide
+    var locked by remember { mutableStateOf(false) }
     val streamingOn = "streaming" !in deck.modulesOff
     val workOn = "work" !in deck.modulesOff
     val dockTools = options.dockTools.mapNotNull { tool ->
@@ -418,6 +419,8 @@ fun DeckScreen(
                 if (showFocus) { showPlan = false; showChat = false; onPreview(false) }
             }
             "levels" -> if (!streamingOn || levelsOf(state).isEmpty()) null else DockTool("gauge", t("Levels"), showLevels) { showLevels = !showLevels }
+            // Lock the deck (plan 5.18): keys ignore taps; Panic, the mic and Undo still work
+            "lock" -> DockTool("lock", t("Lock the deck"), locked) { locked = true }
             else -> null
         }
     }
@@ -691,6 +694,22 @@ fun DeckScreen(
                     } else {
                         KeyTile(key, state, { shiftOn = false; press(it) }, keyHeight, numbers, keyWords[key.id]) { k, slot -> shiftOn = false; onSlot(k, slot) }
                     }
+                }
+            }
+        }
+        // Locked (plan 5.18): a cover over the keys takes every tap; holding it unlocks
+        if (locked) {
+            val unlockWords = t("Deck locked. Press and hold to unlock")
+            Box(
+                Modifier.matchParentSize()
+                    .background(Midnight.bg.copy(alpha = 0.72f), Shapes.l)
+                    .pointerInput(Unit) { detectTapGestures(onLongPress = { locked = false }) }
+                    .semantics { contentDescription = unlockWords; onLongClick(label = t("Unlock")) { locked = false; true } },
+                contentAlignment = Alignment.Center,
+            ) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Space.x2)) {
+                    Icon("lock", Midnight.text, 32.dp)
+                    BasicText(unlockWords, style = TextRole.bodyL)
                 }
             }
         }
@@ -1212,7 +1231,7 @@ fun onItsSide(width: Int, height: Int): Boolean = width > height && height < 600
 /** Each dock tool's name in Look. */
 val DOCK_TOOL_WORDS = mapOf(
     "sounds" to "Sounds", "chat" to "Chat", "preview" to "Preview",
-    "plan" to "Plan", "focus" to "Focus", "levels" to "Levels",
+    "plan" to "Plan", "focus" to "Focus", "levels" to "Levels", "lock" to "Lock the deck",
 )
 
 /** One of the dock's buttons: its share, and how to draw it at a size. */
@@ -1731,6 +1750,11 @@ internal fun KeyTile(
     }
 }
 
+/** Only dashes, lines and spaces, with at least two dashes: a divider (plan 5.15). */
+fun isDividerLabel(label: String): Boolean =
+    label.count { it == '-' || it == '—' || it == '–' || it == '_' || it == '=' } >= 2 &&
+        label.all { it == '-' || it == '—' || it == '–' || it == '_' || it == '=' || it.isWhitespace() }
+
 /** What a key does, in plain words, for a long press (plan 5.19). Never runs it. */
 fun keyAbout(key: Key): String = when {
     key.kind == "scene" && key.scene != null -> "Switches to " + key.scene
@@ -1962,6 +1986,11 @@ private fun KeyLabel(label: String, centred: Boolean = false, strong: Boolean = 
     // Small keys (the phone's default, owner 10 December 2026) start at 13 sp and may go to
     // 12, never smaller (plan 6.48): Material 3's smallest reading size is 11 sp, and a key
     // is read at arm's length while live. A longer name ends in "…" and TalkBack says it whole
+    // A label of only dashes is a divider (plan 5.15), drawn as a line, not "------…"
+    if (isDividerLabel(label)) {
+        Box(Modifier.fillMaxWidth(0.6f).height(2.dp).background(Midnight.line2, CircleShape))
+        return
+    }
     val base = if (small) 13f else 16f
     val least = if (small) 12f else 13f
     androidx.compose.foundation.layout.BoxWithConstraints(contentAlignment = if (centred) Alignment.Center else Alignment.TopStart) {
