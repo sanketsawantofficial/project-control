@@ -2282,18 +2282,47 @@ export component DeckScreen inherits Rectangle {
                 }
             }
 
-            if !root.model.editing && root.now.length > 0: VerticalLayout {
-                spacing: 8px;
-                LabelStrong {
-                    text: "Live now";
-                    accessible-role: AccessibleRole.text;
+            // Live now in one slim line (plan 6.67): the Deck page is for keys. A figure that
+            // needs a look turns amber with ⚠; a click opens Home, where the full figures are
+            if !root.model.editing && root.now.length > 0: Rectangle {
+                height: 36px;
+                border-radius: Theme.radius-s;
+                background: live-touch.has-hover ? Theme.surface-2 : Theme.surface-1;
+                border-width: 1px;
+                border-color: Theme.line;
+                accessible-role: button;
+                accessible-label: "Live now. Opens Home";
+                accessible-action-default => { root.go("home"); }
+                live-touch := TouchArea {
+                    mouse-cursor: pointer;
+                    clicked => { root.go("home"); }
                 }
                 HorizontalLayout {
-                    spacing: 12px;
-                    for stat[index] in root.now: StatTile {
-                        horizontal-stretch: 1;
-                        stat: stat;
-                        value-override: root.live && index == 0 ? root.clock : "";
+                    padding-left: 14px;
+                    padding-right: 14px;
+                    spacing: 14px;
+                    alignment: start;
+                    for stat[index] in root.now: HorizontalLayout {
+                        spacing: 6px;
+                        accessible-role: AccessibleRole.text;
+                        accessible-label: stat.label + ": " + (root.live && index == 0 ? root.clock : stat.value);
+                        VerticalLayout {
+                            alignment: center;
+                            Rectangle {
+                                width: 8px;
+                                height: 8px;
+                                border-radius: self.width / 2;
+                                background: stat.tone == "live" ? Theme.live : stat.tone == "ok" ? Theme.ok : stat.tone == "warn" ? Theme.warn : Theme.text-3;
+                            }
+                        }
+                        Text {
+                            text: (stat.tone == "warn" ? "⚠ " : "") + stat.label + " " + (root.live && index == 0 ? root.clock : stat.value);
+                            font-size: Theme.type-label;
+                            font-weight: 600;
+                            color: stat.tone == "warn" ? Theme.warn-text : Theme.text-2;
+                            vertical-alignment: center;
+                            overflow: elide;
+                        }
                     }
                 }
             }
