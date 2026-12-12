@@ -1,5 +1,7 @@
 package dev.projectcontrol.deck.ui
 
+import androidx.compose.ui.unit.dp
+
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -30,6 +32,13 @@ class BarTest {
         assertEquals(options, decodeOptions(encodeOptions(options)))
         assertEquals(emptyList(), decodeOptions("dock=web+run").dockTools)
         assertEquals(listOf("chat", "plan"), decodeOptions("dock=plan+chat+levels").dockTools)
+    }
+
+    @Test
+    fun panicIsTwoSquaresLong() {
+        // Two squares and the gap between them (owner, 12 Dec)
+        assertEquals(112.dp, dockLength(52.dp, 2f))
+        assertEquals(52.dp, dockLength(52.dp, 1f))
     }
 
     @Test

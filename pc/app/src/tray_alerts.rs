@@ -20,7 +20,7 @@ pub struct Seen {
 
 /// The stream that's live now, if OBS says so.
 fn live_recap(view: &View) -> Option<&deck_core::recap::Recap> {
-    if view.state["live"] != true {
+    if !crate::words::live_any(&view.state) {
         return None;
     }
     view.recaps.first().filter(|recap| recap.ended.is_none())
@@ -37,7 +37,7 @@ impl Seen {
                 .filter(|phone| phone.connected)
                 .map(|phone| phone.id.clone())
                 .collect(),
-            live: view.state["live"] == true,
+            live: crate::words::live_any(&view.state),
             clips: live_recap(view).map_or(0, |recap| recap.clips.len()),
         }
     }

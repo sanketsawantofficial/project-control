@@ -91,7 +91,7 @@ fun ChatPage(
         }
     }
     Column(modifier) {
-        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(Space.x2)) {
             items(ChatFilter.entries.size) { index ->
                 val each = ChatFilter.entries[index]
                 val count = if (each == ChatFilter.All) null else lines.count { it !in hidden && chatMatches(it, each, names) }
@@ -104,7 +104,7 @@ fun ChatPage(
         }
         if (pinned != null) {
             Row(
-                Modifier.padding(top = 8.dp).fillMaxWidth().background(Midnight.surface2, Shapes.s).padding(start = 12.dp),
+                Modifier.padding(top = Space.x2).fillMaxWidth().background(Midnight.surface2, Shapes.s).padding(start = Space.x3),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column(Modifier.weight(1f)) {
@@ -116,7 +116,7 @@ fun ChatPage(
         }
         val hold = held
         if (hold != null) {
-            Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.padding(top = Space.x2), horizontalArrangement = Arrangement.spacedBy(Space.x2), verticalAlignment = Alignment.CenterVertically) {
                 BasicText(hold.name, modifier = Modifier.weight(1f), maxLines = 1, style = TextRole.label)
                 Pill(t("Pin"), false) { onPin(hold); held = null }
                 Pill(t("Hide"), false) { onHide(hold); held = null; justHid = true }
@@ -124,7 +124,7 @@ fun ChatPage(
                 Pill(t("Cancel"), false) { held = null }
             }
         } else if (justHid && hidden.isNotEmpty()) {
-            Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.padding(top = Space.x2), horizontalArrangement = Arrangement.spacedBy(Space.x2), verticalAlignment = Alignment.CenterVertically) {
                 BasicText(t("Hidden on this phone"), modifier = Modifier.weight(1f), style = TextRole.label)
                 Pill(t("Undo"), false) { onUndoHide(); justHid = false }
             }
@@ -159,7 +159,7 @@ private fun Line(line: ChatLine) {
     Row(horizontalArrangement = Arrangement.spacedBy(Space.x2)) {
         BasicText(
             chatTag(line.platform),
-            modifier = Modifier.padding(top = 2.dp).background(Midnight.surface2, RoundedCornerShape(4.dp)).padding(horizontal = 4.dp, vertical = 1.dp),
+            modifier = Modifier.padding(top = Space.x1).background(Midnight.surface2, RoundedCornerShape(4.dp)).padding(horizontal = Space.x1, vertical = 1.dp),
             style = TextStyle(color = Midnight.text2, fontSize = Type.caption),
         )
         BasicText(
@@ -183,6 +183,6 @@ private fun Pill(words: String, chosen: Boolean, onClick: () -> Unit) {
         modifier = Modifier
             .background(if (chosen) Midnight.accent else Midnight.surface3, RoundedCornerShape(20.dp))
             .clickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+            .padding(horizontal = Space.x4, vertical = Space.x3),
     )
 }

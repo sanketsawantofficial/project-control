@@ -150,6 +150,35 @@ pub struct Key {
 }
 
 impl Key {
+    /// A copy with fresh ids all through (plan 6.71: paste): its other jobs, and a
+    /// folder's pages and keys, so nothing points at the key it came from.
+    pub fn with_new_ids(&self) -> Key {
+        let renew = |job: &Option<Box<Key>>| job.as_ref().map(|key| Box::new(key.with_new_ids()));
+        Key {
+            id: new_id(),
+            label: self.label.clone(),
+            icon: self.icon.clone(),
+            color: self.color.clone(),
+            body: match &self.body {
+                Body::Steps(steps) => Body::Steps(steps.clone()),
+                Body::Folder(pages) => Body::Folder(
+                    pages
+                        .iter()
+                        .map(|page| Page {
+                            id: new_id(),
+                            keys: page.keys.iter().map(Key::with_new_ids).collect(),
+                            ..page.clone()
+                        })
+                        .collect(),
+                ),
+            },
+            second: renew(&self.second),
+            long_press: renew(&self.long_press),
+            double_tap: renew(&self.double_tap),
+            shift: renew(&self.shift),
+        }
+    }
+
     /// A key with one action and a fresh id.
     pub fn new(label: &str, action: Action) -> Key {
         Key {
@@ -246,6 +275,26 @@ pub struct Page {
     pub keys: Vec<Key>,
     /// Its tab's icon by name (plan 6.30), or empty for none.
     pub icon: String,
+    /// This page's own pins on the phone's bar, when the deck's bar changes with the
+    /// page (plan 6.61). None: it uses the deck's.
+    pub bar: Option<Vec<Pin>>,
+}
+
+/// One key on the phone's bar (plan 6.61): a link to a key on one of the deck's pages,
+/// so changing the key changes the pin, or a whole key of its own (older deck files).
+#[derive(Clone, Debug, PartialEq)]
+pub enum Pin {
+    Link(String),
+    Key(Key),
+}
+
+impl Pin {
+    pub fn to_json(&self) -> Value {
+        match self {
+            Pin::Link(id) => json!({"key": id}),
+            Pin::Key(key) => key.to_json(),
+        }
+    }
 }
 
 impl Page {
@@ -255,6 +304,7 @@ impl Page {
             name: name.to_string(),
             keys,
             icon: String::new(),
+            bar: None,
         }
     }
 
@@ -266,6 +316,9 @@ impl Page {
         });
         if !self.icon.is_empty() {
             data["icon"] = json!(self.icon);
+        }
+        if let Some(bar) = &self.bar {
+            data["bar"] = bar.iter().map(Pin::to_json).collect();
         }
         data
     }
@@ -325,7 +378,10 @@ pub struct Profile {
     /// Working hours: the deck comes up by itself.
     pub hours: Option<Hours>,
     /// Up to two keys pinned to the phone's bottom bar.
-    pub bar: Vec<Key>,
+    pub bar: Vec<Pin>,
+    /// The bar's keys change with the page (plan 6.61): each page may have its own
+    /// pins. False: the same on every page, the default.
+    pub bar_per_page: bool,
     /// The bottom bar: shown, hidden, or decided by the deck.
     pub show_bar: Option<bool>,
     /// Where Sounds and Chat sit among the pages: "page" stands for the deck's next page.
@@ -492,8 +548,114 @@ impl Profile {
         for page in &self.pages {
             collect(&page.keys, &mut keys);
         }
-        collect(&self.bar, &mut keys);
+        for key in self.own_bar_keys() {
+            collect(std::slice::from_ref(key), &mut keys);
+        }
         keys
+    }
+
+    /// The bar's keys of their own (older files' whole keys): a link's key is already
+    /// on a page. The deck's and every page's.
+    pub fn own_bar_keys(&self) -> Vec<&Key> {
+        self.bar
+            .iter()
+            .chain(self.pages.iter().flat_map(|page| page.bar.iter().flatten()))
+            .filter_map(|pin| match pin {
+                Pin::Key(key) => Some(key),
+                Pin::Link(_) => None,
+            })
+            .collect()
+    }
+
+    /// The pins page `page` shows: its own when the bar changes with the page and it
+    /// has some, else the deck's.
+    pub fn pins_for(&self, page: usize) -> &[Pin] {
+        match self.pages.get(page).and_then(|page| page.bar.as_ref()) {
+            Some(own) if self.bar_per_page => own,
+            _ => &self.bar,
+        }
+    }
+
+    /// The key a link points at, on any page or in any folder of this deck.
+    pub fn linked_key(&self, id: &str) -> Option<&Key> {
+        fn find<'a>(keys: &'a [Key], id: &str) -> Option<&'a Key> {
+            keys.iter().find_map(|key| {
+                if key.id == id {
+                    return Some(key);
+                }
+                match &key.body {
+                    Body::Folder(pages) => pages.iter().find_map(|page| find(&page.keys, id)),
+                    _ => None,
+                }
+            })
+        }
+        self.pages.iter().find_map(|page| find(&page.keys, id))
+    }
+
+    /// The keys on page `page`'s bar, ready for a phone: links turned into the key they
+    /// point at, which on the bar does one thing (no long press, two taps or Shift). A
+    /// link to a key that's gone, a folder or a key held to use stays off the bar.
+    pub fn bar_keys(&self, page: usize) -> Vec<Key> {
+        self.resolve(self.pins_for(page))
+    }
+
+    /// Pins turned into the keys a phone shows, by the rules of [`Profile::bar_keys`].
+    pub fn resolve(&self, pins: &[Pin]) -> Vec<Key> {
+        pins.iter()
+            .filter_map(|pin| match pin {
+                Pin::Key(key) => Some(key.clone()),
+                Pin::Link(id) => {
+                    let key = self.linked_key(id)?;
+                    if pin_problem(key).is_some() {
+                        return None;
+                    }
+                    let mut key = key.clone();
+                    key.long_press = None;
+                    key.double_tap = None;
+                    key.shift = None;
+                    Some(key)
+                }
+            })
+            .take(MAX_BAR_KEYS)
+            .collect()
+    }
+
+    /// Pins that point at a key that's gone or can't go on the bar, in words.
+    pub fn bar_problems(&self) -> Vec<String> {
+        let pins = self
+            .bar
+            .iter()
+            .chain(self.pages.iter().flat_map(|page| page.bar.iter().flatten()));
+        let mut problems = Vec::new();
+        for pin in pins {
+            if let Pin::Link(id) = pin {
+                match self.linked_key(id) {
+                    None => problems.push("A key on the phone's bar was removed".to_string()),
+                    Some(key) => {
+                        if let Some(why) = pin_problem(key) {
+                            problems.push(format!("{} is off the phone's bar: {why}", key.label));
+                        }
+                    }
+                }
+            }
+        }
+        problems
+    }
+
+    /// Take links to key `id` off the bar, the deck's and every page's. True if one went.
+    pub fn unlink(&mut self, id: &str) -> bool {
+        let link = Pin::Link(id.to_string());
+        let before = self.bar.len();
+        self.bar.retain(|pin| *pin != link);
+        let mut gone = self.bar.len() != before;
+        for page in &mut self.pages {
+            if let Some(bar) = page.bar.as_mut() {
+                let before = bar.len();
+                bar.retain(|pin| *pin != link);
+                gone |= bar.len() != before;
+            }
+        }
+        gone
     }
 
     pub fn new(name: &str, pages: Vec<Page>) -> Profile {
@@ -506,6 +668,7 @@ impl Profile {
             on_live: false,
             hours: None,
             bar: Vec::new(),
+            bar_per_page: false,
             show_bar: None,
             tab_order: Vec::new(),
             hide_tabs: Vec::new(),
@@ -531,7 +694,10 @@ impl Profile {
             self.pages.iter().map(Page::to_json).collect(),
         );
         if !self.bar.is_empty() {
-            data.insert("bar".into(), self.bar.iter().map(Key::to_json).collect());
+            data.insert("bar".into(), self.bar.iter().map(Pin::to_json).collect());
+        }
+        if self.bar_per_page {
+            data.insert("barPer".into(), json!("page"));
         }
         if let Some(show) = self.show_bar {
             data.insert("showBar".into(), json!(show));
@@ -715,6 +881,8 @@ pub struct Settings {
     /// Settings' modules switched off (plan 6.9): their settings are put away. "chat",
     /// "plan", "alerts", "games", "shortcuts"; OBS and Mic Guard have their own switches.
     pub hidden_modules: Vec<String>,
+    /// First-time tips already closed with Got it (plan 6.73), by page: "deck", "sounds"…
+    pub seen_tips: Vec<String>,
     /// The product modules switched off (plan 6.35): their things are hidden, never
     /// deleted. Core and Safety can never be off; missing means every module is on.
     pub modules_off: Vec<String>,
@@ -854,6 +1022,7 @@ impl Default for Settings {
             windows_bar: false,
             text_size: 100,
             hidden_modules: Vec::new(),
+            seen_tips: Vec::new(),
             modules_off: Vec::new(),
             look_on_phones: true,
             glow: true,
@@ -1011,6 +1180,9 @@ impl Settings {
         }
         if !self.modules_off.is_empty() {
             data.insert("modulesOff".into(), json!(self.modules_off));
+        }
+        if !self.seen_tips.is_empty() {
+            data.insert("seenTips".into(), json!(self.seen_tips));
         }
         if self.sidebar_folded {
             data.insert("sidebarFolded".into(), json!(true));
@@ -1368,6 +1540,18 @@ pub fn parse(data: &Value) -> Result<Parsed, SettingsError> {
                     .collect()
             })
             .unwrap_or_default(),
+        seen_tips: data
+            .get("seenTips")
+            .and_then(Value::as_array)
+            .map(|names| {
+                names
+                    .iter()
+                    .filter_map(Value::as_str)
+                    .take(32)
+                    .map(str::to_string)
+                    .collect()
+            })
+            .unwrap_or_default(),
         modules_off: crate::modules::clean_off(
             &data
                 .get("modulesOff")
@@ -1556,6 +1740,15 @@ fn profiles(raw: Option<&Value>, reader: &mut Reader) -> Vec<Profile> {
             }
         };
         let (tab_order, hide_tabs) = tabs(profile.get("tabOrder"), profile.get("hideTabs"));
+        let bar_per_page = match profile.get("barPer") {
+            None | Some(Value::Null) => false,
+            Some(Value::String(per)) if per == "deck" => false,
+            Some(Value::String(per)) if per == "page" => true,
+            Some(_) => {
+                reader.problem(format!("{at}.barPer: \"deck\" or \"page\"."));
+                false
+            }
+        };
         profiles.push(Profile {
             icon: tab_icon(profile.get("icon")),
             id,
@@ -1565,6 +1758,7 @@ fn profiles(raw: Option<&Value>, reader: &mut Reader) -> Vec<Profile> {
             on_live,
             hours,
             bar,
+            bar_per_page,
             show_bar,
             tab_order,
             hide_tabs,
@@ -1615,8 +1809,25 @@ fn tabs(order: Option<&Value>, hide: Option<&Value>) -> (Vec<String>, Vec<String
     (tokens, hidden)
 }
 
-/// Keys pinned to the phone's bottom bar: up to two, and no folders.
-fn bar(raw: &Value, at: &str, reader: &mut Reader) -> Vec<Key> {
+/// Why a key can't go on the phone's bar, or None if it can: a folder, or a key held to
+/// use (ending a stream is held on the deck; the bar would make it one tap).
+pub fn pin_problem(key: &Key) -> Option<&'static str> {
+    if key.is_folder() {
+        return Some("a folder can't go on the phone's bar");
+    }
+    if key
+        .steps()
+        .iter()
+        .any(|step| crate::actions::action_type(&step.id).is_some_and(|kind| kind.hold))
+    {
+        return Some("a key you hold to use, like Stop stream, stays on the deck");
+    }
+    None
+}
+
+/// Pins on the phone's bottom bar: up to two, and no folders. A pin is a link,
+/// `{"key": "<id>"}`, or a whole key (older files).
+fn bar(raw: &Value, at: &str, reader: &mut Reader) -> Vec<Pin> {
     let Value::Array(raw) = raw else {
         reader.problem(format!("{at}: not a list."));
         return Vec::new();
@@ -1628,6 +1839,14 @@ fn bar(raw: &Value, at: &str, reader: &mut Reader) -> Vec<Key> {
     }
     let mut keys = Vec::new();
     for (index, key) in raw.iter().take(MAX_BAR_KEYS).enumerate() {
+        if let Some(Value::String(id)) = key.get("key").filter(|_| key.get("label").is_none()) {
+            if id.trim().is_empty() || id.len() > 64 {
+                reader.problem(format!("{at}[{index}].key: a key's id."));
+            } else {
+                keys.push(Pin::Link(id.clone()));
+            }
+            continue;
+        }
         let Some(parsed) = read_key(key, &format!("{at}[{index}]"), false, reader) else {
             continue;
         };
@@ -1637,7 +1856,7 @@ fn bar(raw: &Value, at: &str, reader: &mut Reader) -> Vec<Key> {
             ));
             continue;
         }
-        keys.push(parsed);
+        keys.push(Pin::Key(parsed));
     }
     keys
 }
@@ -1790,11 +2009,16 @@ fn pages(raw: Option<&Value>, at: &str, in_folder: bool, reader: &mut Reader) ->
             }
         }
         let icon = tab_icon(page.get("icon"));
+        let bar = match page.get("bar") {
+            Some(raw) if !in_folder => Some(bar(raw, &format!("{here}.bar"), reader)),
+            _ => None,
+        };
         pages.push(Page {
             id,
             name,
             keys,
             icon,
+            bar,
         });
     }
     pages
@@ -2016,7 +2240,10 @@ fn wait_total(steps: &[Action]) -> f64 {
 
 /// "vmix", or "streamlabs.token": an app there is, or its token.
 pub fn connection_name(name: &str) -> bool {
-    let app = name.strip_suffix(".token").unwrap_or(name);
+    let app = name
+        .strip_suffix(".token")
+        .or_else(|| name.strip_suffix(".safe"))
+        .unwrap_or(name);
     deck_apps::app(app).is_some()
 }
 

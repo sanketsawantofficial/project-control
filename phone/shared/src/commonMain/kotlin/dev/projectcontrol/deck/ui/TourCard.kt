@@ -37,18 +37,18 @@ fun TourCard(step: Int, onNext: () -> Unit, onSkip: () -> Unit) {
     Column(
         Modifier
             .fillMaxWidth()
-            .padding(vertical = 8.dp)
+            .padding(vertical = Space.x2)
             .background(Midnight.surface2, Shapes.m)
             .border(1.dp, Midnight.accent, Shapes.m)
-            .padding(12.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+            .padding(Space.x3),
+        verticalArrangement = Arrangement.spacedBy(Space.x2),
     ) {
         BasicText(
             t(title) + "  ·  ${step + 1}/${TOUR.size}",
             style = TextRole.heading,
         )
         BasicText(t(words), style = TextRole.muted)
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.x2, Alignment.End)) {
             TourButton(t("Skip"), false, onSkip)
             TourButton(t(if (nextTourStep(step) == null) "Done" else "Next"), true, onNext)
         }
@@ -64,6 +64,6 @@ private fun TourButton(words: String, main: Boolean, onClick: () -> Unit) {
             .heightIn(min = 44.dp)
             .background(if (main) Midnight.accent else Midnight.surface3, Shapes.s)
             .clickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+            .padding(horizontal = Space.x4, vertical = Space.x3),
     )
 }

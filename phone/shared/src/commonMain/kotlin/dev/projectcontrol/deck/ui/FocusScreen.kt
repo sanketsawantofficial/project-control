@@ -54,7 +54,7 @@ fun FocusPage(
     signFollows: Boolean = false,
     onSignFollows: (Boolean) -> Unit = {},
 ) {
-    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Space.x3)) {
         if (askDone) {
             BasicText(t("Done?"), style = TextStyle(color = Midnight.text, fontSize = Type.title, fontWeight = FontWeight.SemiBold))
             BasicText(t("Your block is over."), style = TextRole.mutedL)
@@ -99,6 +99,6 @@ private fun FocusButton(words: String, main: Boolean, onClick: () -> Unit) {
             .heightIn(min = 52.dp)
             .background(if (main) Midnight.accent else Midnight.surface3, Shapes.m)
             .clickable(role = Role.Button, onClick = onClick)
-            .padding(16.dp),
+            .padding(Space.x4),
     )
 }

@@ -64,8 +64,15 @@ fn deck() -> Settings {
         panic: vec![
             Action::new("mute", &[("source", "Mic/Aux")]),
             Action::new("scene", &[("name", "BRB"), ("transition", "cut")]),
+            Action::new("hide", &[("source", "Webcam")]),
+            Action::new("record.stop", &[]),
         ],
         welcomed: true,
+        // The first-time tips are closed in every picture but their own
+        seen_tips: deck_app::tips::TIPS
+            .iter()
+            .map(|tip| tip.0.to_string())
+            .collect(),
         ..Settings::default()
     };
     settings.me_name = "Riya".into();
@@ -389,6 +396,10 @@ fn main() {
     camera.window.set_panel("panic".into());
     camera.shoot("deck-panic-panel", &engine.snapshot(), 1280, 800);
     camera.window.set_panel("".into());
+    // Help for the page in front (plan 6.66): the ? beside its name, or F1
+    camera.window.invoke_open_help();
+    camera.shoot("help", &engine.snapshot(), 1280, 800);
+    camera.window.set_help_open(false);
     camera.window.invoke_edit_deck();
     wait(&engine, "OBS's names", |view| !view.names.scenes.is_empty());
     // Drag and drop (plan 7.1): the first key on its way to the fourth place
@@ -397,6 +408,21 @@ fn main() {
     camera.shoot("deck-drag", &engine.snapshot(), 1280, 800);
     camera.window.set_shot_drag_from(-1);
     camera.window.set_shot_drag_to(-1);
+    // Comes up by itself, from the deck tab's ⋯ (plan 6.64)
+    camera.window.set_shot_auto(true);
+    camera.shoot("deck-auto", &engine.snapshot(), 1280, 800);
+    camera.window.set_shot_auto(false);
+    // "+ Add" on the phone's bar: this deck's keys, linked (plan 6.61)
+    camera.window.set_shot_bar_adding(true);
+    camera.shoot("deck-bar-add", &engine.snapshot(), 1280, 800);
+    camera.window.set_shot_bar_adding(false);
+    // Several keys at once: three picked, the bar under the keys (plan 6.59)
+    camera.window.set_shot_selecting(true);
+    camera.window.invoke_key_pick(0, false);
+    camera.window.invoke_key_pick(2, true);
+    camera.shoot("deck-select", &engine.snapshot(), 1280, 800);
+    camera.window.invoke_keys_pick_none();
+    camera.window.set_shot_selecting(false);
     // New deck: the templates, then the ready decks for your apps (plan 9.3)
     camera.window.set_shot_new_deck(true);
     camera.shoot("deck-new", &engine.snapshot(), 1280, 3000);
@@ -487,6 +513,15 @@ fn main() {
     }
     camera.window.set_page("sounds".into());
     camera.shoot("sounds", &engine.snapshot(), 1280, 800);
+    // The first time Sounds opens: its tip at the bottom right (plan 6.73)
+    let mut fresh = engine.snapshot();
+    std::sync::Arc::make_mut(&mut fresh.settings)
+        .seen_tips
+        .clear();
+    // Off air: no tip ever shows while live
+    fresh.state["live"] = serde_json::json!(false);
+    fresh.state["liveAny"] = serde_json::json!(false);
+    camera.shoot("first-tip", &fresh, 1280, 800);
     // The same sounds as pads (plan 6.16)
     engine.set_sounds_pads(true);
     camera.shoot("sounds-pads", &engine.snapshot(), 1280, 800);
@@ -571,6 +606,13 @@ fn main() {
     camera.shoot("settings-all", &engine.snapshot(), 1280, 2600);
     camera.window.set_settings_category(3);
     camera.shoot("settings-more", &engine.snapshot(), 1280, 2200);
+    // Settings › Look: square look tiles (owner, 12 Dec)
+    camera.window.set_settings_category(3);
+    camera.shoot("settings-look", &engine.snapshot(), 1280, 1100);
+    // The biggest text size: nothing clips (plan 4.17)
+    let mut big = engine.snapshot();
+    std::sync::Arc::make_mut(&mut big.settings).text_size = 120;
+    camera.shoot("settings-big-text", &big, 1280, 1100);
     camera.window.set_settings_category(0);
     // Modules switched off put their settings away; larger text (plan 6.9)
     let mut trimmed = engine.snapshot();

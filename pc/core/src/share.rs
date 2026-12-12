@@ -42,7 +42,9 @@ pub fn read(bytes: &[u8], existing: &Settings) -> Result<Incoming, String> {
     let bytes = bytes.strip_prefix(b"\xEF\xBB\xBF").unwrap_or(bytes);
     let mut data: Value =
         serde_json::from_slice(bytes).map_err(|_| "That file isn't a deck file.".to_string())?;
-    strip_ids(&mut data); // fresh ids: never the same as a deck already here
+    // Fresh ids: never the same as a deck already here; a pin on the phone's bar keeps
+    // pointing at its key (plan 6.61)
+    renew_ids(&mut data, &mut std::collections::HashMap::new());
     let parsed = deck::parse(&data)
         .map_err(|error| format!("That file can't be read: {}", error.problems.join(" ")))?;
     let mut taken: Vec<String> = existing
@@ -107,12 +109,11 @@ pub fn add(settings: &mut Settings, incoming: Incoming) {
 
 fn all_keys(profile: &Profile) -> Vec<&Key> {
     let mut keys = Vec::new();
-    for key in profile
-        .pages
-        .iter()
-        .flat_map(|p| &p.keys)
-        .chain(&profile.bar)
-    {
+    let own = profile.bar.iter().filter_map(|pin| match pin {
+        crate::deck::Pin::Key(key) => Some(key),
+        crate::deck::Pin::Link(_) => None,
+    });
+    for key in profile.pages.iter().flat_map(|p| &p.keys).chain(own) {
         keys.push(key);
         if let Body::Folder(pages) = &key.body {
             keys.extend(pages.iter().flat_map(|p| &p.keys));
@@ -121,13 +122,38 @@ fn all_keys(profile: &Profile) -> Vec<&Key> {
     keys
 }
 
-fn strip_ids(value: &mut Value) {
+/// Give every id a fresh one, the same new id each time an old one comes up, so links
+/// to a key (`{"key": "<id>"}` on the phone's bar) follow it. Ids that aren't text go.
+fn renew_ids(value: &mut Value, fresh: &mut std::collections::HashMap<String, String>) {
+    let mut renew = |old: &str| {
+        fresh
+            .entry(old.to_string())
+            .or_insert_with(deck::new_id)
+            .clone()
+    };
     match value {
         Value::Object(map) => {
-            map.remove("id");
-            map.values_mut().for_each(strip_ids);
+            match map.get("id") {
+                Some(Value::String(old)) => {
+                    let new = renew(old);
+                    map.insert("id".into(), Value::String(new));
+                }
+                Some(_) => {
+                    map.remove("id");
+                }
+                None => {}
+            }
+            // A link to a key: an object holding only the key's id (an action's own
+            // "key", like a media key's, sits beside "do" and is left alone)
+            if map.len() == 1 {
+                if let Some(Value::String(old)) = map.get("key") {
+                    let new = renew(old);
+                    map.insert("key".into(), Value::String(new));
+                }
+            }
+            map.values_mut().for_each(|inner| renew_ids(inner, fresh));
         }
-        Value::Array(items) => items.iter_mut().for_each(strip_ids),
+        Value::Array(items) => items.iter_mut().for_each(|inner| renew_ids(inner, fresh)),
         _ => {}
     }
 }

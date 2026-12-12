@@ -20,5 +20,6 @@ Streaming to TikTok, YouTube Shorts or Instagram in 9:16 at the same time as you
 ## Good to know
 
 - Your mic and Mic Guard are shared with the main stream. Panic acts on the main canvas.
+- Going live on the vertical stream alone counts as live: **On air** and its time, Mic Guard's silent-mic warning, marks, the recap, decks that come up while live and the routines that start when you go live all follow it. The phone's top line says **On air (vertical)** with the vertical scene. A scene key still says **On air** only for its own stream.
 - If your whole OBS canvas is vertical (1080×1920), you don't need the plugin: your normal scenes are your vertical scenes.
 - {{APP_NAME}} talks to the plugin through OBS's own remote control, the same way as for everything else. Nothing extra to set up.

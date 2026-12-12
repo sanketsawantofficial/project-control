@@ -10,6 +10,7 @@ The files in this folder are what the code is built from. Start with [HANDOFF.md
 - [brand.md](brand.md): the name, words we use, colours, type, voice and UI rules
 - [legal-checklist.md](legal-checklist.md): before the first sale, and the licence of every package we use
 - [decisions.md](decisions.md): what we decided and why, and what the owner still has to decide
+- [plan-12-dec.md](plan-12-dec.md): the owner's 12 December list in detail: what the research found and how to build each item
 - [timeline.csv](timeline.csv): the stage estimates as a table
 - [design/](design/): screenshots of the current screens, with a list of where they are behind the plan
 

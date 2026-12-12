@@ -2,7 +2,7 @@
 //! a window.
 
 use deck_app::editor::{library, readable, Editor};
-use deck_core::deck::{Action, Body, Key, Page, Profile, Settings};
+use deck_core::deck::{Action, Body, Key, Page, Pin, Profile, Settings};
 
 fn deck() -> Settings {
     let keys = vec![
@@ -134,11 +134,12 @@ fn a_key_does_something_else_on_a_long_press_or_two_taps() {
     editor.pick_slot(Some("long_press"));
     assert!(editor.set_action("scene").is_err());
 
-    // The bar's copy does one thing
+    // On the bar the key does one thing
     editor.pick_slot(None);
     editor.set_action("scene").unwrap();
     editor.pin().unwrap();
-    let pinned = &editor.bar()[0];
+    let bar = editor.bar();
+    let pinned = &bar[0];
     assert!(pinned.long_press.is_none() && pinned.double_tap.is_none());
 }
 
@@ -457,23 +458,33 @@ fn find_a_key_looks_in_every_deck_page_and_folder() {
 }
 
 #[test]
-fn keys_pin_to_the_phones_bar_as_copies_two_at_most() {
+fn keys_pin_to_the_phones_bar_as_links_two_at_most() {
     let mut editor = Editor::new(deck());
     assert_eq!(editor.pin().unwrap_err(), "Pick a key first");
     editor.select(Some(2));
     editor.pin().unwrap();
     editor.select(Some(0));
     editor.pin().unwrap();
-    let names: Vec<&str> = editor.bar().iter().map(|k| k.label.as_str()).collect();
+    let names: Vec<String> = editor.bar().iter().map(|k| k.label.clone()).collect();
     assert_eq!(names, ["Clip", "Gameplay"]);
     assert!(editor.changed());
     editor.select(Some(1));
     assert!(editor.pin().unwrap_err().contains("Unpin one first"));
-    // A copy, with an id of its own: the file reads back without new ids
-    assert_ne!(editor.bar()[0].id, editor.page().keys[2].id);
+    // A link (plan 6.61): the key's own id, and changing the key changes the pin
+    assert_eq!(editor.bar()[0].id, editor.page().keys[2].id);
+    editor.select(Some(2));
+    editor.set_label("Clip it").unwrap();
+    assert_eq!(editor.bar()[0].label, "Clip it");
     let saved = editor.check().unwrap();
     assert_eq!(saved.profiles[0].bar.len(), 2);
-    assert_eq!(saved.profiles[0].bar[0].id, editor.bar()[0].id);
+    assert_eq!(
+        saved.profiles[0].bar[0],
+        Pin::Link(editor.page().keys[2].id.clone())
+    );
+    assert!(editor
+        .link(&editor.page().keys[0].id.clone())
+        .unwrap_err()
+        .contains("already"));
     editor.unpin(0).unwrap();
     assert_eq!(editor.bar().len(), 1);
     assert!(editor.unpin(5).is_err());
@@ -626,4 +637,248 @@ fn a_vertical_scene_key_is_named_v_and_its_scene() {
     editor.set_label("Tall cam").unwrap();
     editor.set_field("name", "BRB").unwrap();
     assert_eq!(editor.selected().unwrap().label, "Tall cam");
+}
+
+// The key panel's Cancel and Save (plan 6.63)
+
+#[test]
+fn cancel_puts_the_key_back_as_it_was() {
+    let start = deck();
+    let mut editor = Editor::new(start.clone());
+    editor.select(Some(1));
+    editor.set_label("Desk mic").unwrap();
+    editor.set_color("teal").unwrap();
+    editor.move_key(-1);
+    assert!(editor.changed());
+    assert!(editor.revert_key());
+    assert_eq!(labels(&editor), ["Gameplay", "Mic", "Clip"]);
+    assert_eq!(editor.selected().unwrap().color, "");
+    assert_eq!(editor.key, Some(1));
+    assert!(
+        !editor.changed(),
+        "nothing else was changed before the panel opened"
+    );
+    assert_eq!(editor.check().unwrap().to_json(), start.to_json());
+
+    // Changes made before the panel opened on this key stay
+    editor.select(Some(2));
+    editor.set_label("Replay").unwrap();
+    editor.select(Some(0));
+    editor.set_label("Game").unwrap();
+    assert!(editor.revert_key());
+    assert_eq!(labels(&editor), ["Gameplay", "Mic", "Replay"]);
+    assert!(editor.changed());
+
+    // Picking the same key again keeps what Cancel goes back to
+    editor.select(Some(0));
+    editor.set_label("Game").unwrap();
+    editor.select(Some(0));
+    assert!(editor.revert_key());
+    assert_eq!(labels(&editor)[0], "Gameplay");
+    editor.select(None);
+    assert!(
+        !editor.revert_key(),
+        "the panel is closed: nothing to put back"
+    );
+}
+
+#[test]
+fn cancel_takes_a_new_key_away() {
+    let mut editor = Editor::new(deck());
+    editor.add_key("record.toggle").unwrap();
+    editor.set_label("Rec").unwrap();
+    assert!(editor.revert_key());
+    assert_eq!(labels(&editor), ["Gameplay", "Mic", "Clip"]);
+    assert_eq!(editor.key, None);
+    assert!(!editor.changed());
+}
+
+#[test]
+fn save_from_the_panel_saves_the_whole_deck_and_stays_in_edit_deck() {
+    let mut editor = Editor::new(deck());
+    editor.open_deck(1);
+    editor.open_deck(0);
+    editor.select(Some(2));
+    editor.set_label("Replay").unwrap();
+    editor.select(Some(0));
+    editor.set_label("Game").unwrap();
+    let saved = editor.check().unwrap();
+    let names: Vec<_> = saved.profiles[0].pages[0]
+        .keys
+        .iter()
+        .map(|k| k.label.as_str())
+        .collect();
+    assert_eq!(
+        names,
+        ["Game", "Mic", "Replay"],
+        "every change, not just this key"
+    );
+    let again = editor.reopen(saved.clone());
+    assert_eq!(again.deck, 0);
+    assert_eq!(again.page, 0);
+    assert_eq!(again.key, None, "the panel closes");
+    assert!(!again.changed());
+    assert_eq!(again.check().unwrap().to_json(), saved.to_json());
+}
+
+#[test]
+fn decks_move_left_and_right_and_the_one_in_use_follows() {
+    let mut editor = Editor::new(deck());
+    editor.move_deck(0, 1).unwrap();
+    assert_eq!(editor.settings().profiles[0].name, "Meetings");
+    assert_eq!(
+        editor.settings().active,
+        1,
+        "Streaming is still the deck in use"
+    );
+    assert_eq!(editor.deck, 1, "the open deck follows");
+    assert!(editor.move_deck(1, 1).is_err());
+    assert!(editor.move_deck(0, -1).is_err());
+    assert!(editor.changed());
+}
+
+#[test]
+fn a_step_reads_as_its_action_and_what_it_is_set_to() {
+    use deck_app::editor::step_summary;
+    let scene = Action::new("scene", &[("name", "Gameplay")]);
+    assert_eq!(step_summary(&scene), "Switch scene: Gameplay");
+    assert_eq!(
+        step_summary(&Action::new("replay.save", &[])),
+        "Save a clip"
+    );
+}
+
+#[test]
+fn a_pin_to_a_removed_key_goes_with_it_and_says_so() {
+    let mut editor = Editor::new(deck());
+    editor.select(Some(2));
+    editor.pin().unwrap();
+    editor.remove_key().unwrap();
+    assert!(editor.bar().is_empty());
+    assert!(editor.take_note().unwrap().contains("off the bar too"));
+    assert!(editor.check().unwrap().profiles[0].bar.is_empty());
+}
+
+#[test]
+fn add_on_the_bar_offers_this_decks_keys_not_yet_pinned() {
+    let mut editor = Editor::new(deck());
+    let choices = editor.bar_choices();
+    assert!(!choices.is_empty());
+    let first = choices[0].clone();
+    editor.link(&first.id).unwrap();
+    assert!(!editor
+        .bar_choices()
+        .iter()
+        .any(|choice| choice.id == first.id));
+}
+
+#[test]
+fn each_page_can_have_its_own_bar_and_starts_from_the_decks() {
+    let mut editor = Editor::new(deck());
+    editor.select(Some(0));
+    editor.pin().unwrap();
+    editor.set_bar_per_page(true);
+    assert!(!editor.page_has_own_bar());
+    editor.select(Some(2));
+    editor.pin().unwrap(); // this page now has its own: the deck's pin and this one
+    assert!(editor.page_has_own_bar());
+    assert_eq!(editor.bar().len(), 2);
+    assert_eq!(editor.profile().bar.len(), 1);
+    let saved = editor.check().unwrap();
+    assert!(saved.profiles[0].bar_per_page);
+    assert_eq!(saved.profiles[0].bar_keys(0).len(), 2);
+    // Back to the same on every page: the deck's pins again
+    editor.set_bar_per_page(false);
+    assert_eq!(editor.bar().len(), 1);
+}
+
+#[test]
+fn moving_several_keys_keeps_their_order() {
+    let mut editor = Editor::new(deck());
+    editor.add_page().unwrap();
+    editor.open_page(0);
+    let labels: Vec<String> = editor.page().keys.iter().map(|k| k.label.clone()).collect();
+    editor.pick(0, false);
+    editor.pick(2, true); // Shift+click: 0 to 2
+    assert_eq!(editor.picked(), [0, 1, 2]);
+    editor.pick(1, false); // Ctrl+click takes one back off
+    assert_eq!(editor.picked(), [0, 2]);
+    editor.move_picked(1).unwrap();
+    assert!(editor.take_note().unwrap().starts_with("Moved 2 keys to"));
+    assert!(editor.picked().is_empty());
+    editor.open_page(1);
+    let moved: Vec<String> = editor.page().keys.iter().map(|k| k.label.clone()).collect();
+    assert_eq!(moved, [labels[0].clone(), labels[2].clone()]);
+}
+
+#[test]
+fn a_full_page_takes_what_fits_and_says_so() {
+    let mut editor = Editor::new(deck());
+    editor.add_page().unwrap();
+    editor.open_page(1);
+    while editor.page().keys.len() < deck_core::deck::MAX_KEYS_PER_PAGE - 1 {
+        editor.add_key("replay.save").unwrap();
+    }
+    editor.open_page(0);
+    editor.pick(0, false);
+    editor.pick(1, false);
+    editor.move_picked(1).unwrap();
+    assert!(editor.take_note().unwrap().starts_with("Moved 1 of 2"));
+}
+
+#[test]
+fn picked_keys_take_one_colour_or_go_together() {
+    let mut editor = Editor::new(deck());
+    let before = editor.page().keys.len();
+    editor.pick_all();
+    editor.color_picked("teal").unwrap();
+    assert!(editor.page().keys.iter().all(|k| k.color == "teal"));
+    editor.clear_picked();
+    editor.pick(0, false);
+    editor.pick(1, false);
+    editor.remove_picked().unwrap();
+    assert_eq!(editor.page().keys.len(), before - 2);
+    assert!(editor.remove_picked().is_err(), "nothing picked any more");
+}
+
+#[test]
+fn a_scene_key_takes_its_scenes_name_and_a_name_you_typed_stays() {
+    let mut editor = Editor::new(deck());
+    editor.add_key("scene").unwrap();
+    editor.set_field("name", "Gameplay").unwrap();
+    assert_eq!(editor.selected().unwrap().label, "Gameplay");
+    editor.set_field("name", "BRB").unwrap(); // still the scene's name: it follows
+    assert_eq!(editor.selected().unwrap().label, "BRB");
+    editor.set_label("Break time").unwrap();
+    editor.set_field("name", "Ending").unwrap();
+    assert_eq!(editor.selected().unwrap().label, "Break time");
+}
+
+#[test]
+fn pasted_keys_get_new_ids() {
+    let mut editor = Editor::new(deck());
+    let before = editor.page().keys.len();
+    editor.select(Some(0));
+    editor.copy_keys().unwrap();
+    editor.paste_keys().unwrap();
+    let keys = &editor.page().keys;
+    assert_eq!(keys.len(), before + 1);
+    assert_eq!(keys[before].label, keys[0].label);
+    assert_ne!(keys[before].id, keys[0].id);
+    assert!(editor.check().is_ok(), "the file reads back");
+}
+
+#[test]
+fn keys_from_obs_skip_scenes_already_on_keys() {
+    let mut editor = Editor::new(deck());
+    let scenes: Vec<String> = ["Gameplay", "Starting soon", "Fresh"]
+        .iter()
+        .map(|s| s.to_string())
+        .collect();
+    let missing = editor.missing_scenes(&scenes);
+    assert!(missing.contains(&"Fresh".to_string()));
+    assert!(!missing.contains(&"Gameplay".to_string()), "{missing:?}");
+    editor.add_scene_keys(&scenes).unwrap();
+    assert!(editor.missing_scenes(&scenes).is_empty());
+    assert!(editor.add_scene_keys(&scenes).is_err());
 }

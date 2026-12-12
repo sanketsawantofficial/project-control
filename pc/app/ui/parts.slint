@@ -1,5 +1,6 @@
 // The shared parts of the PC window (docs/design/build-guide.md, 4). Use these; never
 // make a second version of one. Every state has a word; colour only helps.
+import { ScrollView } from "std-widgets.slint";
 import { Theme, Icons } from "theme.slint";
 
 // Text roles (plan 2.6, docs/design/tokens.json "text"): the size, weight and colour
@@ -95,7 +96,7 @@ export component TipBox inherits Rectangle {
     height: tip-height;
     preferred-width: tip-width;
     preferred-height: tip-height;
-    border-radius: Theme.radius-s - 2px;
+    border-radius: Theme.radius-s;
     border-width: 1px;
     border-color: Theme.line-2;
     background: Theme.surface-3;
@@ -148,9 +149,9 @@ export component Chip inherits Rectangle {
     max-width: chip-layout.preferred-width;
     horizontal-stretch: 0;
     chip-layout := HorizontalLayout {
-        padding-left: root.small ? 9px : 10px;
-        padding-right: root.small ? 9px : 11px;
-        spacing: root.small ? 6px : 8px;
+        padding-left: root.small ? Theme.pad-chip : Theme.pad-field;
+        padding-right: self.padding-left;
+        spacing: root.small ? Theme.gap-words : Theme.gap-inline;
         alignment: start;
         if root.dot: Dot {
             y: (parent.height - self.height) / 2;
@@ -160,9 +161,9 @@ export component Chip inherits Rectangle {
         Text {
             text: root.text;
             vertical-alignment: center;
-            font-size: root.small ? 11.5px * Theme.text-scale : 12.5px * Theme.text-scale;
+            font-size: Theme.type-caption;
             font-weight: 600;
-            color: root.tone == "ok" ? Theme.ok-text : root.tone == "live" ? Theme.live-text : root.tone == "warn" ? Theme.warn-text : root.tone == "accent" ? Theme.link : #C9C5D8;
+            color: root.tone == "ok" ? Theme.ok-text : root.tone == "live" ? Theme.live-text : root.tone == "warn" ? Theme.warn-text : root.tone == "accent" ? Theme.link : Theme.text-2;
         }
     }
 }
@@ -170,15 +171,18 @@ export component Chip inherits Rectangle {
 // A card: the surface every group of facts sits on
 export component Card inherits Rectangle {
     // Room inside a card (plan 4.13): the spacing scale's step 5
-    in property <length> pad: Theme.space-5;
+    in property <length> pad: Theme.pad-card;
+    // Inside a side editor or dialog, which already is the box: no second box, no second
+    // padding (plan 4.17)
+    in property <bool> flat;
     border-radius: Theme.radius-l;
-    border-width: Theme.card-outline ? 1px : 0px;
+    border-width: Theme.card-outline && !root.flat ? 1px : 0px;
     border-color: Theme.line;
-    background: Theme.card;
-    clip: true;
+    background: root.flat ? transparent : Theme.card;
+    clip: !root.flat;
     VerticalLayout {
-        padding: root.pad;
-        spacing: 12px;
+        padding: root.flat ? 0px : root.pad;
+        spacing: Theme.gap-row;
         alignment: start;
         @children
     }
@@ -202,6 +206,8 @@ component FocusRing inherits Rectangle {
 // Words that act like a link: "Manage", "New"
 export component LinkButton {
     in property <string> text;
+    // Off: quiet grey and no click (plan 4.10)
+    in property <bool> enabled: true;
     callback clicked;
     property <bool> keyboard;
     min-height: 24px;
@@ -216,10 +222,11 @@ export component LinkButton {
         text: root.text;
         font-size: Theme.type-body;
         font-weight: 600;
-        color: touch.has-hover ? Theme.link-hover : Theme.link;
+        color: !root.enabled ? Theme.text-3 : touch.pressed ? Theme.text-2 : touch.has-hover ? Theme.link-hover : Theme.link;
         vertical-alignment: center;
     }
     touch := TouchArea {
+        enabled: root.enabled;
         mouse-cursor: pointer;
         clicked => { root.clicked(); }
     }
@@ -250,7 +257,7 @@ export component CardTitle {
     callback link-clicked;
     min-height: 24px;
     HorizontalLayout {
-        spacing: 12px;
+        spacing: Theme.space-3;
         Heading {
             text: root.text;
             vertical-alignment: center;
@@ -306,9 +313,9 @@ export component Button {
         // The pressed look is a look only: the words wait for the answer
         y: touch.pressed && root.enabled ? 1px : 0px;
         button-layout := HorizontalLayout {
-            padding-left: root.compact ? 12px : (root.kind == "primary" ? 16px : 14px);
+            padding-left: root.compact ? Theme.space-3 : (root.kind == "primary" ? Theme.space-4 : Theme.space-4);
             padding-right: self.padding-left;
-            spacing: 8px;
+            spacing: Theme.space-2;
             alignment: center;
             if root.icon != "": Icon {
                 y: (parent.height - self.height) / 2;
@@ -391,9 +398,9 @@ export component NavItem {
             animate height { duration: 120ms; easing: ease-out; }
         }
         HorizontalLayout {
-            padding-left: root.narrow ? 0px : 12px;
-            padding-right: root.narrow ? 0px : 10px;
-            spacing: 12px;
+            padding-left: root.narrow ? 0px : Theme.space-3;
+            padding-right: root.narrow ? 0px : Theme.space-3;
+            spacing: Theme.space-3;
             alignment: root.narrow ? center : stretch;
             Rectangle {
                 width: 20px;
@@ -545,9 +552,9 @@ export component Toast inherits Rectangle {
     accessible-label: root.text;
     accessible-live-region: root.ok ? polite : assertive;
     layout := HorizontalLayout {
-        padding-left: 16px;
-        padding-right: 16px;
-        spacing: 12px;
+        padding-left: Theme.space-4;
+        padding-right: Theme.space-4;
+        spacing: Theme.space-3;
         Icon {
             y: (parent.height - self.height) / 2;
             path: root.ok ? Icons.check : Icons.alert;
@@ -576,11 +583,11 @@ export component ModeStrip inherits Rectangle {
     accessible-label: root.text;
     accessible-live-region: polite;
     HorizontalLayout {
-        padding-left: 12px;
-        padding-right: 12px;
-        padding-top: 8px;
-        padding-bottom: 8px;
-        spacing: 12px;
+        padding-left: Theme.space-3;
+        padding-right: Theme.space-3;
+        padding-top: Theme.space-2;
+        padding-bottom: Theme.space-2;
+        spacing: Theme.space-3;
         Icon {
             y: (parent.height - self.height) / 2;
             path: root.tone == "warn" ? Icons.alert : Icons.practice;
@@ -602,10 +609,13 @@ export component ModeStrip inherits Rectangle {
 export component CloseButton inherits Rectangle {
     in property <string> what;
     callback clicked();
+    property <bool> keyboard;
+    forward-focus: focus;
     width: 40px;
     height: 40px;
     border-radius: Theme.radius-s;
-    background: touch.has-hover ? Theme.hover : transparent;
+    // States (plan 4.10): rest, hover, pressed, keyboard focus
+    background: touch.pressed ? Theme.surface-3 : touch.has-hover ? Theme.hover : transparent;
     accessible-role: button;
     accessible-label: "Close " + root.what;
     accessible-action-default => { root.clicked(); }
@@ -620,6 +630,24 @@ export component CloseButton inherits Rectangle {
     }
     Tooltip {
         TipBox { text: "Close (Esc)"; }
+    }
+    focus := FocusScope {
+        focus-on-click: false;
+        focus-gained(reason) => { root.keyboard = reason == FocusReason.tab-navigation; }
+        focus-lost => { root.keyboard = false; }
+        key-pressed(event) => {
+            if (event.text == Key.Return || event.text == " ") {
+                root.clicked();
+                return accept;
+            }
+            return reject;
+        }
+    }
+    FocusRing {
+        shown: focus.has-focus && root.keyboard;
+        radius: Theme.radius-s;
+        around-width: root.width;
+        around-height: root.height;
     }
 }
 
@@ -679,15 +707,15 @@ export component Dialog inherits Rectangle {
         box := VerticalLayout {
             spacing: 0px;
             HorizontalLayout {
-                padding-left: 24px;
-                padding-right: 12px;
-                padding-top: 16px;
-                padding-bottom: 4px;
-                spacing: 8px;
+                padding-left: Theme.pad-panel;
+                padding-right: Theme.space-3;
+                padding-top: Theme.space-4;
+                padding-bottom: Theme.space-4;
+                spacing: Theme.gap-inline;
                 VerticalLayout {
                     horizontal-stretch: 1;
                     alignment: center;
-                    spacing: 2px;
+                    spacing: Theme.space-1;
                     Text {
                         text: root.title;
                         font-size: Theme.type-title-s;
@@ -708,12 +736,16 @@ export component Dialog inherits Rectangle {
                     }
                 }
             }
+            Rectangle {
+                height: 1px;
+                background: Theme.line;
+            }
             VerticalLayout {
-                padding-left: 24px;
-                padding-right: 24px;
-                padding-top: 12px;
-                padding-bottom: 24px;
-                spacing: 16px;
+                padding-left: Theme.pad-panel;
+                padding-right: Theme.pad-panel;
+                padding-top: Theme.space-4;
+                padding-bottom: Theme.pad-panel;
+                spacing: Theme.gap-row;
                 @children
             }
             if root.quiet-text != "" || root.main-text != "": Rectangle {
@@ -725,11 +757,11 @@ export component Dialog inherits Rectangle {
                     background: Theme.line;
                 }
                 HorizontalLayout {
-                    padding-left: 24px;
-                    padding-right: 24px;
-                    padding-top: 16px;
-                    padding-bottom: 16px;
-                    spacing: 12px;
+                    padding-left: Theme.pad-panel;
+                    padding-right: Theme.pad-panel;
+                    padding-top: Theme.space-4;
+                    padding-bottom: Theme.space-4;
+                    spacing: Theme.gap-inline;
                     alignment: end;
                     if root.quiet-text != "": Button {
                         text: root.quiet-text;
@@ -752,10 +784,12 @@ export component Dialog inherits Rectangle {
 export component InfoButton inherits Rectangle {
     in property <string> text;
     in property <string> about;
+    property <bool> keyboard;
+    forward-focus: focus;
     width: 24px;
     height: 24px;
     border-radius: self.height / 2;
-    background: info-touch.has-hover ? Theme.hover : transparent;
+    background: info-touch.pressed ? Theme.surface-3 : info-touch.has-hover ? Theme.hover : transparent;
     accessible-role: AccessibleRole.text;
     accessible-label: "About " + root.about;
     accessible-description: root.text;
@@ -764,9 +798,38 @@ export component InfoButton inherits Rectangle {
         size: 16px;
         color: info-touch.has-hover ? Theme.link : Theme.text-3;
     }
-    info-touch := TouchArea { mouse-cursor: help; }
+    // Opens on a click too, not only on hover (plan 6.66): a click elsewhere or Esc closes it
+    info-touch := TouchArea {
+        mouse-cursor: help;
+        clicked => { info-pop.show(); }
+    }
+    accessible-action-default => { info-pop.show(); }
     Tooltip {
         TipBox { text: root.text; }
+    }
+    info-pop := PopupWindow {
+        x: 0;
+        y: root.height + 4px;
+        width: 280px;
+        TipBox { text: root.text; }
+    }
+    focus := FocusScope {
+        focus-on-click: false;
+        focus-gained(reason) => { root.keyboard = reason == FocusReason.tab-navigation; }
+        focus-lost => { root.keyboard = false; }
+        key-pressed(event) => {
+            if (event.text == Key.Return || event.text == " ") {
+                info-pop.show();
+                return accept;
+            }
+            return reject;
+        }
+    }
+    FocusRing {
+        shown: focus.has-focus && root.keyboard;
+        radius: 12px;
+        around-width: root.width;
+        around-height: root.height;
     }
 }
 
@@ -831,5 +894,327 @@ export component Mark {
             fill: @linear-gradient(135deg, #FFC21A 0%, #FF4D00 100%);
             commands: "M290 294L396 416H301L235 341Z";
         }
+    }
+}
+
+// ← in a side editor's header: back to the step before, inside the same panel
+component BackButton inherits Rectangle {
+    in property <string> what;
+    callback clicked();
+    width: 40px;
+    height: 40px;
+    border-radius: Theme.radius-s;
+    background: touch.has-hover ? Theme.hover : transparent;
+    accessible-role: button;
+    accessible-label: "Back to " + root.what;
+    accessible-action-default => { root.clicked(); }
+    Icon {
+        path: "M15 6L10.41 10.59Q9 12 10.41 13.41L15 18";
+        size: 18px;
+        color: touch.has-hover ? Theme.text : Theme.text-2;
+    }
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+    Tooltip {
+        TipBox { text: "Back to " + root.what; }
+    }
+}
+
+// Every side editor (plan 6.63, Fluent 2's drawer), in three parts. The header stays put:
+// ← Back when there's a step to go back to, a small line saying what kind of thing it
+// is, its name, and ×. The content scrolls. The footer stays put, one of two kinds:
+// - "draft", for things that wait for Save (a key): Remove on the left; Cancel and Save
+//   on the right, the main one last, with "Not saved yet" above them. Ctrl+S saves.
+// - "auto", for settings that save by themselves (Panic): All settings and Done.
+// - "done": Done alone (Help).
+// - "none": no footer (while picking what a key does).
+// × and Esc close; in a draft, the changes stay in the deck's draft (nothing is lost).
+export component SidePanel inherits Rectangle {
+    // "Key", "Panic": what kind of thing this is
+    in property <string> kind;
+    in property <string> title;
+    in property <string> note;
+    // Shows ← with this step's name ("the key"); empty for none
+    in property <string> back;
+    in property <string> footer: "auto";
+    in property <bool> unsaved;
+    // The Remove button and its question ("Remove this key?"); empty for none
+    in property <string> remove-question;
+    // Another thing opened in the same panel: any open question goes
+    in property <string> thing-id;
+    // Takes the keyboard when it appears (not for a panel that waits off the window)
+    in property <bool> take-focus: true;
+    callback close();
+    callback go-back();
+    callback save();
+    callback cancel();
+    callback remove();
+    callback open-settings();
+    property <bool> asking;
+    changed thing-id => { root.asking = false; }
+    background: Theme.surface-1;
+    drop-shadow-offset-x: -8px;
+    drop-shadow-blur: Theme.light ? 0px : 24px;
+    drop-shadow-color: Theme.shadow-soft;
+    accessible-role: groupbox;
+    accessible-label: root.kind != "" ? root.kind + ": " + root.title : root.title;
+    // Its edge
+    Rectangle {
+        x: 0;
+        width: 1px;
+        background: Theme.line;
+    }
+    TouchArea { }
+    scope := FocusScope {
+        init => {
+            if root.take-focus {
+                self.focus();
+            }
+        }
+        // Ctrl+S before a text box can take it
+        capture-key-pressed(event) => {
+            if root.footer == "draft" && event.modifiers.control && (event.text == "s" || event.text == "S") {
+                root.save();
+                return accept;
+            }
+            return reject;
+        }
+        key-pressed(event) => {
+            if event.text == Key.Escape {
+                root.close();
+                return accept;
+            }
+            return reject;
+        }
+        VerticalLayout {
+            padding-left: 1px;
+            // The header
+            HorizontalLayout {
+                vertical-stretch: 0;
+                padding-left: root.back != "" ? Theme.space-2 : Theme.pad-panel;
+                padding-right: Theme.space-3;
+                padding-top: Theme.space-4;
+                padding-bottom: Theme.space-4;
+                spacing: Theme.gap-inline;
+                if root.back != "": VerticalLayout {
+                    alignment: center;
+                    BackButton {
+                        what: root.back;
+                        clicked => { root.go-back(); }
+                    }
+                }
+                VerticalLayout {
+                    horizontal-stretch: 1;
+                    alignment: center;
+                    spacing: Theme.space-1;
+                    if root.kind != "": Hint {
+                        text: root.kind;
+                        font-weight: 600;
+                    }
+                    Subheading {
+                        text: root.title;
+                        overflow: elide;
+                    }
+                    if root.note != "": Hint {
+                        text: root.note;
+                        wrap: word-wrap;
+                    }
+                }
+                VerticalLayout {
+                    alignment: center;
+                    CloseButton {
+                        what: root.title;
+                        clicked => { root.close(); }
+                    }
+                }
+            }
+            Rectangle {
+                height: 1px;
+                background: Theme.line;
+            }
+            // The content
+            content := ScrollView {
+                vertical-stretch: 1;
+                content-width: self.visible-width;
+                content-height: inside.preferred-height;
+                inside := VerticalLayout {
+                    width: content.visible-width;
+                    padding-left: Theme.pad-panel;
+                    padding-right: Theme.pad-panel;
+                    padding-top: Theme.space-4;
+                    padding-bottom: Theme.pad-panel;
+                    spacing: Theme.gap-row;
+                    alignment: start;
+                    @children
+                }
+            }
+            // The footer
+            if root.footer != "none": Rectangle {
+                height: 1px;
+                background: Theme.line;
+            }
+            if root.footer == "auto": HorizontalLayout {
+                vertical-stretch: 0;
+                padding-top: Theme.space-4;
+                padding-bottom: Theme.space-4;
+                padding-left: Theme.pad-panel;
+                padding-right: Theme.pad-panel;
+                spacing: Theme.space-2;
+                Button {
+                    compact: true;
+                    text: "All settings";
+                    clicked => { root.open-settings(); }
+                }
+                Rectangle { }
+                Button {
+                    compact: true;
+                    kind: "primary";
+                    text: "Done";
+                    clicked => { root.close(); }
+                }
+            }
+            if root.footer == "done": HorizontalLayout {
+                vertical-stretch: 0;
+                padding-top: Theme.space-4;
+                padding-bottom: Theme.space-4;
+                padding-left: Theme.pad-panel;
+                padding-right: Theme.pad-panel;
+                Rectangle { }
+                Button {
+                    compact: true;
+                    kind: "primary";
+                    text: "Done";
+                    clicked => { root.close(); }
+                }
+            }
+            if root.footer == "draft": VerticalLayout {
+                vertical-stretch: 0;
+                padding-top: Theme.space-4;
+                padding-bottom: Theme.space-4;
+                padding-left: Theme.pad-panel;
+                padding-right: Theme.pad-panel;
+                spacing: Theme.space-2;
+                if root.asking: HorizontalLayout {
+                    spacing: Theme.space-2;
+                    Text {
+                        text: root.remove-question;
+                        font-size: Theme.type-body;
+                        font-weight: 600;
+                        color: Theme.live-text;
+                        vertical-alignment: center;
+                        horizontal-stretch: 1;
+                        wrap: word-wrap;
+                        accessible-role: AccessibleRole.text;
+                        accessible-live-region: assertive;
+                    }
+                    Button {
+                        compact: true;
+                        text: "Keep it";
+                        clicked => { root.asking = false; }
+                    }
+                    Button {
+                        compact: true;
+                        kind: "danger";
+                        text: "Remove";
+                        clicked => {
+                            root.asking = false;
+                            root.remove();
+                        }
+                    }
+                }
+                if !root.asking && root.unsaved: Hint {
+                    text: "Not saved yet";
+                    accessible-role: AccessibleRole.text;
+                }
+                if !root.asking: HorizontalLayout {
+                    spacing: Theme.space-2;
+                    if root.remove-question != "": Button {
+                        compact: true;
+                        text: "Remove";
+                        description: root.remove-question;
+                        clicked => { root.asking = true; }
+                    }
+                    Rectangle { }
+                    Button {
+                        compact: true;
+                        text: "Cancel";
+                        description: "Puts this back as it was when the panel opened";
+                        clicked => { root.cancel(); }
+                    }
+                    Button {
+                        compact: true;
+                        kind: "primary";
+                        text: "Save";
+                        icon: Icons.check;
+                        description: "Saves the whole deck and sends it to every phone (Ctrl+S)";
+                        clicked => { root.save(); }
+                    }
+                }
+            }
+        }
+    }
+}
+
+// Where you are in a form with steps (plan 6.65, from first run's chips): every step
+// named, the one you're on marked in words and outline, done ones ticked. Never colour
+// alone; screen readers hear "Step 2 of 4: Pair your phone, now".
+export component StepTrack {
+    in property <[string]> steps;
+    in property <int> step;
+    HorizontalLayout {
+        spacing: Theme.space-3;
+        for name[index] in root.steps: Rectangle {
+            height: 32px;
+            border-radius: self.height / 2;
+            background: index == root.step ? Theme.accent-soft : transparent;
+            border-width: index == root.step ? 2px : 1px;
+            border-color: index == root.step ? Theme.accent-line : Theme.line-2;
+            accessible-role: text;
+            accessible-label: "Step " + (index + 1) + " of " + root.steps.length + ": " + name + (index < root.step ? ", done" : index == root.step ? ", now" : "");
+            Text {
+                text: (index < root.step ? "✓ " : "") + name;
+                font-size: Theme.type-caption;
+                font-weight: index == root.step ? 700 : 600;
+                color: index == root.step ? Theme.link : Theme.text-3;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+            }
+        }
+    }
+}
+
+// Where a held thing will land (plan 6.60): an empty box with a dashed outline, 4 px
+// bigger than the thing on every side, over a faint accent fill. Place it with x, y,
+// width and height as the thing's own; it grows round them.
+export component LandingBox {
+    in property <length> radius: Theme.radius-m;
+    property <float> w: root.width / 1px + 8;
+    property <float> h: root.height / 1px + 8;
+    property <float> r: root.radius / 1px + 4;
+    accessible-role: none;
+    Rectangle {
+        x: -4px;
+        y: -4px;
+        width: root.width + 8px;
+        height: root.height + 8px;
+        border-radius: root.radius + 4px;
+        background: Theme.accent-soft;
+    }
+    Path {
+        x: -4px;
+        y: -4px;
+        width: root.width + 8px;
+        height: root.height + 8px;
+        viewbox-width: root.w;
+        viewbox-height: root.h;
+        stroke: Theme.accent-hi;
+        stroke-width: 2px;
+        stroke-dash-array: [8px, 6px];
+        commands: "M " + root.r + " 1 L " + (root.w - root.r) + " 1 Q " + (root.w - 1) + " 1 " + (root.w - 1) + " " + root.r
+            + " L " + (root.w - 1) + " " + (root.h - root.r) + " Q " + (root.w - 1) + " " + (root.h - 1) + " " + (root.w - root.r) + " " + (root.h - 1)
+            + " L " + root.r + " " + (root.h - 1) + " Q 1 " + (root.h - 1) + " 1 " + (root.h - root.r)
+            + " L 1 " + root.r + " Q 1 1 " + root.r + " 1 Z";
     }
 }

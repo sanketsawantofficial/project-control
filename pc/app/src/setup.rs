@@ -48,6 +48,23 @@ pub fn set_chat(settings: &mut Settings, site: &str, text: &str) -> Result<(), S
 /// Where another app is ("vmix" → "127.0.0.1:8088"), or its token; empty for none.
 pub fn set_connection(settings: &mut Settings, name: &str, text: &str) -> Result<(), String> {
     let text = text.trim();
+    // Panic's safe scene in another streaming app (plan 6.69): a name as the app has it
+    if let Some(app) = name.strip_suffix(".safe") {
+        if !matches!(app, "vmix" | "streamlabs") {
+            return Err("Panic can't go through that app".into());
+        }
+        if text.chars().count() > 100 {
+            return Err("A scene name is at most 100 letters".into());
+        }
+        if text.is_empty() {
+            settings.connections.remove(name);
+        } else {
+            settings
+                .connections
+                .insert(name.to_string(), text.to_string());
+        }
+        return Ok(());
+    }
     let app = deck_apps::app(name.strip_suffix(".token").unwrap_or(name))
         .ok_or("That isn't an app this PC knows")?;
     if !text.is_empty() {
@@ -104,6 +121,19 @@ pub fn safe_scene(settings: &Settings) -> Option<String> {
 
 /// Cut to this scene on Panic, or no scene at all. The scene step goes first, so the
 /// screen is hidden before anything else.
+/// A scene that looks like a safe one for Panic (plan 6.71): its name says BRB, right
+/// back, starting, break, pause or away. Only suggested; the person picks it.
+pub fn suggest_safe_scene(scenes: &[String]) -> Option<String> {
+    const WORDS: [&str; 6] = ["brb", "right back", "starting", "break", "pause", "away"];
+    scenes
+        .iter()
+        .find(|scene| {
+            let name = scene.to_lowercase();
+            WORDS.iter().any(|word| name.contains(word))
+        })
+        .cloned()
+}
+
 pub fn set_safe_scene(settings: &mut Settings, scene: Option<&str>) {
     settings.panic.retain(|step| step.id != "scene");
     if let Some(scene) = scene.map(str::trim).filter(|scene| !scene.is_empty()) {
@@ -188,6 +218,30 @@ pub fn add_panic_step(settings: &mut Settings, kind: &str, value: &str) -> Resul
     };
     settings.panic.push(step);
     Ok(())
+}
+
+/// What the new step needs picked, by kind, in the same order as [`panic_kinds`]:
+/// "scene", "source" or "" (plan 6.62: a real list, not a box to type in).
+pub fn panic_kind_needs() -> Vec<String> {
+    deck_core::actions::panic_actions()
+        .filter_map(action_type)
+        .map(|kind| {
+            match kind.fields.first().map(|field| field.kind) {
+                Some(deck_core::actions::FieldKind::Scene) => "scene",
+                Some(deck_core::actions::FieldKind::Source) => "source",
+                _ => "",
+            }
+            .to_string()
+        })
+        .collect()
+}
+
+/// Swap two Panic steps: Up and Down swap a step with the one shown above or below it
+/// in its own group (the safe scene and the mics sit in the list too, unshown).
+pub fn swap_panic_steps(settings: &mut Settings, one: usize, other: usize) {
+    if one < settings.panic.len() && other < settings.panic.len() {
+        settings.panic.swap(one, other);
+    }
 }
 
 pub fn remove_panic_step(settings: &mut Settings, index: usize) {

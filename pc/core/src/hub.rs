@@ -67,6 +67,8 @@ struct State {
     live: Option<Live>,
     /// Why OBS isn't connected, in plain words.
     obs_problem: String,
+    /// Other streaming apps that say they're live (plan 6.69): "vMix", "Streamlabs Desktop".
+    other_live: Vec<&'static str>,
     /// Two-way keys whose next tap runs their second job.
     second: BTreeSet<String>,
     /// On the stand-in OBS, not the real one: the check says so.
@@ -94,6 +96,9 @@ struct State {
     sound_test: bool,
     /// The stream going on now, for After the stream: from OBS's live time.
     recap: Option<Recap>,
+    /// Every stream start seen while the recap runs (plan 6.68): the recap goes on while
+    /// any of them is still live, even after the first one stops.
+    recap_starts: BTreeSet<i64>,
     /// Push to talk held down, by phone: the mute that runs when it's let go, or when
     /// that phone's link drops (a lost phone never leaves the mic on).
     talking: BTreeMap<String, Action>,
@@ -210,6 +215,7 @@ impl Hub {
             deck_id: new_id(),
             live: None,
             obs_problem: "Looking for OBS".into(),
+            other_live: Vec::new(),
             second: BTreeSet::new(),
             practice: false,
             disk_free_mb: None,
@@ -227,6 +233,7 @@ impl Hub {
             plays: [0; 2],
             sound_test: false,
             recap: None,
+            recap_starts: BTreeSet::new(),
             talking: BTreeMap::new(),
             show: Default::default(),
             ticking: false,
@@ -927,7 +934,8 @@ impl Hub {
             let Some(live) = state.live.as_ref() else {
                 return;
             };
-            let since = live.state().live_since;
+            // From the first stream that started to the last that ended (plan 6.68)
+            let since = live.state().live_any_since();
             let scene = live.state().scene.clone();
             // The vertical stream's scene, while it is live (plan 6.23)
             let vertical = live
@@ -936,9 +944,28 @@ impl Hub {
                 .as_ref()
                 .filter(|v| v.streaming)
                 .and_then(|v| v.live_since.map(|at| (at, v.scene.clone())));
+            let own_since = live.state().live_since.filter(|_| live.state().live());
             let now = unix_now() as i64;
+            let state = &mut *state;
+            // A start seen during this recap means the same show goes on
+            let goes_on = since.is_some_and(|since| {
+                state.recap.as_ref().is_some_and(|recap| {
+                    recap.started == since || state.recap_starts.contains(&since)
+                })
+            });
+            if since.is_some() {
+                if !goes_on {
+                    state.recap_starts.clear();
+                }
+                state.recap_starts.extend(own_since);
+                state
+                    .recap_starts
+                    .extend(vertical.as_ref().map(|(at, _)| *at));
+            } else {
+                state.recap_starts.clear();
+            }
             match (since, state.recap.as_mut()) {
-                (Some(since), Some(recap)) if recap.started == since => {
+                (Some(_), Some(recap)) if goes_on => {
                     let moved = recap.scene(now, &scene);
                     let moved_v = vertical
                         .as_ref()
@@ -1119,6 +1146,21 @@ impl Hub {
     /// What the phones get as `state`.
     pub fn state_message(&self) -> Value {
         state_message(&self.state(), &self.inner.runner)
+    }
+
+    /// Ask the other streaming apps whether they're live (plan 6.69), and tell the
+    /// phones when that changed. Live from any of them counts as live.
+    pub async fn check_other_apps(&self) {
+        let live = self.inner.runner.other_apps_live().await;
+        let changed = {
+            let mut state = self.state();
+            let changed = state.other_live != live;
+            state.other_live = live;
+            changed
+        };
+        if changed {
+            self.send_state();
+        }
     }
 
     /// What the phones get as `deck`.
@@ -2003,12 +2045,14 @@ impl Hub {
         self.use_profile(name)
     }
 
-    /// Whether the stream is live, as OBS confirmed. False while OBS is closed.
+    /// Whether any stream is live, as OBS confirmed: OBS's own, or the vertical one
+    /// (plan 6.68). False while OBS is closed.
     pub fn streaming(&self) -> bool {
-        self.state()
-            .live
-            .as_ref()
-            .is_some_and(|live| matches!(live.state().stream, "live" | "reconnecting"))
+        let state = self.state();
+        !state.other_live.is_empty()
+            || state.live.as_ref().is_some_and(|live| {
+                matches!(live.state().stream, "live" | "reconnecting") || live.state().live_any()
+            })
     }
 
     fn use_profile(&self, name: &str) -> Outcome {
@@ -2196,6 +2240,11 @@ fn state_message(state: &State, runner: &Runner) -> Value {
     if let (Value::Object(message), Value::Object(body)) = (&mut message, body) {
         message.extend(body);
     }
+    // Another streaming app live counts as live (plan 6.69); its start time isn't known
+    if !state.other_live.is_empty() {
+        message["otherLive"] = json!(state.other_live);
+        message["liveAny"] = json!(true);
+    }
     message["canUndo"] = json!(runner.can_undo());
     message["second"] = json!(state.second.iter().collect::<Vec<_>>());
     message["profile"] = json!(state.settings.profile().name);
@@ -2368,14 +2417,33 @@ fn deck_message(state: &State) -> Value {
     for page in &mut pages {
         mark_modules_off(page, profile, settings);
     }
-    let mut bar = json!({"keys": profile.bar.iter().map(key_info).collect::<Vec<_>>()});
-    mark_modules_off(&mut bar, profile, settings);
+    // The bar (plan 6.61): links go as the whole key they point at, with its own id, so
+    // its state words match. A page with pins of its own carries them; phones use
+    // `page.bar` and else the deck's
+    let bar_info = |keys: Vec<Key>| {
+        let mut bar = json!({"keys": keys.iter().map(key_info).collect::<Vec<_>>()});
+        mark_modules_off(&mut bar, profile, settings);
+        bar["keys"].take()
+    };
+    if profile.bar_per_page {
+        for (page, info) in profile.pages.iter().zip(&mut pages) {
+            if let Some(own) = &page.bar {
+                info["bar"] = bar_info(profile.resolve(own));
+            }
+        }
+    }
+    let bar = json!({"keys": bar_info(profile.resolve(&profile.bar))});
+    let bar_keys: Vec<Key> = profile
+        .resolve(&profile.bar)
+        .into_iter()
+        .chain(profile.own_bar_keys().into_iter().cloned())
+        .collect();
     let vertical = settings
         .profile()
         .pages
         .iter()
         .flat_map(|p| &p.keys)
-        .chain(&profile.bar)
+        .chain(&bar_keys)
         .any(|key| {
             let mut all = vec![key];
             if let Body::Folder(pages) = &key.body {
@@ -2462,12 +2530,8 @@ fn pictures_shown(settings: &Settings) -> BTreeSet<String> {
     }
     let profile = settings.profile();
     let mut ids = BTreeSet::new();
-    for key in profile
-        .pages
-        .iter()
-        .flat_map(|p| &p.keys)
-        .chain(&profile.bar)
-    {
+    let own = profile.own_bar_keys();
+    for key in profile.pages.iter().flat_map(|p| &p.keys).chain(own) {
         add(key, &mut ids);
     }
     // The person's own picture (plan 5.3) travels the same way
@@ -2477,7 +2541,8 @@ fn pictures_shown(settings: &Settings) -> BTreeSet<String> {
     ids
 }
 
-/// The key with this id on a deck: its pages, its folders' pages, its bottom bar.
+/// The key with this id on a deck: its pages, its folders' pages, its bottom bar. A
+/// linked pin has its key's id, so it finds the key itself.
 fn find_key<'a>(profile: &'a crate::deck::Profile, id: &str) -> Option<&'a Key> {
     all_keys(profile).into_iter().find(|key| key.id == id)
 }
@@ -2493,7 +2558,21 @@ fn all_keys(profile: &crate::deck::Profile) -> Vec<&Key> {
             }
         }
     }
-    keys.extend(&profile.bar);
+    keys.extend(
+        profile
+            .bar
+            .iter()
+            .chain(
+                profile
+                    .pages
+                    .iter()
+                    .flat_map(|page| page.bar.iter().flatten()),
+            )
+            .filter_map(|pin| match pin {
+                crate::deck::Pin::Key(key) => Some(key),
+                crate::deck::Pin::Link(_) => None,
+            }),
+    );
     keys
 }
 

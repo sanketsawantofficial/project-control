@@ -54,7 +54,7 @@ component MomentLine {
     callback acted();
     min-height: 40px;
     HorizontalLayout {
-        spacing: 12px;
+        spacing: Theme.space-3;
         alignment: start;
         Icon {
             path: root.icon;
@@ -90,7 +90,7 @@ component MarkLine {
     property <string> typed;
     min-height: 44px;
     HorizontalLayout {
-        spacing: 12px;
+        spacing: Theme.space-3;
         Label {
             text: root.mark.time;
             min-width: 72px;
@@ -154,9 +154,9 @@ component ChapterBox {
     in property <string> empty: "No chapters yet";
     callback copy();
     VerticalLayout {
-        spacing: 10px;
+        spacing: Theme.space-3;
         HorizontalLayout {
-            spacing: 12px;
+            spacing: Theme.space-3;
             LabelStrong {
                 text: root.title;
                 vertical-alignment: center;
@@ -179,7 +179,7 @@ component ChapterBox {
             border-color: Theme.line;
             min-height: 44px;
             VerticalLayout {
-                padding: 12px;
+                padding: Theme.space-3;
                 Text {
                     text: root.chapters == "" ? root.empty : root.chapters;
                     font-family: "IBM Plex Mono";
@@ -190,7 +190,7 @@ component ChapterBox {
             }
         }
         for note in root.notes: HorizontalLayout {
-            spacing: 8px;
+            spacing: Theme.space-2;
             Icon {
                 path: Icons.alert;
                 color: Theme.warn;
@@ -227,13 +227,13 @@ export component AfterScreen inherits Rectangle {
             width: sv.visible-width;
             padding-left: Theme.side(sv.visible-width);
             padding-right: Theme.side(sv.visible-width);
-            padding-top: 32px;
-            padding-bottom: 32px;
+            padding-top: Theme.space-7;
+            padding-bottom: Theme.space-7;
             spacing: Theme.space-6;
             alignment: start;
 
             HorizontalLayout {
-                spacing: 12px;
+                spacing: Theme.space-3;
                 Button {
                     icon: "M15 6L10.41 10.59Q9 12 10.41 13.41L15 18";
                     description: "Back to Home";
@@ -242,7 +242,7 @@ export component AfterScreen inherits Rectangle {
                 }
                 VerticalLayout {
                     horizontal-stretch: 1;
-                    spacing: 2px;
+                    spacing: Theme.space-1;
                     Text {
                         text: "Streaming";
                         font-size: Theme.type-title;
@@ -263,7 +263,7 @@ export component AfterScreen inherits Rectangle {
             }
 
             if !root.model.empty: HorizontalLayout {
-                spacing: 8px;
+                spacing: Theme.space-2;
                 alignment: start;
                 for chip[i] in root.model.chips: Chip {
                     text: chip;
@@ -272,12 +272,12 @@ export component AfterScreen inherits Rectangle {
             }
 
             if !root.model.empty: HorizontalLayout {
-                spacing: 16px;
+                spacing: Theme.space-4;
                 alignment: stretch;
                 Card {
                     horizontal-stretch: 3;
                     VerticalLayout {
-                        spacing: 12px;
+                        spacing: Theme.space-3;
                         CardTitle {
                             text: "Chapters";
                         }
@@ -339,11 +339,11 @@ export component AfterScreen inherits Rectangle {
                 }
                 VerticalLayout {
                     horizontal-stretch: 2;
-                    spacing: 16px;
+                    spacing: Theme.space-4;
                     alignment: start;
                     Card {
                         VerticalLayout {
-                            spacing: 8px;
+                            spacing: Theme.space-2;
                             CardTitle {
                                 text: "Clips";
                             }
@@ -361,7 +361,7 @@ export component AfterScreen inherits Rectangle {
                     }
                     Card {
                         VerticalLayout {
-                            spacing: 8px;
+                            spacing: Theme.space-2;
                             CardTitle {
                                 text: "What Mic Guard caught";
                             }
@@ -378,12 +378,12 @@ export component AfterScreen inherits Rectangle {
                     }
                     if root.model.make.length > 0: Card {
                         VerticalLayout {
-                            spacing: 8px;
+                            spacing: Theme.space-2;
                             CardTitle {
                                 text: "Make it a key";
                             }
                             for made[index] in root.model.make: HorizontalLayout {
-                                spacing: 12px;
+                                spacing: Theme.space-3;
                                 VerticalLayout {
                                     horizontal-stretch: 1;
                                     alignment: center;
@@ -405,7 +405,7 @@ export component AfterScreen inherits Rectangle {
                     }
                     Card {
                         VerticalLayout {
-                            spacing: 8px;
+                            spacing: Theme.space-2;
                             CardTitle {
                                 text: "Next time";
                             }
@@ -414,7 +414,7 @@ export component AfterScreen inherits Rectangle {
                                 wrap: word-wrap;
                             }
                             HorizontalLayout {
-                                spacing: 8px;
+                                spacing: Theme.space-2;
                                 note-box := TextField {
                                     horizontal-stretch: 1;
                                     min-height: 40px;

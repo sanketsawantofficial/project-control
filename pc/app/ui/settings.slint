@@ -3,11 +3,20 @@
 import { ScrollView } from "std-widgets.slint";
 import { Theme, Icons } from "theme.slint";
 import { TextField, Select, Switch, Slider } from "controls.slint";
-import { Icon, Dot, Chip, Button, LinkButton, InfoButton, Strong, Hint, Subheading, Caption, Label, PageTitle, Muted } from "parts.slint";
+import { Icon, Dot, Chip, Button, LinkButton, InfoButton, TipBox, Strong, Body, Hint, Subheading, Caption, Label, PageTitle, Muted } from "parts.slint";
 
 export struct StepItem {
     index: int,
     words: string,
+    // Runs in Panic's first group, the one Undo puts back (plan 6.62); its number in
+    // the whole list, and whether it's first or last in its group (for Up and Down)
+    at-once: bool,
+    number: int,
+    first: bool,
+    last: bool,
+    // The step shown above and below it in its group, by place in the file; -1 for none
+    before: int,
+    after: int,
 }
 
 export struct HotkeyRow {
@@ -159,6 +168,12 @@ export struct SettingsModel {
     other-steps: [StepItem],
     // Every step Panic may take, by name, for Add a step (plan 6.34)
     panic-kinds: [string],
+    // "scene", "source" or "" for each of panic-kinds
+    panic-kind-needs: [string],
+    // A scene that looks safe, while none is picked (plan 6.71); only suggested
+    safe-suggest: string,
+    // How many added Panic steps run after the ones at once
+    panic-after: int,
     guard-on: bool,
     guard-source: string,
     sources: [string],
@@ -182,6 +197,9 @@ export struct SettingsModel {
     chat-kick: string,
     // Other streaming apps (plan 9.6): where each is; on this PC only
     vmix-at: string,
+    // Panic's safe scene in vMix and Streamlabs, while OBS is closed (plan 6.69)
+    vmix-safe: string,
+    streamlabs-safe: string,
     streamlabs-at: string,
     streamlabs-token: string,
     elgato-at: string,
@@ -207,15 +225,15 @@ component Row {
     in property <string> info;
     min-height: 64px;
     HorizontalLayout {
-        padding-top: 16px;
-        padding-bottom: 16px;
-        spacing: 16px;
+        padding-top: Theme.space-4;
+        padding-bottom: Theme.space-4;
+        spacing: Theme.space-4;
         VerticalLayout {
             alignment: center;
-            spacing: 2px;
+            spacing: Theme.space-1;
             horizontal-stretch: 1;
             HorizontalLayout {
-                spacing: 6px;
+                spacing: Theme.space-2;
                 alignment: start;
                 Strong {
                     text: root.label;
@@ -243,7 +261,7 @@ component Row {
 component Lock inherits Row {
     in property <string> value: "Always";
     HorizontalLayout {
-        spacing: 8px;
+        spacing: Theme.space-2;
         alignment: end;
         Icon {
             y: (parent.height - self.height) / 2;
@@ -305,12 +323,11 @@ component Section inherits VerticalLayout {
     accessible-role: groupbox;
     accessible-label: root.title;
     VerticalLayout {
-        padding: Theme.space-6;
-        padding-top: Theme.space-5;
+        padding: Theme.pad-card;
         spacing: 0px;
         HorizontalLayout {
-            spacing: 12px;
-            padding-bottom: 8px;
+            spacing: Theme.space-3;
+            padding-bottom: Theme.space-2;
             Icon {
                 y: (parent.height - self.height) / 2;
                 path: root.icon;
@@ -343,12 +360,12 @@ component ModuleTile inherits Rectangle {
     border-color: Theme.line;
     background: Theme.surface-2;
     VerticalLayout {
-        padding-bottom: root.card.on && root.card.finer.length > 0 ? 8px : 0px;
+        padding-bottom: root.card.on && root.card.finer.length > 0 ? Theme.space-2 : 0px;
         HorizontalLayout {
             height: 72px;
-            padding-left: 16px;
-            padding-right: 12px;
-            spacing: 12px;
+            padding-left: Theme.space-4;
+            padding-right: Theme.space-3;
+            spacing: Theme.space-3;
             Rectangle {
                 width: 36px;
                 height: 36px;
@@ -363,7 +380,7 @@ component ModuleTile inherits Rectangle {
             }
             VerticalLayout {
                 alignment: center;
-                spacing: 2px;
+                spacing: Theme.space-1;
                 horizontal-stretch: 1;
                 Strong {
                     text: root.card.name;
@@ -395,11 +412,11 @@ component ModuleTile inherits Rectangle {
         }
         if root.card.on: VerticalLayout {
             padding-left: 64px;
-            padding-right: 12px;
-            padding-top: 4px;
+            padding-right: Theme.space-3;
+            padding-top: Theme.space-1;
             for switch in root.card.finer: HorizontalLayout {
                 height: 48px;
-                spacing: 12px;
+                spacing: Theme.space-3;
                 VerticalLayout {
                     alignment: center;
                     horizontal-stretch: 1;
@@ -431,7 +448,8 @@ component LookTile inherits Rectangle {
     in property <LookCard> look;
     in property <bool> picked;
     callback pick();
-    height: 112px;
+    // A square (owner, 12 Dec): the grid sets the width, the height follows
+    height: self.width;
     border-radius: Theme.radius-m;
     border-width: root.picked ? 2px : 1px;
     border-color: root.picked ? Theme.accent : (touch.has-hover ? Theme.line-strong : Theme.line);
@@ -445,8 +463,8 @@ component LookTile inherits Rectangle {
         x: 8px;
         y: 8px;
         width: parent.width - 16px;
-        height: 64px;
-        border-radius: Theme.radius-s;
+        height: parent.height - 52px;
+        border-radius: Theme.nested(Theme.radius-m, 8px);
         background: root.look.bg;
         clip: true;
         Rectangle {
@@ -472,10 +490,10 @@ component LookTile inherits Rectangle {
     }
     HorizontalLayout {
         x: 12px;
-        y: 78px;
+        y: parent.height - 40px;
         width: parent.width - 24px;
-        height: 28px;
-        spacing: 8px;
+        height: 32px;
+        spacing: Theme.space-2;
         Text {
             text: root.look.name;
             font-size: Theme.type-label;
@@ -533,114 +551,242 @@ component AccentChoice inherits Rectangle {
         mouse-cursor: pointer;
         clicked => { root.pick(); }
     }
+    Tooltip {
+        TipBox { text: root.name; }
+    }
 }
 
 // What Panic does (module 41): in Settings, and in the side panel the Deck page's pencil
 // opens (plan 6.7), so the two never differ
+// Panic as it really runs (plan 6.62): two groups, numbered, in the runner's own order.
+// The safe scene and the mics are fixed rows that switch off but never go; what the
+// owner added sits in its group as a card with Up, Down and Remove.
+component PanicStepCard inherits Rectangle {
+    in property <int> number;
+    in property <string> words;
+    in property <bool> fixed;
+    in property <bool> first;
+    in property <bool> last;
+    callback up();
+    callback down();
+    callback remove();
+    border-radius: Theme.radius-s;
+    border-width: 1px;
+    border-color: Theme.line;
+    background: Theme.surface-2;
+    min-height: 48px;
+    @children
+    HorizontalLayout {
+        padding-left: Theme.space-3;
+        padding-right: Theme.space-2;
+        padding-top: Theme.space-2;
+        padding-bottom: Theme.space-2;
+        spacing: Theme.space-2;
+        Strong {
+            text: root.number + ".";
+            vertical-alignment: center;
+        }
+        Body {
+            text: root.words;
+            vertical-alignment: center;
+            horizontal-stretch: 1;
+            wrap: word-wrap;
+        }
+        if !root.fixed: Button {
+            compact: true;
+            text: "Up";
+            enabled: !root.first;
+            description: "Run " + root.words + " earlier";
+            clicked => { root.up(); }
+        }
+        if !root.fixed: Button {
+            compact: true;
+            text: "Down";
+            enabled: !root.last;
+            description: "Run " + root.words + " later";
+            clicked => { root.down(); }
+        }
+        if !root.fixed: Button {
+            compact: true;
+            text: "Remove";
+            description: "Remove " + root.words + " from Panic";
+            clicked => { root.remove(); }
+        }
+    }
+}
+
 export component PanicSettings inherits VerticalLayout {
     in property <SettingsModel> model;
     callback set-safe-scene(string);
     callback set-mute-mic(bool);
     callback set-mute-desktop(bool);
     callback remove-step(int);
+    // Swap two steps, by place in the file
+    callback move-step(int, int);
     callback add-step(string, string);
     callback set-ask-first(bool);
     property <string> add-kind;
     property <string> add-value;
-    spacing: 0px;
-        Row {
-            label: "Safe scene";
-            hint: "Panic cuts here at once";
+    property <string> add-needs;
+    spacing: Theme.space-2;
+    Strong {
+        text: "At once";
+    }
+    Caption {
+        text: "Panic does these together, in one go. Undo puts them back.";
+        wrap: word-wrap;
+    }
+    PanicStepCard {
+        number: 1;
+        words: "Cut to the safe scene";
+        fixed: true;
+        HorizontalLayout {
+            alignment: end;
+            padding-right: Theme.space-2;
             Select {
-                width: 200px;
+                y: (parent.height - self.height) / 2;
+                width: 170px;
                 model: root.model.scenes;
                 current-value: root.model.safe-scene;
                 selected(value) => { root.set-safe-scene(value); }
             }
         }
-        Line { }
-        Row {
-            label: "Mute the mic";
-            hint: root.model.mic != "" ? root.model.mic : "OBS's own mic, when OBS is open";
+    }
+    PanicStepCard {
+        number: 2;
+        words: root.model.mic != "" ? "Mute the mic (" + root.model.mic + ")" : "Mute the mic";
+        fixed: true;
+        HorizontalLayout {
+            alignment: end;
+            padding-right: Theme.space-3;
             Switch {
                 label: "Mute the mic on Panic";
                 on: root.model.mute-mic;
                 toggled(on) => { root.set-mute-mic(on); }
             }
         }
-        if root.model.desktop != "": Line { }
-        if root.model.desktop != "": Row {
-            label: "Mute desktop sound";
-            hint: root.model.desktop;
+    }
+    if root.model.safe-suggest != "": HorizontalLayout {
+        spacing: Theme.space-2;
+        alignment: start;
+        Caption {
+            text: root.model.safe-suggest + " looks like a safe scene.";
+            vertical-alignment: center;
+        }
+        LinkButton {
+            text: "Use " + root.model.safe-suggest;
+            clicked => { root.set-safe-scene(root.model.safe-suggest); }
+        }
+    }
+    if root.model.desktop != "": PanicStepCard {
+        number: 3;
+        words: "Mute desktop sound (" + root.model.desktop + ")";
+        fixed: true;
+        HorizontalLayout {
+            alignment: end;
+            padding-right: Theme.space-3;
             Switch {
                 label: "Mute desktop sound on Panic";
                 on: root.model.mute-desktop;
                 toggled(on) => { root.set-mute-desktop(on); }
             }
         }
-        for step in root.model.other-steps: VerticalLayout {
-            Line { }
-            Row {
-                label: step.words;
-                hint: "Also on Panic";
-                Button {
-                    compact: true;
-                    text: "Remove";
-                    clicked => { root.remove-step(step.index); }
-                }
+    }
+    for step in root.model.other-steps: VerticalLayout {
+        if step.at-once: PanicStepCard {
+            number: step.number;
+            words: step.words;
+            first: step.first;
+            last: step.last;
+            up => { root.move-step(step.index, step.before); }
+            down => { root.move-step(step.index, step.after); }
+            remove => { root.remove-step(step.index); }
+        }
+    }
+    Rectangle {
+        height: 8px;
+    }
+    Strong {
+        text: "Then, one by one";
+    }
+    Caption {
+        text: root.model.panic-after > 0 ? "After that, in this order. Undo doesn't put these back." : "Nothing yet. Add a step to stop the recording, switch a vertical scene, play a sound…";
+        wrap: word-wrap;
+    }
+    for step in root.model.other-steps: VerticalLayout {
+        if !step.at-once: PanicStepCard {
+            number: step.number;
+            words: step.words;
+            first: step.first;
+            last: step.last;
+            up => { root.move-step(step.index, step.before); }
+            down => { root.move-step(step.index, step.after); }
+            remove => { root.remove-step(step.index); }
+        }
+    }
+    // Add a step: pick what it does, then its scene or source from OBS's own lists.
+    // It lands in the group it really runs in.
+    Rectangle {
+        height: 8px;
+    }
+    Strong {
+        text: "Add a step";
+    }
+    HorizontalLayout {
+        spacing: Theme.space-2;
+        kind-select := Select {
+            width: 200px;
+            model: root.model.panic-kinds;
+            current-value: root.add-kind;
+            selected(value) => {
+                root.add-kind = value;
+                root.add-value = "";
+                root.add-needs = self.current-index >= 0 ? root.model.panic-kind-needs[self.current-index] : "";
             }
         }
-        // Anything else Panic should do (plan 6.34): a vertical scene, stop recording…
-        Line { }
-        Row {
-            label: "Add a step";
-            hint: "Then type its scene or source, if it has one";
-            HorizontalLayout {
-                spacing: 8px;
-                Select {
-                    width: 200px;
-                    model: root.model.panic-kinds;
-                    current-value: root.add-kind;
-                    selected(value) => { root.add-kind = value; }
-                }
-                TextField {
-                    width: 160px;
-                    text <=> root.add-value;
-                    placeholder-text: "Scene or source";
-                    label: "Scene or source for the new step";
-                }
-                Button {
-                    compact: true;
-                    text: "Add";
-                    enabled: root.add-kind != "";
-                    clicked => {
-                        root.add-step(root.add-kind, root.add-value);
-                        root.add-value = "";
-                    }
-                }
+        if root.add-needs == "scene" && root.model.scenes.length > 0: Select {
+            width: 160px;
+            model: root.model.scenes;
+            current-value: root.add-value;
+            selected(value) => { root.add-value = value; }
+        }
+        if root.add-needs == "source" && root.model.sources.length > 0: Select {
+            width: 160px;
+            model: root.model.sources;
+            current-value: root.add-value;
+            selected(value) => { root.add-value = value; }
+        }
+        // OBS closed: no lists to pick from, so the name is typed
+        if (root.add-needs == "scene" && root.model.scenes.length == 0) || (root.add-needs == "source" && root.model.sources.length == 0): TextField {
+            width: 160px;
+            text <=> root.add-value;
+            placeholder-text: root.add-needs == "scene" ? "Scene name" : "Source name";
+            label: "Name of the scene or source for the new step";
+        }
+        Button {
+            compact: true;
+            text: "Add";
+            enabled: root.add-kind != "" && (root.add-needs == "" || root.add-value != "");
+            clicked => {
+                root.add-step(root.add-kind, root.add-value);
+                root.add-value = "";
             }
         }
-        Line { }
-        Row {
+        Rectangle { }
+    }
+    Line { }
+    Row {
+        label: "Ask first on phones";
+        hint: "Off: one tap hides. On: the phone asks \"Hide the stream now?\" first";
+        Switch {
             label: "Ask first on phones";
-            hint: "Off: one tap hides. On: the phone asks \"Hide the stream now?\" first";
-            Switch {
-                label: "Ask first on phones";
-                on: root.model.ask-first;
-                toggled(on) => { root.set-ask-first(on); }
-            }
+            on: root.model.ask-first;
+            toggled(on) => { root.set-ask-first(on); }
         }
-        Line { }
-        Row {
-            label: "Undo";
-            hint: "Puts back exactly what Panic changed";
-            Label {
-                text: "On Home and on phones";
-            }
-        }
-        Note {
-            text: "Panic only sends commands to OBS. If this app stops, your stream carries on as it is.";
-        }
+    }
+    Note {
+        text: "Undo, on Home and on phones, puts back the scene, mics and sources Panic changed at once. Panic only sends commands to OBS: if this app stops, your stream carries on as it is.";
+    }
 }
 
 export component SettingsScreen inherits Rectangle {
@@ -691,8 +837,10 @@ export component SettingsScreen inherits Rectangle {
     callback set-windows-bar(bool);
     callback set-mute-desktop(bool);
     callback remove-step(int);
+    callback move-step(int, int);
     callback add-step(string, string);
     callback plan-add();
+    callback plan-template(string);
     callback plan-remove(int);
     // A part's index, "name", "minutes" or "scene", and the new value
     callback plan-change(int, string, string);
@@ -703,6 +851,7 @@ export component SettingsScreen inherits Rectangle {
     callback threshold(float);
     callback forget-phones();
     callback start-over();
+    callback show-tips-again();
     callback open-about();
     // true: every deck; false: the deck in use
     callback save-decks(bool);
@@ -755,10 +904,10 @@ export component SettingsScreen inherits Rectangle {
         Flickable {
             content-height: jumps.preferred-height;
             jumps := VerticalLayout {
-                padding-left: Theme.margin(root.width) - 8px;
-                padding-right: 8px;
+                padding-left: Theme.margin(root.width) - Theme.space-2;
+                padding-right: Theme.space-2;
                 padding-top: 104px;
-                padding-bottom: 24px;
+                padding-bottom: Theme.space-6;
                 spacing: 0px;
                 alignment: start;
                 Text {
@@ -812,18 +961,18 @@ export component SettingsScreen inherits Rectangle {
         content-height: page.preferred-height;
         page := VerticalLayout {
             width: min(sv.visible-width, 960px);
-            padding-left: root.side-list ? 8px : Theme.margin(sv.visible-width);
+            padding-left: root.side-list ? Theme.space-2 : Theme.margin(sv.visible-width);
             padding-right: Theme.margin(sv.visible-width);
-            padding-top: 32px;
-            padding-bottom: 24px;
+            padding-top: Theme.space-7;
+            padding-bottom: Theme.space-6;
             spacing: 0px;
             alignment: start;
 
             HorizontalLayout {
-                spacing: 12px;
-                padding-bottom: 20px;
+                spacing: Theme.space-3;
+                padding-bottom: Theme.space-5;
                 VerticalLayout {
-                    spacing: 4px;
+                    spacing: Theme.space-1;
                     horizontal-stretch: 1;
                     PageTitle {
                         text: root.cats[root.category];
@@ -856,8 +1005,8 @@ export component SettingsScreen inherits Rectangle {
                             accessible-role: AccessibleRole.list;
                             accessible-label: "Settings categories";
                             GridLayout {
-                                padding: 8px;
-                                spacing: 2px;
+                                padding: Theme.space-2;
+                                spacing: Theme.space-1;
                                 for title[index] in root.cats: Rectangle {
                                     row: index / 2;
                                     col: mod(index, 2);
@@ -895,9 +1044,9 @@ export component SettingsScreen inherits Rectangle {
                 note: "Turn off what you don't use. It is hidden, never deleted";
                 icon: Icons.deck;
                 VerticalLayout {
-                    padding-top: 8px;
-                    padding-bottom: 4px;
-                    spacing: 12px;
+                    padding-top: Theme.space-2;
+                    padding-bottom: Theme.space-1;
+                    spacing: Theme.space-3;
                     for card in root.model.modules: ModuleTile {
                         card: card;
                         toggled(on) => { root.turn-module(card.id, on); }
@@ -936,7 +1085,7 @@ export component SettingsScreen inherits Rectangle {
                     label: "Your picture";
                     hint: root.model.has-picture ? "Shown round on your phones, beside the deck's name" : "A PNG or JPEG, made small. It stays on this PC and your phones.";
                     HorizontalLayout {
-                        spacing: 8px;
+                        spacing: Theme.space-2;
                         alignment: end;
                         if root.model.has-picture: Rectangle {
                             width: 40px;
@@ -970,7 +1119,7 @@ export component SettingsScreen inherits Rectangle {
                     label: "Or a ready-made one";
                     hint: "Pixel pictures in your accent colour, like the logo";
                     HorizontalLayout {
-                        spacing: 8px;
+                        spacing: Theme.space-2;
                         alignment: end;
                         for ready in root.model.ready-pictures: Rectangle {
                             width: 44px;
@@ -1090,7 +1239,7 @@ export component SettingsScreen inherits Rectangle {
                     info: "Puts Panic and your keys inside OBS's own window, as a dock. Anyone with this address on this PC can press them, so don't show it on stream.";
                     hint: "In OBS: Docks, Custom Browser Docks, paste this address. Keep it private: it can run Panic.";
                     HorizontalLayout {
-                        spacing: 8px;
+                        spacing: Theme.space-2;
                         panel-field := TextField {
                             read-only: true;
                             text: root.model.panel;
@@ -1114,7 +1263,7 @@ export component SettingsScreen inherits Rectangle {
                     info: "OBS keeps a password for apps that control it. The app reads it from OBS's settings file by itself; type it here only if that fails.";
                     hint: "Only if OBS's own settings file can't be read. Kept on this PC only.";
                     HorizontalLayout {
-                        spacing: 8px;
+                        spacing: Theme.space-2;
                         password := TextField {
                             width: 200px;
                             input-type: InputType.password;
@@ -1167,6 +1316,20 @@ export component SettingsScreen inherits Rectangle {
                         changed has-focus => { if !self.has-focus && self.text != root.model.vmix-at { root.set-connection("vmix", self.text); } }
                     }
                 }
+                // Live in vMix counts as live, and Panic goes through it while OBS is
+                // closed (plan 6.69)
+                Row {
+                    label: "Panic's safe input";
+                    hint: "While OBS is closed and vMix is live, Panic cuts to this input.";
+                    TextField {
+                        width: 260px;
+                        text: root.model.vmix-safe;
+                        placeholder-text: "Input name, like BRB";
+                        label: "Panic's safe input in vMix";
+                        accepted(text) => { root.set-connection("vmix.safe", text); }
+                        changed has-focus => { if !self.has-focus && self.text != root.model.vmix-safe { root.set-connection("vmix.safe", self.text); } }
+                    }
+                }
                 Line { }
                 Row {
                     label: "Streamlabs Desktop";
@@ -1178,6 +1341,18 @@ export component SettingsScreen inherits Rectangle {
                         label: "Where Streamlabs Desktop is";
                         accepted(text) => { root.set-connection("streamlabs", text); }
                         changed has-focus => { if !self.has-focus && self.text != root.model.streamlabs-at { root.set-connection("streamlabs", self.text); } }
+                    }
+                }
+                Row {
+                    label: "Panic's safe scene";
+                    hint: "While OBS is closed and Streamlabs is live, Panic cuts to this scene.";
+                    TextField {
+                        width: 260px;
+                        text: root.model.streamlabs-safe;
+                        placeholder-text: "Scene name";
+                        label: "Panic's safe scene in Streamlabs";
+                        accepted(text) => { root.set-connection("streamlabs.safe", text); }
+                        changed has-focus => { if !self.has-focus && self.text != root.model.streamlabs-safe { root.set-connection("streamlabs.safe", self.text); } }
                     }
                 }
                 Row {
@@ -1249,6 +1424,7 @@ export component SettingsScreen inherits Rectangle {
                     set-mute-mic(on) => { root.set-mute-mic(on); }
                     set-mute-desktop(on) => { root.set-mute-desktop(on); }
                     remove-step(index) => { root.remove-step(index); }
+                    move-step(index, by) => { root.move-step(index, by); }
                     add-step(kind, value) => { root.add-step(kind, value); }
                     set-ask-first(on) => { root.set-ask-first(on); }
                 }
@@ -1306,14 +1482,14 @@ export component SettingsScreen inherits Rectangle {
                 }
                 Line { }
                 VerticalLayout {
-                    padding-top: 12px;
-                    padding-bottom: 12px;
-                    spacing: 8px;
+                    padding-top: Theme.space-3;
+                    padding-bottom: Theme.space-3;
+                    spacing: Theme.space-2;
                     Strong {
                         text: "How loud counts as talking";
                     }
                     HorizontalLayout {
-                        spacing: 12px;
+                        spacing: Theme.space-3;
                         Hint {
                             text: "Quiet voice";
                             vertical-alignment: center;
@@ -1334,9 +1510,9 @@ export component SettingsScreen inherits Rectangle {
                 }
                 Line { }
                 VerticalLayout {
-                    padding-top: 12px;
-                    padding-bottom: 12px;
-                    spacing: 8px;
+                    padding-top: Theme.space-3;
+                    padding-bottom: Theme.space-3;
+                    spacing: Theme.space-2;
                     HorizontalLayout {
                         Strong {
                             text: "Try it: say something";
@@ -1420,9 +1596,9 @@ export component SettingsScreen inherits Rectangle {
                 for part[index] in root.model.plan: VerticalLayout {
                     Line { }
                     HorizontalLayout {
-                        spacing: 8px;
-                        padding-top: 8px;
-                        padding-bottom: 8px;
+                        spacing: Theme.space-2;
+                        padding-top: Theme.space-2;
+                        padding-bottom: Theme.space-2;
                         TextField {
                             label: "Part " + (index + 1) + " name";
                             text: part.name;
@@ -1458,11 +1634,22 @@ export component SettingsScreen inherits Rectangle {
                 Line { }
                 HorizontalLayout {
                     alignment: start;
-                    padding-top: 8px;
+                    padding-top: Theme.space-2;
                     Button {
                         compact: true;
                         text: root.model.plan.length == 0 ? "Make a plan" : "Add part";
                         clicked => { root.plan-add(); }
+                    }
+                    // Ready-made plans (plan 6.71), while there's none yet
+                    if root.model.plan.length == 0: HorizontalLayout {
+                        padding-left: Theme.space-3;
+                        spacing: Theme.space-2;
+                        Caption { text: "Or start from:"; vertical-alignment: center; }
+                        for name in ["Just chatting", "Gaming night", "Podcast"]: Button {
+                            compact: true;
+                            text: name;
+                            clicked => { root.plan-template(name); }
+                        }
                     }
                 }
             }
@@ -1568,10 +1755,10 @@ export component SettingsScreen inherits Rectangle {
                         background: Theme.surface-2;
                         min-width: 120px;
                         HorizontalLayout {
-                            padding-left: 12px;
-                            padding-right: 12px;
-                            padding-top: 8px;
-                            padding-bottom: 8px;
+                            padding-left: Theme.space-3;
+                            padding-right: Theme.space-3;
+                            padding-top: Theme.space-2;
+                            padding-bottom: Theme.space-2;
                             Text {
                                 text: hotkey.keys;
                                 font-size: Theme.type-label;
@@ -1595,14 +1782,15 @@ export component SettingsScreen inherits Rectangle {
                     vertical-alignment: center;
                 }
                 looks := Rectangle {
-                    property <int> across: self.width >= 600px ? 3 : 2;
-                    property <length> tile: (self.width - (self.across - 1) * 12px) / self.across;
-                    height: ceil(root.model.look-cards.length / self.across) * 124px - 12px;
+                    // Squares of at most 168 px, as many across as fit (owner, 12 Dec)
+                    property <int> across: max(2, min(root.model.look-cards.length, floor((self.width + Theme.gap-row) / (120px + Theme.gap-row))));
+                    property <length> tile: min(168px, (self.width - (self.across - 1) * Theme.gap-row) / self.across);
+                    height: ceil(root.model.look-cards.length / self.across) * (self.tile + Theme.gap-row) - Theme.gap-row;
                     accessible-role: AccessibleRole.list;
                     accessible-label: "Look";
                     for look[index] in root.model.look-cards: LookTile {
-                        x: mod(index, looks.across) * (looks.tile + 12px);
-                        y: floor(index / looks.across) * 124px;
+                        x: mod(index, looks.across) * (looks.tile + Theme.gap-row);
+                        y: floor(index / looks.across) * (looks.tile + Theme.gap-row);
                         width: looks.tile;
                         look: look;
                         picked: look.name == root.model.look;
@@ -1615,7 +1803,7 @@ export component SettingsScreen inherits Rectangle {
                     label: "Accent";
                     hint: "Buttons, links and the key you picked: " + root.model.accent;
                     HorizontalLayout {
-                        spacing: 4px;
+                        spacing: Theme.space-1;
                         alignment: end;
                         for dot in root.model.accent-dots: AccentChoice {
                             name: dot.name;
@@ -1648,9 +1836,9 @@ export component SettingsScreen inherits Rectangle {
                 Row {
                     label: "Text size";
                     info: "Makes every word in this window bigger or smaller. Each phone has its own text size in its Look sheet.";
-                    hint: ["Small", "Default", "Large", "Larger"][root.size-step] + ": " + root.model.text-size + "%";
+                    hint: ["Small", "Default", "Large", "Larger"][root.size-step] + " · " + root.model.text-size + "%";
                     HorizontalLayout {
-                        spacing: 12px;
+                        spacing: Theme.space-3;
                         alignment: end;
                         Text {
                             text: "A";
@@ -1815,7 +2003,7 @@ export component SettingsScreen inherits Rectangle {
                     info: "A file of your decks to keep as a copy or give to a friend. Phones and passwords are never in it.";
                     hint: "To keep, or to give to a friend. Pages, keys and looks go; phones and passwords don't.";
                     HorizontalLayout {
-                        spacing: 8px;
+                        spacing: Theme.space-2;
                         Button {
                             compact: true;
                             text: "The deck in use";
@@ -1844,8 +2032,8 @@ export component SettingsScreen inherits Rectangle {
                     border-color: Theme.line-strong;
                     background: Theme.surface-2;
                     VerticalLayout {
-                        padding: 12px;
-                        spacing: 8px;
+                        padding: Theme.space-3;
+                        spacing: Theme.space-2;
                         Strong {
                             text: "In this file";
                         }
@@ -1866,7 +2054,7 @@ export component SettingsScreen inherits Rectangle {
                         }
                         HorizontalLayout {
                             alignment: end;
-                            spacing: 8px;
+                            spacing: Theme.space-2;
                             Button {
                                 compact: true;
                                 text: "Cancel";
@@ -1912,8 +2100,8 @@ export component SettingsScreen inherits Rectangle {
                         border-color: Theme.live-line;
                         background: Theme.live-soft;
                         HorizontalLayout {
-                            padding: 12px;
-                            spacing: 8px;
+                            padding: Theme.space-3;
+                            spacing: Theme.space-2;
                             Text {
                                 text: "Go back to " + label + "? Your decks now are backed up first.";
                                 font-size: Theme.type-body;
@@ -2071,8 +2259,8 @@ export component SettingsScreen inherits Rectangle {
                     border-color: Theme.live-line;
                     background: Theme.live-soft;
                     HorizontalLayout {
-                        padding: 12px;
-                        spacing: 8px;
+                        padding: Theme.space-3;
+                        spacing: Theme.space-2;
                         Text {
                             text: "Remove every phone? They stop working at once.";
                             font-size: Theme.type-body;
@@ -2099,6 +2287,16 @@ export component SettingsScreen inherits Rectangle {
                     }
                 }
                 Line { }
+                Row {
+                    label: "Show tips again";
+                    hint: "The short box the first time each page opens";
+                    Button {
+                        compact: true;
+                        text: "Show tips again";
+                        clicked => { root.show-tips-again(); }
+                    }
+                }
+                Line { }
                 if !root.asking-start: Row {
                     label: "Start over";
                     hint: "A fresh deck and no phones on this PC. OBS isn't touched.";
@@ -2114,8 +2312,8 @@ export component SettingsScreen inherits Rectangle {
                     border-color: Theme.live-line;
                     background: Theme.live-soft;
                     HorizontalLayout {
-                        padding: 12px;
-                        spacing: 8px;
+                        padding: Theme.space-3;
+                        spacing: Theme.space-2;
                         Text {
                             text: "Start over? Your decks and phones on this PC go. This can't be undone.";
                             font-size: Theme.type-body;

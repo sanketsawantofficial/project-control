@@ -119,6 +119,8 @@ async fn the_first_state_is_what_obs_says() {
             "live": false,
             "stream": "off",
             "liveSince": null,
+            "liveAny": false,
+            "liveAnySince": null,
             "recording": false,
             "replay": true,
             "mic": "on",
@@ -433,4 +435,30 @@ async fn the_mic_check_hears_levels_only_while_it_listens() {
         w.live.heard().is_empty(),
         "nothing is kept once the check is done"
     );
+}
+
+#[tokio::test]
+async fn only_the_vertical_stream_live_counts_as_live() {
+    let fake = FakeObs::with(FakeOptions {
+        vertical: vec!["Vertical main".into()],
+        ..FakeOptions::default()
+    })
+    .await
+    .unwrap();
+    let mut w = watch_with(
+        fake,
+        MicGuard {
+            silent_minutes: 1.0,
+            ..settings()
+        },
+    )
+    .await;
+    w.fake.vertical_event("streaming_started", Value::Null);
+    w.settle().await;
+    assert_eq!(w.last()["live"], false, "OBS's own stream is still off");
+    assert_eq!(w.last()["liveAny"], true);
+    assert_eq!(w.last()["liveAnySince"], WALL as i64);
+    // Mic Guard's silent mic follows any stream
+    w.feed(61.0, 0.0).await;
+    assert!(w.live.alerts().contains_key("silent_mic"));
 }

@@ -1,6 +1,6 @@
-# Style guide
+# Style guide and brand guidelines
 
-One set of rules for the PC app, the phone app and the website, so the three feel like one product. This page says what the code does today; when the code changes, this page changes in the same pull request. Colours by value are in [build-guide.md](build-guide.md) (section 3); brand words and voice in [brand.md](../brand.md).
+One set of rules for the PC app, the phone app and the website, so the three feel like one product (plan 4.18). It covers the mark, colour, type, spacing, corners, states, icons, pop-ups, where actions live, words, first run and accessibility, with a do and don't list at the end. It is also a page in the owner's Studio (Design › Style guide). This page says what the code does today; when the code changes, this page changes in the same pull request. Colours by value are in [build-guide.md](build-guide.md) (section 3); brand words and voice in [brand.md](../brand.md).
 
 **The one token list is [tokens.json](tokens.json)** (plan 4.11): spacing, corners, the type scale, motion, the smallest tap target and the contrast targets. `tests/tokens.test.mjs` fails if the PC, the phone or the website carries a different value, or if a word in either app is sized by a raw number instead of the scale.
 
@@ -105,7 +105,7 @@ Fonts: IBM Plex Sans and Mono in the PC app (they ship with it), the device's ow
 
 ## Spacing
 
-A 4 px grid: every gap and padding uses its steps (plan 4.13 moved the last off-grid gaps, 6, 10 and 14, onto it). Only hairline gaps of 1 or 2 px between list rows sit below it.
+A 4 px grid: every gap and padding uses its steps (plan 4.13 moved the last off-grid gaps, 6, 10 and 14, onto it). Only a 1 px hairline sits below it.
 
 | Step | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -114,7 +114,29 @@ A 4 px grid: every gap and padding uses its steps (plan 4.13 moved the last off-
 | Phone | `Space.x1` | `Space.x2` | … | | | | `Space.x7` | `Space.x8` |
 | Website | `--space-1` | `--space-2` | … | | | | `--space-7` | `--space-8` |
 
-- White space (plan 4.13): inside a card 20 px (24 px in a Settings section); between cards and groups on a page 24 px; a settings row at least 64 px tall; around a screen 16 to 40 px on the PC as the window grows, 16 to 24 dp on the phone.
+### Spacing by role (plan 4.17)
+
+The same kind of box gets the same room everywhere (owner, 12 Dec). Pick the role, not a number. `tests/tokens.test.mjs` fails on a typed-in padding or gap in the PC window (`pc/app/ui`) or the phone's screens.
+
+| Role | Size | PC | Phone |
+| --- | --- | --- | --- |
+| Inside a card, a Settings section, a stat-free panel | 20 | `Theme.pad-card` | `Space.x5` |
+| A dialog's and a side editor's sides, and under their content | 24 | `Theme.pad-panel` | `Space.x6` |
+| A dialog's and a side editor's header and footer, top and bottom | 16 | `Theme.space-4` | `Space.x4` |
+| Inside a field, a drop-down and a big chip, left and right | 12 | `Theme.pad-field` | `Space.x3` |
+| Inside a small chip or a tag | 8 | `Theme.pad-chip` | `Space.x2` |
+| Between a label and the words under it | 4 | `Theme.gap-words` | `Space.x1` |
+| Between an icon and its words; between buttons in a row | 8 | `Theme.gap-inline` | `Space.x2` |
+| Between rows, fields and tiles in a group | 12 | `Theme.gap-row` | `Space.x3` |
+| Between cards and groups on a page | 24 | `Theme.gap-group` | `Space.x6` |
+| Around a page | 16 to 40 | `Theme.margin(width)` | 16 to 24 |
+
+- A card inside a dialog or side editor is drawn flat (`Card { flat: true; }`): the panel already is the box, so there is no second box and no second padding.
+- Dialogs come in two widths: 400 for a short question or a countdown, 460 for the rest. Side editors are 420 wide (less on a narrow window).
+- Look tiles are squares, as many across as fit, at most 168 px.
+- Text size: the PC offers 90 to 120 %, the phone 100 to 200 % (for eyesight); both show the step as words and the number, "Large · 110%", with a small A and a big A at the slider's ends and a dot at each step. The words name steps, not percentages: Large is 110 % on the PC and 125 % on the phone. Rows grow with their words; nothing has a fixed height that words must fit.
+
+- White space (plan 4.13): inside a card 20 px, a Settings section too (plan 4.17); between cards and groups on a page 24 px; a settings row at least 64 px tall; around a screen 16 to 40 px on the PC as the window grows, 16 to 24 dp on the phone.
 - A group's label sits 20 dp below the group above it and 4 dp above its own controls on the phone, so each label clearly belongs to what follows.
 - Related things sit closer than unrelated things: a label is 4–8 px from its field, a group 16–24 px from the next.
 
@@ -124,8 +146,10 @@ A 4 px grid: every gap and padding uses its steps (plan 4.13 moved the last off-
 | --- | --- | --- |
 | Extra small (`radius-xs`, `Radius.xs`, `--radius-xs`) | 4 | Marks inside a control: a tick box, a swatch, a small badge |
 | Small (`radius-s`, `Radius.s`, `--radius-s`) | 10 | Buttons, fields, chips, tabs |
-| Medium (`radius-m`, `Radius.m`, `--radius-m`) | 14 | Keys, cards, list rows |
-| Large (`radius-l`, `Radius.l`, `--radius-l`) | 18 | Dialogs, sheets, big panels |
+| Medium (`radius-m`, `Radius.m`, `--radius-m`) | 16 | Keys, cards, list rows |
+| Large (`radius-l`, `Radius.l`, `--radius-l`) | 20 | Dialogs, sheets, big panels |
+
+**Corners follow padding** (owner, 12 Dec; plan 4.17): a box inside a rounded box, `gap` in from its edge, gets the outer corner minus the gap, never under 2: `Theme.nested(outer, gap)` on the PC, `nested(outer, gap)` on the phone. So the bar's buttons (8 in from a 20 tray) have 12, a segmented control's choice (4 in from 10) has 6, a drop-down's rows (4 in from 16) have 12, a look tile's preview (8 in from 16) has 8. A box with plenty of room inside a card (20 in from 20) keeps its own size from the table: the rule is for tight nests.
 
 On the PC no corner is a raw number: it is one of these, or half the element's height (or width) for round ends and dots (`self.height / 2`). The picture of a phone on the Deck page keeps a phone's own corners as named sizes. Words and marks on a solid colour use `Theme.on-solid`. `tests/tokens.test.mjs` checks both.
 | Round | half the height | Dots, switches, pills |
@@ -147,7 +171,7 @@ Plan 7.1. A drag starts after 8 px of movement, so a click stays a click; the cl
 
 ## The mark
 
-The KreZ mark (plan 4.12): a bold K whose arm sweeps like the top of a Z, white `#F4F4F8` on black `#0B0B0E`, always on its own black tile, in light looks too. Use the `Mark` part (PC `parts.slint`, phone `Mark.kt`), never a redrawn copy; sources and sizes in [logo/README.md](logo/README.md). Never recolour it, stretch it or put words inside the tile.
+The KreZ mark (plans 4.12 and 4.16, the owner's logo): a K and a Z of slanted white bars with orange-to-amber sweeps, always on its own black tile, in light looks too. Use the `Mark` part (PC `parts.slint`, phone `Mark.kt`), never a redrawn copy; sources and sizes in [logo/README.md](logo/README.md). Never recolour it, stretch it or put words inside the tile.
 
 ## Icons
 
@@ -155,6 +179,73 @@ The KreZ mark (plan 4.12): a bold K whose arm sweeps like the top of a Z, white 
 - **No sharp corners** (owner, 11 Dec): where two straight lines meet, the corner is a small curve (2 on the 24 grid). After adding or drawing an icon, run `node scripts/round-icons.mjs`.
 - 18–20 px in lists and buttons, 24 px on keys.
 - The same action has the same icon everywhere. An icon alone always has a name for screen readers.
+
+## States (plan 4.10)
+
+Everything you can press shows six states, the same way in the PC app, the phone app and on the website. Things you can't press (a step on the home page, a stat) have no hover, so nothing looks clickable that isn't.
+
+| State | How it looks | PC | Phone | Website |
+| --- | --- | --- | --- | --- |
+| Rest | Its own colour | | | |
+| Hover | A shade lighter, or a stronger edge (switches) | `touch.has-hover` → `Theme.hover` | none (touch) | `:hover` |
+| Pressed | A shade more (`surface-3`), or a slight dip | `touch.pressed` | the press ripple, keys dip | `:active` |
+| Keyboard focus | A 2 px ring in the focus colour, only from the keyboard | `FocusRing` | system focus | `:focus-visible` |
+| Picked, on, this page | The accent, a tick or a bar, **and** a word or weight (never colour alone) | `picked`, `on`, `selected` | `chosen` | `aria-current`, `aria-pressed` |
+| Off (disabled) | Dimmed to 45 %, no clicks; say why nearby when it isn't obvious | `enabled: false` | `enabled = false` | `:disabled`, `aria-disabled` |
+
+Every shared part on the PC has all six (Button, LinkButton, CloseButton, (i), Select, Check, Segmented, Switch, Slider, TextField); a new part copies one of them.
+
+## Icon, name, description or tooltip (plan 4.9)
+
+| Use | When | Examples |
+| --- | --- | --- |
+| **Icon alone, with a tooltip** | A symbol everyone knows, in a tight place, repeated often | × close, ⋯ more, search, back, play, the view toggles, colour swatches, the bar's + |
+| **Icon and name** | Main places and actions a first-timer must find | The sidebar, Add a key, New deck, Pin to the phone's bar, Try this key |
+| **Name alone** | Words are clearer than any icon | Save, Cancel, Keep it, Remove, Change |
+| **Name and a line under it** | Settings and choices with a consequence | Every Settings row, first run's modules, Look tiles |
+| **(i) beside the name** | A bigger setting that needs two lines more | Use OBS, Mic to watch, Effects, Text size |
+
+Every icon-only control has a tooltip and the same words for screen readers; a tooltip may add the shortcut ("Close (Esc)"). On the phone, a long press on an icon-only tool says its name. The sidebar folded to icons shows each name on hover.
+
+## Where actions live (plan 4.8)
+
+| Place | For | Examples |
+| --- | --- | --- |
+| **On the page** | The one or two things the page is for | Add a sound, Save deck, Go live |
+| **⋯ action menu** | Things you do to one item now and then | Rename, Icon, Move, Remove page, Remove deck, Remove a phone |
+| **Small pop-up** | A quick pick that closes when chosen | A drop-down, an icon grid, the (i) bubble |
+| **Pop-up (dialog)** | A question that must be answered before going on, or a short focused task | Go live?, Keep running?, Pair this phone?, First run |
+| **Side panel** | Editing one thing while still seeing the page | A key, Add a phone, Help, Panic |
+| **A bar on the page** | A warning before something that can't be undone | Remove deck, Remove page, Remove a sound, Remove picked keys, Forget all phones, Start over |
+
+**Warn before what can't be undone.** The warning names the thing and what happens ("Remove Gameplay and all its keys? It goes when you save."), offers a safe way out first ("Keep it"), then the red button named for the action ("Remove page"). Something that Undo or Cancel brings back doesn't ask. Panic never asks: it has Undo.
+
+## First run and first-time tips (plan 6.73)
+
+Teach at the point of use, not with a tour up front: people skip a deck of welcome cards and forget it (Nielsen Norman Group on onboarding), while a short tip beside the thing itself sticks (Fluent 2's teaching pop-over, Material 3's guidance to keep onboarding brief and skippable). Choices live on the PC; the phone only pairs.
+
+| Where | What | Rules |
+| --- | --- | --- |
+| PC, first start | First run, four steps in the pop-up frame: what it's for, pair your phone, a starting deck, try it | Three choices in sight per step; OBS and pairing can wait; × or Skip setup at any time |
+| PC, each main page the first time | One tip at the bottom right: "New here", a title, one or two lines, Help for this page, Got it | One at a time; never in first run, while live, or over a pop-up or panel; Got it closes it for good; Settings › System › Show tips again |
+| Phone, first start | One welcome screen: the mark, "Your phone, a control deck for your PC", three promises (home Wi-Fi and no account; nothing leaves your PC and phone; Panic and Mic Guard free), Step 1 of 2, Get started or See a sample deck first | Shown once; kept when pairing is reset |
+| Phone, after pairing | Three tour cards over the deck: your keys, the bar, Panic | Skip always there; the keys work underneath |
+| Phone, permissions | The camera only when Scan the QR code is tapped; notifications only once a stream link runs in the background | Asked at the moment they're needed, with the reason on screen first |
+
+## Pop-ups and panels (plan 4.8)
+
+Every pop-up and panel has the same three parts: a **header** (its title, a line of help if needed, and a × that closes it), **content** that scrolls, and a **footer** under a line with buttons named for what they do. Menus (⋯), drop-down lists and the (i) bubbles are small pop-ups: no header or footer, they close when you pick or click away.
+
+| Where | What | Frame |
+| --- | --- | --- |
+| PC | Go live?, Keep running?, Going live countdown, Pair this phone? | `Dialog` (400 wide for a question or a countdown, 460 for the rest) |
+| PC | First run (four steps) | The `Dialog` frame: steps and title in the header with ×, Back, Skip setup and the next step in the footer |
+| PC | A key, the library of actions, Add a key to the bar, Comes up by itself, Help, Panic, Add a phone | `SidePanel`, 420 wide: kind, title and × on top; Done (or Cancel and Save) at the bottom. A card inside is flat |
+| Phone | Look, a slider key, and every other sheet | `BottomSheet`: handle, title and Close; content scrolls; `footer` for named buttons |
+| Phone | Panic | `PanicSheet`: one big button and Undo |
+| Both | ⋯ menus, drop-downs, (i) | Small pop-ups |
+
+The phone's bar: the mic, pins and tools are squares; **Panic is two squares long** (owner, 12 Dec), on the phone and in the PC's pictures of it.
 
 ## Parts
 
@@ -200,3 +291,20 @@ From [brand.md](../brand.md):
 2. Use tokens only: no raw colour, corner or gap.
 3. Check it in Midnight, Daylight and Neon Coast (`npm run pc-shots` takes those pictures).
 4. Words: read them aloud. If a step needs explaining, the screen is wrong, not the words.
+
+## Do and don't
+
+| Do | Don't |
+| --- | --- |
+| Use a token or a role for every size, colour and corner | Type a number for padding, a gap, a corner or a font size |
+| Give the same kind of box the same room | Make one card 16 inside and the next 24 |
+| Shrink an inner corner by the padding around it | Put a 16 corner 4 inside a 16 box |
+| Show every state: hover, pressed, focus, picked, off | Make a plain card lift on hover as if it were a button |
+| Pair colour with a word or an icon | Let red alone say "live" or "muted" |
+| Put a tooltip on every icon-only control | Leave an icon a first-timer can't name without a word |
+| Name buttons for what they do: Remove page, Keep it | Write OK, Yes or Submit |
+| Warn before what can't be undone, safe way first | Ask "Are you sure?" before something Undo brings back |
+| Teach with one tip where it's used | Open with five welcome cards |
+| Say only what was measured | Put a speed or a number on screen without a test behind it |
+| Call it a control deck, works with OBS Studio | Use "OBS" or Elgato's "Stream Deck" in our name or icon |
+

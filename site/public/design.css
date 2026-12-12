@@ -24,17 +24,19 @@
   --text: #F0EEF8;
   --text-2: #ACA7C0;
   --text-3: #918BA8;
-  --accent: #BF4A0B;
+  --accent: #F7931E;
   /* Words and marks on a solid colour (the accent, live red, Panic), in every look */
   --on-solid: #FFFFFF;
   /* Words on the main buttons: dark on Orange's bright buttons (owner, 11 Dec) */
   --on-primary: #17110A;
-  --accent-hi: #C25115;
-  --accent-lo: #B0440A;
-  --accent-text: #FFFFFF;
-  --accent-soft: rgba(191, 74, 11, .18);
-  --accent-line: #692906;
-  --accent-glow: rgba(191, 74, 11, .35);
+  --accent-hi: #FFA338;
+  --accent-lo: #E8820F;
+  --accent-text: #17110A;
+  /* Marks and words on a solid accent: near-black on the fresh orange (plan 6.72) */
+  --on-accent: #17110A;
+  --accent-soft: rgba(247, 147, 30, .18);
+  --accent-line: #7A4A12;
+  --accent-glow: rgba(247, 147, 30, .35);
   --live: #E5484D;
   --live-text: #FF9B96;
   --live-soft: rgba(229, 72, 77, .16);
@@ -60,8 +62,8 @@
   --pic-fade: linear-gradient(180deg, rgba(10, 9, 18, .05) 0%, rgba(10, 9, 18, .35) 45%, rgba(10, 9, 18, .9) 100%);
   --safety: #D2C6FF;
   --safety-soft: rgba(180, 156, 255, .14);
-  --link: #E2AE91;
-  --focus: #E2AE91;
+  --link: #FFB870;
+  --focus: #FFB870;
   --selected: #342F46; /* the chosen part of a segmented control */
   --scrim: rgba(5, 4, 12, .62);
   --inverse-bg: #F0EEF8; /* toasts */
@@ -456,7 +458,7 @@ b, strong { font-weight: 650; }
   transition: transform var(--speed) var(--ease);
 }
 .toggle[aria-checked="true"] { background: var(--accent); box-shadow: inset 0 0 0 1px var(--accent-lo); }
-.toggle[aria-checked="true"]::after { transform: translateX(20px); }
+.toggle[aria-checked="true"]::after { transform: translateX(20px); background: var(--accent-text); }
 /* A tap target of 44 px around the 32 px switch */
 .toggle::before { content: ""; position: absolute; top: -6px; right: -6px; bottom: -6px; left: -6px; }
 /* The word beside every switch: On or Off. The page adds it (aria-hidden: the switch
@@ -651,7 +653,7 @@ b, strong { font-weight: 650; }
   padding: 0 6px;
   border-radius: 10px;
   background: var(--accent);
-  color: #fff;
+  color: var(--accent-text);
   font-size: 11px;
   font-weight: 700;
   line-height: 20px;

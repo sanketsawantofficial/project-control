@@ -681,6 +681,20 @@ impl Engine {
         });
     }
 
+    /// Help's "More on the website" (plan 6.66): the page's guide, in the browser.
+    pub fn open_guide(&self, url: String) {
+        let engine = self.clone();
+        tokio::spawn(async move {
+            let laptop = engine.inner.laptop.clone();
+            let done = tokio::task::spawn_blocking(move || laptop.open_website(&url))
+                .await
+                .unwrap_or_else(|_| Err("Windows didn't answer".into()));
+            if let Err(words) = done {
+                engine.toast(false, words);
+            }
+        });
+    }
+
     /// Settings › Download: the website's download page, in the browser.
     pub fn open_download(&self) {
         let engine = self.clone();
@@ -994,7 +1008,7 @@ impl Engine {
         view.usage.suggest(
             view.settings.profile(),
             Self::today(),
-            view.state["live"] == true,
+            crate::words::live_any(&view.state),
         )
     }
 
@@ -1912,6 +1926,7 @@ impl Engine {
         let mut auto = deck_core::autoswitch::AutoSwitch::new();
         let mut watcher = deck_core::routines::Watcher::new();
         let mut ticks: u64 = 0;
+        let checking_apps = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
         loop {
             tokio::select! {
                 _ = tokio::time::sleep(Duration::from_secs(1)) => {}
@@ -1999,6 +2014,23 @@ impl Engine {
                         }
                     });
                 }
+            }
+            // Other streaming apps (plan 6.69): vMix and Streamlabs, asked every 5 s on
+            // this PC, only once they're set up in Settings › Other apps
+            if ticks.is_multiple_of(5)
+                && ["vmix", "streamlabs"]
+                    .iter()
+                    .any(|id| settings.connections.contains_key(*id))
+                && !checking_apps.swap(true, std::sync::atomic::Ordering::AcqRel)
+            {
+                // Off the loop, so a slow or missing app never holds up the tick; one
+                // check at a time
+                let hub = hub.clone();
+                let checking = checking_apps.clone();
+                tokio::spawn(async move {
+                    hub.check_other_apps().await;
+                    checking.store(false, std::sync::atomic::Ordering::Release);
+                });
             }
             // Now playing keys (plan 6.49): the song, read every 3 s, only while the deck
             // has one. Title and artist only, and they stay on this PC and its phones.
@@ -2404,7 +2436,25 @@ impl Engine {
             if first {
                 continue; // the speed needs two readings
             }
+            // OBS's processor share and frames drawn in time, for the rings (plan 6.56)
+            let general = self
+                .inner
+                .runner
+                .call_obs("GetStats", Value::Null)
+                .await
+                .unwrap_or_default();
+            let drawn_total = general["renderTotalFrames"].as_f64().unwrap_or(0.0);
+            let drawn_late = general["renderSkippedFrames"].as_f64().unwrap_or(0.0);
             let stats = StreamStats {
+                cpu: general["cpuUsage"]
+                    .as_f64()
+                    .unwrap_or(0.0)
+                    .clamp(0.0, 100.0),
+                drawn_percent: if drawn_total > 0.0 {
+                    (100.0 - drawn_late * 100.0 / drawn_total).clamp(0.0, 100.0)
+                } else {
+                    100.0
+                },
                 kbps,
                 dropped_percent: if total > 0.0 {
                     skipped * 100.0 / total

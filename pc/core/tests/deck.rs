@@ -1348,3 +1348,59 @@ fn a_web_request_key_is_made_on_the_pc_only() {
     let step = Action::new("web.request", &[("url", "http://192.168.1.20/on")]);
     assert!(step.laptop_only(), "a phone can press it, never make it");
 }
+
+#[test]
+fn pins_are_links_old_copies_still_load_and_a_page_may_have_its_own() {
+    use deck_core::deck::Pin;
+    let key = json!({"id": "k1", "label": "Clip", "action": {"do": "replay.save"}});
+    let old_copy = json!({"label": "Old", "action": {"do": "replay.save"}});
+    let data = json!({"version": 2, "profiles": [{"name": "S", "barPer": "page",
+        "pages": [{"name": "M", "keys": [key], "bar": [{"key": "k1"}]}],
+        "bar": [{"key": "k1"}, old_copy]}]});
+    let settings = read(&data);
+    let profile = &settings.profiles[0];
+    assert!(profile.bar_per_page);
+    assert_eq!(profile.bar[0], Pin::Link("k1".into()));
+    assert!(matches!(&profile.bar[1], Pin::Key(old) if old.label == "Old"));
+    assert_eq!(profile.pages[0].bar, Some(vec![Pin::Link("k1".into())]));
+    assert_eq!(profile.bar_keys(0).len(), 1, "the page's own pins");
+    // Written back the same way
+    let again = read(&settings.to_json());
+    assert_eq!(again.profiles[0], *profile);
+    // A link to a folder stays off the bar, with a problem in words
+    let folder = json!({"id": "f1", "label": "F", "folder": [{"name": "In", "keys": []}]});
+    let data = json!({"version": 2, "profiles": [{"name": "S",
+        "pages": [{"name": "M", "keys": [folder]}], "bar": [{"key": "f1"}]}]});
+    let settings = read(&data);
+    assert!(settings.profiles[0].bar_keys(0).is_empty());
+    assert!(settings.profiles[0].bar_problems()[0].contains("folder"));
+}
+
+#[test]
+fn every_plan_template_loads_and_takes_obs_scenes_by_name() {
+    use deck_core::plan::{from_template, TEMPLATES};
+    for (name, _) in TEMPLATES {
+        let parts = from_template(name, &[]).unwrap();
+        let settings = Settings {
+            plan: parts,
+            ..Settings::default()
+        };
+        read(&settings.to_json()); // passes the deck checks
+    }
+    let night = from_template("Gaming night", &["BREAK".to_string()]).unwrap();
+    assert_eq!(night[2].scene, "BREAK");
+    assert!(from_template("Nope", &[]).is_none());
+}
+
+#[test]
+fn closed_tips_are_kept() {
+    let settings = Settings {
+        seen_tips: vec!["deck".into(), "sounds".into()],
+        ..Settings::default()
+    };
+    let back = deck_core::deck::parse(&settings.to_json())
+        .unwrap()
+        .settings;
+    assert_eq!(back.seen_tips, ["deck", "sounds"]);
+    assert!(Settings::default().to_json().get("seenTips").is_none());
+}

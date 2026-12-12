@@ -125,3 +125,33 @@ test("the PC draws corners from the theme, and Settings types no colours (plan 2
   const settings = readFileSync(join(ui, "settings.slint"), "utf8");
   assert.deepEqual(settings.match(/#[0-9a-fA-F]{6}/g) ?? [], [], "settings.slint: colours come from Theme");
 });
+
+// Spacing by role (plan 4.17): every padding and gap comes from the theme, so the same kind
+// of box has the same room everywhere. 0 and a 1 px hairline may stay; so may the few
+// offsets that line words up under an icon (36, 64) or under the window's bar (104).
+const LAYOUT_OFFSETS = new Set([36, 64, 104]);
+
+test("the PC window's padding and gaps come from the theme", () => {
+  const folder = join(ROOT, "pc", "app", "ui");
+  const raw = [];
+  for (const file of readdirSync(folder).filter((f) => f.endsWith(".slint") && f !== "theme.slint" && f !== "float.slint")) {
+    for (const [line, value] of read("pc", "app", "ui", file).matchAll(/^\s*(?:padding(?:-left|-right|-top|-bottom)?|spacing)\s*:([^;\n]*);/gm)) {
+      for (const [, n] of value.matchAll(/(?<![\w.-])(\d+)px\b/g)) {
+        if (Number(n) > 1 && !LAYOUT_OFFSETS.has(Number(n))) raw.push(`${file}: ${line.trim()}`);
+      }
+    }
+  }
+  assert.deepEqual(raw, [], "use Theme.space-… or a role (Theme.pad-card, Theme.gap-row, …)");
+});
+
+test("the phone's padding and gaps come from Space", () => {
+  const folder = join(ROOT, "phone/shared/src/commonMain/kotlin/dev/projectcontrol/deck/ui");
+  const raw = [];
+  for (const file of readdirSync(folder).filter((f) => f.endsWith(".kt") && f !== "Tokens.kt")) {
+    const text = read("phone/shared/src/commonMain/kotlin/dev/projectcontrol/deck/ui", file);
+    for (const [call, args] of text.matchAll(/\b(?:padding|spacedBy)\(([^()]*)\)/g)) {
+      for (const [, n] of args.matchAll(/(?<![\w.])(\d+)\.dp\b/g)) if (Number(n) > 1) raw.push(`${file}: ${call}`);
+    }
+  }
+  assert.deepEqual(raw, [], "use Space.x…");
+});

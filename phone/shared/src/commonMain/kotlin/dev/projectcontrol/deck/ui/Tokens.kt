@@ -54,3 +54,10 @@ object Motion {
 
 /** The smallest tap target. */
 val TapTarget = 44.dp
+
+/**
+ * Corners follow padding (owner, 12 Dec; plan 4.17): a box `gap` in from the edge of a
+ * rounded box gets the outer corner minus the gap, so both curves run side by side.
+ */
+fun nested(outer: androidx.compose.ui.unit.Dp, gap: androidx.compose.ui.unit.Dp): RoundedCornerShape =
+    RoundedCornerShape(maxOf(2.dp, outer - gap))
