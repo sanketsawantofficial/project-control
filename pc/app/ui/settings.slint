@@ -2,7 +2,7 @@
 // the check before going live are free, always.
 import { ScrollView } from "std-widgets.slint";
 import { Theme, Icons } from "theme.slint";
-import { TextField, Select, Switch, Slider } from "controls.slint";
+import { TextField, Select, Switch, Slider, Segmented } from "controls.slint";
 import { Icon, Dot, Chip, Button, LinkButton, InfoButton, TipBox, Strong, Body, Hint, Subheading, Caption, Label, PageHeading, Muted } from "parts.slint";
 
 export struct StepItem {
@@ -75,6 +75,13 @@ export struct FinerSwitch {
     on: bool,
 }
 
+// One square of Your own colour's grid (plan 4.31): its colour, hue and shade
+export struct OwnCell {
+    colour: color,
+    hue: int,
+    light: int,
+}
+
 // A product module with its big switch (plan 6.35); Core and Safety are locked on
 export struct ModuleCard {
     id: string,
@@ -127,6 +134,9 @@ export struct SettingsModel {
     // The picker (plan 4.31): the real colours along the range, the one in use as #RRGGBB
     own-colours: [color],
     own-hex: string,
+    // The grid: nine hues across, six shades down, every one readable (plan 4.31)
+    own-grid: [OwnCell],
+    accent-light: int,
     look-on-phones: bool,
     glow: bool,
     look-cards: [LookCard],
@@ -576,16 +586,61 @@ component OwnColour inherits VerticalLayout {
     in property <SettingsModel> model;
     callback set-hue(float);
     callback set-hex(string);
+    callback set-shade(int, int);
+    // Grid first, like the colour pickers people know; Spectrum for the fine slider
+    property <int> way: 0;
     padding-top: Theme.space-3;
     padding-bottom: Theme.space-3;
     spacing: Theme.space-3;
-    Text {
-        text: "Your own colour";
-        color: Theme.text;
-        font-weight: 600;
+    HorizontalLayout {
+        spacing: Theme.space-3;
+        Text {
+            text: "Your own colour";
+            color: Theme.text;
+            font-weight: 600;
+            vertical-alignment: center;
+            horizontal-stretch: 1;
+        }
+        Segmented {
+            width: 220px;
+            label: "How to pick";
+            choices: ["Grid", "Spectrum"];
+            picked: root.way;
+            pick(i) => { root.way = i; }
+        }
+    }
+    // The grid: hues across, shades down; the one in use ringed with a tick
+    if root.way == 0: VerticalLayout {
+        spacing: Theme.space-1;
+        for row in 6: HorizontalLayout {
+            height: 32px;
+            spacing: Theme.space-1;
+            for column in 9: Rectangle {
+                property <OwnCell> cell: root.model.own-grid[row * 9 + column];
+                property <bool> here: self.cell.hue == round(root.model.accent-hue) && (self.cell.light == root.model.accent-light || (root.model.accent-light == 0 && row == 0));
+                horizontal-stretch: 1;
+                border-radius: Theme.radius-xs;
+                background: self.cell.colour;
+                border-width: self.here ? 2px : 0px;
+                border-color: Theme.text;
+                accessible-role: button;
+                accessible-label: "Colour, column " + (column + 1) + ", shade " + (row + 1) + (self.here ? ", in use" : "");
+                accessible-action-default => { root.set-shade(self.cell.hue, self.cell.light); }
+                if self.here: Icon {
+                    path: Icons.check;
+                    size: 14px;
+                    color: Theme.on-solid;
+                    stroke: 2.4px;
+                }
+                TouchArea {
+                    mouse-cursor: pointer;
+                    clicked => { root.set-shade(parent.cell.hue, parent.cell.light); }
+                }
+            }
+        }
     }
     // The strip: each part a colour; click one to take it
-    HorizontalLayout {
+    if root.way == 1: HorizontalLayout {
         height: 36px;
         spacing: Theme.space-1;
         for colour[i] in root.model.own-colours: Rectangle {
@@ -610,7 +665,7 @@ component OwnColour inherits VerticalLayout {
             }
         }
     }
-    Slider {
+    if root.way == 1: Slider {
         minimum: 175;
         maximum: 335;
         value: root.model.accent-hue;
@@ -989,6 +1044,7 @@ export component SettingsScreen inherits Rectangle {
     callback set-key-style(string);
     callback set-accent-hue(float);
     callback set-accent-hex(string);
+    callback set-accent-shade(int, int);
     callback set-look-on-phones(bool);
     callback set-glow(bool);
     callback set-text-size(int);
@@ -1987,6 +2043,7 @@ export component SettingsScreen inherits Rectangle {
                     model: root.model;
                     set-hue(hue) => { root.set-accent-hue(hue); }
                     set-hex(text) => { root.set-accent-hex(text); }
+                    set-shade(hue, light) => { root.set-accent-shade(hue, light); }
                 }
                 Line { }
                 Row {

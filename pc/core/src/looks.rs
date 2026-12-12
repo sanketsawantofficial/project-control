@@ -550,9 +550,43 @@ pub fn hsl(h: f64, s: f64, l: f64) -> Rgb {
 /// design's lightness and steps darker until white words read on every fill (4.5 to 1),
 /// and the link lighter until it reads on the darkest background (7 to 1).
 pub fn own_accent(hue: f64) -> (Accent, bool) {
+    own_accent_at(hue, 0)
+}
+
+/// The lightness "Your own" starts from when none is picked, as a percentage.
+pub const OWN_LIGHT: u8 = 62;
+
+/// The shades the grid offers for a hue (plan 4.31): from the lightest that white words
+/// read on, five steps darker, as percentages. Every one is readable as it is.
+pub fn own_shades(hue: f64) -> [u8; 6] {
+    let top = own_lightness(hue, OWN_LIGHT);
+    // Even steps down, at most 4 apart, so the darkest still has colour
+    let step = ((top.max(20) - 15) / 5).clamp(1, 4);
+    [0, 1, 2, 3, 4, 5].map(|i| top - i * step)
+}
+
+fn own_lightness(hue: f64, start: u8) -> u8 {
+    let reads = |rgb: Rgb| contrast(0xFFFFFF, rgb) >= 4.5;
+    let hue = hue.clamp(OWN_HUES.0, OWN_HUES.1);
+    let mut l = f64::from(start) / 100.0;
+    while l > 0.2 && !(reads(hsl(hue, 0.75, l + 0.08)) && reads(hsl(hue, 0.75, l + 0.04))) {
+        l -= 0.01;
+    }
+    // Down, never up: a rounded-up shade could miss the mark
+    (l * 100.0 + 1e-6).floor() as u8
+}
+
+/// "Your own" at a picked lightness (a percentage; 0 for the first choice), darkened
+/// until white words read on it.
+pub fn own_accent_at(hue: f64, light: u8) -> (Accent, bool) {
     let hue = hue.clamp(OWN_HUES.0, OWN_HUES.1);
     let reads = |rgb: Rgb| contrast(0xFFFFFF, rgb) >= 4.5;
-    let mut l: f64 = 0.62;
+    let start = if light == 0 {
+        OWN_LIGHT
+    } else {
+        light.clamp(10, 80)
+    };
+    let mut l: f64 = f64::from(start) / 100.0;
     let mut darkened = false;
     while l > 0.2 && !(reads(hsl(hue, 0.75, l + 0.08)) && reads(hsl(hue, 0.75, l + 0.04))) {
         l -= 0.01;
@@ -596,9 +630,9 @@ pub fn own_accent(hue: f64) -> (Accent, bool) {
 
 /// The accent the settings ask for: one of the three, or "Your own" from its hue, with
 /// whether the guard darkened it.
-pub fn accent_for(id: &str, hue: u16) -> (Accent, bool) {
+pub fn accent_for(id: &str, hue: u16, light: u8) -> (Accent, bool) {
     if id == "custom" {
-        own_accent(f64::from(hue))
+        own_accent_at(f64::from(hue), light)
     } else {
         (*accent(id), false)
     }

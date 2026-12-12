@@ -275,7 +275,7 @@ What can be undone happens at once: removing a key, several keys, a page or a de
 
 ## Your own colour (plan 4.31)
 
-A strip of the colours it can be (red and green are kept for live and on, so the strip runs from teal through blue and purple to pink), a fine slider under it, the colour's code to type or paste, and a preview of a main button and a link in it. When the guard darkens it, it says so plainly: "Made a little darker so white words on it stay readable".
+Two ways to pick, like the colour pickers people know (owner's sample, 12 Dec): **Grid**, the first, nine hues across (red and green are kept for live and on, so it runs from teal through blue and purple to pink) and six shades down, each shade one white words read on as it is; and **Spectrum**, a strip of the hues with a fine slider under it. Under both: the colour's code to type or paste, and a preview of a main button and a link in it. When the guard darkens it, it says so plainly: "Made a little darker so white words on it stay readable".
 
 ## Parts
 

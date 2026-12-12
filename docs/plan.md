@@ -511,6 +511,7 @@ The owner's wishes, oldest first, and the item each became.
 | 12 Dec | Deck page look: good to use, but improve it overall | 6.97 |
 | 12 Dec | Pop-up header (Keep running?) not neat: make it good and proper | 4.33 |
 | 12 Dec | Website hero: the laptop and phone picture first, the words below (said again) | 3.7 |
+| 12 Dec | Colour picker like the sample: a grid of colours with tabs | 4.31 (done in it: Grid and Spectrum) |
 | 12 Dec | Settings › Modules: a line from under the module icon down to its parts, like a tree | 4.25 |
 | 12 Dec | The order of things across the app isn't right: put everything in a neat, correct order; rearrange and fix whatever the whole app needs | 4.26 |
 | 12 Dec | Improve the About page more; a sign-off like "Made with the love of the universe" | 6.82 |
