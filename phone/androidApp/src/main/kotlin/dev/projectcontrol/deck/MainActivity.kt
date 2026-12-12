@@ -42,7 +42,8 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        // Light icons on the Midnight background, behind the status and navigation bars
+        // Light icons on the Midnight background, behind the status and navigation bars;
+        // PhoneApp turns them dark when the phone shows Light (plan 4.20)
         val bars = SystemBarStyle.dark(Color.TRANSPARENT)
         enableEdgeToEdge(statusBarStyle = bars, navigationBarStyle = bars)
         super.onCreate(savedInstanceState)
@@ -196,6 +197,16 @@ class MainActivity : ComponentActivity() {
         // Look › Text size scales every word on top of the phone's own font size
         val density = androidx.compose.ui.platform.LocalDensity.current
         val scaled = androidx.compose.ui.unit.Density(density.density, density.fontScale * phone.textSize / 100f)
+        // Light or dark (plan 4.20): System follows the phone's own dark theme. The bars'
+        // icons turn dark on Light so the clock and battery stay readable
+        val day = dev.projectcontrol.deck.ui.dayNow(phone.options.theme, dev.projectcontrol.deck.ui.phoneIsDark())
+        androidx.compose.runtime.SideEffect { dev.projectcontrol.deck.ui.Midnight.useDay(day) }
+        androidx.compose.runtime.LaunchedEffect(day) {
+            val bars = androidx.core.view.WindowCompat.getInsetsController(window, window.decorView)
+            bars.isAppearanceLightStatusBars = day
+            bars.isAppearanceLightNavigationBars = day
+            window.decorView.setBackgroundColor(if (day) 0xFFF2F2F7.toInt() else 0xFF0A0912.toInt())
+        }
         val moving = dev.projectcontrol.deck.ui.effectsOn(phone.effects, weakPhone(), reducedMotion())
         androidx.compose.runtime.CompositionLocalProvider(
             dev.projectcontrol.deck.ui.LocalLanguage provides phone.language,

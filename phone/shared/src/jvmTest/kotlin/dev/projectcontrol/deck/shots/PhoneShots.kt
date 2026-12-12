@@ -131,6 +131,17 @@ class PhoneShots {
         dev.projectcontrol.deck.ui.Midnight.follow(null)
     }
 
+    /** Light (plan 4.20): the deck and pairing on the Light look. */
+    @Test
+    fun light() {
+        dev.projectcontrol.deck.ui.Midnight.useDay(true)
+        try {
+            shoot("small-light") { DeckScreen(deck, live, onPress = {}, onPanic = {}) }
+        } finally {
+            dev.projectcontrol.deck.ui.Midnight.useDay(false)
+        }
+    }
+
     @Test
     fun screens() {
         // The name from product.toml, never typed

@@ -1,0 +1,48 @@
+/* Light or dark (plan 4.20): the browser's own setting, or the visitor's choice, kept on
+   this device only (localStorage, never sent anywhere). Loaded in the head so the page
+   never flashes the wrong colours. Without this file the page stays dark. */
+(function () {
+  'use strict';
+  var KEY = 'theme';
+  var root = document.documentElement;
+  var query = window.matchMedia ? window.matchMedia('(prefers-color-scheme: light)') : null;
+  var chosen = function () {
+    try { var c = localStorage.getItem(KEY); return c === 'light' || c === 'dark' ? c : 'system'; } catch (e) { return 'system'; }
+  };
+  var apply = function () {
+    var c = chosen();
+    var light = c === 'light' || (c === 'system' && query && query.matches);
+    root.setAttribute('data-theme', light ? 'light' : 'dark');
+    var buttons = document.querySelectorAll('.theme-switch button');
+    for (var i = 0; i < buttons.length; i++) {
+      buttons[i].setAttribute('aria-pressed', buttons[i].getAttribute('data-choice') === c ? 'true' : 'false');
+    }
+  };
+  apply();
+  if (query && query.addEventListener) query.addEventListener('change', apply);
+
+  // The switch goes in the footer: three choices, the one in use pressed
+  document.addEventListener('DOMContentLoaded', function () {
+    var foot = document.querySelector('.foot');
+    if (!foot) return;
+    var group = document.createElement('div');
+    group.className = 'theme-switch';
+    group.setAttribute('role', 'group');
+    group.setAttribute('aria-label', 'Colours');
+    [['system', 'System'], ['light', 'Light'], ['dark', 'Dark']].forEach(function (pair) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.setAttribute('data-choice', pair[0]);
+      b.textContent = pair[1];
+      b.addEventListener('click', function () {
+        try {
+          if (pair[0] === 'system') localStorage.removeItem(KEY); else localStorage.setItem(KEY, pair[0]);
+        } catch (e) { /* storage off: this page only */ root.setAttribute('data-theme', pair[0] === 'light' ? 'light' : 'dark'); }
+        apply();
+      });
+      group.appendChild(b);
+    });
+    foot.appendChild(group);
+    apply();
+  });
+})();

@@ -796,7 +796,11 @@ fun DeckScreen(
             Row(Modifier.padding(top = Space.x1, bottom = Space.x3).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Space.x2)) { content() }
 
         if (settingsTab == "Look") {
-        LookSection("Keys", first = true)
+        LookSection("Colours", first = true)
+        Label("Light or dark: System follows the phone")
+        Chips { Theme.entries.forEach { each -> Chip(each.words, each == options.theme) { onOptions(options.copy(theme = each)) } } }
+
+        LookSection("Keys")
         Label("Key size")
         Chips { KeySize.entries.forEach { size -> Chip(size.words, size == keySize) { onKeySize(size) } } }
         Switch("Show words on keys and the bar", options.barWords) { onOptions(options.copy(barWords = it)) }

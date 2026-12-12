@@ -1166,15 +1166,20 @@ fn settings_model(view: &View) -> SettingsModel {
         key_style: crate::looks::key_style_words(&settings.key_style).into(),
         look_on_phones: settings.look_on_phones,
         windows_bar: settings.windows_bar,
-        // AMOLED, Light and Dark only (owner, 11 Dec)
+        // System first (plan 4.20), then AMOLED, Light and Dark (owner, 11 Dec)
         look_cards: model({
             let rgb = |c: crate::looks::Rgb| slint::Color::from_argb_encoded(0xFF00_0000 | c);
-            crate::looks::SHOWN_LOOKS
-                .iter()
+            std::iter::once("system")
+                .chain(crate::looks::SHOWN_LOOKS)
                 .map(|id| {
-                    let look = crate::looks::look(id);
+                    let look = crate::looks::resolve(id, false);
                     LookCard {
-                        name: look.name.into(),
+                        name: if id == "system" {
+                            "System".into()
+                        } else {
+                            look.name.into()
+                        },
+                        system: id == "system",
                         bg: rgb(look.bg),
                         side: rgb(look.sidebar.0),
                         card: rgb(look.card.0),

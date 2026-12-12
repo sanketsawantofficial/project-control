@@ -624,3 +624,88 @@ details.docs-menu { border: 0; border-radius: 0; background: none; }
 .helped-row button:active { transform: scale(.97); }
 .top-links a:focus-visible, .foot-col a:focus-visible, .guide-nav a:focus-visible, .docs-nav a:focus-visible, .legal-nav a:focus-visible, .doc-card:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 6px; }
 button:disabled, button[aria-disabled="true"], a[aria-disabled="true"] { opacity: .45; cursor: default; pointer-events: none; }
+
+/* ---- Light (plan 4.20): the PC's Light look (pc/core/src/looks.rs, daylight). theme.js
+   sets data-theme from the browser's setting or the visitor's choice. The phone and laptop
+   pictures stay dark: they show the apps as they are. ---- */
+:root[data-theme="light"], [data-theme="light"] body {
+  color-scheme: light;
+  --bg: #F2F2F7;
+  --bg-2: #EBEBF0;
+  --sunken: #EBEBF0;
+  --glow-a: rgba(247, 147, 30, .12);
+  --glow-b: rgba(191, 74, 11, .05);
+  --glow-top: #FBEADB;
+  --surface-1: #FFFFFF;
+  --surface-2: #F7F7FA;
+  --surface-3: #ECECF1;
+  --surface-top: rgba(255, 255, 255, .9);
+  --key-top: #FFFFFF;
+  --key-bottom: #F3F3F7;
+  --line: #E0E0E6;
+  --line-2: #D4D4DC;
+  --line-strong: #85858D;
+  --text: #1C1C1E;
+  --text-2: #48484E;
+  --text-3: #66666C;
+  --selected: #E5E5EA;
+  --scrim: rgba(20, 20, 24, .45);
+  --inverse-bg: #1C1C1E;
+  --inverse-text: #F5F5F7;
+  --safety: #7A4100;
+  --safety-soft: rgba(247, 147, 30, .14);
+  --accent-soft: rgba(247, 147, 30, .16);
+  --accent-line: #E3B07A;
+  --link: #8A4A00;
+  --focus: #8A4A00;
+  --live-text: #B42A30;
+  --live-soft: rgba(229, 72, 77, .12);
+  --live-line: #F0C2C4;
+  --ok-text: #1F7A4D;
+  --ok-soft: rgba(51, 192, 138, .14);
+  --ok-line: #B5DEC8;
+  --danger-text: #B42A30;
+  --danger-soft: rgba(229, 72, 77, .12);
+  --warn-text: #8A5A00;
+  --warn-soft: rgba(245, 184, 61, .18);
+  --warn-line: #E8D29A;
+  /* Orange words (the headline's accent, the counts) darkened to read 3 to 1 or more as large text */
+  --brand: linear-gradient(135deg, #C26600 0%, #AD5200 50%, #9C4200 100%);
+}
+[data-theme="light"] .doc-card small { color: var(--ok-text); }
+[data-theme="light"] body { background: var(--bg); background-image: radial-gradient(900px 420px at 50% -120px, rgba(247, 147, 30, .14), transparent 70%); }
+[data-theme="light"] .top { background: rgba(255, 255, 255, .72); }
+[data-theme="light"] .top.scrolled { background: rgba(255, 255, 255, .92); box-shadow: 0 10px 30px rgba(20, 20, 24, .08); }
+[data-theme="light"] .docs-body p, [data-theme="light"] .docs-body li { color: #2C2C30; }
+[data-theme="light"] .doodle { stroke: rgba(28, 28, 30, .86); }
+[data-theme="light"] .value-icon.purple { color: #8436B0; }
+[data-theme="light"] .foot-band { background: linear-gradient(180deg, rgba(20, 20, 24, .02), transparent); }
+[data-theme="light"] .window { box-shadow: 0 30px 60px -30px rgba(20, 20, 24, .35); }
+/* The pictures of the apps keep the dark look they have */
+[data-theme="light"] .device, [data-theme="light"] .try-phone, [data-theme="light"] .try-stream {
+  color-scheme: dark;
+  --surface-1: #0F0F10;
+  --surface-2: #161618;
+  --surface-3: #1F1F22;
+  --key-top: #1C1C1F;
+  --key-bottom: #161618;
+  --line: #1C1C1F;
+  --line-2: #2A2A2E;
+  --line-strong: #6E6E76;
+  --text: #F5F5F7;
+  --text-2: #A1A1A8;
+  --text-3: #8E8E96;
+  --selected: #28282C;
+  --link: #FFB870;
+  --live-text: #FF9B96;
+  --ok-text: #74E3B2;
+  --accent-line: #7A4A12;
+  color: var(--text);
+}
+
+/* The colours switch in the footer: three choices, the one in use pressed */
+.theme-switch { display: inline-flex; gap: 2px; padding: 3px; border: 1px solid var(--line-2); border-radius: var(--radius-pill); }
+.theme-switch button { min-height: 44px; min-width: 44px; padding: 0 var(--space-3); border: 0; border-radius: var(--radius-pill); background: transparent; color: var(--text-2); font: inherit; font-size: var(--type-label); cursor: pointer; }
+.theme-switch button:hover { color: var(--text); }
+.theme-switch button[aria-pressed="true"] { background: var(--selected); color: var(--text); font-weight: 600; }
+.theme-switch button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }

@@ -45,6 +45,8 @@ export struct UseChoice {
 // A look as a small picture of a window in its colours (plan 6.9)
 export struct LookCard {
     name: string,
+    // System: half this look, half the light one (plan 4.20)
+    system: bool,
     bg: color,
     side: color,
     card: color,
@@ -446,6 +448,8 @@ component ModuleTile inherits Rectangle {
 // A look as a small window in its own colours; the picked one ringed with a tick (plan 6.9)
 component LookTile inherits Rectangle {
     in property <LookCard> look;
+    // The light look, for System's right half
+    in property <LookCard> day;
     in property <bool> picked;
     callback pick();
     // A square (owner, 12 Dec): the grid sets the width, the height follows
@@ -486,6 +490,25 @@ component LookTile inherits Rectangle {
             Rectangle { x: 8px; y: 9px; width: 46%; height: 5px; border-radius: Theme.radius-xs; background: root.look.text; }
             Rectangle { x: 8px; y: 20px; width: 64%; height: 4px; border-radius: self.height / 2; background: root.look.muted; }
             Rectangle { x: 8px; y: 30px; width: 22%; height: 8px; border-radius: Theme.radius-xs; background: Theme.accent; }
+        }
+        // System: the right half in the light look, split down the middle
+        if root.look.system: Rectangle {
+            x: parent.width / 2;
+            width: parent.width / 2;
+            height: parent.height;
+            clip: true;
+            background: root.day.bg;
+            Rectangle {
+                x: parent.width * 2 * 0.26 + 8px - parent.width;
+                y: 10px;
+                width: parent.width * 2 * 0.74 - 16px;
+                height: parent.height - 20px;
+                border-radius: Theme.radius-xs;
+                background: root.day.card;
+                Rectangle { x: 8px; y: 9px; width: 46%; height: 5px; border-radius: Theme.radius-xs; background: root.day.text; }
+                Rectangle { x: 8px; y: 20px; width: 64%; height: 4px; border-radius: self.height / 2; background: root.day.muted; }
+                Rectangle { x: 8px; y: 30px; width: 22%; height: 8px; border-radius: Theme.radius-xs; background: Theme.accent; }
+            }
         }
     }
     HorizontalLayout {
@@ -1803,6 +1826,8 @@ export component SettingsScreen inherits Rectangle {
                         y: floor(index / looks.across) * (looks.tile + Theme.gap-row);
                         width: looks.tile;
                         look: look;
+                        // The light look is the third card: System, AMOLED Black, Light, Dark
+                        day: root.model.look-cards[2];
                         picked: look.name == root.model.look;
                         pick => { root.set-look(look.name); }
                     }

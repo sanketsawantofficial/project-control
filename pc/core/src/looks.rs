@@ -367,9 +367,8 @@ pub fn link_for(look: &Look, accent: &Accent) -> Rgb {
     link
 }
 
-/// The look with this id, or the default (the first, AMOLED Black).
-/// The look a new install starts with.
-pub const DEFAULT_LOOK: &str = "amoled";
+/// The look a new install starts with: System, light or dark as Windows is (plan 4.20).
+pub const DEFAULT_LOOK: &str = "system";
 
 /// The looks Settings shows as tiles (plan 6.27), after System; older looks still work.
 pub const SHOWN_LOOKS: [&str; 3] = ["amoled", "daylight", "graphite"];

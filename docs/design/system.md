@@ -56,7 +56,7 @@ Chosen in Settings › Look on the PC. With "Use on phones too" on, phones take 
 | **Midnight** | Deep violet-black, the start | Yes (the phone's own) |
 | **Graphite** | Neutral grey | Surfaces and accent |
 | **Deep sea** | Dark blue | Surfaces and accent |
-| **Daylight** | Light grey and white, for bright rooms. Status words go darker so they still read, links are worked out per accent | Accent only; the phone stays dark |
+| **Daylight** | Light grey and white, for bright rooms. Status words go darker so they still read, links are worked out per accent | Accent only; the phone has its own Light (below) |
 | **Neon Coast** | A special look: dark teal with a sunset-pink accent, for evening streams. Picking it picks its accent, Coast pink; any accent can be chosen after | Surfaces and accent |
 
 A new special look is a set: its own surfaces and, if it needs one, its own accent. It must pass the same contrast tests, keep red, green and amber, and use an original name, never another game's or brand's.
@@ -100,6 +100,8 @@ Each kind of words has one role (plan 2.6), listed in `tokens.json` under `text`
 | `Caption` | `caption` | caption, text-3 | The smallest words |
 
 On the PC a role is a component that inherits `Text`, so `Hint { text: "…"; wrap: word-wrap; }` takes every other property. On the phone add to one with `copy()`: `TextRole.mutedL.copy(lineHeight = 24.sp)`. Corners on the phone are `Shapes.s`, `Shapes.m` and `Shapes.l`. On the website, every page's head and brand come from `src/components/PageHead.astro` and `Brand.astro`.
+
+Light, dark or System (plan 4.20): the PC, the phone and the website each offer System (the default: follows Windows, Android or the browser, and changes when it does), Light or Dark. On the PC, System picks Daylight or AMOLED Black. The phone's choice is in Settings › Look › Colours; its Light uses Daylight's surfaces and status words, keeps the PC's accent and key style, darkens links until they read 7 to 1 and key colours until they read on a key, and turns the phone's bar icons dark. The website follows the browser, with a System / Light / Dark switch in the footer kept on that device only (`theme.js`, never sent anywhere); without scripts it stays dark. The pictures of the apps on the website stay dark.
 
 Fonts (plan 4.19): IBM Plex Sans for words and IBM Plex Mono for timers, the same on the PC app, the phone app and the website. They ship with each (the website serves its own copy, never from a font service). Words Plex has no letters for, like Hindi, fall back to the device's font. Instagram Sans was looked at and ruled out: Meta offers no licence to use it outside Instagram. Sentence case everywhere, never all capitals. A line of body text stays under about 80 characters.
 
