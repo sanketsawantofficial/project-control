@@ -7,3 +7,7 @@ VERSION = "0.72.0"
 DATA_FOLDER = "project-control"
 # The download website
 WEBSITE = "https://krez-control.netlify.app"
+# Who makes it: shown in About, the website's footer and Windows' list of installed apps
+PUBLISHER = "Imarjja"
+# The phone app's id on Android (letters, digits and dots only: no dashes)
+APP_ID = "com.imarjja.krezcontrol"

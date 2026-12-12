@@ -1126,6 +1126,7 @@ export component AppWindow inherits Window {
     icon: @image-url("images/app.png");
     in property <string> app-name;
     in property <string> version;
+    in property <string> publisher;
     in property <string> website;
     in-out property <string> page: "home";
     in property <Side> side: {
@@ -2087,6 +2088,7 @@ export component AppWindow inherits Window {
                 vertical-stretch: 1;
                 app-name: root.app-name;
                 version: root.version;
+                publisher: root.publisher;
                 website: root.website;
             }
         }

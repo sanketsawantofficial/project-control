@@ -32,3 +32,5 @@ pub const APP_NAME: &str = env!("DECK_APP_NAME");
 pub const VERSION: &str = env!("DECK_VERSION");
 /// The download website.
 pub const WEBSITE: &str = env!("DECK_WEBSITE");
+/// Who makes it (plan 8.7).
+pub const PUBLISHER: &str = env!("DECK_PUBLISHER");

@@ -34,6 +34,7 @@ component Promise {
 export component AboutScreen inherits Rectangle {
     in property <string> app-name;
     in property <string> version;
+    in property <string> publisher;
     in property <string> website;
     accessible-role: main;
     accessible-label: "About";
@@ -65,7 +66,7 @@ export component AboutScreen inherits Rectangle {
                     help: false;
                 }
                 Muted {
-                    text: "Version " + root.version + ". A control deck for streaming and work, with a safety net. Works with OBS Studio.";
+                    text: "Version " + root.version + ", by " + root.publisher + ". A control deck for streaming and work, with a safety net. Works with OBS Studio.";
                     wrap: word-wrap;
                 }
             }

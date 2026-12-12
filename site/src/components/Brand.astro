@@ -1,6 +1,7 @@
 ---
 // The mark and the name (plan 2.6): 32 px in the top bar, 24 px with the version in the footer.
 import { build } from "../lib/build";
+import { PUBLISHER } from "../lib/product";
 
 interface Props {
   root?: string;
@@ -17,4 +18,4 @@ const src = `${root}logo.svg`;
   ? <a class="brand" href={href}><img src={src} alt="" width={size} height={size}><span>{build.name}</span></a>
   : <div class="brand">{owner
       ? <a class="quiet-link" href={build.owner} rel="nofollow" tabindex="-1" aria-hidden="true"><img src={src} alt="" width={size} height={size}></a>
-      : <img src={src} alt="" width={size} height={size}>}<span>{build.name} {build.version}</span></div>}
+      : <img src={src} alt="" width={size} height={size}>}<span>{build.name} {build.version}</span><span class="brand-by">by {PUBLISHER}</span></div>}

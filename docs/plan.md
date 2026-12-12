@@ -2,7 +2,7 @@
 
 Everything the owner asked for, once each, in the order we build it. Every item has a number (phase.item) that stays the same, so "do 4.2" always means the same thing. New wishes get the next free number in the phase they belong to; the Inbox at the end records who asked and when.
 
-**Now:** the 12 Dec night list below, batch 2 (8.7, who makes it). Batch 1 is done. The owner tries 0.72.0: 8.2, 8.4, 8.5.
+**Now:** the 12 Dec night list below, batch 3 (the shared look: 4.19 font first). Batches 1 and 2 are done. The owner tries 0.72.0: 8.2, 8.4, 8.5.
 
 **Order of phases:** 1, 2, 4, 9, 5, 6, 7; 3 with the next major release; 8 when the owner tries it.
 
@@ -41,7 +41,7 @@ Everything the owner asked for after 0.72.0, and Claude's own ideas (owner: "do 
 | Order | Batch | Items | Whose | State |
 | --- | --- | --- | --- | --- |
 | 1 | Fixes to 0.72.0 | 6.79 Add a step in Panic; 6.76 phone settings close by themselves, two columns; 4.23 cropped glow; 6.81 the page help ? | Owner | Done (12 Dec) |
-| 2 | Who makes it | 8.7 Imarjja and com.imarjja.krezcontrol (the phone app reinstalls once) | Owner | To do |
+| 2 | Who makes it | 8.7 Imarjja and com.imarjja.krezcontrol (the phone app reinstalls once) | Owner | Done (12 Dec) |
 | 3 | Shared look | 4.19 one font; 4.20 light, dark or system; 4.21 better inputs; 4.22 shortcut key caps; 4.25 sub-settings as a tree; 4.30 one toolbar layout | Owner | To do |
 | 4 | Words and order | 4.24 and 4.27 wording; 4.26 order: tables shown to the owner first, code after the owner's yes | Owner | To do |
 | 5 | Pages | 6.77 Sounds top; 6.80 the bar in Normal view; 6.78 any key on the bar; 6.82 About with the sign-off; 6.83 starter examples; 6.84 undo in Edit deck; 6.85 window size kept; 6.89 Panic edited as a key; 6.90 Panels removed | Owner, Claude | To do |
@@ -308,7 +308,7 @@ The owner (10 Dec): it is a control app for work, editing, streaming, gaming and
 | 8.5 | Measured on the laptop and the Asus: CPU and memory while streaming, tap to OBS, Panic to hidden (`spikes/RESULTS.md`) | Waits: owner |
 | 8.3 | After each release, on real hardware: motion is smooth; under 2% CPU while switching pages during a test stream; no stutter on the Asus; everything works with Reduce motion and Effects › Light. Results in `spikes/RESULTS.md` | Each release |
 | 8.6 | **What the app still needs before production** (owner, 12 Dec) | Done (12 Dec): [production.md](production.md); its Missing rows are the next work, its Owner rows are 8.2, 8.4 and 8.5 |
-| 8.7 | **Imarjja as the maker, and our own app ID** (owner, 12 Dec): the product is made by Imarjja (the organisation; the owner works under it as an individual developer, and the owner's own name is not shown). Add `PUBLISHER = "Imarjja"` and `APP_ID = "com.imarjja.krezcontrol"` to product.toml (Android IDs can't hold a dash, so not krez-control), read by every build: the Android app's applicationId (today `dev.projectcontrol.deck`), the Windows installer's Publisher (shown in Windows' installed apps; today the product name) and the PC app's Windows app ID, the About pages ("by Imarjja", 6.82), the website footer ("© Imarjja") and the legal pages. Warn first: a new Android ID installs as a new app beside the old one, so the old one is uninstalled and the phone paired again once; the installer's AppId GUID never changes, so the PC updates in place. The Kotlin package names inside the code can stay. A line in decisions.md | To do (waits for the owner's start) |
+| 8.7 | **Imarjja as the maker, and our own app ID** (owner, 12 Dec): the product is made by Imarjja (the organisation; the owner works under it as an individual developer, and the owner's own name is not shown). Add `PUBLISHER = "Imarjja"` and `APP_ID = "com.imarjja.krezcontrol"` to product.toml (Android IDs can't hold a dash, so not krez-control), read by every build: the Android app's applicationId (today `dev.projectcontrol.deck`), the Windows installer's Publisher (shown in Windows' installed apps; today the product name) and the PC app's Windows app ID, the About pages ("by Imarjja", 6.82), the website footer ("© Imarjja") and the legal pages. Warn first: a new Android ID installs as a new app beside the old one, so the old one is uninstalled and the phone paired again once; the installer's AppId GUID never changes, so the PC updates in place. The Kotlin package names inside the code can stay. A line in decisions.md | Done (12 Dec): PUBLISHER and APP_ID in product.toml; the phone app's id, the installer's publisher, About on the PC and every website footer read them. The phone's About waits for 6.82; the PC sets no Windows app id today, so none to change |
 | 8.8 | **Our own Android release key** (Claude, 12 Dec): the build signs with a release key from GitHub secrets when it is there and says so; the owner makes the key once (steps written) and adds it as a secret. Today: a test key | To do |
 | 8.9 | **security.txt** (Claude, 12 Dec): `/.well-known/security.txt` on the website saying how to report a security problem, with an expiry date and a test that it is there | To do |
 | 8.10 | **Pictures that catch surprises** (Claude, 12 Dec): `npm run pc-shots` and `phone-shots` compare each new picture with the last and list the screens that changed, so a change like the cropped glow is seen before release | To do |

@@ -19,6 +19,7 @@ export default defineConfig({
     define: {
       __APP_NAME__: JSON.stringify(value("APP_NAME")),
       __APP_VERSION__: JSON.stringify(value("VERSION")),
+      __APP_PUBLISHER__: JSON.stringify(value("PUBLISHER")),
     },
   },
 });

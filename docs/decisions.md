@@ -19,6 +19,10 @@ From the review of 15 November 2026; on hold until there is a working product (C
 
 Decisions up to 22 November 2026, from the first app, are in [decisions-archive.md](decisions-archive.md).
 
+## 12 December 2026: Imarjja makes it, and the phone app's own id (plan 8.7)
+
+The owner works under **Imarjja**, the organisation shown as the maker: About on the PC ("by Imarjja"), the website's footer and Windows' list of installed apps. The owner's own name is never shown. The phone app's id becomes `com.imarjja.krezcontrol` (was `dev.projectcontrol.deck`; Android ids allow no dash). Both live in `product.toml` (`PUBLISHER`, `APP_ID`). The new id installs beside the old phone app, so the old one is uninstalled and the phone paired again once. The Windows installer keeps its AppId, so the PC app updates in place. Kotlin package names inside the code stay.
+
 ## 12 December 2026: the fresh orange is the accent (plan 6.72)
 
 The owner: the theme still used the old orange. Orange's accent is now `#F7931E`, the fresh orange its main buttons already had (was `#BF4A0B`), on the PC, the phone and the website, with links `#FFB870`. White doesn't read on it (2.1 to 1), so marks and words on a solid accent are near-black `#17110A` wherever white falls under 4.5 to 1. The other accents stay as they are until the owner picks fresh ones.

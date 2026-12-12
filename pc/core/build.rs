@@ -15,6 +15,7 @@ fn main() {
         value(&text, "DATA_FOLDER")
     );
     println!("cargo:rustc-env=DECK_WEBSITE={}", value(&text, "WEBSITE"));
+    println!("cargo:rustc-env=DECK_PUBLISHER={}", value(&text, "PUBLISHER"));
 }
 
 /// The text between the quotes on the line `NAME = "…"`.

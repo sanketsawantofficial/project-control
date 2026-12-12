@@ -62,6 +62,7 @@ img { max-width: 100%; height: auto; display: block; }
 .top-row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); min-height: 60px; transition: min-height .2s ease; }
 .top.scrolled .top-row { min-height: 52px; }
 .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; color: var(--text); text-decoration: none; }
+.brand-by { font-weight: 400; color: var(--text-2); font-size: .9em; }
 .top-links { display: flex; align-items: center; gap: 22px; }
 .top-links a { color: var(--text-2); text-decoration: none; font-size: 15px; }
 .top-links a:hover { color: var(--text); }

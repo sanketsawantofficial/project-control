@@ -187,3 +187,4 @@ For each step: worked, or what you saw instead (a photo of the screen is best). 
 139. **Add a step (6.79):** Deck › What Panic does › Add a step: pick Hide a source, then a source, then **Add step**: the step shows in the list.
 140. **Phones (6.76):** on Phones, open a phone's settings and wait a minute: they stay open. With two phones on a wide window, they sit in two columns.
 141. **Help (6.81):** every page has a round **?** beside its title; clicking it opens that page's help, like F1.
+142. **The new phone app (8.7):** the next phone build has its own id, so it installs as a second app. Open the new one and pair it again, then uninstall the old one (Android Settings › Apps). On the PC, About says "by Imarjja", and Windows' Settings › Apps › Installed apps shows Imarjja as the publisher after the next install.

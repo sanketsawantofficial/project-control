@@ -27,10 +27,10 @@ export function slug(name = product("APP_NAME")) {
 }
 
 if (isMain(import.meta.url)) {
-  const answers = { name: () => product("APP_NAME"), version: () => product("VERSION"), slug: () => slug() };
+  const answers = { name: () => product("APP_NAME"), version: () => product("VERSION"), slug: () => slug(), publisher: () => product("PUBLISHER") };
   const what = process.argv[2] ?? "";
   if (!(what in answers)) {
-    console.error("say: name, version or slug");
+    console.error("say: name, version, slug or publisher");
     process.exit(1);
   }
   console.log(answers[what]());

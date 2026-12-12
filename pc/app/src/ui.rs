@@ -1415,6 +1415,7 @@ pub fn window() -> Result<AppWindow, slint::PlatformError> {
     let window = AppWindow::new()?;
     window.set_app_name(deck_core::APP_NAME.into());
     window.set_version(deck_core::VERSION.into());
+    window.set_publisher(deck_core::PUBLISHER.into());
     window.set_website(SharedString::from(
         deck_core::WEBSITE.trim_start_matches("https://"),
     ));
