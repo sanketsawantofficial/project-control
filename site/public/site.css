@@ -236,7 +236,7 @@ h3 { margin: 0 0 var(--space-2); font-size: 19px; letter-spacing: -.01em; }
 .how-steps { position: relative; list-style: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px; margin: 8px 0 0; padding: 0; text-align: left; }
 .how-steps::before { content: ""; position: absolute; top: 184px; left: 12%; right: 12%; border-top: 2px dashed var(--line-strong); }
 .how-step { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 14px 14px 24px; border-radius: var(--radius-l); border: 1px solid var(--line); background: linear-gradient(180deg, var(--surface-2), var(--surface-1)); box-shadow: var(--shadow-1); transition: transform .25s ease, border-color .25s ease; }
-.how-step:hover { transform: translateY(-4px); border-color: var(--line-strong); }
+/* Steps and tiles aren't buttons: no hover lift, so nothing looks clickable that isn't (plan 4.10) */
 .how-art { align-self: stretch; display: flex; align-items: center; justify-content: center; height: 170px; border-radius: calc(var(--radius-l) - 6px); background: radial-gradient(circle at 1px 1px, rgba(255, 255, 255, .07) 1px, transparent 0) 0 0 / 16px 16px, var(--bg); }
 .how-art .doodle { width: 88%; max-width: 250px; height: auto; }
 .how-num { position: relative; z-index: 1; display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; margin: -20px 0 4px 10px; border-radius: 50%; background: var(--ok); color: #062b12; font-weight: 800; font-size: 18px; box-shadow: 0 0 0 6px var(--surface-2); }
@@ -276,7 +276,7 @@ h3 { margin: 0 0 var(--space-2); font-size: 19px; letter-spacing: -.01em; }
 .section-lead.left { margin-left: 0; text-align: left; }
 .bento { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: var(--space-4); }
 .bento-tile { --tint: rgba(64, 156, 255, .10); grid-column: span 2; position: relative; display: flex; flex-direction: column; gap: 6px; padding: 18px 20px 22px; overflow: hidden; border-radius: var(--radius-l); border: 1px solid var(--line); background: radial-gradient(120% 70% at 50% 0%, var(--tint), transparent 70%), linear-gradient(180deg, var(--surface-2), var(--surface-1)); box-shadow: var(--shadow-1); transition: transform .25s ease, border-color .25s ease; }
-.bento-tile:hover { transform: translateY(-4px); border-color: var(--line-strong); }
+
 .bento-tile.wide { grid-column: span 4; }
 .bento-tile.half { grid-column: span 3; }
 .bento-tile.red { --tint: rgba(255, 69, 58, .12); }
@@ -381,6 +381,7 @@ details li b { color: var(--text); }
 .docs-group { margin: 14px 8px 4px; color: var(--text-2); font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; }
 .docs-nav a { padding: 7px 10px; border-radius: var(--radius-s); color: var(--text-2); text-decoration: none; font-size: 15px; }
 .docs-nav a:hover { background: var(--surface-1); color: var(--text); }
+.docs-nav a[aria-current="page"] { background: var(--surface-2); color: var(--text); font-weight: 600; box-shadow: inset 3px 0 0 var(--accent); }
 .docs-nav a.on { background: var(--surface-1); color: var(--text); box-shadow: inset 3px 0 0 var(--ok); }
 .docs-body { max-width: 760px; }
 .docs-body h1 { margin: 0 0 var(--space-4); font-size: clamp(30px, 4vw, 40px); }
@@ -480,7 +481,7 @@ details.docs-menu { border: 0; border-radius: 0; background: none; }
   .mini-features { grid-template-columns: 1fr; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .how-step:hover, .bento-tile:hover { transform: none; }
+
 }
 
 /* Try it here: the pretend deck (index only, shown by site.js) */
@@ -612,3 +613,13 @@ details.docs-menu { border: 0; border-radius: 0; background: none; }
   .try-key[data-try="mark"] { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { .try-player, .try-stream.talking .try-meter i { animation: none; } .try-stream.talking .try-meter i { height: 10px; } .try-view, .try-toast, .try-safe { transition: none; } }
+
+/* States (plan 4.10): every link and button has rest, hover, pressed and keyboard focus;
+   a turned-off button is dimmed and takes no clicks */
+.top-links a:active, .foot-col a:active, .guide-nav a:active, .docs-nav a:active, .legal-nav a:active { color: var(--text-2); }
+.top-links .top-cta:active { transform: scale(.97); }
+.dl:active { transform: translateY(0) scale(.98); }
+.doc-card:active { transform: scale(.99); }
+.helped-row button:active { transform: scale(.97); }
+.top-links a:focus-visible, .foot-col a:focus-visible, .guide-nav a:focus-visible, .docs-nav a:focus-visible, .legal-nav a:focus-visible, .doc-card:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 6px; }
+button:disabled, button[aria-disabled="true"], a[aria-disabled="true"] { opacity: .45; cursor: default; pointer-events: none; }

@@ -101,6 +101,9 @@ export component SoundsScreen inherits Rectangle {
     property <string> open;
     // The pad whose name is being changed, and the pad whose menu is open (plan 6.16)
     property <string> renaming;
+    // Remove asks first (plan 4.8): the sound's id and name while asking
+    property <string> asking-id;
+    property <string> asking-name;
     property <int> menu-for: -1;
     property <length> menu-x;
     property <length> menu-y;
@@ -158,6 +161,39 @@ export component SoundsScreen inherits Rectangle {
                         kind: "primary";
                         enabled: root.model.can-add;
                         clicked => { root.add(); }
+                    }
+                }
+            }
+            if root.asking-id != "": Rectangle {
+                border-radius: Theme.radius-s;
+                border-width: 1px;
+                border-color: Theme.live-line;
+                background: Theme.live-soft;
+                HorizontalLayout {
+                    padding: Theme.space-3;
+                    spacing: Theme.space-2;
+                    Text {
+                        text: "Remove " + root.asking-name + " from Sounds? Its keys stop playing it. The file stays on this PC.";
+                        font-size: Theme.type-body;
+                        font-weight: 600;
+                        color: Theme.live-text;
+                        vertical-alignment: center;
+                        horizontal-stretch: 1;
+                        wrap: word-wrap;
+                    }
+                    Button {
+                        compact: true;
+                        text: "Keep it";
+                        clicked => { root.asking-id = ""; }
+                    }
+                    Button {
+                        compact: true;
+                        kind: "danger";
+                        text: "Remove";
+                        clicked => {
+                            root.remove(root.asking-id);
+                            root.asking-id = "";
+                        }
                     }
                 }
             }
@@ -369,6 +405,9 @@ export component SoundsScreen inherits Rectangle {
                                 menu-popup.show();
                             }
                         }
+                        Tooltip {
+                            TipBox { text: "Options for " + row.name; }
+                        }
                     }
                 }
                 menu-popup := PopupWindow {
@@ -396,7 +435,7 @@ export component SoundsScreen inherits Rectangle {
                                     root.pads(false);
                                 }
                             }
-                            PadLine { text: "Remove"; danger: true; clicked => { root.remove(root.model.rows[root.menu-for].id); } }
+                            PadLine { text: "Remove"; danger: true; clicked => { root.asking-id = root.model.rows[root.menu-for].id; root.asking-name = root.model.rows[root.menu-for].name; } }
                         }
                     }
                 }
@@ -460,7 +499,7 @@ export component SoundsScreen inherits Rectangle {
                                 description: (root.open == row.id ? "Fewer settings: " : "More settings: ") + row.name;
                                 clicked => { root.open = root.open == row.id ? "" : row.id; }
                             }
-                            Button { text: "Remove"; compact: true; clicked => { root.remove(row.id); } }
+                            Button { text: "Remove"; compact: true; clicked => { root.asking-id = row.id; root.asking-name = row.name; } }
                         }
                         if root.open == row.id: VerticalLayout {
                             spacing: Theme.space-3;

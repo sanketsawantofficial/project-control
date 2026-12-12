@@ -3,7 +3,7 @@
 import { ScrollView } from "std-widgets.slint";
 import { Theme, Icons } from "theme.slint";
 import { TextField, Select, Switch, Slider } from "controls.slint";
-import { Icon, Dot, Chip, Button, LinkButton, InfoButton, Strong, Body, Hint, Subheading, Caption, Label, PageTitle, Muted } from "parts.slint";
+import { Icon, Dot, Chip, Button, LinkButton, InfoButton, TipBox, Strong, Body, Hint, Subheading, Caption, Label, PageTitle, Muted } from "parts.slint";
 
 export struct StepItem {
     index: int,
@@ -464,7 +464,7 @@ component LookTile inherits Rectangle {
         y: 8px;
         width: parent.width - 16px;
         height: parent.height - 52px;
-        border-radius: Theme.radius-s;
+        border-radius: Theme.nested(Theme.radius-m, 8px);
         background: root.look.bg;
         clip: true;
         Rectangle {
@@ -550,6 +550,9 @@ component AccentChoice inherits Rectangle {
     touch := TouchArea {
         mouse-cursor: pointer;
         clicked => { root.pick(); }
+    }
+    Tooltip {
+        TipBox { text: root.name; }
     }
 }
 

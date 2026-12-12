@@ -735,7 +735,7 @@ fun DeckScreen(
                             if (key.hold) key.label + " · " + t("Hold to use") else key.label,
                             style = TextStyle(color = Midnight.text, fontSize = Type.body, fontWeight = FontWeight.Medium),
                             modifier = Modifier.heightIn(min = 48.dp)
-                                .background(Midnight.surface2, Shapes.s)
+                                .background(Midnight.surface2, nested(Radius.l, Space.x3))
                                 .then(
                                     if (key.hold) Modifier.pointerInput(key.id) { detectTapGestures(onLongPress = { press(key) }) }
                                     else Modifier.clickable(role = Role.Button) { press(key) },
@@ -756,7 +756,7 @@ fun DeckScreen(
                             overflow = TextOverflow.Ellipsis,
                             style = TextRole.bodyL,
                             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
-                                .background(Midnight.surface2, Shapes.s)
+                                .background(Midnight.surface2, nested(Radius.l, Space.x3))
                                 .clickable(role = Role.Button) { press(key) }
                                 .padding(horizontal = Space.x3, vertical = Space.x4),
                         )
@@ -1311,7 +1311,7 @@ private fun BarButton(
 ) {
     Column(
         modifier
-            .background(back, Shapes.m)
+            .background(back, nested(Radius.l, Space.x2))
             .semantics { role = Role.Button; contentDescription = said }
             .clickable { onClick() }
             .padding(horizontal = Space.x2, vertical = Space.x2),

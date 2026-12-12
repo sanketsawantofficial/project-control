@@ -96,7 +96,7 @@ export component TipBox inherits Rectangle {
     height: tip-height;
     preferred-width: tip-width;
     preferred-height: tip-height;
-    border-radius: Theme.radius-s - 2px;
+    border-radius: Theme.radius-s;
     border-width: 1px;
     border-color: Theme.line-2;
     background: Theme.surface-3;
@@ -206,6 +206,8 @@ component FocusRing inherits Rectangle {
 // Words that act like a link: "Manage", "New"
 export component LinkButton {
     in property <string> text;
+    // Off: quiet grey and no click (plan 4.10)
+    in property <bool> enabled: true;
     callback clicked;
     property <bool> keyboard;
     min-height: 24px;
@@ -220,10 +222,11 @@ export component LinkButton {
         text: root.text;
         font-size: Theme.type-body;
         font-weight: 600;
-        color: touch.has-hover ? Theme.link-hover : Theme.link;
+        color: !root.enabled ? Theme.text-3 : touch.pressed ? Theme.text-2 : touch.has-hover ? Theme.link-hover : Theme.link;
         vertical-alignment: center;
     }
     touch := TouchArea {
+        enabled: root.enabled;
         mouse-cursor: pointer;
         clicked => { root.clicked(); }
     }
@@ -606,10 +609,13 @@ export component ModeStrip inherits Rectangle {
 export component CloseButton inherits Rectangle {
     in property <string> what;
     callback clicked();
+    property <bool> keyboard;
+    forward-focus: focus;
     width: 40px;
     height: 40px;
     border-radius: Theme.radius-s;
-    background: touch.has-hover ? Theme.hover : transparent;
+    // States (plan 4.10): rest, hover, pressed, keyboard focus
+    background: touch.pressed ? Theme.surface-3 : touch.has-hover ? Theme.hover : transparent;
     accessible-role: button;
     accessible-label: "Close " + root.what;
     accessible-action-default => { root.clicked(); }
@@ -624,6 +630,24 @@ export component CloseButton inherits Rectangle {
     }
     Tooltip {
         TipBox { text: "Close (Esc)"; }
+    }
+    focus := FocusScope {
+        focus-on-click: false;
+        focus-gained(reason) => { root.keyboard = reason == FocusReason.tab-navigation; }
+        focus-lost => { root.keyboard = false; }
+        key-pressed(event) => {
+            if (event.text == Key.Return || event.text == " ") {
+                root.clicked();
+                return accept;
+            }
+            return reject;
+        }
+    }
+    FocusRing {
+        shown: focus.has-focus && root.keyboard;
+        radius: Theme.radius-s;
+        around-width: root.width;
+        around-height: root.height;
     }
 }
 
@@ -760,10 +784,12 @@ export component Dialog inherits Rectangle {
 export component InfoButton inherits Rectangle {
     in property <string> text;
     in property <string> about;
+    property <bool> keyboard;
+    forward-focus: focus;
     width: 24px;
     height: 24px;
     border-radius: self.height / 2;
-    background: info-touch.has-hover ? Theme.hover : transparent;
+    background: info-touch.pressed ? Theme.surface-3 : info-touch.has-hover ? Theme.hover : transparent;
     accessible-role: AccessibleRole.text;
     accessible-label: "About " + root.about;
     accessible-description: root.text;
@@ -786,6 +812,24 @@ export component InfoButton inherits Rectangle {
         y: root.height + 4px;
         width: 280px;
         TipBox { text: root.text; }
+    }
+    focus := FocusScope {
+        focus-on-click: false;
+        focus-gained(reason) => { root.keyboard = reason == FocusReason.tab-navigation; }
+        focus-lost => { root.keyboard = false; }
+        key-pressed(event) => {
+            if (event.text == Key.Return || event.text == " ") {
+                info-pop.show();
+                return accept;
+            }
+            return reject;
+        }
+    }
+    FocusRing {
+        shown: focus.has-focus && root.keyboard;
+        radius: 12px;
+        around-width: root.width;
+        around-height: root.height;
     }
 }
 

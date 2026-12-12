@@ -4,7 +4,7 @@
 // list on a raised panel with the row under the mouse lit, and every state in words or
 // shape as well as colour.
 import { Theme, Icons } from "theme.slint";
-import { Icon, Body, Strong } from "parts.slint";
+import { Icon, Body, Strong, TipBox } from "parts.slint";
 
 // The field's look, shared by the text box and the drop-down
 component FieldBox inherits Rectangle {
@@ -220,7 +220,7 @@ export component Select inherits Rectangle {
                     for item[index] in root.model: opt := Rectangle {
                         property <bool> chosen: root.current-index >= 0 ? index == root.current-index : item == root.current-value;
                         height: 36px;
-                        border-radius: Theme.radius-s - 2px;
+                        border-radius: Theme.nested(Theme.radius-m, Theme.space-1);
                         background: row-touch.has-hover ? Theme.surface-3 : self.chosen ? Theme.accent-soft : transparent;
                         accessible-role: AccessibleRole.list-item;
                         accessible-label: item;
@@ -343,7 +343,10 @@ export component Segmented inherits Rectangle {
     in property <[string]> choices;
     in-out property <int> picked;
     in property <string> label;
+    // Off: dimmed and no clicks (plan 4.10)
+    in property <bool> enabled: true;
     callback pick(int);
+    opacity: root.enabled ? 1 : 0.45;
     width: seg-row.preferred-width;
     height: 40px;
     border-radius: Theme.radius-s;
@@ -358,8 +361,8 @@ export component Segmented inherits Rectangle {
         for choice[index] in root.choices: Rectangle {
             property <bool> on: index == root.picked;
             width: seg-text.preferred-width + 28px;
-            border-radius: Theme.radius-s - 3px;
-            background: self.on ? Theme.surface-3 : seg-touch.has-hover ? Theme.hover : transparent;
+            border-radius: Theme.nested(Theme.radius-s, Theme.space-1);
+            background: self.on || seg-touch.pressed ? Theme.surface-3 : seg-touch.has-hover ? Theme.hover : transparent;
             border-width: self.on ? 1px : 0px;
             border-color: Theme.line-2;
             accessible-role: tab;
@@ -376,6 +379,7 @@ export component Segmented inherits Rectangle {
                 color: parent.on ? Theme.text : Theme.text-2;
             }
             seg-touch := TouchArea {
+                enabled: root.enabled;
                 mouse-cursor: pointer;
                 clicked => {
                     root.picked = index;
@@ -410,7 +414,7 @@ export component Stepper inherits Rectangle {
         padding: Theme.space-1;
         Rectangle {
             width: 34px;
-            border-radius: Theme.radius-s - 3px;
+            border-radius: Theme.nested(Theme.radius-s, Theme.space-1);
             background: minus.has-hover ? Theme.hover : transparent;
             opacity: root.value > root.minimum ? 1 : 0.4;
             Text { text: "−"; font-size: Theme.type-subtitle; color: Theme.text; }
@@ -427,7 +431,7 @@ export component Stepper inherits Rectangle {
         }
         Rectangle {
             width: 34px;
-            border-radius: Theme.radius-s - 3px;
+            border-radius: Theme.nested(Theme.radius-s, Theme.space-1);
             background: plus.has-hover ? Theme.hover : transparent;
             opacity: root.value < root.maximum ? 1 : 0.4;
             Text { text: "+"; font-size: Theme.type-subtitle; color: Theme.text; }
@@ -473,6 +477,9 @@ export component Tag inherits Rectangle {
                 mouse-cursor: pointer;
                 clicked => { root.remove(); }
             }
+            Tooltip {
+                TipBox { text: "Remove " + root.text; }
+            }
         }
     }
 }
@@ -507,7 +514,8 @@ export component Switch {
             y: (parent.height - self.height) / 2;
             border-radius: self.height / 2;
             border-width: root.on ? 0px : 1px;
-            border-color: Theme.line-strong;
+            // Hover shows a stronger edge (plan 4.10)
+            border-color: switch-touch.has-hover ? Theme.text-3 : Theme.line-strong;
             background: root.on ? Theme.accent : Theme.surface-3;
             Rectangle {
                 width: 18px;
@@ -529,7 +537,7 @@ export component Switch {
             }
         }
     }
-    TouchArea {
+    switch-touch := TouchArea {
         mouse-cursor: pointer;
         clicked => { root.toggled(!root.on); }
     }

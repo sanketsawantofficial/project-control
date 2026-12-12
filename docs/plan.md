@@ -34,6 +34,23 @@ Everything the owner asked for on 12 Dec that is not built yet, in the order to 
 
 Built and waiting for "push": 6.55 folder tabs, 6.56 the health card's rings, 6.57 dots on a phone on its side, 6.58 pages that loop.
 
+## The 12 Dec evening list
+
+The owner's later wishes on 12 Dec, in the order to build them (owner: "make a plan of all of it, arrange it, then work through it; website and both apps; then develop, then main, and a build to test"). Shared rules first, so later items use them.
+
+| Order | Item | What | State |
+| --- | --- | --- | --- |
+| 1 | 4.17 | Corners follow padding: a box inside a rounded box gets the outer corner minus the padding | Done (12 Dec): `Theme.nested` and `nested()`: the bar, segmented choices, drop-down rows, look tiles, the phone's side column |
+| 2 | 4.10 | Every control shows its state: rest, hover, pressed, focus, picked, disabled (both apps and the website) | Done (12 Dec): pressed and keyboard focus on ×, (i); pressed and off on segmented choices; hover on switches; off on link buttons; the website's pressed, focus and this-page states, and no hover on things that aren't buttons |
+| 3 | 4.9 | Icon alone, icon with a name, a description or a tooltip: one rule, applied everywhere | Done (12 Dec): the rule in system.md; tooltips on the seven icon-only controls that had none |
+| 4 | 4.8 | Where each action lives (⋯ menu, small pop-up, pop-up, side panel), and a warning before what can't be undone | Done (12 Dec): the rule in system.md; Remove page and Remove a sound now ask first |
+| 5 | 4.8, 6.63 | Every pop-up and panel with header, content and footer | Done (12 Dec): first run and Add a phone moved onto the frames; the phone's sheets have a footer |
+| 6 | 6.61 | Panic two squares long on the phone's bar | Done (12 Dec) |
+| 7 | 6.73 | Onboarding on the phone and the PC, and first-time tips | To do |
+| 8 | 4.18 | One style guide for the phone, the PC and the website, like brand guidelines | To do |
+| 9 | 8.6 | What the app still needs before production | To do |
+| 10 | — | `develop`, then `main` with the version raised, so the owner can test the build | To do |
+
 ## How every item is done
 
 1. **Research first:** how well-made tools handle it, and the standard that covers it (WCAG 2.2 AA, Nielsen's 10 heuristics, Material 3 on the phone, Fluent 2 on the PC). The sources go in the item's notes or in `docs/design/`.

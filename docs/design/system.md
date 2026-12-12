@@ -149,6 +149,8 @@ The same kind of box gets the same room everywhere (owner, 12 Dec). Pick the rol
 | Medium (`radius-m`, `Radius.m`, `--radius-m`) | 16 | Keys, cards, list rows |
 | Large (`radius-l`, `Radius.l`, `--radius-l`) | 20 | Dialogs, sheets, big panels |
 
+**Corners follow padding** (owner, 12 Dec; plan 4.17): a box inside a rounded box, `gap` in from its edge, gets the outer corner minus the gap, never under 2: `Theme.nested(outer, gap)` on the PC, `nested(outer, gap)` on the phone. So the bar's buttons (8 in from a 20 tray) have 12, a segmented control's choice (4 in from 10) has 6, a drop-down's rows (4 in from 16) have 12, a look tile's preview (8 in from 16) has 8. A box with plenty of room inside a card (20 in from 20) keeps its own size from the table: the rule is for tight nests.
+
 On the PC no corner is a raw number: it is one of these, or half the element's height (or width) for round ends and dots (`self.height / 2`). The picture of a phone on the Deck page keeps a phone's own corners as named sizes. Words and marks on a solid colour use `Theme.on-solid`. `tests/tokens.test.mjs` checks both.
 | Round | half the height | Dots, switches, pills |
 
@@ -177,6 +179,46 @@ The KreZ mark (plan 4.12): a bold K whose arm sweeps like the top of a Z, white 
 - **No sharp corners** (owner, 11 Dec): where two straight lines meet, the corner is a small curve (2 on the 24 grid). After adding or drawing an icon, run `node scripts/round-icons.mjs`.
 - 18–20 px in lists and buttons, 24 px on keys.
 - The same action has the same icon everywhere. An icon alone always has a name for screen readers.
+
+## States (plan 4.10)
+
+Everything you can press shows six states, the same way in the PC app, the phone app and on the website. Things you can't press (a step on the home page, a stat) have no hover, so nothing looks clickable that isn't.
+
+| State | How it looks | PC | Phone | Website |
+| --- | --- | --- | --- | --- |
+| Rest | Its own colour | | | |
+| Hover | A shade lighter, or a stronger edge (switches) | `touch.has-hover` → `Theme.hover` | none (touch) | `:hover` |
+| Pressed | A shade more (`surface-3`), or a slight dip | `touch.pressed` | the press ripple, keys dip | `:active` |
+| Keyboard focus | A 2 px ring in the focus colour, only from the keyboard | `FocusRing` | system focus | `:focus-visible` |
+| Picked, on, this page | The accent, a tick or a bar, **and** a word or weight (never colour alone) | `picked`, `on`, `selected` | `chosen` | `aria-current`, `aria-pressed` |
+| Off (disabled) | Dimmed to 45 %, no clicks; say why nearby when it isn't obvious | `enabled: false` | `enabled = false` | `:disabled`, `aria-disabled` |
+
+Every shared part on the PC has all six (Button, LinkButton, CloseButton, (i), Select, Check, Segmented, Switch, Slider, TextField); a new part copies one of them.
+
+## Icon, name, description or tooltip (plan 4.9)
+
+| Use | When | Examples |
+| --- | --- | --- |
+| **Icon alone, with a tooltip** | A symbol everyone knows, in a tight place, repeated often | × close, ⋯ more, search, back, play, the view toggles, colour swatches, the bar's + |
+| **Icon and name** | Main places and actions a first-timer must find | The sidebar, Add a key, New deck, Pin to the phone's bar, Try this key |
+| **Name alone** | Words are clearer than any icon | Save, Cancel, Keep it, Remove, Change |
+| **Name and a line under it** | Settings and choices with a consequence | Every Settings row, first run's modules, Look tiles |
+| **(i) beside the name** | A bigger setting that needs two lines more | Use OBS, Mic to watch, Effects, Text size |
+
+Every icon-only control has a tooltip and the same words for screen readers; a tooltip may add the shortcut ("Close (Esc)"). On the phone, a long press on an icon-only tool says its name. The sidebar folded to icons shows each name on hover.
+
+## Where actions live (plan 4.8)
+
+| Place | For | Examples |
+| --- | --- | --- |
+| **On the page** | The one or two things the page is for | Add a sound, Save deck, Go live |
+| **⋯ action menu** | Things you do to one item now and then | Rename, Icon, Move, Remove page, Remove deck, Remove a phone |
+| **Small pop-up** | A quick pick that closes when chosen | A drop-down, an icon grid, the (i) bubble |
+| **Pop-up (dialog)** | A question that must be answered before going on, or a short focused task | Go live?, Keep running?, Pair this phone?, First run |
+| **Side panel** | Editing one thing while still seeing the page | A key, Add a phone, Help, Panic |
+| **A bar on the page** | A warning before something that can't be undone | Remove deck, Remove page, Remove a sound, Remove picked keys, Forget all phones, Start over |
+
+**Warn before what can't be undone.** The warning names the thing and what happens ("Remove Gameplay and all its keys? It goes when you save."), offers a safe way out first ("Keep it"), then the red button named for the action ("Remove page"). Something that Undo or Cancel brings back doesn't ask. Panic never asks: it has Undo.
 
 ## Pop-ups and panels (plan 4.8)
 

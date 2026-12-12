@@ -41,7 +41,7 @@ const groups = [...new Set(PAGES.map(([, , group]) => group))];
           <Fragment>
             <p class="docs-group">{group}</p>
             {PAGES.filter(([, , g]) => g === group).map(([s, t]) => (
-              <a href={`${s}.html`} data-page={s} data-text={plain(docHtml(s)).slice(0, 2000)}>{t}</a>
+              <a href={`${s}.html`} aria-current={s === stem ? "page" : undefined} data-page={s} data-text={plain(docHtml(s)).slice(0, 2000)}>{t}</a>
             ))}
           </Fragment>
         ))}

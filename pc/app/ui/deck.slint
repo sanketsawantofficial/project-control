@@ -698,7 +698,7 @@ component PhonePreview {
                 property <length> long: self.panic ? 2 * parent.square + 6px : parent.square;
                 width: root.sideways ? parent.square : self.long;
                 height: root.sideways ? self.long : parent.square;
-                border-radius: Theme.radius-s;
+                border-radius: Theme.nested(Theme.radius-m, 6px);
                 background: self.panic ? Theme.live : Theme.surface-3;
                 if index == 0: Icon { path: Icons.mic; size: 18px; color: Theme.text; }
                 if index == root.bar.length + 1: Icon { path: Icons.hide; size: 18px; color: Theme.on-solid; }
@@ -879,6 +879,9 @@ component EditTab inherits Rectangle {
                 mouse-cursor: pointer;
                 clicked => { root.menu-asked(parent.absolute-position.x, parent.absolute-position.y + parent.height); }
             }
+            Tooltip {
+                TipBox { text: root.menu-label; }
+            }
         }
     }
 }
@@ -1043,6 +1046,9 @@ component TabIconGrid inherits Rectangle {
                 accessible-action-default => { root.chosen(choice.name); }
                 Icon { path: choice.path; size: 20px; color: Theme.text; }
                 icon-touch := TouchArea { mouse-cursor: pointer; clicked => { root.chosen(choice.name); } }
+                Tooltip {
+                    TipBox { text: choice.name; }
+                }
             }
         }
         MenuLine {
@@ -1402,6 +1408,9 @@ component Swatch {
     TouchArea {
         mouse-cursor: pointer;
         clicked => { root.clicked(); }
+    }
+    Tooltip {
+        TipBox { text: root.none ? "No colour" : root.name; }
     }
 }
 
@@ -2318,6 +2327,8 @@ export component DeckScreen inherits Rectangle {
     callback favourites-move();
     callback favourites-not-now();
     property <bool> asking-deck;
+    // Remove page asks first, like Remove deck (plan 4.8)
+    property <bool> asking-page;
     // A page or deck being renamed in place, from its ⋯ menu (plan 6.13)
     property <bool> renaming-page;
     property <bool> renaming-deck;
@@ -2593,7 +2604,7 @@ export component DeckScreen inherits Rectangle {
                             renamed(text) => { root.rename-page(text); }
                             icon-choices: root.model.tab-icons;
                             icon-set(name) => { root.set-page-icon(name); }
-                            remove-asked => { root.remove-page(); }
+                            remove-asked => { root.asking-page = true; }
                         }
                     }
                 }
@@ -2731,6 +2742,40 @@ export component DeckScreen inherits Rectangle {
                         clicked => {
                             root.asking-deck = false;
                             root.remove-deck();
+                        }
+                    }
+                }
+            }
+
+            if root.asking-page: Rectangle {
+                border-radius: Theme.radius-s;
+                border-width: 1px;
+                border-color: Theme.live-line;
+                background: Theme.live-soft;
+                HorizontalLayout {
+                    padding: Theme.space-3;
+                    spacing: Theme.space-2;
+                    Text {
+                        text: "Remove this page and its keys? It goes when you save.";
+                        font-size: Theme.type-body;
+                        font-weight: 600;
+                        color: Theme.live-text;
+                        vertical-alignment: center;
+                        horizontal-stretch: 1;
+                        wrap: word-wrap;
+                    }
+                    Button {
+                        compact: true;
+                        text: "Keep it";
+                        clicked => { root.asking-page = false; }
+                    }
+                    Button {
+                        compact: true;
+                        kind: "danger";
+                        text: "Remove page";
+                        clicked => {
+                            root.asking-page = false;
+                            root.remove-page();
                         }
                     }
                 }
@@ -3045,14 +3090,14 @@ export component DeckScreen inherits Rectangle {
                                 spacing: Theme.space-2;
                                 Rectangle {
                                     width: 52px;
-                                    border-radius: Theme.radius-m;
+                                    border-radius: Theme.nested(Theme.radius-l, Theme.space-2);
                                     background: Theme.surface-3;
                                     accessible-role: text;
                                     accessible-label: "Mic";
                                     Icon { path: Icons.mic; size: 22px; color: Theme.text; }
                                 }
                                 for name[index] in root.model.bar: Rectangle {
-                                    border-radius: Theme.radius-m;
+                                    border-radius: Theme.nested(Theme.radius-l, Theme.space-2);
                                     background: Theme.surface-3;
                                     width: pin-row.preferred-width;
                                     accessible-role: text;
@@ -3090,11 +3135,14 @@ export component DeckScreen inherits Rectangle {
                                         mouse-cursor: pointer;
                                         clicked => { root.bar-adding = true; }
                                     }
+                                    Tooltip {
+                                        TipBox { text: "Add a key to the phone's bar"; }
+                                    }
                                 }
                                 // Two squares long, as on the phone (owner, 12 Dec)
                                 Rectangle {
                                     width: 2 * 52px + Theme.space-2;
-                                    border-radius: Theme.radius-m;
+                                    border-radius: Theme.nested(Theme.radius-l, Theme.space-2);
                                     background: Theme.live;
                                     accessible-role: text;
                                     accessible-label: "Panic: hides the stream";

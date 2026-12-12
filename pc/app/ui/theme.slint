@@ -55,6 +55,12 @@ export global Theme {
     public pure function margin(width: length) -> length {
         return width < 640px ? 16px : width < 1008px ? 24px : width < 1440px ? 32px : 40px;
     }
+    // Corners follow padding (owner, 12 Dec; plan 4.17): a box inside a rounded box,
+    // `gap` in from its edge, gets the outer corner minus the gap, so both curves run
+    // side by side. Never sharper than 2 px.
+    public pure function nested(outer: length, gap: length) -> length {
+        return max(2px, outer - gap);
+    }
     public pure function side(width: length) -> length {
         return max(self.margin(width), (width - self.page-max) / 2);
     }
