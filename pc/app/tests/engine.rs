@@ -1608,9 +1608,15 @@ async fn the_starter_routines_record_the_stream_and_save_the_replay() {
     assert!(fake.world().recording, "going live started recording");
 
     fake.set_output("stream", false);
-    let view = until(&engine, "the two stream-end runs", |view| view.runs.len() == 3).await;
+    let view = until(&engine, "the two stream-end runs", |view| {
+        view.runs.len() == 3
+    })
+    .await;
     assert!(view.runs.iter().all(|run| run.ok), "{:?}", view.runs);
-    assert!(!fake.world().recording, "ending the stream stopped recording");
+    assert!(
+        !fake.world().recording,
+        "ending the stream stopped recording"
+    );
     assert_eq!(fake.world().replays_saved, 1, "and saved the replay");
     engine.stop();
 }
