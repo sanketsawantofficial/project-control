@@ -120,6 +120,9 @@ const val KEY_GAP = 10
 fun liveAny(state: JsonObject?): Boolean =
     (state?.get("liveAny") as? JsonPrimitive)?.booleanOrNull ?: ((state?.get("live") as? JsonPrimitive)?.booleanOrNull == true)
 
+/** What to do when OBS is closed (plan 6.95), the steps the PC's connection check gives. */
+const val obsClosedHelp = "Open OBS on your PC. In OBS, Tools › WebSocket Server Settings: turn on the server. If it asks for a password, type it in the PC app's Settings › OBS Studio."
+
 /** The top line: what's on air and whether OBS is there, in words. */
 fun statusWords(state: JsonObject?): String {
     // A deck for work only never looks for OBS: no word about it
@@ -390,6 +393,7 @@ fun DeckScreen(
     // Pages come in the PC's order (owner, 11 Dec): arranging them is a PC job, not the phone's
     val tabsShown = strip.map { it.id }
     // Modules switched off on the PC (plan 6.35): Streaming's tools and Work's Focus hide
+    var locked by remember { mutableStateOf(false) }
     val streamingOn = "streaming" !in deck.modulesOff
     val workOn = "work" !in deck.modulesOff
     val dockTools = options.dockTools.mapNotNull { tool ->
@@ -415,6 +419,8 @@ fun DeckScreen(
                 if (showFocus) { showPlan = false; showChat = false; onPreview(false) }
             }
             "levels" -> if (!streamingOn || levelsOf(state).isEmpty()) null else DockTool("gauge", t("Levels"), showLevels) { showLevels = !showLevels }
+            // Lock the deck (plan 5.18): keys ignore taps; Panic, the mic and Undo still work
+            "lock" -> DockTool("lock", t("Lock the deck"), locked) { locked = true }
             else -> null
         }
     }
@@ -505,7 +511,23 @@ fun DeckScreen(
                 // A note takes the status line for a moment (plan 5.5): never over the keys, and
                 // nothing moves; screen readers hear it as it comes
                 if (note.isNullOrBlank()) {
-                    BasicText(t(statusWords(state)), maxLines = 1, style = TextStyle(fontFamily = AppFonts.sans, color = Midnight.text2, fontSize = if (side) Type.caption else Type.body))
+                    val status = statusWords(state)
+                    // Tap the status to fix it (plan 6.95): OBS closed says why and what to do
+                    var why by remember { mutableStateOf(false) }
+                    val fixable = status == "OBS is closed"
+                    BasicText(
+                        t(status) + if (fixable) "  ›" else "",
+                        maxLines = 1,
+                        modifier = if (fixable) Modifier.heightIn(min = 24.dp).clickable(role = Role.Button, onClickLabel = t("What to do")) { why = !why } else Modifier,
+                        style = TextStyle(fontFamily = AppFonts.sans, color = if (fixable) Midnight.link else Midnight.text2, fontSize = if (side) Type.caption else Type.body),
+                    )
+                    if (fixable && why) {
+                        BasicText(
+                            t(obsClosedHelp),
+                            modifier = Modifier.padding(top = Space.x1),
+                            style = TextStyle(fontFamily = AppFonts.sans, color = Midnight.text, fontSize = Type.caption),
+                        )
+                    }
                 } else {
                     val said = t(note)
                     BasicText(
@@ -675,10 +697,24 @@ fun DeckScreen(
                 }
             }
         }
+        // Locked (plan 5.18): a cover over the keys takes every tap; holding it unlocks
+        if (locked) {
+            val unlockWords = t("Deck locked. Press and hold to unlock")
+            val unlockLabel = t("Unlock")
+            Box(
+                Modifier.matchParentSize()
+                    .background(Midnight.bg.copy(alpha = 0.72f), Shapes.l)
+                    .pointerInput(Unit) { detectTapGestures(onLongPress = { locked = false }) }
+                    .semantics { contentDescription = unlockWords; onLongClick(label = unlockLabel) { locked = false; true } },
+                contentAlignment = Alignment.Center,
+            ) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Space.x2)) {
+                    Icon("lock", Midnight.text, 32.dp)
+                    BasicText(unlockWords, style = TextRole.bodyL)
+                }
+            }
         }
-        // Where you are among the pages: the one you're on is a longer, filled mark. On its
-        // side the tabs share the top line and show it, so the keys get the room (owner, 12 Dec)
-        if (swipeable && !side) PageDots(swipeTabs.map { tabName(it) }, tabHere) { goToTab(it) }
+        }
         val soundTest = soundTestOn(state)
         if (showSounds && soundTest) {
             Row(
@@ -708,6 +744,11 @@ fun DeckScreen(
             BasicText(t(battery), modifier = Modifier.padding(bottom = Space.x1), style = TextStyle(fontFamily = AppFonts.sans, color = Midnight.liveText, fontSize = Type.body))
         }
         if (tourStep != null) TourCard(tourStep, onTourNext, onTourSkip)
+        // Where you are among the pages: the one you're on is a longer, filled mark. On its
+        // side the tabs share the top line and show it, so the keys get the room (owner, 12 Dec).
+        // Always just above the bar, after a page's own controls (Test mode on Sounds), so the
+        // dots never move from page to page (plan 6.92)
+        if (swipeable && !side) PageDots(swipeTabs.map { tabName(it) }, tabHere) { goToTab(it) }
         if (!side) BottomBar(deck, state, canUndo, press, onMic, onUndo, onPanic, rail = false, panicLeft = panicLeft, pins = barKeys(deck, pageLayout, barPage), tools = dockTools, showWords = options.barWords)
     }
     if (side && !panicLeft) BottomBar(deck, state, canUndo, press, onMic, onUndo, onPanic, rail = true, pins = barKeys(deck, pageLayout, barPage), tools = dockTools, showWords = options.barWords)
@@ -843,7 +884,7 @@ fun DeckScreen(
         }
         if (settingsTab == "While live") {
         LookSection("While live", first = true)
-        Switch("Buzz when I tap", options.buzz) { onOptions(options.copy(buzz = it)) }
+        Switch("Buzz when a tap works", options.buzz) { onOptions(options.copy(buzz = it)) }
         Switch("Hold pop-ups while live", options.holdPopups) { onOptions(options.copy(holdPopups = it)) }
         Switch("Scene pictures on Preview", options.scenePictures) { onOptions(options.copy(scenePictures = it)) }
         Switch("Live levels in Mic Guard's warning", options.liveLevels) { onOptions(options.copy(liveLevels = it)) }
@@ -1191,7 +1232,7 @@ fun onItsSide(width: Int, height: Int): Boolean = width > height && height < 600
 /** Each dock tool's name in Look. */
 val DOCK_TOOL_WORDS = mapOf(
     "sounds" to "Sounds", "chat" to "Chat", "preview" to "Preview",
-    "plan" to "Plan", "focus" to "Focus", "levels" to "Levels",
+    "plan" to "Plan", "focus" to "Focus", "levels" to "Levels", "lock" to "Lock the deck",
 )
 
 /** One of the dock's buttons: its share, and how to draw it at a size. */
@@ -1582,6 +1623,13 @@ internal fun KeyTile(
     // Full effects: a key dips a little while pressed; Light and reduced motion keep it still
     val touch = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
     var touching by remember { mutableStateOf(false) }
+    var about by remember { mutableStateOf(false) }
+    LaunchedEffect(about) {
+        if (about) {
+            kotlinx.coroutines.delay(2500)
+            about = false
+        }
+    }
     val twoTaps = t("Two taps")
     val slotSaid = slotWords(key)
     val pressed by touch.collectIsPressedAsState()
@@ -1633,7 +1681,11 @@ internal fun KeyTile(
                 }
             }
     } else {
-        Modifier.clickable(interactionSource = touch, indication = androidx.compose.foundation.LocalIndication.current, role = Role.Button) { onPress(key) }
+        // Press and hold shows what the key does, without running it (plan 5.19)
+        Modifier.combinedClickable(
+            interactionSource = touch, indication = androidx.compose.foundation.LocalIndication.current, role = Role.Button,
+            onLongClickLabel = t("What it does"), onLongClick = { about = true },
+        ) { onPress(key) }
     }
     // The minimal key (plan 4.3 and 4.4): no outline; icon over name, centred; a state is an
     // indicator, not words: on air a red dot and a red frame, on a filled green dot, off a
@@ -1665,11 +1717,11 @@ internal fun KeyTile(
             .then(press)
             .padding(if (height < 96) 6.dp else 10.dp),
     ) {
-        // The state, top right: filled for on and live, a ring for off
+        // The state, top right, only when it means something (plan 5.14): a dot for on and
+        // live; off shows nothing (screen readers still hear it)
         when (tone) {
             Tone.Live, Tone.Ok -> Box(Modifier.align(Alignment.TopEnd).size(10.dp).background(dot, CircleShape))
-            Tone.Off -> Box(Modifier.align(Alignment.TopEnd).size(10.dp).border(1.5.dp, Midnight.text3, CircleShape))
-            Tone.Neutral -> {}
+            Tone.Off, Tone.Neutral -> {}
         }
         if (key.hold) Icon("hand", Midnight.text3, 14.dp, Modifier.align(Alignment.TopStart))
         Column(
@@ -1695,7 +1747,25 @@ internal fun KeyTile(
                 style = if (big) TextRole.headingS else TextStyle(fontFamily = AppFonts.sans, color = Midnight.text2, fontSize = Type.caption, textAlign = androidx.compose.ui.text.style.TextAlign.Center),
             )
         }
+        if (about) TipPopup(keyAbout(key))
     }
+}
+
+/** Only dashes, lines and spaces, with at least two dashes: a divider (plan 5.15). */
+fun isDividerLabel(label: String): Boolean =
+    label.count { it == '-' || it == '—' || it == '–' || it == '_' || it == '=' } >= 2 &&
+        label.all { it == '-' || it == '—' || it == '–' || it == '_' || it == '=' || it.isWhitespace() }
+
+/** What a key does, in plain words, for a long press (plan 5.19). Never runs it. */
+fun keyAbout(key: Key): String = when {
+    key.kind == "scene" && key.scene != null -> "Switches to " + key.scene
+    key.kind == "vertical.scene" && key.vscene != null -> "Switches the vertical stream to " + key.vscene
+    key.kind == "group" -> "Opens " + key.label + ": " + key.pages.sumOf { it.keys.size } + " keys"
+    key.kind == "steps" && key.steps == 1 -> "Runs 1 step"
+    key.kind == "steps" -> "Runs " + key.steps + " steps, one after another"
+    key.kind.startsWith("mute") && key.source != null -> "Mutes or unmutes " + key.source
+    key.kind == "none" -> "Does nothing yet: set it up on the PC"
+    else -> key.label + (if (key.needsObs) " (in OBS)" else "")
 }
 
 /** A key's face in the style the PC picked; sound keys wear it too (plan 6.43). */
@@ -1865,7 +1935,8 @@ private fun SoundTile(name: String, status: String?, height: Int, onPlay: () -> 
             .heightIn(min = height.dp)
             .fillMaxWidth()
             .background(keyFill(style, null), shape)
-            .border(1.dp, if (style == "outline") Midnight.line2 else Color.Transparent, shape)
+            // A ring round the key while its sound plays (plan 5.17), with the dot and Playing
+            .border(if (status == "Playing") 2.dp else 1.dp, if (status == "Playing") Midnight.ok else if (style == "outline") Midnight.line2 else Color.Transparent, shape)
             .semantics { contentDescription = said }
             .clickable(role = Role.Button, onClick = onPlay)
             .padding(if (height < 96) 6.dp else 10.dp),
@@ -1916,6 +1987,11 @@ private fun KeyLabel(label: String, centred: Boolean = false, strong: Boolean = 
     // Small keys (the phone's default, owner 10 December 2026) start at 13 sp and may go to
     // 12, never smaller (plan 6.48): Material 3's smallest reading size is 11 sp, and a key
     // is read at arm's length while live. A longer name ends in "…" and TalkBack says it whole
+    // A label of only dashes is a divider (plan 5.15), drawn as a line, not "------…"
+    if (isDividerLabel(label)) {
+        Box(Modifier.fillMaxWidth(0.6f).height(2.dp).background(Midnight.line2, CircleShape))
+        return
+    }
     val base = if (small) 13f else 16f
     val least = if (small) 12f else 13f
     androidx.compose.foundation.layout.BoxWithConstraints(contentAlignment = if (centred) Alignment.Center else Alignment.TopStart) {

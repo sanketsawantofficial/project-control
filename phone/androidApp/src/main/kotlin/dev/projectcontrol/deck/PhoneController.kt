@@ -45,6 +45,8 @@ class PhoneController(
     private val buzz: () -> Unit = {},
     /** This phone's own news for its PC: battery, network, versions, a slow phone. */
     private val about: () -> JsonObject = { JsonObject(emptyMap()) },
+    /** Look › Buzz when I tap, on the PC's answer to a key (plan 6.86): true when it worked. */
+    private val answered: (Boolean) -> Unit = {},
 ) {
     private var healthSentAt = 0L
 
@@ -1145,6 +1147,7 @@ class PhoneController(
                 val safety = (message["id"] as? JsonPrimitive)?.contentOrNull?.let { safetyIds.remove(it) } == true
                 val worked = (message["ok"] as? JsonPrimitive)?.booleanOrNull == true
                 val tap = (message["id"] as? JsonPrimitive)?.contentOrNull?.let { tapIds.remove(it) } == true
+                if (tap && options.buzz) answered(worked)
                 // A tap that worked shows on the key (its light, or Done): no note over the deck
                 if (tap && worked) return
                 holdableToast = if (worked && !safety) said else null

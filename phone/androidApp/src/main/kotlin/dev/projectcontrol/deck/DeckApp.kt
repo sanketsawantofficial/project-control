@@ -11,7 +11,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 
 class DeckApp : Application() {
-    val phone: PhoneController by lazy { PhoneController(PairingStore(this), PcFinder(this), ::buzz, ::about) }
+    val phone: PhoneController by lazy { PhoneController(PairingStore(this), PcFinder(this), ::buzz, ::about, ::answerBuzz) }
 
     /** What this phone says about itself to its own PC (module 67): battery, how it's
      *  connected, Android's and the app's versions, and whether it's a slow phone. Only to
@@ -61,6 +61,17 @@ class DeckApp : Application() {
 
     /** Mic Guard's buzz: the PC never makes a sound (CLAUDE.md). Works with the window closed. */
     @Suppress("DEPRECATION")
+    /** The answer to a key (plan 6.86): one short tick when it worked, two when it failed. */
+    private fun answerBuzz(worked: Boolean) {
+        val vibrator = getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator ?: return
+        val pattern = if (worked) longArrayOf(0, 12) else longArrayOf(0, 40, 80, 40)
+        if (Build.VERSION.SDK_INT >= 26) {
+            vibrator.vibrate(VibrationEffect.createWaveform(pattern, -1))
+        } else {
+            vibrator.vibrate(pattern, -1)
+        }
+    }
+
     private fun buzz() {
         val vibrator = getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator ?: return
         if (Build.VERSION.SDK_INT >= 26) {

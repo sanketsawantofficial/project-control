@@ -77,6 +77,10 @@ fn main() -> Result<(), slint::PlatformError> {
         })
         .select()?;
     let window = ui::window()?;
+    // Whether this PC had a deck before this start: then a new version is an update (plan 6.94)
+    let had_deck = deck_core::store::app_folder()
+        .join(deck_core::store::DECK_FILE)
+        .exists();
     // The top bar moves, snaps and resizes the window as Windows' own does (plan 6.6)
     let _bar = ui::keep_bar(&window);
 
@@ -114,6 +118,12 @@ fn main() -> Result<(), slint::PlatformError> {
         }
     };
     ui::connect(&window, &engine);
+    restore_place(&window, engine.folder());
+    if let Some(before) =
+        deck_app::place::updated_from(engine.folder(), deck_core::VERSION, had_deck)
+    {
+        window.set_updated(before.into());
+    }
     // The panel inside OBS, on 127.0.0.1 only. If its port is taken, the app runs without it.
     if let Ok(key) = deck_app::panel::key_in(engine.folder()) {
         let panel_engine = engine.clone();
@@ -289,7 +299,71 @@ fn main() -> Result<(), slint::PlatformError> {
     };
     #[cfg(not(windows))]
     let result = window.run();
+    keep_place(&window, engine.folder());
     engine.stop(); // OBS and the stream carry on
     runtime.shutdown_timeout(std::time::Duration::from_secs(1));
     result
+}
+
+/// The window opens where it was (plan 6.85): size and maximised before it shows, the place
+/// once Windows can say which screens there are, and only when one of them still holds it
+fn restore_place(window: &ui::AppWindow, folder: &std::path::Path) {
+    let Some(place) = deck_app::place::load(folder) else {
+        return;
+    };
+    window
+        .window()
+        .set_size(slint::PhysicalSize::new(place.width, place.height));
+    let weak = window.as_weak();
+    slint::Timer::single_shot(std::time::Duration::from_millis(0), move || {
+        use slint::winit_030::WinitWindowAccessor;
+        let Some(window) = weak.upgrade() else {
+            return;
+        };
+        let screens: Vec<(i32, i32, u32, u32)> = window
+            .window()
+            .with_winit_window(|winit| {
+                winit
+                    .available_monitors()
+                    .map(|m| {
+                        (
+                            m.position().x,
+                            m.position().y,
+                            m.size().width,
+                            m.size().height,
+                        )
+                    })
+                    .collect()
+            })
+            .unwrap_or_default();
+        if place.on_a_screen(&screens) {
+            window
+                .window()
+                .set_position(slint::PhysicalPosition::new(place.x, place.y));
+        }
+        if place.maximised {
+            window.window().set_maximized(true);
+            window.set_maximized(true);
+        }
+    });
+}
+
+/// Keeps where the window is, when it hides or the app ends
+fn keep_place(window: &ui::AppWindow, folder: &std::path::Path) {
+    let shown = window.window();
+    let size = shown.size();
+    let at = shown.position();
+    if size.width == 0 || size.height == 0 {
+        return;
+    }
+    deck_app::place::save(
+        folder,
+        &deck_app::place::Place {
+            x: at.x,
+            y: at.y,
+            width: size.width,
+            height: size.height,
+            maximised: shown.is_maximized(),
+        },
+    );
 }

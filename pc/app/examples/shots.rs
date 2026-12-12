@@ -533,15 +533,6 @@ fn main() {
     {
         camera.window.invoke_tab_picked(page as i32);
     }
-    // The panels (plan 6.10): all four, under the phone
-    let mut panels = engine.snapshot();
-    let settings = std::sync::Arc::make_mut(&mut panels.settings);
-    settings.deck_panels = deck_core::deck::DECK_PANELS
-        .iter()
-        .map(|name| name.to_string())
-        .collect();
-    settings.panels_below = true;
-    camera.shoot("deck-panels", &panels, 1280, 1400);
     camera.window.set_page("home".into());
 
     // About

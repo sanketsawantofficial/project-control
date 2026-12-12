@@ -34,7 +34,6 @@ export const KEEP = [
   ["deck-sideways", "Deck: the phone on its side, every name whole"],
   ["deck-large", "Deck on a 1920 x 1080 screen"],
   ["deck-folded", "Deck with the sidebar folded to icons"],
-  ["deck-panels", "Deck with all three panels under the phone"],
   ["deck-panic-panel", "Panic's side panel beside the Deck page"],
   ["help", "Help for the Deck page, from the ? beside its name"],
   ["deck-auto", "Comes up by itself, from the deck tab's menu"],

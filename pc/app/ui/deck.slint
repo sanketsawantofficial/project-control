@@ -245,7 +245,8 @@ component KeyTileView {
     callback release;
     property <bool> live: root.key.tone == "live";
     property <bool> lit: root.live || root.key.tone == "ok";
-    property <bool> marked: root.key.state != "" && root.key.tone != "neutral";
+    // The corner dot only when it means something (plan 5.14): on air or on, never a ring for off
+    property <bool> marked: root.key.state != "" && root.lit;
     accessible-role: button;
     accessible-label: root.key.label + (root.key.state != "" ? ", " + root.key.state : "") + (root.key.hold ? ", hold to use" : "") + (root.selecting ? (root.picked ? ", picked" : ", not picked") : "");
     accessible-action-default => { root.clicked(); }
@@ -556,6 +557,80 @@ component KeyGrid {
 // you see how it looks there. Upright: three keys across; on its side: three rows (owner,
 // 10 December 2026). The page's keys that don't fit wait below, as on the phone, where
 // they scroll. The dock under the keys: the mic, your pins, Panic.
+// The phone's bar as a row of squares (plan 6.80): the mic, the pinned keys, then Panic,
+// two squares long and red with its icon and name (never colour alone). Panic opens its
+// side panel, where what it does is set (plan 6.89).
+component BarRow inherits HorizontalLayout {
+    in property <[string]> bar;
+    callback panic();
+    spacing: Theme.space-2;
+    alignment: start;
+    Hint {
+        text: "Phone's bar";
+        vertical-alignment: center;
+        width: 88px;
+    }
+    Rectangle {
+        width: 56px;
+        height: 56px;
+        border-radius: Theme.radius-m;
+        background: Theme.surface-2;
+        border-width: 1px;
+        border-color: Theme.line;
+        accessible-role: text;
+        accessible-label: "Mic, on the phone's bar";
+        Icon { path: Icons.mic; size: 20px; color: Theme.text; }
+    }
+    for name in root.bar: Rectangle {
+        width: 56px;
+        height: 56px;
+        border-radius: Theme.radius-m;
+        background: Theme.surface-2;
+        border-width: 1px;
+        border-color: Theme.line;
+        accessible-role: text;
+        accessible-label: name + ", on the phone's bar";
+        Text {
+            text: name;
+            width: parent.width - 8px;
+            font-size: Theme.type-caption;
+            font-weight: 600;
+            color: Theme.text;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+            wrap: word-wrap;
+            overflow: elide;
+        }
+    }
+    panic-key := Rectangle {
+        width: 120px;
+        height: 56px;
+        border-radius: Theme.radius-m;
+        background: panic-touch.has-hover ? Theme.live.darker(15%) : Theme.live;
+        accessible-role: button;
+        accessible-label: "Panic: hides the stream. Open to change what it does";
+        accessible-action-default => { root.panic(); }
+        HorizontalLayout {
+            alignment: center;
+            spacing: Theme.space-2;
+            Icon { y: (parent.height - self.height) / 2; path: Icons.hide; size: 20px; color: Theme.on-solid; }
+            Text {
+                text: "Panic";
+                color: Theme.on-solid;
+                font-weight: 600;
+                vertical-alignment: center;
+            }
+        }
+        panic-touch := TouchArea {
+            mouse-cursor: pointer;
+            clicked => { root.panic(); }
+        }
+        if panic-touch.has-hover: Tooltip {
+            TipBox { text: "Change what Panic does"; }
+        }
+    }
+}
+
 component PhonePreview {
     in property <[KeyTile]> keys;
     in property <[string]> pages;
@@ -564,6 +639,8 @@ component PhonePreview {
     in property <[string]> bar;
     in property <bool> sideways;
     callback clicked(int);
+    // Panic on the bar opens its side panel, like any key (plan 6.89)
+    callback panic();
     // The phone's screen, and its bezel round it
     property <length> bezel: 10px;
     // A phone's own rounded corners, outside and on the screen (a picture of a phone, not a card)
@@ -704,6 +781,10 @@ component PhonePreview {
                 background: self.panic ? Theme.live : Theme.surface-3;
                 if index == 0: Icon { path: Icons.mic; size: 18px; color: Theme.text; }
                 if index == root.bar.length + 1: Icon { path: Icons.hide; size: 18px; color: Theme.on-solid; }
+                if self.panic: TouchArea {
+                    mouse-cursor: pointer;
+                    clicked => { root.panic(); }
+                }
                 if index > 0 && index <= root.bar.length: Text {
                     text: root.bar[index - 1];
                     width: parent.width - 6px;
@@ -2099,103 +2180,6 @@ component ExtraTab inherits Rectangle {
     }
 }
 
-// The Sounds panel (plan 6.10): your sounds as small buttons, to play one without
-// leaving the Deck page; Stop all; the Sounds page for the rest
-component SoundsPanel inherits Card {
-    // The first eight sounds (the PC sends no more); the Sounds page has them all
-    in property <[SoundRow]> rows;
-    callback play(string);
-    callback stop();
-    callback open();
-    CardTitle {
-        text: "Sounds";
-        link: "All sounds";
-        link-clicked => { root.open(); }
-    }
-    if root.rows.length == 0: Hint {
-        text: "No sounds yet. Add your own on the Sounds page; they stay on this PC.";
-        wrap: word-wrap;
-    }
-    for row in root.rows: Button {
-        compact: true;
-        text: row.name;
-        icon: Icons.sound;
-        description: "Play " + row.name;
-        clicked => { root.play(row.id); }
-    }
-    if root.rows.length > 0: HorizontalLayout {
-        alignment: start;
-        Button {
-            compact: true;
-            text: "Stop all";
-            clicked => { root.stop(); }
-        }
-    }
-}
-
-// What the Panels button opens: which panels show, and where
-component PanelsMenu inherits Card {
-    in property <DeckPanels> panels;
-    in property <bool> streams;
-    callback set-panel(string, bool);
-    callback set-below(bool);
-    callback close();
-    CardTitle {
-        text: "Panels";
-        link: "Done";
-        link-clicked => { root.close(); }
-    }
-    HorizontalLayout {
-        spacing: Theme.space-6;
-        alignment: start;
-        Check {
-            text: "Sounds";
-            checked: root.panels.sounds;
-            toggled => { root.set-panel("sounds", self.checked); }
-        }
-        if root.streams: Check {
-            text: "Before you go live";
-            checked: root.panels.check;
-            toggled => { root.set-panel("check", self.checked); }
-        }
-    }
-    HorizontalLayout {
-        alignment: start;
-        Segmented {
-            label: "Where the panels sit";
-            choices: ["Beside the phone", "Under the phone"];
-            picked: root.panels.below ? 1 : 0;
-            pick(index) => { root.set-below(index == 1); }
-        }
-    }
-}
-
-// The panels themselves, in the order of the menu
-component PanelStack inherits VerticalLayout {
-    in property <HomeModel> home;
-    in property <[SoundRow]> sounds;
-    in property <DeckPanels> panels;
-    // Which of the two columns under the phone: 0 the mic and sounds, 1 the rest; -1 all
-    in property <int> part: -1;
-    callback fix(string);
-    callback play(string);
-    callback stop();
-    callback go(string);
-    spacing: Theme.space-4;
-    alignment: start;
-    // No Mic card here (owner, 11 Dec): the mic and Mic Guard are on Home
-    if root.panels.sounds && root.part != 1: SoundsPanel {
-        rows: root.sounds;
-        play(id) => { root.play(id); }
-        stop => { root.stop(); }
-        open => { root.go("sounds"); }
-    }
-    if root.panels.check && root.home.uses-obs && root.part != 0: CheckCard {
-        model: root.home;
-        fix(what) => { root.fix(what); }
-    }
-}
-
 export component DeckScreen inherits Rectangle {
     in property <DeckModel> model;
     // Live now: OBS's numbers while live (Work now left on 11 December 2026)
@@ -2630,6 +2614,19 @@ export component DeckScreen inherits Rectangle {
                         }
                     }
                 }
+                // How the phone is held, on the tabs' row (plan 6.97): one row less above the keys
+                if !root.model.editing && root.model.extra == "": VerticalLayout {
+                    alignment: center;
+                    Segmented {
+                        label: "How the phone is held";
+                        choices: ["Normal", "Upright", "Sideways"];
+                        picked: !root.phone-view ? 0 : root.sideways ? 2 : 1;
+                        pick(index) => {
+                            root.phone-view = index > 0;
+                            root.sideways = index == 2;
+                        }
+                    }
+                }
                 if root.model.editing && !root.model.in-folder: VerticalLayout {
                     alignment: center;
                     Button {
@@ -2840,48 +2837,22 @@ export component DeckScreen inherits Rectangle {
                 alignment: start;
                 spacing: Theme.space-4;
                 HorizontalLayout {
-                    alignment: start;
-                    spacing: Theme.space-3;
-                    Segmented {
-                        label: "How the phone is held";
-                        choices: ["Normal", "Upright", "Sideways"];
-                        picked: !root.phone-view ? 0 : root.sideways ? 2 : 1;
-                        pick(index) => {
-                            root.phone-view = index > 0;
-                            root.sideways = index == 2;
-                        }
-                    }
-                    Button {
-                        compact: true;
-                        text: "What Panic does";
-                        icon: Icons.pencil;
-                        clicked => { root.go("panic"); }
-                    }
-                    Button {
-                        compact: true;
-                        text: "Panels";
-                        icon: Icons.panels;
-                        description: "Choose the panels beside the phone: the mic, sounds, what happened";
-                        clicked => { root.panels-menu = !root.panels-menu; }
-                    }
-                }
-                if root.panels-menu: PanelsMenu {
-                    panels: root.panels;
-                    streams: root.home.uses-obs;
-                    set-panel(name, on) => { root.set-panel(name, on); }
-                    set-below(below) => { root.set-panels-below(below); }
-                    close => { root.panels-menu = false; }
-                }
-                HorizontalLayout {
                     spacing: Theme.space-6;
                     // Normal (owner, 11 Dec): the keys as a plain grid, each one a click from its editor
                     if !root.phone-view: VerticalLayout {
                         alignment: start;
                         horizontal-stretch: 1;
+                        spacing: Theme.space-4;
                         KeyGrid {
                             keys: root.model.keys;
                             editing: false;
                             clicked(index) => { root.key-open(index); }
+                        }
+                        // The phone's bar in Normal view too (plan 6.80): the mic, the pinned
+                        // keys and Panic; Panic opens its side panel like a key (plan 6.89)
+                        BarRow {
+                            bar: root.model.bar;
+                            panic => { root.go("panic"); }
                         }
                     }
                     if root.phone-view: VerticalLayout {
@@ -2895,44 +2866,8 @@ export component DeckScreen inherits Rectangle {
                             bar: root.model.bar;
                             sideways: root.sideways;
                             clicked(index) => { root.key-clicked(index); }
+                            panic => { root.go("panic"); }
                         }
-                    }
-                    if root.any-panel && root.panels-beside: PanelStack {
-                        horizontal-stretch: 1;
-                        max-width: 520px;
-                        home: root.home;
-                        sounds: root.sounds;
-                        panels: root.panels;
-                        fix(what) => { root.fix(what); }
-                        play(id) => { root.play-sound(id); }
-                        stop => { root.stop-sound(); }
-                        go(page) => { root.go(page); }
-                    }
-                }
-                // Under the phone: two columns, the mic and sounds, then the rest
-                if root.any-panel && !root.panels-beside: HorizontalLayout {
-                    spacing: Theme.space-4;
-                    PanelStack {
-                        horizontal-stretch: 1;
-                        part: 0;
-                        home: root.home;
-                        sounds: root.sounds;
-                        panels: root.panels;
-                        fix(what) => { root.fix(what); }
-                        play(id) => { root.play-sound(id); }
-                        stop => { root.stop-sound(); }
-                        go(page) => { root.go(page); }
-                    }
-                    PanelStack {
-                        horizontal-stretch: 1;
-                        part: 1;
-                        home: root.home;
-                        sounds: root.sounds;
-                        panels: root.panels;
-                        fix(what) => { root.fix(what); }
-                        play(id) => { root.play-sound(id); }
-                        stop => { root.stop-sound(); }
-                        go(page) => { root.go(page); }
                     }
                 }
             }
@@ -3175,15 +3110,7 @@ export component DeckScreen inherits Rectangle {
                                 }
                             }
                         }
-                        VerticalLayout {
-                            alignment: center;
-                            Button {
-                                compact: true;
-                                text: "What Panic does";
-                                icon: Icons.pencil;
-                                clicked => { root.go("panic"); }
-                            }
-                        }
+
                     }
                     if root.model.editing: Label {
                         text: root.model.bar-full ? "Two keys are pinned, the most the bar holds. A pin follows its key: change the key and the pin changes too." : "Pin up to two keys beside the mic with +, or pick a key and Pin to the phone's bar. Undo shows here after Panic.";

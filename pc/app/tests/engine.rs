@@ -1025,8 +1025,23 @@ async fn decks_go_to_a_file_and_come_back_and_a_backup_restores_them() {
 
     // Every deck to a file, then the file read back: same names get a number
     let file = folder.join("All decks.json");
-    engine.export_decks(true, &file).unwrap();
-    let incoming = engine.read_deck_file(&file).unwrap();
+    engine.export_decks(true, &file, "").unwrap();
+    // Locked with a password (plan 6.75): refused without it or with a wrong one
+    let locked = folder.join("Locked decks.json");
+    engine
+        .export_decks(true, &locked, "a long password")
+        .unwrap();
+    assert!(engine.read_deck_file(&locked, "").is_err());
+    assert!(engine.read_deck_file(&locked, "not the password").is_err());
+    assert_eq!(
+        engine
+            .read_deck_file(&locked, "a long password")
+            .unwrap()
+            .decks
+            .len(),
+        2
+    );
+    let incoming = engine.read_deck_file(&file, "").unwrap();
     assert_eq!(incoming.decks.len(), 2);
     assert!(
         incoming.summary[0].starts_with("Streaming 2"),
@@ -1539,5 +1554,63 @@ async fn the_qr_code_says_when_windows_hides_this_pc_on_a_public_network() {
     })
     .await;
     assert_eq!(deck_app::words::pair_warning(&engine.snapshot()), "");
+    engine.stop();
+}
+
+#[test]
+fn app_logs_hide_phone_names() {
+    use deck_app::view::LogEntry;
+    let log = vec![
+        LogEntry {
+            at: 2,
+            what: "Riya's phone dropped".into(),
+            who: "Riya's phone".into(),
+            tone: "warn",
+        },
+        LogEntry {
+            at: 1,
+            what: "Connected".into(),
+            who: "Riya's phone".into(),
+            tone: "ok",
+        },
+    ];
+    let text = deck_app::engine::logs_text(&log);
+    assert!(!text.contains("Riya"), "{text}");
+    assert!(text.contains("Phone 1 dropped"), "{text}");
+    assert!(
+        text.find("Connected").unwrap() < text.find("dropped").unwrap(),
+        "oldest first"
+    );
+}
+
+/// Plan 6.96: the ready-made routines, walked end to end against the stand-in OBS: going
+/// live starts recording; ending the stream stops it and saves the replay
+#[tokio::test]
+async fn the_starter_routines_record_the_stream_and_save_the_replay() {
+    use deck_app::routine_editor::{starter, STARTERS};
+    let fake = FakeObs::start().await.unwrap();
+    let (folder, shared) = folders();
+    std::fs::create_dir_all(&folder).unwrap();
+    let mut deck = streaming_deck();
+    deck.routines = (0..STARTERS.len()).filter_map(starter).collect();
+    store::save(&folder.join(store::DECK_FILE), &deck).unwrap();
+    let engine = Engine::start(options(&folder, &shared, at(&fake)))
+        .await
+        .unwrap();
+    connected(&engine).await;
+    fake.set_replay_buffer(true);
+    // The watcher's first look only records
+    tokio::time::sleep(Duration::from_millis(1500)).await;
+
+    fake.set_output("stream", true);
+    let view = until(&engine, "the go-live run", |view| view.runs.len() == 1).await;
+    assert!(view.runs[0].ok, "{:?}", view.runs[0]);
+    assert!(fake.world().recording, "going live started recording");
+
+    fake.set_output("stream", false);
+    let view = until(&engine, "the two stream-end runs", |view| view.runs.len() == 3).await;
+    assert!(view.runs.iter().all(|run| run.ok), "{:?}", view.runs);
+    assert!(!fake.world().recording, "ending the stream stopped recording");
+    assert_eq!(fake.world().replays_saved, 1, "and saved the replay");
     engine.stop();
 }

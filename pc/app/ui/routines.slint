@@ -347,6 +347,9 @@ export component RoutinesScreen inherits Rectangle {
     in property <RoutinesModel> model;
     in property <[string]> library-words;
     callback new-routine();
+    // Adds one of the ready-made routines (plan 6.83)
+    callback starter(int);
+    in property <[string]> starters;
     callback edit(string);
     callback try-it(string);
     callback turn(string, bool);
@@ -417,8 +420,23 @@ export component RoutinesScreen inherits Rectangle {
                                 text: "Your routines";
                             }
                             if root.model.routines.length == 0: Hint {
-                                text: "None yet. New routine makes one: say When, then add its steps.";
+                                text: "None yet. Start with one of these, or New routine makes your own: say When, then add its steps.";
                                 wrap: word-wrap;
+                            }
+                            // Ready-made routines, one click each (plan 6.83)
+                            if root.model.routines.length == 0: VerticalLayout {
+                                spacing: Theme.space-1;
+                                padding-top: Theme.space-1;
+                                for words[i] in root.starters: HorizontalLayout {
+                                    alignment: start;
+                                    Button {
+                                        text: words;
+                                        compact: true;
+                                        icon: "M12 5L12 19 M5 12L19 12";
+                                        description: "Adds this routine, switched on; change it any time";
+                                        clicked => { root.starter(i); }
+                                    }
+                                }
                             }
                             for row in root.model.routines: RoutineLine {
                                 item: row;
