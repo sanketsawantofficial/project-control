@@ -538,7 +538,9 @@ export component Slider inherits Rectangle {
     callback released(float);
     property <float> span: max(0.0001, root.maximum - root.minimum);
     property <float> part: max(0, min(1, (root.value - root.minimum) / root.span));
-    property <length> knob: 18px;
+    property <length> knob: 22px;
+    // A thick track (owner, 12 Dec): easy to see and to hit
+    property <length> track: 8px;
     function snap(v: float) -> float {
         let kept = max(root.minimum, min(root.maximum, v));
         return root.step > 0 ? root.minimum + round((kept - root.minimum) / root.step) * root.step : kept;
@@ -560,7 +562,7 @@ export component Slider inherits Rectangle {
         x: root.knob / 2;
         y: (parent.height - self.height) / 2;
         width: parent.width - root.knob;
-        height: 4px;
+        height: root.track;
         border-radius: self.height / 2;
         background: Theme.line-2;
     }
@@ -568,7 +570,7 @@ export component Slider inherits Rectangle {
         x: root.knob / 2;
         y: (parent.height - self.height) / 2;
         width: (parent.width - root.knob) * root.part;
-        height: 4px;
+        height: root.track;
         border-radius: self.height / 2;
         background: Theme.accent;
     }
