@@ -1665,11 +1665,11 @@ internal fun KeyTile(
             .then(press)
             .padding(if (height < 96) 6.dp else 10.dp),
     ) {
-        // The state, top right: filled for on and live, a ring for off
+        // The state, top right, only when it means something (plan 5.14): a dot for on and
+        // live; off shows nothing (screen readers still hear it)
         when (tone) {
             Tone.Live, Tone.Ok -> Box(Modifier.align(Alignment.TopEnd).size(10.dp).background(dot, CircleShape))
-            Tone.Off -> Box(Modifier.align(Alignment.TopEnd).size(10.dp).border(1.5.dp, Midnight.text3, CircleShape))
-            Tone.Neutral -> {}
+            Tone.Off, Tone.Neutral -> {}
         }
         if (key.hold) Icon("hand", Midnight.text3, 14.dp, Modifier.align(Alignment.TopStart))
         Column(

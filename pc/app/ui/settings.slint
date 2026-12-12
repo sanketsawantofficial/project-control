@@ -1044,6 +1044,7 @@ export component SettingsScreen inherits Rectangle {
     callback set-key-style(string);
     callback set-accent-hue(float);
     callback set-accent-hex(string);
+    callback open-panic();
     callback set-accent-shade(int, int);
     callback set-look-on-phones(bool);
     callback set-glow(bool);
@@ -1627,23 +1628,6 @@ export component SettingsScreen inherits Rectangle {
                 }
                 Note {
                     text: "Keys only send each app a command, and say what it answered. VoiceMeeter needs nothing here: it only has to be open. Meld Studio and Philips Hue aren't here yet.";
-                }
-            }
-
-            s3 := Section {
-                shown: root.category == 2;
-                title: "Panic";
-                note: "Free, always";
-                icon: "M13.87 3.7L18.13 5.3Q20 6 20 8L20 12C20 17 16.5 20 12 21C7.5 20 4 17 4 12L4 8Q4 6 5.87 5.3L10.13 3.7Q12 3 13.87 3.7Z M9 12L10 13Q11 14 12 13L15 10";
-                PanicSettings {
-                    model: root.model;
-                    set-safe-scene(value) => { root.set-safe-scene(value); }
-                    set-mute-mic(on) => { root.set-mute-mic(on); }
-                    set-mute-desktop(on) => { root.set-mute-desktop(on); }
-                    remove-step(index) => { root.remove-step(index); }
-                    move-step(index, by) => { root.move-step(index, by); }
-                    add-step(kind, value) => { root.add-step(kind, value); }
-                    set-ask-first(on) => { root.set-ask-first(on); }
                 }
             }
 

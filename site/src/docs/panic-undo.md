@@ -11,7 +11,7 @@ Panic is everywhere:
 - the tray icon's menu;
 - the [panel inside OBS](obs-panel.html).
 
-Choose what Panic does in **Settings › Panic** on the laptop, or with **What Panic does** on the Deck page. It shows Panic as it really runs, numbered, in two groups:
+Choose what Panic does by clicking **Panic** on the phone's bar on the Deck page, like any key: its panel opens beside the page. It shows Panic as it really runs, numbered, in two groups:
 
 - **At once:** cut to the safe scene, mute the mic, mute desktop sound, and any sources you added to hide, show or mute. These happen together, and **Undo** puts them back. The scene and the mics can be switched off but stay in the list. When no safe scene is picked and OBS has a scene called something like BRB, Break or Starting, the app suggests it with **Use**; it's never picked for you.
 - **Then, one by one:** anything else you added, in its order. **Up** and **Down** change the order; **Remove** takes a step out.
@@ -29,11 +29,11 @@ While you're live, the sheet also has **Hold to end the stream**: keep your fing
 
 ## More steps
 
-In **Settings › Panic**, **Add a step** gives Panic more to do after it hides: cut the **vertical stream** to its own safe scene, stop the recording or the stream, mute every mic, save a clip, mark a chapter, play a sound, set the desk sign, switch a Streamlabs scene, mute a Voicemeeter strip, or wait a moment. Pick the step, then its scene or source from OBS's own list (typed in, when OBS is closed), and press **Add**. It lands in the group it really runs in. **Undo** puts back only what Panic hid (the scene, mics and sources); it doesn't restart a stream or recording.
+In Panic's panel, **Add a step** gives Panic more to do after it hides: cut the **vertical stream** to its own safe scene, stop the recording or the stream, mute every mic, save a clip, mark a chapter, play a sound, set the desk sign, switch a Streamlabs scene, mute a Voicemeeter strip, or wait a moment. Pick the step, then its scene or source from OBS's own list (typed in, when OBS is closed), and press **Add**. It lands in the group it really runs in. **Undo** puts back only what Panic hid (the scene, mics and sources); it doesn't restart a stream or recording.
 
 ## Ask first
 
-Panic hides on one tap. If you'd rather your phone asked first, turn on **Ask first on phones** in **Settings › Panic**. It's off to start with, because in a hurry one tap is safest. Ctrl+Alt+P, the tray and the panel inside OBS never ask.
+Panic hides on one tap. If you'd rather your phone asked first, turn on **Ask first on phones** in Panic's panel (click Panic on the Deck page). It's off to start with, because in a hurry one tap is safest. Ctrl+Alt+P, the tray and the panel inside OBS never ask.
 
 With Ask first on, the phone asks **Pick what to hide**: **Hide everything**, or just one part: **Mute mic**, **Hide camera**, **Switch to BRB** (your safe scene) or **Mute all sound**. One tap does it. Each part does only what Panic already does in Settings: if Panic doesn't mute the mic, **Mute mic** says so instead of guessing.
 
