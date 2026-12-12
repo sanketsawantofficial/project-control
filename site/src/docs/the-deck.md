@@ -20,6 +20,8 @@
 
 Tap **Levels** for your mic and desktop sound. Each has **−**, **+**, **Mute** and a dial: drag along it and the phone ticks once a step; let go and the new level goes to OBS. Pick the step: **Fine** (1%), **Normal** (5%) or **Fast** (10%). The number changes only once OBS confirms it.
 
+**A volume slider key** does the same for any sound in OBS (music, a game, a friend on Discord): the key shows its volume, or Muted. Tap it on the phone for its dial, **−**, **+** and **Mute**; a click on the PC mutes or unmutes it. Add one in Edit deck › OBS › **Volume slider**.
+
 ## Show plan and timers
 
 ![The show plan on the phone: the part running, its time left, and Next](../img/plan.jpg)
@@ -34,6 +36,10 @@ The plan is kept on the PC, so every phone shows the same part. Make or change i
 
 - **Show plan: next part** starts the plan, then moves on a part, and shows the part and its time left.
 - **Break with a timer** puts your break scene on air and counts down the minutes you set; press it again to come back to the scene you left.
+
+## Your own words on a key
+
+Under **Timers and counters** in Edit deck: a **Words on a key** key shows words you name, like *Guest* or *Round*. A **Set words** key (or a step in a routine or a key with several steps) puts words on every key with that name: "Guest: Riya", "Round 3", "Back at {time}". Empty words clear it. The words stay until the app closes.
 
 ## Preview
 

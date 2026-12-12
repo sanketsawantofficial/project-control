@@ -2,7 +2,7 @@
 # (pc/core/build.rs, phone/androidApp/build.gradle.kts, site/astro.config.mjs, the workflows).
 # Every pull request to main raises VERSION: the last number for fixes, the middle for features.
 APP_NAME = "KreZ Control"
-VERSION = "0.70.0"
+VERSION = "0.71.0"
 # The folder for settings on the PC. Not the product name, so a rename keeps settings.
 DATA_FOLDER = "project-control"
 # The download website

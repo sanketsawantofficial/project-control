@@ -15,6 +15,7 @@
 | Type text | Your email signature, a meeting link, a code snippet. `{date}`, `{time}` and `{day}` become today's date, the time and the weekday as it types |
 | Open an app | Slack, Spotify, your editor |
 | Open a website | Your calendar, a dashboard |
+| Web request | Calls a device on your own network: a smart light, Home Assistant, a home server. Give its address (`http://192.168.1.20/light/on`); add data to send it as a POST. Addresses on the internet are refused, so nothing leaves your home network |
 | Open a folder or a file | Today's project folder, a price list |
 | Media | Play/pause, next track, volume |
 | Now playing | Shows the song and artist playing on your PC (Spotify, a browser, any player that shows in Windows' media box); press to play or pause. The song's name stays on your PC and phone |
