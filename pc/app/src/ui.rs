@@ -3128,6 +3128,14 @@ fn connect_deck(window: &AppWindow, engine: &Engine) {
         }
     });
     let weak = window.as_weak();
+    window.on_move_deck(move |index, by| {
+        if let Some(window) = weak.upgrade() {
+            edit(&window, true, |editor| {
+                editor.move_deck(index as usize, by as isize)
+            });
+        }
+    });
+    let weak = window.as_weak();
     window.on_rename_deck(move |name| {
         if let Some(window) = weak.upgrade() {
             edit(&window, true, |editor| editor.rename_deck(&name));

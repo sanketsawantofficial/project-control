@@ -1152,6 +1152,23 @@ impl Editor {
     }
 
     /// Remove the deck being edited. There is always at least one.
+/// Move the deck at `at` one place left (-1) or right (+1) (plan 6.60); the deck in use
+    /// and the one open follow it.
+    pub fn move_deck(&mut self, at: usize, by: isize) -> Result<(), String> {
+        let to = at as isize + by;
+        let count = self.settings.profiles.len();
+        if at >= count || to < 0 || to as usize >= count {
+            return Err("That deck can't move further".into());
+        }
+        let to = to as usize;
+        deck_core::order::move_to(&mut self.settings.profiles, at, to);
+        self.settings.active = deck_core::order::follow(self.settings.active, at, to);
+        self.deck = deck_core::order::follow(self.deck, at, to);
+        self.opened = None;
+        self.changed = true;
+        Ok(())
+    }
+
     pub fn remove_deck(&mut self) -> Result<(), String> {
         if self.settings.profiles.len() <= 1 {
             return Err("You need at least one deck".into());

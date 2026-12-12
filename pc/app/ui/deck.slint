@@ -3,7 +3,7 @@
 import { ScrollView } from "std-widgets.slint";
 import { Theme, Icons } from "theme.slint";
 import { TextField, Select, Check, Segmented } from "controls.slint";
-import { Icon, Dot, Chip, Card, CardTitle, Button, LinkButton, TipBox, Strong, Caption, LabelStrong, Subheading, Hint, Heading, Muted, PageTitle, Label, Body, SidePanel } from "parts.slint";
+import { Icon, Dot, Chip, Card, CardTitle, Button, LinkButton, TipBox, Strong, Caption, LabelStrong, Subheading, Hint, Heading, Muted, PageTitle, Label, Body, SidePanel, LandingBox } from "parts.slint";
 import { Stat, StatTile, HomeModel, CheckCard } from "home.slint";
 import { SoundRow } from "sounds.slint";
 
@@ -379,16 +379,12 @@ component KeyGrid {
     }
     min-height: root.rows * (root.tile-height + root.gap) - root.gap;
     preferred-height: self.min-height;
-    // The place it would land
-    if root.from >= 0 && root.to >= 0: Rectangle {
+    // The place it would land (plan 6.60): a dashed box, the other keys moving aside
+    if root.from >= 0 && root.to >= 0: LandingBox {
         x: root.col-x(root.to);
         y: root.row-y(root.to);
         width: root.tile-width;
         height: root.tile-height;
-        border-radius: Theme.radius-m;
-        border-width: 2px;
-        border-color: Theme.link;
-        background: Theme.accent-soft;
     }
     for key[index] in root.keys: KeyTileView {
         // The key being dragged stays where it was (its pointer is measured from there),
@@ -427,17 +423,19 @@ component KeyGrid {
             if root.just-dragged || root.drag-from >= 0 { root.just-dragged = false; } else { root.clicked(index); }
         }
     }
-    // The key under the pointer
+    // The key under the pointer, lifted: 8 px bigger (the software renderer can't scale),
+    // a deeper shadow, and see-through enough to show the landing box under it
     if root.from >= 0: Rectangle {
-        x: root.drag-from >= 0 ? root.drag-x : root.col-x(root.to) + 18px;
-        y: root.drag-from >= 0 ? root.drag-y : root.row-y(root.to) - 14px;
-        width: root.tile-width;
-        height: root.tile-height;
+        x: (root.drag-from >= 0 ? root.drag-x : root.col-x(root.to) + 18px) - 4px;
+        y: (root.drag-from >= 0 ? root.drag-y : root.row-y(root.to) - 14px) - 4px;
+        width: root.tile-width + 8px;
+        height: root.tile-height + 8px;
+        opacity: 0.85;
         border-radius: Theme.radius-m;
         background: Theme.key;
-        drop-shadow-blur: 18px;
-        drop-shadow-offset-y: 6px;
-        drop-shadow-color: #00000066;
+        drop-shadow-blur: 28px;
+        drop-shadow-offset-y: 12px;
+        drop-shadow-color: #00000080;
         KeyTileView {
             width: 100%;
             height: 100%;
@@ -998,6 +996,8 @@ component Tabs {
     callback renamed(string);
     callback remove-asked;
     callback icon-set(string);
+    // Move left (-1) or right (+1), the way without dragging (plan 6.60)
+    callback moved(int, int);
     accessible-role: tab-list;
     accessible-label: root.label;
     property <int> menu-for: -1;
@@ -1060,6 +1060,18 @@ component Tabs {
                         root.picked(root.menu-for);
                         deck-icons.show();
                     }
+                }
+                MenuLine {
+                    text: "Move left";
+                    icon: "M15 6L10.41 10.59Q9 12 10.41 13.41L15 18";
+                    enabled: root.menu-for > 0;
+                    clicked => { root.moved(root.menu-for, -1); }
+                }
+                MenuLine {
+                    text: "Move right";
+                    icon: "M9 6L13.59 10.59Q15 12 13.59 13.41L9 18";
+                    enabled: root.menu-for < root.items.length - 1;
+                    clicked => { root.moved(root.menu-for, 1); }
                 }
                 MenuLine {
                     text: "Remove deck";
@@ -2034,6 +2046,7 @@ export component DeckScreen inherits Rectangle {
     // A tab of the strip: a page, or Sounds or Chat in the keys' place
     callback tab-picked(int);
     callback move-tab(int, int);
+    callback move-deck(int, int);
     // "sounds" or "chat": shown or hidden on this deck's phones
     callback toggle-tab(string);
     // A short line on the phone's row after this tab, or this line taken away (plan 6.25)
@@ -2308,6 +2321,7 @@ export component DeckScreen inherits Rectangle {
                             icon-choices: root.model.tab-icons;
                             icon-set(name) => { root.set-deck-icon(name); }
                             remove-asked => { root.asking-deck = true; }
+                            moved(index, by) => { root.move-deck(index, by); }
                         }
                     }
                 }

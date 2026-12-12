@@ -1103,3 +1103,37 @@ export component StepTrack {
         }
     }
 }
+
+// Where a held thing will land (plan 6.60): an empty box with a dashed outline, 4 px
+// bigger than the thing on every side, over a faint accent fill. Place it with x, y,
+// width and height as the thing's own; it grows round them.
+export component LandingBox {
+    in property <length> radius: Theme.radius-m;
+    property <float> w: root.width / 1px + 8;
+    property <float> h: root.height / 1px + 8;
+    property <float> r: root.radius / 1px + 4;
+    accessible-role: none;
+    Rectangle {
+        x: -4px;
+        y: -4px;
+        width: root.width + 8px;
+        height: root.height + 8px;
+        border-radius: root.radius + 4px;
+        background: Theme.accent-soft;
+    }
+    Path {
+        x: -4px;
+        y: -4px;
+        width: root.width + 8px;
+        height: root.height + 8px;
+        viewbox-width: root.w;
+        viewbox-height: root.h;
+        stroke: Theme.accent-hi;
+        stroke-width: 2px;
+        stroke-dash-array: [8px, 6px];
+        commands: "M " + root.r + " 1 L " + (root.w - root.r) + " 1 Q " + (root.w - 1) + " 1 " + (root.w - 1) + " " + root.r
+            + " L " + (root.w - 1) + " " + (root.h - root.r) + " Q " + (root.w - 1) + " " + (root.h - 1) + " " + (root.w - root.r) + " " + (root.h - 1)
+            + " L " + root.r + " " + (root.h - 1) + " Q 1 " + (root.h - 1) + " 1 " + (root.h - root.r)
+            + " L 1 " + root.r + " Q 1 1 " + root.r + " 1 Z";
+    }
+}

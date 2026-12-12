@@ -709,3 +709,15 @@ fn save_from_the_panel_saves_the_whole_deck_and_stays_in_edit_deck() {
     assert!(!again.changed());
     assert_eq!(again.check().unwrap().to_json(), saved.to_json());
 }
+
+#[test]
+fn decks_move_left_and_right_and_the_one_in_use_follows() {
+    let mut editor = Editor::new(deck());
+    editor.move_deck(0, 1).unwrap();
+    assert_eq!(editor.settings().profiles[0].name, "Meetings");
+    assert_eq!(editor.settings().active, 1, "Streaming is still the deck in use");
+    assert_eq!(editor.deck, 1, "the open deck follows");
+    assert!(editor.move_deck(1, 1).is_err());
+    assert!(editor.move_deck(0, -1).is_err());
+    assert!(editor.changed());
+}

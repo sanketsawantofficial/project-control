@@ -3,7 +3,7 @@
 import { ScrollView } from "std-widgets.slint";
 import { Theme, Icons } from "theme.slint";
 import { TextField, Switch, Slider } from "controls.slint";
-import { Button, Card, PageTitle, Muted, Heading, Label, Icon, TipBox, Strong } from "parts.slint";
+import { Button, Card, PageTitle, Muted, Heading, Label, Icon, TipBox, Strong, LandingBox } from "parts.slint";
 
 // A square icon button for the view switch and the pad's options
 component IconToggle inherits Rectangle {
@@ -264,15 +264,12 @@ export component SoundsScreen inherits Rectangle {
                         : self.to < self.from && i >= self.to && i < self.from ? i + 1
                         : i;
                 }
-                if pad-grid.from >= 0 && pad-grid.to >= 0: Rectangle {
+                // Where it will land (plan 6.60)
+                if pad-grid.from >= 0 && pad-grid.to >= 0: LandingBox {
                     x: pad-grid.col-x(pad-grid.to);
                     y: pad-grid.row-y(pad-grid.to);
                     width: root.pad-width;
                     height: root.pad-height;
-                    border-radius: Theme.radius-m;
-                    border-width: 2px;
-                    border-color: Theme.link;
-                    background: Theme.accent-soft;
                 }
                 for row[index] in root.model.rows: Rectangle {
                     x: pad-grid.col-x(index == pad-grid.from ? index : pad-grid.shown(index));
@@ -403,12 +400,13 @@ export component SoundsScreen inherits Rectangle {
                         }
                     }
                 }
-                // The pad under the pointer
+                // The pad under the pointer, lifted like a held key (plan 6.60)
                 if pad-grid.from >= 0: Rectangle {
-                    x: pad-grid.drag-x;
-                    y: pad-grid.drag-y;
-                    width: root.pad-width;
-                    height: root.pad-height;
+                    x: pad-grid.drag-x - 4px;
+                    y: pad-grid.drag-y - 4px;
+                    width: root.pad-width + 8px;
+                    height: root.pad-height + 8px;
+                    opacity: 0.85;
                     border-radius: Theme.radius-m;
                     background: Theme.surface-2;
                     border-width: 2px;
