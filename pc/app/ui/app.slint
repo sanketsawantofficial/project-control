@@ -12,7 +12,7 @@ import "fonts/IBMPlexMono-SemiBold.ttf";
 import { Palette, ScrollView } from "std-widgets.slint";
 import { Theme, Icons } from "theme.slint";
 import { TextField, Select, Check, Switch } from "controls.slint";
-import { PageHelp, Icon, Dot, Chip, Button, LinkButton, NavItem, Toast, ModeStrip, Dialog, CloseButton, TipBox, Mark, Label, Body, Caption, Subheading, Heading, Hint, Strong, Muted, SidePanel, StepTrack } from "parts.slint";
+import { PageHelp, KeyCaps, Icon, Dot, Chip, Button, LinkButton, NavItem, Toast, ModeStrip, Dialog, CloseButton, TipBox, Mark, Label, Body, Caption, Subheading, Heading, Hint, Strong, Muted, SidePanel, StepTrack } from "parts.slint";
 import { HomeScreen, HomeModel, Stat, HealthRing, CheckRow, CheckLine, PhoneRow, DeckRow, LogRow, StretchRow, TickRow } from "home.slint";
 import { AboutScreen } from "about.slint";
 import { PhonesScreen, PhoneItem } from "phones.slint";
@@ -86,6 +86,8 @@ component CommandPalette inherits Rectangle {
                 typed := TextField {
                     placeholder-text: "Type a key, scene, routine, sound or page";
                     label: "Find a command";
+                    search: true;
+                    matched: self.text != "" && root.items.length == 0 ? "Nothing matches" : "";
                     edited(text) => {
                         root.picked = text == "" ? -1 : 0;
                         root.find(text);
@@ -472,17 +474,7 @@ component TopBar inherits Rectangle {
                 horizontal-stretch: 1;
                 overflow: elide;
             }
-            Rectangle {
-                y: (parent.height - self.height) / 2;
-                width: key-hint.preferred-width + 10px;
-                height: 20px;
-                border-radius: Theme.radius-xs;
-                background: Theme.surface-2;
-                key-hint := Caption {
-                    text: "Ctrl K";
-                    font-family: Theme.mono;
-                }
-            }
+            KeyCaps { keys: ["Ctrl", "K"]; }
         }
     }
     // On air or not, then OBS and phones

@@ -1899,6 +1899,7 @@ component Library inherits Card {
             horizontal-stretch: 1;
             placeholder-text: "Find an action";
             label: "Find an action";
+            search: true;
             edited(text) => { root.search(text); }
             init => { self.focus(); }
         }
@@ -2399,8 +2400,11 @@ export component DeckScreen inherits Rectangle {
                     alignment: center;
                     find-field := TextField {
                         width: 240px;
-                        placeholder-text: "Find a key (Ctrl+F)";
-                        label: "Find a key";
+                        placeholder-text: "Find a key";
+                        label: "Find a key, Ctrl+F";
+                        search: true;
+                        shortcut: ["Ctrl", "F"];
+                        matched: root.model.found.length == 0 ? "Nothing matches" : root.model.found.length == 1 ? "1 key" : root.model.found.length + " keys";
                         edited(text) => { root.find(text); }
                     }
                 }
@@ -2959,7 +2963,8 @@ export component DeckScreen inherits Rectangle {
                         if root.model.copied-count > 0: Button {
                             compact: true;
                             text: root.model.copied-count == 1 ? "Paste the key" : "Paste " + root.model.copied-count + " keys";
-                            description: "Paste here (Ctrl+V)";
+                            description: "Paste here";
+                            shortcut: ["Ctrl", "V"];
                             clicked => { root.keys-paste(); }
                         }
                         Button {
@@ -3029,7 +3034,8 @@ export component DeckScreen inherits Rectangle {
                                 Button {
                                     compact: true;
                                     text: "Copy";
-                                    description: "Copy them (Ctrl+C), then paste on any page";
+                                    description: "Copy them, then paste on any page";
+                                    shortcut: ["Ctrl", "C"];
                                     clicked => { root.keys-copy(); }
                                 }
                                 Button {

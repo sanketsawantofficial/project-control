@@ -5,6 +5,7 @@ package dev.projectcontrol.deck.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -1426,10 +1427,17 @@ private fun ThisPhone(
     BasicText(t("This phone's name on the PC"), modifier = Modifier.padding(top = Space.x5, bottom = Space.x1), style = TextRole.label)
     var name by remember(phoneName) { mutableStateOf(phoneName) }
     Row(Modifier.padding(top = Space.x1), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.x2)) {
+        // A box people can see (plan 4.21): an edge that shows, the accent edge while typing
+        val typing = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+        val focused by typing.collectIsFocusedAsState()
         androidx.compose.foundation.text.BasicTextField(
             name,
             { name = it.take(40) },
-            modifier = Modifier.weight(1f).background(Midnight.surface2, Shapes.s).padding(Space.x3),
+            interactionSource = typing,
+            modifier = Modifier.weight(1f).heightIn(min = 48.dp)
+                .background(Midnight.surface2, Shapes.s)
+                .border(if (focused) 2.dp else 1.dp, if (focused) Midnight.accent else Midnight.line2, Shapes.s)
+                .padding(Space.x3),
             singleLine = true,
             textStyle = TextRole.bodyL,
             cursorBrush = androidx.compose.ui.graphics.SolidColor(Midnight.accent),

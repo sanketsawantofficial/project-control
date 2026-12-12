@@ -363,6 +363,7 @@ component ModuleTile inherits Rectangle {
     background: Theme.surface-2;
     VerticalLayout {
         padding-bottom: root.card.on && root.card.finer.length > 0 ? Theme.space-2 : 0px;
+        // The trunk's top starts just under the icon (36 px, centred in the 72 px row)
         HorizontalLayout {
             height: 72px;
             padding-left: Theme.space-4;
@@ -411,14 +412,40 @@ component ModuleTile inherits Rectangle {
         if root.card.on && root.card.finer.length > 0: Rectangle {
             height: 1px;
             background: Theme.line;
+            Rectangle {
+                x: 33px;
+                y: -18px;
+                width: 1.5px;
+                height: 19px;
+                background: Theme.line-strong;
+            }
         }
         if root.card.on: VerticalLayout {
-            padding-left: 64px;
             padding-right: Theme.space-3;
-            padding-top: Theme.space-1;
-            for switch in root.card.finer: HorizontalLayout {
+            for switch[i] in root.card.finer: HorizontalLayout {
                 height: 48px;
                 spacing: Theme.space-3;
+                // The tree (plan 4.25): a thin line down from the module's icon, a short
+                // branch to each part; the last part's line stops at its branch.
+                // Decoration only: screen readers hear "OBS Studio, part of Streaming"
+                Rectangle {
+                    width: 52px;
+                    accessible-role: none;
+                    Rectangle {
+                        x: 33px;
+                        y: 0;
+                        width: 1.5px;
+                        height: i == root.card.finer.length - 1 ? parent.height / 2 : parent.height;
+                        background: Theme.line-strong;
+                    }
+                    Rectangle {
+                        x: 33px;
+                        y: parent.height / 2;
+                        width: 14px;
+                        height: 1.5px;
+                        background: Theme.line-strong;
+                    }
+                }
                 VerticalLayout {
                     alignment: center;
                     horizontal-stretch: 1;
@@ -436,7 +463,7 @@ component ModuleTile inherits Rectangle {
                 }
                 Switch {
                     y: (parent.height - self.height) / 2;
-                    label: switch.name;
+                    label: switch.name + ", part of " + root.card.name;
                     on: switch.on;
                     toggled(on) => { root.finer-toggled(switch.id, on); }
                 }
