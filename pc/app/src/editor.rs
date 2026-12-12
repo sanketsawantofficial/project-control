@@ -26,6 +26,36 @@ pub struct Editor {
     /// `key` are then the folder's own.
     pub folder: Option<(usize, usize)>,
     changed: bool,
+    /// The deck as it was when the key panel opened on a key: Cancel puts it back (plan 6.63).
+    opened: Option<Box<Opened>>,
+    /// Something to say after a change that worked, like a pin that went with its key.
+    note: Option<String>,
+    /// Keys picked together on the page open (plan 6.59), in order, and the last one
+    /// picked (where Shift+click starts a range).
+    picked: Vec<usize>,
+    last_picked: Option<usize>,
+    /// Keys copied with Ctrl+C (plan 6.71), ready to paste on any page or deck.
+    copied: Vec<Key>,
+}
+
+/// One key that can go on the phone's bar, for "+ Add" (plan 6.61).
+#[derive(Clone, Debug, PartialEq)]
+pub struct BarChoice {
+    pub id: String,
+    pub label: String,
+    /// "Main", or "Main › Scenes" for a key in a folder.
+    pub place: String,
+}
+
+/// Everything Cancel in the key panel needs to put back.
+#[derive(Clone, Debug)]
+struct Opened {
+    settings: Settings,
+    changed: bool,
+    deck: usize,
+    page: usize,
+    folder: Option<(usize, usize)>,
+    key: Option<usize>,
 }
 
 /// One key found by Find a key: where it is, and how to say so.
@@ -140,7 +170,315 @@ impl Editor {
             slot: None,
             folder: None,
             changed: false,
+            opened: None,
+            note: None,
+            picked: Vec::new(),
+            last_picked: None,
+            copied: Vec::new(),
         }
+    }
+
+    // Keys from OBS (plan 6.71)
+
+    /// OBS's scenes that no key on this deck switches to yet, in OBS's order.
+    pub fn missing_scenes(&self, scenes: &[String]) -> Vec<String> {
+        let on_keys: Vec<String> = self
+            .profile()
+            .every_key()
+            .into_iter()
+            .flat_map(|key| key.steps())
+            .filter(|step| step.id == "scene")
+            .filter_map(|step| step.field("name").map(str::to_string))
+            .collect();
+        scenes
+            .iter()
+            .filter(|scene| !on_keys.contains(scene))
+            .cloned()
+            .collect()
+    }
+
+    /// One key for each of OBS's scenes not on a key yet, named after its scene, at the
+    /// end of the page open. A full page takes what fits and says so.
+    pub fn add_scene_keys(&mut self, scenes: &[String]) -> Result<(), String> {
+        let missing = self.missing_scenes(scenes);
+        if missing.is_empty() {
+            return Err("Every scene in OBS is on a key already".into());
+        }
+        let room = MAX_KEYS_PER_PAGE.saturating_sub(self.page().keys.len());
+        if room == 0 {
+            return Err(format!(
+                "This page is full: it holds {MAX_KEYS_PER_PAGE} keys"
+            ));
+        }
+        let adding: Vec<Key> = missing
+            .iter()
+            .take(room)
+            .map(|scene| {
+                let label: String = scene.chars().take(MAX_LABEL).collect();
+                Key::new(&label, Action::new("scene", &[("name", scene)]))
+            })
+            .collect();
+        let count = adding.len();
+        self.page_mut().keys.extend(adding);
+        self.note = Some(if count == missing.len() {
+            format!(
+                "Added {count} scene {}",
+                if count == 1 { "key" } else { "keys" }
+            )
+        } else {
+            format!(
+                "Added {count} of {} scenes: a page holds {MAX_KEYS_PER_PAGE} keys",
+                missing.len()
+            )
+        });
+        Ok(())
+    }
+
+    // Copy and paste (plan 6.71)
+
+    /// Copy the picked keys, or the key being edited.
+    pub fn copy_keys(&mut self) -> Result<(), String> {
+        let keys: Vec<Key> = if self.picked.is_empty() {
+            self.selected().into_iter().cloned().collect()
+        } else {
+            self.picked
+                .iter()
+                .filter_map(|at| self.page().keys.get(*at).cloned())
+                .collect()
+        };
+        if keys.is_empty() {
+            return Err("Pick a key to copy first".into());
+        }
+        self.note = Some(format!(
+            "Copied {}. Ctrl+V pastes on any page",
+            Self::picked_words(keys.len())
+        ));
+        self.copied = keys;
+        Ok(())
+    }
+
+    /// How many keys are copied, ready to paste.
+    pub fn copied_count(&self) -> usize {
+        self.copied.len()
+    }
+
+    /// Paste the copied keys at the end of the page open, with new ids. A page that
+    /// fills up takes what fits; a folder never goes inside a folder.
+    pub fn paste_keys(&mut self) -> Result<(), String> {
+        if self.copied.is_empty() {
+            return Err("Copy a key first (Ctrl+C)".into());
+        }
+        let in_folder = self.folder.is_some();
+        let fits: Vec<Key> = self
+            .copied
+            .iter()
+            .filter(|key| !(in_folder && key.is_folder()))
+            .map(Key::with_new_ids)
+            .collect();
+        let room = MAX_KEYS_PER_PAGE.saturating_sub(self.page().keys.len());
+        if room == 0 {
+            return Err(format!(
+                "This page is full: it holds {MAX_KEYS_PER_PAGE} keys"
+            ));
+        }
+        let wanted = self.copied.len();
+        let pasted: Vec<Key> = fits.into_iter().take(room).collect();
+        let count = pasted.len();
+        self.page_mut().keys.extend(pasted);
+        self.note = Some(if count == wanted {
+            format!("Pasted {}", Self::picked_words(count))
+        } else {
+            format!("Pasted {count} of {wanted}: a page holds {MAX_KEYS_PER_PAGE} keys, and a folder can't go in a folder")
+        });
+        Ok(())
+    }
+
+    // Several keys at once (plan 6.59)
+
+    /// The keys picked on the page open, by place.
+    pub fn picked(&self) -> &[usize] {
+        &self.picked
+    }
+
+    /// Pick or unpick one key (Ctrl+click), or every key from the last one picked to
+    /// this one (Shift+click).
+    pub fn pick(&mut self, at: usize, range: bool) {
+        if at >= self.page().keys.len() {
+            return;
+        }
+        match (range, self.last_picked) {
+            (true, Some(from)) => {
+                let (low, high) = (from.min(at), from.max(at));
+                for each in low..=high {
+                    if !self.picked.contains(&each) {
+                        self.picked.push(each);
+                    }
+                }
+            }
+            _ => {
+                if let Some(place) = self.picked.iter().position(|each| *each == at) {
+                    self.picked.remove(place);
+                } else {
+                    self.picked.push(at);
+                }
+            }
+        }
+        self.picked.sort_unstable();
+        self.last_picked = Some(at);
+    }
+
+    pub fn pick_all(&mut self) {
+        self.picked = (0..self.page().keys.len()).collect();
+    }
+
+    pub fn clear_picked(&mut self) {
+        self.picked.clear();
+        self.last_picked = None;
+    }
+
+    fn picked_words(count: usize) -> String {
+        if count == 1 {
+            "1 key".to_string()
+        } else {
+            format!("{count} keys")
+        }
+    }
+
+    /// Move the picked keys to another page, in their order. A page that fills up takes
+    /// what fits, and the words say so: "Moved 2 of 3 to Gaming: a page holds 48 keys".
+    pub fn move_picked(&mut self, to: usize) -> Result<(), String> {
+        if self.picked.is_empty() {
+            return Err("Pick some keys first".into());
+        }
+        if to >= self.pages().len() {
+            return Err("That page isn't there any more".into());
+        }
+        if to == self.page {
+            return Err("They're on that page already".into());
+        }
+        let room = MAX_KEYS_PER_PAGE.saturating_sub(self.pages()[to].keys.len());
+        let wanted = self.picked.len();
+        let moving: Vec<usize> = self.picked.iter().copied().take(room).collect();
+        if moving.is_empty() {
+            return Err(format!(
+                "{} is full: a page holds {MAX_KEYS_PER_PAGE} keys",
+                self.pages()[to].name
+            ));
+        }
+        let from = self.page;
+        let mut keys = Vec::new();
+        for at in moving.iter().rev() {
+            keys.push(self.pages_mut()[from].keys.remove(*at));
+        }
+        keys.reverse();
+        self.pages_mut()[to].keys.extend(keys);
+        let name = self.pages()[to].name.clone();
+        self.note = Some(if moving.len() == wanted {
+            format!("Moved {} to {name}", Self::picked_words(wanted))
+        } else {
+            format!(
+                "Moved {} of {wanted} to {name}: a page holds {MAX_KEYS_PER_PAGE} keys",
+                moving.len()
+            )
+        });
+        self.key = None;
+        self.clear_picked();
+        Ok(())
+    }
+
+    /// Give every picked key one colour ("" for none).
+    pub fn color_picked(&mut self, color: &str) -> Result<(), String> {
+        if !color.is_empty() && !KEY_COLORS.contains(&color) {
+            return Err("That isn't one of the key colours".into());
+        }
+        if self.picked.is_empty() {
+            return Err("Pick some keys first".into());
+        }
+        let picked = self.picked.clone();
+        for at in picked {
+            self.page_mut().keys[at].color = color.to_string();
+        }
+        Ok(())
+    }
+
+    /// Remove the picked keys, and their pins on the phone's bar. Cancel puts them back.
+    pub fn remove_picked(&mut self) -> Result<(), String> {
+        if self.picked.is_empty() {
+            return Err("Pick some keys first".into());
+        }
+        let picked = self.picked.clone();
+        let mut gone = Vec::new();
+        for at in picked.iter().rev() {
+            gone.push(self.page_mut().keys.remove(*at));
+        }
+        for key in &gone {
+            self.profile_mut().unlink(&key.id);
+        }
+        self.note = Some(format!(
+            "Removed {}. Cancel puts them back",
+            Self::picked_words(gone.len())
+        ));
+        self.key = None;
+        self.clear_picked();
+        Ok(())
+    }
+
+    /// What to say about the last change, once.
+    pub fn take_note(&mut self) -> Option<String> {
+        self.note.take()
+    }
+
+    /// After Save in the key panel (plan 6.63): a fresh editor on the saved deck, at the
+    /// same deck, folder and page, with the panel closed. Edit deck stays open.
+    pub fn reopen(&self, saved: Settings) -> Editor {
+        let mut editor = Editor::new(saved);
+        editor.open_deck(self.deck);
+        if let Some((page, key)) = self.folder {
+            editor.open_page(page);
+            editor.select(Some(key));
+            if editor.open_folder().is_err() {
+                editor.close_folder();
+            }
+        }
+        editor.open_page(self.page);
+        editor.select(None);
+        editor
+    }
+
+    /// Remember the deck as it is now, for Cancel in the key panel.
+    fn remember(&mut self, key: Option<usize>) {
+        self.opened = Some(Box::new(Opened {
+            settings: self.settings.clone(),
+            changed: self.changed,
+            deck: self.deck,
+            page: self.page,
+            folder: self.folder,
+            key,
+        }));
+    }
+
+    /// Cancel in the key panel: everything changed since it opened on this key goes back,
+    /// and the key is shown as it was. A key that was new goes away. False when there's
+    /// nothing to put back.
+    pub fn revert_key(&mut self) -> bool {
+        let Some(opened) = self.opened.take() else {
+            return false;
+        };
+        let Opened {
+            settings,
+            changed,
+            deck,
+            page,
+            folder,
+            key,
+        } = *opened;
+        self.settings = settings;
+        self.changed = changed;
+        self.deck = deck;
+        self.folder = folder;
+        self.page = page.min(self.pages().len().saturating_sub(1));
+        self.select(key);
+        true
     }
 
     pub fn settings(&self) -> &Settings {
@@ -217,24 +555,35 @@ impl Editor {
 
     pub fn open_deck(&mut self, index: usize) {
         if index < self.settings.profiles.len() {
+            self.opened = None;
             self.deck = index;
             self.page = 0;
             self.key = None;
             self.step = 0;
             self.folder = None;
+            self.clear_picked();
         }
     }
 
     pub fn open_page(&mut self, index: usize) {
         if index < self.pages().len() {
+            self.opened = None;
             self.page = index;
             self.key = None;
             self.step = 0;
+            self.clear_picked();
         }
     }
 
     pub fn select(&mut self, index: Option<usize>) {
-        self.key = index.filter(|index| *index < self.page().keys.len());
+        let key = index.filter(|index| *index < self.page().keys.len());
+        // Another key, or the same one opened again: Cancel puts back what it is now
+        match key {
+            Some(_) if self.key != key || self.opened.is_none() => self.remember(key),
+            Some(_) => {}
+            None => self.opened = None,
+        }
+        self.key = key;
         self.step = 0;
         self.slot = None;
     }
@@ -347,6 +696,7 @@ impl Editor {
         self.folder = Some((self.page, key));
         self.page = 0;
         self.key = None;
+        self.opened = None;
         self.step = 0;
         Ok(())
     }
@@ -356,6 +706,7 @@ impl Editor {
         if let Some((page, key)) = self.folder.take() {
             self.page = page;
             self.key = Some(key);
+            self.remember(Some(key));
             self.step = 0;
         }
     }
@@ -467,6 +818,8 @@ impl Editor {
             ));
         }
         let key = Key::new(kind.label, Action::new(kind.id, &[]));
+        // Cancel takes a new key away again
+        self.remember(None);
         let page = self.page_mut();
         page.keys.push(key);
         self.key = Some(self.page().keys.len() - 1);
@@ -474,53 +827,115 @@ impl Editor {
         Ok(())
     }
 
-    /// Remove the key being edited.
-    /// The keys pinned to the phone's bar on this deck (copies, beside Mic, Undo and Panic).
-    pub fn bar(&self) -> &[Key] {
-        &self.profile().bar
+    /// The deck page open, or the one holding the open folder.
+    fn deck_page(&self) -> usize {
+        self.folder.map_or(self.page, |(page, _)| page)
     }
 
-    /// Pin a copy of the key being edited to the phone's bar: at most two, no folders.
-    /// It's a copy: changing the key later doesn't change the pin; pin it again for that.
+    /// The keys on the phone's bar for the page open, beside Mic, Undo and Panic, as the
+    /// phone shows them (plan 6.61: pins are links, so they follow their key).
+    pub fn bar(&self) -> Vec<Key> {
+        self.profile().bar_keys(self.deck_page())
+    }
+
+    /// The bar's keys change with the page (plan 6.61). Off: the same on every page.
+    pub fn bar_per_page(&self) -> bool {
+        self.profile().bar_per_page
+    }
+
+    /// This page has pins of its own, when the bar changes with the page.
+    pub fn page_has_own_bar(&self) -> bool {
+        let page = self.deck_page();
+        self.profile().pages[page].bar.is_some()
+    }
+
+    pub fn set_bar_per_page(&mut self, per_page: bool) {
+        self.profile_mut().bar_per_page = per_page;
+    }
+
+    /// The pins being changed: the page's own when the bar changes with the page (a
+    /// page starts from the deck's), else the deck's.
+    fn pins_mut(&mut self) -> &mut Vec<deck::Pin> {
+        let page = self.deck_page();
+        let profile = self.profile_mut();
+        if profile.bar_per_page {
+            let deck_pins = profile.bar.clone();
+            profile.pages[page].bar.get_or_insert(deck_pins)
+        } else {
+            &mut profile.bar
+        }
+    }
+
+    /// Pin the key being edited to the phone's bar: at most two, no folders.
     pub fn pin(&mut self) -> Result<(), String> {
-        let key = self.selected().ok_or("Pick a key first")?.clone();
-        if key.is_folder() {
-            return Err("A folder can't go on the phone's bar".into());
+        let id = self.selected().ok_or("Pick a key first")?.id.clone();
+        self.link(&id)
+    }
+
+    /// Pin a key of this deck to the phone's bar by its id (plan 6.61: "+ Add"). The pin
+    /// is a link: changing the key changes the pin.
+    pub fn link(&mut self, id: &str) -> Result<(), String> {
+        let key = self
+            .profile()
+            .linked_key(id)
+            .ok_or("That key isn't on this deck any more")?;
+        if let Some(why) = deck::pin_problem(key) {
+            let mut why = why.to_string();
+            why[..1].make_ascii_uppercase();
+            return Err(why);
         }
-        // Ending a stream or recording is held on the deck; the bar would make it one tap
-        if key
-            .steps()
-            .iter()
-            .any(|step| action_type(&step.id).is_some_and(|kind| kind.hold))
-        {
-            return Err("A key you hold to use, like Stop stream, stays on the deck".into());
+        let page = self.deck_page();
+        let pins = self.profile().pins_for(page);
+        if pins.contains(&deck::Pin::Link(id.to_string())) {
+            return Err(format!("{} is on the bar already", key.label));
         }
-        if self.profile().bar.len() >= MAX_BAR_KEYS {
+        if pins.len() >= MAX_BAR_KEYS {
             return Err(format!(
                 "The phone's bar holds {MAX_BAR_KEYS} keys. Unpin one first."
             ));
         }
-        let mut pinned = Key {
-            id: deck::new_id(),
-            ..key
-        };
-        if let Some(second) = pinned.second.as_mut() {
-            second.id = deck::new_id();
-        }
-        // On the bar a key does one thing: no long press or two taps
-        pinned.long_press = None;
-        pinned.double_tap = None;
-        pinned.shift = None;
-        self.profile_mut().bar.push(pinned);
+        self.pins_mut().push(deck::Pin::Link(id.to_string()));
         Ok(())
     }
 
-    /// Take a key off the phone's bar.
+    /// The keys "+ Add" offers: every key of this deck that can go on the bar and isn't
+    /// on it yet, by page.
+    pub fn bar_choices(&self) -> Vec<BarChoice> {
+        let profile = self.profile();
+        let pinned = profile.pins_for(self.deck_page());
+        let mut choices = Vec::new();
+        for page in &profile.pages {
+            for key in &page.keys {
+                if let Body::Folder(inner) = &key.body {
+                    for folder_page in inner {
+                        for each in &folder_page.keys {
+                            choices.push((each, format!("{} › {}", page.name, key.label)));
+                        }
+                    }
+                } else {
+                    choices.push((key, page.name.clone()));
+                }
+            }
+        }
+        choices
+            .into_iter()
+            .filter(|(key, _)| deck::pin_problem(key).is_none())
+            .filter(|(key, _)| !pinned.contains(&deck::Pin::Link(key.id.clone())))
+            .map(|(key, place)| BarChoice {
+                id: key.id.clone(),
+                label: key.label.clone(),
+                place,
+            })
+            .collect()
+    }
+
+    /// Take a key off the phone's bar (the page's own pins, when it has them).
     pub fn unpin(&mut self, index: usize) -> Result<(), String> {
-        if index >= self.profile().bar.len() {
+        let page = self.deck_page();
+        if index >= self.profile().pins_for(page).len() {
             return Err("That key isn't on the bar any more".into());
         }
-        self.profile_mut().bar.remove(index);
+        self.pins_mut().remove(index);
         Ok(())
     }
 
@@ -529,8 +944,23 @@ impl Editor {
         if index >= self.page().keys.len() {
             return Err("That key isn't there any more".into());
         }
-        self.page_mut().keys.remove(index);
+        let gone = self.page_mut().keys.remove(index);
         self.key = None;
+        // Its pins go with it (plan 6.61), and a folder's keys' pins too
+        let mut ids = vec![gone.id.clone()];
+        if let Body::Folder(pages) = &gone.body {
+            ids.extend(pages.iter().flat_map(|p| &p.keys).map(|k| k.id.clone()));
+        }
+        let mut unpinned = false;
+        for id in ids {
+            unpinned |= self.profile_mut().unlink(&id);
+        }
+        if unpinned {
+            self.note = Some(format!(
+                "{} was on the phone's bar; it's off the bar too",
+                gone.label
+            ));
+        }
         Ok(())
     }
 
@@ -548,6 +978,7 @@ impl Editor {
     /// Drag and drop (plan 7.1): the key at `from` goes to `to` on the page open, the
     /// keys between close up, and the key being edited stays picked.
     pub fn move_key_to(&mut self, from: usize, to: usize) -> bool {
+        self.clear_picked();
         let moved = deck_core::order::move_to(&mut self.page_mut().keys, from, to);
         if moved {
             self.key = self.key.map(|at| deck_core::order::follow(at, from, to));
@@ -742,7 +1173,11 @@ pub(crate) fn set_field_of(
     name: &str,
     value: &str,
 ) -> Result<(), String> {
+    // For naming the key after what it does (plan 6.71): the action, the field's kind
+    // and what it was before
+    let mut named_from: Option<(&'static str, FieldKind, String)> = None;
     {
+        let one_step = matches!(&key.body, Body::Steps(steps) if steps.len() == 1);
         let Body::Steps(steps) = &mut key.body else {
             return Err("A folder has no fields".into());
         };
@@ -753,6 +1188,12 @@ pub(crate) fn set_field_of(
             return Err(format!("\"{}\" has no {name}", kind.label));
         }
         let value = value.trim();
+        if let Some(field) = kind.fields.iter().find(|field| field.name == name) {
+            if one_step && action.id != "vertical.scene" {
+                let before = action.field(name).unwrap_or_default().to_string();
+                named_from = Some((kind.label, field.kind, before));
+            }
+        }
         // What an app key does: the editor shows words, the deck keeps the id
         let value = match kind.fields.iter().find(|field| field.name == name) {
             Some(field) if field.kind == FieldKind::AppMode => app_mode_id(value),
@@ -784,6 +1225,28 @@ pub(crate) fn set_field_of(
         // A new scene or source by name: OBS's old id for it would point elsewhere
         if matches!(name, "name" | "source") {
             action.fields.retain(|(field, _)| field != "uuid");
+        }
+    }
+    // A key named after what it does (plan 6.71): while its name is still the action's
+    // own, or what it was set to before, picking a scene, source or sound names it.
+    // A name you typed stays
+    if let Some((action_label, field_kind, before)) = named_from {
+        let shown = |text: &str| match field_kind {
+            FieldKind::File => std::path::Path::new(text.trim())
+                .file_stem()
+                .map(|stem| stem.to_string_lossy().to_string())
+                .unwrap_or_default(),
+            _ => text.trim().to_string(),
+        };
+        let names = matches!(
+            field_kind,
+            FieldKind::Scene | FieldKind::Source | FieldKind::File
+        );
+        let still_ours =
+            key.label == action_label || (!before.is_empty() && key.label == shown(&before));
+        let new_name = shown(value);
+        if names && still_ours && !new_name.is_empty() {
+            key.label = new_name.chars().take(deck_core::deck::MAX_LABEL).collect();
         }
     }
     // A vertical scene key is named "V: " and its scene (owner, 11 Dec), so the vertical
@@ -1072,6 +1535,23 @@ impl Editor {
     }
 
     /// Remove the deck being edited. There is always at least one.
+    /// Move the deck at `at` one place left (-1) or right (+1) (plan 6.60); the deck in use
+    /// and the one open follow it.
+    pub fn move_deck(&mut self, at: usize, by: isize) -> Result<(), String> {
+        let to = at as isize + by;
+        let count = self.settings.profiles.len();
+        if at >= count || to < 0 || to as usize >= count {
+            return Err("That deck can't move further".into());
+        }
+        let to = to as usize;
+        deck_core::order::move_to(&mut self.settings.profiles, at, to);
+        self.settings.active = deck_core::order::follow(self.settings.active, at, to);
+        self.deck = deck_core::order::follow(self.deck, at, to);
+        self.opened = None;
+        self.changed = true;
+        Ok(())
+    }
+
     pub fn remove_deck(&mut self) -> Result<(), String> {
         if self.settings.profiles.len() <= 1 {
             return Err("You need at least one deck".into());
@@ -1126,6 +1606,24 @@ fn actions_matching(words: &str, pack: &str, steps: bool) -> Vec<&'static Action
                 || kind.app.to_lowercase().contains(&words)
         })
         .collect()
+}
+
+/// One step in words, for its card (plan 6.70): the action and what it's set to, like
+/// "Switch scene: Gameplay". OBS's hidden ids never show.
+pub fn step_summary(action: &Action) -> String {
+    let label = action_type(&action.id)
+        .map(|kind| kind.label)
+        .unwrap_or("?");
+    let detail = action
+        .fields
+        .iter()
+        .filter(|(name, _)| !name.ends_with("Uuid") && !name.ends_with("_id") && name != "id")
+        .map(|(_, value)| value.trim())
+        .find(|value| !value.is_empty());
+    match detail {
+        Some(value) => format!("{label}: {value}"),
+        None => label.to_string(),
+    }
 }
 
 /// A group's name for people: "obs" is "OBS".

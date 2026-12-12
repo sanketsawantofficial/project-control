@@ -63,8 +63,8 @@ describe("the PC", () => {
   test("words read on every surface", () => reaches(PC, PC_WORDS, PC_SURFACES, 4.5));
   test("icons and edges show on every surface", () => reaches(PC, PC_MARKS, PC_SURFACES, 3));
   test("strong edges show on cards", () => reaches(PC, ["line-strong"], PC_EDGE_SURFACES, 3));
-  test("white words read on buttons", () =>
-    reaches({ ...PC, white: "FFFFFF" }, ["white"], ["accent", "accent-lo"], 4.5));
+  // Marks and words on a solid accent: near-black on the fresh orange (plan 6.72)
+  test("words read on the accent", () => reaches(PC, ["on-accent"], ["accent", "accent-hi", "accent-lo"], 4.5));
   test("words read on the main buttons", () =>
     reaches(PC, ["on-primary"], ["primary-top", "primary-bottom", "primary-hover-top", "primary-hover-bottom"], 4.5));
 });
@@ -72,7 +72,8 @@ describe("the PC", () => {
 describe("the phone", () => {
   test("words read on every surface", () => reaches(PHONE, PHONE_WORDS, PHONE_SURFACES, 4.5));
   test("status colours show on every surface", () => reaches(PHONE, PHONE_MARKS, PHONE_SURFACES, 3));
-  test("white words read on the accent", () => reaches({ ...PHONE, white: "FFFFFF" }, ["white"], ["accent"], 4.5));
+  // Midnight.onAccent: near-black on a bright accent like the fresh orange (plan 6.72)
+  test("words read on the accent", () => reaches({ ...PHONE, onAccent: "17110A" }, ["onAccent"], ["accent"], 4.5));
 });
 
 test("the phone and the PC use the same Midnight", () => {

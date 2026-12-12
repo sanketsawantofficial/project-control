@@ -4,7 +4,7 @@
 // list on a raised panel with the row under the mouse lit, and every state in words or
 // shape as well as colour.
 import { Theme, Icons } from "theme.slint";
-import { Icon, Body, Strong } from "parts.slint";
+import { Icon, Body, Strong, TipBox } from "parts.slint";
 
 // The field's look, shared by the text box and the drop-down
 component FieldBox inherits Rectangle {
@@ -34,6 +34,9 @@ export component TextField inherits Rectangle {
     in property <bool> enabled: true;
     in property <bool> error;
     out property <bool> has-focus: input.has-focus;
+    // A password or token box shows its words while Show is on (plan 6.65); hidden at first
+    property <bool> showing;
+    property <bool> secret: root.input-type == InputType.password;
     callback edited(string);
     callback accepted(string);
     forward-focus: input;
@@ -55,9 +58,9 @@ export component TextField inherits Rectangle {
         clicked => { input.focus(); }
     }
     HorizontalLayout {
-        padding-left: 12px;
-        padding-right: 12px;
-        spacing: 6px;
+        padding-left: Theme.pad-field;
+        padding-right: Theme.pad-field;
+        spacing: Theme.gap-inline;
         if root.prefix != "": Text {
             text: root.prefix;
             font-size: Theme.type-body;
@@ -83,7 +86,7 @@ export component TextField inherits Rectangle {
                 width: parent.width;
                 height: parent.height;
                 text <=> root.text;
-                input-type: root.input-type;
+                input-type: root.secret && root.showing ? InputType.text : root.input-type;
                 read-only: root.read-only;
                 enabled: root.enabled;
                 single-line: true;
@@ -102,6 +105,23 @@ export component TextField inherits Rectangle {
             font-size: Theme.type-body;
             color: Theme.text-3;
             vertical-alignment: center;
+        }
+        if root.secret: Rectangle {
+            width: show-words.preferred-width + 8px;
+            accessible-role: button;
+            accessible-label: root.showing ? "Hide " + root.label : "Show " + root.label;
+            accessible-action-default => { root.showing = !root.showing; }
+            show-words := Text {
+                text: root.showing ? "Hide" : "Show";
+                font-size: Theme.type-label;
+                font-weight: 600;
+                color: show-touch.has-hover ? Theme.text : Theme.link;
+                vertical-alignment: center;
+            }
+            show-touch := TouchArea {
+                mouse-cursor: pointer;
+                clicked => { root.showing = !root.showing; }
+            }
         }
     }
 }
@@ -136,9 +156,9 @@ export component Select inherits Rectangle {
         enabled: root.enabled;
     }
     HorizontalLayout {
-        padding-left: 12px;
-        padding-right: 10px;
-        spacing: 8px;
+        padding-left: Theme.pad-field;
+        padding-right: Theme.pad-field;
+        spacing: Theme.gap-inline;
         Body {
             horizontal-stretch: 1;
             text: root.current-value;
@@ -195,21 +215,21 @@ export component Select inherits Rectangle {
             Flickable {
                 content-height: rows.preferred-height;
                 rows := VerticalLayout {
-                    padding: 4px;
-                    spacing: 2px;
+                    padding: Theme.space-1;
+                    spacing: Theme.space-1;
                     for item[index] in root.model: opt := Rectangle {
                         property <bool> chosen: root.current-index >= 0 ? index == root.current-index : item == root.current-value;
                         height: 36px;
-                        border-radius: Theme.radius-s - 2px;
+                        border-radius: Theme.nested(Theme.radius-m, Theme.space-1);
                         background: row-touch.has-hover ? Theme.surface-3 : self.chosen ? Theme.accent-soft : transparent;
                         accessible-role: AccessibleRole.list-item;
                         accessible-label: item;
                         accessible-item-selected: self.chosen;
                         accessible-action-default => { root.choose(index); }
                         HorizontalLayout {
-                            padding-left: 10px;
-                            padding-right: 10px;
-                            spacing: 8px;
+                            padding-left: Theme.pad-field;
+                            padding-right: Theme.pad-field;
+                            spacing: Theme.gap-inline;
                             Text {
                                 horizontal-stretch: 1;
                                 text: item;
@@ -260,7 +280,7 @@ export component Check inherits Rectangle {
     forward-focus: keys;
     opacity: root.enabled ? 1 : 0.55;
     HorizontalLayout {
-        spacing: 10px;
+        spacing: Theme.space-3;
         Rectangle {
             width: 20px;
             height: 20px;
@@ -273,13 +293,13 @@ export component Check inherits Rectangle {
                 path: Icons.check;
                 size: 14px;
                 stroke: 2.4px;
-                color: Theme.on-solid;
+                color: Theme.on-accent;
             }
             if root.partial: Rectangle {
                 width: 10px;
                 height: 2px;
                 border-radius: self.height / 2;
-                background: Theme.on-solid;
+                background: Theme.on-accent;
             }
             Rectangle {
                 x: -3px;
@@ -323,7 +343,10 @@ export component Segmented inherits Rectangle {
     in property <[string]> choices;
     in-out property <int> picked;
     in property <string> label;
+    // Off: dimmed and no clicks (plan 4.10)
+    in property <bool> enabled: true;
     callback pick(int);
+    opacity: root.enabled ? 1 : 0.45;
     width: seg-row.preferred-width;
     height: 40px;
     border-radius: Theme.radius-s;
@@ -333,13 +356,13 @@ export component Segmented inherits Rectangle {
     accessible-role: AccessibleRole.tab-list;
     accessible-label: root.label;
     seg-row := HorizontalLayout {
-        padding: 3px;
-        spacing: 2px;
+        padding: Theme.space-1;
+        spacing: Theme.space-1;
         for choice[index] in root.choices: Rectangle {
             property <bool> on: index == root.picked;
             width: seg-text.preferred-width + 28px;
-            border-radius: Theme.radius-s - 3px;
-            background: self.on ? Theme.surface-3 : seg-touch.has-hover ? Theme.hover : transparent;
+            border-radius: Theme.nested(Theme.radius-s, Theme.space-1);
+            background: self.on || seg-touch.pressed ? Theme.surface-3 : seg-touch.has-hover ? Theme.hover : transparent;
             border-width: self.on ? 1px : 0px;
             border-color: Theme.line-2;
             accessible-role: tab;
@@ -356,6 +379,7 @@ export component Segmented inherits Rectangle {
                 color: parent.on ? Theme.text : Theme.text-2;
             }
             seg-touch := TouchArea {
+                enabled: root.enabled;
                 mouse-cursor: pointer;
                 clicked => {
                     root.picked = index;
@@ -387,10 +411,10 @@ export component Stepper inherits Rectangle {
     accessible-action-increment => { root.changed-to(min(root.maximum, root.value + root.step)); }
     accessible-action-decrement => { root.changed-to(max(root.minimum, root.value - root.step)); }
     HorizontalLayout {
-        padding: 3px;
+        padding: Theme.space-1;
         Rectangle {
             width: 34px;
-            border-radius: Theme.radius-s - 3px;
+            border-radius: Theme.nested(Theme.radius-s, Theme.space-1);
             background: minus.has-hover ? Theme.hover : transparent;
             opacity: root.value > root.minimum ? 1 : 0.4;
             Text { text: "−"; font-size: Theme.type-subtitle; color: Theme.text; }
@@ -407,7 +431,7 @@ export component Stepper inherits Rectangle {
         }
         Rectangle {
             width: 34px;
-            border-radius: Theme.radius-s - 3px;
+            border-radius: Theme.nested(Theme.radius-s, Theme.space-1);
             background: plus.has-hover ? Theme.hover : transparent;
             opacity: root.value < root.maximum ? 1 : 0.4;
             Text { text: "+"; font-size: Theme.type-subtitle; color: Theme.text; }
@@ -431,9 +455,9 @@ export component Tag inherits Rectangle {
     border-width: 1px;
     border-color: Theme.accent-line;
     tag-row := HorizontalLayout {
-        padding-left: 10px;
-        padding-right: root.removable ? 4px : 10px;
-        spacing: 4px;
+        padding-left: Theme.pad-chip;
+        padding-right: root.removable ? Theme.space-1 : Theme.pad-chip;
+        spacing: Theme.space-1;
         Text {
             text: root.text;
             font-size: Theme.type-label;
@@ -452,6 +476,9 @@ export component Tag inherits Rectangle {
             tag-x := TouchArea {
                 mouse-cursor: pointer;
                 clicked => { root.remove(); }
+            }
+            Tooltip {
+                TipBox { text: "Remove " + root.text; }
             }
         }
     }
@@ -472,7 +499,7 @@ export component Switch {
     accessible-action-default => { root.toggled(!root.on); }
     forward-focus: focus;
     HorizontalLayout {
-        spacing: 12px;
+        spacing: Theme.space-3;
         alignment: end;
         Text {
             text: root.on ? "On" : "Off";
@@ -487,7 +514,8 @@ export component Switch {
             y: (parent.height - self.height) / 2;
             border-radius: self.height / 2;
             border-width: root.on ? 0px : 1px;
-            border-color: Theme.line-strong;
+            // Hover shows a stronger edge (plan 4.10)
+            border-color: switch-touch.has-hover ? Theme.text-3 : Theme.line-strong;
             background: root.on ? Theme.accent : Theme.surface-3;
             Rectangle {
                 width: 18px;
@@ -495,7 +523,7 @@ export component Switch {
                 y: 3px;
                 x: root.on ? parent.width - self.width - 3px : 3px;
                 border-radius: self.height / 2;
-                background: root.on ? Theme.on-solid : Theme.text-2;
+                background: root.on ? Theme.on-accent : Theme.text-2;
                 animate x { duration: Theme.light || Theme.still ? 0ms : 120ms; }
             }
             Rectangle {
@@ -509,7 +537,7 @@ export component Switch {
             }
         }
     }
-    TouchArea {
+    switch-touch := TouchArea {
         mouse-cursor: pointer;
         clicked => { root.toggled(!root.on); }
     }
@@ -538,7 +566,9 @@ export component Slider inherits Rectangle {
     callback released(float);
     property <float> span: max(0.0001, root.maximum - root.minimum);
     property <float> part: max(0, min(1, (root.value - root.minimum) / root.span));
-    property <length> knob: 18px;
+    property <length> knob: 22px;
+    // A thick track (owner, 12 Dec): easy to see and to hit
+    property <length> track: 8px;
     function snap(v: float) -> float {
         let kept = max(root.minimum, min(root.maximum, v));
         return root.step > 0 ? root.minimum + round((kept - root.minimum) / root.step) * root.step : kept;
@@ -560,7 +590,7 @@ export component Slider inherits Rectangle {
         x: root.knob / 2;
         y: (parent.height - self.height) / 2;
         width: parent.width - root.knob;
-        height: 4px;
+        height: root.track;
         border-radius: self.height / 2;
         background: Theme.line-2;
     }
@@ -568,9 +598,21 @@ export component Slider inherits Rectangle {
         x: root.knob / 2;
         y: (parent.height - self.height) / 2;
         width: (parent.width - root.knob) * root.part;
-        height: 4px;
+        height: root.track;
         border-radius: self.height / 2;
         background: Theme.accent;
+    }
+    // A dot at each step, like the phone's slider (plan 4.17), so the stops show
+    property <int> stops: root.step > 0 && root.span / root.step <= 10 ? round(root.span / root.step) + 1 : 0;
+    for stop in root.stops: Rectangle {
+        property <float> at: stop / max(1, root.stops - 1);
+        x: root.knob / 2 + (parent.width - root.knob) * self.at - self.width / 2;
+        y: (parent.height - self.height) / 2;
+        width: 6px;
+        height: 6px;
+        border-radius: self.width / 2;
+        background: self.at <= root.part ? Theme.on-solid : Theme.text-3;
+        opacity: 0.9;
     }
     Rectangle {
         x: (parent.width - root.knob) * root.part;

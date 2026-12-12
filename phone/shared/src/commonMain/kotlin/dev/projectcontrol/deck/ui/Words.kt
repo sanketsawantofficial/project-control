@@ -42,6 +42,14 @@ private val BATTERY = Regex("Phone battery (\\d+)%: plug it in")
 private val SILENT = Regex("Your mic has been silent for (\\d+) (minutes?|seconds?)\\. Is it plugged in and on\\?")
 
 private val HINDI = mapOf(
+    // Welcome (plan 6.73)
+    "Your phone, a control deck for your PC" to "आपका फ़ोन, आपके PC का कंट्रोल डेक",
+    "Works over your home Wi-Fi. No account." to "घर के Wi-Fi पर चलता है। कोई अकाउंट नहीं।",
+    "What you say, show or type never leaves your PC and phone." to "आप जो बोलते, दिखाते या लिखते हैं, वह आपके PC और फ़ोन से बाहर नहीं जाता।",
+    "Panic and Mic Guard are free, always." to "Panic और Mic Guard हमेशा मुफ़्त हैं।",
+    "Step 1 of 2: next, pair with your PC" to "चरण 1/2: अब अपने PC से जोड़ें",
+    "Get started" to "शुरू करें",
+    "See a sample deck first" to "पहले एक नमूना डेक देखें",
     // The deck
     "On air" to "ऑन एयर",
     "Off air" to "ऑफ़ एयर",

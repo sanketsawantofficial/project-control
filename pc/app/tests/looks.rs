@@ -1,6 +1,8 @@
 //! The contrast guard: every look with every accent stays readable, and red and green
 //! keep their meaning.
-use deck_app::looks::{accent, accent_id, contrast, hue, link_for, look, look_id, ACCENTS, LOOKS};
+use deck_app::looks::{
+    accent, accent_id, contrast, hue, link_for, look, look_id, on_accent, ACCENTS, LOOKS,
+};
 
 #[test]
 fn every_look_keeps_its_text_readable() {
@@ -40,12 +42,14 @@ fn every_look_keeps_its_text_readable() {
 }
 
 #[test]
-fn every_accent_keeps_white_words_and_links_readable_and_is_never_red_or_green() {
+fn every_accent_keeps_its_words_and_links_readable_and_is_never_red_or_green() {
     for accent in ACCENTS {
+        // White, or near-black on a bright accent like Orange (plan 6.72)
+        let words = on_accent(accent.accent);
         for fill in [accent.accent, accent.hi, accent.lo] {
             assert!(
-                contrast(0xFFFFFF, fill) >= 4.5,
-                "white on {} {fill:06X}",
+                contrast(words, fill) >= 4.5,
+                "words on {} {fill:06X}",
                 accent.id
             );
         }
@@ -60,8 +64,10 @@ fn every_accent_keeps_white_words_and_links_readable_and_is_never_red_or_green()
         let h = hue(accent.accent);
         assert!((20.0..=340.0).contains(&h), "{} looks red", accent.id);
         assert!(!(90.0..=170.0).contains(&h), "{} looks green", accent.id);
+        // Warnings are amber (hue 40) and always carry a word; the fresh orange (hue 32,
+        // owner, 12 Dec) sits just below them
         assert!(
-            !(30.0..=60.0).contains(&h),
+            !(36.0..=60.0).contains(&h),
             "{} looks like a warning",
             accent.id
         );
@@ -163,7 +169,7 @@ fn edges_the_selected_row_and_hovered_buttons_stay_readable() {
     }
     for accent in ACCENTS {
         for fill in [accent.primary_hover.0, accent.primary_hover.1] {
-            let ratio = contrast(0xFFFFFF, fill);
+            let ratio = contrast(on_accent(accent.accent), fill);
             assert!(ratio >= 4.5, "white on {} hovered: {ratio:.2}", accent.id);
         }
     }

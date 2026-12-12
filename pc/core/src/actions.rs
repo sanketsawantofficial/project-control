@@ -166,6 +166,15 @@ pub fn action_type(id: &str) -> Option<&'static ActionType> {
 }
 
 /// The ids of every action Panic may use.
+/// The Panic steps that run at once, in one OBS batch that Undo puts back (plan 6.62).
+/// Every other Panic step runs after them, one by one, without Undo. The runner and the
+/// Panic editor both read this, so what the editor says is what happens.
+pub const PANIC_AT_ONCE: [&str; 5] = ["scene", "mute", "unmute", "hide", "show"];
+
+pub fn panic_runs_at_once(id: &str) -> bool {
+    PANIC_AT_ONCE.contains(&id)
+}
+
 pub fn panic_actions() -> impl Iterator<Item = &'static str> {
     ACTIONS.iter().filter(|a| a.panic).map(|a| a.id)
 }

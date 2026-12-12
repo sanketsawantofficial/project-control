@@ -104,7 +104,7 @@ fun SquareButton(words: String, label: String, onClick: () -> Unit, chosen: Bool
             .clickable(role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        BasicText(words, style = TextStyle(color = Midnight.text, fontSize = Type.subtitle, fontWeight = FontWeight.SemiBold))
+        BasicText(words, style = TextStyle(color = if (chosen) Midnight.onAccent else Midnight.text, fontSize = Type.subtitle, fontWeight = FontWeight.SemiBold))
     }
 }
 
@@ -132,10 +132,10 @@ fun SwitchRow(words: String, on: Boolean, line: String? = null, onChange: (Boole
             Modifier
                 .size(width = 48.dp, height = 28.dp)
                 .background(if (on) Midnight.accent else Midnight.surface3, CircleShape)
-                .padding(4.dp),
+                .padding(Space.x1),
             contentAlignment = if (on) Alignment.CenterEnd else Alignment.CenterStart,
         ) {
-            Box(Modifier.size(20.dp).background(if (on) Color.White else Midnight.text2, CircleShape))
+            Box(Modifier.size(20.dp).background(if (on) Midnight.onAccent else Midnight.text2, CircleShape))
         }
     }
 }

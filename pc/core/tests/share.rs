@@ -85,3 +85,23 @@ fn backups_keep_a_week_of_automatic_copies_and_every_kept_one() {
     assert_eq!(back.profiles.len(), 2);
     let _ = std::fs::remove_dir_all(folder);
 }
+
+#[test]
+fn an_added_decks_bar_pins_still_point_at_their_keys() {
+    let mut settings = decks();
+    let id = settings.profiles[0].pages[0].keys[0].id.clone();
+    settings.profiles[0].bar = vec![deck::Pin::Link(id.clone())];
+    let bytes = serde_json::to_vec(&share::export(&settings, Some(0))).unwrap();
+    let incoming = share::read(&bytes, &settings).unwrap();
+    let profile = &incoming.decks[0];
+    let new_id = &profile.pages[0].keys[0].id;
+    assert_ne!(new_id, &id, "an added key gets a fresh id");
+    assert_eq!(profile.bar.len(), 1);
+    match &profile.bar[0] {
+        deck::Pin::Link(link) => assert_eq!(link, new_id, "the pin follows its key"),
+        other => panic!("expected a link, got {other:?}"),
+    }
+    let shown = profile.bar_keys(0);
+    assert_eq!(shown.len(), 1);
+    assert_eq!(shown[0].label, "Gameplay");
+}

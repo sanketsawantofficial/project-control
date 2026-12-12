@@ -104,6 +104,10 @@ pub struct StreamStats {
     pub kbps: u64,
     /// Frames OBS couldn't send, of all it sent this stream: 0 to 100.
     pub dropped_percent: f64,
+    /// OBS's own share of the PC's processor, 0 to 100, as OBS says (plan 6.56).
+    pub cpu: f64,
+    /// Frames OBS drew in time, of all it drew since it opened: 0 to 100.
+    pub drawn_percent: f64,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]

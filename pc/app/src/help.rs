@@ -1,0 +1,172 @@
+//! Help for each page (plan 6.66): what the page is for, three steps for its main task,
+//! the words it uses, and its guide on the website. Opened by the ? beside the page's
+//! name, or F1. Only words: nothing is sent anywhere until the guide is opened.
+
+/// One page's help.
+pub struct Topic {
+    /// The page it's for: the window's page id, or "edit" for Edit deck
+    pub page: &'static str,
+    pub title: &'static str,
+    pub line: &'static str,
+    pub steps: [&'static str; 3],
+    /// (word, what it means)
+    pub words: &'static [(&'static str, &'static str)],
+    /// Its guide on the website: site/src/docs/<guide>.md
+    pub guide: &'static str,
+}
+
+pub static TOPICS: &[Topic] = &[
+    Topic {
+        page: "home",
+        title: "Home",
+        line: "How your stream and your safety net are doing, at a glance.",
+        steps: [
+            "Open OBS Studio: Home says when it's connected.",
+            "Press Check before you go live, and fix what it finds.",
+            "Go live in OBS, or with Go live here. Panic and Undo stay on this page.",
+        ],
+        words: &[
+            ("The check", "A look at your mic, scenes and sending speed before you go live."),
+            ("Panic", "Hides the stream at once: the safe scene, and the mic muted."),
+            ("Undo", "Puts back exactly what Panic changed."),
+        ],
+        guide: "getting-started",
+    },
+    Topic {
+        page: "deck",
+        title: "Deck",
+        line: "Your keys, as your phones show them. A click opens a key to change it.",
+        steps: [
+            "Pick a deck, then a page, from the tabs.",
+            "Click a key to change what it does, or press Edit deck.",
+            "Save, and every phone gets the deck at once.",
+        ],
+        words: &[
+            ("Deck", "A set of keys for one job, like Streaming or Meetings."),
+            ("Page", "One screen of keys in a deck."),
+            ("The phone's bar", "Mic, Undo and Panic, always at the edge of the phone, with up to two keys of your own."),
+        ],
+        guide: "the-deck",
+    },
+    Topic {
+        page: "edit",
+        title: "Edit deck",
+        line: "Change keys, pages and the phone's bar. Nothing changes until you save.",
+        steps: [
+            "Click a key: the panel on the right changes its name, colour and what it does.",
+            "Add a key with the last tile; drag a key to move it.",
+            "Press Save (Ctrl+S). Cancel puts a key back as it was.",
+        ],
+        words: &[
+            ("Step", "One thing a key does; a key can do several in order."),
+            ("Long press, two taps, Shift", "A key can do something else for each."),
+            ("Folder", "A key that opens more keys."),
+        ],
+        guide: "edit-deck",
+    },
+    Topic {
+        page: "sounds",
+        title: "Sounds",
+        line: "A soundboard of your own sound files, played on this PC.",
+        steps: [
+            "Add sound files from this PC. They never leave it.",
+            "Click a pad to play it; drag a pad to move it.",
+            "Phones show the same pads on their Sounds tab.",
+        ],
+        words: &[
+            ("Pad", "One sound, ready to play."),
+            ("Stop all", "Stops every sound playing."),
+        ],
+        guide: "sounds",
+    },
+    Topic {
+        page: "after",
+        title: "Streaming",
+        line: "Your streams: how the last one went, and what's next.",
+        steps: [
+            "After a stream, see how long it ran and what was marked.",
+            "Marks you made while live show here with their times.",
+            "Set up chat and the show plan from Settings › Streaming.",
+        ],
+        words: &[
+            ("Mark", "A moment you flagged while live, to find later."),
+            ("Recap", "A short summary of the last stream."),
+        ],
+        guide: "after-the-stream",
+    },
+    Topic {
+        page: "routines",
+        title: "Routines",
+        line: "Things that happen by themselves: when you go live, at a time, or from a key.",
+        steps: [
+            "Make a routine and pick when it starts.",
+            "Add its steps; each waits for OBS to say it's done.",
+            "Try it, then turn it on.",
+        ],
+        words: &[
+            ("When", "What starts it: going live, the stream ending, a time, or a key."),
+            ("Step", "One thing it does, in order."),
+        ],
+        guide: "routines",
+    },
+    Topic {
+        page: "phones",
+        title: "Phones",
+        line: "The phones paired with this PC, and adding a new one.",
+        steps: [
+            "Press Add a phone: a QR code shows.",
+            "On the phone, open the app and scan it.",
+            "Check the numbers match on both, then press Yes.",
+        ],
+        words: &[
+            ("Paired", "The phone and this PC trust each other; the link is encrypted."),
+            ("Forget", "This PC stops trusting that phone."),
+        ],
+        guide: "connect-phone",
+    },
+    Topic {
+        page: "settings",
+        title: "Settings",
+        line: "How the app works for you. Each change saves by itself.",
+        steps: [
+            "Pick a section on the left.",
+            "Change what you need: it saves at once.",
+            "Press ⓘ beside a setting to see what it does.",
+        ],
+        words: &[
+            ("Module", "A part of the app you can switch off; switched off, it's hidden, never deleted."),
+            ("Mic Guard", "Warns you when you talk while muted, or when the mic goes silent."),
+        ],
+        guide: "settings",
+    },
+    Topic {
+        page: "about",
+        title: "About",
+        line: "The version you have, and what we promise about your privacy.",
+        steps: [
+            "See your version here.",
+            "Settings › Download gets the newest one.",
+            "The privacy page says what stays on your PC and phone: everything.",
+        ],
+        words: &[("Telemetry", "None: nothing is sent about how you use the app.")],
+        guide: "privacy",
+    },
+];
+
+/// The help for a page; Edit deck has its own.
+pub fn topic(page: &str, editing: bool) -> &'static Topic {
+    let id = if page == "deck" && editing {
+        "edit"
+    } else {
+        page
+    };
+    TOPICS
+        .iter()
+        .find(|topic| topic.page == id)
+        .unwrap_or(&TOPICS[0])
+}
+
+/// The guide's address on the website.
+pub fn guide_url(topic: &Topic) -> String {
+    format!("{}/docs/{}.html", deck_core::WEBSITE, topic.guide)
+}

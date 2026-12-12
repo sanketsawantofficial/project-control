@@ -126,3 +126,45 @@ fn chats_are_kept_as_typed_and_reach_the_saved_file() {
     set_chat(&mut settings, "twitch", "").unwrap();
     assert_eq!(settings.chat_twitch, "");
 }
+
+#[test]
+fn the_panic_list_groups_steps_the_way_they_run() {
+    use deck_core::actions::{panic_actions, panic_runs_at_once, PANIC_AT_ONCE};
+    // Every step the runner batches is one Panic may take, and the rest run after
+    for id in PANIC_AT_ONCE {
+        assert!(panic_actions().any(|each| each == id), "{id}");
+    }
+    assert!(panic_runs_at_once("hide"));
+    assert!(!panic_runs_at_once("record.stop"));
+    let kinds = panic_kinds();
+    let needs = panic_kind_needs();
+    assert_eq!(kinds.len(), needs.len());
+    let at = |label: &str| kinds.iter().position(|kind| kind == label).unwrap();
+    assert_eq!(needs[at("Hide a source")], "source");
+}
+
+#[test]
+fn panic_steps_move_up_and_down_and_stay_in_the_file() {
+    let mut settings = panic_deck();
+    swap_panic_steps(&mut settings, 2, 1);
+    assert_eq!(settings.panic[1].id, "hide");
+    swap_panic_steps(&mut settings, 0, 9); // nothing there: nothing happens
+    assert_eq!(settings.panic[0].id, "mute");
+    still_valid(&settings);
+}
+
+#[test]
+fn the_safe_scene_is_only_suggested() {
+    let scenes: Vec<String> = ["Gameplay", "Be Right Back", "BRB"]
+        .iter()
+        .map(|s| s.to_string())
+        .collect();
+    assert_eq!(
+        suggest_safe_scene(&scenes).as_deref(),
+        Some("Be Right Back")
+    );
+    assert_eq!(suggest_safe_scene(&["Gameplay".to_string()]), None);
+    let settings = Settings::default();
+    // Suggesting changes nothing in the file
+    assert_eq!(settings.panic, Settings::default().panic);
+}

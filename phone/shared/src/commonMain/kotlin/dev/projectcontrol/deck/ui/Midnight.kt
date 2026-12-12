@@ -7,6 +7,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
@@ -24,6 +25,8 @@ object Midnight {
     var text3 by mutableStateOf(PhoneLook.text3)
     var accent by mutableStateOf(MidnightBase.accent)
     var link by mutableStateOf(MidnightBase.link)
+    /** Marks and words on a solid accent (plan 6.72): dark on a bright accent like Orange. */
+    val onAccent: Color get() = if (accent.luminance() > 0.18f) Color(0xFF17110A) else Color.White
     /** How keys are drawn (the PC's Settings › Look › Keys): "soft", "solid" or "outline". */
     var keyStyle by mutableStateOf("soft")
     /** The PC's Settings › Look › Background glow: a soft accent light behind the deck. */
@@ -102,6 +105,6 @@ object MidnightBase {
     val text = Color(0xFFF0EEF8)
     val text2 = Color(0xFFACA7C0)
     val text3 = Color(0xFF918BA8)
-    val accent = Color(0xFFBF4A0B)
-    val link = Color(0xFFE2AE91)
+    val accent = Color(0xFFF7931E)
+    val link = Color(0xFFFFB870)
 }

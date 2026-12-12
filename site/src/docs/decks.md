@@ -27,11 +27,11 @@ The counts are how many times each key was pressed and the day of the last press
 
 A deck can come onto your phone by itself: Meetings when Teams or Zoom comes to the front of the laptop, Work during your working hours, Streaming while you're live.
 
-1. In the laptop app, **Deck › Edit deck**, and pick the deck at the top.
-2. In **Comes up by itself**:
+1. In the laptop app, **Deck › Edit deck**, then the deck tab's **⋯** › **Comes up by itself…**. A panel opens on the right.
+2. In it:
    - tick **When you go live** for your streaming deck: it comes up when the stream starts, and the deck you had comes back when it ends. One deck can be the live deck;
-   - type the programs that bring it up, beside **When these programs are in front** (`zoom.exe, ms-teams.exe`), and press **Set**;
-   - type the days and times beside **Working hours** (`Mon Tue Wed Thu Fri`, `09:00`, `17:30`) and press **Set**. The deck comes up when they start and the deck you had comes back when they end. Times past midnight work too (22:00 to 02:00).
+   - type a program that brings it up (`zoom.exe`) and press **Add** or Enter; **Remove** takes one off;
+   - pick the days under **Working hours** (a tick shows the days that are on), type the start and end (`09:00`, `17:30`) and press **Set times**. The deck comes up when they start and the deck you had comes back when they end. Times past midnight work too (22:00 to 02:00).
 3. Press **Save deck**.
 
 Being live wins: working hours never take the phone away while you stream. The app reacts when the program in front *changes*, so a deck you pick yourself stays until something new happens. Each time, the laptop app says why ("Meetings deck: Zoom is in front").

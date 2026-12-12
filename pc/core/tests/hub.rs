@@ -90,7 +90,15 @@ fn settings() -> Settings {
 }
 
 async fn rig() -> Rig {
-    let fake = FakeObs::start().await.unwrap();
+    rig_on(
+        FakeObs::start().await.unwrap(),
+        Arc::new(std::sync::atomic::AtomicU64::new(1_800_000_000)),
+    )
+    .await
+}
+
+/// A rig on this stand-in OBS, with a wall clock the test moves.
+async fn rig_on(fake: FakeObs, wall: Arc<std::sync::atomic::AtomicU64>) -> Rig {
     let obs = Arc::new(
         Client::connect(&fake.url(), None, Events::ALL)
             .await
@@ -104,7 +112,7 @@ async fn rig() -> Rig {
         &obs,
         settings.mic_guard.clone(),
         Arc::new(|| 0.0),
-        Arc::new(|| 1_800_000_000.0),
+        Arc::new(move || wall.load(std::sync::atomic::Ordering::SeqCst) as f64),
     )
     .await
     .unwrap();
@@ -1716,7 +1724,7 @@ fn panic_asked_first_does_only_the_part_picked_and_never_a_new_step() {
 async fn phones_take_the_pcs_accent_and_contrast_unless_turned_off() {
     let mut r = rig().await;
     let deck = r.hub.deck_message();
-    assert_eq!(deck["look"]["accent"], "#BF4A0B", "Orange to start with");
+    assert_eq!(deck["look"]["accent"], "#F7931E", "Orange to start with");
     assert_eq!(deck["look"]["contrast"], "normal");
     let mut settings = r.hub.settings();
     settings.accent = "custom".into();
@@ -2281,4 +2289,68 @@ async fn set_words_keys_put_your_own_words_on_keys_with_that_name() {
     assert!(broadcasts(&sent, "state").is_empty());
     r.press("Nobody").await;
     assert_eq!(said(&r)["text"], "Not set yet");
+}
+
+#[tokio::test]
+async fn the_hub_sends_linked_pins_as_whole_keys_and_a_pages_own_bar() {
+    use deck_core::deck::Pin;
+    let r = rig().await;
+    let mut settings = r.hub.settings();
+    let profile = &mut settings.profiles[settings.active];
+    let first = profile.pages[0].keys[0].clone();
+    profile.bar = vec![Pin::Link(first.id.clone()), Pin::Link("gone".into())];
+    r.hub.change_settings(settings.clone());
+    let deck = r.hub.deck_message();
+    let bar = deck["bar"].as_array().unwrap();
+    assert_eq!(bar.len(), 1, "a link to a key that's gone stays off");
+    assert_eq!(bar[0]["id"], json!(first.id));
+    assert_eq!(bar[0]["label"], json!(first.label));
+    assert!(deck["pages"][0].get("bar").is_none());
+
+    // Its own on each page: a page with pins of its own carries them
+    let profile = &mut settings.profiles[settings.active];
+    profile.bar_per_page = true;
+    profile.pages[0].bar = Some(Vec::new());
+    r.hub.change_settings(settings);
+    let deck = r.hub.deck_message();
+    assert_eq!(deck["pages"][0]["bar"], json!([]));
+    assert_eq!(deck["bar"].as_array().unwrap().len(), 1);
+}
+
+#[tokio::test]
+async fn the_last_stream_ending_ends_the_recap() {
+    use std::sync::atomic::{AtomicU64, Ordering};
+    let fake = FakeObs::with(deck_obs::FakeOptions {
+        vertical: vec!["Vertical main".into()],
+        ..deck_obs::FakeOptions::default()
+    })
+    .await
+    .unwrap();
+    let wall = Arc::new(AtomicU64::new(1_800_000_000));
+    let mut r = rig_on(fake, wall.clone()).await;
+    // The vertical stream first: the recap starts with it
+    r.fake.vertical_event("streaming_started", Value::Null);
+    r.settle().await;
+    let started = recaps(&r.drain());
+    assert_eq!(started.last().unwrap().started, 1_800_000_000);
+    // OBS's own stream a minute later, then the vertical one stops: the same show goes on
+    wall.store(1_800_000_060, Ordering::SeqCst);
+    r.obs.call("StartStream", Value::Null).await.unwrap();
+    r.settle().await;
+    r.fake.vertical_event("streaming_stopped", Value::Null);
+    r.settle().await;
+    let sent = recaps(&r.drain());
+    assert!(
+        sent.iter()
+            .all(|recap| recap.started == 1_800_000_000 && recap.ended.is_none()),
+        "one recap, still running: {sent:?}"
+    );
+    assert!(r.hub.streaming());
+    // The last stream ends: so does the recap
+    r.obs.call("StopStream", Value::Null).await.unwrap();
+    r.settle().await;
+    let ended = recaps(&r.drain());
+    let last = ended.last().expect("the recap ends");
+    assert_eq!(last.started, 1_800_000_000);
+    assert!(last.ended.is_some());
 }

@@ -41,7 +41,8 @@ data class Deck(
 )
 
 /** A page; [icon] is its tab's icon by name (plan 6.30), or empty for none. */
-data class Page(val id: String, val name: String, val keys: List<Key>, val icon: String = "")
+/** A page; `bar` is its own pins when the PC's bar changes with the page (plan 6.61). */
+data class Page(val id: String, val name: String, val keys: List<Key>, val icon: String = "", val bar: List<Key>? = null)
 
 data class Key(
     val id: String,
@@ -115,7 +116,10 @@ private fun words(value: Any?): List<String> =
 
 private fun pagesOf(value: Any?): List<Page> = (value as? JsonArray).orEmpty().mapNotNull { item ->
     val page = item as? JsonObject ?: return@mapNotNull null
-    Page(page.text("id").orEmpty(), page.text("name").orEmpty(), keysOf(page["keys"]), page.text("icon").orEmpty().take(40))
+    Page(
+        page.text("id").orEmpty(), page.text("name").orEmpty(), keysOf(page["keys"]), page.text("icon").orEmpty().take(40),
+        bar = (page["bar"] as? JsonArray)?.let { keysOf(it) },
+    )
 }
 
 private fun keysOf(value: Any?): List<Key> = (value as? JsonArray).orEmpty().mapNotNull { item ->

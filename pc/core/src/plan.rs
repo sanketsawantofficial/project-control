@@ -66,6 +66,50 @@ pub fn read(raw: Option<&Value>) -> Vec<Part> {
 }
 
 /// Add a part at the end: "Part 3", 5 minutes, no scene.
+/// Ready-made plans (plan 6.71): parts with minutes. One tap, then editable.
+pub const TEMPLATES: [(&str, &[(&str, u32)]); 3] = [
+    ("Just chatting", &[("Intro", 5), ("Chat", 40), ("Outro", 5)]),
+    (
+        "Gaming night",
+        &[
+            ("Starting soon", 5),
+            ("Game", 90),
+            ("Break", 10),
+            ("Game", 60),
+            ("Outro", 5),
+        ],
+    ),
+    (
+        "Podcast",
+        &[
+            ("Intro", 3),
+            ("Topic one", 20),
+            ("Topic two", 20),
+            ("Questions", 15),
+            ("Outro", 2),
+        ],
+    ),
+];
+
+/// A ready-made plan, each part with a scene when OBS has one by that name.
+pub fn from_template(name: &str, scenes: &[String]) -> Option<Vec<Part>> {
+    let (_, parts) = TEMPLATES.iter().find(|(each, _)| *each == name)?;
+    Some(
+        parts
+            .iter()
+            .map(|(part, minutes)| Part {
+                name: part.to_string(),
+                minutes: *minutes,
+                scene: scenes
+                    .iter()
+                    .find(|scene| scene.eq_ignore_ascii_case(part))
+                    .cloned()
+                    .unwrap_or_default(),
+            })
+            .collect(),
+    )
+}
+
 pub fn add_part(plan: &mut Vec<Part>) -> Result<(), String> {
     if plan.len() >= MAX_PARTS {
         return Err(format!("A plan has {MAX_PARTS} parts at most"));

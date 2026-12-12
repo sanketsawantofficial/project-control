@@ -22,6 +22,18 @@ pub fn path(function: &str, input: &str, value: &str) -> Result<String, String> 
     Ok(path)
 }
 
+/// Whether vMix is streaming (plan 6.69), from its state at `/api`: an XML page whose
+/// `<streaming>` says True or False. None when the page doesn't say: never guessed.
+pub fn live(xml: &str) -> Option<bool> {
+    let start = xml.find("<streaming>")? + "<streaming>".len();
+    let end = start + xml[start..].find("</streaming>")?;
+    match xml[start..end].trim() {
+        "True" | "true" => Some(true),
+        "False" | "false" => Some(false),
+        _ => None,
+    }
+}
+
 /// What vMix's answer means: done, or why not (the first line of its words).
 pub fn answer(answer: &crate::http::Answer) -> Result<(), String> {
     match answer.status {
@@ -47,6 +59,16 @@ pub fn answer(answer: &crate::http::Answer) -> Result<(), String> {
 mod tests {
     use super::*;
     use crate::http::Answer;
+
+    #[test]
+    fn streaming_is_read_from_its_state_never_guessed() {
+        assert_eq!(live("<vmix><streaming>True</streaming></vmix>"), Some(true));
+        assert_eq!(
+            live("<vmix><streaming>False</streaming></vmix>"),
+            Some(false)
+        );
+        assert_eq!(live("<vmix><recording>True</recording></vmix>"), None);
+    }
 
     #[test]
     fn a_function_with_its_input_and_value() {

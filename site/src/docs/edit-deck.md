@@ -14,8 +14,8 @@ On the laptop app's **Deck** page, your decks are at the top.
 ## Keys and pages
 
 1. Press **Edit deck**.
-2. Click a key to change it: a panel slides in from the right with its **name**, its **colour**, and **what it does**. **Done** or Esc closes it. Scenes and sources come straight from OBS. **Change** picks another action.
-3. **Add a key** (the last tile) adds one: type in **Find an action**, or pick a group beside it; each action shows the icon its key will get, and how many match. If nothing matches, **Look in all groups** widens the search. **Earlier** and **Later** move the key you picked; **Remove** asks, then removes it.
+2. Click a key to change it: a panel slides in from the right with its **name**, its **colour**, and **what it does**. Scenes and sources come straight from OBS. **Change** picks another action, and **←** at the top goes back to the key. At the bottom of the panel: **Save** saves the whole deck and sends it to your phones (Ctrl+S does too); **Cancel** puts the key back as it was when you opened it; **Remove** asks, then removes the key. **×** or Esc closes the panel and keeps your changes until you save.
+3. **Add a key** (the last tile) adds one: type in **Find an action**, or pick a group beside it; each action shows the icon its key will get, and how many match. If nothing matches, **Look in all groups** widens the search. **Earlier** and **Later** move the key you picked.
 4. **New page** adds a page. Every tab has a **⋯** button: on a page it holds **Rename** (the name turns into a box you type in), **Move left**, **Move right** and **Remove page**. **Sounds** and **Chat** are tabs beside your pages, as the phone shows them; their **⋯** moves them, and **Hide on phones** takes them off this deck's phones. The phone's tools, **Preview**, **Plan**, **Focus** and **Levels**, are tabs here too, in the same row the phone shows: move or hide each the same way. **Add a line after** on any tab puts a short line on the phone's row to split it into groups; a line's own **⋯** moves it or takes it away. Chat shows on phones only once a channel is set in **Settings › Chat on your phone**; **New deck** adds a deck (from a ready-made deck or blank), and a deck's **⋯** holds **Rename** and **Remove deck**.
 5. **Try this key** runs the key you picked, as a phone would. It works on a saved key of the deck in use: save first.
 6. Press **Save deck** at the top. Your phones show the new deck at once. **Cancel** throws the changes away.
@@ -24,7 +24,7 @@ On the laptop app's **Deck** page, your decks are at the top.
 
 If something can't work (a missing scene, a field left empty), the app says what and doesn't save until it's fixed.
 
-To put a key on the phone's bottom bar, pick it and press **Pin to the phone's bar**. The bar holds two, beside Mic, Undo and Panic; **The phone's bar** card lists them with **Unpin**. A pin is a copy: after changing the key, unpin it and pin it again. Folders and keys you hold to use (like Stop stream) stay on the deck. Each phone can also pick its own in **Look**.
+To put a key on the phone's bottom bar, press **+** on **The phone's bar** card and pick one of the deck's keys, or pick a key and press **Pin to the phone's bar**. The bar holds two, beside Mic, Undo and Panic; the card lists them with **Unpin**. A pin follows its key: change the key and the pin changes too, and removing the key takes it off the bar. **Same on every page** keeps one bar for the whole deck; **Its own on each page** lets each page pin its own (a page uses the deck's until you change its pins). Folders and keys you hold to use (like Stop stream) stay on the deck. Each phone can also pick its own in **Look**.
 
 **Icon** shows the action's own icon. **Choose an icon** opens the built-in icons in groups (Stream, Sound, Apps, Layout, Work), on the key's own group; **Auto** goes back to the action's own. **When it's** picks the job you're changing: **Tapped**, **Long pressed**, **Tapped twice** or **On Shift**. Pick Long pressed, then **Pick** an action, and a long press on the phone runs that instead of the tap. **No long press**, **No second tap** and **Nothing on Shift** take them away. On the phone, **Shift** shows above the keys when a key on the page has a Shift job: tap Shift, then the key, and Shift turns off by itself. A key you hold to use, like Stop stream, has no long press (holding is how it's used), and nothing you hold to use can be two taps or on Shift. Only keys with two taps wait a moment after a tap, to see whether a second one comes; every other key answers at once. Pinned keys on the phone's bar do their tap only.
 
@@ -66,3 +66,13 @@ Folders hold up to 10 pages and can't hold other folders, so you're never more t
 - **Wait**, between the steps of a key.
 
 The editor says what each one does when you pick it. More are coming: see [Coming soon](coming-soon.html).
+
+## Several keys at once
+
+Press **Select** under the keys, or **Ctrl+click** a key, to pick several. **Shift+click** picks every key from the last one you picked. Each key shows a round box, ticked when it's picked. The bar under the keys says how many are picked and offers **Move to** another page, a **Colour** for all of them, and **Remove** (it asks first). **Select all** picks the whole page; **Done** stops picking. A page that fills up takes what fits, and the words say how many moved. Like every change here, nothing reaches the phones until you save, and closing without saving puts it all back.
+
+## Quicker ways
+
+- **A key names itself:** pick a scene, source or sound for a new key and the key takes its name. A name you typed yourself stays.
+- **Add OBS's scenes:** with OBS open, the button under the keys adds one key for each scene that isn't on a key yet.
+- **Copy and paste:** **Ctrl+C** copies the key you're changing, or the keys you picked; **Ctrl+V** (or **Paste**) puts copies on the page open, on any page or deck. A copy is a key of its own: changing it leaves the first alone.

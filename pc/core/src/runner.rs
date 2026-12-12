@@ -103,6 +103,9 @@ pub struct Runner {
     running: Mutex<Option<(String, watch::Sender<bool>)>>,
     /// Where other apps are: see [`crate::deck::Settings::connections`].
     connections: Mutex<std::collections::BTreeMap<String, String>>,
+    /// The other apps found live at the last check (plan 6.69), so Panic can go
+    /// straight to them without asking first.
+    other_live: Mutex<Vec<&'static str>>,
     before_live: Mutex<Option<BeforeLive>>,
     vertical: Mutex<Option<Vertical>>,
     clip_saved: Arc<Notify>,
@@ -133,6 +136,7 @@ impl Runner {
             lock: tokio::sync::Mutex::new(()),
             running: Mutex::new(None),
             connections: Mutex::new(Default::default()),
+            other_live: Mutex::new(Vec::new()),
             before_live: Mutex::new(None),
             vertical: Mutex::new(None),
             clip_saved: Arc::new(Notify::new()),
@@ -334,6 +338,101 @@ impl Runner {
     /// Where other apps are, from the settings (plan 9.6).
     pub fn set_connections(&self, connections: std::collections::BTreeMap<String, String>) {
         *lock(&self.connections) = connections;
+        lock(&self.other_live).clear();
+    }
+
+    /// The other streaming apps that say they're live now (plan 6.69): vMix and
+    /// Streamlabs Desktop, where they're set up. An app that doesn't answer or doesn't say
+    /// isn't counted: never guessed.
+    pub async fn other_apps_live(&self) -> Vec<&'static str> {
+        let mut live = Vec::new();
+        for (id, name) in [("vmix", "vMix"), ("streamlabs", "Streamlabs Desktop")] {
+            let Some(at) = self.connection(id) else {
+                continue;
+            };
+            let said = match id {
+                "vmix" => deck_apps::http::request(&at, "GET", "/api", &[], None)
+                    .await
+                    .ok()
+                    .filter(|answer| answer.status == 200)
+                    .and_then(|answer| deck_apps::vmix::live(&answer.body)),
+                _ => deck_apps::streamlabs::live(&at).await.ok().flatten(),
+            };
+            if said == Some(true) {
+                live.push(name);
+            }
+        }
+        lock(&self.other_live).clone_from(&live);
+        live
+    }
+
+    /// Where another app is, read from its settings; None when it isn't set up.
+    fn connection(&self, id: &str) -> Option<deck_apps::Connection> {
+        let app = deck_apps::app(id)?;
+        let (at, token) = {
+            let all = lock(&self.connections);
+            (
+                all.get(id).cloned()?,
+                all.get(&format!("{id}.token")).cloned(),
+            )
+        };
+        deck_apps::Connection::read(app, &at, &token.unwrap_or_default()).ok()
+    }
+
+    /// Panic while OBS is closed (plan 6.69): through each other streaming app that's
+    /// live, to the safe scene set for it. What it couldn't do is said in words.
+    async fn panic_elsewhere(&self) -> Outcome {
+        // The last check's answer when it found one live (checked every 5 s), so Panic
+        // skips a round trip; asked now otherwise. Cutting a stopped app to its safe
+        // scene does no harm.
+        let known = lock(&self.other_live).clone();
+        let live = if known.is_empty() {
+            self.other_apps_live().await
+        } else {
+            known
+        };
+        if live.is_empty() {
+            return Outcome::failed("OBS is closed. Nothing was hidden.");
+        }
+        let mut done = Vec::new();
+        let mut problems = Vec::new();
+        for name in live {
+            let id = if name == "vMix" { "vmix" } else { "streamlabs" };
+            let safe = lock(&self.connections).get(&format!("{id}.safe")).cloned();
+            let (Some(safe), Some(at)) = (safe, self.connection(id)) else {
+                problems.push(format!(
+                    "{name} is live: set its safe scene in Settings › Other apps"
+                ));
+                continue;
+            };
+            let said = if id == "vmix" {
+                match deck_apps::vmix::path("CutDirect", &safe, "") {
+                    Ok(path) => deck_apps::http::request(&at, "GET", &path, &[], None)
+                        .await
+                        .and_then(|answer| deck_apps::vmix::answer(&answer)),
+                    Err(error) => Err(error),
+                }
+            } else {
+                deck_apps::streamlabs::run(&at, &deck_apps::streamlabs::Job::Scene(safe.clone()))
+                    .await
+                    .map(|_| ())
+            };
+            match said {
+                Ok(()) => done.push(format!("{name} cut to {safe}")),
+                Err(error) => problems.push(format!("{name}: {error}")),
+            }
+        }
+        let mut words = done.join("; ");
+        if !problems.is_empty() {
+            if !words.is_empty() {
+                words.push_str("; ");
+            }
+            words.push_str(&problems.join("; "));
+        }
+        Outcome {
+            ok: problems.is_empty(),
+            ..Outcome::done(words)
+        }
     }
 
     /// A key for another app: its words from the app's own answer, never a guess.
@@ -916,20 +1015,17 @@ impl Runner {
             .filter(|step| action_type(&step.id).is_some_and(|kind| kind.panic))
             .cloned()
             .collect();
+        if !self.has_obs() {
+            return self.panic_elsewhere().await;
+        }
         if steps.is_empty() {
             return Outcome::failed("Panic has no steps yet. Add them in Setup.");
         }
-        if !self.has_obs() {
-            return Outcome::failed("OBS is closed. Nothing was hidden.");
-        }
         // Hiding comes first, in one quick batch with its Undo; anything else Panic was
         // given (plan 6.34: a vertical scene, stopping a recording…) runs right after
-        let (hiding, more): (Vec<Action>, Vec<Action>) = steps.into_iter().partition(|step| {
-            matches!(
-                step.id.as_str(),
-                "scene" | "mute" | "unmute" | "hide" | "show"
-            )
-        });
+        let (hiding, more): (Vec<Action>, Vec<Action>) = steps
+            .into_iter()
+            .partition(|step| crate::actions::panic_runs_at_once(&step.id));
         let mut outcome = if hiding.is_empty() {
             Outcome::done("Done")
         } else {

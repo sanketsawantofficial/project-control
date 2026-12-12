@@ -128,6 +128,8 @@ class PhoneShots {
                 "Scan the QR code", {}, "Pair without the camera", {}, "Skip for now", {},
             )
         }
+        // The first screen, once, before pairing (plan 6.73)
+        shoot("small-welcome") { dev.projectcontrol.deck.ui.WelcomeScreen(app, {}, {}) }
         shoot("phone-deck") { DeckScreen(deck, live, onPress = {}, onPanic = {}) }
         // The person's own picture from the PC (plan 5.3), round beside the deck's name
         val face = java.awt.image.BufferedImage(96, 96, java.awt.image.BufferedImage.TYPE_INT_ARGB)

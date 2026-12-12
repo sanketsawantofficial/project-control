@@ -26,6 +26,15 @@ export struct Stat {
     tone: string,
 }
 
+// One ring of the stream's health (plan 6.56): 0 to 1 full, its words, and which ring
+export struct HealthRing {
+    label: string,
+    value: string,
+    part: float,
+    // "sent", "drawn" or "cpu"
+    kind: string,
+}
+
 export struct CheckRow {
     label: string,
     words: string,
@@ -65,6 +74,7 @@ export struct HomeModel {
     uses-obs: bool,
     can-undo: bool,
     stats: [Stat],
+    rings: [HealthRing],
     check-title: string,
     check-summary: string,
     check-done: int,
@@ -122,7 +132,7 @@ component LastStreamCard inherits Card {
         bar := HorizontalLayout {
             y: 14px;
             height: 14px;
-            spacing: 2px;
+            spacing: Theme.space-1;
             for stretch[index] in root.model.stretches: Rectangle {
                 horizontal-stretch: max(stretch.share, 0.005);
                 border-radius: Theme.radius-xs;
@@ -131,9 +141,9 @@ component LastStreamCard inherits Card {
         }
     }
     if root.model.stretches.length > 0: HorizontalLayout {
-        spacing: 16px;
+        spacing: Theme.space-4;
         for stretch[index] in root.model.stretches: HorizontalLayout {
-            spacing: 8px;
+            spacing: Theme.space-2;
             Rectangle {
                 width: 8px;
                 height: 8px;
@@ -150,11 +160,232 @@ component LastStreamCard inherits Card {
         }
     }
     HorizontalLayout {
-        spacing: 8px;
+        spacing: Theme.space-2;
         alignment: start;
         for count in root.model.last-counts: Chip {
             text: count;
             dot: false;
+        }
+    }
+}
+
+// One arc of the rings, from the top, clockwise; its track runs all the way round
+component Arc {
+    in property <length> size;
+    in property <length> thick;
+    in property <float> part;
+    in property <color> tint;
+    property <float> c: self.size / 1px / 2;
+    property <float> r: (self.size - self.thick) / 1px / 2;
+    property <float> shown: max(0, min(0.9999, root.part));
+    property <angle> turn: 360deg * root.shown;
+    width: root.size;
+    height: root.size;
+    Path {
+        width: root.size;
+        height: root.size;
+        viewbox-width: root.size / 1px;
+        viewbox-height: root.size / 1px;
+        commands: "M" + root.c + " " + (root.c - root.r) + "A" + root.r + " " + root.r + " 0 1 1 " + root.c + " " + (root.c + root.r) + "A" + root.r + " " + root.r + " 0 1 1 " + root.c + " " + (root.c - root.r);
+        fill: transparent;
+        stroke: root.tint.with-alpha(0.16);
+        stroke-width: root.thick;
+    }
+    if root.shown > 0: Path {
+        width: root.size;
+        height: root.size;
+        viewbox-width: root.size / 1px;
+        viewbox-height: root.size / 1px;
+        commands: "M" + root.c + " " + (root.c - root.r) + "A" + root.r + " " + root.r + " 0 " + (root.shown > 0.5 ? "1" : "0") + " 1 " + (root.c + root.r * sin(root.turn)) + " " + (root.c - root.r * cos(root.turn));
+        fill: transparent;
+        stroke: root.tint;
+        stroke-width: root.thick;
+        stroke-line-cap: round;
+    }
+}
+
+// One figure of the health card: its icon in its colour, the number, and its name
+component Figure {
+    in property <string> icon;
+    in property <color> tint;
+    in property <string> value;
+    in property <string> label;
+    accessible-role: AccessibleRole.text;
+    accessible-label: root.label + ": " + root.value;
+    HorizontalLayout {
+        spacing: Theme.space-3;
+        Rectangle {
+            y: (parent.height - self.height) / 2;
+            width: 36px;
+            height: 36px;
+            border-radius: Theme.radius-s;
+            background: root.tint.with-alpha(0.14);
+            Icon {
+                path: root.icon;
+                color: root.tint;
+                size: 18px;
+            }
+        }
+        VerticalLayout {
+            alignment: center;
+            spacing: 1px;
+            Heading {
+                text: root.value;
+                overflow: elide;
+            }
+            Caption {
+                text: root.label;
+                overflow: elide;
+            }
+        }
+    }
+}
+
+// The stream's health while live (owner, 12 Dec, with a picture of a health widget): a
+// title with the live time, the figures with their icons, and three rings, each with its
+// number at the end of its arc, round the frames sent in a bright circle
+export component HealthCard inherits Rectangle {
+    in property <[Stat]> stats;
+    in property <[HealthRing]> rings;
+    in property <string> clock;
+    function ring-tint(kind: string) -> color {
+        return kind == "sent" ? Theme.ok : kind == "drawn" ? Theme.safety : Theme.accent;
+    }
+    function ring-icon(kind: string) -> string {
+        return kind == "sent" ? Icons.live : kind == "drawn"
+            ? "M6 4L18 4Q20 4 20 6L20 18Q20 20 18 20L6 20Q4 20 4 18L4 6Q4 4 6 4Z M8 4L8 20 M16 4L16 20 M4 8L8 8 M4 12L8 12 M4 16L8 16 M16 8L20 8 M16 12L20 12 M16 16L20 16"
+            : "M3 17A9 9 0 0 1 21 17 M12 17L16 11 M3 17L21 17";
+    }
+    property <length> rings-size: 196px;
+    border-radius: Theme.radius-l;
+    border-width: 1px;
+    border-color: Theme.live-line;
+    background: Theme.card;
+    clip: true;
+    min-height: 236px;
+    HorizontalLayout {
+        padding-left: Theme.pad-card;
+        padding-right: Theme.pad-card;
+        padding-top: Theme.pad-card;
+        padding-bottom: Theme.pad-card;
+        spacing: Theme.space-6;
+        VerticalLayout {
+            horizontal-stretch: 1;
+            spacing: Theme.space-4;
+            HorizontalLayout {
+                spacing: Theme.space-3;
+                alignment: start;
+                Dot {
+                    y: (parent.height - self.height) / 2;
+                    tint: Theme.live;
+                }
+                Text {
+                    text: "Live · " + (root.clock != "" ? root.clock : (root.stats.length > 0 ? root.stats[0].value : ""));
+                    font-size: Theme.type-title;
+                    font-weight: 700;
+                    color: Theme.text;
+                }
+                VerticalLayout {
+                    alignment: center;
+                    Caption {
+                        text: root.stats.length > 0 ? root.stats[0].sub : "";
+                        overflow: elide;
+                    }
+                }
+            }
+            HorizontalLayout {
+                spacing: Theme.space-6;
+                VerticalLayout {
+                    horizontal-stretch: 1;
+                    spacing: Theme.space-4;
+                    for ring in root.rings: Figure {
+                        icon: root.ring-icon(ring.kind);
+                        tint: root.ring-tint(ring.kind);
+                        value: ring.value;
+                        label: ring.label;
+                    }
+                }
+                VerticalLayout {
+                    horizontal-stretch: 1;
+                    spacing: Theme.space-4;
+                    alignment: start;
+                    if root.stats.length > 2: Figure {
+                        icon: "M12 16L12 4 M7 9L10.59 5.41Q12 4 13.41 5.41L17 9 M4 20L20 20";
+                        tint: Theme.link;
+                        value: root.stats[2].value;
+                        label: root.stats[2].label + " · " + root.stats[2].sub;
+                    }
+                    if root.stats.length > 3: Figure {
+                        icon: Icons.shield;
+                        tint: root.stats[3].tone == "ok" ? Theme.ok : Theme.warn;
+                        value: root.stats[3].value;
+                        label: root.stats[3].label + " · " + root.stats[3].sub;
+                    }
+                }
+            }
+        }
+        Rectangle {
+            width: root.rings-size;
+            height: root.rings-size;
+            y: (parent.height - self.height) / 2;
+            for ring[index] in root.rings: Rectangle {
+                property <length> size: root.rings-size - index * 48px;
+                property <length> thick: 18px;
+                property <length> radius: (self.size - self.thick) / 2;
+                property <angle> turn: 360deg * max(0, min(0.9999, ring.part));
+                x: (parent.width - self.size) / 2;
+                y: (parent.height - self.size) / 2;
+                width: self.size;
+                height: self.size;
+                Arc {
+                    size: parent.size;
+                    thick: parent.thick;
+                    part: ring.part;
+                    tint: root.ring-tint(ring.kind);
+                }
+                // Its number at the end of the arc, like the picture's bubbles
+                Rectangle {
+                    width: 34px;
+                    height: 22px;
+                    x: parent.size / 2 + parent.radius * sin(parent.turn) - self.width / 2;
+                    y: parent.size / 2 - parent.radius * cos(parent.turn) - self.height / 2;
+                    border-radius: self.height / 2;
+                    background: root.ring-tint(ring.kind);
+                    border-width: 2px;
+                    border-color: Theme.surface-1;
+                    Text {
+                        text: round(ring.part * 100);
+                        font-size: Theme.type-caption;
+                        font-weight: 700;
+                        color: Theme.bg;
+                    }
+                }
+            }
+            if root.rings.length > 0: Rectangle {
+                width: 66px;
+                height: 66px;
+                border-radius: self.width / 2;
+                background: Theme.text;
+                drop-shadow-blur: 12px;
+                drop-shadow-color: #00000080;
+                VerticalLayout {
+                    alignment: center;
+                    Text {
+                        horizontal-alignment: center;
+                        text: round(root.rings[0].part * 100);
+                        font-size: Theme.type-title;
+                        font-weight: 700;
+                        color: Theme.bg;
+                    }
+                    Text {
+                        horizontal-alignment: center;
+                        text: "SENT";
+                        font-size: Theme.type-caption;
+                        font-weight: 700;
+                        color: Theme.bg;
+                    }
+                }
+            }
         }
     }
 }
@@ -170,13 +401,13 @@ export component StatTile inherits Rectangle {
     accessible-role: AccessibleRole.text;
     accessible-label: root.stat.label + ": " + (root.value-override != "" ? root.value-override : root.stat.value) + ". " + root.stat.sub;
     VerticalLayout {
-        padding-left: 16px;
-        padding-right: 16px;
-        padding-top: 16px;
-        padding-bottom: 16px;
-        spacing: 8px;
+        padding-left: Theme.space-4;
+        padding-right: Theme.space-4;
+        padding-top: Theme.space-4;
+        padding-bottom: Theme.space-4;
+        spacing: Theme.space-2;
         HorizontalLayout {
-            spacing: 8px;
+            spacing: Theme.space-2;
             alignment: start;
             Dot {
                 y: (parent.height - self.height) / 2;
@@ -207,7 +438,7 @@ export component CheckLine {
     accessible-role: AccessibleRole.text;
     accessible-label: root.item.label + ": " + root.item.words;
     HorizontalLayout {
-        spacing: 12px;
+        spacing: Theme.space-3;
         alignment: start;
         Rectangle {
             width: 26px;
@@ -255,7 +486,7 @@ export component CheckCard inherits Card {
         triggered => { root.fixing = false; }
     }
     HorizontalLayout {
-        spacing: 16px;
+        spacing: Theme.space-4;
         Ring {
             y: (parent.height - self.height) / 2;
             done: root.model.check-done;
@@ -263,7 +494,7 @@ export component CheckCard inherits Card {
         }
         VerticalLayout {
             alignment: center;
-            spacing: 4px;
+            spacing: Theme.space-1;
             horizontal-stretch: 1;
             Subheading {
                 text: root.model.check-title;
@@ -294,10 +525,10 @@ export component CheckCard inherits Card {
         background: Theme.line;
     }
     HorizontalLayout {
-        spacing: 16px;
+        spacing: Theme.space-4;
         VerticalLayout {
             horizontal-stretch: 1;
-            spacing: 8px;
+            spacing: Theme.space-2;
             alignment: start;
             for row in root.model.checks-left: CheckLine {
                 item: row;
@@ -305,7 +536,7 @@ export component CheckCard inherits Card {
         }
         VerticalLayout {
             horizontal-stretch: 1;
-            spacing: 8px;
+            spacing: Theme.space-2;
             alignment: start;
             for row in root.model.checks-right: CheckLine {
                 item: row;
@@ -334,7 +565,7 @@ export component MicCard inherits Card {
     }
     // The mic's level: a number only, read while Home is open
     if root.model.level-shown: HorizontalLayout {
-        spacing: 8px;
+        spacing: Theme.space-2;
         accessible-role: AccessibleRole.text;
         accessible-label: root.model.hears ? "The mic hears you" : "The mic is quiet";
         Rectangle {
@@ -362,7 +593,7 @@ export component MicCard inherits Card {
         background: Theme.line;
     }
     HorizontalLayout {
-        spacing: 12px;
+        spacing: Theme.space-3;
         Icon {
             y: 2px;
             path: Icons.shield;
@@ -397,7 +628,7 @@ component PhoneLine {
     accessible-role: AccessibleRole.text;
     accessible-label: root.phone.name + ", " + root.phone.seen;
     HorizontalLayout {
-        spacing: 12px;
+        spacing: Theme.space-3;
         Rectangle {
             width: 30px;
             height: 44px;
@@ -413,7 +644,7 @@ component PhoneLine {
         }
         VerticalLayout {
             alignment: center;
-            spacing: 4px;
+            spacing: Theme.space-1;
             horizontal-stretch: 1;
             Strong {
                 text: root.phone.name;
@@ -440,7 +671,7 @@ component PhonesCard inherits Card {
         link-clicked => { root.manage(); }
     }
     if root.model.phones.length == 0: VerticalLayout {
-        spacing: 8px;
+        spacing: Theme.space-2;
         Label {
             text: "No phone paired yet. Pair one to press your keys from it.";
             wrap: word-wrap;
@@ -470,7 +701,7 @@ component LogLine {
     accessible-role: AccessibleRole.text;
     accessible-label: root.item.time + ": " + root.item.what + ". " + root.item.who;
     HorizontalLayout {
-        spacing: 12px;
+        spacing: Theme.space-3;
         Text {
             width: 64px;
             text: root.item.time;
@@ -547,15 +778,15 @@ export component HomeScreen inherits Rectangle {
             width: sv.visible-width;
             padding-left: Theme.side(sv.visible-width);
             padding-right: Theme.side(sv.visible-width);
-            padding-top: 32px;
-            padding-bottom: 32px;
+            padding-top: Theme.space-7;
+            padding-bottom: Theme.space-7;
             spacing: Theme.space-6;
 
             // The heading; Panic and Go live live on the phone, the tray and the Deck page (plan 6.24)
             HorizontalLayout {
-                spacing: 16px;
+                spacing: Theme.space-4;
                 VerticalLayout {
-                    spacing: 4px;
+                    spacing: Theme.space-1;
                     horizontal-stretch: 1;
                     PageTitle {
                         text: root.model.greeting;
@@ -568,7 +799,7 @@ export component HomeScreen inherits Rectangle {
                     }
                 }
                 HorizontalLayout {
-                    spacing: 12px;
+                    spacing: Theme.space-3;
                     alignment: end;
                     if root.model.can-undo: VerticalLayout {
                         alignment: center;
@@ -583,8 +814,14 @@ export component HomeScreen inherits Rectangle {
             }
 
             // Live now, from OBS
-            if root.model.stats.length > 0: HorizontalLayout {
-                spacing: 12px;
+            if root.model.rings.length > 0: HealthCard {
+                stats: root.model.stats;
+                rings: root.model.rings;
+                clock: root.clock;
+            }
+
+            if root.model.stats.length > 0 && root.model.rings.length == 0: HorizontalLayout {
+                spacing: Theme.space-3;
                 for stat[index] in root.model.stats: StatTile {
                     horizontal-stretch: 1;
                     stat: stat;
@@ -593,15 +830,15 @@ export component HomeScreen inherits Rectangle {
             }
 
             if root.wide: VerticalLayout {
-                spacing: 16px;
+                spacing: Theme.space-4;
                 HorizontalLayout {
-                    spacing: 16px;
+                    spacing: Theme.space-4;
                     // The check, the last stream and what happened share one column, so the
                     // space beside Mic and Phones is used (owner, 11 Dec; plan 6.20)
                     VerticalLayout {
                         horizontal-stretch: 2;
                         alignment: start;
-                        spacing: 16px;
+                        spacing: Theme.space-4;
                         CheckCard {
                             model: root.model;
                             fix(what) => { root.fix(what); }
@@ -618,7 +855,7 @@ export component HomeScreen inherits Rectangle {
                     VerticalLayout {
                         horizontal-stretch: 1;
                         alignment: start;
-                        spacing: 16px;
+                        spacing: Theme.space-4;
                         MicCard {
                             model: root.model;
                             fix(what) => { root.fix(what); }
@@ -632,7 +869,7 @@ export component HomeScreen inherits Rectangle {
                 }
             }
             if !root.wide: VerticalLayout {
-                spacing: 16px;
+                spacing: Theme.space-4;
                 CheckCard {
                     model: root.model;
                     fix(what) => { root.fix(what); }

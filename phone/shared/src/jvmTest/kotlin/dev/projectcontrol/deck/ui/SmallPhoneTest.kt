@@ -73,8 +73,14 @@ class SwipePagesTest {
     fun aSwipeOf48DpOrMoreTurnsOnePageNeverPastTheEnds() {
         assertEquals(1, turnPage(0, 3, -60f))
         assertEquals(0, turnPage(1, 3, 60f))
-        assertEquals(2, turnPage(2, 3, -200f))
-        assertEquals(0, turnPage(0, 3, 200f))
+        // The pages loop: past the last is the first, back from the first is the last
+        assertEquals(0, turnPage(2, 3, -200f))
+        assertEquals(2, turnPage(0, 3, 200f))
+        assertEquals(0, turnPage(0, 1, -200f))
+        // With many pages the dots move with you, this page in the middle
+        assertEquals(listOf(0, 1, 2), dotWindow(1, 3))
+        assertEquals(listOf(7, 8, 9, 0, 1, 2, 3), dotWindow(0, 10))
+        assertEquals(listOf(6, 7, 8, 9, 0, 1, 2), dotWindow(9, 10))
         assertEquals(1, turnPage(1, 3, -20f))
     }
 }

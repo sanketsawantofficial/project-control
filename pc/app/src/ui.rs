@@ -71,6 +71,17 @@ fn home_model(home: &HomeWords) -> HomeModel {
                 })
                 .collect(),
         ),
+        rings: model(
+            home.rings
+                .iter()
+                .map(|ring| HealthRing {
+                    label: ring.label.as_str().into(),
+                    value: ring.value.as_str().into(),
+                    part: f32::from(ring.part) / 100.0,
+                    kind: ring.kind.into(),
+                })
+                .collect(),
+        ),
         check_title: home.check_title.as_str().into(),
         check_summary: home.check_summary.as_str().into(),
         check_done: home.check_done,
@@ -181,6 +192,8 @@ fn qr_for(link: &str) -> Image {
 /// while editing. It lives on the window's thread.
 #[derive(Default)]
 struct Desk {
+    /// OBS's scenes as last seen, for "Add OBS's scenes" (plan 6.71).
+    obs_scenes: Vec<String>,
     deck: usize,
     page: usize,
     editor: Option<Editor>,
@@ -195,6 +208,9 @@ struct Desk {
     /// The icon picker's group; empty until picked, then it opens on the key's own.
     icon_group: String,
     problems: Vec<String>,
+    /// A box that refused what was typed (plan 6.65): the key's id, the field's name and
+    /// what is wrong, said under that box instead of at the top of the page.
+    field_error: Option<(String, String, String)>,
     /// The deck shown follows the one on the phones until the person picks another.
     picked: bool,
     /// OBS's names the editor's fields last offered.
@@ -256,6 +272,13 @@ fn deck_model(view: &View, desk: &mut Desk) -> DeckModel {
         }
     };
     let profile = &settings.profiles[deck];
+    // The phone's bar for the deck page open (plan 6.61): a folder shows its page's
+    let deck_page = desk
+        .editor
+        .as_ref()
+        .map(|editor| editor.folder.map_or(editor.page, |(at, _)| at))
+        .unwrap_or(page);
+    let bar_keys = profile.bar_keys(deck_page);
     let (pages, folder_name) = match &desk.editor {
         Some(editor) => (
             editor.pages().to_vec(),
@@ -357,6 +380,14 @@ fn deck_model(view: &View, desk: &mut Desk) -> DeckModel {
                 choices: model(field.choices.iter().map(|c| c.as_str().into()).collect()),
                 required: field.required,
                 hint: field.hint.as_str().into(),
+                error: desk
+                    .field_error
+                    .as_ref()
+                    .filter(|(id, name, _)| {
+                        key.is_some_and(|key| &key.id == id) && name == &field.name
+                    })
+                    .map(|(_, _, words)| words.as_str().into())
+                    .unwrap_or_default(),
             })
             .collect(),
         _ => Vec::new(),
@@ -386,16 +417,29 @@ fn deck_model(view: &View, desk: &mut Desk) -> DeckModel {
     } else {
         Vec::new()
     };
+    // The groups and how many actions each has (plan 6.70): all of them first, and a
+    // group with nothing to pick here (Steps, while adding a step) is left out
+    let in_group = |pack: &str| {
+        if desk.adding_step {
+            editor::step_library("", pack).len()
+        } else {
+            editor::library("", pack).len()
+        }
+    };
     let mut groups = vec![SharedString::from(ALL_GROUPS)];
-    groups.extend(
-        PACKS
-            .iter()
-            .filter(|(pack, _)| {
-                deck_core::modules::is_on(&settings, deck_core::modules::module_of_action("", pack))
-            })
-            .map(|(_, name)| SharedString::from(*name)),
-    );
+    let mut group_counts = vec![in_group("") as i32];
+    for (pack, name) in PACKS.iter() {
+        let count = in_group(pack);
+        if count > 0
+            && deck_core::modules::is_on(&settings, deck_core::modules::module_of_action("", pack))
+        {
+            groups.push(SharedString::from(*name));
+            group_counts.push(count as i32);
+        }
+    }
     DeckModel {
+        group_counts: model(group_counts),
+        query: desk.query.as_str().into(),
         decks: model(
             settings
                 .profiles
@@ -438,6 +482,35 @@ fn deck_model(view: &View, desk: &mut Desk) -> DeckModel {
         editing: desk.editor.is_some(),
         changed: desk.editor.as_ref().is_some_and(Editor::changed),
         selected: selected.map(|index| index as i32).unwrap_or(-1),
+        picked: model({
+            let picked = desk
+                .editor
+                .as_ref()
+                .map(|editor| editor.picked().to_vec())
+                .unwrap_or_default();
+            (0..keys.len()).map(|at| picked.contains(&at)).collect()
+        }),
+        obs_missing: {
+            desk.obs_scenes = if view.obs.connected {
+                view.names.scenes.clone()
+            } else {
+                Vec::new()
+            };
+            desk.editor
+                .as_ref()
+                .map(|editor| editor.missing_scenes(&desk.obs_scenes).len() as i32)
+                .unwrap_or(0)
+        },
+        copied_count: desk
+            .editor
+            .as_ref()
+            .map(|editor| editor.copied_count() as i32)
+            .unwrap_or(0),
+        picked_count: desk
+            .editor
+            .as_ref()
+            .map(|editor| editor.picked().len() as i32)
+            .unwrap_or(0),
         key_id: key.map(|k| k.id.as_str()).unwrap_or_default().into(),
         key_module_off: key
             .and_then(|k| words::module_off(k, &settings))
@@ -551,12 +624,7 @@ fn deck_model(view: &View, desk: &mut Desk) -> DeckModel {
                 .map(|k| {
                     k.steps()
                         .iter()
-                        .map(|a| {
-                            action_type(&a.id)
-                                .map(|kind| kind.label)
-                                .unwrap_or("?")
-                                .into()
-                        })
+                        .map(|a| editor::step_summary(a).into())
                         .collect()
                 })
                 .unwrap_or_default(),
@@ -584,6 +652,17 @@ fn deck_model(view: &View, desk: &mut Desk) -> DeckModel {
         page_name: pages[page].name.as_str().into(),
         auto_live: profile.on_live,
         auto_apps: profile.apps.join(", ").into(),
+        auto_day_on: model(
+            (0..7u8)
+                .map(|day| {
+                    profile
+                        .hours
+                        .as_ref()
+                        .is_some_and(|h| h.days.contains(&day))
+                })
+                .collect(),
+        ),
+        auto_app_list: model(profile.apps.iter().map(|app| app.as_str().into()).collect()),
         auto_days: profile
             .hours
             .as_ref()
@@ -613,13 +692,36 @@ fn deck_model(view: &View, desk: &mut Desk) -> DeckModel {
             .into(),
         problems: model(desk.problems.iter().map(|p| p.as_str().into()).collect()),
         bar: model(
-            profile
-                .bar
+            bar_keys
                 .iter()
                 .map(|key| key.label.as_str().into())
                 .collect(),
         ),
-        bar_full: profile.bar.len() >= deck_core::deck::MAX_BAR_KEYS,
+        bar_full: bar_keys.len() >= deck_core::deck::MAX_BAR_KEYS,
+        bar_per_page: profile.bar_per_page,
+        bar_own: profile
+            .pages
+            .get(deck_page)
+            .is_some_and(|page| page.bar.is_some()),
+        bar_page: profile
+            .pages
+            .get(deck_page)
+            .map(|page| page.name.as_str())
+            .unwrap_or_default()
+            .into(),
+        bar_choices: model(
+            desk.editor
+                .as_ref()
+                .map(|editor| editor.bar_choices())
+                .unwrap_or_default()
+                .into_iter()
+                .map(|choice| BarChoiceItem {
+                    id: choice.id.into(),
+                    label: choice.label.into(),
+                    place: choice.place.into(),
+                })
+                .collect(),
+        ),
     }
 }
 
@@ -643,12 +745,34 @@ fn redraw_deck(window: &AppWindow, whole: bool) {
 fn edit(window: &AppWindow, whole: bool, change: impl FnOnce(&mut Editor) -> Result<(), String>) {
     DESK.with(|desk| {
         let mut desk = desk.borrow_mut();
+        let desk = &mut *desk;
         if let Some(editor) = desk.editor.as_mut() {
-            desk.problems = match change(editor) {
+            let mut problems = match change(editor) {
                 Ok(()) => Vec::new(),
                 Err(problem) => vec![problem],
             };
+            problems.extend(editor.take_note());
+            desk.problems = problems;
         }
+    });
+    redraw_deck(window, whole);
+}
+
+/// A key's box changed (plan 6.65): what is wrong goes under that box, not to the top of
+/// the page, and goes as soon as it's put right.
+fn edit_field(window: &AppWindow, whole: bool, name: &str, value: &str) {
+    DESK.with(|desk| {
+        let mut desk = desk.borrow_mut();
+        let Some(editor) = desk.editor.as_mut() else {
+            return;
+        };
+        let id = editor
+            .selected()
+            .map(|key| key.id.clone())
+            .unwrap_or_default();
+        let result = editor.set_field(name, value);
+        desk.field_error = result.err().map(|words| (id, name.to_string(), words));
+        desk.problems.clear();
     });
     redraw_deck(window, whole);
 }
@@ -697,7 +821,7 @@ fn favourites_words(view: &View, in_use: bool) -> String {
         .unwrap_or(0)
         .div_euclid(86_400);
     view.usage
-        .suggest(view.settings.profile(), today, view.state["live"] == true)
+        .suggest(view.settings.profile(), today, words::live_any(&view.state))
         .map(|found| found.why)
         .unwrap_or_default()
 }
@@ -941,6 +1065,8 @@ fn settings_model(view: &View) -> SettingsModel {
         chat_youtube: settings.chat_youtube.as_str().into(),
         chat_kick: settings.chat_kick.as_str().into(),
         vmix_at: connection(settings, "vmix"),
+        vmix_safe: connection(settings, "vmix.safe"),
+        streamlabs_safe: connection(settings, "streamlabs.safe"),
         streamlabs_at: connection(settings, "streamlabs"),
         streamlabs_token: connection(settings, "streamlabs.token"),
         elgato_at: connection(settings, "elgato"),
@@ -970,6 +1096,13 @@ fn settings_model(view: &View) -> SettingsModel {
         ),
         picked_any: !settings.uses.is_empty(),
         streaming: settings.uses.iter().any(|u| u == "streaming"),
+        // A safe scene to suggest, while none of OBS's scenes is picked (plan 6.71)
+        safe_suggest: match &safe {
+            Some(scene) if view.names.scenes.contains(scene) => SharedString::new(),
+            _ => setup::suggest_safe_scene(&view.names.scenes)
+                .unwrap_or_default()
+                .into(),
+        },
         safe_scene: safe.unwrap_or_else(|| NO_SCENE.into()).into(),
         scenes: model(scenes),
         mute_mic: !mic.is_empty() && setup::panic_mutes(settings, &mic),
@@ -1106,16 +1239,18 @@ fn settings_model(view: &View) -> SettingsModel {
         mic: mic.as_str().into(),
         mute_desktop: !desktop.is_empty() && setup::panic_mutes(settings, &desktop),
         desktop: desktop.as_str().into(),
-        other_steps: model(
-            setup::other_panic_steps(settings, &watched)
+        other_steps: model(panic_list(settings, &watched, !desktop.is_empty())),
+        panic_after: setup::other_panic_steps(settings, &watched)
+            .iter()
+            .filter(|(index, _)| !panic_at_once(settings, *index))
+            .count() as i32,
+        panic_kinds: model(setup::panic_kinds().into_iter().map(Into::into).collect()),
+        panic_kind_needs: model(
+            setup::panic_kind_needs()
                 .into_iter()
-                .map(|(index, words)| StepItem {
-                    index: index as i32,
-                    words: words.into(),
-                })
+                .map(Into::into)
                 .collect(),
         ),
-        panic_kinds: model(setup::panic_kinds().into_iter().map(Into::into).collect()),
         guard_on: guard.on,
         guard_source: if guard.source.is_empty() {
             OBS_OWN_MIC.into()
@@ -1329,6 +1464,7 @@ fn show_figures(window: &AppWindow, view: &View) {
     let fresh = home_model(&words);
     let mut home = window.get_home();
     home.stats = rows(home.stats, fresh.stats.iter().collect());
+    home.rings = rows(home.rings, fresh.rings.iter().collect());
     let level = view.mic_level;
     home.level = level.map(setup::level_share).unwrap_or(0.0) as f32;
     home.level_shown = level.is_some() && view.settings.mic_guard.on;
@@ -1425,6 +1561,21 @@ pub fn show(window: &AppWindow, view: &View) {
     }
     window.set_problem(view.problem.clone().unwrap_or_default().into());
     window.set_first_run(!view.settings.welcomed);
+    // First-time tips (plan 6.73): none in first run or while live
+    window.set_page_tips(model(
+        crate::tips::unseen(
+            &view.settings.seen_tips,
+            view.settings.welcomed,
+            words::live_any(&view.state),
+        )
+        .into_iter()
+        .map(|(page, title, text)| PageTip {
+            page: page.into(),
+            title: title.into(),
+            text: text.into(),
+        })
+        .collect(),
+    ));
     if !view.settings.welcomed {
         let found = found(view);
         window.set_starting_decks(model(
@@ -1493,10 +1644,10 @@ pub fn show(window: &AppWindow, view: &View) {
 
 /// Time on air ticks once a second while live, from OBS's own start time.
 pub fn tick(window: &AppWindow, view: &View) {
-    if view.state["live"] != true {
+    if !words::live_any(&view.state) {
         return;
     }
-    if let Some(since) = view.state["liveSince"].as_i64() {
+    if let Some(since) = words::live_any_since(&view.state) {
         let shown = words::clock(Local::now().timestamp() - since);
         if window.get_clock() != shown.as_str() {
             window.set_clock(shown.into());
@@ -1517,6 +1668,22 @@ pub fn connect(window: &AppWindow, engine: &Engine) {
     let doing = engine.clone();
     window.on_use_deck(move |name| doing.use_deck(&name));
     let doing = engine.clone();
+    let doing_tips = engine.clone();
+    let doing_again = engine.clone();
+    window.on_tip_seen(move |page| {
+        change_setting(&doing_tips, |settings| {
+            if !settings.seen_tips.iter().any(|seen| seen == page.as_str()) {
+                settings.seen_tips.push(page.to_string());
+            }
+            Ok(())
+        });
+    });
+    window.on_show_tips_again(move || {
+        change_setting(&doing_again, |settings| {
+            settings.seen_tips.clear();
+            Ok(())
+        });
+    });
     window.on_first_run_done(move || {
         change_setting(&doing, |settings| {
             settings.welcomed = true;
@@ -1575,6 +1742,7 @@ pub fn connect(window: &AppWindow, engine: &Engine) {
         }
     });
     connect_deck(window, engine);
+    connect_help(window, engine);
     connect_sounds(window, engine);
     connect_after(window, engine);
     connect_routines(window, engine);
@@ -2266,6 +2434,13 @@ fn connect_settings(window: &AppWindow, engine: &Engine) {
         change_setting(&doing, |s| setup::add_panic_step(s, &kind, &value))
     });
     let doing = engine.clone();
+    window.on_move_panic_step(move |index, other| {
+        change_setting(&doing, |s| {
+            setup::swap_panic_steps(s, index as usize, other as usize);
+            Ok(())
+        })
+    });
+    let doing = engine.clone();
     window.on_remove_step(move |index| {
         change_setting(&doing, |s| {
             setup::remove_panic_step(s, index as usize);
@@ -2274,6 +2449,15 @@ fn connect_settings(window: &AppWindow, engine: &Engine) {
     });
     let doing = engine.clone();
     window.on_plan_add(move || change_setting(&doing, |s| deck_core::plan::add_part(&mut s.plan)));
+    let doing = engine.clone();
+    window.on_plan_template(move |name| {
+        let scenes = doing.snapshot().names.scenes;
+        change_setting(&doing, |s| {
+            s.plan = deck_core::plan::from_template(&name, &scenes)
+                .ok_or("That plan isn't one we have")?;
+            Ok(())
+        })
+    });
     let doing = engine.clone();
     window.on_plan_remove(move |index| {
         change_setting(&doing, |s| {
@@ -2481,6 +2665,125 @@ fn safe_file_name(name: &str) -> String {
 }
 
 /// The Deck screen's buttons: viewing, then the editor.
+/// Save deck, from the page or from the key panel (`keep_editing`, plan 6.63): check,
+/// save, send to the phones. From the page Edit deck ends; from the panel a fresh editor
+/// opens on the saved deck at the same page, with the panel closed.
+/// Was Panic step `index` run at once, in the batch Undo puts back (plan 6.62)?
+fn panic_at_once(settings: &deck_core::deck::Settings, index: usize) -> bool {
+    settings
+        .panic
+        .get(index)
+        .is_some_and(|step| deck_core::actions::panic_runs_at_once(&step.id))
+}
+
+/// Panic's added steps, numbered the way they run: after the fixed rows (safe scene, mic
+/// and, when there is one, desktop sound), the ones at once, then the ones one by one.
+fn panic_list(
+    settings: &deck_core::deck::Settings,
+    watched: &[&str],
+    desktop: bool,
+) -> Vec<StepItem> {
+    let steps = setup::other_panic_steps(settings, watched);
+    let fixed = if desktop { 3 } else { 2 };
+    let (at_once, after): (Vec<_>, Vec<_>) = steps
+        .into_iter()
+        .partition(|(index, _)| panic_at_once(settings, *index));
+    let first_number = [fixed + 1, fixed + 1 + at_once.len()];
+    let numbered = [at_once, after]
+        .into_iter()
+        .zip(first_number)
+        .flat_map(|(group, start)| {
+            let count = group.len();
+            group
+                .into_iter()
+                .enumerate()
+                .map(move |(place, (index, words))| (place, count, start, index, words))
+        })
+        .collect::<Vec<_>>();
+    let shown: Vec<usize> = numbered.iter().map(|(_, _, _, index, _)| *index).collect();
+    numbered
+        .into_iter()
+        .enumerate()
+        .map(|(at, (place, count, start, index, words))| StepItem {
+            index: index as i32,
+            before: if place > 0 { shown[at - 1] as i32 } else { -1 },
+            after: if place + 1 < count {
+                shown[at + 1] as i32
+            } else {
+                -1
+            },
+            words: words.into(),
+            at_once: panic_at_once(settings, index),
+            number: (start + place) as i32,
+            first: place == 0,
+            last: place + 1 == count,
+        })
+        .collect()
+}
+
+fn save_deck(window: &AppWindow, doing: &Engine, keep_editing: bool) {
+    let checked = DESK.with(|desk| desk.borrow().editor.as_ref().map(Editor::check));
+    match checked {
+        Some(Ok(settings)) => match doing.save_settings(settings.clone()) {
+            Ok(()) => DESK.with(|desk| {
+                let mut desk = desk.borrow_mut();
+                if let Some(editor) = desk.editor.take() {
+                    desk.deck = editor.deck;
+                    desk.page = editor.page;
+                    desk.picked = editor.deck != editor.settings().active;
+                    if keep_editing {
+                        desk.editor = Some(editor.reopen(settings));
+                    }
+                }
+                desk.library_open = false;
+                desk.problems.clear();
+            }),
+            Err(problem) => DESK.with(|desk| desk.borrow_mut().problems = vec![problem]),
+        },
+        Some(Err(problems)) => DESK.with(|desk| desk.borrow_mut().problems = problems),
+        None => {}
+    }
+    redraw_deck(window, true);
+}
+
+/// Help (plan 6.66): the ? beside the page's name, or F1, opens the page's help; "More on
+/// the website" opens its guide in the browser.
+fn connect_help(window: &AppWindow, engine: &Engine) {
+    let weak = window.as_weak();
+    window.on_open_help(move || {
+        let Some(window) = weak.upgrade() else {
+            return;
+        };
+        let editing = DESK.with(|desk| desk.borrow().editor.is_some());
+        let topic = crate::help::topic(window.get_page().as_str(), editing);
+        window.set_help(HelpTopic {
+            title: topic.title.into(),
+            line: topic.line.into(),
+            steps: model(topic.steps.iter().map(|step| (*step).into()).collect()),
+            words: model(
+                topic
+                    .words
+                    .iter()
+                    .map(|(name, meaning)| HelpWord {
+                        name: (*name).into(),
+                        meaning: (*meaning).into(),
+                    })
+                    .collect(),
+            ),
+        });
+        window.set_help_open(true);
+    });
+    let weak = window.as_weak();
+    let doing = engine.clone();
+    window.on_open_guide(move || {
+        if let Some(window) = weak.upgrade() {
+            let editing = DESK.with(|desk| desk.borrow().editor.is_some());
+            let topic = crate::help::topic(window.get_page().as_str(), editing);
+            doing.open_guide(crate::help::guide_url(topic));
+        }
+    });
+}
+
 fn connect_deck(window: &AppWindow, engine: &Engine) {
     let weak = window.as_weak();
     let on = move |work: fn(&AppWindow)| {
@@ -2623,29 +2926,32 @@ fn connect_deck(window: &AppWindow, engine: &Engine) {
     let weak = window.as_weak();
     let doing = engine.clone();
     window.on_save_deck(move || {
-        let Some(window) = weak.upgrade() else {
-            return;
-        };
-        let checked = DESK.with(|desk| desk.borrow().editor.as_ref().map(Editor::check));
-        match checked {
-            Some(Ok(settings)) => match doing.save_settings(settings) {
-                Ok(()) => DESK.with(|desk| {
-                    let mut desk = desk.borrow_mut();
-                    if let Some(editor) = desk.editor.take() {
-                        desk.deck = editor.deck;
-                        desk.page = editor.page;
-                        desk.picked = editor.deck != editor.settings().active;
-                    }
-                    desk.library_open = false;
-                    desk.problems.clear();
-                }),
-                Err(problem) => DESK.with(|desk| desk.borrow_mut().problems = vec![problem]),
-            },
-            Some(Err(problems)) => DESK.with(|desk| desk.borrow_mut().problems = problems),
-            None => {}
+        if let Some(window) = weak.upgrade() {
+            save_deck(&window, &doing, false);
         }
-        redraw_deck(&window, true);
     });
+    // Save in the key panel (plan 6.63): the same save, and Edit deck stays open
+    let weak = window.as_weak();
+    let doing = engine.clone();
+    window.on_save_key(move || {
+        if let Some(window) = weak.upgrade() {
+            save_deck(&window, &doing, true);
+        }
+    });
+    // Cancel in the key panel: the deck as it was when the panel opened (a new key goes),
+    // and the panel closes
+    window.on_cancel_key(on(|window| {
+        DESK.with(|desk| {
+            let mut desk = desk.borrow_mut();
+            if let Some(editor) = desk.editor.as_mut() {
+                editor.revert_key();
+                editor.select(None);
+            }
+            desk.library_open = false;
+            desk.problems.clear();
+        });
+        redraw_deck(window, true);
+    }));
     window.on_add_key(on(|window| {
         DESK.with(|desk| {
             let mut desk = desk.borrow_mut();
@@ -2751,6 +3057,21 @@ fn connect_deck(window: &AppWindow, engine: &Engine) {
     });
     window.on_key_folder_make(on(|window| edit(window, true, Editor::make_folder)));
     window.on_key_pin(on(|window| edit(window, true, Editor::pin)));
+    let weak = window.as_weak();
+    window.on_bar_link(move |id| {
+        if let Some(window) = weak.upgrade() {
+            edit(&window, true, |editor| editor.link(&id));
+        }
+    });
+    let weak = window.as_weak();
+    window.on_bar_per_page(move |per_page| {
+        if let Some(window) = weak.upgrade() {
+            edit(&window, true, |editor| {
+                editor.set_bar_per_page(per_page);
+                Ok(())
+            });
+        }
+    });
     let weak = window.as_weak();
     window.on_key_unpin(move |index| {
         if let Some(window) = weak.upgrade() {
@@ -2934,7 +3255,7 @@ fn connect_deck(window: &AppWindow, engine: &Engine) {
             }
             // A new mode shows or hides the scene to switch to
             let whole = name == "mode";
-            edit(&window, whole, |editor| editor.set_field(&name, &value));
+            edit_field(&window, whole, &name, &value);
         }
     });
     let weak = window.as_weak();
@@ -2946,6 +3267,46 @@ fn connect_deck(window: &AppWindow, engine: &Engine) {
             });
         }
     });
+    let weak = window.as_weak();
+    window.on_key_pick(move |at, range| {
+        if let (Some(window), Ok(at)) = (weak.upgrade(), usize::try_from(at)) {
+            edit(&window, true, |editor| {
+                editor.pick(at, range);
+                Ok(())
+            });
+        }
+    });
+    window.on_keys_pick_all(on(|window| {
+        edit(window, true, |editor| {
+            editor.pick_all();
+            Ok(())
+        })
+    }));
+    window.on_keys_pick_none(on(|window| {
+        edit(window, true, |editor| {
+            editor.clear_picked();
+            Ok(())
+        })
+    }));
+    let weak = window.as_weak();
+    window.on_keys_move(move |to| {
+        if let (Some(window), Ok(to)) = (weak.upgrade(), usize::try_from(to)) {
+            edit(&window, true, |editor| editor.move_picked(to));
+        }
+    });
+    let weak = window.as_weak();
+    window.on_keys_color(move |color| {
+        if let Some(window) = weak.upgrade() {
+            edit(&window, true, |editor| editor.color_picked(&color));
+        }
+    });
+    window.on_keys_remove(on(|window| edit(window, true, Editor::remove_picked)));
+    window.on_keys_copy(on(|window| edit(window, true, Editor::copy_keys)));
+    window.on_keys_from_obs(on(|window| {
+        let scenes = DESK.with(|desk| desk.borrow().obs_scenes.clone());
+        edit(window, true, |editor| editor.add_scene_keys(&scenes));
+    }));
+    window.on_keys_paste(on(|window| edit(window, true, Editor::paste_keys)));
     let weak = window.as_weak();
     window.on_move_key_to(move |from, to| {
         if let (Some(window), Ok(from), Ok(to)) =
@@ -3058,6 +3419,14 @@ fn connect_deck(window: &AppWindow, engine: &Engine) {
         }
     });
     let weak = window.as_weak();
+    window.on_move_deck(move |index, by| {
+        if let Some(window) = weak.upgrade() {
+            edit(&window, true, |editor| {
+                editor.move_deck(index as usize, by as isize)
+            });
+        }
+    });
+    let weak = window.as_weak();
     window.on_rename_deck(move |name| {
         if let Some(window) = weak.upgrade() {
             edit(&window, true, |editor| editor.rename_deck(&name));
@@ -3077,6 +3446,29 @@ fn connect_deck(window: &AppWindow, engine: &Engine) {
     window.on_set_auto_apps(move |text| {
         if let Some(window) = weak.upgrade() {
             edit(&window, false, |editor| editor.set_apps(&text));
+        }
+    });
+    // One program more, or one fewer (plan 6.64)
+    let weak = window.as_weak();
+    window.on_add_auto_app(move |text| {
+        if let Some(window) = weak.upgrade() {
+            edit(&window, false, |editor| {
+                let mut apps = editor.profile().apps.clone();
+                apps.push(text.trim().to_string());
+                editor.set_apps(&apps.join(", "))
+            });
+        }
+    });
+    let weak = window.as_weak();
+    window.on_remove_auto_app(move |index| {
+        if let Some(window) = weak.upgrade() {
+            edit(&window, false, |editor| {
+                let mut apps = editor.profile().apps.clone();
+                if (index as usize) < apps.len() {
+                    apps.remove(index as usize);
+                }
+                editor.set_apps(&apps.join(", "))
+            });
         }
     });
     let weak = window.as_weak();
@@ -3162,6 +3554,7 @@ pub fn paint(theme: &Theme, settings: &deck_core::deck::Settings) {
         (soft >> 8 & 0xFF) as u8,
     ));
     theme.set_accent_line(rgb(accent.line));
+    theme.set_on_accent(rgb(crate::looks::on_accent(accent.accent)));
     let link = crate::looks::link_for(&look, &accent);
     theme.set_link(rgb(link));
     theme.set_focus(rgb(link));
@@ -3261,6 +3654,7 @@ fn routines_model(view: &View) -> RoutinesModel {
                             ),
                             required: field.required,
                             hint: field.hint.as_str().into(),
+                            error: Default::default(),
                         })
                         .collect()
                 })
