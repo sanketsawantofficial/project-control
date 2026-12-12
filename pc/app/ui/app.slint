@@ -1378,6 +1378,7 @@ export component AppWindow inherits Window {
     in property <int> shot-drag-to: -1;
     in property <bool> shot-new-deck;
     callback remove-key();
+    callback undo-edit();
     callback add-page();
     callback rename-page(string);
     callback set-page-icon(string);
@@ -1917,6 +1918,7 @@ export component AppWindow inherits Window {
                 shot-new-deck: root.shot-new-deck;
                 shot-drag-to: root.shot-drag-to;
                 remove-key => { root.remove-key(); }
+                undo-edit => { root.undo-edit(); }
                 add-page => { root.add-page(); }
                 rename-page(name) => { root.rename-page(name); }
                 set-page-icon(name) => { root.set-page-icon(name); }

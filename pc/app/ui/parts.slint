@@ -89,7 +89,7 @@ export component Icon {
 // into the words. Decoration for screen readers: the part that shows it says it once.
 export component KeyCaps inherits HorizontalLayout {
     in property <[string]> keys;
-    spacing: 3px;
+    spacing: Theme.space-1;
     alignment: start;
     for key in root.keys: Rectangle {
         y: (parent.height - self.height) / 2;
@@ -761,18 +761,14 @@ export component Dialog inherits Rectangle {
                 padding-right: root.closable ? Theme.space-3 : Theme.pad-panel;
                 padding-top: root.closable ? Theme.space-3 : Theme.space-5;
                 padding-bottom: Theme.space-4;
-                spacing: 2px;
+                spacing: Theme.space-1;
                 HorizontalLayout {
                     spacing: Theme.gap-inline;
-                    Text {
+                    Subheading {
                         horizontal-stretch: 1;
                         text: root.title;
-                        font-size: Theme.type-subtitle;
-                        font-weight: 600;
-                        color: Theme.text;
                         wrap: word-wrap;
                         vertical-alignment: center;
-                        accessible-role: AccessibleRole.text;
                     }
                     if root.closable: CloseButton {
                         what: root.title;
@@ -1181,8 +1177,9 @@ export component SidePanel inherits Rectangle {
                     if root.remove-question != "": Button {
                         compact: true;
                         text: "Remove";
-                        description: root.remove-question;
-                        clicked => { root.asking = true; }
+                        // At once (plan 4.32): Undo (Ctrl+Z) on the page puts it back
+                        description: "Removes it now. Undo (Ctrl+Z) puts it back";
+                        clicked => { root.remove(); }
                     }
                     Rectangle { }
                     Button {

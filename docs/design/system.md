@@ -236,6 +236,8 @@ Teach at the point of use, not with a tour up front: people skip a deck of welco
 
 ## Pop-ups and panels (plan 4.8)
 
+The header (plan 4.33): the title (18 px, semibold) and the × on one line, centred on each other; the note under the title; the body's inset on the left, the × tucked in by its own padding on the right; a line under the header.
+
 Every pop-up and panel has the same three parts: a **header** (its title, a line of help if needed, and a × that closes it), **content** that scrolls, and a **footer** under a line with buttons named for what they do. Menus (⋯), drop-down lists and the (i) bubbles are small pop-ups: no header or footer, they close when you pick or click away.
 
 | Where | What | Frame |
@@ -248,6 +250,32 @@ Every pop-up and panel has the same three parts: a **header** (its title, a line
 | Both | ⋯ menus, drop-downs, (i) | Small pop-ups |
 
 The phone's bar: the mic, pins and tools are squares; **Panic is two squares long** (owner, 12 Dec), on the phone and in the PC's pictures of it.
+
+## Text boxes (plan 4.21)
+
+One text box part per app (PC `TextField`, phone the rename box, website `.docs-search`). Every box has a name screen readers hear; a box people type into has a visible name above it, hint text under it, and its problem under it in words. Its edge always shows (3 to 1), turns the accent and thicker while typing, and fades when it can't be used. At least 44 px to tap.
+
+Search boxes: a magnifier at the start; once something is typed, what matched before the end ("3 keys", "Nothing matches"; the website: "2 pages") and a round × to clear it. Esc clears first; a second Esc goes on to the page. Passwords and tokens have Show. A typed colour code is turned into the nearest colour allowed, and says so.
+
+## Keyboard shortcuts (plan 4.22)
+
+A shortcut is never typed into words ("Find a key (Ctrl+F)"). It is drawn as key caps, one per key (`KeyCaps`): at the end of an empty search box, after a tooltip's words, and in the top bar's Find anything. Screen readers hear it once, in the box's or button's name. Buttons take it with `shortcut: ["Ctrl", "S"]`.
+
+## Settings with settings under them (plan 4.25)
+
+A module's own switches hang from it as a tree: a thin line from under the module's icon, a short branch to each switch, the last one's line stopping at its branch. The lines are decoration; each switch's name says "OBS Studio, part of Streaming". A module that is off puts its switches away.
+
+## Toolbars (plan 4.30)
+
+Every page with a list uses one order. In the page header: the title (with ?) on the left; the search box and the main action (Add, Edit deck) on the right. Just above the list: tabs or groups on the left; filter, sort and the grid or list switch on the right, as icon buttons of one size, each with a tooltip; Edit or Select last. A chosen filter or sort shows as a chip that can be cleared. A size slider is short (about 160 px), never the page's width. The page's settings button is an icon with its words in the tooltip, and has a visible edge.
+
+## Undo instead of asking (plan 4.32)
+
+What can be undone happens at once: removing a key, several keys, a page or a deck in Edit deck goes straight away, and Undo (Ctrl+Z, up to 50 steps) puts it back; Cancel or not saving puts everything back too. A question comes first only for what can't be undone: Start over, deleting a backup, forgetting a phone. People stop clicking Yes without reading.
+
+## Your own colour (plan 4.31)
+
+A strip of the colours it can be (red and green are kept for live and on, so the strip runs from teal through blue and purple to pink), a fine slider under it, the colour's code to type or paste, and a preview of a main button and a link in it. When the guard darkens it, it says so plainly: "Made a little darker so white words on it stay readable".
 
 ## Parts
 

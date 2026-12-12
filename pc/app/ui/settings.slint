@@ -587,7 +587,7 @@ component OwnColour inherits VerticalLayout {
     // The strip: each part a colour; click one to take it
     HorizontalLayout {
         height: 36px;
-        spacing: 2px;
+        spacing: Theme.space-1;
         for colour[i] in root.model.own-colours: Rectangle {
             horizontal-stretch: 1;
             border-radius: i == 0 || i == root.model.own-colours.length - 1 ? Theme.radius-s : Theme.radius-xs;
@@ -601,7 +601,7 @@ component OwnColour inherits VerticalLayout {
             if self.near: Icon {
                 path: Icons.check;
                 size: 16px;
-                color: #FFFFFF;
+                color: Theme.on-solid;
                 stroke: 2.4px;
             }
             TouchArea {
@@ -632,7 +632,7 @@ component OwnColour inherits VerticalLayout {
         hex := TextField {
             width: 120px;
             text: root.model.own-hex;
-            label: "Colour code, like #3B82F6";
+            label: "Colour code: six letters and numbers";
             accepted(text) => { root.set-hex(text); }
         }
         Button {
@@ -644,7 +644,6 @@ component OwnColour inherits VerticalLayout {
         Rectangle { width: Theme.space-3; }
         VerticalLayout {
             alignment: center;
-            spacing: 2px;
             Button {
                 kind: "primary";
                 compact: true;

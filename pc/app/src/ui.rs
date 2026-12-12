@@ -498,6 +498,7 @@ fn deck_model(view: &View, desk: &mut Desk) -> DeckModel {
         keys: model(tiles),
         editing: desk.editor.is_some(),
         changed: desk.editor.as_ref().is_some_and(Editor::changed),
+        can_undo: desk.editor.as_ref().is_some_and(Editor::can_undo),
         selected: selected.map(|index| index as i32).unwrap_or(-1),
         picked: model({
             let picked = desk
@@ -764,10 +765,12 @@ fn edit(window: &AppWindow, whole: bool, change: impl FnOnce(&mut Editor) -> Res
         let mut desk = desk.borrow_mut();
         let desk = &mut *desk;
         if let Some(editor) = desk.editor.as_mut() {
+            let before = editor.mark();
             let mut problems = match change(editor) {
                 Ok(()) => Vec::new(),
                 Err(problem) => vec![problem],
             };
+            editor.keep_for_undo(before);
             problems.extend(editor.take_note());
             desk.problems = problems;
         }
@@ -3382,6 +3385,16 @@ fn connect_deck(window: &AppWindow, engine: &Engine) {
         }
     });
     window.on_remove_key(on(|window| edit(window, true, Editor::remove_key)));
+    window.on_undo_edit(on(|window| {
+        DESK.with(|desk| {
+            let mut desk = desk.borrow_mut();
+            let desk = &mut *desk;
+            if let Some(editor) = desk.editor.as_mut() {
+                desk.problems = editor.undo().err().into_iter().collect();
+            }
+        });
+        redraw_deck(window, true);
+    }));
     window.on_add_page(on(|window| edit(window, true, Editor::add_page)));
     let weak = window.as_weak();
     window.on_rename_page(move |name| {
