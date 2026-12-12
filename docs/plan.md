@@ -2,7 +2,7 @@
 
 Everything the owner asked for, once each, in the order we build it. Every item has a number (phase.item) that stays the same, so "do 4.2" always means the same thing. New wishes get the next free number in the phase they belong to; the Inbox at the end records who asked and when.
 
-**Now:** 6.50 to 6.52 done (slider key, your own words, web request key); the owner tries 0.70.0 (owner, 12 Dec: build what the other apps have and we lack). The owner tries 0.70.0 meanwhile: 8.2 (try it), 8.4 (small phones and the OBS panel on real hardware), 8.5 (measurements); 8.3 after each release.
+**Now:** 6.50 to 6.52 done (slider key, your own words, web request key; owner, 12 Dec: build what the other apps have and we lack), in develop for the next release. The owner tries 0.70.0: 8.2 (try it), 8.4 (small phones and the OBS panel on real hardware), 8.5 (measurements); 8.3 after each release.
 
 **Order of phases:** 1, 2, 4, 9, 5, 6, 7; 3 with the next major release; 8 when the owner tries it.
 
