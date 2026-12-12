@@ -3,6 +3,7 @@
 import { build, buildLine, niceDate, size } from "../lib/build";
 import PageHead from "../components/PageHead.astro";
 import Brand from "../components/Brand.astro";
+import { PUBLISHER } from "../lib/product";
 import { modules, counts } from "../lib/modules";
 // Rounded down, never up: 180 shows as 180+, 17 as 15+
 const atLeast = (n: number) => (n >= 50 ? Math.floor(n / 10) * 10 : n >= 10 ? Math.floor(n / 5) * 5 : n);
@@ -554,7 +555,7 @@ const atLeast = (n: number) => (n >= 50 ? Math.floor(n / 10) * 10 : n >= 10 ? Ma
     <nav class="foot-col" aria-label="Legal"><b>Legal</b><a href="privacy.html">Privacy policy</a><a href="terms.html">Terms of use</a><a href="licenses.html">Open-source licences</a></nav>
   </div>
   <div class="wrap foot foot-small">
-    <p>Early test build. Works with OBS Studio. Not made by or affiliated with the OBS Project.</p>
+    <p>Made with the love of the universe, by {PUBLISHER}. Early test build. Works with OBS Studio. Not made by or affiliated with the OBS Project.</p>
     <a class="slint-mark" href="licenses.html#slint"><img src="img/made-with-slint.png" alt="Made with Slint" width="62" height="28" loading="lazy"></a>
   </div>
 </footer>

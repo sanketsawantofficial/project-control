@@ -1343,6 +1343,8 @@ export component AppWindow inherits Window {
     // The same as each page title's ? (PageHelp) and F1
     callback open-help <=> PageHelp.open;
     callback open-guide();
+    // Opens a page of the website from About (plan 6.82)
+    callback open-site(string);
     // The key panel (plan 6.63): Save keeps Edit deck open; Cancel puts the key back
     callback save-key();
     callback cancel-key();
@@ -2089,6 +2091,7 @@ export component AppWindow inherits Window {
                 version: root.version;
                 publisher: root.publisher;
                 website: root.website;
+                open(what) => { root.open-site(what); }
             }
         }
         }

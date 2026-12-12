@@ -2882,6 +2882,16 @@ fn connect_help(window: &AppWindow, engine: &Engine) {
         });
         window.set_help_open(true);
     });
+    let doing = engine.clone();
+    window.on_open_site(move |what| {
+        let page = match what.as_str() {
+            "guide" => "guide.html",
+            "new" => "#new",
+            "licenses" => "licenses.html",
+            _ => "#help",
+        };
+        doing.open_guide(format!("{}/{page}", deck_core::WEBSITE));
+    });
     let weak = window.as_weak();
     let doing = engine.clone();
     window.on_open_guide(move || {
