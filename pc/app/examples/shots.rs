@@ -64,6 +64,8 @@ fn deck() -> Settings {
         panic: vec![
             Action::new("mute", &[("source", "Mic/Aux")]),
             Action::new("scene", &[("name", "BRB"), ("transition", "cut")]),
+            Action::new("hide", &[("source", "Webcam")]),
+            Action::new("record.stop", &[]),
         ],
         welcomed: true,
         ..Settings::default()

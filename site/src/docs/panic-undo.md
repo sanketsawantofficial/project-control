@@ -11,7 +11,10 @@ Panic is everywhere:
 - the tray icon's menu;
 - the [panel inside OBS](obs-panel.html).
 
-Choose what Panic does in **Settings › Panic** on the laptop: the safe scene it cuts to, and whether it mutes your mic and desktop sound.
+Choose what Panic does in **Settings › Panic** on the laptop, or with **What Panic does** on the Deck page. It shows Panic as it really runs, numbered, in two groups:
+
+- **At once:** cut to the safe scene, mute the mic, mute desktop sound, and any sources you added to hide, show or mute. These happen together, and **Undo** puts them back. The scene and the mics can be switched off but stay in the list.
+- **Then, one by one:** anything else you added, in its order. **Up** and **Down** change the order; **Remove** takes a step out.
 
 ## On the phone
 
@@ -26,7 +29,7 @@ While you're live, the sheet also has **Hold to end the stream**: keep your fing
 
 ## More steps
 
-In **Settings › Panic**, **Add a step** gives Panic more to do after it hides: cut the **vertical stream** to its own safe scene, stop the recording or the stream, mute every mic, save a clip, mark a chapter, play a sound, set the desk sign, switch a Streamlabs scene, mute a Voicemeeter strip, or wait a moment. Pick the step, type its scene or source when it has one, and press **Add**. **Undo** puts back only what Panic hid (the scene, mics and sources); it doesn't restart a stream or recording.
+In **Settings › Panic**, **Add a step** gives Panic more to do after it hides: cut the **vertical stream** to its own safe scene, stop the recording or the stream, mute every mic, save a clip, mark a chapter, play a sound, set the desk sign, switch a Streamlabs scene, mute a Voicemeeter strip, or wait a moment. Pick the step, then its scene or source from OBS's own list (typed in, when OBS is closed), and press **Add**. It lands in the group it really runs in. **Undo** puts back only what Panic hid (the scene, mics and sources); it doesn't restart a stream or recording.
 
 ## Ask first
 

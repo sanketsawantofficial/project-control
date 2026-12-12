@@ -3,11 +3,20 @@
 import { ScrollView } from "std-widgets.slint";
 import { Theme, Icons } from "theme.slint";
 import { TextField, Select, Switch, Slider } from "controls.slint";
-import { Icon, Dot, Chip, Button, LinkButton, InfoButton, Strong, Hint, Subheading, Caption, Label, PageTitle, Muted } from "parts.slint";
+import { Icon, Dot, Chip, Button, LinkButton, InfoButton, Strong, Body, Hint, Subheading, Caption, Label, PageTitle, Muted } from "parts.slint";
 
 export struct StepItem {
     index: int,
     words: string,
+    // Runs in Panic's first group, the one Undo puts back (plan 6.62); its number in
+    // the whole list, and whether it's first or last in its group (for Up and Down)
+    at-once: bool,
+    number: int,
+    first: bool,
+    last: bool,
+    // The step shown above and below it in its group, by place in the file; -1 for none
+    before: int,
+    after: int,
 }
 
 export struct HotkeyRow {
@@ -159,6 +168,10 @@ export struct SettingsModel {
     other-steps: [StepItem],
     // Every step Panic may take, by name, for Add a step (plan 6.34)
     panic-kinds: [string],
+    // "scene", "source" or "" for each of panic-kinds
+    panic-kind-needs: [string],
+    // How many added Panic steps run after the ones at once
+    panic-after: int,
     guard-on: bool,
     guard-source: string,
     sources: [string],
@@ -537,110 +550,223 @@ component AccentChoice inherits Rectangle {
 
 // What Panic does (module 41): in Settings, and in the side panel the Deck page's pencil
 // opens (plan 6.7), so the two never differ
+// Panic as it really runs (plan 6.62): two groups, numbered, in the runner's own order.
+// The safe scene and the mics are fixed rows that switch off but never go; what the
+// owner added sits in its group as a card with Up, Down and Remove.
+component PanicStepCard inherits Rectangle {
+    in property <int> number;
+    in property <string> words;
+    in property <bool> fixed;
+    in property <bool> first;
+    in property <bool> last;
+    callback up();
+    callback down();
+    callback remove();
+    border-radius: Theme.radius-s;
+    border-width: 1px;
+    border-color: Theme.line;
+    background: Theme.surface-2;
+    min-height: 48px;
+    @children
+    HorizontalLayout {
+        padding-left: 12px;
+        padding-right: 8px;
+        padding-top: 6px;
+        padding-bottom: 6px;
+        spacing: 8px;
+        Strong {
+            text: root.number + ".";
+            vertical-alignment: center;
+        }
+        Body {
+            text: root.words;
+            vertical-alignment: center;
+            horizontal-stretch: 1;
+            wrap: word-wrap;
+        }
+        if !root.fixed: Button {
+            compact: true;
+            text: "Up";
+            enabled: !root.first;
+            description: "Run " + root.words + " earlier";
+            clicked => { root.up(); }
+        }
+        if !root.fixed: Button {
+            compact: true;
+            text: "Down";
+            enabled: !root.last;
+            description: "Run " + root.words + " later";
+            clicked => { root.down(); }
+        }
+        if !root.fixed: Button {
+            compact: true;
+            text: "Remove";
+            description: "Remove " + root.words + " from Panic";
+            clicked => { root.remove(); }
+        }
+    }
+}
+
 export component PanicSettings inherits VerticalLayout {
     in property <SettingsModel> model;
     callback set-safe-scene(string);
     callback set-mute-mic(bool);
     callback set-mute-desktop(bool);
     callback remove-step(int);
+    // Swap two steps, by place in the file
+    callback move-step(int, int);
     callback add-step(string, string);
     callback set-ask-first(bool);
     property <string> add-kind;
     property <string> add-value;
-    spacing: 0px;
-        Row {
-            label: "Safe scene";
-            hint: "Panic cuts here at once";
+    property <string> add-needs;
+    spacing: 8px;
+    Strong {
+        text: "At once";
+    }
+    Caption {
+        text: "Panic does these together, in one go. Undo puts them back.";
+        wrap: word-wrap;
+    }
+    PanicStepCard {
+        number: 1;
+        words: "Cut to the safe scene";
+        fixed: true;
+        HorizontalLayout {
+            alignment: end;
+            padding-right: 8px;
             Select {
-                width: 200px;
+                y: (parent.height - self.height) / 2;
+                width: 170px;
                 model: root.model.scenes;
                 current-value: root.model.safe-scene;
                 selected(value) => { root.set-safe-scene(value); }
             }
         }
-        Line { }
-        Row {
-            label: "Mute the mic";
-            hint: root.model.mic != "" ? root.model.mic : "OBS's own mic, when OBS is open";
+    }
+    PanicStepCard {
+        number: 2;
+        words: root.model.mic != "" ? "Mute the mic (" + root.model.mic + ")" : "Mute the mic";
+        fixed: true;
+        HorizontalLayout {
+            alignment: end;
+            padding-right: 12px;
             Switch {
                 label: "Mute the mic on Panic";
                 on: root.model.mute-mic;
                 toggled(on) => { root.set-mute-mic(on); }
             }
         }
-        if root.model.desktop != "": Line { }
-        if root.model.desktop != "": Row {
-            label: "Mute desktop sound";
-            hint: root.model.desktop;
+    }
+    if root.model.desktop != "": PanicStepCard {
+        number: 3;
+        words: "Mute desktop sound (" + root.model.desktop + ")";
+        fixed: true;
+        HorizontalLayout {
+            alignment: end;
+            padding-right: 12px;
             Switch {
                 label: "Mute desktop sound on Panic";
                 on: root.model.mute-desktop;
                 toggled(on) => { root.set-mute-desktop(on); }
             }
         }
-        for step in root.model.other-steps: VerticalLayout {
-            Line { }
-            Row {
-                label: step.words;
-                hint: "Also on Panic";
-                Button {
-                    compact: true;
-                    text: "Remove";
-                    clicked => { root.remove-step(step.index); }
-                }
+    }
+    for step in root.model.other-steps: VerticalLayout {
+        if step.at-once: PanicStepCard {
+            number: step.number;
+            words: step.words;
+            first: step.first;
+            last: step.last;
+            up => { root.move-step(step.index, step.before); }
+            down => { root.move-step(step.index, step.after); }
+            remove => { root.remove-step(step.index); }
+        }
+    }
+    Rectangle {
+        height: 8px;
+    }
+    Strong {
+        text: "Then, one by one";
+    }
+    Caption {
+        text: root.model.panic-after > 0 ? "After that, in this order. Undo doesn't put these back." : "Nothing yet. Add a step to stop the recording, switch a vertical scene, play a sound…";
+        wrap: word-wrap;
+    }
+    for step in root.model.other-steps: VerticalLayout {
+        if !step.at-once: PanicStepCard {
+            number: step.number;
+            words: step.words;
+            first: step.first;
+            last: step.last;
+            up => { root.move-step(step.index, step.before); }
+            down => { root.move-step(step.index, step.after); }
+            remove => { root.remove-step(step.index); }
+        }
+    }
+    // Add a step: pick what it does, then its scene or source from OBS's own lists.
+    // It lands in the group it really runs in.
+    Rectangle {
+        height: 8px;
+    }
+    Strong {
+        text: "Add a step";
+    }
+    HorizontalLayout {
+        spacing: 8px;
+        kind-select := Select {
+            width: 200px;
+            model: root.model.panic-kinds;
+            current-value: root.add-kind;
+            selected(value) => {
+                root.add-kind = value;
+                root.add-value = "";
+                root.add-needs = self.current-index >= 0 ? root.model.panic-kind-needs[self.current-index] : "";
             }
         }
-        // Anything else Panic should do (plan 6.34): a vertical scene, stop recording…
-        Line { }
-        Row {
-            label: "Add a step";
-            hint: "Then type its scene or source, if it has one";
-            HorizontalLayout {
-                spacing: 8px;
-                Select {
-                    width: 200px;
-                    model: root.model.panic-kinds;
-                    current-value: root.add-kind;
-                    selected(value) => { root.add-kind = value; }
-                }
-                TextField {
-                    width: 160px;
-                    text <=> root.add-value;
-                    placeholder-text: "Scene or source";
-                    label: "Scene or source for the new step";
-                }
-                Button {
-                    compact: true;
-                    text: "Add";
-                    enabled: root.add-kind != "";
-                    clicked => {
-                        root.add-step(root.add-kind, root.add-value);
-                        root.add-value = "";
-                    }
-                }
+        if root.add-needs == "scene" && root.model.scenes.length > 0: Select {
+            width: 160px;
+            model: root.model.scenes;
+            current-value: root.add-value;
+            selected(value) => { root.add-value = value; }
+        }
+        if root.add-needs == "source" && root.model.sources.length > 0: Select {
+            width: 160px;
+            model: root.model.sources;
+            current-value: root.add-value;
+            selected(value) => { root.add-value = value; }
+        }
+        // OBS closed: no lists to pick from, so the name is typed
+        if (root.add-needs == "scene" && root.model.scenes.length == 0) || (root.add-needs == "source" && root.model.sources.length == 0): TextField {
+            width: 160px;
+            text <=> root.add-value;
+            placeholder-text: root.add-needs == "scene" ? "Scene name" : "Source name";
+            label: "Name of the scene or source for the new step";
+        }
+        Button {
+            compact: true;
+            text: "Add";
+            enabled: root.add-kind != "" && (root.add-needs == "" || root.add-value != "");
+            clicked => {
+                root.add-step(root.add-kind, root.add-value);
+                root.add-value = "";
             }
         }
-        Line { }
-        Row {
+        Rectangle { }
+    }
+    Line { }
+    Row {
+        label: "Ask first on phones";
+        hint: "Off: one tap hides. On: the phone asks \"Hide the stream now?\" first";
+        Switch {
             label: "Ask first on phones";
-            hint: "Off: one tap hides. On: the phone asks \"Hide the stream now?\" first";
-            Switch {
-                label: "Ask first on phones";
-                on: root.model.ask-first;
-                toggled(on) => { root.set-ask-first(on); }
-            }
+            on: root.model.ask-first;
+            toggled(on) => { root.set-ask-first(on); }
         }
-        Line { }
-        Row {
-            label: "Undo";
-            hint: "Puts back exactly what Panic changed";
-            Label {
-                text: "On Home and on phones";
-            }
-        }
-        Note {
-            text: "Panic only sends commands to OBS. If this app stops, your stream carries on as it is.";
-        }
+    }
+    Note {
+        text: "Undo, on Home and on phones, puts back the scene, mics and sources Panic changed at once. Panic only sends commands to OBS: if this app stops, your stream carries on as it is.";
+    }
 }
 
 export component SettingsScreen inherits Rectangle {
@@ -691,6 +817,7 @@ export component SettingsScreen inherits Rectangle {
     callback set-windows-bar(bool);
     callback set-mute-desktop(bool);
     callback remove-step(int);
+    callback move-step(int, int);
     callback add-step(string, string);
     callback plan-add();
     callback plan-remove(int);
@@ -1249,6 +1376,7 @@ export component SettingsScreen inherits Rectangle {
                     set-mute-mic(on) => { root.set-mute-mic(on); }
                     set-mute-desktop(on) => { root.set-mute-desktop(on); }
                     remove-step(index) => { root.remove-step(index); }
+                    move-step(index, by) => { root.move-step(index, by); }
                     add-step(kind, value) => { root.add-step(kind, value); }
                     set-ask-first(on) => { root.set-ask-first(on); }
                 }

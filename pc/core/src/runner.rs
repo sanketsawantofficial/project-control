@@ -924,12 +924,9 @@ impl Runner {
         }
         // Hiding comes first, in one quick batch with its Undo; anything else Panic was
         // given (plan 6.34: a vertical scene, stopping a recording…) runs right after
-        let (hiding, more): (Vec<Action>, Vec<Action>) = steps.into_iter().partition(|step| {
-            matches!(
-                step.id.as_str(),
-                "scene" | "mute" | "unmute" | "hide" | "show"
-            )
-        });
+        let (hiding, more): (Vec<Action>, Vec<Action>) = steps
+            .into_iter()
+            .partition(|step| crate::actions::panic_runs_at_once(&step.id));
         let mut outcome = if hiding.is_empty() {
             Outcome::done("Done")
         } else {

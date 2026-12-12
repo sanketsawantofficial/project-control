@@ -1166,16 +1166,18 @@ fn settings_model(view: &View) -> SettingsModel {
         mic: mic.as_str().into(),
         mute_desktop: !desktop.is_empty() && setup::panic_mutes(settings, &desktop),
         desktop: desktop.as_str().into(),
-        other_steps: model(
-            setup::other_panic_steps(settings, &watched)
+        other_steps: model(panic_list(settings, &watched, !desktop.is_empty())),
+        panic_after: setup::other_panic_steps(settings, &watched)
+            .iter()
+            .filter(|(index, _)| !panic_at_once(settings, *index))
+            .count() as i32,
+        panic_kinds: model(setup::panic_kinds().into_iter().map(Into::into).collect()),
+        panic_kind_needs: model(
+            setup::panic_kind_needs()
                 .into_iter()
-                .map(|(index, words)| StepItem {
-                    index: index as i32,
-                    words: words.into(),
-                })
+                .map(Into::into)
                 .collect(),
         ),
-        panic_kinds: model(setup::panic_kinds().into_iter().map(Into::into).collect()),
         guard_on: guard.on,
         guard_source: if guard.source.is_empty() {
             OBS_OWN_MIC.into()
@@ -2328,6 +2330,13 @@ fn connect_settings(window: &AppWindow, engine: &Engine) {
         change_setting(&doing, |s| setup::add_panic_step(s, &kind, &value))
     });
     let doing = engine.clone();
+    window.on_move_panic_step(move |index, other| {
+        change_setting(&doing, |s| {
+            setup::swap_panic_steps(s, index as usize, other as usize);
+            Ok(())
+        })
+    });
+    let doing = engine.clone();
     window.on_remove_step(move |index| {
         change_setting(&doing, |s| {
             setup::remove_panic_step(s, index as usize);
@@ -2546,6 +2555,59 @@ fn safe_file_name(name: &str) -> String {
 /// Save deck, from the page or from the key panel (`keep_editing`, plan 6.63): check,
 /// save, send to the phones. From the page Edit deck ends; from the panel a fresh editor
 /// opens on the saved deck at the same page, with the panel closed.
+/// Was Panic step `index` run at once, in the batch Undo puts back (plan 6.62)?
+fn panic_at_once(settings: &deck_core::deck::Settings, index: usize) -> bool {
+    settings
+        .panic
+        .get(index)
+        .is_some_and(|step| deck_core::actions::panic_runs_at_once(&step.id))
+}
+
+/// Panic's added steps, numbered the way they run: after the fixed rows (safe scene, mic
+/// and, when there is one, desktop sound), the ones at once, then the ones one by one.
+fn panic_list(
+    settings: &deck_core::deck::Settings,
+    watched: &[&str],
+    desktop: bool,
+) -> Vec<StepItem> {
+    let steps = setup::other_panic_steps(settings, watched);
+    let fixed = if desktop { 3 } else { 2 };
+    let (at_once, after): (Vec<_>, Vec<_>) = steps
+        .into_iter()
+        .partition(|(index, _)| panic_at_once(settings, *index));
+    let first_number = [fixed + 1, fixed + 1 + at_once.len()];
+    let numbered = [at_once, after]
+        .into_iter()
+        .zip(first_number)
+        .flat_map(|(group, start)| {
+            let count = group.len();
+            group
+                .into_iter()
+                .enumerate()
+                .map(move |(place, (index, words))| (place, count, start, index, words))
+        })
+        .collect::<Vec<_>>();
+    let shown: Vec<usize> = numbered.iter().map(|(_, _, _, index, _)| *index).collect();
+    numbered
+        .into_iter()
+        .enumerate()
+        .map(|(at, (place, count, start, index, words))| StepItem {
+            index: index as i32,
+            before: if place > 0 { shown[at - 1] as i32 } else { -1 },
+            after: if place + 1 < count {
+                shown[at + 1] as i32
+            } else {
+                -1
+            },
+            words: words.into(),
+            at_once: panic_at_once(settings, index),
+            number: (start + place) as i32,
+            first: place == 0,
+            last: place + 1 == count,
+        })
+        .collect()
+}
+
 fn save_deck(window: &AppWindow, doing: &Engine, keep_editing: bool) {
     let checked = DESK.with(|desk| desk.borrow().editor.as_ref().map(Editor::check));
     match checked {
