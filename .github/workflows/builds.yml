@@ -121,16 +121,25 @@ jobs:
               --title "Latest test build (#$GITHUB_RUN_NUMBER)" --notes-file .github/release-notes.md
             # GitHub can leave the new release as a hidden draft (it happened on build 82):
             # the website then finds no downloads. Publish it, and fail loudly if it won't.
-            for try in 1 2 3 4 5; do
-              id=$(gh api "repos/$GITHUB_REPOSITORY/releases" --jq '[.[] | select(.name | startswith("Latest test build"))][0].id')
-              draft=$(gh api "repos/$GITHUB_REPOSITORY/releases/$id" --jq .draft)
-              [ "$draft" = "false" ] && echo "Release published" && break
+            # GitHub's API can also answer 404 for a few seconds after a release is made
+            # (build 210): every lookup here tries again instead of failing the step.
+            for try in 1 2 3 4 5 6 7 8 9 10; do
+              id=$(gh api "repos/$GITHUB_REPOSITORY/releases" --jq '[.[] | select(.name | startswith("Latest test build"))][0].id' 2>/dev/null || true)
+              if [ -z "$id" ] || [ "$id" = "null" ]; then sleep 5; continue; fi
+              draft=$(gh api "repos/$GITHUB_REPOSITORY/releases/$id" --jq .draft 2>/dev/null || true)
+              if [ "$draft" = "false" ]; then echo "Release published"; break; fi
               echo "The release is still a draft; publishing it (try $try)"
               gh api -X PATCH "repos/$GITHUB_REPOSITORY/releases/$id" -F draft=false \
                 -f tag_name=test-build -f target_commitish="$GITHUB_SHA" >/dev/null || true
               sleep 5
             done
-            [ "$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/test-build" --jq .draft)" = "false" ]
+            published=""
+            for try in 1 2 3 4 5 6; do
+              published=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/test-build" --jq .draft 2>/dev/null || true)
+              [ "$published" = "false" ] && break
+              sleep 5
+            done
+            [ "$published" = "false" ]
           fi
       - name: Ask the download website to pick up the new files
         env:
