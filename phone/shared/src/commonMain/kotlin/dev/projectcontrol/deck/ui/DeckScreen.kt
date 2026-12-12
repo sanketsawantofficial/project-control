@@ -815,7 +815,7 @@ fun DeckScreen(
         }
         if (settingsTab == "Dock") {
         LookSection("Dock", first = true)
-        Label("Panic, and the dock on its side")
+        Label("Where Panic and the dock sit when the phone is on its side")
         Chips {
             Chip("Left", panicLeft) { onPanicLeft(true) }
             Chip("Right", !panicLeft) { onPanicLeft(false) }

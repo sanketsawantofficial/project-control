@@ -144,7 +144,7 @@ component PhoneCard inherits Card {
                                 clicked => { root.identify(root.phone.id); }
                             }
                             MenuLine {
-                                text: root.settings-open ? "Hide its settings" : "Its settings";
+                                text: root.settings-open ? "Hide phone settings" : "Phone settings";
                                 clicked => { root.settings-open = !root.settings-open; }
                             }
                             MenuLine {
