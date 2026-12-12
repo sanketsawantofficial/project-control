@@ -1304,61 +1304,47 @@ fun levelsOf(state: JsonObject?): List<LevelView> =
 /** Settings' tabs on the phone (plan 5.13), the common ones first. */
 private val SETTINGS_TABS = listOf("Look", "Dock", "Screen", "While live", "This phone")
 
-/** Each Settings tab's icon: the same outline set as keys, and a phone for This phone. */
-private val SETTINGS_TAB_ICONS = mapOf(
-    "Look" to iconPath("brush"),
-    "Dock" to iconPath("pin"),
-    "Screen" to iconPath("maximize"),
-    "While live" to iconPath("stream"),
-    "This phone" to "M8 2L16 2A2 2 0 0 1 18 4L18 20A2 2 0 0 1 16 22L8 22A2 2 0 0 1 6 20L6 4A2 2 0 0 1 8 2Z M11 18L13 18",
-)
 
 /**
- * Tabs that read as tabs (owner, 12 Dec: the pill row looked like a multiple choice):
- * Material 3's primary tabs. Each is an icon over its name; the open one is in the
- * accent colour with a bar under it, on a line that runs under the whole row. Pills
- * stay for real choices (the tally light, the desk sign).
+ * Folder tabs (owner, 12 Dec, with a picture): the open tab is a raised card in the
+ * sheet's own colour, joined to the page under it, with a bar under its name; the others
+ * sit on a darker strip behind it. Pills stay for real choices (tally light, desk sign).
  */
 @Composable
 private fun SheetTabs(options: List<String>, chosen: String, onPick: (String) -> Unit) {
-    Box(Modifier.fillMaxWidth().padding(bottom = 8.dp)) {
-        Box(Modifier.align(Alignment.BottomStart).fillMaxWidth().height(1.dp).background(Midnight.line2))
-        Row(Modifier.horizontalScroll(rememberScrollState())) {
-            options.forEach { option ->
-                val on = option == chosen
-                val colour = if (on) Midnight.accent else Midnight.text2
-                val path = remember(option) {
-                    androidx.compose.ui.graphics.vector.PathParser()
-                        .parsePathString(SETTINGS_TAB_ICONS[option] ?: iconPath("app")).toPath()
-                }
-                Column(
+    val corner = 16.dp
+    Row(
+        Modifier
+            .padding(bottom = 12.dp)
+            .fillMaxWidth()
+            .background(Midnight.surface1, RoundedCornerShape(topStart = corner, topEnd = corner))
+            .horizontalScroll(rememberScrollState()),
+    ) {
+        options.forEach { option ->
+            val on = option == chosen
+            Column(
+                Modifier
+                    .width(androidx.compose.foundation.layout.IntrinsicSize.Max)
+                    .heightIn(min = 52.dp)
+                    .background(if (on) Midnight.surface2 else Color.Transparent, RoundedCornerShape(topStart = corner, topEnd = corner))
+                    .clickable(role = Role.Tab, onClick = { onPick(option) })
+                    .semantics { selected = on },
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                BasicText(
+                    t(option),
+                    maxLines = 1,
+                    modifier = Modifier.padding(start = 18.dp, end = 18.dp, top = 14.dp, bottom = 8.dp),
+                    style = TextStyle(color = if (on) Midnight.text else Midnight.text2, fontSize = Type.body, fontWeight = if (on) FontWeight.Bold else FontWeight.Medium),
+                )
+                Box(
                     Modifier
-                        .width(androidx.compose.foundation.layout.IntrinsicSize.Max)
-                        .heightIn(min = 64.dp)
-                        .clickable(role = Role.Tab, onClick = { onPick(option) })
-                        .semantics { selected = on },
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    androidx.compose.foundation.Canvas(Modifier.padding(top = 8.dp).size(22.dp)) {
-                        val unit = size.minDimension / 24f
-                        scale(unit, unit, pivot = androidx.compose.ui.geometry.Offset.Zero) {
-                            drawPath(path, colour, style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.8f, cap = androidx.compose.ui.graphics.StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round))
-                        }
-                    }
-                    BasicText(
-                        t(option),
-                        maxLines = 1,
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
-                        style = TextStyle(color = if (on) Midnight.text else Midnight.text2, fontSize = Type.body, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal),
-                    )
-                    Box(
-                        Modifier
-                            .padding(horizontal = 12.dp)
-                            .fillMaxWidth()
-                            .height(3.dp)
-                            .background(if (on) Midnight.accent else Color.Transparent, RoundedCornerShape(topStart = 3.dp, topEnd = 3.dp)),
-                    )
-                }
+                        .padding(horizontal = 14.dp)
+                        .fillMaxWidth()
+                        .height(3.dp)
+                        .background(if (on) Midnight.text else Color.Transparent, RoundedCornerShape(2.dp)),
+                )
+                Box(Modifier.height(6.dp))
             }
         }
     }

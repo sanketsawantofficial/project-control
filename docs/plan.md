@@ -159,6 +159,8 @@ The base every screen is drawn with, so it comes before the layouts. Pictures go
 | 6.52 | **A web request key** (Touch Portal, Companion): a key that calls a web address on your own network (a smart light, a home server); made on the PC only, never from a phone | Done: This laptop › Web request: GET, or POST with the data; only http:// addresses at home (192.168.x, 10.x, 172.16 to 31, localhost, .local), and a name that turns out to point outside is refused too; a 3 s wait; made on the PC only. https waits until a device needs it |
 | 6.53 | **PC: a thicker slider** (owner, 12 Dec): the volume and setting sliders had a thin 4 px track | Done: an 8 px track and a 22 px knob on every PC slider |
 | 6.54 | **Phone: Settings tabs that look like tabs** (owner, 12 Dec): the pill row read as a multiple choice question | Done: Material 3 primary tabs: an icon over each name, the open tab in the accent colour with a bar under it, a line under the row; pills stay only for real choices (tally light, desk sign) |
+| 6.55 | **Phone: folder tabs in Settings** (owner, 12 Dec, with a picture): the open tab a raised card joined to the page under it, with a bar under its name; the others on a darker strip | Done (not pushed: the owner sends a batch first) |
+| 6.56 | **Round stat rings** (owner, 12 Dec, with a picture of a health widget): live figures as coloured rings around a big number, like activity rings: the stream's health (bitrate, dropped frames, CPU) on Home and the phone | To do |
 
 ## Phase 7: features
 
@@ -316,3 +318,5 @@ The owner's wishes, oldest first, and the item each became.
 | 12 Dec | Build what's required of the missing features; release the current app to test | 0.70.0; 6.50, 6.51, 6.52 |
 | 12 Dec | Make the slider's bar thick | 6.53 |
 | 12 Dec | Settings tabs look like a multiple choice question, not tabs | 6.54 |
+| 12 Dec | Folder-style tabs, like the picture | 6.55 |
+| 12 Dec | Round stat rings, like a health widget | 6.56 |
