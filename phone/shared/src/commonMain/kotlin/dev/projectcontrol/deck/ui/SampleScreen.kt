@@ -68,6 +68,6 @@ fun SampleScreen(name: String, onPair: () -> Unit) {
                 style = TextRole.bodyL,
             )
         }
-        Button("Pair with your PC", Midnight.accent, Color.White, onPair)
+        Button("Pair with your PC", Midnight.accent, Midnight.onAccent, onPair)
     }
 }

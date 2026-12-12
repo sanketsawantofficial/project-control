@@ -189,8 +189,8 @@ fun IdentifyScreen(name: String, onDone: () -> Unit) {
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        BasicText(t("This is"), style = TextStyle(color = Color.White, fontSize = Type.titleS))
-        BasicText(name, style = TextStyle(color = Color.White, fontSize = 48.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center))
+        BasicText(t("This is"), style = TextStyle(color = Midnight.onAccent, fontSize = Type.titleS))
+        BasicText(name, style = TextStyle(color = Midnight.onAccent, fontSize = 48.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center))
     }
 }
 

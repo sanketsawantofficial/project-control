@@ -202,6 +202,7 @@ The base every screen is drawn with, so it comes before the layouts. Pictures go
 | 6.69 | **More streaming apps, and the safety parts for all of them** (owner, 12 Dec): one shape for every streaming app; Meld Studio next (a local WebSocket after all), PRISM through its obs-websocket if it has one, XSplit and TikTok LIVE Studio by shortcut keys only, Wirecast later; Settings shows what each app supports. [Details](plan-12-dec.md#669-more-streaming-apps) | To do |
 | 6.70 | **Picking what a key does, in order; its steps kept tidy** (owner, 12 Dec): the picker in steps (type, then action, then its details) with search and Recent; a key's steps as numbered cards, with a tab for each of Tapped, Long pressed, Tapped twice and On Shift. [Details](plan-12-dec.md#670-picking-what-a-key-does-its-steps-as-cards) | To do |
 | 6.71 | **Fewer steps for everything, and ready-made templates for every part** (owner, 12 Dec): count the clicks of 10 everyday tasks first, then cut them: keys made from OBS's scenes, keys named from what they do, copy and paste, rename in place, Undo instead of "Are you sure?", and one-tap templates. [Details](plan-12-dec.md#671-fewer-steps-and-templates-for-everything) | To do |
+| 6.72 | **The fresh orange everywhere** (owner, 12 Dec: the buttons had the fresh orange, the theme still the old one): Orange's accent becomes the fresh orange of its buttons, `#F7931E` (was `#BF4A0B`), with its light and dark tones, selected fills and edges, and links and focus rings `#FFB870`; on the PC, the phone and the website. Marks and words on a solid accent (ticked boxes, a switch's knob, a chosen chip) turn near-black where white wouldn't read 4.5 to 1 (`on_accent` in core looks.rs, `Theme.on-accent`, `Midnight.onAccent`, the website's `--accent-text`). The other nine accents are unchanged until the owner gives their fresh colours | Done (12 Dec) |
 
 ## Phase 7: features
 
@@ -375,3 +376,4 @@ The owner's wishes, oldest first, and the item each became.
 | 12 Dec | Support the other streaming apps like OBS, too | 6.69 |
 | 12 Dec | Adding a key: pick the type first, then the action; keep a key's several steps neat | 6.70 |
 | 12 Dec | Improve what exists so each thing takes fewer steps; ready templates for everything; quick setup | 6.71 |
+| 12 Dec | The theme still uses the old orange: change it to the fresh orange; fresh colours for the theme | 6.72 |

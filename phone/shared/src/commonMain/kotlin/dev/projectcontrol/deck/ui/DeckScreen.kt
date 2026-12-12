@@ -1801,7 +1801,7 @@ private fun VoiceMeter(db: Float) {
 private fun AlertButton(words: String, background: Color, onClick: () -> Unit, modifier: Modifier = Modifier) {
     BasicText(
         words,
-        style = TextStyle(color = Midnight.text, fontSize = Type.body, fontWeight = FontWeight.SemiBold, textAlign = androidx.compose.ui.text.style.TextAlign.Center),
+        style = TextStyle(color = if (background == Midnight.accent) Midnight.onAccent else Midnight.text, fontSize = Type.body, fontWeight = FontWeight.SemiBold, textAlign = androidx.compose.ui.text.style.TextAlign.Center),
         modifier = modifier
             .heightIn(min = 44.dp)
             .background(background, Shapes.s)

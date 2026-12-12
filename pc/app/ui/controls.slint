@@ -273,13 +273,13 @@ export component Check inherits Rectangle {
                 path: Icons.check;
                 size: 14px;
                 stroke: 2.4px;
-                color: Theme.on-solid;
+                color: Theme.on-accent;
             }
             if root.partial: Rectangle {
                 width: 10px;
                 height: 2px;
                 border-radius: self.height / 2;
-                background: Theme.on-solid;
+                background: Theme.on-accent;
             }
             Rectangle {
                 x: -3px;
@@ -495,7 +495,7 @@ export component Switch {
                 y: 3px;
                 x: root.on ? parent.width - self.width - 3px : 3px;
                 border-radius: self.height / 2;
-                background: root.on ? Theme.on-solid : Theme.text-2;
+                background: root.on ? Theme.on-accent : Theme.text-2;
                 animate x { duration: Theme.light || Theme.still ? 0ms : 120ms; }
             }
             Rectangle {

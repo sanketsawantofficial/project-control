@@ -130,7 +130,7 @@ val DESK_SIGNS = listOf("In a meeting", "Focus", "Free", "Back soon")
 fun DeskSign(sign: String, onChange: (String?) -> Unit) {
     val (back, front) = when (sign) {
         "In a meeting" -> Midnight.live to Color.White
-        "Focus" -> Midnight.accent to Color.White
+        "Focus" -> Midnight.accent to Midnight.onAccent
         "Free" -> Midnight.okLine to Color.White
         else -> Midnight.surface3 to Midnight.text
     }

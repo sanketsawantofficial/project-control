@@ -109,7 +109,7 @@ fun CheckScreen(
             }
         }
         val safe = safeFixes(problems)
-        if (safe >= 2) Button(t("Fix the safe ones") + " ($safe)", Midnight.accent, Color.White, onFixSafe)
+        if (safe >= 2) Button(t("Fix the safe ones") + " ($safe)", Midnight.accent, Midnight.onAccent, onFixSafe)
         // Your note from After the stream › Next time: never folded away
         notesIn(passed).forEach { note ->
             BasicText(
@@ -148,7 +148,7 @@ fun CheckScreen(
                 ) {
                     BasicText(
                         if (chosen) "✓ $words" else words,
-                        style = TextStyle(color = if (chosen) Color.White else Midnight.text, fontSize = Type.bodyL, fontWeight = FontWeight.SemiBold),
+                        style = TextStyle(color = if (chosen) Midnight.onAccent else Midnight.text, fontSize = Type.bodyL, fontWeight = FontWeight.SemiBold),
                     )
                 }
             }

@@ -63,7 +63,7 @@ fun PairScreen(
         )
         Spacer(Modifier.weight(1f))
         Column(verticalArrangement = Arrangement.spacedBy(Space.x3)) {
-            if (action != null) Button(action, Midnight.accent, Color.White, onAction)
+            if (action != null) Button(action, Midnight.accent, Midnight.onAccent, onAction)
             if (second != null) Button(second, Midnight.surface2, Midnight.text, onSecond)
             if (third != null) Button(third, Color.Transparent, Midnight.text2, onThird)
         }

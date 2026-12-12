@@ -3205,6 +3205,7 @@ pub fn paint(theme: &Theme, settings: &deck_core::deck::Settings) {
         (soft >> 8 & 0xFF) as u8,
     ));
     theme.set_accent_line(rgb(accent.line));
+    theme.set_on_accent(rgb(crate::looks::on_accent(accent.accent)));
     let link = crate::looks::link_for(&look, &accent);
     theme.set_link(rgb(link));
     theme.set_focus(rgb(link));

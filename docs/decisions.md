@@ -19,6 +19,10 @@ From the review of 15 November 2026; on hold until there is a working product (C
 
 Decisions up to 22 November 2026, from the first app, are in [decisions-archive.md](decisions-archive.md).
 
+## 12 December 2026: the fresh orange is the accent (plan 6.72)
+
+The owner: the theme still used the old orange. Orange's accent is now `#F7931E`, the fresh orange its main buttons already had (was `#BF4A0B`), on the PC, the phone and the website, with links `#FFB870`. White doesn't read on it (2.1 to 1), so marks and words on a solid accent are near-black `#17110A` wherever white falls under 4.5 to 1. The other accents stay as they are until the owner picks fresh ones.
+
 ## 12 December 2026: what the research of the 12 Dec list decided
 
 The details are in [plan-12-dec.md](plan-12-dec.md). Live has two meanings: any stream on (the chip, Mic Guard, the recap, marks, decks that come up while live) and one stream on (a scene key's On air mark); streams and their figures come from OBS's list of outputs, which covers Aitum Vertical, Multistream and Stream Suite. Meld Studio has a way in on this laptop (a WebSocket at port 13376), which reverses 9.6's "no public local API"; XSplit and TikTok LIVE Studio stay shortcut keys only. Pins on the phone's bar become links on the PC, as they already are on the phone. Panic's list shows its two groups (at once with Undo, then one by one), the way it runs. A file dropped from Explorer goes to the page, as Windows gives no position. Moving keys on the phone stays out (arranging is a PC job, 11 December). No Mic Guard templates: its slider with Try it does that job.

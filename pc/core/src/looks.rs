@@ -242,13 +242,14 @@ pub static ACCENTS: &[Accent] = &[
     Accent {
         id: "orange",
         name: "Orange",
-        accent: 0xBF4A0B,
-        hi: 0xC25115,
-        lo: 0xB0440A,
-        soft: 0xBF4A0B2E,
-        line: 0x692906,
-        link: 0xE2AE91,
-        primary_hover: (0xBF4A0B, 0x993B09),
+        // The fresh orange (owner, 12 Dec), the same as its bright buttons (plan 6.72)
+        accent: 0xF7931E,
+        hi: 0xFFA338,
+        lo: 0xE8820F,
+        soft: 0xF7931E2E,
+        line: 0x7A4A12,
+        link: 0xFFB870,
+        primary_hover: (0xF7931E, 0xE8820F),
     },
     Accent {
         id: "violet",
@@ -429,6 +430,16 @@ pub fn luminance(rgb: Rgb) -> f64 {
 }
 
 /// The contrast between two colours, 1 to 21 (WCAG).
+/// Marks and words on a solid accent (plan 6.72): white where it reads 4.5 to 1, else
+/// near-black, so a ticked box or a switch's knob shows on a bright accent like Orange.
+pub fn on_accent(accent: Rgb) -> Rgb {
+    if contrast(0xFFFFFF, accent) >= 4.5 {
+        0xFFFFFF
+    } else {
+        0x17110A
+    }
+}
+
 pub fn contrast(a: Rgb, b: Rgb) -> f64 {
     let (a, b) = (luminance(a), luminance(b));
     (a.max(b) + 0.05) / (a.min(b) + 0.05)
