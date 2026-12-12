@@ -3,7 +3,7 @@
 import { ScrollView } from "std-widgets.slint";
 import { Theme, Icons } from "theme.slint";
 import { TextField, Select, Check, Segmented } from "controls.slint";
-import { Icon, Dot, Chip, Card, CardTitle, Button, LinkButton, TipBox, Strong, Caption, LabelStrong, Subheading, Hint, Heading, Muted, PageTitle, Label, Body, SidePanel, LandingBox, StepTrack } from "parts.slint";
+import { Icon, Dot, Chip, Card, CardTitle, Button, LinkButton, TipBox, Strong, Caption, LabelStrong, Subheading, Hint, Heading, Muted, PageHeading, Label, Body, SidePanel, LandingBox, StepTrack } from "parts.slint";
 import { Stat, StatTile, HomeModel, CheckCard } from "home.slint";
 import { SoundRow } from "sounds.slint";
 
@@ -2389,7 +2389,7 @@ export component DeckScreen inherits Rectangle {
             // The heading
             HorizontalLayout {
                 spacing: Theme.space-3;
-                PageTitle {
+                PageHeading {
                     text: root.model.editing ? "Edit deck" : "Deck";
                     letter-spacing: -0.4px;
                     vertical-alignment: center;

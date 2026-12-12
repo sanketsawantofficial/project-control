@@ -184,3 +184,6 @@ For each step: worked, or what you saw instead (a photo of the screen is best). 
 136. **First time (6.73):** on the phone, clear the app's data (Android Settings › Apps › the app › Storage › Clear data) and open it: a welcome says **Step 1 of 2** with **Get started** and **See a sample deck first**. On the PC, Settings › **Show tips again**, then open Deck, Sounds, Routines and Phones: each shows a small **New here** box once, at the bottom right; **Got it** closes it for good. Go live: no tip shows.
 137. **Pop-ups and panels (4.8):** Phones › **Add a phone** opens a side panel with a title, the code, and **Done** at the bottom. Edit deck › a page's ⋯ › **Remove page** asks first. Sounds › a sound's ⋯ › **Remove** asks first and says the file stays.
 138. **Panic on the phone (6.61):** the bar's Panic is two squares long, upright and on its side.
+139. **Add a step (6.79):** Deck › What Panic does › Add a step: pick Hide a source, then a source, then **Add step**: the step shows in the list.
+140. **Phones (6.76):** on Phones, open a phone's settings and wait a minute: they stay open. With two phones on a wide window, they sit in two columns.
+141. **Help (6.81):** every page has a round **?** beside its title; clicking it opens that page's help, like F1.

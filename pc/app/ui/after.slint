@@ -3,7 +3,7 @@
 import { ScrollView } from "std-widgets.slint";
 import { Theme, Icons } from "theme.slint";
 import { TextField, Select } from "controls.slint";
-import { Button, Card, CardTitle, Chip, Icon, Label, Body, Caption, Muted, Hint, LabelStrong, Strong } from "parts.slint";
+import { Button, Card, CardTitle, Chip, Icon, Label, Body, Caption, Muted, Hint, LabelStrong, Strong, PageHeading } from "parts.slint";
 
 export struct MarkRow {
     index: int,
@@ -243,11 +243,8 @@ export component AfterScreen inherits Rectangle {
                 VerticalLayout {
                     horizontal-stretch: 1;
                     spacing: Theme.space-1;
-                    Text {
+                    PageHeading {
                         text: "Streaming";
-                        font-size: Theme.type-title;
-                        font-weight: 600;
-                        color: Theme.text;
                     }
                     Muted {
                         text: root.model.empty ? "Nothing kept yet. After your next stream, its chapters, clips and Mic Guard catches show here." : "After the stream: " + root.model.title;

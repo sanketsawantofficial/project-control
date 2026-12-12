@@ -1,7 +1,7 @@
 // About: what this app is, the promises it keeps, and the notices its parts ask for.
 import { ScrollView } from "std-widgets.slint";
 import { Theme, Icons } from "theme.slint";
-import { Icon, Card, Mark, Strong, Label, PageTitle, Muted, Heading } from "parts.slint";
+import { Icon, Card, Mark, Strong, Label, PageHeading, Muted, Heading } from "parts.slint";
 
 component Promise {
     in property <string> icon;
@@ -59,9 +59,10 @@ export component AboutScreen inherits Rectangle {
             }
             VerticalLayout {
                 spacing: Theme.space-1;
-                PageTitle {
+                PageHeading {
                     text: root.app-name;
                     letter-spacing: -0.4px;
+                    help: false;
                 }
                 Muted {
                     text: "Version " + root.version + ". A control deck for streaming and work, with a safety net. Works with OBS Studio.";

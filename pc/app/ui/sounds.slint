@@ -3,7 +3,7 @@
 import { ScrollView } from "std-widgets.slint";
 import { Theme, Icons } from "theme.slint";
 import { TextField, Switch, Slider } from "controls.slint";
-import { Button, Card, PageTitle, Muted, Heading, Label, Icon, TipBox, Strong, LandingBox } from "parts.slint";
+import { Button, Card, PageHeading, Muted, Heading, Label, Icon, TipBox, Strong, LandingBox } from "parts.slint";
 
 // A square icon button for the view switch and the pad's options
 component IconToggle inherits Rectangle {
@@ -130,7 +130,7 @@ export component SoundsScreen inherits Rectangle {
                 VerticalLayout {
                     horizontal-stretch: 1;
                     spacing: Theme.space-1;
-                    PageTitle {
+                    PageHeading {
                         text: "Sounds";
                     }
                     Muted {

@@ -3,7 +3,7 @@
 import { ScrollView } from "std-widgets.slint";
 import { Theme, Icons } from "theme.slint";
 import { TextField, Select } from "controls.slint";
-import { Icon, Chip, Card, Button, LinkButton, Heading, Caption, LabelStrong, Label, Subheading, Muted, Hint, PageTitle, SidePanel } from "parts.slint";
+import { Icon, Chip, Card, Button, LinkButton, Heading, Caption, LabelStrong, Label, Subheading, Muted, Hint, PageHeading, SidePanel } from "parts.slint";
 
 export struct PhoneItem {
     id: string,
@@ -525,6 +525,8 @@ component PairPanel inherits Rectangle {
 
 export component PhonesScreen inherits Rectangle {
     in property <[PhoneItem]> phones;
+    // Two columns of phone cards on a wide window with more than one phone
+    property <bool> two-columns: root.width >= 1100px && root.phones.length > 1;
     in property <bool> pairing;
     in property <image> qr;
     in property <string> app-name;
@@ -562,7 +564,7 @@ export component PhonesScreen inherits Rectangle {
                 VerticalLayout {
                     spacing: Theme.space-1;
                     horizontal-stretch: 1;
-                    PageTitle {
+                    PageHeading {
                         text: "Phones and tablets";
                         letter-spacing: -0.4px;
                     }
@@ -607,15 +609,46 @@ export component PhonesScreen inherits Rectangle {
                             }
                         }
                     }
-                    for phone in root.phones: PhoneCard {
-                        phone: phone;
-                        scenes: root.scenes;
-                        signs: root.signs;
-                        set-job(id, job, part) => { root.set-job(id, job, part); }
-                        rename(id, name) => { return root.rename(id, name); }
-                        forget(id) => { root.forget(id); }
-                        identify(id) => { root.identify(id); }
-                        set-effects(id, e) => { root.set-effects(id, e); }
+                    // Two columns of cards when there is room (plan 6.76); each column keeps
+                    // its own heights, so an open card never stretches the one beside it
+                    if root.phones.length > 0: HorizontalLayout {
+                        spacing: Theme.space-3;
+                        VerticalLayout {
+                            horizontal-stretch: 1;
+                            alignment: start;
+                            for phone[i] in root.phones: VerticalLayout {
+                                padding-bottom: show ? Theme.space-3 : 0px;
+                                property <bool> show: root.two-columns ? Math.mod(i, 2) == 0 : true;
+                                if show: PhoneCard {
+                                    phone: phone;
+                                    scenes: root.scenes;
+                                    signs: root.signs;
+                                    set-job(id, job, part) => { root.set-job(id, job, part); }
+                                    rename(id, name) => { return root.rename(id, name); }
+                                    forget(id) => { root.forget(id); }
+                                    identify(id) => { root.identify(id); }
+                                    set-effects(id, e) => { root.set-effects(id, e); }
+                                }
+                            }
+                        }
+                        if root.two-columns: VerticalLayout {
+                            horizontal-stretch: 1;
+                            alignment: start;
+                            for phone[i] in root.phones: VerticalLayout {
+                                padding-bottom: show ? Theme.space-3 : 0px;
+                                property <bool> show: root.two-columns ? Math.mod(i, 2) == 1 : false;
+                                if show: PhoneCard {
+                                    phone: phone;
+                                    scenes: root.scenes;
+                                    signs: root.signs;
+                                    set-job(id, job, part) => { root.set-job(id, job, part); }
+                                    rename(id, name) => { return root.rename(id, name); }
+                                    forget(id) => { root.forget(id); }
+                                    identify(id) => { root.identify(id); }
+                                    set-effects(id, e) => { root.set-effects(id, e); }
+                                }
+                            }
+                        }
                     }
                 }
             }
