@@ -606,6 +606,12 @@ fn deck_model(view: &View, desk: &mut Desk) -> DeckModel {
         page_name: pages[page].name.as_str().into(),
         auto_live: profile.on_live,
         auto_apps: profile.apps.join(", ").into(),
+        auto_day_on: model(
+            (0..7u8)
+                .map(|day| profile.hours.as_ref().is_some_and(|h| h.days.contains(&day)))
+                .collect(),
+        ),
+        auto_app_list: model(profile.apps.iter().map(|app| app.as_str().into()).collect()),
         auto_days: profile
             .hours
             .as_ref()
@@ -3194,6 +3200,29 @@ fn connect_deck(window: &AppWindow, engine: &Engine) {
     window.on_set_auto_apps(move |text| {
         if let Some(window) = weak.upgrade() {
             edit(&window, false, |editor| editor.set_apps(&text));
+        }
+    });
+    // One program more, or one fewer (plan 6.64)
+    let weak = window.as_weak();
+    window.on_add_auto_app(move |text| {
+        if let Some(window) = weak.upgrade() {
+            edit(&window, false, |editor| {
+                let mut apps = editor.profile().apps.clone();
+                apps.push(text.trim().to_string());
+                editor.set_apps(&apps.join(", "))
+            });
+        }
+    });
+    let weak = window.as_weak();
+    window.on_remove_auto_app(move |index| {
+        if let Some(window) = weak.upgrade() {
+            edit(&window, false, |editor| {
+                let mut apps = editor.profile().apps.clone();
+                if (index as usize) < apps.len() {
+                    apps.remove(index as usize);
+                }
+                editor.set_apps(&apps.join(", "))
+            });
         }
     });
     let weak = window.as_weak();

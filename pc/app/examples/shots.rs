@@ -401,6 +401,10 @@ fn main() {
     camera.shoot("deck-drag", &engine.snapshot(), 1280, 800);
     camera.window.set_shot_drag_from(-1);
     camera.window.set_shot_drag_to(-1);
+    // Comes up by itself, from the deck tab's ⋯ (plan 6.64)
+    camera.window.set_shot_auto(true);
+    camera.shoot("deck-auto", &engine.snapshot(), 1280, 800);
+    camera.window.set_shot_auto(false);
     // New deck: the templates, then the ready decks for your apps (plan 9.3)
     camera.window.set_shot_new_deck(true);
     camera.shoot("deck-new", &engine.snapshot(), 1280, 3000);

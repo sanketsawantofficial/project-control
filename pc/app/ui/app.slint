@@ -1224,6 +1224,8 @@ export component AppWindow inherits Window {
     callback tab-picked(int);
     callback move-tab(int, int);
     callback move-deck(int, int);
+    callback add-auto-app(string);
+    callback remove-auto-app(int);
     callback toggle-tab(string);
     callback add-line(int);
     callback remove-line(int);
@@ -1257,6 +1259,8 @@ export component AppWindow inherits Window {
     callback move-key(int);
     callback move-key-to(int, int);
     in property <int> shot-drag-from: -1;
+    // For the pictures: Comes up by itself open (plan 6.64)
+    in property <bool> shot-auto;
     in property <int> shot-drag-to: -1;
     in property <bool> shot-new-deck;
     callback remove-key();
@@ -1738,6 +1742,8 @@ export component AppWindow inherits Window {
                 tab-picked(index) => { root.tab-picked(index); }
                 move-tab(index, by) => { root.move-tab(index, by); }
                 move-deck(index, by) => { root.move-deck(index, by); }
+                add-auto-app(text) => { root.add-auto-app(text); }
+                remove-auto-app(index) => { root.remove-auto-app(index); }
                 toggle-tab(name) => { root.toggle-tab(name); }
                 add-line(index) => { root.add-line(index); }
                 remove-line(index) => { root.remove-line(index); }
@@ -1775,6 +1781,7 @@ export component AppWindow inherits Window {
                 move-key(by) => { root.move-key(by); }
                 move-key-to(from, to) => { root.move-key-to(from, to); }
                 shot-drag-from: root.shot-drag-from;
+                shot-auto: root.shot-auto;
                 shot-new-deck: root.shot-new-deck;
                 shot-drag-to: root.shot-drag-to;
                 remove-key => { root.remove-key(); }

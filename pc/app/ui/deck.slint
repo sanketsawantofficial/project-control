@@ -186,6 +186,9 @@ export struct DeckModel {
     auto-days: string,
     auto-start: string,
     auto-end: string,
+    // The same, as the side panel shows them (plan 6.64): Mon to Sun, and each program
+    auto-day-on: [bool],
+    auto-app-list: [string],
     problems: [string],
     // The phone's bar: the pinned keys' names, and whether it has room for another
     bar: [string],
@@ -998,6 +1001,8 @@ component Tabs {
     callback icon-set(string);
     // Move left (-1) or right (+1), the way without dragging (plan 6.60)
     callback moved(int, int);
+    // "Comes up by itself…" (plan 6.64)
+    callback auto-asked();
     accessible-role: tab-list;
     accessible-label: root.label;
     property <int> menu-for: -1;
@@ -1072,6 +1077,14 @@ component Tabs {
                     icon: "M9 6L13.59 10.59Q15 12 13.59 13.41L9 18";
                     enabled: root.menu-for < root.items.length - 1;
                     clicked => { root.moved(root.menu-for, 1); }
+                }
+                MenuLine {
+                    text: "Comes up by itself…";
+                    icon: "M12 7v5l3 2 M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18";
+                    clicked => {
+                        root.picked(root.menu-for);
+                        root.auto-asked();
+                    }
                 }
                 MenuLine {
                     text: "Remove deck";
@@ -2036,6 +2049,16 @@ export component DeckScreen inherits Rectangle {
     property <bool> picking-template;
     // Edit deck: "Comes up by itself" opened
     property <bool> auto-open;
+    // The working days with day i turned over (-1: as they are), as set-hours reads them
+    pure function days-with(i: int) -> string {
+        return ((i == 0) != root.model.auto-day-on[0] ? "Mon " : "")
+            + ((i == 1) != root.model.auto-day-on[1] ? "Tue " : "")
+            + ((i == 2) != root.model.auto-day-on[2] ? "Wed " : "")
+            + ((i == 3) != root.model.auto-day-on[3] ? "Thu " : "")
+            + ((i == 4) != root.model.auto-day-on[4] ? "Fri " : "")
+            + ((i == 5) != root.model.auto-day-on[5] ? "Sat " : "")
+            + ((i == 6) != root.model.auto-day-on[6] ? "Sun" : "");
+    }
     property <bool> no-obs-only;
     property <string> new-name;
     // A template's id and the name typed ("" keeps the template's name)
@@ -2099,6 +2122,7 @@ export component DeckScreen inherits Rectangle {
     // For the pictures: a key being dragged (plan 7.1), and New deck open (plan 9.3)
     in property <bool> shot-new-deck;
     in property <int> shot-drag-from: -1;
+    in property <bool> shot-auto;
     in property <int> shot-drag-to: -1;
     callback remove-key();
     callback add-page();
@@ -2114,6 +2138,8 @@ export component DeckScreen inherits Rectangle {
     callback set-auto-live(bool);
     callback set-auto-apps(string);
     callback set-auto-hours(string, string, string);
+    callback add-auto-app(string);
+    callback remove-auto-app(int);
     callback pick-step(int);
     callback add-step();
     callback drop-step();
@@ -2322,6 +2348,10 @@ export component DeckScreen inherits Rectangle {
                             icon-set(name) => { root.set-deck-icon(name); }
                             remove-asked => { root.asking-deck = true; }
                             moved(index, by) => { root.move-deck(index, by); }
+                            auto-asked => {
+                                root.key-clicked(-1);
+                                root.auto-open = true;
+                            }
                         }
                     }
                 }
@@ -2502,94 +2532,6 @@ export component DeckScreen inherits Rectangle {
             }
 
             // One line until opened (owner, 11 December 2026): the keys come first
-            if root.model.editing && !root.asking-deck: Card {
-                VerticalLayout {
-                    padding: 16px;
-                    spacing: 12px;
-                    HorizontalLayout {
-                        spacing: 12px;
-                        Heading {
-                            text: "Comes up by itself";
-                            vertical-alignment: center;
-                        }
-                        Label {
-                            horizontal-stretch: 1;
-                            vertical-alignment: center;
-                            text: root.model.auto-live || root.model.auto-apps != "" || root.model.auto-days != "" ? "On for this deck" : "Off";
-                        }
-                        Button {
-                            compact: true;
-                            text: root.auto-open ? "Close" : "Set up";
-                            description: "When this deck comes up on the phones by itself";
-                            clicked => { root.auto-open = !root.auto-open; }
-                        }
-                    }
-                    if root.auto-open: VerticalLayout {
-                    spacing: 12px;
-                    Label {
-                        text: "Only the program's file name is read, never what's on screen. A deck you pick by hand stays until something new happens.";
-                        wrap: word-wrap;
-                    }
-                    Check {
-                        text: "When you go live (the deck from before comes back after)";
-                        checked: root.model.auto-live;
-                        toggled => { root.set-auto-live(self.checked); }
-                    }
-                    HorizontalLayout {
-                        spacing: 8px;
-                        Label {
-                            text: "When these programs are in front";
-                            vertical-alignment: center;
-                            min-width: 220px;
-                        }
-                        apps-field := TextField {
-                            horizontal-stretch: 1;
-                            text: root.model.auto-apps;
-                            placeholder-text: "zoom.exe, ms-teams.exe";
-                            label: "Programs that bring this deck up";
-                            accepted(text) => { root.set-auto-apps(text); }
-                        }
-                        Button {
-                            compact: true;
-                            text: "Set";
-                            clicked => { root.set-auto-apps(apps-field.text); }
-                        }
-                    }
-                    HorizontalLayout {
-                        spacing: 8px;
-                        Label {
-                            text: "Working hours";
-                            vertical-alignment: center;
-                            min-width: 220px;
-                        }
-                        days-field := TextField {
-                            horizontal-stretch: 1;
-                            text: root.model.auto-days;
-                            placeholder-text: "Mon Tue Wed Thu Fri";
-                            label: "Working days";
-                        }
-                        start-field := TextField {
-                            width: 80px;
-                            text: root.model.auto-start;
-                            placeholder-text: "09:00";
-                            label: "Start";
-                        }
-                        end-field := TextField {
-                            width: 80px;
-                            text: root.model.auto-end;
-                            placeholder-text: "17:30";
-                            label: "End";
-                        }
-                        Button {
-                            compact: true;
-                            text: "Set";
-                            clicked => { root.set-auto-hours(days-field.text, start-field.text, end-field.text); }
-                        }
-                    }
-                    }
-                }
-            }
-
             if root.model.in-folder: Rectangle {
                 border-radius: Theme.radius-s;
                 border-width: 1px;
@@ -2835,6 +2777,102 @@ export component DeckScreen inherits Rectangle {
             }
         }
     }
+    }
+
+    // "Comes up by itself" (plan 6.64): from the deck tab's ⋯, in the side panel
+    if (root.auto-open || root.shot-auto) && root.model.editing: SidePanel {
+        x: root.width - root.dock-width;
+        y: 0;
+        width: root.dock-width;
+        height: root.height;
+        kind: "Comes up by itself";
+        title: root.model.deck-name;
+        note: "Saved with the deck";
+        footer: "done";
+        close => { root.auto-open = false; }
+        Label {
+            text: "When this deck comes up on the phones by itself. Only a program's file name is read, never what's on screen. A deck you pick by hand stays until something new happens.";
+            wrap: word-wrap;
+        }
+        Check {
+            text: "When you go live (the deck from before comes back after)";
+            checked: root.model.auto-live;
+            toggled => { root.set-auto-live(self.checked); }
+        }
+        LabelStrong { text: "When these programs are in front"; }
+        for app[index] in root.model.auto-app-list: HorizontalLayout {
+            spacing: 8px;
+            Body {
+                text: app;
+                vertical-alignment: center;
+                horizontal-stretch: 1;
+            }
+            Button {
+                compact: true;
+                text: "Remove";
+                description: "Take " + app + " off";
+                clicked => { root.remove-auto-app(index); }
+            }
+        }
+        HorizontalLayout {
+            spacing: 8px;
+            app-box := TextField {
+                horizontal-stretch: 1;
+                placeholder-text: "zoom.exe";
+                label: "A program's file name";
+                accepted(text) => {
+                    root.add-auto-app(text);
+                    self.text = "";
+                }
+            }
+            Button {
+                compact: true;
+                text: "Add";
+                clicked => {
+                    root.add-auto-app(app-box.text);
+                    app-box.text = "";
+                }
+            }
+        }
+        Caption {
+            text: "Its file name, like zoom.exe. Enter adds it.";
+            wrap: word-wrap;
+        }
+        LabelStrong { text: "Working hours"; }
+        HorizontalLayout {
+            spacing: 4px;
+            for day[i] in ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]: Button {
+                compact: true;
+                kind: root.model.auto-day-on[i] ? "primary" : "secondary";
+                text: (root.model.auto-day-on[i] ? "✓" : "") + day;
+                description: root.model.auto-day-on[i] ? day + ", on" : day + ", off";
+                clicked => { root.set-auto-hours(root.days-with(i), start-box.text, end-box.text); }
+            }
+        }
+        HorizontalLayout {
+            spacing: 8px;
+            start-box := TextField {
+                width: 96px;
+                text: root.model.auto-start;
+                placeholder-text: "09:00";
+                label: "Start";
+            }
+            end-box := TextField {
+                width: 96px;
+                text: root.model.auto-end;
+                placeholder-text: "17:30";
+                label: "End";
+            }
+            Button {
+                compact: true;
+                text: "Set times";
+                clicked => { root.set-auto-hours(root.days-with(-1), start-box.text, end-box.text); }
+            }
+        }
+        Caption {
+            text: "Times like 09:00. Pick no days to turn hours off.";
+            wrap: word-wrap;
+        }
     }
 
     // The key panel (plan 6.63): the shared side editor, on the right, the full height

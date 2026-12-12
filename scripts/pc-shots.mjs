@@ -37,6 +37,7 @@ export const KEEP = [
   ["deck-panels", "Deck with all three panels under the phone"],
   ["deck-panic-panel", "Panic's side panel beside the Deck page"],
   ["help", "Help for the Deck page, from the ? beside its name"],
+  ["deck-auto", "Comes up by itself, from the deck tab's menu"],
   ["deck-edit", "Deck: editing a key"],
   ["deck-drag", "Deck: dragging a key to a new place"],
   ["deck-new", "Deck: New deck, with the ready decks for your apps"],
