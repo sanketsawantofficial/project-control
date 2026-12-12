@@ -24,6 +24,7 @@ pub mod share;
 pub mod sounds;
 pub mod store;
 pub mod usage;
+pub mod web;
 
 /// The product's name. Never written anywhere else in the code.
 pub const APP_NAME: &str = env!("DECK_APP_NAME");

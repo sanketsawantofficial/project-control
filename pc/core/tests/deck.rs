@@ -1342,3 +1342,9 @@ fn the_persons_picture_is_kept_only_when_it_names_a_picture_this_pc_made() {
         assert_eq!(read(&data).me_picture, "", "{bad} is dropped");
     }
 }
+
+#[test]
+fn a_web_request_key_is_made_on_the_pc_only() {
+    let step = Action::new("web.request", &[("url", "http://192.168.1.20/on")]);
+    assert!(step.laptop_only(), "a phone can press it, never make it");
+}
