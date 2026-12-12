@@ -12,7 +12,7 @@ import "fonts/IBMPlexMono-SemiBold.ttf";
 import { Palette, ScrollView } from "std-widgets.slint";
 import { Theme, Icons } from "theme.slint";
 import { TextField, Select, Check, Switch } from "controls.slint";
-import { Icon, Dot, Chip, Button, LinkButton, NavItem, Toast, ModeStrip, Dialog, CloseButton, TipBox, Mark, Label, Body, Caption, Subheading, Heading, Hint, Strong, Muted, SidePanel, StepTrack } from "parts.slint";
+import { PageHelp, Icon, Dot, Chip, Button, LinkButton, NavItem, Toast, ModeStrip, Dialog, CloseButton, TipBox, Mark, Label, Body, Caption, Subheading, Heading, Hint, Strong, Muted, SidePanel, StepTrack } from "parts.slint";
 import { HomeScreen, HomeModel, Stat, HealthRing, CheckRow, CheckLine, PhoneRow, DeckRow, LogRow, StretchRow, TickRow } from "home.slint";
 import { AboutScreen } from "about.slint";
 import { PhonesScreen, PhoneItem } from "phones.slint";
@@ -437,34 +437,6 @@ component TopBar inherits Rectangle {
             text: root.page-title;
             vertical-alignment: center;
             overflow: elide;
-        }
-        VerticalLayout {
-            alignment: center;
-            Rectangle {
-                width: 32px;
-                height: 32px;
-                border-radius: Theme.radius-s;
-                background: help-touch.has-hover ? Theme.hover : transparent;
-                accessible-role: button;
-                accessible-label: "Help for this page";
-                accessible-description: "F1";
-                accessible-action-default => { root.help(); }
-                Text {
-                    text: "?";
-                    font-size: Theme.type-body;
-                    font-weight: 700;
-                    color: help-touch.has-hover ? Theme.text : Theme.text-3;
-                    horizontal-alignment: center;
-                    vertical-alignment: center;
-                }
-                help-touch := TouchArea {
-                    mouse-cursor: pointer;
-                    clicked => { root.help(); }
-                }
-                Tooltip {
-                    TipBox { text: "Help for this page (F1)"; }
-                }
-            }
         }
     }
     // Find anything: the command palette, for those who don't know Ctrl+K
@@ -1154,6 +1126,7 @@ export component AppWindow inherits Window {
     icon: @image-url("images/app.png");
     in property <string> app-name;
     in property <string> version;
+    in property <string> publisher;
     in property <string> website;
     in-out property <string> page: "home";
     in property <Side> side: {
@@ -1375,7 +1348,8 @@ export component AppWindow inherits Window {
     in property <[PageTip]> page-tips;
     callback tip-seen(string);
     callback show-tips-again();
-    callback open-help();
+    // The same as each page title's ? (PageHelp) and F1
+    callback open-help <=> PageHelp.open;
     callback open-guide();
     // The key panel (plan 6.63): Save keeps Edit deck open; Cancel puts the key back
     callback save-key();
@@ -1556,9 +1530,9 @@ export component AppWindow inherits Window {
     // The violet glow at the top: it never moves
     Rectangle {
         x: root.width * 0.62 - 700px;
-        y: -420px;
+        y: -700px;
         width: 1400px;
-        height: 840px;
+        height: 1400px;
         background: @radial-gradient(circle, Theme.glow-top 0%, Theme.bg.transparentize(100%) 70%);
         visible: !Theme.light;
     }
@@ -1771,11 +1745,13 @@ export component AppWindow inherits Window {
             border-color: Theme.line;
             background: Theme.bg;
             clip: true;
+            // As tall as it is wide: a round glow in a short box was cut off in a hard
+            // line about 260 px down (plan 4.23)
             if Theme.glow: Rectangle {
-                x: parent.width * 0.15;
-                y: -260px;
                 width: parent.width * 0.7;
-                height: 520px;
+                height: self.width;
+                x: (parent.width - self.width) / 2;
+                y: -self.height * 0.6;
                 background: @radial-gradient(circle, Theme.accent-soft 0%, transparent 70%);
             }
         VerticalLayout {
@@ -2112,6 +2088,7 @@ export component AppWindow inherits Window {
                 vertical-stretch: 1;
                 app-name: root.app-name;
                 version: root.version;
+                publisher: root.publisher;
                 website: root.website;
             }
         }

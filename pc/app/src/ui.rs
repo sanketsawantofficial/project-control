@@ -25,6 +25,23 @@ fn model<T: Clone + 'static>(rows: Vec<T>) -> ModelRc<T> {
     ModelRc::from(Rc::new(VecModel::from(rows)))
 }
 
+/// The same list with new values, changed in place while it keeps its length: the rows
+/// on screen stay and keep what they hold (an open card, a name being typed). A new list
+/// only when rows come or go (plan 6.76: a phone's settings folded shut every few seconds).
+fn refresh<T: Clone + PartialEq + 'static>(current: ModelRc<T>, rows: Vec<T>) -> ModelRc<T> {
+    if let Some(list) = current.as_any().downcast_ref::<VecModel<T>>() {
+        if list.row_count() == rows.len() {
+            for (index, row) in rows.into_iter().enumerate() {
+                if list.row_data(index).as_ref() != Some(&row) {
+                    list.set_row_data(index, row);
+                }
+            }
+            return current;
+        }
+    }
+    model(rows)
+}
+
 fn checks(rows: &[CheckWords]) -> ModelRc<CheckRow> {
     model(
         rows.iter()
@@ -1398,6 +1415,7 @@ pub fn window() -> Result<AppWindow, slint::PlatformError> {
     let window = AppWindow::new()?;
     window.set_app_name(deck_core::APP_NAME.into());
     window.set_version(deck_core::VERSION.into());
+    window.set_publisher(deck_core::PUBLISHER.into());
     window.set_website(SharedString::from(
         deck_core::WEBSITE.trim_start_matches("https://"),
     ));
@@ -1508,7 +1526,8 @@ pub fn show(window: &AppWindow, view: &View) {
     window.set_own_bar(!view.settings.windows_bar);
     show_home(window, view);
     window.set_mode(words::mode(view).into());
-    window.set_phones(model(
+    window.set_phones(refresh(
+        window.get_phones(),
         words::phones(view, Local::now())
             .iter()
             .map(|phone| PhoneItem {
@@ -4028,4 +4047,21 @@ fn picture_image(picture: &deck_core::ppm::Picture) -> slint::Image {
         picture.height,
     );
     slint::Image::from_rgb8(buffer)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    // Plan 6.76: a live figure changing must not rebuild the rows on screen
+    #[test]
+    fn a_list_of_the_same_length_is_changed_in_place() {
+        let first = model(vec![1, 2, 3]);
+        let same = refresh(first.clone(), vec![1, 5, 3]);
+        assert!(same == first, "the same list, so the cards on screen stay");
+        assert_eq!(same.row_data(1), Some(5));
+        let longer = refresh(first.clone(), vec![1, 2, 3, 4]);
+        assert!(longer != first, "a phone came, so a new list");
+        assert_eq!(longer.row_count(), 4);
+    }
 }

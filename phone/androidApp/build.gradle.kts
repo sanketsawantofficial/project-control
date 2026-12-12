@@ -20,8 +20,8 @@ android {
     compileSdk = 37
 
     defaultConfig {
-        // The current app's id and signing key, so it installs over the old app
-        applicationId = "dev.projectcontrol.deck"
+        // Our own id (plan 8.7): a new id installs beside the old app, which is removed once
+        applicationId = value("APP_ID")
         minSdk = 23 // Android 6
         targetSdk = 36
         // Each GitHub build gets a higher number, so a new APK installs over the last one
@@ -29,6 +29,7 @@ android {
         versionName = value("VERSION")
         resValue("string", "app_name", appName)
         buildConfigField("String", "APP_NAME", "\"$appName\"")
+        buildConfigField("String", "PUBLISHER", "\"${value("PUBLISHER")}\"")
     }
 
     buildFeatures {

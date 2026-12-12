@@ -3,7 +3,7 @@
 import { ScrollView } from "std-widgets.slint";
 import { Theme, Icons } from "theme.slint";
 import { TextField, Select, Check, Switch } from "controls.slint";
-import { Button, Card, CardTitle, Chip, Icon, Strong, Label, Body, Caption, LabelStrong, Hint, Muted } from "parts.slint";
+import { Button, Card, CardTitle, Chip, Icon, Strong, Label, Body, Caption, LabelStrong, Hint, Muted, PageHeading } from "parts.slint";
 import { FieldItem, FieldRow } from "deck.slint";
 
 
@@ -387,11 +387,8 @@ export component RoutinesScreen inherits Rectangle {
                 VerticalLayout {
                     horizontal-stretch: 1;
                     spacing: Theme.space-1;
-                    Text {
+                    PageHeading {
                         text: "Routines";
-                        font-size: Theme.type-title;
-                        font-weight: 600;
-                        color: Theme.text;
                     }
                     Muted {
                         text: "When this happens, do these steps. Each step waits for OBS; Panic stops a routine.";

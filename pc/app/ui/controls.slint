@@ -132,6 +132,8 @@ export component Select inherits Rectangle {
     in property <[string]> model;
     in-out property <string> current-value;
     in-out property <int> current-index: -1;
+    // Shown, dimmed, while nothing is picked
+    in property <string> placeholder;
     in property <bool> enabled: true;
     callback selected(string);
     property <bool> keyboard;
@@ -161,7 +163,8 @@ export component Select inherits Rectangle {
         spacing: Theme.gap-inline;
         Body {
             horizontal-stretch: 1;
-            text: root.current-value;
+            text: root.current-value != "" ? root.current-value : root.placeholder;
+            color: root.current-value != "" ? Theme.text : Theme.text-3;
             vertical-alignment: center;
             overflow: elide;
         }

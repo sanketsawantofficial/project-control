@@ -2,7 +2,7 @@
 // within reach. Everything on it is what OBS and the phones confirmed.
 import { ScrollView } from "std-widgets.slint";
 import { Theme, Icons } from "theme.slint";
-import { Icon, Dot, Chip, Card, CardTitle, Button, LinkButton, Ring, Label, LabelStrong, Caption, Strong, Subheading, Heading, Hint, PageTitle, Muted } from "parts.slint";
+import { Icon, Dot, Chip, Card, CardTitle, Button, LinkButton, Ring, Label, LabelStrong, Caption, Strong, Subheading, Heading, Hint, PageHeading, Muted } from "parts.slint";
 
 export struct StretchRow {
     scene: string,
@@ -788,10 +788,9 @@ export component HomeScreen inherits Rectangle {
                 VerticalLayout {
                     spacing: Theme.space-1;
                     horizontal-stretch: 1;
-                    PageTitle {
+                    PageHeading {
                         text: root.model.greeting;
                         letter-spacing: -0.4px;
-                        accessible-role: AccessibleRole.text;
                     }
                     Muted {
                         text: root.model.headline;

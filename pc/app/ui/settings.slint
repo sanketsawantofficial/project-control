@@ -3,7 +3,7 @@
 import { ScrollView } from "std-widgets.slint";
 import { Theme, Icons } from "theme.slint";
 import { TextField, Select, Switch, Slider } from "controls.slint";
-import { Icon, Dot, Chip, Button, LinkButton, InfoButton, TipBox, Strong, Body, Hint, Subheading, Caption, Label, PageTitle, Muted } from "parts.slint";
+import { Icon, Dot, Chip, Button, LinkButton, InfoButton, TipBox, Strong, Body, Hint, Subheading, Caption, Label, PageHeading, Muted } from "parts.slint";
 
 export struct StepItem {
     index: int,
@@ -732,12 +732,13 @@ export component PanicSettings inherits VerticalLayout {
     Strong {
         text: "Add a step";
     }
-    HorizontalLayout {
-        spacing: Theme.space-2;
-        kind-select := Select {
-            width: 200px;
+    // Stacked, so the panel beside the deck (about 370 px inside) never cuts off Add
+    VerticalLayout {
+        spacing: Theme.gap-inline;
+        Select {
             model: root.model.panic-kinds;
-            current-value: root.add-kind;
+            current-value <=> root.add-kind;
+            placeholder: "Pick what Panic should do";
             selected(value) => {
                 root.add-kind = value;
                 root.add-value = "";
@@ -745,34 +746,43 @@ export component PanicSettings inherits VerticalLayout {
             }
         }
         if root.add-needs == "scene" && root.model.scenes.length > 0: Select {
-            width: 160px;
             model: root.model.scenes;
-            current-value: root.add-value;
+            current-value <=> root.add-value;
+            placeholder: "Pick a scene";
             selected(value) => { root.add-value = value; }
         }
         if root.add-needs == "source" && root.model.sources.length > 0: Select {
-            width: 160px;
             model: root.model.sources;
-            current-value: root.add-value;
+            current-value <=> root.add-value;
+            placeholder: "Pick a source";
             selected(value) => { root.add-value = value; }
         }
         // OBS closed: no lists to pick from, so the name is typed
         if (root.add-needs == "scene" && root.model.scenes.length == 0) || (root.add-needs == "source" && root.model.sources.length == 0): TextField {
-            width: 160px;
             text <=> root.add-value;
             placeholder-text: root.add-needs == "scene" ? "Scene name" : "Source name";
             label: "Name of the scene or source for the new step";
         }
-        Button {
-            compact: true;
-            text: "Add";
-            enabled: root.add-kind != "" && (root.add-needs == "" || root.add-value != "");
-            clicked => {
-                root.add-step(root.add-kind, root.add-value);
-                root.add-value = "";
+        HorizontalLayout {
+            alignment: start;
+            spacing: Theme.gap-inline;
+            Button {
+                compact: true;
+                text: "Add step";
+                description: root.add-kind == "" ? "Pick what Panic should do first" : root.add-needs != "" && root.add-value == "" ? "Pick the " + root.add-needs + " first" : "Add " + root.add-kind + " to Panic";
+                enabled: root.add-kind != "" && (root.add-needs == "" || root.add-value != "");
+                clicked => {
+                    root.add-step(root.add-kind, root.add-value);
+                    root.add-kind = "";
+                    root.add-value = "";
+                    root.add-needs = "";
+                }
+            }
+            if root.add-kind != "" && root.add-needs != "" && root.add-value == "": Hint {
+                text: "Pick the " + root.add-needs + " first";
+                vertical-alignment: center;
             }
         }
-        Rectangle { }
     }
     Line { }
     Row {
@@ -974,7 +984,7 @@ export component SettingsScreen inherits Rectangle {
                 VerticalLayout {
                     spacing: Theme.space-1;
                     horizontal-stretch: 1;
-                    PageTitle {
+                    PageHeading {
                         text: root.cats[root.category];
                         letter-spacing: -0.4px;
                     }
