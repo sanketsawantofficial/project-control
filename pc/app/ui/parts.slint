@@ -1075,3 +1075,31 @@ export component SidePanel inherits Rectangle {
         }
     }
 }
+
+// Where you are in a form with steps (plan 6.65, from first run's chips): every step
+// named, the one you're on marked in words and outline, done ones ticked. Never colour
+// alone; screen readers hear "Step 2 of 4: Pair your phone, now".
+export component StepTrack {
+    in property <[string]> steps;
+    in property <int> step;
+    HorizontalLayout {
+        spacing: 10px;
+        for name[index] in root.steps: Rectangle {
+            height: 32px;
+            border-radius: self.height / 2;
+            background: index == root.step ? Theme.accent-soft : transparent;
+            border-width: index == root.step ? 2px : 1px;
+            border-color: index == root.step ? Theme.accent-line : Theme.line-2;
+            accessible-role: text;
+            accessible-label: "Step " + (index + 1) + " of " + root.steps.length + ": " + name + (index < root.step ? ", done" : index == root.step ? ", now" : "");
+            Text {
+                text: (index < root.step ? "✓ " : "") + name;
+                font-size: Theme.type-caption;
+                font-weight: index == root.step ? 700 : 600;
+                color: index == root.step ? Theme.link : Theme.text-3;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+            }
+        }
+    }
+}

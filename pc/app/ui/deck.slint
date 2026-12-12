@@ -87,6 +87,8 @@ export struct FieldItem {
     choices: [string],
     required: bool,
     hint: string,
+    // What is wrong with it, said under the box (plan 6.65); empty when nothing
+    error: string,
 }
 
 // One tab of the phone's strip: a page, Sounds or Chat
@@ -1221,6 +1223,7 @@ export component FieldRow {
             text <=> root.shown;
             placeholder-text: root.field.hint;
             label: root.field.label;
+            error: root.field.error != "";
             edited(text) => { root.changed(root.field.name, text); }
         }
         if root.field.kind == "path": HorizontalLayout {
@@ -1230,6 +1233,7 @@ export component FieldRow {
                 text <=> root.shown;
                 placeholder-text: root.field.hint;
                 label: root.field.label;
+                error: root.field.error != "";
                 edited(text) => { root.changed(root.field.name, text); }
             }
             Button {
@@ -1255,7 +1259,26 @@ export component FieldRow {
             checked: root.shown != "";
             toggled => { root.changed(root.field.name, self.checked ? "cut" : ""); }
         }
-        if root.field.hint != "" && root.field.kind != "switch": Caption {
+        // One line under the box: the hint, or what is wrong in its place (WCAG 3.3.1)
+        if root.field.error != "": HorizontalLayout {
+            spacing: 6px;
+            accessible-role: text;
+            accessible-label: root.field.label + ": " + root.field.error;
+            accessible-live-region: assertive;
+            Icon {
+                path: Icons.alert;
+                size: 16px;
+                color: Theme.live-text;
+            }
+            Text {
+                text: root.field.error;
+                font-size: Theme.type-label;
+                color: Theme.live-text;
+                wrap: word-wrap;
+                horizontal-stretch: 1;
+            }
+        }
+        if root.field.error == "" && root.field.hint != "" && root.field.kind != "switch": Caption {
             text: root.field.hint;
             wrap: word-wrap;
         }

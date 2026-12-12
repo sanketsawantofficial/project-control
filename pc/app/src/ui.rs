@@ -206,6 +206,9 @@ struct Desk {
     /// The icon picker's group; empty until picked, then it opens on the key's own.
     icon_group: String,
     problems: Vec<String>,
+    /// A box that refused what was typed (plan 6.65): the key's id, the field's name and
+    /// what is wrong, said under that box instead of at the top of the page.
+    field_error: Option<(String, String, String)>,
     /// The deck shown follows the one on the phones until the person picks another.
     picked: bool,
     /// OBS's names the editor's fields last offered.
@@ -368,6 +371,14 @@ fn deck_model(view: &View, desk: &mut Desk) -> DeckModel {
                 choices: model(field.choices.iter().map(|c| c.as_str().into()).collect()),
                 required: field.required,
                 hint: field.hint.as_str().into(),
+                error: desk
+                    .field_error
+                    .as_ref()
+                    .filter(|(id, name, _)| {
+                        key.is_some_and(|key| &key.id == id) && name == &field.name
+                    })
+                    .map(|(_, _, words)| words.as_str().into())
+                    .unwrap_or_default(),
             })
             .collect(),
         _ => Vec::new(),
@@ -660,6 +671,22 @@ fn edit(window: &AppWindow, whole: bool, change: impl FnOnce(&mut Editor) -> Res
                 Err(problem) => vec![problem],
             };
         }
+    });
+    redraw_deck(window, whole);
+}
+
+/// A key's box changed (plan 6.65): what is wrong goes under that box, not to the top of
+/// the page, and goes as soon as it's put right.
+fn edit_field(window: &AppWindow, whole: bool, name: &str, value: &str) {
+    DESK.with(|desk| {
+        let mut desk = desk.borrow_mut();
+        let Some(editor) = desk.editor.as_mut() else {
+            return;
+        };
+        let id = editor.selected().map(|key| key.id.clone()).unwrap_or_default();
+        let result = editor.set_field(name, value);
+        desk.field_error = result.err().map(|words| (id, name.to_string(), words));
+        desk.problems.clear();
     });
     redraw_deck(window, whole);
 }
@@ -2977,7 +3004,7 @@ fn connect_deck(window: &AppWindow, engine: &Engine) {
             }
             // A new mode shows or hides the scene to switch to
             let whole = name == "mode";
-            edit(&window, whole, |editor| editor.set_field(&name, &value));
+            edit_field(&window, whole, &name, &value);
         }
     });
     let weak = window.as_weak();
@@ -3305,6 +3332,7 @@ fn routines_model(view: &View) -> RoutinesModel {
                             ),
                             required: field.required,
                             hint: field.hint.as_str().into(),
+                            error: Default::default(),
                         })
                         .collect()
                 })

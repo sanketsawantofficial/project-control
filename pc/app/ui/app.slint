@@ -12,7 +12,7 @@ import "fonts/IBMPlexMono-SemiBold.ttf";
 import { Palette } from "std-widgets.slint";
 import { Theme, Icons } from "theme.slint";
 import { TextField, Select, Check, Switch } from "controls.slint";
-import { Icon, Dot, Chip, Button, LinkButton, NavItem, Toast, ModeStrip, Dialog, CloseButton, TipBox, Mark, Label, Body, Caption, Subheading, Hint, Strong, Muted, SidePanel } from "parts.slint";
+import { Icon, Dot, Chip, Button, LinkButton, NavItem, Toast, ModeStrip, Dialog, CloseButton, TipBox, Mark, Label, Body, Caption, Subheading, Hint, Strong, Muted, SidePanel, StepTrack } from "parts.slint";
 import { HomeScreen, HomeModel, Stat, HealthRing, CheckRow, CheckLine, PhoneRow, DeckRow, LogRow, StretchRow, TickRow } from "home.slint";
 import { AboutScreen } from "about.slint";
 import { PhonesScreen, PhoneItem } from "phones.slint";
@@ -568,26 +568,10 @@ component FirstRun inherits Rectangle {
             spacing: 24px;
             VerticalLayout {
                 spacing: 24px;
-                // Where you are: four steps, each named, done ones ticked
-                HorizontalLayout {
-                    spacing: 10px;
-                    for name[index] in ["What it's for", "Pair your phone", "Starting deck", "Try it"]: Rectangle {
-                        height: 32px;
-                        border-radius: self.height / 2;
-                        background: index == root.step ? Theme.accent-soft : transparent;
-                        border-width: 1px;
-                        border-color: index == root.step ? Theme.accent-line : Theme.line-2;
-                        accessible-role: text;
-                        accessible-label: "Step " + (index + 1) + " of 4: " + name + (index < root.step ? ", done" : index == root.step ? ", now" : "");
-                        Text {
-                            text: (index < root.step ? "✓ " : "") + name;
-                            font-size: Theme.type-caption;
-                            font-weight: 600;
-                            color: index == root.step ? Theme.link : Theme.text-3;
-                            horizontal-alignment: center;
-                            vertical-alignment: center;
-                        }
-                    }
+                // Where you are: four steps, each named, done ones ticked (plan 6.65)
+                StepTrack {
+                    steps: ["What it's for", "Pair your phone", "Starting deck", "Try it"];
+                    step: root.step;
                 }
                 VerticalLayout {
                     spacing: 4px;

@@ -34,6 +34,9 @@ export component TextField inherits Rectangle {
     in property <bool> enabled: true;
     in property <bool> error;
     out property <bool> has-focus: input.has-focus;
+    // A password or token box shows its words while Show is on (plan 6.65); hidden at first
+    property <bool> showing;
+    property <bool> secret: root.input-type == InputType.password;
     callback edited(string);
     callback accepted(string);
     forward-focus: input;
@@ -83,7 +86,7 @@ export component TextField inherits Rectangle {
                 width: parent.width;
                 height: parent.height;
                 text <=> root.text;
-                input-type: root.input-type;
+                input-type: root.secret && root.showing ? InputType.text : root.input-type;
                 read-only: root.read-only;
                 enabled: root.enabled;
                 single-line: true;
@@ -102,6 +105,23 @@ export component TextField inherits Rectangle {
             font-size: Theme.type-body;
             color: Theme.text-3;
             vertical-alignment: center;
+        }
+        if root.secret: Rectangle {
+            width: show-words.preferred-width + 8px;
+            accessible-role: button;
+            accessible-label: root.showing ? "Hide " + root.label : "Show " + root.label;
+            accessible-action-default => { root.showing = !root.showing; }
+            show-words := Text {
+                text: root.showing ? "Hide" : "Show";
+                font-size: Theme.type-label;
+                font-weight: 600;
+                color: show-touch.has-hover ? Theme.text : Theme.link;
+                vertical-alignment: center;
+            }
+            show-touch := TouchArea {
+                mouse-cursor: pointer;
+                clicked => { root.showing = !root.showing; }
+            }
         }
     }
 }
