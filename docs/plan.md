@@ -225,6 +225,7 @@ The base every screen is drawn with, so it comes before the layouts. Pictures go
 | 6.73 | **Onboarding on the phone and the PC, and first-time tips** (owner, 12 Dec) | Done (12 Dec): the phone welcome (two steps; a sample deck first), the PC first run on the pop-up frame, a first-time tip on Home, Deck, Sounds, Routines and Phones (never during first run or while live), Settings › Show tips again |
 | 6.74 | **Download app logs, for fixing problems** (owner, 12 Dec): Settings › More settings › **Save app logs** writes one file the owner can send when something goes wrong. The PC keeps a short log of its own steps (start, OBS and phone connects and drops, errors, timings), a few days at most; the phone sends its own log to the PC when asked. No audio, chat, keystrokes, passwords, pairing secrets, scene or file names beyond what is needed; the user sees the file before sending it; nothing leaves the PC by itself | To do (waits for the owner's start) |
 | 6.75 | **One import and export, kept private** (owner, 12 Dec): one place in Settings to save and load everything (decks, sounds list, routines, settings) instead of separate buttons. The file is locked with a password the user picks (strong standard encryption from a checked library, never our own); pairing secrets and OBS passwords are never in it; a wrong password or a changed file is refused with a clear message; loading shows what will change before it does | To do (waits for the owner's start) |
+| 6.76 | **Fix: a phone's settings fold shut by themselves on Phones** (owner, 12 Dec, 0.72.0): open a phone's settings (Opens on, Animations) and they close again every few seconds. Cause: the phone list is rebuilt whenever its live figures change (answer time, battery), and each card forgets that it was open. Fix: Phones remembers which phone's settings are open by its id (or the list is updated in place), with a test that a figure update keeps them open. Check the same on every page whose rows hold an open or editing state | To do (waits for the owner's start) |
 
 ## Phase 7: features
 
@@ -412,3 +413,4 @@ The owner's wishes, oldest first, and the item each became.
 | 12 Dec | On the phone, Panic two squares long on the bar instead of one square | 6.61 (done 12 Dec) |
 | 12 Dec | An option in Settings to download the app's logs for fixing problems | 6.74 |
 | 12 Dec | One import and export for all data, kept private and secure | 6.75 |
+| 12 Dec | A phone's settings on Phones close by themselves again and again | 6.76 |
