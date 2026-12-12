@@ -1264,6 +1264,9 @@ export component AppWindow inherits Window {
     callback keys-move(int);
     callback keys-color(string);
     callback keys-remove();
+    callback keys-copy();
+    callback keys-paste();
+    callback keys-from-obs();
     in-out property <bool> shot-selecting;
     in property <int> shot-drag-from: -1;
     // For the pictures: Comes up by itself open (plan 6.64)
@@ -1354,6 +1357,7 @@ export component AppWindow inherits Window {
     callback add-panic-step(string, string);
     callback move-panic-step(int, int);
     callback plan-add();
+    callback plan-template(string);
     callback plan-remove(int);
     callback plan-change(int, string, string);
     callback guard-on(bool);
@@ -1797,6 +1801,9 @@ export component AppWindow inherits Window {
                 keys-move(to) => { root.keys-move(to); }
                 keys-color(color) => { root.keys-color(color); }
                 keys-remove => { root.keys-remove(); }
+                keys-copy => { root.keys-copy(); }
+                keys-paste => { root.keys-paste(); }
+                keys-from-obs => { root.keys-from-obs(); }
                 selecting <=> root.shot-selecting;
                 shot-drag-from: root.shot-drag-from;
                 shot-auto: root.shot-auto;
@@ -1916,6 +1923,7 @@ export component AppWindow inherits Window {
                 move-step(index, by) => { root.move-panic-step(index, by); }
                 add-step(kind, value) => { root.add-panic-step(kind, value); }
                 plan-add => { root.plan-add(); }
+                plan-template(name) => { root.plan-template(name); }
                 plan-remove(index) => { root.plan-remove(index); }
                 plan-change(index, field, value) => { root.plan-change(index, field, value); }
                 guard-on(on) => { root.guard-on(on); }

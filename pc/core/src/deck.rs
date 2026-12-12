@@ -150,6 +150,35 @@ pub struct Key {
 }
 
 impl Key {
+    /// A copy with fresh ids all through (plan 6.71: paste): its other jobs, and a
+    /// folder's pages and keys, so nothing points at the key it came from.
+    pub fn with_new_ids(&self) -> Key {
+        let renew = |job: &Option<Box<Key>>| job.as_ref().map(|key| Box::new(key.with_new_ids()));
+        Key {
+            id: new_id(),
+            label: self.label.clone(),
+            icon: self.icon.clone(),
+            color: self.color.clone(),
+            body: match &self.body {
+                Body::Steps(steps) => Body::Steps(steps.clone()),
+                Body::Folder(pages) => Body::Folder(
+                    pages
+                        .iter()
+                        .map(|page| Page {
+                            id: new_id(),
+                            keys: page.keys.iter().map(Key::with_new_ids).collect(),
+                            ..page.clone()
+                        })
+                        .collect(),
+                ),
+            },
+            second: renew(&self.second),
+            long_press: renew(&self.long_press),
+            double_tap: renew(&self.double_tap),
+            shift: renew(&self.shift),
+        }
+    }
+
     /// A key with one action and a fresh id.
     pub fn new(label: &str, action: Action) -> Key {
         Key {

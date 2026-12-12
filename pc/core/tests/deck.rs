@@ -1375,3 +1375,17 @@ fn pins_are_links_old_copies_still_load_and_a_page_may_have_its_own() {
     assert!(settings.profiles[0].bar_keys(0).is_empty());
     assert!(settings.profiles[0].bar_problems()[0].contains("folder"));
 }
+
+#[test]
+fn every_plan_template_loads_and_takes_obs_scenes_by_name() {
+    use deck_core::plan::{from_template, TEMPLATES};
+    for (name, _) in TEMPLATES {
+        let parts = from_template(name, &[]).unwrap();
+        let mut settings = Settings::default();
+        settings.plan = parts;
+        read(&settings.to_json()); // passes the deck checks
+    }
+    let night = from_template("Gaming night", &["BREAK".to_string()]).unwrap();
+    assert_eq!(night[2].scene, "BREAK");
+    assert!(from_template("Nope", &[]).is_none());
+}

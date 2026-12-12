@@ -192,6 +192,8 @@ fn qr_for(link: &str) -> Image {
 /// while editing. It lives on the window's thread.
 #[derive(Default)]
 struct Desk {
+    /// OBS's scenes as last seen, for "Add OBS's scenes" (plan 6.71).
+    obs_scenes: Vec<String>,
     deck: usize,
     page: usize,
     editor: Option<Editor>,
@@ -488,6 +490,22 @@ fn deck_model(view: &View, desk: &mut Desk) -> DeckModel {
                 .unwrap_or_default();
             (0..keys.len()).map(|at| picked.contains(&at)).collect()
         }),
+        obs_missing: {
+            desk.obs_scenes = if view.obs.connected {
+                view.names.scenes.clone()
+            } else {
+                Vec::new()
+            };
+            desk.editor
+                .as_ref()
+                .map(|editor| editor.missing_scenes(&desk.obs_scenes).len() as i32)
+                .unwrap_or(0)
+        },
+        copied_count: desk
+            .editor
+            .as_ref()
+            .map(|editor| editor.copied_count() as i32)
+            .unwrap_or(0),
         picked_count: desk
             .editor
             .as_ref()
@@ -1078,6 +1096,13 @@ fn settings_model(view: &View) -> SettingsModel {
         ),
         picked_any: !settings.uses.is_empty(),
         streaming: settings.uses.iter().any(|u| u == "streaming"),
+        // A safe scene to suggest, while none of OBS's scenes is picked (plan 6.71)
+        safe_suggest: match &safe {
+            Some(scene) if view.names.scenes.contains(scene) => SharedString::new(),
+            _ => setup::suggest_safe_scene(&view.names.scenes)
+                .unwrap_or_default()
+                .into(),
+        },
         safe_scene: safe.unwrap_or_else(|| NO_SCENE.into()).into(),
         scenes: model(scenes),
         mute_mic: !mic.is_empty() && setup::panic_mutes(settings, &mic),
@@ -2394,6 +2419,15 @@ fn connect_settings(window: &AppWindow, engine: &Engine) {
     let doing = engine.clone();
     window.on_plan_add(move || change_setting(&doing, |s| deck_core::plan::add_part(&mut s.plan)));
     let doing = engine.clone();
+    window.on_plan_template(move |name| {
+        let scenes = doing.snapshot().names.scenes;
+        change_setting(&doing, |s| {
+            s.plan = deck_core::plan::from_template(&name, &scenes)
+                .ok_or("That plan isn't one we have")?;
+            Ok(())
+        })
+    });
+    let doing = engine.clone();
     window.on_plan_remove(move |index| {
         change_setting(&doing, |s| {
             if (index as usize) < s.plan.len() {
@@ -3237,6 +3271,12 @@ fn connect_deck(window: &AppWindow, engine: &Engine) {
         }
     });
     window.on_keys_remove(on(|window| edit(window, true, Editor::remove_picked)));
+    window.on_keys_copy(on(|window| edit(window, true, Editor::copy_keys)));
+    window.on_keys_from_obs(on(|window| {
+        let scenes = DESK.with(|desk| desk.borrow().obs_scenes.clone());
+        edit(window, true, |editor| editor.add_scene_keys(&scenes));
+    }));
+    window.on_keys_paste(on(|window| edit(window, true, Editor::paste_keys)));
     let weak = window.as_weak();
     window.on_move_key_to(move |from, to| {
         if let (Some(window), Ok(from), Ok(to)) =

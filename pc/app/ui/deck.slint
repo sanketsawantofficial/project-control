@@ -207,6 +207,10 @@ export struct DeckModel {
     // Keys picked together (plan 6.59): one per key on the page, and how many
     picked: [bool],
     picked-count: int,
+    // Keys copied, ready to paste (plan 6.71)
+    copied-count: int,
+    // OBS's scenes not on a key yet (plan 6.71)
+    obs-missing: int,
     // The bar's keys change with the page (plan 6.61); this page has pins of its own
     bar-per-page: bool,
     bar-own: bool,
@@ -2267,6 +2271,9 @@ export component DeckScreen inherits Rectangle {
     callback keys-move(int);
     callback keys-color(string);
     callback keys-remove();
+    callback keys-copy();
+    callback keys-paste();
+    callback keys-from-obs();
     in-out property <bool> selecting;
     property <bool> asking-remove-picked;
     // For the pictures: a key being dragged (plan 7.1), and New deck open (plan 9.3)
@@ -2326,6 +2333,20 @@ export component DeckScreen inherits Rectangle {
         key-pressed(event) => {
             if (event.modifiers.control && (event.text == "f" || event.text == "F")) {
                 find-field.focus();
+                return accept;
+            }
+            // Copy and paste keys (plan 6.71); a box being typed in keeps its own
+            if (root.model.editing && event.modifiers.control && (event.text == "c" || event.text == "C")) {
+                root.keys-copy();
+                return accept;
+            }
+            if (root.model.editing && event.modifiers.control && (event.text == "v" || event.text == "V")) {
+                root.keys-paste();
+                return accept;
+            }
+            if (event.text == Key.Escape && root.selecting) {
+                root.keys-pick-none();
+                root.selecting = false;
                 return accept;
             }
             if (event.text == Key.Escape && root.dock-open) {
@@ -2881,6 +2902,18 @@ export component DeckScreen inherits Rectangle {
                             wrap: word-wrap;
                             horizontal-stretch: 1;
                         }
+                        if root.model.obs-missing > 0: Button {
+                            compact: true;
+                            text: root.model.obs-missing == 1 ? "Add OBS's scene" : "Add OBS's " + root.model.obs-missing + " scenes";
+                            description: "One key for each scene in OBS that isn't on a key yet";
+                            clicked => { root.keys-from-obs(); }
+                        }
+                        if root.model.copied-count > 0: Button {
+                            compact: true;
+                            text: root.model.copied-count == 1 ? "Paste the key" : "Paste " + root.model.copied-count + " keys";
+                            description: "Paste here (Ctrl+V)";
+                            clicked => { root.keys-paste(); }
+                        }
                         Button {
                             compact: true;
                             text: "Select";
@@ -2945,6 +2978,12 @@ export component DeckScreen inherits Rectangle {
                                     }
                                 }
                                 Rectangle { }
+                                Button {
+                                    compact: true;
+                                    text: "Copy";
+                                    description: "Copy them (Ctrl+C), then paste on any page";
+                                    clicked => { root.keys-copy(); }
+                                }
                                 Button {
                                     compact: true;
                                     text: "Remove";

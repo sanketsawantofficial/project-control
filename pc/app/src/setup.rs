@@ -121,6 +121,19 @@ pub fn safe_scene(settings: &Settings) -> Option<String> {
 
 /// Cut to this scene on Panic, or no scene at all. The scene step goes first, so the
 /// screen is hidden before anything else.
+/// A scene that looks like a safe one for Panic (plan 6.71): its name says BRB, right
+/// back, starting, break, pause or away. Only suggested; the person picks it.
+pub fn suggest_safe_scene(scenes: &[String]) -> Option<String> {
+    const WORDS: [&str; 6] = ["brb", "right back", "starting", "break", "pause", "away"];
+    scenes
+        .iter()
+        .find(|scene| {
+            let name = scene.to_lowercase();
+            WORDS.iter().any(|word| name.contains(word))
+        })
+        .cloned()
+}
+
 pub fn set_safe_scene(settings: &mut Settings, scene: Option<&str>) {
     settings.panic.retain(|step| step.id != "scene");
     if let Some(scene) = scene.map(str::trim).filter(|scene| !scene.is_empty()) {

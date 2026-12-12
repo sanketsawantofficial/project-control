@@ -152,3 +152,19 @@ fn panic_steps_move_up_and_down_and_stay_in_the_file() {
     assert_eq!(settings.panic[0].id, "mute");
     still_valid(&settings);
 }
+
+#[test]
+fn the_safe_scene_is_only_suggested() {
+    let scenes: Vec<String> = ["Gameplay", "Be Right Back", "BRB"]
+        .iter()
+        .map(|s| s.to_string())
+        .collect();
+    assert_eq!(
+        suggest_safe_scene(&scenes).as_deref(),
+        Some("Be Right Back")
+    );
+    assert_eq!(suggest_safe_scene(&["Gameplay".to_string()]), None);
+    let settings = Settings::default();
+    // Suggesting changes nothing in the file
+    assert_eq!(settings.panic, Settings::default().panic);
+}

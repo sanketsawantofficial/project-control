@@ -70,3 +70,9 @@ The editor says what each one does when you pick it. More are coming: see [Comin
 ## Several keys at once
 
 Press **Select** under the keys, or **Ctrl+click** a key, to pick several. **Shift+click** picks every key from the last one you picked. Each key shows a round box, ticked when it's picked. The bar under the keys says how many are picked and offers **Move to** another page, a **Colour** for all of them, and **Remove** (it asks first). **Select all** picks the whole page; **Done** stops picking. A page that fills up takes what fits, and the words say how many moved. Like every change here, nothing reaches the phones until you save, and closing without saving puts it all back.
+
+## Quicker ways
+
+- **A key names itself:** pick a scene, source or sound for a new key and the key takes its name. A name you typed yourself stays.
+- **Add OBS's scenes:** with OBS open, the button under the keys adds one key for each scene that isn't on a key yet.
+- **Copy and paste:** **Ctrl+C** copies the key you're changing, or the keys you picked; **Ctrl+V** (or **Paste**) puts copies on the page open, on any page or deck. A copy is a key of its own: changing it leaves the first alone.

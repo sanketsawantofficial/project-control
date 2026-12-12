@@ -13,7 +13,7 @@ Panic is everywhere:
 
 Choose what Panic does in **Settings › Panic** on the laptop, or with **What Panic does** on the Deck page. It shows Panic as it really runs, numbered, in two groups:
 
-- **At once:** cut to the safe scene, mute the mic, mute desktop sound, and any sources you added to hide, show or mute. These happen together, and **Undo** puts them back. The scene and the mics can be switched off but stay in the list.
+- **At once:** cut to the safe scene, mute the mic, mute desktop sound, and any sources you added to hide, show or mute. These happen together, and **Undo** puts them back. The scene and the mics can be switched off but stay in the list. When no safe scene is picked and OBS has a scene called something like BRB, Break or Starting, the app suggests it with **Use**; it's never picked for you.
 - **Then, one by one:** anything else you added, in its order. **Up** and **Down** change the order; **Remove** takes a step out.
 
 ## On the phone

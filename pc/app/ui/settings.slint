@@ -170,6 +170,8 @@ export struct SettingsModel {
     panic-kinds: [string],
     // "scene", "source" or "" for each of panic-kinds
     panic-kind-needs: [string],
+    // A scene that looks safe, while none is picked (plan 6.71); only suggested
+    safe-suggest: string,
     // How many added Panic steps run after the ones at once
     panic-after: int,
     guard-on: bool,
@@ -661,6 +663,18 @@ export component PanicSettings inherits VerticalLayout {
             }
         }
     }
+    if root.model.safe-suggest != "": HorizontalLayout {
+        spacing: 8px;
+        alignment: start;
+        Caption {
+            text: root.model.safe-suggest + " looks like a safe scene.";
+            vertical-alignment: center;
+        }
+        LinkButton {
+            text: "Use " + root.model.safe-suggest;
+            clicked => { root.set-safe-scene(root.model.safe-suggest); }
+        }
+    }
     if root.model.desktop != "": PanicStepCard {
         number: 3;
         words: "Mute desktop sound (" + root.model.desktop + ")";
@@ -823,6 +837,7 @@ export component SettingsScreen inherits Rectangle {
     callback move-step(int, int);
     callback add-step(string, string);
     callback plan-add();
+    callback plan-template(string);
     callback plan-remove(int);
     // A part's index, "name", "minutes" or "scene", and the new value
     callback plan-change(int, string, string);
@@ -1620,6 +1635,17 @@ export component SettingsScreen inherits Rectangle {
                         compact: true;
                         text: root.model.plan.length == 0 ? "Make a plan" : "Add part";
                         clicked => { root.plan-add(); }
+                    }
+                    // Ready-made plans (plan 6.71), while there's none yet
+                    if root.model.plan.length == 0: HorizontalLayout {
+                        padding-left: 12px;
+                        spacing: 8px;
+                        Caption { text: "Or start from:"; vertical-alignment: center; }
+                        for name in ["Just chatting", "Gaming night", "Podcast"]: Button {
+                            compact: true;
+                            text: name;
+                            clicked => { root.plan-template(name); }
+                        }
                     }
                 }
             }

@@ -840,3 +840,45 @@ fn picked_keys_take_one_colour_or_go_together() {
     assert_eq!(editor.page().keys.len(), before - 2);
     assert!(editor.remove_picked().is_err(), "nothing picked any more");
 }
+
+#[test]
+fn a_scene_key_takes_its_scenes_name_and_a_name_you_typed_stays() {
+    let mut editor = Editor::new(deck());
+    editor.add_key("scene").unwrap();
+    editor.set_field("name", "Gameplay").unwrap();
+    assert_eq!(editor.selected().unwrap().label, "Gameplay");
+    editor.set_field("name", "BRB").unwrap(); // still the scene's name: it follows
+    assert_eq!(editor.selected().unwrap().label, "BRB");
+    editor.set_label("Break time").unwrap();
+    editor.set_field("name", "Ending").unwrap();
+    assert_eq!(editor.selected().unwrap().label, "Break time");
+}
+
+#[test]
+fn pasted_keys_get_new_ids() {
+    let mut editor = Editor::new(deck());
+    let before = editor.page().keys.len();
+    editor.select(Some(0));
+    editor.copy_keys().unwrap();
+    editor.paste_keys().unwrap();
+    let keys = &editor.page().keys;
+    assert_eq!(keys.len(), before + 1);
+    assert_eq!(keys[before].label, keys[0].label);
+    assert_ne!(keys[before].id, keys[0].id);
+    assert!(editor.check().is_ok(), "the file reads back");
+}
+
+#[test]
+fn keys_from_obs_skip_scenes_already_on_keys() {
+    let mut editor = Editor::new(deck());
+    let scenes: Vec<String> = ["Gameplay", "Starting soon", "Fresh"]
+        .iter()
+        .map(|s| s.to_string())
+        .collect();
+    let missing = editor.missing_scenes(&scenes);
+    assert!(missing.contains(&"Fresh".to_string()));
+    assert!(!missing.contains(&"Gameplay".to_string()), "{missing:?}");
+    editor.add_scene_keys(&scenes).unwrap();
+    assert!(editor.missing_scenes(&scenes).is_empty());
+    assert!(editor.add_scene_keys(&scenes).is_err());
+}

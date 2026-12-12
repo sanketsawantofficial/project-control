@@ -34,6 +34,8 @@ pub struct Editor {
     /// picked (where Shift+click starts a range).
     picked: Vec<usize>,
     last_picked: Option<usize>,
+    /// Keys copied with Ctrl+C (plan 6.71), ready to paste on any page or deck.
+    copied: Vec<Key>,
 }
 
 /// One key that can go on the phone's bar, for "+ Add" (plan 6.61).
@@ -172,7 +174,123 @@ impl Editor {
             note: None,
             picked: Vec::new(),
             last_picked: None,
+            copied: Vec::new(),
         }
+    }
+
+    // Keys from OBS (plan 6.71)
+
+    /// OBS's scenes that no key on this deck switches to yet, in OBS's order.
+    pub fn missing_scenes(&self, scenes: &[String]) -> Vec<String> {
+        let on_keys: Vec<String> = self
+            .profile()
+            .every_key()
+            .into_iter()
+            .flat_map(|key| key.steps())
+            .filter(|step| step.id == "scene")
+            .filter_map(|step| step.field("name").map(str::to_string))
+            .collect();
+        scenes
+            .iter()
+            .filter(|scene| !on_keys.contains(scene))
+            .cloned()
+            .collect()
+    }
+
+    /// One key for each of OBS's scenes not on a key yet, named after its scene, at the
+    /// end of the page open. A full page takes what fits and says so.
+    pub fn add_scene_keys(&mut self, scenes: &[String]) -> Result<(), String> {
+        let missing = self.missing_scenes(scenes);
+        if missing.is_empty() {
+            return Err("Every scene in OBS is on a key already".into());
+        }
+        let room = MAX_KEYS_PER_PAGE.saturating_sub(self.page().keys.len());
+        if room == 0 {
+            return Err(format!(
+                "This page is full: it holds {MAX_KEYS_PER_PAGE} keys"
+            ));
+        }
+        let adding: Vec<Key> = missing
+            .iter()
+            .take(room)
+            .map(|scene| {
+                let label: String = scene.chars().take(MAX_LABEL).collect();
+                Key::new(&label, Action::new("scene", &[("name", scene)]))
+            })
+            .collect();
+        let count = adding.len();
+        self.page_mut().keys.extend(adding);
+        self.note = Some(if count == missing.len() {
+            format!(
+                "Added {count} scene {}",
+                if count == 1 { "key" } else { "keys" }
+            )
+        } else {
+            format!(
+                "Added {count} of {} scenes: a page holds {MAX_KEYS_PER_PAGE} keys",
+                missing.len()
+            )
+        });
+        Ok(())
+    }
+
+    // Copy and paste (plan 6.71)
+
+    /// Copy the picked keys, or the key being edited.
+    pub fn copy_keys(&mut self) -> Result<(), String> {
+        let keys: Vec<Key> = if self.picked.is_empty() {
+            self.selected().into_iter().cloned().collect()
+        } else {
+            self.picked
+                .iter()
+                .filter_map(|at| self.page().keys.get(*at).cloned())
+                .collect()
+        };
+        if keys.is_empty() {
+            return Err("Pick a key to copy first".into());
+        }
+        self.note = Some(format!(
+            "Copied {}. Ctrl+V pastes on any page",
+            Self::picked_words(keys.len())
+        ));
+        self.copied = keys;
+        Ok(())
+    }
+
+    /// How many keys are copied, ready to paste.
+    pub fn copied_count(&self) -> usize {
+        self.copied.len()
+    }
+
+    /// Paste the copied keys at the end of the page open, with new ids. A page that
+    /// fills up takes what fits; a folder never goes inside a folder.
+    pub fn paste_keys(&mut self) -> Result<(), String> {
+        if self.copied.is_empty() {
+            return Err("Copy a key first (Ctrl+C)".into());
+        }
+        let in_folder = self.folder.is_some();
+        let fits: Vec<Key> = self
+            .copied
+            .iter()
+            .filter(|key| !(in_folder && key.is_folder()))
+            .map(Key::with_new_ids)
+            .collect();
+        let room = MAX_KEYS_PER_PAGE.saturating_sub(self.page().keys.len());
+        if room == 0 {
+            return Err(format!(
+                "This page is full: it holds {MAX_KEYS_PER_PAGE} keys"
+            ));
+        }
+        let wanted = self.copied.len();
+        let pasted: Vec<Key> = fits.into_iter().take(room).collect();
+        let count = pasted.len();
+        self.page_mut().keys.extend(pasted);
+        self.note = Some(if count == wanted {
+            format!("Pasted {}", Self::picked_words(count))
+        } else {
+            format!("Pasted {count} of {wanted}: a page holds {MAX_KEYS_PER_PAGE} keys, and a folder can't go in a folder")
+        });
+        Ok(())
     }
 
     // Several keys at once (plan 6.59)
@@ -1055,7 +1173,11 @@ pub(crate) fn set_field_of(
     name: &str,
     value: &str,
 ) -> Result<(), String> {
+    // For naming the key after what it does (plan 6.71): the action, the field's kind
+    // and what it was before
+    let mut named_from: Option<(&'static str, FieldKind, String)> = None;
     {
+        let one_step = matches!(&key.body, Body::Steps(steps) if steps.len() == 1);
         let Body::Steps(steps) = &mut key.body else {
             return Err("A folder has no fields".into());
         };
@@ -1066,6 +1188,12 @@ pub(crate) fn set_field_of(
             return Err(format!("\"{}\" has no {name}", kind.label));
         }
         let value = value.trim();
+        if let Some(field) = kind.fields.iter().find(|field| field.name == name) {
+            if one_step && action.id != "vertical.scene" {
+                let before = action.field(name).unwrap_or_default().to_string();
+                named_from = Some((kind.label, field.kind, before));
+            }
+        }
         // What an app key does: the editor shows words, the deck keeps the id
         let value = match kind.fields.iter().find(|field| field.name == name) {
             Some(field) if field.kind == FieldKind::AppMode => app_mode_id(value),
@@ -1097,6 +1225,28 @@ pub(crate) fn set_field_of(
         // A new scene or source by name: OBS's old id for it would point elsewhere
         if matches!(name, "name" | "source") {
             action.fields.retain(|(field, _)| field != "uuid");
+        }
+    }
+    // A key named after what it does (plan 6.71): while its name is still the action's
+    // own, or what it was set to before, picking a scene, source or sound names it.
+    // A name you typed stays
+    if let Some((action_label, field_kind, before)) = named_from {
+        let shown = |text: &str| match field_kind {
+            FieldKind::File => std::path::Path::new(text.trim())
+                .file_stem()
+                .map(|stem| stem.to_string_lossy().to_string())
+                .unwrap_or_default(),
+            _ => text.trim().to_string(),
+        };
+        let names = matches!(
+            field_kind,
+            FieldKind::Scene | FieldKind::Source | FieldKind::File
+        );
+        let still_ours =
+            key.label == action_label || (!before.is_empty() && key.label == shown(&before));
+        let new_name = shown(value);
+        if names && still_ours && !new_name.is_empty() {
+            key.label = new_name.chars().take(deck_core::deck::MAX_LABEL).collect();
         }
     }
     // A vertical scene key is named "V: " and its scene (owner, 11 Dec), so the vertical
