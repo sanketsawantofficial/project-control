@@ -138,22 +138,6 @@ export component SoundsScreen inherits Rectangle {
                         wrap: word-wrap;
                     }
                 }
-                // Pads or a list, as file managers switch views (plan 6.16)
-                HorizontalLayout {
-                    spacing: Theme.space-1;
-                    alignment: center;
-                    padding: Theme.space-1;
-                    IconToggle { icon: Icons.view-grid; label: "Show as pads"; on: root.model.pads; clicked => { root.pads(true); } }
-                    IconToggle { icon: Icons.view-list; label: "Show as a list"; on: !root.model.pads; clicked => { root.pads(false); } }
-                }
-                VerticalLayout {
-                    alignment: center;
-                    gear := IconToggle {
-                        icon: Icons.settings;
-                        label: "Sound settings";
-                        clicked => { settings-menu.show(); }
-                    }
-                }
                 VerticalLayout {
                     alignment: center;
                     Button {
@@ -199,7 +183,7 @@ export component SoundsScreen inherits Rectangle {
             }
             settings-menu := PopupWindow {
                 x: parent.width - 420px - Theme.side(sv.visible-width);
-                y: 96px;
+                y: tools.y + tools.height + Theme.space-1;
                 width: 420px;
                 close-policy: close-on-click-outside;
                 Rectangle {
@@ -245,16 +229,20 @@ export component SoundsScreen inherits Rectangle {
                 }
             }
 
-            Card {
+            // The toolbar above the list (plans 6.77 and 4.30): volume and Stop all on the
+            // left; pads or list, and the page's settings, on the right
+            tools := HorizontalLayout {
+                spacing: Theme.space-2;
                 HorizontalLayout {
-                    spacing: Theme.space-3;
-                    Heading {
+                    spacing: Theme.space-2;
+                    horizontal-stretch: 0;
+                    Label {
                         text: "Volume";
                         vertical-alignment: center;
                     }
                     Button { text: "−"; compact: true; description: "All sounds quieter"; clicked => { root.master(-5); } }
                     Slider {
-                        horizontal-stretch: 1;
+                        width: 160px;
                         minimum: 0;
                         maximum: 100;
                         step: 5;
@@ -270,6 +258,30 @@ export component SoundsScreen inherits Rectangle {
                         vertical-alignment: center;
                     }
                     Button { text: "Stop all sounds"; icon: Icons.stop-all; compact: true; description: "Stops every sound playing now"; clicked => { root.stop(); } }
+                }
+                Rectangle { horizontal-stretch: 1; }
+                // Pads or a list, as file managers switch views (plan 6.16)
+                Rectangle {
+                    border-radius: Theme.radius-s;
+                    border-width: 1px;
+                    border-color: Theme.line-2;
+                    width: view-pair.preferred-width;
+                    view-pair := HorizontalLayout {
+                        spacing: Theme.space-1;
+                        padding: Theme.space-1;
+                        IconToggle { icon: Icons.view-grid; label: "Show as pads"; on: root.model.pads; clicked => { root.pads(true); } }
+                        IconToggle { icon: Icons.view-list; label: "Show as a list"; on: !root.model.pads; clicked => { root.pads(false); } }
+                    }
+                }
+                VerticalLayout {
+                    alignment: center;
+                    Button {
+                        text: "Settings";
+                        icon: Icons.settings;
+                        compact: true;
+                        description: "Sound settings: play both, quieter music";
+                        clicked => { settings-menu.show(); }
+                    }
                 }
             }
 
