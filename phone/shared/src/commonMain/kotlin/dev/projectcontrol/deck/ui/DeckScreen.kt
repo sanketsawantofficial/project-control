@@ -700,11 +700,12 @@ fun DeckScreen(
         // Locked (plan 5.18): a cover over the keys takes every tap; holding it unlocks
         if (locked) {
             val unlockWords = t("Deck locked. Press and hold to unlock")
+            val unlockLabel = t("Unlock")
             Box(
                 Modifier.matchParentSize()
                     .background(Midnight.bg.copy(alpha = 0.72f), Shapes.l)
                     .pointerInput(Unit) { detectTapGestures(onLongPress = { locked = false }) }
-                    .semantics { contentDescription = unlockWords; onLongClick(label = t("Unlock")) { locked = false; true } },
+                    .semantics { contentDescription = unlockWords; onLongClick(label = unlockLabel) { locked = false; true } },
                 contentAlignment = Alignment.Center,
             ) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Space.x2)) {
