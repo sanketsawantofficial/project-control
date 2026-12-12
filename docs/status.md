@@ -21,7 +21,7 @@ Version on the website: see the footer of the download page. Every update raises
 - **Try it on your laptop and phone:** `docs/try-the-app.md`, about 30 minutes. Tell me what worked and what didn't.
 - **Then:** every design screen is built. What's left is checking on your hardware: the phone on your Asus at its real size, the home screen widget, the mini deck over a game, and the panel inside OBS. GitHub's checks are waiting on its billing: once that's fixed, the release goes to the download site.
 
-Next version: **Thicker sliders** on the PC: an 8 px track, easier to see and grab (6.53).
+Next version: **Thicker sliders** on the PC: an 8 px track, easier to see and grab (6.53). On the phone, **Settings tabs look like tabs**: an icon over each name and a bar under the open one (6.54).
 
 0.71.0: **A volume slider key** (6.50): any sound in OBS on a key, its volume or Muted; tap it on the phone for a dial. **Your own words on a key** (6.51): a Set words key or routine puts "Guest: Riya" or "Round 3" on every Words on a key with that name. **Web request key** (6.52): calls a smart light or home server on your own network; internet addresses are refused.
 
