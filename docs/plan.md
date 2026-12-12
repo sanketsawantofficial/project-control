@@ -163,6 +163,7 @@ The base every screen is drawn with, so it comes before the layouts. Pictures go
 | 6.56 | **Round stat rings** (owner, 12 Dec, with a picture of a health widget): live figures as coloured rings around a big number, like activity rings: the stream's health (bitrate, dropped frames, CPU) on Home and the phone | Done on the PC (not pushed): Home while live is one health card, like the owner's picture: Live · the time as its title; the figures each with an icon in its colour (frames sent, frames drawn, OBS's CPU, sending, Mic Guard); on the right three rings (from OBS every 2 s), each with its number in a bubble at the end of its arc, round the frames sent in a bright circle. The phone keeps its keys |
 | 6.57 | **Phone on its side: the page dots cut the keys** (owner, 12 Dec): the dots and the page name above them took a band at the bottom, so the second row of keys was cut off | Done (not pushed): on its side no dots (the tabs on the top line show the page); upright, the page name floats over the keys for a moment instead of keeping a band empty |
 | 6.58 | **Phone: pages and dots that loop** (owner, 12 Dec): with many pages, swiping should loop round, and the dots too | Done (not pushed): a swipe past the last page goes to the first and back from the first to the last; with more than 7 pages, 7 dots show round this page, looping, the end ones smaller to say there are more |
+| 6.59 | **Bulk edit everywhere** (owner, 12 Dec): pick several at once and change them together, across the whole app: keys on the Deck page (move to a page or folder, colour, size, delete, copy to another deck), sounds (group, volume, delete), routines (on or off, delete), phones (forget), decks (delete, export). A Select button and a tick on each item; a bar at the bottom says how many are picked and what can be done; Undo after a delete | To do |
 
 ## Phase 7: features
 
@@ -324,3 +325,4 @@ The owner's wishes, oldest first, and the item each became.
 | 12 Dec | Round stat rings, like a health widget | 6.56 |
 | 12 Dec | The page dots take room on top, so keys drop off | 6.57 |
 | 12 Dec | Loop the pages and their dots, for many pages | 6.58 |
+| 12 Dec | Bulk edit option across the whole system | 6.59 |
