@@ -1349,7 +1349,7 @@ export component FieldRow {
         }
         if root.field.kind == "choice" && root.field.choices.length == 0: TextField {
             text <=> root.shown;
-            placeholder-text: "Type its name";
+            placeholder-text: "Type the name";
             label: root.field.label;
             edited(text) => { root.changed(root.field.name, text); }
         }
@@ -1774,7 +1774,7 @@ component KeyEditor inherits Card {
                 text: root.model.key-folder ? "What it does" : root.model.steps.length > 1 ? "Step " + (root.model.step + 1) : "Action";
             }
             Heading {
-                text: root.model.key-folder ? "Opens its own keys on the phone" : root.model.slot-empty ? "Nothing yet" : root.model.key-action;
+                text: root.model.key-folder ? "Opens the folder's keys on the phone" : root.model.slot-empty ? "Nothing yet" : root.model.key-action;
                 wrap: word-wrap;
             }
             if root.model.key-group != "": Caption {
@@ -3195,7 +3195,7 @@ export component DeckScreen inherits Rectangle {
                         alignment: start;
                         Segmented {
                             label: "The bar's keys";
-                            choices: ["Same on every page", "Its own on each page"];
+                            choices: ["Same on every page", "A different bar on each page"];
                             picked: root.model.bar-per-page ? 1 : 0;
                             pick(index) => { root.bar-per-page(index == 1); }
                         }
@@ -3312,7 +3312,7 @@ export component DeckScreen inherits Rectangle {
             }
         }
         Caption {
-            text: "Its file name, like zoom.exe. Enter adds it.";
+            text: "The program's file name, like zoom.exe. Enter adds it.";
             wrap: word-wrap;
         }
         LabelStrong { text: "Working hours"; }

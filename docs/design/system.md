@@ -300,6 +300,12 @@ Two ways to pick, like the colour pickers people know (owner's sample, 12 Dec): 
 
 ## Words
 
+Labels name their thing (plan 4.24): a button, label or menu item makes sense read alone, the way a screen reader reads it (WCAG 2.4.6). "Phone settings", not "Its settings"; "Streamlabs token", not "Its token". "It" only in a longer sentence right after the thing is named.
+
+One word for one thing (plan 4.27): **deck** (all the keys, with its pages), **key** (one square), **page** (one screen of keys), **bar** (the phone's strip with Mic, Undo and Panic), **Panic** (hides the stream at once), **Mic Guard** (warns when you talk while muted, or the mic is silent), **routine** (steps that run by themselves when something happens), **module** (a part of the app you can switch off). Page titles and buttons are short nouns or verbs; hints say why; errors say what happened and what to do next.
+
+Order (plan 4.26): most used and most important first; safety (Panic, Mic Guard) always one step away; the order things happen in (connect, set up, use, after); related things together; the same order wherever a list repeats; anything that deletes last and apart; a footer's buttons with the quiet one first and the main one on the right. Settings › Your setup shows Profile first, then Modules.
+
 From [brand.md](../brand.md):
 
 - Plain words a 12-year-old understands. Say what happens, not how it works: "Phones get the deck when you save", not "Synchronises the configuration".

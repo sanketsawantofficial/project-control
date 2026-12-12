@@ -1255,31 +1255,6 @@ export component SettingsScreen inherits Rectangle {
                 }
             }
 
-            sm := Section {
-                shown: root.category == 0;
-                title: "Modules";
-                note: "Turn off what you don't use. It is hidden, never deleted";
-                icon: Icons.deck;
-                VerticalLayout {
-                    padding-top: Theme.space-2;
-                    padding-bottom: Theme.space-1;
-                    spacing: Theme.space-3;
-                    for card in root.model.modules: ModuleTile {
-                        card: card;
-                        toggled(on) => { root.turn-module(card.id, on); }
-                        finer-toggled(id, on) => {
-                            if id == "obs" {
-                                root.use-obs(on);
-                            } else if id == "guard" {
-                                root.guard-on(on);
-                            } else {
-                                root.set-module(id, on);
-                            }
-                        }
-                    }
-                }
-            }
-
             s0 := Section {
                 shown: root.category == 0;
                 title: "Profile";
@@ -1368,6 +1343,31 @@ export component SettingsScreen inherits Rectangle {
                                     }
                                     reject
                                 }
+                            }
+                        }
+                    }
+                }
+            }
+
+            sm := Section {
+                shown: root.category == 0;
+                title: "Modules";
+                note: "Turn off what you don't use. It is hidden, never deleted";
+                icon: Icons.deck;
+                VerticalLayout {
+                    padding-top: Theme.space-2;
+                    padding-bottom: Theme.space-1;
+                    spacing: Theme.space-3;
+                    for card in root.model.modules: ModuleTile {
+                        card: card;
+                        toggled(on) => { root.turn-module(card.id, on); }
+                        finer-toggled(id, on) => {
+                            if id == "obs" {
+                                root.use-obs(on);
+                            } else if id == "guard" {
+                                root.guard-on(on);
+                            } else {
+                                root.set-module(id, on);
                             }
                         }
                     }
@@ -1573,9 +1573,9 @@ export component SettingsScreen inherits Rectangle {
                     }
                 }
                 Row {
-                    label: "Its token";
+                    label: "Streamlabs token";
                     info: "In Streamlabs Desktop: Settings › Remote Control, the QR code, then Show details. The token stays on this PC; phones never get it.";
-                    hint: "From its Remote Control settings.";
+                    hint: "From Streamlabs' Remote Control settings.";
                     TextField {
                         width: 260px;
                         text: root.model.streamlabs-token;
@@ -1589,7 +1589,7 @@ export component SettingsScreen inherits Rectangle {
                 Row {
                     label: "Elgato light";
                     info: "A Key Light, Key Light Air or Ring Light. Its address is in Elgato's Control Center, under the light's settings.";
-                    hint: "Its address on your network: blank for off.";
+                    hint: "The light's network address: blank for off.";
                     TextField {
                         width: 260px;
                         text: root.model.elgato-at;
@@ -1613,7 +1613,7 @@ export component SettingsScreen inherits Rectangle {
                     }
                 }
                 Row {
-                    label: "Its token";
+                    label: "Home Assistant token";
                     info: "In Home Assistant: your Profile, Security, Long-lived access tokens, Create token. It stays on this PC; phones never get it.";
                     hint: "A long-lived access token.";
                     TextField {

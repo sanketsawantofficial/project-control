@@ -107,7 +107,7 @@ private val HINDI = mapOf(
     "Turn off" to "बंद करें",
     "On a break" to "ब्रेक पर",
     "Transition" to "ट्रांज़िशन",
-    "Panic, and the dock on its side" to "पैनिक, और फ़ोन लेटा होने पर डॉक",
+    "Where Panic and the dock sit when the phone is on its side" to "पैनिक, और फ़ोन लेटा होने पर डॉक",
     "Tools in the dock (up to 2)" to "डॉक में टूल (2 तक)",
     "open" to "खुला",
     "Keys" to "कुंजियां",

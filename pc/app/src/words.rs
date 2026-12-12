@@ -1132,7 +1132,7 @@ pub fn fields(action: &Action, view: &View) -> Vec<FieldWords> {
                 FieldKind::Program => (
                     "text",
                     Vec::new(),
-                    "Its file name, like zoom.exe or chrome.exe",
+                    "The program's file name, like zoom.exe or chrome.exe",
                 ),
                 FieldKind::When => (
                     "choice",
