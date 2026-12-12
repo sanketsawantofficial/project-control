@@ -2247,3 +2247,38 @@ async fn a_slider_key_shows_and_sets_only_its_own_sounds_volume() {
     assert_eq!(said["text"], "Muted", "{said}");
     assert_eq!(said["muted"], true);
 }
+
+#[tokio::test]
+async fn set_words_keys_put_your_own_words_on_keys_with_that_name() {
+    let mut r = rig().await;
+    let mut settings = r.hub.settings();
+    let keys = &mut settings.profiles[0].pages[0].keys;
+    keys.push(key(
+        "Guest",
+        Action::new("words.show", &[("name", "Guest")]),
+    ));
+    keys.push(key(
+        "Riya on",
+        Action::new("words.set", &[("name", "guest"), ("text", " Guest: Riya ")]),
+    ));
+    keys.push(key(
+        "Nobody",
+        Action::new("words.set", &[("name", "Guest")]),
+    ));
+    r.hub.change_settings(settings);
+    r.drain();
+    let guest = r.key_id("Guest");
+    let said = |r: &Rig| r.hub.state_message()["keyWords"][&guest].clone();
+    assert_eq!(said(&r)["text"], "Not set yet");
+    // A Set words key fills every key of that name (any case), and says so
+    let (ack, sent) = r.press("Riya on").await;
+    assert_eq!(ack["ok"], true, "{ack}");
+    assert_eq!(said(&r)["text"], "Guest: Riya");
+    assert_eq!(said(&r)["tone"], "on");
+    assert!(!broadcasts(&sent, "state").is_empty(), "everyone hears it");
+    // The same words again send nothing new; empty words clear them
+    let (_, sent) = r.press("Riya on").await;
+    assert!(broadcasts(&sent, "state").is_empty());
+    r.press("Nobody").await;
+    assert_eq!(said(&r)["text"], "Not set yet");
+}

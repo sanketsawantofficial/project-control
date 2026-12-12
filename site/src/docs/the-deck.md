@@ -37,6 +37,10 @@ The plan is kept on the PC, so every phone shows the same part. Make or change i
 - **Show plan: next part** starts the plan, then moves on a part, and shows the part and its time left.
 - **Break with a timer** puts your break scene on air and counts down the minutes you set; press it again to come back to the scene you left.
 
+## Your own words on a key
+
+Under **Timers and counters** in Edit deck: a **Words on a key** key shows words you name, like *Guest* or *Round*. A **Set words** key (or a step in a routine or a key with several steps) puts words on every key with that name: "Guest: Riya", "Round 3", "Back at {time}". Empty words clear it. The words stay until the app closes.
+
 ## Preview
 
 Tap **Preview** at the top (while OBS is open) to see what viewers see: a small picture of the scene on air, new about every 2 seconds, only while the page is open. Tap **Preview** again for your keys.
