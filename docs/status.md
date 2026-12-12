@@ -17,6 +17,7 @@ Version on the website: see the footer of the download page. Every update raises
 ## What's left
 
 - **Everything still to do, numbered:** [plan.md](plan.md).
+- **Your 12 December list:** 13 items, researched; what we found and how each will be built is in [plan-12-dec.md](plan-12-dec.md). Next: build them in order, one per batch, starting with Save and Cancel in the side editor (6.63).
 - **Smoother and easier:** the next steps, in order, are in [plan.md](plan.md) (motion, the new key, the phone deck's five bands, the page chip, drag and drop, calmer pages). Your new wishes go into its Inbox. Building starts after your week of testing.
 - **Try it on your laptop and phone:** `docs/try-the-app.md`, about 30 minutes. Tell me what worked and what didn't.
 - **Then:** every design screen is built. What's left is checking on your hardware: the phone on your Asus at its real size, the home screen widget, the mini deck over a game, and the panel inside OBS. GitHub's checks are waiting on its billing: once that's fixed, the release goes to the download site.

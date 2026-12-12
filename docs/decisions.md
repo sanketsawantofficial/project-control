@@ -19,6 +19,10 @@ From the review of 15 November 2026; on hold until there is a working product (C
 
 Decisions up to 22 November 2026, from the first app, are in [decisions-archive.md](decisions-archive.md).
 
+## 12 December 2026: what the research of the 12 Dec list decided
+
+The details are in [plan-12-dec.md](plan-12-dec.md). Live has two meanings: any stream on (the chip, Mic Guard, the recap, marks, decks that come up while live) and one stream on (a scene key's On air mark); streams and their figures come from OBS's list of outputs, which covers Aitum Vertical, Multistream and Stream Suite. Meld Studio has a way in on this laptop (a WebSocket at port 13376), which reverses 9.6's "no public local API"; XSplit and TikTok LIVE Studio stay shortcut keys only. Pins on the phone's bar become links on the PC, as they already are on the phone. Panic's list shows its two groups (at once with Undo, then one by one), the way it runs. A file dropped from Explorer goes to the page, as Windows gives no position. Moving keys on the phone stays out (arranging is a PC job, 11 December). No Mic Guard templates: its slider with Try it does that job.
+
 ## 11 December 2026: eight modules, and the price direction (plan 6.35)
 
 The product is eight modules: Core and Safety always on, and Streaming, Sounds, Gaming, Work and meetings, Editing and Everyday to switch on or off (first run, Settings › Your setup › Modules). A module off only hides; it never deletes data and never cuts the link to OBS (Panic's safe scene and Mic Guard through OBS are Safety). Older settings files load with every module on, so nothing hides that was shown before. **Price direction (owner):** free during the beta; later a free core plus a paid subscription, with Core and Safety free forever. The details wait until after the beta: the website says "Free during the beta" and never a price.
