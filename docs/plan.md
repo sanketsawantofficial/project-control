@@ -381,3 +381,11 @@ The owner's wishes, oldest first, and the item each became.
 | 12 Dec | The theme still uses the old orange: change it to the fresh orange; fresh colours for the theme | 6.72 |
 | 12 Dec | Same padding, margins and spacing for the same kind of box; text size the same on phone and PC; neat popups; square theme boxes on the PC | 4.17 |
 | 12 Dec | A proper style guide for mobile, PC and website, like brand guidelines | 4.18 |
+| 12 Dec | Every pop-up with header, content and footer; side panels the same (reopens 4.8 and 6.63) | 4.8, 6.63 |
+| 12 Dec | Onboarding for the phone app and the PC, and first-time info boxes | 6.73 |
+| 12 Dec | What the app still needs before it goes to production | 8.6 |
+| 12 Dec | Icon alone, icon with a name, a description or a tooltip: decide which each control needs and fix it everywhere (reopens 4.3 and 4.9) | 4.9 |
+| 12 Dec | Corners follow padding: a box inside a rounded box has a smaller corner (outer corner minus the padding), everywhere | 4.17 |
+| 12 Dec | Every control shows its state clearly (rest, hover, pressed, focus, picked, disabled) in both apps and on the website | 4.10 |
+| 12 Dec | Decide where each action lives (the ⋯ action menu, a small pop-up, a pop-up or the side panel), and warn before an action that cannot be undone | 4.8 |
+| 12 Dec | On the phone, Panic two squares long on the bar instead of one square | 6.61 (done 12 Dec) |

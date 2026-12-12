@@ -3,7 +3,7 @@
 import { ScrollView } from "std-widgets.slint";
 import { Theme, Icons } from "theme.slint";
 import { TextField, Select } from "controls.slint";
-import { Icon, Chip, Card, Button, LinkButton, Heading, Caption, LabelStrong, Label, Subheading, Muted, Hint, PageTitle } from "parts.slint";
+import { Icon, Chip, Card, Button, LinkButton, Heading, Caption, LabelStrong, Label, Subheading, Muted, Hint, PageTitle, SidePanel } from "parts.slint";
 
 export struct PhoneItem {
     id: string,
@@ -373,28 +373,11 @@ component PairPanel inherits Rectangle {
     in property <string> warning;
     in-out property <bool> help-open;
     callback close();
-    border-radius: Theme.radius-l;
-    border-width: 1px;
-    border-color: Theme.accent-line;
-    background: Theme.card-raised;
-    accessible-role: groupbox;
-    accessible-label: "Add a phone";
-    VerticalLayout {
-        padding: Theme.space-5;
-        spacing: Theme.space-4;
-        HorizontalLayout {
-            Subheading {
-                text: "Add a phone";
-                vertical-alignment: center;
-                horizontal-stretch: 1;
-            }
-            Button {
-                compact: true;
-                icon: Icons.close;
-                text: "Close";
-                clicked => { root.close(); }
-            }
-        }
+    // What goes inside the side editor (plan 4.8): its frame has the header, × and footer
+    preferred-height: pair-body.preferred-height;
+    min-height: pair-body.min-height;
+    pair-body := VerticalLayout {
+        spacing: Theme.gap-row;
         Muted {
             text: "Open the " + root.app-name + " app on your phone, tap Pair, and point it at this code.";
             wrap: word-wrap;
@@ -635,24 +618,27 @@ export component PhonesScreen inherits Rectangle {
                         set-effects(id, e) => { root.set-effects(id, e); }
                     }
                 }
-                if root.pairing && root.wide: PairPanel {
-                    width: 360px;
-                    qr: root.qr;
-                    app-name: root.app-name;
-                    where: root.where;
-                    warning: root.warning;
-                    help-open <=> root.help-open;
-                    close => { root.close-pairing(); }
-                }
             }
-            if root.pairing && !root.wide: PairPanel {
-                qr: root.qr;
-                app-name: root.app-name;
-                where: root.where;
-                warning: root.warning;
-                help-open <=> root.help-open;
-                close => { root.close-pairing(); }
-            }
+        }
+    }
+    // Add a phone (plan 4.8): the side editor beside the page, like every other panel
+    if root.pairing: SidePanel {
+        width: min(420px, root.width * 0.42 < 360px ? root.width : root.width * 0.42);
+        x: root.width - self.width;
+        y: 0;
+        height: root.height;
+        kind: "Phones";
+        title: "Add a phone";
+        note: "The code works for 5 minutes";
+        footer: "done";
+        close => { root.close-pairing(); }
+        PairPanel {
+            qr: root.qr;
+            app-name: root.app-name;
+            where: root.where;
+            warning: root.warning;
+            help-open <=> root.help-open;
+            close => { root.close-pairing(); }
         }
     }
 }

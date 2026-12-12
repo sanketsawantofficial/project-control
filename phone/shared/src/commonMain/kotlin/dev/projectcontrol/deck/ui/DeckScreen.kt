@@ -1072,10 +1072,12 @@ fun Modifier.windowMargin(): Modifier = this.layout { measurable, constraints ->
 
 /**
  * A sheet that rises from the bottom over a dimmed screen: a handle, a title with Close,
- * and its own scrolling. A tap on the dimmed part closes it too.
+ * and its own scrolling. A tap on the dimmed part closes it too. Like every pop-up (plan 4.8):
+ * a header (title and Close), content that scrolls, and a footer, under a line, for the
+ * sheet's named buttons when it has any.
  */
 @Composable
-fun BottomSheet(title: String, onClose: () -> Unit, header: (@Composable () -> Unit)? = null, content: @Composable () -> Unit) {
+fun BottomSheet(title: String, onClose: () -> Unit, header: (@Composable () -> Unit)? = null, footer: (@Composable () -> Unit)? = null, content: @Composable () -> Unit) {
     val closeWords = t("Close")
     // It rises and fades in (Material 3's emphasized decelerate, 300 ms); at once with
     // Effects off
@@ -1098,7 +1100,7 @@ fun BottomSheet(title: String, onClose: () -> Unit, header: (@Composable () -> U
                 .graphicsLayer { alpha = shown.value; translationY = (1f - shown.value) * rise }
                 .widthIn(max = 640.dp)
                 .heightIn(max = tall)
-                .background(Midnight.surface2, RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp))
+                .background(Midnight.surface2, RoundedCornerShape(topStart = Radius.l, topEnd = Radius.l))
                 // Taps on the sheet itself stay on the sheet
                 .pointerInput(Unit) { detectTapGestures { } }
                 // The phone's bars only below and beside: the sheet starts low on the
@@ -1115,7 +1117,15 @@ fun BottomSheet(title: String, onClose: () -> Unit, header: (@Composable () -> U
                 ) { BasicText("✕", style = TextStyle(color = Midnight.text2, fontSize = Type.subtitle)) }
             }
             header?.invoke()
-            Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = Space.x4)) { content() }
+            Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(bottom = Space.x4)) { content() }
+            if (footer != null) {
+                Box(Modifier.fillMaxWidth().height(1.dp).background(Midnight.line2))
+                Row(
+                    Modifier.fillMaxWidth().padding(vertical = Space.x3),
+                    horizontalArrangement = Arrangement.spacedBy(Space.x2, Alignment.End),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) { footer() }
+            }
         }
     }
 }
@@ -1207,6 +1217,10 @@ fun dockFit(room: Int, always: Int, pins: Int, tools: Int): Pair<Int, Int> {
 fun dockSquare(room: Int, buttons: Int, usual: Int): Int =
     if (buttons <= 0) usual else ((room - 16 - 8 * (buttons - 1)) / buttons).coerceIn(44, usual)
 
+/** A dock button's length along the dock: `places` squares and the gaps between them (Panic: 2). */
+fun dockLength(square: androidx.compose.ui.unit.Dp, places: Float): androidx.compose.ui.unit.Dp =
+    square * places + Space.x2 * (places - 1f)
+
 /** The bar: the mic, up to two pinned keys, the dock's tools, Undo after Panic, and Panic always at the end. */
 @Composable
 private fun BottomBar(
@@ -1252,30 +1266,33 @@ private fun BottomBar(
     }
     if (head.size + pinned.size + toolButtons.size + tail.size == 0) return
     fun fitting(room: Int): List<DockButton> {
-        val (keepPins, keepTools) = dockFit(room, head.size + tail.size, pinned.size, toolButtons.size)
+        // Panic takes two places (owner, 12 Dec), so it counts twice
+        val always = (head + tail).sumOf { it.first.toInt() }
+        val (keepPins, keepTools) = dockFit(room, always, pinned.size, toolButtons.size)
         return barOrder(head + pinned.take(keepPins) + toolButtons.take(keepTools) + tail, panicLeft && !rail)
     }
-    // The dock (owner, 10 December 2026): the mic, your pins and Panic as equal squares in
+    // The dock (owner, 10 December 2026): the mic, your pins and your tools as equal squares in
     // one rounded tray, centred under the keys (on its side, at the bottom of the right edge),
-    // so the keys get the room. Panic stands out by its red, its icon and its place at the end.
+    // so the keys get the room. Panic is two squares long (owner, 12 Dec): twice as easy to hit,
+    // and it stands out by its size, its red, its icon and its place at the end.
     val usual = if (showWords) 64 else 52
     val tray = Modifier.background(Midnight.surface1, Shapes.l).padding(Space.x2)
     if (rail) {
         androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxHeight(), contentAlignment = Alignment.BottomCenter) {
             val room = maxHeight.value.toInt()
             val buttons = fitting(room)
-            val square = dockSquare(room, buttons.size, usual).dp
+            val square = dockSquare(room, buttons.sumOf { it.first.toInt() }, usual).dp
             Column(tray, verticalArrangement = Arrangement.spacedBy(Space.x2)) {
-                buttons.forEach { (_, button) -> button(Modifier.size(square)) }
+                buttons.forEach { (places, button) -> button(Modifier.size(width = square, height = dockLength(square, places))) }
             }
         }
     } else {
         androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth().padding(top = Space.x2, bottom = Space.x1), contentAlignment = Alignment.Center) {
             val room = maxWidth.value.toInt()
             val buttons = fitting(room)
-            val square = dockSquare(room, buttons.size, usual).dp
+            val square = dockSquare(room, buttons.sumOf { it.first.toInt() }, usual).dp
             Row(tray, horizontalArrangement = Arrangement.spacedBy(Space.x2)) {
-                buttons.forEach { (_, button) -> button(Modifier.size(square)) }
+                buttons.forEach { (places, button) -> button(Modifier.size(width = dockLength(square, places), height = square)) }
             }
         }
     }

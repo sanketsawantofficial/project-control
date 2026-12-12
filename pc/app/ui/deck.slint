@@ -678,10 +678,11 @@ component PhonePreview {
             }
         }
         // The dock: under the keys upright; on its side a rail down the right edge (owner,
-        // 11 Dec), each button a key's size, Panic included (plan 6.42)
+        // 11 Dec), each button a square, Panic two squares long (owner, 12 Dec)
         Rectangle {
             property <length> square: 40px;
-            property <int> count: 2 + root.bar.length;
+            // Places along the dock: the mic, the pins, and two for Panic
+            property <int> count: 3 + root.bar.length;
             x: root.sideways ? parent.width - root.pad - self.width : (parent.width - self.width) / 2;
             y: root.sideways ? root.pad : parent.height - root.pad - self.height;
             width: root.sideways ? self.square + 12px : self.count * self.square + (self.count - 1) * 6px + 12px;
@@ -693,10 +694,12 @@ component PhonePreview {
             for item[index] in root.bar.length + 2: Rectangle {
                 x: root.sideways ? 6px : 6px + index * (parent.square + 6px);
                 y: root.sideways ? 6px + index * (parent.square + 6px) : 6px;
-                width: parent.square;
-                height: parent.square;
+                property <bool> panic: index == root.bar.length + 1;
+                property <length> long: self.panic ? 2 * parent.square + 6px : parent.square;
+                width: root.sideways ? parent.square : self.long;
+                height: root.sideways ? self.long : parent.square;
                 border-radius: Theme.radius-s;
-                background: index == root.bar.length + 1 ? Theme.live : Theme.surface-3;
+                background: self.panic ? Theme.live : Theme.surface-3;
                 if index == 0: Icon { path: Icons.mic; size: 18px; color: Theme.text; }
                 if index == root.bar.length + 1: Icon { path: Icons.hide; size: 18px; color: Theme.on-solid; }
                 if index > 0 && index <= root.bar.length: Text {
@@ -3088,8 +3091,9 @@ export component DeckScreen inherits Rectangle {
                                         clicked => { root.bar-adding = true; }
                                     }
                                 }
+                                // Two squares long, as on the phone (owner, 12 Dec)
                                 Rectangle {
-                                    width: 52px;
+                                    width: 2 * 52px + Theme.space-2;
                                     border-radius: Theme.radius-m;
                                     background: Theme.live;
                                     accessible-role: text;

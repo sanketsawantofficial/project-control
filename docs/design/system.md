@@ -178,6 +178,21 @@ The KreZ mark (plan 4.12): a bold K whose arm sweeps like the top of a Z, white 
 - 18–20 px in lists and buttons, 24 px on keys.
 - The same action has the same icon everywhere. An icon alone always has a name for screen readers.
 
+## Pop-ups and panels (plan 4.8)
+
+Every pop-up and panel has the same three parts: a **header** (its title, a line of help if needed, and a × that closes it), **content** that scrolls, and a **footer** under a line with buttons named for what they do. Menus (⋯), drop-down lists and the (i) bubbles are small pop-ups: no header or footer, they close when you pick or click away.
+
+| Where | What | Frame |
+| --- | --- | --- |
+| PC | Go live?, Keep running?, Going live countdown, Pair this phone? | `Dialog` (400 wide for a question or a countdown, 460 for the rest) |
+| PC | First run (four steps) | The `Dialog` frame: steps and title in the header with ×, Back, Skip setup and the next step in the footer |
+| PC | A key, the library of actions, Add a key to the bar, Comes up by itself, Help, Panic, Add a phone | `SidePanel`, 420 wide: kind, title and × on top; Done (or Cancel and Save) at the bottom. A card inside is flat |
+| Phone | Look, a slider key, and every other sheet | `BottomSheet`: handle, title and Close; content scrolls; `footer` for named buttons |
+| Phone | Panic | `PanicSheet`: one big button and Undo |
+| Both | ⋯ menus, drop-downs, (i) | Small pop-ups |
+
+The phone's bar: the mic, pins and tools are squares; **Panic is two squares long** (owner, 12 Dec), on the phone and in the PC's pictures of it.
+
 ## Parts
 
 | Part | Rules |
