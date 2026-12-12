@@ -38,11 +38,20 @@ class PhoneOptionsTest {
 
     @Test
     fun optionsComeBackAsSaved() {
-        val all = PhoneOptions(buzz = true, upright = true, hideBars = true, screenOn = ScreenOn.Live, dim = true, barWords = true)
+        val all = PhoneOptions(buzz = true, upright = true, hideBars = true, screenOn = ScreenOn.Live, dim = true, barWords = true, theme = Theme.Light)
         assertEquals(all, decodeOptions(encodeOptions(all)))
         assertEquals(PhoneOptions(), decodeOptions(encodeOptions(PhoneOptions())))
         assertEquals(PhoneOptions(), decodeOptions(null), "nothing saved: the first choices")
         assertEquals(PhoneOptions(), decodeOptions("screen=Sometimes,unknown"), "anything unknown is ignored")
+    }
+
+    @Test
+    fun systemFollowsThePhoneAndLightOrDarkStay() {
+        assertEquals(Theme.System, PhoneOptions().theme)
+        assertTrue(dayNow(Theme.System, phoneIsDark = false))
+        assertTrue(!dayNow(Theme.System, phoneIsDark = true))
+        assertTrue(dayNow(Theme.Light, phoneIsDark = true))
+        assertTrue(!dayNow(Theme.Dark, phoneIsDark = false))
     }
 
     @Test

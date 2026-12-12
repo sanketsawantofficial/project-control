@@ -2,7 +2,7 @@
 // the check before going live are free, always.
 import { ScrollView } from "std-widgets.slint";
 import { Theme, Icons } from "theme.slint";
-import { TextField, Select, Switch, Slider } from "controls.slint";
+import { TextField, Select, Switch, Slider, Segmented } from "controls.slint";
 import { Icon, Dot, Chip, Button, LinkButton, InfoButton, TipBox, Strong, Body, Hint, Subheading, Caption, Label, PageHeading, Muted } from "parts.slint";
 
 export struct StepItem {
@@ -45,6 +45,8 @@ export struct UseChoice {
 // A look as a small picture of a window in its colours (plan 6.9)
 export struct LookCard {
     name: string,
+    // System: half this look, half the light one (plan 4.20)
+    system: bool,
     bg: color,
     side: color,
     card: color,
@@ -71,6 +73,13 @@ export struct FinerSwitch {
     name: string,
     line: string,
     on: bool,
+}
+
+// One square of Your own colour's grid (plan 4.31): its colour, hue and shade
+export struct OwnCell {
+    colour: color,
+    hue: int,
+    light: int,
 }
 
 // A product module with its big switch (plan 6.35); Core and Safety are locked on
@@ -122,6 +131,12 @@ export struct SettingsModel {
     accent-hue: float,
     // What the contrast guard did to it
     guard-note: string,
+    // The picker (plan 4.31): the real colours along the range, the one in use as #RRGGBB
+    own-colours: [color],
+    own-hex: string,
+    // The grid: nine hues across, six shades down, every one readable (plan 4.31)
+    own-grid: [OwnCell],
+    accent-light: int,
     look-on-phones: bool,
     glow: bool,
     look-cards: [LookCard],
@@ -361,6 +376,7 @@ component ModuleTile inherits Rectangle {
     background: Theme.surface-2;
     VerticalLayout {
         padding-bottom: root.card.on && root.card.finer.length > 0 ? Theme.space-2 : 0px;
+        // The trunk's top starts just under the icon (36 px, centred in the 72 px row)
         HorizontalLayout {
             height: 72px;
             padding-left: Theme.space-4;
@@ -409,14 +425,40 @@ component ModuleTile inherits Rectangle {
         if root.card.on && root.card.finer.length > 0: Rectangle {
             height: 1px;
             background: Theme.line;
+            Rectangle {
+                x: 33px;
+                y: -18px;
+                width: 1.5px;
+                height: 19px;
+                background: Theme.line-strong;
+            }
         }
         if root.card.on: VerticalLayout {
-            padding-left: 64px;
             padding-right: Theme.space-3;
-            padding-top: Theme.space-1;
-            for switch in root.card.finer: HorizontalLayout {
+            for switch[i] in root.card.finer: HorizontalLayout {
                 height: 48px;
                 spacing: Theme.space-3;
+                // The tree (plan 4.25): a thin line down from the module's icon, a short
+                // branch to each part; the last part's line stops at its branch.
+                // Decoration only: screen readers hear "OBS Studio, part of Streaming"
+                Rectangle {
+                    width: 52px;
+                    accessible-role: none;
+                    Rectangle {
+                        x: 33px;
+                        y: 0;
+                        width: 1.5px;
+                        height: i == root.card.finer.length - 1 ? parent.height / 2 : parent.height;
+                        background: Theme.line-strong;
+                    }
+                    Rectangle {
+                        x: 33px;
+                        y: parent.height / 2;
+                        width: 14px;
+                        height: 1.5px;
+                        background: Theme.line-strong;
+                    }
+                }
                 VerticalLayout {
                     alignment: center;
                     horizontal-stretch: 1;
@@ -434,7 +476,7 @@ component ModuleTile inherits Rectangle {
                 }
                 Switch {
                     y: (parent.height - self.height) / 2;
-                    label: switch.name;
+                    label: switch.name + ", part of " + root.card.name;
                     on: switch.on;
                     toggled(on) => { root.finer-toggled(switch.id, on); }
                 }
@@ -446,6 +488,8 @@ component ModuleTile inherits Rectangle {
 // A look as a small window in its own colours; the picked one ringed with a tick (plan 6.9)
 component LookTile inherits Rectangle {
     in property <LookCard> look;
+    // The light look, for System's right half
+    in property <LookCard> day;
     in property <bool> picked;
     callback pick();
     // A square (owner, 12 Dec): the grid sets the width, the height follows
@@ -487,6 +531,25 @@ component LookTile inherits Rectangle {
             Rectangle { x: 8px; y: 20px; width: 64%; height: 4px; border-radius: self.height / 2; background: root.look.muted; }
             Rectangle { x: 8px; y: 30px; width: 22%; height: 8px; border-radius: Theme.radius-xs; background: Theme.accent; }
         }
+        // System: the right half in the light look, split down the middle
+        if root.look.system: Rectangle {
+            x: parent.width / 2;
+            width: parent.width / 2;
+            height: parent.height;
+            clip: true;
+            background: root.day.bg;
+            Rectangle {
+                x: parent.width * 2 * 0.26 + 8px - parent.width;
+                y: 10px;
+                width: parent.width * 2 * 0.74 - 16px;
+                height: parent.height - 20px;
+                border-radius: Theme.radius-xs;
+                background: root.day.card;
+                Rectangle { x: 8px; y: 9px; width: 46%; height: 5px; border-radius: Theme.radius-xs; background: root.day.text; }
+                Rectangle { x: 8px; y: 20px; width: 64%; height: 4px; border-radius: self.height / 2; background: root.day.muted; }
+                Rectangle { x: 8px; y: 30px; width: 22%; height: 8px; border-radius: Theme.radius-xs; background: Theme.accent; }
+            }
+        }
     }
     HorizontalLayout {
         x: 12px;
@@ -513,6 +576,148 @@ component LookTile inherits Rectangle {
     touch := TouchArea {
         mouse-cursor: pointer;
         clicked => { root.pick(); }
+    }
+}
+
+// Your own colour (plan 4.31): a strip of the real colours it can be (red and green are
+// kept for live and on), a fine slider under it, the code to type or paste, and a preview
+// of a button and a link in it. The contrast guard's change is said plainly.
+component OwnColour inherits VerticalLayout {
+    in property <SettingsModel> model;
+    callback set-hue(float);
+    callback set-hex(string);
+    callback set-shade(int, int);
+    // Grid first, like the colour pickers people know; Spectrum for the fine slider
+    property <int> way: 0;
+    padding-top: Theme.space-3;
+    padding-bottom: Theme.space-3;
+    spacing: Theme.space-3;
+    HorizontalLayout {
+        spacing: Theme.space-3;
+        Text {
+            text: "Your own colour";
+            color: Theme.text;
+            font-weight: 600;
+            vertical-alignment: center;
+            horizontal-stretch: 1;
+        }
+        Segmented {
+            width: 220px;
+            label: "How to pick";
+            choices: ["Grid", "Spectrum"];
+            picked: root.way;
+            pick(i) => { root.way = i; }
+        }
+    }
+    // The grid: hues across, shades down; the one in use ringed with a tick
+    if root.way == 0: VerticalLayout {
+        spacing: Theme.space-1;
+        for row in 6: HorizontalLayout {
+            height: 32px;
+            spacing: Theme.space-1;
+            for column in 9: Rectangle {
+                property <OwnCell> cell: root.model.own-grid[row * 9 + column];
+                property <bool> here: self.cell.hue == round(root.model.accent-hue) && (self.cell.light == root.model.accent-light || (root.model.accent-light == 0 && row == 0));
+                horizontal-stretch: 1;
+                border-radius: Theme.radius-xs;
+                background: self.cell.colour;
+                border-width: self.here ? 2px : 0px;
+                border-color: Theme.text;
+                accessible-role: button;
+                accessible-label: "Colour, column " + (column + 1) + ", shade " + (row + 1) + (self.here ? ", in use" : "");
+                accessible-action-default => { root.set-shade(self.cell.hue, self.cell.light); }
+                if self.here: Icon {
+                    path: Icons.check;
+                    size: 14px;
+                    color: Theme.on-solid;
+                    stroke: 2.4px;
+                }
+                TouchArea {
+                    mouse-cursor: pointer;
+                    clicked => { root.set-shade(parent.cell.hue, parent.cell.light); }
+                }
+            }
+        }
+    }
+    // The strip: each part a colour; click one to take it
+    if root.way == 1: HorizontalLayout {
+        height: 36px;
+        spacing: Theme.space-1;
+        for colour[i] in root.model.own-colours: Rectangle {
+            horizontal-stretch: 1;
+            border-radius: i == 0 || i == root.model.own-colours.length - 1 ? Theme.radius-s : Theme.radius-xs;
+            background: colour;
+            accessible-role: button;
+            accessible-label: "Colour " + (i + 1) + " of " + root.model.own-colours.length;
+            accessible-action-default => { root.set-hue(175 + i * 160 / (root.model.own-colours.length - 1)); }
+            property <bool> near: abs(root.model.accent-hue - (175 + i * 160 / (root.model.own-colours.length - 1))) < 80 / (root.model.own-colours.length - 1);
+            border-width: self.near ? 2px : 0px;
+            border-color: Theme.text;
+            if self.near: Icon {
+                path: Icons.check;
+                size: 16px;
+                color: Theme.on-solid;
+                stroke: 2.4px;
+            }
+            TouchArea {
+                mouse-cursor: pointer;
+                clicked => { root.set-hue(175 + i * 160 / (root.model.own-colours.length - 1)); }
+            }
+        }
+    }
+    if root.way == 1: Slider {
+        minimum: 175;
+        maximum: 335;
+        value: root.model.accent-hue;
+        accessible-label: "Your own colour, fine";
+        released(hue) => { root.set-hue(hue); }
+    }
+    HorizontalLayout {
+        spacing: Theme.space-3;
+        alignment: start;
+        // The swatch and a button and a link in it
+        Rectangle {
+            width: 40px;
+            height: 40px;
+            border-radius: Theme.radius-s;
+            background: Theme.accent;
+            border-width: 1px;
+            border-color: Theme.line-2;
+        }
+        hex := TextField {
+            width: 120px;
+            text: root.model.own-hex;
+            label: "Colour code: six letters and numbers";
+            accepted(text) => { root.set-hex(text); }
+        }
+        Button {
+            text: "Use code";
+            compact: true;
+            description: "Takes the colour code typed in the box";
+            clicked => { root.set-hex(hex.text); }
+        }
+        Rectangle { width: Theme.space-3; }
+        VerticalLayout {
+            alignment: center;
+            Button {
+                kind: "primary";
+                compact: true;
+                text: "Button";
+                description: "How a main button looks in this colour";
+            }
+        }
+        VerticalLayout {
+            alignment: center;
+            Text {
+                text: "A link";
+                color: Theme.link;
+                font-weight: 600;
+            }
+        }
+    }
+    Hint {
+        text: root.model.guard-note;
+        wrap: word-wrap;
     }
 }
 
@@ -838,6 +1043,8 @@ export component SettingsScreen inherits Rectangle {
     callback set-contrast(string);
     callback set-key-style(string);
     callback set-accent-hue(float);
+    callback set-accent-hex(string);
+    callback set-accent-shade(int, int);
     callback set-look-on-phones(bool);
     callback set-glow(bool);
     callback set-text-size(int);
@@ -1803,6 +2010,8 @@ export component SettingsScreen inherits Rectangle {
                         y: floor(index / looks.across) * (looks.tile + Theme.gap-row);
                         width: looks.tile;
                         look: look;
+                        // The light look is the third card: System, AMOLED Black, Light, Dark
+                        day: root.model.look-cards[2];
                         picked: look.name == root.model.look;
                         pick => { root.set-look(look.name); }
                     }
@@ -1830,17 +2039,11 @@ export component SettingsScreen inherits Rectangle {
                     }
                 }
                 if root.model.accent == "Your own": Line { }
-                if root.model.accent == "Your own": Row {
-                    label: "Your own colour";
-                    hint: root.model.guard-note;
-                    Slider {
-                        width: 160px;
-                        minimum: 175;
-                        maximum: 335;
-                        value: root.model.accent-hue;
-                        accessible-label: "Your own colour";
-                        released(hue) => { root.set-accent-hue(hue); }
-                    }
+                if root.model.accent == "Your own": OwnColour {
+                    model: root.model;
+                    set-hue(hue) => { root.set-accent-hue(hue); }
+                    set-hex(text) => { root.set-accent-hex(text); }
+                    set-shade(hue, light) => { root.set-accent-shade(hue, light); }
                 }
                 Line { }
                 Row {

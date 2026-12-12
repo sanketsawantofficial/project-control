@@ -498,6 +498,7 @@ fn deck_model(view: &View, desk: &mut Desk) -> DeckModel {
         keys: model(tiles),
         editing: desk.editor.is_some(),
         changed: desk.editor.as_ref().is_some_and(Editor::changed),
+        can_undo: desk.editor.as_ref().is_some_and(Editor::can_undo),
         selected: selected.map(|index| index as i32).unwrap_or(-1),
         picked: model({
             let picked = desk
@@ -764,10 +765,12 @@ fn edit(window: &AppWindow, whole: bool, change: impl FnOnce(&mut Editor) -> Res
         let mut desk = desk.borrow_mut();
         let desk = &mut *desk;
         if let Some(editor) = desk.editor.as_mut() {
+            let before = editor.mark();
             let mut problems = match change(editor) {
                 Ok(()) => Vec::new(),
                 Err(problem) => vec![problem],
             };
+            editor.keep_for_undo(before);
             problems.extend(editor.take_note());
             desk.problems = problems;
         }
@@ -1158,23 +1161,32 @@ fn settings_model(view: &View) -> SettingsModel {
             crate::looks::look(&settings.look).name.into()
         },
         glow: settings.glow,
-        accent: crate::looks::accent_for(&settings.accent, settings.accent_hue)
-            .0
-            .name
-            .into(),
+        accent: crate::looks::accent_for(
+            &settings.accent,
+            settings.accent_hue,
+            settings.accent_light,
+        )
+        .0
+        .name
+        .into(),
         contrast: crate::looks::contrast_words(&settings.contrast).into(),
         key_style: crate::looks::key_style_words(&settings.key_style).into(),
         look_on_phones: settings.look_on_phones,
         windows_bar: settings.windows_bar,
-        // AMOLED, Light and Dark only (owner, 11 Dec)
+        // System first (plan 4.20), then AMOLED, Light and Dark (owner, 11 Dec)
         look_cards: model({
             let rgb = |c: crate::looks::Rgb| slint::Color::from_argb_encoded(0xFF00_0000 | c);
-            crate::looks::SHOWN_LOOKS
-                .iter()
+            std::iter::once("system")
+                .chain(crate::looks::SHOWN_LOOKS)
                 .map(|id| {
-                    let look = crate::looks::look(id);
+                    let look = crate::looks::resolve(id, false);
                     LookCard {
-                        name: look.name.into(),
+                        name: if id == "system" {
+                            "System".into()
+                        } else {
+                            look.name.into()
+                        },
+                        system: id == "system",
                         bg: rgb(look.bg),
                         side: rgb(look.sidebar.0),
                         card: rgb(look.card.0),
@@ -1207,9 +1219,13 @@ fn settings_model(view: &View) -> SettingsModel {
         ),
         me_tint: slint::Color::from_argb_encoded(
             0xFF00_0000
-                | crate::looks::accent_for(&settings.accent, settings.accent_hue)
-                    .0
-                    .accent,
+                | crate::looks::accent_for(
+                    &settings.accent,
+                    settings.accent_hue,
+                    settings.accent_light,
+                )
+                .0
+                .accent,
         ),
         text_size: i32::from(settings.text_size),
         modules: model(module_cards(settings)),
@@ -1224,12 +1240,56 @@ fn settings_model(view: &View) -> SettingsModel {
         show_games: deck_core::modules::shows(settings, "games"),
         show_shortcuts: deck_core::modules::shows(settings, "shortcuts"),
         accent_hue: f32::from(settings.accent_hue),
-        guard_note: if crate::looks::accent_for(&settings.accent, settings.accent_hue).1 {
-            "The guard darkened your accent a few steps, so white words on it stay readable"
+        guard_note: if crate::looks::accent_for(
+            &settings.accent,
+            settings.accent_hue,
+            settings.accent_light,
+        )
+        .1
+        {
+            "Made a little darker so white words on it stay readable"
         } else {
             "White words on it are readable"
         }
         .into(),
+        own_colours: model(
+            (0..9)
+                .map(|i| {
+                    slint::Color::from_argb_encoded(
+                        0xFF00_0000
+                            | crate::looks::own_accent(175.0 + f64::from(i) * 20.0)
+                                .0
+                                .accent,
+                    )
+                })
+                .collect(),
+        ),
+        own_hex: format!(
+            "#{:06X}",
+            crate::looks::own_accent_at(f64::from(settings.accent_hue), settings.accent_light)
+                .0
+                .accent
+        )
+        .into(),
+        own_grid: model(
+            (0..6)
+                .flat_map(|row| {
+                    (0..9).map(move |column| {
+                        let hue = 175 + column * 20;
+                        let light = crate::looks::own_shades(f64::from(hue))[row];
+                        OwnCell {
+                            colour: slint::Color::from_argb_encoded(
+                                0xFF00_0000
+                                    | crate::looks::own_accent_at(f64::from(hue), light).0.accent,
+                            ),
+                            hue,
+                            light: i32::from(light),
+                        }
+                    })
+                })
+                .collect(),
+        ),
+        accent_light: i32::from(settings.accent_light),
         looks: model(
             crate::looks::LOOKS
                 .iter()
@@ -2323,8 +2383,38 @@ fn connect_settings(window: &AppWindow, engine: &Engine) {
         let hue = hue.round().clamp(175.0, 335.0) as u16;
         change_setting(&doing, |s| {
             s.accent_hue = hue;
+            s.accent_light = 0;
             Ok(())
         })
+    });
+    let doing = engine.clone();
+    window.on_set_accent_shade(move |hue, light| {
+        change_setting(&doing, |s| {
+            s.accent_hue = u16::try_from(hue.clamp(175, 335)).unwrap_or(260);
+            s.accent_light = u8::try_from(light.clamp(10, 80)).unwrap_or(0);
+            Ok(())
+        });
+    });
+    let doing = engine.clone();
+    window.on_set_accent_hex(move |text| {
+        let Some((hue, moved)) = crate::looks::hue_from_hex(&text) else {
+            doing.tell(
+                false,
+                "That isn't a colour code. Type six letters and numbers, like #3B82F6",
+            );
+            return;
+        };
+        change_setting(&doing, |s| {
+            s.accent_hue = hue;
+            s.accent_light = 0;
+            Ok(())
+        });
+        if moved {
+            doing.tell(
+                true,
+                "Red and green are kept for live and on, so this is the nearest colour",
+            );
+        }
     });
     let doing = engine.clone();
     window.on_set_effects(move |words| {
@@ -3338,6 +3428,16 @@ fn connect_deck(window: &AppWindow, engine: &Engine) {
         }
     });
     window.on_remove_key(on(|window| edit(window, true, Editor::remove_key)));
+    window.on_undo_edit(on(|window| {
+        DESK.with(|desk| {
+            let mut desk = desk.borrow_mut();
+            let desk = &mut *desk;
+            if let Some(editor) = desk.editor.as_mut() {
+                desk.problems = editor.undo().err().into_iter().collect();
+            }
+        });
+        redraw_deck(window, true);
+    }));
     window.on_add_page(on(|window| edit(window, true, Editor::add_page)));
     let weak = window.as_weak();
     window.on_rename_page(move |name| {
@@ -3533,7 +3633,8 @@ pub fn paint(theme: &Theme, settings: &deck_core::deck::Settings) {
         &settings.contrast,
     );
     theme.set_glow(settings.glow);
-    let (accent, _) = crate::looks::accent_for(&settings.accent, settings.accent_hue);
+    let (accent, _) =
+        crate::looks::accent_for(&settings.accent, settings.accent_hue, settings.accent_light);
     let rgb = |c: Rgb| slint::Color::from_argb_encoded(0xFF00_0000 | c);
     theme.set_key_style(settings.key_style.as_str().into());
     theme.set_text_scale(f32::from(settings.text_size) / 100.0);

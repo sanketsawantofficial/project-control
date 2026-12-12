@@ -139,7 +139,7 @@ fun PlanPage(
                 BasicText(
                     if (left > 0) leftWords(left) else t("Over by") + " " + leftWords(left).removePrefix("Over by "),
                     modifier = Modifier.semantics { contentDescription = leftWords(left) },
-                    style = TextStyle(color = if (left > 0) Midnight.text else Midnight.liveText, fontSize = Type.display, fontWeight = FontWeight.Bold),
+                    style = TextStyle(fontFamily = AppFonts.sans, color = if (left > 0) Midnight.text else Midnight.liveText, fontSize = Type.display, fontWeight = FontWeight.Bold),
                 )
                 plan.getOrNull(run.index + 1)?.let { following ->
                     BasicText(t("Next") + ": " + following.name + (following.scene?.let { " → $it" } ?: ""), style = TextRole.muted)
@@ -196,7 +196,7 @@ private fun PartRow(part: Part, scenes: List<String>, onChange: (Part) -> Unit, 
 private fun PlanButton(words: String, main: Boolean, modifier: Modifier, onClick: () -> Unit) {
     BasicText(
         words,
-        style = TextStyle(color = if (main) Midnight.bg else Midnight.text, fontSize = Type.bodyL, fontWeight = FontWeight.Medium),
+        style = TextStyle(fontFamily = AppFonts.sans, color = if (main) Midnight.bg else Midnight.text, fontSize = Type.bodyL, fontWeight = FontWeight.Medium),
         modifier = modifier
             .heightIn(min = 44.dp)
             .background(if (main) Midnight.accent else Midnight.surface3, Shapes.s)

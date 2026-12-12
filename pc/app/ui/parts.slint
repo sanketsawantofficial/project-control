@@ -85,13 +85,48 @@ export component Icon {
     }
 }
 
+// A keyboard shortcut as key caps (plan 4.22): Ctrl and F as two small caps, never typed
+// into the words. Decoration for screen readers: the part that shows it says it once.
+export component KeyCaps inherits HorizontalLayout {
+    in property <[string]> keys;
+    spacing: Theme.space-1;
+    alignment: start;
+    for key in root.keys: Rectangle {
+        y: (parent.height - self.height) / 2;
+        width: max(20px, cap.preferred-width + 10px);
+        height: 20px;
+        border-radius: Theme.radius-xs;
+        background: Theme.surface-2;
+        border-width: 1px;
+        border-color: Theme.line-2;
+        accessible-role: none;
+        Rectangle {
+            y: parent.height - 2px;
+            height: 1px;
+            background: Theme.line-strong;
+            opacity: 0.4;
+        }
+        cap := Text {
+            text: key;
+            font-family: Theme.mono;
+            font-size: Theme.type-caption;
+            color: Theme.text-2;
+            vertical-alignment: center;
+            horizontal-alignment: center;
+        }
+    }
+}
+
 // A tooltip's box (plan 4.9): a raised card with a short plain line, wrapped past 280 px.
 // Shown by Slint's own Tooltip after a short hover, never over the thing it explains.
 export component TipBox inherits Rectangle {
     in property <string> text;
+    // Its shortcut as key caps after the words (plan 4.22)
+    in property <[string]> keys;
+    property <length> caps-width: root.keys.length == 0 ? 0px : caps.preferred-width + 8px;
     // Slint sizes its own tooltip box from these; left to the hidden one-line measure, a
     // long tip drew an empty grey bar behind it (plan 6.17)
-    property <length> tip-width: min(280px, measure.preferred-width + 20px);
+    property <length> tip-width: min(280px, measure.preferred-width + 20px + root.caps-width);
     property <length> tip-height: tip-text.preferred-height + 14px;
     width: tip-width;
     height: tip-height;
@@ -109,9 +144,15 @@ export component TipBox inherits Rectangle {
         text: root.text;
         font-size: Theme.type-label;
     }
+    caps := KeyCaps {
+        x: parent.width - 10px - self.preferred-width;
+        height: parent.height;
+        visible: root.keys.length > 0;
+        keys: root.keys;
+    }
     tip-text := Text {
         x: 10px;
-        width: parent.width - 20px;
+        width: parent.width - 20px - root.caps-width;
         text: root.text;
         font-size: Theme.type-label;
         color: Theme.text;
@@ -281,6 +322,8 @@ export component Button {
     in property <bool> enabled: true;
     // For screen readers: more than the label says ("Ctrl+Alt+P works without the window")
     in property <string> description;
+    // Its shortcut, shown as key caps in the tooltip (plan 4.22)
+    in property <[string]> shortcut;
     in property <bool> compact;
     callback clicked;
     property <bool> keyboard;
@@ -340,7 +383,10 @@ export component Button {
     }
     // What the button does, in a line, when the mouse rests on it (plan 4.9)
     if root.description != "": Tooltip {
-        TipBox { text: root.description; }
+        TipBox {
+            text: root.description;
+            keys: root.shortcut;
+        }
     }
     focus := FocusScope {
         enabled: root.enabled;
@@ -707,34 +753,31 @@ export component Dialog inherits Rectangle {
         TouchArea { }
         box := VerticalLayout {
             spacing: 0px;
-            HorizontalLayout {
+            // The header (plan 4.33): the title and × on one line, centred on each other; the
+            // note under the title; the same inset as the body on the left, the × tucked in
+            // by its own padding on the right
+            VerticalLayout {
                 padding-left: Theme.pad-panel;
-                padding-right: Theme.space-3;
-                padding-top: Theme.space-4;
+                padding-right: root.closable ? Theme.space-3 : Theme.pad-panel;
+                padding-top: root.closable ? Theme.space-3 : Theme.space-5;
                 padding-bottom: Theme.space-4;
-                spacing: Theme.gap-inline;
-                VerticalLayout {
-                    horizontal-stretch: 1;
-                    alignment: center;
-                    spacing: Theme.space-1;
-                    Text {
+                spacing: Theme.space-1;
+                HorizontalLayout {
+                    spacing: Theme.gap-inline;
+                    Subheading {
+                        horizontal-stretch: 1;
                         text: root.title;
-                        font-size: Theme.type-title-s;
-                        font-weight: 600;
-                        color: Theme.text;
                         wrap: word-wrap;
+                        vertical-alignment: center;
                     }
-                    if root.note != "": Hint {
-                        text: root.note;
-                        wrap: word-wrap;
-                    }
-                }
-                if root.closable: VerticalLayout {
-                    alignment: start;
-                    CloseButton {
+                    if root.closable: CloseButton {
                         what: root.title;
                         clicked => { root.close(); }
                     }
+                }
+                if root.note != "": Hint {
+                    text: root.note;
+                    wrap: word-wrap;
                 }
             }
             Rectangle {
@@ -1134,8 +1177,9 @@ export component SidePanel inherits Rectangle {
                     if root.remove-question != "": Button {
                         compact: true;
                         text: "Remove";
-                        description: root.remove-question;
-                        clicked => { root.asking = true; }
+                        // At once (plan 4.32): Undo (Ctrl+Z) on the page puts it back
+                        description: "Removes it now. Undo (Ctrl+Z) puts it back";
+                        clicked => { root.remove(); }
                     }
                     Rectangle { }
                     Button {
@@ -1149,7 +1193,8 @@ export component SidePanel inherits Rectangle {
                         kind: "primary";
                         text: "Save";
                         icon: Icons.check;
-                        description: "Saves the whole deck and sends it to every phone (Ctrl+S)";
+                        description: "Saves the whole deck and sends it to every phone";
+                        shortcut: ["Ctrl", "S"];
                         clicked => { root.save(); }
                     }
                 }
@@ -1251,7 +1296,10 @@ export component HelpButton inherits Rectangle {
         clicked => { PageHelp.open(); }
     }
     Tooltip {
-        TipBox { text: "Help for this page (F1)"; }
+        TipBox {
+            text: "Help for this page";
+            keys: ["F1"];
+        }
     }
     focus := FocusScope {
         focus-on-click: false;

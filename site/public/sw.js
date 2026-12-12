@@ -6,7 +6,7 @@ var STORE = 'krez-site-v1';
 
 self.addEventListener('install', function (event) {
   event.waitUntil(caches.open(STORE).then(function (cache) {
-    return cache.addAll(['./', 'index.html', 'site.css', 'site.js', 'logo.svg', 'icon-192.png']);
+    return cache.addAll(['./', 'index.html', 'site.css', 'site.js', 'theme.js', 'design.css', 'logo.svg', 'icon-192.png']);
   }).then(function () { return self.skipWaiting(); }));
 });
 

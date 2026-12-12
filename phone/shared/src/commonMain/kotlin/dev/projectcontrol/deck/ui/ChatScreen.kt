@@ -160,7 +160,7 @@ private fun Line(line: ChatLine) {
         BasicText(
             chatTag(line.platform),
             modifier = Modifier.padding(top = Space.x1).background(Midnight.surface2, RoundedCornerShape(4.dp)).padding(horizontal = Space.x1, vertical = 1.dp),
-            style = TextStyle(color = Midnight.text2, fontSize = Type.caption),
+            style = TextStyle(fontFamily = AppFonts.sans, color = Midnight.text2, fontSize = Type.caption),
         )
         BasicText(
             androidx.compose.ui.text.buildAnnotatedString {
@@ -170,7 +170,7 @@ private fun Line(line: ChatLine) {
                 append(line.text)
             },
             modifier = Modifier.weight(1f),
-            style = TextStyle(color = Midnight.text, fontSize = Type.bodyL, lineHeight = 22.sp),
+            style = TextStyle(fontFamily = AppFonts.sans, color = Midnight.text, fontSize = Type.bodyL, lineHeight = 22.sp),
         )
     }
 }
@@ -179,7 +179,7 @@ private fun Line(line: ChatLine) {
 private fun Pill(words: String, chosen: Boolean, onClick: () -> Unit) {
     BasicText(
         words,
-        style = TextStyle(color = if (chosen) Midnight.bg else Midnight.text, fontSize = Type.body, fontWeight = FontWeight.Medium),
+        style = TextStyle(fontFamily = AppFonts.sans, color = if (chosen) Midnight.bg else Midnight.text, fontSize = Type.body, fontWeight = FontWeight.Medium),
         modifier = Modifier
             .background(if (chosen) Midnight.accent else Midnight.surface3, RoundedCornerShape(20.dp))
             .clickable(role = Role.Button, onClick = onClick)

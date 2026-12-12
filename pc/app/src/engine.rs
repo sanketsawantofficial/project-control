@@ -1118,9 +1118,10 @@ impl Engine {
     /// A ready-made picture (plan 6.26) in the accent colour, kept like a picked one.
     pub fn ready_picture(&self, id: &str) -> Result<String, String> {
         let settings = self.snapshot().settings;
-        let colour = crate::looks::accent_for(&settings.accent, settings.accent_hue)
-            .0
-            .accent;
+        let colour =
+            crate::looks::accent_for(&settings.accent, settings.accent_hue, settings.accent_light)
+                .0
+                .accent;
         let (width, height, rgba) = deck_core::pictures::ready_made_pixels(id, colour)
             .ok_or("That picture isn't one of ours")?;
         deck_core::pictures::add_pixels(self.folder(), width, height, rgba)

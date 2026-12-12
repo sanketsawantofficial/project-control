@@ -31,12 +31,25 @@ object Midnight {
     var keyStyle by mutableStateOf("soft")
     /** The PC's Settings › Look › Background glow: a soft accent light behind the deck. */
     var glow by mutableStateOf(true)
+    /** Light (plan 4.20): the phone's System, Light or Dark choice in Settings › Screen.
+     *  Light keeps the PC's accent and key style but always uses the Light surfaces. */
+    var day by mutableStateOf(false)
+        private set
+    private var lastLook: JsonObject? = null
+
+    /** Light or dark now, keeping the PC's look as last sent. */
+    fun useDay(on: Boolean) {
+        if (day == on) return
+        day = on
+        follow(lastLook)
+    }
 
     /**
      * The PC's look (the deck message's `look`): its accent and link, already through the
      * PC's contrast guard, and its contrast. Null puts the phone's own look back.
      */
     fun follow(look: JsonObject?) {
+        lastLook = look
         val accentSent = look?.let { colour(it["accent"]) }
         val linkSent = look?.let { colour(it["link"]) }
         val contrast = (look?.get("contrast") as? JsonPrimitive)?.contentOrNull ?: "normal"
@@ -46,12 +59,12 @@ object Midnight {
         }
         glow = (look?.get("glow") as? JsonPrimitive)?.contentOrNull != "false"
         accent = accentSent ?: MidnightBase.accent
-        link = linkSent ?: MidnightBase.link
+        link = if (day) readableOn(accent, PhoneDay.bg) else linkSent ?: MidnightBase.link
         // A dark look's surfaces, all or none: a half-sent set falls back to the phone's own
         val sent = look?.get("surfaces") as? JsonObject
         val names = listOf("bg", "surface1", "surface2", "surface3", "line2", "text", "text2", "text3")
         val got = names.map { colour(sent?.get(it)) }
-        val set = if (got.all { it != null }) got.map { it!! } else null
+        val set = if (day) PhoneDay.all else if (got.all { it != null }) got.map { it!! } else null
         bg = set?.get(0) ?: PhoneLook.bg
         surface1 = set?.get(1) ?: PhoneLook.surface1
         surface2 = set?.get(2) ?: PhoneLook.surface2
@@ -88,11 +101,28 @@ object Midnight {
     /** Dims the screen under a sheet */
     val scrim = Color(0x99000000)
     val live = Color(0xFFE5484D)
-    val liveText = Color(0xFFFF9B96)
-    val liveLine = Color(0xFF64233A)
+    val liveText: Color get() = if (day) PhoneDay.liveText else MidnightBase.liveText
+    val liveLine: Color get() = if (day) PhoneDay.liveLine else MidnightBase.liveLine
     val ok = Color(0xFF33C08A)
-    val okText = Color(0xFF74E3B2)
-    val okLine = Color(0xFF1D5840)
+    val okText: Color get() = if (day) PhoneDay.okText else MidnightBase.okText
+    val okLine: Color get() = if (day) PhoneDay.okLine else MidnightBase.okLine
+
+    /** The colour darkened until it reads 7 to 1 on this background, as the PC does for
+     *  links on its Light look (looks.rs, link_for). */
+    fun readableOn(colour: Color, background: Color): Color {
+        var t = 0f
+        var out = colour
+        while (contrast(out, background) < 7f && t < 1f) {
+            t += 0.05f
+            out = lerp(colour, Color.Black, t)
+        }
+        return out
+    }
+
+    fun contrast(a: Color, b: Color): Float {
+        val (hi, lo) = listOf(a.luminance(), b.luminance()).sortedDescending()
+        return (hi + 0.05f) / (lo + 0.05f)
+    }
 }
 
 /** Midnight's values (design.css): the accent and link the phone starts with. */
@@ -107,4 +137,8 @@ object MidnightBase {
     val text3 = Color(0xFF918BA8)
     val accent = Color(0xFFF7931E)
     val link = Color(0xFFFFB870)
+    val liveText = Color(0xFFFF9B96)
+    val liveLine = Color(0xFF64233A)
+    val okText = Color(0xFF74E3B2)
+    val okLine = Color(0xFF1D5840)
 }

@@ -864,6 +864,9 @@ pub struct Settings {
     pub contrast: String,
     /// The hue of "Your own" accent (accent "custom"), in degrees.
     pub accent_hue: u16,
+    /// Its shade from the grid (plan 4.31), as a lightness percentage; 0 for the first
+    /// choice, the lightest that white words read on.
+    pub accent_light: u8,
     /// How keys are drawn (plan 4.5): "soft" (a gentle fall of their colour, the default),
     /// "solid" (one flat tone) or "outline" (a thin line on the background).
     pub key_style: String,
@@ -1012,6 +1015,7 @@ impl Default for Settings {
             accent: "orange".into(),
             contrast: "normal".into(),
             accent_hue: 260,
+            accent_light: 0,
             key_style: "soft".into(),
             sidebar_folded: false,
             deck_panels: DEFAULT_DECK_PANELS
@@ -1192,6 +1196,9 @@ impl Settings {
         }
         if self.panels_below {
             data.insert("panelsBelow".into(), json!(true));
+        }
+        if self.accent_light != 0 {
+            data.insert("accentLight".into(), json!(self.accent_light));
         }
         if self.accent_hue != 260 {
             data.insert("accentHue".into(), json!(self.accent_hue));
@@ -1574,6 +1581,11 @@ pub fn parse(data: &Value) -> Result<Parsed, SettingsError> {
             .and_then(Value::as_u64)
             .filter(|hue| (175..=335).contains(hue))
             .unwrap_or(260) as u16,
+        accent_light: data
+            .get("accentLight")
+            .and_then(Value::as_u64)
+            .filter(|light| (10..=80).contains(light))
+            .unwrap_or(0) as u8,
         effects: match data.get("effects").and_then(Value::as_str) {
             Some(choice @ ("full" | "light")) => choice.to_string(),
             _ => "auto".to_string(),

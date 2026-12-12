@@ -15,3 +15,15 @@ object PhoneLook {
     val text2 = Color(0xFFA1A1A8)
     val text3 = Color(0xFF8E8E96)
 }
+
+/** The Light look's surfaces and words, the PC's Light (looks.rs, daylight), in follow()'s order. */
+object PhoneDay {
+    val all = listOf(Color(0xFFF2F2F7), Color(0xFFFFFFFF), Color(0xFFF0F0F5), Color(0xFFE5E5EA), Color(0xFFD4D4DC), Color(0xFF1C1C1E), Color(0xFF48484E), Color(0xFF66666C))
+    val bg: Color get() = all[0]
+    /** The PC's Light status words (live, on) and soft lines for them */
+    private val status = listOf(Color(0xFFB42A30), Color(0xFFF0C2C4), Color(0xFF1F7A4D), Color(0xFFB5DEC8))
+    val liveText: Color get() = status[0]
+    val liveLine: Color get() = status[1]
+    val okText: Color get() = status[2]
+    val okLine: Color get() = status[3]
+}

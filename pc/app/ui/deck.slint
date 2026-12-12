@@ -133,6 +133,8 @@ export struct DeckModel {
     keys: [KeyTile],
     editing: bool,
     changed: bool,
+    // Edit deck can step back (plans 6.84 and 4.32)
+    can-undo: bool,
     // -1: no key picked
     selected: int,
     // The picked key's id and its step shown: the editor's boxes refresh when these change
@@ -1899,6 +1901,7 @@ component Library inherits Card {
             horizontal-stretch: 1;
             placeholder-text: "Find an action";
             label: "Find an action";
+            search: true;
             edited(text) => { root.search(text); }
             init => { self.focus(); }
         }
@@ -2294,6 +2297,7 @@ export component DeckScreen inherits Rectangle {
     in property <bool> shot-auto;
     in property <int> shot-drag-to: -1;
     callback remove-key();
+    callback undo-edit();
     callback add-page();
     callback rename-page(string);
     callback set-page-icon(string);
@@ -2350,6 +2354,10 @@ export component DeckScreen inherits Rectangle {
                 return accept;
             }
             // Copy and paste keys (plan 6.71); a box being typed in keeps its own
+            if (root.model.editing && event.modifiers.control && (event.text == "z" || event.text == "Z")) {
+                if (root.model.can-undo) { root.undo-edit(); }
+                return accept;
+            }
             if (root.model.editing && event.modifiers.control && (event.text == "c" || event.text == "C")) {
                 root.keys-copy();
                 return accept;
@@ -2399,8 +2407,11 @@ export component DeckScreen inherits Rectangle {
                     alignment: center;
                     find-field := TextField {
                         width: 240px;
-                        placeholder-text: "Find a key (Ctrl+F)";
-                        label: "Find a key";
+                        placeholder-text: "Find a key";
+                        label: "Find a key, Ctrl+F";
+                        search: true;
+                        shortcut: ["Ctrl", "F"];
+                        matched: root.model.found.length == 0 ? "Nothing matches" : root.model.found.length == 1 ? "1 key" : root.model.found.length + " keys";
                         edited(text) => { root.find(text); }
                     }
                 }
@@ -2411,6 +2422,17 @@ export component DeckScreen inherits Rectangle {
                         description: "Change keys, pages and the phone's bar. Phones get the deck when you save";
                         icon: "M6 20L6 20Q8 20 9.41 18.59L16.59 11.41Q18 10 16.59 8.59L15.41 7.41Q14 6 12.59 7.41L5.41 14.59Q4 16 4 18L4 18Q4 20 6 20Z M13 7L17 11";
                         clicked => { root.edit(); }
+                    }
+                }
+                if root.model.editing: VerticalLayout {
+                    alignment: center;
+                    Button {
+                        text: "Undo";
+                        icon: "M9 14L4 9L9 4 M4 9L15 9A5 5 0 0 1 15 19L12 19";
+                        enabled: root.model.can-undo;
+                        description: "Puts back the last change";
+                        shortcut: ["Ctrl", "Z"];
+                        clicked => { root.undo-edit(); }
                     }
                 }
                 if root.model.editing: VerticalLayout {
@@ -2562,7 +2584,7 @@ export component DeckScreen inherits Rectangle {
                             icons: root.model.deck-icons;
                             icon-choices: root.model.tab-icons;
                             icon-set(name) => { root.set-deck-icon(name); }
-                            remove-asked => { root.asking-deck = true; }
+                            remove-asked => { root.remove-deck(); }
                             moved(index, by) => { root.move-deck(index, by); }
                             auto-asked => {
                                 root.key-clicked(-1);
@@ -2604,7 +2626,7 @@ export component DeckScreen inherits Rectangle {
                             renamed(text) => { root.rename-page(text); }
                             icon-choices: root.model.tab-icons;
                             icon-set(name) => { root.set-page-icon(name); }
-                            remove-asked => { root.asking-page = true; }
+                            remove-asked => { root.remove-page(); }
                         }
                     }
                 }
@@ -2959,7 +2981,8 @@ export component DeckScreen inherits Rectangle {
                         if root.model.copied-count > 0: Button {
                             compact: true;
                             text: root.model.copied-count == 1 ? "Paste the key" : "Paste " + root.model.copied-count + " keys";
-                            description: "Paste here (Ctrl+V)";
+                            description: "Paste here";
+                            shortcut: ["Ctrl", "V"];
                             clicked => { root.keys-paste(); }
                         }
                         Button {
@@ -3029,13 +3052,15 @@ export component DeckScreen inherits Rectangle {
                                 Button {
                                     compact: true;
                                     text: "Copy";
-                                    description: "Copy them (Ctrl+C), then paste on any page";
+                                    description: "Copy them, then paste on any page";
+                                    shortcut: ["Ctrl", "C"];
                                     clicked => { root.keys-copy(); }
                                 }
                                 Button {
                                     compact: true;
                                     text: "Remove";
-                                    clicked => { root.asking-remove-picked = true; }
+                                    description: "Removes them now; Undo (Ctrl+Z) puts them back";
+                                    clicked => { root.keys-remove(); }
                                 }
                             }
                             if root.asking-remove-picked: HorizontalLayout {

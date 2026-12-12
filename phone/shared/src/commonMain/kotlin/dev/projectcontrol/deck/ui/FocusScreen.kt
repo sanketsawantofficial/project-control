@@ -56,7 +56,7 @@ fun FocusPage(
 ) {
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Space.x3)) {
         if (askDone) {
-            BasicText(t("Done?"), style = TextStyle(color = Midnight.text, fontSize = Type.title, fontWeight = FontWeight.SemiBold))
+            BasicText(t("Done?"), style = TextStyle(fontFamily = AppFonts.sans, color = Midnight.text, fontSize = Type.title, fontWeight = FontWeight.SemiBold))
             BasicText(t("Your block is over."), style = TextRole.mutedL)
             FocusButton(t("Take a 5-minute break"), true, onBreak)
             FOCUS_BLOCKS.forEach { minutes -> FocusButton(t("Another block") + " · $minutes min", false) { onStart(minutes) } }
@@ -72,7 +72,7 @@ fun FocusPage(
                 }
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     BasicText(t(if (run.isBreak) "Break" else "Focus"), style = TextRole.mutedL)
-                    BasicText(leftWords(left.coerceAtLeast(0)), style = TextStyle(color = Midnight.text, fontSize = Type.display, fontWeight = FontWeight.Bold))
+                    BasicText(leftWords(left.coerceAtLeast(0)), style = TextStyle(fontFamily = AppFonts.sans, color = Midnight.text, fontSize = Type.display, fontWeight = FontWeight.Bold))
                 }
             }
             FocusButton(t("Stop"), false, onStop)
@@ -93,7 +93,7 @@ private fun SignFollows(on: Boolean, onChange: (Boolean) -> Unit) =
 private fun FocusButton(words: String, main: Boolean, onClick: () -> Unit) {
     BasicText(
         words,
-        style = TextStyle(color = if (main) Midnight.bg else Midnight.text, fontSize = Type.bodyL, fontWeight = FontWeight.Medium),
+        style = TextStyle(fontFamily = AppFonts.sans, color = if (main) Midnight.bg else Midnight.text, fontSize = Type.bodyL, fontWeight = FontWeight.Medium),
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 52.dp)

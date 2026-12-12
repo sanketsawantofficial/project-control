@@ -882,3 +882,27 @@ fn keys_from_obs_skip_scenes_already_on_keys() {
     assert!(editor.missing_scenes(&scenes).is_empty());
     assert!(editor.add_scene_keys(&scenes).is_err());
 }
+
+#[test]
+fn undo_puts_a_removed_key_back_and_steps_back_through_changes() {
+    let mut editor = Editor::new(deck());
+    assert!(!editor.can_undo());
+    editor.select(Some(0));
+    let before = editor.mark();
+    editor.remove_key().unwrap();
+    editor.keep_for_undo(before);
+    let before = editor.mark();
+    editor.select(Some(0));
+    editor.remove_key().unwrap();
+    editor.keep_for_undo(before);
+    assert_eq!(labels(&editor), ["Clip"]);
+    editor.undo().unwrap();
+    assert_eq!(labels(&editor), ["Mic", "Clip"]);
+    editor.undo().unwrap();
+    assert_eq!(labels(&editor), ["Gameplay", "Mic", "Clip"]);
+    assert!(editor.undo().is_err(), "nothing more to undo");
+    // A change that changes nothing is not kept
+    let before = editor.mark();
+    editor.keep_for_undo(before);
+    assert!(!editor.can_undo());
+}

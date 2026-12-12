@@ -104,7 +104,7 @@ fun CheckScreen(
                 Modifier.background(Midnight.surface1, Shapes.m).padding(Space.x4),
                 verticalArrangement = Arrangement.spacedBy(Space.x3),
             ) {
-                BasicText("! " + t(problem.words), style = TextStyle(color = Midnight.liveText, fontSize = Type.bodyL, lineHeight = 22.sp))
+                BasicText("! " + t(problem.words), style = TextStyle(fontFamily = AppFonts.sans, color = Midnight.liveText, fontSize = Type.bodyL, lineHeight = 22.sp))
                 if (problem.fixWords != null) Button(problem.fixWords, Midnight.surface3, Midnight.text) { onFix(index) }
             }
         }
@@ -115,7 +115,7 @@ fun CheckScreen(
             BasicText(
                 note,
                 Modifier.background(Midnight.surface1, Shapes.m).padding(Space.x4),
-                style = TextStyle(color = Midnight.text, fontSize = Type.bodyL, lineHeight = 22.sp),
+                style = TextStyle(fontFamily = AppFonts.sans, color = Midnight.text, fontSize = Type.bodyL, lineHeight = 22.sp),
             )
         }
         if (passed.isNotEmpty()) {
@@ -124,7 +124,7 @@ fun CheckScreen(
                 Modifier.heightIn(min = 44.dp).clickable(role = Role.Button) { showPassed = !showPassed },
                 contentAlignment = Alignment.CenterStart,
             ) {
-                BasicText("✓ $label", style = TextStyle(color = Midnight.okText, fontSize = Type.bodyL))
+                BasicText("✓ $label", style = TextStyle(fontFamily = AppFonts.sans, color = Midnight.okText, fontSize = Type.bodyL))
             }
             if (showPassed) passed.forEach { words ->
                 BasicText("✓ " + t(words), style = TextRole.mutedL.copy(lineHeight = 21.sp))
@@ -132,7 +132,7 @@ fun CheckScreen(
         }
         BasicText(
             t("Windows pop-ups: turn on Do not disturb so they don't show on stream."),
-            style = TextStyle(color = Midnight.text3, fontSize = Type.body, lineHeight = 20.sp),
+            style = TextStyle(fontFamily = AppFonts.sans, color = Midnight.text3, fontSize = Type.body, lineHeight = 20.sp),
         )
         BasicText(t("Count down"), style = TextRole.muted)
         Row(horizontalArrangement = Arrangement.spacedBy(Space.x2)) {
@@ -148,7 +148,7 @@ fun CheckScreen(
                 ) {
                     BasicText(
                         if (chosen) "✓ $words" else words,
-                        style = TextStyle(color = if (chosen) Midnight.onAccent else Midnight.text, fontSize = Type.bodyL, fontWeight = FontWeight.SemiBold),
+                        style = TextStyle(fontFamily = AppFonts.sans, color = if (chosen) Midnight.onAccent else Midnight.text, fontSize = Type.bodyL, fontWeight = FontWeight.SemiBold),
                     )
                 }
             }
@@ -168,8 +168,8 @@ private fun Counting(left: Int, onCancel: () -> Unit) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
-        BasicText(going, style = TextStyle(color = Midnight.text2, fontSize = Type.titleS))
-        BasicText("$left", style = TextStyle(color = Midnight.text, fontSize = 120.sp, fontWeight = FontWeight.Bold))
+        BasicText(going, style = TextStyle(fontFamily = AppFonts.sans, color = Midnight.text2, fontSize = Type.titleS))
+        BasicText("$left", style = TextStyle(fontFamily = AppFonts.sans, color = Midnight.text, fontSize = 120.sp, fontWeight = FontWeight.Bold))
         Box(Modifier.padding(top = Space.x7)) { Button("Cancel", Midnight.surface2, Midnight.text, onCancel) }
     }
 }
@@ -180,7 +180,7 @@ private fun Big(title: String, words: String, back: Color, front: Color, action:
         Modifier.fillMaxSize().background(back).safeDrawingPadding().padding(Space.x6),
         verticalArrangement = Arrangement.spacedBy(Space.x4, Alignment.CenterVertically),
     ) {
-        BasicText(title, style = TextStyle(color = front, fontSize = Type.titleL, fontWeight = FontWeight.SemiBold))
+        BasicText(title, style = TextStyle(fontFamily = AppFonts.sans, color = front, fontSize = Type.titleL, fontWeight = FontWeight.SemiBold))
         BasicText(words, style = TextRole.mutedL.copy(lineHeight = 22.sp))
         Button(action, Midnight.surface2, Midnight.text, onAction)
     }

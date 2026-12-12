@@ -12,7 +12,7 @@ import "fonts/IBMPlexMono-SemiBold.ttf";
 import { Palette, ScrollView } from "std-widgets.slint";
 import { Theme, Icons } from "theme.slint";
 import { TextField, Select, Check, Switch } from "controls.slint";
-import { PageHelp, Icon, Dot, Chip, Button, LinkButton, NavItem, Toast, ModeStrip, Dialog, CloseButton, TipBox, Mark, Label, Body, Caption, Subheading, Heading, Hint, Strong, Muted, SidePanel, StepTrack } from "parts.slint";
+import { PageHelp, KeyCaps, Icon, Dot, Chip, Button, LinkButton, NavItem, Toast, ModeStrip, Dialog, CloseButton, TipBox, Mark, Label, Body, Caption, Subheading, Heading, Hint, Strong, Muted, SidePanel, StepTrack } from "parts.slint";
 import { HomeScreen, HomeModel, Stat, HealthRing, CheckRow, CheckLine, PhoneRow, DeckRow, LogRow, StretchRow, TickRow } from "home.slint";
 import { AboutScreen } from "about.slint";
 import { PhonesScreen, PhoneItem } from "phones.slint";
@@ -86,6 +86,8 @@ component CommandPalette inherits Rectangle {
                 typed := TextField {
                     placeholder-text: "Type a key, scene, routine, sound or page";
                     label: "Find a command";
+                    search: true;
+                    matched: self.text != "" && root.items.length == 0 ? "Nothing matches" : "";
                     edited(text) => {
                         root.picked = text == "" ? -1 : 0;
                         root.find(text);
@@ -472,17 +474,7 @@ component TopBar inherits Rectangle {
                 horizontal-stretch: 1;
                 overflow: elide;
             }
-            Rectangle {
-                y: (parent.height - self.height) / 2;
-                width: key-hint.preferred-width + 10px;
-                height: 20px;
-                border-radius: Theme.radius-xs;
-                background: Theme.surface-2;
-                key-hint := Caption {
-                    text: "Ctrl K";
-                    font-family: Theme.mono;
-                }
-            }
+            KeyCaps { keys: ["Ctrl", "K"]; }
         }
     }
     // On air or not, then OBS and phones
@@ -1386,6 +1378,7 @@ export component AppWindow inherits Window {
     in property <int> shot-drag-to: -1;
     in property <bool> shot-new-deck;
     callback remove-key();
+    callback undo-edit();
     callback add-page();
     callback rename-page(string);
     callback set-page-icon(string);
@@ -1458,6 +1451,8 @@ export component AppWindow inherits Window {
     callback set-key-style(string);
     callback toggle-use(string);
     callback set-accent-hue(float);
+    callback set-accent-hex(string);
+    callback set-accent-shade(int, int);
     callback set-look-on-phones(bool);
     callback set-glow(bool);
     callback set-windows-bar(bool);
@@ -1924,6 +1919,7 @@ export component AppWindow inherits Window {
                 shot-new-deck: root.shot-new-deck;
                 shot-drag-to: root.shot-drag-to;
                 remove-key => { root.remove-key(); }
+                undo-edit => { root.undo-edit(); }
                 add-page => { root.add-page(); }
                 rename-page(name) => { root.rename-page(name); }
                 set-page-icon(name) => { root.set-page-icon(name); }
@@ -2026,6 +2022,8 @@ export component AppWindow inherits Window {
                 set-contrast(value) => { root.set-contrast(value); }
                 set-key-style(value) => { root.set-key-style(value); }
                 set-accent-hue(hue) => { root.set-accent-hue(hue); }
+                set-accent-hex(text) => { root.set-accent-hex(text); }
+                set-accent-shade(hue, light) => { root.set-accent-shade(hue, light); }
                 set-look-on-phones(on) => { root.set-look-on-phones(on); }
                 set-glow(on) => { root.set-glow(on); }
                 set-windows-bar(on) => { root.set-windows-bar(on); }

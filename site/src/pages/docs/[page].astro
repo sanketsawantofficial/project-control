@@ -33,7 +33,12 @@ const groups = [...new Set(PAGES.map(([, , group]) => group))];
 </nav>
 <div class="wrap docs-layout">
   <aside class="docs-nav">
-    <input class="docs-search" id="docsSearch" type="search" placeholder="Search the docs…" aria-label="Search the docs">
+    <label class="docs-search-box">
+      <span class="sr-only">Search the docs</span>
+      <svg class="docs-search-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 18A7 7 0 1 0 11 4A7 7 0 0 0 11 18Z M20 20L16 16"/></svg>
+      <input class="docs-search" id="docsSearch" type="search" placeholder="Search the docs" aria-describedby="docsFound">
+    </label>
+    <p class="docs-found" id="docsFound" aria-live="polite"></p>
     <details class="docs-menu" id="docsMenu" open>
       <summary>All docs pages</summary>
       <nav id="docsNav" aria-label="Docs pages">

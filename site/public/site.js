@@ -175,6 +175,17 @@
         }
         heads[h].hidden = !any;
       }
+      // What matched, in words (plan 4.21)
+      var found = document.getElementById('docsFound');
+      if (found) {
+        var shown = 0;
+        for (var s = 0; s < links.length; s++) { if (!links[s].hidden) shown++; }
+        found.textContent = !words ? '' : shown === 0 ? 'Nothing matches' : shown === 1 ? '1 page' : shown + ' pages';
+      }
+    });
+    // Esc clears the box first
+    search.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && search.value) { search.value = ''; search.dispatchEvent(new Event('input')); e.preventDefault(); }
     });
   }
 

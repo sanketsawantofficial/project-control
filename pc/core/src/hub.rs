@@ -2768,7 +2768,8 @@ fn phone_look(settings: &Settings) -> Value {
     if !settings.look_on_phones {
         return Value::Null;
     }
-    let (accent, _) = crate::looks::accent_for(&settings.accent, settings.accent_hue);
+    let (accent, _) =
+        crate::looks::accent_for(&settings.accent, settings.accent_hue, settings.accent_light);
     let mut look = json!({
         "accent": format!("#{:06X}", accent.accent),
         "link": format!("#{:06X}", accent.link),

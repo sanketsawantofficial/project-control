@@ -80,7 +80,7 @@ internal fun Button(words: String, back: Color, front: Color, onClick: () -> Uni
             .clickable(role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        BasicText(t(words), style = TextStyle(color = front, fontSize = Type.subtitle, fontWeight = FontWeight.SemiBold))
+        BasicText(t(words), style = TextStyle(fontFamily = AppFonts.sans, color = front, fontSize = Type.subtitle, fontWeight = FontWeight.SemiBold))
     }
 }
 
