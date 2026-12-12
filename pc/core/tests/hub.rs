@@ -2211,3 +2211,39 @@ async fn a_now_playing_key_shows_the_song_and_plays_or_pauses() {
         .calls()
         .contains(&("media".into(), "play_pause".into())));
 }
+
+#[tokio::test]
+async fn a_slider_key_shows_and_sets_only_its_own_sounds_volume() {
+    let mut r = rig().await;
+    let mut settings = r.hub.settings();
+    settings.profiles[0].pages[0].keys.push(key(
+        "Music",
+        Action::new("volume.slider", &[("source", "Desktop Audio")]),
+    ));
+    r.hub.change_settings(settings);
+    r.settle().await;
+    r.drain();
+    let music = r.key_id("Music");
+    assert_eq!(r.hub.state_message()["keyWords"][&music]["text"], "100%");
+    // The phone's slider sets that sound; OBS's own event moves the key
+    let (ack, _) = r
+        .ask(json!({"type": "level", "key": music, "volume": 40}))
+        .await;
+    assert_eq!(ack["ok"], true, "{ack}");
+    let said = &r.hub.state_message()["keyWords"][&music];
+    assert_eq!(said["level"], 40, "{said}");
+    assert_eq!(said["text"], "40%");
+    // Another key's id names no sound: a phone can never pick one
+    let other = r.key_id("Gameplay");
+    let (ack, _) = r
+        .ask(json!({"type": "level", "key": other, "volume": 10}))
+        .await;
+    assert_eq!(ack["ok"], false);
+    // A press mutes or unmutes it
+    let (ack, _) = r.press("Music").await;
+    assert_eq!(ack["ok"], true, "{ack}");
+    assert!(r.fake.world().muted["Desktop Audio"]);
+    let said = &r.hub.state_message()["keyWords"][&music];
+    assert_eq!(said["text"], "Muted", "{said}");
+    assert_eq!(said["muted"], true);
+}

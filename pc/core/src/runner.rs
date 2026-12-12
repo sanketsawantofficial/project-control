@@ -492,7 +492,7 @@ impl Runner {
                 self.call("SetInputMute", data).await?;
                 Ok(Outcome::done(mute_words(&field("source"), id == "mute")))
             }
-            "mute.toggle" => {
+            "mute.toggle" | "volume.slider" => {
                 let answer = self.call("ToggleInputMute", input(action)).await?;
                 let muted = answer["inputMuted"].as_bool() == Some(true);
                 Ok(Outcome::done(mute_words(&field("source"), muted)))

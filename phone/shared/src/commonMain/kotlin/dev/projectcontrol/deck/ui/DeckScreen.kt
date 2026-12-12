@@ -88,6 +88,7 @@ import dev.projectcontrol.deck.model.keyState
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
+import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.longOrNull
 import kotlinx.serialization.json.contentOrNull
 
@@ -290,9 +291,12 @@ fun DeckScreen(
     var showLook by remember { mutableStateOf(opensOn == "look") }
     var settingsTab by remember { mutableStateOf("Look") }
     var showLevels by remember { mutableStateOf(opensOn == "levels") }
+    // A slider key's sheet (plan 6.50): its sound's volume, as OBS confirmed it
+    var sliderKey by remember { mutableStateOf<Key?>(null) }
     // Back closes what you opened, the top one first; a page this phone opens on stays
     val openedByYou = listOf(
         showLook to { showLook = false },
+        (sliderKey != null) to { sliderKey = null },
         (showLevels && opensOn != "levels") to { showLevels = false },
         (showPlan && opensOn != "plan") to { showPlan = false },
         (showFocus && opensOn != "focus") to { showFocus = false },
@@ -313,7 +317,15 @@ fun DeckScreen(
     var dialStep by remember { mutableStateOf(DialStep.Normal) }
     // A folder key opens its own pages here; Back returns to the deck
     var folder by remember(deck.id) { mutableStateOf<Key?>(null) }
-    val press: (Key) -> Unit = { key -> if (key.kind == "group") folder = key else onPress(key) }
+    val press: (Key) -> Unit = { key ->
+        when {
+            key.kind == "group" -> folder = key
+            // A slider key opens its slider once the PC knows the volume; until then a
+            // press answers why (OBS is closed)
+            key.kind == SLIDER_KIND && sliderLevel(key, state) != null -> sliderKey = key
+            else -> onPress(key)
+        }
+    }
     val canUndo = (state?.get("canUndo") as? JsonPrimitive)?.booleanOrNull == true
     var pageIndex by remember(deck.id) { mutableIntStateOf(0) }
     // Shift: the next tap runs a key's Shift job, then Shift turns off by itself
@@ -738,6 +750,16 @@ fun DeckScreen(
         }
     }
     }
+    }
+    sliderKey?.let { key ->
+        BottomSheet(key.label, onClose = { sliderKey = null }) {
+            val level = sliderLevel(key, state)
+            if (level == null) {
+                BasicText(t("OBS is closed"), modifier = Modifier.padding(vertical = Space.x4), style = TextRole.label)
+            } else {
+                LevelRow(level, onVolume, onMute, dialStep.step, onTick)
+            }
+        }
     }
     if (showLook) BottomSheet(
         t("Settings"),
@@ -1250,6 +1272,20 @@ private fun BarButton(
 }
 
 /** One of OBS's two sounds the phone can set: the mic and desktop audio. */
+/** The slider key's kind: its sound's volume on the key, a slider when tapped (plan 6.50). */
+const val SLIDER_KIND = "volume.slider"
+
+/**
+ * A slider key's sound as the PC says (its keyWords), or null while OBS hasn't said.
+ * Its "which" names the key, so the PC sets only that key's own sound.
+ */
+fun sliderLevel(key: Key, state: JsonObject?): LevelView? {
+    val said = (state?.get("keyWords") as? JsonObject)?.get(key.id) as? JsonObject ?: return null
+    val volume = (said["level"] as? JsonPrimitive)?.intOrNull ?: return null
+    val muted = (said["muted"] as? JsonPrimitive)?.booleanOrNull == true
+    return LevelView("key:${key.id}", key.source ?: key.label, muted, volume)
+}
+
 data class LevelView(val which: String, val name: String, val muted: Boolean, val volume: Int)
 
 fun levelsOf(state: JsonObject?): List<LevelView> =

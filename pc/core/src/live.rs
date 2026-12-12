@@ -84,6 +84,8 @@ pub struct LiveState {
     pub desktop_muted: bool,
     /// The mic's and desktop's volumes, 0 to 100 as OBS's fader.
     pub volumes: BTreeMap<String, u8>,
+    /// Of the sounds slider keys follow, the ones OBS says are muted (plan 6.50).
+    pub muted_sources: std::collections::BTreeSet<String>,
     /// `None` when OBS hasn't the vertical canvas plugin.
     pub vertical: Option<Vertical>,
     /// The sound board's own source in OBS is playing: OBS said it started, and hasn't
@@ -334,6 +336,18 @@ impl Live {
         }
     }
 
+    /// A source's volume as OBS answered GetInputVolume, for a slider key (plan 6.50).
+    pub fn note_volume(&mut self, name: &str, answer: &Value, muted: bool) {
+        self.state
+            .volumes
+            .insert(name.to_string(), fader_percent(volume_db(answer)));
+        if muted {
+            self.state.muted_sources.insert(name.to_string());
+        } else {
+            self.state.muted_sources.remove(name);
+        }
+    }
+
     async fn read_volume(&mut self, obs: &Client, name: &str) -> Result<(), RequestError> {
         match obs.call("GetInputVolume", json!({"inputName": name})).await {
             Ok(answer) => {
@@ -519,6 +533,16 @@ impl Live {
             "InputMuteStateChanged" => {
                 let name = text(data, "inputName");
                 let muted = data["inputMuted"].as_bool() == Some(true);
+                if let Some(name) = name
+                    .as_ref()
+                    .filter(|n| self.state.volumes.contains_key(*n))
+                {
+                    if muted {
+                        self.state.muted_sources.insert(name.clone());
+                    } else {
+                        self.state.muted_sources.remove(name);
+                    }
+                }
                 if name.is_some() && name == self.state.desktop {
                     self.state.desktop_muted = muted;
                 } else if name.is_some() && name == self.state.mic {
@@ -531,8 +555,10 @@ impl Live {
             }
             "InputVolumeChanged" => {
                 if let Some(name) = text(data, "inputName") {
+                    // The mic, desktop audio, and the sources slider keys follow
                     if Some(&name) == self.state.mic.as_ref()
                         || Some(&name) == self.state.desktop.as_ref()
+                        || self.state.volumes.contains_key(&name)
                     {
                         self.state
                             .volumes

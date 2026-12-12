@@ -467,11 +467,16 @@ class PhoneController(
 
     fun useDeck(name: String) = send(buildJsonObject { put("type", "profile"); put("name", name) })
 
+    // "key:<id>" is a slider key (plan 6.50): the PC sets only that key's own sound
     fun volume(which: String, volume: Int) =
-        send(buildJsonObject { put("type", "level"); put("which", which); put("volume", volume) })
+        send(buildJsonObject { put("type", "level"); levelTarget(which); put("volume", volume) })
 
     fun mute(which: String, mute: Boolean) =
-        send(buildJsonObject { put("type", "level"); put("which", which); put("mute", mute) })
+        send(buildJsonObject { put("type", "level"); levelTarget(which); put("mute", mute) })
+
+    private fun kotlinx.serialization.json.JsonObjectBuilder.levelTarget(which: String) {
+        if (which.startsWith("key:")) put("key", which.removePrefix("key:")) else put("which", which)
+    }
 
     /** The bar's Mic: OBS mutes or unmutes it; the bar shows what OBS confirms. */
     fun mic() = send(buildJsonObject { put("type", "mic") })
