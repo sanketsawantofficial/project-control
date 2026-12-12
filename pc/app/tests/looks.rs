@@ -238,3 +238,24 @@ fn cards_without_an_outline_still_stand_apart_from_the_background() {
         );
     }
 }
+
+#[test]
+fn a_typed_colour_takes_the_nearest_own_hue() {
+    use deck_app::looks::hue_from_hex;
+    assert_eq!(
+        hue_from_hex("#3B82F6"),
+        Some((217, false)),
+        "a blue is inside"
+    );
+    assert_eq!(
+        hue_from_hex("3b82f6"),
+        Some((217, false)),
+        "no # and small letters"
+    );
+    let (hue, moved) = hue_from_hex("#FF0000").unwrap();
+    assert!(moved && hue == 335, "red moves to the nearest end, pink");
+    let (hue, moved) = hue_from_hex("#00C000").unwrap();
+    assert!(moved && hue == 175, "green moves to teal");
+    assert_eq!(hue_from_hex("blue"), None);
+    assert_eq!(hue_from_hex("#12345"), None);
+}

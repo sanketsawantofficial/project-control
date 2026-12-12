@@ -501,6 +501,41 @@ pub fn with_contrast(look: &Look, level: &str) -> Look {
 pub const OWN_HUES: (f64, f64) = (175.0, 335.0);
 
 /// A colour from hue (degrees), saturation and lightness (0 to 1).
+/// A typed or pasted colour ("#3B82F6", "3b82f6") as the nearest hue "Your own" can take,
+/// and whether it had to move: red and green are kept for live and on (plan 4.31).
+pub fn hue_from_hex(text: &str) -> Option<(u16, bool)> {
+    let digits = text.trim().trim_start_matches('#');
+    if digits.len() != 6 || !digits.chars().all(|c| c.is_ascii_hexdigit()) {
+        return None;
+    }
+    let rgb = u32::from_str_radix(digits, 16).ok()?;
+    let [r, g, b] =
+        [(rgb >> 16) & 0xFF, (rgb >> 8) & 0xFF, rgb & 0xFF].map(|c| f64::from(c) / 255.0);
+    let (max, min) = (r.max(g).max(b), r.min(g).min(b));
+    let hue = if (max - min).abs() < f64::EPSILON {
+        OWN_HUES.0
+    } else if (max - r).abs() < f64::EPSILON {
+        60.0 * ((g - b) / (max - min)).rem_euclid(6.0)
+    } else if (max - g).abs() < f64::EPSILON {
+        60.0 * ((b - r) / (max - min) + 2.0)
+    } else {
+        60.0 * ((r - g) / (max - min) + 4.0)
+    };
+    // Outside the range: the nearer end, going round the circle
+    let nearest = if (OWN_HUES.0..=OWN_HUES.1).contains(&hue) {
+        hue
+    } else {
+        let to_start = (OWN_HUES.0 - hue).rem_euclid(360.0);
+        let to_end = (hue - OWN_HUES.1).rem_euclid(360.0);
+        if to_start < to_end {
+            OWN_HUES.0
+        } else {
+            OWN_HUES.1
+        }
+    };
+    Some((nearest.round() as u16, (nearest - hue).abs() > 0.5))
+}
+
 pub fn hsl(h: f64, s: f64, l: f64) -> Rgb {
     let a = s * l.min(1.0 - l);
     let channel = |n: f64| {

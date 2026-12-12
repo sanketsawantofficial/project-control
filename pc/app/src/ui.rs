@@ -1230,10 +1230,29 @@ fn settings_model(view: &View) -> SettingsModel {
         show_shortcuts: deck_core::modules::shows(settings, "shortcuts"),
         accent_hue: f32::from(settings.accent_hue),
         guard_note: if crate::looks::accent_for(&settings.accent, settings.accent_hue).1 {
-            "The guard darkened your accent a few steps, so white words on it stay readable"
+            "Made a little darker so white words on it stay readable"
         } else {
             "White words on it are readable"
         }
+        .into(),
+        own_colours: model(
+            (0..9)
+                .map(|i| {
+                    slint::Color::from_argb_encoded(
+                        0xFF00_0000
+                            | crate::looks::own_accent(175.0 + f64::from(i) * 20.0)
+                                .0
+                                .accent,
+                    )
+                })
+                .collect(),
+        ),
+        own_hex: format!(
+            "#{:06X}",
+            crate::looks::own_accent(f64::from(settings.accent_hue))
+                .0
+                .accent
+        )
         .into(),
         looks: model(
             crate::looks::LOOKS
@@ -2330,6 +2349,26 @@ fn connect_settings(window: &AppWindow, engine: &Engine) {
             s.accent_hue = hue;
             Ok(())
         })
+    });
+    let doing = engine.clone();
+    window.on_set_accent_hex(move |text| {
+        let Some((hue, moved)) = crate::looks::hue_from_hex(&text) else {
+            doing.tell(
+                false,
+                "That isn't a colour code. Type six letters and numbers, like #3B82F6",
+            );
+            return;
+        };
+        change_setting(&doing, |s| {
+            s.accent_hue = hue;
+            Ok(())
+        });
+        if moved {
+            doing.tell(
+                true,
+                "Red and green are kept for live and on, so this is the nearest colour",
+            );
+        }
     });
     let doing = engine.clone();
     window.on_set_effects(move |words| {

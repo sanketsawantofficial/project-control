@@ -1450,6 +1450,7 @@ export component AppWindow inherits Window {
     callback set-key-style(string);
     callback toggle-use(string);
     callback set-accent-hue(float);
+    callback set-accent-hex(string);
     callback set-look-on-phones(bool);
     callback set-glow(bool);
     callback set-windows-bar(bool);
@@ -2018,6 +2019,7 @@ export component AppWindow inherits Window {
                 set-contrast(value) => { root.set-contrast(value); }
                 set-key-style(value) => { root.set-key-style(value); }
                 set-accent-hue(hue) => { root.set-accent-hue(hue); }
+                set-accent-hex(text) => { root.set-accent-hex(text); }
                 set-look-on-phones(on) => { root.set-look-on-phones(on); }
                 set-glow(on) => { root.set-glow(on); }
                 set-windows-bar(on) => { root.set-windows-bar(on); }
