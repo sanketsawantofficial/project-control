@@ -86,6 +86,7 @@ import dev.projectcontrol.deck.model.Key
 import dev.projectcontrol.deck.model.Tone
 import dev.projectcontrol.deck.model.keyState
 import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.foundation.layout.offset
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
@@ -661,8 +662,9 @@ fun DeckScreen(
             }
         }
         }
-        // Where you are among the pages: the one you're on is a longer, filled mark
-        if (swipeable) PageDots(swipeTabs.map { tabName(it) }, tabHere) { goToTab(it) }
+        // Where you are among the pages: the one you're on is a longer, filled mark. On its
+        // side the tabs share the top line and show it, so the keys get the room (owner, 12 Dec)
+        if (swipeable && !side) PageDots(swipeTabs.map { tabName(it) }, tabHere) { goToTab(it) }
         val soundTest = soundTestOn(state)
         if (showSounds && soundTest) {
             Row(
@@ -918,18 +920,21 @@ private fun PageDots(names: List<String>, current: Int, onPick: (Int) -> Unit) {
         flash = null
     }
     val density = androidx.compose.ui.platform.LocalDensity.current.density
-    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-        Box(Modifier.height(28.dp), contentAlignment = Alignment.Center) {
-            val name = flash
-            if (name != null) {
-                BasicText(
-                    name,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.background(Midnight.surface3, CircleShape).padding(horizontal = 12.dp, vertical = 4.dp),
-                    style = TextStyle(color = Midnight.text, fontSize = Type.label, fontWeight = FontWeight.SemiBold),
-                )
-            }
+    // The page's name shows for a moment over the keys, above the dots: it takes no room
+    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+        val name = flash
+        if (name != null) {
+            BasicText(
+                name,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .offset(y = (-30).dp)
+                    .background(Midnight.surface3, CircleShape)
+                    .padding(horizontal = 12.dp, vertical = 4.dp),
+                style = TextStyle(color = Midnight.text, fontSize = Type.label, fontWeight = FontWeight.SemiBold),
+            )
         }
         Row(
             Modifier
