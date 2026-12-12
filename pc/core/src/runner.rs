@@ -866,6 +866,11 @@ impl Runner {
                 )
             }
             "routine.run" => Ok(Outcome::failed("A routine runs from a key of its own")),
+            // The words themselves are kept by the hub, after the steps ran (plan 6.51)
+            "words.set" => Ok(Outcome::done(format!("{} set", field("name")))),
+            "words.show" => Ok(Outcome::done(
+                "Shows the words a Set words key gives it".to_string(),
+            )),
             "mic.all.toggle" | "mic.all.mute" | "mic.all.unmute" => {
                 let change = action.id.trim_start_matches("mic.all.");
                 match laptop.mic_everywhere(change).map_err(Fail::Laptop)? {

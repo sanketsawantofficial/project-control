@@ -103,10 +103,16 @@ struct State {
     ticking: bool,
     /// The song Windows says is playing (title, artist), for Now playing keys (plan 6.49).
     song: Option<(String, String)>,
+    /// Your own words by name, set by Set words keys and routines (plan 6.51). Kept in
+    /// memory, like counters: a restart starts them empty.
+    words: BTreeMap<String, String>,
 }
 
 /// The Now playing key: the song on its face, play/pause when pressed (plan 6.49).
 pub const NOW_PLAYING: &str = "media.now";
+
+/// Longest words a Set words step keeps, so a key stays readable.
+pub const MOST_WORDS: usize = 60;
 
 /// The slider key: its sound's volume on its face, a slider on the phone (plan 6.50).
 pub const SLIDER: &str = "volume.slider";
@@ -225,6 +231,7 @@ impl Hub {
             show: Default::default(),
             ticking: false,
             song: None,
+            words: BTreeMap::new(),
         };
         let inner = Arc::new(Inner {
             state: Mutex::new(state),
@@ -776,6 +783,37 @@ impl Hub {
         }
         self.send_state();
         self.read_slider_volumes();
+    }
+
+    /// Set words steps that ran: their words go on every Words on a key with that name.
+    /// Steps that stopped part way set nothing, as with a mark.
+    fn set_words(&self, steps: &[Action], outcome: &Outcome) {
+        if !outcome.ok || !steps.iter().any(|step| step.id == "words.set") {
+            return;
+        }
+        let now = chrono::Local::now();
+        let changed = {
+            let mut state = self.state();
+            let mut changed = false;
+            for step in steps.iter().filter(|step| step.id == "words.set") {
+                let name = step.field("name").unwrap_or_default().trim().to_lowercase();
+                if name.is_empty() {
+                    continue;
+                }
+                let text = crate::runner::fill_in(step.field("text").unwrap_or_default(), now);
+                let text: String = text.trim().chars().take(MOST_WORDS).collect();
+                let before = if text.is_empty() {
+                    state.words.remove(&name)
+                } else {
+                    state.words.insert(name, text.clone())
+                };
+                changed |= before.as_deref() != Some(text.as_str()).filter(|t| !t.is_empty());
+            }
+            changed
+        };
+        if changed {
+            self.send_state();
+        }
     }
 
     /// Slider keys show their sound's volume: OBS is asked once for any it hasn't told
@@ -1577,6 +1615,7 @@ impl Hub {
     /// chapter to a recording (it isn't recording, or records a kind without
     /// chapters): the mark is the app's own, timed from OBS's live time.
     fn mark_moments(&self, steps: &[Action], outcome: Outcome) -> Outcome {
+        self.set_words(steps, &outcome);
         let marks = steps.iter().filter(|step| step.id == "chapter.add").count();
         if marks == 0 || !self.streaming() || self.state().recap.is_none() {
             return outcome;
@@ -2219,6 +2258,13 @@ fn show_words(state: &State, message: &mut Value) {
                 Some(clock.words(kind, minutes, now))
             }
             NOW_PLAYING => Some(song_words(state.song.as_ref())),
+            "words.show" => {
+                let name = step.field("name").unwrap_or_default().trim().to_lowercase();
+                Some(match state.words.get(&name) {
+                    Some(text) => (text.clone(), "on"),
+                    None => ("Not set yet".to_string(), ""),
+                })
+            }
             SLIDER => {
                 let found = state.live.as_ref().and_then(|live| {
                     let name = step.field("source")?;
