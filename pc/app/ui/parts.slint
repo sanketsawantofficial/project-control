@@ -765,8 +765,19 @@ export component InfoButton inherits Rectangle {
         size: 16px;
         color: info-touch.has-hover ? Theme.link : Theme.text-3;
     }
-    info-touch := TouchArea { mouse-cursor: help; }
+    // Opens on a click too, not only on hover (plan 6.66): a click elsewhere or Esc closes it
+    info-touch := TouchArea {
+        mouse-cursor: help;
+        clicked => { info-pop.show(); }
+    }
+    accessible-action-default => { info-pop.show(); }
     Tooltip {
+        TipBox { text: root.text; }
+    }
+    info-pop := PopupWindow {
+        x: 0;
+        y: root.height + 4px;
+        width: 280px;
         TipBox { text: root.text; }
     }
 }
@@ -866,6 +877,7 @@ component BackButton inherits Rectangle {
 // - "draft", for things that wait for Save (a key): Remove on the left; Cancel and Save
 //   on the right, the main one last, with "Not saved yet" above them. Ctrl+S saves.
 // - "auto", for settings that save by themselves (Panic): All settings and Done.
+// - "done": Done alone (Help).
 // - "none": no footer (while picking what a key does).
 // × and Esc close; in a draft, the changes stay in the deck's draft (nothing is lost).
 export component SidePanel inherits Rectangle {
@@ -1002,6 +1014,18 @@ export component SidePanel inherits Rectangle {
                     text: "All settings";
                     clicked => { root.open-settings(); }
                 }
+                Rectangle { }
+                Button {
+                    compact: true;
+                    kind: "primary";
+                    text: "Done";
+                    clicked => { root.close(); }
+                }
+            }
+            if root.footer == "done": HorizontalLayout {
+                vertical-stretch: 0;
+                padding: 16px;
+                padding-left: 24px;
                 Rectangle { }
                 Button {
                     compact: true;

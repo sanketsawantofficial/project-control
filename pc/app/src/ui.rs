@@ -1614,6 +1614,7 @@ pub fn connect(window: &AppWindow, engine: &Engine) {
         }
     });
     connect_deck(window, engine);
+    connect_help(window, engine);
     connect_sounds(window, engine);
     connect_after(window, engine);
     connect_routines(window, engine);
@@ -2546,6 +2547,44 @@ fn save_deck(window: &AppWindow, doing: &Engine, keep_editing: bool) {
         None => {}
     }
     redraw_deck(window, true);
+}
+
+/// Help (plan 6.66): the ? beside the page's name, or F1, opens the page's help; "More on
+/// the website" opens its guide in the browser.
+fn connect_help(window: &AppWindow, engine: &Engine) {
+    let weak = window.as_weak();
+    window.on_open_help(move || {
+        let Some(window) = weak.upgrade() else {
+            return;
+        };
+        let editing = DESK.with(|desk| desk.borrow().editor.is_some());
+        let topic = crate::help::topic(window.get_page().as_str(), editing);
+        window.set_help(HelpTopic {
+            title: topic.title.into(),
+            line: topic.line.into(),
+            steps: model(topic.steps.iter().map(|step| (*step).into()).collect()),
+            words: model(
+                topic
+                    .words
+                    .iter()
+                    .map(|(name, meaning)| HelpWord {
+                        name: (*name).into(),
+                        meaning: (*meaning).into(),
+                    })
+                    .collect(),
+            ),
+        });
+        window.set_help_open(true);
+    });
+    let weak = window.as_weak();
+    let doing = engine.clone();
+    window.on_open_guide(move || {
+        if let Some(window) = weak.upgrade() {
+            let editing = DESK.with(|desk| desk.borrow().editor.is_some());
+            let topic = crate::help::topic(window.get_page().as_str(), editing);
+            doing.open_guide(crate::help::guide_url(topic));
+        }
+    });
 }
 
 fn connect_deck(window: &AppWindow, engine: &Engine) {

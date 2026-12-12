@@ -209,6 +209,18 @@ component StatusCard inherits Rectangle {
 // sidebar's fold button and the name, search in the middle, the on-air chip, then
 // minimise, maximise and close as Windows draws them (46 px wide, the full bar tall).
 // Its empty space moves the window: Windows is told so (deck-system's frame).
+// Help for one page (plan 6.66, pc/app/src/help.rs)
+export struct HelpWord {
+    name: string,
+    meaning: string,
+}
+export struct HelpTopic {
+    title: string,
+    line: string,
+    steps: [string],
+    words: [HelpWord],
+}
+
 export global Bar {
     out property <length> height: 48px;
     out property <length> button: 46px;
@@ -262,6 +274,8 @@ component TopBar inherits Rectangle {
     in property <string> page-title;
     callback fold();
     callback find();
+    // Help for this page (plan 6.66): the ? beside its name, or F1
+    callback help();
     callback minimize();
     callback maximize();
     callback close();
@@ -324,13 +338,45 @@ component TopBar inherits Rectangle {
         }
     }
     // The page's name, after search
-    if root.page-title != "": Strong {
+    if root.page-title != "": HorizontalLayout {
         x: root.search-x + root.search-w + 16px;
         width: max(0px, root.buttons-x - 24px - Bar.chip-width - self.x);
         height: parent.height;
-        text: root.page-title;
-        vertical-alignment: center;
-        overflow: elide;
+        spacing: 4px;
+        alignment: start;
+        Strong {
+            text: root.page-title;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+        VerticalLayout {
+            alignment: center;
+            Rectangle {
+                width: 32px;
+                height: 32px;
+                border-radius: Theme.radius-s;
+                background: help-touch.has-hover ? Theme.hover : transparent;
+                accessible-role: button;
+                accessible-label: "Help for this page";
+                accessible-description: "F1";
+                accessible-action-default => { root.help(); }
+                Text {
+                    text: "?";
+                    font-size: Theme.type-body;
+                    font-weight: 700;
+                    color: help-touch.has-hover ? Theme.text : Theme.text-3;
+                    horizontal-alignment: center;
+                    vertical-alignment: center;
+                }
+                help-touch := TouchArea {
+                    mouse-cursor: pointer;
+                    clicked => { root.help(); }
+                }
+                Tooltip {
+                    TipBox { text: "Help for this page (F1)"; }
+                }
+            }
+        }
     }
     // Find anything: the command palette, for those who don't know Ctrl+K
     Rectangle {
@@ -1186,6 +1232,11 @@ export component AppWindow inherits Window {
     callback edit-deck();
     callback cancel-edit();
     callback save-deck();
+    // Help (plan 6.66)
+    in property <HelpTopic> help;
+    in-out property <bool> help-open;
+    callback open-help();
+    callback open-guide();
     // The key panel (plan 6.63): Save keeps Edit deck open; Cancel puts the key back
     callback save-key();
     callback cancel-key();
@@ -1366,6 +1417,10 @@ export component AppWindow inherits Window {
                 root.open-palette();
                 return accept;
             }
+            if event.text == Key.F1 {
+                root.open-help();
+                return accept;
+            }
             return reject;
         }
     TopBar {
@@ -1386,6 +1441,7 @@ export component AppWindow inherits Window {
         page-title: root.page-title;
         fold => { root.fold(); }
         find => { root.open-palette(); }
+        help => { root.open-help(); }
         minimize => { root.minimize-window(); }
         maximize => { root.toggle-maximize(); }
         close => { root.close-window(); }
@@ -1886,6 +1942,51 @@ export component AppWindow inherits Window {
         }
     }
 
+    }
+
+    // Help for the page in front (plan 6.66)
+    if root.help-open: SidePanel {
+        width: min(420px, root.width * 0.42);
+        x: root.width - self.width;
+        y: Bar.height;
+        height: root.height - Bar.height;
+        kind: "Help";
+        title: root.help.title;
+        footer: "done";
+        close => { root.help-open = false; }
+        Body {
+            text: root.help.line;
+            wrap: word-wrap;
+        }
+        Subheading { text: "How to"; }
+        for step[index] in root.help.steps: HorizontalLayout {
+            spacing: 10px;
+            Strong {
+                text: (index + 1) + ".";
+                vertical-alignment: top;
+            }
+            Body {
+                text: step;
+                wrap: word-wrap;
+                horizontal-stretch: 1;
+            }
+        }
+        Subheading { text: "Words on this page"; }
+        for word in root.help.words: VerticalLayout {
+            spacing: 2px;
+            Strong { text: word.name; }
+            Muted {
+                text: word.meaning;
+                wrap: word-wrap;
+            }
+        }
+        HorizontalLayout {
+            alignment: start;
+            LinkButton {
+                text: "More on the website";
+                clicked => { root.open-guide(); }
+            }
+        }
     }
 
     if root.panel == "panic": SidePanel {

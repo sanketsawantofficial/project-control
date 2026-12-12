@@ -389,6 +389,10 @@ fn main() {
     camera.window.set_panel("panic".into());
     camera.shoot("deck-panic-panel", &engine.snapshot(), 1280, 800);
     camera.window.set_panel("".into());
+    // Help for the page in front (plan 6.66): the ? beside its name, or F1
+    camera.window.invoke_open_help();
+    camera.shoot("help", &engine.snapshot(), 1280, 800);
+    camera.window.set_help_open(false);
     camera.window.invoke_edit_deck();
     wait(&engine, "OBS's names", |view| !view.names.scenes.is_empty());
     // Drag and drop (plan 7.1): the first key on its way to the fourth place

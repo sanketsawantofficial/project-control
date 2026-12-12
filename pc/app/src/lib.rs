@@ -6,6 +6,7 @@ pub mod engine;
 pub mod floats;
 #[rustfmt::skip]
 pub mod gallery;
+pub mod help;
 pub mod icon_groups;
 pub mod icons;
 pub mod laptop;

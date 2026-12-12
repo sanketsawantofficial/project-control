@@ -681,6 +681,20 @@ impl Engine {
         });
     }
 
+    /// Help's "More on the website" (plan 6.66): the page's guide, in the browser.
+    pub fn open_guide(&self, url: String) {
+        let engine = self.clone();
+        tokio::spawn(async move {
+            let laptop = engine.inner.laptop.clone();
+            let done = tokio::task::spawn_blocking(move || laptop.open_website(&url))
+                .await
+                .unwrap_or_else(|_| Err("Windows didn't answer".into()));
+            if let Err(words) = done {
+                engine.toast(false, words);
+            }
+        });
+    }
+
     /// Settings › Download: the website's download page, in the browser.
     pub fn open_download(&self) {
         let engine = self.clone();
