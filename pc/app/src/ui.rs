@@ -3237,7 +3237,6 @@ fn connect_deck(window: &AppWindow, engine: &Engine) {
         }
     });
     let weak = window.as_weak();
-    let weak = window.as_weak();
     window.on_key_pick(move |at, range| {
         if let (Some(window), Ok(at)) = (weak.upgrade(), usize::try_from(at)) {
             edit(&window, true, |editor| {

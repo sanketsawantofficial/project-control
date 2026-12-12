@@ -1381,8 +1381,10 @@ fn every_plan_template_loads_and_takes_obs_scenes_by_name() {
     use deck_core::plan::{from_template, TEMPLATES};
     for (name, _) in TEMPLATES {
         let parts = from_template(name, &[]).unwrap();
-        let mut settings = Settings::default();
-        settings.plan = parts;
+        let settings = Settings {
+            plan: parts,
+            ..Settings::default()
+        };
         read(&settings.to_json()); // passes the deck checks
     }
     let night = from_template("Gaming night", &["BREAK".to_string()]).unwrap();

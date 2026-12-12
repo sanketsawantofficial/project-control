@@ -168,3 +168,15 @@ What to try on your laptop and phone, and what to tell me. About 30 minutes.
 ## Tell me
 
 For each step: worked, or what you saw instead (a photo of the screen is best). Also: how much CPU and memory the PC app uses in Task Manager while streaming, and your phone's model and Android version.
+123. **Save and Cancel (6.63):** Edit deck, pick a key, change its name, press **Cancel**: the old name is back. Change it again and press **Ctrl+S**: Edit deck stays open and the deck is saved.
+124. **Errors under the box (6.65):** in a key's settings, type something wrong (a scene name left empty, letters in a number box): the words show under that box, not at the top.
+125. **Dragging (6.60):** drag a key: a dashed box shows where it lands. On a deck tab's ⋯, **Move left** and **Move right** move the deck.
+126. **Help (6.66):** press **?** beside the page title, or **F1**: a panel says what the page does, with a link to its guide.
+127. **Comes up by itself (6.64):** a deck tab's ⋯ › **Comes up by itself…**: add a program, pick days and times, Done.
+128. **Picking an action (6.70):** Edit deck › Add a key: the types show first with how many actions each has; pick one, then the action. Give a key two steps: they show as numbered cards with Up, Down and Remove.
+129. **Panic's list (6.62):** Deck › **What Panic does**: two groups, At once and Then, one by one. Add **Stop recording**: it lands in the second group. Add **Hide a source**: its list is OBS's sources.
+130. **The phone's bar (6.61):** Edit deck, **+** on the phone's bar, pick a key, Save. Rename that key and save: the phone's bar shows the new name. Pick **Its own on each page**, open another page, pin a different key: the phone's bar changes as you swipe pages.
+131. **Several keys (6.59):** Edit deck, **Ctrl+click** three keys (or **Select**): each shows a tick. **Move to** another page, then **Colour**, then **Copy** and **Ctrl+V** on another page. **Remove** asks first; **Close** without saving puts everything back.
+132. **Vertical only (6.68):** with Aitum Vertical, go live on the vertical stream only: the PC's chip says On air, the phone's top line says On air (vertical), and the recap starts. Tell me what you saw.
+133. **vMix or Streamlabs (6.69):** if you use one, set it up in Settings › Other apps with Panic's safe scene. Close OBS, go live in it, press Panic: it cuts to that scene.
+134. **Quicker (6.71):** Edit deck › Add a key › Switch scene, pick a scene: the key takes the scene's name. With OBS open, **Add OBS's scenes** adds the missing ones. Settings › Show plan with no plan: pick **Gaming night**.
