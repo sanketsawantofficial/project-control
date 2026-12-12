@@ -102,6 +102,7 @@ A wish that arrives during an item gets one Inbox row with its plan item, and no
 | 3.4 | The home page is about 13,600 px tall on a phone (11 sections): keep 5 to 7, move the rest to Docs | Done: 7 parts (What it is, How it works, Try it, On your phone, Features, What's new and help, Download); 14,200 px down to 11,500 px on a 390 px phone. Who it's for went to Docs home, Why trust it to Privacy (one answer in Quick answers points there), the laptop app's tabs left (the hero shows the PC app; the guide has its pictures). The website's PC pictures are today's |
 | 3.5 | Awkward words: "A new name, so here is exactly what it does and doesn't do" | Done: that heading left with its part; "a phone page" (gone since the Android app) is now "an Android app" on the home page and in the terms; the guide no longer says OBS is needed |
 | 3.6 | Walk the whole journey with a screenshot at each step: website → download → Windows warning → install → first run → pair → first tap → OBS closed → phone lost | Done: [design/journey.md](design/journey.md), a picture per step; fixed on the way: menus pointing at parts that left, the guide's OBS line, the phone's "Lost the PC" (now says the stream carries on and it tries again by itself). The Windows warning and install are the owner's to check |
+| 3.7 | **The hero: devices first, with depth** (owner, 12 Dec): on the home page's first screen, the laptop at the top with the phone beside or in front of it lying sideways (landscape, the deck on it), then the title, words and Download below. A gentle parallax: as the page scrolls, the laptop, the phone and the glow move at slightly different speeds, and the pointer tilts them a few degrees on a computer. Light on old phones: CSS only where possible (scroll-driven animation), transform and opacity only, no library, off under Reduce motion and on small or slow devices, the page weight and first paint measured before and after (phone page under 300 KB rule). The pictures are the real app screenshots | To do (waits for the owner's start) |
 
 ## Phase 4: the new look, both apps
 
@@ -448,3 +449,4 @@ The owner's wishes, oldest first, and the item each became.
 | 12 Dec | Our own app ID like com.whatsapp: com.imarjja.krez-control; Imarjja shown as the organisation that makes it | 8.7 |
 | 12 Dec | The wording overall needs to be better | 4.27 |
 | 12 Dec | Make our own identity; we want to be a top brand | 4.28 |
+| 12 Dec | Website hero: the laptop on top and the phone sideways, the text below; a parallax effect | 3.7 |
