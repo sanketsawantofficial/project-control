@@ -188,6 +188,8 @@ fn live_shows_obs_figures_or_says_it_waits_for_them() {
     view.stream = Some(StreamStats {
         kbps: 6012,
         dropped_percent: 1.5,
+        cpu: 12.4,
+        drawn_percent: 100.0,
     });
     let home = words::home(&view, evening());
     assert_eq!(home.stats[1].value, "1.5%");
@@ -867,5 +869,27 @@ fn an_app_key_offers_the_start_menu_and_shows_its_scene_only_when_switching() {
         names,
         [APP_PICK, "path", "mode", "scene"],
         "the program stays hidden"
+    );
+}
+
+#[test]
+fn the_rings_say_what_obs_counted() {
+    let rings = words::stream_rings(&StreamStats {
+        kbps: 6000,
+        dropped_percent: 1.5,
+        cpu: 12.4,
+        drawn_percent: 99.96,
+    });
+    let said: Vec<_> = rings
+        .iter()
+        .map(|r| (r.label.as_str(), r.value.as_str(), r.part))
+        .collect();
+    assert_eq!(
+        said,
+        [
+            ("Frames sent", "98.5%", 99),
+            ("Frames drawn", "100.0%", 100),
+            ("OBS's CPU", "12%", 12)
+        ]
     );
 }

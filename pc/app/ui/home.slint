@@ -26,6 +26,15 @@ export struct Stat {
     tone: string,
 }
 
+// One ring of the stream's health (plan 6.56): 0 to 1 full, its words, and which ring
+export struct HealthRing {
+    label: string,
+    value: string,
+    part: float,
+    // "sent", "drawn" or "cpu"
+    kind: string,
+}
+
 export struct CheckRow {
     label: string,
     words: string,
@@ -65,6 +74,7 @@ export struct HomeModel {
     uses-obs: bool,
     can-undo: bool,
     stats: [Stat],
+    rings: [HealthRing],
     check-title: string,
     check-summary: string,
     check-done: int,
@@ -155,6 +165,150 @@ component LastStreamCard inherits Card {
         for count in root.model.last-counts: Chip {
             text: count;
             dot: false;
+        }
+    }
+}
+
+// One arc of the rings, from the top, clockwise; its track runs all the way round
+component Arc {
+    in property <length> size;
+    in property <length> thick;
+    in property <float> part;
+    in property <color> tint;
+    property <float> c: self.size / 1px / 2;
+    property <float> r: (self.size - self.thick) / 1px / 2;
+    property <float> shown: max(0, min(0.9999, root.part));
+    property <angle> turn: 360deg * root.shown;
+    width: root.size;
+    height: root.size;
+    Path {
+        width: root.size;
+        height: root.size;
+        viewbox-width: root.size / 1px;
+        viewbox-height: root.size / 1px;
+        commands: "M" + root.c + " " + (root.c - root.r) + "A" + root.r + " " + root.r + " 0 1 1 " + root.c + " " + (root.c + root.r) + "A" + root.r + " " + root.r + " 0 1 1 " + root.c + " " + (root.c - root.r);
+        fill: transparent;
+        stroke: root.tint.with-alpha(0.16);
+        stroke-width: root.thick;
+    }
+    if root.shown > 0: Path {
+        width: root.size;
+        height: root.size;
+        viewbox-width: root.size / 1px;
+        viewbox-height: root.size / 1px;
+        commands: "M" + root.c + " " + (root.c - root.r) + "A" + root.r + " " + root.r + " 0 " + (root.shown > 0.5 ? "1" : "0") + " 1 " + (root.c + root.r * sin(root.turn)) + " " + (root.c - root.r * cos(root.turn));
+        fill: transparent;
+        stroke: root.tint;
+        stroke-width: root.thick;
+        stroke-line-cap: round;
+    }
+}
+
+// The stream's health while live (owner, 12 Dec, with a picture of a health widget): the
+// figures in words on the left, and three rings round the frames sent on the right
+export component HealthCard inherits Rectangle {
+    in property <[Stat]> stats;
+    in property <[HealthRing]> rings;
+    in property <string> clock;
+    function ring-tint(kind: string) -> color {
+        return kind == "sent" ? Theme.ok : kind == "drawn" ? Theme.safety : Theme.accent;
+    }
+    border-radius: Theme.radius-l;
+    border-width: 1px;
+    border-color: Theme.live-line;
+    background: Theme.card;
+    HorizontalLayout {
+        padding: 20px;
+        spacing: 24px;
+        VerticalLayout {
+            horizontal-stretch: 1;
+            spacing: 14px;
+            alignment: center;
+            for stat[index] in root.stats: HorizontalLayout {
+                spacing: 10px;
+                accessible-role: AccessibleRole.text;
+                accessible-label: stat.label + ": " + (index == 0 && root.clock != "" ? root.clock : stat.value) + ". " + stat.sub;
+                Dot {
+                    y: (parent.height - self.height) / 2;
+                    tint: stat.tone == "live" ? Theme.live : stat.tone == "ok" ? Theme.ok : stat.tone == "warn" ? Theme.warn : Theme.link;
+                }
+                VerticalLayout {
+                    spacing: 2px;
+                    Text {
+                        text: index == 0 && root.clock != "" ? root.clock : stat.value;
+                        font-family: Theme.mono;
+                        font-size: index == 0 ? Theme.type-title : Theme.type-body-l;
+                        font-weight: 600;
+                        color: Theme.text;
+                        overflow: elide;
+                    }
+                    Caption {
+                        text: stat.label + " · " + stat.sub;
+                        overflow: elide;
+                    }
+                }
+            }
+        }
+        VerticalLayout {
+            alignment: center;
+            spacing: 12px;
+            Rectangle {
+                width: 184px;
+                height: 184px;
+                for ring[index] in root.rings: Arc {
+                    x: (parent.width - self.width) / 2;
+                    y: (parent.height - self.height) / 2;
+                    size: 184px - index * 44px;
+                    thick: 16px;
+                    part: ring.part;
+                    tint: root.ring-tint(ring.kind);
+                }
+                // The frames sent, big, in the middle
+                if root.rings.length > 0: Rectangle {
+                    width: 60px;
+                    height: 60px;
+                    border-radius: self.width / 2;
+                    background: Theme.surface-3;
+                    VerticalLayout {
+                        alignment: center;
+                        Text {
+                            horizontal-alignment: center;
+                            text: root.rings[0].value;
+                            font-family: Theme.mono;
+                            font-size: Theme.type-body;
+                            font-weight: 700;
+                            color: Theme.text;
+                        }
+                        Caption {
+                            horizontal-alignment: center;
+                            text: "sent";
+                        }
+                    }
+                }
+            }
+            for ring in root.rings: HorizontalLayout {
+                spacing: 8px;
+                accessible-role: AccessibleRole.text;
+                accessible-label: ring.label + ": " + ring.value;
+                Rectangle {
+                    y: (parent.height - self.height) / 2;
+                    width: 10px;
+                    height: 10px;
+                    border-radius: self.width / 2;
+                    background: root.ring-tint(ring.kind);
+                }
+                Caption {
+                    text: ring.label;
+                    horizontal-stretch: 1;
+                }
+                Text {
+                    text: ring.value;
+                    font-family: Theme.mono;
+                    font-size: Theme.type-body;
+                    font-weight: 600;
+                    color: Theme.text;
+                }
+            }
         }
     }
 }
@@ -583,7 +737,13 @@ export component HomeScreen inherits Rectangle {
             }
 
             // Live now, from OBS
-            if root.model.stats.length > 0: HorizontalLayout {
+            if root.model.rings.length > 0: HealthCard {
+                stats: root.model.stats;
+                rings: root.model.rings;
+                clock: root.clock;
+            }
+
+            if root.model.stats.length > 0 && root.model.rings.length == 0: HorizontalLayout {
                 spacing: 12px;
                 for stat[index] in root.model.stats: StatTile {
                     horizontal-stretch: 1;

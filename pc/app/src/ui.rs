@@ -71,6 +71,17 @@ fn home_model(home: &HomeWords) -> HomeModel {
                 })
                 .collect(),
         ),
+        rings: model(
+            home.rings
+                .iter()
+                .map(|ring| HealthRing {
+                    label: ring.label.as_str().into(),
+                    value: ring.value.as_str().into(),
+                    part: f32::from(ring.part) / 100.0,
+                    kind: ring.kind.into(),
+                })
+                .collect(),
+        ),
         check_title: home.check_title.as_str().into(),
         check_summary: home.check_summary.as_str().into(),
         check_done: home.check_done,
@@ -1329,6 +1340,7 @@ fn show_figures(window: &AppWindow, view: &View) {
     let fresh = home_model(&words);
     let mut home = window.get_home();
     home.stats = rows(home.stats, fresh.stats.iter().collect());
+    home.rings = rows(home.rings, fresh.rings.iter().collect());
     let level = view.mic_level;
     home.level = level.map(setup::level_share).unwrap_or(0.0) as f32;
     home.level_shown = level.is_some() && view.settings.mic_guard.on;

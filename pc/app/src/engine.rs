@@ -2404,7 +2404,25 @@ impl Engine {
             if first {
                 continue; // the speed needs two readings
             }
+            // OBS's processor share and frames drawn in time, for the rings (plan 6.56)
+            let general = self
+                .inner
+                .runner
+                .call_obs("GetStats", Value::Null)
+                .await
+                .unwrap_or_default();
+            let drawn_total = general["renderTotalFrames"].as_f64().unwrap_or(0.0);
+            let drawn_late = general["renderSkippedFrames"].as_f64().unwrap_or(0.0);
             let stats = StreamStats {
+                cpu: general["cpuUsage"]
+                    .as_f64()
+                    .unwrap_or(0.0)
+                    .clamp(0.0, 100.0),
+                drawn_percent: if drawn_total > 0.0 {
+                    (100.0 - drawn_late * 100.0 / drawn_total).clamp(0.0, 100.0)
+                } else {
+                    100.0
+                },
                 kbps,
                 dropped_percent: if total > 0.0 {
                     skipped * 100.0 / total
