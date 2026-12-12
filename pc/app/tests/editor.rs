@@ -715,9 +715,24 @@ fn decks_move_left_and_right_and_the_one_in_use_follows() {
     let mut editor = Editor::new(deck());
     editor.move_deck(0, 1).unwrap();
     assert_eq!(editor.settings().profiles[0].name, "Meetings");
-    assert_eq!(editor.settings().active, 1, "Streaming is still the deck in use");
+    assert_eq!(
+        editor.settings().active,
+        1,
+        "Streaming is still the deck in use"
+    );
     assert_eq!(editor.deck, 1, "the open deck follows");
     assert!(editor.move_deck(1, 1).is_err());
     assert!(editor.move_deck(0, -1).is_err());
     assert!(editor.changed());
+}
+
+#[test]
+fn a_step_reads_as_its_action_and_what_it_is_set_to() {
+    use deck_app::editor::step_summary;
+    let scene = Action::new("scene", &[("name", "Gameplay")]);
+    assert_eq!(step_summary(&scene), "Switch scene: Gameplay");
+    assert_eq!(
+        step_summary(&Action::new("replay.save", &[])),
+        "Save a clip"
+    );
 }

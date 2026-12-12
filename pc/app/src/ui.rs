@@ -408,16 +408,29 @@ fn deck_model(view: &View, desk: &mut Desk) -> DeckModel {
     } else {
         Vec::new()
     };
+    // The groups and how many actions each has (plan 6.70): all of them first, and a
+    // group with nothing to pick here (Steps, while adding a step) is left out
+    let in_group = |pack: &str| {
+        if desk.adding_step {
+            editor::step_library("", pack).len()
+        } else {
+            editor::library("", pack).len()
+        }
+    };
     let mut groups = vec![SharedString::from(ALL_GROUPS)];
-    groups.extend(
-        PACKS
-            .iter()
-            .filter(|(pack, _)| {
-                deck_core::modules::is_on(&settings, deck_core::modules::module_of_action("", pack))
-            })
-            .map(|(_, name)| SharedString::from(*name)),
-    );
+    let mut group_counts = vec![in_group("") as i32];
+    for (pack, name) in PACKS.iter() {
+        let count = in_group(pack);
+        if count > 0
+            && deck_core::modules::is_on(&settings, deck_core::modules::module_of_action("", pack))
+        {
+            groups.push(SharedString::from(*name));
+            group_counts.push(count as i32);
+        }
+    }
     DeckModel {
+        group_counts: model(group_counts),
+        query: desk.query.as_str().into(),
         decks: model(
             settings
                 .profiles
@@ -573,12 +586,7 @@ fn deck_model(view: &View, desk: &mut Desk) -> DeckModel {
                 .map(|k| {
                     k.steps()
                         .iter()
-                        .map(|a| {
-                            action_type(&a.id)
-                                .map(|kind| kind.label)
-                                .unwrap_or("?")
-                                .into()
-                        })
+                        .map(|a| editor::step_summary(a).into())
                         .collect()
                 })
                 .unwrap_or_default(),
@@ -608,7 +616,12 @@ fn deck_model(view: &View, desk: &mut Desk) -> DeckModel {
         auto_apps: profile.apps.join(", ").into(),
         auto_day_on: model(
             (0..7u8)
-                .map(|day| profile.hours.as_ref().is_some_and(|h| h.days.contains(&day)))
+                .map(|day| {
+                    profile
+                        .hours
+                        .as_ref()
+                        .is_some_and(|h| h.days.contains(&day))
+                })
                 .collect(),
         ),
         auto_app_list: model(profile.apps.iter().map(|app| app.as_str().into()).collect()),
@@ -689,7 +702,10 @@ fn edit_field(window: &AppWindow, whole: bool, name: &str, value: &str) {
         let Some(editor) = desk.editor.as_mut() else {
             return;
         };
-        let id = editor.selected().map(|key| key.id.clone()).unwrap_or_default();
+        let id = editor
+            .selected()
+            .map(|key| key.id.clone())
+            .unwrap_or_default();
         let result = editor.set_field(name, value);
         desk.field_error = result.err().map(|words| (id, name.to_string(), words));
         desk.problems.clear();

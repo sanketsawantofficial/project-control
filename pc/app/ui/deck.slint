@@ -3,7 +3,7 @@
 import { ScrollView } from "std-widgets.slint";
 import { Theme, Icons } from "theme.slint";
 import { TextField, Select, Check, Segmented } from "controls.slint";
-import { Icon, Dot, Chip, Card, CardTitle, Button, LinkButton, TipBox, Strong, Caption, LabelStrong, Subheading, Hint, Heading, Muted, PageTitle, Label, Body, SidePanel, LandingBox } from "parts.slint";
+import { Icon, Dot, Chip, Card, CardTitle, Button, LinkButton, TipBox, Strong, Caption, LabelStrong, Subheading, Hint, Heading, Muted, PageTitle, Label, Body, SidePanel, LandingBox, StepTrack } from "parts.slint";
 import { Stat, StatTile, HomeModel, CheckCard } from "home.slint";
 import { SoundRow } from "sounds.slint";
 
@@ -177,6 +177,10 @@ export struct DeckModel {
     adding-step: bool,
     library: [LibraryItem],
     groups: [string],
+    // How many actions each group has, beside groups (plan 6.70)
+    group-counts: [int],
+    // The words typed in Find an action
+    query: string,
     group: string,
     deck-name: string,
     page-name: string,
@@ -1624,14 +1628,67 @@ component KeyEditor inherits Card {
                 clicked => { root.add-step(); }
             }
         }
-        if root.model.steps.length > 1: HorizontalLayout {
-            spacing: 8px;
-            alignment: start;
-            for name[index] in root.model.steps: Button {
-                compact: true;
-                kind: index == root.model.step ? "primary" : "secondary";
-                text: (index + 1) + ". " + name;
-                clicked => { root.pick-step(index); }
+        // Steps as cards, numbered (plan 6.70): the one being changed is outlined and
+        // says so; it moves or goes with its own buttons
+        if root.model.steps.length > 1: VerticalLayout {
+            spacing: 6px;
+            for name[index] in root.model.steps: Rectangle {
+                border-radius: Theme.radius-s;
+                border-width: index == root.model.step ? 2px : 1px;
+                border-color: index == root.model.step ? Theme.accent-line : Theme.line;
+                background: index == root.model.step ? Theme.accent-soft : card-touch.has-hover ? Theme.hover : Theme.surface-2;
+                accessible-role: button;
+                accessible-label: "Step " + (index + 1) + ": " + name + (index == root.model.step ? ", being changed" : "");
+                accessible-action-default => { root.pick-step(index); }
+                card-touch := TouchArea {
+                    mouse-cursor: pointer;
+                    clicked => { root.pick-step(index); }
+                }
+                VerticalLayout {
+                    padding: 10px;
+                    spacing: 6px;
+                    HorizontalLayout {
+                        spacing: 8px;
+                        Strong {
+                            text: (index + 1) + ".";
+                            vertical-alignment: center;
+                        }
+                        Body {
+                            text: name;
+                            vertical-alignment: center;
+                            horizontal-stretch: 1;
+                            overflow: elide;
+                        }
+                        if index == root.model.step: Caption {
+                            text: "Changing";
+                            vertical-alignment: center;
+                        }
+                    }
+                    if index == root.model.step: HorizontalLayout {
+                        spacing: 6px;
+                        Button {
+                            compact: true;
+                            text: "Up";
+                            enabled: index > 0;
+                            description: "Run this step earlier";
+                            clicked => { root.shift-step(-1); }
+                        }
+                        Button {
+                            compact: true;
+                            text: "Down";
+                            enabled: index < root.model.steps.length - 1;
+                            description: "Run this step later";
+                            clicked => { root.shift-step(1); }
+                        }
+                        Rectangle { }
+                        Button {
+                            compact: true;
+                            text: "Remove";
+                            description: "Remove this step";
+                            clicked => { root.drop-step(); }
+                        }
+                    }
+                }
             }
         }
     }
@@ -1667,27 +1724,6 @@ component KeyEditor inherits Card {
                 text: "Open the folder";
                 clicked => { root.open-folder(); }
             }
-        }
-    }
-    if root.model.steps.length > 1: HorizontalLayout {
-        spacing: 8px;
-        Button {
-            compact: true;
-            text: "Step earlier";
-            icon: "M15 6L10.41 10.59Q9 12 10.41 13.41L15 18";
-            clicked => { root.shift-step(-1); }
-        }
-        Button {
-            compact: true;
-            text: "Step later";
-            icon: "M9 6L13.59 10.59Q15 12 13.59 13.41L9 18";
-            clicked => { root.shift-step(1); }
-        }
-        Rectangle { }
-        Button {
-            compact: true;
-            text: "Remove step";
-            clicked => { root.drop-step(); }
         }
     }
     for field in root.model.fields: FieldRow {
@@ -1771,9 +1807,15 @@ component Library inherits Card {
     callback group(string);
     callback pick(string);
     callback close();
+    // In order (plan 6.70): the type first, then the action, then its boxes
+    property <bool> typed: root.model.query != "" || root.model.group != root.model.groups[0];
+    StepTrack {
+        steps: ["Type", "Action", "Set it up"];
+        step: root.typed ? 1 : 0;
+    }
     HorizontalLayout {
         Heading {
-            text: root.model.adding ? "Add a key: what should it do?" : root.model.adding-step ? "Add a step: what should it do?" : "What should this key do?";
+            text: !root.typed ? "What kind of thing should it do?" : root.model.adding ? "Add a key: what should it do?" : root.model.adding-step ? "Add a step: what should it do?" : "What should this key do?";
             vertical-alignment: center;
             horizontal-stretch: 1;
             wrap: word-wrap;
@@ -1789,18 +1831,60 @@ component Library inherits Card {
             edited(text) => { root.search(text); }
             init => { self.focus(); }
         }
-        Select {
-            width: 170px;
-            model: root.model.groups;
-            current-value: root.model.group;
-            selected(value) => { root.group(value); }
+        if root.typed: Button {
+            compact: true;
+            text: "All types";
+            icon: "M15 6L10.41 10.59Q9 12 10.41 13.41L15 18";
+            description: "Back to the kinds of action";
+            clicked => {
+                find.text = "";
+                root.search("");
+                root.group(root.model.groups[0]);
+            }
         }
     }
-    Caption {
-        text: root.model.library.length == 1 ? "1 action" : root.model.library.length + " actions";
+    // 1. The types, two across, each with how many actions it has
+    if !root.typed: VerticalLayout {
+        spacing: 8px;
+        for row in ceil((root.model.groups.length - 1) / 2): HorizontalLayout {
+            spacing: 8px;
+            for col in 2: tile := Rectangle {
+                property <int> at: 1 + row * 2 + col;
+                horizontal-stretch: 1;
+                min-width: 0;
+                preferred-width: 0;
+                height: 56px;
+                visible: self.at < root.model.groups.length;
+                border-radius: Theme.radius-s;
+                border-width: 1px;
+                border-color: type-touch.has-hover ? Theme.line-strong : Theme.line;
+                background: type-touch.has-hover ? Theme.hover : Theme.surface-2;
+                accessible-role: button;
+                accessible-label: root.model.groups[self.at] + ", " + root.model.group-counts[self.at] + " actions";
+                accessible-action-default => { root.group(root.model.groups[self.at]); }
+                VerticalLayout {
+                    padding-left: 12px;
+                    alignment: center;
+                    Strong {
+                        text: root.model.groups[tile.at];
+                        overflow: elide;
+                    }
+                    Caption {
+                        text: root.model.group-counts[tile.at] == 1 ? "1 action" : root.model.group-counts[tile.at] + " actions";
+                    }
+                }
+                type-touch := TouchArea {
+                    mouse-cursor: pointer;
+                    clicked => { root.group(root.model.groups[tile.at]); }
+                }
+            }
+        }
+    }
+    if root.typed: Caption {
+        text: (root.model.group != root.model.groups[0] ? root.model.group + ": " : "") + (root.model.library.length == 1 ? "1 action" : root.model.library.length + " actions");
         accessible-role: text;
     }
-    ScrollView {
+    if root.typed: ScrollView {
         min-height: 340px;
         vertical-stretch: 1;
         VerticalLayout {

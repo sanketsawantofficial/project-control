@@ -1152,7 +1152,7 @@ impl Editor {
     }
 
     /// Remove the deck being edited. There is always at least one.
-/// Move the deck at `at` one place left (-1) or right (+1) (plan 6.60); the deck in use
+    /// Move the deck at `at` one place left (-1) or right (+1) (plan 6.60); the deck in use
     /// and the one open follow it.
     pub fn move_deck(&mut self, at: usize, by: isize) -> Result<(), String> {
         let to = at as isize + by;
@@ -1223,6 +1223,24 @@ fn actions_matching(words: &str, pack: &str, steps: bool) -> Vec<&'static Action
                 || kind.app.to_lowercase().contains(&words)
         })
         .collect()
+}
+
+/// One step in words, for its card (plan 6.70): the action and what it's set to, like
+/// "Switch scene: Gameplay". OBS's hidden ids never show.
+pub fn step_summary(action: &Action) -> String {
+    let label = action_type(&action.id)
+        .map(|kind| kind.label)
+        .unwrap_or("?");
+    let detail = action
+        .fields
+        .iter()
+        .filter(|(name, _)| !name.ends_with("Uuid") && !name.ends_with("_id") && name != "id")
+        .map(|(_, value)| value.trim())
+        .find(|value| !value.is_empty());
+    match detail {
+        Some(value) => format!("{label}: {value}"),
+        None => label.to_string(),
+    }
 }
 
 /// A group's name for people: "obs" is "OBS".

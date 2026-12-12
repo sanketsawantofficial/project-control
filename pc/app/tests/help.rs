@@ -4,7 +4,9 @@ use deck_app::help::{guide_url, topic, TOPICS};
 
 #[test]
 fn every_page_has_help_and_its_guide_exists() {
-    for page in ["home", "deck", "sounds", "after", "routines", "phones", "settings", "about"] {
+    for page in [
+        "home", "deck", "sounds", "after", "routines", "phones", "settings", "about",
+    ] {
         assert_eq!(topic(page, false).page, page);
     }
     assert_eq!(topic("deck", true).page, "edit");

@@ -155,7 +155,11 @@ pub static TOPICS: &[Topic] = &[
 
 /// The help for a page; Edit deck has its own.
 pub fn topic(page: &str, editing: bool) -> &'static Topic {
-    let id = if page == "deck" && editing { "edit" } else { page };
+    let id = if page == "deck" && editing {
+        "edit"
+    } else {
+        page
+    };
     TOPICS
         .iter()
         .find(|topic| topic.page == id)
