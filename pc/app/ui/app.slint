@@ -12,7 +12,7 @@ import "fonts/IBMPlexMono-SemiBold.ttf";
 import { Palette } from "std-widgets.slint";
 import { Theme, Icons } from "theme.slint";
 import { TextField, Select, Check, Switch } from "controls.slint";
-import { Icon, Dot, Chip, Button, LinkButton, NavItem, Toast, ModeStrip, Dialog, CloseButton, TipBox, Mark, Label, Body, Caption, Subheading, Hint, Strong, Muted } from "parts.slint";
+import { Icon, Dot, Chip, Button, LinkButton, NavItem, Toast, ModeStrip, Dialog, CloseButton, TipBox, Mark, Label, Body, Caption, Subheading, Hint, Strong, Muted, SidePanel } from "parts.slint";
 import { HomeScreen, HomeModel, Stat, HealthRing, CheckRow, CheckLine, PhoneRow, DeckRow, LogRow, StretchRow, TickRow } from "home.slint";
 import { AboutScreen } from "about.slint";
 import { PhonesScreen, PhoneItem } from "phones.slint";
@@ -201,99 +201,6 @@ component StatusCard inherits Rectangle {
             spacing: 4px;
             Icon { y: (parent.height - self.height) / 2; path: Icons.phone; size: 14px; color: Theme.text-2; }
             Dot { y: (parent.height - self.height) / 2; tint: root.side.phones-ok ? Theme.ok : Theme.text-3; }
-        }
-    }
-}
-
-// A side panel (plan 6.7): settings open beside the page, not instead of it, so you see
-// the deck while you change them. A header with the name and a close button, then the
-// settings; Esc or the close button puts it away. Fluent 2's drawer, at the right.
-component SidePanel inherits Rectangle {
-    in property <string> title;
-    in property <string> note;
-    callback close();
-    callback open-settings();
-    width: 400px;
-    background: Theme.surface-1;
-    drop-shadow-offset-x: -8px;
-    drop-shadow-blur: Theme.light ? 0px : 24px;
-    drop-shadow-color: Theme.shadow-soft;
-    accessible-role: groupbox;
-    accessible-label: root.title;
-    // Its edge
-    Rectangle {
-        x: 0;
-        width: 1px;
-        background: Theme.line;
-    }
-    TouchArea { }
-    FocusScope {
-        init => { self.focus(); }
-        key-pressed(event) => {
-            if event.text == Key.Escape {
-                root.close();
-                return accept;
-            }
-            return reject;
-        }
-        VerticalLayout {
-            padding-left: 1px;
-            HorizontalLayout {
-                padding-left: 24px;
-                padding-right: 12px;
-                padding-top: 16px;
-                padding-bottom: 12px;
-                spacing: 8px;
-                VerticalLayout {
-                    horizontal-stretch: 1;
-                    spacing: 2px;
-                    Subheading {
-                        text: root.title;
-                    }
-                    if root.note != "": Hint {
-                        text: root.note;
-                    }
-                }
-                CloseButton {
-                    what: root.title;
-                    clicked => { root.close(); }
-                }
-            }
-            Rectangle {
-                height: 1px;
-                background: Theme.line;
-            }
-            VerticalLayout {
-                padding-left: 24px;
-                padding-right: 24px;
-                padding-top: 8px;
-                padding-bottom: 16px;
-                vertical-stretch: 1;
-                alignment: start;
-                @children
-            }
-            Rectangle {
-                height: 1px;
-                background: Theme.line;
-            }
-            HorizontalLayout {
-                height: 72px;
-                padding: 16px;
-                padding-left: 24px;
-                spacing: 8px;
-                Button {
-                    compact: true;
-                    text: "All settings";
-                    clicked => { root.open-settings(); }
-                }
-                Rectangle { }
-                Button {
-                    compact: true;
-                    kind: "primary";
-                    text: "Done";
-                    clicked => { root.close(); }
-                }
-            }
         }
     }
 }
@@ -1294,6 +1201,9 @@ export component AppWindow inherits Window {
     callback edit-deck();
     callback cancel-edit();
     callback save-deck();
+    // The key panel (plan 6.63): Save keeps Edit deck open; Cancel puts the key back
+    callback save-key();
+    callback cancel-key();
     callback add-key();
     callback change-action();
     callback library-search(string);
@@ -1810,6 +1720,8 @@ export component AppWindow inherits Window {
                 library-group(name) => { root.library-group(name); }
                 library-pick(id) => { root.library-pick(id); }
                 library-close => { root.library-close(); }
+                save-key => { root.save-key(); }
+                cancel-key => { root.cancel-key(); }
                 set-label(text) => { root.set-label(text); }
                 set-color(name) => { root.set-color(name); }
                 set-icon(name) => { root.set-icon(name); }
@@ -1991,9 +1903,11 @@ export component AppWindow inherits Window {
     }
 
     if root.panel == "panic": SidePanel {
+        width: min(420px, root.width * 0.42);
         x: root.width - self.width;
         y: Bar.height;
         height: root.height - Bar.height;
+        kind: "Safety";
         title: "Panic";
         note: "Free, always. Ctrl+Alt+P on this PC.";
         close => { root.panel = ""; }

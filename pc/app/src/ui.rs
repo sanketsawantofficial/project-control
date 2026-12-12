@@ -2493,6 +2493,34 @@ fn safe_file_name(name: &str) -> String {
 }
 
 /// The Deck screen's buttons: viewing, then the editor.
+/// Save deck, from the page or from the key panel (`keep_editing`, plan 6.63): check,
+/// save, send to the phones. From the page Edit deck ends; from the panel a fresh editor
+/// opens on the saved deck at the same page, with the panel closed.
+fn save_deck(window: &AppWindow, doing: &Engine, keep_editing: bool) {
+    let checked = DESK.with(|desk| desk.borrow().editor.as_ref().map(Editor::check));
+    match checked {
+        Some(Ok(settings)) => match doing.save_settings(settings.clone()) {
+            Ok(()) => DESK.with(|desk| {
+                let mut desk = desk.borrow_mut();
+                if let Some(editor) = desk.editor.take() {
+                    desk.deck = editor.deck;
+                    desk.page = editor.page;
+                    desk.picked = editor.deck != editor.settings().active;
+                    if keep_editing {
+                        desk.editor = Some(editor.reopen(settings));
+                    }
+                }
+                desk.library_open = false;
+                desk.problems.clear();
+            }),
+            Err(problem) => DESK.with(|desk| desk.borrow_mut().problems = vec![problem]),
+        },
+        Some(Err(problems)) => DESK.with(|desk| desk.borrow_mut().problems = problems),
+        None => {}
+    }
+    redraw_deck(window, true);
+}
+
 fn connect_deck(window: &AppWindow, engine: &Engine) {
     let weak = window.as_weak();
     let on = move |work: fn(&AppWindow)| {
@@ -2635,29 +2663,32 @@ fn connect_deck(window: &AppWindow, engine: &Engine) {
     let weak = window.as_weak();
     let doing = engine.clone();
     window.on_save_deck(move || {
-        let Some(window) = weak.upgrade() else {
-            return;
-        };
-        let checked = DESK.with(|desk| desk.borrow().editor.as_ref().map(Editor::check));
-        match checked {
-            Some(Ok(settings)) => match doing.save_settings(settings) {
-                Ok(()) => DESK.with(|desk| {
-                    let mut desk = desk.borrow_mut();
-                    if let Some(editor) = desk.editor.take() {
-                        desk.deck = editor.deck;
-                        desk.page = editor.page;
-                        desk.picked = editor.deck != editor.settings().active;
-                    }
-                    desk.library_open = false;
-                    desk.problems.clear();
-                }),
-                Err(problem) => DESK.with(|desk| desk.borrow_mut().problems = vec![problem]),
-            },
-            Some(Err(problems)) => DESK.with(|desk| desk.borrow_mut().problems = problems),
-            None => {}
+        if let Some(window) = weak.upgrade() {
+            save_deck(&window, &doing, false);
         }
-        redraw_deck(&window, true);
     });
+    // Save in the key panel (plan 6.63): the same save, and Edit deck stays open
+    let weak = window.as_weak();
+    let doing = engine.clone();
+    window.on_save_key(move || {
+        if let Some(window) = weak.upgrade() {
+            save_deck(&window, &doing, true);
+        }
+    });
+    // Cancel in the key panel: the deck as it was when the panel opened (a new key goes),
+    // and the panel closes
+    window.on_cancel_key(on(|window| {
+        DESK.with(|desk| {
+            let mut desk = desk.borrow_mut();
+            if let Some(editor) = desk.editor.as_mut() {
+                editor.revert_key();
+                editor.select(None);
+            }
+            desk.library_open = false;
+            desk.problems.clear();
+        });
+        redraw_deck(window, true);
+    }));
     window.on_add_key(on(|window| {
         DESK.with(|desk| {
             let mut desk = desk.borrow_mut();

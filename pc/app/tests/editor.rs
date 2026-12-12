@@ -627,3 +627,85 @@ fn a_vertical_scene_key_is_named_v_and_its_scene() {
     editor.set_field("name", "BRB").unwrap();
     assert_eq!(editor.selected().unwrap().label, "Tall cam");
 }
+
+// The key panel's Cancel and Save (plan 6.63)
+
+#[test]
+fn cancel_puts_the_key_back_as_it_was() {
+    let start = deck();
+    let mut editor = Editor::new(start.clone());
+    editor.select(Some(1));
+    editor.set_label("Desk mic").unwrap();
+    editor.set_color("teal").unwrap();
+    editor.move_key(-1);
+    assert!(editor.changed());
+    assert!(editor.revert_key());
+    assert_eq!(labels(&editor), ["Gameplay", "Mic", "Clip"]);
+    assert_eq!(editor.selected().unwrap().color, "");
+    assert_eq!(editor.key, Some(1));
+    assert!(
+        !editor.changed(),
+        "nothing else was changed before the panel opened"
+    );
+    assert_eq!(editor.check().unwrap().to_json(), start.to_json());
+
+    // Changes made before the panel opened on this key stay
+    editor.select(Some(2));
+    editor.set_label("Replay").unwrap();
+    editor.select(Some(0));
+    editor.set_label("Game").unwrap();
+    assert!(editor.revert_key());
+    assert_eq!(labels(&editor), ["Gameplay", "Mic", "Replay"]);
+    assert!(editor.changed());
+
+    // Picking the same key again keeps what Cancel goes back to
+    editor.select(Some(0));
+    editor.set_label("Game").unwrap();
+    editor.select(Some(0));
+    assert!(editor.revert_key());
+    assert_eq!(labels(&editor)[0], "Gameplay");
+    editor.select(None);
+    assert!(
+        !editor.revert_key(),
+        "the panel is closed: nothing to put back"
+    );
+}
+
+#[test]
+fn cancel_takes_a_new_key_away() {
+    let mut editor = Editor::new(deck());
+    editor.add_key("record.toggle").unwrap();
+    editor.set_label("Rec").unwrap();
+    assert!(editor.revert_key());
+    assert_eq!(labels(&editor), ["Gameplay", "Mic", "Clip"]);
+    assert_eq!(editor.key, None);
+    assert!(!editor.changed());
+}
+
+#[test]
+fn save_from_the_panel_saves_the_whole_deck_and_stays_in_edit_deck() {
+    let mut editor = Editor::new(deck());
+    editor.open_deck(1);
+    editor.open_deck(0);
+    editor.select(Some(2));
+    editor.set_label("Replay").unwrap();
+    editor.select(Some(0));
+    editor.set_label("Game").unwrap();
+    let saved = editor.check().unwrap();
+    let names: Vec<_> = saved.profiles[0].pages[0]
+        .keys
+        .iter()
+        .map(|k| k.label.as_str())
+        .collect();
+    assert_eq!(
+        names,
+        ["Game", "Mic", "Replay"],
+        "every change, not just this key"
+    );
+    let again = editor.reopen(saved.clone());
+    assert_eq!(again.deck, 0);
+    assert_eq!(again.page, 0);
+    assert_eq!(again.key, None, "the panel closes");
+    assert!(!again.changed());
+    assert_eq!(again.check().unwrap().to_json(), saved.to_json());
+}

@@ -17,12 +17,12 @@ Version on the website: see the footer of the download page. Every update raises
 ## What's left
 
 - **Everything still to do, numbered:** [plan.md](plan.md).
-- **Your 12 December list:** 13 items, researched; what we found and how each will be built is in [plan-12-dec.md](plan-12-dec.md). Next: build them in order, one per batch, starting with Save and Cancel in the side editor (6.63).
+- **Your 12 December list:** 13 items, researched; what we found and how each will be built is in [plan-12-dec.md](plan-12-dec.md). Next: build them in order, one per batch, Save and Cancel in the side editor (6.63) is built; next, better forms (6.65).
 - **Smoother and easier:** the next steps, in order, are in [plan.md](plan.md) (motion, the new key, the phone deck's five bands, the page chip, drag and drop, calmer pages). Your new wishes go into its Inbox. Building starts after your week of testing.
 - **Try it on your laptop and phone:** `docs/try-the-app.md`, about 30 minutes. Tell me what worked and what didn't.
 - **Then:** every design screen is built. What's left is checking on your hardware: the phone on your Asus at its real size, the home screen widget, the mini deck over a game, and the panel inside OBS. GitHub's checks are waiting on its billing: once that's fixed, the release goes to the download site.
 
-Next version: **Thicker sliders** on the PC: an 8 px track, easier to see and grab (6.53). On the phone, **Settings tabs look like tabs**: an icon over each name and a bar under the open one (6.54).
+Next version: **Save and Cancel in the key panel** (6.63): the panel beside a key now has Cancel and Save at the bottom, always in view, and Ctrl+S saves; Remove asks there too. **Thicker sliders** on the PC: an 8 px track, easier to see and grab (6.53). On the phone, **Settings tabs look like tabs**: an icon over each name and a bar under the open one (6.54).
 
 0.71.0: **A volume slider key** (6.50): any sound in OBS on a key, its volume or Muted; tap it on the phone for a dial. **Your own words on a key** (6.51): a Set words key or routine puts "Guest: Riya" or "Round 3" on every Words on a key with that name. **Web request key** (6.52): calls a smart light or home server on your own network; internet addresses are refused.
 

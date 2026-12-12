@@ -24,6 +24,7 @@ What to try on your laptop and phone, and what to tell me. About 30 minutes.
 12. **Effects:** Settings › Effects. Note what Auto picked on your laptop (the line under it says), then try Light.
 13. **Undo from anywhere:** in another app, press Ctrl+Alt+P, then Ctrl+Alt+U. Everything Panic hid should come back. If Settings says a shortcut is used by another app, tell me which.
 14. **Icons and the bar:** Deck › Edit deck, pick a key, **Choose an icon**, pick one, then **Pin to the phone's bar** and **Save deck**. The phone's bar should show it with that icon.
+15. **Save and Cancel in the key panel:** Deck › Edit deck, click a key, change its name, then **Cancel**: the name comes back. Change it again and press **Ctrl+S**: it saves and Edit deck stays open. Check **Save** is visible at the bottom without scrolling.
 
 ## The phone app
 

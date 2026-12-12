@@ -3,7 +3,7 @@
 import { ScrollView } from "std-widgets.slint";
 import { Theme, Icons } from "theme.slint";
 import { TextField, Select, Check, Segmented } from "controls.slint";
-import { Icon, Dot, Chip, Card, CardTitle, Button, LinkButton, TipBox, Strong, Caption, LabelStrong, Subheading, Hint, Heading, Muted, PageTitle, Label, Body } from "parts.slint";
+import { Icon, Dot, Chip, Card, CardTitle, Button, LinkButton, TipBox, Strong, Caption, LabelStrong, Subheading, Hint, Heading, Muted, PageTitle, Label, Body, SidePanel } from "parts.slint";
 import { Stat, StatTile, HomeModel, CheckCard } from "home.slint";
 import { SoundRow } from "sounds.slint";
 
@@ -1346,7 +1346,6 @@ component KeyEditor inherits Card {
     callback set-field(string, string);
     callback change-action();
     callback move-key(int);
-    callback remove-key();
     callback pick-step(int);
     callback add-step();
     callback drop-step();
@@ -1356,7 +1355,6 @@ component KeyEditor inherits Card {
     callback try-key();
     callback pin();
     callback turn-module(string, bool);
-    property <bool> asking;
     // The name box shows the key's name when another key is picked, and otherwise keeps
     // what the person is typing
     property <string> shown-key;
@@ -1364,7 +1362,6 @@ component KeyEditor inherits Card {
         if (root.model.key-id != root.shown-key) {
             root.shown-key = root.model.key-id;
             label-field.text = root.model.key-label;
-            root.asking = false;
         }
     }
     Subheading {
@@ -1402,6 +1399,8 @@ component KeyEditor inherits Card {
             text: "Name on the key";
         }
         label-field := TextField {
+            // The panel opens on the name (plan 6.63)
+            init => { self.focus(); }
             text: root.model.key-label;
             label: "Name on the key";
             edited(text) => { root.set-label(text); }
@@ -1668,7 +1667,7 @@ component KeyEditor inherits Card {
         height: 1px;
         background: Theme.line;
     }
-    if !root.asking: HorizontalLayout {
+    HorizontalLayout {
         spacing: 8px;
         Button {
             compact: true;
@@ -1684,14 +1683,8 @@ component KeyEditor inherits Card {
             description: "Move this key one place later";
             clicked => { root.move-key(1); }
         }
-        Rectangle { }
-        Button {
-            compact: true;
-            text: "Remove";
-            clicked => { root.asking = true; }
-        }
     }
-    if !root.asking && !root.model.key-folder: HorizontalLayout {
+    if !root.model.key-folder: HorizontalLayout {
         spacing: 8px;
         Button {
             compact: true;
@@ -1710,7 +1703,7 @@ component KeyEditor inherits Card {
         if root.model.can-try: Rectangle { }
     }
     // The panel is narrow: the two links get a row of their own
-    if !root.asking && !root.model.key-folder && (!root.model.in-folder || !root.model.bar-full): HorizontalLayout {
+    if !root.model.key-folder && (!root.model.in-folder || !root.model.bar-full): HorizontalLayout {
         spacing: 16px;
         alignment: start;
         if !root.model.in-folder: LinkButton {
@@ -1720,38 +1713,6 @@ component KeyEditor inherits Card {
         if !root.model.bar-full: LinkButton {
             text: "Pin to the phone's bar";
             clicked => { root.pin(); }
-        }
-    }
-    if root.asking: Rectangle {
-        border-radius: Theme.radius-s;
-        border-width: 1px;
-        border-color: Theme.live-line;
-        background: Theme.live-soft;
-        HorizontalLayout {
-            padding: 12px;
-            spacing: 8px;
-            Text {
-                text: "Remove this key?";
-                font-size: Theme.type-body;
-                font-weight: 600;
-                color: Theme.live-text;
-                vertical-alignment: center;
-                horizontal-stretch: 1;
-            }
-            Button {
-                compact: true;
-                text: "Keep it";
-                clicked => { root.asking = false; }
-            }
-            Button {
-                compact: true;
-                kind: "danger";
-                text: "Remove";
-                clicked => {
-                    root.asking = false;
-                    root.remove-key();
-                }
-            }
         }
     }
 }
@@ -1768,12 +1729,6 @@ component Library inherits Card {
             vertical-alignment: center;
             horizontal-stretch: 1;
             wrap: word-wrap;
-        }
-        Button {
-            compact: true;
-            icon: Icons.close;
-            text: "Close";
-            clicked => { root.close(); }
         }
     }
     // The search and the group in one row (plan 6.31): type, or narrow by group
@@ -2092,6 +2047,8 @@ export component DeckScreen inherits Rectangle {
     callback library-group(string);
     callback library-pick(string);
     callback library-close();
+    callback save-key();
+    callback cancel-key();
     callback turn-module(string, bool);
     callback set-label(string);
     callback set-color(string);
@@ -2843,96 +2800,55 @@ export component DeckScreen inherits Rectangle {
     }
     }
 
-    // The key panel
-    Rectangle {
+    // The key panel (plan 6.63): the shared side editor, on the right, the full height
+    SidePanel {
         x: root.dock-open ? root.width - root.dock-width : root.width;
         animate x { duration: Theme.calm; easing: ease-out; }
         y: 0;
         width: root.dock-width;
         height: root.height;
         visible: self.x < root.width;
-        background: Theme.surface-1;
-        drop-shadow-offset-x: -8px;
-        drop-shadow-blur: Theme.light ? 0px : 24px;
-        drop-shadow-color: Theme.shadow-soft;
-        accessible-role: groupbox;
-        accessible-label: root.model.library-open ? "What a key does" : "This key";
-        // Its edge
-        Rectangle {
-            x: 0;
-            width: 1px;
-            background: Theme.line;
+        take-focus: false;
+        kind: root.model.library-open && root.model.adding-step ? "New step" : "Key";
+        title: root.model.library-open && root.model.adding ? "New key" : root.model.key-label != "" ? root.model.key-label : "New key";
+        back: root.model.library-open && !root.model.adding ? "the key" : "";
+        footer: !root.model.library-open && root.model.selected >= 0 ? "draft" : "none";
+        unsaved: root.model.changed;
+        remove-question: root.model.key-folder ? "Remove this folder and the keys in it?" : "Remove this key?";
+        thing-id: root.model.key-id;
+        close => { root.key-clicked(-1); }
+        go-back => { root.library-close(); }
+        save => { root.save-key(); }
+        cancel => { root.cancel-key(); }
+        remove => { root.remove-key(); }
+        if root.model.library-open: Library {
+            model: root.model;
+            search(words) => { root.library-search(words); }
+            group(name) => { root.library-group(name); }
+            pick(id) => { root.library-pick(id); }
+            close => { root.library-close(); }
         }
-        VerticalLayout {
-            padding-left: 1px;
-            // The panel's own heading, with Done (Esc does the same)
-            HorizontalLayout {
-                padding-left: 20px;
-                padding-right: 12px;
-                padding-top: 16px;
-                padding-bottom: 12px;
-                spacing: 8px;
-                Text {
-                    text: root.model.library-open ? (root.model.adding ? "New key" : root.model.adding-step ? "New step" : "Change what it does") : "Edit key";
-                    font-size: Theme.type-label;
-                    font-weight: 600;
-                    color: Theme.text-3;
-                    vertical-alignment: center;
-                    horizontal-stretch: 1;
-                }
-                Button {
-                    compact: true;
-                    icon: Icons.close;
-                    text: "Done";
-                    description: "Closes this panel. Esc does too";
-                    clicked => { root.key-clicked(-1); }
-                }
-            }
-            Rectangle {
-                height: 1px;
-                background: Theme.line;
-            }
-            dock-sv := ScrollView {
-                vertical-stretch: 1;
-                content-width: self.visible-width;
-                content-height: dock-page.preferred-height;
-                dock-page := VerticalLayout {
-                    width: dock-sv.visible-width;
-                    padding: 16px;
-                    spacing: 12px;
-                    alignment: start;
-                        if root.model.library-open: Library {
-                            model: root.model;
-                            search(words) => { root.library-search(words); }
-                            group(name) => { root.library-group(name); }
-                            pick(id) => { root.library-pick(id); }
-                            close => { root.library-close(); }
-                        }
-                        if !root.model.library-open && root.model.selected >= 0: KeyEditor {
-                            model: root.model;
-                            turn-module(id, on) => { root.turn-module(id, on); }
-                            set-label(text) => { root.set-label(text); }
-                            set-color(name) => { root.set-color(name); }
-                            set-icon(name) => { root.set-icon(name); }
-                            icon-group(group) => { root.icon-group(group); }
-                            browse-field(name) => { root.browse-field(name); }
-                            pick-slot(name) => { root.pick-slot(name); }
-                            clear-slot => { root.clear-slot(); }
-                            set-field(name, value) => { root.set-field(name, value); }
-                            change-action => { root.change-action(); }
-                            move-key(by) => { root.move-key(by); }
-                            remove-key => { root.remove-key(); }
-                            pick-step(index) => { root.pick-step(index); }
-                            add-step => { root.add-step(); }
-                            drop-step => { root.drop-step(); }
-                            shift-step(by) => { root.shift-step(by); }
-                            make-folder => { root.make-folder(); }
-                            pin => { root.pin(); }
-                            open-folder => { root.open-folder(); }
-                            try-key => { root.try-key(); }
-                        }
-                }
-            }
+        if !root.model.library-open && root.model.selected >= 0: KeyEditor {
+            model: root.model;
+            turn-module(id, on) => { root.turn-module(id, on); }
+            set-label(text) => { root.set-label(text); }
+            set-color(name) => { root.set-color(name); }
+            set-icon(name) => { root.set-icon(name); }
+            icon-group(group) => { root.icon-group(group); }
+            browse-field(name) => { root.browse-field(name); }
+            pick-slot(name) => { root.pick-slot(name); }
+            clear-slot => { root.clear-slot(); }
+            set-field(name, value) => { root.set-field(name, value); }
+            change-action => { root.change-action(); }
+            move-key(by) => { root.move-key(by); }
+            pick-step(index) => { root.pick-step(index); }
+            add-step => { root.add-step(); }
+            drop-step => { root.drop-step(); }
+            shift-step(by) => { root.shift-step(by); }
+            make-folder => { root.make-folder(); }
+            pin => { root.pin(); }
+            open-folder => { root.open-folder(); }
+            try-key => { root.try-key(); }
         }
     }
 }

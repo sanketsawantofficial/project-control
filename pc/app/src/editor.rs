@@ -26,6 +26,19 @@ pub struct Editor {
     /// `key` are then the folder's own.
     pub folder: Option<(usize, usize)>,
     changed: bool,
+    /// The deck as it was when the key panel opened on a key: Cancel puts it back (plan 6.63).
+    opened: Option<Box<Opened>>,
+}
+
+/// Everything Cancel in the key panel needs to put back.
+#[derive(Clone, Debug)]
+struct Opened {
+    settings: Settings,
+    changed: bool,
+    deck: usize,
+    page: usize,
+    folder: Option<(usize, usize)>,
+    key: Option<usize>,
 }
 
 /// One key found by Find a key: where it is, and how to say so.
@@ -140,7 +153,61 @@ impl Editor {
             slot: None,
             folder: None,
             changed: false,
+            opened: None,
         }
+    }
+
+    /// After Save in the key panel (plan 6.63): a fresh editor on the saved deck, at the
+    /// same deck, folder and page, with the panel closed. Edit deck stays open.
+    pub fn reopen(&self, saved: Settings) -> Editor {
+        let mut editor = Editor::new(saved);
+        editor.open_deck(self.deck);
+        if let Some((page, key)) = self.folder {
+            editor.open_page(page);
+            editor.select(Some(key));
+            if editor.open_folder().is_err() {
+                editor.close_folder();
+            }
+        }
+        editor.open_page(self.page);
+        editor.select(None);
+        editor
+    }
+
+    /// Remember the deck as it is now, for Cancel in the key panel.
+    fn remember(&mut self, key: Option<usize>) {
+        self.opened = Some(Box::new(Opened {
+            settings: self.settings.clone(),
+            changed: self.changed,
+            deck: self.deck,
+            page: self.page,
+            folder: self.folder,
+            key,
+        }));
+    }
+
+    /// Cancel in the key panel: everything changed since it opened on this key goes back,
+    /// and the key is shown as it was. A key that was new goes away. False when there's
+    /// nothing to put back.
+    pub fn revert_key(&mut self) -> bool {
+        let Some(opened) = self.opened.take() else {
+            return false;
+        };
+        let Opened {
+            settings,
+            changed,
+            deck,
+            page,
+            folder,
+            key,
+        } = *opened;
+        self.settings = settings;
+        self.changed = changed;
+        self.deck = deck;
+        self.folder = folder;
+        self.page = page.min(self.pages().len().saturating_sub(1));
+        self.select(key);
+        true
     }
 
     pub fn settings(&self) -> &Settings {
@@ -217,6 +284,7 @@ impl Editor {
 
     pub fn open_deck(&mut self, index: usize) {
         if index < self.settings.profiles.len() {
+            self.opened = None;
             self.deck = index;
             self.page = 0;
             self.key = None;
@@ -227,6 +295,7 @@ impl Editor {
 
     pub fn open_page(&mut self, index: usize) {
         if index < self.pages().len() {
+            self.opened = None;
             self.page = index;
             self.key = None;
             self.step = 0;
@@ -234,7 +303,14 @@ impl Editor {
     }
 
     pub fn select(&mut self, index: Option<usize>) {
-        self.key = index.filter(|index| *index < self.page().keys.len());
+        let key = index.filter(|index| *index < self.page().keys.len());
+        // Another key, or the same one opened again: Cancel puts back what it is now
+        match key {
+            Some(_) if self.key != key || self.opened.is_none() => self.remember(key),
+            Some(_) => {}
+            None => self.opened = None,
+        }
+        self.key = key;
         self.step = 0;
         self.slot = None;
     }
@@ -347,6 +423,7 @@ impl Editor {
         self.folder = Some((self.page, key));
         self.page = 0;
         self.key = None;
+        self.opened = None;
         self.step = 0;
         Ok(())
     }
@@ -356,6 +433,7 @@ impl Editor {
         if let Some((page, key)) = self.folder.take() {
             self.page = page;
             self.key = Some(key);
+            self.remember(Some(key));
             self.step = 0;
         }
     }
@@ -467,6 +545,8 @@ impl Editor {
             ));
         }
         let key = Key::new(kind.label, Action::new(kind.id, &[]));
+        // Cancel takes a new key away again
+        self.remember(None);
         let page = self.page_mut();
         page.keys.push(key);
         self.key = Some(self.page().keys.len() - 1);
