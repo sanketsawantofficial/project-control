@@ -37,3 +37,22 @@ fn a_place_on_a_screen_that_is_gone_is_not_used() {
     let above = Place { y: -300, ..place };
     assert!(!above.on_a_screen(&two));
 }
+
+#[test]
+fn whats_new_shows_once_after_an_update_and_never_on_a_first_start() {
+    use deck_app::place::updated_from;
+    let folder = std::env::temp_dir().join(format!("deck-seen-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&folder);
+    std::fs::create_dir_all(&folder).unwrap();
+    assert_eq!(updated_from(&folder, "1.0.0", false), None, "first start");
+    assert_eq!(updated_from(&folder, "1.0.0", true), None, "same version");
+    assert_eq!(updated_from(&folder, "1.1.0", true), Some("1.0.0".into()));
+    assert_eq!(updated_from(&folder, "1.1.0", true), None, "only once");
+    let _ = std::fs::remove_dir_all(&folder);
+    std::fs::create_dir_all(&folder).unwrap();
+    assert!(
+        updated_from(&folder, "1.1.0", true).is_some(),
+        "an older app kept nothing"
+    );
+    let _ = std::fs::remove_dir_all(&folder);
+}

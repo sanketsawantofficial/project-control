@@ -89,7 +89,8 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    /** Look › Buzz when I tap: the dial's light tick on every key and bar tap. */
+    /** Look › Buzz when I tap: a light tick on Panic, Undo and Mic at once; keys buzz on
+     *  the PC's answer instead (plan 6.86), so the buzz means it worked. */
     private fun tapped() {
         if (phone.options.buzz) tick()
     }
@@ -285,8 +286,10 @@ class MainActivity : ComponentActivity() {
                 null, {}, "Cancel", phone::pairAgain,
             )
             is Screen.Reaching -> PairScreen(name, pc("Reaching {pc}…", screen.pcName), "This takes a moment.", null, {})
+            // A dropped link says it is trying again by itself (plan 6.88), never a frozen deck
             is Screen.Problem -> PairScreen(
-                name, "Not connected", screen.words,
+                name, if (screen.canRetry) "Reconnecting…" else "Not connected",
+                if (screen.canRetry) screen.words + "\n\n" + t("Trying again every 3 seconds.") else screen.words,
                 if (screen.canRetry) "Try again" else "Scan the QR code", if (screen.canRetry) phone::start else ::scan,
                 "Pair again", phone::pairAgain, icon = "studio",
             )
@@ -306,7 +309,7 @@ class MainActivity : ComponentActivity() {
             } else {
                 DeckScreen(
                     deck, phone.state,
-                    onPress = { tapped(); phone.press(it) }, onSlot = { key, slot -> tapped(); phone.press(key, slot) },
+                    onPress = { phone.press(it) }, onSlot = { key, slot -> phone.press(key, slot) },
                     onPanic = { tapped(); phone.panicTapped() }, onUndo = { tapped(); phone.undo() }, toast = phone.toast, toastHoldable = phone.toast != null && phone.toast == phone.holdableToast,
                     alerts = phone.alerts, onMeantIt = phone::meantIt,
                     onGuardUnmute = phone::guardUnmute, onGuardPause = phone::guardPause, onMicSettings = phone::micSettings, onGuardResume = phone::guardResume,

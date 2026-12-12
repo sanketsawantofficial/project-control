@@ -695,9 +695,6 @@ fun DeckScreen(
             }
         }
         }
-        // Where you are among the pages: the one you're on is a longer, filled mark. On its
-        // side the tabs share the top line and show it, so the keys get the room (owner, 12 Dec)
-        if (swipeable && !side) PageDots(swipeTabs.map { tabName(it) }, tabHere) { goToTab(it) }
         val soundTest = soundTestOn(state)
         if (showSounds && soundTest) {
             Row(
@@ -727,6 +724,11 @@ fun DeckScreen(
             BasicText(t(battery), modifier = Modifier.padding(bottom = Space.x1), style = TextStyle(fontFamily = AppFonts.sans, color = Midnight.liveText, fontSize = Type.body))
         }
         if (tourStep != null) TourCard(tourStep, onTourNext, onTourSkip)
+        // Where you are among the pages: the one you're on is a longer, filled mark. On its
+        // side the tabs share the top line and show it, so the keys get the room (owner, 12 Dec).
+        // Always just above the bar, after a page's own controls (Test mode on Sounds), so the
+        // dots never move from page to page (plan 6.92)
+        if (swipeable && !side) PageDots(swipeTabs.map { tabName(it) }, tabHere) { goToTab(it) }
         if (!side) BottomBar(deck, state, canUndo, press, onMic, onUndo, onPanic, rail = false, panicLeft = panicLeft, pins = barKeys(deck, pageLayout, barPage), tools = dockTools, showWords = options.barWords)
     }
     if (side && !panicLeft) BottomBar(deck, state, canUndo, press, onMic, onUndo, onPanic, rail = true, pins = barKeys(deck, pageLayout, barPage), tools = dockTools, showWords = options.barWords)
@@ -862,7 +864,7 @@ fun DeckScreen(
         }
         if (settingsTab == "While live") {
         LookSection("While live", first = true)
-        Switch("Buzz when I tap", options.buzz) { onOptions(options.copy(buzz = it)) }
+        Switch("Buzz when a tap works", options.buzz) { onOptions(options.copy(buzz = it)) }
         Switch("Hold pop-ups while live", options.holdPopups) { onOptions(options.copy(holdPopups = it)) }
         Switch("Scene pictures on Preview", options.scenePictures) { onOptions(options.copy(scenePictures = it)) }
         Switch("Live levels in Mic Guard's warning", options.liveLevels) { onOptions(options.copy(liveLevels = it)) }

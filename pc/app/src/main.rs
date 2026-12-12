@@ -77,6 +77,10 @@ fn main() -> Result<(), slint::PlatformError> {
         })
         .select()?;
     let window = ui::window()?;
+    // Whether this PC had a deck before this start: then a new version is an update (plan 6.94)
+    let had_deck = deck_core::store::app_folder()
+        .join(deck_core::store::DECK_FILE)
+        .exists();
     // The top bar moves, snaps and resizes the window as Windows' own does (plan 6.6)
     let _bar = ui::keep_bar(&window);
 
@@ -115,6 +119,11 @@ fn main() -> Result<(), slint::PlatformError> {
     };
     ui::connect(&window, &engine);
     restore_place(&window, engine.folder());
+    if let Some(before) =
+        deck_app::place::updated_from(engine.folder(), deck_core::VERSION, had_deck)
+    {
+        window.set_updated(before.into());
+    }
     // The panel inside OBS, on 127.0.0.1 only. If its port is taken, the app runs without it.
     if let Ok(key) = deck_app::panel::key_in(engine.folder()) {
         let panel_engine = engine.clone();

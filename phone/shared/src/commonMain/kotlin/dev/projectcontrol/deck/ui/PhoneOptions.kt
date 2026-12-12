@@ -19,7 +19,7 @@ fun dayNow(theme: Theme, phoneIsDark: Boolean): Boolean = when (theme) {
 }
 
 data class PhoneOptions(
-    /** Buzz when I tap: a light tick on every key and bar tap. */
+    /** Buzz when a tap works: a tick when the PC confirms a key, two when it fails (plan 6.86). */
     val buzz: Boolean = false,
     /** Lock to upright: the deck never turns on its side. */
     val upright: Boolean = false,

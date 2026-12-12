@@ -224,6 +224,8 @@ export struct PageTip {
 // Got it closes it for good.
 component FirstTip inherits Rectangle {
     in property <PageTip> tip;
+    // After an update (plan 6.94): "Updated" over the title, and What's new for the link
+    in property <bool> news;
     callback seen();
     callback help();
     width: 360px;
@@ -249,7 +251,7 @@ component FirstTip inherits Rectangle {
                 horizontal-stretch: 1;
                 spacing: Theme.gap-words;
                 Caption {
-                    text: "New here";
+                    text: root.news ? "Updated" : "New here";
                 }
                 Heading {
                     text: root.tip.title;
@@ -286,7 +288,7 @@ component FirstTip inherits Rectangle {
             VerticalLayout {
                 alignment: center;
                 LinkButton {
-                    text: "Help for this page";
+                    text: root.news ? "What's new" : "Help for this page";
                     clicked => { root.help(); }
                 }
             }
@@ -1347,6 +1349,8 @@ export component AppWindow inherits Window {
     callback open-guide();
     // Opens a page of the website from About (plan 6.82)
     callback open-site(string);
+    // The version this PC had before an update, shown once (plan 6.94); empty otherwise
+    in-out property <string> updated;
     // The key panel (plan 6.63): Save keeps Edit deck open; Cancel puts the key back
     callback save-key();
     callback cancel-key();
@@ -2255,6 +2259,22 @@ export component AppWindow inherits Window {
         tip: tip;
         seen => { root.tip-seen(tip.page); }
         help => { root.open-help(); }
+    }
+    // What's new, once after an update (plan 6.94); never while live
+    if root.updated != "" && !root.home.live && !root.first-run && !root.closing: FirstTip {
+        x: root.width - self.width - Theme.space-6;
+        y: root.height - self.height - Theme.space-6;
+        news: true;
+        tip: {
+            page: "",
+            title: "Updated to version " + root.version,
+            text: "Your decks, phones and settings are as they were. See what changed on the website.",
+        };
+        seen => { root.updated = ""; }
+        help => {
+            root.updated = "";
+            root.open-site("new");
+        }
     }
     if root.counting > 0: CountingDialog {
         width: root.width;

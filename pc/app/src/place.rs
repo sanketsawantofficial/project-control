@@ -66,3 +66,21 @@ pub fn load(folder: &Path) -> Option<Place> {
 pub fn save(folder: &Path, place: &Place) {
     let _ = std::fs::write(folder.join(FILE), place.text());
 }
+
+const SEEN: &str = "seen-version.txt";
+
+/// What's new, once after an update (plan 6.94): the version this PC had before, when it
+/// differs from `now`, else None; `now` is kept, so it shows once. A first start (no deck
+/// file yet) has nothing new to tell.
+pub fn updated_from(folder: &Path, now: &str, had_deck: bool) -> Option<String> {
+    let before = std::fs::read_to_string(folder.join(SEEN))
+        .ok()
+        .map(|text| text.trim().to_string());
+    let _ = std::fs::write(folder.join(SEEN), now);
+    match before {
+        Some(before) if before != now && !before.is_empty() => Some(before),
+        Some(_) => None,
+        // Before 0.73.0 nothing was kept: an existing deck means an update
+        None => had_deck.then(|| "an earlier version".to_string()),
+    }
+}
