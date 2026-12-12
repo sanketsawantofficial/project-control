@@ -132,7 +132,7 @@ fun SwitchRow(words: String, on: Boolean, line: String? = null, onChange: (Boole
             Modifier
                 .size(width = 48.dp, height = 28.dp)
                 .background(if (on) Midnight.accent else Midnight.surface3, CircleShape)
-                .padding(4.dp),
+                .padding(Space.x1),
             contentAlignment = if (on) Alignment.CenterEnd else Alignment.CenterStart,
         ) {
             Box(Modifier.size(20.dp).background(if (on) Midnight.onAccent else Midnight.text2, CircleShape))

@@ -321,11 +321,11 @@ component KeyTileView {
             color: Theme.text-3;
         }
         VerticalLayout {
-            padding: root.compact ? 6px : 12px;
+            padding: root.compact ? Theme.space-2 : Theme.space-3;
             // Room above the name for the state mark, so it never sits on a word
-            padding-top: root.compact ? 14px : 12px;
-            padding-bottom: root.compact ? 8px : 12px;
-            spacing: root.compact ? 4px : 6px;
+            padding-top: root.compact ? Theme.space-4 : Theme.space-3;
+            padding-bottom: root.compact ? Theme.space-2 : Theme.space-3;
+            spacing: root.compact ? Theme.space-1 : Theme.space-2;
             alignment: center;
             if !root.key.scene && !root.key.has-own-picture: HorizontalLayout {
                 alignment: center;
@@ -524,7 +524,7 @@ component KeyGrid {
         accessible-action-default => { root.add(); }
         VerticalLayout {
             alignment: center;
-            spacing: 8px;
+            spacing: Theme.space-2;
             HorizontalLayout {
                 alignment: center;
                 Icon {
@@ -612,7 +612,7 @@ component PhonePreview {
             y: 8px;
             width: parent.width - 2 * root.pad - root.dock - root.gap;
             height: 28px;
-            spacing: 12px;
+            spacing: Theme.space-3;
             alignment: start;
             Strong {
                 text: root.deck-name;
@@ -638,13 +638,13 @@ component PhonePreview {
             y: 10px;
             width: parent.width - 2 * root.pad;
             height: root.head - 10px;
-            spacing: 8px;
+            spacing: Theme.space-2;
             Strong {
                 text: root.deck-name;
                 overflow: elide;
             }
             HorizontalLayout {
-                spacing: 8px;
+                spacing: Theme.space-2;
                 alignment: start;
                 for name[index] in root.pages: Rectangle {
                     height: 24px;
@@ -756,9 +756,9 @@ component MenuLine inherits Rectangle {
     accessible-enabled: root.enabled;
     accessible-action-default => { if root.enabled { root.clicked(); } }
     HorizontalLayout {
-        padding-left: 10px;
-        padding-right: 12px;
-        spacing: 10px;
+        padding-left: Theme.space-3;
+        padding-right: Theme.space-3;
+        spacing: Theme.space-3;
         Icon {
             y: (parent.height - self.height) / 2;
             path: root.icon;
@@ -816,9 +816,9 @@ component EditTab inherits Rectangle {
         clicked => { root.picked(); }
     }
     HorizontalLayout {
-        padding-left: root.renaming ? 4px : 12px;
-        padding-right: root.editing ? 4px : 14px;
-        spacing: 6px;
+        padding-left: root.renaming ? Theme.space-1 : Theme.space-3;
+        padding-right: root.editing ? Theme.space-1 : Theme.space-4;
+        spacing: Theme.space-2;
         if root.icon != "" && !root.renaming: Icon {
             y: (parent.height - self.height) / 2;
             path: root.icon;
@@ -906,10 +906,10 @@ component TemplateTile inherits Rectangle {
         }
     }
     VerticalLayout {
-        padding: 16px;
-        spacing: 10px;
+        padding: Theme.space-4;
+        spacing: Theme.space-3;
         HorizontalLayout {
-            spacing: 12px;
+            spacing: Theme.space-3;
             Rectangle {
                 width: 36px;
                 height: 36px;
@@ -923,7 +923,7 @@ component TemplateTile inherits Rectangle {
             }
             VerticalLayout {
                 alignment: center;
-                spacing: 2px;
+                spacing: Theme.space-1;
                 Strong {
                     text: root.card.name;
                     overflow: elide;
@@ -940,7 +940,7 @@ component TemplateTile inherits Rectangle {
             vertical-stretch: 1;
         }
         HorizontalLayout {
-            spacing: 6px;
+            spacing: Theme.space-2;
             // The chips keep their full names; one that doesn't fit is cut at the edge,
             // and "+N more" always shows
             Rectangle {
@@ -952,7 +952,7 @@ component TemplateTile inherits Rectangle {
                 chip-row := HorizontalLayout {
                     x: 0px;
                     width: self.preferred-width;
-                    spacing: 6px;
+                    spacing: Theme.space-2;
                     alignment: start;
                     for chip in root.card.chips: Rectangle {
                 height: 24px;
@@ -962,8 +962,8 @@ component TemplateTile inherits Rectangle {
                 border-width: 1px;
                 border-color: Theme.line-2;
                 HorizontalLayout {
-                    padding-left: 8px;
-                    padding-right: 8px;
+                    padding-left: Theme.space-2;
+                    padding-right: Theme.space-2;
                     Caption {
                         text: chip;
                         vertical-alignment: center;
@@ -1024,10 +1024,10 @@ component TabIconGrid inherits Rectangle {
     accessible-role: list;
     accessible-label: "Icons";
     VerticalLayout {
-        padding: 8px;
-        spacing: 6px;
+        padding: Theme.space-2;
+        spacing: Theme.space-2;
         GridLayout {
-            spacing: 4px;
+            spacing: Theme.space-1;
             for choice[index] in root.choices: Rectangle {
                 row: index / 6;
                 col: mod(index, 6);
@@ -1072,7 +1072,7 @@ component Tabs {
     property <length> menu-x;
     property <length> menu-y;
     HorizontalLayout {
-        spacing: 4px;
+        spacing: Theme.space-1;
         alignment: start;
         for item[index] in root.items: EditTab {
             name: item;
@@ -1111,8 +1111,8 @@ component Tabs {
         MenuBox {
             accessible-label: "Deck options";
             VerticalLayout {
-                padding: 6px;
-                spacing: 2px;
+                padding: Theme.space-2;
+                spacing: Theme.space-1;
                 MenuLine {
                     text: "Rename";
                     icon: Icons.pencil;
@@ -1191,7 +1191,7 @@ component TabStrip {
     property <length> menu-y;
     property <TabItem> menu-item: root.menu-for >= 0 && root.menu-for < root.items.length ? root.items[root.menu-for] : { name: "", kind: "page" };
     HorizontalLayout {
-        spacing: 4px;
+        spacing: Theme.space-1;
         alignment: start;
         for item[index] in root.items: EditTab {
             name: item.name;
@@ -1232,8 +1232,8 @@ component TabStrip {
         MenuBox {
             accessible-label: "Options for " + root.menu-item.name;
             VerticalLayout {
-                padding: 6px;
-                spacing: 2px;
+                padding: Theme.space-2;
+                spacing: Theme.space-1;
                 if root.menu-item.kind == "page": MenuLine {
                     text: "Rename";
                     icon: Icons.pencil;
@@ -1303,7 +1303,7 @@ export component FieldRow {
     init => { root.shown = root.field.value; }
     changed field => { root.shown = root.field.value; }
     VerticalLayout {
-        spacing: 8px;
+        spacing: Theme.space-2;
         LabelStrong {
             text: root.field.label + (root.field.required ? "" : " (optional)");
         }
@@ -1315,7 +1315,7 @@ export component FieldRow {
             edited(text) => { root.changed(root.field.name, text); }
         }
         if root.field.kind == "path": HorizontalLayout {
-            spacing: 8px;
+            spacing: Theme.space-2;
             TextField {
                 horizontal-stretch: 1;
                 text <=> root.shown;
@@ -1349,7 +1349,7 @@ export component FieldRow {
         }
         // One line under the box: the hint, or what is wrong in its place (WCAG 3.3.1)
         if root.field.error != "": HorizontalLayout {
-            spacing: 6px;
+            spacing: Theme.space-2;
             accessible-role: text;
             accessible-label: root.field.label + ": " + root.field.error;
             accessible-live-region: assertive;
@@ -1485,8 +1485,8 @@ component KeyEditor inherits Card {
         border-color: Theme.line-2;
         background: Theme.surface-2;
         HorizontalLayout {
-            padding: 12px;
-            spacing: 12px;
+            padding: Theme.space-3;
+            spacing: Theme.space-3;
             VerticalLayout {
                 alignment: center;
                 horizontal-stretch: 1;
@@ -1505,7 +1505,7 @@ component KeyEditor inherits Card {
         }
     }
     VerticalLayout {
-        spacing: 8px;
+        spacing: Theme.space-2;
         LabelStrong {
             text: "Name on the key";
         }
@@ -1518,12 +1518,12 @@ component KeyEditor inherits Card {
         }
     }
     VerticalLayout {
-        spacing: 8px;
+        spacing: Theme.space-2;
         LabelStrong {
             text: "Colour";
         }
         HorizontalLayout {
-            spacing: 8px;
+            spacing: Theme.space-2;
             alignment: start;
             Swatch {
                 none: true;
@@ -1569,9 +1569,9 @@ component KeyEditor inherits Card {
         }
     }
     if root.model.icons.length > 0: VerticalLayout {
-        spacing: 8px;
+        spacing: Theme.space-2;
         HorizontalLayout {
-            spacing: 8px;
+            spacing: Theme.space-2;
             LabelStrong {
                 text: "Icon";
                 vertical-alignment: center;
@@ -1586,7 +1586,7 @@ component KeyEditor inherits Card {
             text: root.model.key-icon == "" ? "The action's own icon" : root.model.key-icon-own ? "Your own picture" : root.model.key-icon;
         }
         if root.picking-icon: HorizontalLayout {
-            spacing: 8px;
+            spacing: Theme.space-2;
             alignment: start;
             // Nine groups (plan 7.3): a drop-down, so the panel never runs out of room
             Select {
@@ -1628,12 +1628,12 @@ component KeyEditor inherits Card {
         background: Theme.line;
     }
     if !root.model.key-folder: VerticalLayout {
-        spacing: 8px;
+        spacing: Theme.space-2;
         LabelStrong {
             text: "When it's";
         }
         HorizontalLayout {
-            spacing: 8px;
+            spacing: Theme.space-2;
             alignment: start;
             Button {
                 compact: true;
@@ -1655,7 +1655,7 @@ component KeyEditor inherits Card {
             }
         }
         HorizontalLayout {
-            spacing: 8px;
+            spacing: Theme.space-2;
             alignment: start;
             Button {
                 compact: true;
@@ -1670,9 +1670,9 @@ component KeyEditor inherits Card {
         }
     }
     if !root.model.key-folder: VerticalLayout {
-        spacing: 8px;
+        spacing: Theme.space-2;
         HorizontalLayout {
-            spacing: 8px;
+            spacing: Theme.space-2;
             LabelStrong {
                 text: root.model.steps.length > 1 ? "Steps, run in order" : "What it does";
                 vertical-alignment: center;
@@ -1690,7 +1690,7 @@ component KeyEditor inherits Card {
         // Steps as cards, numbered (plan 6.70): the one being changed is outlined and
         // says so; it moves or goes with its own buttons
         if root.model.steps.length > 1: VerticalLayout {
-            spacing: 6px;
+            spacing: Theme.space-2;
             for name[index] in root.model.steps: Rectangle {
                 border-radius: Theme.radius-s;
                 border-width: index == root.model.step ? 2px : 1px;
@@ -1704,10 +1704,10 @@ component KeyEditor inherits Card {
                     clicked => { root.pick-step(index); }
                 }
                 VerticalLayout {
-                    padding: 10px;
-                    spacing: 6px;
+                    padding: Theme.space-3;
+                    spacing: Theme.space-2;
                     HorizontalLayout {
-                        spacing: 8px;
+                        spacing: Theme.space-2;
                         Strong {
                             text: (index + 1) + ".";
                             vertical-alignment: center;
@@ -1724,7 +1724,7 @@ component KeyEditor inherits Card {
                         }
                     }
                     if index == root.model.step: HorizontalLayout {
-                        spacing: 6px;
+                        spacing: Theme.space-2;
                         Button {
                             compact: true;
                             text: "Up";
@@ -1752,9 +1752,9 @@ component KeyEditor inherits Card {
         }
     }
     HorizontalLayout {
-        spacing: 12px;
+        spacing: Theme.space-3;
         VerticalLayout {
-            spacing: 2px;
+            spacing: Theme.space-1;
             horizontal-stretch: 1;
             LabelStrong {
                 text: root.model.key-folder ? "What it does" : root.model.steps.length > 1 ? "Step " + (root.model.step + 1) : "Action";
@@ -1811,7 +1811,7 @@ component KeyEditor inherits Card {
         background: Theme.line;
     }
     HorizontalLayout {
-        spacing: 8px;
+        spacing: Theme.space-2;
         Button {
             compact: true;
             text: "Earlier";
@@ -1828,7 +1828,7 @@ component KeyEditor inherits Card {
         }
     }
     if !root.model.key-folder: HorizontalLayout {
-        spacing: 8px;
+        spacing: Theme.space-2;
         Button {
             compact: true;
             text: "Try this key";
@@ -1847,7 +1847,7 @@ component KeyEditor inherits Card {
     }
     // The panel is narrow: the two links get a row of their own
     if !root.model.key-folder && (!root.model.in-folder || !root.model.bar-full): HorizontalLayout {
-        spacing: 16px;
+        spacing: Theme.space-4;
         alignment: start;
         if !root.model.in-folder: LinkButton {
             text: "Make it a folder";
@@ -1882,7 +1882,7 @@ component Library inherits Card {
     }
     // The search and the group in one row (plan 6.31): type, or narrow by group
     HorizontalLayout {
-        spacing: 8px;
+        spacing: Theme.space-2;
         find := TextField {
             horizontal-stretch: 1;
             placeholder-text: "Find an action";
@@ -1904,9 +1904,9 @@ component Library inherits Card {
     }
     // 1. The types, two across, each with how many actions it has
     if !root.typed: VerticalLayout {
-        spacing: 8px;
+        spacing: Theme.space-2;
         for row in ceil((root.model.groups.length - 1) / 2): HorizontalLayout {
-            spacing: 8px;
+            spacing: Theme.space-2;
             for col in 2: tile := Rectangle {
                 property <int> at: 1 + row * 2 + col;
                 horizontal-stretch: 1;
@@ -1922,7 +1922,7 @@ component Library inherits Card {
                 accessible-label: root.model.groups[self.at] + ", " + root.model.group-counts[self.at] + " actions";
                 accessible-action-default => { root.group(root.model.groups[self.at]); }
                 VerticalLayout {
-                    padding-left: 12px;
+                    padding-left: Theme.space-3;
                     alignment: center;
                     Strong {
                         text: root.model.groups[tile.at];
@@ -1947,10 +1947,10 @@ component Library inherits Card {
         min-height: 340px;
         vertical-stretch: 1;
         VerticalLayout {
-            spacing: 2px;
+            spacing: Theme.space-1;
             if root.model.library.length == 0: VerticalLayout {
-                spacing: 8px;
-                padding-top: 8px;
+                spacing: Theme.space-2;
+                padding-top: Theme.space-2;
                 Hint {
                     text: "No action matches. Try another word, or all groups.";
                     wrap: word-wrap;
@@ -1973,9 +1973,9 @@ component Library inherits Card {
                 accessible-label: item.label + ", " + item.group;
                 accessible-action-default => { root.pick(item.id); }
                 HorizontalLayout {
-                    padding-left: 8px;
-                    padding-right: 12px;
-                    spacing: 12px;
+                    padding-left: Theme.space-2;
+                    padding-right: Theme.space-3;
+                    spacing: Theme.space-3;
                     // The new key's icon, as it will look
                     VerticalLayout {
                         alignment: center;
@@ -2033,8 +2033,8 @@ component ExtraTab inherits Rectangle {
     border-color: Theme.line;
     background: Theme.surface-1;
     HorizontalLayout {
-        padding: 24px;
-        spacing: 20px;
+        padding: Theme.space-6;
+        spacing: Theme.space-5;
         Rectangle {
             width: 56px;
             height: 56px;
@@ -2047,7 +2047,7 @@ component ExtraTab inherits Rectangle {
             }
         }
         VerticalLayout {
-            spacing: 8px;
+            spacing: Theme.space-2;
             alignment: start;
             Subheading {
                 text: root.sounds ? "Sounds on the phone" : "Chat on the phone";
@@ -2061,9 +2061,9 @@ component ExtraTab inherits Rectangle {
                 wrap: word-wrap;
             }
             HorizontalLayout {
-                spacing: 8px;
+                spacing: Theme.space-2;
                 alignment: start;
-                padding-top: 8px;
+                padding-top: Theme.space-2;
                 Button {
                     compact: true;
                     text: root.sounds ? "Open Sounds" : "Chat channels";
@@ -2131,7 +2131,7 @@ component PanelsMenu inherits Card {
         link-clicked => { root.close(); }
     }
     HorizontalLayout {
-        spacing: 24px;
+        spacing: Theme.space-6;
         alignment: start;
         Check {
             text: "Sounds";
@@ -2367,14 +2367,14 @@ export component DeckScreen inherits Rectangle {
             // From the window, not the scroll area: the key panel changes that one
             padding-left: root.dock-open ? Theme.margin(root.width) : Theme.side(root.width);
             padding-right: root.dock-open ? Theme.margin(root.width) : Theme.side(root.width);
-            padding-top: 32px;
-            padding-bottom: 32px;
+            padding-top: Theme.space-7;
+            padding-bottom: Theme.space-7;
             spacing: Theme.space-6;
             alignment: start;
 
             // The heading
             HorizontalLayout {
-                spacing: 12px;
+                spacing: Theme.space-3;
                 PageTitle {
                     text: root.model.editing ? "Edit deck" : "Deck";
                     letter-spacing: -0.4px;
@@ -2471,12 +2471,12 @@ export component DeckScreen inherits Rectangle {
                     clicked => { root.go("home"); }
                 }
                 HorizontalLayout {
-                    padding-left: 14px;
-                    padding-right: 14px;
-                    spacing: 14px;
+                    padding-left: Theme.space-4;
+                    padding-right: Theme.space-4;
+                    spacing: Theme.space-4;
                     alignment: start;
                     for stat[index] in root.now: HorizontalLayout {
-                        spacing: 6px;
+                        spacing: Theme.space-2;
                         accessible-role: AccessibleRole.text;
                         accessible-label: stat.label + ": " + (root.live && index == 0 ? root.clock : stat.value);
                         VerticalLayout {
@@ -2512,7 +2512,7 @@ export component DeckScreen inherits Rectangle {
                     wrap: word-wrap;
                 }
                 HorizontalLayout {
-                    spacing: 8px;
+                    spacing: Theme.space-2;
                     alignment: start;
                     Button {
                         kind: "primary";
@@ -2530,7 +2530,7 @@ export component DeckScreen inherits Rectangle {
             // Two levels (plan 6.30): the decks on top, then the chosen deck's pages (with
             // Sounds and Chat) underneath; each row scrolls sideways when it's wider than the page
             if !root.model.in-folder: HorizontalLayout {
-                spacing: 12px;
+                spacing: Theme.space-3;
                 Flickable {
                     height: 40px;
                     horizontal-stretch: 1;
@@ -2568,7 +2568,7 @@ export component DeckScreen inherits Rectangle {
                 }
             }
             HorizontalLayout {
-                spacing: 12px;
+                spacing: Theme.space-3;
                 Flickable {
                     height: 40px;
                     horizontal-stretch: 1;
@@ -2619,10 +2619,10 @@ export component DeckScreen inherits Rectangle {
                 border-color: Theme.line-2;
                 background: Theme.surface-1;
                 VerticalLayout {
-                    padding: 20px;
-                    spacing: 16px;
+                    padding: Theme.space-5;
+                    spacing: Theme.space-4;
                     HorizontalLayout {
-                        spacing: 12px;
+                        spacing: Theme.space-3;
                         VerticalLayout {
                             alignment: center;
                             horizontal-stretch: 1;
@@ -2644,7 +2644,7 @@ export component DeckScreen inherits Rectangle {
                     }
                     // The name and the filter in one row (plan 6.29)
                     HorizontalLayout {
-                        spacing: 16px;
+                        spacing: Theme.space-4;
                         TextField {
                             horizontal-stretch: 1;
                             placeholder-text: "Name your deck (or keep the template's name)";
@@ -2663,7 +2663,7 @@ export component DeckScreen inherits Rectangle {
                         property <int> count: root.no-obs-only ? group.count-no-obs : group.count;
                         visible: self.count > 0;
                         height: self.visible ? self.preferred-height : 0;
-                        spacing: 10px;
+                        spacing: Theme.space-3;
                         LabelStrong {
                             text: group.heading;
                             accessible-role: text;
@@ -2682,7 +2682,7 @@ export component DeckScreen inherits Rectangle {
                 }
             }
             if !root.model.editing && !root.model.in-use: HorizontalLayout {
-                spacing: 12px;
+                spacing: Theme.space-3;
                 Muted {
                     text: "This deck isn't on your phones now.";
                     vertical-alignment: center;
@@ -2705,8 +2705,8 @@ export component DeckScreen inherits Rectangle {
                 border-color: Theme.live-line;
                 background: Theme.live-soft;
                 HorizontalLayout {
-                    padding: 12px;
-                    spacing: 8px;
+                    padding: Theme.space-3;
+                    spacing: Theme.space-2;
                     Text {
                         text: "Remove " + root.model.deck-name + " and all its keys? It goes when you save.";
                         font-size: Theme.type-body;
@@ -2740,8 +2740,8 @@ export component DeckScreen inherits Rectangle {
                 border-color: Theme.accent-line;
                 background: Theme.safety-soft;
                 HorizontalLayout {
-                    padding: 12px;
-                    spacing: 8px;
+                    padding: Theme.space-3;
+                    spacing: Theme.space-2;
                     Body {
                         text: "Inside the folder " + root.model.folder-name + ". These keys open on the phone when it's tapped.";
                         vertical-alignment: center;
@@ -2768,10 +2768,10 @@ export component DeckScreen inherits Rectangle {
             // nothing to read (owner, 11 Dec: "give tab view or rotating btn")
             if root.model.extra == "" && !root.model.editing: VerticalLayout {
                 alignment: start;
-                spacing: 16px;
+                spacing: Theme.space-4;
                 HorizontalLayout {
                     alignment: start;
-                    spacing: 12px;
+                    spacing: Theme.space-3;
                     Segmented {
                         label: "How the phone is held";
                         choices: ["Normal", "Upright", "Sideways"];
@@ -2869,11 +2869,11 @@ export component DeckScreen inherits Rectangle {
 
             // Editing: the keys, and the editor beside them
             if root.model.extra == "" && root.model.editing: HorizontalLayout {
-                spacing: 20px;
+                spacing: Theme.space-5;
                 VerticalLayout {
                     horizontal-stretch: 1;
                     alignment: start;
-                    spacing: 12px;
+                    spacing: Theme.space-3;
                     if root.model.keys.length == 0 && !root.model.editing: Text {
                         text: "No keys on this page yet. Edit deck to add some.";
                         font-size: Theme.type-body;
@@ -2896,7 +2896,7 @@ export component DeckScreen inherits Rectangle {
                         dropped(from, to) => { root.move-key-to(from, to); }
                     }
                     if root.model.editing && !root.selecting: HorizontalLayout {
-                        spacing: 12px;
+                        spacing: Theme.space-3;
                         Hint {
                             text: "Pick a key to change it, or drag it to a new place. Ctrl+click or Select picks several. Phones get the deck when you save.";
                             wrap: word-wrap;
@@ -2930,10 +2930,10 @@ export component DeckScreen inherits Rectangle {
                         drop-shadow-blur: 16px;
                         drop-shadow-color: #00000040;
                         VerticalLayout {
-                            padding: 12px;
-                            spacing: 8px;
+                            padding: Theme.space-3;
+                            spacing: Theme.space-2;
                             HorizontalLayout {
-                                spacing: 8px;
+                                spacing: Theme.space-2;
                                 Strong {
                                     text: root.model.picked-count == 0 ? "Pick keys" : root.model.picked-count == 1 ? "1 picked" : root.model.picked-count + " picked";
                                     vertical-alignment: center;
@@ -2957,7 +2957,7 @@ export component DeckScreen inherits Rectangle {
                                 }
                             }
                             if root.model.picked-count > 0 && !root.asking-remove-picked: HorizontalLayout {
-                                spacing: 8px;
+                                spacing: Theme.space-2;
                                 alignment: start;
                                 Caption { text: "Move to"; vertical-alignment: center; }
                                 Select {
@@ -2991,7 +2991,7 @@ export component DeckScreen inherits Rectangle {
                                 }
                             }
                             if root.asking-remove-picked: HorizontalLayout {
-                                spacing: 8px;
+                                spacing: Theme.space-2;
                                 Label {
                                     text: "Remove " + root.model.picked-count + (root.model.picked-count == 1 ? " key?" : " keys?") + " Cancel in the key panel, or not saving, puts them back.";
                                     wrap: word-wrap;
@@ -3022,14 +3022,13 @@ export component DeckScreen inherits Rectangle {
             // Panic filling the rest. The pencil on Panic opens what Panic does.
             if !root.asking-deck && root.model.extra == "" && root.model.editing: Card {
                 VerticalLayout {
-                    padding: 16px;
-                    spacing: 12px;
+                    spacing: Theme.gap-row;
                     Heading {
                         text: "The phone's bar";
                     }
                     // The dock, as phones draw it: equal squares in one tray; Panic red, at the end
                     HorizontalLayout {
-                        spacing: 12px;
+                        spacing: Theme.space-3;
                         alignment: start;
                         Rectangle {
                             border-radius: Theme.radius-l;
@@ -3039,8 +3038,8 @@ export component DeckScreen inherits Rectangle {
                             accessible-role: list;
                             accessible-label: "The phone's bar";
                             dock-row := HorizontalLayout {
-                                padding: 8px;
-                                spacing: 8px;
+                                padding: Theme.space-2;
+                                spacing: Theme.space-2;
                                 Rectangle {
                                     width: 52px;
                                     border-radius: Theme.radius-m;
@@ -3056,9 +3055,9 @@ export component DeckScreen inherits Rectangle {
                                     accessible-role: text;
                                     accessible-label: name + ", pinned";
                                     pin-row := HorizontalLayout {
-                                        padding-left: 12px;
-                                        padding-right: root.model.editing ? 4px : 12px;
-                                        spacing: 4px;
+                                        padding-left: Theme.space-3;
+                                        padding-right: root.model.editing ? Theme.space-1 : Theme.space-3;
+                                        spacing: Theme.space-1;
                                         Text {
                                             text: name;
                                             font-size: Theme.type-label;
@@ -3115,7 +3114,7 @@ export component DeckScreen inherits Rectangle {
                     }
                     // Same on every page, or its own on each (plan 6.61)
                     if root.model.editing: HorizontalLayout {
-                        spacing: 12px;
+                        spacing: Theme.space-3;
                         alignment: start;
                         Segmented {
                             label: "The bar's keys";
@@ -3166,7 +3165,7 @@ export component DeckScreen inherits Rectangle {
                 root.bar-adding = !root.model.bar-full;
             }
             VerticalLayout {
-                padding-left: 12px;
+                padding-left: Theme.space-3;
                 alignment: center;
                 Strong { text: choice.label; overflow: elide; }
                 Caption { text: choice.place; }
@@ -3202,7 +3201,7 @@ export component DeckScreen inherits Rectangle {
         }
         LabelStrong { text: "When these programs are in front"; }
         for app[index] in root.model.auto-app-list: HorizontalLayout {
-            spacing: 8px;
+            spacing: Theme.space-2;
             Body {
                 text: app;
                 vertical-alignment: center;
@@ -3216,7 +3215,7 @@ export component DeckScreen inherits Rectangle {
             }
         }
         HorizontalLayout {
-            spacing: 8px;
+            spacing: Theme.space-2;
             app-box := TextField {
                 horizontal-stretch: 1;
                 placeholder-text: "zoom.exe";
@@ -3241,7 +3240,7 @@ export component DeckScreen inherits Rectangle {
         }
         LabelStrong { text: "Working hours"; }
         HorizontalLayout {
-            spacing: 4px;
+            spacing: Theme.space-1;
             for day[i] in ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]: Button {
                 compact: true;
                 kind: root.model.auto-day-on[i] ? "primary" : "secondary";
@@ -3251,7 +3250,7 @@ export component DeckScreen inherits Rectangle {
             }
         }
         HorizontalLayout {
-            spacing: 8px;
+            spacing: Theme.space-2;
             start-box := TextField {
                 width: 96px;
                 text: root.model.auto-start;
@@ -3298,6 +3297,7 @@ export component DeckScreen inherits Rectangle {
         cancel => { root.cancel-key(); }
         remove => { root.remove-key(); }
         if root.model.library-open: Library {
+            flat: true;
             model: root.model;
             search(words) => { root.library-search(words); }
             group(name) => { root.library-group(name); }
@@ -3305,6 +3305,7 @@ export component DeckScreen inherits Rectangle {
             close => { root.library-close(); }
         }
         if !root.model.library-open && root.model.selected >= 0: KeyEditor {
+            flat: true;
             model: root.model;
             turn-module(id, on) => { root.turn-module(id, on); }
             set-label(text) => { root.set-label(text); }

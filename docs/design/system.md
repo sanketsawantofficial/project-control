@@ -114,7 +114,29 @@ A 4 px grid: every gap and padding uses its steps (plan 4.13 moved the last off-
 | Phone | `Space.x1` | `Space.x2` | … | | | | `Space.x7` | `Space.x8` |
 | Website | `--space-1` | `--space-2` | … | | | | `--space-7` | `--space-8` |
 
-- White space (plan 4.13): inside a card 20 px (24 px in a Settings section); between cards and groups on a page 24 px; a settings row at least 64 px tall; around a screen 16 to 40 px on the PC as the window grows, 16 to 24 dp on the phone.
+### Spacing by role (plan 4.17)
+
+The same kind of box gets the same room everywhere (owner, 12 Dec). Pick the role, not a number. `tests/tokens.test.mjs` fails on a typed-in padding or gap in the PC window (`pc/app/ui`) or the phone's screens.
+
+| Role | Size | PC | Phone |
+| --- | --- | --- | --- |
+| Inside a card, a Settings section, a stat-free panel | 20 | `Theme.pad-card` | `Space.x5` |
+| A dialog's and a side editor's sides, and under their content | 24 | `Theme.pad-panel` | `Space.x6` |
+| A dialog's and a side editor's header and footer, top and bottom | 16 | `Theme.space-4` | `Space.x4` |
+| Inside a field, a drop-down and a big chip, left and right | 12 | `Theme.pad-field` | `Space.x3` |
+| Inside a small chip or a tag | 8 | `Theme.pad-chip` | `Space.x2` |
+| Between a label and the words under it | 4 | `Theme.gap-words` | `Space.x1` |
+| Between an icon and its words; between buttons in a row | 8 | `Theme.gap-inline` | `Space.x2` |
+| Between rows, fields and tiles in a group | 12 | `Theme.gap-row` | `Space.x3` |
+| Between cards and groups on a page | 24 | `Theme.gap-group` | `Space.x6` |
+| Around a page | 16 to 40 | `Theme.margin(width)` | 16 to 24 |
+
+- A card inside a dialog or side editor is drawn flat (`Card { flat: true; }`): the panel already is the box, so there is no second box and no second padding.
+- Dialogs come in two widths: 400 for a short question or a countdown, 460 for the rest. Side editors are 420 wide (less on a narrow window).
+- Look tiles are squares, as many across as fit, at most 168 px.
+- Text size: the PC offers 90 to 120 %, the phone 100 to 200 % (for eyesight); both show the step as words and the number, "Large · 110%", with a small A and a big A at the slider's ends. Rows grow with their words; nothing has a fixed height that words must fit.
+
+- White space (plan 4.13): inside a card 20 px, a Settings section too (plan 4.17); between cards and groups on a page 24 px; a settings row at least 64 px tall; around a screen 16 to 40 px on the PC as the window grows, 16 to 24 dp on the phone.
 - A group's label sits 20 dp below the group above it and 4 dp above its own controls on the phone, so each label clearly belongs to what follows.
 - Related things sit closer than unrelated things: a label is 4–8 px from its field, a group 16–24 px from the next.
 
@@ -124,8 +146,8 @@ A 4 px grid: every gap and padding uses its steps (plan 4.13 moved the last off-
 | --- | --- | --- |
 | Extra small (`radius-xs`, `Radius.xs`, `--radius-xs`) | 4 | Marks inside a control: a tick box, a swatch, a small badge |
 | Small (`radius-s`, `Radius.s`, `--radius-s`) | 10 | Buttons, fields, chips, tabs |
-| Medium (`radius-m`, `Radius.m`, `--radius-m`) | 14 | Keys, cards, list rows |
-| Large (`radius-l`, `Radius.l`, `--radius-l`) | 18 | Dialogs, sheets, big panels |
+| Medium (`radius-m`, `Radius.m`, `--radius-m`) | 16 | Keys, cards, list rows |
+| Large (`radius-l`, `Radius.l`, `--radius-l`) | 20 | Dialogs, sheets, big panels |
 
 On the PC no corner is a raw number: it is one of these, or half the element's height (or width) for round ends and dots (`self.height / 2`). The picture of a phone on the Deck page keeps a phone's own corners as named sizes. Words and marks on a solid colour use `Theme.on-solid`. `tests/tokens.test.mjs` checks both.
 | Round | half the height | Dots, switches, pills |

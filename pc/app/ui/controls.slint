@@ -58,9 +58,9 @@ export component TextField inherits Rectangle {
         clicked => { input.focus(); }
     }
     HorizontalLayout {
-        padding-left: 12px;
-        padding-right: 12px;
-        spacing: 6px;
+        padding-left: Theme.pad-field;
+        padding-right: Theme.pad-field;
+        spacing: Theme.gap-inline;
         if root.prefix != "": Text {
             text: root.prefix;
             font-size: Theme.type-body;
@@ -156,9 +156,9 @@ export component Select inherits Rectangle {
         enabled: root.enabled;
     }
     HorizontalLayout {
-        padding-left: 12px;
-        padding-right: 10px;
-        spacing: 8px;
+        padding-left: Theme.pad-field;
+        padding-right: Theme.pad-field;
+        spacing: Theme.gap-inline;
         Body {
             horizontal-stretch: 1;
             text: root.current-value;
@@ -215,8 +215,8 @@ export component Select inherits Rectangle {
             Flickable {
                 content-height: rows.preferred-height;
                 rows := VerticalLayout {
-                    padding: 4px;
-                    spacing: 2px;
+                    padding: Theme.space-1;
+                    spacing: Theme.space-1;
                     for item[index] in root.model: opt := Rectangle {
                         property <bool> chosen: root.current-index >= 0 ? index == root.current-index : item == root.current-value;
                         height: 36px;
@@ -227,9 +227,9 @@ export component Select inherits Rectangle {
                         accessible-item-selected: self.chosen;
                         accessible-action-default => { root.choose(index); }
                         HorizontalLayout {
-                            padding-left: 10px;
-                            padding-right: 10px;
-                            spacing: 8px;
+                            padding-left: Theme.pad-field;
+                            padding-right: Theme.pad-field;
+                            spacing: Theme.gap-inline;
                             Text {
                                 horizontal-stretch: 1;
                                 text: item;
@@ -280,7 +280,7 @@ export component Check inherits Rectangle {
     forward-focus: keys;
     opacity: root.enabled ? 1 : 0.55;
     HorizontalLayout {
-        spacing: 10px;
+        spacing: Theme.space-3;
         Rectangle {
             width: 20px;
             height: 20px;
@@ -353,8 +353,8 @@ export component Segmented inherits Rectangle {
     accessible-role: AccessibleRole.tab-list;
     accessible-label: root.label;
     seg-row := HorizontalLayout {
-        padding: 3px;
-        spacing: 2px;
+        padding: Theme.space-1;
+        spacing: Theme.space-1;
         for choice[index] in root.choices: Rectangle {
             property <bool> on: index == root.picked;
             width: seg-text.preferred-width + 28px;
@@ -407,7 +407,7 @@ export component Stepper inherits Rectangle {
     accessible-action-increment => { root.changed-to(min(root.maximum, root.value + root.step)); }
     accessible-action-decrement => { root.changed-to(max(root.minimum, root.value - root.step)); }
     HorizontalLayout {
-        padding: 3px;
+        padding: Theme.space-1;
         Rectangle {
             width: 34px;
             border-radius: Theme.radius-s - 3px;
@@ -451,9 +451,9 @@ export component Tag inherits Rectangle {
     border-width: 1px;
     border-color: Theme.accent-line;
     tag-row := HorizontalLayout {
-        padding-left: 10px;
-        padding-right: root.removable ? 4px : 10px;
-        spacing: 4px;
+        padding-left: Theme.pad-chip;
+        padding-right: root.removable ? Theme.space-1 : Theme.pad-chip;
+        spacing: Theme.space-1;
         Text {
             text: root.text;
             font-size: Theme.type-label;
@@ -492,7 +492,7 @@ export component Switch {
     accessible-action-default => { root.toggled(!root.on); }
     forward-focus: focus;
     HorizontalLayout {
-        spacing: 12px;
+        spacing: Theme.space-3;
         alignment: end;
         Text {
             text: root.on ? "On" : "Off";

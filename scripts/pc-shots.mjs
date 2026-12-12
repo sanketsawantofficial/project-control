@@ -62,6 +62,8 @@ export const KEEP = [
   ["settings-small", "Settings on a small laptop: the jump list as a menu"],
   ["settings-all", "Settings: every section, with the mic's level live"],
   ["settings-more", "Settings with More settings open"],
+  ["settings-look", "Settings › Look: the looks as squares"],
+  ["settings-big-text", "Settings at the biggest text size: nothing clips"],
   ["settings-modules-off", "Settings with five modules switched off and larger text: their sections put away"],
   ["sounds", "Sounds: the person's own sound board"],
   ["sounds-pads", "Sounds as pads, each with its ⋯ menu"],

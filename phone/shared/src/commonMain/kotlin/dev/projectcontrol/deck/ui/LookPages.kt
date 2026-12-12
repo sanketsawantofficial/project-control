@@ -234,13 +234,13 @@ fun decodeLayouts(text: String?): Map<String, PageLayout> = runCatching {
 @Composable
 fun BarEditor(deck: Deck, layout: PageLayout, onLayout: (PageLayout) -> Unit) {
     val pinned = barKeys(deck, layout).map { it.id }
-    Column(Modifier.padding(top = 4.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(Modifier.padding(top = Space.x1), verticalArrangement = Arrangement.spacedBy(Space.x2)) {
         barChoices(deck).forEach { key ->
             val on = key.id in pinned
             Row(
-                Modifier.background(Midnight.surface1, Shapes.s).padding(horizontal = 8.dp),
+                Modifier.background(Midnight.surface1, Shapes.s).padding(horizontal = Space.x2),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(Space.x2),
             ) {
                 BasicText(
                     key.label + if (on) " (" + t("on the bar") + ")" else "",
@@ -265,6 +265,6 @@ private fun SmallButton(words: String, label: String?, onClick: () -> Unit) {
             .then(if (label != null) Modifier.semantics { contentDescription = label } else Modifier)
             .background(Midnight.surface3, Shapes.s)
             .clickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+            .padding(horizontal = Space.x4, vertical = Space.x3),
     )
 }

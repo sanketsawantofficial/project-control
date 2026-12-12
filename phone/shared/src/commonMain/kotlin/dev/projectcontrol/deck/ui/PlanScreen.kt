@@ -114,13 +114,13 @@ fun PlanPage(
     onBreak: () -> Unit = {},
     onBack: () -> Unit = {},
 ) {
-    Column(modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Space.x2)) {
         val brb = breakScene(scenes)
         if (breakFrom != null) {
             Row(
-                Modifier.fillMaxWidth().background(Midnight.surface2, Shapes.m).padding(12.dp),
+                Modifier.fillMaxWidth().background(Midnight.surface2, Shapes.m).padding(Space.x3),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(Space.x2),
             ) {
                 BasicText(t("On a break") + (brb?.let { ": $it" } ?: ""), modifier = Modifier.weight(1f), style = TextRole.bodyL)
                 PlanButton(t("I'm back"), true, Modifier, onBack)
@@ -132,8 +132,8 @@ fun PlanPage(
             val part = plan.getOrNull(run.index)
             val left = partLeft(plan, run, now)
             Column(
-                Modifier.fillMaxWidth().background(if (left > 0) Midnight.surface2 else Midnight.liveLine, Shapes.m).padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
+                Modifier.fillMaxWidth().background(if (left > 0) Midnight.surface2 else Midnight.liveLine, Shapes.m).padding(Space.x4),
+                verticalArrangement = Arrangement.spacedBy(Space.x1),
             ) {
                 BasicText("${run.index + 1}/${plan.size}  " + (part?.name ?: ""), style = TextRole.muted)
                 BasicText(
@@ -145,20 +145,20 @@ fun PlanPage(
                     BasicText(t("Next") + ": " + following.name + (following.scene?.let { " → $it" } ?: ""), style = TextRole.muted)
                 }
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(Space.x2)) {
                 PlanButton(if (run.index + 1 < plan.size) t("Next") else t("Done"), true, Modifier.weight(1f), onNext)
                 PlanButton(t("Stop"), false, Modifier.weight(1f), onStop)
             }
         } else {
             plan.forEachIndexed { index, part -> PartRow(part, scenes, { changed -> onPlan(plan.toMutableList().also { it[index] = changed }) }) { onPlan(plan - part) } }
             val partWord = t("Part")
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(Space.x2)) {
                 PlanButton(t("Add a part"), false, Modifier.weight(1f)) { onPlan(plan + Part(partWord + " ${plan.size + 1}", 10)) }
                 if (plan.isNotEmpty()) PlanButton(t("Start the show"), true, Modifier.weight(1f), onStart)
             }
         }
         BasicText(t("Reminder: a buzz every few minutes"), style = TextRole.label)
-        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Space.x2)) {
             REMINDERS.forEach { every ->
                 PlanButton(if (every == 0) t("Off") else "$every min", every == reminder, Modifier) { onReminder(every) }
             }
@@ -168,12 +168,12 @@ fun PlanPage(
 
 @Composable
 private fun PartRow(part: Part, scenes: List<String>, onChange: (Part) -> Unit, onRemove: () -> Unit) {
-    Column(Modifier.fillMaxWidth().background(Midnight.surface1, Shapes.m).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(Modifier.fillMaxWidth().background(Midnight.surface1, Shapes.m).padding(Space.x3), verticalArrangement = Arrangement.spacedBy(Space.x2)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.x2)) {
             BasicTextField(
                 part.name,
                 { onChange(part.copy(name = it.take(40))) },
-                modifier = Modifier.weight(1f).background(Midnight.surface2, Shapes.s).padding(12.dp),
+                modifier = Modifier.weight(1f).background(Midnight.surface2, Shapes.s).padding(Space.x3),
                 singleLine = true,
                 textStyle = TextRole.bodyL,
                 cursorBrush = SolidColor(Midnight.accent),
@@ -184,7 +184,7 @@ private fun PartRow(part: Part, scenes: List<String>, onChange: (Part) -> Unit, 
             PlanButton("✕", false, Modifier.semantics { contentDescription = "Remove" }, onRemove)
         }
         if (scenes.isNotEmpty()) {
-            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Space.x2)) {
                 PlanButton(t("No scene"), part.scene == null, Modifier) { onChange(part.copy(scene = null)) }
                 scenes.forEach { scene -> PlanButton(scene, scene == part.scene, Modifier) { onChange(part.copy(scene = scene)) } }
             }
@@ -201,7 +201,7 @@ private fun PlanButton(words: String, main: Boolean, modifier: Modifier, onClick
             .heightIn(min = 44.dp)
             .background(if (main) Midnight.accent else Midnight.surface3, Shapes.s)
             .clickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+            .padding(horizontal = Space.x4, vertical = Space.x3),
     )
 }
 

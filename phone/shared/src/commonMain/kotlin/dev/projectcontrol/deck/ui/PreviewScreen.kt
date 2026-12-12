@@ -81,12 +81,12 @@ fun PreviewPage(
     val studio = previewFirstOn(state)
     val inPreview = previewScene(state)
     val onAirScene = (state?.get("scene") as? JsonPrimitive)?.contentOrNull.orEmpty()
-    Column(modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Space.x2)) {
         SwitchRow("Preview first", studio) { on -> if (on != studio) onPreviewFirst(on) }
         if (studio) {
             Picture(t("Preview") + ": " + (inPreview ?: "…"), preview?.takeIf { it.first == inPreview }?.second, live = false, pictures)
             val scenes = obsScenes(state)
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(Space.x2)) {
                 nextScene(scenes, inPreview, onAirScene)?.let { next ->
                     item { Pill(t("Next") + " →", false) { onPutInPreview(next) } }
                 }
@@ -103,13 +103,13 @@ fun PreviewPage(
                     .heightIn(min = 56.dp)
                     .background(Midnight.live, Shapes.m)
                     .clickable(role = Role.Button, onClick = onAir)
-                    .padding(16.dp),
+                    .padding(Space.x4),
             )
             val transitions = obsTransitions(state)
             if (transitions.size > 1) {
                 val current = obsTransition(state)
                 BasicText(t("Transition"), style = TextRole.label)
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(Space.x2)) {
                     items(transitions.size) { index ->
                         val each = transitions[index]
                         Pill(each, each == current) { if (each != current) onTransition(each) }
@@ -127,7 +127,7 @@ fun PreviewPage(
 
 @Composable
 private fun Picture(title: String, image: ImageBitmap?, live: Boolean, pictures: Boolean = true) {
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(Space.x1)) {
         BasicText(title, style = TextStyle(color = if (live) Midnight.liveText else Midnight.text2, fontSize = Type.label, fontWeight = FontWeight.Medium))
         if (pictures) Box(
             Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(Shapes.s).background(Midnight.surface2),
@@ -150,6 +150,6 @@ private fun Pill(words: String, chosen: Boolean, onClick: () -> Unit) {
         modifier = Modifier
             .background(if (chosen) Midnight.accent else Midnight.surface3, RoundedCornerShape(20.dp))
             .clickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+            .padding(horizontal = Space.x4, vertical = Space.x3),
     )
 }

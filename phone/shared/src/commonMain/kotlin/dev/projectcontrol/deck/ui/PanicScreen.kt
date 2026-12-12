@@ -92,8 +92,8 @@ fun PanicSheet(
     onEndStream: () -> Unit = {},
 ) {
     Column(
-        Modifier.fillMaxSize().background(Midnight.bg).safeDrawingPadding().verticalScroll(rememberScrollState()).padding(24.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        Modifier.fillMaxSize().background(Midnight.bg).safeDrawingPadding().verticalScroll(rememberScrollState()).padding(Space.x6),
+        verticalArrangement = Arrangement.spacedBy(Space.x3),
     ) {
         val failed = items?.count { !it.ok } ?: 0
         val title = when {
@@ -109,10 +109,10 @@ fun PanicSheet(
                 else -> Triple("✗", Midnight.liveText, t("Didn't work"))
             }
             Column(
-                Modifier.fillMaxWidth().background(Midnight.surface1, Shapes.m).padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+                Modifier.fillMaxWidth().background(Midnight.surface1, Shapes.m).padding(Space.x4),
+                verticalArrangement = Arrangement.spacedBy(Space.x2),
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.x3)) {
                     BasicText(mark, style = TextStyle(color = colour, fontSize = Type.titleS, fontWeight = FontWeight.Bold))
                     Column(Modifier.weight(1f)) {
                         BasicText(t(line.words), style = TextRole.bodyL)
@@ -160,7 +160,7 @@ fun HoldToEnd(onEnd: () -> Unit) {
         }
     }
     val words = t("Hold to end the stream")
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(Space.x2)) {
         Box(
             Modifier
                 .fillMaxWidth()
@@ -180,7 +180,7 @@ fun HoldToEnd(onEnd: () -> Unit) {
             contentAlignment = Alignment.CenterStart,
         ) {
             Box(Modifier.fillMaxWidth(fill).heightIn(min = 56.dp).background(Midnight.live, Shapes.m))
-            BasicText(words, Modifier.padding(16.dp), style = TextRole.heading)
+            BasicText(words, Modifier.padding(Space.x4), style = TextRole.heading)
         }
         BasicText(
             t("Keep your finger down until the bar fills. A quick tap does nothing. Panic is free, always."),
@@ -204,8 +204,8 @@ val PANIC_PARTS = listOf(
 @Composable
 fun PanicAsk(onHide: () -> Unit, onCancel: () -> Unit, onPart: (String) -> Unit = {}) {
     Column(
-        Modifier.fillMaxSize().background(Midnight.bg).safeDrawingPadding().verticalScroll(rememberScrollState()).padding(24.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
+        Modifier.fillMaxSize().background(Midnight.bg).safeDrawingPadding().verticalScroll(rememberScrollState()).padding(Space.x6),
+        verticalArrangement = Arrangement.spacedBy(Space.x3, Alignment.CenterVertically),
     ) {
         BasicText(t("Hide the stream now?"), style = TextRole.pageTitle)
         BasicText(t("Pick what to hide. One tap does it."), style = TextRole.mutedL)
@@ -215,7 +215,7 @@ fun PanicAsk(onHide: () -> Unit, onCancel: () -> Unit, onPart: (String) -> Unit 
                 Modifier.fillMaxWidth().heightIn(min = 56.dp)
                     .background(Midnight.surface2, Shapes.m)
                     .clickable(role = Role.Button) { onPart(part) }
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                    .padding(horizontal = Space.x4, vertical = Space.x3),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column {

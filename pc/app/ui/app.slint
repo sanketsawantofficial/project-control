@@ -81,8 +81,8 @@ component CommandPalette inherits Rectangle {
                 return reject;
             }
             box := VerticalLayout {
-                padding: 12px;
-                spacing: 4px;
+                padding: Theme.space-3;
+                spacing: Theme.space-1;
                 typed := TextField {
                     placeholder-text: "Type a key, scene, routine, sound or page";
                     label: "Find a command";
@@ -112,9 +112,9 @@ component CommandPalette inherits Rectangle {
                         clicked => { root.run(line.id); }
                     }
                     HorizontalLayout {
-                        padding-left: 12px;
-                        padding-right: 12px;
-                        spacing: 12px;
+                        padding-left: Theme.space-3;
+                        padding-right: Theme.space-3;
+                        spacing: Theme.space-3;
                         Body {
                             text: line.label;
                             vertical-alignment: center;
@@ -176,9 +176,9 @@ component StatusCard inherits Rectangle {
     accessible-label: root.side.chip + ". " + root.side.obs + ". " + root.side.phones + ".";
     accessible-live-region: polite;
     HorizontalLayout {
-        padding-left: 12px;
-        padding-right: 12px;
-        spacing: 8px;
+        padding-left: Theme.space-3;
+        padding-right: Theme.space-3;
+        spacing: Theme.space-2;
         Dot {
             y: (parent.height - self.height) / 2;
             tint: root.side.tone == "live" ? Theme.live : root.side.tone == "ok" ? Theme.ok : Theme.text-3;
@@ -193,12 +193,12 @@ component StatusCard inherits Rectangle {
             horizontal-stretch: 1;
         }
         HorizontalLayout {
-            spacing: 4px;
+            spacing: Theme.space-1;
             Icon { y: (parent.height - self.height) / 2; path: Icons.live; size: 14px; color: Theme.text-2; }
             Dot { y: (parent.height - self.height) / 2; tint: root.side.obs-ok ? Theme.ok : Theme.text-3; }
         }
         HorizontalLayout {
-            spacing: 4px;
+            spacing: Theme.space-1;
             Icon { y: (parent.height - self.height) / 2; path: Icons.phone; size: 14px; color: Theme.text-2; }
             Dot { y: (parent.height - self.height) / 2; tint: root.side.phones-ok ? Theme.ok : Theme.text-3; }
         }
@@ -327,7 +327,7 @@ component TopBar inherits Rectangle {
     HorizontalLayout {
         x: root.narrow ? (root.side-width - 24px) / 2 : 22px;
         height: parent.height;
-        spacing: 10px;
+        spacing: Theme.space-3;
         Mark {
             y: (parent.height - self.height) / 2;
             size: 24px;
@@ -342,7 +342,7 @@ component TopBar inherits Rectangle {
         x: root.search-x + root.search-w + 16px;
         width: max(0px, root.buttons-x - 24px - Bar.chip-width - self.x);
         height: parent.height;
-        spacing: 4px;
+        spacing: Theme.space-1;
         alignment: start;
         Strong {
             text: root.page-title;
@@ -396,9 +396,9 @@ component TopBar inherits Rectangle {
             clicked => { root.find(); }
         }
         HorizontalLayout {
-            padding-left: 12px;
-            padding-right: 8px;
-            spacing: 8px;
+            padding-left: Theme.space-3;
+            padding-right: Theme.space-2;
+            spacing: Theme.space-2;
             Icon {
                 y: (parent.height - self.height) / 2;
                 path: "M11 18A7 7 0 1 0 11 4A7 7 0 0 0 11 18Z M20 20L16 16";
@@ -501,7 +501,7 @@ component CountingDialog inherits Dialog {
     in property <int> left;
     callback cancel();
     title: "Going live";
-    panel-width: 360px;
+    panel-width: 400px;
     quiet-text: "Cancel";
     close => { root.cancel(); }
     quiet => { root.cancel(); }
@@ -530,8 +530,8 @@ component SetupCard inherits Rectangle {
     accessible-role: AccessibleRole.text;
     accessible-label: root.title + ". " + root.text;
     HorizontalLayout {
-        padding: 12px;
-        spacing: 12px;
+        padding: Theme.space-3;
+        spacing: Theme.space-3;
         Rectangle {
             width: 28px;
             height: 28px;
@@ -546,7 +546,7 @@ component SetupCard inherits Rectangle {
             }
         }
         VerticalLayout {
-            spacing: 2px;
+            spacing: Theme.space-1;
             horizontal-stretch: 1;
             Text {
                 text: root.title;
@@ -610,17 +610,17 @@ component FirstRun inherits Rectangle {
         accessible-role: groupbox;
         accessible-label: "Step " + (root.step + 1) + " of 4";
         box := VerticalLayout {
-            padding: 32px;
-            spacing: 24px;
+            padding: Theme.space-7;
+            spacing: Theme.space-6;
             VerticalLayout {
-                spacing: 24px;
+                spacing: Theme.space-6;
                 // Where you are: four steps, each named, done ones ticked (plan 6.65)
                 StepTrack {
                     steps: ["What it's for", "Pair your phone", "Starting deck", "Try it"];
                     step: root.step;
                 }
                 VerticalLayout {
-                    spacing: 4px;
+                    spacing: Theme.space-1;
                     HorizontalLayout {
                         Caption {
                             text: "Step " + (root.step + 1) + " of 4";
@@ -650,7 +650,7 @@ component FirstRun inherits Rectangle {
                 // The modules (plan 6.35): Core and Safety always on, then six cards, three to
                 // a row, in the modules' order. Nothing picked keeps every module on.
                 if root.step == 0: HorizontalLayout {
-                    spacing: 12px;
+                    spacing: Theme.space-3;
                     for item in [
                         { name: "Core", line: "Deck, phones, Home", icon: "M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z" },
                         { name: "Safety", line: "Panic, Mic Guard, the check", icon: "M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z" },
@@ -664,9 +664,9 @@ component FirstRun inherits Rectangle {
                         accessible-role: text;
                         accessible-label: item.name + ", always on: " + item.line;
                         HorizontalLayout {
-                            padding-left: 16px;
-                            padding-right: 16px;
-                            spacing: 12px;
+                            padding-left: Theme.space-4;
+                            padding-right: Theme.space-4;
+                            spacing: Theme.space-3;
                             Icon {
                                 y: (parent.height - self.height) / 2;
                                 path: item.icon;
@@ -716,11 +716,11 @@ component FirstRun inherits Rectangle {
                             clicked => { root.toggle-use(choice.id); }
                         }
                         VerticalLayout {
-                            padding: 16px;
-                            spacing: 8px;
+                            padding: Theme.space-4;
+                            spacing: Theme.space-2;
                             alignment: start;
                             HorizontalLayout {
-                                spacing: 10px;
+                                spacing: Theme.space-3;
                                 Icon {
                                     y: (parent.height - self.height) / 2;
                                     path: choice.icon;
@@ -765,7 +765,7 @@ component FirstRun inherits Rectangle {
                     text: "You can change this any time in Settings.";
                 }
                 if root.step == 0 && root.settings.streaming: VerticalLayout {
-                    spacing: 16px;
+                    spacing: Theme.space-4;
                     SetupCard {
                         ok: root.settings.uses-obs && root.settings.obs-connected;
                         waiting: root.finding;
@@ -773,7 +773,7 @@ component FirstRun inherits Rectangle {
                         text: !root.settings.uses-obs ? "The deck works for apps, sounds and shortcuts. Connect OBS any time in Settings." : root.settings.obs-connected ? root.settings.obs-words : root.finding ? "Asking OBS on this PC." : "Open OBS Studio on this PC, then press Find it for me.";
                     }
                     HorizontalLayout {
-                        spacing: 8px;
+                        spacing: Theme.space-2;
                         if root.settings.uses-obs: Button {
                             kind: root.settings.obs-connected ? "secondary" : "primary";
                             enabled: !root.settings.obs-connected && !root.finding;
@@ -793,7 +793,7 @@ component FirstRun inherits Rectangle {
                         Rectangle { }
                     }
                     if root.by-hand && root.settings.uses-obs && !root.settings.obs-connected: VerticalLayout {
-                        spacing: 8px;
+                        spacing: Theme.space-2;
                         for line[index] in [
                             "In OBS, open Tools › WebSocket Server Settings.",
                             "Tick Enable WebSocket server, then click OK.",
@@ -811,7 +811,7 @@ component FirstRun inherits Rectangle {
                     }
                     // Panic's scene, once OBS's list is here
                     if root.settings.uses-obs && root.settings.obs-connected && root.settings.scenes.length > 1: HorizontalLayout {
-                        spacing: 12px;
+                        spacing: Theme.space-3;
                         Body {
                             text: "Panic cuts to";
                             vertical-alignment: center;
@@ -826,7 +826,7 @@ component FirstRun inherits Rectangle {
                 }
                 // 2. Pair your phone: the code right here; Yes on the matching numbers
                 if root.step == 1: HorizontalLayout {
-                    spacing: 16px;
+                    spacing: Theme.space-4;
                     if root.settings.phones == 0 && root.pairing: Rectangle {
                         width: 176px;
                         height: 176px;
@@ -842,7 +842,7 @@ component FirstRun inherits Rectangle {
                         }
                     }
                     VerticalLayout {
-                        spacing: 12px;
+                        spacing: Theme.space-3;
                         horizontal-stretch: 1;
                         alignment: start;
                         SetupCard {
@@ -862,7 +862,7 @@ component FirstRun inherits Rectangle {
                     spacing: 0px;
                     for card[index] in root.starting-decks: VerticalLayout {
                         if root.all-decks || index < 3 || card.name == root.deck-now: VerticalLayout {
-                            padding-bottom: 12px;
+                            padding-bottom: Theme.space-3;
                             Rectangle {
                                 property <bool> on: card.name == root.deck-now;
                                 border-radius: Theme.radius-m;
@@ -877,10 +877,10 @@ component FirstRun inherits Rectangle {
                                     clicked => { root.pick-deck(card.id); }
                                 }
                                 HorizontalLayout {
-                                    padding: 16px;
-                                    spacing: 12px;
+                                    padding: Theme.space-4;
+                                    spacing: Theme.space-3;
                                     VerticalLayout {
-                                        spacing: 4px;
+                                        spacing: Theme.space-1;
                                         horizontal-stretch: 1;
                                         Strong {
                                             text: card.name;
@@ -911,7 +911,7 @@ component FirstRun inherits Rectangle {
                 }
                 // 4. Try it: the first real tap, as this PC answered it
                 if root.step == 3: VerticalLayout {
-                    spacing: 12px;
+                    spacing: Theme.space-3;
                     SetupCard {
                         ok: root.tried && root.tried-ok;
                         waiting: !root.tried;
@@ -928,7 +928,7 @@ component FirstRun inherits Rectangle {
                         { label: "Turn on Mic Guard: talking while muted", page: "settings", go: "Open" },
                         { label: "Add your first sound", page: "sounds", go: "Add" },
                     ]: HorizontalLayout {
-                        spacing: 8px;
+                        spacing: Theme.space-2;
                         Text {
                             text: next.label;
                             font-size: Theme.type-label;
@@ -946,7 +946,7 @@ component FirstRun inherits Rectangle {
                 }
                 // Two buttons at most: Back, and the one way on
                 HorizontalLayout {
-                    spacing: 8px;
+                    spacing: Theme.space-2;
                     if root.step > 0: Button {
                         text: "Back";
                         clicked => {
@@ -992,7 +992,6 @@ component PairQuestion inherits Dialog {
     callback answer(bool);
     title: "Pair " + root.phone + "?";
     note: "Only if your phone shows the same number";
-    panel-width: 440px;
     accent-edge: true;
     quiet-text: "No, don't pair";
     main-text: "Yes, pair it";
@@ -1472,8 +1471,8 @@ export component AppWindow inherits Window {
         y: Bar.height;
         width: root.width;
         height: root.height - Bar.height;
-        padding-right: 8px;
-        padding-bottom: 8px;
+        padding-right: Theme.space-2;
+        padding-bottom: Theme.space-2;
         // The sidebar
         Rectangle {
             width: root.side-width;
@@ -1481,13 +1480,13 @@ export component AppWindow inherits Window {
             accessible-role: navigation;
             accessible-label: "Main";
             VerticalLayout {
-                padding-left: 12px;
-                padding-right: 12px;
-                padding-top: 16px;
-                padding-bottom: 16px;
-                spacing: 12px;
+                padding-left: Theme.space-3;
+                padding-right: Theme.space-3;
+                padding-top: Theme.space-4;
+                padding-bottom: Theme.space-4;
+                spacing: Theme.space-3;
                 VerticalLayout {
-                    spacing: 2px;
+                    spacing: Theme.space-1;
                     NavItem {
                         label: "Home";
                         icon: Icons.home;
@@ -1547,7 +1546,7 @@ export component AppWindow inherits Window {
                 // The end of the sidebar (plan 6.3): Settings and About together, then the
                 // version; the fold button is in the top bar (plan 6.6)
                 VerticalLayout {
-                    spacing: 2px;
+                    spacing: Theme.space-1;
                     NavItem {
                         label: "Settings";
                         icon: Icons.settings;
@@ -1575,9 +1574,9 @@ export component AppWindow inherits Window {
                         accessible-label: root.settings.name != "" ? "Your profile: " + root.settings.name : "Your profile";
                         accessible-action-default => { root.settings-category = 0; root.page = "settings"; }
                         HorizontalLayout {
-                            padding-left: root.narrow ? 0px : 10px;
-                            padding-right: root.narrow ? 0px : 10px;
-                            spacing: 10px;
+                            padding-left: root.narrow ? 0px : Theme.space-3;
+                            padding-right: root.narrow ? 0px : Theme.space-3;
+                            spacing: Theme.space-3;
                             alignment: root.narrow ? center : start;
                             Rectangle {
                                 y: (parent.height - self.height) / 2;
@@ -1642,10 +1641,10 @@ export component AppWindow inherits Window {
             }
         VerticalLayout {
             if root.mode != "" || root.problem != "": VerticalLayout {
-                padding-left: 32px;
-                padding-right: 32px;
-                padding-top: 16px;
-                spacing: 8px;
+                padding-left: Theme.space-7;
+                padding-right: Theme.space-7;
+                padding-top: Theme.space-4;
+                spacing: Theme.space-2;
                 if root.mode != "": ModeStrip {
                     text: root.mode;
                 }
@@ -1997,7 +1996,7 @@ export component AppWindow inherits Window {
         }
         Subheading { text: "How to"; }
         for step[index] in root.help.steps: HorizontalLayout {
-            spacing: 10px;
+            spacing: Theme.space-3;
             Strong {
                 text: (index + 1) + ".";
                 vertical-alignment: top;
@@ -2010,7 +2009,7 @@ export component AppWindow inherits Window {
         }
         Subheading { text: "Words on this page"; }
         for word in root.help.words: VerticalLayout {
-            spacing: 2px;
+            spacing: Theme.space-1;
             Strong { text: word.name; }
             Muted {
                 text: word.meaning;

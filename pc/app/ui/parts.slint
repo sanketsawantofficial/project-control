@@ -149,9 +149,9 @@ export component Chip inherits Rectangle {
     max-width: chip-layout.preferred-width;
     horizontal-stretch: 0;
     chip-layout := HorizontalLayout {
-        padding-left: root.small ? 9px : 10px;
-        padding-right: root.small ? 9px : 11px;
-        spacing: root.small ? 6px : 8px;
+        padding-left: root.small ? Theme.pad-chip : Theme.pad-field;
+        padding-right: self.padding-left;
+        spacing: root.small ? Theme.gap-words : Theme.gap-inline;
         alignment: start;
         if root.dot: Dot {
             y: (parent.height - self.height) / 2;
@@ -161,9 +161,9 @@ export component Chip inherits Rectangle {
         Text {
             text: root.text;
             vertical-alignment: center;
-            font-size: root.small ? 11.5px * Theme.text-scale : 12.5px * Theme.text-scale;
+            font-size: Theme.type-caption;
             font-weight: 600;
-            color: root.tone == "ok" ? Theme.ok-text : root.tone == "live" ? Theme.live-text : root.tone == "warn" ? Theme.warn-text : root.tone == "accent" ? Theme.link : #C9C5D8;
+            color: root.tone == "ok" ? Theme.ok-text : root.tone == "live" ? Theme.live-text : root.tone == "warn" ? Theme.warn-text : root.tone == "accent" ? Theme.link : Theme.text-2;
         }
     }
 }
@@ -171,15 +171,18 @@ export component Chip inherits Rectangle {
 // A card: the surface every group of facts sits on
 export component Card inherits Rectangle {
     // Room inside a card (plan 4.13): the spacing scale's step 5
-    in property <length> pad: Theme.space-5;
+    in property <length> pad: Theme.pad-card;
+    // Inside a side editor or dialog, which already is the box: no second box, no second
+    // padding (plan 4.17)
+    in property <bool> flat;
     border-radius: Theme.radius-l;
-    border-width: Theme.card-outline ? 1px : 0px;
+    border-width: Theme.card-outline && !root.flat ? 1px : 0px;
     border-color: Theme.line;
-    background: Theme.card;
+    background: root.flat ? transparent : Theme.card;
     clip: true;
     VerticalLayout {
-        padding: root.pad;
-        spacing: 12px;
+        padding: root.flat ? 0px : root.pad;
+        spacing: Theme.gap-row;
         alignment: start;
         @children
     }
@@ -251,7 +254,7 @@ export component CardTitle {
     callback link-clicked;
     min-height: 24px;
     HorizontalLayout {
-        spacing: 12px;
+        spacing: Theme.space-3;
         Heading {
             text: root.text;
             vertical-alignment: center;
@@ -307,9 +310,9 @@ export component Button {
         // The pressed look is a look only: the words wait for the answer
         y: touch.pressed && root.enabled ? 1px : 0px;
         button-layout := HorizontalLayout {
-            padding-left: root.compact ? 12px : (root.kind == "primary" ? 16px : 14px);
+            padding-left: root.compact ? Theme.space-3 : (root.kind == "primary" ? Theme.space-4 : Theme.space-4);
             padding-right: self.padding-left;
-            spacing: 8px;
+            spacing: Theme.space-2;
             alignment: center;
             if root.icon != "": Icon {
                 y: (parent.height - self.height) / 2;
@@ -392,9 +395,9 @@ export component NavItem {
             animate height { duration: 120ms; easing: ease-out; }
         }
         HorizontalLayout {
-            padding-left: root.narrow ? 0px : 12px;
-            padding-right: root.narrow ? 0px : 10px;
-            spacing: 12px;
+            padding-left: root.narrow ? 0px : Theme.space-3;
+            padding-right: root.narrow ? 0px : Theme.space-3;
+            spacing: Theme.space-3;
             alignment: root.narrow ? center : stretch;
             Rectangle {
                 width: 20px;
@@ -546,9 +549,9 @@ export component Toast inherits Rectangle {
     accessible-label: root.text;
     accessible-live-region: root.ok ? polite : assertive;
     layout := HorizontalLayout {
-        padding-left: 16px;
-        padding-right: 16px;
-        spacing: 12px;
+        padding-left: Theme.space-4;
+        padding-right: Theme.space-4;
+        spacing: Theme.space-3;
         Icon {
             y: (parent.height - self.height) / 2;
             path: root.ok ? Icons.check : Icons.alert;
@@ -577,11 +580,11 @@ export component ModeStrip inherits Rectangle {
     accessible-label: root.text;
     accessible-live-region: polite;
     HorizontalLayout {
-        padding-left: 12px;
-        padding-right: 12px;
-        padding-top: 8px;
-        padding-bottom: 8px;
-        spacing: 12px;
+        padding-left: Theme.space-3;
+        padding-right: Theme.space-3;
+        padding-top: Theme.space-2;
+        padding-bottom: Theme.space-2;
+        spacing: Theme.space-3;
         Icon {
             y: (parent.height - self.height) / 2;
             path: root.tone == "warn" ? Icons.alert : Icons.practice;
@@ -680,15 +683,15 @@ export component Dialog inherits Rectangle {
         box := VerticalLayout {
             spacing: 0px;
             HorizontalLayout {
-                padding-left: 24px;
-                padding-right: 12px;
-                padding-top: 16px;
-                padding-bottom: 4px;
-                spacing: 8px;
+                padding-left: Theme.pad-panel;
+                padding-right: Theme.space-3;
+                padding-top: Theme.space-4;
+                padding-bottom: Theme.space-4;
+                spacing: Theme.gap-inline;
                 VerticalLayout {
                     horizontal-stretch: 1;
                     alignment: center;
-                    spacing: 2px;
+                    spacing: Theme.space-1;
                     Text {
                         text: root.title;
                         font-size: Theme.type-title-s;
@@ -709,12 +712,16 @@ export component Dialog inherits Rectangle {
                     }
                 }
             }
+            Rectangle {
+                height: 1px;
+                background: Theme.line;
+            }
             VerticalLayout {
-                padding-left: 24px;
-                padding-right: 24px;
-                padding-top: 12px;
-                padding-bottom: 24px;
-                spacing: 16px;
+                padding-left: Theme.pad-panel;
+                padding-right: Theme.pad-panel;
+                padding-top: Theme.space-4;
+                padding-bottom: Theme.pad-panel;
+                spacing: Theme.gap-row;
                 @children
             }
             if root.quiet-text != "" || root.main-text != "": Rectangle {
@@ -726,11 +733,11 @@ export component Dialog inherits Rectangle {
                     background: Theme.line;
                 }
                 HorizontalLayout {
-                    padding-left: 24px;
-                    padding-right: 24px;
-                    padding-top: 16px;
-                    padding-bottom: 16px;
-                    spacing: 12px;
+                    padding-left: Theme.pad-panel;
+                    padding-right: Theme.pad-panel;
+                    padding-top: Theme.space-4;
+                    padding-bottom: Theme.space-4;
+                    spacing: Theme.gap-inline;
                     alignment: end;
                     if root.quiet-text != "": Button {
                         text: root.quiet-text;
@@ -942,11 +949,11 @@ export component SidePanel inherits Rectangle {
             // The header
             HorizontalLayout {
                 vertical-stretch: 0;
-                padding-left: root.back != "" ? 8px : 24px;
-                padding-right: 12px;
-                padding-top: 12px;
-                padding-bottom: 12px;
-                spacing: 8px;
+                padding-left: root.back != "" ? Theme.space-2 : Theme.pad-panel;
+                padding-right: Theme.space-3;
+                padding-top: Theme.space-4;
+                padding-bottom: Theme.space-4;
+                spacing: Theme.gap-inline;
                 if root.back != "": VerticalLayout {
                     alignment: center;
                     BackButton {
@@ -957,7 +964,7 @@ export component SidePanel inherits Rectangle {
                 VerticalLayout {
                     horizontal-stretch: 1;
                     alignment: center;
-                    spacing: 2px;
+                    spacing: Theme.space-1;
                     if root.kind != "": Hint {
                         text: root.kind;
                         font-weight: 600;
@@ -990,11 +997,11 @@ export component SidePanel inherits Rectangle {
                 content-height: inside.preferred-height;
                 inside := VerticalLayout {
                     width: content.visible-width;
-                    padding-left: 24px;
-                    padding-right: 24px;
-                    padding-top: 16px;
-                    padding-bottom: 24px;
-                    spacing: 12px;
+                    padding-left: Theme.pad-panel;
+                    padding-right: Theme.pad-panel;
+                    padding-top: Theme.space-4;
+                    padding-bottom: Theme.pad-panel;
+                    spacing: Theme.gap-row;
                     alignment: start;
                     @children
                 }
@@ -1006,9 +1013,11 @@ export component SidePanel inherits Rectangle {
             }
             if root.footer == "auto": HorizontalLayout {
                 vertical-stretch: 0;
-                padding: 16px;
-                padding-left: 24px;
-                spacing: 8px;
+                padding-top: Theme.space-4;
+                padding-bottom: Theme.space-4;
+                padding-left: Theme.pad-panel;
+                padding-right: Theme.pad-panel;
+                spacing: Theme.space-2;
                 Button {
                     compact: true;
                     text: "All settings";
@@ -1024,8 +1033,10 @@ export component SidePanel inherits Rectangle {
             }
             if root.footer == "done": HorizontalLayout {
                 vertical-stretch: 0;
-                padding: 16px;
-                padding-left: 24px;
+                padding-top: Theme.space-4;
+                padding-bottom: Theme.space-4;
+                padding-left: Theme.pad-panel;
+                padding-right: Theme.pad-panel;
                 Rectangle { }
                 Button {
                     compact: true;
@@ -1036,11 +1047,13 @@ export component SidePanel inherits Rectangle {
             }
             if root.footer == "draft": VerticalLayout {
                 vertical-stretch: 0;
-                padding: 16px;
-                padding-left: 24px;
-                spacing: 8px;
+                padding-top: Theme.space-4;
+                padding-bottom: Theme.space-4;
+                padding-left: Theme.pad-panel;
+                padding-right: Theme.pad-panel;
+                spacing: Theme.space-2;
                 if root.asking: HorizontalLayout {
-                    spacing: 8px;
+                    spacing: Theme.space-2;
                     Text {
                         text: root.remove-question;
                         font-size: Theme.type-body;
@@ -1072,7 +1085,7 @@ export component SidePanel inherits Rectangle {
                     accessible-role: AccessibleRole.text;
                 }
                 if !root.asking: HorizontalLayout {
-                    spacing: 8px;
+                    spacing: Theme.space-2;
                     if root.remove-question != "": Button {
                         compact: true;
                         text: "Remove";
@@ -1107,7 +1120,7 @@ export component StepTrack {
     in property <[string]> steps;
     in property <int> step;
     HorizontalLayout {
-        spacing: 10px;
+        spacing: Theme.space-3;
         for name[index] in root.steps: Rectangle {
             height: 32px;
             border-radius: self.height / 2;

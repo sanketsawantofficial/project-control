@@ -225,15 +225,15 @@ component Row {
     in property <string> info;
     min-height: 64px;
     HorizontalLayout {
-        padding-top: 16px;
-        padding-bottom: 16px;
-        spacing: 16px;
+        padding-top: Theme.space-4;
+        padding-bottom: Theme.space-4;
+        spacing: Theme.space-4;
         VerticalLayout {
             alignment: center;
-            spacing: 2px;
+            spacing: Theme.space-1;
             horizontal-stretch: 1;
             HorizontalLayout {
-                spacing: 6px;
+                spacing: Theme.space-2;
                 alignment: start;
                 Strong {
                     text: root.label;
@@ -261,7 +261,7 @@ component Row {
 component Lock inherits Row {
     in property <string> value: "Always";
     HorizontalLayout {
-        spacing: 8px;
+        spacing: Theme.space-2;
         alignment: end;
         Icon {
             y: (parent.height - self.height) / 2;
@@ -323,12 +323,11 @@ component Section inherits VerticalLayout {
     accessible-role: groupbox;
     accessible-label: root.title;
     VerticalLayout {
-        padding: Theme.space-6;
-        padding-top: Theme.space-5;
+        padding: Theme.pad-card;
         spacing: 0px;
         HorizontalLayout {
-            spacing: 12px;
-            padding-bottom: 8px;
+            spacing: Theme.space-3;
+            padding-bottom: Theme.space-2;
             Icon {
                 y: (parent.height - self.height) / 2;
                 path: root.icon;
@@ -361,12 +360,12 @@ component ModuleTile inherits Rectangle {
     border-color: Theme.line;
     background: Theme.surface-2;
     VerticalLayout {
-        padding-bottom: root.card.on && root.card.finer.length > 0 ? 8px : 0px;
+        padding-bottom: root.card.on && root.card.finer.length > 0 ? Theme.space-2 : 0px;
         HorizontalLayout {
             height: 72px;
-            padding-left: 16px;
-            padding-right: 12px;
-            spacing: 12px;
+            padding-left: Theme.space-4;
+            padding-right: Theme.space-3;
+            spacing: Theme.space-3;
             Rectangle {
                 width: 36px;
                 height: 36px;
@@ -381,7 +380,7 @@ component ModuleTile inherits Rectangle {
             }
             VerticalLayout {
                 alignment: center;
-                spacing: 2px;
+                spacing: Theme.space-1;
                 horizontal-stretch: 1;
                 Strong {
                     text: root.card.name;
@@ -413,11 +412,11 @@ component ModuleTile inherits Rectangle {
         }
         if root.card.on: VerticalLayout {
             padding-left: 64px;
-            padding-right: 12px;
-            padding-top: 4px;
+            padding-right: Theme.space-3;
+            padding-top: Theme.space-1;
             for switch in root.card.finer: HorizontalLayout {
                 height: 48px;
-                spacing: 12px;
+                spacing: Theme.space-3;
                 VerticalLayout {
                     alignment: center;
                     horizontal-stretch: 1;
@@ -449,7 +448,8 @@ component LookTile inherits Rectangle {
     in property <LookCard> look;
     in property <bool> picked;
     callback pick();
-    height: 112px;
+    // A square (owner, 12 Dec): the grid sets the width, the height follows
+    height: self.width;
     border-radius: Theme.radius-m;
     border-width: root.picked ? 2px : 1px;
     border-color: root.picked ? Theme.accent : (touch.has-hover ? Theme.line-strong : Theme.line);
@@ -463,7 +463,7 @@ component LookTile inherits Rectangle {
         x: 8px;
         y: 8px;
         width: parent.width - 16px;
-        height: 64px;
+        height: parent.height - 52px;
         border-radius: Theme.radius-s;
         background: root.look.bg;
         clip: true;
@@ -490,10 +490,10 @@ component LookTile inherits Rectangle {
     }
     HorizontalLayout {
         x: 12px;
-        y: 78px;
+        y: parent.height - 40px;
         width: parent.width - 24px;
-        height: 28px;
-        spacing: 8px;
+        height: 32px;
+        spacing: Theme.space-2;
         Text {
             text: root.look.name;
             font-size: Theme.type-label;
@@ -574,11 +574,11 @@ component PanicStepCard inherits Rectangle {
     min-height: 48px;
     @children
     HorizontalLayout {
-        padding-left: 12px;
-        padding-right: 8px;
-        padding-top: 6px;
-        padding-bottom: 6px;
-        spacing: 8px;
+        padding-left: Theme.space-3;
+        padding-right: Theme.space-2;
+        padding-top: Theme.space-2;
+        padding-bottom: Theme.space-2;
+        spacing: Theme.space-2;
         Strong {
             text: root.number + ".";
             vertical-alignment: center;
@@ -625,7 +625,7 @@ export component PanicSettings inherits VerticalLayout {
     property <string> add-kind;
     property <string> add-value;
     property <string> add-needs;
-    spacing: 8px;
+    spacing: Theme.space-2;
     Strong {
         text: "At once";
     }
@@ -639,7 +639,7 @@ export component PanicSettings inherits VerticalLayout {
         fixed: true;
         HorizontalLayout {
             alignment: end;
-            padding-right: 8px;
+            padding-right: Theme.space-2;
             Select {
                 y: (parent.height - self.height) / 2;
                 width: 170px;
@@ -655,7 +655,7 @@ export component PanicSettings inherits VerticalLayout {
         fixed: true;
         HorizontalLayout {
             alignment: end;
-            padding-right: 12px;
+            padding-right: Theme.space-3;
             Switch {
                 label: "Mute the mic on Panic";
                 on: root.model.mute-mic;
@@ -664,7 +664,7 @@ export component PanicSettings inherits VerticalLayout {
         }
     }
     if root.model.safe-suggest != "": HorizontalLayout {
-        spacing: 8px;
+        spacing: Theme.space-2;
         alignment: start;
         Caption {
             text: root.model.safe-suggest + " looks like a safe scene.";
@@ -681,7 +681,7 @@ export component PanicSettings inherits VerticalLayout {
         fixed: true;
         HorizontalLayout {
             alignment: end;
-            padding-right: 12px;
+            padding-right: Theme.space-3;
             Switch {
                 label: "Mute desktop sound on Panic";
                 on: root.model.mute-desktop;
@@ -730,7 +730,7 @@ export component PanicSettings inherits VerticalLayout {
         text: "Add a step";
     }
     HorizontalLayout {
-        spacing: 8px;
+        spacing: Theme.space-2;
         kind-select := Select {
             width: 200px;
             model: root.model.panic-kinds;
@@ -900,10 +900,10 @@ export component SettingsScreen inherits Rectangle {
         Flickable {
             content-height: jumps.preferred-height;
             jumps := VerticalLayout {
-                padding-left: Theme.margin(root.width) - 8px;
-                padding-right: 8px;
+                padding-left: Theme.margin(root.width) - Theme.space-2;
+                padding-right: Theme.space-2;
                 padding-top: 104px;
-                padding-bottom: 24px;
+                padding-bottom: Theme.space-6;
                 spacing: 0px;
                 alignment: start;
                 Text {
@@ -957,18 +957,18 @@ export component SettingsScreen inherits Rectangle {
         content-height: page.preferred-height;
         page := VerticalLayout {
             width: min(sv.visible-width, 960px);
-            padding-left: root.side-list ? 8px : Theme.margin(sv.visible-width);
+            padding-left: root.side-list ? Theme.space-2 : Theme.margin(sv.visible-width);
             padding-right: Theme.margin(sv.visible-width);
-            padding-top: 32px;
-            padding-bottom: 24px;
+            padding-top: Theme.space-7;
+            padding-bottom: Theme.space-6;
             spacing: 0px;
             alignment: start;
 
             HorizontalLayout {
-                spacing: 12px;
-                padding-bottom: 20px;
+                spacing: Theme.space-3;
+                padding-bottom: Theme.space-5;
                 VerticalLayout {
-                    spacing: 4px;
+                    spacing: Theme.space-1;
                     horizontal-stretch: 1;
                     PageTitle {
                         text: root.cats[root.category];
@@ -1001,8 +1001,8 @@ export component SettingsScreen inherits Rectangle {
                             accessible-role: AccessibleRole.list;
                             accessible-label: "Settings categories";
                             GridLayout {
-                                padding: 8px;
-                                spacing: 2px;
+                                padding: Theme.space-2;
+                                spacing: Theme.space-1;
                                 for title[index] in root.cats: Rectangle {
                                     row: index / 2;
                                     col: mod(index, 2);
@@ -1040,9 +1040,9 @@ export component SettingsScreen inherits Rectangle {
                 note: "Turn off what you don't use. It is hidden, never deleted";
                 icon: Icons.deck;
                 VerticalLayout {
-                    padding-top: 8px;
-                    padding-bottom: 4px;
-                    spacing: 12px;
+                    padding-top: Theme.space-2;
+                    padding-bottom: Theme.space-1;
+                    spacing: Theme.space-3;
                     for card in root.model.modules: ModuleTile {
                         card: card;
                         toggled(on) => { root.turn-module(card.id, on); }
@@ -1081,7 +1081,7 @@ export component SettingsScreen inherits Rectangle {
                     label: "Your picture";
                     hint: root.model.has-picture ? "Shown round on your phones, beside the deck's name" : "A PNG or JPEG, made small. It stays on this PC and your phones.";
                     HorizontalLayout {
-                        spacing: 8px;
+                        spacing: Theme.space-2;
                         alignment: end;
                         if root.model.has-picture: Rectangle {
                             width: 40px;
@@ -1115,7 +1115,7 @@ export component SettingsScreen inherits Rectangle {
                     label: "Or a ready-made one";
                     hint: "Pixel pictures in your accent colour, like the logo";
                     HorizontalLayout {
-                        spacing: 8px;
+                        spacing: Theme.space-2;
                         alignment: end;
                         for ready in root.model.ready-pictures: Rectangle {
                             width: 44px;
@@ -1235,7 +1235,7 @@ export component SettingsScreen inherits Rectangle {
                     info: "Puts Panic and your keys inside OBS's own window, as a dock. Anyone with this address on this PC can press them, so don't show it on stream.";
                     hint: "In OBS: Docks, Custom Browser Docks, paste this address. Keep it private: it can run Panic.";
                     HorizontalLayout {
-                        spacing: 8px;
+                        spacing: Theme.space-2;
                         panel-field := TextField {
                             read-only: true;
                             text: root.model.panel;
@@ -1259,7 +1259,7 @@ export component SettingsScreen inherits Rectangle {
                     info: "OBS keeps a password for apps that control it. The app reads it from OBS's settings file by itself; type it here only if that fails.";
                     hint: "Only if OBS's own settings file can't be read. Kept on this PC only.";
                     HorizontalLayout {
-                        spacing: 8px;
+                        spacing: Theme.space-2;
                         password := TextField {
                             width: 200px;
                             input-type: InputType.password;
@@ -1478,14 +1478,14 @@ export component SettingsScreen inherits Rectangle {
                 }
                 Line { }
                 VerticalLayout {
-                    padding-top: 12px;
-                    padding-bottom: 12px;
-                    spacing: 8px;
+                    padding-top: Theme.space-3;
+                    padding-bottom: Theme.space-3;
+                    spacing: Theme.space-2;
                     Strong {
                         text: "How loud counts as talking";
                     }
                     HorizontalLayout {
-                        spacing: 12px;
+                        spacing: Theme.space-3;
                         Hint {
                             text: "Quiet voice";
                             vertical-alignment: center;
@@ -1506,9 +1506,9 @@ export component SettingsScreen inherits Rectangle {
                 }
                 Line { }
                 VerticalLayout {
-                    padding-top: 12px;
-                    padding-bottom: 12px;
-                    spacing: 8px;
+                    padding-top: Theme.space-3;
+                    padding-bottom: Theme.space-3;
+                    spacing: Theme.space-2;
                     HorizontalLayout {
                         Strong {
                             text: "Try it: say something";
@@ -1592,9 +1592,9 @@ export component SettingsScreen inherits Rectangle {
                 for part[index] in root.model.plan: VerticalLayout {
                     Line { }
                     HorizontalLayout {
-                        spacing: 8px;
-                        padding-top: 8px;
-                        padding-bottom: 8px;
+                        spacing: Theme.space-2;
+                        padding-top: Theme.space-2;
+                        padding-bottom: Theme.space-2;
                         TextField {
                             label: "Part " + (index + 1) + " name";
                             text: part.name;
@@ -1630,7 +1630,7 @@ export component SettingsScreen inherits Rectangle {
                 Line { }
                 HorizontalLayout {
                     alignment: start;
-                    padding-top: 8px;
+                    padding-top: Theme.space-2;
                     Button {
                         compact: true;
                         text: root.model.plan.length == 0 ? "Make a plan" : "Add part";
@@ -1638,8 +1638,8 @@ export component SettingsScreen inherits Rectangle {
                     }
                     // Ready-made plans (plan 6.71), while there's none yet
                     if root.model.plan.length == 0: HorizontalLayout {
-                        padding-left: 12px;
-                        spacing: 8px;
+                        padding-left: Theme.space-3;
+                        spacing: Theme.space-2;
                         Caption { text: "Or start from:"; vertical-alignment: center; }
                         for name in ["Just chatting", "Gaming night", "Podcast"]: Button {
                             compact: true;
@@ -1751,10 +1751,10 @@ export component SettingsScreen inherits Rectangle {
                         background: Theme.surface-2;
                         min-width: 120px;
                         HorizontalLayout {
-                            padding-left: 12px;
-                            padding-right: 12px;
-                            padding-top: 8px;
-                            padding-bottom: 8px;
+                            padding-left: Theme.space-3;
+                            padding-right: Theme.space-3;
+                            padding-top: Theme.space-2;
+                            padding-bottom: Theme.space-2;
                             Text {
                                 text: hotkey.keys;
                                 font-size: Theme.type-label;
@@ -1778,14 +1778,15 @@ export component SettingsScreen inherits Rectangle {
                     vertical-alignment: center;
                 }
                 looks := Rectangle {
-                    property <int> across: self.width >= 600px ? 3 : 2;
-                    property <length> tile: (self.width - (self.across - 1) * 12px) / self.across;
-                    height: ceil(root.model.look-cards.length / self.across) * 124px - 12px;
+                    // Squares of at most 168 px, as many across as fit (owner, 12 Dec)
+                    property <int> across: max(2, min(root.model.look-cards.length, floor((self.width + Theme.gap-row) / (120px + Theme.gap-row))));
+                    property <length> tile: min(168px, (self.width - (self.across - 1) * Theme.gap-row) / self.across);
+                    height: ceil(root.model.look-cards.length / self.across) * (self.tile + Theme.gap-row) - Theme.gap-row;
                     accessible-role: AccessibleRole.list;
                     accessible-label: "Look";
                     for look[index] in root.model.look-cards: LookTile {
-                        x: mod(index, looks.across) * (looks.tile + 12px);
-                        y: floor(index / looks.across) * 124px;
+                        x: mod(index, looks.across) * (looks.tile + Theme.gap-row);
+                        y: floor(index / looks.across) * (looks.tile + Theme.gap-row);
                         width: looks.tile;
                         look: look;
                         picked: look.name == root.model.look;
@@ -1798,7 +1799,7 @@ export component SettingsScreen inherits Rectangle {
                     label: "Accent";
                     hint: "Buttons, links and the key you picked: " + root.model.accent;
                     HorizontalLayout {
-                        spacing: 4px;
+                        spacing: Theme.space-1;
                         alignment: end;
                         for dot in root.model.accent-dots: AccentChoice {
                             name: dot.name;
@@ -1831,9 +1832,9 @@ export component SettingsScreen inherits Rectangle {
                 Row {
                     label: "Text size";
                     info: "Makes every word in this window bigger or smaller. Each phone has its own text size in its Look sheet.";
-                    hint: ["Small", "Default", "Large", "Larger"][root.size-step] + ": " + root.model.text-size + "%";
+                    hint: ["Small", "Default", "Large", "Larger"][root.size-step] + " · " + root.model.text-size + "%";
                     HorizontalLayout {
-                        spacing: 12px;
+                        spacing: Theme.space-3;
                         alignment: end;
                         Text {
                             text: "A";
@@ -1998,7 +1999,7 @@ export component SettingsScreen inherits Rectangle {
                     info: "A file of your decks to keep as a copy or give to a friend. Phones and passwords are never in it.";
                     hint: "To keep, or to give to a friend. Pages, keys and looks go; phones and passwords don't.";
                     HorizontalLayout {
-                        spacing: 8px;
+                        spacing: Theme.space-2;
                         Button {
                             compact: true;
                             text: "The deck in use";
@@ -2027,8 +2028,8 @@ export component SettingsScreen inherits Rectangle {
                     border-color: Theme.line-strong;
                     background: Theme.surface-2;
                     VerticalLayout {
-                        padding: 12px;
-                        spacing: 8px;
+                        padding: Theme.space-3;
+                        spacing: Theme.space-2;
                         Strong {
                             text: "In this file";
                         }
@@ -2049,7 +2050,7 @@ export component SettingsScreen inherits Rectangle {
                         }
                         HorizontalLayout {
                             alignment: end;
-                            spacing: 8px;
+                            spacing: Theme.space-2;
                             Button {
                                 compact: true;
                                 text: "Cancel";
@@ -2095,8 +2096,8 @@ export component SettingsScreen inherits Rectangle {
                         border-color: Theme.live-line;
                         background: Theme.live-soft;
                         HorizontalLayout {
-                            padding: 12px;
-                            spacing: 8px;
+                            padding: Theme.space-3;
+                            spacing: Theme.space-2;
                             Text {
                                 text: "Go back to " + label + "? Your decks now are backed up first.";
                                 font-size: Theme.type-body;
@@ -2254,8 +2255,8 @@ export component SettingsScreen inherits Rectangle {
                     border-color: Theme.live-line;
                     background: Theme.live-soft;
                     HorizontalLayout {
-                        padding: 12px;
-                        spacing: 8px;
+                        padding: Theme.space-3;
+                        spacing: Theme.space-2;
                         Text {
                             text: "Remove every phone? They stop working at once.";
                             font-size: Theme.type-body;
@@ -2297,8 +2298,8 @@ export component SettingsScreen inherits Rectangle {
                     border-color: Theme.live-line;
                     background: Theme.live-soft;
                     HorizontalLayout {
-                        padding: 12px;
-                        spacing: 8px;
+                        padding: Theme.space-3;
+                        spacing: Theme.space-2;
                         Text {
                             text: "Start over? Your decks and phones on this PC go. This can't be undone.";
                             font-size: Theme.type-body;

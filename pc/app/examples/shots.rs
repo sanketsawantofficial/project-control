@@ -592,6 +592,13 @@ fn main() {
     camera.shoot("settings-all", &engine.snapshot(), 1280, 2600);
     camera.window.set_settings_category(3);
     camera.shoot("settings-more", &engine.snapshot(), 1280, 2200);
+    // Settings › Look: square look tiles (owner, 12 Dec)
+    camera.window.set_settings_category(3);
+    camera.shoot("settings-look", &engine.snapshot(), 1280, 1100);
+    // The biggest text size: nothing clips (plan 4.17)
+    let mut big = engine.snapshot();
+    std::sync::Arc::make_mut(&mut big.settings).text_size = 120;
+    camera.shoot("settings-big-text", &big, 1280, 1100);
     camera.window.set_settings_category(0);
     // Modules switched off put their settings away; larger text (plan 6.9)
     let mut trimmed = engine.snapshot();

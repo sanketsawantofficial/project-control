@@ -72,7 +72,7 @@ fun TallyScreen(scene: String, tally: Tally, onOff: () -> Unit) {
     val words = t(tally.words)
     val buttons = rememberButtonsShown()
     Column(
-        Modifier.fillMaxSize().background(back).tapToShow(buttons).safeDrawingPadding().padding(24.dp)
+        Modifier.fillMaxSize().background(back).tapToShow(buttons).safeDrawingPadding().padding(Space.x6)
             .semantics { contentDescription = "$words: $scene" },
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -82,7 +82,7 @@ fun TallyScreen(scene: String, tally: Tally, onOff: () -> Unit) {
         if (tally == Tally.NoLink) {
             BasicText(
                 t("The phone can't reach your PC, so it can't say what's on air."),
-                modifier = Modifier.padding(top = 12.dp),
+                modifier = Modifier.padding(top = Space.x3),
                 style = TextStyle(color = front, fontSize = Type.bodyL),
             )
         }
@@ -90,7 +90,7 @@ fun TallyScreen(scene: String, tally: Tally, onOff: () -> Unit) {
         BasicText(
             t("Tally off"),
             style = TextStyle(color = front, fontSize = Type.bodyL),
-            modifier = Modifier.heightIn(min = 44.dp).hideable(buttons.value, onOff).padding(12.dp),
+            modifier = Modifier.heightIn(min = 44.dp).hideable(buttons.value, onOff).padding(Space.x3),
         )
     }
 }
@@ -136,25 +136,25 @@ fun DeskSign(sign: String, onChange: (String?) -> Unit) {
     }
     val buttons = rememberButtonsShown()
     Column(
-        Modifier.fillMaxSize().background(back).tapToShow(buttons).safeDrawingPadding().padding(24.dp),
+        Modifier.fillMaxSize().background(back).tapToShow(buttons).safeDrawingPadding().padding(Space.x6),
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         BasicText(t(sign), style = TextStyle(color = front, fontSize = 56.sp, fontWeight = FontWeight.SemiBold))
         Spacer(Modifier.size(40.dp))
-        androidx.compose.foundation.layout.Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        androidx.compose.foundation.layout.Row(horizontalArrangement = Arrangement.spacedBy(Space.x2)) {
             (DESK_SIGNS - sign).forEach { other ->
                 BasicText(
                     t(other),
                     style = TextStyle(color = front, fontSize = Type.bodyL),
-                    modifier = Modifier.heightIn(min = 44.dp).hideable(buttons.value) { onChange(other) }.padding(12.dp),
+                    modifier = Modifier.heightIn(min = 44.dp).hideable(buttons.value) { onChange(other) }.padding(Space.x3),
                 )
             }
         }
         BasicText(
             t("Desk sign off"),
             style = TextStyle(color = front, fontSize = Type.bodyL),
-            modifier = Modifier.heightIn(min = 44.dp).hideable(buttons.value) { onChange(null) }.padding(12.dp),
+            modifier = Modifier.heightIn(min = 44.dp).hideable(buttons.value) { onChange(null) }.padding(Space.x3),
         )
     }
 }

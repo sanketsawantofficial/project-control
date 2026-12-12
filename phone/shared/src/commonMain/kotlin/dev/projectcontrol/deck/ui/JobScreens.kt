@@ -81,7 +81,7 @@ fun ClockScreen(
     @Suppress("UNUSED_EXPRESSION") tick
     val seconds = liveSeconds(numbers, live, arrived.elapsedNow().inWholeMilliseconds)
     Column(
-        Modifier.fillMaxSize().background(Midnight.bg).safeDrawingPadding().padding(24.dp),
+        Modifier.fillMaxSize().background(Midnight.bg).safeDrawingPadding().padding(Space.x6),
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -132,8 +132,8 @@ fun HelperScreen(
     onDeck: () -> Unit,
 ) {
     Column(
-        Modifier.fillMaxSize().background(Midnight.bg).safeDrawingPadding().padding(20.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        Modifier.fillMaxSize().background(Midnight.bg).safeDrawingPadding().padding(Space.x5),
+        verticalArrangement = Arrangement.spacedBy(Space.x3),
     ) {
         BasicText(t("Helper"), style = TextRole.headingS)
         val obs = (state?.get("obs") as? JsonPrimitive)?.contentOrNull == "connected"
@@ -185,7 +185,7 @@ fun IdentifyScreen(name: String, onDone: () -> Unit) {
         onDone()
     }
     Column(
-        Modifier.fillMaxSize().background(Midnight.accent).clickable(onClick = onDone).safeDrawingPadding().padding(24.dp),
+        Modifier.fillMaxSize().background(Midnight.accent).clickable(onClick = onDone).safeDrawingPadding().padding(Space.x6),
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {

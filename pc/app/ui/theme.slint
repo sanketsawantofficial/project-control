@@ -38,6 +38,16 @@ export global Theme {
     out property <length> space-6: 24px;
     out property <length> space-7: 32px;
     out property <length> space-8: 48px;
+    // Spacing by role (plan 4.17, docs/design/system.md "Spacing by role"): the same kind
+    // of box gets the same room everywhere
+    out property <length> pad-card: 20px;
+    out property <length> pad-panel: 24px;
+    out property <length> pad-field: 12px;
+    out property <length> pad-chip: 8px;
+    out property <length> gap-words: 4px;
+    out property <length> gap-inline: 8px;
+    out property <length> gap-row: 12px;
+    out property <length> gap-group: 24px;
     // A page's margins grow with the window (Fluent 2's breakpoints, Material 3's margins;
     // plan 4.7), and its content stops at page-max: past it the page sits centred, so a
     // wide screen gets room to breathe instead of stretched cards

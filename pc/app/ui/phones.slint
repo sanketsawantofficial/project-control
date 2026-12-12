@@ -66,7 +66,7 @@ component PhoneCard inherits Card {
     property <string> problem;
 
     HorizontalLayout {
-        spacing: 16px;
+        spacing: Theme.space-4;
         Rectangle {
             width: 44px;
             height: 44px;
@@ -82,7 +82,7 @@ component PhoneCard inherits Card {
         }
         VerticalLayout {
             alignment: center;
-            spacing: 4px;
+            spacing: Theme.space-1;
             horizontal-stretch: 1;
             Heading {
                 text: root.phone.name;
@@ -129,8 +129,8 @@ component PhoneCard inherits Card {
                         drop-shadow-color: Theme.shadow;
                         accessible-role: list;
                         VerticalLayout {
-                            padding: 6px;
-                            spacing: 2px;
+                            padding: Theme.space-2;
+                            spacing: Theme.space-1;
                             MenuLine {
                                 text: "Rename";
                                 clicked => {
@@ -164,7 +164,7 @@ component PhoneCard inherits Card {
 
     // Its own news while connected: never a guess, only what it said
     if root.phone.connected && (root.phone.network != "" || root.phone.battery != "" || root.phone.answers != ""): HorizontalLayout {
-        spacing: 8px;
+        spacing: Theme.space-2;
         alignment: start;
         if root.phone.network != "": Chip { text: root.phone.network; tone: "ok"; }
         if root.phone.battery != "": Chip { text: root.phone.battery; tone: root.phone.battery-low ? "warn" : "ok"; }
@@ -178,7 +178,7 @@ component PhoneCard inherits Card {
     }
     // Its job: what it opens on. Its keys stay one tap away on the phone.
     if root.settings-open && !root.editing && !root.asking: HorizontalLayout {
-        spacing: 8px;
+        spacing: Theme.space-2;
         alignment: start;
         LabelStrong {
             text: "Opens on";
@@ -231,7 +231,7 @@ component PhoneCard inherits Card {
         wrap: word-wrap;
     }
     if root.settings-open && !root.editing && !root.asking && root.phone.job == "tally": HorizontalLayout {
-        spacing: 8px;
+        spacing: Theme.space-2;
         alignment: start;
         Label {
             text: "Lights up when this is on air:";
@@ -246,7 +246,7 @@ component PhoneCard inherits Card {
         }
     }
     if root.settings-open && !root.editing && !root.asking && root.phone.job == "sign": HorizontalLayout {
-        spacing: 8px;
+        spacing: Theme.space-2;
         alignment: start;
         for sign in root.signs: Button {
             compact: true;
@@ -257,7 +257,7 @@ component PhoneCard inherits Card {
     }
 
     if root.settings-open && !root.editing && !root.asking && root.phone.connected && root.phone.effects != "": HorizontalLayout {
-        spacing: 8px;
+        spacing: Theme.space-2;
         alignment: start;
         LabelStrong {
             text: "Animations";
@@ -281,9 +281,9 @@ component PhoneCard inherits Card {
     }
 
     if root.editing: VerticalLayout {
-        spacing: 8px;
+        spacing: Theme.space-2;
         HorizontalLayout {
-            spacing: 8px;
+            spacing: Theme.space-2;
             name := TextField {
                 horizontal-stretch: 1;
                 text: root.phone.name;
@@ -329,9 +329,9 @@ component PhoneCard inherits Card {
         accessible-role: groupbox;
         accessible-label: "Remove " + root.phone.name + "?";
         HorizontalLayout {
-            padding: 12px;
-            padding-left: 16px;
-            spacing: 8px;
+            padding: Theme.space-3;
+            padding-left: Theme.space-4;
+            spacing: Theme.space-2;
             Text {
                 text: "Remove " + root.phone.name + "? It stops working at once.";
                 font-size: Theme.type-body;
@@ -380,8 +380,8 @@ component PairPanel inherits Rectangle {
     accessible-role: groupbox;
     accessible-label: "Add a phone";
     VerticalLayout {
-        padding: 20px;
-        spacing: 16px;
+        padding: Theme.space-5;
+        spacing: Theme.space-4;
         HorizontalLayout {
             Subheading {
                 text: "Add a phone";
@@ -423,8 +423,8 @@ component PairPanel inherits Rectangle {
             border-color: Theme.warn-line;
             background: Theme.warn-soft;
             HorizontalLayout {
-                padding: 12px;
-                spacing: 12px;
+                padding: Theme.space-3;
+                spacing: Theme.space-3;
                 Icon {
                     y: 1px;
                     path: Icons.alert;
@@ -442,7 +442,7 @@ component PairPanel inherits Rectangle {
             }
         }
         HorizontalLayout {
-            spacing: 8px;
+            spacing: Theme.space-2;
             alignment: center;
             Rectangle {
                 width: 8px;
@@ -467,8 +467,8 @@ component PairPanel inherits Rectangle {
             accessible-role: AccessibleRole.text;
             accessible-label: root.warning;
             HorizontalLayout {
-                padding: 12px;
-                spacing: 12px;
+                padding: Theme.space-3;
+                spacing: Theme.space-3;
                 Icon {
                     y: 1px;
                     path: Icons.alert;
@@ -496,7 +496,7 @@ component PairPanel inherits Rectangle {
             accessible-expanded: root.help-open;
             accessible-action-default => { root.help-open = !root.help-open; }
             HorizontalLayout {
-                spacing: 8px;
+                spacing: Theme.space-2;
                 Text {
                     text: "Phone can't find this PC?";
                     font-size: Theme.type-body;
@@ -518,7 +518,7 @@ component PairPanel inherits Rectangle {
             }
         }
         if root.help-open: VerticalLayout {
-            spacing: 8px;
+            spacing: Theme.space-2;
             Label { text: "1. Both on the same Wi-Fi: your main one, not a guest Wi-Fi."; wrap: word-wrap; }
             Label { text: "2. Windows asked to allow " + root.app-name + "? Choose Allow. Missed it: Windows Security › Firewall & network protection › Allow an app through firewall › tick " + root.app-name + " for Private."; wrap: word-wrap; }
             Label { text: "3. The Wi-Fi set to Private: Windows Settings › Network & internet › Wi-Fi › your Wi-Fi's name › Private network."; wrap: word-wrap; }
@@ -569,15 +569,15 @@ export component PhonesScreen inherits Rectangle {
             width: sv.visible-width;
             padding-left: Theme.side(sv.visible-width);
             padding-right: Theme.side(sv.visible-width);
-            padding-top: 32px;
-            padding-bottom: 32px;
+            padding-top: Theme.space-7;
+            padding-bottom: Theme.space-7;
             spacing: Theme.space-6;
             alignment: start;
 
             HorizontalLayout {
-                spacing: 16px;
+                spacing: Theme.space-4;
                 VerticalLayout {
-                    spacing: 4px;
+                    spacing: Theme.space-1;
                     horizontal-stretch: 1;
                     PageTitle {
                         text: "Phones and tablets";
@@ -601,10 +601,10 @@ export component PhonesScreen inherits Rectangle {
             }
 
             HorizontalLayout {
-                spacing: 16px;
+                spacing: Theme.space-4;
                 VerticalLayout {
                     horizontal-stretch: 1;
-                    spacing: 12px;
+                    spacing: Theme.space-3;
                     alignment: start;
                     if root.phones.length == 0: Rectangle {
                         height: 120px;
@@ -613,7 +613,7 @@ export component PhonesScreen inherits Rectangle {
                         border-color: Theme.line-2;
                         VerticalLayout {
                             alignment: center;
-                            spacing: 4px;
+                            spacing: Theme.space-1;
                             Heading {
                                 text: "No phones yet";
                                 horizontal-alignment: center;

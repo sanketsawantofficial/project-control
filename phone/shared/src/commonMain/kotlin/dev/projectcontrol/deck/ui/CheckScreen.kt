@@ -93,16 +93,16 @@ fun CheckScreen(
     }
     var showPassed by remember { mutableStateOf(false) }
     Column(
-        Modifier.fillMaxSize().background(Midnight.bg).safeDrawingPadding().verticalScroll(rememberScrollState()).padding(24.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        Modifier.fillMaxSize().background(Midnight.bg).safeDrawingPadding().verticalScroll(rememberScrollState()).padding(Space.x6),
+        verticalArrangement = Arrangement.spacedBy(Space.x3),
     ) {
         BasicText(name, style = TextRole.mutedL)
         val title = if (problems.isEmpty()) t("All clear") else t("Before you go live")
         BasicText(title, style = TextRole.pageTitle)
         problems.forEachIndexed { index, problem ->
             Column(
-                Modifier.background(Midnight.surface1, Shapes.m).padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
+                Modifier.background(Midnight.surface1, Shapes.m).padding(Space.x4),
+                verticalArrangement = Arrangement.spacedBy(Space.x3),
             ) {
                 BasicText("! " + t(problem.words), style = TextStyle(color = Midnight.liveText, fontSize = Type.bodyL, lineHeight = 22.sp))
                 if (problem.fixWords != null) Button(problem.fixWords, Midnight.surface3, Midnight.text) { onFix(index) }
@@ -114,7 +114,7 @@ fun CheckScreen(
         notesIn(passed).forEach { note ->
             BasicText(
                 note,
-                Modifier.background(Midnight.surface1, Shapes.m).padding(16.dp),
+                Modifier.background(Midnight.surface1, Shapes.m).padding(Space.x4),
                 style = TextStyle(color = Midnight.text, fontSize = Type.bodyL, lineHeight = 22.sp),
             )
         }
@@ -135,7 +135,7 @@ fun CheckScreen(
             style = TextStyle(color = Midnight.text3, fontSize = Type.body, lineHeight = 20.sp),
         )
         BasicText(t("Count down"), style = TextRole.muted)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(Space.x2)) {
             COUNTDOWNS.forEach { seconds ->
                 val chosen = seconds == countdown
                 val words = if (seconds == 0) t("Off") else "$seconds s"
@@ -163,22 +163,22 @@ fun CheckScreen(
 private fun Counting(left: Int, onCancel: () -> Unit) {
     val going = t("Going live in")
     Column(
-        Modifier.fillMaxSize().background(Midnight.bg).safeDrawingPadding().padding(24.dp)
+        Modifier.fillMaxSize().background(Midnight.bg).safeDrawingPadding().padding(Space.x6)
             .semantics { contentDescription = "$going $left" },
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
         BasicText(going, style = TextStyle(color = Midnight.text2, fontSize = Type.titleS))
         BasicText("$left", style = TextStyle(color = Midnight.text, fontSize = 120.sp, fontWeight = FontWeight.Bold))
-        Box(Modifier.padding(top = 32.dp)) { Button("Cancel", Midnight.surface2, Midnight.text, onCancel) }
+        Box(Modifier.padding(top = Space.x7)) { Button("Cancel", Midnight.surface2, Midnight.text, onCancel) }
     }
 }
 
 @Composable
 private fun Big(title: String, words: String, back: Color, front: Color, action: String, onAction: () -> Unit) {
     Column(
-        Modifier.fillMaxSize().background(back).safeDrawingPadding().padding(24.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
+        Modifier.fillMaxSize().background(back).safeDrawingPadding().padding(Space.x6),
+        verticalArrangement = Arrangement.spacedBy(Space.x4, Alignment.CenterVertically),
     ) {
         BasicText(title, style = TextStyle(color = front, fontSize = Type.titleL, fontWeight = FontWeight.SemiBold))
         BasicText(words, style = TextRole.mutedL.copy(lineHeight = 22.sp))

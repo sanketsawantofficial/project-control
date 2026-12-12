@@ -44,8 +44,8 @@ const val SAMPLE_TAPPED = "This is an example key. Pair with your PC to use your
 fun SampleScreen(name: String, onPair: () -> Unit) {
     var tapped by remember { mutableStateOf(false) }
     Column(
-        Modifier.fillMaxSize().background(Midnight.bg).safeDrawingPadding().verticalScroll(rememberScrollState()).padding(24.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+        Modifier.fillMaxSize().background(Midnight.bg).safeDrawingPadding().verticalScroll(rememberScrollState()).padding(Space.x6),
+        verticalArrangement = Arrangement.spacedBy(Space.x4),
     ) {
         BasicText(name, style = TextRole.mutedL)
         BasicText(t("A look around"), style = TextRole.pageTitle)
@@ -54,7 +54,7 @@ fun SampleScreen(name: String, onPair: () -> Unit) {
             style = TextRole.mutedL.copy(lineHeight = 24.sp),
         )
         sampleKeys().chunked(2).forEach { row ->
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(Space.x3)) {
                 row.forEach { key ->
                     Column(Modifier.weight(1f)) { KeyTile(key, null, { tapped = true }) }
                 }

@@ -88,8 +88,8 @@ internal fun Button(words: String, back: Color, front: Color, onClick: () -> Uni
 @Composable
 fun ChoiceScreen(name: String, title: String, options: List<String>, onPick: (Int) -> Unit) {
     Column(
-        Modifier.fillMaxSize().background(Midnight.bg).safeDrawingPadding().padding(24.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        Modifier.fillMaxSize().background(Midnight.bg).safeDrawingPadding().padding(Space.x6),
+        verticalArrangement = Arrangement.spacedBy(Space.x3),
     ) {
         BasicText(name, style = TextRole.mutedL)
         BasicText(t(title), style = TextRole.pageTitle)
