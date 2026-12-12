@@ -42,7 +42,7 @@ Everything the owner asked for after 0.72.0, and Claude's own ideas (owner: "do 
 | --- | --- | --- | --- | --- |
 | 1 | Fixes to 0.72.0 | 6.79 Add a step in Panic; 6.76 phone settings close by themselves, two columns; 4.23 cropped glow; 6.81 the page help ? | Owner | Done (12 Dec) |
 | 2 | Who makes it | 8.7 Imarjja and com.imarjja.krezcontrol (the phone app reinstalls once) | Owner | Done (12 Dec) |
-| 3 | Shared look | 4.19 one font; 4.20 light, dark or system; 4.21 better inputs; 4.22 shortcut key caps; 4.25 sub-settings as a tree; 4.30 one toolbar layout | Owner | To do |
+| 3 | Shared look | 4.19 one font; 4.20 light, dark or system; 4.21 better inputs; 4.22 shortcut key caps; 4.25 sub-settings as a tree; 4.30 one toolbar layout; 4.31 a real colour picker | Owner | To do |
 | 4 | Words and order | 4.24 and 4.27 wording; 4.26 order: tables shown to the owner first, code after the owner's yes | Owner | To do |
 | 5 | Pages | 6.77 Sounds top; 6.80 the bar in Normal view; 6.78 any key on the bar; 6.82 About with the sign-off; 6.83 starter examples; 6.84 undo in Edit deck; 6.85 window size kept; 6.89 Panic edited as a key; 6.90 Panels removed | Owner, Claude | To do |
 | 6 | Private data | 6.74 app logs; 6.75 one locked import and export | Owner | To do |
@@ -162,6 +162,7 @@ The base every screen is drawn with, so it comes before the layouts. Pictures go
 | 4.28 | **Our own identity** (owner, 12 Dec: "make our own identity; we want to be a top brand"): research how top brands in our space and beyond built theirs (Elgato, Discord, Notion, Linear, Raycast, Spotify), then write it down in brand.md and the style guide: who we are for and why we exist (one sentence), our personality in three words, what we promise and never do (the four promises), a short story of the product, the voice (4.27), the visual identity built on the owner's logo (colour, font 4.19, shapes, the glow, motion, icons, pictures), a signature moment people remember us by (the Panic press, Mic Guard catching a mistake), and rules for how we look on the website, the stores, social posts and the apps so everything feels like one brand. Shown to the owner as a one-page brand board before anything changes. Name searches and trademarks stay in stage 6 | To do (waits for the owner's start) |
 | 4.29 | **A sound of our own** (Claude, 12 Dec): one original short tone for Panic and one for a confirmed press, made by us in code (no samples, no bundled meme sounds), off by default on the PC's speakers so it never reaches the stream, part of 4.28's identity | To do |
 | 4.30 | **One toolbar layout, the small details right** (owner, 12 Dec): every page with a list (Deck, Sounds, Routines, Phones, Chat, the website's docs) uses one toolbar in one order: title and the main action (Add) in the header; just above the list, search on the left, then filter, sort, the grid or list switch, and Edit or Select on the right, each icon with a tooltip, the same icons and sizes everywhere, and the chosen sort or filter shown as a chip that can be cleared. Research how well-made apps place them (Fluent 2 command bars, Material 3 top app bars, Finder, Google Drive, Notion), write the rule in the style guide, then apply it to both apps and the website with a picture of each page; 6.77 and 4.22 follow it | To do |
+| 4.31 | **A real colour picker for Your own colour** (owner, 12 Dec): today "Your own colour" is a bare slider of hue with no colours shown on it, and its hint ("The guard darkened your accent a few steps…") is jargon. Replace it with a proper picker, the way Windows' accent colour and Material's colour pickers work: a rainbow strip and a shade square to pick from, a live swatch with a preview (a button and a link in that colour), the hex code to type or paste (#F7931E), and a few recent colours. If a picked colour is too light for white words, say it plainly ("Made a little darker so words on it stay readable") and show both. Keyboard and screen reader can use it; the phone's Look gets the same picker; the website's style guide shows it | To do |
 
 ## Phase 5: the phone deck
 
@@ -488,6 +489,7 @@ The owner's wishes, oldest first, and the item each became.
 | 12 Dec | Connect the phone to the PC by USB cable when there is no Wi-Fi (research first, then build) | 6.91 |
 | 12 Dec | Phone: the page dots sit at the bottom on every page but move up on Sounds because of the Test mode button: change the order | 6.92 |
 | 12 Dec | Settings › Your setup: Profile on top, then Modules | 4.26 |
+| 12 Dec | Your own colour: a proper colour picker, not a slider nobody understands | 4.31 |
 | 12 Dec | Settings › Modules: a line from under the module icon down to its parts, like a tree | 4.25 |
 | 12 Dec | The order of things across the app isn't right: put everything in a neat, correct order; rearrange and fix whatever the whole app needs | 4.26 |
 | 12 Dec | Improve the About page more; a sign-off like "Made with the love of the universe" | 6.82 |
