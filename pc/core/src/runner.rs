@@ -442,6 +442,20 @@ impl Runner {
         if deck_apps::app(kind.pack).is_some() {
             return Ok(self.other_app(action, kind.pack).await);
         }
+        if id == "web.request" {
+            // Off the async threads: a device at home can take up to its wait to answer
+            let url = action.field("url").unwrap_or_default().to_string();
+            let data = action.field("data").unwrap_or_default().to_string();
+            let sent = tokio::task::spawn_blocking(move || crate::web::send(&url, &data))
+                .await
+                .unwrap_or_else(|_| Err("The request stopped".into()));
+            let (ok, words) = crate::web::words(&sent);
+            return Ok(if ok {
+                Outcome::done(words)
+            } else {
+                Outcome::failed(words)
+            });
+        }
         if kind.pack != "obs" {
             return self.on_the_pc(action, kind);
         }
