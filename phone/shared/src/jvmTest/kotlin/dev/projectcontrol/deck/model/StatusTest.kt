@@ -20,6 +20,16 @@ class StatusTest {
     }
 
     @Test
+    fun onlyTheVerticalStreamLiveIsOnAir() {
+        val vertical = state("""{"obs":"connected","live":false,"liveAny":true,"scene":"BRB","vertical":{"scene":"Vertical main","live":true}}""")
+        assertEquals("On air (vertical): Vertical main", statusWords(vertical))
+        assertEquals(true, dev.projectcontrol.deck.ui.liveAny(vertical))
+        // A PC from before sends only live
+        assertEquals(true, dev.projectcontrol.deck.ui.liveAny(state("""{"live":true}""")))
+        assertEquals(false, dev.projectcontrol.deck.ui.liveAny(state("""{"live":false}""")))
+    }
+
+    @Test
     fun levelsAreReadAsOBSConfirmedThem() {
         val levels = dev.projectcontrol.deck.ui.levelsOf(
             state("""{"levels":[{"which":"mic","name":"Mic/Aux","muted":true,"volume":80},{"which":"desktop","name":"Desktop Audio","muted":false,"volume":55}]}"""),

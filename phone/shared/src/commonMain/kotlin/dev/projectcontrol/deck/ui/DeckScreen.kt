@@ -112,6 +112,13 @@ fun columnsFor(width: Int, size: KeySize): Int = maxOf(1, (width + KEY_GAP) / (s
 
 const val KEY_GAP = 10
 
+/**
+ * Any stream on air (plan 6.68): OBS's own or the vertical one. A PC from before sends
+ * only `live`, OBS's own stream.
+ */
+fun liveAny(state: JsonObject?): Boolean =
+    (state?.get("liveAny") as? JsonPrimitive)?.booleanOrNull ?: ((state?.get("live") as? JsonPrimitive)?.booleanOrNull == true)
+
 /** The top line: what's on air and whether OBS is there, in words. */
 fun statusWords(state: JsonObject?): String {
     // A deck for work only never looks for OBS: no word about it
@@ -119,9 +126,13 @@ fun statusWords(state: JsonObject?): String {
     if (state == null || (state["obs"] as? JsonPrimitive)?.contentOrNull != "connected") return "OBS is closed"
     val scene = (state["scene"] as? JsonPrimitive)?.contentOrNull.orEmpty()
     val live = (state["live"] as? JsonPrimitive)?.booleanOrNull == true
+    val verticalScene = ((state["vertical"] as? JsonObject)?.get("scene") as? JsonPrimitive)?.contentOrNull.orEmpty()
     return when {
         live && scene.isNotEmpty() -> "On air: $scene"
         live -> "On air"
+        // Only the vertical stream is live: on air all the same, with its scene
+        liveAny(state) && verticalScene.isNotEmpty() -> "On air (vertical): $verticalScene"
+        liveAny(state) -> "On air (vertical)"
         scene.isNotEmpty() -> "Off air: $scene"
         else -> "Off air"
     }
@@ -307,7 +318,7 @@ fun DeckScreen(
     ).firstOrNull { it.first }?.second
     CloseOnBack(openedByYou != null) { openedByYou?.invoke() }
     // Hold pop-ups while live: the last note waits for the stream to end
-    val liveNow = (state?.get("live") as? JsonPrimitive)?.booleanOrNull == true
+    val liveNow = liveAny(state)
     var heldNote by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(toast, liveNow, options.holdPopups) {
         if (options.holdPopups && liveNow && toastHoldable && !toast.isNullOrBlank()) heldNote = toast

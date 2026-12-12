@@ -102,8 +102,29 @@ pub struct LiveState {
 }
 
 impl LiveState {
+    /// OBS's own stream is live.
     pub fn live(&self) -> bool {
         self.stream == "live"
+    }
+
+    /// Any stream is live (plan 6.68): OBS's own or the vertical canvas's. On air, the
+    /// recap, marks, Mic Guard's silent mic and decks that come up while live follow it.
+    pub fn live_any(&self) -> bool {
+        self.live() || self.vertical.as_ref().is_some_and(|v| v.streaming)
+    }
+
+    /// Since when any stream has been live: the first one that started.
+    pub fn live_any_since(&self) -> Option<i64> {
+        let own = self.live_since.filter(|_| self.live());
+        let vertical = self
+            .vertical
+            .as_ref()
+            .filter(|v| v.streaming)
+            .and_then(|v| v.live_since);
+        match (own, vertical) {
+            (Some(a), Some(b)) => Some(a.min(b)),
+            (a, b) => a.or(b),
+        }
     }
 
     /// The phone's Levels: the mic and desktop audio, each as OBS confirmed it.
@@ -155,6 +176,10 @@ impl LiveState {
             "live": self.live(),
             "stream": self.stream,
             "liveSince": self.live_since,
+            // Any stream, OBS's own or the vertical one (plan 6.68); `live` stays OBS's own
+            // stream, so older phones keep working
+            "liveAny": self.live_any(),
+            "liveAnySince": self.live_any_since(),
             "recording": self.recording,
             "replay": self.replay,
             "mic": mic,
@@ -624,7 +649,7 @@ impl Live {
         if level > SILENT_DB {
             self.last_sound = now;
             alerts.extend(self.clear("silent_mic"));
-        } else if self.state.live()
+        } else if self.state.live_any()
             && !self.state.mic_muted
             && now >= self.silent_paused_until
             && now - self.last_sound >= self.settings.silent_minutes * 60.0

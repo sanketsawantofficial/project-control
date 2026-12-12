@@ -927,7 +927,8 @@ impl Hub {
             let Some(live) = state.live.as_ref() else {
                 return;
             };
-            let since = live.state().live_since;
+            // From the first stream that started to the last that ended (plan 6.68)
+            let since = live.state().live_any_since();
             let scene = live.state().scene.clone();
             // The vertical stream's scene, while it is live (plan 6.23)
             let vertical = live
@@ -2003,12 +2004,12 @@ impl Hub {
         self.use_profile(name)
     }
 
-    /// Whether the stream is live, as OBS confirmed. False while OBS is closed.
+    /// Whether any stream is live, as OBS confirmed: OBS's own, or the vertical one
+    /// (plan 6.68). False while OBS is closed.
     pub fn streaming(&self) -> bool {
-        self.state()
-            .live
-            .as_ref()
-            .is_some_and(|live| matches!(live.state().stream, "live" | "reconnecting"))
+        self.state().live.as_ref().is_some_and(|live| {
+            matches!(live.state().stream, "live" | "reconnecting") || live.state().live_any()
+        })
     }
 
     fn use_profile(&self, name: &str) -> Outcome {

@@ -129,9 +129,25 @@ pub struct TickWords {
     pub kind: String,
 }
 
+/// Any stream on air, OBS's own or the vertical one (plan 6.68). An older state without
+/// `liveAny` falls back to OBS's own stream.
+pub fn live_any(state: &serde_json::Value) -> bool {
+    match state.get("liveAny") {
+        Some(serde_json::Value::Bool(any)) => *any,
+        _ => state["live"] == true,
+    }
+}
+
+/// Since when any stream has been on air.
+pub fn live_any_since(state: &serde_json::Value) -> Option<i64> {
+    state["liveAnySince"]
+        .as_i64()
+        .or_else(|| state["liveSince"].as_i64())
+}
+
 /// The status at the top of the sidebar.
 pub fn side(view: &View) -> SideWords {
-    let live = view.state["live"] == true;
+    let live = live_any(&view.state);
     // Streaming off hides OBS from sight; the link itself stays (plan 6.35)
     let uses_obs = deck_core::modules::shows(&view.settings, "obs");
     let (chip, tone) = if live {
@@ -277,7 +293,7 @@ fn plural(count: usize, one: &str, many: &str) -> String {
 /// Everything Home shows.
 pub fn home(view: &View, now: DateTime<Local>) -> HomeWords {
     let state = &view.state;
-    let live = state["live"] == true;
+    let live = live_any(state);
     // Streaming off hides OBS from sight; the link itself stays (plan 6.35)
     let uses_obs = deck_core::modules::shows(&view.settings, "obs");
     let connected = view.obs.connected;
@@ -363,7 +379,7 @@ pub fn home(view: &View, now: DateTime<Local>) -> HomeWords {
     let mut stats = Vec::new();
     let mut rings = Vec::new();
     if live && streams {
-        let since = state["liveSince"].as_i64();
+        let since = live_any_since(state);
         let scene = state["scene"].as_str().unwrap_or_default();
         stats.push(StatWords {
             label: "On air".into(),

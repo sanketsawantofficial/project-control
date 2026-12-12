@@ -803,7 +803,7 @@ fn favourites_words(view: &View, in_use: bool) -> String {
         .unwrap_or(0)
         .div_euclid(86_400);
     view.usage
-        .suggest(view.settings.profile(), today, view.state["live"] == true)
+        .suggest(view.settings.profile(), today, words::live_any(&view.state))
         .map(|found| found.why)
         .unwrap_or_default()
 }
@@ -1602,10 +1602,10 @@ pub fn show(window: &AppWindow, view: &View) {
 
 /// Time on air ticks once a second while live, from OBS's own start time.
 pub fn tick(window: &AppWindow, view: &View) {
-    if view.state["live"] != true {
+    if !words::live_any(&view.state) {
         return;
     }
-    if let Some(since) = view.state["liveSince"].as_i64() {
+    if let Some(since) = words::live_any_since(&view.state) {
         let shown = words::clock(Local::now().timestamp() - since);
         if window.get_clock() != shown.as_str() {
             window.set_clock(shown.into());

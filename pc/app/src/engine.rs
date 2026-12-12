@@ -1008,7 +1008,7 @@ impl Engine {
         view.usage.suggest(
             view.settings.profile(),
             Self::today(),
-            view.state["live"] == true,
+            crate::words::live_any(&view.state),
         )
     }
 
