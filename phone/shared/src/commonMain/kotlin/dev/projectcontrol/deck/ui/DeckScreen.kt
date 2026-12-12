@@ -897,10 +897,23 @@ private fun DeckChip(name: String, chosen: Boolean, icon: String = "", onClick: 
 
 /** The page a sideways swipe of `moved` dp leads to: 48 dp or more turns one page, never past the ends. */
 fun turnPage(page: Int, pages: Int, moved: Float): Int = when {
-    moved <= -48f -> (page + 1).coerceAtMost(pages - 1)
-    moved >= 48f -> (page - 1).coerceAtLeast(0)
+    pages <= 1 -> 0
+    // The pages loop (owner, 12 Dec): past the last comes the first, and back again
+    moved <= -48f -> (page + 1) % pages
+    moved >= 48f -> (page - 1 + pages) % pages
     else -> page
 }
+
+/** The most dots shown at once; with more pages they move with you, looping round. */
+const val MOST_DOTS = 7
+
+/**
+ * Which pages' dots show: all of them, or with more than [MOST_DOTS] the ones round this
+ * page, looping round the ends, this page in the middle.
+ */
+fun dotWindow(current: Int, count: Int): List<Int> =
+    if (count <= MOST_DOTS) (0 until count).toList()
+    else (-(MOST_DOTS / 2)..(MOST_DOTS / 2)).map { ((current + it) % count + count) % count }
 
 /**
  * Page dots (plan 5.10): a long filled mark for this page, rings for the others (shape, not
@@ -949,16 +962,19 @@ private fun PageDots(names: List<String>, current: Int, onPick: (Int) -> Unit) {
             horizontalArrangement = Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            repeat(count) { i ->
+            val shown = dotWindow(current, count)
+            shown.forEachIndexed { at, i ->
+                // With more pages than dots, the end dots are smaller: there are more beyond
+                val edge = count > MOST_DOTS && (at == 0 || at == shown.lastIndex)
                 Box(
                     Modifier
-                        .size(44.dp)
+                        .size(if (count > MOST_DOTS) 36.dp else 44.dp, 44.dp)
                         .semantics { contentDescription = names[i] }
                         .clickable(role = Role.Tab) { onPick(i) },
                     contentAlignment = Alignment.Center,
                 ) {
                     if (i == current) Box(Modifier.size(width = 24.dp, height = 10.dp).background(Midnight.text, CircleShape))
-                    else Box(Modifier.size(10.dp).border(1.5.dp, Midnight.text2, CircleShape))
+                    else Box(Modifier.size(if (edge) 6.dp else 10.dp).border(1.5.dp, Midnight.text2, CircleShape))
                 }
             }
         }

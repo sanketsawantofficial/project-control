@@ -162,6 +162,7 @@ The base every screen is drawn with, so it comes before the layouts. Pictures go
 | 6.55 | **Phone: folder tabs in Settings** (owner, 12 Dec, with a picture): the open tab a raised card joined to the page under it, with a bar under its name; the others on a darker strip | Done (not pushed: the owner sends a batch first) |
 | 6.56 | **Round stat rings** (owner, 12 Dec, with a picture of a health widget): live figures as coloured rings around a big number, like activity rings: the stream's health (bitrate, dropped frames, CPU) on Home and the phone | Done on the PC (not pushed): Home while live is one card: the clock, dropped frames, sending and Mic Guard in words on the left; on the right three rings round the frames sent (frames sent, frames drawn, OBS's CPU, from OBS every 2 s), each named with its number beside it. The phone keeps its keys |
 | 6.57 | **Phone on its side: the page dots cut the keys** (owner, 12 Dec): the dots and the page name above them took a band at the bottom, so the second row of keys was cut off | Done (not pushed): on its side no dots (the tabs on the top line show the page); upright, the page name floats over the keys for a moment instead of keeping a band empty |
+| 6.58 | **Phone: pages and dots that loop** (owner, 12 Dec): with many pages, swiping should loop round, and the dots too | Done (not pushed): a swipe past the last page goes to the first and back from the first to the last; with more than 7 pages, 7 dots show round this page, looping, the end ones smaller to say there are more |
 
 ## Phase 7: features
 
@@ -322,3 +323,4 @@ The owner's wishes, oldest first, and the item each became.
 | 12 Dec | Folder-style tabs, like the picture | 6.55 |
 | 12 Dec | Round stat rings, like a health widget | 6.56 |
 | 12 Dec | The page dots take room on top, so keys drop off | 6.57 |
+| 12 Dec | Loop the pages and their dots, for many pages | 6.58 |
