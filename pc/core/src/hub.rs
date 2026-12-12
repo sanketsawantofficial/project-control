@@ -96,6 +96,9 @@ struct State {
     sound_test: bool,
     /// The stream going on now, for After the stream: from OBS's live time.
     recap: Option<Recap>,
+    /// Every stream start seen while the recap runs (plan 6.68): the recap goes on while
+    /// any of them is still live, even after the first one stops.
+    recap_starts: BTreeSet<i64>,
     /// Push to talk held down, by phone: the mute that runs when it's let go, or when
     /// that phone's link drops (a lost phone never leaves the mic on).
     talking: BTreeMap<String, Action>,
@@ -230,6 +233,7 @@ impl Hub {
             plays: [0; 2],
             sound_test: false,
             recap: None,
+            recap_starts: BTreeSet::new(),
             talking: BTreeMap::new(),
             show: Default::default(),
             ticking: false,
@@ -940,9 +944,28 @@ impl Hub {
                 .as_ref()
                 .filter(|v| v.streaming)
                 .and_then(|v| v.live_since.map(|at| (at, v.scene.clone())));
+            let own_since = live.state().live_since.filter(|_| live.state().live());
             let now = unix_now() as i64;
+            let state = &mut *state;
+            // A start seen during this recap means the same show goes on
+            let goes_on = since.is_some_and(|since| {
+                state.recap.as_ref().is_some_and(|recap| {
+                    recap.started == since || state.recap_starts.contains(&since)
+                })
+            });
+            if since.is_some() {
+                if !goes_on {
+                    state.recap_starts.clear();
+                }
+                state.recap_starts.extend(own_since);
+                state
+                    .recap_starts
+                    .extend(vertical.as_ref().map(|(at, _)| *at));
+            } else {
+                state.recap_starts.clear();
+            }
             match (since, state.recap.as_mut()) {
-                (Some(since), Some(recap)) if recap.started == since => {
+                (Some(_), Some(recap)) if goes_on => {
                     let moved = recap.scene(now, &scene);
                     let moved_v = vertical
                         .as_ref()

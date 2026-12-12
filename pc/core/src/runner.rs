@@ -103,6 +103,9 @@ pub struct Runner {
     running: Mutex<Option<(String, watch::Sender<bool>)>>,
     /// Where other apps are: see [`crate::deck::Settings::connections`].
     connections: Mutex<std::collections::BTreeMap<String, String>>,
+    /// The other apps found live at the last check (plan 6.69), so Panic can go
+    /// straight to them without asking first.
+    other_live: Mutex<Vec<&'static str>>,
     before_live: Mutex<Option<BeforeLive>>,
     vertical: Mutex<Option<Vertical>>,
     clip_saved: Arc<Notify>,
@@ -133,6 +136,7 @@ impl Runner {
             lock: tokio::sync::Mutex::new(()),
             running: Mutex::new(None),
             connections: Mutex::new(Default::default()),
+            other_live: Mutex::new(Vec::new()),
             before_live: Mutex::new(None),
             vertical: Mutex::new(None),
             clip_saved: Arc::new(Notify::new()),
@@ -334,6 +338,7 @@ impl Runner {
     /// Where other apps are, from the settings (plan 9.6).
     pub fn set_connections(&self, connections: std::collections::BTreeMap<String, String>) {
         *lock(&self.connections) = connections;
+        lock(&self.other_live).clear();
     }
 
     /// The other streaming apps that say they're live now (plan 6.69): vMix and
@@ -357,6 +362,7 @@ impl Runner {
                 live.push(name);
             }
         }
+        lock(&self.other_live).clone_from(&live);
         live
     }
 
@@ -376,7 +382,15 @@ impl Runner {
     /// Panic while OBS is closed (plan 6.69): through each other streaming app that's
     /// live, to the safe scene set for it. What it couldn't do is said in words.
     async fn panic_elsewhere(&self) -> Outcome {
-        let live = self.other_apps_live().await;
+        // The last check's answer when it found one live (checked every 5 s), so Panic
+        // skips a round trip; asked now otherwise. Cutting a stopped app to its safe
+        // scene does no harm.
+        let known = lock(&self.other_live).clone();
+        let live = if known.is_empty() {
+            self.other_apps_live().await
+        } else {
+            known
+        };
         if live.is_empty() {
             return Outcome::failed("OBS is closed. Nothing was hidden.");
         }

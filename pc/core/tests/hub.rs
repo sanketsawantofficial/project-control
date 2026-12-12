@@ -90,7 +90,15 @@ fn settings() -> Settings {
 }
 
 async fn rig() -> Rig {
-    let fake = FakeObs::start().await.unwrap();
+    rig_on(
+        FakeObs::start().await.unwrap(),
+        Arc::new(std::sync::atomic::AtomicU64::new(1_800_000_000)),
+    )
+    .await
+}
+
+/// A rig on this stand-in OBS, with a wall clock the test moves.
+async fn rig_on(fake: FakeObs, wall: Arc<std::sync::atomic::AtomicU64>) -> Rig {
     let obs = Arc::new(
         Client::connect(&fake.url(), None, Events::ALL)
             .await
@@ -104,7 +112,7 @@ async fn rig() -> Rig {
         &obs,
         settings.mic_guard.clone(),
         Arc::new(|| 0.0),
-        Arc::new(|| 1_800_000_000.0),
+        Arc::new(move || wall.load(std::sync::atomic::Ordering::SeqCst) as f64),
     )
     .await
     .unwrap();
@@ -2307,4 +2315,42 @@ async fn the_hub_sends_linked_pins_as_whole_keys_and_a_pages_own_bar() {
     let deck = r.hub.deck_message();
     assert_eq!(deck["pages"][0]["bar"], json!([]));
     assert_eq!(deck["bar"].as_array().unwrap().len(), 1);
+}
+
+#[tokio::test]
+async fn the_last_stream_ending_ends_the_recap() {
+    use std::sync::atomic::{AtomicU64, Ordering};
+    let fake = FakeObs::with(deck_obs::FakeOptions {
+        vertical: vec!["Vertical main".into()],
+        ..deck_obs::FakeOptions::default()
+    })
+    .await
+    .unwrap();
+    let wall = Arc::new(AtomicU64::new(1_800_000_000));
+    let mut r = rig_on(fake, wall.clone()).await;
+    // The vertical stream first: the recap starts with it
+    r.fake.vertical_event("streaming_started", Value::Null);
+    r.settle().await;
+    let started = recaps(&r.drain());
+    assert_eq!(started.last().unwrap().started, 1_800_000_000);
+    // OBS's own stream a minute later, then the vertical one stops: the same show goes on
+    wall.store(1_800_000_060, Ordering::SeqCst);
+    r.obs.call("StartStream", Value::Null).await.unwrap();
+    r.settle().await;
+    r.fake.vertical_event("streaming_stopped", Value::Null);
+    r.settle().await;
+    let sent = recaps(&r.drain());
+    assert!(
+        sent.iter()
+            .all(|recap| recap.started == 1_800_000_000 && recap.ended.is_none()),
+        "one recap, still running: {sent:?}"
+    );
+    assert!(r.hub.streaming());
+    // The last stream ends: so does the recap
+    r.obs.call("StopStream", Value::Null).await.unwrap();
+    r.settle().await;
+    let ended = recaps(&r.drain());
+    let last = ended.last().expect("the recap ends");
+    assert_eq!(last.started, 1_800_000_000);
+    assert!(last.ended.is_some());
 }
