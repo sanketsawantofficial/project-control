@@ -2,11 +2,37 @@
 
 Everything the owner asked for, once each, in the order we build it. Every item has a number (phase.item) that stays the same, so "do 4.2" always means the same thing. New wishes get the next free number in the phase they belong to; the Inbox at the end records who asked and when.
 
-**Now:** 6.50 to 6.52 done (slider key, your own words, web request key; owner, 12 Dec: build what the other apps have and we lack), released in 0.71.0. The owner tries 0.71.0: 8.2 (try it), 8.4 (small phones and the OBS panel on real hardware), 8.5 (measurements); 8.3 after each release.
+**Now:** the 12 Dec list below: research each item properly (full effort), write its details here, then build in the list's order (medium effort). 6.53 and 6.54 are released to `develop`; 6.55 to 6.58 are built and wait for the owner's "push". The owner still tries 0.71.0: 8.2, 8.4, 8.5; 8.3 after each release.
 
 **Order of phases:** 1, 2, 4, 9, 5, 6, 7; 3 with the next major release; 8 when the owner tries it.
 
 Status words: **Done** (with the release), **Now**, **Next**, **To do**, **Waits** (on the owner or a decision).
+
+## The 12 Dec list
+
+Everything the owner asked for on 12 Dec that is not built yet, in the order to build it: shared parts first, so later items reuse them. Each item gets its research and details in its own row below before any code.
+
+| Order | Item | What | Needs first |
+| --- | --- | --- | --- |
+| **A. Shared parts** | | | |
+| 1 | 6.63 | Side editor frame: header, content that scrolls, footer with Cancel and Save | none |
+| 2 | 6.65 | Better forms, and a stepper on forms with steps | 6.63 |
+| 3 | 6.60 | Drag and drop with a landing box, then in more places | none |
+| 4 | 6.66 | A ? help button on every page, ⓘ on hard settings | 6.63 |
+| **B. The Deck page** | | | |
+| 5 | 6.64 | "Comes up by itself" into the deck tab's ⋯ menu | 6.63 |
+| 6 | 6.67 | Live now as one slim line | none |
+| 7 | 6.70 | Pick the type, then the action; a key's steps as a tidy card list | 6.63, 6.65, 6.60 |
+| 8 | 6.62 | Panic in the side editor, a numbered list | 6.63, 6.70 |
+| 9 | 6.61 | Add keys straight onto the phone's bar; per page or the same | 6.70 |
+| 10 | 6.59 | Bulk edit: pick several, change them together | 6.60 |
+| **C. Streaming** | | | |
+| 11 | 6.68 | Live means any stream: horizontal, vertical, several; Panic and figures for each | none |
+| 12 | 6.69 | More streaming apps (Meld, XSplit, PRISM, Wirecast), safety parts for each | 6.68 |
+| **D. Quick and easy** | | | |
+| 13 | 6.71 | Fewer steps everywhere; templates for every part; quick setup from OBS | all above |
+
+Built and waiting for "push": 6.55 folder tabs, 6.56 the health card's rings, 6.57 dots on a phone on its side, 6.58 pages that loop.
 
 ## How every item is done
 
